@@ -78,11 +78,12 @@ namespace BarPromenade
 
         private void RebuildGeometry()
         {
-            surfaces.Rebuild(world, additionalGeometry);
+            surfaces.Rebuild(world, additionalGeometry, bankGeometry);
             runoffCells.Clear();
             AddRunoffSites(world);
             if (additionalGeometry != null && !additionalGeometry.IsChildOf(world))
                 AddRunoffSites(additionalGeometry);
+            foreach (Transform bank in bankGeometry) AddRunoffSites(bank);
             nextRunoffSearch = 0f;
             nearbyCount = 0;
             Array.Clear(nearbyRunoffs, 0, nearbyRunoffs.Length);

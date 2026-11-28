@@ -134,6 +134,8 @@ namespace BarPromenade
 
         public Vector3 Toe => new Vector3(WorldXZ.x, BaseY, WorldXZ.y);
 
+        internal Vector3 HeadlandVergeContact => Toe + OutwardNormal * .85f;
+
         public Vector3 OuterFoot => Toe + OutwardNormal * Depth;
 
         public bool Equals(CityMountainRidgeStation other)
@@ -215,6 +217,15 @@ namespace BarPromenade
         public int LandStationCount { get; }
         // Clockwise fan from the outer paved corner to the yard, rock toe and sand.
         public IReadOnlyList<Vector3> HeadlandVerge { get; }
+
+        internal IEnumerable<Vector2[]> HeadlandWalkableTriangles()
+        {
+            // The mesh fan faces up. The walkable union uses the opposite winding in XZ.
+            IReadOnlyList<Vector3> rim = HeadlandVerge;
+            Vector2 XZ(int i) => new Vector2(rim[i].x, rim[i].z);
+            for (int i = 1; i + 1 < rim.Count; i++)
+                yield return new[] { XZ(0), XZ(i + 1), XZ(i) };
+        }
 
         /// <summary>
         /// Complete XZ envelope including every station's outer foot.

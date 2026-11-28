@@ -46,6 +46,7 @@ namespace BarPromenade
                 for (int i = 0; i < cursors.Length; i++)
                     city.BusVehicles[i].RestorePhase(saved.Vehicles[i]);
                 if (!suspended) CatchUp(now);
+                else CityBusDirector.RejoinTrafficAfterTimeJump(city.BusVehicles);
             }
             else
             {
@@ -110,7 +111,11 @@ namespace BarPromenade
         private void CatchUp(double now)
         {
             city.ResidentJourneys.RequireKioskWalkIn(false);
-            try { AdvanceDetachedJourneys(now); }
+            try
+            {
+                AdvanceDetachedJourneys(now);
+                CityBusDirector.RejoinTrafficAfterTimeJump(city.BusVehicles);
+            }
             finally { city.ResidentJourneys.RequireKioskWalkIn(city.Pedestrians.IsNearKioskCourt); }
         }
 

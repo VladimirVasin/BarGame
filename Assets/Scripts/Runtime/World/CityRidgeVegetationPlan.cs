@@ -228,13 +228,18 @@ namespace BarPromenade
             foreach (Plant plant in plants)
             {
                 if (retained.HasValue && !retained.Value.Overlaps(plant.Bounds)) continue;
-                var instance = new GameObject(plant.IsTree ? "Yard tree" : "Yard shrub").transform;
-                instance.SetParent(root, false);
-                instance.localPosition = plant.Origin;
-                instance.localRotation = plant.Rotation;
-                instance.localScale = Vector3.one * plant.Scale;
-                CityHillsideSiteDetails.BuildPlant(instance, plant.Kind, plant.Variant, !retained.HasValue, plant.Form);
+                Place(root, plant, solid: !retained.HasValue);
             }
+        }
+
+        internal static void Place(Transform root, Plant plant, bool solid = true)
+        {
+            var instance = new GameObject(plant.IsTree ? "Yard tree" : "Yard shrub").transform;
+            instance.SetParent(root, false);
+            instance.localPosition = plant.Origin;
+            instance.localRotation = plant.Rotation;
+            instance.localScale = Vector3.one * plant.Scale;
+            CityHillsideSiteDetails.BuildPlant(instance, plant.Kind, plant.Variant, solid, plant.Form);
         }
     }
 }

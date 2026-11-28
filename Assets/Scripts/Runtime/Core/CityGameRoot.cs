@@ -483,6 +483,9 @@ namespace BarPromenade
                 spawnSource = doorSource;
             }
 
+            if (firstDistrict.Banks != null)
+                yield return RuntimeComposition.Range(firstDistrict.Banks.PrepareArrivalSteps(
+                    SessionCheckpointService.ResolvePlayerSpawn(SceneName, spawnPosition)), .65f, .67f);
             bool spawnIsWalkable =
                 World.WalkableArea.Contains(spawnPosition);
             GameLog.Info(
@@ -744,6 +747,7 @@ namespace BarPromenade
             GameLogPhases.Report("city", "ui_controllers", stepTimer);
             stepTimer.Restart();
             yield return BindDistrictSteps(firstDistrict, hasAreaArrival, areaArrivalToken);
+            firstDistrict.Banks?.PublishGeometry(SessionCheckpointService.ResolvePlayerSpawn(SceneName, spawnPosition));
             while (Pedestrians.WarmKioskPopulation())
                 yield return new CompositionStep("resident_population", .96f);
             foreach (var controller in passengers) controller.WarmResidentWaiters();
@@ -957,6 +961,7 @@ namespace BarPromenade
 
             transitSession?.Suspend();
             IsDormant = true;
+            SuspendBanks(true);
             dormantObjects.Clear();
             dormantBehaviours.Clear();
             dormantListener = Camera != null
@@ -1102,7 +1107,12 @@ namespace BarPromenade
                 spawnSource = doorSource;
             }
 
-            if (districtPlan != null) SelectDistrict(districtPlan.IsRidge(spawnPosition) ? ridgeDistrict : lowerDistrict);
+            if (districtPlan != null)
+            {
+                PrepareBankArrival(spawnPosition);
+                SelectDistrict(districtPlan.IsRidge(spawnPosition) ? ridgeDistrict : lowerDistrict);
+                SuspendBanks(false);
+            }
             Visibility.Refresh(true);
             Player.Motor.SetInputEnabled(true);
             PlayerCameraFollow follow =
@@ -1115,6 +1125,10 @@ namespace BarPromenade
             follow.Initialize(camera, Player.GameObject.transform, false);
             if (ridgeDistrict != null || districtPlan == null)
                 BindRidgeInteractions(ridgeDistrict?.World.Root ?? World.RidgeRoot ?? World.Root);
+            if (ridgeDistrict?.Banks?.GeometryRoot(true) is { } westGeometry)
+                BindRidgeInteractions(westGeometry.gameObject);
+            if (ridgeDistrict?.Banks?.GeometryRoot(false) is { } eastGeometry)
+                BindRidgeInteractions(eastGeometry.gameObject);
             if (IntoxicationStatus != null)
             {
                 IntoxicationStatus.Initialize(Player, follow, intoxicationHud);
@@ -1732,6 +1746,7 @@ namespace BarPromenade
         private void OnDisable()
         {
             transitSession?.Detach();
+            SuspendBanks(true);
             GameObject ridge = RidgeScope;
             ridgeWasActiveOnDisable = ridgeScene.isLoaded && ridge != null && ridge.activeSelf;
             if (ridgeWasActiveOnDisable) ridge.SetActive(false);
@@ -1740,6 +1755,7 @@ namespace BarPromenade
         private void OnEnable()
         {
             transitSession?.Attach();
+            if (!IsDormant) SuspendBanks(false);
             GameObject ridge = RidgeScope;
             if (ridgeWasActiveOnDisable && !IsDormant && ridge != null)
                 ridge.SetActive(true);
@@ -1758,6 +1774,9 @@ namespace BarPromenade
             if (ridgeLoad != null)
                 ridgeLoad.completed += _ => UnloadRidge(SceneManager.GetSceneByName(SceneIds.CityRidge));
             districtBuild?.Dispose();
+            lowerDistrict?.Banks?.Dispose();
+            ridgeDistrict?.Banks?.Dispose();
+            buildingDistrict?.Banks?.Dispose();
             GameObject ridge = RidgeScope;
             if (ridge != null) ridge.SetActive(false);
             UnloadRidge(ridgeScene);

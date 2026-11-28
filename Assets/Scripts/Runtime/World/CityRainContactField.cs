@@ -61,6 +61,14 @@ namespace BarPromenade
         private CityAmbientTraffic ambientTraffic;
         internal void BindAmbient(CityAmbientTraffic traffic) => ambientTraffic = traffic;
         internal void BindFerryman(Transform movingCar) => car = movingCar;
+        internal void BindBank(int index, Transform root) => surfaces.BindBank(index, root);
+        private readonly Transform[] bankGeometry = new Transform[4];
+        internal void BindBankGeometry(int index, Transform root)
+        {
+            if (ReferenceEquals(bankGeometry[index], root)) return;
+            bankGeometry[index] = root;
+            dirty = true;
+        }
         internal void BindDistrict(Transform additional, Transform movingTruck)
         {
             additionalGeometry = additional;
@@ -240,8 +248,16 @@ namespace BarPromenade
             for (int i = 0; i < bodies.Count; i++)
             {
                 Transform body = bodies[i];
-                if (body.gameObject.scene == gameObject.scene) surfaces.AddMoving(body, focus, 4f);
+                Scene scene = body.gameObject.scene;
+                if (scene == gameObject.scene || IsBankScene(scene)) surfaces.AddMoving(body, focus, 4f);
             }
+        }
+
+        private bool IsBankScene(Scene scene)
+        {
+            foreach (Transform bank in bankGeometry)
+                if (bank != null && bank.gameObject.scene == scene) return true;
+            return false;
         }
 
         private void SpawnRain(Vector3 focus, float intensity)

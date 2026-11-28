@@ -65,6 +65,7 @@ namespace BarPromenade
         private const uint SpawnBehaviorSalt = 0x42555342u;
 
         private IReadOnlyList<CityBusDirector> network;
+        private CityBusConflictZones conflictZones;
         private CityGameRoot city;
         private float backgroundTime;
         private CityBusTimetable timetable;
@@ -91,10 +92,12 @@ namespace BarPromenade
             var second = fleet[index + 1];
             var plan = first.plan;
             var schedule = plan.IsEmpty ? null : CityBusTimetable.ForPlan(plan);
+            var zones = fleet[0].conflictZones ?? new CityBusConflictZones(fleet);
             for (int i = index; i <= index + 1; i++)
             {
                 var vehicle = fleet[i];
                 vehicle.network = fleet;
+                vehicle.conflictZones = zones;
                 vehicle.VehicleIndex = i;
                 vehicle.timetable = schedule;
                 if (vehicle.actor != null)
@@ -115,8 +118,11 @@ namespace BarPromenade
                 float start = origin + i * (plan.LoopLength / candidates);
                 var a = first.AnchorAt(start);
                 var b = second.AnchorAt(start + .5f * plan.LoopLength);
+                float firstStation = first.loopStartByLinkIndex[a.LinkIndex] + a.DistanceAlongLink;
+                float secondStation = second.loopStartByLinkIndex[b.LinkIndex] + b.DistanceAlongLink;
                 if ((a.Position - b.Position).sqrMagnitude < 12f * 12f ||
-                    !Clear(a.Position) || !Clear(b.Position)) continue;
+                    zones.BothInside(first.LineIndex, firstStation, second.LineIndex, secondStation) ||
+                    !Clear(a.Position, firstStation) || !Clear(b.Position, secondStation)) continue;
                 first.initialAnchor = a;
                 second.initialAnchor = b;
                 first.actor.PrepareSpawn(plan, a, plan.StableSeed);
@@ -125,12 +131,15 @@ namespace BarPromenade
             }
             throw new InvalidOperationException("No clear pair of bus phases for " + plan.RouteId);
 
-            bool Clear(Vector3 position)
+            bool Clear(Vector3 position, float station)
             {
                 for (int i = 0; i < index; i++)
                 {
-                    var other = fleet[i].actor;
-                    if (other != null && other.HasRoutePhase && (other.Position - position).sqrMagnitude < 12f * 12f) return false;
+                    var vehicle = fleet[i];
+                    var other = vehicle.actor;
+                    if (other != null && other.HasRoutePhase &&
+                        ((other.Position - position).sqrMagnitude < 12f * 12f ||
+                         zones.BothInside(first.LineIndex, station, vehicle.LineIndex, vehicle.DistanceAlongLoop))) return false;
                 }
                 return true;
             }
@@ -501,6 +510,7 @@ namespace BarPromenade
         private void AdvanceLine(float deltaTime)
         {
             if (actor == null || !actor.HasRoutePhase) return;
+            if (actor.WaitingForRoadEntry && !TryEnterRoad()) return;
             float distance = actor.GetClosestPlanarBodyDistance(player.position);
             float extraRange = StreetRangeExtension;
             float revealRange = MaximumSpawnDistance + extraRange;
@@ -540,6 +550,34 @@ namespace BarPromenade
                     actor.Advance(BackgroundStep, obstacles, 0f);
                 }
             }
+        }
+
+        // A calendar jump places each hidden bus independently from its timetable.
+        // Re-admit those phases together before enabling any physical model. Riders
+        // and stop ordinals stay on the bus while an occupied passage clears.
+        internal static void RejoinTrafficAfterTimeJump(IReadOnlyList<CityBusDirector> fleet)
+        {
+            foreach (var vehicle in fleet)
+                if (vehicle.actor != null)
+                    vehicle.actor.WaitingForRoadEntry = !vehicle.actor.IsSpawned && vehicle.actor.HasRoutePhase;
+            foreach (var vehicle in fleet)
+                if (vehicle.actor != null && vehicle.actor.WaitingForRoadEntry) vehicle.TryEnterRoad();
+        }
+
+        private bool TryEnterRoad()
+        {
+            var body = actor.TrafficHullAt(0);
+            for (int i = 0; i < network.Count; i++)
+            {
+                var vehicle = network[i];
+                var other = vehicle.actor;
+                if (other == null || !other.OccupiesRoad || other == actor) continue;
+                if (conflictZones.BothInside(LineIndex, DistanceAlongLoop, vehicle.LineIndex, vehicle.DistanceAlongLoop) ||
+                    body.Overlaps(new CityTrafficHull(other.Position, other.Rotation, other.LocalVisualBounds, CityBusConflictZones.BodyPadding)))
+                    return false;
+            }
+            actor.WaitingForRoadEntry = false;
+            return true;
         }
 
         private bool CanRevealLine()
@@ -583,35 +621,33 @@ namespace BarPromenade
         private void AccumulateOtherBuses(float lookAhead, ref CityBusObstacleState obstacle)
         {
             if (network == null) return;
+            float station = DistanceAlongLoop;
             for (int i = 0; i < network.Count; i++)
             {
                 var otherVehicle = network[i];
                 var other = otherVehicle.Actor;
-                if (other == null || other == actor || !other.HasRoutePhase ||
-                    (other.Position - actor.Position).sqrMagnitude > 36f * 36f) continue;
-                var bounds = other.LocalVisualBounds;
-                float radius = bounds.extents.x;
+                if (other == null || other == actor || !other.OccupiesRoad) continue;
                 string routeId = otherVehicle.Plan.RouteId;
-                var body = new CityTrafficHull(other.Position, other.Rotation, bounds, .12f);
-                if (actor.TryGetBodyClearance(body, Mathf.Min(lookAhead, obstacle.ForwardClearance), out float clearance) &&
-                    clearance < obstacle.ForwardClearance)
-                    obstacle = new CityBusObstacleState(true, clearance, CityBusBlockerKind.BusBody, body.Centre, routeId, i, other);
-                if (i >= VehicleIndex || other.MotionState == CityBusMotionState.Dwelling ||
-                    Vector3.Dot(other.TravelDirection, actor.TravelDirection) > .9f) continue;
-                // A stopped queue cannot claim a crossing through its leader.
-                // Its actual body above still protects the occupied lane.
-                if (other.IsHeldByRoadUser) continue;
-                // Lower line number claims a crossing before its nose enters it. If
-                // we already occupy its way out, finish clearing instead of deadlocking.
-                if (other.TryGetPathObstacleClearance(actor.Position, actor.LocalVisualBounds.extents.x,
-                    other.GetRequiredStoppingDistance() + 1f, out _)) continue;
-                float ahead = Mathf.Max(5f, other.GetRequiredStoppingDistance() + 4f);
-                for (float step = 2f; step < ahead + 2f; step += 2f)
+                bool nearby = (other.Position - actor.Position).sqrMagnitude <= 36f * 36f;
+                CityTrafficHull body = default;
+                if (nearby)
                 {
-                    other.SampleAhead(step, out Vector3 position, out _);
-                    CheckObstacle(position, radius, lookAhead, ref obstacle,
-                        CityBusBlockerKind.BusPrediction, routeId, i, other);
+                    body = new CityTrafficHull(other.Position, other.Rotation, other.LocalVisualBounds, CityBusConflictZones.BodyPadding);
+                    if (actor.TryGetBodyClearance(body, Mathf.Min(lookAhead, obstacle.ForwardClearance), out float clearance) &&
+                        clearance < obstacle.ForwardClearance)
+                        obstacle = new CityBusObstacleState(true, clearance, CityBusBlockerKind.BusBody, body.Centre, routeId, i, other);
                 }
+                bool approachingWithPriority = i < VehicleIndex && other.CurrentStopIndex < 0 && !other.IsHeldByObstacle;
+                float hold = conflictZones.HoldDistance(LineIndex, station, otherVehicle.LineIndex,
+                    otherVehicle.DistanceAlongLoop, lookAhead, approachingWithPriority, out float exit);
+                if (hold >= obstacle.ForwardClearance) continue;
+                // A queue can already straddle an entrance. Let the bus across its
+                // nose finish if the stationary hull leaves the whole exit open.
+                // Longer passages retain their reservation and the ordinary body brake.
+                if (nearby && other.Speed < .08f && exit <= 2f * MinimumObstacleLookAhead &&
+                    other.TryGetBodyClearance(actor.TrafficHullAt(0), 2f, out _) &&
+                    !actor.TryGetBodyClearance(body, exit, out _)) continue;
+                obstacle = new CityBusObstacleState(true, hold, CityBusBlockerKind.BusPrediction, other.Position, routeId, i, other);
             }
         }
 
@@ -975,7 +1011,7 @@ namespace BarPromenade
             }
         }
 
-        private CityBusObstacleState ResolveObstacleState()
+        internal CityBusObstacleState ResolveObstacleState()
         {
             float lookAhead = Mathf.Max(
                 MinimumObstacleLookAhead,
@@ -1036,26 +1072,6 @@ namespace BarPromenade
 
             actor.AccumulateRoadObstacle(lookAhead, ref obstacle);
             return obstacle;
-        }
-
-        private void CheckObstacle(
-            Vector3 position,
-            float radius,
-            float lookAhead,
-            ref CityBusObstacleState nearest,
-            CityBusBlockerKind kind,
-            string id,
-            int index = -1,
-            CityBusActor bus = null)
-        {
-            if (actor.TryGetPathObstacleClearance(
-                    position,
-                    radius,
-                    lookAhead,
-                    out float clearance) && clearance < nearest.ForwardClearance)
-            {
-                nearest = new CityBusObstacleState(true, clearance, kind, position, id, index, bus);
-            }
         }
 
         private void RefreshInitialApproach()

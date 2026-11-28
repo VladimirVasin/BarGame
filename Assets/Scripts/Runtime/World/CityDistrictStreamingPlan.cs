@@ -16,6 +16,8 @@ namespace BarPromenade
         private readonly HashSet<CityStreetSupportPatch> ridgeStreet = new();
         private readonly float entranceZ;
         private readonly float tunnelCeiling;
+        private readonly float lowerBankBoundary;
+        private readonly float ridgeBankBoundary;
 
         internal CityDistrictStreamingPlan(CityLayout layout)
         {
@@ -33,7 +35,15 @@ namespace BarPromenade
                 ridgeStreet.UnionWith(link.SurfacePatches);
             entranceZ = north - layout.RoadWidth * .5f;
             tunnelCeiling = streetY - 2f;
+
+            lowerBankBoundary = layout.River.Segments.Count == 0
+                ? layout.MapWorldXZBounds.center.x
+                : layout.River.Segments[0].WaterBounds.center.x;
+            ridgeBankBoundary = CityHillsideQuarterPlan.ForLayout(layout).TerrainBounds.center.x;
         }
+
+        internal bool IsWestBank(Vector3 point, bool ridge) =>
+            point.x < (ridge ? ridgeBankBoundary : lowerBankBoundary);
 
         internal bool IncludeRidgeStreet(CityStreetSupportPatch patch) => ridgeStreet.Contains(patch);
         internal bool IncludeLowerStreet(CityStreetSupportPatch patch) => !IncludeRidgeStreet(patch);

@@ -900,10 +900,10 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   stops/soft256/≤10maps/fade12–24m;strip air0,power fixed;shared FX budgets stay.
   The bus displays dark digits on its pale front panel and light digits on the sides and rear.
   In drizzle and light rain, scattered small drops cling to its panes. Drops run down the glass in heavy rain.
-  Each bus serves its own ordered stops, opens both doors and dwells for ten
-  seconds. Offscreen travel advances the same route and dwell clock. Models bind within the fog approach and release at a body
-  distance of 92 m after doorway transfers finish and the hero has left. Nearby buses keep their own
-  driver, cabin and passengers and yield around conflicting movements.
+  Each bus serves its ordered stops and opens both doors for a ten-second dwell.
+  Offscreen buses keep the same route and clock. Models bind in fog and release at 92 m
+  once transfers finish and the hero leaves. Nearby buses keep their driver, cabin and riders.
+  Buses wait outside a shared turn until the other bus clears it.
   Suspension, wheel/steering articulation, button travel, driver hands/look, the
   door timeline, a synthesized engine loop and night-scaled head, tail and cabin
   emission reset with the pool. Two shadowless Spots use the sedan's City

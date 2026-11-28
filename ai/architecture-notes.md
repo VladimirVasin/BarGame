@@ -4859,9 +4859,9 @@
   Missing presentation falls through. Direct exits sleep with camera,
   collision and input off. Wake rebinds the authored dock, atmosphere, sound
   and rides. Trim outside scope. Menu/checkpoint clear at a Single boundary.
-- **Accepted 2026-11-23 — City district streaming:** The City session root
-  survives travel. Build Ridge first at the home door. Stream district world
-  and fixtures by approach. Hero, map and all bus phases live in the root.
+- **Accepted — City streaming (2026-11-23/28):** City owns hero, map and
+  buses. Routes/bridges stay shared. Four bank scenes own buildings and
+  terrain; eviction caches fitted geometry and rebuilds local dressing.
 - **Accepted by explicit user decision, 2026-09-04 — every exterior building
   exit leaves the door behind the hero:** Arrival orientation belongs to the
   destination door, not to `DoorTransitionDirection` and not to the source

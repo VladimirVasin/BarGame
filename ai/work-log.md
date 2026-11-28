@@ -5,9 +5,11 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-11-28
 
-Bus probes use the physical body at stair walls and fences. Bus and sedan probes skip the carriageway and its paint. `LiveCity_TrafficClearsRecordedRoadContacts`.
+Bank scenes own buildings and terrain, with shared roads. `BankScenes_KeepTheSameHeroAndBusAcrossDistricts` verified both bus crossings, the same seat, continuous ascent support and Ridge reload. Reviewed both crossings and the home dock.
 
-West cape clears the bend. `CityBeachHeadland` checks the walk, compacted sand, cliff-foot blend and tip.
+Buses yield before turns. Probes clear walls, asphalt and paint. `CityTrafficPassage`, `LiveCity_TrafficClearsRecordedRoadContacts`.
+
+West cape verge meets the ground mesh. `CityBeachHeadland` checks the sidewalk crossing, seams, sand blend and rock tip.
 
 Removed fringe lines and tails. `CityFringeWithoutDecorativePowerLines` checks the grid. West frame reviewed.
 
@@ -21,15 +23,15 @@ Ridge tiles meet bends and cellar parapet. `LiveCity_CellarCourtWalksBothEntranc
 
 Ridge children share the ball. Reversed board, braced rim and hanging net face the yard. `RidgeBasketball_AlternatesAndOnlyScorerJumps` checks the built rim, makes, misses, jumps and sidewalk return.
 
-Seed varies City/Ridge crown width and trunk height independently. Forks, leaves and collision fit. Speed drives leaf scatter and lift, wet leaves slide, muted toe-off works. `CityLeaves_GustLandingAndWalkingContacts`, `HomeBalconyLeaves_FallOutsideTheRoom` and `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` cover both districts.
+Seed varies City/Ridge crowns and trunks independently. Speed lifts leaves; wet leaves slide. `CityLeaves_GustLandingAndWalkingContacts`, `HomeBalconyLeaves_FallOutsideTheRoom` and `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` cover stance, contact and clearance.
 
-Ridge and lower City share a sound pool. Roofs, wind, wetness and gait drive sound. Cold Ridge publishes road polygons atomically. Lower shelters accept seated glare. `RidgeSound_FollowsShelterWalkingFeetAndDistrictStreaming` checked canvas rain, passing footsteps, pool rebinding and street/umbrella levels.
+City/Ridge share sound. Ridge publishes road polygons atomically. Lower shelters accept seated glare. `RidgeSound_FollowsShelterWalkingFeetAndDistrictStreaming` checked roofs, wet steps, pool rebinding and umbrella levels.
 
 Port, cannery, laundry and keeper cues share structural filtering at their existing anchors. Step reflections stay fixed. `RidgeSound_MachineryFiltersThroughADeckAndClearsAtItsEdge` verified level and tone on both sides of a deck edge.
 
 NPCs shield their eyes from direct flashlight and headlight beams. Reviewed palm and face under the chest lamp. `DirectBeams_ShieldEyesWithOpenPalmAndReleaseBehindCover` checks hand alignment, occupied hands, cover and pooling.
 
-Ravine belongings have linked histories and individual pawn quotes. Wall beds and a sill-mounted mirror fit the rooms. Reviewed the pillow, clamp and apartment views. `RavineFamiliesFromRoomsToPawnshop` checks the reflected ray to the far railing, stairs, dismiss/take and credit at hand contact across sale pages. Blender round-trips the finds and their grips.
+Ravine finds have linked histories and pawn quotes. Wall beds and sill mirror fit. Reviewed pillow, clamp and flats. `RavineFamiliesFromRoomsToPawnshop` checks reflected railing, stairs, dismiss/take and credit at sale contact. Blender round-trips finds and grips.
 
 Debug starts carry the chest lamp unequipped. `DebugWorldStart_SelectedLocationUsesItsNormalArrivalWithoutTheHomeOpening` checks the Home inventory and combat toggle.
 

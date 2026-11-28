@@ -17,6 +17,7 @@ namespace BarPromenade
     {
         private readonly Dictionary<string, Template> templates = new Dictionary<string, Template>(StringComparer.Ordinal);
         private CityLitterMaterialOwner appearances;
+        private Transform sharedPaletteRoot;
 
         internal CityLitterInstancer(CityLitterCatalog catalog)
         {
@@ -36,15 +37,18 @@ namespace BarPromenade
 
         internal int VariantCount => templates.Count;
 
+        internal void SharePalette(Transform root) => sharedPaletteRoot = root;
+
         /// <summary>Places one rigid copy, lifted until its lowest actual vertex rests on the sampled ground.</summary>
         internal Transform Place(Transform root, string id, CityLitterItem item, Vector3 position, Quaternion rotation,
             float scale, CityLitterGroundSample sample)
         {
             if (root == null) throw new ArgumentNullException(nameof(root));
-            if (appearances == null || appearances.transform != root)
+            Transform paletteOwner = sharedPaletteRoot != null ? sharedPaletteRoot : root;
+            if (appearances == null || appearances.transform != paletteOwner)
             {
-                appearances = root.GetComponent<CityLitterMaterialOwner>();
-                if (appearances == null) appearances = root.gameObject.AddComponent<CityLitterMaterialOwner>();
+                appearances = paletteOwner.GetComponent<CityLitterMaterialOwner>();
+                if (appearances == null) appearances = paletteOwner.gameObject.AddComponent<CityLitterMaterialOwner>();
             }
             Template template = templates[item.Name];
             // Use every actual vertex to find the first supporting contact.

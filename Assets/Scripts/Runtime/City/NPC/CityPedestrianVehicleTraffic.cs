@@ -61,7 +61,7 @@ namespace BarPromenade
             {
                 CityBusDirector line = buses.GetVehicle(i);
                 CityBusActor bus = line != null && line.isActiveAndEnabled ? line.Actor : null;
-                if (bus == null || !bus.isActiveAndEnabled || !bus.HasRoutePhase || bus.BodyCollider == null) continue;
+                if (bus == null || !bus.isActiveAndEnabled || !bus.OccupiesRoad || bus.BodyCollider == null) continue;
                 float range = MaximumLookAhead + bus.LocalVisualBounds.center.magnitude + bus.LocalVisualBounds.extents.magnitude + walkerMargin;
                 if (walkers != null && (!anyWalker || neighbourhood.SqrDistance(bus.Position) > range * range)) continue;
                 Bounds bounds = new Bounds(bus.BodyCollider.center, bus.BodyCollider.size);
@@ -171,7 +171,7 @@ namespace BarPromenade
             for (int i = 0; buses != null && buses.isActiveAndEnabled && i < buses.VehicleCount; i++)
             {
                 var bus = buses.GetVehicle(i).Actor;
-                if (bus == null || !bus.HasRoutePhase || bus.MotionState == CityBusMotionState.Dwelling ||
+                if (bus == null || !bus.OccupiesRoad || bus.MotionState == CityBusMotionState.Dwelling ||
                     bus.MotionState == CityBusMotionState.RouteEnded || bus.IsHeldByVehicle) continue;
                 float reach = Mathf.Min(CityBusActor.CruiseSpeed * seconds,
                     bus.Speed * seconds + .5f * CityBusActor.Acceleration * seconds * seconds);

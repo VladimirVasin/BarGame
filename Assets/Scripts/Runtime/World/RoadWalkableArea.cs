@@ -435,6 +435,8 @@ namespace BarPromenade
                 CityGroundTraversalPlanner.CreatePlan(layout);
             area.AddPolygons(groundTraversal.GroundPolygons);
             area.AddPolygons(groundTraversal.ConnectorPolygons);
+            foreach (CityMountainRidgeDescriptor ridge in mountainPlan.Ridges)
+                if (ridge.HeadlandVerge != null) area.AddPolygons(ridge.HeadlandWalkableTriangles());
             for (int index = 0;
                  index < groundTraversal.GroundRectangles.Count;
                  index++)

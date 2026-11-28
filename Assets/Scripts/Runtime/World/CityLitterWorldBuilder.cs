@@ -13,7 +13,8 @@ namespace BarPromenade
     {
         public const string RootName = "City Litter";
 
-        internal static Transform Build(Transform parent, CityLayout layout, CityLitterPlan plan)
+        internal static Transform Build(Transform parent, CityLayout layout, CityLitterPlan plan,
+            CityBankStreaming banks = null)
         {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
             if (layout == null) throw new ArgumentNullException(nameof(layout));
@@ -24,17 +25,27 @@ namespace BarPromenade
             root.SetParent(parent, false);
             foreach (CityLitterPart part in plan.Parts)
             {
-                CityLitterGroundSample sample = part.Zone == CityLitterZone.Sidewalk
-                    ? SidewalkSampler(streets.SidewalkGeometry[part.Surface])
-                    : GroundSampler(layout, layout.Surfaces[part.Surface]);
-                instancer.Place(root, part.Id, part.Item, part.Position, part.Rotation, part.Scale, sample);
+                if (banks != null && !part.Item.Solid)
+                    banks.AddLitter(part);
+                else
+                    Place(root, layout, streets, instancer, part);
             }
+            banks?.SetLitterResources(streets, instancer, root);
             GameLog.Debug("city", "city_litter_built", GameLog.Field("parts", plan.Parts.Count),
                 GameLog.Field("variants", instancer.VariantCount), GameLog.Field("triangles", plan.TriangleCount),
                 GameLog.Field("solids", plan.SolidCount), GameLog.Field("sidewalk", plan.GetCount(CityLitterZone.Sidewalk)),
                 GameLog.Field("lot", plan.GetCount(CityLitterZone.LotGround)), GameLog.Field("park", plan.GetCount(CityLitterZone.Park)),
                 GameLog.Field("beach", plan.GetCount(CityLitterZone.Beach)));
             return root;
+        }
+
+        internal static void Place(Transform root, CityLayout layout, CityStreetSurfacePlan streets,
+            CityLitterInstancer instancer, CityLitterPart part)
+        {
+            CityLitterGroundSample sample = part.Zone == CityLitterZone.Sidewalk
+                ? SidewalkSampler(streets.SidewalkGeometry[part.Surface])
+                : GroundSampler(layout, layout.Surfaces[part.Surface]);
+            instancer.Place(root, part.Id, part.Item, part.Position, part.Rotation, part.Scale, sample);
         }
 
         private static CityLitterGroundSample SidewalkSampler(RuntimeOrientedBox box)

@@ -72,13 +72,8 @@ namespace BarPromenade.Tests.PlayMode
                 return new Vector3(x, top + PlayerFactory.GroundedRootOffset, z);
             }
             motor.Teleport(Road(-156f, 150f));
-            foreach (var target in new[] { Road(-156f, 156f), Road(-149f, 156f) })
-            {
-                bool reached = false;
-                for (int step = 0; step < 200 && !reached; step++)
-                    reached = motor.MoveTowardsApproachWaypoint(target, .12f, .05f);
-                Assert.That(reached, Is.True, $"Player blocked on the bend towards {target}");
-            }
+            WalkTo(Road(-156f, 156f));
+            WalkTo(Road(-149f, 156f));
             var eye = Road(-155.9f, 155f) + Vector3.up * (EyeHeight - PlayerFactory.GroundedRootOffset);
             yield return LocalAcceptanceFrame(city, "west-cape-road-corner", eye, new Vector3(-164f, eye.y - .6f, 162f));
             yield return LocalAcceptanceFrame(city, "west-cape-road-reverse",
@@ -134,6 +129,53 @@ namespace BarPromenade.Tests.PlayMode
                 Type.GetType("BarPromenade.Editor.CityMapArtReferenceExport, BarPromenade.Editor", true)
                     .GetMethod("ExportCurrent").Invoke(null, null);
 #endif
+            Vector3 Ground(float x, float z)
+            {
+                float top = float.NegativeInfinity;
+                foreach (var hit in Physics.RaycastAll(new Vector3(x, 25f, z), Vector3.down, 40f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (hit.collider.TryGetComponent<FootstepGround>(out _)) top = Mathf.Max(top, hit.point.y);
+                Assert.That(top, Is.GreaterThan(coast.SeaTopY), $"Missing ground at {x}, {z}");
+                return new Vector3(x, top + PlayerFactory.GroundedRootOffset, z);
+            }
+
+            var corner = Ground(-159.7f, 159.7f);
+            motor.Teleport(corner);
+            foreach (Vector3 target in new[] { Ground(-162f, 159f), Ground(-162f, 161f),
+                Ground(-158f, 163f), Ground(-155f, 163f), Ground(-158f, 163f), corner })
+                WalkTo(target);
+            Assert.That(city.World.WalkableArea.Contains(ridge.Stations[ridge.LandStationCount].OuterFoot, .32f),
+                Is.False, "Walking ground stops at the rock.");
+            yield return LocalAcceptanceFrame(city, "west-cape-sidewalk-verge",
+                corner + new Vector3(1.4f, 2.1f, 2.2f), Ground(-163.5f, 156.5f));
+            AssertSeam(new Vector2(-167.4f, 156f), new Vector2(-160.5f, 156f), Vector2.up, .014f);
+            AssertSeam(new Vector2(-160f, 156.3f), new Vector2(-160f, 159.8f), Vector2.right, .014f);
+            AssertSeam(new Vector2(-159.8f, 160f), new Vector2(-156.3f, 160f), Vector2.up, .014f);
+            // The beach collision skin uses a coarser mesh than the visible sand.
+            AssertSeam(new Vector2(-156f, 160.2f), new Vector2(-156f, 170.5f), Vector2.right, .03f);
+
+            void WalkTo(Vector3 target)
+            {
+                for (int i = 0; i < 200; i++)
+                    if (motor.MoveTowardsApproachWaypoint(target, .12f, .05f)) return;
+                Assert.Fail($"Player blocked at {motor.transform.position} walking towards {target}");
+            }
+
+            void AssertSeam(Vector2 start, Vector2 end, Vector2 across, float tolerance)
+            {
+                int steps = Mathf.CeilToInt(Vector2.Distance(start, end) / .1f);
+                float largest = 0f;
+                Vector2 worst = start;
+                for (int i = 0; i <= steps; i++)
+                {
+                    Vector2 point = Vector2.Lerp(start, end, i / (float)steps);
+                    Vector2 a = point - across * .002f, b = point + across * .002f;
+                    float delta = Mathf.Abs(Ground(a.x, a.y).y - Ground(b.x, b.y).y);
+                    if (delta > largest) { largest = delta; worst = point; }
+                }
+                Assert.That(largest, Is.LessThan(tolerance), $"Height discontinuity at {worst}");
+            }
+
             float RockHeight(Vector2 point)
             {
                 var ray = new Ray(new Vector3(point.x, 60f, point.y), Vector3.down);

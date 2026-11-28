@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Threading;
 using UnityEngine;
 
 namespace BarPromenade
@@ -30,8 +31,18 @@ namespace BarPromenade
 
         // Semantic lot identities stay stable. Physical mass consumers also
         // see the rear houses and wings that enclose district courts.
-        public IReadOnlyList<CityCourtyardBlock> CourtyardBlocks =>
-            courtyardBlocks ?? (courtyardBlocks = CityCourtyardBlockPlanner.Create(this));
+        public IReadOnlyList<CityCourtyardBlock> CourtyardBlocks
+        {
+            get
+            {
+                var published = Volatile.Read(ref courtyardBlocks);
+                if (published != null) return published;
+                // The cold Ridge can read the layout while menu warmup plans
+                // the lower City. Both consumers must use the same rear lots.
+                var planned = CityCourtyardBlockPlanner.Create(this);
+                return Interlocked.CompareExchange(ref courtyardBlocks, planned, null) ?? planned;
+            }
+        }
         public IReadOnlyList<CityCourtyardConnection> CourtyardConnections =>
             courtyardConnections ?? (courtyardConnections = CityCourtyardBlockPlanner.CreateConnections(this));
         public IEnumerable<CityRoadPath> CourtyardPaths

@@ -40,7 +40,7 @@ namespace BarPromenade
         private readonly List<Rect> supportBounds = new List<Rect>();
         private readonly List<SupportPlane> supportPlanes = new List<SupportPlane>();
         private readonly List<GroundSurfacePartitioner.Footprint> supportContours = new List<GroundSurfacePartitioner.Footprint>();
-        private readonly Dictionary<(int, FootstepGroundKind, bool), int> projectedStyles = new();
+        private readonly Dictionary<(int, FootstepGroundKind, bool, bool), int> projectedStyles = new();
         private bool buildCollision;
         private CityLayout talusLayout;
         private bool sealedSurface;
@@ -157,7 +157,7 @@ namespace BarPromenade
 
         internal void FinalizeSurface() => RuntimeComposition.RunSynchronously(FinalizeSurfaceSteps(false));
 
-        internal IEnumerator FinalizeSurfaceSteps(bool background)
+        internal IEnumerator FinalizeSurfaceSteps(bool background, CityBankStreaming banks = null)
         {
             if (sealedSurface) yield break;
             using var partitionAllocations = CreatePartitionAllocationRecorder(out string partitionAllocationStatus);
@@ -317,7 +317,7 @@ namespace BarPromenade
             surface.AddRange(sides);
             Transform sectors = new GameObject("City Ground").transform;
             sectors.SetParent(transform, false);
-            yield return BuildSectorSteps(sectors, surface, buildCollision, background);
+            yield return BuildSectorSteps(sectors, surface, buildCollision, background, banks);
             for (int i = 0; i < localSurfaces.Length; i++)
                 PublishDynamic(dynamicRegions[i], localSurfaces[i], staticJointField);
             foreach (Source source in sources)
@@ -493,7 +493,8 @@ namespace BarPromenade
                 source.Renderer.GetPropertyBlock(block, slot);
                 if (block.isEmpty) source.Renderer.GetPropertyBlock(block);
                 bool carriageway = source.Regions != null && source.Regions[slot].Carriageway;
-                int style = FindStyle(new Style(source.Renderer, slot, materials[Mathf.Min(slot, materials.Length - 1)], block, regionKind, priority, carriageway));
+                int style = FindStyle(new Style(source.Renderer, slot, materials[Mathf.Min(slot, materials.Length - 1)],
+                    block, regionKind, priority, carriageway, source.Regions != null));
                 int[] indices = mesh.GetTriangles(slot);
                 for (int index = 0; index < indices.Length; index += 3)
                 {
@@ -620,7 +621,7 @@ namespace BarPromenade
                             FootstepGroundKind paintKind = styles[part.Surface].Kind;
                             Style substrate = styles[support.Surface];
                             int style = ProjectedStyle(part.Surface, paintKind == FootstepGroundKind.None ? substrate.Kind : paintKind,
-                                substrate.Carriageway);
+                                substrate.Carriageway, substrate.SharedRoute);
                             projected.Add(new Triangle(plane.Project(part.A, source.PaintDepth), plane.Project(part.B, source.PaintDepth),
                                 plane.Project(part.C, source.PaintDepth), style));
                         }
@@ -678,12 +679,12 @@ namespace BarPromenade
             }
         }
 
-        private int ProjectedStyle(int paint, FootstepGroundKind kind, bool carriageway)
+        private int ProjectedStyle(int paint, FootstepGroundKind kind, bool carriageway, bool sharedRoute)
         {
-            var key = (paint, kind, carriageway);
+            var key = (paint, kind, carriageway, sharedRoute);
             if (!projectedStyles.TryGetValue(key, out int index))
             {
-                index = FindStyle(new Style(styles[paint], kind, carriageway));
+                index = FindStyle(new Style(styles[paint], kind, carriageway, sharedRoute));
                 projectedStyles.Add(key, index);
             }
             return index;
@@ -711,25 +712,29 @@ namespace BarPromenade
         }
 
         private IEnumerator BuildSectorSteps(Transform parent, IReadOnlyList<Triangle> triangles, bool collision,
-            bool incremental)
+            bool incremental, CityBankStreaming banks)
         {
             // An overlap identifies a collider, not the triangle it touched. Keep
             // road tops, their seams and their paint apart from neighbouring solids.
-            var groups = new Dictionary<(Vector2Int sector, bool road), List<Triangle>>();
+            var groups = new Dictionary<(Vector2Int sector, bool road, bool sharedRoute), List<Triangle>>();
             foreach (Triangle triangle in triangles)
             {
                 Vector3 centre = (triangle.A.Position + triangle.B.Position + triangle.C.Position) / 3f;
                 var sector = new Vector2Int(Mathf.FloorToInt(centre.x / SectorSize), Mathf.FloorToInt(centre.z / SectorSize));
-                var key = (sector, collision && styles[triangle.Surface].Carriageway);
+                Style style = styles[triangle.Surface];
+                var key = (sector, collision && style.Carriageway, banks != null && style.SharedRoute);
                 if (!groups.TryGetValue(key, out List<Triangle> group)) groups.Add(key, group = new List<Triangle>());
                 group.Add(triangle);
             }
             SectorCount = groups.Count;
             foreach (var entry in groups)
             {
-                string name = "Ground sector " + entry.Key.sector + (entry.Key.road ? " roadway" : "");
+                string name = "Ground sector " + entry.Key.sector +
+                    (entry.Key.road ? " roadway" : entry.Key.sharedRoute ? " footway" : "");
                 var sector = BuildMesh(name, parent, entry.Value, collision, staticJointField);
                 if (entry.Key.road) sector.AddComponent<CityTrafficRoadSurface>();
+                if (banks != null && !entry.Key.sharedRoute)
+                    banks.OwnTerrain(transform, sector, sector.GetComponent<Renderer>().bounds);
                 if (incremental) yield return new CompositionStep("ground_sector", .99f);
             }
         }
@@ -930,9 +935,11 @@ namespace BarPromenade
             private readonly PropertyLayout propertyLayout;
             private readonly PropertyValue[] propertyValues;
 
-            internal Style(Renderer source, int slot, Material material, MaterialPropertyBlock properties, FootstepGroundKind kind, int priority, bool carriageway)
+            internal Style(Renderer source, int slot, Material material, MaterialPropertyBlock properties,
+                FootstepGroundKind kind, int priority, bool carriageway, bool sharedRoute)
             {
                 Material = material; Properties = properties; Kind = kind; Priority = priority; Carriageway = carriageway;
+                SharedRoute = sharedRoute;
                 HasWeather = CityWetSurfaceRegistry.TryReadRegistration(source, slot, out CityWetSurfaceKind wetKind, out Color dryTint) ||
                     CityWetSurfaceRegistry.TryReadRegistration(source, -1, out wetKind, out dryTint);
                 WetKind = wetKind; DryTint = dryTint;
@@ -941,9 +948,10 @@ namespace BarPromenade
                 for (int p = 0; p < propertyValues.Length; p++)
                     propertyValues[p] = new PropertyValue(properties, propertyLayout.Ids[p], propertyLayout.Types[p]);
             }
-            internal Style(Style source, FootstepGroundKind kind, bool carriageway)
+            internal Style(Style source, FootstepGroundKind kind, bool carriageway, bool sharedRoute)
             {
                 Material = source.Material; Properties = source.Properties; Kind = kind; Carriageway = carriageway;
+                SharedRoute = sharedRoute;
                 Priority = source.Priority;
                 HasWeather = source.HasWeather; WetKind = source.WetKind; DryTint = source.DryTint;
                 propertyLayout = source.propertyLayout; propertyValues = source.propertyValues;
@@ -966,11 +974,13 @@ namespace BarPromenade
             internal readonly MaterialPropertyBlock Properties; internal readonly FootstepGroundKind Kind;
             internal readonly int Priority;
             internal readonly bool Carriageway;
+            internal readonly bool SharedRoute;
             internal readonly bool HasWeather; internal readonly CityWetSurfaceKind WetKind; internal readonly Color DryTint;
 
             internal bool Equivalent(Style other, bool includePriority = true)
             {
                 if ((includePriority && Priority != other.Priority) || Carriageway != other.Carriageway ||
+                    (includePriority && SharedRoute != other.SharedRoute) ||
                     Material != other.Material || Kind != other.Kind || HasWeather != other.HasWeather ||
                     (HasWeather && (WetKind != other.WetKind || DryTint != other.DryTint))) return false;
                 if (!ReferenceEquals(propertyLayout, other.propertyLayout)) return false;

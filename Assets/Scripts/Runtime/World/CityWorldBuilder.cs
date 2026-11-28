@@ -51,7 +51,7 @@ namespace BarPromenade
         internal static IEnumerator BuildSteps(
             Transform parent, CityLayout layout, CityGenerationSettings settings,
             CityNightFixturePlan nightPlan, Action<CityWorldResult> completed, bool separateRidge = false,
-            CityDistrictStreamingPlan partition = null, bool ridgeOnly = false)
+            CityDistrictStreamingPlan partition = null, bool ridgeOnly = false, CityBankStreaming banks = null)
         {
             if (parent == null)
             {
@@ -70,7 +70,7 @@ namespace BarPromenade
 
             if (ridgeOnly)
             {
-                yield return BuildRidgeSteps(parent, layout, partition, completed);
+                yield return BuildRidgeSteps(parent, layout, partition, completed, banks);
                 yield break;
             }
 
@@ -164,7 +164,7 @@ namespace BarPromenade
                     world,
                     layout,
                     mountainBoundaryPlan,
-                    partition);
+                    partition, banks: banks);
             CityFringeYardWorldResult fringeYard =
                 CityFringeYardWorldBuilder.Build(
                     world,
@@ -238,8 +238,10 @@ namespace BarPromenade
                 CityChurchCourtyardWorldBuilder.Build(
                     world,
                     churchCourtyardPlan);
+            Transform churchOwner = banks != null && churchPlan != null
+                ? banks.GeometryParent(world, churchPlan.BuildingColliderBounds) : world;
             ChurchEntrance church = CityChurchWorldBuilder.Build(
-                world,
+                churchOwner,
                 churchPlan,
                 walkableArea);
             ReportBlock("cemetery_and_church", blockTimer);
@@ -314,10 +316,11 @@ namespace BarPromenade
             for (int i = 0; i < buildingMasses.Count; i++)
             {
                 lotTimer.Restart();
+                BuildingLot lot = buildingMasses[i];
                 BuildBuilding(
-                    world,
+                    banks != null && lot.HasBuilding ? banks.GeometryParent(world, lot.WorldBounds) : world,
                     layout,
-                    buildingMasses[i],
+                    lot,
                     layout.Seed,
                     emissiveMaterial,
                     walkableArea,
@@ -373,7 +376,7 @@ namespace BarPromenade
             Collider cafeRainShelter = null;
             if (cafePlan != null)
             {
-                cafe = MountainRoadCafeWorldBuilder.Build(world, cafePlan.Cafe);
+                cafe = MountainRoadCafeWorldBuilder.Build(banks?.GeometryParent(world, cafePlan.Bounds) ?? world, cafePlan.Cafe);
                 cafe.Root.name = "City Diner";
                 cafeSite = MountainRoadTerminalSitePlanner.CreateCafeSite(cafePlan.Cafe);
                 MountainRoadTerminalSiteWorldBuilder.Build(cafe.Root.transform, cafeSite)
@@ -420,7 +423,10 @@ namespace BarPromenade
             }
 
             var kioskShelters = new List<Collider>(10);
-            CityHallWorld.Build(world, terraces.CityHall, kioskShelters);
+            var hall = terraces.CityHall;
+            Transform hallOwner = banks != null && hall != null
+                ? banks.GeometryParent(world, hall.Footprint) : world;
+            CityHallWorld.Build(hallOwner, hall, kioskShelters);
             if (partition == null)
             {
                 yield return BuildRidgeGroundAndHomes(ridge, layout, walkableArea,
@@ -453,7 +459,7 @@ namespace BarPromenade
 
             // Litter lies on what every dresser before it has drawn; the
             // plan itself was read with the other world plans.
-            CityLitterWorldBuilder.Build(world, layout, litterPlan);
+            CityLitterWorldBuilder.Build(world, layout, litterPlan, banks);
             ReportBlock(
                 "litter",
                 blockTimer,
@@ -491,7 +497,7 @@ namespace BarPromenade
             if (partition == null) ridgeVegetation.Build(ridge);
             walkableArea.ExcludePolygons(ridgeVegetation.Trunks);
             groundSurface.SetGrassContext(layout, seacoastPlan, decorations: decorationPlan);
-            yield return groundSurface.FinalizeSurfaceSteps(partition != null);
+            yield return groundSurface.FinalizeSurfaceSteps(partition != null, banks);
             groundSurface.BuildSoilTreesAndLeaves(lower: true, ridge: partition == null, cemetery: cemeteryPlan, walkable: walkableArea);
             completed(new CityWorldResult(
                 world.gameObject,
@@ -543,8 +549,9 @@ namespace BarPromenade
         }
 
         private static void BuildRidgeDressing(Transform parent, CityLayout layout, List<Collider> rainShelters,
-            List<CityRailRestSpot> railRests)
+            List<CityRailRestSpot> railRests, CityBankStreaming banks = null)
         {
+            Transform At(Rect footprint) => banks?.GeometryParent(parent, footprint) ?? parent;
             CityHillsideSiteDetails.Build(parent, layout);
             RidgeRavineWorld.Build(parent, layout, rainShelters);
             CityHillsideFurnitureWorld.Build(parent, layout);
@@ -552,7 +559,7 @@ namespace BarPromenade
             var cobbler = CityCobblerSitePlan.ForLayout(layout);
             if (cobbler.IsEnabled)
             {
-                CityCobblerWorld.Build(parent, cobbler, true, out var shelter);
+                CityCobblerWorld.Build(At(cobbler.Bounds), cobbler, true, out var shelter);
                 if (shelter != null) rainShelters.Add(shelter);
             }
 
@@ -561,7 +568,8 @@ namespace BarPromenade
             var glassReturn = CityGlassReturnSitePlan.ForLayout(layout);
             if (glassReturn.IsEnabled)
             {
-                Transform pavilion = CityGlassReturnWorld.Build(parent, glassReturn, true, out var shelter);
+                Transform pavilion = CityGlassReturnWorld.Build(At(CityGlassReturnSitePlan.LandReservation),
+                    glassReturn, true, out var shelter);
                 pavilion.GetComponent<CityGlassReturnWorker>().ConfigureCommute(
                     CityGlassReturnWorkerPlan.ForLayout(layout));
                 if (shelter != null) rainShelters.Add(shelter);
@@ -573,13 +581,15 @@ namespace BarPromenade
 
             CityRailRestSpot.AddRidgePorches(layout, railRests);
             if (RidgeGaragePlan.ForLayout(layout) is { } garages)
-                rainShelters.Add(RidgeGarageWorld.Build(parent, garages, true, railRests));
-            if (RidgeCellarPlan.ForLayout(layout) is { } cellars) RidgeCellarWorld.Build(parent, layout, cellars, true);
-            if (RidgeMotelPlan.ForLayout(layout) is { } motel) RidgeMotelWorld.Build(parent, motel, rainShelters);
+                rainShelters.Add(RidgeGarageWorld.Build(At(garages.Bounds), garages, true, railRests));
+            if (RidgeCellarPlan.ForLayout(layout) is { } cellars)
+                RidgeCellarWorld.Build(At(cellars.Bounds), layout, cellars, true);
+            if (RidgeMotelPlan.ForLayout(layout) is { } motel)
+                RidgeMotelWorld.Build(At(motel.Court), motel, rainShelters);
             RidgeParkingWorld.Build(parent, layout, true);
             if (CityPawnshopPlan.TryCreate(layout, out var pawnshop))
             {
-                CityPawnshopWorld.Build(parent, pawnshop, true, out var shelter);
+                CityPawnshopWorld.Build(At(pawnshop.Bounds), pawnshop, true, out var shelter);
                 if (shelter != null) rainShelters.Add(shelter);
             }
         }

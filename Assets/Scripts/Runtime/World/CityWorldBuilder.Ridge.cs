@@ -8,7 +8,7 @@ namespace BarPromenade
     public static partial class CityWorldBuilder
     {
         private static IEnumerator BuildRidgeSteps(Transform parent, CityLayout layout,
-            CityDistrictStreamingPlan partition, Action<CityWorldResult> completed)
+            CityDistrictStreamingPlan partition, Action<CityWorldResult> completed, CityBankStreaming banks)
         {
             var root = new GameObject("Generated Ridge").transform;
             root.SetParent(parent, false);
@@ -23,19 +23,20 @@ namespace BarPromenade
 
             CityMountainBoundaryPlan mountain = CityMountainBoundaryPlanner.Create(layout);
             GameObject mountainRoot = CityMountainBoundaryWorldBuilder.Build(
-                root, layout, mountain, partition, ridgeOnly: true);
+                root, layout, mountain, partition, ridgeOnly: true, banks: banks);
             RoadWalkableArea walkable = RoadWalkableArea.FromLayout(layout, mountain);
             HomeEntrance home = null;
-            yield return BuildRidgeGroundAndHomes(root, layout, walkable, value => home = value, true);
+            yield return BuildRidgeGroundAndHomes(root, layout, walkable, value => home = value, true, banks);
             yield return new CompositionStep("ridge_terrain_and_homes", .57f);
 
             var shelters = new List<Collider>();
             var railRests = new List<CityRailRestSpot>();
-            BuildRidgeDressing(root, layout, shelters, railRests);
+            BuildRidgeDressing(root, layout, shelters, railRests, banks);
             foreach (var kiosk in CityKioskSites.ForLayout(layout).Sites)
                 if (kiosk.IsRidge)
                 {
-                    RidgeKioskWorld.Build(root, kiosk, true, out var kioskShelters);
+                    Transform owner = banks?.GeometryParent(root, kiosk.ReservedBounds) ?? root;
+                    RidgeKioskWorld.Build(owner, kiosk, true, out var kioskShelters);
                     shelters.AddRange(kioskShelters);
                 }
             CityCoastalInfrastructureWorldBuilder.Build(root, CityCoastalInfrastructurePlan.ForLayout(layout), partition.IsRidge);
@@ -43,27 +44,31 @@ namespace BarPromenade
             CityBalconyWashWorld.Build(root, CityBalconyWashPlan.ForLayout(layout), include: partition.IsRidge);
             CityResidentialEntranceLighting.Build(root);
             var vegetation = CityRidgeVegetationPlan.ForLayout(layout);
-            vegetation.Build(root);
+            if (banks == null)
+                vegetation.Build(root);
+            else
+                foreach (var plant in vegetation.Plants) banks.AddPlant(plant);
             walkable.ExcludePolygons(vegetation.Trunks);
             yield return new CompositionStep("ridge_dressing", .88f);
 
             ground.SetGrassContext(layout);
-            yield return ground.FinalizeSurfaceSteps(true);
+            yield return ground.FinalizeSurfaceSteps(true, banks);
             ground.BuildSoilTreesAndLeaves(lower: false, ridge: true);
             completed(new CityWorldResult(root.gameObject, home, walkable, shelters, layout, mountain, mountainRoot, railRests));
             yield return new CompositionStep("ridge_complete", 1f);
         }
 
         private static IEnumerator BuildRidgeGroundAndHomes(Transform parent, CityLayout layout,
-            RoadWalkableArea walkable, Action<HomeEntrance> completed, bool incremental)
+            RoadWalkableArea walkable, Action<HomeEntrance> completed, bool incremental, CityBankStreaming banks = null)
         {
-            yield return CityHillsideNeighborhoodWorld.BuildSteps(parent, layout, incremental);
+            yield return CityHillsideNeighborhoodWorld.BuildSteps(parent, layout, incremental, banks);
             HomeEntrance home = null;
             if (layout.HasSummitHome)
             {
                 var bars = new List<BarEntrance>();
                 SupermarketEntrance supermarket = null;
-                BuildBuilding(parent, layout, layout.PlayerHome, layout.Seed, CityNightResources.EmissiveMaterial,
+                Transform owner = banks?.GeometryParent(parent, layout.PlayerHome.WorldBounds) ?? parent;
+                BuildBuilding(owner, layout, layout.PlayerHome, layout.Seed, CityNightResources.EmissiveMaterial,
                     walkable, bars, ref home, ref supermarket);
             }
             if (incremental) yield return new CompositionStep("ridge_home", .50f);

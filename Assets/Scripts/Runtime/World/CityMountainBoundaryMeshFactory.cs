@@ -26,7 +26,9 @@ namespace BarPromenade
             Transform parent,
             CityMountainRidgeDescriptor ridge,
             CityLayout layout,
-            Predicate<Vector3> include)
+            Predicate<Vector3> include,
+            CityBankStreaming banks = null,
+            Transform districtWorld = null)
         {
             if (parent == null)
             {
@@ -69,7 +71,7 @@ namespace BarPromenade
                         root = new GameObject(ridge.StableId).transform;
                         root.SetParent(parent, false);
                     }
-                    CreateChunk(root, ridge, first, last, distances, chunkIndex, layout);
+                    CreateChunk(root, ridge, first, last, distances, chunkIndex, layout, banks, districtWorld);
                 }
                 first = last;
                 chunkIndex++;
@@ -94,9 +96,10 @@ namespace BarPromenade
                 new List<int>(closure.TriangleIndices));
         }
 
-        internal static void CreateHeadlandVerge(Transform parent, IReadOnlyList<Vector3> verge, CityLayout layout)
+        internal static void CreateHeadlandVerge(Transform parent, CityMountainRidgeDescriptor ridge, CityLayout layout)
         {
-            var vertices = new List<Vector3>(verge);
+            var beach = CityBeachSandPlan.GetWestCapeBeach(layout);
+            var vertices = CreateHeadlandContactRim(layout, ridge, beach);
             var triangles = new List<int>((vertices.Count - 2) * 3);
             for (int i = 1; i + 1 < vertices.Count; i++)
             {
@@ -108,8 +111,7 @@ namespace BarPromenade
 
             void FinishSandEdge(Mesh mesh, MeshRenderer renderer)
             {
-                var beach = CityBeachSandPlan.GetWestCapeBeach(layout);
-                // Reach pure sand before the buried overlap. Blend the lighting
+                // Reach pure sand before the contact. Blend the lighting
                 // normal into the compacted beach slope along the same rim.
                 float edgeX = beach.WorldBounds.xMin;
                 var distances = new List<Vector4>(vertices.Count);
@@ -134,6 +136,73 @@ namespace BarPromenade
                 GroundSurfaceAppearance.BlendShoulders(renderer, CityBeachSandPlan.CapeBlendWidth, pigment,
                     SurfaceAppearanceCore.CreateDisplayTint(CityExteriorAppearance.BeachSand, recipe.AlbedoCompensation),
                     recipe, response: response, useContourDistance: true);
+            }
+        }
+
+        private static List<Vector3> CreateHeadlandContactRim(CityLayout layout,
+            CityMountainRidgeDescriptor ridge, CitySurfaceDescriptor beach)
+        {
+            // The survey includes a buried margin. The compositor cuts that margin
+            // in XZ, so its sunken height cannot serve as the visible edge.
+            Vector2 yardEnd = ridge.Stations[ridge.LandStationCount - 1].WorldXZ;
+            Vector3 node = layout.GetNodeWorldPosition(beach.Cell);
+            float pavedX = node.x - layout.RoadWidth * .5f;
+            Rect sand = beach.WorldBounds;
+            var corner = new Vector2(pavedX, sand.yMin);
+            if (!CityStreetSupportPlan.ForLayout(layout).TrySampleTop(corner, out float pavedY, out _))
+                throw new InvalidOperationException("Missing pavement at the west cape corner.");
+            var rim = new List<Vector3> { new Vector3(pavedX, pavedY, sand.yMin) };
+
+            // Use the terrain builder's actual edge vertices. Its grade breaks,
+            // talus and beach grid need not coincide with the survey samples.
+            // Axis anchors depend on the whole terrain cell. Clipping its extent
+            // before tessellation would introduce different chords on this edge.
+            Rect yardCell = default;
+            foreach (var surface in layout.Surfaces)
+                if (surface.AreaId == ridge.SourceAreaId && surface.WorldBounds.Contains(
+                    new Vector2((yardEnd.x + pavedX) * .5f, yardEnd.y - .01f)))
+                {
+                    yardCell = surface.WorldBounds;
+                    break;
+                }
+            var yard = EdgeVertices(CitySurfaceKind.OpenGround, yardCell, true);
+            rim.AddRange(yard.Values);
+            var shore = EdgeVertices(CitySurfaceKind.Beach, sand, false);
+
+            int root = ridge.LandStationCount - 1;
+            for (int i = root; i < root + 3; i++) rim.Add(ridge.Stations[i].HeadlandVergeContact);
+            // The last toe crosses into the beach. End the fan on an actual
+            // beach vertex under the rock, then follow its edge to the pavement.
+            float lastToeZ = ridge.Stations[root + 3].HeadlandVergeContact.z;
+            foreach (Vector3 point in shore.Values)
+                if (point.z <= lastToeZ) rim.Add(point);
+            return rim;
+
+            SortedDictionary<float, Vector3> EdgeVertices(CitySurfaceKind kind, Rect cell, bool alongX)
+            {
+                var edge = new SortedDictionary<float, Vector3>();
+                var source = CityTerrainSurfaceWorldBuilder.CreateMeshSource(layout, kind, 1f, null, null,
+                    false, CityBeachSandPlan.MeshPitch, cell);
+                for (int i = 0; i < source.Triangles.Count; i += 3)
+                {
+                    Vector3 a = source.Vertices[source.Triangles[i]], b = source.Vertices[source.Triangles[i + 1]],
+                        c = source.Vertices[source.Triangles[i + 2]];
+                    if (Vector3.Cross(b - a, c - a).y <= 0f) continue;
+                    AddEdge(a, b);
+                    AddEdge(b, c);
+                    AddEdge(c, a);
+                }
+                if (edge.Count < 2) throw new InvalidOperationException($"Missing {kind} edge at the west cape.");
+                return edge;
+
+                void AddEdge(Vector3 a, Vector3 b)
+                {
+                    bool OnRim(Vector3 v) => alongX ? Mathf.Abs(v.z - cell.yMax) < .0001f :
+                        Mathf.Abs(v.x - cell.xMin) < .0001f;
+                    if (!OnRim(a) || !OnRim(b)) return;
+                    edge[alongX ? -a.x : -a.z] = a;
+                    edge[alongX ? -b.x : -b.z] = b;
+                }
             }
         }
 
@@ -309,7 +378,9 @@ namespace BarPromenade
             int last,
             IReadOnlyList<float> distances,
             int chunkIndex,
-            CityLayout layout)
+            CityLayout layout,
+            CityBankStreaming banks,
+            Transform districtWorld)
         {
             var vertices = new List<Vector3>();
             var uvs = new List<Vector2>();
@@ -395,6 +466,7 @@ namespace BarPromenade
             var collision = new GameObject($"{ridge.StableId} Toe Collider {chunkIndex + 1}");
             collision.transform.SetParent(parent, false);
             collision.AddComponent<MeshCollider>().sharedMesh = visible.GetComponent<MeshFilter>().sharedMesh;
+            banks?.OwnTerrain(districtWorld, visible, visible.GetComponent<Renderer>().bounds, collision.transform);
         }
 
         private static GameObject CreateMeshObject(

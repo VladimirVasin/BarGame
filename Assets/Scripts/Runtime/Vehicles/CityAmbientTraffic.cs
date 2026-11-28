@@ -397,7 +397,7 @@ namespace BarPromenade
             for (int i = 0; city.Bus != null && i < city.Bus.VehicleCount; i++)
             {
                 var bus = city.Bus.GetVehicle(i).Actor;
-                if (bus == null || !bus.HasRoutePhase) continue;
+                if (bus == null || !bus.OccupiesRoad) continue;
                 var v = Next(i, new CityTrafficHull(bus.Position, bus.Rotation, bus.LocalVisualBounds, .12f));
                 v.Queued = bus.IsHeldByObstacle || bus.CurrentStopIndex >= 0;
                 if (bus.MotionState == CityBusMotionState.Dwelling || bus.MotionState == CityBusMotionState.RouteEnded ||

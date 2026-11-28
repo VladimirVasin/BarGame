@@ -31,10 +31,12 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(SceneTransitionService.IsTransitioning || AreaTravelService.IsTraveling, Is.False);
             Scene blank = SceneManager.CreateScene("Door Path Composition Cleanup");
             SceneManager.SetActiveScene(blank);
+            Scene city = SceneManager.GetSceneByName(SceneIds.City);
+            if (city.isLoaded) yield return SceneManager.UnloadSceneAsync(city);
             for (int i = SceneManager.sceneCount - 1; i >= 0; i--)
             {
                 Scene scene = SceneManager.GetSceneAt(i);
-                if (scene != blank && (AreaSceneCatalog.TryGetArea(scene.name, out _) ||
+                if (scene.isLoaded && scene != blank && (AreaSceneCatalog.TryGetArea(scene.name, out _) ||
                     scene.name == SceneIds.AreaLoading || scene.name == SceneIds.BarInterior ||
                     scene.name == SceneIds.DoorTransition || scene.name == SceneIds.MainMenu ||
                     scene.name == SceneIds.StairwellInterior || scene.name == SceneIds.CityRidge))
@@ -72,9 +74,7 @@ namespace BarPromenade.Tests.PlayMode
             var boundary = city.World.MountainBoundaryRoot;
             Assert.That(boundary, Is.Not.Null, "A Ridge-only arrival must build the physical mountains.");
             Assert.That(boundary.scene.name, Is.EqualTo(SceneIds.CityRidge));
-            var rim = boundary.transform.Find("Physical Ridges/mountain-south-east-outer-rim");
-            Assert.That(rim, Is.Not.Null);
-            var faces = rim.GetComponentsInChildren<MeshRenderer>();
+            const string rimId = "mountain-south-east-outer-rim";
             var hero = city.Player;
             hero.Motor.SetInputEnabled(false);
             hero.Motor.Teleport(new Vector3(57.9f, 40.6f, -373.7f));
@@ -91,6 +91,9 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(city.LowerDistrictReady, Is.False);
             Assert.That(RenderSettings.fog && city.Night.FogField.Particles.particleCount > 0, Is.True);
             Assert.That(city.Rain.Intensity, Is.GreaterThan(.5f));
+            var faces = Object.FindObjectsByType<MeshRenderer>()
+                .Where(face => face.name.StartsWith(rimId, System.StringComparison.Ordinal)).ToArray();
+            Assert.That(faces, Is.Not.Empty);
 
             using (GameTimeScaleRuntime.AcquirePause())
             {
@@ -103,7 +106,8 @@ namespace BarPromenade.Tests.PlayMode
                         AreaCaptureFixture.CaptureCurrentCamera(camera, SceneIds.City, name);
                     var ray = camera.ViewportPointToRay(new Vector3(horizontal, .5f));
                     Assert.That(Physics.Raycast(ray, out var hit, 35f, Physics.DefaultRaycastLayers,
-                        QueryTriggerInteraction.Ignore) && hit.transform.IsChildOf(rim), Is.True,
+                        QueryTriggerInteraction.Ignore) &&
+                        hit.collider.name.StartsWith(rimId, System.StringComparison.Ordinal), Is.True,
                         $"{name}: expected the rock in the shoulder camera, hit {hit.collider}.");
                     if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) continue;
                     try
@@ -116,6 +120,29 @@ namespace BarPromenade.Tests.PlayMode
                         Is.GreaterThan(8f), name + ": the cliff must remain distinguishable in predawn rain.");
                 }
             }
+        }
+
+        [UnityTest]
+        public IEnumerator BankScenes_KeepTheSameHeroAndBusAcrossDistricts()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+            Assert.That(NewGameStartService.TryStart(NewGameLocation.Ridge, 12 * 60), Is.True);
+            yield return WaitForDoorDestination(SceneIds.City);
+            var city = Object.FindAnyObjectByType<CityGameRoot>();
+            Assert.That(city.RidgeDistrictReady, Is.True);
+            Assert.That(city.LowerDistrictReady, Is.False);
+            Vector3 homeDock = city.World.PlayerHome.ReturnPosition;
+            Scene homeBank = city.ReadyBankSceneAt(homeDock);
+            Assert.That(homeBank.isLoaded, Is.True);
+            Assert.That(city.World.PlayerHome.gameObject.scene, Is.EqualTo(homeBank));
+            AssertBankGeometry(homeBank, "Terraced ground and courts");
+
+            Scene ridge = SceneManager.GetSceneByName(SceneIds.CityRidge);
+            CityBusDirector bus = city.BusVehicles.First(vehicle => vehicle.LineIndex == 2);
+            yield return RideFromRidgeIntoCity(city, bus, ridge, homeDock, independentAscent: true);
+            Assert.That(homeBank.isLoaded, Is.False);
+            yield return WaitForStreaming(() => city.ReadyBankSceneAt(homeDock).isLoaded, "return to the Ridge bank");
+            Assert.That(city.ReadyBankSceneAt(homeDock), Is.Not.EqualTo(homeBank));
         }
 
         [UnityTest]
@@ -169,7 +196,6 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(ridge.isLoaded, Is.True);
             Assert.That(ridge.path, Does.EndWith("/CityRidge.unity"));
             Assert.That(city.World.RidgeRoot.scene, Is.EqualTo(ridge));
-            Assert.That(city.World.PlayerHome.gameObject.scene, Is.EqualTo(ridge));
             Assert.That(city.Player.GameObject.scene, Is.EqualTo(city.Scene));
             Assert.That(city.RidgeDistrictReady, Is.True);
             Assert.That(city.LowerDistrictReady, Is.False, "The first street door must only generate the Ridge.");
@@ -178,6 +204,12 @@ namespace BarPromenade.Tests.PlayMode
             ReportMemory("First street");
 
             Vector3 homeDock = city.World.PlayerHome.ReturnPosition;
+            Scene homeBank = city.ReadyBankSceneAt(homeDock);
+            Assert.That(homeBank.isLoaded, Is.True);
+            Assert.That(homeBank, Is.Not.EqualTo(ridge));
+            Assert.That(city.World.PlayerHome.gameObject.scene, Is.EqualTo(homeBank));
+            GameObject bankRoot = homeBank.GetRootGameObjects().Single();
+            Assert.That(bankRoot.activeInHierarchy, Is.True);
             CityBusDirector hillsideBus = city.BusVehicles.First(bus => bus.LineIndex == 2);
             GameSessionState.EnterHome();
             GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.StreetDoor);
@@ -187,6 +219,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(city.IsDormant, Is.True);
             Assert.That(ridge.isLoaded, Is.True);
             Assert.That(city.World.RidgeRoot.activeInHierarchy, Is.False);
+            Assert.That(bankRoot.activeInHierarchy, Is.False);
 
             GameSessionState.PrepareHomeReturn();
             Assert.That(SceneTransitionService.RequestDoorLoad(
@@ -195,13 +228,17 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(city.IsDormant, Is.False);
             Assert.That(city.World.RidgeRoot.scene, Is.EqualTo(ridge));
             Assert.That(city.World.RidgeRoot.activeInHierarchy, Is.True);
+            Assert.That(city.ReadyBankSceneAt(homeDock), Is.EqualTo(homeBank));
+            Assert.That(bankRoot.activeInHierarchy, Is.True);
             CollectionAssert.Contains(city.BusVehicles, hillsideBus);
             Assert.That(Vector3.Distance(city.Player.GameObject.transform.position, homeDock), Is.LessThan(.5f));
             yield return RideFromRidgeIntoCity(city, hillsideBus, ridge, homeDock);
+            Assert.That(homeBank.isLoaded, Is.False, "Evicting the Ridge also unloads its original bank scene.");
+            yield return WaitForStreaming(() => city.ReadyBankSceneAt(homeDock).isLoaded, "Ridge bank after returning");
         }
 
         private static IEnumerator RideFromRidgeIntoCity(CityGameRoot city, CityBusDirector bus,
-            Scene firstRidgeScene, Vector3 homeDock)
+            Scene firstRidgeScene, Vector3 homeDock, bool independentAscent = false)
         {
             CityBusStopDescriptor stop = bus.Plan.Stops.Last();
             PlayerRuntime hero = city.Player;
@@ -215,6 +252,9 @@ namespace BarPromenade.Tests.PlayMode
             ReportStreamStage(city);
             Assert.That(firstRidgeScene.isLoaded, Is.True);
             Assert.That(Object.FindAnyObjectByType<CityPortController>(), Is.Not.Null);
+            Vector3 west = city.Layout.GetNodeWorldPosition(new Vector2Int(1, 0));
+            yield return WaitForStreaming(() => city.ReadyBankSceneAt(west).isLoaded, "City west bank geometry");
+            AssertBankGeometry(city.ReadyBankSceneAt(west), "Ground sector ");
 
             foreach (var service in city.BusVehicles)
             {
@@ -224,28 +264,7 @@ namespace BarPromenade.Tests.PlayMode
 
             var actor = bus.Actor;
             var ride = city.BusRides[city.BusVehicles.ToList().IndexOf(bus)];
-            float along = Mathf.Max(0, stop.DistanceAlongLink - 8f);
-            CityBusActor.EvaluateLink(bus.Plan.Links[stop.LinkIndex], along, out var spawn, out var heading);
-            actor.PrepareSpawn(bus.Plan, new CityBusSpawnAnchor("ridge-crossing", stop.LinkIndex,
-                along, spawn, heading, stop.RoadEdge), 7u);
-            for (int frame = 0; frame < 260 && !(actor.CurrentStop == stop && actor.DoorsFullyOpen); frame++)
-            {
-                bus.Advance(.08f);
-                yield return null;
-            }
-            Assert.That(actor.CurrentStop, Is.EqualTo(stop));
-            Assert.That(actor.DoorsFullyOpen, Is.True);
-
-            var capsule = hero.GameObject.GetComponent<CharacterController>();
-            var rig = (Player3DCharacterPresentation)hero.Visual;
-            Vector3 pelvis = hero.GameObject.transform.InverseTransformPoint(rig.Registry.Anchors.Pelvis.position);
-            Assert.That(CityBusRidePlan.TryCreate(actor, city.World.WalkableArea, pelvis, capsule.radius,
-                CityBusPassengerDoor.Front, CityStreetSurfacePlanner.Create(city.Layout), out var dock), Is.True);
-            hero.Motor.Teleport(dock.EntryPose.RootPosition);
-            hero.GameObject.transform.rotation = dock.EntryPose.RootRotation;
-            Physics.SyncTransforms();
-            Assert.That(ride.BeginBoarding(), Is.True);
-            yield return WaitForStreaming(() => ride.State == CityBusRideState.Riding, "boarding line 03");
+            yield return BoardAtStop(city, bus, ride, stop);
 
             Transform seat = ride.ActivePlan.SeatAnchor;
             float before = bus.DistanceAlongLoop;
@@ -262,17 +281,38 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(city.BusVehicles, Does.Contain(bus));
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.City));
             AssertPhysicalStreet(actor.Position);
+            CaptureStreamingFrame(city, "line-03-lower");
 
-            // Stay aboard the same vehicle through the Works Bridge leg
-            // and back onto the western ascent.
+            if (independentAscent)
+            {
+                // Some layouts have their transfer stops on the slope itself.
+                // Keep the occupied vehicle and exercise the actual west approach
+                // independently of traffic timing on the rest of the circuit.
+                int approachIndex = bus.Plan.OrderedLinkIndices.First(index =>
+                {
+                    var samples = bus.Plan.Links[index].Samples;
+                    return !districtPlan.IsRidge(samples[0].Position) &&
+                        districtPlan.IsRidge(samples[samples.Count - 1].Position);
+                });
+                var approach = bus.Plan.Links[approachIndex].Samples;
+                float seam = approach.First(sample => districtPlan.IsRidge(sample.Position)).Distance;
+                actor.ApplyDetachedPhase(new CityBusTimetable.Sample(approachIndex,
+                    Mathf.Max(0f, seam - 12f), 0f, -1, 0f, -1), actor.DwellCount, "west_approach_test");
+                yield return null;
+                Assert.That(districtPlan.IsRidge(actor.Position), Is.False);
+                AssertPhysicalStreet(actor.Position);
+            }
+
             for (int frame = 0; frame < 2200 && !districtPlan.IsRidge(actor.Position); frame++)
             {
                 bus.Advance(.12f);
                 yield return null;
                 Assert.That(ride.ActivePlan.SeatAnchor, Is.SameAs(seat));
                 Assert.That(ride.IsPassengerAboard, Is.True);
+                if (independentAscent) AssertPhysicalStreet(actor.Position);
             }
-            Assert.That(districtPlan.IsRidge(actor.Position), Is.True, "Line 03 crossed back onto the Ridge.");
+            Assert.That(districtPlan.IsRidge(actor.Position), Is.True,
+                $"Line 03 should cross back onto the Ridge. Position {actor.Position}, phase {actor.MotionState}.");
             AssertPhysicalStreet(actor.Position);
             CaptureStreamingFrame(city, "line-03-west");
 
@@ -300,12 +340,52 @@ namespace BarPromenade.Tests.PlayMode
             CaptureStreamingFrame(city, "ridge-alone");
         }
 
+        private static IEnumerator BoardAtStop(CityGameRoot city, CityBusDirector bus,
+            CityBusRideController ride, CityBusStopDescriptor stop)
+        {
+            var actor = bus.Actor;
+            PlayerRuntime hero = city.Player;
+            float along = Mathf.Max(0, stop.DistanceAlongLink - 8f);
+            CityBusActor.EvaluateLink(bus.Plan.Links[stop.LinkIndex], along, out var spawn, out var heading);
+            actor.PrepareSpawn(bus.Plan, new CityBusSpawnAnchor("ridge-crossing", stop.LinkIndex,
+                along, spawn, heading, stop.RoadEdge), 7u);
+            for (int frame = 0; frame < 260 && !(actor.CurrentStop == stop && actor.DoorsFullyOpen); frame++)
+            {
+                bus.Advance(.08f);
+                yield return null;
+            }
+            Assert.That(actor.CurrentStop, Is.EqualTo(stop));
+            Assert.That(actor.DoorsFullyOpen, Is.True);
+
+            var capsule = hero.GameObject.GetComponent<CharacterController>();
+            var rig = (Player3DCharacterPresentation)hero.Visual;
+            Vector3 pelvis = hero.GameObject.transform.InverseTransformPoint(rig.Registry.Anchors.Pelvis.position);
+            Assert.That(CityBusRidePlan.TryCreate(actor, city.World.WalkableArea, pelvis, capsule.radius,
+                CityBusPassengerDoor.Front, CityStreetSurfacePlanner.Create(city.Layout), out var dock), Is.True);
+            hero.Motor.Teleport(dock.EntryPose.RootPosition);
+            hero.GameObject.transform.rotation = dock.EntryPose.RootRotation;
+            Physics.SyncTransforms();
+            Assert.That(ride.BeginBoarding(), Is.True);
+            yield return WaitForStreaming(() => ride.State == CityBusRideState.Riding, "boarding line 03");
+        }
+
+        private static void AssertBankGeometry(Scene scene, string terrainName)
+        {
+            var root = scene.GetRootGameObjects().Single();
+            Assert.That(root.GetComponentsInChildren<CityBuildingAssetRegistry>(), Is.Not.Empty);
+            Assert.That(root.GetComponentsInChildren<MeshCollider>()
+                .Any(collider => collider.name.StartsWith(terrainName, System.StringComparison.Ordinal)), Is.True);
+            Assert.That(root.GetComponentsInChildren<CityTrafficRoadSurface>(), Is.Empty);
+        }
+
         private static void AssertPhysicalStreet(Vector3 position)
         {
             Physics.SyncTransforms();
             Assert.That(Physics.RaycastAll(position + Vector3.up * .45f, Vector3.down, 1.4f)
-                .Any(hit => hit.collider.GetComponent<FootstepGround>() != null),
-                Is.True, "The bus must cross over a composed, physical street.");
+                .Any(hit => hit.collider.GetComponent<CityTrafficRoadSurface>() != null &&
+                    (hit.collider.gameObject.scene.name == SceneIds.City ||
+                     hit.collider.gameObject.scene.name == SceneIds.CityRidge)),
+                Is.True, $"The bus must cross over a physical street owned by the shared routes at {position}.");
         }
 
         private static void CaptureStreamingFrame(CityGameRoot city, string frame)

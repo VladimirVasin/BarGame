@@ -8,7 +8,7 @@ namespace BarPromenade
     {
         // One terrain skin per bank. Breaks follow each porch and stair opening,
         // so physics, paving and bare earth use the same triangles at their seams.
-        internal static IEnumerator BuildSteps(Transform root, CityLayout layout, bool incremental)
+        internal static IEnumerator BuildSteps(Transform root, CityLayout layout, bool incremental, CityBankStreaming banks = null)
         {
             var streets = CityHillsideStreetPlan.ForLayout(layout);
             if (streets.Routes.Count == 0) yield break;
@@ -19,7 +19,7 @@ namespace BarPromenade
                 var road = grid.Road;
                 var bank = new GameObject(road.Bank == CityTerraceTransportBank.East
                     ? "Balcony Courts" : "Stepped Residences").transform;
-                bank.SetParent(root, false);
+                bank.SetParent(banks?.GeometryParent(root, CityHillsideNeighborhoodPlan.TerrainBounds(road)) ?? root, false);
                 foreach (var house in district.Buildings)
                 {
                     if (house.Bank != road.Bank) continue;

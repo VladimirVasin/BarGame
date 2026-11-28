@@ -283,7 +283,7 @@ namespace BarPromenade
             for (int i = 0; buses != null && i < buses.VehicleCount; i++)
             {
                 CityBusActor bus = buses.GetVehicle(i).Actor;
-                if (bus == null || !bus.HasRoutePhase) continue;
+                if (bus == null || !bus.OccupiesRoad) continue;
                 conflict = Mathf.Min(conflict, FindBusPathConflict(
                     road,
                     carDistance,
@@ -334,7 +334,7 @@ namespace BarPromenade
             for (int i = 0; buses != null && i < buses.VehicleCount; i++)
             {
                 CityBusActor bus = buses.GetVehicle(i).Actor;
-                if (bus != null && bus.HasRoutePhase && IsCrossedByVehicle(crossing, approach,
+                if (bus != null && bus.OccupiesRoad && IsCrossedByVehicle(crossing, approach,
                     bus.Position, bus.TravelDirection, bus.Speed, ResolveHalfLength(bus))) return true;
             }
             return false;

@@ -481,8 +481,8 @@ namespace BarPromenade
             AddSea(14.7f, 21.3f, .75f, 5.2f, .53f);
             AddSea(16f, 23.5f, -1.35f, 2.4f, .46f);
 
-            // The street slab, yard and beach are tessellated separately. Bury each
-            // rim slightly inside its neighbour so even their coarse triangles meet.
+            // Give the surveyed footprint a small overlap with its neighbours.
+            // The drawn surface follows their actual mesh edges.
             const float overlap = .18f;
             float roadY = road.y + CityStreetSurfacePlanner.RoadTop - .06f;
             var verge = new List<Vector3> { new Vector3(road.x - halfRoad + overlap, roadY, road.z + halfRoad - overlap) };
@@ -493,7 +493,7 @@ namespace BarPromenade
             for (int i = rootIndex; i <= rootIndex + 3; i++)
             {
                 var station = stations[i];
-                verge.Add(station.Toe + station.OutwardNormal * .85f);
+                verge.Add(station.HeadlandVergeContact);
             }
             float beachX = sand.xMin + overlap;
             float firstSandZ = stations[rootIndex + 3].WorldXZ.y;

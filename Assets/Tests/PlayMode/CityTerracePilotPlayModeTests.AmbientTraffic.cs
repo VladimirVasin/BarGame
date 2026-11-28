@@ -251,7 +251,92 @@ namespace BarPromenade.Tests.PlayMode
                     through.DistanceAlongLoop - throughStart > 22f) yield break;
             }
             Assert.Fail("Queue did not clear. Sedan " + sedan.Position + " physical blocker " + sedan.PhysicalBlocker?.name +
-                ", route 02 " + turning.Actor.Position + ", route 03 " + through.Actor.Position);
+                ", route 02 " + DescribeTraffic(turning) + ", route 03 " + DescribeTraffic(through));
+        }
+
+        [UnityTest]
+        [Category("CityTrafficPassage")]
+        public IEnumerator LiveCity_OpposingBusesWaitOutsideTheWholeTurn()
+        {
+            yield return LoadProductionCity();
+            Time.timeScale = 0f;
+            var route02 = city.Bus.GetVehicle(2);
+            var route03 = city.Bus.GetVehicle(5);
+            var traffic = city.AmbientTraffic;
+            traffic.AutoAdvance = false;
+            city.Player.Motor.SetInputEnabled(false);
+            const string turn02 = "bus:junction:9:1:right-wide:8:1:9:0:route-02:84";
+            const string turn03 = "bus-route:default-coastal:route-03:link:4";
+            // The November 28 log ends with both noses committed at these stations.
+            // Start upstream, then repeat with 03 already entering while 02 is still away.
+            foreach (var approach in new[] {
+                (rewind02: 30f, rewind03: 30f, distant: false, timeJump: false),
+                (rewind02: 45f, rewind03: 3f, distant: true, timeJump: false),
+                (rewind02: 0f, rewind03: 0f, distant: false, timeJump: true) })
+            {
+                city.Player.Motor.Teleport(approach.distant ? new Vector3(0f, 5f, 180f) : new Vector3(81f, 6.3f, -143.8f));
+                if (approach.timeJump)
+                {
+                    // A clock jump can put both timetable phases inside the recorded
+                    // conflict. Only one may occupy the street until it is clear.
+                    SeekDetached(route02, turn02, 31.0719f);
+                    SeekDetached(route03, turn03, 26.1974f);
+                    CityBusDirector.RejoinTrafficAfterTimeJump(city.BusVehicles);
+                    Assert.That(route02.Actor.OccupiesRoad, Is.True);
+                    Assert.That(route03.Actor.OccupiesRoad, Is.False);
+                }
+                else
+                {
+                    PlaceBus(route02, turn02, 31.0719f, approach.rewind02);
+                    PlaceBus(route03, turn03, 26.1974f, approach.rewind03);
+                }
+                Physics.SyncTransforms();
+                float start02 = route02.DistanceAlongLoop, start03 = route03.DistanceAlongLoop;
+                bool cleared02 = false, cleared03 = false;
+                var first = approach.distant ? route02 : route03;
+                var second = approach.distant ? route03 : route02;
+                for (int tick = 0; tick < 1400; tick++)
+                {
+                    traffic.Advance(.05f);
+                    first.Advance(.05f);
+                    second.Advance(.05f);
+                    Physics.SyncTransforms();
+                    if (route02.Actor.OccupiesRoad && route03.Actor.OccupiesRoad)
+                        Assert.That(route02.Actor.TrafficHullAt(0).Overlaps(route03.Actor.TrafficHullAt(0)), Is.False,
+                            "Bus bodies touched at step " + tick);
+                    cleared02 = TravelFrom(route02, start02) > approach.rewind02 + 24f;
+                    cleared03 = TravelFrom(route03, start03) > approach.rewind03 + 24f;
+                    if (approach.distant && cleared02) Assert.That(cleared03, Is.True, "The bus already in the turn must clear first.");
+                    if (cleared02 && cleared03) break;
+                    if (tick % 100 == 0) yield return null;
+                }
+                if (!cleared02 || !cleared03)
+                    Assert.Fail($"Both buses must pass. Approach={approach}, 02={DescribeTraffic(route02)}, 03={DescribeTraffic(route03)}");
+                Assert.That(route02.Actor.IsSpawned, Is.EqualTo(!approach.distant));
+                Assert.That(route03.Actor.IsSpawned, Is.EqualTo(!approach.distant));
+            }
+
+            static float TravelFrom(CityBusDirector bus, float start)
+            {
+                float travel = bus.DistanceAlongLoop - start;
+                return travel < -bus.Plan.LoopLength * .5f ? travel + bus.Plan.LoopLength : travel;
+            }
+
+            static void SeekDetached(CityBusDirector bus, string linkId, float along)
+            {
+                bus.PrepareForDetachedTravel();
+                int index = Enumerable.Range(0, bus.Plan.Links.Count).Single(i => bus.Plan.Links[i].Id == linkId);
+                var timetable = CityBusTimetable.ForPlan(bus.Plan);
+                double target = timetable.TimeAt(index, along);
+                bus.AdvanceDetached(CityBusTimetable.Wrap(target - bus.CapturePhase().Phase, timetable.Duration), false);
+            }
+        }
+
+        private static string DescribeTraffic(CityBusDirector bus)
+        {
+            var obstacle = bus.ResolveObstacleState();
+            return $"{bus.Actor.Position} {bus.Actor.MotionState}, {obstacle.Kind} {obstacle.RoadCollider?.name ?? obstacle.Id}" +
+                $"[{obstacle.Index}] at {obstacle.ForwardClearance:F2} m";
         }
 
         [UnityTest]

@@ -100,16 +100,34 @@ namespace BarPromenade
         private readonly List<Vector3> skinVertices = new List<Vector3>(2048);
         private readonly List<int> skinTriangles = new List<int>(6144);
         private CityRainGeometry<Receiver> statics;
+        private readonly Transform[] bankRoots = new Transform[4];
+        private readonly CityRainGeometry<Receiver>[] bankGeometry = new CityRainGeometry<Receiver>[4];
         private Mesh posedSkin;
         private int cachedFaces;
         private int buildsLeft, skinBakesLeft;
 
-        internal void Rebuild(Transform world, Transform extra)
+        internal void Rebuild(Transform world, Transform extra, IReadOnlyList<Transform> banks = null)
         {
             var receivers = new List<CityRainGeometry<Receiver>.Item>(1024);
             Collect(world, false, null, receivers);
             if (extra != null && !extra.IsChildOf(world)) Collect(extra, false, null, receivers);
+            if (banks != null)
+                foreach (Transform bank in banks) Collect(bank, false, null, receivers);
             statics = new CityRainGeometry<Receiver>(receivers.ToArray());
+        }
+
+        internal void BindBank(int index, Transform root)
+        {
+            if (ReferenceEquals(bankRoots[index], root)) return;
+            bankRoots[index] = root;
+            if (root == null)
+            {
+                bankGeometry[index] = null;
+                return;
+            }
+            var receivers = new List<CityRainGeometry<Receiver>.Item>();
+            Collect(root, false, null, receivers);
+            bankGeometry[index] = new CityRainGeometry<Receiver>(receivers.ToArray());
         }
 
         internal void BeginFrame()
@@ -193,7 +211,7 @@ namespace BarPromenade
         internal bool Trace(Ray ray, float limit, out Contact contact)
         {
             var probe = new Probe { Index = this, Ray = ray };
-            statics?.Trace(ray, ref limit, ref probe);
+            TraceScenery(ray, ref limit, ref probe);
             foreach (MovingGroup group in visibleMoving)
             {
                 Vector3 centre = group.Root.position + Vector3.up;
@@ -209,9 +227,15 @@ namespace BarPromenade
         internal bool TraceStatic(Ray ray, float limit, out Contact contact)
         {
             var probe = new Probe { Index = this, Ray = ray };
-            statics?.Trace(ray, ref limit, ref probe);
+            TraceScenery(ray, ref limit, ref probe);
             contact = probe.Hit;
             return probe.Found;
+        }
+
+        private void TraceScenery(Ray ray, ref float limit, ref Probe probe)
+        {
+            statics?.Trace(ray, ref limit, ref probe);
+            foreach (var geometry in bankGeometry) geometry?.Trace(ray, ref limit, ref probe);
         }
 
         private bool TryReceiver(Receiver receiver, Ray ray, float limit,
@@ -428,6 +452,8 @@ namespace BarPromenade
             if (posedSkin != null) UnityEngine.Object.Destroy(posedSkin);
             cache.Clear();
             statics = null;
+            Array.Clear(bankRoots, 0, bankRoots.Length);
+            Array.Clear(bankGeometry, 0, bankGeometry.Length);
             moving.Clear();
             visibleMoving.Clear();
         }

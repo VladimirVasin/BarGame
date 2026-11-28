@@ -10,7 +10,7 @@ namespace BarPromenade
     internal static class CityMountainTalusWorldBuilder
     {
         internal static void Build(Transform parent, CityLayout layout, CityMountainBoundaryPlan boundary,
-            Predicate<Vector3> include)
+            Predicate<Vector3> include, CityBankStreaming banks = null, Transform districtWorld = null)
         {
             var talus = CityMountainTalusPlan.ForLayout(layout);
             var ground = CityHillsideGroundPlan.ForLayout(layout);
@@ -74,6 +74,7 @@ namespace BarPromenade
                 CityMountainSurfaceAppearance.ApplyPhysicalRidge(renderer, new Color(.235f, .26f, .235f));
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
                 FootstepGround.Stamp(rock, FootstepGroundKind.Stone);
+                banks?.OwnTerrain(districtWorld, rock, renderer.bounds);
             }
         }
     }

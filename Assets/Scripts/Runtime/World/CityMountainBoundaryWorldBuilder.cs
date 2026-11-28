@@ -48,7 +48,8 @@ namespace BarPromenade
             CityLayout layout,
             CityMountainBoundaryPlan plan,
             CityDistrictStreamingPlan partition = null,
-            bool ridgeOnly = false)
+            bool ridgeOnly = false,
+            CityBankStreaming banks = null)
         {
             if (parent == null)
             {
@@ -77,9 +78,10 @@ namespace BarPromenade
                 ridgeOnly ? partition.IsRidge : partition.IsLower;
             if (!ridgeOnly && plan.HasSouthWestCornerClosure)
             {
-                CityMountainBoundaryMeshFactory.CreateCornerClosure(
+                GameObject closure = CityMountainBoundaryMeshFactory.CreateCornerClosure(
                     root.transform,
                     plan.SouthWestCornerClosure);
+                banks?.OwnTerrain(parent, closure, closure.GetComponent<Renderer>().bounds);
             }
 
             Transform ridges = new GameObject("Physical Ridges").transform;
@@ -87,15 +89,15 @@ namespace BarPromenade
             for (int index = 0; index < plan.Ridges.Count; index++)
             {
                 if (!ridgeOnly && plan.Ridges[index].HeadlandVerge != null)
-                    CityMountainBoundaryMeshFactory.CreateHeadlandVerge(root.transform, plan.Ridges[index].HeadlandVerge, layout);
+                    CityMountainBoundaryMeshFactory.CreateHeadlandVerge(root.transform, plan.Ridges[index], layout);
                 CityMountainBoundaryMeshFactory.CreateRidge(
                     ridges,
                     plan.Ridges[index],
                     layout,
-                    include);
+                    include, banks, parent);
             }
 
-            CityMountainTalusWorldBuilder.Build(root.transform, layout, plan, include);
+            CityMountainTalusWorldBuilder.Build(root.transform, layout, plan, include, banks, parent);
 
             if (!ridgeOnly && plan.HasTunnel)
             {

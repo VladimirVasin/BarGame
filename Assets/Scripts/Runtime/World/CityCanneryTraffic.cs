@@ -45,7 +45,7 @@ namespace BarPromenade
             for (int i = 0; director != null && i < director.VehicleCount; i++)
             {
                 CityBusActor bus = director.GetVehicle(i).Actor;
-                if (bus == null || !bus.HasRoutePhase) continue;
+                if (bus == null || !bus.OccupiesRoad) continue;
                 float reach = bus.LocalVisualBounds.size.magnitude + bus.GetRequiredStoppingDistance() + BodyRadius + 1f;
                 if (candidate.Count == 0 || sweepBounds.SqrDistance(bus.Position) > reach * reach) continue;
                 // The bus owns space it already occupies. A moving bus also

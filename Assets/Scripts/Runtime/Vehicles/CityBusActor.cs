@@ -133,12 +133,12 @@ namespace BarPromenade
         public bool IsSpawned => presentation != null;
         internal bool RunsWithoutModel { get; set; }
         internal bool HasRoutePhase => isPrepared && (RunsWithoutModel || IsSpawned);
+        internal bool WaitingForRoadEntry { get; set; }
+        internal bool OccupiesRoad => HasRoutePhase && !WaitingForRoadEntry;
         public bool IsYielding { get; private set; }
         private CityBusBlockerKind blockingRoadUser;
         internal bool IsHeldByVehicle => MotionState == CityBusMotionState.Yielding && speed < .02f &&
             blockingRoadUser is CityBusBlockerKind.BusBody or CityBusBlockerKind.AmbientCar or CityBusBlockerKind.CanneryTruck;
-        internal bool IsHeldByRoadUser => IsHeldByVehicle || MotionState == CityBusMotionState.Yielding && speed < .02f &&
-            blockingRoadUser is CityBusBlockerKind.Pedestrian or CityBusBlockerKind.Player;
         public bool IsBraking { get; private set; }
         public CityBusMotionState MotionState { get; private set; } =
             CityBusMotionState.Dormant;
@@ -1477,6 +1477,7 @@ namespace BarPromenade
             pendingTravel = 0f;
             randomState = 0u;
             isPrepared = false;
+            WaitingForRoadEntry = false;
             serviceHolds.Clear();
             occupants.Clear();
             servedStopIds.Clear();
