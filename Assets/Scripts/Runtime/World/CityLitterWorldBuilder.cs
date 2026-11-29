@@ -26,7 +26,7 @@ namespace BarPromenade
             foreach (CityLitterPart part in plan.Parts)
             {
                 if (banks != null && !part.Item.Solid)
-                    banks.AddLitter(part);
+                    banks.AddLitter(parent, part);
                 else
                     Place(root, layout, streets, instancer, part);
             }

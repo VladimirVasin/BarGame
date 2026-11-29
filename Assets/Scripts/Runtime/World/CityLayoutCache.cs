@@ -197,6 +197,7 @@ namespace BarPromenade
                 CityEastRoadProfile.Load();
                 CityLitterCatalog.Load();
                 CityElectricalClearanceGeometry.PrepareInputs();
+                RidgeRavinePlan.PrepareInputs();
                 _ = CityCobblerAssetProvider.Geometry;
                 _ = CityCobblerYardWorld.Geometry;
                 if (includeCity)
@@ -238,9 +239,16 @@ namespace BarPromenade
             pending.IncludesCity = includeCity;
             pending.Task = Task.Run(async () =>
             {
-                CityLayout layout = (homeWork == null
-                    ? await layoutWork.ConfigureAwait(false)
-                    : (await homeWork.ConfigureAwait(false)).Layout);
+                CityLayout layout = await layoutWork.ConfigureAwait(false);
+                if (homeWork != null)
+                {
+                    try { await homeWork.ConfigureAwait(false); }
+                    catch (Exception) when (!stop.IsCancellationRequested)
+                    {
+                        // The City can reuse the immutable layout even if Home
+                        // presentation planning did not finish.
+                    }
+                }
                 lock (CityPlanGate)
                 {
                     stop.ThrowIfCancellationRequested();
@@ -401,7 +409,8 @@ namespace BarPromenade
                     GameLog.Field("seed", seed),
                     GameLog.Field("wait_ms", wait.ElapsedMilliseconds),
                     GameLog.Field("exception", exception.GetType().Name),
-                    GameLog.Field("message", exception.GetBaseException().Message));
+                    GameLog.Field("message", exception.GetBaseException().Message),
+                    GameLog.Field("stack", exception.GetBaseException().StackTrace));
                 return;
             }
             finally
@@ -525,6 +534,9 @@ namespace BarPromenade
             public PrimedTerrainSources Terrain { get; }
         }
 
+        internal static bool IsCanonicalNightPlan(CityLayout layout, CityNightFixturePlan plan) =>
+            nightPlans.TryGetValue(layout, out var original) && ReferenceEquals(original, plan);
+
         internal static CityNightFixturePlan GetOrCreateNightPlan(
             CityLayout layout)
         {
@@ -535,7 +547,7 @@ namespace BarPromenade
 
             return nightPlans.GetValue(
                 layout,
-                CityNightFixturePlanner.CreatePlan);
+                city => CitySectorArchive.CanRead(city) ? CitySectorFixtures.ReadNight() : CityNightFixturePlanner.CreatePlan(city));
         }
 
         /// <summary>
@@ -869,7 +881,7 @@ namespace BarPromenade
         /// previous city. Float fields compare exactly - a value that is
         /// not bit-identical is a different generation input.
         /// </summary>
-        private static bool SettingsEqual(
+        internal static bool SettingsEqual(
             CityGenerationSettings cached,
             CityGenerationSettings requested)
         {
@@ -934,7 +946,7 @@ namespace BarPromenade
             var result = new PrimedTerrainSources(layout);
             result.Set(
                 PrimedTerrainSourceKind.BeachVisual,
-                CityTerrainSurfaceWorldBuilder.CreateMeshSource(
+                CityTerrainSurfaceWorldBuilder.SampleDistrictSource(
                     layout,
                     CitySurfaceKind.Beach,
                     sandTile,
@@ -944,7 +956,7 @@ namespace BarPromenade
                     CityBeachSandPlan.MeshPitch));
             result.Set(
                 PrimedTerrainSourceKind.BeachCollision,
-                CityTerrainSurfaceWorldBuilder.CreateMeshSource(
+                CityTerrainSurfaceWorldBuilder.SampleDistrictSource(
                     layout,
                     CitySurfaceKind.Beach,
                     sandTile,
@@ -954,7 +966,7 @@ namespace BarPromenade
                     CityBeachSandPlan.CollisionPitch));
             result.Set(
                 PrimedTerrainSourceKind.Seabed,
-                CityTerrainSurfaceWorldBuilder.CreateMeshSource(
+                CityTerrainSurfaceWorldBuilder.SampleDistrictSource(
                     layout,
                     CitySurfaceKind.Beach,
                     sandTile,

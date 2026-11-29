@@ -159,7 +159,9 @@ namespace BarPromenade
         // Reuse the municipal bulb geometry, day floor and moving pool. Place poles
         // at the outside of the paving; never consume a stair or a doorway as an anchor.
         internal static void AppendHillsideLamps(CityLayout layout, List<StreetLampDescriptor> lamps) =>
-            lamps.AddRange(HillsideLampPlans.GetValue(layout, CreateHillsideLamps));
+            lamps.AddRange(HillsideLampPlans.GetValue(layout, city => CitySectorArchive.CanRead(city)
+                ? new List<StreetLampDescriptor>(CitySectorFixtures.ReadNight(CitySectorFixtures.HillsideLights).StreetLamps)
+                : CreateHillsideLamps(city)));
 
         private static List<StreetLampDescriptor> CreateHillsideLamps(CityLayout layout)
         {

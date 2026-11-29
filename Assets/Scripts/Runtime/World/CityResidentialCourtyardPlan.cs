@@ -165,7 +165,7 @@ namespace BarPromenade
     /// the final entrances. This is separate from the four shallow facade scenes.
     /// It never asks the downstream walkable-area or ground compositor to plan.
     /// </summary>
-    public sealed class CityResidentialCourtyardPlan
+    public sealed partial class CityResidentialCourtyardPlan
     {
         public const int MaximumCourtCount = 6;
         public const int MaximumPropsPerCourt = 6;
@@ -213,7 +213,7 @@ namespace BarPromenade
         public static CityResidentialCourtyardPlan ForLayout(CityLayout layout)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
-            return Plans.GetValue(layout, Create);
+            return Plans.GetValue(layout, city => CitySectorArchive.CanRead(city) ? ReadBaked(city) : Create(city));
         }
 
         public bool TryResolveSurface(Vector2 point, out CityResidentialCourtyardSurfaceKind kind)

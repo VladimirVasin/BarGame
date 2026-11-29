@@ -20,13 +20,16 @@ namespace BarPromenade
                 var bank = new GameObject(road.Bank == CityTerraceTransportBank.East
                     ? "Balcony Courts" : "Stepped Residences").transform;
                 bank.SetParent(banks?.GeometryParent(root, CityHillsideNeighborhoodPlan.TerrainBounds(road)) ?? root, false);
+                var load = CityHillsideMeshPair.Read(layout, GroundFile(grid));
                 foreach (var house in district.Buildings)
                 {
                     if (house.Bank != road.Bank) continue;
-                    BuildHouse(bank, layout, house);
+                    Transform owner = banks?.GeometryParent(root, house.FoundationBounds) ?? bank;
+                    BuildHouse(owner, layout, house);
                     if (incremental) yield return new CompositionStep("ridge_bank_house", .43f);
                 }
-                BuildGround(bank, grid);
+                if (load != null) yield return load;
+                BuildGround(bank, grid, baked: load?.GetAwaiter().GetResult());
                 if (incremental) yield return new CompositionStep("ridge_bank_ground", .45f);
             }
             var court = new GameObject("Shared passage court").transform;
@@ -34,7 +37,8 @@ namespace BarPromenade
             var paving = Resources.Load<GameObject>(CityTerracePilotWorld.ResourceFolder + "TerraceCourt");
             foreach (var house in district.SharedCourtBuildings)
             {
-                if (!house.Lot.IsPlayerHome) BuildHouse(court, layout, house);
+                if (!house.Lot.IsPlayerHome)
+                    BuildHouse(banks?.GeometryParent(root, house.FoundationBounds) ?? court, layout, house);
                 if (house.Lot.Cell == CityCourtDoorCourtesy.Address) CityCourtDoorCourtesy.Build(court, house);
                 CityHillsideHousePresentation.BuildApron(court, paving, house);
                 if (incremental) yield return new CompositionStep("ridge_shared_court", .47f);
@@ -64,7 +68,10 @@ namespace BarPromenade
             return depth;
         }
 
-        internal static void BuildGround(Transform parent, CityHillsideGroundGrid grid, Rect? retained = null)
+        private static string GroundFile(CityHillsideGroundGrid grid) =>
+            grid.Road.Bank == CityTerraceTransportBank.East ? "hillside-east.bin" : "hillside-west.bin";
+
+        private static Mesh CreateGround(CityHillsideGroundGrid grid, Rect? retained, CityHillsideStairCut stairCuts)
         {
             int columns = grid.Columns;
             var vertices = new Vector3[columns * grid.Rows];
@@ -72,7 +79,6 @@ namespace BarPromenade
             var earth = new List<int>();
             var concrete = new List<int>();
             var access = CityHillsideAccessPlan.ForLayout(grid.Layout);
-            var stairCuts = new CityHillsideStairCut();
             System.Func<int, int, Vector3> vertex = grid.Vertex;
             System.Func<int, int, bool> isCut = (col, row) => grid.CellSurface(col, row) == CityHillsideGroundGrid.Surface.Cut;
             for (int row = 0; row < grid.Rows; row++)
@@ -105,6 +111,14 @@ namespace BarPromenade
                 vertices, uv, true, earth, concrete);
             CityPawnshopBenchTerraceWorld.CutGroundMesh(grid.Layout, mesh, stairCuts);
             CityMountainTalusAppearance.BakeGround(mesh, grid.Layout);
+            return mesh;
+        }
+
+        internal static void BuildGround(Transform parent, CityHillsideGroundGrid grid, Rect? retained = null,
+            CityHillsideMeshPair baked = null)
+        {
+            var stairCuts = baked == null ? new CityHillsideStairCut() : null;
+            var mesh = baked?.Ground.Create("Hillside banks and door aprons") ?? CreateGround(grid, retained, stairCuts);
             var go = new GameObject("Terraced ground and courts");
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -128,7 +142,12 @@ namespace BarPromenade
                 FootstepGroundKind.Concrete, FootstepGroundKind.Concrete, FootstepGroundKind.Grass,
                 FootstepGroundKind.Stone, FootstepGroundKind.Stone);
 
-            stairCuts.Build(parent, retained.HasValue);
+            if (baked?.Cuts != null)
+                CityHillsideStairCut.Attach(parent, retained.HasValue, baked.Cuts.Create(CityHillsideStairCut.ObjectName));
+            Mesh cuts = stairCuts?.Build(parent, retained.HasValue);
+#if UNITY_EDITOR
+            if (!retained.HasValue) CityHillsideMeshPair.Save(GroundFile(grid), mesh, cuts);
+#endif
         }
     }
 }

@@ -40,7 +40,7 @@ namespace BarPromenade
             court.tables[0] = Find("Table0");
             court.tables[1] = Find("Table1");
 
-            foreach (MeshRenderer renderer in Find("Floor").GetComponentsInChildren<MeshRenderer>())
+            foreach (MeshRenderer renderer in Find("Floor").GetComponentsInChildren<MeshRenderer>(true))
             {
                 CityWetSurfaceRegistry.Register(renderer, CityWetSurfaceKind.Sidewalk);
                 if (interactive)
@@ -90,7 +90,7 @@ namespace BarPromenade
             }
 
             Transform lens = Find("Lens");
-            foreach (var renderer in lens.GetComponentsInChildren<MeshRenderer>())
+            foreach (var renderer in lens.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (!renderer.name.EndsWith("_KioskLampGlass", StringComparison.Ordinal)) continue;
                 renderer.sharedMaterial = CityNightResources.EmissiveMaterial;
@@ -124,7 +124,7 @@ namespace BarPromenade
 
         private static void AddCollision(Transform part)
         {
-            foreach (var filter in part.GetComponentsInChildren<MeshFilter>())
+            foreach (var filter in part.GetComponentsInChildren<MeshFilter>(true))
                 filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
         }
 

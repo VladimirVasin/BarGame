@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using System.IO;
+using System.Security.Cryptography;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -172,7 +174,7 @@ namespace BarPromenade
             CityTerrainMeshSource source = default;
             if (background)
             {
-                var sample = Task.Run(() => CreateMeshSource(layout, kind, worldUvTileSize,
+                var sample = Task.Run(() => SampleDistrictSource(layout, kind, worldUvTileSize,
                     excavations, areaFilter, false, CityBeachSandPlan.MeshPitch));
                 yield return sample;
                 source = sample.GetAwaiter().GetResult();
@@ -426,6 +428,44 @@ namespace BarPromenade
         /// blend a coarse chord would miss (see
         /// <see cref="CityBeachSandPlan.CollisionPitch"/>).
         /// </summary>
+        internal static CityTerrainMeshSource SampleDistrictSource(CityLayout layout, CitySurfaceKind kind,
+            float? tile, IReadOnlyList<Rect> cuts, CityTerrainSurfaceAreaFilter filter, bool seabed, float pitch)
+        {
+            bool baked = CitySectorArchive.CanRead(layout);
+#if UNITY_EDITOR
+            bool exporting = CitySectorArchive.OutputDirectory != null && layout.UsesBakedSectors;
+#else
+            const bool exporting = false;
+#endif
+            if (!baked && !exporting) return CreateMeshSource(layout, kind, tile, cuts, filter, seabed, pitch);
+
+            using var query = new MemoryStream();
+            using var key = new BinaryWriter(query);
+            key.Write((int)kind); key.Write(tile ?? -1f); key.Write(seabed); key.Write(pitch);
+            foreach (var area in layout.Surfaces) key.Write(filter?.Includes(area.AreaId) ?? true);
+            if (cuts != null) foreach (Rect cut in cuts) { key.Write(cut.x); key.Write(cut.y); key.Write(cut.width); key.Write(cut.height); }
+            using var digest = SHA256.Create();
+            string file = "source-" + BitConverter.ToString(digest.ComputeHash(query.ToArray())).Replace("-", "") + ".bin";
+            if (baked && File.Exists(Path.Combine(CitySectorArchive.DirectoryPath, file)))
+            {
+                using var r = CitySectorArchive.Open(file);
+                return new CityTerrainMeshSource(new List<Vector3>(r.ReadArray<Vector3>()), new List<Vector3>(r.ReadArray<Vector3>()),
+                    new List<Vector2>(r.ReadArray<Vector2>()), new List<int>(r.ReadArray<int>()));
+            }
+            var source = CreateMeshSource(layout, kind, tile, cuts, filter, seabed, pitch);
+#if UNITY_EDITOR
+            if (exporting && !source.IsEmpty)
+            {
+                using var output = File.Create(Path.Combine(CitySectorArchive.OutputDirectory, file));
+                CitySectorArchive.WriteRecord(output, w => {
+                    w.WriteArray(source.Vertices.ToArray()); w.WriteArray(source.Normals.ToArray());
+                    w.WriteArray(source.Uvs.ToArray()); w.WriteArray(source.Triangles.ToArray());
+                });
+            }
+#endif
+            return source;
+        }
+
         internal static CityTerrainMeshSource CreateMeshSource(
             CityLayout layout,
             CitySurfaceKind kind,

@@ -160,6 +160,7 @@ namespace BarPromenade
         internal IEnumerator FinalizeSurfaceSteps(bool background, CityBankStreaming banks = null)
         {
             if (sealedSurface) yield break;
+            yield return OpenSectorArchive(banks);
             using var partitionAllocations = CreatePartitionAllocationRecorder(out string partitionAllocationStatus);
             bool recordPartitionAllocations = partitionAllocationStatus == "available";
             long partitionAllocationCount = -1;
@@ -193,6 +194,14 @@ namespace BarPromenade
                 if (source.Dynamic && source.Renderer.GetComponent<CitySandTreading>() == null)
                     dynamicRegions.Add(new DynamicRegion(source));
 
+            bakeBaseStyles = styles.Count;
+            if (bakedGround != null && !bakedGround.Matches(styles.Count, dynamicRegions.Count))
+            {
+                GameLog.Debug("city", "ground_archive_layout_changed", GameLog.Field("styles", styles.Count),
+                    GameLog.Field("expected_styles", bakedGround.BaseStyles), GameLog.Field("dynamic_regions", dynamicRegions.Count),
+                    GameLog.Field("expected_regions", bakedGround.Neighbours.Length));
+                bakedGround = null;
+            }
             var input = new List<Triangle>();
             var sides = new List<Triangle>();
             int routed = 0;
@@ -207,7 +216,7 @@ namespace BarPromenade
                     bool meetsDynamic = false;
                     foreach (DynamicRegion region in dynamicRegions)
                         if (bounds.Overlaps(region.Bounds)) { meetsDynamic = true; break; }
-                    if (!meetsDynamic) { input.Add(triangle); continue; }
+                    if (!meetsDynamic) { if (bakedGround == null) input.Add(triangle); continue; }
                     var pieces = new List<Triangle> { triangle };
                     foreach (DynamicRegion region in dynamicRegions)
                     {
@@ -218,59 +227,64 @@ namespace BarPromenade
                     }
                     input.AddRange(pieces);
                 }
-                if (!source.Paint) sides.AddRange(source.Sides);
+                if (bakedGround == null && !source.Paint) sides.AddRange(source.Sides);
             }
             double routingMilliseconds = timer.Elapsed.TotalMilliseconds;
             if (background) yield return new CompositionStep("ground_project_paint", .98f);
-            OrderByPriority(input);
-            List<Triangle> surface;
-            GroundSurfacePartitioner.Statistics statistics;
-            if (background && !recordPartitionAllocations)
+            List<Triangle> surface = null;
+            GroundSurfacePartitioner.Statistics statistics = default;
+            double partitionMilliseconds = routingMilliseconds, perimeterMilliseconds = routingMilliseconds;
+            if (bakedGround == null)
             {
-                // Triangles carry plain positions, attributes and style indices.
-                // Meshes, materials and contacts are still captured and published on the main thread.
-                var partition = Task.Run(() =>
+                OrderByPriority(input);
+                if (background && !recordPartitionAllocations)
                 {
-                    var result = GroundSurfacePartitioner.Partition(input, out var stats, SurfaceBucketSize);
-                    return (result, stats);
-                });
-                yield return partition;
-                (surface, statistics) = partition.GetAwaiter().GetResult();
-            }
-            else
-            {
-                if (recordPartitionAllocations) { partitionAllocations.Reset(); partitionAllocations.Start(); }
-                try
-                {
-                    surface = GroundSurfacePartitioner.Partition(input, out statistics, SurfaceBucketSize);
+                    // Triangles carry plain positions, attributes and style indices.
+                    // Meshes, materials and contacts are still captured and published on the main thread.
+                    var partition = Task.Run(() =>
+                    {
+                        var result = GroundSurfacePartitioner.Partition(input, out var stats, SurfaceBucketSize);
+                        return (result, stats);
+                    });
+                    yield return partition;
+                    (surface, statistics) = partition.GetAwaiter().GetResult();
                 }
-                finally
+                else
                 {
-                    if (recordPartitionAllocations) partitionAllocations.Stop();
+                    if (recordPartitionAllocations) { partitionAllocations.Reset(); partitionAllocations.Start(); }
+                    try
+                    {
+                        surface = GroundSurfacePartitioner.Partition(input, out statistics, SurfaceBucketSize);
+                    }
+                    finally
+                    {
+                        if (recordPartitionAllocations) partitionAllocations.Stop();
+                    }
                 }
+                if (recordPartitionAllocations)
+                {
+                    ProfilerRecorderSample sample = partitionAllocations.Count > 0 ? partitionAllocations.GetSample(0) : default;
+                    // Partition constructs result storage even for empty input;
+                    // an absent/zero sample cannot describe this measured scope.
+                    if (sample.Count > 0) partitionAllocationCount = sample.Count;
+                    else partitionAllocationStatus = "unavailable";
+                }
+                partitionMilliseconds = timer.Elapsed.TotalMilliseconds;
+                if (background) yield return new CompositionStep("ground_partition", .98f);
+                surface = ApplyBuildingPerimeters(surface);
+                surface = ApplyResidentialCourtyards(surface);
+                perimeterMilliseconds = timer.Elapsed.TotalMilliseconds;
+                if (background)
+                {
+                    List<Triangle> prepared = surface;
+                    var conform = Task.Run(() => GroundSurfacePartitioner.Conform(prepared, bucketSize: EdgeBucketSize));
+                    yield return conform;
+                    surface = conform.GetAwaiter().GetResult();
+                }
+                else surface = GroundSurfacePartitioner.Conform(surface, bucketSize: EdgeBucketSize);
+                if (background) yield return new CompositionStep("ground_conform", .98f);
             }
-            if (recordPartitionAllocations)
-            {
-                ProfilerRecorderSample sample = partitionAllocations.Count > 0 ? partitionAllocations.GetSample(0) : default;
-                // Partition constructs result storage even for empty input;
-                // an absent/zero sample cannot describe this measured scope.
-                if (sample.Count > 0) partitionAllocationCount = sample.Count;
-                else partitionAllocationStatus = "unavailable";
-            }
-            double partitionMilliseconds = timer.Elapsed.TotalMilliseconds;
-            if (background) yield return new CompositionStep("ground_partition", .98f);
-            surface = ApplyBuildingPerimeters(surface);
-            surface = ApplyResidentialCourtyards(surface);
-            double perimeterMilliseconds = timer.Elapsed.TotalMilliseconds;
-            if (background)
-            {
-                List<Triangle> prepared = surface;
-                var conform = Task.Run(() => GroundSurfacePartitioner.Conform(prepared, bucketSize: EdgeBucketSize));
-                yield return conform;
-                surface = conform.GetAwaiter().GetResult();
-            }
-            else surface = GroundSurfacePartitioner.Conform(surface, bucketSize: EdgeBucketSize);
-            if (background) yield return new CompositionStep("ground_conform", .98f);
+            else RestoreCoatingStyles(bakedGround);
             double conformMilliseconds = timer.Elapsed.TotalMilliseconds;
             CityGrassSurface grass = null;
             if (grassLayout != null)
@@ -279,9 +293,22 @@ namespace BarPromenade
                     playgroundLandscape);
                 grassSupport=grass;
                 int plantedFaces = 0;
-                foreach (Triangle triangle in surface)
+                if (bakedGround != null)
+                {
+                    foreach (var face in bakedGround.Grass)
+                    {
+                        grass.Add(face.A, face.B, face.C, face.Kind);
+                        if (background && ++plantedFaces % 4096 == 0)
+                            yield return new CompositionStep("ground_planting_faces", .98f);
+                    }
+                }
+                else foreach (Triangle triangle in surface)
                 {
                     AddGrassFace(triangle);
+#if UNITY_EDITOR
+                    if (bakingGround != null)
+                        bakingGround.Grass.Add(new PlantingFace(triangle, plantingKinds[triangle.Surface]));
+#endif
                     if (background && ++plantedFaces % 4096 == 0)
                         yield return new CompositionStep("ground_planting_faces", .98f);
                 }
@@ -296,7 +323,7 @@ namespace BarPromenade
                     if (source.Dynamic && source.Renderer.GetComponent<CitySandTreading>() != null)
                         foreach (Triangle triangle in source.Top) AddGrassFace(triangle);
             }
-            SurfaceTriangleCount = surface.Count;
+            SurfaceTriangleCount = bakedGround?.TriangleCount ?? surface.Count;
             var localSurfaces = new List<Triangle>[dynamicRegions.Count];
             recordingGrass = grass != null;
             for (int i = 0; i < localSurfaces.Length; i++)
@@ -314,10 +341,15 @@ namespace BarPromenade
             CoatingJointBuildMilliseconds = timer.Elapsed.TotalMilliseconds - beforeJoints;
             grassScenery.Clear();
             jointScenery.Clear();
-            surface.AddRange(sides);
+            surface?.AddRange(sides);
             Transform sectors = new GameObject("City Ground").transform;
             sectors.SetParent(transform, false);
-            yield return BuildSectorSteps(sectors, surface, buildCollision, background, banks);
+            if (bakedGround != null) yield return LoadBakedSectors(sectors, banks);
+            else yield return BuildSectorSteps(sectors, surface, buildCollision, background, banks);
+#if UNITY_EDITOR
+            if (bakingGround != null) SaveBakeIndex();
+#endif
+            bakedGround = null;
             for (int i = 0; i < localSurfaces.Length; i++)
                 PublishDynamic(dynamicRegions[i], localSurfaces[i], staticJointField);
             foreach (Source source in sources)
@@ -717,6 +749,7 @@ namespace BarPromenade
             // An overlap identifies a collider, not the triangle it touched. Keep
             // road tops, their seams and their paint apart from neighbouring solids.
             var groups = new Dictionary<(Vector2Int sector, bool road, bool sharedRoute), List<Triangle>>();
+            int grouped = 0;
             foreach (Triangle triangle in triangles)
             {
                 Vector3 centre = (triangle.A.Position + triangle.B.Position + triangle.C.Position) / 3f;
@@ -725,25 +758,55 @@ namespace BarPromenade
                 var key = (sector, collision && style.Carriageway, banks != null && style.SharedRoute);
                 if (!groups.TryGetValue(key, out List<Triangle> group)) groups.Add(key, group = new List<Triangle>());
                 group.Add(triangle);
+                if (incremental && ++grouped % 8192 == 0)
+                    yield return new CompositionStep("ground_group_sectors", .99f);
             }
             SectorCount = groups.Count;
             foreach (var entry in groups)
             {
                 string name = "Ground sector " + entry.Key.sector +
                     (entry.Key.road ? " roadway" : entry.Key.sharedRoute ? " footway" : "");
-                var sector = BuildMesh(name, parent, entry.Value, collision, staticJointField);
+                var faces = entry.Value;
+#if UNITY_EDITOR
+                if (bakingGround != null)
+                {
+                    var key = entry.Key;
+                    var baked = BuildMesh(name, parent, faces, collision, staticJointField, (mesh, slots) =>
+                        WriteSector(key.sector, key.road, key.sharedRoute, mesh, slots));
+                    if (!key.road && !key.sharedRoute)
+                        banks.OwnTerrain(transform, baked, baked.GetComponent<MeshFilter>().sharedMesh.bounds);
+                    yield return new CompositionStep("bake_ground_sector", .99f);
+                    continue;
+                }
+#endif
+                if (banks != null && !entry.Key.sharedRoute && !entry.Key.road)
+                {
+                    Bounds extent = new Bounds(faces[0].A.Position, Vector3.zero);
+                    foreach (Triangle face in faces)
+                    {
+                        extent.Encapsulate(face.A.Position);
+                        extent.Encapsulate(face.B.Position);
+                        extent.Encapsulate(face.C.Position);
+                    }
+                    Rect bounds = Rect.MinMaxRect(extent.min.x, extent.min.z, extent.max.x, extent.max.z);
+                    if (banks.QueueTerrain(transform, bounds, owner => BuildMesh(name, owner, faces, collision, staticJointField)))
+                        continue;
+                }
+                var sector = BuildMesh(name, parent, faces, collision, staticJointField);
                 if (entry.Key.road) sector.AddComponent<CityTrafficRoadSurface>();
-                if (banks != null && !entry.Key.sharedRoute)
-                    banks.OwnTerrain(transform, sector, sector.GetComponent<Renderer>().bounds);
                 if (incremental) yield return new CompositionStep("ground_sector", .99f);
             }
         }
 
         private GameObject BuildMesh(string name, Transform parent, IReadOnlyList<Triangle> triangles, bool collision,
-            CityGroundJointField jointField)
+            CityGroundJointField jointField, Action<Mesh, List<int>> record = null)
         {
-            var positions = new List<Vector3>(); var normals = new List<Vector3>(); var uv = new List<Vector2>();
-            var road = new List<Vector4>(); var colors = new List<Color>();
+            int vertexCount = triangles.Count * 3;
+            var positions = new List<Vector3>(vertexCount);
+            var normals = new List<Vector3>(vertexCount);
+            var uv = new List<Vector2>(vertexCount);
+            var road = new List<Vector4>(vertexCount);
+            var colors = new List<Color>(vertexCount);
             var slots = new List<int>(); var indices = new List<List<int>>();
             var styleSlots = new Dictionary<int, int>();
             foreach (Triangle triangle in triangles)
@@ -764,7 +827,6 @@ namespace BarPromenade
             mesh.SetVertices(positions); mesh.SetNormals(normals); mesh.SetUVs(0, uv);
             mesh.SetUVs(GroundSurfaceCoordinates.Channel, road); mesh.SetColors(colors);
             mesh.subMeshCount = slots.Count;
-            var kinds = new List<FootstepGroundKind>();
             var materials = new Material[slots.Count];
             for (int i = 0; i < slots.Count; i++)
             {
@@ -772,7 +834,7 @@ namespace BarPromenade
                 Material original = styles[slots[i]].Material;
                 materials[i] = jointField != null && original == GroundSurfaceAppearance.SharedMaterial
                     ? JointMaterial : original;
-                for (int j = 0; j < indices[i].Count; j += 3) kinds.Add(styles[slots[i]].Kind);
+
             }
             if (Array.Exists(materials, material => material.IsKeywordEnabled("_NORMALMAP")))
                 mesh.RecalculateTangents();
@@ -786,7 +848,17 @@ namespace BarPromenade
                         break;
                     }
             mesh.RecalculateBounds();
-            var host = new GameObject(name); host.transform.SetParent(parent, false);
+            record?.Invoke(mesh, slots);
+            return AttachGroundMesh(mesh, parent, slots, materials, collision, jointField);
+
+            void Append(Vertex vertex)
+            { positions.Add(vertex.Position); normals.Add(vertex.Normal); uv.Add(vertex.Uv0); road.Add(vertex.RoadCoordinates); colors.Add(vertex.Color); }
+        }
+
+        private GameObject AttachGroundMesh(Mesh mesh, Transform parent, IReadOnlyList<int> slots, Material[] materials,
+            bool collision, CityGroundJointField jointField)
+        {
+            var host = new GameObject(mesh.name); host.transform.SetParent(parent, false);
             // Source coordinates are local to this system, not to a dynamic parent.
             host.transform.SetPositionAndRotation(transform.position, transform.rotation);
             host.transform.localScale = Vector3.one;
@@ -811,12 +883,16 @@ namespace BarPromenade
             if (collision)
             {
                 host.AddComponent<MeshCollider>().sharedMesh = mesh;
+                var kinds = new List<FootstepGroundKind>();
+                for (int slot = 0; slot < slots.Count; slot++)
+                {
+                    var kind = styles[slots[slot]].Kind;
+                    int count = (int)mesh.GetIndexCount(slot) / 3;
+                    for (int j = 0; j < count; j++) kinds.Add(kind);
+                }
                 FootstepGround.Stamp(host, FootstepGroundKind.Soil, kinds);
             }
             return host;
-
-            void Append(Vertex vertex)
-            { positions.Add(vertex.Position); normals.Add(vertex.Normal); uv.Add(vertex.Uv0); road.Add(vertex.RoadCoordinates); colors.Add(vertex.Color); }
         }
 
         private List<Triangle> ComposeDynamic(DynamicRegion region)
@@ -943,6 +1019,9 @@ namespace BarPromenade
                 HasWeather = CityWetSurfaceRegistry.TryReadRegistration(source, slot, out CityWetSurfaceKind wetKind, out Color dryTint) ||
                     CityWetSurfaceRegistry.TryReadRegistration(source, -1, out wetKind, out dryTint);
                 WetKind = wetKind; DryTint = dryTint;
+                // Wetness is applied again when a finished sector is registered. A changing
+                // wet film during construction must not split one authored material into new slots.
+                if (HasWeather) CityWetSurfaceRegistry.SetDryProperties(properties, wetKind, dryTint);
                 propertyLayout = PropertyLayouts.GetValue(material.shader, ReadPropertyLayout);
                 propertyValues = new PropertyValue[propertyLayout.Ids.Length];
                 for (int p = 0; p < propertyValues.Length; p++)

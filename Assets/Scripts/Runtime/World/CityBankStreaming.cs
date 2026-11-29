@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -17,26 +18,39 @@ namespace BarPromenade
         private readonly CityLayout layout;
         private readonly CityDistrictStreamingPlan plan;
         private readonly bool ridge;
+        internal bool IsRidge => ridge;
         private readonly Bank west, east;
+        private readonly Action<Vector3Int, bool> detailVisibility;
+
+#if UNITY_EDITOR
+        internal Dictionary<Transform, Vector3Int> ExportSectorOwners()
+        {
+            var result = new Dictionary<Transform, Vector3Int>();
+            foreach (Bank bank in new[] { west, east })
+                foreach (var entry in bank.Sectors) result.Add(entry.Value.Root, entry.Value.Key);
+            return result;
+        }
+#endif
         private CityStreetSurfacePlan streets;
         private CityLitterInstancer litter;
+        private readonly Vector3[] frustum = new Vector3[4];
         private bool suspended;
         private bool geometryPublished;
 
-        internal CityBankStreaming(CityLayout layout, CityDistrictStreamingPlan plan, bool ridge)
+        internal CityBankStreaming(CityLayout layout, CityDistrictStreamingPlan plan, bool ridge, Action<Vector3Int, bool> detailVisibility = null)
         {
             this.layout = layout;
             this.plan = plan;
             this.ridge = ridge;
-            west = new Bank(ridge ? "Ridge West" : "City West");
-            east = new Bank(ridge ? "Ridge East" : "City East");
+            this.detailVisibility = detailVisibility;
+            west = new Bank(ridge ? "Ridge West" : "City West", 0, this);
+            east = new Bank(ridge ? "Ridge East" : "City East", 1, this);
         }
 
-        internal void AddLitter(CityLitterPart part)
+        internal void AddLitter(Transform world, CityLitterPart part)
         {
-            Bank bank = BankAt(part.Position);
-            bank.Litter.Add(part);
-            bank.Include(part.Footprint);
+            var sector = GetSector(world, part.Footprint, out _);
+            sector.Scenery.Add(root => CityLitterWorldBuilder.Place(root, layout, streets, litter, part));
         }
 
         internal void SetLitterResources(CityStreetSurfacePlan streetPlan, CityLitterInstancer instancer,
@@ -47,26 +61,28 @@ namespace BarPromenade
             litter.SharePalette(paletteRoot);
         }
 
-        internal void AddPlant(CityRidgeVegetationPlan.Plant plant)
+        internal void AddPlant(Transform world, CityRidgeVegetationPlan.Plant plant)
         {
-            Bank bank = BankAt(plant.Origin);
-            bank.Plants.Add(plant);
-            bank.Include(plant.Bounds);
+            var sector = GetSector(world, plant.Bounds, out _);
+            sector.Scenery.Add(root => CityRidgeVegetationPlan.Place(root, plant));
         }
 
         internal Transform GeometryParent(Transform districtWorld, Bounds bounds) =>
             GeometryParent(districtWorld, Rect.MinMaxRect(bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z));
 
-        internal Transform GeometryParent(Transform districtWorld, Rect footprint)
+        internal Transform GeometryParent(Transform districtWorld, Rect footprint) =>
+            GetSector(districtWorld, footprint, out _).Root;
+
+        private Sector GetSector(Transform districtWorld, Rect footprint, out Bank bank)
         {
-            var bank = BankAt(new Vector3(footprint.center.x, 0f, footprint.center.y));
+            bank = BankAt(new Vector3(footprint.center.x, 0f, footprint.center.y));
             if (bank.Geometry == null)
             {
                 bank.Geometry = new GameObject(bank.Name + " Geometry").transform;
                 bank.Geometry.SetParent(districtWorld, false);
             }
             bank.Include(footprint);
-            return bank.Geometry;
+            return bank.SectorFor(footprint);
         }
 
         internal void OwnTerrain(Transform districtWorld, GameObject terrain, Bounds bounds, Transform separateCollider = null)
@@ -78,8 +94,38 @@ namespace BarPromenade
             if (separateCollider != null) separateCollider.SetParent(parent, true);
         }
 
-        internal void PublishGeometry(Vector3 arrival)
+        // The fitted triangle boundaries are shared with the road, including triangles
+        // which extend outside their centroid cell. Queue by the actual mesh extent.
+        internal bool QueueTerrain(Transform world, Rect bounds, Action<Transform> construct, Func<Task> prepare = null)
         {
+            Vector3 westCorner = new Vector3(bounds.xMin, 0, bounds.yMin);
+            Vector3 eastCorner = new Vector3(bounds.xMax, 0, bounds.yMax);
+            if (plan.IsWestBank(westCorner, ridge) != plan.IsWestBank(eastCorner, ridge)) return false;
+            Sector sector = GetSector(world, bounds, out Bank bank);
+            if (prepare != null) sector.Reads.Add(prepare);
+            sector.Construction.Add(() => { construct(sector.Root); bank.GeometryRevision++; });
+            return true;
+        }
+
+        internal int PendingTerrainCount => west.PendingTerrainCount + east.PendingTerrainCount;
+        internal int GeometryRevision(bool western) => (western ? west : east).GeometryRevision;
+
+        // farClipPlane measures depth along the view axis. Its far corners can see
+        // past that distance, especially in widescreen and on a pitched camera.
+        internal float ViewReach(Camera view)
+        {
+            if (view == null) return CityDistrictStreamingPlan.PreloadDistance;
+            view.CalculateFrustumCorners(new Rect(0, 0, 1, 1), view.farClipPlane,
+                Camera.MonoOrStereoscopicEye.Mono, frustum);
+            float radiusSquared = 0;
+            foreach (var corner in frustum) radiusSquared = Mathf.Max(radiusSquared, corner.sqrMagnitude);
+            return Mathf.Sqrt(radiusSquared);
+        }
+
+        internal void PublishGeometry(Vector3 arrival, Camera view)
+        {
+            float reach = ViewReach(view) + ViewMargin;
+            Vector3 camera = view != null ? view.transform.position : arrival;
             geometryPublished = true;
             Publish(west);
             Publish(east);
@@ -87,10 +133,15 @@ namespace BarPromenade
             void Publish(Bank bank)
             {
                 if (bank.Geometry == null) return;
+                foreach (Sector sector in bank.Sectors.Values)
+                {
+                    bool needed = sector.Distance(arrival, camera) <= reach * reach;
+                    if (needed) CompleteSector(bank, sector);
+                    sector.SetVisible(needed, publish: true);
+                }
                 bank.CacheScene = bank.Geometry.gameObject.scene;
                 if (bank.Root != null ||
-                    bank.DistanceSquared(arrival, arrival) <=
-                    CityDistrictStreamingPlan.PreloadDistance * CityDistrictStreamingPlan.PreloadDistance)
+                    bank.DistanceSquared(arrival, camera) <= reach * reach)
                     Open(bank);
                 else
                     bank.ParkGeometry();
@@ -106,43 +157,45 @@ namespace BarPromenade
         internal Scene ReadySceneAt(Vector3 point)
         {
             Bank bank = BankAt(point);
-            return bank.Ready ? bank.Scene : default;
-        }
-
-        internal Transform ReadyRoot(bool western)
-        {
-            Bank bank = western ? west : east;
-            return bank.Ready ? bank.Scenery : null;
+            return bank.Root != null ? bank.Scene : default;
         }
 
         private Bank BankAt(Vector3 point) => plan.IsWestBank(point, ridge) ? west : east;
 
-        internal IEnumerator PrepareArrivalSteps(Vector3 arrival)
+        internal IEnumerator PrepareArrivalSteps(Vector3 arrival, Camera view = null)
         {
-            float preload = CityDistrictStreamingPlan.PreloadDistance;
+            float preload = Mathf.Max(CityDistrictStreamingPlan.PreloadDistance, ViewReach(view) + ViewMargin);
+            foreach (Bank bank in new[] { west, east })
+                foreach (Sector sector in bank.Sectors.Values)
+                    if (sector.Distance(arrival, arrival) <= preload * preload) sector.IsPrepared();
             foreach (Bank bank in new[] { west, east })
             {
                 if (bank.DistanceSquared(arrival, arrival) > preload * preload) continue;
                 if (geometryPublished && bank.Geometry != null) Open(bank);
-                while (bank.NeedsWork)
+                foreach (Sector sector in bank.Sectors.Values)
                 {
-                    BuildNext(bank);
-                    yield return new CompositionStep("city_bank_scenery", .99f);
+                    if (sector.Distance(arrival, arrival) > preload * preload) continue;
+                    foreach (var read in sector.Reads) yield return read();
+                    while (sector.BuildTerrain()) yield return new CompositionStep("city_ground_sector", .99f);
+                    while (BuildScenery(bank, sector)) yield return new CompositionStep("city_bank_scenery", .99f);
+                    sector.SetVisible(true);
                 }
             }
         }
 
-        internal void Update(Vector3 hero, Camera view, bool aboard, long deadline)
+        internal void Update(Vector3 hero, Camera view, Vector3 ahead, bool aboard, long deadline)
         {
             if (suspended) return;
             float preload = aboard ? CityDistrictStreamingPlan.PassengerPreloadDistance : CityDistrictStreamingPlan.PreloadDistance;
             float release = aboard ? CityDistrictStreamingPlan.PassengerReleaseDistance : CityDistrictStreamingPlan.ReleaseDistance;
-            preload = Mathf.Max(preload, view.farClipPlane + ViewMargin);
+            float visible = ViewReach(view) + ViewMargin;
+            preload = Mathf.Max(preload, visible + (aboard ? CityDistrictStreamingPlan.PassengerPreloadDistance -
+                CityDistrictStreamingPlan.PreloadDistance : ViewMargin));
             release = Mathf.Max(release, preload + ViewMargin);
 
             Vector3 camera = view.transform.position;
-            float westDistance = west.DistanceSquared(hero, camera);
-            float eastDistance = east.DistanceSquared(hero, camera);
+            float westDistance = Mathf.Min(west.DistanceSquared(hero, camera), west.DistanceSquared(ahead, camera));
+            float eastDistance = Mathf.Min(east.DistanceSquared(hero, camera), east.DistanceSquared(ahead, camera));
             float releaseSquared = release * release;
             if (westDistance > releaseSquared) west.Release();
             if (eastDistance > releaseSquared) east.Release();
@@ -162,7 +215,27 @@ namespace BarPromenade
             {
                 if (distance > preloadSquared) return;
                 if (bank.Geometry != null && bank.Root == null) Open(bank);
-                while (bank.NeedsWork && Stopwatch.GetTimestamp() < deadline) BuildNext(bank);
+                foreach (Sector sector in bank.Sectors.Values)
+                {
+                    float separation = sector.Distance(hero, camera);
+                    if (separation <= visible * visible)
+                    {
+                        if (sector.Construction.Count != 0 && sector.IsPrepared() && Stopwatch.GetTimestamp() < deadline)
+                            sector.BuildTerrain();
+                        if (sector.Construction.Count != 0 && sector.Distance(hero, hero) < ViewMargin * ViewMargin)
+                            while (sector.BuildTerrain()) { }
+                        if (sector.Construction.Count == 0) sector.SetVisible(true);
+                        while (Stopwatch.GetTimestamp() < deadline && BuildScenery(bank, sector)) { }
+                    }
+                    else if (Mathf.Min(separation, sector.Distance(ahead, camera)) <= preloadSquared)
+                    {
+                        if (!sector.IsPrepared()) continue;
+                        while (Stopwatch.GetTimestamp() < deadline &&
+                               (sector.BuildTerrain() || BuildScenery(bank, sector))) { }
+                        if (sector.Construction.Count == 0) sector.SetVisible(true);
+                    }
+                    else if (separation > releaseSquared) sector.SetVisible(false);
+                }
             }
         }
 
@@ -182,22 +255,25 @@ namespace BarPromenade
             bank.Geometry.gameObject.SetActive(true);
         }
 
-        private void BuildNext(Bank bank)
+        private void CompleteSector(Bank bank, Sector sector)
         {
-            Open(bank);
-            if (bank.Scenery == null)
+            while (sector.BuildTerrain()) { }
+            while (BuildScenery(bank, sector)) { }
+        }
+
+        private bool BuildScenery(Bank bank, Sector sector)
+        {
+            if (sector.Built >= sector.Scenery.Count) return false;
+            if (sector.SceneryRoot == null)
             {
-                bank.Scenery = new GameObject(ridge ? CityRidgeVegetationPlan.RootName : CityLitterWorldBuilder.RootName).transform;
-                bank.Scenery.gameObject.SetActive(false);
-                bank.Scenery.SetParent(bank.Root.transform, false);
+                string name = ridge ? CityRidgeVegetationPlan.RootName : CityLitterWorldBuilder.RootName;
+                sector.SceneryRoot = new GameObject(name).transform;
+                sector.SceneryRoot.SetParent(sector.Root, false);
             }
-            int index = bank.Built;
-            if (index < bank.Litter.Count)
-                CityLitterWorldBuilder.Place(bank.Scenery, layout, streets, litter, bank.Litter[index]);
-            else
-                CityRidgeVegetationPlan.Place(bank.Scenery, bank.Plants[index - bank.Litter.Count]);
-            bank.Built++;
-            if (bank.Ready) bank.Scenery.gameObject.SetActive(true);
+            sector.Scenery[sector.Built](sector.SceneryRoot);
+            sector.Built++;
+            bank.GeometryRevision++;
+            return true;
         }
 
         internal void SetSuspended(bool value)
@@ -213,22 +289,106 @@ namespace BarPromenade
             east.Release(disposing: true);
         }
 
+        private sealed class Sector
+        {
+            internal Rect Bounds;
+            internal readonly List<Func<Task>> Reads = new();
+            internal bool IsPrepared()
+            {
+                bool ready = true;
+                foreach (var read in Reads) ready &= read().IsCompleted;
+                return ready;
+            }
+            internal readonly List<Action> Construction = new();
+            internal readonly List<Action<Transform>> Scenery = new();
+            internal int Built;
+            internal Transform SceneryRoot;
+            internal readonly Transform Root;
+            internal readonly Vector3Int Key;
+            private readonly CityBankStreaming owner;
+            internal Sector(Vector2Int key, Rect bounds, Transform parent, Bank bank)
+            {
+                Bounds = bounds;
+                Key = new Vector3Int(key.x, key.y, bank.Side);
+                owner = bank.Owner;
+                Root = new GameObject("City sector " + key).transform;
+                Root.SetParent(parent, false);
+            }
+
+            internal float Distance(Vector3 hero, Vector3 camera) =>
+                Mathf.Min(SquaredDistance(Bounds, hero), SquaredDistance(Bounds, camera));
+
+            internal bool BuildTerrain()
+            {
+                int index = Construction.Count - 1;
+                if (index < 0) return false;
+                Construction[index]();
+                Construction.RemoveAt(index);
+                if (Construction.Count == 0) Reads.Clear();
+                return true;
+            }
+
+            internal void SetVisible(bool visible, bool publish = false)
+            {
+                if (Root.gameObject.activeSelf != visible || publish)
+                {
+                    Root.gameObject.SetActive(visible);
+                    if (owner.geometryPublished) owner.detailVisibility?.Invoke(Key, visible);
+                }
+                if (!visible && SceneryRoot != null)
+                {
+                    SceneryRoot.gameObject.SetActive(false);
+                    UnityEngine.Object.Destroy(SceneryRoot.gameObject);
+                    SceneryRoot = null;
+                    Built = 0;
+                }
+            }
+        }
+
+        private static float SquaredDistance(Rect bounds, Vector3 point)
+        {
+            float dx = point.x - Mathf.Clamp(point.x, bounds.xMin, bounds.xMax);
+            float dz = point.z - Mathf.Clamp(point.z, bounds.yMin, bounds.yMax);
+            return dx * dx + dz * dz;
+        }
+
         private sealed class Bank
         {
             internal readonly string Name;
-            internal readonly List<CityLitterPart> Litter = new();
-            internal readonly List<CityRidgeVegetationPlan.Plant> Plants = new();
+            internal readonly int Side;
+            internal readonly CityBankStreaming Owner;
+            internal readonly Dictionary<Vector2Int, Sector> Sectors = new();
+            internal int GeometryRevision;
+            internal int PendingTerrainCount
+            {
+                get
+                {
+                    int count = 0;
+                    foreach (var sector in Sectors.Values) count += sector.Construction.Count;
+                    return count;
+                }
+            }
+
+            internal Sector SectorFor(Rect footprint)
+            {
+                Vector2 middle = footprint.center / CityGroundSurfaceSystem.SectorSize;
+                var key = new Vector2Int(Mathf.FloorToInt(middle.x), Mathf.FloorToInt(middle.y));
+                if (!Sectors.TryGetValue(key, out Sector sector))
+                    Sectors.Add(key, sector = new Sector(key, footprint, Geometry, this));
+                else
+                    sector.Bounds = Rect.MinMaxRect(Mathf.Min(sector.Bounds.xMin, footprint.xMin),
+                        Mathf.Min(sector.Bounds.yMin, footprint.yMin), Mathf.Max(sector.Bounds.xMax, footprint.xMax),
+                        Mathf.Max(sector.Bounds.yMax, footprint.yMax));
+                return sector;
+            }
             internal Scene Scene, CacheScene;
             internal GameObject Root;
-            internal Transform Geometry, Scenery;
-            internal int Built;
+            internal Transform Geometry;
             private Rect bounds;
             private bool hasBounds;
 
-            internal Bank(string name) => Name = name;
-            private int Count => Litter.Count + Plants.Count;
-            internal bool NeedsWork => Built < Count;
-            internal bool Ready => Root != null && !NeedsWork;
+            internal Bank(string name, int side, CityBankStreaming owner)
+            { Name = name; Side = side; Owner = owner; }
 
             internal void Include(Rect footprint)
             {
@@ -240,15 +400,8 @@ namespace BarPromenade
             }
 
             internal float DistanceSquared(Vector3 hero, Vector3 camera) => hasBounds
-                ? Mathf.Min(SquaredDistance(hero), SquaredDistance(camera))
+                ? Mathf.Min(SquaredDistance(bounds, hero), SquaredDistance(bounds, camera))
                 : float.PositiveInfinity;
-
-            private float SquaredDistance(Vector3 point)
-            {
-                float dx = point.x - Mathf.Clamp(point.x, bounds.xMin, bounds.xMax);
-                float dz = point.z - Mathf.Clamp(point.z, bounds.yMin, bounds.yMax);
-                return dx * dx + dz * dz;
-            }
 
             internal void ApplyVisibility(bool suspended)
             {
@@ -259,6 +412,7 @@ namespace BarPromenade
             {
                 // Keep the fitted geometry and its light bindings for this
                 // district's lifetime. The additive scene owns it while active.
+                foreach (Sector sector in Sectors.Values) sector.SetVisible(false);
                 Geometry.gameObject.SetActive(false);
                 Geometry.SetParent(null, true);
                 if (Geometry.gameObject.scene != CacheScene)
@@ -283,8 +437,6 @@ namespace BarPromenade
                     SceneManager.UnloadSceneAsync(Scene);
                 Scene = default;
                 Root = null;
-                Scenery = null;
-                Built = 0;
             }
         }
     }

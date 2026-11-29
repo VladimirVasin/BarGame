@@ -110,6 +110,8 @@ namespace BarPromenade
             night.SetNightFactor(
                 CurrentSample.NightFactor,
                 force);
+            lowerNight?.SetNightFactor(CurrentSample.NightFactor, force);
+            ridgeNight?.SetNightFactor(CurrentSample.NightFactor, force);
             hasAppliedSample = true;
             VisualApplicationCount++;
         }

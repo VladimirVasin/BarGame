@@ -44,9 +44,9 @@ namespace BarPromenade
             lipOffsets[last] = end + inward;
         }
 
-        internal void Build(Transform parent, bool passive, Color? tint = null)
+        internal Mesh Build(Transform parent, bool passive, Color? tint = null)
         {
-            if (spans.Count == 0) return;
+            if (spans.Count == 0) return null;
             var vertices = new List<Vector3>(spans.Count * 6);
             var normals = new List<Vector3>(vertices.Capacity);
             var uv = new List<Vector2>(vertices.Capacity);
@@ -94,6 +94,12 @@ namespace BarPromenade
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateTangents();
+            Attach(parent, passive, mesh, tint);
+            return mesh;
+        }
+
+        internal static void Attach(Transform parent, bool passive, Mesh mesh, Color? tint = null)
+        {
             var bank = new GameObject(ObjectName);
             bank.transform.SetParent(parent, false);
             bank.AddComponent<MeshFilter>().sharedMesh = mesh;

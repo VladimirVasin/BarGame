@@ -123,6 +123,204 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DebugCity_StreamsTheWaterfrontAheadOfTheCamera()
+        {
+            CityLayoutCache.Reset();
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+            var menu = Object.FindAnyObjectByType<StartMenuRoot>();
+            Assert.That(menu.OpenDebugMenu(), Is.True);
+            Assert.That(menu.ConfirmSelection(), Is.True);
+            Assert.That(menu.ConfirmSelection(), Is.True);
+            Assert.That(menu.SelectLocation(NewGameLocation.City), Is.True);
+
+            double started = Time.realtimeSinceStartupAsDouble;
+            Assert.That(menu.ConfirmSelection(), Is.True);
+            yield return WaitForDoorDestination(SceneIds.City);
+            TestContext.WriteLine($"Debug City confirmation to control: {Time.realtimeSinceStartupAsDouble - started:F2} s");
+            var city = Object.FindAnyObjectByType<CityGameRoot>();
+            var hero = city.Player.GameObject;
+            Assert.That(city.PendingLowerTerrain, Is.Positive, "Far ground should still await its first visit.");
+            Assert.That(city.World.Supermarket, Is.Not.Null);
+            Assert.That(Vector3.Distance(hero.transform.position, city.World.Supermarket.ReturnPosition), Is.LessThan(.5f));
+            var lower = city.World;
+            var river = lower.RiverRoot;
+            Assert.That(river, Is.Not.Null);
+            var water = river.transform.Find("Flowing Water").GetComponentsInChildren<Renderer>();
+            Assert.That(water, Is.Not.Empty);
+            var structures = river.transform.Find("River Bridges");
+            Assert.That(structures.childCount, Is.EqualTo(city.Layout.River.Bridges.Count));
+            CaptureStreamingFrame(city, "debug-city-starter");
+
+            Vector3 atShop = hero.transform.position;
+            var park = city.Layout.Park;
+            var gate = park.Gates.OrderBy(candidate => (candidate.Center - atShop).sqrMagnitude).First();
+            Vector3 inward = gate.OutwardNormal;
+            Vector3 verge = gate.Center + inward * 9f;
+            Vector3 lawn = verge + Vector3.Cross(Vector3.up, inward) * (gate.Width * .5f + 2f);
+            Assert.That(city.World.ParkRoot, Is.Not.Null);
+            Assert.That(city.World.ParkRoot.transform.Find("Imported Park Tree Canopies"), Is.Not.Null);
+            Assert.That(CityTerrainSurfacePlan.TrySampleGroundTop(city.Layout, new Vector2(lawn.x, lawn.z),
+                out float lawnTop, out var surface), Is.True);
+            Assert.That(surface.Kind, Is.EqualTo(CitySurfaceKind.ParkGround));
+            lawn.y = lawnTop;
+            AssertGrassSupport();
+
+            var night = city.Night;
+            var anchor = night.LampAnchors.OrderBy(candidate => (candidate.position - gate.Center).sqrMagnitude).First();
+            Vector3 lampPosition = anchor.position;
+            Light lamp = FindLamp();
+            float rated = lamp.intensity / GameTimeDayNightRules.FixtureFactor(city.DayNight.CurrentSample.NightFactor);
+            Assert.That(rated, Is.GreaterThan(0f));
+            Vector3 street = city.Layout.Nodes.Select(city.Layout.GetNodeWorldPosition)
+                .First(point => Mathf.Abs(point.x - atShop.x) is > 36f and < 85f &&
+                    Mathf.Abs(point.z - atShop.z) < 65f && FindStreet(point, out _));
+            Assert.That(FindStreet(street, out float before), Is.True);
+            city.Player.Motor.Teleport(new Vector3(street.x, before + PlayerFactory.GroundedRootOffset, street.z));
+            yield return null;
+            Assert.That(FindStreet(street, out float whileBuilding), Is.True);
+            Assert.That(whileBuilding, Is.EqualTo(before).Within(.015f));
+            var motor = city.Player.Motor;
+            var capsule = hero.GetComponent<CharacterController>();
+            motor.enabled = false;
+            Vector3 approach = gate.Center - inward * 2f;
+            motor.Teleport(approach + Vector3.up * 1.5f);
+            capsule.Move(Vector3.down * 3f);
+            WalkTo(verge);
+            WalkTo(lawn);
+            yield return null;
+            CheckLamp();
+            AssertGrassSupport();
+            Assert.That(capsule.Move(Vector3.down * .3f).HasFlag(CollisionFlags.Below), Is.True);
+            Assert.That(hero.transform.position.y, Is.EqualTo(lawnTop + capsule.skinWidth).Within(.12f));
+            var bridge = city.Layout.River.Bridges.Where(b => b.Definition.Role == CityBridgeRole.Road)
+                .OrderBy(b => (b.SpanBounds.center - new Vector2(atShop.x, atShop.z)).sqrMagnitude).First();
+            Rect span = bridge.SpanBounds;
+            Vector3 nearBank = new Vector3(span.xMax + 3f, bridge.EastY, span.center.y);
+            Vector3 farBank = new Vector3(span.xMin - 3f, bridge.WestY, span.center.y);
+            var camera = city.Camera;
+            var follow = camera.GetComponent<PlayerCameraFollow>();
+            follow.enabled = false;
+            camera.transform.position = nearBank + Vector3.right * 20f + Vector3.up * 1.7f;
+            camera.transform.LookAt(farBank + Vector3.up);
+            yield return null;
+            AssertRiverView("bridge-approach");
+            motor.Teleport(nearBank + Vector3.up * 1.2f);
+            capsule.Move(Vector3.down * 2f);
+            var promenade = city.Layout.River.Promenades.First(p => !p.WestBank);
+            Rect quay = city.Layout.River.GetPromenadeSurfaceBounds(promenade);
+            float quayZ = Mathf.MoveTowards(span.center.y, quay.center.y, 16f);
+            camera.transform.position = new Vector3(quay.center.x, promenade.SampleTop(quayZ) + 1.7f, quayZ);
+            camera.transform.LookAt(farBank + Vector3.up);
+            yield return null;
+            Assert.That(city.World, Is.SameAs(lower));
+            Assert.That(water.Any(w => w.enabled && w.gameObject.activeInHierarchy &&
+                GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(camera), w.bounds)), Is.True);
+            AssertRiverView("quay-across");
+            camera.transform.LookAt(new Vector3(quay.center.x, camera.transform.position.y,
+                quayZ + Mathf.Sign(quay.center.y - quayZ) * 30f));
+            AssertRiverView("quay-along");
+            camera.transform.Rotate(Vector3.up, 180f, Space.World);
+            AssertRiverView("quay-turn");
+            camera.transform.LookAt(farBank + Vector3.up * 1.5f);
+            yield return null;
+            float peakFrame = 0f;
+            int pendingAtShop = city.PendingLowerTerrain;
+            for (int leg = 0; leg < 2; leg++)
+            {
+                Vector3 target = leg == 0 ? farBank : nearBank;
+                float sign = leg == 0 ? -1f : 1f;
+                int steps = Mathf.CeilToInt(Mathf.Abs(hero.transform.position.x - target.x) / .20f);
+                for (int step = 0; step < steps; step++)
+                {
+                    capsule.Move(new Vector3(sign * .20f, -.08f, 0f));
+                    Assert.That(hero.transform.position.y, Is.GreaterThan(Mathf.Min(bridge.WestY, bridge.EastY) - .65f));
+                    if (step % 4 != 0) continue;
+                    camera.transform.position = hero.transform.position + Vector3.up * 1.7f + Vector3.forward * 2f;
+                    float frame = Time.realtimeSinceStartup;
+                    yield return null;
+                    peakFrame = Mathf.Max(peakFrame, Time.realtimeSinceStartup - frame);
+                    Assert.That(city.World.RiverRoot, Is.SameAs(river));
+                    CheckLamp();
+                }
+                Assert.That(Mathf.Abs(hero.transform.position.x - target.x), Is.LessThan(.65f), "Bridge crossing");
+            }
+            TestContext.WriteLine($"Bridge out and back peak rendered frame {peakFrame * 1000f:F1} ms; remaining terrain {city.PendingLowerTerrain} after {pendingAtShop} at the quay.");
+            follow.enabled = true;
+            motor.enabled = true;
+            Assert.That(city.Player.GameObject, Is.SameAs(hero));
+            Assert.That(Object.FindAnyObjectByType<CityPortController>(), Is.Not.Null);
+            Assert.That(FindStreet(street, out float after), Is.True);
+            Assert.That(after, Is.EqualTo(before).Within(.015f));
+            CaptureStreamingFrame(city, "debug-city-extended");
+
+            void AssertRiverView(string label)
+            {
+                // The far landing and both ramps already support the hero while standing on the near bank.
+                for (float x = span.xMin - 3f; x <= span.xMax + 3f; x += .5f)
+                {
+                    float surfaceY = Mathf.Lerp(bridge.WestY, bridge.EastY, Mathf.InverseLerp(span.xMin, span.xMax, x));
+                    Assert.That(Physics.RaycastAll(new Vector3(x, surfaceY + 1f, span.center.y), Vector3.down, 2f)
+                        .Any(hit => !hit.collider.isTrigger && hit.collider is MeshCollider &&
+                            hit.collider.GetComponent<MeshRenderer>()?.enabled == true), Is.True, $"Bridge floor at {x}");
+                }
+                if (System.Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_CITY_STREAM") == "1" &&
+                    SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                    AreaCaptureFixture.CaptureCurrentCamera(camera, "CityDistrictStreaming", label);
+            }
+
+            void WalkTo(Vector3 target)
+            {
+                Vector3 start = hero.transform.position;
+                Vector3 delta = Vector3.ProjectOnPlane(target - start, Vector3.up);
+                int steps = Mathf.CeilToInt(delta.magnitude / .15f);
+                for (int step = 0; step < steps; step++)
+                {
+                    capsule.Move(delta / steps + Vector3.down * .09f);
+                    Assert.That(hero.transform.position.y, Is.GreaterThan(lawnTop - 1f), "Lost park support");
+                }
+                Assert.That(Vector3.ProjectOnPlane(hero.transform.position - target, Vector3.up).magnitude,
+                    Is.LessThan(.45f), "Could not walk through the park gate to the lawn");
+            }
+
+            void AssertGrassSupport()
+            {
+                Assert.That(Physics.RaycastAll(lawn + Vector3.up, Vector3.down, 2f).Any(hit =>
+                    Mathf.Abs(hit.point.y - lawnTop) < .06f &&
+                    hit.collider is MeshCollider mesh && mesh.GetComponent<MeshRenderer>()?.enabled == true &&
+                    mesh.sharedMesh == mesh.GetComponent<MeshFilter>().sharedMesh &&
+                    mesh.GetComponent<FootstepGround>()?.ResolveKind(hit.triangleIndex) == FootstepGroundKind.Grass),
+                    Is.True, $"Missing rendered, collidable lawn at {lawn}");
+            }
+
+            Light FindLamp()
+            {
+                int index = Enumerable.Range(0, city.Night.LampAnchors.Count).Single(i =>
+                    (city.Night.LampAnchors[i].position - lampPosition).sqrMagnitude < .0001f);
+                return city.Night.Atmosphere.GetLightForAnchor(index);
+            }
+
+            void CheckLamp()
+            {
+                if (night != city.Night) { night = city.Night; lamp = FindLamp(); }
+                if (!lamp || !lamp.isActiveAndEnabled || Mathf.Abs(lamp.intensity -
+                    rated * GameTimeDayNightRules.FixtureFactor(city.DayNight.CurrentSample.NightFactor)) > .02f)
+                    Assert.Fail($"Park gate lamp changed at {lampPosition} during streaming.");
+            }
+
+            static bool FindStreet(Vector3 point, out float top)
+            {
+                foreach (var hit in Physics.RaycastAll(point + Vector3.up * .7f, Vector3.down, 1.5f))
+                    if (hit.collider.GetComponent<CityTrafficRoadSurface>() != null)
+                    {
+                        top = hit.point.y;
+                        return true;
+                    }
+                top = 0f;
+                return false;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator BankScenes_KeepTheSameHeroAndBusAcrossDistricts()
         {
             yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);

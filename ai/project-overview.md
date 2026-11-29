@@ -58,8 +58,8 @@ Mouse orbit: no button; RMB aims; Alt frees cursor/pauses mouse look/combat.
 `GameCursor`: leases; UI frees cursor; focus return drops delta.
 Impulses kept; local look/debug; no rebind UI.
 
-Menu warms Home/City; interiors warm exits. City shares hero, traffic and
-map across district and bank scenes. Travel overlay: 20% load/80% build.
+Menu warms Home/City, interiors warm exits. Default City/Ridge stream baked
+ground over shared routes. Other layouts fit terrain during composition.
 Staged travel uses 8 ms yields and holds time/input/audio. Village terrain
 and surfaces share lazy heights keyed by plan/brook.
 

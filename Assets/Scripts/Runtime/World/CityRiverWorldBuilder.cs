@@ -891,7 +891,7 @@ namespace BarPromenade
             Material finish = Resources.Load<Material>("City/Surfaces/ParkFootbridge");
             if (!source || !finish) throw new InvalidOperationException("Missing park footbridge model or finish.");
             GameObject model = UnityEngine.Object.Instantiate(source, root, false);
-            foreach (MeshRenderer renderer in model.GetComponentsInChildren<MeshRenderer>())
+            foreach (MeshRenderer renderer in model.GetComponentsInChildren<MeshRenderer>(true))
             {
                 renderer.sharedMaterial = finish;
                 CityWetSurfaceRegistry.Register(renderer, renderer.name == "Stone Bearings"

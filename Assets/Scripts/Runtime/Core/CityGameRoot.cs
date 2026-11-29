@@ -418,6 +418,11 @@ namespace BarPromenade
             {
                 districtPlan = new CityDistrictStreamingPlan(Layout);
                 districtWalkableArea = new DistrictWalkableArea(this);
+                if (CitySectorArchive.CanRead(Layout))
+                {
+                    backdrop = new CityDistrictBackdrop();
+                    yield return backdrop.Load(transform);
+                }
             }
 
             bool firstRidge = districtPlan != null && WantsRidgeArrival();
@@ -430,6 +435,7 @@ namespace BarPromenade
             yield return RuntimeComposition.Range(BuildDistrictSteps(firstDistrict), .10f, .65f);
             if (firstRidge) ridgeDistrict = firstDistrict;
             else lowerDistrict = firstDistrict;
+            backdrop?.DetailReady(firstRidge, true);
             World = firstDistrict.World;
             ReportWorld(World, Layout);
             ReportWorldInventory();
@@ -747,7 +753,7 @@ namespace BarPromenade
             GameLogPhases.Report("city", "ui_controllers", stepTimer);
             stepTimer.Restart();
             yield return BindDistrictSteps(firstDistrict, hasAreaArrival, areaArrivalToken);
-            firstDistrict.Banks?.PublishGeometry(SessionCheckpointService.ResolvePlayerSpawn(SceneName, spawnPosition));
+            firstDistrict.Banks?.PublishGeometry(SessionCheckpointService.ResolvePlayerSpawn(SceneName, spawnPosition), Camera);
             while (Pedestrians.WarmKioskPopulation())
                 yield return new CompositionStep("resident_population", .96f);
             foreach (var controller in passengers) controller.WarmResidentWaiters();

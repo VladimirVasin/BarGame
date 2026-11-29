@@ -64,7 +64,8 @@ namespace BarPromenade
         internal static void BeginFromMenu()
         {
             SetScope(SceneIds.MainMenu);
-            Prime(SceneIds.HomeInterior, "start_menu");
+            // A destination selected before the first menu update owns the warmup slot.
+            Prime(priorityScene ?? SceneIds.HomeInterior, "start_menu");
             SceneTransitionService.EnsureInstance();
         }
 

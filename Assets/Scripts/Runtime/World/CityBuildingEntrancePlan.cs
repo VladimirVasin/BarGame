@@ -57,7 +57,7 @@ namespace BarPromenade
     /// Builders prime it after infill allocation; early planners only read the
     /// primary reservations or an already cached final plan.
     /// </summary>
-    public sealed class CityBuildingEntrancePlan
+    public sealed partial class CityBuildingEntrancePlan
     {
         public const float PathWidth = 1.5f;
         public const float ThroatWidth = 1.3f;
@@ -148,7 +148,7 @@ namespace BarPromenade
         public static CityBuildingEntrancePlan ForLayout(CityLayout layout)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
-            return Plans.GetValue(layout, Create);
+            return Plans.GetValue(layout, city => CitySectorArchive.CanRead(city) ? ReadBaked(city) : Create(city));
         }
 
         public static bool TrySampleCachedTop(CityLayout layout, Vector2 point, out float top)

@@ -61,13 +61,22 @@ namespace BarPromenade
         private CityAmbientTraffic ambientTraffic;
         internal void BindAmbient(CityAmbientTraffic traffic) => ambientTraffic = traffic;
         internal void BindFerryman(Transform movingCar) => car = movingCar;
-        internal void BindBank(int index, Transform root) => surfaces.BindBank(index, root);
         private readonly Transform[] bankGeometry = new Transform[4];
-        internal void BindBankGeometry(int index, Transform root)
+        private readonly int[] bankRevisions = new int[4];
+        internal void BindBankGeometry(int index, Transform root, int revision)
         {
+            bankRevisions[index] = revision;
             if (ReferenceEquals(bankGeometry[index], root)) return;
             bankGeometry[index] = root;
             dirty = true;
+        }
+
+        private void PrepareSurfaces()
+        {
+            if (dirty) RebuildGeometry();
+            for (int i = 0; i < bankGeometry.Length; i++)
+                surfaces.BindBank(i, bankGeometry[i], bankRevisions[i]);
+            surfaces.BeginFrame();
         }
         internal void BindDistrict(Transform additional, Transform movingTruck)
         {
@@ -185,11 +194,7 @@ namespace BarPromenade
 
         private void Advance(Vector3 focus, float deltaTime, float intensity)
         {
-            if (dirty)
-            {
-                RebuildGeometry();
-            }
-            surfaces.BeginFrame();
+            PrepareSurfaces();
             AdvanceRunoff(focus, deltaTime, intensity);
 
             for (int i = active - 1; i >= 0; i--)
@@ -336,11 +341,7 @@ namespace BarPromenade
 
         internal bool ProbeSurface(Ray ray, float distance, out CityRainSurfaceIndex.Contact hit)
         {
-            if (dirty)
-            {
-                RebuildGeometry();
-            }
-            surfaces.BeginFrame();
+            PrepareSurfaces();
             PrepareMovingSurfaces(rain.FollowTarget.position);
             return TryHit(ray, distance, out hit);
         }

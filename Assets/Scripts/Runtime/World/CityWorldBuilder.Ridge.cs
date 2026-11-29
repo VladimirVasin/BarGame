@@ -47,7 +47,7 @@ namespace BarPromenade
             if (banks == null)
                 vegetation.Build(root);
             else
-                foreach (var plant in vegetation.Plants) banks.AddPlant(plant);
+                foreach (var plant in vegetation.Plants) banks.AddPlant(root, plant);
             walkable.ExcludePolygons(vegetation.Trunks);
             yield return new CompositionStep("ridge_dressing", .88f);
 
@@ -61,6 +61,7 @@ namespace BarPromenade
         private static IEnumerator BuildRidgeGroundAndHomes(Transform parent, CityLayout layout,
             RoadWalkableArea walkable, Action<HomeEntrance> completed, bool incremental, CityBankStreaming banks = null)
         {
+            var quarter = CityHillsideMeshPair.Read(layout, CityHillsideQuarterGround.GroundFile);
             yield return CityHillsideNeighborhoodWorld.BuildSteps(parent, layout, incremental, banks);
             HomeEntrance home = null;
             if (layout.HasSummitHome)
@@ -72,7 +73,8 @@ namespace BarPromenade
                     walkable, bars, ref home, ref supermarket);
             }
             if (incremental) yield return new CompositionStep("ridge_home", .50f);
-            CityHillsideQuarterGround.Build(parent, layout);
+            if (quarter != null) yield return quarter;
+            CityHillsideQuarterGround.Build(parent, layout, baked: quarter?.GetAwaiter().GetResult());
             completed(home);
         }
     }

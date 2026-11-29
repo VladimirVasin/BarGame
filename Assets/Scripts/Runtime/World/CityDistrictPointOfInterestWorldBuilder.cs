@@ -1241,8 +1241,8 @@ namespace BarPromenade
                     }
                 }
                 if(!homeExterior)continue;
-                foreach(Collider collider in model.GetComponentsInChildren<Collider>())collider.enabled=false;
-                foreach(Renderer renderer in model.GetComponentsInChildren<Renderer>())
+                foreach(Collider collider in model.GetComponentsInChildren<Collider>(true))collider.enabled=false;
+                foreach(Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
                 {
                     renderer.shadowCastingMode=ShadowCastingMode.Off;
                     renderer.receiveShadows=false;

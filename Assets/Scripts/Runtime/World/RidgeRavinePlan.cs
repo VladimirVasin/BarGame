@@ -10,6 +10,8 @@ namespace BarPromenade
     {
         private const string Folder = "City/Hillside/";
         private static readonly ConditionalWeakTable<CityLayout, RidgeRavinePlan> Sites = new();
+        private static Survey preparedSurvey;
+        private static RavineFamilyRooms preparedFamilies;
         [Serializable] private sealed class Loop { public Vector2[] points; }
         [Serializable] private sealed class Well { public float x, y, width, height; }
         [Serializable] private sealed class Survey
@@ -21,7 +23,7 @@ namespace BarPromenade
             public Well stairWell;
         }
         private readonly Survey survey;
-        internal readonly RavineFamilyRooms Families = RavineFamilyRooms.Load();
+        internal readonly RavineFamilyRooms Families;
         private readonly Rect well;
         internal float Storey => survey.storey;
         internal readonly Vector3 Origin;
@@ -34,14 +36,24 @@ namespace BarPromenade
         internal static RidgeRavinePlan ForLayout(CityLayout layout) => layout.HasSummitHome
             ? Sites.GetValue(layout, value => new RidgeRavinePlan(CityHillsideQuarterPlan.ForLayout(value).Links[1])) : null;
 
+        internal static void PrepareInputs()
+        {
+            if (preparedSurvey != null) return;
+            var asset = Resources.Load<TextAsset>(Folder + "RidgeRavineSurvey");
+            var parsed = asset == null ? null : JsonUtility.FromJson<Survey>(asset.text);
+            if (parsed?.design != "ridge_ravine_v2" || parsed.outline.Length < 4 || parsed.solids.Length == 0 ||
+                parsed.edges?.Length != 4 || parsed.stairWell == null || parsed.storey <= 0)
+                throw new InvalidOperationException("Missing measured ravine apartment floor and solid survey");
+            preparedFamilies = RavineFamilyRooms.Load();
+            preparedSurvey = parsed;
+        }
+
         private RidgeRavinePlan(CityHillsideQuarterLink street)
         {
+            PrepareInputs();
+            survey = preparedSurvey;
+            Families = preparedFamilies;
             Origin = new Vector3(2f, street.RoadTopAt(2f) - .07f, street.WestGateWorld.z - 11.8f);
-            var asset = Resources.Load<TextAsset>(Folder + "RidgeRavineSurvey");
-            survey = asset == null ? null : JsonUtility.FromJson<Survey>(asset.text);
-            if (survey?.design != "ridge_ravine_v2" || survey.outline.Length < 4 || survey.solids.Length == 0 ||
-                survey.edges?.Length != 4 || survey.stairWell == null || survey.storey <= 0)
-                throw new InvalidOperationException("Missing measured ravine apartment floor and solid survey");
             var opening = survey.stairWell;
             well = new Rect(opening.x, opening.y, opening.width, opening.height);
             Outline = Placed(survey.outline);

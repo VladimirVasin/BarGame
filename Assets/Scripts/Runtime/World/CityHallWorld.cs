@@ -78,7 +78,7 @@ namespace BarPromenade
         internal static Transform PlaceModel(string resource, Transform parent)
         {
             var model = Instantiate(Resources.Load<GameObject>(resource), parent, false);
-            foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>())
+            foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>(true))
             {
                 int separator = renderer.name.LastIndexOf("__", StringComparison.Ordinal);
                 string role = renderer.name.Substring(separator + 2);

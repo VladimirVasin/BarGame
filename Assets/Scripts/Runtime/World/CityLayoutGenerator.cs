@@ -223,6 +223,9 @@ namespace BarPromenade
                 worldXZBounds,
                 mapWorldXZBounds,
                 spawnNode);
+            layout.UsesBakedSectors = seed == GameSessionState.DefaultCitySeed &&
+                ReferenceEquals(blueprint, CityBlueprintCatalog.Default) &&
+                CityLayoutCache.SettingsEqual(settings, CityGenerationSettings.Default);
             layout.ValidateOrThrow();
             return layout;
         }

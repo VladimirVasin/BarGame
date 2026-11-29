@@ -62,7 +62,7 @@ namespace BarPromenade
                         Quaternion.identity);
                     CityRainRunoffSite.AddInlet(grate.transform,
                         grate.transform.TransformPoint(Vector3.up * .023f), Vector3.right, .415f, .33f);
-                    foreach (var r in grate.GetComponentsInChildren<Renderer>())
+                    foreach (var r in grate.GetComponentsInChildren<Renderer>(true))
                         if (r.name.StartsWith("Outfall masonry", StringComparison.Ordinal))
                             CityFringeYardSurfaceAppearance.ApplyCombined(r, CityFringeYardSurfaceKind.Masonry,
                                 new Color(.48f, .50f, .46f));
@@ -95,7 +95,7 @@ namespace BarPromenade
             var post = Fitting(parent, "StairLampPost", foot, Quaternion.LookRotation(inward)).transform;
             var head = CityCoveredPassageAssetProvider.Create("PassageLamp", post, new Vector3(0, 2.646f, .44f),
                 Quaternion.identity, CityResidentialEntranceLighting.ModelScale);
-            foreach (var lens in head.GetComponentsInChildren<MeshRenderer>())
+            foreach (var lens in head.GetComponentsInChildren<MeshRenderer>(true))
                 if (lens.name.EndsWith("__Lens", StringComparison.Ordinal))
                 {
                     lens.shadowCastingMode = ShadowCastingMode.Off;
@@ -144,7 +144,7 @@ namespace BarPromenade
                 if (floor.Id == "link-bottom-turn")
                 {
                     var face = Fitting(parent, "CourtShoeWear", floor.Center, Quaternion.identity);
-                    var renderer = face.GetComponentInChildren<Renderer>();
+                    var renderer = face.GetComponentInChildren<Renderer>(true);
                     Texture2D texture = Resources.Load<Texture2D>(ResourceFolder + "CourtShoeTurn");
                     var block = new MaterialPropertyBlock();
                     renderer.GetPropertyBlock(block);
@@ -172,7 +172,7 @@ namespace BarPromenade
                     Vector3 socket = CityResidentialCourtyardAssetProvider.FindPart(fitted, "ANCHOR_RainSocket").position;
                     CityRainRunoffSite.AddOutlet(fitted, mouth, mouth - neck, .072f);
                     // Only the straight downpipe stretches from its socket to the eaves.
-                    foreach (var part in drain.GetComponentsInChildren<Renderer>())
+                    foreach (var part in drain.GetComponentsInChildren<Renderer>(true))
                         if (part.name.StartsWith("Painted downpipe", StringComparison.Ordinal))
                         {
                             float height = house.Lot.Height;

@@ -78,7 +78,7 @@ namespace BarPromenade
 
         private void RebuildGeometry()
         {
-            surfaces.Rebuild(world, additionalGeometry, bankGeometry);
+            surfaces.Rebuild(world, additionalGeometry);
             runoffCells.Clear();
             AddRunoffSites(world);
             if (additionalGeometry != null && !additionalGeometry.IsChildOf(world))

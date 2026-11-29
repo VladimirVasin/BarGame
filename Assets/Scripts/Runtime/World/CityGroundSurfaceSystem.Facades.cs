@@ -49,46 +49,95 @@ namespace BarPromenade
         private IEnumerator ApplyGroundedFacades(List<Triangle> surface, List<Triangle>[] localSurfaces, bool incremental)
         {
             if (facades.Count == 0) yield break;
-            var buckets = new Dictionary<Vector2Int, List<FacadeBlock>>();
-            var localBlocks = new Dictionary<string, (int slot, Vector3 start, Vector3 end)[]>();
-            Matrix4x4 toGround = transform.worldToLocalMatrix;
-            foreach (Facade facade in facades)
+            if (bakedGround == null)
             {
-                var registry = facade.Registry;
-                if (!localBlocks.TryGetValue(registry.StableId, out var blocks))
+                var buckets = new Dictionary<Vector2Int, List<FacadeBlock>>();
+                var localBlocks = new Dictionary<string, (int slot, Vector3 start, Vector3 end)[]>();
+                Matrix4x4 toGround = transform.worldToLocalMatrix;
+                foreach (Facade facade in facades)
                 {
-                    var prototype = new List<(int, Vector3, Vector3)>();
-                    foreach (var slot in registry.WindowSlots)
+                    var registry = facade.Registry;
+                    if (!localBlocks.TryGetValue(registry.StableId, out var blocks))
                     {
-                        if (slot.OpeningKind != CityBuildingOpeningKind.Window) continue;
-                        CityFacadeGroundContact.BlockBottom(registry, slot, out Vector3 start, out Vector3 end);
-                        prototype.Add((slot.Uv2SlotId, start, end));
+                        var prototype = new List<(int, Vector3, Vector3)>();
+                        foreach (var slot in registry.WindowSlots)
+                        {
+                            if (slot.OpeningKind != CityBuildingOpeningKind.Window) continue;
+                            CityFacadeGroundContact.BlockBottom(registry, slot, out Vector3 start, out Vector3 end);
+                            prototype.Add((slot.Uv2SlotId, start, end));
+                        }
+                        localBlocks.Add(registry.StableId, blocks = prototype.ToArray());
                     }
-                    localBlocks.Add(registry.StableId, blocks = prototype.ToArray());
-                }
-                Matrix4x4 placement = toGround * registry.transform.localToWorldMatrix;
-                foreach (var block in blocks)
-                {
-                    var placed = new FacadeBlock(facade, 1UL << block.slot,
-                        placement.MultiplyPoint3x4(block.start), placement.MultiplyPoint3x4(block.end));
-                    Vector2Int first = FacadeBucket(placed.Bounds.min), last = FacadeBucket(placed.Bounds.max);
-                    for (int z = first.y; z <= last.y; z++)
-                    for (int x = first.x; x <= last.x; x++)
+                    Matrix4x4 placement = toGround * registry.transform.localToWorldMatrix;
+                    foreach (var block in blocks)
                     {
-                        var key = new Vector2Int(x, z);
-                        if (!buckets.TryGetValue(key, out var bucket)) buckets.Add(key, bucket = new List<FacadeBlock>());
-                        bucket.Add(placed);
+                        var placed = new FacadeBlock(facade, 1UL << block.slot,
+                            placement.MultiplyPoint3x4(block.start), placement.MultiplyPoint3x4(block.end));
+                        Vector2Int first = FacadeBucket(placed.Bounds.min), last = FacadeBucket(placed.Bounds.max);
+                        for (int z = first.y; z <= last.y; z++)
+                        for (int x = first.x; x <= last.x; x++)
+                        {
+                            var key = new Vector2Int(x, z);
+                            if (!buckets.TryGetValue(key, out var bucket)) buckets.Add(key, bucket = new List<FacadeBlock>());
+                            bucket.Add(placed);
+                        }
+                    }
+                }
+
+                yield return Survey(surface);
+                foreach (List<Triangle> local in localSurfaces) yield return Survey(local);
+                // The Ridge banks and saddle keep their own meshes. Their visible
+                // cuts and grades still participate, in the same frame as the facade.
+                var surveyed = new HashSet<Renderer>();
+                yield return SurveyScenery(jointScenery);
+                yield return SurveyScenery(grassScenery);
+                IEnumerator SurveyScenery(List<Source> scenery)
+                {
+                    foreach (Source source in scenery)
+                    {
+                        if (!surveyed.Add(source.Renderer)) continue;
+                        if (source.Top == null) Capture(source);
+                        yield return Survey(source.Top);
+                    }
+                }
+
+                IEnumerator Survey(List<Triangle> triangles)
+                {
+                    for (int i = 0; i < triangles.Count; i++)
+                    {
+                        if (incremental && i != 0 && i % 4096 == 0)
+                            yield return new CompositionStep("ground_facade_survey", .98f);
+                        Triangle face = triangles[i];
+                        Rect bounds = Bounds(face);
+                        Vector2Int first = FacadeBucket(bounds.min), last = FacadeBucket(bounds.max);
+                        // A block may straddle a bucket. Test it once, in the
+                        // first bucket that the triangle and the block share.
+                        for (int z = first.y; z <= last.y; z++)
+                        for (int x = first.x; x <= last.x; x++)
+                        {
+                            if (!buckets.TryGetValue(new Vector2Int(x, z), out var bucket)) continue;
+                            foreach (FacadeBlock block in bucket)
+                            {
+                                if ((block.Facade.Mask & block.Bit) != 0 || !Touches(bounds, block.Bounds)) continue;
+                                Vector2Int from = FacadeBucket(block.Bounds.min);
+                                if (x != Mathf.Max(first.x, from.x) || z != Mathf.Max(first.y, from.y)) continue;
+                                if (CityFacadeGroundContact.ReachesBlock(block.Start, block.End,
+                                        face.A.Position, face.B.Position, face.C.Position))
+                                    block.Facade.Mask |= block.Bit;
+                            }
+                        }
                     }
                 }
             }
-
-            yield return Survey(surface);
-            foreach (List<Triangle> local in localSurfaces) yield return Survey(local);
-            // The Ridge banks and saddle keep their own meshes. Their visible
-            // cuts and grades still participate, in the same frame as the facade.
-            var surveyed = new HashSet<Renderer>();
-            yield return SurveyScenery(jointScenery);
-            yield return SurveyScenery(grassScenery);
+            else
+            {
+                if (facades.Count != bakedGround.WindowMasks.Length)
+                    throw new System.IO.InvalidDataException("City sector facade index differs from its baked inputs.");
+                for (int i = 0; i < facades.Count; i++) facades[i].Mask = bakedGround.WindowMasks[i];
+            }
+#if UNITY_EDITOR
+            if (bakingGround != null) bakingGround.WindowMasks = facades.ConvertAll(f => f.Mask).ToArray();
+#endif
             foreach (Facade facade in facades)
             {
                 if (facade.Mask == 0) continue;
@@ -102,43 +151,6 @@ namespace BarPromenade
             facades.Clear();
             groundedWindowMeshes.ReleaseSourceData();
 
-            IEnumerator SurveyScenery(List<Source> scenery)
-            {
-                foreach (Source source in scenery)
-                {
-                    if (!surveyed.Add(source.Renderer)) continue;
-                    if (source.Top == null) Capture(source);
-                    yield return Survey(source.Top);
-                }
-            }
-
-            IEnumerator Survey(List<Triangle> triangles)
-            {
-                for (int i = 0; i < triangles.Count; i++)
-                {
-                    if (incremental && i != 0 && i % 4096 == 0)
-                        yield return new CompositionStep("ground_facade_survey", .98f);
-                    Triangle face = triangles[i];
-                    Rect bounds = Bounds(face);
-                    Vector2Int first = FacadeBucket(bounds.min), last = FacadeBucket(bounds.max);
-                    // A block may straddle a bucket. Test it once, in the
-                    // first bucket that the triangle and the block share.
-                    for (int z = first.y; z <= last.y; z++)
-                    for (int x = first.x; x <= last.x; x++)
-                    {
-                        if (!buckets.TryGetValue(new Vector2Int(x, z), out var bucket)) continue;
-                        foreach (FacadeBlock block in bucket)
-                        {
-                            if ((block.Facade.Mask & block.Bit) != 0 || !Touches(bounds, block.Bounds)) continue;
-                            Vector2Int from = FacadeBucket(block.Bounds.min);
-                            if (x != Mathf.Max(first.x, from.x) || z != Mathf.Max(first.y, from.y)) continue;
-                            if (CityFacadeGroundContact.ReachesBlock(block.Start, block.End,
-                                    face.A.Position, face.B.Position, face.C.Position))
-                                block.Facade.Mask |= block.Bit;
-                        }
-                    }
-                }
-            }
         }
 
         private static Vector2Int FacadeBucket(Vector2 point) => new(

@@ -680,17 +680,14 @@
   the quest opens and blocking the stairwell later.
 
 - **Accepted 2026-10-28 — continuous City street support:**
-  User:road/pavement plus soil/lawn/paths form one continuous surface.
-  `CityStreetSupportPlan`:typed station polygons; courtyard paving avoids
-  terrain/cannery cycles. Cached indexed outer seams constrain terrain heights/
-  triangles in a `4 m` blend; hidden/internal edges are excluded.
-  Road-only Blender `CityStreetProfile3D` top/edge topology deforms through
-  `CityStreetSurfaceWorldBuilder`, without temporary colliders. Typed regions
-  retain priority/weather/steps in existing `48 m` ground sectors. Docks,
-  walkers, benches and fences sample support. Home copies bounded actual
-  terrain/streets without collision. Widths/IDs/openings/thresholds and
-  bridges/stairs/church/cemetery/sand keep owners. Effects kept; cost unmeasured.
-  Fair rigid feet use local support planes at unchanged contact tolerance.
+  Roads, walks, soil and lawn share typed support polygons. Courtyard paving
+  stays upstream of terrain and cannery. Indexed outer seams constrain the
+  4 m terrain blend. CityStreetProfile3D deforms along the surveyed road.
+  Docks, walkers and fair feet use local support. Home copies passive patches.
+  Bridges, stairs, church, graves and sand retain their own geometry.
+  Default City/Ridge bake 48 m ground, stair cuts, entrances, courts, bus routing and fixtures
+  via the City sector bake. Rebuild after source edits. Sectors retain weather
+  and footsteps. Exact road contacts and distant silhouettes cover handoff.
 
 - **Accepted 2026-10-27 — river construction details:**
   User approved the park/industrial pass on both riverbanks.

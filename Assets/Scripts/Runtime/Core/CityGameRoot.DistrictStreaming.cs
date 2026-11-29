@@ -14,6 +14,7 @@ namespace BarPromenade
             new List<StreetLampDescriptor>(), new List<TrafficSignalDescriptor>());
 
         private CityDistrictStreamingPlan districtPlan;
+        private CityDistrictBackdrop backdrop;
         private DistrictWalkableArea districtWalkableArea;
         private CityDistrict lowerDistrict, ridgeDistrict, activeDistrict, buildingDistrict;
         private RuntimeComposition districtBuild;
@@ -42,6 +43,8 @@ namespace BarPromenade
 
         private IWalkableArea PlayerWalkableArea => districtWalkableArea != null
             ? districtWalkableArea : World.WalkableArea;
+
+        internal int PendingLowerTerrain => lowerDistrict?.Banks?.PendingTerrainCount ?? 0;
 
         internal bool LowerDistrictReady => lowerDistrict?.Lighting != null;
         internal bool RidgeDistrictReady => ridgeDistrict?.Lighting != null;
@@ -83,7 +86,8 @@ namespace BarPromenade
 
         private IEnumerator BuildDistrictSteps(CityDistrict district)
         {
-            if (districtPlan != null) district.Banks = new CityBankStreaming(Layout, districtPlan, district.Ridge);
+            if (districtPlan != null) district.Banks = new CityBankStreaming(Layout, districtPlan, district.Ridge,
+                backdrop == null ? null : (cell, ready) => backdrop.SectorReady(district.Ridge, cell, ready));
             if (!district.Ridge && district.Root != transform) district.Root.SetParent(transform, false);
             if (districtPlan != null && !district.Ridge)
             {
@@ -129,15 +133,16 @@ namespace BarPromenade
         {
             if (SceneTransitionService.IsTransitioning || GameTimeScaleRuntime.IsPaused) return;
             double bankBudget = CityBankStreaming.FrameBudgetMilliseconds;
-            if (districtBuild != null)
-                AdvanceDistrictBuild(RuntimeComposition.FrameBudgetMilliseconds - bankBudget);
+            long bankDeadline = Stopwatch.GetTimestamp() + (long)(bankBudget * Stopwatch.Frequency / 1000d);
+            if (districtBuild != null) AdvanceDistrictBuild(bankBudget * .5d);
 
             Vector3 position = Player.GameObject.transform.position;
-            bool aboard = BusRide != null && BusRide.IsPassengerAboard;
-            long bankDeadline = Stopwatch.GetTimestamp() + (long)(bankBudget * Stopwatch.Frequency / 1000d);
-            activeDistrict?.Banks?.Update(position, Camera, aboard, bankDeadline);
+            var ride = BusRide;
+            bool aboard = ride != null && ride.IsPassengerAboard;
+            Vector3 ahead = aboard ? ride.SectorLookAhead : position;
+            activeDistrict?.Banks?.Update(position, Camera, ahead, aboard, bankDeadline);
             CityDistrict neighbor = activeDistrict == ridgeDistrict ? lowerDistrict : ridgeDistrict;
-            neighbor?.Banks?.Update(position, Camera, aboard, bankDeadline);
+            neighbor?.Banks?.Update(position, Camera, ahead, aboard, bankDeadline);
             BindBankRain();
             if (Time.unscaledTime < nextDistrictCheck) return;
             nextDistrictCheck = Time.unscaledTime + .1f;
@@ -147,19 +152,32 @@ namespace BarPromenade
             var opposite = onRidge ? lowerDistrict : ridgeDistrict;
             if (here == null)
             {
-                EnsureDistrictAt(position);
+                if (backdrop == null) EnsureDistrictAt(position);
+                else if (districtBuild == null) StartDistrictBuild(onRidge);
                 return;
             }
 
             float preload = aboard ? CityDistrictStreamingPlan.PassengerPreloadDistance : CityDistrictStreamingPlan.PreloadDistance;
             float release = aboard ? CityDistrictStreamingPlan.PassengerReleaseDistance : CityDistrictStreamingPlan.ReleaseDistance;
-            if (Mathf.Abs(distance) <= preload && opposite == null && districtBuild == null)
+            float viewReach = here.Banks.ViewReach(Camera);
+            float cameraDistance = districtPlan.SignedDistance(Camera.transform.position);
+            float visibleDistance = Mathf.Sign(distance) * cameraDistance;
+            float travelDistance = Mathf.Sign(distance) * districtPlan.SignedDistance(ahead);
+            preload = Mathf.Max(preload, viewReach + (CityDistrictStreamingPlan.ReleaseDistance -
+                CityDistrictStreamingPlan.PreloadDistance));
+            release = Mathf.Max(release, preload + CityDistrictStreamingPlan.ReleaseDistance -
+                CityDistrictStreamingPlan.PreloadDistance);
+            float nearest = Mathf.Min(Mathf.Abs(distance), Mathf.Min(travelDistance, visibleDistance));
+            if (nearest <= preload && opposite == null && districtBuild == null)
                 StartDistrictBuild(!onRidge);
-            if (districtBuild != null && opposite == null && districtPlan.AtStreetSeam(position))
+            // A turn of the camera can request work, but cannot spend an entire
+            // district's construction budget in one frame. Only physical contact
+            // with the transition needs the adjoining road immediately.
+            if (backdrop == null && districtBuild != null && opposite == null && districtPlan.AtStreetSeam(position))
                 AdvanceDistrictBuild(double.PositiveInfinity);
 
             SelectDistrict(here);
-            if (Mathf.Abs(distance) > release && opposite != null)
+            if (nearest > release && opposite != null)
                 ReleaseDistrict(opposite);
         }
 
@@ -172,9 +190,9 @@ namespace BarPromenade
         private void PrepareBankArrival(Vector3 position)
         {
             if (lowerDistrict?.Banks != null)
-                RuntimeComposition.RunSynchronously(lowerDistrict.Banks.PrepareArrivalSteps(position));
+                RuntimeComposition.RunSynchronously(lowerDistrict.Banks.PrepareArrivalSteps(position, Camera));
             if (ridgeDistrict?.Banks != null)
-                RuntimeComposition.RunSynchronously(ridgeDistrict.Banks.PrepareArrivalSteps(position));
+                RuntimeComposition.RunSynchronously(ridgeDistrict.Banks.PrepareArrivalSteps(position, Camera));
             BindBankRain();
         }
 
@@ -215,9 +233,10 @@ namespace BarPromenade
             }
             yield return BuildDistrictSteps(district);
             yield return BindDistrictSteps(district);
-            district.Banks.PublishGeometry(Player.GameObject.transform.position);
+            district.Banks.PublishGeometry(Player.GameObject.transform.position, Camera);
             if (district.Ridge) ridgeDistrict = district;
             else lowerDistrict = district;
+            backdrop?.DetailReady(district.Ridge, true);
             RefreshDistrictRain();
         }
 
@@ -269,14 +288,13 @@ namespace BarPromenade
         {
             var contacts = Rain?.Contacts;
             if (contacts == null) return;
-            contacts.BindBank(0, lowerDistrict?.Banks?.ReadyRoot(true));
-            contacts.BindBank(1, lowerDistrict?.Banks?.ReadyRoot(false));
-            contacts.BindBank(2, ridgeDistrict?.Banks?.ReadyRoot(true));
-            contacts.BindBank(3, ridgeDistrict?.Banks?.ReadyRoot(false));
-            contacts.BindBankGeometry(0, lowerDistrict?.Banks?.GeometryRoot(true));
-            contacts.BindBankGeometry(1, lowerDistrict?.Banks?.GeometryRoot(false));
-            contacts.BindBankGeometry(2, ridgeDistrict?.Banks?.GeometryRoot(true));
-            contacts.BindBankGeometry(3, ridgeDistrict?.Banks?.GeometryRoot(false));
+            BindGeometry(0, lowerDistrict?.Banks, true);
+            BindGeometry(1, lowerDistrict?.Banks, false);
+            BindGeometry(2, ridgeDistrict?.Banks, true);
+            BindGeometry(3, ridgeDistrict?.Banks, false);
+
+            void BindGeometry(int index, CityBankStreaming banks, bool western) =>
+                contacts.BindBankGeometry(index, banks?.GeometryRoot(western), banks?.GeometryRevision(western) ?? 0);
         }
 
         private void RefreshDistrictSounds()
@@ -301,6 +319,7 @@ namespace BarPromenade
 
         private void ReleaseDistrict(CityDistrict district)
         {
+            backdrop?.DetailReady(district.Ridge, false);
             district.Banks?.Dispose();
             AmbientPedestrians?.ReleaseRailRests(district.World);
             DayNight.SetDistrictNight(district.Ridge, null);
@@ -370,10 +389,14 @@ namespace BarPromenade
             internal DistrictWalkableArea(CityGameRoot city) => this.city = city;
 
             public bool Contains(Vector3 position, float radius = 0f) =>
-                GetArea(position)?.Contains(position, radius) == true;
+                GetArea(position)?.Contains(position, radius) ?? OnResidentRoad(position, radius);
 
             public Vector3 Constrain(Vector3 currentPosition, Vector3 desiredPosition, float radius = 0f) =>
-                GetArea(desiredPosition)?.Constrain(currentPosition, desiredPosition, radius) ?? currentPosition;
+                GetArea(desiredPosition)?.Constrain(currentPosition, desiredPosition, radius) ??
+                (OnResidentRoad(desiredPosition, radius) ? desiredPosition : currentPosition);
+
+            private bool OnResidentRoad(Vector3 position, float radius) =>
+                city.backdrop?.HasRoadContact(city.districtPlan.IsRidge(position), position, radius) == true;
 
             private RoadWalkableArea GetArea(Vector3 point) => (city.districtPlan.IsRidge(point)
                 ? city.ridgeDistrict : city.lowerDistrict)?.World.WalkableArea;

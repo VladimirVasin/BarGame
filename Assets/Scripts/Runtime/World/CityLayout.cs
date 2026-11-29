@@ -253,6 +253,7 @@ namespace BarPromenade
         public IReadOnlyList<CityOpenAreaAccessDescriptor>
             OpenAreaAccesses { get; }
         public Rect WorldXZBounds { get; }
+        internal bool UsesBakedSectors { get; set; }
         public Rect MapWorldXZBounds { get; }
         public Vector2Int SpawnNode { get; }
         public Vector3 SpawnWorldPosition { get; }

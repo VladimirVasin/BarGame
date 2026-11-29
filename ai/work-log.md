@@ -3,21 +3,27 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-11-29
+
+Debug City streams fitted sectors around the camera and ahead of a ridden bus. Bridges and lamps keep their owners. `DebugCity_StreamsTheWaterfrontAheadOfTheCamera` covers the park and bridge. Approach, across-river and both quay views reviewed. `BankScenes_KeepTheSameHeroAndBusAcrossDistricts` covers both crossings and the seat. The default layout reads baked terrain, stair cuts, fixtures and bus routes. Offline mesh comparison matched road and pavement contacts. A one-off PlayMode footprint sweep covered the full bus loop. District-wide plans delay cold entry and composition can still stall a crossing.
+
 ## 2026-11-28
 
-Bank scenes own buildings and terrain, with shared roads. `BankScenes_KeepTheSameHeroAndBusAcrossDistricts` verified both bus crossings, the same seat, continuous ascent support and Ridge reload. Reviewed both crossings and the home dock.
+Debug City builds around the supermarket, then extends on approach. Ravine inputs prepare on the main thread. `DebugCity_StartsAtSupermarketAndExtendsItsStreet` checks road support through handoff. Both stages reviewed.
 
-Buses yield before turns. Probes clear walls, asphalt and paint. `CityTrafficPassage`, `LiveCity_TrafficClearsRecordedRoadContacts`.
+Banks own terrain and buildings, share roads. `BankScenes_KeepTheSameHeroAndBusAcrossDistricts` checks both crossings, seat, ascent support and Ridge reload. Crossings and home dock reviewed.
 
-West cape verge meets the ground mesh. `CityBeachHeadland` checks the sidewalk crossing, seams, sand blend and rock tip.
+Buses yield before turns. Wall, asphalt and paint clearance: `CityTrafficPassage`, `LiveCity_TrafficClearsRecordedRoadContacts`.
 
-Removed fringe lines and tails. `CityFringeWithoutDecorativePowerLines` checks the grid. West frame reviewed.
+West cape verge meets ground. `CityBeachHeadland` checks sidewalk crossing, seams, sand blend and rock tip.
+
+Fringe lines and tails removed. `CityFringeWithoutDecorativePowerLines`. West frame reviewed.
 
 Enhanced stereo/48 kHz for output changes. `UNITY AUDIO HANDOFF OK`.
 
 City Hall lamps reach steps, guards, latch, dial and shutter. `CityHall_BothStairsClockAndVestibuleReturnToUpperCourt`, `CityHallMarker_RendersOnBothCityMaps` and `CITY HALL MODEL CONTRACT OK`.
 
-Entry requires the envelope. Pickup and inventory share the $548 bill. `HOME MAILBOX MODEL CONTRACT OK`. `EnterAndExitHome_UsesStairwellAndReturnsToSameCity` checked cancel, pickup, inventory and entry. Existing apartment music assertion failed.
+Entry requires the envelope. Shared $548 bill. `HOME MAILBOX MODEL CONTRACT OK`. `EnterAndExitHome_UsesStairwellAndReturnsToSameCity` checks cancel, pickup, inventory and entry. Existing music assertion failed.
 
 Ridge tiles meet bends and cellar parapet. `LiveCity_CellarCourtWalksBothEntrancesAndKeepsViewBench` checks ground and access. `LiveCity_CellarKeeperSortsByDayAndLampsReachWorkAndSteps` checks sorting and light.
 
@@ -29,9 +35,9 @@ City/Ridge share sound. Ridge publishes road polygons atomically. Lower shelters
 
 Port, cannery, laundry and keeper cues share structural filtering at their existing anchors. Step reflections stay fixed. `RidgeSound_MachineryFiltersThroughADeckAndClearsAtItsEdge` verified level and tone on both sides of a deck edge.
 
-NPCs shield their eyes from direct flashlight and headlight beams. Reviewed palm and face under the chest lamp. `DirectBeams_ShieldEyesWithOpenPalmAndReleaseBehindCover` checks hand alignment, occupied hands, cover and pooling.
+NPCs shield eyes from flashlights and headlights. Palm and face reviewed. `DirectBeams_ShieldEyesWithOpenPalmAndReleaseBehindCover` checks alignment, occupied hands, cover and pooling.
 
-Ravine finds have linked histories and pawn quotes. Wall beds and sill mirror fit. Reviewed pillow, clamp and flats. `RavineFamiliesFromRoomsToPawnshop` checks reflected railing, stairs, dismiss/take and credit at sale contact. Blender round-trips finds and grips.
+Ravine finds link histories and pawn quotes. Wall beds and sill mirror fit. Pillow, clamp and flats reviewed. `RavineFamiliesFromRoomsToPawnshop` checks reflection, stairs, dismiss/take and sale contact. Blender round-trips finds and grips.
 
 Debug starts carry the chest lamp unequipped. `DebugWorldStart_SelectedLocationUsesItsNormalArrivalWithoutTheHomeOpening` checks the Home inventory and combat toggle.
 

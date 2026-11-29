@@ -21,6 +21,7 @@ namespace BarPromenade
 
         private static IReadOnlyList<CityBusPlan> RouteLayout(CityLayout layout)
         {
+            if (CitySectorArchive.CanRead(layout)) return CitySectorBusRoutes.Read();
             try { return CityBusPlanner.BuildDistrictRouting(layout); }
             catch (CityDistrictServiceUnavailable) when (layout.Seed != GameSessionState.DefaultCitySeed)
             {

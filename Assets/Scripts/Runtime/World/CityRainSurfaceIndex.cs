@@ -101,6 +101,7 @@ namespace BarPromenade
         private readonly List<int> skinTriangles = new List<int>(6144);
         private CityRainGeometry<Receiver> statics;
         private readonly Transform[] bankRoots = new Transform[4];
+        private readonly int[] bankRevisions = new int[4];
         private readonly CityRainGeometry<Receiver>[] bankGeometry = new CityRainGeometry<Receiver>[4];
         private Mesh posedSkin;
         private int cachedFaces;
@@ -116,10 +117,11 @@ namespace BarPromenade
             statics = new CityRainGeometry<Receiver>(receivers.ToArray());
         }
 
-        internal void BindBank(int index, Transform root)
+        internal void BindBank(int index, Transform root, int revision = 0)
         {
-            if (ReferenceEquals(bankRoots[index], root)) return;
+            if (ReferenceEquals(bankRoots[index], root) && bankRevisions[index] == revision) return;
             bankRoots[index] = root;
+            bankRevisions[index] = revision;
             if (root == null)
             {
                 bankGeometry[index] = null;

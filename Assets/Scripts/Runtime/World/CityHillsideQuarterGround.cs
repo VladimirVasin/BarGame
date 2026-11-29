@@ -7,10 +7,10 @@ namespace BarPromenade
     {
         // Same terrain skin as the adjacent switchbacks. All stair openings and
         // existing bank break lines are vertices in the visual and physical mesh.
-        public static void Build(Transform parent, CityLayout layout, Rect? retained = null)
+        internal const string GroundFile = "hillside-quarter.bin";
+
+        private static Mesh CreateGround(CityLayout layout, Rect? retained, CityHillsideStairCut stairCuts)
         {
-            var plan = CityHillsideQuarterPlan.ForLayout(layout);
-            if (plan.Links.Count == 0) return;
             var grid = CityHillsideQuarterGroundGrid.ForLayout(layout);
             int columns = grid.Columns;
             int gridSize = columns * grid.Rows;
@@ -20,7 +20,6 @@ namespace BarPromenade
             var rock = new List<int>();
             var scree = new List<int>();
             var stair = CityHillsideAccessPlan.ForLayout(layout).SharedCourt;
-            var stairCuts = new CityHillsideStairCut();
             System.Func<int, int, Vector3> sampleVertex = grid.Vertex;
             System.Func<int, int, bool> isCut = (col, row) => grid.CellSurface(col, row) == CityHillsideQuarterGroundGrid.Surface.Cut;
             for (int row = 0; row < grid.Rows; row++)
@@ -58,6 +57,15 @@ namespace BarPromenade
                 vertices, uv, false, faces, rock, scree);
             CityPawnshopBenchTerraceWorld.CutGroundMesh(layout, mesh, stairCuts);
             CityMountainTalusAppearance.BakeGround(mesh, layout);
+            return mesh;
+        }
+
+        public static void Build(Transform parent, CityLayout layout, Rect? retained = null, CityHillsideMeshPair baked = null)
+        {
+            var plan = CityHillsideQuarterPlan.ForLayout(layout);
+            if (plan.Links.Count == 0) return;
+            var stairCuts = baked == null ? new CityHillsideStairCut() : null;
+            var mesh = baked?.Ground.Create("Upper quarter saddle and dry rock cut") ?? CreateGround(layout, retained, stairCuts);
             var ground = new GameObject("Shared residential hillside");
             ground.transform.SetParent(parent, false);
             ground.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -81,7 +89,12 @@ namespace BarPromenade
             if (!retained.HasValue) CityHillsidePerimeterSurface.Stamp(ground, mesh, FootstepGroundKind.Soil,
                 FootstepGroundKind.Stone, FootstepGroundKind.Stone, FootstepGroundKind.Concrete,
                 FootstepGroundKind.Grass, FootstepGroundKind.Stone, FootstepGroundKind.Stone);
-            stairCuts.Build(parent, retained.HasValue);
+            if (baked?.Cuts != null)
+                CityHillsideStairCut.Attach(parent, retained.HasValue, baked.Cuts.Create(CityHillsideStairCut.ObjectName));
+            Mesh cuts = stairCuts?.Build(parent, retained.HasValue);
+#if UNITY_EDITOR
+            if (!retained.HasValue) CityHillsideMeshPair.Save(GroundFile, mesh, cuts);
+#endif
             CityHillsideQuarterBridgeWorld.Build(parent, plan, retained);
         }
     }

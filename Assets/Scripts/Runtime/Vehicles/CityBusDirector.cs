@@ -147,15 +147,25 @@ namespace BarPromenade
 
         private CityBusSpawnAnchor AnchorAt(float metres)
         {
+            SampleLoop(metres, out int index, out float along, out var position, out var forward);
+            return new CityBusSpawnAnchor(plan.RouteId + ":vehicle:" + VehicleIndexOnLine,
+                index, along, position, forward, plan.Nodes[plan.Links[index].FromNodeIndex].RoadEdge);
+        }
+
+        internal Vector3 PositionAhead(float metres)
+        {
+            SampleLoop(DistanceAlongLoop + metres, out _, out _, out var position, out _);
+            return position;
+        }
+
+        private void SampleLoop(float metres, out int index, out float along, out Vector3 position, out Vector3 forward)
+        {
             float distance = Mathf.Repeat(metres, loopLength);
             int slot = Array.BinarySearch(orderedLoopLinkStarts, distance);
             if (slot < 0) slot = ~slot - 1;
-            int index = orderedLoopLinkIndices[slot];
-            var link = plan.Links[index];
-            float along = distance - orderedLoopLinkStarts[slot];
-            CityBusActor.EvaluateLink(link, along, out var position, out var forward);
-            return new CityBusSpawnAnchor(plan.RouteId + ":vehicle:" + VehicleIndexOnLine,
-                index, along, position, forward, plan.Nodes[link.FromNodeIndex].RoadEdge);
+            index = orderedLoopLinkIndices[slot];
+            along = distance - orderedLoopLinkStarts[slot];
+            CityBusActor.EvaluateLink(plan.Links[index], along, out position, out forward);
         }
 
         public float DistanceAlongLoop => actor != null && actor.HasRoutePhase ?

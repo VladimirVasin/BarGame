@@ -36,7 +36,7 @@ namespace BarPromenade
             if (!signBoard) signBoard = Resources.Load<Material>("Pawnshop/Materials/PawnshopMatteSign");
             if (!signLetters) signLetters = Resources.Load<Material>("Pawnshop/Materials/PawnshopMatteLetters");
             if (!signBoard || !signLetters) throw new InvalidOperationException("Kiosk enamel sign materials are missing.");
-            foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>())
+            foreach (var renderer in model.GetComponentsInChildren<MeshRenderer>(true))
             {
                 switch (renderer.name)
                 {

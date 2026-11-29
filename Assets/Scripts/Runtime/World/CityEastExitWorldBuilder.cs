@@ -113,7 +113,7 @@ namespace BarPromenade
             Transform lamp = Place(templates, root, "Lamp", "Checkpoint Practical", plan.LampPosition,
                 Quaternion.identity, Vector3.one);
             Transform lightAnchor = null, roadAim = null;
-            foreach (Transform part in lamp.GetComponentsInChildren<Transform>())
+            foreach (Transform part in lamp.GetComponentsInChildren<Transform>(true))
             {
                 if (part.name == "LightAnchor") lightAnchor = part;
                 if (part.name == "RoadAim") roadAim = part;

@@ -99,6 +99,9 @@ namespace BarPromenade
             CityBusRideState.Outside;
         public bool IsPassengerAboard => actor != null &&
                                          actor.IsOccupant(this);
+        internal Vector3 SectorLookAhead => director.PositionAhead(
+            CityDistrictStreamingPlan.PassengerPreloadDistance - CityDistrictStreamingPlan.PreloadDistance);
+
         public int BoardedServiceOrdinal => boardedServiceOrdinal;
         public CityBusRidePlan ActivePlan => activePlan;
         public PlayerAnimatedInteractionDefinition Definition => definition;

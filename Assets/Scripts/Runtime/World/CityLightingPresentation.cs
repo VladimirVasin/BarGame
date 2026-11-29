@@ -459,7 +459,9 @@ namespace BarPromenade
             Vector3 position = emitter.Anchor.TransformPoint(emitter.LocalPosition);
             float distance = (position - cameraPosition).sqrMagnitude;
             if (distance > 48f * 48f || !GeometryUtility.TestPlanesAABB(frustum, new Bounds(position, Vector3.one * emitter.Radius))) return;
-            float strength = emitter.Strength;
+            // Fade the screen-space glow before the spatial query drops this emitter.
+            float fade = Mathf.InverseLerp(48f, 36f, Mathf.Sqrt(distance));
+            float strength = emitter.Strength * Mathf.SmoothStep(0f, 1f, fade);
             if (emitter.Renderer != null)
             {
                 properties.Clear(); emitter.Renderer.GetPropertyBlock(properties);

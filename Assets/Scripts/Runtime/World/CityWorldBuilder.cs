@@ -2985,6 +2985,12 @@ namespace BarPromenade
 
             if (!ReferenceEquals(decorationNightPlan, nightPlan))
             {
+                if (walk == null && CitySectorArchive.CanRead(Layout) && CityLayoutCache.IsCanonicalNightPlan(Layout, nightPlan))
+                {
+                    decoration = CitySectorFixtures.ReadFurniture(Layout.Seed);
+                    decorationNightPlan = nightPlan;
+                    return decoration;
+                }
                 var provisional = CityKioskSites.ForLayout(Layout).ReserveCourtFurniture(Layout,
                     CityDecorationPlanner.CreatePlan(Layout, Fence, nightPlan));
                 var surveyed = CityStreetUtilitySites.Survey(Layout, provisional,

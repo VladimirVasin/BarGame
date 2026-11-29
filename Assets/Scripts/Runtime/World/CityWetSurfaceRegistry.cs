@@ -230,6 +230,14 @@ namespace BarPromenade
             return false;
         }
 
+        internal static void SetDryProperties(MaterialPropertyBlock block, CityWetSurfaceKind kind, Color dryTint)
+        {
+            block.SetColor(BaseColorId, dryTint);
+            block.SetColor(ColorId, dryTint);
+            block.SetFloat(SmoothnessId, CityWetSurfaceRules.Evaluate(kind, 0f).Smoothness);
+            block.SetFloat(GroundSurfaceAppearance.WetnessId, 0f);
+        }
+
         internal static void Unregister(Renderer renderer)
         {
             for (int index = Entries.Count - 1; index >= 0; index--)

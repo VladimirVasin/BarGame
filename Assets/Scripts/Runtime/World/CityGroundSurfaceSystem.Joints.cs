@@ -38,47 +38,80 @@ namespace BarPromenade
 #endif
             if ((grassLayout == null && talusLayout == null) || !CityGroundJointPalette.Supported) yield break;
             jointPalette = new CityGroundJointPalette();
-            var all = new List<Triangle>(surface);
-            var neighbourhoods = new List<Rect>();
-            // Some Ridge terrains own their collision and are already cut
-            // against the streets. Join their appearance without consolidating
-            // or replacing those meshes. Home has placed the retained copies.
-            foreach (Source source in grassScenery) AppendScenery(source);
-            foreach (Source source in jointScenery) AppendScenery(source);
-            for (int i = 0; i < localSurfaces.Length; i++)
+            if (bakedGround != null)
             {
-                DynamicRegion region = dynamicRegions[i];
-                Rect neighbourhood = Grow(region.Bounds, 1.1f);
-                neighbourhoods.Add(neighbourhood);
-                region.JointNeighbours = new List<Triangle>();
-                foreach (Triangle triangle in surface)
-                    if (neighbourhood.Overlaps(Bounds(triangle))) region.JointNeighbours.Add(triangle);
-                all.AddRange(localSurfaces[i]);
-            }
-            foreach (Source source in sources)
-                if (source.Dynamic && source.Renderer.GetComponent<CitySandTreading>() != null)
-                    all.AddRange(source.Top);
-            List<GroundJointTopology.Joint> joints = null;
-            if (background)
-            {
-                var eligible = new bool[styles.Count];
-                for (int i = 0; i < eligible.Length; i++) eligible[i] = GetJointProfile(i).Layer >= 0;
-                var prepared = Task.Run(() =>
+                foreach (int id in bakedGround.Profiles) GetJointProfile(id);
+                if (bakedGround.Edges.Length > 0)
                 {
-                    var triangles = neighbourhoods.Count > 0
-                        ? GroundSurfacePartitioner.Conform(all, bucketSize: EdgeBucketSize, regions: neighbourhoods)
-                        : all;
-                    return (triangles, GroundJointTopology.Find(triangles, id => eligible[id]));
-                });
-                yield return prepared;
-                (all, joints) = prepared.GetAwaiter().GetResult();
+                    staticJointField = new CityGroundJointField();
+                    if (staticJointField.Build(bakedGround.Edges)) CoatingJointCount = bakedGround.Edges.Length;
+                    else { staticJointField.Dispose(); staticJointField = null; }
+                }
+                for (int i = 0; i < dynamicRegions.Count; i++)
+                    dynamicRegions[i].JointNeighbours = new List<Triangle>(bakedGround.Neighbours[i]);
             }
-            else if (neighbourhoods.Count > 0)
+            else
             {
-                all = GroundSurfacePartitioner.Conform(all, bucketSize: EdgeBucketSize, regions: neighbourhoods);
-            }
+                var all = new List<Triangle>(surface);
+                var neighbourhoods = new List<Rect>();
+                // Some Ridge terrains own their collision and are already cut
+                // against the streets. Join their appearance without consolidating
+                // or replacing those meshes. Home has placed the retained copies.
+                foreach (Source source in grassScenery) AppendScenery(source);
+                foreach (Source source in jointScenery) AppendScenery(source);
+                for (int i = 0; i < localSurfaces.Length; i++)
+                {
+                    DynamicRegion region = dynamicRegions[i];
+                    Rect neighbourhood = Grow(region.Bounds, 1.1f);
+                    neighbourhoods.Add(neighbourhood);
+                    region.JointNeighbours = new List<Triangle>();
+                    foreach (Triangle triangle in surface)
+                        if (neighbourhood.Overlaps(Bounds(triangle))) region.JointNeighbours.Add(triangle);
+                    all.AddRange(localSurfaces[i]);
+                }
+                foreach (Source source in sources)
+                    if (source.Dynamic && source.Renderer.GetComponent<CitySandTreading>() != null)
+                        all.AddRange(source.Top);
+                List<GroundJointTopology.Joint> joints = null;
+                if (background)
+                {
+                    var eligible = new bool[styles.Count];
+                    for (int i = 0; i < eligible.Length; i++) eligible[i] = GetJointProfile(i).Layer >= 0;
+                    var prepared = Task.Run(() =>
+                    {
+                        var triangles = neighbourhoods.Count > 0
+                            ? GroundSurfacePartitioner.Conform(all, bucketSize: EdgeBucketSize, regions: neighbourhoods)
+                            : all;
+                        return (triangles, GroundJointTopology.Find(triangles, id => eligible[id]));
+                    });
+                    yield return prepared;
+                    (all, joints) = prepared.GetAwaiter().GetResult();
+                }
+                else if (neighbourhoods.Count > 0)
+                {
+                    all = GroundSurfacePartitioner.Conform(all, bucketSize: EdgeBucketSize, regions: neighbourhoods);
+                }
 
-            staticJointField = CreateJointField(all, true, joints);
+                staticJointField = CreateJointField(all, true, joints);
+                void AppendScenery(Source source)
+                {
+                    if (source.Top == null) Capture(source);
+                    all.AddRange(source.Top);
+                    // Coatings cut into passive hillside meshes can end at a
+                    // T-junction. Subdivide only the samples for the joint field.
+                    Vector2 min = Vector2.one * float.PositiveInfinity;
+                    Vector2 max = Vector2.one * float.NegativeInfinity;
+                    foreach (Triangle triangle in source.Top)
+                    {
+                        if (GetJointProfile(triangle.Surface).Kind != GroundSurfaceKind.Paving) continue;
+                        Rect bounds = Bounds(triangle);
+                        min = Vector2.Min(min, bounds.min);
+                        max = Vector2.Max(max, bounds.max);
+                    }
+                    if (max.x > min.x && max.y > min.y)
+                        neighbourhoods.Add(Grow(Rect.MinMaxRect(min.x, min.y, max.x, max.y), 1.1f));
+                }
+            }
             if (staticJointField == null)
             {
                 jointPalette.Dispose();
@@ -91,24 +124,6 @@ namespace BarPromenade
                 if (source.Dynamic && source.Renderer.GetComponent<CitySandTreading>() != null)
                     BindLiveGround(source.Renderer);
 
-            void AppendScenery(Source source)
-            {
-                if (source.Top == null) Capture(source);
-                all.AddRange(source.Top);
-                // Coatings cut into passive hillside meshes can end at a
-                // T-junction. Subdivide only the samples for the joint field.
-                Vector2 min = Vector2.one * float.PositiveInfinity;
-                Vector2 max = Vector2.one * float.NegativeInfinity;
-                foreach (Triangle triangle in source.Top)
-                {
-                    if (GetJointProfile(triangle.Surface).Kind != GroundSurfaceKind.Paving) continue;
-                    Rect bounds = Bounds(triangle);
-                    min = Vector2.Min(min, bounds.min);
-                    max = Vector2.Max(max, bounds.max);
-                }
-                if (max.x > min.x && max.y > min.y)
-                    neighbourhoods.Add(Grow(Rect.MinMaxRect(min.x, min.y, max.x, max.y), 1.1f));
-            }
         }
 
         private static Rect Grow(Rect rect, float metres) => Rect.MinMaxRect(
@@ -132,6 +147,9 @@ namespace BarPromenade
                 edges.Add(new CityGroundJointField.Edge(joint.A, joint.B, width, first, second,
                     HeightGradient(left), HeightGradient(right)));
             }
+#if UNITY_EDITOR
+            if (initial && bakingGround != null) bakingGround.Edges = edges.ToArray();
+#endif
             if (edges.Count == 0) return null;
             var field = new CityGroundJointField();
             if (!field.Build(edges))
@@ -187,6 +205,9 @@ namespace BarPromenade
         private JointProfile GetJointProfile(int id)
         {
             if (jointProfiles.TryGetValue(id, out JointProfile profile)) return profile;
+#if UNITY_EDITOR
+            bakingGround?.Profiles.Add(id);
+#endif
             Style style = styles[id];
             MaterialPropertyBlock properties = style.Properties;
             var kind = (GroundSurfaceKind)Mathf.RoundToInt(properties.GetFloat(JointKind));
