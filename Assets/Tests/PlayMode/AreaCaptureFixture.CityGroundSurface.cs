@@ -13,6 +13,160 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class AreaCaptureFixture
     {
+        [UnityTest, Explicit("Walk the outer beach and inspect the southeast corner from the reported positions.")]
+        public IEnumerator CityEasternWorldEdges()
+        {
+            yield return CaptureCityLocalAcceptance(city => ReviewEasternWorldEdges(city, false));
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+            var menu = Object.FindAnyObjectByType<StartMenuRoot>();
+            Assert.That(menu.OpenDebugMenu() && menu.ConfirmSelection() && menu.ConfirmSelection() &&
+                menu.SelectLocation(NewGameLocation.City) && menu.ConfirmSelection(), Is.True);
+            float deadline = Time.realtimeSinceStartup + TimeoutSeconds;
+            CityGameRoot streamed;
+            do
+            {
+                yield return null;
+                streamed = Object.FindAnyObjectByType<CityGameRoot>();
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "Waiting for streamed City");
+            } while (streamed == null || !streamed.IsInitialized || SceneTransitionService.IsTransitioning);
+            Assert.That(streamed.PendingLowerTerrain, Is.Positive);
+            using (new CityLocalAcceptanceState(streamed))
+                yield return ReviewEasternWorldEdges(streamed, true);
+        }
+
+        private static IEnumerator ReviewEasternWorldEdges(CityGameRoot city, bool streamed)
+        {
+#if UNITY_EDITOR
+            if (!streamed && System.Environment.GetEnvironmentVariable("BP_EXPORT_EAST_SURVEY") == "1")
+                System.Type.GetType("BarPromenade.Editor.CityMapArtReferenceExport, BarPromenade.Editor", true)
+                    .GetMethod("ExportCurrent").Invoke(null, null);
+#endif
+            string prefix = streamed ? "east-streamed-" : "east-edge-";
+            var street = new Vector3(183.4f, 10.2f, -158.3f);
+            var fence = new Vector3(251.6f, 5.3f, 160.8f);
+            var surf = new Vector3(251.4f, .8f, 181.7f);
+            yield return Visit(street);
+            yield return LocalAcceptanceFrame(city, prefix + "drainage", street + Vector3.up * EyeHeight,
+                street + new Vector3(12f, -2.8f, -12f));
+            var ravine = GameObject.Find("Cemetery dry ravine");
+            Assert.That(ravine, Is.Not.Null);
+            var ravineFloor = ravine.GetComponent<MeshCollider>();
+            // The low edge at the right of the reported view used to see straight through
+            // the seam between the service yard and the hillside.
+            var seamRay = city.Camera.ViewportPointToRay(new Vector3(795f / 850f, 1f - 409f / 478f));
+            Assert.That(Physics.Raycast(seamRay, out _, 60f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore), Is.True, "Open yard seam under the right-hand slope");
+            foreach (var point in new[] { new Vector2(187.3f, -161.4f), new Vector2(198f, -168f),
+                                         new Vector2(212f, -158f), new Vector2(206f, -182f) })
+                Assert.That(ravineFloor.Raycast(new Ray(new Vector3(point.x, 40f, point.y), Vector3.down),
+                    out _, 65f), Is.True, $"Open ground beyond the cemetery fence at {point}");
+            if (streamed)
+            {
+                float until = Time.realtimeSinceStartup + TimeoutSeconds;
+                while (!city.RidgeDistrictReady)
+                {
+                    Assert.That(Time.realtimeSinceStartup, Is.LessThan(until), "Cemetery outlook never loaded the near Ridge");
+                    yield return null;
+                }
+                city.Visibility.Refresh(true);
+                yield return LocalAcceptanceFrame(city, prefix + "drainage-loaded", street + Vector3.up * EyeHeight,
+                    street + new Vector3(12f, -2.8f, -12f));
+            }
+            else
+                yield return LocalAcceptanceFrame(city, prefix + "drainage-side",
+                    new Vector3(191f, 11.2f, -155f), new Vector3(202f, 9.7f, -183f));
+            yield return Visit(fence);
+            yield return LocalAcceptanceFrame(city, prefix + "cove-fence", fence + Vector3.up * EyeHeight,
+                fence + new Vector3(17f, -1.7f, 2.2f));
+            yield return Visit(surf);
+            var eye = surf + Vector3.up * EyeHeight;
+            var forward = surf + new Vector3(19f, 1.1f, .4f);
+            yield return LocalAcceptanceFrame(city, prefix + "cove-surf", eye, forward);
+            if (!streamed)
+            {
+                yield return LocalAcceptanceFrame(city, prefix + "cove-contact", eye, surf + new Vector3(3.5f, -1.2f, 2.5f));
+                yield return LocalAcceptanceFrame(city, prefix + "cove-reverse", eye, new Vector3(231f, 1.7f, 180f));
+            }
+            Assert.That(CityEastCovePlan.TryCreate(city.Layout, out var cove), Is.True);
+            var area = city.World.WalkableArea;
+            var motor = city.Player.Motor;
+            yield return Visit(Ground(250f, 161f));
+            foreach (var target in new[] { Ground(250f, 174f), Ground(256f, 175f), Ground(251.4f, 181.7f) })
+            {
+                Assert.That(area.Contains(target, .25f), Is.True, $"Walk mask at {target}");
+                bool arrived = false;
+                for (int i = 0; i < 200 && !arrived; i++)
+                    arrived = motor.MoveTowardsApproachWaypoint(target, .15f, .05f);
+                Assert.That(arrived, Is.True, $"Stopped at {motor.transform.position} on the way to {target}");
+            }
+            Assert.That(area.Contains(new Vector3(260f, 0f, cove.ShoreZ(260f) + 3f), .25f), Is.False);
+
+            Vector3 Ground(float x, float z)
+            {
+                Assert.That(Physics.Raycast(new Vector3(x, 14f, z), Vector3.down, out var hit, 28f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), Is.True, $"Missing beach at {x}, {z}");
+                return hit.point + Vector3.up * PlayerFactory.GroundedRootOffset;
+            }
+
+            IEnumerator Visit(Vector3 point)
+            {
+                city.Player.Motor.Teleport(point);
+                if (streamed)
+                {
+                    float until = Time.realtimeSinceStartup + TimeoutSeconds;
+                    while (!city.ReadyBankSceneAt(point).isLoaded)
+                    {
+                        Assert.That(Time.realtimeSinceStartup, Is.LessThan(until), $"Missing bank at {point}");
+                        yield return null;
+                    }
+                }
+                city.Visibility.Refresh(true);
+                Physics.SyncTransforms();
+            }
+        }
+
+        [UnityTest, Explicit("Inspect the sand against both sides of the eastern waterfront road corner.")]
+        public IEnumerator CityBeachRoadCorner() => CaptureCityLocalAcceptance(ReviewBeachRoadCorner);
+
+        private static IEnumerator ReviewBeachRoadCorner(CityGameRoot city)
+        {
+            var reported = new Vector3(183.8f, 8f, 153.1f);
+            city.Player.Motor.Teleport(reported);
+            city.Visibility.Refresh(true);
+            var eye = reported + Vector3.up * EyeHeight;
+            yield return LocalAcceptanceFrame(city, "beach-road-corner", eye, new Vector3(184.5f, 7.85f, 159.5f));
+
+            var beach = city.World.Root.GetComponentInChildren<CitySandTreading>();
+            Assert.That(beach, Is.Not.Null);
+            var collider = beach.GetComponent<MeshCollider>();
+            var ground = city.World.Root.GetComponent<CityGroundSurfaceSystem>();
+            var streets = CityStreetSupportPlan.ForLayout(city.Layout);
+            foreach (var point in new[] { new Vector2(184.3f, 158.1f), new Vector2(186.5f, 158.1f),
+                                          new Vector2(184.3f, 160.5f), new Vector2(186.5f, 160.5f) })
+            {
+                Assert.That(streets.TrySampleTop(point, out float top, out var finish), Is.True);
+                var foot = new Vector3(point.x, top, point.y);
+                AssertCommonGroundContact(ground, foot, finish, null, checkTexture: false);
+                Assert.That(collider.Raycast(new Ray(foot + Vector3.up, Vector3.down), out _, 2f),
+                    Is.False, $"Sand collider under paving at {point}");
+            }
+
+            Mesh mesh = beach.GetComponent<MeshFilter>().sharedMesh;
+            var vertices = mesh.vertices;
+            var indices = mesh.triangles;
+            // Both legs of the outer pavement meet at (187, 161). Even a
+            // single referenced vertex inside their footprint can show sand.
+            foreach (int i in indices)
+            {
+                Vector3 p = vertices[i];
+                if (p.x > 182.001f && p.x < 186.999f && p.z > 156.001f && p.z < 160.999f)
+                    Assert.Fail($"Visible beach vertex on the road corner at {p:F4}");
+            }
+            foreach (var point in new[] { new Vector2(187.02f, 158.1f), new Vector2(184.3f, 161.02f) })
+                Assert.That(collider.Raycast(new Ray(new Vector3(point.x, 10f, point.y), Vector3.down), out _, 5f),
+                    Is.True, $"Beach must reach the outside of the paving at {point}");
+        }
+
         [UnityTest, Explicit("Inspect the last route island from both approaches, the empty bench and the old board.")]
         public IEnumerator CityLastRouteIsland()
         {

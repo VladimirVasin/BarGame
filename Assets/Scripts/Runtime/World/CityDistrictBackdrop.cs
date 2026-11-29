@@ -8,6 +8,8 @@ namespace BarPromenade
 {
     internal sealed class CityDistrictBackdrop
     {
+        internal enum Finish : byte { Tint, Soil, Rock }
+        internal const int TexturedFormat = -2;
         internal static readonly Vector3Int Shared = new(0, 0, -1);
         private readonly Dictionary<Vector3Int, GameObject>[] visuals = { new(), new() };
         private readonly MeshCollider[,] supports = new MeshCollider[2, 2];
@@ -24,19 +26,23 @@ namespace BarPromenade
                 var load = Task.Run(() =>
                 {
                     using var r = CitySectorArchive.Open(file);
-                    var meshes = new CitySectorMesh[r.ReadInt32()];
+                    int header = r.ReadInt32();
+                    bool textured = header == TexturedFormat;
+                    var meshes = new CitySectorMesh[textured ? r.ReadInt32() : header];
                     var tints = new Color[meshes.Length];
+                    var finishes = new Finish[meshes.Length];
                     var owners = new Vector3Int[meshes.Length];
                     for (int i = 0; i < meshes.Length; i++)
                     {
                         owners[i] = r.ReadValue<Vector3Int>();
                         tints[i] = r.ReadValue<Color>();
+                        if (textured) finishes[i] = (Finish)r.ReadByte();
                         meshes[i] = CitySectorMesh.Read(r);
                     }
-                    return (meshes, tints, owners);
+                    return (meshes, tints, owners, finishes);
                 });
                 yield return load;
-                var (meshes, tints, owners) = load.GetAwaiter().GetResult();
+                var (meshes, tints, owners, finishes) = load.GetAwaiter().GetResult();
                 for (int i = 0; i < meshes.Length; i++)
                 {
                     string name = i == 0 ? "Road support" : i == 1 ? "Pavement support" : "Distant scenery";
@@ -63,7 +69,18 @@ namespace BarPromenade
                         host.AddComponent<MeshFilter>().sharedMesh = mesh;
                         var renderer = host.AddComponent<MeshRenderer>();
                         renderer.sharedMaterial = RuntimePrimitiveFactory.DefaultMaterial;
-                        RuntimePrimitiveFactory.SetColor(renderer, tints[i]);
+                        switch (finishes[i])
+                        {
+                            case Finish.Soil:
+                                CityExteriorAppearance.ApplyGroundSurface(renderer, CityHillsidePerimeterSurface.ResidentialSoil);
+                                break;
+                            case Finish.Rock:
+                                CityMountainSurfaceAppearance.ApplyPhysicalRidge(renderer, CityMountainBoundaryWorldBuilder.MidRock);
+                                break;
+                            default:
+                                RuntimePrimitiveFactory.SetColor(renderer, tints[i]);
+                                break;
+                        }
                         renderer.shadowCastingMode = ShadowCastingMode.Off;
                     }
                     yield return new CompositionStep("city_distant_surface", .1f);

@@ -82,8 +82,9 @@ namespace BarPromenade
             private readonly bool applies;
             private readonly float street;
             private readonly float shoreZ;
-            private readonly bool meetsCape;
-            private readonly float westEdge;
+            private readonly bool meetsCompactedEdge;
+            private readonly float edgeX;
+            private readonly float inwardX;
 
             internal Field(CityElevationPlan elevation, CitySurfaceDescriptor surface)
             {
@@ -95,8 +96,11 @@ namespace BarPromenade
                       elevation.RoadWidth * 0.5f
                     : 0f;
                 shoreZ = surface.WorldBounds.yMax;
-                meetsCape = applies && BordersWestCape(elevation.SpatialPlan, surface);
-                westEdge = surface.WorldBounds.xMin;
+                bool westCape = applies && BordersWestCape(elevation.SpatialPlan, surface);
+                bool eastCove = applies && elevation.SpatialPlan.IsCompactCoastal && surface.Cell.x == 16;
+                meetsCompactedEdge = westCape || eastCove;
+                edgeX = eastCove ? surface.WorldBounds.xMax : surface.WorldBounds.xMin;
+                inwardX = eastCove ? -1f : 1f;
             }
 
             internal float Envelope(Vector2 point, float shoreStart, float shoreFull)
@@ -116,8 +120,8 @@ namespace BarPromenade
                 float envelope = Envelope(point, 4f, 6f);
                 // Loose grains thin out onto the compacted verge. The underlying
                 // beach grade and its collision stay continuous across the join.
-                if (meetsCape)
-                    envelope *= Mathf.SmoothStep(0f, 1f, (point.x - westEdge) / CapeCompactionWidth);
+                if (meetsCompactedEdge)
+                    envelope *= Mathf.SmoothStep(0f, 1f, (point.x - edgeX) * inwardX / CapeCompactionWidth);
                 // The depth factor is a lerp between two positive constants, so
                 // a +0f envelope always yields exactly +0f here.
                 if (envelope == 0f && IsFinite(point))
@@ -164,11 +168,11 @@ namespace BarPromenade
                 float envelope = inland * shore;
                 float envelopeSlopeZ = inlandSlope * shore + inland * shoreSlope;
                 float envelopeSlopeX = 0f;
-                if (meetsCape)
+                if (meetsCompactedEdge)
                 {
-                    float t = (point.x - westEdge) / CapeCompactionWidth;
+                    float t = (point.x - edgeX) * inwardX / CapeCompactionWidth;
                     float cover = Mathf.SmoothStep(0f, 1f, t);
-                    envelopeSlopeX = envelope * SmoothStepSlope(t) / CapeCompactionWidth;
+                    envelopeSlopeX = envelope * SmoothStepSlope(t) * inwardX / CapeCompactionWidth;
                     envelope *= cover;
                     envelopeSlopeZ *= cover;
                 }

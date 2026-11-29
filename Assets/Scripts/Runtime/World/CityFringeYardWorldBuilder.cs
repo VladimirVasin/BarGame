@@ -37,7 +37,7 @@ namespace BarPromenade
 
         internal static CityFringeYardWorldResult Build(
             Transform parent,
-            CityFringeYardPlan plan)
+            CityFringeYardPlan plan, CityCemeteryRavinePlan ravine = null)
         {
             if (parent == null)
             {
@@ -72,6 +72,8 @@ namespace BarPromenade
                  yardIndex++)
             {
                 CityFringeYardDescriptor yard = plan.Yards[yardIndex];
+                if (ravine != null && yard.Kind == CityFringeYardKind.SouthFloodWorks)
+                    AppendRavineGabion(yard, ravine, batches);
                 if (yard.Kind == CityFringeYardKind.SouthTunnelForecourt)
                     new CitySouthTunnelArt().BuildForecourt(root.transform, yard, importedIds);
                 TryAppendImportedYardParts(
@@ -223,6 +225,34 @@ namespace BarPromenade
             IList<CityFringePracticalAnchor> practicalAnchors =
                 BuildPracticalAnchors(root.transform, plan.Practicals);
             return new CityFringeYardWorldResult(root, practicalAnchors);
+        }
+
+        private static void AppendRavineGabion(CityFringeYardDescriptor yard, CityCemeteryRavinePlan ravine,
+            IDictionary<BatchKey, List<RuntimeOrientedBox>> batches)
+        {
+            // Repeat the existing flood-work assembly with its original stone and iron
+            // finishes. Only its rigid pose and the burial in the near bank change.
+            foreach (var body in yard.Parts)
+            {
+                if (body.Kind != CityFringeYardPartKind.Gabion ||
+                    body.StableId.IndexOf("flood-gabion", StringComparison.Ordinal) < 0) continue;
+                Vector2 a = ravine.SectionPoint(7, 4), b = ravine.SectionPoint(9, 4);
+                Vector3 start = new Vector3(a.x, ravine.SampleTop(a), a.y);
+                Vector3 end = new Vector3(b.x, ravine.SampleTop(b), b.y);
+                Quaternion rotate = Quaternion.LookRotation(end - start, Vector3.up) * Quaternion.Inverse(body.Rotation);
+                Vector3 center = (start + end) * .5f + Vector3.up * .12f;
+                foreach (var part in yard.Parts)
+                {
+                    if (part.StableId != body.StableId && !(part.Kind == CityFringeYardPartKind.GabionCage &&
+                        part.StableId.StartsWith(body.StableId + "-cage-", StringComparison.Ordinal))) continue;
+                    Vector3 point = center + rotate * (part.Center - body.Center);
+                    var copy = new CityFringeYardPartDescriptor("ravine-" + part.StableId, part.AreaId, part.Kind,
+                        part.Style, point, rotate * part.Rotation, part.Size, part.BlocksMovement);
+                    AppendBox(batches, new BatchKey(Mathf.FloorToInt(point.x / SpatialChunkSize),
+                        Mathf.FloorToInt(point.z / SpatialChunkSize), part.Style, part.BlocksMovement, false), copy);
+                }
+                break;
+            }
         }
 
         private static bool IsGroundStyle(CityFringeYardStyle style) =>

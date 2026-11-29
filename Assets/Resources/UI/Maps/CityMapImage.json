@@ -1,15 +1,15 @@
 {
   "blueprintId": "default-coastal",
   "citySeed": 20260727,
-  "fingerprint": "15649162cf09694db4ec0b98d3ce463a76b723f23fcec40d3e38c4234b8ffef8",
+  "fingerprint": "f17d6c6368ac25c800f5a63f7f1a079876794bae9122044cb8ab35ed67a3cba0",
   "worldBounds": {
     "serializedVersion": "2",
     "x": -278.0,
     "y": -397.89251708984375,
-    "width": 536.0,
+    "width": 555.1022338867188,
     "height": 613.8925170898438
   },
   "schemaVersion": 2,
-  "imageWidth": 1172,
+  "imageWidth": 1214,
   "imageHeight": 1342
 }

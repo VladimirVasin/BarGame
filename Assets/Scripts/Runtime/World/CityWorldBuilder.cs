@@ -166,10 +166,13 @@ namespace BarPromenade
                     layout,
                     mountainBoundaryPlan,
                     partition, banks: banks);
+            CityCemeteryRavinePlan ravine = CityCemeteryRavinePlan.Create(layout);
+            if (ravine != null && mountainBoundaryRoot != null)
+                CityMountainBoundaryMeshFactory.CreateCemeteryRavine(mountainBoundaryRoot.transform, ravine, banks, world);
             CityFringeYardWorldResult fringeYard =
                 CityFringeYardWorldBuilder.Build(
                     world,
-                    fringeYardPlan);
+                    fringeYardPlan, ravine);
             ReportBlock("mountain_and_fringe", blockTimer);
             yield return new CompositionStep("mountain_and_fringe", 0.30f);
             blockTimer.Restart();

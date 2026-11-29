@@ -241,6 +241,7 @@ namespace BarPromenade
         // and read back by CreateWaveProfile so the float bobbing on
         // the CPU and the sheet drawn on the GPU agree near the sand.
         private static float shoreFadeSouthZ;
+        private static float coveRimX = float.PositiveInfinity;
 
         // Where the lantern stands, once the island builder has said.
         // Kept here so Configure can re-lay the whole lantern block on
@@ -368,9 +369,10 @@ namespace BarPromenade
         /// on the material and in the wave profile until the next
         /// build or the next domain reset.
         /// </summary>
-        internal static void ConfigureShoreFade(float southZ)
+        internal static void ConfigureShoreFade(float southZ, float eastCoveRimX = float.PositiveInfinity)
         {
             shoreFadeSouthZ = southZ;
+            coveRimX = eastCoveRimX;
             WaterMaterial.SetVector(
                 ShoreFadeParamsId,
                 ShoreFadeParams(southZ));
@@ -471,7 +473,7 @@ namespace BarPromenade
                 shoreFadeSouthZ,
                 ShoreFadeRampLength,
                 ShoreFadeFloor,
-                shoreFadeEnabled: true);
+                shoreFadeEnabled: true, eastCoveRimX: coveRimX);
         }
 
         // Separate slots from the lighthouse: a passing working lamp must never
@@ -540,6 +542,7 @@ namespace BarPromenade
         private static void Reset()
         {
             shoreFadeSouthZ = 0f;
+            coveRimX = float.PositiveInfinity;
             lanternPosition = default;
             lanternConfigured = false;
             if (swashMaterial != null)

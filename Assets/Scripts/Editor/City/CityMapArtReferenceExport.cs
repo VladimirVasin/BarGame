@@ -170,6 +170,17 @@ namespace BarPromenade.Editor
             }
             if (layout.SpatialPlan.IsCompactCoastal && controller.SeacoastPlan != null)
                 Box("west-cape-water", "water", CitySeacoastSeaLayout.WestCapeWater(controller.SeacoastPlan.Frame));
+            var cemeteryRavine = CityCemeteryRavinePlan.Create(layout);
+            if (cemeteryRavine != null)
+            {
+                Poly("cemetery-ravine-ground", "ground", new List<Vector2>(cemeteryRavine.Outline));
+                Line("cemetery-ravine-channel", "dry-channel", 1.1f, new List<Vector2>(cemeteryRavine.Channel));
+            }
+            if (layout.EastCove is { } cove)
+            {
+                Poly("east-cove-sand", "beach", cove.SandOutline());
+                Poly("east-cove-water", "water", cove.WaterOutline());
+            }
             foreach (CitySurfaceDescriptor surface in layout.Surfaces)
             {
                 string role = surface.IsWater ? "water" : surface.Kind == CitySurfaceKind.ParkGround ? "park" :

@@ -133,7 +133,7 @@ namespace BarPromenade
             // layout-owned while the sand continues below the water.
             CitySeaResources.ConfigureShoreFade(
                 frame.WaterlineZ +
-                CitySeacoastSeaLayout.InnerShelfReach);
+                CitySeacoastSeaLayout.InnerShelfReach, layout.EastCove?.Bounds.xMin ?? float.PositiveInfinity);
 
             var sheets = new List<Rect>();
             CitySeacoastSeaLayout.CreateSheetRects(frame, sheets);
@@ -157,6 +157,7 @@ namespace BarPromenade
             }
 
             BuildSwash(sea, frame, layout);
+            if (layout.EastCove is { } cove) CityEastCoveWorldBuilder.Build(sea, cove, frame);
 
             // The river pours in: its own material continued past the
             // waterline on a shallow downhill sheet, so the mouth

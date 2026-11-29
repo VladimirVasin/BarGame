@@ -253,7 +253,7 @@ Shader "Bar Promenade/City River Water"
             struct Attributes
             {
                 float4 positionOS : POSITION;
-                // Signed patch coordinates for the puddle film only.
+                // Puddle mask coordinates, or the cove shoreline offset and its x slope.
                 float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
@@ -365,6 +365,7 @@ Shader "Bar Promenade/City River Water"
             // the same constants. Change a number here, change it there.
             float WaveField(
                 float2 positionXZ,
+                float2 shoreProfile,
                 float time,
                 out float2 slope,
                 out float crest01)
@@ -416,10 +417,10 @@ Shader "Bar Promenade/City River Water"
 
                 float envelopeSlopeZ;
                 float envelope = ShoreEnvelope(
-                    positionXZ.y, envelopeSlopeZ);
+                    positionXZ.y - shoreProfile.x, envelopeSlopeZ);
                 crest01 = raw / max(1e-4, _WaveHeight * 1.73);
                 slope = envelope * rawSlope +
-                        float2(0.0, envelopeSlopeZ * raw);
+                        float2(-shoreProfile.y, 1.0) * (envelopeSlopeZ * raw);
                 return envelope * raw;
             }
 
@@ -436,13 +437,13 @@ Shader "Bar Promenade/City River Water"
                 float2 slope;
                 float crest01;
                 float waveHeight = WaveField(
-                    positionWS.xz, time, slope, crest01);
+                    positionWS.xz, input.uv, time, slope, crest01);
                 if (_ShoreSwashParams.w > 0.5)
                 {
                     // The landward film stays on the sand; at the outer
                     // edge its height is exactly the ordinary sea wave.
                     float offshore = smoothstep(0.0, _ShoreSwashParams.z,
-                        positionWS.z - _ShoreSwashParams.x);
+                        positionWS.z - (_ShoreSwashParams.x + input.uv.x));
                     waveHeight *= offshore;
                     slope *= offshore;
                 }
@@ -581,7 +582,7 @@ Shader "Bar Promenade/City River Water"
                 float swashFade = 1.0;
                 if (_ShoreSwashParams.w > 0.5)
                 {
-                    float landward = _ShoreSwashParams.x - input.positionWS.z;
+                    float landward = (_ShoreSwashParams.x + input.filmUv.x) - input.positionWS.z;
                     float reach = SwashReach(input.positionWS.x, _Time.y);
                     float previousReach = SwashReach(input.positionWS.x, _Time.y - 1.25);
                     float lace = sin(input.positionWS.x * 3.1 +

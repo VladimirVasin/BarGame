@@ -30,6 +30,10 @@ namespace BarPromenade
         public const float RidgeMinimumDepth = 16f;
         public const float RidgeMaximumDepth = 22f;
         public const float NorthTaperHeight = 10f;
+        internal const string CemeteryRim = "mountain-south-east-outer-rim";
+        internal const float RavineFadeLength = 130f;
+        internal const float RavineTipHeight = .32f;
+        internal const float RavineTipDepth = 2.4f;
 
         public const float TunnelOpeningWidth = 8f;
         public const float TunnelOpeningHeight = 5.5f;
@@ -213,6 +217,8 @@ namespace BarPromenade
         public CityMountainBoundarySide Side { get; }
         public IReadOnlyList<CityMountainRidgeStation> Stations => stations;
         public bool IsSouthWestJoin { get; }
+        internal bool TapersIntoRavine(int station) => StableId == CityMountainBoundaryDefinition.CemeteryRim &&
+            EndXZ.y - stations[station].WorldXZ.y < CityMountainBoundaryDefinition.RavineFadeLength;
         // The western cape shares the final yard section, then meets sand and seabed.
         public int LandStationCount { get; }
         // Clockwise fan from the outer paved corner to the yard, rock toe and sand.

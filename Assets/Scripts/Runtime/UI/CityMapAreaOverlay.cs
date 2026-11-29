@@ -166,6 +166,25 @@ namespace BarPromenade
                 water.Clear();
                 outline.Clear();
                 AppendArea(area, boundsByCell, land, water, outline);
+                if (layout.EastCove is { } cove && area.Id == cove.Beach.AreaId)
+                {
+                    float west = cove.Bounds.xMin, east = cove.WalkableEndX;
+                    float south = cove.WalkableSouthZ;
+                    float north = boundsByCell[cove.Beach.Cell + Vector2Int.up].yMax;
+                    // Both tidal flats and sea belong to this precinct. Its original
+                    // east survey line is now an interior seam.
+                    outline.RemoveAll(edge => edge.Start.x == west && edge.End.x == west &&
+                        Mathf.Min(edge.Start.y, edge.End.y) >= south);
+                    outline.Add(new CityMapAreaEdge(new Vector2(west, south), new Vector2(east, south)));
+                    outline.Add(new CityMapAreaEdge(new Vector2(east, south), new Vector2(east, north)));
+                    outline.Add(new CityMapAreaEdge(new Vector2(east, north), new Vector2(west, north)));
+                    for (float x = west; x < east; x += 1f)
+                    {
+                        float right = Mathf.Min(x + 1f, east), shore = cove.ShoreZ((x + right) * .5f);
+                        land.Add(Rect.MinMaxRect(x, south, right, shore));
+                        water.Add(Rect.MinMaxRect(x, shore, right, north));
+                    }
+                }
                 regions.Add(new CityMapAreaRegion(
                     area.Definition,
                     land,

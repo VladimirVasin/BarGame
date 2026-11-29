@@ -205,6 +205,12 @@ namespace BarPromenade
                     Mathf.Min(hill.yMin, mapWorldXZBounds.yMin), Mathf.Max(hill.xMax, mapWorldXZBounds.xMax),
                     Mathf.Max(hill.yMax, mapWorldXZBounds.yMax));
             }
+            if (CityEastCovePlan.TryCreate(this, out var cove))
+            {
+                EastCove = cove;
+                float coastMargin = mapWorldXZBounds.xMax - WorldXZBounds.xMax;
+                mapWorldXZBounds.xMax = Mathf.Max(mapWorldXZBounds.xMax, cove.WalkableEndX + coastMargin);
+            }
             MapWorldXZBounds = mapWorldXZBounds;
             var highStreets = CityHillsideQuarterPlan.ForLayout(this).Links;
             if (PlayerHome != null && highStreets.Count != 0)
@@ -255,6 +261,7 @@ namespace BarPromenade
         public Rect WorldXZBounds { get; }
         internal bool UsesBakedSectors { get; set; }
         public Rect MapWorldXZBounds { get; }
+        public CityEastCovePlan? EastCove { get; }
         public Vector2Int SpawnNode { get; }
         public Vector3 SpawnWorldPosition { get; }
         internal Vector3 StandingSpawnPosition => SpawnWorldPosition + Vector3.up *

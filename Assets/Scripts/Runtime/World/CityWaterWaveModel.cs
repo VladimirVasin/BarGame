@@ -17,7 +17,7 @@ namespace BarPromenade
             float shoreFadeSouthZ,
             float shoreFadeRampLength,
             float shoreFadeFloor,
-            bool shoreFadeEnabled)
+            bool shoreFadeEnabled, float eastCoveRimX = float.PositiveInfinity)
         {
             WaveHeight = waveHeight;
             WaveLength = waveLength;
@@ -27,6 +27,7 @@ namespace BarPromenade
             ShoreFadeRampLength = shoreFadeRampLength;
             ShoreFadeFloor = shoreFadeFloor;
             ShoreFadeEnabled = shoreFadeEnabled;
+            EastCoveRimX = eastCoveRimX;
         }
 
         public float WaveHeight { get; }
@@ -37,6 +38,7 @@ namespace BarPromenade
         public float ShoreFadeRampLength { get; }
         public float ShoreFadeFloor { get; }
         public bool ShoreFadeEnabled { get; }
+        internal float EastCoveRimX { get; }
     }
 
     /// <summary>
@@ -195,11 +197,17 @@ namespace BarPromenade
                         a1 * Mathf.Sin(p1) +
                         a2 * Mathf.Sin(p2);
 
-            float envelope = ShoreEnvelope(
-                profile, z, out float envelopeSlopeZ);
+            float shoreOffset = 0f, shoreSlope = 0f;
+            if (x > profile.EastCoveRimX)
+            {
+                float dx = x - profile.EastCoveRimX;
+                shoreOffset = CityEastCovePlan.OffsetAtDistance(dx);
+                shoreSlope = (CityEastCovePlan.OffsetAtDistance(dx + .05f) -
+                              CityEastCovePlan.OffsetAtDistance(dx - .05f)) / .1f;
+            }
+            float envelope = ShoreEnvelope(profile, z - shoreOffset, out float envelopeSlopeZ);
             height = envelope * raw;
-            slope = envelope * rawSlope +
-                    new Vector2(0f, envelopeSlopeZ * raw);
+            slope = envelope * rawSlope + new Vector2(-shoreSlope, 1f) * (envelopeSlopeZ * raw);
         }
 
         private static float ShoreEnvelope(

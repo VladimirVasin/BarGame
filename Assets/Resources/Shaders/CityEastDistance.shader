@@ -15,6 +15,7 @@ Shader "Bar Promenade/City East Distance"
         [HideInInspector] _EastHillView("Eastern Hillside", Vector) = (0, 0, 0, 0)
         [HideInInspector] _QuarterView("Joined upper streets", Vector) = (0, 0, 0, 0)
         [HideInInspector] _WestHillView("Western Hillside", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _ValleyViewZ("Coast and cemetery handoff Z ranges", Vector) = (0, 0, 0, 0)
         _RockMap("Shared Weathered Stone", 2D) = "gray" {}
         _RoadMap("Shared Asphalt", 2D) = "gray" {}
     }
@@ -53,6 +54,7 @@ Shader "Bar Promenade/City East Distance"
                 float4 _EastHillView;
                 float4 _WestHillView;
                 float4 _QuarterView;
+                float4 _ValleyViewZ;
             CBUFFER_END
 
             struct Attributes
@@ -106,6 +108,10 @@ Shader "Bar Promenade/City East Distance"
                     #endif
                 }
                 output.panoramaAlpha = 1.0h - max(HillsideCoverage(_QuarterView), max(HillsideCoverage(_EastHillView), HillsideCoverage(_WestHillView)));
+                if (_ValleyViewZ.y > _ValleyViewZ.x)
+                    output.panoramaAlpha *= 1.0h - smoothstep(_ValleyViewZ.x, _ValleyViewZ.y, _WorldSpaceCameraPos.z);
+                if (_ValleyViewZ.w > _ValleyViewZ.z)
+                    output.panoramaAlpha *= smoothstep(_ValleyViewZ.z, _ValleyViewZ.w, _WorldSpaceCameraPos.z);
                 output.positionCS = clipPosition;
                 output.uv = input.uv;
                 output.world = world;

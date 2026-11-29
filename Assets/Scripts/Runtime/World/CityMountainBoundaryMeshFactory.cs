@@ -207,7 +207,7 @@ namespace BarPromenade
         }
 
         private static GameObject CreateCornerGround(Transform parent, string name, List<Vector3> vertices,
-            List<int> triangles, Action<Mesh, MeshRenderer> finish = null)
+            List<int> triangles, Action<Mesh, MeshRenderer> finish = null, bool composeGround = true)
         {
             float metersPerTile = CityFringeYardSurfaceAppearance
                 .GetRecipe(CityFringeYardSurfaceKind.ForefieldGround).MetersPerTile;
@@ -245,7 +245,7 @@ namespace BarPromenade
             result.AddComponent<RuntimeGeneratedMeshOwner>()
                 .Initialize(mesh);
             FootstepGround.Stamp(result, FootstepGroundKind.Soil);
-            CityGroundSurfaceSystem.Register(result, 0);
+            if (composeGround) CityGroundSurfaceSystem.Register(result, 0);
             mesh.UploadMeshData(false);
             return result;
         }
@@ -546,7 +546,7 @@ namespace BarPromenade
                 station.WorldXZ.x,
                 station.BaseY,
                 station.WorldXZ.y);
-            float height = Mathf.Max(1f, station.PeakY - station.BaseY);
+            float height = station.PeakY - station.BaseY;
             return new[]
             {
                 anchor - outward * ToeGroundOverlap +

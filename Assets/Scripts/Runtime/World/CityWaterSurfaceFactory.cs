@@ -70,7 +70,9 @@ namespace BarPromenade
             float northTopY,
             Material sharedMaterial,
             Func<Vector2, float> sampleTop = null,
-            float surfacePitch = SurfacePitch)
+            float surfacePitch = SurfacePitch,
+            Func<float, float> shoreOffset = null,
+            bool shiftNorth = false)
         {
             if (parent == null)
             {
@@ -107,6 +109,14 @@ namespace BarPromenade
             var vertices = new Vector3[(columns + 1) * (rows + 1)];
             var normals = new Vector3[vertices.Length];
             var triangles = new int[columns * rows * 6];
+            Vector2[] shoreUvs = shoreOffset == null ? null : new Vector2[vertices.Length];
+            var profile = shoreOffset == null ? null : new Vector2[columns + 1];
+            if (profile != null)
+                for (int i = 0; i <= columns; i++)
+                {
+                    float x = Mathf.Lerp(bounds.xMin, bounds.xMax, (float)i / columns);
+                    profile[i] = new Vector2(shoreOffset(x), (shoreOffset(x + .05f) - shoreOffset(x - .05f)) / .1f);
+                }
 
             // Local space is centred on the footprint so the renderer's
             // bounds stay symmetric and the transform reads as the patch
@@ -128,10 +138,16 @@ namespace BarPromenade
                         bounds.xMax,
                         (float)column / columns);
                     int index = row * (columns + 1) + column;
+                    float worldZ = z;
+                    if (profile != null)
+                    {
+                        shoreUvs[index] = profile[column];
+                        worldZ += profile[column].x * (shiftNorth ? 1f : 1f - alongZ);
+                    }
                     float sampledTop = sampleTop != null
-                        ? sampleTop(new Vector2(x, z))
+                        ? sampleTop(new Vector2(x, worldZ))
                         : topY;
-                    vertices[index] = new Vector3(x, sampledTop, z) - origin;
+                    vertices[index] = new Vector3(x, sampledTop, worldZ) - origin;
 
                     // Flat up, not the slope's true normal. The shader
                     // replaces this wholesale with the analytic wave
@@ -160,8 +176,8 @@ namespace BarPromenade
                 }
             }
 
-            GameObject sheet = CreateSheet(name, parent, origin, vertices, normals, triangles, sharedMaterial);
-            sheet.AddComponent<WorldWaterSurface>().Configure(bounds, southTopY, northTopY, sampleTop);
+            GameObject sheet = CreateSheet(name, parent, origin, vertices, normals, triangles, sharedMaterial, shoreUvs);
+            sheet.AddComponent<WorldWaterSurface>().Configure(bounds, southTopY, northTopY, sampleTop, shoreOffset, shiftNorth);
             return sheet;
         }
 
@@ -398,7 +414,8 @@ namespace BarPromenade
             Vector3[] vertices,
             Vector3[] normals,
             int[] triangles,
-            Material sharedMaterial)
+            Material sharedMaterial,
+            Vector2[] shoreUvs = null)
         {
             var mesh = new Mesh
             {
@@ -410,6 +427,7 @@ namespace BarPromenade
             };
             mesh.SetVertices(vertices);
             mesh.SetNormals(normals);
+            if (shoreUvs != null) mesh.SetUVs(0, shoreUvs);
             mesh.SetTriangles(triangles, 0, true);
 
             // The wave displaces vertices the bounds know nothing about,

@@ -7,6 +7,10 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 Debug City streams fitted sectors around the camera and ahead of a ridden bus. Bridges and lamps keep their owners. `DebugCity_StreamsTheWaterfrontAheadOfTheCamera` covers the park and bridge. Approach, across-river and both quay views reviewed. `BankScenes_KeepTheSameHeroAndBusAcrossDistricts` covers both crossings and the seat. The default layout reads baked terrain, stair cuts, fixtures and bus routes. Offline mesh comparison matched road and pavement contacts. A one-off PlayMode footprint sweep covered the full bus loop. Cold City reads the shared placement, walkable and planting data. Bridge travel streams local ground. Hillside detail follows approaches and bus platforms. Rain reindexes changed sectors.
 
+The beach mesh and its collider stop at street paving. `CityBeachRoadCorner` checks the asphalt, both sidewalk edges and adjacent sand. Reviewed the view from the reported waterfront corner.
+
+The wild beach continues past the checkpoint into a tidal cove. Its sand, walking limit, seabed and swash use one shoreline. From below, the checkpoint panorama had covered the surf and the dry cemetery ravine. Its flanks now fade before either viewpoint. The ridge settles into the far bank and its streamed silhouette carries soil and stone. `CityEasternWorldEdges` checked the walk past the former boundary and ground at the fence. Front and side views and the handoff to ridge detail were reviewed. The charcoal map follows the final shore and drainage survey.
+
 ## 2026-11-28
 
 Debug City builds around the supermarket, then extends on approach. Ravine inputs prepare on the main thread. `DebugCity_StartsAtSupermarketAndExtendsItsStreet` checks road support through handoff. Both stages reviewed.

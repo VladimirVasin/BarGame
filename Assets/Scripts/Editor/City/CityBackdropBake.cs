@@ -29,12 +29,18 @@ namespace BarPromenade.Editor
                 if (map.TryGetValue(p, out int index)) return index;
                 index = positions.Count; map.Add(p, index); positions.Add(p); return index;
             }
-            internal void Write(BinaryWriter w)
+            internal void Write(BinaryWriter w, CityDistrictBackdrop.Finish finish = CityDistrictBackdrop.Finish.Tint)
             {
                 var mesh = new Mesh { indexFormat = positions.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
                 try
                 {
                     mesh.SetVertices(positions); mesh.SetTriangles(indices, 0); mesh.RecalculateNormals();
+                    if (finish == CityDistrictBackdrop.Finish.Soil)
+                        RuntimePrimitiveFactory.ApplyWorldUvs(mesh, CityExteriorAppearance.GroundTextureTileSize,
+                            RuntimeWorldUvMode.XZPlanar, Vector3.zero);
+                    else if (finish == CityDistrictBackdrop.Finish.Rock)
+                        RuntimePrimitiveFactory.ApplyWorldUvs(mesh, CityMountainSurfaceAppearance.MetersPerTile,
+                            RuntimeWorldUvMode.BoxProjected, Vector3.zero);
                     CitySectorMesh.Write(w, mesh);
                 }
                 finally { UnityEngine.Object.Destroy(mesh); }
@@ -44,7 +50,7 @@ namespace BarPromenade.Editor
         internal static void Write(CityWorldResult world, CityBankStreaming banks, string file)
         {
             var road = new Batch(); var pavement = new Batch();
-            var scenery = new Dictionary<(Vector3Int sector, Color32 tint), Batch>();
+            var scenery = new Dictionary<(Vector3Int sector, Color32 tint, CityDistrictBackdrop.Finish finish), Batch>();
             var owners = banks.ExportSectorOwners();
             var properties = new MaterialPropertyBlock();
             foreach (var renderer in world.Root.GetComponentsInChildren<MeshRenderer>(true))
@@ -56,7 +62,9 @@ namespace BarPromenade.Editor
                 bool building = renderer.bounds.size.y >= 3f && renderer.GetComponentInParent<CityBuildingAssetRegistry>(true) != null;
                 bool river = world.RiverRoot != null && renderer.transform.IsChildOf(world.RiverRoot.transform);
                 bool slope = renderer.name == "Terraced ground and courts" || renderer.name == "Shared residential hillside";
-                if (!ground && !building && !river && !slope) continue;
+                bool cemeteryRock = renderer.name.StartsWith(CityMountainBoundaryDefinition.CemeteryRim + " Chunk ",
+                    StringComparison.Ordinal);
+                if (!ground && !building && !river && !slope && !cemeteryRock) continue;
                 var contact = ground && renderer.name.EndsWith(" roadway", StringComparison.Ordinal) ? road :
                     ground && renderer.name.EndsWith(" footway", StringComparison.Ordinal) ? pavement : null;
                 Vector3Int sector = CityDistrictBackdrop.Shared;
@@ -78,9 +86,12 @@ namespace BarPromenade.Editor
                     if (properties.isEmpty) renderer.GetPropertyBlock(properties);
                     Color tint = properties.HasColor("_BaseColor") ? properties.GetColor("_BaseColor") :
                         material.HasProperty("_BaseColor") ? material.GetColor("_BaseColor") : Color.gray;
+                    var finish = cemeteryRock ? CityDistrictBackdrop.Finish.Rock :
+                        slope && slot == 0 ? CityDistrictBackdrop.Finish.Soil : CityDistrictBackdrop.Finish.Tint;
                     Color32 key = new Color(Mathf.Round(tint.r * 7) / 7f, Mathf.Round(tint.g * 7) / 7f,
                         Mathf.Round(tint.b * 7) / 7f, 1f);
-                    if (!scenery.TryGetValue((sector, key), out var batch)) scenery.Add((sector, key), batch = new Batch());
+                    if (!scenery.TryGetValue((sector, key, finish), out var batch))
+                        scenery.Add((sector, key, finish), batch = new Batch());
                     var indices = mesh.GetTriangles(slot);
                     for (int j = 0; j < indices.Length; j += 3)
                     {
@@ -92,14 +103,19 @@ namespace BarPromenade.Editor
             using var output = File.Create(file);
             CitySectorArchive.WriteRecord(output, w =>
             {
+                w.Write(CityDistrictBackdrop.TexturedFormat);
                 w.Write(scenery.Count + 2);
-                w.WriteValue(CityDistrictBackdrop.Shared); w.WriteValue(Color.gray); road.Write(w);
-                w.WriteValue(CityDistrictBackdrop.Shared); w.WriteValue(Color.gray); pavement.Write(w);
+                WriteBatch(road, CityDistrictBackdrop.Shared, Color.gray, CityDistrictBackdrop.Finish.Tint);
+                WriteBatch(pavement, CityDistrictBackdrop.Shared, Color.gray, CityDistrictBackdrop.Finish.Tint);
                 foreach (var pair in scenery)
+                    WriteBatch(pair.Value, pair.Key.sector, pair.Key.tint, pair.Key.finish);
+
+                void WriteBatch(Batch batch, Vector3Int sector, Color tint, CityDistrictBackdrop.Finish finish)
                 {
-                    w.WriteValue(pair.Key.sector);
-                    w.WriteValue((Color)pair.Key.tint);
-                    pair.Value.Write(w);
+                    w.WriteValue(sector);
+                    w.WriteValue(tint);
+                    w.Write((byte)finish);
+                    batch.Write(w, finish);
                 }
             });
         }

@@ -44,11 +44,20 @@ namespace BarPromenade.Tests.EditMode
                     Is.EqualTo(CityMountainBoundarySide.West)
                         .Or.EqualTo(CityMountainBoundarySide.South));
                 Assert.That(ridge.Stations.Count, Is.GreaterThanOrEqualTo(2));
-                foreach (CityMountainRidgeStation station in ridge.Stations.Take(ridge.LandStationCount))
+                for (int i = 0; i < ridge.LandStationCount; i++)
                 {
-                    Assert.That(
-                        station.PeakY,
-                        Is.GreaterThan(station.BaseY + 9.9f));
+                    CityMountainRidgeStation station = ridge.Stations[i];
+                    float height = station.PeakY - station.BaseY;
+                    if (ridge.TapersIntoRavine(i))
+                        Assert.That(height, Is.LessThan(ridge.Stations[i - 1].PeakY - ridge.Stations[i - 1].BaseY));
+                    else
+                        Assert.That(height, Is.GreaterThan(9.9f));
+                }
+                if (ridge.StableId == CityMountainBoundaryDefinition.CemeteryRim)
+                {
+                    var tip = ridge.Stations.Last();
+                    Assert.That(tip.PeakY - tip.BaseY, Is.EqualTo(CityMountainBoundaryDefinition.RavineTipHeight).Within(.001f));
+                    Assert.That(tip.Depth, Is.EqualTo(CityMountainBoundaryDefinition.RavineTipDepth).Within(.001f));
                 }
             }
             var west = first.Ridges.Single(ridge => ridge.SourceAreaId == CityMountainBoundaryDefinition.WestNorthAreaId);

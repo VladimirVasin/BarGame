@@ -73,6 +73,7 @@ namespace BarPromenade
             // and every deck is sealed behind an invisible box. The
             // open sea itself stays out.
             CitySeacoastPlanner.AppendWalkableFootprints(layout, ground);
+            if (layout.EastCove is { } cove) cove.AppendWalkablePatches(groundPolygons);
 
             var connectors = new List<Rect>();
             var connectorPolygons = new List<Vector2[]>();

@@ -1,54 +1,165 @@
 {
   "tool": "built-in image_gen",
-  "intent": "West mountain headland and the open coastal road bend",
-  "prompt": "imagegen-west-cape-prompt.txt",
+  "intent": "Eastern tidal cove and dry drainage below the cemetery",
+  "prompt": "imagegen-eastern-boundaries-prompt.txt",
   "references": [
     "CityMapImage.reference.png",
-    "map-reference.json"
+    "map-reference.json",
+    "map-reference.png"
   ],
   "geography": "CityMapImage.accepted-geography.json",
   "image": "CityMapImage.generated.png",
-  "image_sha256": "2dd05f5882e71b1e575f17ab3f9a6775f80f1b74f0795cf2fb3280bfbf44d8da",
-  "runtime_image_sha256": "cb3857f874f6a76d10a44af268cbf89d77b1f5905bbb1fdcb6686628fa8cca5c",
-  "previous_image_sha256": "68505f08443f76bb2e14c83d0a964bebd871f9e15850d25677540ae4b3389a18",
+  "image_sha256": "1768ae54de652cb6d7eb33de1f95d3bd7a664814edf9317c672b613d6a3aa630",
+  "runtime_image_sha256": "7671e557ca9c5d3a6f456549172ba291e4a6fa82c2d3fc7d185f99b89bb21d6c",
+  "previous_image_sha256": "cb3857f874f6a76d10a44af268cbf89d77b1f5905bbb1fdcb6686628fa8cca5c",
   "registration": {
-    "description": "North-up charcoal cape and dirt verge clipped to the surveyed contours outside the paved bend.",
+    "description": "Three north-up, overlapping strips of the eastern map edge. Generated pixels are registered to surveyed terrain and the extended margin.",
     "source_size": [
-      1254,
-      1254
+      1557,
+      1010
     ],
     "guide_size": [
-      768,
-      768
+      1422,
+      922
     ],
-    "source_atlas_crop_xywh": [
-      168,
-      0,
-      160,
-      160
+    "panel_regions_xyxy": [
+      [
+        977,
+        0,
+        1214,
+        461
+      ],
+      [
+        977,
+        440,
+        1214,
+        901
+      ],
+      [
+        977,
+        881,
+        1214,
+        1342
+      ]
+    ],
+    "source_panel_x_bounds": [
+      [
+        0,
+        419
+      ],
+      [
+        519,
+        942
+      ],
+      [
+        1040,
+        1547
+      ]
+    ],
+    "shoreline_source_txy": [
+      [
+        0,
+        245,
+        156
+      ],
+      [
+        0.13,
+        294,
+        156
+      ],
+      [
+        0.24,
+        327,
+        158
+      ],
+      [
+        0.36,
+        347,
+        170
+      ],
+      [
+        0.48,
+        331,
+        188
+      ],
+      [
+        0.58,
+        325,
+        203
+      ],
+      [
+        0.68,
+        333,
+        225
+      ],
+      [
+        0.8,
+        353,
+        245
+      ],
+      [
+        0.91,
+        382,
+        259
+      ],
+      [
+        1,
+        409,
+        270
+      ]
     ],
     "target_atlas_size": [
-      1172,
+      1214,
       1342
     ],
     "clip_polygons": [
-      "west-cape-verge",
-      "mountain-west-north:9",
-      "mountain-west-north:10",
-      "mountain-west-north:11",
-      "mountain-west-north:12",
-      "mountain-west-north:13",
-      "mountain-west-north:14",
-      "mountain-west-north:15",
-      "mountain-west-north:16",
-      "mountain-west-north:17",
-      "mountain-west-north:18"
+      "cemetery-ravine-ground",
+      "east-cove-sand",
+      "east-cove-water",
+      "mountain-south-east-outer-rim:19",
+      "mountain-south-east-outer-rim:20",
+      "mountain-south-east-outer-rim:21",
+      "mountain-south-east-outer-rim:22",
+      "mountain-south-east-outer-rim:23",
+      "mountain-south-east-outer-rim:24",
+      "mountain-south-east-outer-rim:25",
+      "mountain-south-east-outer-rim:26",
+      "mountain-south-east-outer-rim:27",
+      "mountain-south-east-outer-rim:28",
+      "mountain-south-east-outer-rim:29",
+      "mountain-south-east-outer-rim:30",
+      "mountain-south-east-outer-rim:31",
+      "mountain-south-east-outer-rim:32",
+      "mountain-south-east-outer-rim:33",
+      "mountain-south-east-outer-rim:34"
     ],
+    "clip_strokes": [
+      "cemetery-ravine-channel"
+    ],
+    "erased_previous_polygons": [
+      "mountain-south-east-outer-rim:19",
+      "mountain-south-east-outer-rim:20",
+      "mountain-south-east-outer-rim:21",
+      "mountain-south-east-outer-rim:22",
+      "mountain-south-east-outer-rim:23",
+      "mountain-south-east-outer-rim:24",
+      "mountain-south-east-outer-rim:25",
+      "mountain-south-east-outer-rim:26",
+      "mountain-south-east-outer-rim:27",
+      "mountain-south-east-outer-rim:28",
+      "mountain-south-east-outer-rim:29",
+      "mountain-south-east-outer-rim:30",
+      "mountain-south-east-outer-rim:31",
+      "mountain-south-east-outer-rim:32",
+      "mountain-south-east-outer-rim:33",
+      "mountain-south-east-outer-rim:34"
+    ],
+    "original_width": 1172,
     "filter": "Lanczos3"
   },
-  "fingerprint": "15649162cf09694db4ec0b98d3ce463a76b723f23fcec40d3e38c4234b8ffef8",
+  "fingerprint": "f17d6c6368ac25c800f5a63f7f1a079876794bae9122044cb8ab35ed67a3cba0",
   "schemaVersion": 2,
-  "width": 1172,
+  "width": 1214,
   "height": 1342,
   "current_geography": "map-reference.json"
 }

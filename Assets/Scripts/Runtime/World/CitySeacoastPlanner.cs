@@ -245,6 +245,12 @@ namespace BarPromenade
             AddWildShore(parts, layout, frame, layout.Seed, reserved);
             AddWrackLine(parts, layout, frame, layout.Seed, reserved);
 
+            if (layout.EastCove is { } cove)
+            {
+                grounds = Union(grounds, CityRoadPolygon.Bounds(cove.WalkableOutline()));
+                AddCoveWrack(parts, cove);
+            }
+
             var plan = new CitySeacoastPlan(parts, lamps, grounds, frame, port);
             ValidateOrThrow(layout, plan);
             return plan;
@@ -2900,6 +2906,26 @@ namespace BarPromenade
                     Quaternion.Euler(0f, (hash >> 4) % 360u, 0f),
                     new Vector3(length, 0.22f, 0.26f)));
                 emitted++;
+            }
+        }
+
+        private static void AddCoveWrack(
+            ICollection<CitySeacoastPartDescriptor> parts, CityEastCovePlan cove)
+        {
+            // Two pieces of the same imported driftwood as the wild beach.
+            // The little row follows the tide, including its fall across the sand.
+            for (int i = 0; i < 2; i++)
+            {
+                float x = cove.Bounds.xMin + (i == 0 ? 5.4f : 11.7f);
+                var point = new Vector2(x, cove.ShoreZ(x) - (i == 0 ? 3.1f : 4.4f));
+                float heading = Mathf.Atan2(cove.ShoreZ(x + .5f) - cove.ShoreZ(x - .5f), 1f);
+                var direction = new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
+                float rise = cove.SampleHeight(point + direction * .5f) -
+                             cove.SampleHeight(point - direction * .5f);
+                parts.Add(Part($"seacoast-cove-driftwood-{i}", CitySeacoastPartKind.Driftwood,
+                    CitySeacoastStyle.Litter, new Vector3(x, cove.SampleHeight(point) + .10f, point.y),
+                    Quaternion.Euler(0f, -heading * Mathf.Rad2Deg, Mathf.Atan(rise) * Mathf.Rad2Deg),
+                    new Vector3(i == 0 ? 2.1f : 1.6f, .20f, .26f)));
             }
         }
 

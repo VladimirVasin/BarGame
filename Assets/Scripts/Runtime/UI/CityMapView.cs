@@ -30,6 +30,9 @@ namespace BarPromenade
         private const float KeyboardPanSpeed = 116f;
         private const float MouseWheelStep = 18f;
         private CityMountainBoundaryPlan talusMapSource;
+        private CityLayout boundaryMapSource;
+        private readonly List<(Rect Bounds, Color Fill)> boundaryMapStrips = new();
+        private IReadOnlyList<Vector2> cemeteryDrainageLine;
         private readonly List<(Vector3 A, Vector3 B, Vector3 Toe)> talusMapStrokes = new();
         private const float MountainTunnelMarkerWidth = 19f;
         private const float MountainTunnelMarkerHeight = 17f;
@@ -1157,6 +1160,31 @@ namespace BarPromenade
         {
             if (controller.Layout.SpatialPlan.IsCompactCoastal && controller.SeacoastPlan != null)
                 DrawSolidRect(ProjectWorldRect(projection, CitySeacoastSeaLayout.WestCapeWater(controller.SeacoastPlan.Frame)), WaterLand);
+            if (boundaryMapSource != controller.Layout)
+            {
+                boundaryMapSource = controller.Layout;
+                boundaryMapStrips.Clear();
+                var ravine = CityCemeteryRavinePlan.Create(boundaryMapSource);
+                cemeteryDrainageLine = ravine?.Channel;
+                if (ravine != null) CacheBoundaryFill(ravine.Outline, YardLand);
+                if (boundaryMapSource.EastCove is { } cove)
+                {
+                    CacheBoundaryFill(cove.SandOutline(), BeachSand);
+                    CacheBoundaryFill(cove.WaterOutline(), WaterLand);
+                }
+            }
+            foreach (var strip in boundaryMapStrips)
+                DrawSolidRect(ProjectWorldRect(projection, strip.Bounds), strip.Fill);
+            if (cemeteryDrainageLine != null)
+            {
+                for (int i = 1; i < cemeteryDrainageLine.Count; i++)
+                {
+                    Vector2 a = cemeteryDrainageLine[i - 1], b = cemeteryDrainageLine[i];
+                    if (!TryClipLineToRect(controller.DisplayWorldXZBounds, 0f, ref a, ref b)) continue;
+                    DrawLine(projection.WorldToScreen(new Vector3(a.x, 0f, a.y)),
+                        projection.WorldToScreen(new Vector3(b.x, 0f, b.y)), 1.5f, MountainHatch);
+                }
+            }
             IReadOnlyList<CitySurfaceDescriptor> surfaces =
                 controller.Layout.Surfaces;
             for (int index = 0; index < surfaces.Count; index++)
@@ -1179,6 +1207,36 @@ namespace BarPromenade
                         bottomRight.x,
                         bottomRight.y),
                     ResolveSurfaceMapColor(surface));
+            }
+        }
+
+        // IMGUI uses rectangular fills. Clip to the chart and scan the physical
+        // contours once, including the two banks of a concave shore in one column.
+        private void CacheBoundaryFill(IReadOnlyList<Vector2> outline, Color fill)
+        {
+            Rect chart = controller.DisplayWorldXZBounds;
+            Rect area = CityRoadPolygon.Bounds(outline);
+            float xMax = Mathf.Min(chart.xMax, area.xMax);
+            var crossings = new List<float>();
+            for (float left = Mathf.Max(chart.xMin, area.xMin); left < xMax; left += .5f)
+            {
+                float right = Mathf.Min(left + .5f, xMax), x = (left + right) * .5f;
+                crossings.Clear();
+                Vector2 a = outline[outline.Count - 1];
+                foreach (Vector2 b in outline)
+                {
+                    if ((a.x <= x && x < b.x) || (b.x <= x && x < a.x))
+                        crossings.Add(Mathf.Lerp(a.y, b.y, (x - a.x) / (b.x - a.x)));
+                    a = b;
+                }
+                crossings.Sort();
+                for (int i = 1; i < crossings.Count; i += 2)
+                {
+                    float south = Mathf.Max(chart.yMin, crossings[i - 1]);
+                    float north = Mathf.Min(chart.yMax, crossings[i]);
+                    if (north > south)
+                        boundaryMapStrips.Add((Rect.MinMaxRect(left, south, right, north), fill));
+                }
             }
         }
 

@@ -485,6 +485,47 @@ namespace BarPromenade
                     writer.Write(stop.TransferId); Point(writer, stop.StandingPosition);
                 }
                 CitySeacoastPlan coast = controller.SeacoastPlan ?? CitySeacoastPlanner.Create(layout);
+                if (layout.EastCove is { } cove)
+                {
+                    foreach (var outline in new[] { cove.SandOutline(), cove.WaterOutline(), cove.WalkableOutline() })
+                    {
+                        writer.Write(outline.Length);
+                        foreach (Vector2 p in outline) Point(writer, p);
+                    }
+                    for (int section = 0; section <= 16; section++)
+                    {
+                        float x = Mathf.Lerp(cove.Bounds.xMin, cove.Bounds.xMax, section / 16f);
+                        float shore = cove.ShoreZ(x);
+                        Scalar(writer, shore);
+                        foreach (float offset in CoveProfileOffsets)
+                            Scalar(writer, cove.SampleHeight(new Vector2(x, shore + offset)));
+                    }
+                }
+                var cemeteryRavine = CityCemeteryRavinePlan.Create(layout);
+                if (cemeteryRavine != null)
+                {
+                    writer.Write(cemeteryRavine.Outline.Count);
+                    foreach (Vector2 p in cemeteryRavine.Outline)
+                    {
+                        Point(writer, p);
+                        Scalar(writer, cemeteryRavine.SampleTop(p));
+                    }
+                    writer.Write(cemeteryRavine.Channel.Count);
+                    foreach (Vector2 p in cemeteryRavine.Channel)
+                    {
+                        Point(writer, p);
+                        Scalar(writer, cemeteryRavine.SampleTop(p));
+                    }
+                    // Changes to the dry bed or opposite bank can leave both
+                    // the silhouette and the channel's centreline in place.
+                    for (int column = 0; column < cemeteryRavine.Columns; column += 3)
+                    for (int row = 1; row < CityCemeteryRavinePlan.Rows; row += 2)
+                    {
+                        Vector2 p = cemeteryRavine.SectionPoint(column, row);
+                        Point(writer, p);
+                        Scalar(writer, cemeteryRavine.SampleTop(p));
+                    }
+                }
                 writer.Write(coast != null);
                 if (coast != null)
                 {
@@ -512,7 +553,9 @@ namespace BarPromenade
                         { Point(writer, station.Toe); Point(writer, station.OuterFoot); }
                         if (ridge.HeadlandVerge != null)
                             foreach (Vector3 point in ridge.HeadlandVerge) Point(writer, point);
-                        for (int i = ridge.LandStationCount; i < ridge.Stations.Count; i++)
+                        int firstPeak = ridge.SourceAreaId == CityMountainBoundaryDefinition.SouthEastAreaId
+                            ? 0 : ridge.LandStationCount;
+                        for (int i = firstPeak; i < ridge.Stations.Count; i++)
                             Scalar(writer, ridge.Stations[i].PeakY);
                     }
                     // The graded apron changes height and its cityward extent without
@@ -558,6 +601,8 @@ namespace BarPromenade
                 }
             }
         }
+
+        private static readonly float[] CoveProfileOffsets = { -8f, -3f, 0f, 2f, 6f };
 
         internal static Vector2 TalusInward(Vector2 a, Vector2 b, Vector3 outward)
         {

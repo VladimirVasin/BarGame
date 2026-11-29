@@ -345,6 +345,11 @@ namespace BarPromenade
             ISet<string> stationIds)
         {
             bool headland = stationIndex >= ridge.LandStationCount;
+            bool ravine = ridge.TapersIntoRavine(stationIndex);
+            float minimumHeight = ravine ? CityMountainBoundaryDefinition.RavineTipHeight :
+                headland ? 1f : CityMountainBoundaryDefinition.NorthTaperHeight;
+            float minimumDepth = ravine ? CityMountainBoundaryDefinition.RavineTipDepth :
+                headland ? 2f : CityMountainBoundaryDefinition.RidgeMinimumDepth;
             if (string.IsNullOrWhiteSpace(station.StableId) ||
                 !stationIds.Add(station.StableId) ||
                 !IsFinite(station.WorldXZ) ||
@@ -352,12 +357,8 @@ namespace BarPromenade
                 !IsFinite(station.PeakY) ||
                 !IsFinite(station.OutwardNormal) ||
                 !IsFinite(station.Depth) ||
-                station.PeakY - station.BaseY <
-                (headland ? 1f : CityMountainBoundaryDefinition.NorthTaperHeight) -
-                Tolerance ||
-                station.Depth <
-                (headland ? 2f : CityMountainBoundaryDefinition.RidgeMinimumDepth) -
-                Tolerance ||
+                station.PeakY - station.BaseY < minimumHeight - Tolerance ||
+                station.Depth < minimumDepth - Tolerance ||
                 station.Depth >
                 (headland ? 24f : CityMountainBoundaryDefinition.RidgeMaximumDepth) +
                 Tolerance ||
@@ -388,6 +389,11 @@ namespace BarPromenade
                 Vector2 before = station.WorldXZ - ridge.Stations[stationIndex - 1].WorldXZ;
                 Vector2 after = ridge.Stations[stationIndex + 1].WorldXZ - station.WorldXZ;
                 Vector2 tangent = (before.normalized + after.normalized).normalized;
+                expectedOutward = new Vector3(tangent.y, 0f, -tangent.x);
+            }
+            if (ravine && stationIndex == ridge.Stations.Count - 1)
+            {
+                Vector2 tangent = (station.WorldXZ - ridge.Stations[stationIndex - 1].WorldXZ).normalized;
                 expectedOutward = new Vector3(tangent.y, 0f, -tangent.x);
             }
             if (headland)

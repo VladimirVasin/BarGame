@@ -12,9 +12,14 @@ namespace BarPromenade
         private Rect footprint;
         private float south, north;
         private Func<Vector2, float> sample;
-        public void Configure(Rect bounds, float southTop, float northTop, Func<Vector2, float> sampleTop)
+        private Func<float, float> shoreOffset;
+        private bool shiftNorth;
+        public void Configure(Rect bounds, float southTop, float northTop, Func<Vector2, float> sampleTop,
+            Func<float, float> shoreOffset = null, bool shiftNorth = false)
         {
             footprint = bounds; south = southTop; north = northTop; sample = sampleTop;
+            this.shoreOffset = shoreOffset;
+            this.shiftNorth = shiftNorth;
             if (!Surfaces.Contains(this)) Surfaces.Add(this);
         }
         public static bool TryCrossing(Vector3 previous, Vector3 current, out Vector3 contact)
@@ -24,7 +29,9 @@ namespace BarPromenade
             float first = float.PositiveInfinity;
             foreach (WorldWaterSurface water in Surfaces)
             {
-                if (water == null || !water.isActiveAndEnabled) continue;
+                if (water == null || !water.isActiveAndEnabled ||
+                    Mathf.Max(previous.x, current.x) < water.footprint.xMin ||
+                    Mathf.Min(previous.x, current.x) > water.footprint.xMax) continue;
                 float before = previous.y - water.Top(previous);
                 float after = current.y - water.Top(current);
                 if (after > 0f) continue;
@@ -46,7 +53,7 @@ namespace BarPromenade
                     t = 1f;
                 }
                 Vector3 crossing = Vector3.Lerp(previous, current, t);
-                if (!water.footprint.Contains(new Vector2(crossing.x, crossing.z)) || t >= first) continue;
+                if (!water.Covers(crossing) || t >= first) continue;
                 crossing.y = water.Top(crossing);
                 contact = crossing; first = t; found = true;
             }
@@ -70,12 +77,22 @@ namespace BarPromenade
             }
             distance = (low + high) * .5f;
             Vector3 hit = ray.GetPoint(distance);
-            return footprint.Contains(new Vector2(hit.x, hit.z));
+            return Covers(hit);
         }
+        private bool Covers(Vector3 position)
+        {
+            if (position.x < footprint.xMin || position.x >= footprint.xMax) return false;
+            float offset = shoreOffset?.Invoke(position.x) ?? 0f;
+            return position.z >= footprint.yMin + offset &&
+                position.z < footprint.yMax + (shiftNorth ? offset : 0f);
+        }
+
         private float Top(Vector3 position)
         {
-            var xz = new Vector2(Mathf.Clamp(position.x, footprint.xMin, footprint.xMax),
-                Mathf.Clamp(position.z, footprint.yMin, footprint.yMax));
+            float x = Mathf.Clamp(position.x, footprint.xMin, footprint.xMax);
+            float offset = shoreOffset?.Invoke(x) ?? 0f;
+            var xz = new Vector2(x, Mathf.Clamp(position.z, footprint.yMin + offset,
+                footprint.yMax + (shiftNorth ? offset : 0f)));
             return sample != null ? sample(xz) :
                 Mathf.Lerp(south, north, Mathf.InverseLerp(footprint.yMin, footprint.yMax, xz.y));
         }

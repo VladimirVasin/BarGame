@@ -19,6 +19,7 @@ float _GroundKind;
 float _GroundPavingMetres;
 float _GroundSidewalkMetres;
 float4 _GroundCourtStoneFrame;
+float4 _GroundCoveSand;
 float _GroundWetness;
 float _GroundRoadCoordinates;
 float _GroundVertexData;
@@ -250,6 +251,19 @@ void ApplyGroundLayers(float2 uv, float3 world, half3 normal,
     half broad = GroundNoise(plane * 0.19);
     half wetness = saturate(max(_GroundWetness, _CityGroundWetness * _GroundCityClimate));
     half damp = smoothstep(0.30h, 0.75h, broad) * wetness;
+    // Compact wet sand shares its albedo and finish with the beach. Beyond
+    // the seam, large irregular wind/salt patches take over the repeated
+    // source texture at distance; its actual grains remain at the player's feet.
+    [branch] if (_GroundCoveSand.x > .5)
+    {
+        half inside = smoothstep(0, 3.0, world.x - _GroundCoveSand.y);
+        half distanceFade = smoothstep(4.0, 29.0, distance(world, _WorldSpaceCameraPos));
+        half flats = GroundNoise(world.xz * .075 + float2(3.2, 8.7)) * .7h + broad * .3h;
+        half3 meanSand = SAMPLE_TEXTURE2D_LOD(_BaseMap, sampler_BaseMap, float2(.5,.5), 12).rgb * _BaseColor.rgb;
+        half blend = inside * lerp(.35h, .93h, distanceFade);
+        surface.albedo = lerp(surface.albedo, meanSand * lerp(.85h, 1.08h, flats), blend);
+        response.gb = lerp(response.gb, half2(.50h,.50h), blend);
+    }
     half turfRelief = 0.5h;
     bool pathContour = _GroundShoulderMix.w > .5;
     [branch] if (_GroundShoulderMix.x > 0.0 && _CityJointPreviewOff < .5 && (pathContour || road.z > .1))

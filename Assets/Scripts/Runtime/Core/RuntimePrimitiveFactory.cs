@@ -720,7 +720,7 @@ namespace BarPromenade
             return ticks * 1000d / Stopwatch.Frequency;
         }
 
-        private static void ApplyWorldUvs(
+        internal static void ApplyWorldUvs(
             Mesh mesh,
             float tileSize,
             RuntimeWorldUvMode uvMode,

@@ -130,7 +130,7 @@ namespace BarPromenade
                     CityMountainBoundaryDefinition.SouthWestAreaId, CityTerraceTransportBank.West,
                     southWestStart, new Vector2(tunnel.PortalBounds.xMin, southWestBounds.yMin),
                     southWestSurfaces, true));
-                ridges.Add(CreateHillsideRidge(layout, "mountain-south-east-outer-rim",
+                ridges.Add(CreateHillsideRidge(layout, CityMountainBoundaryDefinition.CemeteryRim,
                     CityMountainBoundaryDefinition.SouthEastAreaId, CityTerraceTransportBank.East,
                     new Vector2(southEastBounds.xMin, southEastBounds.yMin),
                     new Vector2(southEastBounds.xMax, southEastBounds.yMin), southEastSurfaces, true));
@@ -376,6 +376,7 @@ namespace BarPromenade
             }
 
             var stations = new List<CityMountainRidgeStation>(toes.Count);
+            float entryHeight = 0f;
             for (int i = 0; i < toes.Count; i++)
             {
                 Vector2 point = toes[i];
@@ -388,8 +389,21 @@ namespace BarPromenade
                     Vector2 along = ((point - toes[i - 1]).normalized + (toes[i + 1] - point).normalized).normalized;
                     outside = new Vector3(along.y, 0f, -along.x);
                 }
-                stations.Add(CreateStation(layout.Seed, $"{id}-station-{i:00}", point, y,
-                    ResolveHeight(layout.Seed, point), outside));
+                float taper = 1f;
+                if (id == CityMountainBoundaryDefinition.CemeteryRim)
+                {
+                    taper = Mathf.SmoothStep(0f, 1f, (end.y - point.y) / CityMountainBoundaryDefinition.RavineFadeLength);
+                    if (i == toes.Count - 1)
+                    {
+                        Vector2 tangent = (point - toes[i - 1]).normalized;
+                        outside = new Vector3(tangent.y, 0f, -tangent.x);
+                    }
+                }
+                float height = taper < 1f
+                    ? Mathf.Lerp(CityMountainBoundaryDefinition.RavineTipHeight, entryHeight, taper * taper)
+                    : ResolveHeight(layout.Seed, point);
+                if (taper == 1f) entryHeight = height;
+                stations.Add(CreateStation(layout.Seed, $"{id}-station-{i:00}", point, y, height, outside, taper));
             }
             return new CityMountainRidgeDescriptor(id, area, CityMountainBoundarySide.South, stations, false);
         }
@@ -826,7 +840,8 @@ namespace BarPromenade
             Vector2 worldXZ,
             float baseY,
             float height,
-            Vector3 outwardNormal)
+            Vector3 outwardNormal,
+            float taper = 1f)
         {
             uint hash = StableHash(citySeed, worldXZ, DepthSalt);
             float depthAmount = (hash & 0xFFFFu) / 65535f;
@@ -840,7 +855,7 @@ namespace BarPromenade
                 baseY,
                 baseY + height,
                 outwardNormal.normalized,
-                depth,
+                taper < 1f ? Mathf.Lerp(CityMountainBoundaryDefinition.RavineTipDepth, depth, Mathf.Sqrt(taper)) : depth,
                 unchecked((int)hash));
         }
 

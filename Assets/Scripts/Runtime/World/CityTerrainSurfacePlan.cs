@@ -415,6 +415,15 @@ namespace BarPromenade
                 return true;
             }
 
+            if (layout.EastCove is { } cove &&
+                worldXZ.x >= cove.Bounds.xMin && worldXZ.x <= cove.WalkableEndX &&
+                worldXZ.y >= cove.WalkableSouthZ && worldXZ.y <= cove.ShoreZ(worldXZ.x))
+            {
+                surface = cove.Beach;
+                topY = cove.SampleHeight(worldXZ);
+                return true;
+            }
+
             topY = 0f;
             surface = default;
             return false;

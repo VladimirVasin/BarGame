@@ -33,6 +33,12 @@ namespace BarPromenade
                 ridgeStreet.UnionWith(route.SurfacePatches);
                 Vector3 mouth = layout.GetNodeWorldPosition(route.MouthNode);
                 approaches.Add(new Vector2(mouth.x, mouth.z));
+                if (route.Bank == CityTerraceTransportBank.East)
+                {
+                    // From the cemetery rail the outer toe is already in the foreground.
+                    Rect terrain = CityHillsideNeighborhoodPlan.TerrainBounds(route);
+                    approaches.Add(new Vector2(terrain.xMax, terrain.yMax));
+                }
                 north = Mathf.Max(north, mouth.z);
                 streetY = Mathf.Min(streetY, mouth.y);
             }

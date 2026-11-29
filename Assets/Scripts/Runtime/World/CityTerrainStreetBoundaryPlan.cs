@@ -100,6 +100,7 @@ namespace BarPromenade
             internal IReadOnlyList<Segment> Segments => segments;
             internal IReadOnlyList<Cut> Cuts { get; }
             internal bool HasBoundaries => segments.Length != 0;
+            internal bool ContainsStreet(Vector2 point) => support.TrySampleTop(point, out _, out _);
 
             internal float Apply(Vector2 point, float originalTop)
             {

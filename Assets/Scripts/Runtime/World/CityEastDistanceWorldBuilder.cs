@@ -61,9 +61,18 @@ namespace BarPromenade
             int[] roleCounts = new int[Roles.Length];
             var hillView = new MaterialPropertyBlock();
             var checkpointView = new MaterialPropertyBlock();
+            // The checkpoint valley's broad lateral flanks overhang the low beach
+            // and the cemetery drainage. Both have their own physical ground.
+            float yardEdge = plan.NorthYardBounds.yMax;
+            var valleyView = new Vector4(yardEdge - 24f, yardEdge - 7f, 0f, 0f);
             foreach (var route in CityHillsideStreetPlan.ForLayout(plan.Layout).Routes)
             {
                 Rect land = CityHillsideNeighborhoodPlan.TerrainBounds(route);
+                if (route.Bank == CityTerraceTransportBank.East)
+                {
+                    valleyView.z = land.yMax + 23f;
+                    valleyView.w = valleyView.z + 16f;
+                }
                 // Source valley geometry is authored from the original city bowl.
                 // Its lateral cut edge would be exposed from the new southern streets.
                 int id = route.Bank == CityTerraceTransportBank.East
@@ -72,6 +81,9 @@ namespace BarPromenade
                 hillView.SetVector(id, zone);
                 checkpointView.SetVector(id, zone);
             }
+            int valleyViewId = Shader.PropertyToID("_ValleyViewZ");
+            hillView.SetVector(valleyViewId, valleyView);
+            checkpointView.SetVector(valleyViewId, valleyView);
             var quarter = CityHillsideQuarterPlan.ForLayout(plan.Layout);
             if (quarter.Links.Count > 0)
             {

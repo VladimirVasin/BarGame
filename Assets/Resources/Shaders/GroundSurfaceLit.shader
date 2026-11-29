@@ -24,6 +24,7 @@ Shader "Bar Promenade/Layered Ground"
         _GroundPavingMetres("Asphalt paving metres per UV repeat", Float) = 0
         _GroundSidewalkMetres("Sidewalk metres per UV repeat", Float) = 0
         _GroundCourtStoneFrame("Waterworks footing XZ and course direction", Vector) = (0,0,0,0)
+        _GroundCoveSand("Cove sand enable and west seam", Vector) = (0,0,0,0)
         _GroundWetness("Local weather amount", Range(0,1)) = 0
         _GroundCityClimate("City ground weather", Float) = 0
         _GroundClampV("Directional ground sheet", Float) = 0
@@ -71,7 +72,7 @@ Shader "Bar Promenade/Layered Ground"
         [Normal] _DetailNormalMap("Normal Map", 2D) = "bump" {}
 
         // Reserved URP slots: Lit never shades clear coat. Preserve its CBUFFER.
-        [HideInInspector] _ClearCoatMask("Directional metal response", Float) = 0.0
+        [HideInInspector] _ClearCoatMask("Directional response (metal positive, hair negative)", Float) = 0.0
         [HideInInspector] _ClearCoatSmoothness("Matte metal contact smoothness", Float) = 0.0
 
         // Blending state

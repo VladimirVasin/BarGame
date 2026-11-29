@@ -1307,6 +1307,10 @@ namespace BarPromenade
                             vertices, normals, uvs, triangles);
                         continue;
                     }
+                    // The deformable beach is drawn outside the static ground partition.
+                    // Every crossing cell was split above, so this whole cell has one owner.
+                    if (!seabedOnly && surface.Kind == CitySurfaceKind.Beach &&
+                        context.StreetBoundary.ContainsStreet(cell.center)) continue;
                     int southWest = firstVertex +
                                     zIndex * rowLength +
                                     xIndex;
@@ -1393,6 +1397,8 @@ namespace BarPromenade
                                 vertices, normals, uvs, triangles);
                             continue;
                         }
+                        if (surface.Kind == CitySurfaceKind.Beach &&
+                            context.StreetBoundary.ContainsStreet(PolygonCenter(polygon))) continue;
                         int first = vertices.Count;
                         foreach (Vector2 point in polygon)
                         {
@@ -1452,9 +1458,8 @@ namespace BarPromenade
             CityTerrainSurfacePlan.SurfaceContext sampledContext = context;
             foreach (IReadOnlyList<Vector2> piece in pieces)
             {
-                Vector2 centerXZ = Vector2.zero;
-                for (int i = 0; i < piece.Count; i++) centerXZ += piece[i];
-                centerXZ /= piece.Count;
+                Vector2 centerXZ = PolygonCenter(piece);
+                if (surface.Kind == CitySurfaceKind.Beach && context.StreetBoundary.ContainsStreet(centerXZ)) continue;
                 Vector3 center = new Vector3(centerXZ.x,
                     CityTerrainSurfacePlan.SampleTop(layout, surface, centerXZ, in context), centerXZ.y);
                 var firstTops = new Vector3[piece.Count];
@@ -1515,6 +1520,13 @@ namespace BarPromenade
                     uvs.Add(xz / tileSize);
                 }
             }
+        }
+
+        private static Vector2 PolygonCenter(IReadOnlyList<Vector2> polygon)
+        {
+            Vector2 sum = Vector2.zero;
+            for (int i = 0; i < polygon.Count; i++) sum += polygon[i];
+            return sum / polygon.Count;
         }
 
         internal static List<float> CreateAxisCoordinates(
