@@ -5,6 +5,10 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-11-29
 
+City SSR uses the base trace on macOS Metal players. The Ridge 04:40 orbit comparison isolated the asphalt artifact to roughness mips. Base-trace and probe-only frames reviewed. At stops 03 and 04 the sign and shelter materials also produced invalid opaque HDR pixels. Binding their authored surface response per renderer cleared the black cores. Ridge 04:40 Metal player orbit and HDR readbacks verified.
+
+The coordinate HUD shows the game calendar and reads precipitation from the active area's controller. The clock and weather update while the player stands still. `Coordinates_DefaultOnInvariantAndPassive_AcrossPlayerReplacement` verified drizzle, downpour, blizzard, indoor clock and overlay placement. Light and dark frames reviewed.
+
 Debug City streams fitted sectors around the camera and ahead of a ridden bus. Bridges and lamps keep their owners. `DebugCity_StreamsTheWaterfrontAheadOfTheCamera` covers the park and bridge. Approach, across-river and both quay views reviewed. `BankScenes_KeepTheSameHeroAndBusAcrossDistricts` covers both crossings and the seat. The default layout reads baked terrain, stair cuts, fixtures and bus routes. Offline mesh comparison matched road and pavement contacts. A one-off PlayMode footprint sweep covered the full bus loop. Cold City reads the shared placement, walkable and planting data. Bridge travel streams local ground. Hillside detail follows approaches and bus platforms. Rain reindexes changed sectors.
 
 The beach mesh and its collider stop at street paving. `CityBeachRoadCorner` checks the asphalt, both sidewalk edges and adjacent sand. Reviewed the view from the reported waterfront corner.

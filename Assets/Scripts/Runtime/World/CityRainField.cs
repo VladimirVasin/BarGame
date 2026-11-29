@@ -236,7 +236,7 @@ namespace BarPromenade
         public const float DriftScaleMax = 1.05f;
 
         private const string ParticleObjectName = "City Rain Particles";
-        private const float MinimumVisibleIntensity = 0.005f;
+        internal const float MinimumVisibleIntensity = 0.005f;
         private const float DriftChangeThreshold = 0.05f;
         private static readonly int EdgePowerId =
             Shader.PropertyToID("_EdgePower");

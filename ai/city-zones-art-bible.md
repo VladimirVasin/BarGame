@@ -4116,7 +4116,7 @@ Unity legacy:аварийный резерв. Заголовок/основно�
   иллюстрация по исключению ниже; Новая игра — уголь/«Загрузка»/процент.
 - HUD/мини-игры:приборы;минимум площади/одна величина/общие рамка-светлота.
   Опьянение↖/журнал↗:края viewport при любом формате;общий масштаб UI.
-  User`2026-11-06`:debug scene/XYZ.1m/on/F9+rangeF8;bottom-right/avoid HUD/charcoal-bone.
+  User`2026-11-06`:debug XYZ.1m/on/F9+rangeF8;bottom-right/avoid HUD/charcoal-bone. `2026-11-29`:day/time/weather below XYZ.
 
 ### Принятое исключение — боевой полигон
 

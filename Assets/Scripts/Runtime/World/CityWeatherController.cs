@@ -31,6 +31,8 @@ namespace BarPromenade
 
         public bool IsInitialized { get; private set; }
         public WeatherVisualSample CurrentSample { get; private set; }
+        internal CityPrecipitationKind PrecipitationKind => rain.Kind;
+        internal bool HasPrecipitation => rain.Intensity > CityRainField.MinimumVisibleIntensity;
 
         /// <summary>
         /// The weather wind after the area's shaper. City consumers use CurrentGust

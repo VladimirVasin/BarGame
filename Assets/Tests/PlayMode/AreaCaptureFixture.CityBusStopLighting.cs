@@ -210,6 +210,20 @@ namespace BarPromenade.Tests.PlayMode
             Renderer ring = fixture.StripRenderers[0];
             Assert.That(ring != null && ring.enabled && ring.sharedMaterial == CityNightResources.EmissiveMaterial, Is.True);
             Assert.That(fixture.PlatformLens.enabled && fixture.PlatformLens.sharedMaterial == CityNightResources.EmissiveMaterial, Is.True);
+            if (Application.platform == RuntimePlatform.OSXPlayer &&
+                SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Metal)
+            {
+                var block = new MaterialPropertyBlock();
+                foreach (var part in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    Material material = part.sharedMaterial;
+                    if (!part.name.StartsWith("Imported Route 01 ", StringComparison.Ordinal) ||
+                        material.shader.name != CitySurfaceLibrary.ShaderName) continue;
+                    part.GetPropertyBlock(block);
+                    Assert.That(block.GetFloat("_SceneNormalStrength"), Is.EqualTo(material.GetFloat("_SceneNormalStrength")), part.name);
+                    Assert.That(block.GetFloat("_SceneResponseStrength"), Is.EqualTo(material.GetFloat("_SceneResponseStrength")), part.name);
+                }
+            }
             AssertStopStripGeometry(root, ring);
             for (int i = 0; i < fixture.Lights.Count; i++)
             {

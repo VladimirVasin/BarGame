@@ -601,6 +601,7 @@ namespace BarPromenade
                 IsSheltered,
                 WeatherShaper,
                 Fog);
+            Player.GameObject.GetComponent<PlayerCoordinatesHud>().BindWeather(Weather);
 
             GameObject windObject = new GameObject("Mountain Wind Driver");
             windObject.transform.SetParent(transform, false);

@@ -19,6 +19,9 @@ namespace BarPromenade.Tests.PlayMode
         private bool previousEnabled, previousTransition, previousBackground;
         private float previousTimeScale;
         private CultureInfo previousCulture;
+        private GameSessionState.CheckpointSnapshot previousSession;
+        private WeatherKind? previousWeather;
+        private (float Wetness, bool HasWeather, double LastMinutes) previousWetness;
         private BarMinigameModalLock modal;
 
         [UnitySetUp]
@@ -30,6 +33,9 @@ namespace BarPromenade.Tests.PlayMode
             previousBackground = Application.runInBackground;
             previousTimeScale = Time.timeScale;
             previousCulture = CultureInfo.CurrentCulture;
+            previousSession = GameSessionState.CaptureCheckpoint();
+            previousWeather = GameSessionState.DebugWeatherOverride;
+            previousWetness = CityWetSurfaceRegistry.CaptureCheckpoint();
             foreach (Camera camera in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude)) Suspend(camera);
             foreach (PlayerCoordinatesHud hud in Object.FindObjectsByType<PlayerCoordinatesHud>(FindObjectsInactive.Exclude)) Suspend(hud);
             foreach (StartMenuRoot menu in Object.FindObjectsByType<StartMenuRoot>(FindObjectsInactive.Exclude)) Suspend(menu);
@@ -56,6 +62,9 @@ namespace BarPromenade.Tests.PlayMode
                 yield return SceneManager.UnloadSceneAsync(replacementScene);
             if (firstScene.IsValid() && firstScene.isLoaded)
                 yield return SceneManager.UnloadSceneAsync(firstScene);
+            GameSessionState.RestoreCheckpoint(previousSession);
+            GameSessionState.TrySetDebugWeather(previousWeather);
+            CityWetSurfaceRegistry.RestoreCheckpoint(previousWetness);
             foreach (Behaviour behaviour in suspended)
                 if (behaviour != null) behaviour.enabled = true;
             suspended.Clear();
@@ -65,15 +74,27 @@ namespace BarPromenade.Tests.PlayMode
         [UnityTest]
         public IEnumerator Coordinates_DefaultOnInvariantAndPassive_AcrossPlayerReplacement()
         {
+            GameSessionState.BeginNewGame();
+            Assert.That(GameSessionState.TryStartGameTimeAt(7 * 60 + 40), Is.True);
+            Assert.That(GameSessionState.TrySetDebugWeather(WeatherKind.Clear), Is.True);
             Assert.That(PlayerCoordinatesHud.CoordinatesEnabled, Is.True, "Each application/play session starts enabled.");
             var player = new GameObject("Coordinates test player");
             player.transform.position = new Vector3(-1234.5f, 67.8f, -987.6f);
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
             PlayerCoordinatesHud hud = player.AddComponent<PlayerCoordinatesHud>();
             hud.RefreshCoordinates();
-            Assert.That(hud.SceneLabel, Is.EqualTo(firstScene.name));
             Assert.That(hud.CoordinatesLabel, Is.EqualTo("X -1234.5   Y 67.8   Z -987.6"),
                 "Screenshot reports keep explicit axes and decimal points regardless of OS culture.");
+            Assert.That(hud.EnvironmentLabel, Is.EqualTo(DayTime("07:40")));
+            var cityWeather = BindWeather(hud, CityPrecipitationKind.Rain, new CityEternalRainShaper());
+            Assert.That(hud.EnvironmentLabel, Is.EqualTo(DayTime("07:40") + "  ·  " + LocalizationService.Get("debug.weather.drizzle")));
+            Assert.That(GameSessionState.TrySetDebugWeather(WeatherKind.HeavyRain), Is.True);
+            GameSessionState.AdvanceGameTime(4.1f);
+            cityWeather.ApplyCurrentWeather();
+            string changed = DayTime("07:41") + "  ·  " + LocalizationService.Get("debug.weather.downpour");
+            float environmentDeadline = Time.realtimeSinceStartup + 1f;
+            while (hud.EnvironmentLabel != changed && Time.realtimeSinceStartup < environmentDeadline) yield return null;
+            Assert.That(hud.EnvironmentLabel, Is.EqualTo(changed), "The diagnostics update while the hero stands still.");
             Assert.That(hud.ShouldRender, Is.True);
             AssertLayouts();
 
@@ -105,7 +126,12 @@ namespace BarPromenade.Tests.PlayMode
             replacementPlayer.transform.position = player.transform.position;
             PlayerCoordinatesHud replacement = replacementPlayer.AddComponent<PlayerCoordinatesHud>();
             Assert.That(replacement.ShouldRender, Is.False, "Scene/player replacement retains the selected flag.");
-            Assert.That(replacement.SceneLabel, Is.EqualTo(replacementScene.name));
+            Assert.That(replacement.EnvironmentLabel, Is.EqualTo(DayTime("07:41")),
+                "A player without a local weather source only gets the calendar.");
+            Assert.That(GameSessionState.TrySetDebugWeather(WeatherKind.Clear), Is.True);
+            BindWeather(replacement, CityPrecipitationKind.Blizzard,
+                new AlpineVillageWeatherShaper(replacement.transform, 0f, 10f));
+            Assert.That(replacement.EnvironmentLabel, Is.EqualTo(DayTime("07:41") + "  ·  " + LocalizationService.Get("debug.weather.blizzard")));
             PlayerCoordinatesHud.CoordinatesEnabled = true;
             Assert.That(replacement.ShouldRender, Is.True);
             Assert.That(hud.ShouldRender, Is.False, "A retained disabled exterior must not draw another panel.");
@@ -131,8 +157,21 @@ namespace BarPromenade.Tests.PlayMode
                 float availableWidth = PlayerCoordinatesHud.ResolvePanelRect(
                     RetroUiTheme.CalculateCanvas(Screen.width, Screen.height)).width - 14f;
                 Assert.That(measurement.CoordinatesWidth, Is.LessThanOrEqualTo(availableWidth), "All three axes must fit in a screenshot.");
-                Assert.That(measurement.SceneWidth, Is.LessThanOrEqualTo(availableWidth));
+                Assert.That(measurement.EnvironmentWidth, Is.LessThanOrEqualTo(availableWidth));
             }
+
+            string DayTime(string time) => string.Format(LocalizationService.Get("inventory.time"), 1, time);
+        }
+
+        private static CityWeatherController BindWeather(PlayerCoordinatesHud hud, CityPrecipitationKind kind, ICityWeatherShaper shaper)
+        {
+            var host = new GameObject("Coordinates test weather");
+            var rain = host.AddComponent<CityRainField>();
+            rain.Initialize(hud.transform, CityNightResources.AtmosphereMaterial, GameSessionState.CitySeed, kind: kind);
+            var controller = host.AddComponent<CityWeatherController>();
+            controller.Initialize(rain, null, null, null, hud.transform, null, shaper);
+            hud.BindWeather(controller);
+            return controller;
         }
 
         private static void AssertLayouts()
@@ -219,16 +258,16 @@ namespace BarPromenade.Tests.PlayMode
     {
         internal PlayerCoordinatesHud Hud;
         internal bool HasMeasured;
-        internal float CoordinatesWidth, SceneWidth;
-        private GUIStyle sceneStyle, coordinatesStyle;
+        internal float CoordinatesWidth, EnvironmentWidth;
+        private GUIStyle environmentStyle, coordinatesStyle;
 
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || Hud == null || !Hud.ShouldRender) return;
-            sceneStyle ??= RetroUiTheme.CreateLabelStyle(9, TextAnchor.MiddleLeft, RetroUiTheme.Text);
+            environmentStyle ??= RetroUiTheme.CreateLabelStyle(9, TextAnchor.MiddleLeft, RetroUiTheme.Text);
             coordinatesStyle ??= RetroUiTheme.CreateLabelStyle(11, TextAnchor.MiddleLeft, RetroUiTheme.AccentPale);
-            SceneWidth = sceneStyle.CalcSize(new GUIContent(Hud.SceneLabel)).x;
             CoordinatesWidth = coordinatesStyle.CalcSize(new GUIContent(Hud.CoordinatesLabel)).x;
+            EnvironmentWidth = environmentStyle.CalcSize(new GUIContent(Hud.EnvironmentLabel)).x;
             HasMeasured = true;
         }
     }

@@ -398,6 +398,13 @@ namespace BarPromenade
         // then reference the imported meshes and material assets directly.
         private sealed class StopAssets
         {
+            private static readonly int NormalStrength = Shader.PropertyToID("_SceneNormalStrength");
+            private static readonly int ResponseStrength = Shader.PropertyToID("_SceneResponseStrength");
+            // On Metal players the batched stop surfaces can output NaNs into HDR.
+            // Bind their authored response per renderer when the stop is constructed.
+            private readonly MaterialPropertyBlock metalSurface =
+                Application.platform == RuntimePlatform.OSXPlayer && SystemInfo.graphicsDeviceType == GraphicsDeviceType.Metal
+                    ? new MaterialPropertyBlock() : null;
             public readonly Material Frame = LoadMaterial("Frame");
             public readonly Material Bench = LoadMaterial("Bench");
             public readonly Material BackPanel = LoadMaterial("BackPanel");
@@ -445,10 +452,21 @@ namespace BarPromenade
                     host.transform.SetParent(root, false);
                     host.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
                     var renderer = host.AddComponent<MeshRenderer>();
-                    renderer.sharedMaterial = ResolveMaterial(part);
+                    Material material = ResolveMaterial(part);
+                    renderer.sharedMaterial = material;
                     if (part.Role == CityMiscMeshRole.BacklitSign)
                         CityNightGlowRegistry.Register(renderer, CityBusStopLighting.LensColor);
+                    else if (metalSurface != null)
+                        BindMetalSurface(renderer, material);
                 }
+            }
+
+            private void BindMetalSurface(Renderer renderer, Material material)
+            {
+                renderer.GetPropertyBlock(metalSurface);
+                metalSurface.SetFloat(NormalStrength, material.GetFloat(NormalStrength));
+                metalSurface.SetFloat(ResponseStrength, material.GetFloat(ResponseStrength));
+                renderer.SetPropertyBlock(metalSurface);
             }
 
             private Material ResolveMaterial(CityMiscMeshPart part)
@@ -474,12 +492,15 @@ namespace BarPromenade
                 Vector3 dimensions = lengthwise ? new Vector3(size.y, size.x, size.z) : size;
                 var box = RuntimePrimitiveFactory.CreateMaterialBox(name, root, center, dimensions, material, collider);
                 if (lengthwise) box.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                if (material == BackPanel) return;
                 var renderer = box.GetComponent<Renderer>();
-                var properties = new MaterialPropertyBlock();
-                properties.SetVector("_BaseMap_ST", SurfaceAppearanceCore.CreateBaseMapTransform(renderer,
-                    1f / material.mainTextureScale.x, .02f, SurfaceAppearanceCore.ResolveBoxProjection(renderer), 0));
-                renderer.SetPropertyBlock(properties);
+                if (material != BackPanel)
+                {
+                    var properties = new MaterialPropertyBlock();
+                    properties.SetVector("_BaseMap_ST", SurfaceAppearanceCore.CreateBaseMapTransform(renderer,
+                        1f / material.mainTextureScale.x, .02f, SurfaceAppearanceCore.ResolveBoxProjection(renderer), 0));
+                    renderer.SetPropertyBlock(properties);
+                }
+                if (metalSurface != null) BindMetalSurface(renderer, material);
             }
         }
     }

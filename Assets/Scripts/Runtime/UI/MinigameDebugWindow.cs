@@ -23,6 +23,12 @@ namespace BarPromenade
             (WeatherKind.Thunderstorm, "debug.weather.storm", "debug.weather.blizzard")
         };
 
+        internal static string WeatherModeKey(WeatherKind kind, bool snow)
+        {
+            var mode = WeatherModes[1 + (int)kind];
+            return snow ? mode.SnowKey : mode.RainKey;
+        }
+
         private readonly BarMinigameModalLock modalLock =
             new BarMinigameModalLock();
 

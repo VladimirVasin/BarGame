@@ -1060,6 +1060,7 @@ namespace BarPromenade
                 IsSheltered,
                 WeatherShaper,
                 Fog);
+            Player.GameObject.GetComponent<PlayerCoordinatesHud>().BindWeather(Weather);
 
             // The garland meshes were built before the player and weather.
             // Bind them now to the one shaped wind sample already driving

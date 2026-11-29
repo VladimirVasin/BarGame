@@ -3,24 +3,27 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>Scene and world-space player position for screenshot reports.</summary>
+    /// <summary>Player position, clock and local weather for screenshot reports.</summary>
     [DisallowMultipleComponent]
     public sealed class PlayerCoordinatesHud : MonoBehaviour
     {
         private const float RefreshInterval = .1f;
-        private GUIStyle sceneStyle;
+        private GUIStyle environmentStyle;
         private GUIStyle coordinatesStyle;
         private float nextRefresh;
         private Vector3Int cachedTenths;
         private bool hasSample;
+        private int cachedDay, cachedMinute;
+        private string cachedWeatherKey;
         private InteractionPromptView prompt;
         private CombatTestRoot combat;
+        private CityWeatherController weather;
 
         // Keep the user's choice across scene/player replacement, including
         // retained exteriors. A new application/play session starts enabled.
         public static bool CoordinatesEnabled { get; set; } = true;
-        public string SceneLabel { get; private set; } = string.Empty;
         public string CoordinatesLabel { get; private set; } = string.Empty;
+        internal string EnvironmentLabel { get; private set; } = string.Empty;
         public bool ShouldRender => CoordinatesEnabled && isActiveAndEnabled &&
             !SceneTransitionService.IsTransitioning && !PauseMenuController.IsAnyPaused && !GameTimeScaleRuntime.IsPaused &&
             !BarMinigameModalLock.IsAnyLocked;
@@ -32,6 +35,7 @@ namespace BarPromenade
         {
             combat = GetComponentInParent<CombatTestRoot>();
             RefreshCoordinates();
+            RefreshEnvironment();
         }
 
         public void Initialize(InteractionPromptView promptView) => prompt = promptView;
@@ -41,13 +45,53 @@ namespace BarPromenade
             if (!ShouldRender || Time.unscaledTime < nextRefresh) return;
             nextRefresh = Time.unscaledTime + RefreshInterval;
             RefreshCoordinates();
+            RefreshEnvironment();
+        }
+
+        internal void BindWeather(CityWeatherController owner)
+        {
+            weather = owner;
+            RefreshEnvironment();
+        }
+
+        internal void RefreshEnvironment()
+        {
+            int day = GameSessionState.GameDayNumber;
+            int minute = GameSessionState.GameMinuteOfDay;
+            string weatherKey = ResolveWeatherKey();
+            if (EnvironmentLabel.Length != 0 && day == cachedDay &&
+                minute == cachedMinute && weatherKey == cachedWeatherKey) return;
+
+            cachedDay = day;
+            cachedMinute = minute;
+            cachedWeatherKey = weatherKey;
+            string time = string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", minute / 60, minute % 60);
+            string dayTime = string.Format(LocalizationService.Get("inventory.time"), day, time);
+            EnvironmentLabel = weatherKey == null
+                ? dayTime
+                : string.Concat(dayTime, "  ·  ", LocalizationService.Get(weatherKey));
+        }
+
+        private string ResolveWeatherKey()
+        {
+            if (weather == null || !weather.IsInitialized) return null;
+            if (!weather.HasPrecipitation) return "debug.weather.quiet";
+
+            WeatherKind kind = weather.CurrentSample.Kind;
+            switch (weather.PrecipitationKind)
+            {
+                case CityPrecipitationKind.Blizzard:
+                    return "debug.weather.blizzard";
+                case CityPrecipitationKind.Snow:
+                    return MinigameDebugWindow.WeatherModeKey(
+                        kind == WeatherKind.Clear ? WeatherKind.LightRain : kind, true);
+                default:
+                    return MinigameDebugWindow.WeatherModeKey(kind, false);
+            }
         }
 
         internal void RefreshCoordinates()
         {
-            // Use the owning scene, not the active scene or debug camera:
-            // dormant exteriors and F4 must never misidentify the player.
-            SceneLabel = gameObject.scene.name;
             Vector3 position = transform.position;
             var tenths = new Vector3Int(Mathf.RoundToInt(position.x * 10f),
                 Mathf.RoundToInt(position.y * 10f), Mathf.RoundToInt(position.z * 10f));
@@ -93,7 +137,7 @@ namespace BarPromenade
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || !ShouldRender) return;
-            sceneStyle ??= RetroUiTheme.CreateLabelStyle(9, TextAnchor.MiddleLeft, RetroUiTheme.Text);
+            environmentStyle ??= RetroUiTheme.CreateLabelStyle(9, TextAnchor.MiddleLeft, RetroUiTheme.Text);
             coordinatesStyle ??= RetroUiTheme.CreateLabelStyle(11, TextAnchor.MiddleLeft, RetroUiTheme.AccentPale);
             RetroUiCanvas canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
             Matrix4x4 matrix = RetroUiTheme.BeginCanvas(canvas);
@@ -104,8 +148,8 @@ namespace BarPromenade
                 Rect panel = ResolveVisiblePanelRect(canvas);
                 RetroUiTheme.DrawPanel(panel, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted,
                     false, 0f, 1f, .88f);
-                GUI.Label(new Rect(panel.x + 7f, panel.y + 2f, panel.width - 14f, 13f), SceneLabel, sceneStyle);
-                GUI.Label(new Rect(panel.x + 7f, panel.y + 15f, panel.width - 14f, 17f), CoordinatesLabel, coordinatesStyle);
+                GUI.Label(new Rect(panel.x + 7f, panel.y + 2f, panel.width - 14f, 17f), CoordinatesLabel, coordinatesStyle);
+                GUI.Label(new Rect(panel.x + 7f, panel.y + 19f, panel.width - 14f, 13f), EnvironmentLabel, environmentStyle);
             }
             finally
             {

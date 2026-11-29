@@ -960,6 +960,8 @@
   SceneScreenSpaceReflectionFeature uses URP preview on PC Forward+:
   BeforeOpaque, Half/Bilateral, 20 m/32 steps/5 refinement, strength .35,
   minSmoothness .2/fade .45/Gaussian roughness; no sky/temporal filtering.
+  macOS Metal player City uses the base trace without roughness mips. Both
+  roughness mip filters corrupted the Ridge asphalt at 04:40 during orbit.
   Reflections gate every City Road slot by wetness/existing warehouse wet patches
   (smoothness .55); dry concrete stays. Confidence blends existing
   cubes (City two), without duplicate energy. Approved gameplay cameras only;

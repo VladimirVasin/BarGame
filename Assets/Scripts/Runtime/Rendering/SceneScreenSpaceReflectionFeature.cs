@@ -22,6 +22,7 @@ namespace BarPromenade.Rendering
         private uint lastSourceState;
         private ReadyPass readyPass;
         private SceneScreenSpaceReflectionScope materialScope;
+        private bool useCityReflectionMips;
 
         public bool LastCameraEligible { get; private set; }
         public bool LastCameraReady { get; private set; }
@@ -32,6 +33,8 @@ namespace BarPromenade.Rendering
         public override void Create()
         {
             afterOpaque = false;
+            useCityReflectionMips = Application.platform != RuntimePlatform.OSXPlayer ||
+                SystemInfo.graphicsDeviceType != GraphicsDeviceType.Metal;
             readyPass = new ReadyPass { renderPassEvent = RenderPassEvent.BeforeRendering };
             ResetHistory();
             base.Create();
@@ -74,7 +77,8 @@ namespace BarPromenade.Rendering
                 lastTarget = camera.targetTexture; lastSourceState = sourceState;
                 lastPosition = camera.transform.position; lastRotation = camera.transform.rotation;
                 lastFieldOfView = camera.fieldOfView;
-                Configure(settings, LastCameraReady ? ReflectionStrength : 0f);
+                Configure(settings, LastCameraReady ? ReflectionStrength : 0f,
+                    useCityReflectionMips || presentation is not CityLightingPresentation);
             }
             else
             {
@@ -111,7 +115,7 @@ namespace BarPromenade.Rendering
             return sourceState != 0;
         }
 
-        private static void Configure(ScreenSpaceReflectionVolumeSettings settings, float strength)
+        private static void Configure(ScreenSpaceReflectionVolumeSettings settings, float strength, bool useRoughnessMips)
         {
             settings.mode.value = ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly;
             settings.reflectionStrength.value = strength;
@@ -127,7 +131,11 @@ namespace BarPromenade.Rendering
             settings.minimumSmoothness.value = .2f;
             settings.smoothnessFadeStart.value = .45f;
             settings.screenEdgeFadeDistance.value = .2f;
-            settings.roughnessFilter.value = ScreenSpaceReflectionVolumeSettings.RoughReflectionsQuality.GaussianBlur;
+            // The roughness mip chain corrupts City reflections in macOS Metal players.
+            // The base trace still uses the material smoothness fade and blends with probes.
+            settings.roughnessFilter.value = useRoughnessMips
+                ? ScreenSpaceReflectionVolumeSettings.RoughReflectionsQuality.GaussianBlur
+                : ScreenSpaceReflectionVolumeSettings.RoughReflectionsQuality.Disabled;
             settings.reflectSky.value = false;
             settings.temporalFiltering.value = false;
             settings.clampReflectedColor.value = true;
