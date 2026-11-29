@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace BarPromenade
@@ -94,13 +95,65 @@ namespace BarPromenade
         private CityCemeteryGroundExcavation excavation;
         private Rect cemetery;
         internal readonly HomeExteriorContextPlan Home;
-        internal int FaceCount => faces.Count;
+        private PlantingIndex resident;
+        internal int FaceCount => (resident?.Faces.Length ?? 0) + faces.Count;
+        private Face GetFace(int index) => resident == null ? faces[index] :
+            index < resident.Faces.Length ? resident.Faces[index] : faces[index - resident.Faces.Length];
+
+        internal void UseIndex(PlantingIndex index)
+        {
+            resident = index;
+            Bounds = index.Bounds;
+            for (int i = 0; i < habitatFaces.Length; i++)
+                if (index.Habitats[i].Length != 0) habitatFaces[i] = new List<int>(index.Habitats[i]);
+        }
+
+        internal sealed class PlantingIndex
+        {
+            internal Rect Bounds;
+            internal Face[] Faces;
+            internal Vector2Int Origin, Size;
+            internal int[] Offsets, Indices;
+            internal int[][] Habitats;
+            internal static PlantingIndex Read(BinaryReader r)
+            {
+                var index = new PlantingIndex { Bounds = r.ReadValue<Rect>(), Faces = r.ReadArray<Face>(),
+                    Origin = r.ReadValue<Vector2Int>(), Size = r.ReadValue<Vector2Int>(),
+                    Offsets = r.ReadArray<int>(), Indices = r.ReadArray<int>(), Habitats = new int[r.ReadInt32()][] };
+                for (int i = 0; i < index.Habitats.Length; i++) index.Habitats[i] = r.ReadArray<int>();
+                return index;
+            }
+        }
+
+#if UNITY_EDITOR
+        internal void WritePlantingIndex(BinaryWriter w)
+        {
+            w.WriteValue(Bounds);
+            w.WriteArray(faces.ToArray());
+            var origin = new Vector2Int(Bucket(Bounds.xMin), Bucket(Bounds.yMin));
+            var size = new Vector2Int(Bucket(Bounds.xMax) - origin.x + 1, Bucket(Bounds.yMax) - origin.y + 1);
+            w.WriteValue(origin);
+            w.WriteValue(size);
+            var offsets = new int[size.x * size.y + 1];
+            var indices = new List<int>();
+            for (int cell = 0; cell < offsets.Length - 1; cell++)
+            {
+                if (buckets.TryGetValue(origin + new Vector2Int(cell % size.x, cell / size.x), out var bucket))
+                    indices.AddRange(bucket);
+                offsets[cell + 1] = indices.Count;
+            }
+            w.WriteArray(offsets);
+            w.WriteArray(indices.ToArray());
+            w.Write(habitatFaces.Length);
+            foreach (var habitat in habitatFaces) w.WriteArray(habitat?.ToArray() ?? Array.Empty<int>());
+        }
+#endif
         internal Bounds LastBlocker {get;private set;}
         internal string DescribeHabitat(CityGrassHabitat habitat)
         {
             var list=habitatFaces[(int)habitat];
             if(list==null)return habitat+": no final-ground faces";
-            Face f=faces[list[0]];Vector3 p=(f.A+f.B+f.C)/3;
+            Face f=GetFace(list[0]);Vector3 p=(f.A+f.B+f.C)/3;
             Sample(new Vector2(p.x,p.z),out var actual,out float top);
             return $"{habitat}: faces={list.Count}; centre={p}; kind={f.Kind}; top={top}/{actual.Kind}; blocker={LastBlocker}";
         }
@@ -130,7 +183,7 @@ namespace BarPromenade
             for(int pass=0;pass<(habitat==CityGrassHabitat.Park?2:1);pass++)
             foreach (int index in candidates)
             {
-                Face face=faces[index];
+                Face face=GetFace(index);
                 if(habitat==CityGrassHabitat.Park && (face.Kind==FootstepGroundKind.Grass)!=(pass==0))continue;
                 if (!Eligible(face.Kind)) continue;
                 Vector3 centre=(face.A+face.B+face.C)/3;
@@ -157,7 +210,7 @@ namespace BarPromenade
             if (Mathf.Abs(normal.y) < .65f) kind = FootstepGroundKind.None;
             if (normal.y < 0) normal = -normal;
             var face = new Face(a,b,c,normal,kind);
-            int id = faces.Count; faces.Add(face);
+            int id = FaceCount; faces.Add(face);
             if(Eligible(kind))
             {
                 int habitat=(int)Habitat((a+b+c)/3,kind);
@@ -476,25 +529,40 @@ namespace BarPromenade
         private static int Bucket(float value)=>Mathf.FloorToInt(value/BucketSize);
         private bool Sample(Vector2 p,out Face face,out float height)
         {
-            face=default; height=float.NegativeInfinity;
-            if(!buckets.TryGetValue(new Vector2Int(Bucket(p.x),Bucket(p.y)),out var list))return false;
-            foreach(int index in list)
+            Face best = default;
+            float top = float.NegativeInfinity;
+            var key = new Vector2Int(Bucket(p.x), Bucket(p.y));
+            if (resident != null)
             {
-                Face f=faces[index];
-                if(!f.Rect.Contains(p))continue;
+                Vector2Int cell = key - resident.Origin;
+                if ((uint)cell.x < resident.Size.x && (uint)cell.y < resident.Size.y)
+                {
+                    int offset = cell.y * resident.Size.x + cell.x;
+                    for (int i = resident.Offsets[offset]; i < resident.Offsets[offset + 1]; i++)
+                        Consider(resident.Faces[resident.Indices[i]]);
+                }
+            }
+            if (buckets.TryGetValue(key, out var list))
+                foreach (int index in list) Consider(GetFace(index));
+            height = top;
+            face = best;
+            return !float.IsNegativeInfinity(top);
+
+            void Consider(Face f)
+            {
+                if(!f.Rect.Contains(p))return;
                 Vector2 a=new Vector2(f.A.x,f.A.z),b=new Vector2(f.B.x,f.B.z),c=new Vector2(f.C.x,f.C.z);
                 float det=(b.y-c.y)*(a.x-c.x)+(c.x-b.x)*(a.y-c.y);
-                if(Mathf.Abs(det)<1e-8f)continue;
+                if(Mathf.Abs(det)<1e-8f)return;
                 float u=((b.y-c.y)*(p.x-c.x)+(c.x-b.x)*(p.y-c.y))/det;
                 float v=((c.y-a.y)*(p.x-c.x)+(a.x-c.x)*(p.y-c.y))/det;
-                if(u<-.0001f||v<-.0001f||u+v>1.0001f)continue;
+                if(u<-.0001f||v<-.0001f||u+v>1.0001f)return;
                 float y=u*f.A.y+v*f.B.y+(1-u-v)*f.C.y;
-                if(y<=height)continue;
-                height=y;face=f;
+                if(y<=top)return;
+                top=y;best=f;
             }
-            return !float.IsNegativeInfinity(height);
         }
-        private readonly struct Face
+        internal readonly struct Face
         {
             internal readonly Vector3 A,B,C,Normal; internal readonly FootstepGroundKind Kind; internal readonly Rect Rect;
             internal Face(Vector3 a,Vector3 b,Vector3 c,Vector3 n,FootstepGroundKind k)

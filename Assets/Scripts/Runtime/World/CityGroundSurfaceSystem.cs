@@ -139,7 +139,7 @@ namespace BarPromenade
                     return;
                 }
             var source = new Source(renderer, priority, paint, dynamic, regions) { PaintDepth = depthAtUv };
-            system.Capture(source);
+            system.Capture(source, stylesOnly: system.indexRead != null && !dynamic);
             if (system.sealedSurface)
             {
                 if (!dynamic) throw new InvalidOperationException("Static ground registered after City surface completion: " + renderer.name);
@@ -165,69 +165,91 @@ namespace BarPromenade
             bool recordPartitionAllocations = partitionAllocationStatus == "available";
             long partitionAllocationCount = -1;
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            foreach (Source source in sources) Capture(source);
+            foreach (Source source in sources)
+            {
+                Capture(source, stylesOnly: bakedGround != null && !source.Dynamic);
+                if (background) yield return new CompositionStep("ground_capture", .98f);
+            }
             if (background) yield return new CompositionStep("ground_capture", .98f);
             double captureMilliseconds = timer.Elapsed.TotalMilliseconds;
             sources.Sort((a, b) => a.Priority != b.Priority ? b.Priority.CompareTo(a.Priority) : a.Order.CompareTo(b.Order));
             supports.Clear();
             supportFaces.Clear(); supportBounds.Clear(); supportPlanes.Clear(); supportContours.Clear();
-            int indexed = 0;
-            foreach (Source source in sources)
-            {
-                if (source.Paint) continue;
-                foreach (Triangle triangle in source.Support)
-                {
-                    IndexSupport(triangle);
-                    if (background && ++indexed % 1024 == 0)
-                        yield return new CompositionStep("ground_support_index", .98f);
-                }
-            }
-            // Painting is projected onto the actual support triangles, including
-            // their grade breaks. Merely moving a paint quad's corners would
-            // introduce a second plane across a road bend.
-            foreach (Source source in sources)
-                if (source.Paint)
-                    yield return ProjectPaint(source, background);
-            double paintMilliseconds = timer.Elapsed.TotalMilliseconds;
-
             foreach (Source source in sources)
                 if (source.Dynamic && source.Renderer.GetComponent<CitySandTreading>() == null)
                     dynamicRegions.Add(new DynamicRegion(source));
 
-            bakeBaseStyles = styles.Count;
-            if (bakedGround != null && !bakedGround.Matches(styles.Count, dynamicRegions.Count))
+            int capturedStyles = styles.Count;
+#if UNITY_EDITOR
+            if (bakingGround != null) bakingGround.CapturedStyles = capturedStyles;
+#endif
+            if (bakedGround != null && !bakedGround.Matches(capturedStyles, dynamicRegions.Count))
             {
-                GameLog.Debug("city", "ground_archive_layout_changed", GameLog.Field("styles", styles.Count),
-                    GameLog.Field("expected_styles", bakedGround.BaseStyles), GameLog.Field("dynamic_regions", dynamicRegions.Count),
-                    GameLog.Field("expected_regions", bakedGround.Neighbours.Length));
+                // A different source composition uses the authoring path, including its full triangles.
                 bakedGround = null;
+                foreach (Source source in sources) Capture(source);
             }
+            if (bakedGround == null)
+            {
+                int indexed = 0;
+                foreach (Source source in sources)
+                {
+                    if (source.Paint) continue;
+                    foreach (Triangle triangle in source.Support)
+                    {
+                        IndexSupport(triangle);
+                        if (background && ++indexed % 1024 == 0)
+                            yield return new CompositionStep("ground_support_index", .98f);
+                    }
+                }
+                // Painting is projected onto the actual support triangles, including
+                // their grade breaks. Merely moving a paint quad's corners would
+                // introduce a second plane across a road bend.
+                foreach (Source source in sources)
+                    if (source.Paint)
+                        yield return ProjectPaint(source, background);
+            }
+            else
+            {
+                foreach (var brush in bakedGround.Brushes)
+                    if (ProjectedStyle(brush.Paint, brush.Kind, brush.Road, brush.Shared) != brush.Result)
+                        throw new System.IO.InvalidDataException("Invalid baked ground paint slot.");
+                if (styles.Count != bakedGround.BaseStyles)
+                    throw new System.IO.InvalidDataException("Invalid baked ground material count.");
+                for (int i = 0; i < dynamicRegions.Count; i++)
+                    dynamicRegions[i].Coatings.AddRange(bakedGround.DynamicCoatings[i]);
+            }
+            double paintMilliseconds = timer.Elapsed.TotalMilliseconds;
+            bakeBaseStyles = styles.Count;
             var input = new List<Triangle>();
             var sides = new List<Triangle>();
             int routed = 0;
-            foreach (Source source in sources)
+            if (bakedGround == null)
             {
-                if (source.Dynamic) continue;
-                foreach (Triangle triangle in source.Top)
+                foreach (Source source in sources)
                 {
-                    if (background && ++routed % 1024 == 0)
-                        yield return new CompositionStep("ground_route_faces", .98f);
-                    Rect bounds = Bounds(triangle);
-                    bool meetsDynamic = false;
-                    foreach (DynamicRegion region in dynamicRegions)
-                        if (bounds.Overlaps(region.Bounds)) { meetsDynamic = true; break; }
-                    if (!meetsDynamic) { if (bakedGround == null) input.Add(triangle); continue; }
-                    var pieces = new List<Triangle> { triangle };
-                    foreach (DynamicRegion region in dynamicRegions)
+                    if (source.Dynamic) continue;
+                    foreach (Triangle triangle in source.Top)
                     {
-                        foreach (Triangle piece in pieces) region.Coatings.AddRange(GroundSurfacePartitioner.ClipToRect(piece, region.Bounds));
-                        var outside = new List<Triangle>();
-                        foreach (Triangle piece in pieces) outside.AddRange(GroundSurfacePartitioner.SubtractRect(piece, region.Bounds));
-                        pieces = outside;
+                        if (background && ++routed % 1024 == 0)
+                            yield return new CompositionStep("ground_route_faces", .98f);
+                        Rect bounds = Bounds(triangle);
+                        bool meetsDynamic = false;
+                        foreach (DynamicRegion region in dynamicRegions)
+                            if (bounds.Overlaps(region.Bounds)) { meetsDynamic = true; break; }
+                        if (!meetsDynamic) { input.Add(triangle); continue; }
+                        var pieces = new List<Triangle> { triangle };
+                        foreach (DynamicRegion region in dynamicRegions)
+                        {
+                            foreach (Triangle piece in pieces) region.Coatings.AddRange(GroundSurfacePartitioner.ClipToRect(piece, region.Bounds));
+                            var outside = new List<Triangle>();
+                            foreach (Triangle piece in pieces) outside.AddRange(GroundSurfacePartitioner.SubtractRect(piece, region.Bounds));
+                            pieces = outside;
+                        }
+                        input.AddRange(pieces);
                     }
-                    input.AddRange(pieces);
+                    if (!source.Paint) sides.AddRange(source.Sides);
                 }
-                if (bakedGround == null && !source.Paint) sides.AddRange(source.Sides);
             }
             double routingMilliseconds = timer.Elapsed.TotalMilliseconds;
             if (background) yield return new CompositionStep("ground_project_paint", .98f);
@@ -295,28 +317,31 @@ namespace BarPromenade
                 int plantedFaces = 0;
                 if (bakedGround != null)
                 {
-                    foreach (var face in bakedGround.Grass)
+                    grass.UseIndex(bakedGround.Grass);
+                    // Profiles in the joint palette still refer to the live donor materials.
+                    foreach (Source source in grassScenery) Capture(source, stylesOnly: true);
+                    foreach (Source source in jointScenery) Capture(source, stylesOnly: true);
+                }
+                else
+                {
+                    foreach (Triangle triangle in surface)
                     {
-                        grass.Add(face.A, face.B, face.C, face.Kind);
+                        AddGrassFace(triangle);
                         if (background && ++plantedFaces % 4096 == 0)
                             yield return new CompositionStep("ground_planting_faces", .98f);
                     }
-                }
-                else foreach (Triangle triangle in surface)
-                {
-                    AddGrassFace(triangle);
+                    foreach (Source source in grassScenery) AddSceneryGrassFaces(source);
+                    foreach (Source source in jointScenery) AddSceneryGrassFaces(source);
 #if UNITY_EDITOR
                     if (bakingGround != null)
-                        bakingGround.Grass.Add(new PlantingFace(triangle, plantingKinds[triangle.Surface]));
+                    {
+                        using var bytes = new System.IO.MemoryStream();
+                        using var writer = new System.IO.BinaryWriter(bytes);
+                        grass.WritePlantingIndex(writer);
+                        bakingGround.Grass = bytes.ToArray();
+                    }
 #endif
-                    if (background && ++plantedFaces % 4096 == 0)
-                        yield return new CompositionStep("ground_planting_faces", .98f);
                 }
-                // Home assembles retained hillside terrain in a detached City
-                // frame before rotating it. Read it after placement, without
-                // changing its existing passive geometry or collision contract.
-                foreach (Source source in grassScenery) AddSceneryGrassFaces(source);
-                foreach (Source source in jointScenery) AddSceneryGrassFaces(source);
                 // Sand is deformable, but its upper-beach plant roots are stable.
                 // Grave excavation regions deliberately never receive rooted plants.
                 foreach (Source source in sources)
@@ -481,39 +506,43 @@ namespace BarPromenade
             foreach (Triangle triangle in source.Top) AddGrassFace(triangle);
         }
 
-        private void Capture(Source source)
+        private void Capture(Source source, bool stylesOnly = false)
         {
             MeshFilter filter = source.Renderer.GetComponent<MeshFilter>();
             if (filter == null || filter.sharedMesh == null) throw new InvalidOperationException("Ground needs a MeshFilter: " + source.Renderer.name);
             Mesh mesh = filter.sharedMesh;
             if (source.Regions != null && source.Regions.Length != mesh.subMeshCount)
                 throw new InvalidOperationException("Ground region count must match its submeshes: " + source.Renderer.name);
-            if (!mesh.isReadable)
+            if (!stylesOnly && !mesh.isReadable)
             {
                 if (source.Top != null) return;
                 throw new InvalidOperationException("Ground source uploaded before registration: " + source.Renderer.name);
             }
-            Vector3[] positions = mesh.vertices, normals = mesh.normals;
-            Vector2[] uv = mesh.uv;
-            Color[] colors = mesh.colors;
-            var road = new List<Vector4>(); mesh.GetUVs(GroundSurfaceCoordinates.Channel, road);
             Matrix4x4 matrix = transform.worldToLocalMatrix * source.Renderer.transform.localToWorldMatrix;
-            Matrix4x4 normalMatrix = matrix.inverse.transpose;
             bool identity = matrix.Equals(Matrix4x4.identity);
-            var vertices = new Vertex[positions.Length];
-            for (int i = 0; i < vertices.Length; i++)
+            Vertex[] vertices = null;
+            if (!stylesOnly)
             {
-                Vector3 normal = normals.Length == positions.Length ? normals[i] : Vector3.up;
-                vertices[i] = new Vertex(identity ? positions[i] : matrix.MultiplyPoint3x4(positions[i]),
-                    (identity ? normal : normalMatrix.MultiplyVector(normal)).normalized,
-                    uv.Length == positions.Length ? uv[i] : Vector2.zero,
-                    road.Count == positions.Length ? road[i] : Vector4.zero,
-                    colors.Length == positions.Length ? colors[i] : Color.white);
+                Vector3[] positions = mesh.vertices, normals = mesh.normals;
+                Vector2[] uv = mesh.uv;
+                Color[] colors = mesh.colors;
+                var road = new List<Vector4>(); mesh.GetUVs(GroundSurfaceCoordinates.Channel, road);
+                Matrix4x4 normalMatrix = matrix.inverse.transpose;
+                vertices = new Vertex[positions.Length];
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    Vector3 normal = normals.Length == positions.Length ? normals[i] : Vector3.up;
+                    vertices[i] = new Vertex(identity ? positions[i] : matrix.MultiplyPoint3x4(positions[i]),
+                        (identity ? normal : normalMatrix.MultiplyVector(normal)).normalized,
+                        uv.Length == positions.Length ? uv[i] : Vector2.zero,
+                        road.Count == positions.Length ? road[i] : Vector4.zero,
+                        colors.Length == positions.Length ? colors[i] : Color.white);
+                }
+                int triangleCapacity = 0;
+                for (int i = 0; i < mesh.subMeshCount; i++) triangleCapacity += (int)mesh.GetIndexCount(i) / 3;
+                if (source.Top == null) source.Top = new List<Triangle>(triangleCapacity); else source.Top.Clear();
+                if (source.Sides == null) source.Sides = new List<Triangle>(); else source.Sides.Clear();
             }
-            int triangleCapacity = 0;
-            for (int i = 0; i < mesh.subMeshCount; i++) triangleCapacity += (int)mesh.GetIndexCount(i) / 3;
-            if (source.Top == null) source.Top = new List<Triangle>(triangleCapacity); else source.Top.Clear();
-            if (source.Sides == null) source.Sides = new List<Triangle>(); else source.Sides.Clear();
             Material[] materials = source.Renderer.sharedMaterials;
             FootstepGround marker = source.Renderer.GetComponentInParent<FootstepGround>(true);
             FootstepGroundKind kind = marker != null ? marker.Kind : source.Paint ? FootstepGroundKind.None : FootstepGroundKind.Soil;
@@ -527,6 +556,7 @@ namespace BarPromenade
                 bool carriageway = source.Regions != null && source.Regions[slot].Carriageway;
                 int style = FindStyle(new Style(source.Renderer, slot, materials[Mathf.Min(slot, materials.Length - 1)],
                     block, regionKind, priority, carriageway, source.Regions != null));
+                if (stylesOnly) continue;
                 int[] indices = mesh.GetTriangles(slot);
                 for (int index = 0; index < indices.Length; index += 3)
                 {
@@ -536,6 +566,7 @@ namespace BarPromenade
                     else if (Mathf.Abs(cross.y) < cross.magnitude * .05f && !source.Paint) source.Sides.Add(triangle);
                 }
             }
+            if (stylesOnly) return;
             // Combined imported paving can contain nested terraces. Highest
             // faces own their footprint before lower faces of the same source.
             SortTopFaces();

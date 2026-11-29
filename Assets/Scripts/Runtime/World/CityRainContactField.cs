@@ -63,9 +63,11 @@ namespace BarPromenade
         internal void BindFerryman(Transform movingCar) => car = movingCar;
         private readonly Transform[] bankGeometry = new Transform[4];
         private readonly int[] bankRevisions = new int[4];
-        internal void BindBankGeometry(int index, Transform root, int revision)
+        private readonly IReadOnlyDictionary<Transform, int>[] bankSectors = new IReadOnlyDictionary<Transform, int>[4];
+        internal void BindBankGeometry(int index, Transform root, int revision, IReadOnlyDictionary<Transform, int> sectors)
         {
             bankRevisions[index] = revision;
+            bankSectors[index] = sectors;
             if (ReferenceEquals(bankGeometry[index], root)) return;
             bankGeometry[index] = root;
             dirty = true;
@@ -75,7 +77,7 @@ namespace BarPromenade
         {
             if (dirty) RebuildGeometry();
             for (int i = 0; i < bankGeometry.Length; i++)
-                surfaces.BindBank(i, bankGeometry[i], bankRevisions[i]);
+                surfaces.BindBank(i, bankGeometry[i], bankRevisions[i], bankSectors[i]);
             surfaces.BeginFrame();
         }
         internal void BindDistrict(Transform additional, Transform movingTruck)

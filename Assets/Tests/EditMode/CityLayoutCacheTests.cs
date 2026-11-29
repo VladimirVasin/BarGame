@@ -317,8 +317,8 @@ namespace BarPromenade.Tests.EditMode
                     CityGenerationSettings.Default,
                     Seed),
                 Is.SameAs(layout));
-            // Every stage the worker ran is a memo hit for the build.
-            Assert.That(CityWorldPlans.IsMemoised(layout), Is.True);
+            // Procedural layouts warm the shared plans. The shipping layout defers its baked data until used.
+            Assert.That(CityWorldPlans.IsMemoised(layout), Is.EqualTo(!CitySectorArchive.CanRead(layout)));
             CityNightFixturePlan night = CityLayoutCache.GetOrCreateNightPlan(layout);
             CityWorldPlans plans = CityWorldPlans.GetOrCreate(layout);
             CityDecorationPlan decoration = plans.GetDecoration(night);

@@ -169,7 +169,7 @@ namespace BarPromenade
             ArchShelterPlan = CityArchShelterPlan.Absent;
             MountainBoundaryPlan = mountain;
             MountainBoundaryRoot = mountainRoot;
-            FringeYardPlan = CityFringeYardPlanner.Create(layout, mountain);
+            FringeYardPlan = CitySharedDressing.YardsFor(layout, mountain);
             barsById = new Dictionary<string, BarEntrance>(StringComparer.Ordinal);
         }
 

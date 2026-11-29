@@ -13,6 +13,7 @@ namespace BarPromenade
             var root = new GameObject("Generated Ridge").transform;
             root.SetParent(parent, false);
             CityGroundSurfaceSystem ground = CityGroundSurfaceSystem.Begin(root, talusLayout: layout);
+            ground.ReadSectorIndex(banks);
             var streets = CityStreetSurfacePlanner.Create(layout);
             yield return RuntimeComposition.Range(CityStreetSurfaceWorldBuilder.BuildSteps(
                 "Ridge Street Surface", root, layout, streets,
@@ -24,7 +25,7 @@ namespace BarPromenade
             CityMountainBoundaryPlan mountain = CityMountainBoundaryPlanner.Create(layout);
             GameObject mountainRoot = CityMountainBoundaryWorldBuilder.Build(
                 root, layout, mountain, partition, ridgeOnly: true, banks: banks);
-            RoadWalkableArea walkable = RoadWalkableArea.FromLayout(layout, mountain);
+            RoadWalkableArea walkable = RoadWalkableArea.ForDistrict(layout, mountain);
             HomeEntrance home = null;
             yield return BuildRidgeGroundAndHomes(root, layout, walkable, value => home = value, true, banks);
             yield return new CompositionStep("ridge_terrain_and_homes", .57f);

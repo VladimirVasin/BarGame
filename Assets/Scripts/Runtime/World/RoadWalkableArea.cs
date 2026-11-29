@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using UnityEngine;
 
 namespace BarPromenade
@@ -384,10 +385,46 @@ namespace BarPromenade
 
         public static RoadWalkableArea FromLayout(CityLayout layout)
         {
-            return FromLayout(
-                layout,
-                CityMountainBoundaryPlanner.Create(layout));
+            return ForDistrict(layout, CityMountainBoundaryPlanner.Create(layout));
         }
+
+        internal const string ArchiveFile = "walkable.bin";
+
+        internal static RoadWalkableArea ForDistrict(CityLayout layout, CityMountainBoundaryPlan mountain)
+        {
+            if (!CitySectorArchive.CanRead(layout)) return FromLayout(layout, mountain);
+            // Each district can extend its own copy with local doors and temporary obstacles.
+            var area = new RoadWalkableArea();
+            using var input = CitySectorArchive.Open(ArchiveFile);
+            area.rectangles.AddRange(input.ReadArray<Rect>());
+            area.exclusions.AddRange(input.ReadArray<Rect>());
+            ReadPolygons(area.polygons);
+            ReadPolygons(area.polygonExclusions);
+            area.AttachTerraceDistrict(layout);
+            return area;
+
+            void ReadPolygons(List<Vector2[]> polygons)
+            {
+                int count = input.ReadInt32();
+                for (int i = 0; i < count; i++) polygons.Add(input.ReadArray<Vector2>());
+            }
+        }
+
+#if UNITY_EDITOR
+        internal void WriteBaked(BinaryWriter writer)
+        {
+            writer.WriteArray(rectangles.ToArray());
+            writer.WriteArray(exclusions.ToArray());
+            WritePolygons(polygons);
+            WritePolygons(polygonExclusions);
+
+            void WritePolygons(List<Vector2[]> items)
+            {
+                writer.Write(items.Count);
+                foreach (var polygon in items) writer.WriteArray(polygon);
+            }
+        }
+#endif
 
         public static RoadWalkableArea FromLayout(
             CityLayout layout,

@@ -319,6 +319,10 @@ namespace BarPromenade
             float sandTile,
             CancellationToken stop)
         {
+            // Baked districts own their geometry and placement plans. Only the deformable
+            // beach still needs sampled source vertices. Other callers load their own data.
+            if (CitySectorArchive.CanRead(layout))
+                return new CityPrimedPlans(layout, PrimedTerrainSources.Sample(layout, sandTile));
             Stopwatch total = Stopwatch.StartNew();
             Stopwatch stage = Stopwatch.StartNew();
             CityNightFixturePlan night = GetOrCreateNightPlan(layout);

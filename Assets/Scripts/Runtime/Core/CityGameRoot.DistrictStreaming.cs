@@ -134,12 +134,14 @@ namespace BarPromenade
             if (SceneTransitionService.IsTransitioning || GameTimeScaleRuntime.IsPaused) return;
             double bankBudget = CityBankStreaming.FrameBudgetMilliseconds;
             long bankDeadline = Stopwatch.GetTimestamp() + (long)(bankBudget * Stopwatch.Frequency / 1000d);
-            if (districtBuild != null) AdvanceDistrictBuild(bankBudget * .5d);
 
             Vector3 position = Player.GameObject.transform.position;
             var ride = BusRide;
             bool aboard = ride != null && ride.IsPassengerAboard;
             Vector3 ahead = aboard ? ride.SectorLookAhead : position;
+            bool needAdjacent = backdrop == null || districtPlan.NeedsAdjacentDetail(position, ahead, aboard);
+            if (districtBuild != null && (buildingDistrict.Ridge == districtPlan.IsRidge(position) || needAdjacent))
+                AdvanceDistrictBuild(bankBudget * .5d);
             activeDistrict?.Banks?.Update(position, Camera, ahead, aboard, bankDeadline);
             CityDistrict neighbor = activeDistrict == ridgeDistrict ? lowerDistrict : ridgeDistrict;
             neighbor?.Banks?.Update(position, Camera, ahead, aboard, bankDeadline);
@@ -168,7 +170,7 @@ namespace BarPromenade
             release = Mathf.Max(release, preload + CityDistrictStreamingPlan.ReleaseDistance -
                 CityDistrictStreamingPlan.PreloadDistance);
             float nearest = Mathf.Min(Mathf.Abs(distance), Mathf.Min(travelDistance, visibleDistance));
-            if (nearest <= preload && opposite == null && districtBuild == null)
+            if (needAdjacent && nearest <= preload && opposite == null && districtBuild == null)
                 StartDistrictBuild(!onRidge);
             // A turn of the camera can request work, but cannot spend an entire
             // district's construction budget in one frame. Only physical contact
@@ -294,7 +296,8 @@ namespace BarPromenade
             BindGeometry(3, ridgeDistrict?.Banks, false);
 
             void BindGeometry(int index, CityBankStreaming banks, bool western) =>
-                contacts.BindBankGeometry(index, banks?.GeometryRoot(western), banks?.GeometryRevision(western) ?? 0);
+                contacts.BindBankGeometry(index, banks?.GeometryRoot(western), banks?.GeometryRevision(western) ?? 0,
+                    banks?.RainSectors(western));
         }
 
         private void RefreshDistrictSounds()

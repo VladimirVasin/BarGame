@@ -8,7 +8,7 @@ namespace BarPromenade
 {
     /// <summary>One non-residential infill on the existing residential ground.
     /// No semantic housing lot, street or courtyard route is replaced.</summary>
-    public sealed class CityLaundryPlan
+    public sealed partial class CityLaundryPlan
     {
         public const float Width = 8.6f;
         public const float Depth = 6.6f;
@@ -72,7 +72,7 @@ namespace BarPromenade
         public static CityLaundryPlan ForLayout(CityLayout layout)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
-            return Plans.GetValue(layout, Create);
+            return Plans.GetValue(layout, city => CitySectorArchive.CanRead(city) ? ReadPlacement() : Create(city));
         }
 
         // Terrain must never start placement: fitting and existing courtyard

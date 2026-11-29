@@ -195,7 +195,7 @@ namespace BarPromenade
                 AddBuilding("boat-station",hut.Center+new Vector3(-hut.Size.x*.5f,hut.Size.y*.5f,0f),Vector3.left);
             var east = CityEastExitPlanner.Create(layout);
             if (east.IsEnabled) BoundsBuilding("east-guard-booth",east.BoothBounds,east.BoothPosition.y);
-            fringe ??= CityFringeYardPlanner.Create(layout,CityMountainBoundaryPlanner.Create(layout));
+            fringe ??= CitySharedDressing.YardsFor(layout, CityMountainBoundaryPlanner.Create(layout));
             foreach (var yard in fringe.Yards)
                 foreach (var part in yard.Parts)
                     if (part.Kind == CityFringeYardPartKind.UtilityShed)

@@ -90,6 +90,7 @@ namespace BarPromenade
             Transform world = new GameObject("Generated City").transform;
             world.SetParent(parent, false);
             CityGroundSurfaceSystem groundSurface = CityGroundSurfaceSystem.Begin(world, talusLayout: layout);
+            groundSurface.ReadSectorIndex(banks);
             CityTerraceDistrictPlan terraces = CityTerraceDistrictPlan.ForLayout(layout);
             Material emissiveMaterial = CityNightResources.EmissiveMaterial;
             RoadFencePlan fencePlan = plans.Fence;
@@ -99,7 +100,7 @@ namespace BarPromenade
             // their own rectangles to it while the world is built, so a
             // reused area would carry a previous entry's additions twice.
             RoadWalkableArea walkableArea =
-                RoadWalkableArea.FromLayout(
+                RoadWalkableArea.ForDistrict(
                     layout,
                     mountainBoundaryPlan);
             CityChurchPlan churchPlan = plans.Church;
@@ -116,7 +117,7 @@ namespace BarPromenade
             groundSurface.SetBuildingPerimeters(CityBuildingPerimeterPlan.ForLayout(layout, cemeteryPlan));
             groundSurface.SetResidentialCourtyards(residentialCourtyards);
             CityDecorationPlan decorationPlan =
-                plans.GetDecoration(nightPlan, walkableArea);
+                plans.GetDecoration(nightPlan, CitySectorArchive.CanRead(layout) ? null : walkableArea);
             CityPlaygroundLandscapePlan playLandscape = CityPlaygroundLandscapePlan.Create(
                 layout, residentialCourtyards, decorationPlan.Descriptors);
             groundSurface.SetPlaygroundLandscape(playLandscape);
@@ -2901,6 +2902,7 @@ namespace BarPromenade
 
         private CityNightFixturePlan decorationNightPlan;
         private CityDecorationPlan decoration;
+        private bool bakedDecoration;
         private CityDecorationPlan litterDecoration;
         private CityLitterPlan litter;
 
@@ -2925,10 +2927,7 @@ namespace BarPromenade
                     layout,
                     Church,
                     ChurchCemeteryPassage);
-            FringeYard =
-                CityFringeYardPlanner.Create(
-                    layout,
-                    MountainBoundary);
+            FringeYard = CitySharedDressing.YardsFor(layout, MountainBoundary);
             Infrastructure = CityCoastalInfrastructurePlan.Create(layout, FringeYard);
             Seacoast = CitySeacoastPlanner.Create(layout);
             EastExit = CityEastExitPlanner.Create(layout);
@@ -2988,13 +2987,14 @@ namespace BarPromenade
                 if (walk == null && CitySectorArchive.CanRead(Layout) && CityLayoutCache.IsCanonicalNightPlan(Layout, nightPlan))
                 {
                     decoration = CitySectorFixtures.ReadFurniture(Layout.Seed);
+                    bakedDecoration = true;
                     decorationNightPlan = nightPlan;
                     return decoration;
                 }
                 var provisional = CityKioskSites.ForLayout(Layout).ReserveCourtFurniture(Layout,
                     CityDecorationPlanner.CreatePlan(Layout, Fence, nightPlan));
                 var surveyed = CityStreetUtilitySites.Survey(Layout, provisional,
-                    walk ?? RoadWalkableArea.FromLayout(Layout, MountainBoundary), nightPlan);
+                    walk ?? RoadWalkableArea.ForDistrict(Layout, MountainBoundary), nightPlan);
                 if (DistrictParkingPlan.ForLayout(Layout).Count != 0)
                 {
                     var clear = new List<CityDecorationDescriptor>(surveyed.Count);
@@ -3008,6 +3008,7 @@ namespace BarPromenade
                     surveyed = new CityDecorationPlan(surveyed.Seed, clear);
                 }
                 decoration = surveyed;
+                bakedDecoration = false;
                 decorationNightPlan = nightPlan;
             }
 
@@ -3025,14 +3026,8 @@ namespace BarPromenade
             CityDecorationPlan current = GetDecoration(nightPlan);
             if (!ReferenceEquals(litterDecoration, current))
             {
-                litter = CityLitterPlanner.Create(
-                    Layout,
-                    nightPlan,
-                    Fence,
-                    current,
-                    Seacoast,
-                    ArchShelter,
-                    CityLitterCatalog.Load());
+                litter = bakedDecoration ? CitySharedDressing.ReadLitter() :
+                    CityLitterPlanner.Create(Layout, nightPlan, Fence, current, Seacoast, ArchShelter, CityLitterCatalog.Load());
                 litterDecoration = current;
             }
 

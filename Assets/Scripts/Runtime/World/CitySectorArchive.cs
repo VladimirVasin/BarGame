@@ -10,7 +10,7 @@ namespace BarPromenade
     // asset references that would pull the rest of a district into memory.
     internal static class CitySectorArchive
     {
-        internal const int Version = 5;
+        internal const int Version = 6;
         internal const string Folder = "CitySectors";
         internal static string DirectoryPath { get; private set; }
         internal static bool Available { get; private set; }
@@ -88,7 +88,7 @@ namespace BarPromenade
         {
             var stream = File.OpenRead(Path.Combine(DirectoryPath, file));
             stream.Position = offset;
-            return new BinaryReader(new DeflateStream(stream, CompressionMode.Decompress));
+            return new BinaryReader(new BufferedStream(new DeflateStream(stream, CompressionMode.Decompress), 64 * 1024));
         }
 
 #if UNITY_EDITOR

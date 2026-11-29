@@ -18,7 +18,23 @@ namespace BarPromenade
         internal int Rows => z.Length;
 
         internal static CityHillsideQuarterGroundGrid ForLayout(CityLayout layout) =>
-            Cached.GetValue(layout, value => new CityHillsideQuarterGroundGrid(value));
+            Cached.GetValue(layout, value => CitySectorArchive.CanRead(value) ? new CityHillsideQuarterGroundGrid() : new CityHillsideQuarterGroundGrid(value));
+
+        internal const string ArchiveFile = "ridge-quarter-survey.bin";
+
+        private CityHillsideQuarterGroundGrid()
+        {
+            using var r = CitySectorArchive.Open(ArchiveFile);
+            Columns = r.ReadInt32(); z = r.ReadArray<float>();
+            vertices = r.ReadArray<Vector3>(); surfaces = r.ReadArray<Surface>();
+        }
+
+#if UNITY_EDITOR
+        internal void WriteBaked(System.IO.BinaryWriter w)
+        {
+            w.Write(Columns); w.WriteArray(z); w.WriteArray(vertices); w.WriteArray(surfaces);
+        }
+#endif
 
         private CityHillsideQuarterGroundGrid(CityLayout layout)
         {

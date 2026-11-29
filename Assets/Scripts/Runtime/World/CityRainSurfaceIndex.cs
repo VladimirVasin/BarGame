@@ -102,7 +102,8 @@ namespace BarPromenade
         private CityRainGeometry<Receiver> statics;
         private readonly Transform[] bankRoots = new Transform[4];
         private readonly int[] bankRevisions = new int[4];
-        private readonly CityRainGeometry<Receiver>[] bankGeometry = new CityRainGeometry<Receiver>[4];
+        private readonly Dictionary<Transform, (int revision, CityRainGeometry<Receiver> tree)>[] bankGeometry =
+            { new(), new(), new(), new() };
         private Mesh posedSkin;
         private int cachedFaces;
         private int buildsLeft, skinBakesLeft;
@@ -117,19 +118,27 @@ namespace BarPromenade
             statics = new CityRainGeometry<Receiver>(receivers.ToArray());
         }
 
-        internal void BindBank(int index, Transform root, int revision = 0)
+        internal void BindBank(int index, Transform root, int revision, IReadOnlyDictionary<Transform, int> sectors)
         {
-            if (ReferenceEquals(bankRoots[index], root) && bankRevisions[index] == revision) return;
+            var geometry = bankGeometry[index];
+            if (ReferenceEquals(bankRoots[index], root))
+            {
+                if (bankRevisions[index] == revision) return;
+            }
+            else geometry.Clear();
             bankRoots[index] = root;
             bankRevisions[index] = revision;
-            if (root == null)
+            if (root == null) return;
+
+            // Streaming one patch must never recollect all the buildings along the river.
+            // Sector roots live as long as their bank. Inactive receivers are filtered at contact.
+            foreach (var entry in sectors)
             {
-                bankGeometry[index] = null;
-                return;
+                if (geometry.TryGetValue(entry.Key, out var previous) && previous.revision == entry.Value) continue;
+                var receivers = new List<CityRainGeometry<Receiver>.Item>();
+                Collect(entry.Key, false, null, receivers);
+                geometry[entry.Key] = (entry.Value, new CityRainGeometry<Receiver>(receivers.ToArray()));
             }
-            var receivers = new List<CityRainGeometry<Receiver>.Item>();
-            Collect(root, false, null, receivers);
-            bankGeometry[index] = new CityRainGeometry<Receiver>(receivers.ToArray());
         }
 
         internal void BeginFrame()
@@ -237,7 +246,8 @@ namespace BarPromenade
         private void TraceScenery(Ray ray, ref float limit, ref Probe probe)
         {
             statics?.Trace(ray, ref limit, ref probe);
-            foreach (var geometry in bankGeometry) geometry?.Trace(ray, ref limit, ref probe);
+            foreach (var bank in bankGeometry)
+                foreach (var sector in bank.Values) sector.tree.Trace(ray, ref limit, ref probe);
         }
 
         private bool TryReceiver(Receiver receiver, Ray ray, float limit,
@@ -455,7 +465,8 @@ namespace BarPromenade
             cache.Clear();
             statics = null;
             Array.Clear(bankRoots, 0, bankRoots.Length);
-            Array.Clear(bankGeometry, 0, bankGeometry.Length);
+            foreach (var bank in bankGeometry) bank.Clear();
+            Array.Clear(bankRevisions, 0, bankRevisions.Length);
             moving.Clear();
             visibleMoving.Clear();
         }

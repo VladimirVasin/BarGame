@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -36,7 +37,12 @@ namespace BarPromenade
             Transform root = new GameObject(RootName).transform;
             root.SetParent(parent, false);
             var stage = System.Diagnostics.Stopwatch.StartNew();
+            const string fittedFile = "checkpoint-fit.bin";
+            using var baked = CitySectorArchive.CanRead(exit.Layout) ? CitySectorArchive.Open(fittedFile) : null;
             var support = new SurfaceSupport(parent);
+#if UNITY_EDITOR
+            var export = CitySectorArchive.OutputDirectory != null ? new List<Mesh>() : null;
+#endif
             double supportMs = stage.Elapsed.TotalMilliseconds;
             double placeMs = 0d, fitMs = 0d;
             var timings = new FitTimings();
@@ -62,7 +68,32 @@ namespace BarPromenade
                     part.Position, part.Rotation, part.Scale);
                 placeMs += stage.Elapsed.TotalMilliseconds;
                 stage.Restart();
-                FitAuthoredMeshes(placed, exit, part, support, timings);
+                if (baked == null)
+                {
+                    FitAuthoredMeshes(placed, exit, part, support, timings);
+#if UNITY_EDITOR
+                    if (export != null)
+                        foreach (var filter in placed.GetComponentsInChildren<MeshFilter>(true)) export.Add(filter.sharedMesh);
+#endif
+                }
+                else
+                {
+                    foreach (var filter in placed.GetComponentsInChildren<MeshFilter>(true))
+                    {
+                        string name = part.Id + " Ground Fitted " + filter.sharedMesh.name;
+                        if (baked.ReadString() != name) throw new InvalidDataException("Unknown checkpoint mesh " + name);
+                        Mesh mesh = CitySectorMesh.Read(baked).Create(name);
+                        if (AddsSheet(part, filter.name) || part.Assembly == "EarthBank" || part.Assembly == "GroundRidge")
+                        {
+                            var positions = mesh.vertices;
+                            var matrix = filter.transform.localToWorldMatrix;
+                            for (int i = 0; i < positions.Length; i++) positions[i] = matrix.MultiplyPoint3x4(positions[i]);
+                            support.Add(positions, mesh.triangles);
+                        }
+                        filter.sharedMesh = mesh;
+                        filter.gameObject.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(mesh);
+                    }
+                }
                 fitMs += stage.Elapsed.TotalMilliseconds;
                 if (part.Assembly == "RoadRepair")
                     foreach (Renderer renderer in placed.GetComponentsInChildren<Renderer>(true))
@@ -114,6 +145,16 @@ namespace BarPromenade
                         }
                 RegisterGround(placed, part);
             }
+#if UNITY_EDITOR
+            if (export != null)
+            {
+                using var file = File.Create(Path.Combine(CitySectorArchive.OutputDirectory, fittedFile));
+                CitySectorArchive.WriteRecord(file, writer =>
+                {
+                    foreach (Mesh mesh in export) { writer.Write(mesh.name); CitySectorMesh.Write(writer, mesh); }
+                });
+            }
+#endif
             GameLog.Debug("city", "world_build_block",
                 GameLog.Field("block", "roads_and_river/east_exit/dressing"),
                 GameLog.Field("duration_ms", total.Elapsed.TotalMilliseconds),
@@ -329,6 +370,11 @@ namespace BarPromenade
             public readonly System.Diagnostics.Stopwatch Clock = new System.Diagnostics.Stopwatch();
         }
 
+        private static bool AddsSheet(CityEastExitDressingPart part, string filterName) =>
+            part.Assembly == "GravelPatch" || part.Assembly == "CanopyApron" ||
+            part.Assembly == "FenceToe" || part.Assembly == "RoadRepair" ||
+            part.Assembly == "DryDrain" && !filterName.EndsWith("_Gravel", StringComparison.Ordinal);
+
         private static void FitAuthoredMeshes(Transform placement, CityEastExitPlan exit, CityEastExitDressingPart part,
             SurfaceSupport support, FitTimings timings)
         {
@@ -371,10 +417,7 @@ namespace BarPromenade
                 }
                 timings.SampleMs += clock.Elapsed.TotalMilliseconds;
                 clock.Restart();
-                bool sheet = part.Assembly == "GravelPatch" || part.Assembly == "CanopyApron" ||
-                    part.Assembly == "FenceToe" || part.Assembly == "RoadRepair" ||
-                    part.Assembly == "DryDrain" && !filter.name.EndsWith("_Gravel", StringComparison.Ordinal);
-                if (sheet)
+                if (AddsSheet(part, filter.name))
                 {
                     // Different triangulations can cross between vertices.
                     // Measure all overlap polygon corners: their affine height

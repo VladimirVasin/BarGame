@@ -54,6 +54,16 @@ namespace BarPromenade.Editor
                 WritePlan(CitySectorFixtures.Lights, w => CitySectorFixtures.WriteNight(w, fixtures));
                 WritePlan(CitySectorFixtures.Furniture, w => CitySectorFixtures.WriteFurniture(w,
                     CityWorldPlans.GetOrCreate(layout).GetDecoration(fixtures)));
+                var plans = CityWorldPlans.GetOrCreate(layout);
+                WritePlan(RoadWalkableArea.ArchiveFile, RoadWalkableArea.FromLayout(layout, plans.MountainBoundary).WriteBaked);
+                WritePlan(CitySharedDressing.YardsFile, w => CitySharedDressing.WriteYards(w, plans.FringeYard));
+                WritePlan(CitySharedDressing.LitterFile, w => CitySharedDressing.WriteLitter(w, plans.GetLitter(fixtures)));
+                WritePlan(CityLaundryPlan.ArchiveFile, CityLaundryPlan.ForLayout(layout).WritePlacement);
+                WritePlan(CityDogParkPlan.ArchiveFile, CityDogParkPlan.ForLayout(layout).WritePlacement);
+                WritePlan(CityCoastalInfrastructurePlan.ArchiveFile, CityCoastalInfrastructurePlan.ForLayout(layout).WriteBaked);
+                WritePlan(CityHillsideGroundGrid.BaselineFile, w => CityHillsideGroundGrid.WriteBanks(w, CityHillsideGroundGrid.ForLayout(layout)));
+                WritePlan(CityHillsideGroundGrid.FinishedFile, w => CityHillsideGroundGrid.WriteBanks(w, CityHillsideGroundGrid.ForSurface(layout)));
+                WritePlan(CityHillsideQuarterGroundGrid.ArchiveFile, CityHillsideQuarterGroundGrid.ForLayout(layout).WriteBaked);
                 var partition = new CityDistrictStreamingPlan(layout);
                 foreach (bool ridge in new[] { false, true })
                 {

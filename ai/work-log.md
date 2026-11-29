@@ -5,7 +5,7 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-11-29
 
-Debug City streams fitted sectors around the camera and ahead of a ridden bus. Bridges and lamps keep their owners. `DebugCity_StreamsTheWaterfrontAheadOfTheCamera` covers the park and bridge. Approach, across-river and both quay views reviewed. `BankScenes_KeepTheSameHeroAndBusAcrossDistricts` covers both crossings and the seat. The default layout reads baked terrain, stair cuts, fixtures and bus routes. Offline mesh comparison matched road and pavement contacts. A one-off PlayMode footprint sweep covered the full bus loop. District-wide plans delay cold entry and composition can still stall a crossing.
+Debug City streams fitted sectors around the camera and ahead of a ridden bus. Bridges and lamps keep their owners. `DebugCity_StreamsTheWaterfrontAheadOfTheCamera` covers the park and bridge. Approach, across-river and both quay views reviewed. `BankScenes_KeepTheSameHeroAndBusAcrossDistricts` covers both crossings and the seat. The default layout reads baked terrain, stair cuts, fixtures and bus routes. Offline mesh comparison matched road and pavement contacts. A one-off PlayMode footprint sweep covered the full bus loop. Cold City reads the shared placement, walkable and planting data. Bridge travel streams local ground. Hillside detail follows approaches and bus platforms. Rain reindexes changed sectors.
 
 ## 2026-11-28
 

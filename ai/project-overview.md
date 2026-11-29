@@ -58,10 +58,9 @@ Mouse orbit: no button; RMB aims; Alt frees cursor/pauses mouse look/combat.
 `GameCursor`: leases; UI frees cursor; focus return drops delta.
 Impulses kept; local look/debug; no rebind UI.
 
-Menu warms Home/City, interiors warm exits. Default City/Ridge stream baked
-ground over shared routes. Other layouts fit terrain during composition.
-Staged travel uses 8 ms yields and holds time/input/audio. Village terrain
-and surfaces share lazy heights keyed by plan/brook.
+Menu warms Home/City and interiors warm exits. Default City/Ridge stream baked
+plans and terrain near approaches. Other layouts fit live. Travel stages yield
+at 8 ms with time/input/audio held. Village shares heights by plan/brook.
 
 Litter palette, forest chunks, hair detail, greetings and port BC7:
 accepted `2026-10-13` decision in [architecture-notes.md](architecture-notes.md).

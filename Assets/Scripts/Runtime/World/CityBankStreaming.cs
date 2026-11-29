@@ -103,11 +103,12 @@ namespace BarPromenade
             if (plan.IsWestBank(westCorner, ridge) != plan.IsWestBank(eastCorner, ridge)) return false;
             Sector sector = GetSector(world, bounds, out Bank bank);
             if (prepare != null) sector.Reads.Add(prepare);
-            sector.Construction.Add(() => { construct(sector.Root); bank.GeometryRevision++; });
+            sector.Construction.Add(() => { construct(sector.Root); bank.GeometryChanged(sector); });
             return true;
         }
 
         internal int PendingTerrainCount => west.PendingTerrainCount + east.PendingTerrainCount;
+        internal IReadOnlyDictionary<Transform, int> RainSectors(bool western) => (western ? west : east).RainSectors;
         internal int GeometryRevision(bool western) => (western ? west : east).GeometryRevision;
 
         // farClipPlane measures depth along the view axis. Its far corners can see
@@ -272,7 +273,7 @@ namespace BarPromenade
             }
             sector.Scenery[sector.Built](sector.SceneryRoot);
             sector.Built++;
-            bank.GeometryRevision++;
+            bank.GeometryChanged(sector);
             return true;
         }
 
@@ -374,13 +375,20 @@ namespace BarPromenade
                 Vector2 middle = footprint.center / CityGroundSurfaceSystem.SectorSize;
                 var key = new Vector2Int(Mathf.FloorToInt(middle.x), Mathf.FloorToInt(middle.y));
                 if (!Sectors.TryGetValue(key, out Sector sector))
-                    Sectors.Add(key, sector = new Sector(key, footprint, Geometry, this));
+                {
+                    sector = new Sector(key, footprint, Geometry, this);
+                    Sectors.Add(key, sector);
+                    RainSectors.Add(sector.Root, 0);
+                }
                 else
                     sector.Bounds = Rect.MinMaxRect(Mathf.Min(sector.Bounds.xMin, footprint.xMin),
                         Mathf.Min(sector.Bounds.yMin, footprint.yMin), Mathf.Max(sector.Bounds.xMax, footprint.xMax),
                         Mathf.Max(sector.Bounds.yMax, footprint.yMax));
                 return sector;
             }
+            internal readonly Dictionary<Transform, int> RainSectors = new();
+            internal void GeometryChanged(Sector sector) => RainSectors[sector.Root] = ++GeometryRevision;
+
             internal Scene Scene, CacheScene;
             internal GameObject Root;
             internal Transform Geometry;

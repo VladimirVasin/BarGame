@@ -544,6 +544,7 @@ namespace BarPromenade
             RoadWalkableArea pedestrianWalkableArea =
                 CityPedestrianPlanner.CreateWalkableArea(PedestrianPlan);
             BusPlans = CityDistrictBusPlanner.Create(Layout);
+            districtPlan?.AddTransitApproaches(Layout, BusPlans);
             foreach (var platform in CityBusNetworkFurniture.Platforms(BusPlans))
                 pedestrianWalkableArea.Add(CityBusStopWaitPlanner.QueueApron(platform.line, platform.stop, Layout));
             GameLogPhases.Report("city", "pedestrian_plan", stepTimer);

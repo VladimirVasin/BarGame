@@ -95,7 +95,7 @@ namespace BarPromenade
         public static CityCoastalInfrastructurePlan ForLayout(CityLayout layout)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
-            return Cache.GetValue(layout, value => CreateUncached(value,
+            return Cache.GetValue(layout, value => CitySectorArchive.CanRead(value) ? ReadBaked() : CreateUncached(value,
                 value.SpatialPlan.IsCompactCoastal
                     ? CityFringeYardPlanner.Create(value, CityMountainBoundaryPlanner.Create(value))
                     : CityFringeYardPlan.Empty));
@@ -104,7 +104,8 @@ namespace BarPromenade
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             if (fringe == null) throw new ArgumentNullException(nameof(fringe));
-            return Cache.GetValue(layout, value => CreateUncached(value, fringe));
+            return Cache.GetValue(layout, value => CitySectorArchive.CanRead(value) && CitySharedDressing.IsBakedYard(value, fringe)
+                ? ReadBaked() : CreateUncached(value, fringe));
         }
 
         private static CityCoastalInfrastructurePlan CreateUncached(CityLayout layout, CityFringeYardPlan fringe)

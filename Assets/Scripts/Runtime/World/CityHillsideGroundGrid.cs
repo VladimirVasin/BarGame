@@ -28,10 +28,38 @@ namespace BarPromenade
         // The bus and frontage surveys consume the original earth. Only the
         // finished surface can depend on a site chosen around those reservations.
         internal static IReadOnlyList<CityHillsideGroundGrid> ForSurface(CityLayout layout) =>
-            Finished.GetValue(layout, value => CreateBanks(value,
+            Finished.GetValue(layout, value => CitySectorArchive.CanRead(value) ? ReadBanks(value, FinishedFile) : CreateBanks(value,
                 RidgeKioskSitePlan.TryCreate(value, out var kiosk) ? kiosk.Court : null, RidgeParkingPlan.ForLayout(value), Cached.GetValue(value, CreateBanks)));
 
-        private static CityHillsideGroundGrid[] CreateBanks(CityLayout layout) => CreateBanks(layout, null, null, null);
+        internal const string BaselineFile = "ridge-survey.bin", FinishedFile = "ridge-grade.bin";
+
+        private static CityHillsideGroundGrid[] CreateBanks(CityLayout layout) => CitySectorArchive.CanRead(layout)
+            ? ReadBanks(layout, BaselineFile) : CreateBanks(layout, null, null, null);
+
+        private static CityHillsideGroundGrid[] ReadBanks(CityLayout layout, string file)
+        {
+            using var r = CitySectorArchive.Open(file);
+            var roads = CityHillsideStreetPlan.ForLayout(layout).Routes;
+            var result = new CityHillsideGroundGrid[roads.Count];
+            for (int i = 0; i < roads.Count; i++) result[i] = new CityHillsideGroundGrid(layout, roads[i], r);
+            return result;
+        }
+
+        private CityHillsideGroundGrid(CityLayout layout, CityHillsideStreetRoute road, System.IO.BinaryReader r)
+        {
+            Layout = layout; Road = road;
+            x = r.ReadArray<float>(); z = r.ReadArray<float>(); heights = r.ReadArray<float>(); surfaces = r.ReadArray<Surface>();
+        }
+#if UNITY_EDITOR
+        internal static void WriteBanks(System.IO.BinaryWriter w, IReadOnlyList<CityHillsideGroundGrid> grids)
+        {
+            for (int i = 0; i < grids.Count; i++)
+            {
+                var g = grids[i];
+                w.WriteArray(g.x); w.WriteArray(g.z); w.WriteArray(g.heights); w.WriteArray(g.surfaces);
+            }
+        }
+#endif
 
         private static CityHillsideGroundGrid[] CreateBanks(CityLayout layout, RidgeKioskCourtPlan kioskCourt,
             RidgeParkingPlan parking, CityHillsideGroundGrid[] baseline)

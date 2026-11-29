@@ -8,7 +8,7 @@ namespace BarPromenade
 {
     /// <summary>One fenced dog yard in residual residential ground. Existing
     /// homes, authored places, laundry and walking routes keep their positions.</summary>
-    public sealed class CityDogParkPlan
+    public sealed partial class CityDogParkPlan
     {
         public const float Width = 8f;
         public const float Depth = 10f;
@@ -112,7 +112,7 @@ namespace BarPromenade
         public static CityDogParkPlan ForLayout(CityLayout layout)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
-            return Plans.GetValue(layout, Create);
+            return Plans.GetValue(layout, city => CitySectorArchive.CanRead(city) ? ReadPlacement() : Create(city));
         }
 
         // Sampling must never start placement: fitting already samples terrain.

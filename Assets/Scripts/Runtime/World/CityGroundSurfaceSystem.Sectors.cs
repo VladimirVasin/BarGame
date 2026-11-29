@@ -14,15 +14,13 @@ namespace BarPromenade
     {
         private static readonly SemaphoreSlim SectorReaders = new(4);
         private BakedGround bakedGround;
-        private int bakeBaseStyles;
-
-        private struct PlantingFace
+        private Task<BakedGround> indexRead;
+        internal void ReadSectorIndex(CityBankStreaming banks)
         {
-            internal Vector3 A, B, C;
-            internal FootstepGroundKind Kind;
-            internal PlantingFace(Triangle t, FootstepGroundKind kind)
-            { A = t.A.Position; B = t.B.Position; C = t.C.Position; Kind = kind; }
+            if (banks != null && CitySectorArchive.CanRead(talusLayout))
+                indexRead = Task.Run(() => BakedGround.Read(banks.IsRidge ? "ridge" : "city"));
         }
+        private int bakeBaseStyles;
 
         private struct Coating
         {
@@ -40,17 +38,27 @@ namespace BarPromenade
             internal string Name => "Ground sector " + Cell + (Road ? " roadway" : Shared ? " footway" : "");
         }
 
+        private struct PaintBinding
+        {
+            internal int Paint, Result;
+            internal FootstepGroundKind Kind;
+            internal bool Road, Shared;
+        }
+
         private sealed class BakedGround
         {
             internal int BaseStyles, TriangleCount, PerimeterCount, CourtyardCount;
-            internal PlantingFace[] Grass;
+            internal int CapturedStyles;
+            internal PaintBinding[] Brushes;
+            internal Triangle[][] DynamicCoatings;
+            internal CityGrassSurface.PlantingIndex Grass;
             internal ulong[] WindowMasks;
             internal int[] Profiles;
             internal CityGroundJointField.Edge[] Edges;
             internal Triangle[][] Neighbours;
             internal Coating[] Coatings;
             internal MeshPart[] Parts;
-            internal bool Matches(int styles, int regions) => styles == BaseStyles && regions == Neighbours.Length;
+            internal bool Matches(int styles, int regions) => styles == CapturedStyles && regions == Neighbours.Length;
 
             internal static BakedGround Read(string prefix)
             {
@@ -58,7 +66,7 @@ namespace BarPromenade
                 var b = new BakedGround
                 {
                     BaseStyles = r.ReadInt32(), TriangleCount = r.ReadInt32(), PerimeterCount = r.ReadInt32(),
-                    CourtyardCount = r.ReadInt32(), Coatings = r.ReadArray<Coating>(), Grass = r.ReadArray<PlantingFace>(),
+                    CourtyardCount = r.ReadInt32(), Coatings = r.ReadArray<Coating>(), Grass = CityGrassSurface.PlantingIndex.Read(r),
                     WindowMasks = r.ReadArray<ulong>(), Profiles = r.ReadArray<int>(), Edges = r.ReadArray<CityGroundJointField.Edge>()
                 };
                 b.Neighbours = new Triangle[r.ReadInt32()][];
@@ -67,6 +75,10 @@ namespace BarPromenade
                 for (int i = 0; i < b.Parts.Length; i++)
                     b.Parts[i] = new MeshPart { Cell = r.ReadValue<Vector2Int>(), Road = r.ReadBoolean(), Shared = r.ReadBoolean(),
                         Bounds = r.ReadValue<Rect>(), Offset = r.ReadInt64(), Slots = r.ReadArray<int>() };
+                b.CapturedStyles = r.ReadInt32();
+                b.Brushes = r.ReadArray<PaintBinding>();
+                b.DynamicCoatings = new Triangle[b.Neighbours.Length][];
+                for (int i = 0; i < b.DynamicCoatings.Length; i++) b.DynamicCoatings[i] = r.ReadArray<Triangle>();
                 return b;
             }
         }
@@ -82,11 +94,12 @@ namespace BarPromenade
                 yield break;
             }
 #endif
-            if (!CitySectorArchive.CanRead(talusLayout)) yield break;
+            var load = indexRead;
+            indexRead = null;
+            if (load == null) yield break;
             foreach (var source in sources)
                 if (source.Dynamic && source.Renderer.GetComponentInParent<CityCemeteryGroundExcavation>(true) is { } dig &&
                     dig.Cuts.Count > 0) yield break;
-            var load = Task.Run(() => BakedGround.Read(prefix));
             yield return load;
             bakedGround = load.GetAwaiter().GetResult();
         }
@@ -168,9 +181,10 @@ namespace BarPromenade
         private GroundWriter bakingGround;
         private sealed class GroundWriter
         {
+            internal int CapturedStyles;
             internal readonly string Prefix;
             internal readonly List<MeshPart> Parts = new();
-            internal readonly List<PlantingFace> Grass = new();
+            internal byte[] Grass;
             internal readonly List<int> Profiles = new();
             internal ulong[] WindowMasks = Array.Empty<ulong>();
             internal CityGroundJointField.Edge[] Edges = Array.Empty<CityGroundJointField.Edge>();
@@ -201,7 +215,7 @@ namespace BarPromenade
                 var coatings = courtyardStyles.Select(pair => new Coating { Style = pair.Value, Kind = (int)pair.Key.Item1,
                     Sheltered = pair.Key.Item2 }).Concat(playgroundStyles.Select(pair => new Coating {
                     Style = pair.Value, Kind = (int)pair.Key, Playground = true })).OrderBy(c => c.Style);
-                w.WriteArray(coatings.ToArray()); w.WriteArray(bakingGround.Grass.ToArray());
+                w.WriteArray(coatings.ToArray()); w.Write(bakingGround.Grass);
                 w.WriteArray(bakingGround.WindowMasks); w.WriteArray(bakingGround.Profiles.ToArray()); w.WriteArray(bakingGround.Edges);
                 w.Write(dynamicRegions.Count);
                 foreach (var region in dynamicRegions) w.WriteArray(region.JointNeighbours?.ToArray() ?? Array.Empty<Triangle>());
@@ -211,6 +225,13 @@ namespace BarPromenade
                     w.WriteValue(p.Cell); w.Write(p.Road); w.Write(p.Shared); w.WriteValue(p.Bounds);
                     w.Write(p.Offset); w.WriteArray(p.Slots);
                 }
+                w.Write(bakingGround.CapturedStyles);
+                w.WriteArray(projectedStyles.OrderBy(p => p.Value).Select(p => new PaintBinding
+                {
+                    Paint = p.Key.Item1, Kind = p.Key.Item2, Road = p.Key.Item3,
+                    Shared = p.Key.Item4, Result = p.Value
+                }).ToArray());
+                foreach (var region in dynamicRegions) w.WriteArray(region.Coatings.ToArray());
             });
             bakingGround = null;
         }
