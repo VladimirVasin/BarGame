@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Keep the exterior ground variant on the project's complete project Lit/URP passes.
 
-Lit remains untouched. Only the forward surface hook and two interpolators
-are added; lighting keywords, shadows and depth passes stay upstream.
+All passes share URP Lit's material buffer extended with the ground fields.
+Forward and DepthNormals apply the surface layers.
 Run --check after a URP or Lit upgrade. No Unity/package cache is modified.
 """
 from pathlib import Path
@@ -56,6 +56,8 @@ def outputs():
         _GroundVergeTileRatio("Soil to verge texture pitch", Float) = 0
         _GroundVertexData("Existing snow state", Float) = 0''')
     shader = shader.replace('#pragma target 2.0', '#pragma target 3.5', 1)
+    shader = shader.replace('#include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"',
+                            '#include "GroundSurfaceInput.hlsl"')
     shader = replace_once(shader,
         '#include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"',
         '#include "GroundSurfaceForwardPass.hlsl"')
@@ -72,8 +74,29 @@ def outputs():
     if len(packages) != 1:
         raise ValueError("Expected one imported URP LitForwardPass source")
     forward = packages[0].read_text(encoding="utf-8")
-    forward = forward.replace('"LitInput.hlsl"',
-        '"Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"')
+    forward = replace_once(forward, '#include "LitInput.hlsl"', '#include "GroundSurfaceInput.hlsl"')
+    shader_input = (packages[0].parent / 'LitInput.hlsl').read_text(encoding='utf-8')
+    shader_input = replace_once(shader_input, 'UNITY_TEXTURE_STREAMING_DEBUG_VARS;\nCBUFFER_END',
+        '''UNITY_TEXTURE_STREAMING_DEBUG_VARS;
+float4 _PortGroundWearBounds;
+float4 _GroundCourtStoneFrame;
+float4 _GroundCoveSand;
+float4 _GroundShoulderMix;
+half4 _GroundTalusColor;
+half4 _GroundSubstrateColor;
+half4 _GroundAsphaltColor;
+float _GroundJunctions;
+float _GroundKind;
+float _GroundPavingMetres;
+float _GroundSidewalkMetres;
+float _GroundWetness;
+float _GroundRoadCoordinates;
+float _GroundVertexData;
+float _GroundVergeTileRatio;
+float _GroundCityClimate;
+float _GroundClampV;
+float _GroundMountainTalus;
+CBUFFER_END''')
     forward = replace_once(forward, 'struct Attributes\n{', '''#include "GroundSurfaceLayers.hlsl"
 
 struct Attributes
@@ -118,6 +141,7 @@ struct Attributes
     return {path: '\n'.join(line.rstrip() for line in value.splitlines()) + '\n'
             for path, value in {
                 SHADERS / 'GroundSurfaceLit.shader': header + shader,
+                SHADERS / 'GroundSurfaceInput.hlsl': header + shader_input,
                 SHADERS / 'GroundSurfaceForwardPass.hlsl': header + forward,
                 SHADERS / 'GroundSurfaceDepthNormalsPass.hlsl': header + depth}.items()}
 

@@ -16,14 +16,17 @@ namespace BarPromenade.Tests.PlayMode
         {
             float previousStep = Time.captureDeltaTime;
             GameSessionState.BeginNewGame();
-            GameSessionState.PrepareHomeArrival(HomeArrivalKind.NewGameSleep);
+            GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+            Assert.That(GameSessionState.TryStartGameTimeAt(12 * 60), Is.True);
             try
             {
                 Time.captureDeltaTime = 1f / 30f;
                 yield return SceneManager.LoadSceneAsync(SceneIds.HomeInterior, LoadSceneMode.Single);
                 var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
                 Assert.That(home, Is.Not.Null);
-                yield return WaitHomeBalcony(() => home.IsInitialized && home.Opening.Phase == HomeOpeningPhase.AwaitingWake, "sleeping");
+                yield return WaitHomeBalcony(() => home.IsInitialized, "furnished apartment");
+                Assert.That(home.Bed.BeginSleeping(), Is.True);
+                yield return null;
                 void Photo(string name, Vector3 eye, Vector3 aim, float lens)
                 {
                     Camera camera = Camera.main;
@@ -61,10 +64,9 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 CheckFinishes();
                 Photo("head", new Vector3(-5.18f, 1.46f, -1.82f), new Vector3(-6.30f, .68f, -.91f), 61f);
-                Assert.That(home.Opening.TryWake(), Is.True);
-                yield return WaitHomeBalcony(() => home.Opening.Phase == HomeOpeningPhase.AwaitingStand, "seated after waking");
-                Assert.That(home.Opening.TryStand(), Is.True);
-                yield return WaitHomeBalcony(() => home.Opening.Phase == HomeOpeningPhase.Complete && home.Player.Motor.InputEnabled, "stand");
+                Assert.That(home.Bed.RequestWake(), Is.True);
+                yield return WaitHomeBalcony(() => !home.Bed.OwnsActiveInteraction && home.Player.Motor.InputEnabled,
+                    "leave bed after furniture close-up");
                 double minutes = 13 * 60d - GameSessionState.GameTimeOfDayMinutes;
                 if (minutes > 0) GameSessionState.AdvanceGameTime((float)(minutes / GameTimeState.GameMinutesPerRealSecond));
                 home.DayNight.RefreshImmediate();

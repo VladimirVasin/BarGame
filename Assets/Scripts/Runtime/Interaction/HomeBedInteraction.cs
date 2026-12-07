@@ -47,7 +47,6 @@ namespace BarPromenade
         private bool startledWake;
 
         public string PromptKey =>
-            sleepPresentation != null && sleepPresentation.WaitingForWake ? WakePromptKey :
             sleepPresentation != null && sleepPresentation.WaitingForStandUp
                 ? StandPromptKey :
             ownsActiveInteraction &&
@@ -150,9 +149,7 @@ namespace BarPromenade
             }
 
             if (sleepPresentation != null && sleepPresentation.IsActive)
-                return (sleepPresentation.WaitingForWake && ownsActiveInteraction &&
-                    controller.Phase == PlayerAnimatedInteractionPhase.Looping) ||
-                    sleepPresentation.WaitingForStandUp && WakeRecoveryActive;
+                return sleepPresentation.WaitingForStandUp && WakeRecoveryActive;
 
             PlayerAnimatedInteractionPhase phase =
                 controller.Phase;
@@ -173,11 +170,6 @@ namespace BarPromenade
             if (sleepPresentation != null && sleepPresentation.WaitingForStandUp)
             {
                 sleepPresentation.TryStandUp();
-                return;
-            }
-            if (sleepPresentation != null && sleepPresentation.WaitingForWake)
-            {
-                sleepPresentation.TryWakeOpening();
                 return;
             }
 

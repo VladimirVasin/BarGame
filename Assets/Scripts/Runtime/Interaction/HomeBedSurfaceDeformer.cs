@@ -33,6 +33,14 @@ namespace BarPromenade
         private PlayerAnimatedInteractionPhase previousPhase =
             PlayerAnimatedInteractionPhase.Idle;
         private bool snapPending;
+        private float impactRemaining;
+        private Vector2 impactPosition;
+
+        internal void PressMattressAtWake(Vector3 handPosition)
+        {
+            impactPosition = mattress.WorldToLocalPlanar(handPosition);
+            impactRemaining = .36f;
+        }
 
         public HomeBedSurfaceDepressionModel MattressModel =>
             mattressModel;
@@ -327,6 +335,12 @@ namespace BarPromenade
                     }
             }
 
+            if (impactRemaining > 0f && mattressCount < mattressSources.Length)
+            {
+                mattressSources[mattressCount++] = new HomeBedDepressionSource(
+                    impactPosition.x, impactPosition.y, .31f, .26f, mattress.MaxDepth * impactRemaining / .36f);
+                impactRemaining = Mathf.Max(0f, impactRemaining - Time.deltaTime);
+            }
             mattressModel.SetSources(mattressSources, mattressCount);
             pillowModel.SetSources(pillowSources, pillowCount);
         }
@@ -389,6 +403,7 @@ namespace BarPromenade
 
         private void RestoreRest()
         {
+            impactRemaining = 0f;
             mattressModel?.ResetToRest();
             pillowModel?.ResetToRest();
             if (mattress != null)

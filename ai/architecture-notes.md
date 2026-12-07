@@ -476,15 +476,13 @@
   No new light/pass/lore. Panel updates only while moving; shared meshes/
   materials, cached grip indices/bounded obstacle buffers; cost unmeasured.
 
-- **Accepted architecture exception 2026-10-30 — calm Home new-game launch:**
-  New Game/Debug/Quit; fresh Home/day1/hero-home1/open balcony/actual12:00;
-  clock-needs await E. Ready clears guard/acquires sleep before first frame.
-  `HomeOpeningCameraSequence`:five6s views/2.4s eased moves/shared
-  `ContextualCameraDirector`/saved DOF, outside locked room. E starts clock/
-  same-rig seated wake/recovery/return/idle→fresh E Stand/slow exit.
-  Nightmare/decay/Horror/stinger/prologue/act/lore0. Debug07:40/locations/
-  combat-lab-vocalizer-back;legacy05:59 API-only. All24 owners/noon coverage
-  stay;camera/DOF only, new lights/passes0. Bounded shots/leases;cost unmeasured.
+- **Accepted architecture exception 2026-12-07 — playable opening nightmare.**
+  Home stages the empty dream village above its occupied mattress. V2 arm previews form 7, real dose 0.
+  Cableway dolly zoom, straight lane, hinged contact, continuous fall. One depth-dependent Fold before UI.
+  Shared finishes and local lights keep the hand and door readable.
+  Distance filters the mechanical ring. At grip coincidence the bedside clock takes its sample phase.
+  Wake/cancel releases camera, prompt, cursor, layer and audio. Contact starts the clock at 05:00. E to stand.
+  Ordinary travel, technical sleep and Debug keep their entries. GPU cost unmeasured.
 
 - **Accepted architecture exception 2026-10-30 — distorted Stairwell/short ascent:**
   Lower walls/columns/household/fixtures stay; broken back/east-south roof.
@@ -4839,7 +4837,7 @@
   City return,Home/stairwell arrival,debug-map request,calendar survive loads;
   `BeginNewGame` resets all,wallet/drinking/balance.
 - **Accepted — Wake-started scaled session clock:** `GameTimeState` resets to
-  legacy frozen05:59; prepared New Game exposes stopped12:00 without aging.
+  legacy frozen05:59; prepared New Game exposes stopped05:00 without aging.
   E starts prepared time; Debug starts its chosen minute. Legacy Wake/debug map
   skip starts06:00. Later bed interactions do not reset/pause the clock.
   `GameTimeRuntime` persists across Single-mode loads and advances through
@@ -6299,7 +6297,7 @@
   bounded voices/cooldowns. Config invalidates native banks; lazy regeneration
   validates samples/length/retry bounds; interrupted one-shots stay stopped.
 - **Accepted — Diegetic opening alarm:** Home builds one validated nightstand/
-  collider-free clock. Prepared startup reads actual12:00 silently; legacy only: Reusable four-digit/28-segment
+  collider-free clock. Prepared startup reads actual05:00 through the opening dream; legacy only: Reusable four-digit/28-segment
   display flickers05:59 across the silent five-second menu boundary; Wake Up
   sets solid06:00/session time and a spatial22050Hz mono mechanical SFX/World
   ring/bounded rattle. Clock/sleep shot holds3 unscaled seconds, then ring stops

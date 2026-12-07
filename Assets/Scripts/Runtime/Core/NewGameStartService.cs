@@ -8,7 +8,7 @@ namespace BarPromenade
     public static class NewGameStartService
     {
         public const int MorningMinuteOfDay = (7 * 60) + 40;
-        public const int StoryStartMinuteOfDay = 12 * 60;
+        public const int StoryStartMinuteOfDay = 5 * 60;
 
         private static NewGameLocation pendingLocation = NewGameLocation.Count;
         private static string pendingOperationId = string.Empty;
@@ -22,7 +22,7 @@ namespace BarPromenade
 
         public static bool TryStart(NewGameLocation location) => TryStart(location, MorningMinuteOfDay);
 
-        /// <summary>The ordinary new game begins asleep in the clean Home at a frozen noon.</summary>
+        /// <summary>The story clock stays at 05:00 until the sleeper wakes.</summary>
         public static bool TryStartStory()
         {
             if (SceneTransitionService.IsTransitioning ||

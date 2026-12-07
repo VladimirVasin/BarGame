@@ -5,6 +5,8 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-07
 
+The Fold, corrupted arm and filtered alarm carry the empty village into the real bed. Contact starts day one at 05:00. Blender exported the measured set. `NewGame_CablewayToSleepingBodyAndStand` verified retreat, door, hand contact, the 05:00 bedside display and fresh E. Cabin through seated frames reviewed. All Layered Ground passes share the extended Lit material buffer. `LayeredGround_IsCompatibleWithSrpBatcher` passed.
+
 The title screen frames the painted bar behind the existing menu actions. Rain moves at different depths across the street. The artwork carries light and materials, while the menu shader adds rain, haze and puddle distortion. `MainMenu_UsesPointerKeyboardAndRussianTextWithoutLegacyInput` verified edge click, keyboard focus and Debug return. Title frames reviewed. New Game reached Home in Game View.
 
 Title rain scatters beads and short waves in the film on projected slabs and asphalt. Puddle waves last longer and shift the reflection within the pool. Raindrops spread on the slate, and runoff follows the pitch into the gutter. A continuous jet from the pipe feeds a splash fan and a stream to the curb. Ground, roof and outlet frames reviewed. `MainMenu_UsesPointerKeyboardAndRussianTextWithoutLegacyInput` passed in the editor. The earlier CLI run failed the Vocalizer paste assertion.

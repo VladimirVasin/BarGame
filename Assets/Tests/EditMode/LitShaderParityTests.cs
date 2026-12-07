@@ -71,6 +71,25 @@ namespace BarPromenade.Tests.EditMode
                 .SetName("Test foliage Lit shader");
         }
 
+        [Test]
+        public void LayeredGround_IsCompatibleWithSrpBatcher()
+        {
+            var shader = Shader.Find("Bar Promenade/Layered Ground");
+            Assert.That(shader, Is.Not.Null);
+            Assert.That(ShaderUtil.ShaderHasError(shader), Is.False);
+            // The Inspector's native compatibility check covers the passes of the whole URP subshader.
+            const System.Reflection.BindingFlags flags =
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+            var check = typeof(ShaderUtil).GetMethod("GetSRPBatcherCompatibilityCode", flags);
+            var reason = typeof(ShaderUtil).GetMethod("GetSRPBatcherCompatibilityIssueReason", flags);
+            Assert.That(check, Is.Not.Null);
+            Assert.That(reason, Is.Not.Null);
+            const int subShader = 0;
+            int code = (int)check.Invoke(null, new object[] { shader, subShader });
+            if (code != 0)
+                Assert.Fail((string)reason.Invoke(null, new object[] { shader, subShader, code }));
+        }
+
         [TestCaseSource(nameof(Clones))]
         public void Clone_CompilesAndKeepsEveryPass(
             string cloneName,

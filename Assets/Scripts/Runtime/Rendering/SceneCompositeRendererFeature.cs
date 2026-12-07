@@ -20,6 +20,7 @@ namespace BarPromenade.Rendering
         private CityStreetViewRangePass streetRangePass;
         private HomeToiletUnderwaterPass toiletUnderwaterPass;
         private AlpineColdFrostPass coldFrostPass;
+        private OpeningNightmareFoldPass openingFold;
         private NpcNameplatePass nameplatePass;
         private bool loggedMissingResources;
         private WarehouseFanVolumePass volumePass;
@@ -88,6 +89,8 @@ namespace BarPromenade.Rendering
             nameplatePass?.Dispose();
             nameplatePass = new NpcNameplatePass { renderPassEvent = injectionPoint };
             toiletUnderwaterPass = new HomeToiletUnderwaterPass();
+            openingFold?.Dispose();
+            openingFold = new OpeningNightmareFoldPass { renderPassEvent = injectionPoint };
             coldFrostPass = new AlpineColdFrostPass
             {
                 // URP groups 550..599 before its DOF, bloom and tonemapping.
@@ -170,6 +173,9 @@ namespace BarPromenade.Rendering
                 renderer.EnqueuePass(volumePass);
             }
             renderer.EnqueuePass(globalsPass);
+
+            if (cameraData.resolveFinalTarget && OpeningNightmareStage.TryGetFold(cameraData.camera, out _))
+                renderer.EnqueuePass(openingFold);
 
             bool frostNeeded = coldFrostPass != null && cameraData.resolveFinalTarget &&
                 coldFrostPass.IsNeeded(cameraData.camera);
@@ -280,6 +286,8 @@ namespace BarPromenade.Rendering
             toiletUnderwaterPass = null;
             coldFrostPass?.Dispose();
             coldFrostPass = null;
+            openingFold?.Dispose();
+            openingFold = null;
             nameplatePass?.Dispose();
             nameplatePass = null;
         }

@@ -41,10 +41,11 @@ namespace BarPromenade
         private bool wakeCompleted;
         private bool cameraReturned;
         private Func<IInteractable, bool> standUpFilter;
-        private Vector3 trackedFace, faceVelocity, wakeStartOffset, wakeStartUp;
+        private Vector3 trackedFace, faceVelocity, wakeStartOffset, wakeStartUp, wakeFocusOffset;
         private bool faceTrackingInitialized;
         private bool normalOpening;
-        private HomeOpeningCameraSequence openingShots;
+        internal OpeningNightmareStage OpeningDream { get; private set; }
+        private bool finishingAlarm;
 
         public HomeSleepPhase Phase { get; private set; }
         public bool IsActive => Phase != HomeSleepPhase.Idle;
@@ -52,10 +53,8 @@ namespace BarPromenade
         public float PhaseElapsedSeconds => elapsed;
         public bool IsCameraReturning => cameraAcquired && cameraDirector.IsReturning;
         public bool WaitingForStandUp => Phase == HomeSleepPhase.AwaitingStandUp;
-        public bool WaitingForWake => Phase == HomeSleepPhase.OpeningSleep && cameraAcquired;
+        public bool PlayingOpeningDream => Phase == HomeSleepPhase.OpeningSleep && cameraAcquired;
         public bool IsNormalOpening => normalOpening && IsActive;
-        public int OpeningShotIndex => openingShots != null ? openingShots.CurrentShotIndex : -1;
-        public int OpeningShotCount => HomeOpeningCameraSequence.ShotCount;
         private PlayerFacialExpression AwakeExpression => normalOpening
             ? PlayerFacialExpression.Neutral : PlayerFacialExpression.Tense;
         public bool IsScreenDark
@@ -99,6 +98,7 @@ namespace BarPromenade
             seatedIdleElapsed = idleExitElapsed = 0f;
             bedAudio.Reset();
             faceTrackingInitialized = false;
+            wakeFocusOffset = Vector3.zero;
             faceVelocity = Vector3.zero;
             committed = cameraAcquired = false;
             ownsFace = false;
@@ -113,12 +113,11 @@ namespace BarPromenade
                 if (opening ? home.Bed.BeginSleeping() : home.Bed.BeginPositionedSleep())
                 {
                     if (!opening) return true;
-                    openingShots = new HomeOpeningCameraSequence(home, cameraDirector, head);
-                    cameraAcquired = openingShots.Begin();
+                    OpeningDream = new OpeningNightmareStage(home, cameraDirector, hero.Registry.Anchors);
+                    cameraAcquired = OpeningDream.Begin();
                     if (cameraAcquired && SetFace(PlayerFacialExpression.ClosedBlink))
                     {
-                        home.Player.Interactor.SetInteractionFilter(this, standUpFilter);
-                        home.Player.Interactor.SetInputEnabled(true);
+                        home.Player.Interactor.SetInputEnabled(false);
                         return true;
                     }
                     Restore(true);
@@ -143,6 +142,7 @@ namespace BarPromenade
             { Restore(true); return; }
             bool paused = PauseMenuController.IsAnyPaused || GameTimeScaleRuntime.IsPaused;
             HomeSleepAudioCue.SetPaused(home.Audio, this, paused);
+            OpeningDream?.SetPaused(paused);
             if (paused) return;
             float dt = Time.deltaTime;
             if (wakeCompleted)
@@ -155,7 +155,11 @@ namespace BarPromenade
             {
                 case HomeSleepPhase.OpeningSleep:
                     elapsed += dt;
-                    if (!openingShots.Advance(dt)) Restore(true);
+                    if (OpeningDream.Phase == OpeningDreamPhase.Contact)
+                    {
+                        if (!WakeFromDream()) Restore(true);
+                    }
+                    else OpeningDream.Advance(dt);
                     break;
                 case HomeSleepPhase.LyingDown:
                     if (home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Positioning) return;
@@ -251,6 +255,7 @@ namespace BarPromenade
                 case HomeSleepPhase.Waking:
                 case HomeSleepPhase.Recovering:
                     wakeElapsed += dt;
+                    if (finishingAlarm && wakeElapsed >= .38f) StopOpeningAlarm();
                     if (home.Bed.WakeRecoveryActive)
                     {
                         Phase = HomeSleepPhase.Recovering;
@@ -278,9 +283,7 @@ namespace BarPromenade
                     }
                     if (!cameraReturned)
                     {
-                        bool framed = normalOpening
-                            ? openingShots.AdvanceWake(dt, home.AnimatedInteraction.ClipProgress)
-                            : UpdateFaceCamera(dt, waking: true);
+                        bool framed = UpdateFaceCamera(dt, waking: true);
                         if (!framed) { Restore(true); return; }
                         if (home.Bed.WakeRecoveryActive && home.Bed.WakeRecoveryProgress >= 1f)
                         {
@@ -328,19 +331,33 @@ namespace BarPromenade
             return true;
         }
 
-        public bool TryWakeOpening()
+        private bool WakeFromDream()
         {
-            if (!WaitingForWake || !GameInput.CanRead(GameInputContext.Contextual) ||
-                GameSessionState.IsGameTimeRunning || !home.Bed.RequestSeatedWake(false)) return false;
+            if (GameSessionState.IsGameTimeRunning || !home.Bed.RequestSeatedWake(false)) return false;
+            trackedFace = head.position + Vector3.up * .065f;
+            faceTrackingInitialized = true;
+            wakeStartOffset = OpeningDream.ContactPose.position - trackedFace;
+            wakeFocusOffset = OpeningDream.ContactFocus - trackedFace;
+            wakeStartUp = OpeningDream.ContactPose.rotation * Vector3.up;
+            home.BedSurface?.PressMattressAtWake(hero.Registry.Anchors.RightGrip.position);
+            home.Audio.TryPlay(RetroSfxId.HomeBedGasp, head.position, .65f);
+            OpeningDream.HandOffRing();
+            finishingAlarm = true;
+            OpeningDream.Dispose();
+            OpeningDream = null;
             GameSessionState.TryStartPreparedGameTime();
-            home.Player.Interactor.SetInputEnabled(false);
             SetFace(PlayerFacialExpression.Neutral);
             Phase = HomeSleepPhase.Waking;
             elapsed = wakeElapsed = 0f;
             return true;
         }
 
-        public bool ApplyOpeningShot(int index, float progress) => WaitingForWake && openingShots.Apply(index, progress);
+        private void StopOpeningAlarm()
+        {
+            if (finishingAlarm && home != null) home.AlarmClock?.StopRinging();
+            finishingAlarm = false;
+        }
+
         public void CancelOpening() { if (normalOpening && IsActive) Restore(true); }
 
         private void HandleBedCompleted()
@@ -397,10 +414,11 @@ namespace BarPromenade
             {
                 Vector3 offset = Vector3.Lerp(wakeStartOffset,
                     roomSide + Vector3.up * .13f + footward * .13f, reframe);
-                position = focus + offset;
+                position = trackedFace + offset;
+                focus = trackedFace + wakeFocusOffset * (1f - reframe);
                 pose = new Pose(position, Quaternion.LookRotation(focus - position,
                     Vector3.Slerp(wakeStartUp, Vector3.up, reframe)));
-                fov = Mathf.Lerp(38f, 42f, reframe);
+                fov = Mathf.Lerp(normalOpening ? OpeningNightmareStage.ContactFov : 38f, 42f, reframe);
             }
             else if (Phase == HomeSleepPhase.LyingDown)
             {
@@ -468,7 +486,9 @@ namespace BarPromenade
             if (home != null) home.Player.Interactor.SetInteractionFilter(this, null);
             if (cameraAcquired) cameraDirector.RestoreImmediate();
             cameraAcquired = false;
-            openingShots = null;
+            OpeningDream?.Dispose();
+            OpeningDream = null;
+            StopOpeningAlarm();
             modal.Restore();
             if (home != null && home.FixedCamera != null) home.FixedCamera.RestoreGameplayCamera();
         }

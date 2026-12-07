@@ -6,34 +6,17 @@
 // These are measured from each existing albedo family.
 TEXTURE2D(_GroundResponse); SAMPLER(sampler_GroundResponse);
 TEXTURE2D(_PortGroundWear);
-float4 _PortGroundWearBounds;
 TEXTURE2D(_GroundSubstrateMap); SAMPLER(sampler_GroundSubstrateMap);
 TEXTURE2D(_GroundSubstrateResponse); SAMPLER(sampler_GroundSubstrateResponse);
 TEXTURE2D(_GroundAsphaltMap); SAMPLER(sampler_GroundAsphaltMap);
 TEXTURE2D(_GroundAsphaltResponse); SAMPLER(sampler_GroundAsphaltResponse);
 TEXTURE2D(_GroundJunctionAtlas); SAMPLER(sampler_GroundJunctionAtlas);
 TEXTURE2D(_GroundJunctionResponse); SAMPLER(sampler_GroundJunctionResponse);
-float4 _GroundJunctionBounds[4];
-float _GroundJunctions;
-float _GroundKind;
-float _GroundPavingMetres;
-float _GroundSidewalkMetres;
-float4 _GroundCourtStoneFrame;
-float4 _GroundCoveSand;
-float _GroundWetness;
-float _GroundRoadCoordinates;
-float _GroundVertexData;
-float _GroundVergeTileRatio;
-float _GroundCityClimate;
-float _GroundClampV;
-float _GroundMountainTalus;
 TEXTURE2D(_GroundTalusMap); SAMPLER(sampler_GroundTalusMap);
 TEXTURE2D(_GroundTalusResponse); SAMPLER(sampler_GroundTalusResponse);
-half4 _GroundTalusColor;
+// Junction bounds come from the snow renderer's property block; weather and preview are scene globals.
+float4 _GroundJunctionBounds[4];
 float _CityGroundWetness;
-half4 _GroundSubstrateColor;
-half4 _GroundAsphaltColor;
-float4 _GroundShoulderMix;
 float _CityJointPreviewOff;
 
 float GroundClampedV(float v, float footprint)

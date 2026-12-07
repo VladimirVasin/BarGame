@@ -273,31 +273,31 @@ namespace BarPromenade.Tests.EditMode
         [TestCase(-1)]
         [TestCase(1440)]
         [TestCase(int.MaxValue)]
-        public void PreparedClock_InvalidMinuteKeepsThePriorFrozenNoon(int invalid)
+        public void PreparedClock_InvalidMinuteKeepsThePreparedStoryTime(int invalid)
         {
             var state = new GameTimeState();
             state.TryPrepareAt(NewGameStartService.StoryStartMinuteOfDay);
             Assert.That(state.TryPrepareAt(invalid), Is.False);
             Assert.That(state.IsRunning, Is.False);
-            Assert.That(state.MinuteOfDay, Is.EqualTo(720));
+            Assert.That(state.MinuteOfDay, Is.EqualTo(300));
         }
 
         [Test]
-        public void PreparedSession_NoonIntroDoesNotAgeNeedsOrTheFreshApartment()
+        public void PreparedSession_OpeningDreamDoesNotAgeNeedsOrTheFreshApartment()
         {
             int hunger = GameSessionState.HungerLevel;
             int fatigue = GameSessionState.FatigueLevel;
             Assert.That(GameSessionState.TryPrepareGameTimeAt(NewGameStartService.StoryStartMinuteOfDay), Is.True);
             GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
             Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
-            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(720d));
+            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(300d));
             Assert.That(GameSessionState.HungerLevel, Is.EqualTo(hunger));
             Assert.That(GameSessionState.FatigueLevel, Is.EqualTo(fatigue));
             Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(1));
             Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(1));
             Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(1));
             Assert.That(GameSessionState.TryStartPreparedGameTime(), Is.True);
-            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(720d));
+            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(300d));
             Assert.That(GameSessionState.TryStartPreparedGameTime(), Is.False);
             GameSessionState.BeginNewGame();
             Assert.That(GameSessionState.IsGameTimeRunning, Is.False);

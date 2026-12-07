@@ -15,11 +15,13 @@ namespace BarPromenade.Tests.PlayMode
         private InputTestFixture inputFixture;
         private Keyboard keyboard;
         private float previousTimeScale;
+        private bool previousFocus;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
             previousTimeScale = Time.timeScale;
+            previousFocus = GameCursor.ApplicationFocused;
             Time.timeScale = 1f;
             inputFixture = new InputTestFixture();
             inputFixture.Setup();
@@ -33,6 +35,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             AreaCaptureFixture.CompleteHomeBedScene();
             Time.timeScale = previousTimeScale;
+            GameCursor.SetApplicationFocused(previousFocus);
             MainMenuRoot.ClearLegacyOpeningRequest();
             GameSessionState.BeginNewGame();
             Scene active = SceneManager.GetActiveScene();
@@ -89,7 +92,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameTimeScaleRuntime.IsPaused, Is.False);
                 Assert.That(AudioListener.pause, Is.EqualTo(previousAudioPause));
                 Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
-                Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(720d));
+                Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(300d));
             };
             SceneTransitionService.DestinationReady += onReady;
             try
@@ -142,11 +145,11 @@ namespace BarPromenade.Tests.PlayMode
                     "The finished destination needs one rendered frame beneath the completed loading screen.");
                 Assert.That(readyHome.Arrival, Is.EqualTo(HomeArrivalKind.NewGameSleep));
                 Assert.That(readyHome.Opening.IsNewGameProfile, Is.True);
-                Assert.That(readyHome.Sleep.WaitingForWake, Is.True);
-                Assert.That(readyHome.Player.Interactor.InputEnabled, Is.True,
-                    "The sleeping introduction must accept its fresh wake input after loading.");
+                Assert.That(readyHome.Sleep.PlayingOpeningDream, Is.True);
+                Assert.That(readyHome.Player.Interactor.InputEnabled, Is.False,
+                    "The street owns input while the real hero sleeps.");
                 Assert.That(readyHome.Player.Motor.InputEnabled, Is.False);
-                Assert.That(readyHome.AlarmClock.DisplayedTime, Is.EqualTo("12:00"));
+                Assert.That(readyHome.AlarmClock.DisplayedTime, Is.EqualTo("05:00"));
                 Assert.That(GameTimeScaleRuntime.IsPaused, Is.False);
                 Assert.That(AudioListener.pause, Is.EqualTo(previousAudioPause));
                 Assert.That(UnityEngine.Rendering.OnDemandRendering.renderFrameInterval,
@@ -185,237 +188,98 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator NewGame_MenuToNoonIntroRequiresFreshWakeAndStand()
+        public IEnumerator NewGame_CablewayToSleepingBodyAndStand()
         {
+            // The test fixture restores the previous Input System in TearDown.
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
             yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
-            StartMenuRoot menu = Object.FindAnyObjectByType<StartMenuRoot>();
-            Assert.That(menu, Is.Not.Null);
-            Assert.That(menu.SelectedOption, Is.EqualTo(StartMenuOption.NewGame));
-            Assert.That(menu.IsDebugMenu, Is.False);
-            Assert.That(Object.FindAnyObjectByType<MainMenuRoot>(), Is.Null);
-            GameSessionState.SetCitySeed(-91);
-            GameSessionState.UpdateDrinkingProgress(63, DrinkId.RedWine, 3);
+            var menu = Object.FindAnyObjectByType<StartMenuRoot>();
             GameSessionState.TrySetDebugHeroCorruptionLevel(7);
-            GameSessionState.TrySetDebugGameDay(7);
-            keyboard.MakeCurrent();
-            inputFixture.Press(keyboard.eKey, queueEventOnly: true);
             Assert.That(menu.ConfirmSelection(), Is.True);
-            Assert.That(menu.ConfirmSelection(), Is.False, "The story start is a single menu transaction.");
             HomeInteriorRoot home = null;
             yield return WaitForNewGameHome(value => home = value);
-            Assert.That(home.Arrival, Is.EqualTo(HomeArrivalKind.NewGameSleep));
-            Assert.That(GameSessionState.HomeArrival, Is.EqualTo(HomeArrivalKind.Normal));
-            Assert.That(home.Opening.IsNewGameProfile, Is.True);
-            Assert.That(home.Sleep.IsNormalOpening, Is.True);
-            Assert.That(home.Opening.ShotCount, Is.EqualTo(5));
-            Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.AwaitingWake));
-            Assert.That(home.AnimatedInteraction.Phase, Is.EqualTo(PlayerAnimatedInteractionPhase.Looping));
-            Assert.That(home.Player.Motor.InputEnabled, Is.False);
+            var dream = home.Sleep.OpeningDream;
+            var hero = (Player3DCharacterPresentation)home.Player.Visual;
+            Assert.That(dream.Phase, Is.EqualTo(OpeningDreamPhase.Cabin));
+            Assert.That(dream.ArmLevel, Is.EqualTo(7));
             Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
-            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(720d));
-            Assert.That(home.AlarmClock.DisplayedTime, Is.EqualTo("12:00"));
-            Assert.That(home.AlarmClock.LitDisplaySegmentCount, Is.EqualTo(19));
-            Assert.That(home.AlarmClock.IsRinging, Is.False);
-            Assert.That(GameSessionState.CitySeed, Is.EqualTo(GameSessionState.DefaultCitySeed));
-            Assert.That(GameSessionState.IntoxicationLevel, Is.Zero);
-            var hero = home.Player.Visual as Player3DCharacterPresentation;
-            Assert.That(hero, Is.Not.Null);
+            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(300d));
+            Assert.That(home.AlarmClock.DisplayedTime, Is.EqualTo("05:00"));
             AssertFreshStoryAppearance(home, hero);
-            AssertWorldPresentationEnabled(home.Player);
-            AssertNoTransformationCue(home);
-            int hunger = GameSessionState.HungerLevel, fatigue = GameSessionState.FatigueLevel;
-            GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
+            CaptureNewGameFrame("cabin");
+            Time.timeScale = 3;
+            yield return WaitUntil(() => dream.Phase == OpeningDreamPhase.Street, "Cabin did not reach its dock.");
+            GameCursor.SetApplicationFocused(true); // Graphics-enabled batchmode has no focused Game View.
+            keyboard.MakeCurrent();
+            Hold(keyboard.dKey, true);
             yield return null;
+            Assert.That(dream.StreetDistance, Is.Zero);
+            Hold(keyboard.dKey, false);
+            Hold(keyboard.wKey, true);
+            Assert.That(GameInput.ReadModalMovement().y, Is.Positive, "The queued keyboard must reach the modal movement owner.");
+            yield return WaitUntil(() => dream.StreetDistance > 13, "Forward walking did not advance.");
+            Hold(keyboard.wKey, false);
             yield return null;
-            Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.AwaitingWake),
-                "E carried from before Home loaded must not wake the hero.");
-            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(720d));
-            Assert.That(GameSessionState.HungerLevel, Is.EqualTo(hunger));
-            Assert.That(GameSessionState.FatigueLevel, Is.EqualTo(fatigue));
-            var poses = new List<Vector3>();
-            bool clockFramed = false;
+            float middle = dream.AlarmProximity;
             using (GameTimeScaleRuntime.AcquirePause())
             {
+                float held = dream.StreetDistance;
                 yield return null;
-                for (int shot = 0; shot < home.Opening.ShotCount; shot++)
-                {
-                    Assert.That(home.Opening.ApplyNewGameShot(shot, .5f), Is.True,
-                        "Every authored room shot must pass its real camera clearance.");
-                    Assert.That(home.Opening.CurrentShotIndex, Is.EqualTo(shot));
-                    hero.ReapplyLatePresentationPose();
-                    Camera camera = Camera.main;
-                    Assert.That(camera, Is.Not.Null);
-                    Assert.That(camera.fieldOfView, Is.InRange(50f, 65f));
-                    foreach (Vector3 other in poses)
-                        Assert.That(Vector3.Distance(camera.transform.position, other), Is.GreaterThan(.3f));
-                    poses.Add(camera.transform.position);
-                    Player3DBoneAnchors anchors = hero.Registry.Anchors;
-                    foreach (Transform anchor in new[] { anchors.Head, anchors.Chest, anchors.Pelvis,
-                                 anchors.LeftFoot, anchors.RightFoot })
-                        AssertInsideNewGameFrame(camera, anchor.position, .015f, anchor.name);
-                    Vector3 clockView = camera.WorldToViewportPoint(home.AlarmClock.transform.position);
-                    clockFramed |= clockView.z > camera.nearClipPlane && clockView.x > .02f &&
-                        clockView.x < .98f && clockView.y > .02f && clockView.y < .98f;
-                    Assert.That(hero.CurrentFacialExpression, Is.Not.EqualTo(PlayerFacialExpression.Horror));
-                    Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.AwaitingWake));
-                    Assert.That(home.Sleep.IsScreenDark, Is.False);
-                    CaptureNewGameFrame("shot-" + (shot + 1).ToString("00"));
-                }
-                Assert.That(clockFramed, Is.True, "At least one ordinary room view includes the real noon clock.");
-                Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(720d));
+                Assert.That(dream.StreetDistance, Is.EqualTo(held));
             }
-            yield return AreaCaptureFixture.BeginHomeBedScene(home, "calm-wake");
-            // Inspect a natural deck boundary, separately from the exact
-            // authoring/debug Apply calls above. Natural playback must glide.
-            Assert.That(home.Opening.ApplyNewGameShot(home.Opening.ShotCount - 1, .95f), Is.True);
-            yield return null;
-            Vector3 previousShotPosition = home.CameraFollow.FixedBasePosition;
-            Quaternion previousShotRotation = home.CameraFollow.FixedBaseRotation;
-            float previousShotFov = home.CameraFollow.FixedBaseFieldOfView;
-            double boundaryUntil = Time.timeAsDouble + 3.2d;
-            float boundaryDeadline = Time.realtimeSinceStartup + 30f;
-            while (Time.timeAsDouble < boundaryUntil && Time.realtimeSinceStartup < boundaryDeadline)
-            {
-                yield return null;
-                float dt = Mathf.Max(Time.deltaTime, .001f);
-                Assert.That(Vector3.Distance(previousShotPosition, home.CameraFollow.FixedBasePosition),
-                    Is.LessThan(.04f + dt * 6f), "A calm opening must not jump to the next room camera.");
-                Assert.That(Quaternion.Angle(previousShotRotation, home.CameraFollow.FixedBaseRotation),
-                    Is.LessThan(1f + dt * 100f), "The opening camera's horizon/aim must remain continuous.");
-                Assert.That(Mathf.Abs(previousShotFov - home.CameraFollow.FixedBaseFieldOfView),
-                    Is.LessThan(.3f + dt * 12f), "Lens changes must follow the camera move.");
-                previousShotPosition = home.CameraFollow.FixedBasePosition;
-                previousShotRotation = home.CameraFollow.FixedBaseRotation;
-                previousShotFov = home.CameraFollow.FixedBaseFieldOfView;
-                Assert.That(home.Sleep.IsNormalOpening, Is.True);
-                AssertNoTransformationCue(home);
-            }
-            Assert.That(Time.timeAsDouble, Is.GreaterThanOrEqualTo(boundaryUntil));
-            Assert.That(home.Sleep.BedAudio.BreathCueCount, Is.GreaterThan(0),
-                "The ordinary sleeping body has quiet breathing without a fright cue.");
-            inputFixture.Release(keyboard.eKey, queueEventOnly: true);
-            yield return null;
-            yield return null;
-            Assert.That(home.Player.Interactor.ActiveInteractable, Is.SameAs(home.Bed));
-            Assert.That(home.Player.Interactor.PromptView.PromptKey, Is.EqualTo(HomeBedInteraction.WakePromptKey));
-            inputFixture.Press(keyboard.eKey, queueEventOnly: true);
-            yield return null;
-            Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.Waking));
+            CaptureNewGameFrame("street");
+            Hold(keyboard.sKey, true);
+            yield return WaitUntil(() => dream.AlarmProximity < middle - .045f, "Backing away must muffle the alarm.");
+            Hold(keyboard.sKey, false);
+            Hold(keyboard.wKey, true);
+            yield return WaitUntil(() => home.InteractionPrompt.PromptKey == "interaction.lodge_door.open",
+                "Did not reach mother's door.");
+            Hold(keyboard.wKey, false);
+            Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
             Assert.That(home.Opening.TryWake(), Is.False);
-            Assert.That(GameSessionState.IsGameTimeRunning, Is.True);
-            Assert.That(GameSessionState.GameHour, Is.EqualTo(12), "Wake starts the prepared clock without06:00 snapping.");
-            Assert.That(home.AlarmClock.IsRinging, Is.False);
-            Assert.That(home.AnimatedInteraction.ExitDurationSeconds,
-                Is.EqualTo(10.62d).Within(.001d),
-                "The neutral motion reaches .87 after 1.4+3.42s, holds 3s and reserves 2.8s to stand.");
-            Time.timeScale = AreaCaptureFixture.CaptureHomeBedEnabled ? 1f : 3f;
-            yield return WaitUntil(() => home.Bed.WakeRecoveryActive,
-                "The neutral wake did not reach its supported seated recovery.");
-            float recoveryStart = Time.time - home.Bed.WakeRecoveryProgress * HomeBedInteraction.WakeRecoveryHoldSeconds;
-            bool capturedRecovery = false;
-            float recoveryDeadline = Time.realtimeSinceStartup + TimeoutSeconds;
-            while (home.Sleep.Phase != HomeSleepPhase.Returning && Time.realtimeSinceStartup < recoveryDeadline)
-            {
-                Assert.That(home.Sleep.IsActive, Is.True);
-                Assert.That(home.Sleep.IsScreenDark, Is.False);
-                Assert.That(home.AlarmClock.IsRinging, Is.False);
-                Assert.That(home.AnimatedInteraction.ClipProgress,
-                    Is.EqualTo(HomeBedInteraction.WakeRecoveryClipProgress).Within(.0001f));
-                Assert.That(home.Player.Motor.InputEnabled, Is.False);
-                hero.ReapplyLatePresentationPose();
-                Assert.That(hero.CurrentFacialExpression, Is.Not.EqualTo(PlayerFacialExpression.Horror));
-                if (!capturedRecovery && home.Bed.WakeRecoveryProgress >= .4f)
-                {
-                    capturedRecovery = true;
-                    AssertNoTransformationCue(home);
-                    CaptureNewGameFrame("wake-recovery");
-                }
-                AssertFreshStoryAppearance(home, hero);
-                yield return null;
-            }
-            Assert.That(home.Sleep.Phase, Is.EqualTo(HomeSleepPhase.Returning));
-            Assert.That(capturedRecovery, Is.True);
-            Assert.That(Time.time - recoveryStart, Is.GreaterThanOrEqualTo(2.9f));
-            float returnStart = Time.time - home.Sleep.PhaseElapsedSeconds;
-            using (GameTimeScaleRuntime.AcquirePause())
-            {
-                yield return null;
-                Vector3 heldCamera = home.CameraFollow.FixedBasePosition;
-                float heldClip = home.AnimatedInteraction.ClipProgress;
-                yield return new WaitForSecondsRealtime(.08f);
-                Assert.That(home.CameraFollow.FixedBasePosition, Is.EqualTo(heldCamera));
-                Assert.That(home.AnimatedInteraction.ClipProgress, Is.EqualTo(heldClip));
-            }
-            yield return AreaCaptureFixture.VerifyHomeBedCameraReturn(home);
-            Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.AwaitingStand),
-                "The ordinary opening must return to gameplay framing and wait for a separate stand input.");
-            Assert.That(Time.time - returnStart, Is.GreaterThanOrEqualTo(HomeSleepController.CameraReturnSeconds - .15f));
-            Assert.That(home.Sleep.WaitingForStandUp, Is.True);
-            Assert.That(home.Player.Interactor.ActiveInteractable, Is.SameAs(home.Bed));
-            Assert.That(home.Player.Interactor.PromptView.PromptKey, Is.EqualTo(HomeBedInteraction.StandPromptKey));
-            Assert.That(home.Player.Motor.InputEnabled, Is.False);
-            Assert.That(Vector3.Distance(home.CameraFollow.FixedBasePosition, home.FixedCamera.ActiveShot.Position), Is.LessThan(.01f));
-            hero.ReapplyLatePresentationPose();
-            Player3DBoneAnchors idle = hero.Registry.Anchors;
-            Vector3 leftFoot = idle.LeftFoot.position, rightFoot = idle.RightFoot.position;
-            Vector3 leftHand = idle.LeftGrip.position, rightHand = idle.RightGrip.position;
-            float idleUntil = Time.time + (AreaCaptureFixture.CaptureHomeBedEnabled ? 5f : 30f);
-            float idleDeadline = Time.realtimeSinceStartup + TimeoutSeconds;
-            Time.timeScale = AreaCaptureFixture.CaptureHomeBedEnabled ? 1f : 10f;
-            while (Time.time < idleUntil && Time.realtimeSinceStartup < idleDeadline)
-            {
-                hero.ReapplyLatePresentationPose();
-                Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.AwaitingStand),
-                    "Elapsed time or E held from wake must never consume the separate stand action.");
-                Assert.That(home.AnimatedInteraction.ClipProgress,
-                    Is.EqualTo(HomeBedInteraction.WakeRecoveryClipProgress).Within(.0001f));
-                Assert.That(Vector3.Distance(idle.LeftFoot.position, leftFoot), Is.LessThan(.005f));
-                Assert.That(Vector3.Distance(idle.RightFoot.position, rightFoot), Is.LessThan(.005f));
-                Assert.That(Vector3.Distance(idle.LeftGrip.position, leftHand), Is.LessThan(.02f));
-                Assert.That(Vector3.Distance(idle.RightGrip.position, rightHand), Is.LessThan(.02f));
-                AssertFreshStoryAppearance(home, hero);
-                yield return null;
-            }
-            Assert.That(Time.time, Is.GreaterThanOrEqualTo(idleUntil));
-            CaptureNewGameFrame("seated-await-E");
-            inputFixture.Release(keyboard.eKey, queueEventOnly: true);
-            Time.timeScale = 1f;
-            yield return null;
-            yield return null;
-            float standStart = Time.time;
+            AssertInOpeningFrame(Camera.main, dream.DoorHandle);
+            CaptureNewGameFrame("door");
             inputFixture.Press(keyboard.eKey, queueEventOnly: true);
-            yield return null;
-            Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.Waking));
-            Assert.That(home.Opening.TryStand(), Is.False, "One physical E edge owns a single stand action.");
-            inputFixture.Release(keyboard.eKey, queueEventOnly: true);
-            bool terminalPresented = false;
-            float deadline = Time.realtimeSinceStartup + TimeoutSeconds;
-            while (home.Opening.Phase != HomeOpeningPhase.Complete && Time.realtimeSinceStartup < deadline)
-            {
-                if (home.AnimatedInteraction.ClipProgress >= 1f)
-                {
-                    terminalPresented = true;
-                    CaptureNewGameFrame("standing-terminal");
-                }
-                AssertFreshStoryAppearance(home, hero);
+            yield return WaitUntil(() => dream.Phase == OpeningDreamPhase.Fall, "Door did not lead into the fall.");
+            yield return new WaitForSeconds(1.35f);
+            CaptureNewGameFrame("shaft");
+            float contactDeadline = Time.realtimeSinceStartup + TimeoutSeconds;
+            while (dream.Phase != OpeningDreamPhase.Contact && Time.realtimeSinceStartup < contactDeadline)
                 yield return null;
-            }
-            Assert.That(home.Opening.Phase, Is.EqualTo(HomeOpeningPhase.Complete));
-            Assert.That(terminalPresented, Is.True);
-            Assert.That(Time.time - standStart, Is.GreaterThanOrEqualTo(HomeBedInteraction.WakeStandSeconds - .1f));
-            Assert.That(home.AnimatedInteraction.IsActive, Is.False);
-            Assert.That(home.Bed.OwnsActiveInteraction, Is.False);
-            Assert.That(home.Sleep.IsActive, Is.False);
-            Assert.That(home.Sleep.IsNormalOpening, Is.False);
+            Assert.That(dream.Phase, Is.EqualTo(OpeningDreamPhase.Contact));
+            Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
+            Assert.That(Vector3.Distance(dream.DreamGrip, hero.Registry.Anchors.RightGrip.position), Is.LessThan(.012f));
+            AssertInOpeningFrame(Camera.main, hero.Registry.Anchors.Head.position);
+            AssertInOpeningFrame(Camera.main, dream.DreamGrip);
+            CaptureNewGameFrame("contact");
+            // Sleep hands off in LateUpdate. Sample before the calendar's next Update,
+            // even when rendering the contact frame takes several seconds in batchmode.
+            var physicsStep = new WaitForFixedUpdate();
+            while (!GameSessionState.IsGameTimeRunning && Time.realtimeSinceStartup < contactDeadline)
+                yield return physicsStep;
+            Assert.That(GameSessionState.IsGameTimeRunning, Is.True);
+            Assert.That(home.Sleep.OpeningDream, Is.Null);
+            Assert.That(OpeningNightmareStage.TryGetFold(Camera.main, out _), Is.False);
+            Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(1));
+            Assert.That(GameSessionState.GameHour, Is.EqualTo(5));
+            Assert.That(GameSessionState.GameMinute, Is.Zero);
+            Assert.That(home.AlarmClock.DisplayedTime, Is.EqualTo("05:00"));
+            AssertFreshStoryAppearance(home, hero);
+            yield return WaitUntil(() => home.Sleep.WaitingForStandUp, "Wake did not settle on the bed.");
+            CaptureNewGameFrame("awake");
+            Assert.That(home.AlarmClock.IsRinging, Is.False);
+            inputFixture.Release(keyboard.eKey, queueEventOnly: true);
+            yield return null;
+            yield return null;
+            inputFixture.Press(keyboard.eKey, queueEventOnly: true);
+            yield return WaitUntil(() => !home.Sleep.IsActive, "Fresh E must release the seated rig.");
             Assert.That(home.Player.Motor.InputEnabled, Is.True);
-            Assert.That(home.Player.Interactor.InputEnabled, Is.True);
-            Assert.That(home.IntoxicationHud.Visible, Is.True);
             Assert.That(BarMinigameModalLock.IsAnyLocked, Is.False);
-            Assert.That(hero.HasContextualFacialExpression, Is.False);
-            AssertWorldPresentationEnabled(home.Player);
-            AssertNoTransformationCue(home);
-            CaptureNewGameFrame("standing-gameplay");
-            AreaCaptureFixture.CompleteHomeBedScene();
+            AssertFreshStoryAppearance(home, hero);
         }
 
         [UnityTest]
@@ -445,8 +309,8 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(home.IntoxicationHud.Visible, Is.True);
                 Assert.That(BarMinigameModalLock.IsAnyLocked, Is.False);
                 Assert.That(GameSessionState.IsGameTimeRunning, Is.True,
-                    "Cancellation leaves ordinary Home gameplay with its prepared noon clock running.");
-                Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(720d));
+                    "Cancellation leaves ordinary Home gameplay with its prepared 05:00 clock running.");
+                Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(300d));
                 Assert.That(home.Opening.TryWake(), Is.False);
                 Assert.That(home.Opening.TryStand(), Is.False);
                 Assert.That(Vector3.Distance(home.CameraFollow.FixedBasePosition,
@@ -458,6 +322,12 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        private void Hold(KeyControl key, bool pressed)
+        {
+            inputFixture.Set(key, pressed ? 1f : 0f, queueEventOnly: true);
+            InputSystem.Update();
+        }
+
         private static IEnumerator WaitForNewGameHome(System.Action<HomeInteriorRoot> result)
         {
             HomeInteriorRoot home = null;
@@ -466,13 +336,13 @@ namespace BarPromenade.Tests.PlayMode
             {
                 home = Object.FindAnyObjectByType<HomeInteriorRoot>();
                 if (home != null && home.IsInitialized && home.Opening != null && home.Sleep != null &&
-                    home.Sleep.WaitingForWake) break;
+                    home.Sleep.PlayingOpeningDream) break;
                 yield return null;
             }
             Assert.That(home, Is.Not.Null);
             Assert.That(home.IsInitialized, Is.True);
             Assert.That(home.Opening, Is.Not.Null);
-            Assert.That(home.Sleep.WaitingForWake, Is.True, "The story did not initialize its ordinary sleeping intro.");
+            Assert.That(home.Sleep.PlayingOpeningDream, Is.True, "The story did not initialize its cableway dream.");
             result(home);
         }
 
@@ -492,12 +362,12 @@ namespace BarPromenade.Tests.PlayMode
                     Is.LessThan(PlayerHomeBalconyGeometry.HomeFacadeX + .10f));
         }
 
-        private static void AssertInsideNewGameFrame(Camera camera, Vector3 point, float margin, string label)
+        private static void AssertInOpeningFrame(Camera camera, Vector3 contact)
         {
-            Vector3 view = camera.WorldToViewportPoint(point);
-            Assert.That(view.z, Is.GreaterThan(camera.nearClipPlane), label + " is behind the intro lens.");
-            Assert.That(view.x, Is.InRange(margin, 1f - margin), label + " is horizontally cropped.");
-            Assert.That(view.y, Is.InRange(margin, 1f - margin), label + " is vertically cropped.");
+            Vector3 point = camera.WorldToViewportPoint(contact);
+            Assert.That(point.z, Is.GreaterThan(camera.nearClipPlane));
+            Assert.That(point.x, Is.InRange(.04f,.96f));
+            Assert.That(point.y, Is.InRange(.04f,.96f));
         }
 
         private static void CaptureNewGameFrame(string name)

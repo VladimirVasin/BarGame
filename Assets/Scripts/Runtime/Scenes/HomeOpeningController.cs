@@ -64,8 +64,6 @@ namespace BarPromenade
 
         public bool IsInitialized { get; private set; }
         public bool IsNewGameProfile { get; private set; }
-        public int CurrentShotIndex => IsNewGameProfile && home != null ? home.Sleep.OpeningShotIndex : -1;
-        public int ShotCount => IsNewGameProfile && home != null ? home.Sleep.OpeningShotCount : 0;
         public bool QuitRequested { get; private set; }
         public HomeOpeningTimeline Timeline => timeline;
         public HomeOpeningPhase Phase =>
@@ -93,13 +91,11 @@ namespace BarPromenade
             {
                 if (home == null || restored || !home.Sleep.IsNormalOpening || !home.Sleep.IsActive)
                     return newGamePending ? HomeOpeningPhase.NotStarted : HomeOpeningPhase.Complete;
-                if (home.Sleep.WaitingForWake) return HomeOpeningPhase.AwaitingWake;
+                if (home.Sleep.PlayingOpeningDream) return HomeOpeningPhase.AwaitingWake;
                 return home.Sleep.WaitingForStandUp ? HomeOpeningPhase.AwaitingStand : HomeOpeningPhase.Waking;
             }
         }
 
-        public bool ApplyNewGameShot(int index, float progress) => IsNewGameProfile && !restored &&
-            home != null && home.Sleep.ApplyOpeningShot(index, progress);
         public bool TryStand() => IsNewGameProfile && !restored && home != null && home.Sleep.TryStandUp();
         public void Cancel()
         {
@@ -191,7 +187,7 @@ namespace BarPromenade
 
         public bool TryWake()
         {
-            if (IsNewGameProfile) return IsInitialized && !restored && home != null && home.Sleep.TryWakeOpening();
+            if (IsNewGameProfile) return false; // Only contact with the sleeping body ends the dream.
             if (!IsInitialized ||
                 restored ||
                 QuitRequested ||

@@ -11,6 +11,8 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class AreaCaptureFixture
     {
+        private const int PigeonLoftNoon = 12 * 60;
+
 #if UNITY_EDITOR
         [UnityEditor.MenuItem("Bar Promenade/City/Verify Pigeon Loft")]
         private static void RunPigeonLoftVerification() => RunPigeonVerification(
@@ -45,7 +47,7 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator CityPigeonLoft()
         {
             GameSessionState.BeginNewGame();
-            Assert.That(GameSessionState.TryPrepareGameTimeAt(NewGameStartService.StoryStartMinuteOfDay), Is.True);
+            Assert.That(GameSessionState.TryPrepareGameTimeAt(PigeonLoftNoon), Is.True);
             var load = SceneManager.LoadSceneAsync(SceneIds.City, LoadSceneMode.Single);
             float deadline = Time.realtimeSinceStartup + 120f;
             CityGameRoot city = null;
@@ -263,7 +265,7 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator CityPigeonLoftFittings()
         {
             GameSessionState.BeginNewGame();
-            Assert.That(GameSessionState.TryPrepareGameTimeAt(NewGameStartService.StoryStartMinuteOfDay), Is.True);
+            Assert.That(GameSessionState.TryPrepareGameTimeAt(PigeonLoftNoon), Is.True);
             yield return SceneManager.LoadSceneAsync(SceneIds.City, LoadSceneMode.Single);
             var city = Object.FindAnyObjectByType<CityGameRoot>();
             yield return WaitFor(() => city && city.IsInitialized && !CompositionDriver.IsComposing, "City composition");
@@ -319,7 +321,7 @@ namespace BarPromenade.Tests.PlayMode
                     perch + loft.right * .11f + Vector3.up * .12f, "fittings-feeder");
 
                 var fingers = keeper.Worker.GetComponent<NpcHandPose>();
-                double noon = NewGameStartService.StoryStartMinuteOfDay / GameTimeState.GameMinutesPerRealSecond;
+                double noon = PigeonLoftNoon / GameTimeState.GameMinutesPerRealSecond;
                 keeper.ApplyAt(noon);
                 var vice = keeper.DayViceContact;
                 var lid = keeper.DayGrainContact;
@@ -380,7 +382,7 @@ namespace BarPromenade.Tests.PlayMode
             var courtyard = CityPigeonLoftPlan.ForLayout(city.Layout).Courtyard;
             var ground = CityHillsideGroundPlan.ForLayout(city.Layout);
             var stops = plan.DayStops;
-            double frozenNoon = NewGameStartService.StoryStartMinuteOfDay / GameTimeState.GameMinutesPerRealSecond;
+            double frozenNoon = PigeonLoftNoon / GameTimeState.GameMinutesPerRealSecond;
             Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
             city.Player.Motor.Teleport(plan.GateOutsideStand + new Vector3(-2.0f, PlayerFactory.GroundedRootOffset, -2.4f));
             Physics.SyncTransforms();
@@ -501,7 +503,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(viceTurned, Is.True, "Right hand must turn the actual vice handle.");
             Assert.That(bathCleaned, Is.True, "Bristles must reach the bath rim opposite the bird's foothold.");
             Assert.That(broomSwept, Is.True, "Bristles must move across the actual yard soil.");
-            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(NewGameStartService.StoryStartMinuteOfDay));
+            Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(PigeonLoftNoon));
             Vector3 beforeStart = keeper.Worker.transform.position;
             double localElapsed = keeper.DayActivitySeconds;
             Assert.That(GameSessionState.TryStartPreparedGameTime(), Is.True);

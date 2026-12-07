@@ -115,7 +115,7 @@ namespace BarPromenade
         }
 
         public GameObject Create(string kind, string name, Transform parent, Vector3 position,
-            Quaternion rotation, Vector3? scale = null)
+            Quaternion rotation, Vector3? scale = null, bool includeCollision = true)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -135,7 +135,7 @@ namespace BarPromenade
                 child.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
                 var renderer = child.AddComponent<MeshRenderer>();
                 ApplySurface(renderer, part, placementScale);
-                if (part.solid) child.AddComponent<MeshCollider>().sharedMesh = source.sharedMesh;
+                if (includeCollision && part.solid) child.AddComponent<MeshCollider>().sharedMesh = source.sharedMesh;
                 renderer.enabled = !part.hidden;
                 count++;
             }

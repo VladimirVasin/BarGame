@@ -59,15 +59,13 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   First separate scarf request raises quest;wearing retires it. Empty hands,
   silent hero/no choice;Cat/dinner/news outside MVP.
 - `MainMenu`:index0/EditorPlay; New Game/Debug/Quit. New Game directly loads
-  fresh Home/day1/hero1/home1/open balcony at actual stopped12:00. Shared neutral
+  fresh Home/day1/hero1/home1/open balcony at actual stopped05:00. Shared neutral
   loading screen: charcoal/«Загрузка»/percentage/bottom bar, 20% scene load and
   80% staged Home composition; held through the first rendered frame, no timer.
-  Covered load
-  clears transition guard before ready/neutral acquisition; first visible hero
-  is already asleep. Five6s medium/wide room shots use mild dolly/shared camera/
-  DOF, outside the locked room. Fresh E starts prepared time and ordinary seated
-  wake;3s recovery/6.8s return while seated, idle until fresh E Stand2.8s. Startup
-  keeps initial appearance and plays no nightmare/corruption cue.
+  New Game opens inside an arriving cable car. W/S walks the empty dream street and mouse looks around.
+  The Fold distorts distant facades. The alarm's proximity follows the door. E opens the leaf onto a vertical
+  corridor above the sleeper. Contact starts the clock at 05:00. The hero sits up, then E to stand.
+  The dream's level-seven arm is a local presentation. Session dose and apartment start clean.
   Debug defaults to 07:40, then location (village first), combat/lab/vocalizer/back.
   Back keeps the time. Closed Bar refuses before reset. Location starts carry
   the stairwell lamp unequipped. Areas use AreaLoading, interiors load directly.
@@ -132,8 +130,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 - Home F9: reversible apartment day `1–7` and City-at-home/map.
   Opening/contextual/door/modal owners block it;
   map button retains the one-shot arrival request consumed after transition;
-- session clock: New Game prepares actual day1/12:00 before Home composition,
-  no elapsed needs; first E starts that same time. Debug confirms selected time
+- session clock: New Game prepares actual day1/05:00 before Home composition,
+  no elapsed needs; contact at the end of the dream starts that same time. Debug confirms selected time
   (07:40 default). Legacy Home keeps05:59 until Wake/debug skip starts06:00.
   Clock persists across Single loads: CalendarDeltaTime advances0.25game min/
   real second,24h=5760s(96min). Midnight increments a zero-based index/display
@@ -2338,7 +2336,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   cancellation, transition, disable and destroy preserve it. Localized prompts
   and all normal/abnormal cleanup remain;
 - sofa-relative nightstand/27.6cm clock/reusable28-segment display. New Game
-  silently reads actual prepared12:00 until E; no alarm. Legacy API opening
+  reads prepared05:00 through the dream and takes over the alarm at contact. Legacy API opening
   flickers05:59 across its silent five-second menu lock; Wake sets06:00/session
   time and spatial22050Hz mono mechanical SFX/World ring/rattle. Clock/sleep
   shot holds3 unscaled seconds, ring stops before glide/6.9s wake(ordinary6s).
