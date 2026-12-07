@@ -1,0 +1,252 @@
+using UnityEngine;
+
+namespace BarPromenade
+{
+    internal sealed partial class OpeningNightmareStage
+    {
+        [System.Serializable]
+        private sealed class ShaftManifest { public ShaftLayout shaft; }
+
+        [System.Serializable]
+        private sealed class ShaftLayout
+        {
+            public float depth, sideHall, empty, folded, alongside, gate, weights, inspection;
+        }
+
+        // Metres per second at the fast part of the original threshold drop.
+        private const float CruiseSpeed = 7.4f;
+        private ShaftLayout layout;
+        private Transform shaft, emptyCage, foldedCage, companion, basket, gate;
+        private Transform foldedBody, fingers, tallBody, crown, pinnedArm, weights;
+        private Light crossLight, pillowLight;
+        private AudioSource benchSound, gateSound, weightSound, doorSound;
+        internal float FallDistance { get; private set; }
+        internal Vector3 FoldedHead => foldedBody.TransformPoint(new Vector3(-.33f, 1.13f, .4f));
+        internal Vector3 CompanionHead => crown.TransformPoint(new Vector3(-.14f, 2.4f, .10f));
+
+        private void CreateShaftPivots()
+        {
+            shaft = Pivot(set, "Freight shaft", Vector3.zero);
+            emptyCage = Pivot(shaft, "Empty freight cage", Vector3.zero);
+            foldedCage = Pivot(shaft, "Ascending occupied cage", Vector3.zero);
+            companion = Pivot(shaft, "Falling occupied cage", Vector3.zero);
+            basket = Pivot(emptyCage, "Freight basket", Vector3.zero);
+            gate = Pivot(companion, "Free gate hinge", Vector3.zero);
+            foldedBody = Pivot(foldedCage, "Figure gripping the seat", Vector3.zero);
+            fingers = Pivot(foldedCage, "Fingers beneath the seat", Vector3.zero);
+            tallBody = Pivot(companion, "Hanging coat", Vector3.zero);
+            crown = Pivot(companion, "Head against the roof", Vector3.zero);
+            pinnedArm = Pivot(companion, "Arm hooked around the upright", Vector3.zero);
+            weights = Pivot(shaft, "Travelling counterweights", Vector3.zero);
+        }
+
+        private Transform ShaftPartOwner(string role) => role switch
+        {
+            "Well" or "Lower" => shaft, "Basket" => basket, "Gate" => gate, "Weight" => weights,
+            "Folded" => foldedBody, "Fingers" => fingers, "Tall" => tallBody,
+            "Pinned" => pinnedArm, "Crown" => crown,
+            _ when role.StartsWith("Flight", System.StringComparison.Ordinal) ||
+                   role.StartsWith("Freight", System.StringComparison.Ordinal) => shaft,
+            _ => set
+        };
+
+        private void DressShaft()
+        {
+            Object.Instantiate(basket, foldedCage, false);
+            Object.Instantiate(basket, companion, false);
+            gate.localPosition = new Vector3(-1.09f, 0, 1.03f);
+            Transform firstGate = Object.Instantiate(gate, foldedCage, false);
+            firstGate.localRotation = Quaternion.Euler(0, 70, 0);
+            Object.Instantiate(gate, emptyCage, false).localRotation = Quaternion.Euler(0, 72, 0);
+            foldedCage.localRotation = Quaternion.Euler(0, 212, 0);
+
+            for (int i = 0; i < 13; i += 3)
+                ShaftLight("Landing lamp", new Vector3(-2.1f,-7.94f-5*i,1.4f),
+                    new Color(.79f,.82f,.73f), 11, 4.4f);
+            ShaftLight("Lamp in the cross corridor", new Vector3(5.48f,2.12f-layout.sideHall,1.64f),
+                new Color(1f,.72f,.45f), 9, 9);
+            ShaftLight("Empty lift lamp", new Vector3(3.85f,1.85f-layout.empty,4),
+                new Color(.78f,.85f,.80f), 10, 5);
+            ShaftLight("Seat inspection lamp", new Vector3(-.55f,1.80f-layout.folded,1.14f),
+                new Color(1f,.82f,.61f), 9, 6);
+            // The travelling lamp lets the coat stay readable between stationary landings.
+            Light cageLamp = ShaftLight("Cage canopy lamp", Vector3.zero, new Color(.76f,.83f,.80f), 4.2f, 2.1f);
+            cageLamp.transform.SetParent(companion, false);
+            cageLamp.transform.localPosition = new Vector3(-.8f,2.42f,-.65f);
+            crossLight = ShaftLight("Crossbeam work light", new Vector3(-.92f,2-layout.gate,.67f),
+                new Color(.89f,.93f,.78f), 13, 16);
+            crossLight.type = LightType.Spot;
+            crossLight.spotAngle = 83;
+            crossLight.innerSpotAngle = 58;
+            crossLight.shadows = LightShadows.Hard;
+            crossLight.shadowStrength = .86f;
+            crossLight.transform.localRotation = Quaternion.LookRotation(new Vector3(.77f,-.69f,.52f));
+            ShaftLight("Counterweight lamp", new Vector3(-3.4f,1.8f-layout.weights,2.7f), new Color(.58f,.73f,.75f), 13, 6);
+            ShaftLight("Inspection cage lamp", new Vector3(1.7f,-layout.inspection-1,3.7f), new Color(.90f,.75f,.52f), 9, 5);
+            // This last pool of light belongs to the pillow itself.
+            pillowLight = ShaftLight("Light at the pillow", Vector3.zero, new Color(1f,.81f,.60f), 4.2f, 2.2f);
+            pillowLight.transform.position = anchors.Head.position + Vector3.up*1.4f - home.Room.forward*.45f;
+            benchSound = ShaftSound(foldedCage, RetroSfxId.HomeBedCreak, .78f);
+            gateSound = ShaftSound(gate, RetroSfxId.RefrigeratorHinge, .6f);
+            weightSound = ShaftSound(weights, RetroSfxId.RopeCreak, .68f);
+            doorSound = ShaftSound(leaf, RetroSfxId.BoothLatch, .68f);
+            MoveCages(0,1.53f);
+            shaft.gameObject.SetActive(false);
+        }
+
+        private Light ShaftLight(string name, Vector3 point, Color color, float range, float intensity)
+        {
+            Light light = LightAt(name, point, color, range, intensity);
+            light.transform.SetParent(shaft, false);
+            return light;
+        }
+
+        private AudioSource ShaftSound(Transform parent, RetroSfxId id, float volume)
+        {
+            var source = parent.gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.clip = home.Audio.GetClip(id);
+            source.volume = volume;
+            source.spatialBlend = 1;
+            source.minDistance = 1.5f;
+            source.maxDistance = 18;
+            source.dopplerLevel = 0;
+            GameAudioMixer.Route(source, GameAudioGroup.SfxGameplay);
+            return source;
+        }
+
+        private static float Ramp(float t, float a, float b) =>
+            Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a, b, t));
+
+        private void MoveCages(float depth, float eyeHeight)
+        {
+            float passed = Ramp(depth,layout.empty-6,layout.empty+6);
+            emptyCage.localPosition = new Vector3(2.25f,-layout.empty-2+4*passed,3.85f);
+            float rise = Ramp(depth,layout.folded-3,layout.folded+7);
+            foldedCage.localPosition = new Vector3(-2.20f,-layout.folded+2.5f*rise,2.77f);
+            float unfurl = Ramp(depth,layout.folded-1,layout.folded+2);
+            float length = Mathf.Lerp(.34f,1.06f,unfurl);
+            fingers.localScale = new Vector3(length,1,1);
+            fingers.localPosition = new Vector3(-.14f*(1-length),0,0);
+            // Rock around the seat, keeping the planted end of the coat on the bench.
+            Vector3 seat = new(.04f,.55f,.69f);
+            foldedBody.localRotation = Quaternion.Euler(0, 0, -8f*unfurl);
+            foldedBody.localPosition = seat - foldedBody.localRotation*seat;
+            float beside = Ramp(depth,layout.alongside-12,layout.alongside);
+            float recoil = Ramp(depth,layout.gate+4,layout.gate+13);
+            float companionY = Mathf.Clamp(eyeHeight, -layout.gate-4, 16-layout.alongside) - 1.42f;
+            companion.localPosition = new Vector3(2.62f-.25f*beside,
+                companionY + 9*(1-beside) + 20*recoil, 2.78f);
+            float sink = Ramp(depth,layout.alongside,layout.gate-3)*.20f;
+            tallBody.localPosition = Vector3.down*sink;
+            Vector3 wristPoint = new(-1.04f,1.85f,1.01f);
+            Vector3 shoulder = new(.02f,1.98f,.39f);
+            Vector3 radius = shoulder - wristPoint;
+            Vector3 bent = radius - Vector3.up*sink;
+            pinnedArm.localRotation = Quaternion.FromToRotation(radius,bent);
+            pinnedArm.localScale = Vector3.one*(bent.magnitude/radius.magnitude);
+            pinnedArm.localPosition = wristPoint - pinnedArm.localRotation*(wristPoint*pinnedArm.localScale.x);
+            gate.localRotation = Quaternion.Euler(0, 76f*Ramp(depth,layout.gate-2,layout.gate+2) + 17f*recoil, 0);
+            weights.localPosition = new Vector3(0, -layout.weights-5 + 12f*Ramp(depth,layout.weights-6,layout.weights+7), 1.8f);
+        }
+
+        private static float DistanceFallen(float seconds, float toBed)
+        {
+            const float runIn = 2.6f, landing = 2.8f;
+            float linear = seconds*CruiseSpeed;
+            if (linear < 2*runIn) return linear*linear/(4*runIn);
+            if (linear < toBed + runIn - landing) return linear-runIn;
+            float remaining = Mathf.Max(0, toBed+runIn+landing-linear);
+            return toBed-remaining*remaining/(4*landing);
+        }
+
+        private Pose FlyShaft(out Vector3 grip, out float lens, out float drop, out float envelope)
+        {
+            Vector3 start = set.TransformPoint(new Vector3(0,1.53f,1.52f));
+            Vector3 face = anchors.Head.position + Vector3.up*.06f;
+            Vector3 hand = anchors.RightGrip.position;
+            ContactFocus = (face + hand)*.5f;
+            float halfSpan = Vector3.Distance(face,hand)*.5f + .23f;
+            float distance = Mathf.Max(1.02f, halfSpan/Mathf.Tan(ContactFov*.5f*Mathf.Deg2Rad));
+            Vector3 end = ContactFocus + (home.Room.right*.24f + Vector3.up).normalized*distance;
+            float toBed = start.y-end.y;
+            float previous = FallDistance;
+            float d = FallDistance = DistanceFallen(elapsed,toBed);
+            float remaining = toBed-d;
+            Vector3 eye = Vector3.Lerp(start,end,d/toBed);
+            float drift = Ramp(d,layout.folded-12,layout.folded-3)-Ramp(d,layout.folded+3,layout.folded+13);
+            float slip = Ramp(d,layout.alongside-10,layout.alongside)-Ramp(d,layout.gate,layout.gate+9);
+            eye += set.right*(-.33f*drift+.20f*slip) - set.forward*(.45f*slip+.34f*drift);
+            MoveCages(d, set.InverseTransformPoint(eye).y);
+
+            float close = Ramp(d,.15f,5.5f);
+            leaf.localPosition = Vector3.Lerp(new Vector3(-.56f,0,-.37f),new Vector3(-.56f,2.31f,.37f),close);
+            leaf.localRotation = Quaternion.Slerp(Quaternion.Euler(0,-87,0),Quaternion.Euler(90,0,0),close);
+            thresholdLight.intensity = 7*(1-close);
+            if (previous < 5.5f && d >= 5.5f) doorSound.Play();
+            if (previous < layout.folded && d >= layout.folded) benchSound.Play();
+            if (previous < layout.gate-1 && d >= layout.gate-1) gateSound.Play();
+            if (previous < layout.weights-5 && d >= layout.weights-5) weightSound.Play();
+
+            Quaternion attitude = set.rotation*Quaternion.Euler(48+23*Ramp(d,0,14),0,-5);
+            Quaternion Aim(Vector3 target, float roll) =>
+                Quaternion.LookRotation(target-eye, set.up)*Quaternion.Euler(0,0,roll);
+            float Pass(float at, float approach, float follow) =>
+                Ramp(d,at-approach,at-2) - Ramp(d,at,at+follow);
+            attitude = Quaternion.Slerp(attitude,Aim(set.TransformPoint(new Vector3(6.5f,1.5f-layout.sideHall,1.65f)),3),
+                Pass(layout.sideHall+1,8,5));
+            attitude = Quaternion.Slerp(attitude,Aim(emptyCage.TransformPoint(new Vector3(0,.62f,.63f)),-7),
+                Pass(layout.empty,10,4));
+            attitude = Quaternion.Slerp(attitude,Aim(FoldedHead,7), Pass(layout.folded,12,5));
+            attitude = Quaternion.Slerp(attitude,Aim(CompanionHead,-4),
+                Ramp(d,layout.alongside-10,layout.alongside)-Ramp(d,layout.gate+3,layout.gate+12));
+            Quaternion rush = set.rotation*Quaternion.Euler(79,11,-11);
+            attitude = Quaternion.Slerp(attitude,rush,Ramp(d,layout.gate+4,layout.gate+14));
+            attitude = Quaternion.Slerp(attitude,Aim(set.TransformPoint(new Vector3(-1.74f,.55f-layout.inspection,2.1f)),6),
+                .75f*Pass(layout.inspection,9,3));
+            Quaternion landing = Quaternion.LookRotation(ContactFocus-end,
+                -home.Room.TransformDirection(home.BedInteractionPlan.HeadToFootAxis));
+            float settle = 1-Ramp(remaining,2,16);
+            attitude = Quaternion.Slerp(attitude,landing,settle);
+            float glance = Ramp(d,0,.6f)*(1-settle);
+            float dive = -Mathf.Asin(Mathf.Clamp(Vector3.Dot(attitude*Vector3.forward,set.up),-1,1))*Mathf.Rad2Deg;
+            float tilt = pitch < 0 ? pitch*(86+dive)/88 : pitch*(86-dive)/86;
+            attitude = Quaternion.AngleAxis(yaw*glance,set.up)*attitude*Quaternion.Euler(tilt*glance,0,0);
+            Pose pose = new(eye,attitude);
+            grip = Vector3.Lerp(RestGrip(pose),hand,1-Ramp(remaining,0,1.15f));
+            drop = Mathf.Lerp(.46f,1f,Ramp(d,0,9));
+            envelope = Ramp(remaining,3,22);
+            lens = Mathf.Lerp(69 - 8*Pass(layout.folded,12,6) - 10*slip +
+                7*(Ramp(d,layout.gate+3,layout.gate+12)-settle),ContactFov,settle);
+            lens = Mathf.Lerp(65,lens,Ramp(d,0,4));
+            camera.backgroundColor = Color.Lerp(OutsideAir,ShaftDark,close);
+            if (eye.y < face.y+1.55f) camera.cullingMask = originalMask | DreamMask;
+            pillowLight.intensity = 2.2f*Ramp(remaining,0,4);
+
+            // The latch muffles the source above. Move the silent loop to the real clock
+            // halfway down; its direction and distance then resolve naturally from below.
+            if (d < layout.folded)
+                ApplyAlarm(1-Ramp(d,0,18));
+            else
+            {
+                bell.transform.position = home.AlarmClock.transform.position;
+                ApplyAlarm(1-Ramp(remaining,1,23));
+                float handoff = 1-Ramp(remaining,0,3);
+                var bedside = home.AlarmClock.Source;
+                bell.volume = Mathf.Lerp(bell.volume,bedside.volume,handoff);
+                bell.minDistance = Mathf.Lerp(2,bedside.minDistance,handoff);
+                bell.maxDistance = Mathf.Lerp(24,bedside.maxDistance,handoff);
+                muffler.cutoffFrequency = Mathf.Lerp(muffler.cutoffFrequency,22000,handoff);
+            }
+            if (remaining <= 0) { ContactPose = pose; Phase = OpeningDreamPhase.Contact; }
+            return pose;
+        }
+
+        private static void PauseCue(AudioSource source, bool pause)
+        {
+            if (source == null) return;
+            if (pause) source.Pause();
+            else source.UnPause();
+        }
+    }
+}

@@ -62,9 +62,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   fresh Home/day1/hero1/home1/open balcony at actual stopped05:00. Shared neutral
   loading screen: charcoal/«Загрузка»/percentage/bottom bar, 20% scene load and
   80% staged Home composition; held through the first rendered frame, no timer.
-  New Game opens inside an arriving cable car. W/S walks the empty dream street and mouse looks around.
-  The Fold distorts distant facades. The alarm's proximity follows the door. E opens the leaf onto a vertical
-  corridor above the sleeper. Contact starts the clock at 05:00. The hero sits up, then E to stand.
+  From the cableway an inverted ridge hangs over the lane. W/S walks, mouse looks.
+  Roofs fold by the chair. The ring becomes audible at the last houses. E opens the shaft.
+  Landings rush past, a cage matches the fall. Contact hands off the ring. Eyes open at 05:00, then E to stand.
   The dream's level-seven arm is a local presentation. Session dose and apartment start clean.
   Debug defaults to 07:40, then location (village first), combat/lab/vocalizer/back.
   Back keeps the time. Closed Bar refuses before reset. Location starts carry
@@ -131,7 +131,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Opening/contextual/door/modal owners block it;
   map button retains the one-shot arrival request consumed after transition;
 - session clock: New Game prepares actual day1/05:00 before Home composition,
-  no elapsed needs; contact at the end of the dream starts that same time. Debug confirms selected time
+  needs and clock wait for the first open-eye pose. Debug confirms selected time
   (07:40 default). Legacy Home keeps05:59 until Wake/debug skip starts06:00.
   Clock persists across Single loads: CalendarDeltaTime advances0.25game min/
   real second,24h=5760s(96min). Midnight increments a zero-based index/display

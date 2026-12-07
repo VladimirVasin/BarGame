@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 namespace BarPromenade
 {
-    public enum HomeSleepPhase { Idle, LyingDown, FaceHold, Nightmare, Cut, Startle, Waking, Recovering, Returning, AwaitingStandUp, OpeningSleep }
+    public enum HomeSleepPhase { Idle, LyingDown, FaceHold, Nightmare, Cut, Startle, Waking, Recovering, Returning, AwaitingStandUp, OpeningSleep, OpeningContact }
 
     /// <summary>Owns the ordinary bed's finite camera sequence; the shared action owns the rig.</summary>
     [DefaultExecutionOrder(350)]
@@ -157,9 +157,18 @@ namespace BarPromenade
                     elapsed += dt;
                     if (OpeningDream.Phase == OpeningDreamPhase.Contact)
                     {
-                        if (!WakeFromDream()) Restore(true);
+                        if (!LandOnSleeper()) Restore(true);
                     }
                     else OpeningDream.Advance(dt);
+                    break;
+                case HomeSleepPhase.OpeningContact:
+                    // BedExit owns the eyelids. The first visible opening, sampled on the
+                    // real rig, starts the calendar after the current frame's clock update.
+                    if (hero.CurrentFacialExpression == PlayerFacialExpression.ClosedBlink) break;
+                    if (!GameSessionState.TryStartPreparedGameTime()) { Restore(true); return; }
+                    home.Audio.TryPlay(RetroSfxId.HomeBedGasp, head.position, .65f);
+                    Phase = HomeSleepPhase.Waking;
+                    elapsed = wakeElapsed = 0f;
                     break;
                 case HomeSleepPhase.LyingDown:
                     if (home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Positioning) return;
@@ -331,7 +340,7 @@ namespace BarPromenade
             return true;
         }
 
-        private bool WakeFromDream()
+        private bool LandOnSleeper()
         {
             if (GameSessionState.IsGameTimeRunning || !home.Bed.RequestSeatedWake(false)) return false;
             trackedFace = head.position + Vector3.up * .065f;
@@ -340,14 +349,13 @@ namespace BarPromenade
             wakeFocusOffset = OpeningDream.ContactFocus - trackedFace;
             wakeStartUp = OpeningDream.ContactPose.rotation * Vector3.up;
             home.BedSurface?.PressMattressAtWake(hero.Registry.Anchors.RightGrip.position);
-            home.Audio.TryPlay(RetroSfxId.HomeBedGasp, head.position, .65f);
             OpeningDream.HandOffRing();
             finishingAlarm = true;
             OpeningDream.Dispose();
             OpeningDream = null;
-            GameSessionState.TryStartPreparedGameTime();
-            SetFace(PlayerFacialExpression.Neutral);
-            Phase = HomeSleepPhase.Waking;
+            hero.ReleaseContextualFacialExpression(this);
+            ownsFace = false;
+            Phase = HomeSleepPhase.OpeningContact;
             elapsed = wakeElapsed = 0f;
             return true;
         }
@@ -470,9 +478,8 @@ namespace BarPromenade
             if (home != null) HomeSleepAudioCue.Stop(home.Audio, this);
             bedAudio.Reset();
             if (!IsActive) return;
-            if (normalOpening && !GameSessionState.IsGameTimeRunning &&
-                !SceneTransitionService.IsTransitioning && SceneManager.GetActiveScene().name == SceneIds.HomeInterior)
-                GameSessionState.TryStartPreparedGameTime();
+            bool resumeAwake = normalOpening && !GameSessionState.IsGameTimeRunning &&
+                !SceneTransitionService.IsTransitioning && SceneManager.GetActiveScene().name == SceneIds.HomeInterior;
             Phase = HomeSleepPhase.Idle;
             wakeCompleted = false;
             elapsed = 0f;
@@ -483,6 +490,11 @@ namespace BarPromenade
                 hero.CorruptionAppearance.ApplyLevel(GameSessionState.HeroCorruptionLevel);
             if (cancelBed && home != null && home.Bed != null && home.Bed.OwnsActiveInteraction)
                 home.AnimatedInteraction.CancelActiveInteraction();
+            // Cancellation into ordinary Home can start the clock only after the
+            // sleeping action has actually released the hero to his awake face.
+            if (resumeAwake && hero != null && hero.isActiveAndEnabled &&
+                hero.CurrentFacialExpression != PlayerFacialExpression.ClosedBlink)
+                GameSessionState.TryStartPreparedGameTime();
             if (home != null) home.Player.Interactor.SetInteractionFilter(this, null);
             if (cameraAcquired) cameraDirector.RestoreImmediate();
             cameraAcquired = false;

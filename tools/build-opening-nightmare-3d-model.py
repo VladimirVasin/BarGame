@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bar_parts as bp
 import interior_kit as kit
+from opening_nightmare_shaft import SHAFT, build_shaft
 
 
 def geometry():
@@ -44,20 +45,30 @@ def geometry():
     box("Cabin_Steel", (0, .43, -1.05), (1.88, .86, .065))
     box("Cabin_Steel", (0, 2.72, 0), (.15, 1.04, .16))
     box("Rail_Steel", (.94, 0, 0), (1.88, .055, .055))
+    box("Rail_Bare", (1.14, .003, 0), (.23, .057, .057))
+    for x in (-.68, -.22, .24, .68):
+        box("Cabin_Worn", (x, .542, -.76), (.39, .008, .31))
+    for x in (-.81, .81):
+        box("Cabin_Steel", (x, .24, -.75), (.06, .46, .29))
 
-    box("Street_Snow", (0, -.62, -29), (38, 1.1, 58))
-    box("Street_Wood", (0, .00, -32), (3.6, .13, 5))
+    # Leave a true aperture when the falling player looks back towards the house.
+    for x in (-11.68, 11.68):
+        box("Street_Snow", (x, -.62, -58), (20.64, 1.1, 144))
+    box("Street_Snow", (0, -.62, -65.055), (2.72, 1.1, 129.89))
+    box("Street_Snow", (0, -.62, 8.68), (2.72, 1.1, 10.64))
+    for i in range(31):
+        box("Street_Wood", (0, -.012, -92.9 + i*.235), (3.6, .13, .228))
     for side in (-1, 1):
-        for i in range(12):
-            z = -30 + i * 2.55
+        for i in range(35):
+            z = -88 + i * 2.55
             height = .50 + .20 * math.sin(i * 1.8 + side)
             box("Street_Snow", (side * (2.28 + .15 * math.cos(i)), height * .22, z),
                 (1.15, height, 3.0), (2 * math.cos(i), 4 * math.sin(i), side * 14))
     # A cradle of wind-loaded banks and irregular tree crowns closes the stage at eye level.
     for side in (-1, 1):
-        for i in range(19):
-            z = -53 + i * 3.7
-            x = side * (14 + 1.6 * math.sin(i * 2.18 + side))
+        for i in range(37):
+            z = -124 + i * 3.85
+            x = side * (17 + 2.6 * math.sin(i * 2.18 + side))
             height = 6.8 + 2.4 * math.sin(i * 1.53 + side)
             add("Street_Snow", bp.u_tapered_cylinder((x, .0, z), (9, 1.7, 7.5), .37, 7))
             for row in range(3):
@@ -65,19 +76,24 @@ def geometry():
                 width = height * (.40 - .085 * row)
                 add("Street_Needles", bp.u_tapered_cylinder((x, h, z),
                     (width, height*.23, width*.91), .025, 7))
-    for z in (-52, -42, -33):
-        for x in (-2.23, 2.23):
+    for i in range(7):
+        x = -76 + i*24
+        add("Street_Stone", bp.u_tapered_cylinder((x, 1, 31 + 7*math.cos(i)),
+            (52, 23 + 11*math.sin(i*1.8), 25), .10, 7))
+    for z in (-125, -113, -101, -91):
+        for x in (-4.9, 2.23):
             box("Street_Steel", (x, 2.1, z), (.15, 4.2, .16), (0, 0, x*2))
         box("Street_Steel", (-1.4, 4.15, z), (7.2, .17, .18))
-    for x in (0, -4.1):
-        box("Street_Steel", (x, 3.25, -44), (.036, .036, 29))
+    for x in (0, -2.8):
+        box("Street_Steel", (x, 3.25, -108), (.036, .036, 39))
     # A maintained block house, with an actual open shaft behind its hinged leaf.
     for x in (-2.16, 2.16):
         box("Street_Stone", (x, .37, .25), (3.12, .74, 1))
         for row in range(10):
             box("Street_Wood", (x, .86 + row * .245, .19), (3.12, .246, .88))
         for pane in (-.28, .28):
-            box("Street_Glass", (x + pane, 1.8, -.275), (.49, .78, .045))
+            box("Street_Glass" if x > 0 else "Street_Steel",
+                (x + pane, 1.8, -.275), (.49, .78, .045))
         box("Street_Wood", (x, 1.35, -.34), (1.33, .12, .23))
         box("Street_Wood", (x, 2.25, -.31), (1.27, .13, .15))
     box("Street_Wood", (0, 2.77, .18), (1.24, .95, .88))
@@ -85,7 +101,12 @@ def geometry():
         width = 7.25 - course * 1.48
         box("Street_Wood", (0, 3.23 + course*.235, .20), (width, .245, .88))
     for side in (-1, 1):
-        box("Street_Snow", (side * 1.97, 3.83, 1.9), (4.31, .24, 5.4), (0, 0, -side * 16))
+        for z,length in ((-.27,1.06),(3.65,1.90)):
+            box("Street_Snow",(side*1.97,3.83,z),(4.31,.24,length),(0,0,-side*16))
+        box("Street_Snow",(side*2.43,3.70,1.48),(3.35,.24,2.46),(0,0,-side*16))
+    box("Street_Lime", (4.55, 1.48, 2.65), (1.72, 3.08, 4.42))
+    box("Street_Stone", (4.55, .24, 2.65), (1.79, .53, 4.50))
+    box("Street_Snow", (4.55, 3.13, 2.65), (2.02, .17, 4.80), (0, 0, -8))
     for x in (-.64, .64):
         box("Street_Wood", (x, 1.13, -.31), (.115, 2.26, .21))
     box("Street_Wood", (0, 2.28, -.31), (1.4, .14, .21))
@@ -93,25 +114,40 @@ def geometry():
         box("Leaf_Wood", (.113 + i * .222, 1.10, 0), (.221, 2.20, .08))
     for y in (.24, 1.94):
         box("Leaf_Steel", (.21, y, -.05), (.40, .052, .027))
-    box("Leaf_Steel", (.94, 1.00, -.11), (.17, .04, .10))
+    box("Lever_Bare", (.08, 0, -.052), (.19, .04, .10))
+    box("Leaf_Bare", (.86, 1.0, -.055), (.085, .19, .042))
+    for y in (.62, 1.53):
+        box("Leaf_Worn", (.54, y, -.042), (.82, .07, .021))
     # Rough plaster, repeated architraves and one locked panel in a vertical corridor.
     for x in (-1.34, 1.34):
-        box("Shaft_Plaster", (x, -4.7, 1.62), (.17, 14.1, 3.4))
-    box("Shaft_Plaster", (0, -4.7, 3.30), (2.85, 14.1, .16))
-    box("Shaft_Plaster", (0, -6.15, -.06), (2.85, 12.1, .14))
-    box("Shaft_Plaster", (0, 2.30, 1.65), (2.86, .15, 3.4))
-    for y in (.05, -2.85, -5.75, -8.65):
+        box("Shaft_Plaster", (x, -2.37, 1.62), (.17, 9.36, 3.4))
+    box("Shaft_Plaster", (0, -2.37, 3.30), (2.85, 9.36, .16))
+    box("Shaft_Plaster", (0, -3.66, -.06), (2.85, 7.12, .14))
+    # The moving door comes to rest over this opening. Sky remains visible through the roof.
+    for x in (-1.01,1.01):
+        box("Shaft_Plaster",(x,2.36,1.65),(.86,.15,3.4))
+    for z,length in ((.13,.40),(2.98,.74)):
+        box("Shaft_Plaster",(0,2.36,z),(1.18,.15,length))
+    for y in (.05, -2.85, -5.75, -6.93):
         for x in (-1.23, 1.23):
             box("Shaft_Wood", (x, y, 1.64), (.09, .14, 3.16))
         box("Shaft_Wood", (0, y, 3.17), (2.52, .15, .12))
     box("Shaft_Wood", (1.227, -4.34, 1.52), (.09, 2.12, 1.03))
     box("Shaft_Steel", (1.14, -4.33, 1.91), (.13, .045, .14))
+    for z in (1.02, 2.02):
+        box("Shaft_Worn", (1.17, -4.34, z), (.08, 2.18, .07))
+    for y in (-3.26, -4.32, -5.4):
+        box("Shaft_Worn", (1.17, y, 1.52), (.08, .07, 1.07))
+    for y in (-3.82, -4.86):
+        box("Shaft_Worn", (1.166, y, 1.52), (.07, .93, .055))
     # Chair being glued and an open, empty milk churn beneath a downpipe.
     for x in (-1.62, -1.22):
-        for z in (-17.35, -16.94):
-            box("Street_Wood", (x, .42 if z < -17 else .22, z), (.065, .84 if z < -17 else .44, .065))
-    box("Street_Wood", (-1.42, .46, -17.14), (.52, .08, .51))
-    box("Street_Wood", (-1.42, .83, -17.35), (.47, .13, .05), (0, 0, -5))
+        for z in (-46.35, -45.94):
+            box("Street_Worn", (x, .47 if z < -46 else .22, z), (.065, .94 if z < -46 else .44, .065))
+    box("Street_Worn", (-1.42, .46, -46.14), (.52, .08, .51))
+    box("Street_Worn", (-1.42, .89, -46.35), (.53, .14, .06), (0, 0, -7))
+    for x in (-1.64, -1.21):
+        box("Street_Steel", (x, .84, -46.38), (.023, .105, .035))
     box("Street_Steel", (1.69, 1.80, -9.8), (.11, 2.5, .13))
     box("Street_Steel", (2.76, 3.04, -9.8), (2.25, .11, .16), (0, 0, 3))
     churn = cable_kit["turned"]
@@ -119,6 +155,8 @@ def geometry():
     body = churn([(-1,.33),(-.92,.40),(.44,.40),(.70,.28),(.92,.26),(1,.30),
                   (1,.24),(.74,.22),(.4,.34),(-.8,.34)], 20, True)
     add("Street_Enamel", kit.translated(kit.scaled(body, (.94, .35, .94)), (1.68, .35, -9.8)))
+    box("Street_Bare", (1.66, .693, -10.067), (.068, .018, .023), (0, 0, -8))
+    build_shaft(add, box, fitting)
     return {k: kit.merge_all(v) for k, v in groups.items()}
 
 
@@ -148,7 +186,7 @@ def main():
     bpy.ops.export_scene.fbx(filepath=str(out / "OpeningNightmare3D.fbx"), object_types={"MESH"},
         axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL", bake_anim=False,
         add_leaf_bones=False, mesh_smooth_type="FACE")
-    (out / "OpeningNightmare3D.json").write_text(json.dumps({"signature": signature, "parts": records},
+    (out / "OpeningNightmare3D.json").write_text(json.dumps({"signature": signature, "shaft": SHAFT, "parts": records},
         indent=2) + "\n")
 
 

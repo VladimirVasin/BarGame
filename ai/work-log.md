@@ -5,7 +5,7 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-07
 
-The Fold, corrupted arm and filtered alarm carry the empty village into the real bed. Contact starts day one at 05:00. Blender exported the measured set. `NewGame_CablewayToSleepingBodyAndStand` verified retreat, door, hand contact, the 05:00 bedside display and fresh E. Cabin through seated frames reviewed. All Layered Ground passes share the extended Lit material buffer. `LayeredGround_IsCompatibleWithSrpBatcher` passed.
+The cableway approaches an inverted cloud ridge. The bell enters beside the last houses. Model-space stations keep freight cages, work lamps and fast descent aligned. `NewGame_CablewayToSleepingBodyAndStand` measured steady fall speed beside the cage, grip contact and the first open-eye frame at 05:00. Mixer output was silent at the workshop and after retreat, audible at the churn and stronger at the door. Reviewed the inverted skyline, closing skylight and lit side passage. `NewGame_CancelledIntroRestoresModalAndCameraWithoutCorruption` passed. All Layered Ground passes share the extended Lit material buffer. `LayeredGround_IsCompatibleWithSrpBatcher` passed.
 
 The title screen frames the painted bar behind the existing menu actions. Rain moves at different depths across the street. The artwork carries light and materials, while the menu shader adds rain, haze and puddle distortion. `MainMenu_UsesPointerKeyboardAndRussianTextWithoutLegacyInput` verified edge click, keyboard focus and Debug return. Title frames reviewed. New Game reached Home in Game View.
 

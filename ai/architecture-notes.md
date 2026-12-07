@@ -477,12 +477,12 @@
   materials, cached grip indices/bounded obstacle buffers; cost unmeasured.
 
 - **Accepted architecture exception 2026-12-07 — playable opening nightmare.**
-  Home stages the empty dream village above its occupied mattress. V2 arm previews form 7, real dose 0.
-  Cableway dolly zoom, straight lane, hinged contact, continuous fall. One depth-dependent Fold before UI.
-  Shared finishes and local lights keep the hand and door readable.
-  Distance filters the mechanical ring. At grip coincidence the bedside clock takes its sample phase.
-  Wake/cancel releases camera, prompt, cursor, layer and audio. Contact starts the clock at 05:00. E to stand.
-  Ordinary travel, technical sleep and Debug keep their entries. GPU cost unmeasured.
+  Empty village above the bed, local form 7, dose 0. Fold shades clear sky with inverted peaks.
+  The bell enters at the last houses. Retreat silences the loop, phase survives re-entry.
+  Authored metre stations bind the long shaft, work lights and camera. The second cage matches fall speed.
+  The first monster grips its bench, the second hangs by the gate. The open cage echoes BedExit.
+  Matching hands transfer the ring. Eyes opening starts 05:00. E stands. Wake/cancel restores all leases.
+  Ordinary travel, sleep and Debug keep their entries. GPU cost unmeasured.
 
 - **Accepted architecture exception 2026-10-30 — distorted Stairwell/short ascent:**
   Lower walls/columns/household/fixtures stay; broken back/east-south roof.

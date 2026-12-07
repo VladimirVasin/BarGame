@@ -63,6 +63,42 @@ namespace BarPromenade.Tests.PlayMode
             homeBedSceneCapture.Initialize(home, name);
         }
 
+        internal static IEnumerator CaptureOpeningAlarm(AudioSource bell, string landmark, bool audible)
+        {
+            if (Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_OPENING_AUDIO") != "1") yield break;
+            float previousVolume = AudioListener.volume, previousStep = Time.captureDeltaTime;
+            var muted = new Dictionary<AudioSource,bool>();
+            var solo = new[] { bell };
+            bool started = false;
+            try
+            {
+                Time.captureDeltaTime = 1f/30;
+                started = AudioRenderer.Start();
+                Assert.That(started, Is.True);
+                AudioListener.volume = 1;
+                int rate = AudioSettings.outputSampleRate;
+                yield return PumpProductionAudio(rate,null,muted,solo,null);
+                var samples = new List<float>(rate*3);
+                yield return PumpProductionAudio(rate*2,samples,muted,solo,null);
+                var pcm = samples.ToArray();
+                string folder = Path.Combine(Directory.GetCurrentDirectory(),"Captures","NewGame");
+                Directory.CreateDirectory(folder);
+                WritePcmWave(Path.Combine(folder,landmark+".wav"),pcm,rate,2,1);
+                double rms = ProductionAudioRms(pcm);
+                TestContext.Out.WriteLine($"{landmark} alarm RMS {rms:F7}");
+                if (audible) Assert.That(rms, Is.GreaterThan(.0001),landmark);
+                else Assert.That(rms, Is.LessThan(.00003),landmark);
+            }
+            finally
+            {
+                if (started) AudioRenderer.Stop();
+                foreach (var pair in muted)
+                    if (pair.Key != null) pair.Key.mute = pair.Value;
+                Time.captureDeltaTime = previousStep;
+                AudioListener.volume = previousVolume;
+            }
+        }
+
         internal static void CompleteHomeBedScene()
         {
             if (homeBedSceneCapture == null) return;

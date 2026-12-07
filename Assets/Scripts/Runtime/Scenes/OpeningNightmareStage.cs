@@ -9,11 +9,11 @@ namespace BarPromenade
     internal enum OpeningDreamPhase { Cabin, Street, Threshold, Fall, Contact }
 
     /// <summary>The dream is staged directly above the occupied mattress. Only its eye and arm travel.</summary>
-    internal sealed class OpeningNightmareStage : IDisposable
+    internal sealed partial class OpeningNightmareStage : IDisposable
     {
         private const int DreamLayer = 27;
         private const int DreamMask = 1 << DreamLayer;
-        private const float StreetStart = -30f, DoorStop = -1.53f;
+        private const float StreetStart = -88f, WorkshopZ = -46.14f, DoorStop = -1.53f;
         private static readonly Color OutsideAir = new(.28f, .31f, .30f);
         private static readonly Color ShaftDark = new(.025f, .029f, .028f);
         internal const float ContactFov = 52f;
@@ -26,15 +26,18 @@ namespace BarPromenade
         private readonly int originalMask;
         private readonly CameraClearFlags originalClear;
         private readonly Color originalBackground;
-        private Transform set, car, returnCar, rail, leaf, wrist;
+        private Transform set, car, returnCar, rail, leaf, lever, wrist;
         private Player3DFirstPersonSubset arm;
         private AudioSource bell;
+        private AudioSource cable;
+        private AudioClip cableClip;
+        private Light thresholdLight;
         private AudioLowPassFilter muffler;
-        private float elapsed, streetZ = StreetStart, yaw, pitch, stride, trailingStride;
+        private float elapsed, streetZ = StreetStart, yaw, pitch, stride;
         private Vector4 fold;
         private Quaternion doorStartRotation;
         private Vector3 doorStartPosition, doorStartGrip;
-        private bool prompting, paused, disposed;
+        private bool prompting, paused, disposed, bellStarted;
         private readonly Func<bool> openDoor;
         internal OpeningDreamPhase Phase { get; private set; }
         internal float StreetDistance => streetZ - StreetStart;
@@ -42,8 +45,9 @@ namespace BarPromenade
         internal Pose ContactPose { get; private set; }
         internal Vector3 ContactFocus { get; private set; }
         internal Vector3 DreamGrip => arm.SourceGrip.position;
-        internal Vector3 DoorHandle => leaf.TransformPoint(new Vector3(.94f, 1, -.11f));
+        internal Vector3 DoorHandle => lever.TransformPoint(new Vector3(.08f, 0, -.052f));
         internal float AlarmProximity { get; private set; }
+        internal AudioSource DreamAlarm => bell;
 
         internal OpeningNightmareStage(HomeInteriorRoot home, ContextualCameraDirector director,
             Player3DBoneAnchors anchors)
@@ -64,22 +68,33 @@ namespace BarPromenade
             return parameters.w > 0f;
         }
 
+        internal static void GetSkyFrame(Camera view, out Matrix4x4 worldToVillage, out Vector4 eye)
+        {
+            var stage = active;
+            worldToVillage = stage.set.worldToLocalMatrix;
+            Vector3 position = worldToVillage.MultiplyPoint3x4(view.transform.position);
+            eye = new Vector4(position.x, position.y, position.z, 1f - Ramp(stage.FallDistance, 1, 6));
+        }
+
         internal bool Begin()
         {
+            layout = JsonUtility.FromJson<ShaftManifest>(Resources.Load<TextAsset>("Home/OpeningNightmare3D").text).shaft;
             set = new GameObject("Opening nightmare village").transform;
             set.SetParent(home.transform, false);
             Vector3 hip = home.Room.TransformPoint(home.BedInteractionPlan.ActionHipPosition);
             set.rotation = home.Room.rotation;
-            set.position = hip + Vector3.up * 12.4f - set.forward * 1.6f;
+            set.position = hip + Vector3.up * layout.depth - set.forward * 1.6f;
             car = Pivot(set, "Arriving cabin", Vector3.zero);
             rail = Pivot(car, "Safety rail hinge", new Vector3(-.94f, 1.04f, .48f));
             leaf = Pivot(set, "Mother's door hinge", new Vector3(-.56f, 0, -.37f));
+            lever = Pivot(leaf, "Latch spindle", new Vector3(.86f, 1f, -.055f));
 
+            CreateShaftPivots();
             GameObject model = Object.Instantiate(Resources.Load<GameObject>("Home/OpeningNightmare3D"), set, false);
             foreach (MeshRenderer part in model.GetComponentsInChildren<MeshRenderer>())
             {
                 string[] role = part.name.Split('_');
-                Transform owner = role[0] switch { "Cabin" => car, "Rail" => rail, "Leaf" => leaf, _ => set };
+                Transform owner = role[0] switch { "Cabin" => car, "Rail" => rail, "Leaf" => leaf, "Lever" => lever, _ => ShaftPartOwner(role[0]) };
                 // The mesh contains original metre coordinates. Retain the import unit factor
                 // when attaching it to its moving pivot, then offset by that pivot's authored origin.
                 Vector3 pivotOffset = owner.position - set.position;
@@ -87,25 +102,32 @@ namespace BarPromenade
                 part.transform.position += pivotOffset;
                 Surface(part, role[1]);
             }
+            DressShaft();
             returnCar = Object.Instantiate(car, set, false);
             returnCar.name = "Empty descending cabin";
             var houses = VillageExpansionAssetProvider.LoadOrThrow();
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 12; i++)
             {
                 float side = (i % 2 == 0) ? -1f : 1f;
                 Vector3 position = set.TransformPoint(new Vector3(side * (7.2f + .18f * i), -.1f,
-                    -26.5f + (i / 2) * 10f + (side > 0 ? 1.4f : 0f)));
+                    -81f + (i / 2) * 14.4f + (side > 0 ? 3.1f : 0f)));
                 string kind = i % 3 == 0 ? "AbandonedHouseA" : i % 3 == 1 ? "WornHouseB" : "WornHouseA";
                 houses.Create(kind, kind, set, position, set.rotation * Quaternion.Euler(0, -side * 88 + i * 2, 0),
                     includeCollision: false);
             }
             UpperCablewayCanopyAssetProvider.Create(set, new Vector2(9, 6.2f)).transform.localPosition =
-                new Vector3(0, 0, -34.3f);
-            foreach (Transform node in set.GetComponentsInChildren<Transform>()) node.gameObject.layer = DreamLayer;
-            LightAt("Station work light", new Vector3(-1.5f, 3.1f, -34), new Color(.79f,.84f,.80f), 14f, 3f);
-            LightAt("Workshop light", new Vector3(-1.7f, 2.8f, -17.4f), new Color(.89f,.76f,.54f), 10f, 3f);
+                new Vector3(0, 0, -92.3f);
+            foreach (Transform node in set.GetComponentsInChildren<Transform>(true)) node.gameObject.layer = DreamLayer;
+            LightAt("Station work light", new Vector3(-1.5f, 3.1f, -92), new Color(.79f,.84f,.80f), 14f, 3f);
+            LightAt("Workshop light", new Vector3(-3.3f, 2.6f, WorkshopZ-1), new Color(.89f,.76f,.54f), 10f, 4f);
             LightAt("Mother's window", new Vector3(.5f, 2.4f, -1.7f), new Color(1f,.70f,.38f), 11f, 3.5f);
             LightAt("Corridor reflected light", new Vector3(0, -4, 1.9f), new Color(.43f,.51f,.50f), 8f, 1.5f);
+            thresholdLight = LightAt("Light through the open door", new Vector3(-.22f, 1.82f, .30f),
+                new Color(1f, .72f, .40f), 12f, 0f);
+            thresholdLight.type = LightType.Spot;
+            thresholdLight.spotAngle = 24;
+            thresholdLight.innerSpotAngle = 12;
+            thresholdLight.enabled = false;
 
             wrist = Pivot(set, "Dream right grip", Vector3.zero);
             arm = Player3DFirstPersonSubset.Create(wrist, Player3DFirstPersonSide.Right, DreamLayer,
@@ -129,11 +151,19 @@ namespace BarPromenade
             bell.spatialBlend = 1f;
             bell.rolloffMode = AudioRolloffMode.Linear;
             bell.minDistance = 2;
-            bell.maxDistance = 78;
+            bell.maxDistance = 24;
             GameAudioMixer.Route(bell, GameAudioGroup.SfxGameplay);
             muffler = emitter.gameObject.AddComponent<AudioLowPassFilter>();
-            ApplyAlarm(.05f);
-            bell.Play();
+            ApplyAlarm(0);
+            cable = Pivot(car, "Cable roller", new Vector3(0, 2.7f, 0)).gameObject.AddComponent<AudioSource>();
+            cableClip = AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.StationCableMetal, 0);
+            cable.clip = cableClip;
+            cable.loop = true;
+            cable.playOnAwake = false;
+            cable.spatialBlend = 1;
+            cable.dopplerLevel = 0;
+            GameAudioMixer.Route(cable, GameAudioGroup.SfxGameplay);
+            cable.Play();
             camera.cullingMask = DreamMask;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = OutsideAir;
@@ -163,7 +193,7 @@ namespace BarPromenade
             item.layer = DreamLayer;
         }
 
-        private void LightAt(string name, Vector3 p, Color color, float range, float intensity)
+        private Light LightAt(string name, Vector3 p, Color color, float range, float intensity)
         {
             Light light = Pivot(set, name, p).gameObject.AddComponent<Light>();
             light.type = LightType.Point;
@@ -172,19 +202,44 @@ namespace BarPromenade
             light.intensity = intensity;
             light.cullingMask = DreamMask;
             light.shadows = LightShadows.None;
+            return light;
         }
 
         private static void Surface(Renderer part, string finish)
         {
+            if (finish == "Glass")
+            {
+                part.sharedMaterial = CityNightResources.EmissiveMaterial;
+                var properties = new MaterialPropertyBlock();
+                Color glow = new(.95f,.71f,.44f);
+                properties.SetColor("_BaseColor",glow);
+                properties.SetColor("_Color",glow);
+                part.SetPropertyBlock(properties);
+                return;
+            }
+            if (finish == "Coat" || finish == "Seam" || finish == "Shadow")
+            {
+                Color cloth = finish switch
+                {
+                    "Coat" => new Color(.58f,.55f,.44f),
+                    "Seam" => new Color(.67f,.63f,.51f),
+                    _ => new Color(.12f,.13f,.12f)
+                };
+                VillageSurfaceAppearance.ApplyFamily(part,"Cloth",cloth,new Vector4(1,1,0,0));
+                return;
+            }
             var (kind, tint) = finish switch
             {
                 "Snow" => (MountainRoadSurfaceKind.WindSnow, new Color(.65f,.70f,.68f)),
                 "Wood" => (MountainRoadSurfaceKind.Timber, new Color(.34f,.26f,.20f)),
+                "Worn" => (MountainRoadSurfaceKind.Timber, new Color(.50f,.38f,.26f)),
+                "Bare" => (MountainRoadSurfaceKind.RustedIron, new Color(.66f,.63f,.54f)),
+                "Lime" => (MountainRoadSurfaceKind.Masonry, new Color(.65f,.62f,.52f)),
                 "Stone" => (MountainRoadSurfaceKind.LayeredStone, new Color(.33f,.35f,.33f)),
                 "Needles" => (MountainRoadSurfaceKind.ConiferNeedles, new Color(.15f,.23f,.21f)),
                 "Plaster" => (MountainRoadSurfaceKind.InteriorPaint, new Color(.24f,.27f,.24f)),
                 "Enamel" => (MountainRoadSurfaceKind.PaleEnamel, new Color(.68f,.69f,.58f)),
-                "Glass" => (MountainRoadSurfaceKind.PaleEnamel, new Color(.96f,.64f,.31f)),
+                "Skin" => (MountainRoadSurfaceKind.InteriorPaint, new Color(.76f,.67f,.54f)),
                 _ => (MountainRoadSurfaceKind.PaintedMetal, new Color(.25f,.30f,.29f))
             };
             VillageSurfaceAppearance.ApplyCombined(part, kind, tint);
@@ -192,15 +247,19 @@ namespace BarPromenade
 
         private Pose CabinPose(float t)
         {
-            float dock = Mathf.SmoothStep(0, 1, t / .75f);
-            car.localPosition = new Vector3(0, Mathf.Lerp(1.4f,.10f,dock), Mathf.Lerp(-51f,-33f,dock));
-            returnCar.localPosition = new Vector3(-4.1f,Mathf.Lerp(.32f,1.5f,dock),Mathf.Lerp(-35.6f,-54f,dock));
+            float dock = Mathf.SmoothStep(0, 1, t / .78f);
+            float joint = Mathf.Clamp01((t - .22f) / .18f);
+            float kick = Mathf.Sin(joint * 2 * Mathf.PI) * (1 - joint);
+            car.localPosition = new Vector3(0, Mathf.Lerp(1.8f,.10f,dock) + kick*.055f, Mathf.Lerp(-122f,-91f,dock));
+            returnCar.localPosition = new Vector3(-2.8f,Mathf.Lerp(.38f,1.8f,dock),Mathf.Lerp(-99f,-125f,dock));
             rail.localRotation = Quaternion.Euler(0, 0, 85 * Mathf.SmoothStep(0,1,(t-.7f)/.18f));
             float exit = Mathf.SmoothStep(0,1,(t-.80f)/.20f);
             Vector3 eye = Vector3.Lerp(car.TransformPoint(new Vector3(0,1.29f,-.14f)),
                 set.TransformPoint(new Vector3(0,1.60f,StreetStart)), exit);
-            return new Pose(eye, set.rotation * Quaternion.Euler(pitch, yaw,
-                Mathf.Sin(dock * Mathf.PI * 3f) * (1-dock) * 2.5f));
+            // Follow the empty bench as the two cars pass; let the player turn away.
+            float glance = Mathf.SmoothStep(0, 1, t/.34f) * (1-Mathf.SmoothStep(0,1,(t-.34f)/.28f));
+            return new Pose(eye, set.rotation * Quaternion.Euler(pitch + (1-dock)*5f, yaw - glance*34f,
+                Mathf.Sin(dock * Mathf.PI * 3f) * (1-dock) * 2.5f + kick*3.4f));
         }
 
         private void ApplyAlarm(float proximity)
@@ -208,7 +267,12 @@ namespace BarPromenade
             AlarmProximity = Mathf.Clamp01(proximity);
             float p = AlarmProximity;
             muffler.cutoffFrequency = Mathf.Lerp(420f, 6800f, p*p);
-            bell.volume = Mathf.Lerp(.18f, .76f, p);
+            bell.volume = .76f * p;
+            if (p > 0 && !bellStarted)
+            {
+                bellStarted = true;
+                bell.Play();
+            }
             bell.pitch = Mathf.Lerp(.54f, 1f, p);
         }
 
@@ -216,11 +280,11 @@ namespace BarPromenade
         {
             if (Phase == OpeningDreamPhase.Contact) return;
             bool navigable = Phase == OpeningDreamPhase.Cabin || Phase == OpeningDreamPhase.Street;
-            if (navigable && GameCursor.ApplicationFocused && GameInput.CanRead(GameInputContext.Contextual))
+            if ((navigable || Phase == OpeningDreamPhase.Fall) && GameCursor.ApplicationFocused && GameInput.CanRead(GameInputContext.Contextual))
             {
                 Vector2 delta = Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
                 yaw = Mathf.Clamp(yaw + .10f * delta.x, -165f, 165f);
-                pitch = Mathf.Clamp(pitch - .10f * delta.y, -48f, 68f);
+                pitch = Mathf.Clamp(pitch - .10f * delta.y, navigable ? -48f : -88f, navigable ? 68f : 86f);
             }
             elapsed += dt;
             Pose pose;
@@ -228,30 +292,33 @@ namespace BarPromenade
             float lens = 65, strength = .30f, drop = 0, envelope = 1;
             if (Phase == OpeningDreamPhase.Cabin)
             {
-                float t = Mathf.Clamp01(elapsed / 6.2f);
+                float t = Mathf.Clamp01(elapsed / 15f);
                 pose = CabinPose(t);
                 // The cable posts pass normally, but the destination holds its apparent size.
-                float dockRatio = Mathf.Min(1f, 33f / -car.localPosition.z);
+                float dockRatio = Mathf.Min(1f, 91f / -car.localPosition.z);
                 lens = 2f * Mathf.Atan(Mathf.Tan(65f * .5f * Mathf.Deg2Rad) * dockRatio) * Mathf.Rad2Deg;
                 Vector3 railContact = rail.TransformPoint(new Vector3(1.14f, .025f, 0));
                 grip = Vector3.Lerp(railContact, RestGrip(pose), Mathf.SmoothStep(0,1,(t-.65f)/.12f));
-                if (t == 1) { Phase = OpeningDreamPhase.Street; elapsed = 0; }
+                cable.volume = .85f * (1 - Mathf.SmoothStep(0, 1, (t-.50f)/.30f));
+                if (t == 1) { cable.Stop(); Phase = OpeningDreamPhase.Street; elapsed = 0; }
             }
             else if (Phase == OpeningDreamPhase.Street)
             {
                 float movement = GameCursor.ApplicationFocused ? GameInput.ReadModalMovement().y : 0;
-                float next = Mathf.Clamp(streetZ + movement * dt * 2.9f, StreetStart, DoorStop);
+                float next = Mathf.Clamp(streetZ + movement * dt * 2.35f, StreetStart, DoorStop);
                 float previousStride = stride;
                 stride += Mathf.Abs(next - streetZ);
                 if (Mathf.FloorToInt(stride/.78f) > Mathf.FloorToInt(previousStride/.78f))
-                    home.Audio.TryPlay(RetroSfxId.FootstepSnow, set.TransformPoint(new Vector3(0,0,next)), .58f);
+                    home.Audio.TryPlay(next <= -85.75f ? RetroSfxId.FootstepWood : RetroSfxId.FootstepSnow,
+                        set.TransformPoint(new Vector3(0,0,next)), .58f);
                 streetZ = next;
-                trailingStride = Mathf.Lerp(trailingStride, stride, 1 - Mathf.Exp(-dt * 4.2f));
                 pose = new Pose(set.TransformPoint(new Vector3(0, 1.60f + .025f*Mathf.Sin(stride*6), streetZ)),
                     set.rotation * Quaternion.Euler(pitch, yaw, 0));
                 grip = RestGrip(pose);
                 float approach = Mathf.InverseLerp(StreetStart, DoorStop, streetZ);
-                ApplyAlarm(.08f + .92f * approach);
+                // The beat first leaks into earshot at the last houses, close to the milk churn.
+                // Once started, the loop keeps phase even when a retreat takes its gain to zero.
+                ApplyAlarm(Ramp(streetZ, DoorStop - 18f, DoorStop));
                 strength = .34f + approach * .65f;
                 bool reached = streetZ >= DoorStop - .015f && Mathf.Abs(yaw) < 65 && Mathf.Abs(pitch) < 54;
                 if (reached && !prompting)
@@ -263,52 +330,48 @@ namespace BarPromenade
             }
             else if (Phase == OpeningDreamPhase.Threshold)
             {
-                float t = Mathf.Clamp01(elapsed / 1.35f);
-                float turn = Mathf.SmoothStep(0,1,(t-.32f)/.57f);
+                const float thresholdSeconds = 4.8f;
+                float t = Mathf.Clamp01(elapsed / thresholdSeconds);
+                float grasp = Mathf.SmoothStep(0,1,t/.23f);
+                float latch = Mathf.SmoothStep(0,1,(t-.23f)/.10f);
+                float slip = Mathf.SmoothStep(0,1,(t-.76f)/.15f);
+                lever.localRotation = Quaternion.Euler(0,0,-22f*latch*(1-slip));
+                if (t >= .33f && (elapsed-dt) / thresholdSeconds < .33f)
+                    home.Audio.TryPlay(RetroSfxId.BoothUnlatch, DoorHandle, .45f);
+                float turn = Mathf.SmoothStep(0,1,(t-.33f)/.40f);
                 leaf.localRotation = Quaternion.Euler(0, -87f * turn, 0);
+                if (turn > 0)
+                {
+                    thresholdLight.enabled = true;
+                    thresholdLight.intensity = turn * 7f;
+                    thresholdLight.transform.localRotation = Quaternion.Euler(8f + 59f*turn, 14f*(1-turn), 0);
+                }
                 Vector3 end = set.TransformPoint(new Vector3(0,1.53f,1.52f));
-                Vector3 close = set.TransformPoint(new Vector3(.04f,1.48f,-.94f));
-                Vector3 eye = Vector3.Lerp(doorStartPosition, close, Mathf.SmoothStep(0,1,t/.32f));
-                pose = new Pose(Vector3.Lerp(eye, end, Mathf.SmoothStep(0,1,(t-.48f)/.52f)),
-                    Quaternion.Slerp(doorStartRotation, set.rotation * Quaternion.Euler(48,0,-5),
-                        Mathf.SmoothStep(0,1,t)));
+                Vector3 close = set.TransformPoint(new Vector3(.04f,1.44f,-.99f));
+                Vector3 eye = Vector3.Lerp(doorStartPosition, close, grasp);
+                eye += set.forward * (turn*.78f);
+                eye = Vector3.Lerp(eye, end, Mathf.SmoothStep(0,1,(t-.76f)/.24f));
+                Quaternion look = set.rotation * Quaternion.Euler(19f+29f*turn, 10f*(1-turn), -5f*turn);
+                pose = new Pose(eye, Quaternion.Slerp(doorStartRotation, look, grasp));
                 Vector3 handle = DoorHandle;
-                grip = Vector3.Lerp(doorStartGrip, handle, Mathf.SmoothStep(0,1,t/.32f));
-                grip = Vector3.Lerp(grip, RestGrip(pose), Mathf.SmoothStep(0,1,(t-.60f)/.40f));
+                grip = Vector3.Lerp(Vector3.Lerp(doorStartGrip, handle, grasp), RestGrip(pose), slip);
+                drop = .46f * turn;
+                lens = 65f - 8f*grasp*(1-turn);
                 strength = 1;
-                if (t == 1) { Phase = OpeningDreamPhase.Fall; elapsed = 0; }
+                if (t == 1)
+                {
+                    shaft.gameObject.SetActive(true);
+                    Phase = OpeningDreamPhase.Fall;
+                    yaw = pitch = elapsed = 0;
+                }
             }
             else
             {
-                float t = Mathf.Clamp01(elapsed / 2.65f);
-                drop = Mathf.SmoothStep(0, 1, t/.5f);
-                float travel = t*t*(3f-2f*t);
-                Vector3 start = set.TransformPoint(new Vector3(0,1.53f,1.52f));
-                Vector3 face = anchors.Head.position + Vector3.up*.06f;
-                Vector3 hand = anchors.RightGrip.position;
-                ContactFocus = (face + hand) * .5f;
-                // Frame both contact points with a margin at the production lens.
-                float halfSpan = Vector3.Distance(face, hand) * .5f + .13f;
-                float distance = Mathf.Max(.82f, halfSpan / Mathf.Tan(ContactFov * .5f * Mathf.Deg2Rad));
-                Vector3 end = ContactFocus + (home.Room.right * .24f + Vector3.up).normalized * distance;
-                Vector3 eye = Vector3.Lerp(start,end,travel);
-                Quaternion landing = Quaternion.LookRotation(ContactFocus - end,
-                    -home.Room.TransformDirection(home.BedInteractionPlan.HeadToFootAxis));
-                Quaternion tumble = set.rotation * Quaternion.Euler(48f + 38f*drop,0,-5f-18f*Mathf.Sin(Mathf.PI*t));
-                pose = new Pose(eye, Quaternion.Slerp(tumble,landing,Mathf.SmoothStep(0,1,(t-.43f)/.51f)));
-                grip = Vector3.Lerp(RestGrip(pose), anchors.RightGrip.position,
-                    Mathf.SmoothStep(0,1,(t-.76f)/.24f));
-                envelope = 1-Mathf.SmoothStep(0,1,(t-.58f)/.40f);
+                pose = FlyShaft(out grip, out lens, out drop, out envelope);
                 strength = envelope;
-                lens = Mathf.Lerp(65f + 13f*Mathf.Sin(Mathf.PI*t), ContactFov, travel);
-                camera.backgroundColor = Color.Lerp(OutsideAir, ShaftDark, Mathf.SmoothStep(0,1,t/.42f));
-                if (eye.y < face.y + 1.55f) camera.cullingMask = originalMask | DreamMask;
-                bell.transform.position = Vector3.Lerp(set.TransformPoint(new Vector3(0,1,-.5f)),
-                    home.AlarmClock.transform.position, travel);
-                if (t == 1) { ContactPose = pose; Phase = OpeningDreamPhase.Contact; }
             }
             wrist.SetPositionAndRotation(grip, pose.rotation * Quaternion.Euler(58f, 0, 17f));
-            fold = new Vector4(strength, trailingStride + drop*4, drop, envelope);
+            fold = new Vector4(strength, streetZ - WorkshopZ, drop, envelope);
             director.SetAuthoredShot(pose,lens,pose.position + pose.rotation * Vector3.forward *
                 (Phase == OpeningDreamPhase.Contact ? Vector3.Distance(pose.position, ContactFocus) : 2.4f),cut:true,nearClipPlane:.025f,
                 opticalScale:.3f);
@@ -320,7 +383,6 @@ namespace BarPromenade
         {
             if (!prompting || Phase != OpeningDreamPhase.Street || !GameInput.CanRead(GameInputContext.Contextual))
                 return false;
-            home.Audio.TryPlay(RetroSfxId.Door, leaf.position, .65f);
             doorStartPosition = director.CurrentShotPose.position;
             doorStartRotation = director.CurrentShotPose.rotation;
             doorStartGrip = wrist.position;
@@ -340,14 +402,20 @@ namespace BarPromenade
         {
             if (paused == value) return;
             paused = value;
+            PauseCue(benchSound,value);
+            PauseCue(gateSound,value);
+            PauseCue(weightSound,value);
+            PauseCue(doorSound,value);
             if (value)
             {
                 bell.Pause();
+                if (Phase == OpeningDreamPhase.Cabin) cable.Pause();
                 GameCursor.Release(this);
             }
             else
             {
                 bell.UnPause();
+                if (Phase == OpeningDreamPhase.Cabin) cable.UnPause();
                 GameCursor.Capture(this, CursorLockMode.Locked, false);
             }
         }
@@ -378,6 +446,7 @@ namespace BarPromenade
             borrowed.Clear();
             arm?.Dispose();
             if (set != null) { set.gameObject.SetActive(false); Object.Destroy(set.gameObject); }
+            if (cableClip != null) Object.Destroy(cableClip);
         }
     }
 }
