@@ -15,17 +15,14 @@ namespace BarPromenade
         /// </summary>
         public const int VillageMorningMinuteOfDay = NewGameStartService.MorningMinuteOfDay;
 
-        // One compact vertical card, centred on the shared 640x360 canvas.
-        // Keep these logical rects together so drawing and pointer hitboxes
-        // cannot drift apart when the canvas is scaled.
-        internal static Rect MenuPanelRect =>
-            new Rect(206f, 132f, 228f, 92f);
+        // These rows occupy the dark side of the illustration on the shared canvas.
+        // Drawing, hover and click use the same logical rects.
         internal static Rect MenuNewGameRect =>
-            new Rect(218f, 141f, 204f, 22f);
+            new Rect(43f, 190f, 166f, 25f);
         internal static Rect MenuDebugRect =>
-            new Rect(218f, 167f, 204f, 22f);
+            new Rect(43f, 220f, 166f, 25f);
         internal static Rect MenuQuitRect =>
-            new Rect(218f, 193f, 204f, 22f);
+            new Rect(43f, 250f, 166f, 25f);
         internal static Rect DebugMenuPanelRect =>
             new Rect(206f, 108f, 228f, 144f);
         internal static Rect DebugNewGameRect =>
@@ -54,11 +51,16 @@ namespace BarPromenade
         internal static Rect LaboratoryEnemyOptionRect(int index) => new Rect(178f, 102f + index * 24f, 284f, 22f);
 
         private readonly StartMenuModel model = new StartMenuModel();
+        private readonly StartMenuArtwork artwork = new StartMenuArtwork();
 
         private GUIStyle selectedStyle;
         private GUIStyle optionStyle;
         private GUIStyle titleStyle;
         private GUIStyle descriptionStyle;
+        private GUIStyle gameTitleStyle, titleSelectedStyle, titleOptionStyle;
+        private string gameTitle;
+        private double openedAt, titleSelectionChangedAt;
+        private StartMenuOption lastTitleSelection;
 
         private Vector2 lastPointerPosition, logicalPointerPosition;
         private bool hasPointerPosition, pointerMoved;
@@ -99,6 +101,9 @@ namespace BarPromenade
             // pause-menu restart must leave no clock running behind the card.
             GameSessionState.BeginNewGame("menu_reset");
             model.Open();
+            openedAt = Time.unscaledTimeAsDouble;
+            lastTitleSelection = model.SelectedOption;
+            titleSelectionChangedAt = openedAt - .12;
             if (CombatTestStartService.TryConsumePreparationSelection(out CombatTestSelection selection))
                 model.OpenCombatPreparation(selection);
         }
@@ -354,6 +359,7 @@ namespace BarPromenade
         {
             hasPointerPosition = false;
             pointerMoved = false;
+            artwork.Release();
             if (VocalizerLab != null) VocalizerLab.Close();
             if (model.IsVocalizerActive) model.ReturnToMainMenu();
         }
@@ -394,6 +400,8 @@ namespace BarPromenade
                 Screen.width,
                 Screen.height);
             RefreshPointerHover(canvas);
+            double now = Time.unscaledTimeAsDouble;
+            if (!model.IsDebugMenu) artwork.Draw(now - openedAt);
             Matrix4x4 previousMatrix =
                 RetroUiTheme.BeginCanvas(canvas);
             try
@@ -425,31 +433,10 @@ namespace BarPromenade
                 }
                 if (model.IsDebugMenu)
                 {
-                    DrawDebugMenu(canvas);
+                    DrawDebugMenu();
                     return;
                 }
-                RetroUiTheme.DrawPanel(
-                    MenuPanelRect,
-                    RetroUiTheme.PanelInset,
-                    RetroUiTheme.FrameOuter,
-                    false,
-                    0f,
-                    1f);
-                DrawOption(
-                    canvas,
-                    MenuNewGameRect,
-                    StartMenuOption.NewGame,
-                    "opening.new_game");
-                DrawOption(
-                    canvas,
-                    MenuDebugRect,
-                    StartMenuOption.Debug,
-                    "opening.debug");
-                DrawOption(
-                    canvas,
-                    MenuQuitRect,
-                    StartMenuOption.Quit,
-                    "opening.quit");
+                DrawTitleMenu(now);
             }
             finally
             {
@@ -457,15 +444,56 @@ namespace BarPromenade
             }
         }
 
-        private void DrawDebugMenu(RetroUiCanvas canvas)
+        private void DrawTitleMenu(double now)
+        {
+            // Resolve hover before drawing any row so exactly one row can show focus.
+            if (pointerMoved)
+            {
+                if (MenuNewGameRect.Contains(logicalPointerPosition)) SelectOption(StartMenuOption.NewGame);
+                else if (MenuDebugRect.Contains(logicalPointerPosition)) SelectOption(StartMenuOption.Debug);
+                else if (MenuQuitRect.Contains(logicalPointerPosition)) SelectOption(StartMenuOption.Quit);
+            }
+
+            if (lastTitleSelection != model.SelectedOption)
+            {
+                lastTitleSelection = model.SelectedOption;
+                titleSelectionChangedAt = now;
+            }
+
+            if (Event.current.type == EventType.Repaint)
+            {
+                float reveal = Mathf.SmoothStep(0f, 1f, (float)((now - openedAt) / .3));
+                Color previousColor = GUI.color;
+                GUI.color = RetroUiTheme.Fade(previousColor, reveal);
+                GUI.Label(new Rect(45f, 83f, 208f, 83f), gameTitle, gameTitleStyle);
+                GUI.color = previousColor;
+                RetroUiTheme.FillRect(new Rect(47f, 173f, 71f * reveal, 1f), RetroUiTheme.FrameOuter);
+
+                Rect selected = lastTitleSelection switch
+                {
+                    StartMenuOption.Debug => MenuDebugRect,
+                    StartMenuOption.Quit => MenuQuitRect,
+                    _ => MenuNewGameRect
+                };
+                float fill = Mathf.SmoothStep(.50f, .93f, (float)((now - titleSelectionChangedAt) / .12));
+                RetroUiTheme.FillRect(selected, RetroUiTheme.Fade(RetroUiTheme.SelectionFill, fill));
+                RetroUiTheme.DrawFrame(selected, RetroUiTheme.SelectionText, RetroUiTheme.FrameInner);
+            }
+
+            DrawOption(MenuNewGameRect, StartMenuOption.NewGame, "opening.new_game", titleRow: true);
+            DrawOption(MenuDebugRect, StartMenuOption.Debug, "opening.debug", titleRow: true);
+            DrawOption(MenuQuitRect, StartMenuOption.Quit, "opening.quit", titleRow: true);
+        }
+
+        private void DrawDebugMenu()
         {
             RetroUiTheme.DrawPanel(DebugMenuPanelRect, RetroUiTheme.PanelInset,
                 RetroUiTheme.FrameOuter, false, 0f, 1f);
-            DrawOption(canvas, DebugNewGameRect, StartMenuOption.NewGame, "opening.debug_location_start");
-            DrawOption(canvas, MenuCombatTestRect, StartMenuOption.CombatTest, "combat.title");
-            DrawOption(canvas, MenuLaboratoryRect, StartMenuOption.Laboratory, "combat.laboratory.menu");
-            DrawOption(canvas, MenuVocalizerRect, StartMenuOption.Vocalizer, "Вокализатор", true);
-            DrawOption(canvas, DebugBackRect, StartMenuOption.Back, "opening.back");
+            DrawOption(DebugNewGameRect, StartMenuOption.NewGame, "opening.debug_location_start");
+            DrawOption(MenuCombatTestRect, StartMenuOption.CombatTest, "combat.title");
+            DrawOption(MenuLaboratoryRect, StartMenuOption.Laboratory, "combat.laboratory.menu");
+            DrawOption(MenuVocalizerRect, StartMenuOption.Vocalizer, "Вокализатор", literal: true);
+            DrawOption(DebugBackRect, StartMenuOption.Back, "opening.back");
         }
 
         private void DrawLocations(RetroUiCanvas canvas)
@@ -644,21 +672,19 @@ namespace BarPromenade
         }
 
         private void DrawOption(
-            RetroUiCanvas canvas,
             Rect rect,
             StartMenuOption option,
             string localizationKey,
-            bool literal = false)
+            bool literal = false,
+            bool titleRow = false)
         {
-            Vector2 mouse = logicalPointerPosition;
-            if (rect.Contains(mouse) &&
-                pointerMoved)
+            if (!titleRow && pointerMoved && rect.Contains(logicalPointerPosition))
             {
                 SelectOption(option);
             }
 
             bool selected = model.SelectedOption == option;
-            if (selected)
+            if (selected && !titleRow)
             {
                 RetroUiTheme.DrawSelection(rect, true);
             }
@@ -668,9 +694,9 @@ namespace BarPromenade
                     rect,
                     prefix +
                     (literal ? localizationKey : LocalizationService.Get(localizationKey)),
-                    selected
-                        ? selectedStyle
-                        : optionStyle))
+                    titleRow
+                        ? (selected ? titleSelectedStyle : titleOptionStyle)
+                        : (selected ? selectedStyle : optionStyle)))
             {
                 SelectOption(option);
                 ConfirmSelection();
@@ -696,6 +722,13 @@ namespace BarPromenade
                 false);
             titleStyle = RetroUiTheme.CreateLabelStyle(13, TextAnchor.MiddleCenter, RetroUiTheme.Text, true);
             descriptionStyle = RetroUiTheme.CreateLabelStyle(9, TextAnchor.MiddleCenter, RetroUiTheme.Muted);
+            gameTitle = Application.productName;
+            gameTitleStyle = RetroUiTheme.CreateLabelStyle(34, TextAnchor.UpperLeft,
+                RetroUiTheme.SelectionText, wordWrap: true);
+            titleSelectedStyle = RetroUiTheme.CreateButtonStyle(14, TextAnchor.MiddleLeft,
+                RetroUiTheme.SelectionText, false);
+            titleOptionStyle = RetroUiTheme.CreateButtonStyle(14, TextAnchor.MiddleLeft,
+                RetroUiTheme.Text, false);
         }
     }
 }

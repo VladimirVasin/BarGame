@@ -3,6 +3,18 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-07
+
+The title screen frames the painted bar behind the existing menu actions. Rain moves at different depths across the street. The artwork carries light and materials, while the menu shader adds rain, haze and puddle distortion. `MainMenu_UsesPointerKeyboardAndRussianTextWithoutLegacyInput` verified edge click, keyboard focus and Debug return. Title frames reviewed. New Game reached Home in Game View.
+
+Title rain scatters beads and short waves in the film on projected slabs and asphalt. Puddle waves last longer and shift the reflection within the pool. Raindrops spread on the slate, and runoff follows the pitch into the gutter. A continuous jet from the pipe feeds a splash fan and a stream to the curb. Ground, roof and outlet frames reviewed. `MainMenu_UsesPointerKeyboardAndRussianTextWithoutLegacyInput` passed in the editor. The earlier CLI run failed the Vocalizer paste assertion.
+
+The painted mug sign swings from fixed mounts. The bartender wipes the counter and guests lean toward each other behind the glass. Window mullions and furniture mask the figures. The same menu PlayMode test passed. Sign poses, chain contacts and the occupied panes were reviewed in Unity frames.
+
+The window figures use the bar's OrdinaryWorker mesh, face atlases and clothes. Blender bakes the bartender with his apron and towel and two seated men. The bake reproduces the same atlas bytes. Both layers and their shader parameters bind on repaint after the earlier empty windows and stalled mug. The first cast lost facial contrast under the lamp. With the darker hair and glass tint, `MainMenu_WindowArtworkSurvivesUnusedAssetSweep` passed and Game View showed the cast across poses.
+
+The seated title hero shares the window figures' atlas. His head sinks into his palm and the other hand swings the vodka bottle as one piece. His hips and boots stay in contact. The menu artwork test tracks the hand at his forehead and the bottle against the empty bench.
+
 ## 2026-11-29
 
 City SSR uses the base trace on macOS Metal players. The Ridge 04:40 orbit comparison isolated the asphalt artifact to roughness mips. Base-trace and probe-only frames reviewed. At stops 03 and 04 the sign and shelter materials also produced invalid opaque HDR pixels. Binding their authored surface response per renderer cleared the black cores. Ridge 04:40 Metal player orbit and HDR readbacks verified.

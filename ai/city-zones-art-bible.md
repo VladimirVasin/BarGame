@@ -4061,11 +4061,13 @@ gameplay-модификатор морали.
 
 ### Область действия
 
-Outside accepted cases keep world/camera/light/material/format/sound/rules/input/text.
-Dark/intoxicated UI legible at 640×360. Start rows separate City and Ridge.
-Loading: fitted painting, bottom strip. Soot/old paper/ruler/air balance text/frame/image.
-Shop/kiosk browser:small card↙/cash↗ at actual viewport corners;small arrows,whole-word wrap;Retro.
-Kiosks:one E/Vendor(default)/Pie/Beer/Vodka;actual vendor/goods;3D receipt;Ridge-only speech.
+Keep world/camera/light/material/format/audio/rules/input/text.
+640×360 legible dark/drunk; City/Ridge separate. `2026-12-07` title: bar, layered
+rain/haze, wet slabs/asphalt, puddle waves, roof runoff, swinging mug. Behind glass:
+OrdinaryWorker barman and two men. Seated hero bows, vodka sways. Bone title/rows left; no lore. Loading:
+fitted art/bottom strip; soot/paper/rule/air. Shop/kiosk:card↙/cash↗ at viewport
+corners;small arrows/word wrap/Retro. Kiosk:E/Vendor(default)/Pie/Beer/Vodka;
+actual vendor/goods/3D receipt/Ridge-only speech.
 
 ### Форма и материал
 

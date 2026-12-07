@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -172,11 +173,174 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MainMenu_WindowArtworkSurvivesUnusedAssetSweep()
+        {
+            Time.captureDeltaTime = 0f;
+            yield return Capture("main-menu-guests-before-sweep");
+            AssertWindowArtworkLoaded();
+
+            yield return Resources.UnloadUnusedAssets();
+            yield return Frames();
+
+            AssertWindowArtworkLoaded();
+
+            StartMenuRoot menu = Object.FindAnyObjectByType<StartMenuRoot>();
+            FieldInfo titleClock = typeof(StartMenuRoot).GetField("openedAt", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(menu, Is.Not.Null);
+            Assert.That(titleClock, Is.Not.Null);
+            double originalClock = (double)titleClock.GetValue(menu);
+            Texture2D cleanPlate = ReadTitlePlate();
+            try
+            {
+                // Let ordinary repaints and startup work run without forcing the animation clock.
+                yield return new WaitForSecondsRealtime(12f);
+                float leftmost = float.PositiveInfinity, rightmost = float.NegativeInfinity;
+                float bottleLeft = float.PositiveInfinity, bottleRight = float.NegativeInfinity;
+                for (int i = 0; i < 9; i++)
+                {
+                    yield return new WaitForSecondsRealtime(.55f);
+                    yield return new WaitForEndOfFrame();
+                    Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
+                    try
+                    {
+                        float bottleX = AssertTitleFigures(frame, cleanPlate, Time.unscaledTimeAsDouble - originalClock).bottleX;
+                        bottleLeft = Mathf.Min(bottleLeft, bottleX);
+                        bottleRight = Mathf.Max(bottleRight, bottleX);
+                        float mugX = MugFoamCentreX(frame, cleanPlate);
+                        leftmost = Mathf.Min(leftmost, mugX);
+                        rightmost = Mathf.Max(rightmost, mugX);
+                    }
+                    finally { Object.Destroy(frame); }
+                }
+                Assert.That(rightmost - leftmost, Is.GreaterThan(4f),
+                    "The painted mug must keep moving while the title is left idle.");
+                Assert.That(bottleRight - bottleLeft, Is.GreaterThan(4f),
+                    "The vodka bottle must swing with the seated hero's hand during real idle time.");
+
+                double[] phases = { .1, 1.35, 3.9, 6.05, 8.8, 12.0, 13.2, 28.2, 59.95, 60.05 };
+                float headHigh = float.PositiveInfinity, headLow = float.NegativeInfinity;
+                foreach (double phase in phases)
+                {
+                    titleClock.SetValue(menu, Time.unscaledTimeAsDouble - phase);
+                    yield return new WaitForEndOfFrame();
+                    Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
+                    try
+                    {
+                        float headY = AssertTitleFigures(frame, cleanPlate, phase).headY;
+                        headHigh = Mathf.Min(headHigh, headY);
+                        headLow = Mathf.Max(headLow, headY);
+                    }
+                    finally { Object.Destroy(frame); }
+                    if (phase == 6.05) yield return Capture("main-menu-guests-after-sweep");
+                }
+                Assert.That(headLow - headHigh, Is.GreaterThan(3f),
+                    "The hero's head and supporting hand must visibly sink as the shoulders slump.");
+            }
+            finally
+            {
+                titleClock.SetValue(menu, originalClock);
+                Object.Destroy(cleanPlate);
+            }
+        }
+
+        private static void AssertWindowArtworkLoaded()
+        {
+            Texture2D[] textures = Resources.FindObjectsOfTypeAll<Texture2D>();
+            Assert.That(System.Array.Exists(textures, texture => texture.name == "StartMenuBarGuests"), Is.True,
+                "The visible bar must retain its guest atlas during an unused asset sweep.");
+            Assert.That(System.Array.Exists(textures, texture => texture.name == "StartMenuBarWall"), Is.True,
+                "The swinging sign must retain the wall artwork behind it.");
+        }
+
+        private static Texture2D ReadTitlePlate()
+        {
+            Texture2D plate = Resources.Load<Texture2D>("UI/StartMenuBar");
+            Assert.That(plate, Is.Not.Null);
+            var copy = new Texture2D(plate.width, plate.height, TextureFormat.RGB24, false);
+            RenderTexture previousTarget = RenderTexture.active;
+            bool previousWrite = GL.sRGBWrite;
+            RenderTexture target = RenderTexture.GetTemporary(plate.width, plate.height, 0,
+                RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            try
+            {
+                GL.sRGBWrite = QualitySettings.activeColorSpace == ColorSpace.Linear;
+                Graphics.Blit(plate, target);
+                RenderTexture.active = target;
+                copy.ReadPixels(new Rect(0, 0, plate.width, plate.height), 0, 0);
+                return copy;
+            }
+            finally
+            {
+                RenderTexture.active = previousTarget;
+                GL.sRGBWrite = previousWrite;
+                RenderTexture.ReleaseTemporary(target);
+            }
+        }
+
+        private static (float headY, float bottleX) AssertTitleFigures(Texture2D frame, Texture2D cleanPlate, double phase)
+        {
+            AssertPaintVisible(frame, cleanPlate, new Rect(987, 548, 29, 27), "bartender", phase, false);
+            AssertPaintVisible(frame, cleanPlate, new Rect(1381, 546, 32, 27), "left guest", phase, false);
+            AssertPaintVisible(frame, cleanPlate, new Rect(1471, 548, 41, 28), "right guest", phase, false);
+            Vector2 head = AssertPaintVisible(frame, cleanPlate, new Rect(1362, 639, 36, 38), "hero's bowed head and hand", phase, true);
+            Vector2 bottle = AssertPaintVisible(frame, cleanPlate, new Rect(1375, 739, 36, 20), "bottle below the bench seat", phase, true);
+            return (head.y, bottle.x);
+        }
+
+        private static Color SampleTitleFrame(Texture2D frame, float u, float v)
+        {
+            float width = Mathf.Min(frame.width, frame.height * (16f / 9f));
+            float height = width * (9f / 16f);
+            return frame.GetPixelBilinear(.5f + (u - .5f) * width / frame.width,
+                .5f + (v - .5f) * height / frame.height);
+        }
+
+        private static float MugFoamCentreX(Texture2D frame, Texture2D cleanPlate)
+        {
+            float totalX = 0f;
+            int count = 0;
+            // Track the light ochre foam inside the board, away from the wet wall and chains.
+            for (int y = 311; y <= 333; y++)
+            for (int x = 1246; x <= 1295; x++)
+            {
+                Color c = SampleTitleFrame(frame, (x + .5f) / cleanPlate.width, 1f - (y + .5f) / cleanPlate.height);
+                if (c.r < .42f || c.r - c.b < .12f) continue;
+                totalX += x;
+                count++;
+            }
+            Assert.That(count, Is.GreaterThan(15), "The foam on the mug must be visible.");
+            return totalX / count;
+        }
+
+        private static Vector2 AssertPaintVisible(Texture2D frame, Texture2D cleanPlate, Rect region, string detail,
+            double phase, bool lighterThanPlate)
+        {
+            int silhouetteSamples = 0;
+            Vector2 sum = Vector2.zero;
+            // Indoor faces darken the panes. Outside, the hero's hand and bottle catch the door light.
+            for (float y = region.yMin; y < region.yMax; y += 2f)
+            for (float x = region.xMin; x < region.xMax; x += 2f)
+            {
+                float u = (x + .5f) / cleanPlate.width;
+                float v = 1f - (y + .5f) / cleanPlate.height;
+                float difference = SampleTitleFrame(frame, u, v).r - cleanPlate.GetPixelBilinear(u, v).r;
+                if ((lighterThanPlate ? difference : -difference) <= .105f) continue;
+                silhouetteSamples++;
+                sum += new Vector2(x, y);
+            }
+            Assert.That(silhouetteSamples, Is.GreaterThanOrEqualTo(14),
+                $"The {detail} should be visible at phase {phase:0.00}s.");
+            return sum / silhouetteSamples;
+        }
+
+        [UnityTest]
         public IEnumerator MainMenu_UsesPointerKeyboardAndRussianTextWithoutLegacyInput()
         {
             StartMenuRoot menu = Object.FindAnyObjectByType<StartMenuRoot>();
             Assert.That(menu, Is.Not.Null);
-            yield return Click(LogicalWindowPoint(StartMenuRoot.MenuDebugRect.center));
+            yield return Capture("main-menu-title");
+            Rect debugRow = StartMenuRoot.MenuDebugRect;
+            yield return Click(LogicalWindowPoint(new Vector2(debugRow.xMax - 1f, debugRow.center.y)));
             Assert.That(menu.IsDebugMenu, Is.True);
             yield return KeyPress(Key.Enter);
             Assert.That(menu.IsChoosingStartTime, Is.True);
@@ -223,6 +387,12 @@ namespace BarPromenade.Tests.PlayMode
             yield return Frames();
             Assert.That(lab.Phrase, Is.EqualTo(closedPhrase), "Closing releases the text callback.");
             yield return Capture("main-menu-input-system");
+            yield return KeyPress(Key.Escape);
+            Assert.That(menu.IsDebugMenu, Is.False);
+            Assert.That(menu.SelectedOption, Is.EqualTo(StartMenuOption.Debug));
+            yield return Capture("main-menu-title-after-debug");
+            yield return KeyPress(Key.UpArrow);
+            Assert.That(menu.SelectedOption, Is.EqualTo(StartMenuOption.NewGame));
         }
 
         private IEnumerator Pointer(Vector2 topLeftPosition, ushort buttons = 0, Vector2 wheel = default)

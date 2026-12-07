@@ -445,13 +445,14 @@
   unchanged. Assets reused;64m build, NPC/light caps retained;
   CPU/GPU/memory cost unmeasured.
 
-- **Accepted 2026-10-30 — New Game loading screen:**
-  User: show loading after New Game. `AreaLoadingRoot`: charcoal/RU label/
-  percent/shared bottom bar, no journey art. `CompositionDriver`:20% load/80%
-  staged Home, first draw covered, then DestinationReady→sleep. No timer;
-  shutdown releases UI/load/pauses. All24 retain world GI/SSAO/fog/volume/
-  shadow/grade, ten material/motion and eight post owners; flat crisp UI only.
-  Cached styles/percent-on-change/no art load; cost unmeasured.
+- **Accepted 2026-10-30 — New Game loading screen:** User: charcoal/RU percent/
+  bottom bar. `CompositionDriver` covers Home's first draw (20% load/80% build),
+  then ready→sleep. Cached styles, percent-on-change, no timer/art. Cleanup
+  releases UI/load/pauses. World FX owners retained, cost unmeasured.
+
+- **Accepted architecture exception 2026-12-07 — title art:** User trial (art §15a).
+  `StartMenuArtwork`: fitted rain/drain pass, swinging mug, OrdinaryWorker portraits
+  and seated hero with vodka in one atlas. Camera culled. No story/audio.
 
 - **Accepted 2026-10-30 — balcony contacts, shoulder orbit and folding door:**
   User: cigarette at lips; close right-shoulder city view/slow right-side face

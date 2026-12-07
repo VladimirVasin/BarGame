@@ -14,7 +14,7 @@
 
 | Index | Scene | Role |
 | --- | --- | --- |
-| 0 | `MainMenu` | New Game / Debug / Quit |
+| 0 | `MainMenu` | Animated title art / New Game / Debug / Quit |
 | 1 | `City` | Gameplay |
 | 2 | `DoorTransition` | Door presentation |
 | 3 | `BarInterior` | Gameplay |
