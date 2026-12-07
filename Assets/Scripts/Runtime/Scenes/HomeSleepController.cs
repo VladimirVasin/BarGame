@@ -162,6 +162,9 @@ namespace BarPromenade
                     else OpeningDream.Advance(dt);
                     break;
                 case HomeSleepPhase.OpeningContact:
+                    // Follow the head from the impact pose as BedExit lifts it off the
+                    // pillow. The external camera and its focus belong to the same shot.
+                    if (!UpdateFaceCamera(dt,waking:true)) { Restore(true); return; }
                     // BedExit owns the eyelids. The first visible opening, sampled on the
                     // real rig, starts the calendar after the current frame's clock update.
                     if (hero.CurrentFacialExpression == PlayerFacialExpression.ClosedBlink) break;

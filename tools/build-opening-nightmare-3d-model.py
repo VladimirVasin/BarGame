@@ -16,6 +16,67 @@ import interior_kit as kit
 from opening_nightmare_shaft import SHAFT, build_shaft
 
 
+def build_gable_clock(add, box):
+    # Front is -Z. The pressed case sits against the timber infill over the lintel.
+    # Pull the five-o'clock edge of every nested rim towards the reader. Keeping
+    # the same deformation on the minute track and hand tips preserves the time.
+    hour, minute = 4, 59
+
+    def face_point(x, y, depth):
+        sag = math.exp(-((x-.57)/.26)**2) * max(0, -y)**2
+        return (.49*x+.055*y, 2.865+.313*y+.038*x-.17*sag,
+                -.258-depth-.078*sag*min(1, depth/.055))
+
+    def pressing(finish, profile):
+        vertices, faces = kit.lathe(profile, 60)
+        add("GableClock_"+finish, ([face_point(*v) for v in vertices], faces))
+
+    # Rolled iron lip, a narrow exposed edge and a dished enamel face. The small
+    # central caps let the curved sheet carry highlights into the folded edge.
+    pressing("Steel", ((1,0),(1.035,.013),(1.04,.059),(1.014,.082),(.96,.088),(.06,.08)))
+    pressing("Bare", ((.91,.082),(.965,.090),(.957,.104),(.915,.107),(.065,.096)))
+    pressing("Enamel", ((.86,.100),(.919,.108),(.888,.115),(.71,.105),(.47,.102),(.06,.102)))
+
+    def relief(finish, outline, angle, depth, thickness):
+        # Across and radial coordinates of a raised index or a stamped hand.
+        sin, cos = math.sin(angle), math.cos(angle)
+        vertices, faces = kit.prism(outline, thickness)
+        points = [face_point(x*cos+r*sin, r*cos-x*sin, depth+z) for x,z,r in vertices]
+        add("GableClock_"+finish, (points, faces))
+
+    for tick in range(60):
+        major = tick % 5 == 0
+        half = .024 if major else .009
+        start = .724 if major else .825
+        relief("ClockIron", ((-half,start),(half,start),(half*.8,.891),(-half*.8,.891)),
+               math.tau*tick/60, .12, .006)
+
+    # The minute blade buckles sideways between its hub and its true tip.
+    relief("Oxide", ((-.032,-.17),(.036,-.17),(.033,.29),(.093,.49),(.017,.72),
+                     (0,.872),(-.027,.72),(.019,.49),(-.036,.32)),
+           math.tau*minute/60, .154, .013)
+    relief("ClockIron", ((-.044,-.105),(.044,-.105),(.045,.18),(.082,.32),
+                         (0,.68),(-.060,.37),(-.035,.20)),
+           math.tau*(hour+minute/60)/12, .177, .015)
+    pressing("Bare", ((.063,.18),(.075,.193),(.054,.204)))
+
+    # A separate glazed register below the hands makes the impossible minute
+    # readable in passing, including from an oblique approach across the yard.
+    box("GableClock_Steel", (0,2.474,-.307),(.647,.181,.116))
+    box("GableClock_Bare", (0,2.474,-.371),(.625,.165,.025))
+    box("GableClock_ClockIron", (0,2.474,-.388),(.605,.146,.022))
+    digits = {"0":"abcdef", "4":"bcfg", "5":"acdfg", "9":"abcdfg"}
+    positions = ((0,.052,'a'),(.035,.026,'b'),(.035,-.026,'c'),(0,-.052,'d'),
+                 (-.035,-.026,'e'),(-.035,.026,'f'),(0,0,'g'))
+    for digit, x in zip(f"{hour:02d}{minute:02d}",(-.218,-.100,.100,.218)):
+        for dx,dy,segment in positions:
+            if segment in digits[digit]:
+                width,height = (.061,.012) if segment in 'adg' else (.012,.042)
+                box("GableClock_Glass", (x+dx,2.474+dy,-.403),(width,height,.008))
+    for y in (-.025,.025):
+        box("GableClock_Glass", (0,2.474+y,-.403),(.014,.014,.008),(0,0,45))
+
+
 def geometry():
     groups = defaultdict(list)
     cable_kit = runpy.run_path(str(HERE / "build-cableway-crafted-parts-3d-model.py"))
@@ -61,6 +122,8 @@ def geometry():
     for side in (-1, 1):
         for i in range(35):
             z = -88 + i * 2.55
+            if any(abs(z-gap)<2.4 for gap in (-84,-62,-48,-41,-24,-12)):
+                continue
             height = .50 + .20 * math.sin(i * 1.8 + side)
             box("Street_Snow", (side * (2.28 + .15 * math.cos(i)), height * .22, z),
                 (1.15, height, 3.0), (2 * math.cos(i), 4 * math.sin(i), side * 14))
@@ -74,8 +137,18 @@ def geometry():
             for row in range(3):
                 h = height * (.35 + .21 * row)
                 width = height * (.40 - .085 * row)
-                add("Street_Needles", bp.u_tapered_cylinder((x, h, z),
-                    (width, height*.23, width*.91), .025, 7))
+                crown = bp.u_tapered_cylinder((0,0,0),(width,height*.23,width*.91),.055,9)
+                verts,faces=crown
+                phase=i*2.37+row*1.31
+                verts=[(x+vx*math.cos(phase)-vz*math.sin(phase),
+                        h+vy+(.31*math.sin(j*3.4+phase) if vy<0 else 0),
+                        z+vx*math.sin(phase)+vz*math.cos(phase)) for j,(vx,vy,vz) in enumerate(verts)]
+                # Triangulate the wind-bent lower ring in its original radial order.
+                ring = faces[0]
+                center = len(verts)
+                verts.append(tuple(sum(verts[j][k] for j in ring)/len(ring) for k in range(3)))
+                fans = [(center,ring[j],ring[(j+1)%len(ring)]) for j in range(len(ring))]
+                add("Street_Needles",(verts,fans+faces[1:]))
     for i in range(7):
         x = -76 + i*24
         add("Street_Stone", bp.u_tapered_cylinder((x, 1, 31 + 7*math.cos(i)),
@@ -85,7 +158,48 @@ def geometry():
             box("Street_Steel", (x, 2.1, z), (.15, 4.2, .16), (0, 0, x*2))
         box("Street_Steel", (-1.4, 4.15, z), (7.2, .17, .18))
     for x in (0, -2.8):
-        box("Street_Steel", (x, 3.25, -108), (.036, .036, 39))
+        box("Street_Steel", (x, 4.28, -108), (.036, .036, 39), (3.14,0,0))
+    # The outer service lanes loop back to the street. Timber fences and piled
+    # snow close the playable yard on all sides, including behind the station.
+    for side in (-1,1):
+        for i in range(26):
+            z=-99+i*4
+            for y in (.47,1.01):
+                box("Fence_Wood",(side*15.0,y,z),(.12,.19,4.02))
+            box("Fence_Worn",(side*15.0,.71,z-2),(.18,1.54,.19))
+    for z in (-100.9,3.8):
+        for i in range(8):
+            x=-13.1+i*3.75
+            for y in (.47,1.01):
+                box("Fence_Wood",(x,y,z),(3.77,.19,.12))
+            box("Fence_Worn",(x-1.8,.71,z),(.18,1.54,.19))
+    # Three separated workshop roof edges project onto the mended chair back
+    # from the notch in the snowbank. They separate in parallax across the yard.
+    view=(-1.42,1.61,-51.15)
+    for k,(z,fraction) in enumerate(((-40.1,-.34),(-34.0,0),(-26.4,.34))):
+        scale=(z-view[2])/(-46.35-view[2])
+        x=view[0]+fraction*.51*scale
+        y=view[1]+(.89-view[1])*scale
+        # The roofs cross above eye level via their reflection across the horizon.
+        y=2*view[1]-y
+        box("Yard_Worn",(x,y,z),(.20*scale,.055*scale,.30),(0,0,7))
+        box("Yard_Steel",(x,y+.06,z+.22),(.23*scale,.075,.62),(7,0,7))
+        # The trick edges belong to narrow timber lean-tos reaching back to
+        # different facades. Their snow caps separate as the player circles them.
+        facade = 5.3 if k == 1 else -5.3
+        span = abs(facade-x)
+        mid = (facade+x)*.5
+        box("Yard_Wood",(mid,y+.13,z+.61),(span,.16,1.04),(-7,0,0))
+        box("Yard_Snow",(mid,y+.24,z+.62),(span+.08,.10,1.12),(-7,0,0))
+        for post in (facade,x+.075*scale):
+            box("Yard_Wood",(post,y*.5,z+.87),(.11,y,.15))
+    box("Yard_Worn",(-1.42,2.33,-46.35),(.54,.075,.085),(0,0,7))
+    for x in (-1.69,-1.15):
+        box("Yard_Wood",(x,1.19,-46.40),(.068,2.37,.095))
+    # A left/right pair of tread stamps is instanced in a bounded track pool.
+    for z,w in ((-.095,.074),(-.036,.086),(.018,.093),(.078,.089),(.117,.070)):
+        for side in (-1,1):
+            box("Print_Track",(side*w*.27,0,z),(w*.44,.006,.031),(0,side*14,0))
     # A maintained block house, with an actual open shaft behind its hinged leaf.
     for x in (-2.16, 2.16):
         box("Street_Stone", (x, .37, .25), (3.12, .74, 1))
@@ -96,7 +210,11 @@ def geometry():
                 (x + pane, 1.8, -.275), (.49, .78, .045))
         box("Street_Wood", (x, 1.35, -.34), (1.33, .12, .23))
         box("Street_Wood", (x, 2.25, -.31), (1.27, .13, .15))
+    for side in (-1,1):
+        box("Street_Wood",(side*3.62,1.52,1.95),(.16,3.05,3.6))
+    box("Street_Wood",(0,1.52,3.62),(7.3,3.05,.18))
     box("Street_Wood", (0, 2.77, .18), (1.24, .95, .88))
+    build_gable_clock(add,box)
     for course in range(5):
         width = 7.25 - course * 1.48
         box("Street_Wood", (0, 3.23 + course*.235, .20), (width, .245, .88))

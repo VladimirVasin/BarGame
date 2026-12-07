@@ -13,8 +13,12 @@ namespace BarPromenade
             public float depth, sideHall, empty, folded, alongside, gate, weights, inspection;
         }
 
-        // Metres per second at the fast part of the original threshold drop.
-        private const float CruiseSpeed = 7.4f;
+        private const float ImpactDistance = 4.5f;
+        private const float ImpactTimeScale = .13f;
+        internal float DistanceToBed { get; private set; }
+        private AudioSource impactSpring;
+        private bool springTriggered;
+        internal AudioSource ImpactSpring => impactSpring;
         private ShaftLayout layout;
         private Transform shaft, emptyCage, foldedCage, companion, basket, gate;
         private Transform foldedBody, fingers, tallBody, crown, pinnedArm, weights;
@@ -60,7 +64,7 @@ namespace BarPromenade
             Object.Instantiate(gate, emptyCage, false).localRotation = Quaternion.Euler(0, 72, 0);
             foldedCage.localRotation = Quaternion.Euler(0, 212, 0);
 
-            for (int i = 0; i < 13; i += 3)
+            for (int i = 0; i < 19; i += 3)
                 ShaftLight("Landing lamp", new Vector3(-2.1f,-7.94f-5*i,1.4f),
                     new Color(.79f,.82f,.73f), 11, 4.4f);
             ShaftLight("Lamp in the cross corridor", new Vector3(5.48f,2.12f-layout.sideHall,1.64f),
@@ -90,6 +94,10 @@ namespace BarPromenade
             gateSound = ShaftSound(gate, RetroSfxId.RefrigeratorHinge, .6f);
             weightSound = ShaftSound(weights, RetroSfxId.RopeCreak, .68f);
             doorSound = ShaftSound(leaf, RetroSfxId.BoothLatch, .68f);
+            var spring = Pivot(shaft,"Mattress spring before impact",Vector3.zero);
+            spring.position = anchors.Pelvis.position;
+            impactSpring = ShaftSound(spring,RetroSfxId.HomeBedCreak,1f);
+            impactSpring.priority = 75;
             MoveCages(0,1.53f);
             shaft.gameObject.SetActive(false);
         }
@@ -152,27 +160,33 @@ namespace BarPromenade
 
         private static float DistanceFallen(float seconds, float toBed)
         {
-            const float runIn = 2.6f, landing = 2.8f;
-            float linear = seconds*CruiseSpeed;
-            if (linear < 2*runIn) return linear*linear/(4*runIn);
-            if (linear < toBed + runIn - landing) return linear-runIn;
-            float remaining = Mathf.Max(0, toBed+runIn+landing-linear);
-            return toBed-remaining*remaining/(4*landing);
+            const float initialSpeed = 4.8f, acceleration = .48f;
+            float distance = initialSpeed*seconds + .5f*acceleration*seconds*seconds;
+            float onset = toBed-ImpactDistance;
+            if (distance <= onset) return distance;
+            // Integrate a short ramp into local slow motion. The clock, mixer,
+            // alarm sample position and ordinary wake animation keep their own time.
+            float onsetTime = 2*onset/(initialSpeed+Mathf.Sqrt(initialSpeed*initialSpeed+2*acceleration*onset));
+            float after = seconds-onsetTime;
+            const float attack = .075f;
+            float ramp = Mathf.Min(after,attack);
+            float localTime = onsetTime + after*ImpactTimeScale + (1-ImpactTimeScale)*ramp*(1-.5f*ramp/attack);
+            return Mathf.Min(toBed,initialSpeed*localTime+.5f*acceleration*localTime*localTime);
         }
+
+        private static float BedsideBlend(float remaining) => 1-Ramp(remaining,34,60);
 
         private Pose FlyShaft(out Vector3 grip, out float lens, out float drop, out float envelope)
         {
             Vector3 start = set.TransformPoint(new Vector3(0,1.53f,1.52f));
-            Vector3 face = anchors.Head.position + Vector3.up*.06f;
-            Vector3 hand = anchors.RightGrip.position;
-            ContactFocus = (face + hand)*.5f;
-            float halfSpan = Vector3.Distance(face,hand)*.5f + .23f;
-            float distance = Mathf.Max(1.02f, halfSpan/Mathf.Tan(ContactFov*.5f*Mathf.Deg2Rad));
-            Vector3 end = ContactFocus + (home.Room.right*.24f + Vector3.up).normalized*distance;
+            Vector3 end = anchors.Pelvis.position;
             float toBed = start.y-end.y;
             float previous = FallDistance;
             float d = FallDistance = DistanceFallen(elapsed,toBed);
-            float remaining = toBed-d;
+            float remaining = DistanceToBed = toBed-d;
+            float exitStation = layout.inspection+7f;
+            if (previous < exitStation && d >= exitStation) EnterBedroomShaft();
+            if (remaining <= 60f) UpdateBedroomView(remaining);
             Vector3 eye = Vector3.Lerp(start,end,d/toBed);
             float drift = Ramp(d,layout.folded-12,layout.folded-3)-Ramp(d,layout.folded+3,layout.folded+13);
             float slip = Ramp(d,layout.alongside-10,layout.alongside)-Ramp(d,layout.gate,layout.gate+9);
@@ -204,23 +218,35 @@ namespace BarPromenade
             attitude = Quaternion.Slerp(attitude,rush,Ramp(d,layout.gate+4,layout.gate+14));
             attitude = Quaternion.Slerp(attitude,Aim(set.TransformPoint(new Vector3(-1.74f,.55f-layout.inspection,2.1f)),6),
                 .75f*Pass(layout.inspection,9,3));
-            Quaternion landing = Quaternion.LookRotation(ContactFocus-end,
-                -home.Room.TransformDirection(home.BedInteractionPlan.HeadToFootAxis));
-            float settle = 1-Ramp(remaining,2,16);
-            attitude = Quaternion.Slerp(attitude,landing,settle);
-            float glance = Ramp(d,0,.6f)*(1-settle);
+            float releaseLook = Ramp(remaining,36,78);
+            float detach = BedsideBlend(remaining);
+            float glance = Ramp(d,0,.6f)*releaseLook;
             float dive = -Mathf.Asin(Mathf.Clamp(Vector3.Dot(attitude*Vector3.forward,set.up),-1,1))*Mathf.Rad2Deg;
             float tilt = pitch < 0 ? pitch*(86+dive)/88 : pitch*(86-dive)/86;
             attitude = Quaternion.AngleAxis(yaw*glance,set.up)*attitude*Quaternion.Euler(tilt*glance,0,0);
             Pose pose = new(eye,attitude);
-            grip = Vector3.Lerp(RestGrip(pose),hand,1-Ramp(remaining,0,1.15f));
+            if (detach > 0)
+            {
+                pose.position = Vector3.Lerp(eye,bedroomPose.position,detach);
+                // Keep looking down into the real shaft until the exit surrounds
+                // the lens, then turn towards the sleeper from inside the room.
+                Quaternion bedsideAim = Quaternion.LookRotation(ContactFocus-pose.position,bedroomPose.rotation*Vector3.up);
+                pose.rotation = Quaternion.Slerp(attitude,bedsideAim,detach);
+            }
+            grip = RestGrip(pose);
             drop = Mathf.Lerp(.46f,1f,Ramp(d,0,9));
-            envelope = Ramp(remaining,3,22);
+            envelope = 1-detach;
             lens = Mathf.Lerp(69 - 8*Pass(layout.folded,12,6) - 10*slip +
-                7*(Ramp(d,layout.gate+3,layout.gate+12)-settle),ContactFov,settle);
+                7*Ramp(d,layout.gate+3,layout.gate+12),bedroomLens,detach);
             lens = Mathf.Lerp(65,lens,Ramp(d,0,4));
             camera.backgroundColor = Color.Lerp(OutsideAir,ShaftDark,close);
-            if (eye.y < face.y+1.55f) camera.cullingMask = originalMask | DreamMask;
+            if (passingCeiling && pose.position.y < ceiling.bounds.min.y-camera.nearClipPlane)
+            {
+                RestoreCeiling();
+                atBedside = true;
+                camera.cullingMask = (originalMask & ~DreamMask) | BodyMask;
+            }
+            if (atBedside) SetBedsideDouble(remaining);
             pillowLight.intensity = 2.2f*Ramp(remaining,0,4);
 
             // The latch muffles the source above. Move the silent loop to the real clock
@@ -237,6 +263,15 @@ namespace BarPromenade
                 bell.minDistance = Mathf.Lerp(2,bedside.minDistance,handoff);
                 bell.maxDistance = Mathf.Lerp(24,bedside.maxDistance,handoff);
                 muffler.cutoffFrequency = Mathf.Lerp(muffler.cutoffFrequency,22000,handoff);
+            }
+            if (remaining <= ImpactDistance)
+            {
+                float pull = 1-Ramp(remaining,0,ImpactDistance);
+                impactSpring.pitch = Mathf.Lerp(.66f,.23f,pull);
+                impactSpring.volume = Ramp(remaining,0,.35f);
+                bell.volume *= 1-.70f*(1-Ramp(remaining,3.9f,ImpactDistance))*Ramp(remaining,0,.55f);
+                if (!springTriggered && remaining > 0) { springTriggered = true; impactSpring.Play(); }
+                if (remaining <= 0) impactSpring.Stop();
             }
             if (remaining <= 0) { ContactPose = pose; Phase = OpeningDreamPhase.Contact; }
             return pose;

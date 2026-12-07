@@ -10,6 +10,7 @@ namespace BarPromenade.Rendering
         private static readonly int Fold = Shader.PropertyToID("_Fold");
         private static readonly int SkyEye = Shader.PropertyToID("_SkyEye");
         private static readonly int VillageFrame = Shader.PropertyToID("_VillageFrame");
+        private static readonly int Tracks = Shader.PropertyToID("_SkyTracks");
         private Material material;
 
         private sealed class Data
@@ -17,6 +18,7 @@ namespace BarPromenade.Rendering
             public TextureHandle Source;
             public Material Material;
             public Vector4 Settings, SkyEye;
+            public Vector4[] SkyTracks;
             public Matrix4x4 VillageFrame;
         }
 
@@ -46,6 +48,7 @@ namespace BarPromenade.Rendering
                 data.Source = source;
                 data.Material = material;
                 data.Settings = settings;
+                data.SkyTracks = OpeningNightmareStage.SkyTracks;
                 OpeningNightmareStage.GetSkyFrame(camera, out data.VillageFrame, out data.SkyEye);
                 pass.UseTexture(source);
                 pass.UseTexture(resources.cameraDepthTexture);
@@ -53,6 +56,7 @@ namespace BarPromenade.Rendering
                 pass.SetRenderFunc(static (Data d, RasterGraphContext ctx) =>
                 {
                     d.Material.SetVector(Fold, d.Settings);
+                    d.Material.SetVectorArray(Tracks,d.SkyTracks);
                     d.Material.SetMatrix(VillageFrame, d.VillageFrame);
                     d.Material.SetVector(SkyEye, d.SkyEye);
                     Blitter.BlitTexture(ctx.cmd, (RTHandle)d.Source, new Vector4(1, 1, 0, 0), d.Material, 0);

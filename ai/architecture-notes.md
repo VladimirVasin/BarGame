@@ -477,12 +477,13 @@
   materials, cached grip indices/bounded obstacle buffers; cost unmeasured.
 
 - **Accepted architecture exception 2026-12-07 — playable opening nightmare.**
-  Empty village above the bed, local form 7, dose 0. Fold shades clear sky with inverted peaks.
-  The bell enters at the last houses. Retreat silences the loop, phase survives re-entry.
-  Authored metre stations bind the long shaft, work lights and camera. The second cage matches fall speed.
-  The first monster grips its bench, the second hangs by the gate. The open cage echoes BedExit.
-  Matching hands transfer the ring. Eyes opening starts 05:00. E stands. Wake/cancel restores all leases.
-  Ordinary travel, sleep and Debug keep their entries. GPU cost unmeasured.
+  A local form-seven V2 shares the sleeper’s outfit and rig. A capsule walks the
+  village and leaves tracks. The ridge,
+  cable shadow and separated workshop eaves read in parallax. The bell follows distance
+  and occlusion at the last houses. The shaft hides the dream body. Past the last cage,
+  the main camera descends through the lined opening. At the bedside the double slows
+  before contact with a pitched spring creak. Contact hands off the ring. The first
+  open eye starts 05:00 in third person. E stands. Wake/cancel restores camera and input.
 
 - **Accepted architecture exception 2026-10-30 — distorted Stairwell/short ascent:**
   Lower walls/columns/household/fixtures stay; broken back/east-south roof.

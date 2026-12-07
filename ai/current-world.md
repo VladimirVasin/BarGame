@@ -62,10 +62,10 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   fresh Home/day1/hero1/home1/open balcony at actual stopped05:00. Shared neutral
   loading screen: charcoal/«Загрузка»/percentage/bottom bar, 20% scene load and
   80% staged Home composition; held through the first rendered frame, no timer.
-  From the cableway an inverted ridge hangs over the lane. W/S walks, mouse looks.
-  Roofs fold by the chair. The ring becomes audible at the last houses. E opens the shaft.
-  Landings rush past, a cage matches the fall. Contact hands off the ring. Eyes open at 05:00, then E to stand.
-  The dream's level-seven arm is a local presentation. Session dose and apartment start clean.
+  Form seven walks with drag. Shoulders trail the gaze. Boots mark snow. WASD/mouse.
+  The workshop chair lines up with distant eaves. The inverted cloud ridge shifts across the yards.
+  Late alarm. The bent gable clock reads 04:59. The shaft hides the body. At the bedside the double slows
+  into the sleeper with a spring creak. Eyes open in third person at 05:00. E stands. Session dose and apartment start clean.
   Debug defaults to 07:40, then location (village first), combat/lab/vocalizer/back.
   Back keeps the time. Closed Bar refuses before reset. Location starts carry
   the stairwell lamp unequipped. Areas use AreaLoading, interiors load directly.

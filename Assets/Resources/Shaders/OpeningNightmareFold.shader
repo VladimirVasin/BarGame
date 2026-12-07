@@ -16,6 +16,7 @@ Shader "Bar Promenade/Opening Nightmare Fold"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Fold, _SkyEye;
                 float4x4 _VillageFrame;
+                float4 _SkyTracks[8];
             CBUFFER_END
             float CloudHash(float2 cell)
             {
@@ -76,6 +77,43 @@ Shader "Bar Promenade/Opening Nightmare Fold"
                 float slit = 1-smoothstep(opening,opening+.065,abs(ray.x+.015*(detail-.5)));
                 float underside = 1-smoothstep(4,28,edge);
                 sky = lerp(sky,air,.76*slit*front*underside*smoothstep(.25,.85,ray.z));
+                // The close shelf slides across a much more distant ridge when the
+                // observer crosses a courtyard. A cable shadow cuts its scored underside.
+                float shelfX = section.x + .60*_SkyEye.x;
+                float nextEdge = edge-5.5 + 3.6*sin(.14*shelfX)+1.5*detail;
+                float facets = .5+.5*sin(.52*shelfX + .31*section.y + 4.0*billow);
+                sky += front*smoothstep(-2,4,nextEdge)*(facets-.5)*half3(.072,.068,.059);
+                // The nearer bank breaks into overhanging spurs. Two directional
+                // strata separate in parallax; the tips carry a thin line of snow.
+                float bearing = atan2(ray.x,ray.z);
+                float chain = bearing*(8.0/6.2831853) + .012*_SkyEye.x + .21;
+                float shoulder = frac(chain);
+                float spur = min(shoulder/.34,(1-shoulder)/.66);
+                float elevation = asin(clamp(ray.y,-1,1));
+                float rim = elevation - (.67-.49*spur+.055*sin(bearing*3)+.038*(wool-.5));
+                float overhang = smoothstep(-.014,.023,rim);
+                half3 underRock = lerp(half3(.066,.087,.096),half3(.255,.284,.286),
+                    saturate(.32+.51*wool+.19*facets+.15*step(.34,shoulder)));
+                sky = lerp(sky,underRock,.77*overhang);
+                sky += half3(.079,.075,.058)*exp2(-71*abs(rim))*(.35+.65*wool);
+                float groove = ray.x + .11*sin(ray.z*7+ray.y*4) - .012*_SkyEye.x;
+                float tread = smoothstep(.20,.72,frac(ray.y*27+ray.z*9));
+                sky *= 1 - .35*front*(1-smoothstep(.012,.043,abs(groove)))*(.55+.45*tread);
+                float cable = abs(ray.y - .19 - ray.x*.29 - .0025*_SkyEye.x);
+                sky *= 1-.27*front*(1-smoothstep(.003,.012,cable));
+                if (ray.y > .32 && _SkyEye.z > -87)
+                {
+                    float2 ceilingPoint = _SkyEye.xz + ray.xz*(18-_SkyEye.y)/ray.y;
+                    float marks = 0;
+                    [unroll] for (int i=0;i<8;i++)
+                    {
+                        float4 heel = _SkyTracks[i];
+                        float2 offset = ceilingPoint-heel.xy;
+                        float2 local = float2(dot(offset,float2(heel.w,-heel.z))*4.6,dot(offset,heel.zw)*2.1);
+                        marks = max(marks,step(.5,dot(heel.zw,heel.zw))*(1-smoothstep(.42,1.1,dot(local,local))));
+                    }
+                    sky *= 1-.40*marks;
+                }
                 return sky;
             }
 
@@ -120,6 +158,10 @@ Shader "Bar Promenade/Opening Nightmare Fold"
                         // always samples the vault in its actual world direction.
                         result = lerp(result, CloudRange(uv), _SkyEye.w);
                 }
+                // The distant well drops into darkness. Only real geometry at the
+                // foot of the shaft comes into view as the camera reaches it.
+                float wellHaze = smoothstep(.62,.97,_Fold.z)*_Fold.w*smoothstep(17,44,depth);
+                result = lerp(result,half3(.013,.017,.017),wellHaze);
                 return half4(result, 1);
             }
             ENDHLSL

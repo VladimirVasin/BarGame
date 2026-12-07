@@ -8,13 +8,13 @@ from mathutils import Vector
 
 # Metres below the threshold. Export these stations with the mesh so camera,
 # mechanical cues and fixed work lights share the same physical locations.
-SHAFT = dict(depth=240, sideHall=42, empty=88, folded=112, alongside=138,
-             gate=165, weights=195, inspection=218)
+SHAFT = dict(depth=450, sideHall=42, empty=126, folded=165, alongside=218,
+             gate=275, weights=335, inspection=386)
 
 
 def build_passages(box):
     # Each group has local culling bounds; the drop stays open down its centre.
-    for i in range(13):
+    for i in range(19):
         top = -7.05 - i*5
         floor = top-4.90
         role = f"Flight{i//4}"
@@ -59,8 +59,8 @@ def build_passages(box):
 
     # From the apartment shell into a much wider service well. The near wall
     # braces and remote landings move at different apparent speeds.
-    for i in range(11):
-        top=-72-i*13
+    for i in range(22):
+        top=-102-i*13
         role=f"Freight{i//2}"
         for side in (-1,1):
             x=5.48*side
@@ -77,13 +77,23 @@ def build_passages(box):
             if (i+side)%3==0:
                 box(role+"_Worn",(side*4.56,top-7.24,1.69),(1.67,.14,8.9))
                 box(role+"_Glass",(side*5.26,top-5.18,2.26),(.10,.16,.38))
-    for idx in range(4):
-        top=-215-idx*5
-        width=3.30-idx*.20
+    for idx in range(8):
+        top=-388-idx*5
+        width=3.5-idx*.12
         for side in (-1,1):
             box("Lower_Stone",(side*width,top-2.5,1.68),(.22,5.10,6.18))
             box("Lower_Steel",(0,top-.20,1.68+side*2.83),(2*width,.14,.19))
             box("Lower_Steel",(side*(width-.1),top-.20,1.68),(.27,.13,5.82))
+
+    # Line the last drop right down to the occupied room. These four returns
+    # frame the physical opening beside the bed when seen from inside the well.
+    lip, base = -428.0, 2.2-SHAFT["depth"]
+    h = lip-base
+    for xt, xb in ((-2.66,-.58),(2.66,3.56)):
+        box("Lower_Stone",((xt+xb)*.5,(lip+base)*.5,1.68),
+            (.21,math.hypot(h,xt-xb)+.05,6.15),(0,0,-math.degrees(math.atan2(xt-xb,h))))
+    for z in (-1.27,4.63):
+        box("Lower_Plaster",(.45,(lip+base)*.5,z),(6.48,h+.05,.19))
 
 
 def build_shaft(add, box, fitting):

@@ -63,12 +63,13 @@ namespace BarPromenade.Tests.PlayMode
             homeBedSceneCapture.Initialize(home, name);
         }
 
-        internal static IEnumerator CaptureOpeningAlarm(AudioSource bell, string landmark, bool audible)
+        internal static IEnumerator CaptureOpeningSound(AudioSource source, string landmark, bool audible,
+            float warmupSeconds = 1f, float recordSeconds = 2f)
         {
             if (Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_OPENING_AUDIO") != "1") yield break;
             float previousVolume = AudioListener.volume, previousStep = Time.captureDeltaTime;
             var muted = new Dictionary<AudioSource,bool>();
-            var solo = new[] { bell };
+            var solo = new[] { source };
             bool started = false;
             try
             {
@@ -77,9 +78,9 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(started, Is.True);
                 AudioListener.volume = 1;
                 int rate = AudioSettings.outputSampleRate;
-                yield return PumpProductionAudio(rate,null,muted,solo,null);
-                var samples = new List<float>(rate*3);
-                yield return PumpProductionAudio(rate*2,samples,muted,solo,null);
+                yield return PumpProductionAudio(Mathf.RoundToInt(rate*warmupSeconds),null,muted,solo,null);
+                var samples = new List<float>(Mathf.CeilToInt(rate*recordSeconds)*2);
+                yield return PumpProductionAudio(Mathf.RoundToInt(rate*recordSeconds),samples,muted,solo,null);
                 var pcm = samples.ToArray();
                 string folder = Path.Combine(Directory.GetCurrentDirectory(),"Captures","NewGame");
                 Directory.CreateDirectory(folder);
