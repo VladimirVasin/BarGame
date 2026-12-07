@@ -15,24 +15,24 @@ namespace BarPromenade
         private const int MooringSegments = 6;
         private readonly Transform[] hatches = new Transform[2];
         private readonly Quaternion[] hatchClosed = new Quaternion[2];
-        private readonly Transform[] leftLevers = new Transform[2];
-        private readonly Transform[] rightLevers = new Transform[2];
-        private readonly Vector3[] hookLoadOffsets = new Vector3[2];
+        private Transform leftLever;
+        private Transform rightLever;
+        private Vector3 hookLoadOffset;
         private readonly Vector3[] cargoLiftOffsets = new Vector3[CityPortCycle.CargoCount];
-        private readonly Transform[] hoistRopes = new Transform[2];
-        private readonly Transform[] craneHeads = new Transform[2];
-        private readonly Transform[] headFeeds = new Transform[2];
-        private readonly Transform[] boomHeels = new Transform[2];
-        private readonly Transform[] winchRopes = new Transform[2];
+        private Transform hoistRope;
+        private Transform craneHead;
+        private Transform headFeed;
+        private Transform boomHeel;
+        private Transform winchRope;
         private readonly Transform[,] mooringRopes = new Transform[4, MooringSegments];
         private readonly Transform[] vesselMooring = new Transform[2];
         private readonly Transform[] dockMooring = new Transform[2];
         private Vector3 trolleyLoadOffset;
         private Vector3 trolleyOperatorOffset;
         private Collider trolleyCollider;
-        private readonly Vector3[][] trolleyRoutes = new Vector3[2][];
-        private readonly float[][] trolleyTurnCosts = new float[2][];
-        private readonly float[] trolleyRouteLengths = new float[2];
+        private Vector3[] trolleyRoute;
+        private float[] trolleyTurnCosts;
+        private float trolleyRouteLength;
         internal List<Texture2D> PavingLightCookies { get; } = new(5);
         private CityWaterWaveProfile waves;
         private float lastWaveTime;
@@ -89,54 +89,48 @@ namespace BarPromenade
             trolleyLoadOffset = AnchorOffset(Trolley, "ANCHOR_Load");
             trolleyOperatorOffset = AnchorOffset(Trolley, "ANCHOR_Handle") - Vector3.forward * .48f;
             trolleyOperatorOffset.y = 0f;
-            for (int crane = 0; crane < 2; crane++)
+            trolleyRoute = new[]
             {
-                trolleyRoutes[crane] = new[]
-                {
-                    plan.LandingLocal(crane),
-                    new Vector3(0f, CityPortPlan.DeckHeight, -10.5f),
-                    new Vector3(0f, CityPortPlan.DeckHeight, -14f),
-                    new Vector3(-2.3f, CityPortPlan.DeckHeight, -14f),
-                    new Vector3(-2.3f, CityPortPlan.DeckHeight, -17.5f),
-                    plan.WarehouseDropLocal
-                };
-                for (int segment = 1; segment < trolleyRoutes[crane].Length; segment++)
-                    trolleyRouteLengths[crane] += Vector3.Distance(trolleyRoutes[crane][segment - 1],
-                        trolleyRoutes[crane][segment]);
-                trolleyTurnCosts[crane] = new float[trolleyRoutes[crane].Length - 2];
-                for (int corner = 1; corner < trolleyRoutes[crane].Length - 1; corner++)
-                {
-                    Vector3 before = trolleyRoutes[crane][corner] - trolleyRoutes[crane][corner - 1];
-                    Vector3 after = trolleyRoutes[crane][corner + 1] - trolleyRoutes[crane][corner];
-                    float cost = Vector3.Angle(before, after) * Mathf.Deg2Rad * trolleyOperatorOffset.magnitude;
-                    trolleyTurnCosts[crane][corner - 1] = cost;
-                    trolleyRouteLengths[crane] += cost;
-                }
+                plan.LandingLocal(0),
+                new Vector3(0f, CityPortPlan.DeckHeight, -10.5f),
+                new Vector3(0f, CityPortPlan.DeckHeight, -14f),
+                new Vector3(-2.3f, CityPortPlan.DeckHeight, -14f),
+                new Vector3(-2.3f, CityPortPlan.DeckHeight, -17.5f),
+                plan.WarehouseDropLocal
+            };
+            for (int segment = 1; segment < trolleyRoute.Length; segment++)
+                trolleyRouteLength += Vector3.Distance(trolleyRoute[segment - 1],
+                    trolleyRoute[segment]);
+            trolleyTurnCosts = new float[trolleyRoute.Length - 2];
+            for (int corner = 1; corner < trolleyRoute.Length - 1; corner++)
+            {
+                Vector3 before = trolleyRoute[corner] - trolleyRoute[corner - 1];
+                Vector3 after = trolleyRoute[corner + 1] - trolleyRoute[corner];
+                float cost = Vector3.Angle(before, after) * Mathf.Deg2Rad * trolleyOperatorOffset.magnitude;
+                trolleyTurnCosts[corner - 1] = cost;
+                trolleyRouteLength += cost;
             }
             MeasureStoreDoorCrossings();
-            CraneBases = new Transform[2];
-            Booms = new Transform[2];
-            Hooks = new Transform[2];
-            for (int crane = 0; crane < 2; crane++)
+            CraneBases = new[] { Create("CraneBase") };
+            CraneBases[0].position = plan.World(plan.CraneBaseLocal(0));
+            leftLever = Part(CraneBases[0], "LeverLeft");
+            rightLever = Part(CraneBases[0], "LeverRight");
+            Booms = new[] { Create("CraneBoom") };
+            craneHead = Part(CraneBases[0], "CraneHead");
+            headFeed = Part(CraneBases[0], "ANCHOR_HoistFeed");
+            boomHeel = Part(Booms[0], "ANCHOR_Heel");
+            winchRope = Create("RopeSegment");
+            Hooks = new[] { Create("Hook") };
+            hookLoadOffset = AnchorOffset(Hooks[0], "ANCHOR_Load");
+            hoistRope = Create("RopeSegment");
+            for (int end = 0; end < 2; end++)
             {
-                CraneBases[crane] = Create("CraneBase");
-                CraneBases[crane].position = plan.World(plan.CraneBaseLocal(crane));
-                leftLevers[crane] = Part(CraneBases[crane], "LeverLeft");
-                rightLevers[crane] = Part(CraneBases[crane], "LeverRight");
-                Booms[crane] = Create("CraneBoom");
-                craneHeads[crane] = Part(CraneBases[crane], "CraneHead");
-                headFeeds[crane] = Part(CraneBases[crane], "ANCHOR_HoistFeed");
-                boomHeels[crane] = Part(Booms[crane], "ANCHOR_Heel");
-                winchRopes[crane] = Create("RopeSegment");
-                Hooks[crane] = Create("Hook");
-                hookLoadOffsets[crane] = AnchorOffset(Hooks[crane], "ANCHOR_Load");
-                hoistRopes[crane] = Create("RopeSegment");
-                string hatchName = crane == 0 ? "HatchB" : "HatchA";
-                hatches[crane] = Part(Vessel, hatchName);
-                hatchClosed[crane] = hatches[crane].localRotation;
-                string mooringName = crane == 0 ? "ANCHOR_MoorBow" : "ANCHOR_MoorStern";
-                vesselMooring[crane] = Part(Vessel, mooringName);
-                dockMooring[crane] = Part(Dock, mooringName);
+                string hatch = end == 0 ? "HatchB" : "HatchA";
+                hatches[end] = Part(Vessel, hatch);
+                hatchClosed[end] = hatches[end].localRotation;
+                string cleat = end == 0 ? "ANCHOR_MoorBow" : "ANCHOR_MoorStern";
+                vesselMooring[end] = Part(Vessel, cleat);
+                dockMooring[end] = Part(Dock, cleat);
             }
             for (int line = 0; line < 4; line++)
             for (int segment = 0; segment < MooringSegments; segment++)
@@ -149,6 +143,7 @@ namespace BarPromenade
                 Cargo[index].name = "Port Cargo " + index.ToString("D2");
                 cargoLiftOffsets[index] = AnchorOffset(Cargo[index], "ANCHOR_Lift");
             }
+            CraneWork = CityPortCraneStation.Build(this, Part(CraneBases[0], "ANCHOR_Operator"));
             waves = CitySeaResources.CreateWaveProfile();
             ApplyAt(CityFishSupplySession.Advance(false), Time.timeSinceLevelLoad);
         }
@@ -162,6 +157,13 @@ namespace BarPromenade
         private static Vector3 AnchorOffset(Transform root, string name) =>
             root.InverseTransformPoint(Part(root, name).position);
 
+        public CityPortCraneStation CraneWork { get; private set; }
+        internal Vector3 PickupContact(int index) => Vessel.TransformPoint(CargoHoldLocal(index)) +
+            Vessel.rotation * cargoLiftOffsets[index];
+        internal Vector3 DropContact(int index) => Plan.World(Plan.LandingLocal(0)) +
+            TrolleyRotation(0f) * (trolleyLoadOffset + cargoLiftOffsets[index]);
+        internal Vector3 AutomaticHook => HookContact();
+
         public bool IsSupplyDriven { get; set; }
 
         private void Update()
@@ -172,7 +174,7 @@ namespace BarPromenade
                 lastWaveTime = Time.timeSinceLevelLoad;
                 CityFishSupplySession.TryStart(PresentationObserver != null && Plan.IsAtDocks(PresentationObserver.position));
             }
-            ApplyAt(CityFishSupplySession.Advance(false), lastWaveTime);
+            ApplyAt(CityFishSupplySession.Advance(1f, CraneWork.PortTimeLimit), lastWaveTime);
         }
 
         public void ApplyAt(double seconds, float waveTime, bool waitingForStoreAccess = false)
@@ -246,18 +248,13 @@ namespace BarPromenade
 
         private void ApplyTrolley()
         {
-            int crane = 0;
             float progress = 0f;
             double motionDuration = 0d;
             if (Snapshot.Stage == CityPortCycleStage.Unload)
             {
-                crane = Snapshot.ActiveCraneIndex;
                 double t = Snapshot.SecondsInCargo;
                 if (t >= CityPortCycle.StoredAtSeconds)
                 {
-                    // After the last load, park at the first crane for the
-                    // next visit, including visits with an odd load count.
-                    crane = Snapshot.CargoIndex + 1 < CityPortCycle.CargoCount ? (crane + 1) % 2 : 0;
                     motionDuration = CityPortCycle.CargoDurationSeconds - CityPortCycle.StoredAtSeconds;
                     progress = 1f - (float)((t - CityPortCycle.StoredAtSeconds) / motionDuration);
                 }
@@ -267,18 +264,18 @@ namespace BarPromenade
                     progress = (float)((t - CityPortCycle.UnhookedAtSeconds) / motionDuration);
                 }
             }
-            Trolley.SetPositionAndRotation(TrolleyPosition(crane, progress), TrolleyRotation(crane, progress));
+            Trolley.SetPositionAndRotation(TrolleyPosition(progress), TrolleyRotation(progress));
             TrolleySpeed = 0f;
             TrolleyOperatorSpeed = 0f;
             if (motionDuration > 0d && !WaitingForStoreAccess)
             {
                 float offset = .01f / (float)motionDuration;
-                TrolleySpeed = Vector3.Distance(TrolleyPosition(crane, progress - offset),
-                    TrolleyPosition(crane, progress + offset)) / .02f;
-                Vector3 before = TrolleyPosition(crane, progress - offset) +
-                    TrolleyRotation(crane, progress - offset) * trolleyOperatorOffset;
-                Vector3 after = TrolleyPosition(crane, progress + offset) +
-                    TrolleyRotation(crane, progress + offset) * trolleyOperatorOffset;
+                TrolleySpeed = Vector3.Distance(TrolleyPosition(progress - offset),
+                    TrolleyPosition(progress + offset)) / .02f;
+                Vector3 before = TrolleyPosition(progress - offset) +
+                    TrolleyRotation(progress - offset) * trolleyOperatorOffset;
+                Vector3 after = TrolleyPosition(progress + offset) +
+                    TrolleyRotation(progress + offset) * trolleyOperatorOffset;
                 TrolleyOperatorSpeed = Vector3.Distance(before, after) / .02f;
             }
         }
@@ -291,18 +288,11 @@ namespace BarPromenade
                     frontReach=Mathf.Max(frontReach,Trolley.InverseTransformPoint(mesh.transform.TransformPoint(vertex)).z);
             if(float.IsNegativeInfinity(frontReach))
                 throw new InvalidOperationException("The port trolley needs its imported geometry to measure store access.");
-            DockWorkerStoreExitAtSeconds=CityPortCycle.StoredAtSeconds;
-            TrolleyStoreEntryAtSeconds=CityPortCycle.StoredAtSeconds;
-            for(int crane=0;crane<2;crane++)
-            {
-                DockWorkerStoreExitAtSeconds=Math.Max(DockWorkerStoreExitAtSeconds,
-                    FindStoreDoorCrossing(crane,true,trolleyOperatorOffset));
-                TrolleyStoreEntryAtSeconds=Math.Min(TrolleyStoreEntryAtSeconds,
-                    FindStoreDoorCrossing(crane,false,Vector3.forward*frontReach));
-            }
+            DockWorkerStoreExitAtSeconds = FindStoreDoorCrossing(true, trolleyOperatorOffset);
+            TrolleyStoreEntryAtSeconds = FindStoreDoorCrossing(false, Vector3.forward * frontReach);
         }
 
-        private double FindStoreDoorCrossing(int crane,bool exiting,Vector3 contactOffset)
+        private double FindStoreDoorCrossing(bool exiting,Vector3 contactOffset)
         {
             double start=exiting ? CityPortCycle.StoredAtSeconds : CityPortCycle.UnhookedAtSeconds;
             double end=exiting ? CityPortCycle.CargoDurationSeconds : CityPortCycle.StoredAtSeconds;
@@ -311,7 +301,7 @@ namespace BarPromenade
             {
                 double middle=(low+high)*.5d;
                 float progress=(float)((middle-start)/(end-start));
-                SampleTrolleyRoute(crane,exiting ? 1f-progress : progress,out Vector3 position,out Quaternion rotation);
+                SampleTrolleyRoute(exiting ? 1f-progress : progress,out Vector3 position,out Quaternion rotation);
                 float contactZ=(position+rotation*contactOffset).z;
                 bool crossed=exiting ? contactZ>=Plan.WarehouseBounds.yMax : contactZ<=Plan.WarehouseBounds.yMax;
                 if(crossed) high=middle; else low=middle;
@@ -319,24 +309,24 @@ namespace BarPromenade
             return high;
         }
 
-        private Vector3 TrolleyPosition(int crane, float progress)
+        private Vector3 TrolleyPosition(float progress)
         {
-            SampleTrolleyRoute(crane, progress, out Vector3 position, out _);
+            SampleTrolleyRoute(progress, out Vector3 position, out _);
             return position;
         }
 
-        private Quaternion TrolleyRotation(int crane, float progress)
+        private Quaternion TrolleyRotation(float progress)
         {
             // An empty cart is pulled backward; its arrival orientation is
             // already the orientation needed by the next loaded departure.
-            SampleTrolleyRoute(crane, progress, out _, out Quaternion rotation);
+            SampleTrolleyRoute(progress, out _, out Quaternion rotation);
             return rotation;
         }
 
-        private void SampleTrolleyRoute(int crane, float progress, out Vector3 position, out Quaternion rotation)
+        private void SampleTrolleyRoute(float progress, out Vector3 position, out Quaternion rotation)
         {
-            Vector3[] points = trolleyRoutes[crane];
-            float remaining = Mathf.Clamp01(progress) * trolleyRouteLengths[crane];
+            Vector3[] points = trolleyRoute;
+            float remaining = Mathf.Clamp01(progress) * trolleyRouteLength;
             for (int segment = 1; segment < points.Length; segment++)
             {
                 Vector3 delta = points[segment] - points[segment - 1];
@@ -350,7 +340,7 @@ namespace BarPromenade
                 }
                 remaining -= length;
                 Quaternion nextHeading = Quaternion.LookRotation(points[segment + 1] - points[segment], Vector3.up);
-                float turnCost = trolleyTurnCosts[crane][segment - 1];
+                float turnCost = trolleyTurnCosts[segment - 1];
                 if (remaining <= turnCost && turnCost > .0001f)
                 {
                     position = Plan.World(points[segment]);
@@ -373,95 +363,94 @@ namespace BarPromenade
             return position;
         }
 
-        private Vector3 RaisedLanding(int crane)
+        private Vector3 RaisedLanding()
         {
-            Vector3 position = Plan.World(Plan.LandingLocal(crane));
+            Vector3 position = Plan.World(Plan.LandingLocal(0));
             position.y = Plan.Origin.y + HookClearanceHeight;
             return position;
         }
 
-        private Vector3 HookContact(int crane)
+        private Vector3 HookContact()
         {
             int cargo = Snapshot.CargoIndex;
-            if (Snapshot.Stage != CityPortCycleStage.Unload) return ParkedHook(crane);
-            if (Snapshot.ActiveCraneIndex != crane)
-            {
-                int next = cargo + 1;
-                return ParkedHook(next < CityPortCycle.CargoCount ? next : crane);
-            }
-
+            if (Snapshot.Stage != CityPortCycleStage.Unload) return ParkedHook(0);
             Vector3 raisedPick = ParkedHook(cargo);
-            Vector3 pick = Vessel.TransformPoint(CargoHoldLocal(cargo)) +
-                Vessel.rotation * cargoLiftOffsets[cargo];
-            Vector3 raisedLanding = RaisedLanding(crane);
-            Vector3 landing = Plan.World(Plan.LandingLocal(crane)) +
-                TrolleyRotation(crane, 0f) * (trolleyLoadOffset + cargoLiftOffsets[cargo]);
+            Vector3 pick = PickupContact(cargo);
+            Vector3 raisedLanding = RaisedLanding();
+            Vector3 landing = DropContact(cargo);
             float t = Ease(Snapshot.CargoStageProgress);
             switch (Snapshot.CargoStage)
             {
                 case CityPortCargoStage.LowerHook: return Vector3.Lerp(raisedPick, pick, t);
                 case CityPortCargoStage.Hoist: return Vector3.Lerp(pick, raisedPick, t);
-                case CityPortCargoStage.Slew: return Slew(crane, raisedPick, raisedLanding, t);
+                case CityPortCargoStage.Slew: return Slew(raisedPick, raisedLanding, t);
                 case CityPortCargoStage.LowerLoad: return Vector3.Lerp(raisedLanding, landing, t);
                 case CityPortCargoStage.Unhook:
                     return Vector3.Lerp(landing, raisedLanding,
                         Ease((float)((Snapshot.SecondsInCargo - 26d) / 2d)));
                 case CityPortCargoStage.Trolley: return raisedLanding;
                 case CityPortCargoStage.Return:
-                    int next = cargo + 2;
-                    return Slew(crane, ParkedHook(next < CityPortCycle.CargoCount ? next : crane),
+                    int next = cargo + 1;
+                    return Slew(ParkedHook(next < CityPortCycle.CargoCount ? next : 0),
                         raisedLanding, 1f - t);
                 default: return raisedPick;
             }
         }
 
-        private Vector3 Slew(int crane, Vector3 pick, Vector3 landing, float progress)
+        private Vector3 Slew(Vector3 from, Vector3 to, float progress)
         {
-            Vector3 center = Plan.World(Plan.CraneBaseLocal(crane));
-            float radius = Mathf.Lerp(Mathf.Abs(pick.z - center.z),
-                Mathf.Abs(landing.z - center.z), progress);
-            float angle = (crane == 0 ? -1f : 1f) * Mathf.PI * progress;
-            return new Vector3(center.x + Mathf.Sin(angle) * radius,
-                Plan.Origin.y + HookClearanceHeight, center.z + Mathf.Cos(angle) * radius);
+            Vector3 center = Plan.World(Plan.CraneBaseLocal(0));
+            Vector3 a = Vector3.ProjectOnPlane(from - center, Vector3.up);
+            Vector3 b = Vector3.ProjectOnPlane(to - center, Vector3.up);
+            float angle = Vector3.SignedAngle(a, b, Vector3.up);
+            Vector3 radial = Quaternion.AngleAxis(angle * progress, Vector3.up) * a.normalized;
+            return center + radial * Mathf.Lerp(a.magnitude, b.magnitude, progress) +
+                Vector3.up * (to.y - center.y);
         }
 
-        private void ApplyCrane(int crane)
+        private void ApplyCrane()
         {
-            Vector3 contact = HookContact(crane);
-            Hooks[crane].SetPositionAndRotation(SuspendedContact(crane) - hookLoadOffsets[crane], Quaternion.identity);
-            Vector3 pivot = Plan.World(Plan.CraneBaseLocal(crane) + Vector3.up * 4f);
+            Vector3 contact = CraneWork.DrivesHook ? CraneWork.Contact : HookContact();
+            Hooks[0].SetPositionAndRotation(SuspendedContact() - hookLoadOffset, Quaternion.identity);
+            Vector3 pivot = Plan.World(Plan.CraneBaseLocal(0) + Vector3.up * 4f);
             Vector3 reach = contact - pivot;
             reach.y = 0f;
             float height = Mathf.Sqrt(Mathf.Max(.01f,
                 CityPortPlan.BoomLength * CityPortPlan.BoomLength - reach.sqrMagnitude));
             Vector3 tip = pivot + reach + Vector3.up * height;
-            craneHeads[crane].rotation = Quaternion.LookRotation(reach.normalized, Vector3.up);
-            Booms[crane].SetPositionAndRotation(pivot, Quaternion.LookRotation(tip - pivot, Vector3.up));
-            SetSegment(winchRopes[crane], headFeeds[crane].position, boomHeels[crane].position);
-            SetSegment(hoistRopes[crane], tip, Hooks[crane].position);
+            craneHead.rotation = Quaternion.LookRotation(reach.normalized, Vector3.up);
+            Booms[0].SetPositionAndRotation(pivot, Quaternion.LookRotation(tip - pivot, Vector3.up));
+            SetSegment(winchRope, headFeed.position, boomHeel.position);
+            SetSegment(hoistRope, tip, Hooks[0].position);
             // The imported grip anchors are children of these levers. Crew
             // contacts sample them after actuation, including the return stroke.
             float hoist = 0f, slew = 0f;
-            if (Snapshot.ActiveCraneIndex == crane)
+            if (Snapshot.Stage == CityPortCycleStage.Unload)
             {
                 float pulse = Mathf.Sin(Mathf.PI * Snapshot.CargoStageProgress);
                 switch (Snapshot.CargoStage)
                 {
                     case CityPortCargoStage.LowerHook: hoist = 14f * pulse; break;
                     case CityPortCargoStage.Hoist: hoist = -18f * pulse; break;
-                    case CityPortCargoStage.Slew: slew = (crane == 0 ? -18f : 18f) * pulse; break;
+                    case CityPortCargoStage.Slew: slew = -18f * pulse; break;
                     case CityPortCargoStage.LowerLoad: hoist = 16f * pulse; break;
-                    case CityPortCargoStage.Return: hoist = -12f * pulse; slew = (crane == 0 ? 14f : -14f) * pulse; break;
+                    case CityPortCargoStage.Return: hoist = -12f * pulse; slew = 14f * pulse; break;
                 }
             }
-            leftLevers[crane].localRotation = Quaternion.Euler(hoist, 0f, 0f);
-            rightLevers[crane].localRotation = Quaternion.Euler(slew, 0f, 0f);
+            if (CraneWork.DrivesHook)
+            {
+                hoist = CraneWork.HoistLever * 14f;
+                slew = CraneWork.SlewLever * 18f;
+            }
+            leftLever.localRotation = Quaternion.Euler(hoist, 0f, 0f);
+            rightLever.localRotation = Quaternion.Euler(slew, 0f, 0f);
         }
 
-        private Vector3 SuspendedContact(int crane)
+        private Vector3 SuspendedContact()
         {
-            Vector3 contact = HookContact(crane);
-            if (Snapshot.ActiveCraneIndex != crane || Snapshot.CargoStage != CityPortCargoStage.Slew)
+            if (CraneWork.DrivesHook) return CraneWork.Contact;
+            Vector3 contact = HookContact();
+            if (Snapshot.CargoStage != CityPortCargoStage.Slew)
                 return contact;
             // A small cable swing follows the slew and settles completely
             // before lowering. Absolute sampling preserves pause/seek and
@@ -469,7 +458,7 @@ namespace BarPromenade
             float t = Snapshot.CargoStageProgress;
             float envelope = Mathf.Sin(Mathf.PI * t);
             float swing = .09f * envelope * envelope * Mathf.Sin(3f * Mathf.PI * t);
-            Vector3 radial = contact - Plan.World(Plan.CraneBaseLocal(crane));
+            Vector3 radial = contact - Plan.World(Plan.CraneBaseLocal(0));
             radial.y = 0f;
             return contact + Vector3.Cross(Vector3.up, radial.normalized) * swing;
         }
@@ -492,8 +481,14 @@ namespace BarPromenade
                 {
                     if (ShorePresentationActive) Cargo[index].SetPositionAndRotation(
                         Plan.World(Plan.WarehouseDropLocal) + Vector3.up * trolleyLoadOffset.y,
-                        TrolleyRotation(index % 2, 1f));
+                        TrolleyRotation(1f));
                     Cargo[index].gameObject.SetActive(false);
+                    continue;
+                }
+                if (CraneWork.TryPoseCargo(index, out Vector3 lift, out Quaternion facing))
+                {
+                    Cargo[index].gameObject.SetActive(ShorePresentationActive);
+                    Cargo[index].SetPositionAndRotation(lift - facing * cargoLiftOffsets[index], facing);
                     continue;
                 }
                 bool onShore = unloading && index == Snapshot.CargoIndex &&
@@ -506,8 +501,7 @@ namespace BarPromenade
                 if (unloading && index == Snapshot.CargoIndex &&
                     Snapshot.SecondsInCargo >= CityPortCycle.HookedAtSeconds)
                 {
-                    int crane = Snapshot.ActiveCraneIndex;
-                    Quaternion landingRotation = TrolleyRotation(crane, 0f);
+                    Quaternion landingRotation = TrolleyRotation(0f);
                     if (Snapshot.SecondsInCargo >= CityPortCycle.LandedAtSeconds)
                     {
                         rotation = Trolley.rotation;
@@ -520,7 +514,7 @@ namespace BarPromenade
                                 Ease(Snapshot.CargoStageProgress));
                         else if (Snapshot.CargoStage == CityPortCargoStage.LowerLoad)
                             rotation = landingRotation;
-                        position = SuspendedContact(crane) - rotation * cargoLiftOffsets[index];
+                        position = SuspendedContact() - rotation * cargoLiftOffsets[index];
                     }
                 }
                 Cargo[index].SetPositionAndRotation(position, rotation);

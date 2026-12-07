@@ -188,7 +188,8 @@ namespace BarPromenade
             // Stop at the sensor boundary; easing is used when setting off again.
             if (IsBlocked) movementRate = 0;
             waveTime = Time.timeSinceLevelLoad;
-            ApplyAt(CityFishSupplySession.Advance(IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f));
+            ApplyAt(CityFishSupplySession.Advance(IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
+                port.CraneWork.SupplyTimeLimit(Cycle)));
         }
 
         public void ApplyAt(double seconds)

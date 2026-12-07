@@ -68,7 +68,7 @@ namespace BarPromenade.Tests.PlayMode
                 cannery.enabled=false;
                 sound.enabled=false;
                 AssertProductionVoiceOwners(city,cannery,port,sound);
-                var all=new[]{sound.EngineSource,sound.FirstCraneSource,sound.SecondCraneSource,
+                var all=new[]{sound.EngineSource,sound.FirstCraneSource,
                     sound.TrolleySource,sound.ContactSource,cannery.TruckEngineSource,cannery.SeamerSource,
                     cannery.RetortSource,cannery.ReverseAlarmSource};
                 foreach(AudioSource source in all)AssertProductionVoice(source, source == sound.EngineSource);
@@ -183,16 +183,15 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Vector3.Distance(sound.EngineSource.transform.position,
                 CityPortAssetProvider.FindPart(port.Vessel.gameObject,"ANCHOR_Engine").position),Is.LessThan(.001f));
             Assert.That(sound.EngineSource.isPlaying,Is.True);
-            for(int crane=0;crane<2;crane++)
+            for(int unit=0;unit<CityPortCycle.CargoCount;unit++)
             {
-                double time=CityPortCycle.UnloadStartSeconds+crane*CityPortCycle.CargoDurationSeconds+16d;
+                double time=CityPortCycle.UnloadStartSeconds+unit*CityPortCycle.CargoDurationSeconds+16d;
                 port.ApplyAt(time,15f);
                 for(int settle=0;settle<4;settle++)sound.Advance(time,.5f,true);
-                AudioSource active=crane==0?sound.FirstCraneSource:sound.SecondCraneSource;
-                AudioSource idle=crane==0?sound.SecondCraneSource:sound.FirstCraneSource;
-                Assert.That(active.isPlaying,Is.True); Assert.That(idle.isPlaying,Is.False);
+                AudioSource active=sound.FirstCraneSource;
+                Assert.That(active.isPlaying,Is.True);
                 Assert.That(Vector3.Distance(active.transform.position,
-                    CityPortAssetProvider.FindPart(port.CraneBases[crane].gameObject,"ANCHOR_HoistFeed").position),Is.LessThan(.001f));
+                    CityPortAssetProvider.FindPart(port.CraneBases[0].gameObject,"ANCHOR_HoistFeed").position),Is.LessThan(.001f));
             }
             double trolleyTime=CityPortCycle.UnloadStartSeconds+34d;
             port.ApplyAt(trolleyTime,15f); sound.Advance(trolleyTime,.5f,true);
@@ -234,7 +233,7 @@ namespace BarPromenade.Tests.PlayMode
             cannery.ApplyAt(CanneryTime(cannery,CityCanneryProductionStage.Seal,.5f)); cannery.AdvanceSounds(true);
             sound.Advance(port.ElapsedSeconds,.5f,true);
             foreach(AudioSource source in new[]{cannery.TruckEngineSource,cannery.SeamerSource,cannery.RetortSource,cannery.ReverseAlarmSource,
-                sound.EngineSource,sound.FirstCraneSource,sound.SecondCraneSource,sound.TrolleySource,sound.ContactSource})
+                sound.EngineSource,sound.FirstCraneSource,sound.TrolleySource,sound.ContactSource})
                 Assert.That(source.isPlaying,Is.False,source.name+" must release distant playback.");
             cannery.ForcePresentation=port.ForcePresentation=true;
             cannery.ApplyAt(CanneryTime(cannery,CityCanneryProductionStage.Seal,.5f)); cannery.AdvanceSounds(true);

@@ -84,8 +84,8 @@ namespace BarPromenade
         internal string LastEndReason { get; private set; }
 
         public bool Begin(DialogueGraph graph, DialogueStagingPlan staging, DialogueParticipant participant,
-            PlayerInteractor interactor, Action<bool> speaking, Action completed) =>
-            Begin(graph, staging, participant, default, interactor, speaking, completed, null, null, null, null, null);
+            PlayerInteractor interactor, Action<bool> speaking, Action completed, Action<DialogueNode> onLineCompleted = null) =>
+            Begin(graph, staging, participant, default, interactor, speaking, completed, null, null, null, onLineCompleted, null);
 
         internal bool BeginGroup(DialogueGraph graph, DialogueStagingPlan staging,
             DialogueParticipant first, DialogueParticipant second, PlayerInteractor interactor, Transform groupTable,

@@ -627,7 +627,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(Rms(.04f, .20f), Is.GreaterThan(.12f), "First short honk.");
                 Assert.That(Rms(.28f, .39f), Is.LessThan(.00001f), "A real pause separates the two honks.");
                 Assert.That(Rms(.46f, .65f), Is.GreaterThan(.12f), "Second short honk.");
-                for (int crane = 0; crane < 2; crane++)
+                for (int crane = 0; crane < port.CraneBases.Length; crane++)
                 {
                     Vector3 listener = port.Plan.World(port.Plan.CraneBaseLocal(crane)) + Vector3.up * 1.5f;
                     float distance = Vector3.Distance(listener, horn.transform.position);

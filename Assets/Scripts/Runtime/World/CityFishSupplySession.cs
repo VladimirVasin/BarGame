@@ -25,12 +25,13 @@ namespace BarPromenade
         public static double Advance(bool blocked)
             => Advance(blocked ? 0f : 1f);
 
-        public static double Advance(float rate)
+        public static double Advance(float rate, double maximum = double.PositiveInfinity)
         {
             if (!HasStarted) return 0d;
             double now = SessionSeconds;
             if (now >= lastSessionSeconds)
-                WorkingSeconds += (now - lastSessionSeconds) * Mathf.Clamp01(rate);
+                WorkingSeconds += System.Math.Min((now - lastSessionSeconds) * Mathf.Clamp01(rate),
+                    System.Math.Max(0d, maximum - WorkingSeconds));
             lastSessionSeconds = now;
             return WorkingSeconds;
         }

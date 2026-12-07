@@ -94,13 +94,13 @@ Repair/publication: [../tools/README.md](../tools/README.md).
   Eight industrial types with staff doors/shifts. Visible mains feed City/Ridge. Sewers reach the east beach.
   First unpaused dock entry starts port→factory→shop supply;
   catch-up spans scene changes, excluding pre-entry time. Three units,
-  two cranes, crews and a
+  one player-operable crane, crew and a
   `6.481 x 2.4 x 3.2 m` closed truck/full cab share the cycle.
   Truck keeps/parks right after the factory turn and yields to buses; six-second
   body access/graph turns keep furniture clear. Roads:8m/asphalt6m/pavements2m.
   Truck spawns on unseen road, parks with first crate; later trips leave factory.
-  Two soft arrival horns, reverse beeper/ajar door/look-back. Cranes
-  continue while the driver yields at the store entrance. Local carts go to
+  Two soft arrival horns, reverse beeper/ajar door/look-back. The crane
+  continues while the driver yields at the store entrance. Local carts go to
   cargo/return; doors→guided lift unfolds/lowers, closing reverses above ground.
   Store clearance releases driver; jamb bumpers stay outside.
   Paired city/weather complaints shuffle without repeats; shore breaks use the

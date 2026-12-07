@@ -12,6 +12,128 @@ namespace BarPromenade.Tests.PlayMode
     public sealed partial class AreaCaptureFixture
     {
         [UnityTest]
+        [Explicit("Operate the City crane and deliver its three physical loads to cold storage.")]
+        public IEnumerator CityPortManualCraneShift()
+        {
+            float previousStep = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = .05f;
+                yield return CaptureFocusedPort(VerifyPortCraneShift);
+            }
+            finally { Time.captureDeltaTime = previousStep; }
+        }
+
+        private static IEnumerator VerifyPortCraneShift(Camera camera, CityGameRoot city,
+            CityPortController port, CityPortCrew crew)
+        {
+            var hero = city.Player.Interactor;
+            var station = port.CraneWork;
+            var supply = city.Cannery;
+            Assert.That(port.CraneBases.Length, Is.EqualTo(1));
+            Assert.That(CityPortCycle.IsPlayerShiftOpen(359.999d), Is.False);
+            Assert.That(CityPortCycle.IsPlayerShiftOpen(360d), Is.True);
+            Assert.That(CityPortCycle.IsPlayerShiftOpen(839.999d), Is.True);
+            Assert.That(CityPortCycle.IsPlayerShiftOpen(840d), Is.False);
+            SetPortForemanHour(5);
+            yield return null;
+            hero.SetInputEnabled(true);
+            station.OfferTo(hero);
+            Assert.That(station.CanInteract(hero), Is.False, "Before the morning shift.");
+            SetPortForemanHour(7);
+            Assert.That(station.CanInteract(hero), Is.False, "An early visit did not reserve the crane.");
+            yield return VerifyForemanSubtitle(camera, city, port, crew);
+            Assert.That(station.CanInteract(hero), Is.True, "The foreman's accepted offer grants the controls.");
+            SetPortForemanHour(15);
+            Assert.That(station.CanInteract(hero), Is.False, "The assignment expires at shift end.");
+            SetPortForemanHour(6);
+            GameSessionState.AdvanceGameTime(.1f);
+            Assert.That(station.CanInteract(hero), Is.False);
+            station.OfferTo(hero);
+            Assert.That(station.CanInteract(hero), Is.True, $"Assigned station active={station.isActiveAndEnabled}, transition={SceneTransitionService.IsTransitioning}, lock={BarMinigameModalLock.IsAnyLocked}");
+            CityFishSupplySession.TryStart(true);
+            double start = supply.Cycle.PortEventTime(CityPortCycle.UnloadStartSeconds);
+            CityFishSupplySession.TrySetDebugWorkingSeconds(start);
+            supply.ApplyAt(start);
+            crew.UseManualClock = false;
+            foreach (Renderer part in ((Player3DCharacterPresentation)city.Player.Visual).Renderers)
+                if (part) part.enabled = true;
+            city.Player.Motor.SetInputEnabled(true);
+            city.Player.Motor.Teleport(station.transform.position + Vector3.up * PlayerFactory.GroundedRootOffset -
+                Vector3.forward * .85f);
+            Physics.SyncTransforms();
+            var animation = hero.GetComponent<PlayerAnimatedInteractionController>();
+            station.Interact(hero);
+            Assert.That(animation.IsActive, Is.True, "Contextual entry started with free hands.");
+            for (int frame = 0; frame < 180 && !station.DrivesHook && animation.IsActive; frame++) yield return null;
+            Assert.That(station.DrivesHook, Is.True, $"Reached controls. Rig={animation.Phase}, hero={hero.transform.position}, dock={station.transform.position}, running={GameSessionState.IsGameTimeRunning}, pause={GameTimeScaleRuntime.IsPaused}, port={port.Snapshot.Stage}/{port.Snapshot.SecondsInCargo}");
+            Assert.That(station.TryGrip(), Is.False, "An elevated hook cannot grab the cage.");
+            for (int index = 0; index < CityPortCycle.CargoCount; index++)
+            {
+                double stop = station.SupplyTimeLimit(supply.Cycle);
+                GameSessionState.AdvanceGameTime(300f);
+                Assert.That(CityFishSupplySession.Advance(1f, stop), Is.EqualTo(stop).Within(.001d));
+                supply.ApplyAt(stop);
+                Assert.That(port.Snapshot.LandedCargo, Is.EqualTo(index));
+                Aim(port.PickupContact(index));
+                Assert.That(station.TryGrip(), Is.True, "Attach cage " + index);
+                if (index == CityPortCycle.CargoCount - 1)
+                {
+                    SetPortForemanHour(14);
+                    GameSessionState.AdvanceGameTime(.1f);
+                    yield return null;
+                    Assert.That(CityPortCraneStation.ShiftOpen, Is.False);
+                    Assert.That(station.Attached, Is.True, "Finish the suspended load after closing.");
+                    Assert.That(station.PromptKey, Is.EqualTo("interaction.port_crane_last"));
+                }
+                Raise();
+                Assert.That(station.TryGrip(), Is.False, "No release above the trolley.");
+                if (index == 0)
+                {
+                    supply.ApplyAt(stop);
+                    yield return null;
+                    CaptureCurrentCamera(camera, SceneIds.City, "port-manual-crane-lift");
+                }
+                Aim(port.DropContact(index));
+                Assert.That(station.TryGrip(), Is.True, "Release on the waiting trolley.");
+                Assert.That(station.ReleasedUnit, Is.EqualTo(index));
+                Assert.That(station.TryGrip(), Is.False, "A repeat click cannot clone the load.");
+                if (index + 1 < CityPortCycle.CargoCount) Raise();
+                double slot = CityPortCycle.UnloadStartSeconds + index * CityPortCycle.CargoDurationSeconds;
+                supply.ApplyAt(supply.Cycle.PortEventTime(slot + 36d));
+                crew.ApplyAt(port.ElapsedSeconds);
+                Assert.That(Vector3.Distance(port.Trolley.position, port.Plan.World(port.Plan.LandingLocal(0))), Is.GreaterThan(1f));
+                Assert.That(port.Cargo[index].gameObject.activeSelf, Is.True);
+                Assert.That(Vector3.Distance(port.Cargo[index].position, port.Trolley.position), Is.LessThan(1f));
+                supply.ApplyAt(supply.Cycle.PortEventTime(slot + CityPortCycle.StoredAtSeconds + .1d));
+                Assert.That(supply.Snapshot.PortStored, Is.EqualTo(index + 1));
+                Assert.That(port.Cargo[index].gameObject.activeSelf, Is.False);
+            }
+            supply.ApplyAt(supply.Cycle.StageStart(CityFishSupplyStage.PortToFactory));
+            Assert.That(supply.Snapshot.TruckFish, Is.EqualTo(CityPortCycle.CargoCount));
+            Assert.That(supply.Snapshot.AccountedUnits, Is.EqualTo(CityPortCycle.CargoCount));
+
+            void Raise()
+            {
+                for (int step = 0; step < 65; step++) station.MoveHook(Vector2.zero, 1f, .05f);
+            }
+            void Aim(Vector3 target)
+            {
+                Raise();
+                Vector3 centre = port.CraneBases[0].position;
+                Vector3 end = Vector3.ProjectOnPlane(target - centre, Vector3.up);
+                for (int step = 0; step < 180; step++)
+                {
+                    Vector3 current = Vector3.ProjectOnPlane(station.Contact - centre, Vector3.up);
+                    var control = new Vector2(Mathf.Clamp(Vector3.SignedAngle(current,end,Vector3.up) / 2.1f,-1f,1f),
+                        Mathf.Clamp((end.magnitude-current.magnitude) / .115f,-1f,1f));
+                    station.MoveHook(control, 0f, .05f);
+                }
+                for (int step = 0; step < 80; step++) station.MoveHook(Vector2.zero, -1f, .05f);
+            }
+        }
+
+        [UnityTest]
         [Explicit("Passive port construction: imported metres, crew/cart clearance and actual day/night detail frames.")]
         public IEnumerator CityPortConstructionDetails() => CaptureFocusedPort(CapturePortConstructionDetails);
 
@@ -38,7 +160,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(west.cookie, Is.Not.Null);
             Assert.That(east.cookie, Is.Not.Null);
             Light westBoom = AssertFloodlight(port.Booms[0], "CraneLoadLamp");
-            Light eastBoom = AssertFloodlight(port.Booms[1], "CraneLoadLamp");
+            Assert.That(port.Booms.Length, Is.EqualTo(1));
             foreach (Transform crane in port.CraneBases)
             {
                 Transform head = CityPortAssetProvider.FindPart(crane.gameObject, "CraneHead");
@@ -48,7 +170,6 @@ namespace BarPromenade.Tests.PlayMode
             Vector3 westDirection = west.transform.forward;
             Vector3 eastDirection = east.transform.forward;
             Quaternion westBoomRotation = westBoom.transform.rotation;
-            Quaternion eastBoomRotation = eastBoom.transform.rotation;
             Physics.SyncTransforms();
             ValidatePortTruckSweep(port, city);
 
@@ -65,7 +186,6 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Quaternion.Angle(westBoomRotation, westBoom.transform.rotation), Is.GreaterThan(25f));
             yield return CapturePort(camera, city, port, crew, slew + CityPortCycle.CargoDurationSeconds,
                 "port-crane-night-east-transfer", new Vector3(12.4f, 3.55f, -2.75f), new Vector3(5f, 5.45f, .2f));
-            Assert.That(Quaternion.Angle(eastBoomRotation, eastBoom.transform.rotation), Is.GreaterThan(25f));
             Assert.That(west.transform.forward, Is.EqualTo(westDirection));
             Assert.That(east.transform.forward, Is.EqualTo(eastDirection));
 
@@ -837,7 +957,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(now.LandedCargo, Is.InRange(now.StoredCargo, CityPortCycle.CargoCount));
                 priorStored = now.StoredCargo;
                 if (now.Stage != CityPortCycleStage.Unload) continue;
-                Assert.That(now.ActiveCraneIndex, Is.EqualTo(now.CargoIndex % 2));
+                Assert.That(now.ActiveCraneIndex, Is.Zero);
                 Transform cage = port.Cargo[now.CargoIndex];
                 if (now.SecondsInCargo >= CityPortCycle.HookedAtSeconds && now.SecondsInCargo < CityPortCycle.StoredAtSeconds)
                 {

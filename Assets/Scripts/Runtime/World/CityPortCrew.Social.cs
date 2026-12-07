@@ -175,7 +175,7 @@ namespace BarPromenade
                               actor.CurrentAction == VillageResidentAction.CarryWalk;
                 bool handsFree = !moving && actor.CurrentAction != VillageResidentAction.StationStrap &&
                     (role == 0 ? CaptainHandsWeight() < .001f :
-                     role == 2 || role == 3 ? CraneHandsWeight() < .001f : !IsRoleWorking(role) ||
+                     role == 2 ? reliefOffset > .01f || CraneHandsWeight() < .001f : role == 3 || !IsRoleWorking(role) ||
                      role == 1 && LastSnapshot.Stage == CityPortCycleStage.Unload);
                 Vector3? target = null;
                 int partner = speechPartners[role];
@@ -265,8 +265,8 @@ namespace BarPromenade
         {
             var actor = workers[role];
             if (role == 0) return actor.ApplyHandContacts(helmRight.position, helmLeft.position, CaptainHandsWeight());
-            if (role == 2 || role == 3) return actor.ApplyHandContacts(controlsRight[role - 2].position,
-                controlsLeft[role - 2].position, CraneHandsWeight());
+            if (role == 2 && reliefOffset <= .01f) return actor.ApplyHandContacts(controlRight.position,
+                controlLeft.position, CraneHandsWeight());
             if (role != 4 || LastSnapshot.Stage != CityPortCycleStage.Unload) return true;
             Vector3 across = port.Trolley.right * .34f;
             return actor.ApplyHandContacts(trolleyHandle.position + across, trolleyHandle.position - across,
@@ -300,7 +300,7 @@ namespace BarPromenade
 
         private void BuildBreakRoute(int role, BreakWalk walk)
         {
-            Vector3 dock = role == 4 ? ShoreCleatDock(0) : operatorDocks[role - 2].position;
+            Vector3 dock = role == 4 ? ShoreCleatDock(0) : role == 2 ? operatorDock.position : lookoutDock.position;
             Vector3 rest = restDocks[role - 2].position;
             float lane = port.Plan.Origin.z - 9.9f - (role - 2) * .65f;
             if (role == 4)

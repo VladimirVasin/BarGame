@@ -56,6 +56,23 @@ namespace BarPromenade
             return CanRead(context) && ReadAction(action, true);
         }
 
+        public static void ReadDockCrane(out Vector2 axes, out float wheel, out bool grip)
+        {
+            axes = Vector2.zero;
+            wheel = 0f;
+            grip = false;
+            if (!GameCursor.ApplicationFocused || !CanRead(GameInputContext.Contextual)) return;
+            var keys = Keyboard.current;
+            if (keys != null) axes = new Vector2(
+                (keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0),
+                (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
+            var mouse = Mouse.current;
+            if (mouse == null) return;
+            float scroll = mouse.scroll.ReadValue().y;
+            wheel = Mathf.Abs(scroll) >= 120f ? Mathf.Clamp(scroll / 120f, -8f, 8f) : Mathf.Clamp(scroll, -1f, 1f);
+            grip = mouse.leftButton.wasPressedThisFrame;
+        }
+
         public static Vector2 ReadMovement()
         {
             // A key-up can arrive while the window no longer receives input.

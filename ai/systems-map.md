@@ -120,7 +120,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Seacoast precinct | Truck road, working trawler, rental hut, hauled hulls, pier and east shore. | `CitySeacoast*`, `CityBoatRentalArt`, `CityPort*` | Current |
 | Port social life | Canopy breaks, paired city/weather talk in nonrepeating rounds; driver speaks only to docker. | `CityPortCrew*`, `CityPortConversation*`, `CityPortLighting` | Current |
 | Port cold store | Braced canopy/rigging rack, supported cooling and three warm lamps retain cargo lanes; fan follows pause/distance. | `build-city-port-3d-model.py`, `CityPortLighting`, `CityPortSound` | Current |
-| Port foreman | Carrot custody retained; voluntary two-speaker E dialogue, no work/pay. | `CityPortForeman*`, `CityPortConversation*` | Current |
+| Port crane shift | Hero loads the trolley. Docker delivers to storage. | `CityPortCraneStation`, `CityPortForemanInteraction` | Current |
 | NPC dialogue | Foreman/kiosk. One or two NPCs, bottom subtitles and choices. | `DialogueGraph`, `DialogueSessionController`, `ContextualCameraDirector` | Current |
 | Dialogue faces | Expressive hero/foreman mouths, brows/blink follow reveal/pause; soil and snack state retained. | `SpeechFaceAnimation`, `SpeechFaceAtlasPresenter` | Current |
 | Sea water | Shared water drive owns sea swell, foam and uneven shore swash. | `CitySeaResources`, `CityWaterResources` | Current |

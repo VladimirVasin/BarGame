@@ -17,6 +17,12 @@ The window figures use the bar's OrdinaryWorker mesh, face atlases and clothes. 
 
 The seated title hero shares the window figures' atlas. His head sinks into his palm and the other hand swings the vodka bottle as one piece. His hips and boots stay in contact. The menu artwork test tracks the hand at his forehead and the bottle against the empty bench.
 
+The foreman assigns the single dock crane for the morning shift. A suspended cage can land after closing. The docker keeps the cold-store route. `CityPortManualCraneShift` verified shift boundaries, the foreman’s offer and delivery through to the truck. The crane view shows the suspended catch, both hatches and the trolley.
+
+## 2026-11-30
+
+The village spring reflection shares the ground shader's linear clamp sampler. `BuildWindows` compiled `Layered Ground` for DirectX 11 and 12 within the sampler limit.
+
 ## 2026-11-29
 
 City SSR uses the base trace on macOS Metal players. The Ridge 04:40 orbit comparison isolated the asphalt artifact to roughness mips. Base-trace and probe-only frames reviewed. At stops 03 and 04 the sign and shelter materials also produced invalid opaque HDR pixels. Binding their authored surface response per renderer cleared the black cores. Ridge 04:40 Metal player orbit and HDR readbacks verified.

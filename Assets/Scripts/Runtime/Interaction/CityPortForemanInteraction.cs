@@ -18,6 +18,9 @@ namespace BarPromenade
             DialogueNode.Line("accept", DialogueSpeaker.Npc, CityPortConversationController.ForemanAcceptKey, "end"),
             DialogueNode.Line("decline", DialogueSpeaker.Npc, CityPortConversationController.ForemanDeclineKey, "end"),
             DialogueNode.End("end"));
+        private static readonly DialogueGraph closedShift = new DialogueGraph("closed",
+            DialogueNode.Line("closed", DialogueSpeaker.Npc, "city.port.foreman.closed", "end"),
+            DialogueNode.End("end"));
         private CityPortForeman foreman;
         private CityPortConversationController conversation;
         private PlayerInteractor listener;
@@ -73,10 +76,15 @@ namespace BarPromenade
         {
             PlayerInteractor source = listener;
             if (source == null || !isActiveAndEnabled || !TryResolveStaging(out DialogueStagingPlan staging) ||
-                !session.Begin(graph, staging,
+                !session.Begin(CityPortCraneStation.ShiftOpen ? graph : closedShift, staging,
                     new DialogueParticipant(foreman, transform, foreman.Head, NpcVoiceCatalog.WatchmanDesignId), source,
                     speaking => conversation.SetForemanDialogueSpeaking(source, speaking),
-                    () => ReleaseReservation(source)))
+                    () => ReleaseReservation(source), node =>
+                    {
+                        if (node.Id != "accept") return;
+                        if (CityPortCraneStation.ShiftOpen) GetComponentInParent<CityPortController>()?.CraneWork.OfferTo(source);
+                        else source.ShowFeedback("interaction.port_crane_hours", 3f);
+                    }))
                 ReleaseReservation(source);
         }
 

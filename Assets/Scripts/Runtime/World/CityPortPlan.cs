@@ -54,8 +54,8 @@ namespace BarPromenade
         public Vector3 World(Vector3 local) => Origin + local;
         public bool IsAtDocks(Vector3 position) =>
             Mathf.Abs(position.y - QuayTopY) <= 3f && LandBounds.Contains(new Vector2(position.x, position.z));
-        public Vector3 CraneBaseLocal(int crane) => new Vector3(crane == 0 ? -4f : 4f, DeckHeight, -2f);
-        public Vector3 LandingLocal(int crane) => new Vector3(crane == 0 ? -4f : 4f, DeckHeight, -6f);
+        public Vector3 CraneBaseLocal(int crane) => new Vector3(0f, DeckHeight, -2f);
+        public Vector3 LandingLocal(int crane) => new Vector3(-4f, DeckHeight, -6f);
         public Rect RectAt(float x0, float z0, float x1, float z1) =>
             Rect.MinMaxRect(Origin.x + x0, Origin.z + z0, Origin.x + x1, Origin.z + z1);
 

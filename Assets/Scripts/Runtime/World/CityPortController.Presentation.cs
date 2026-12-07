@@ -75,7 +75,7 @@ namespace BarPromenade
             if (ShorePresentationActive)
             {
                 ApplyTrolley();
-                for (int crane = 0; crane < 2; crane++) ApplyCrane(crane);
+                ApplyCrane();
                 ApplyMoorings();
             }
             ApplyCargo();

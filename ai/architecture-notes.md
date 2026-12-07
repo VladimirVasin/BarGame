@@ -1795,7 +1795,7 @@
 
 - **Accepted architecture exception — 2026-09-11, voluntary NPC dialogue:**
   Story §6: held face/selected «Хочу»/«Не сейчас» aloud; Cancel always keeps §16.16.
-  Foreman first; no lore/job/pay/quest; village/Mother/other choices unchanged.
+  Foreman first; village/Mother/other choices unchanged.
   `DialogueGraph`/`DialogueCursor` (`Line/Choice/End`) → `DialogueSessionController`:
   shared `BeginPositioned`, speech/camera/input/HUD. `DialogueStagingPlan`: entry/action/exit.
   Visible `1.65 m` flat-quay approach; side chest shots retain axis/rigs. Talk/Listen,
@@ -1848,8 +1848,7 @@
 - **Accepted architecture exception — 2026-09-11, dock shift foreman:**
   §6 level `0`/art §10d: store wall/cart-facing/quay light; left carrot, three
   bites→pail→left pocket. Speech holds bite/clock, lowers left, shakes right.
-  Shore trio/shared first pool `60–100 s`; E waits pair, no backlog. No pickup/
-  work/pay/quest/reward/crime/mystery/intoxication response; paths/rig/canon stay.
+  Shared shore pool `60–100 s`; E waits for the pair.
 
 - **Accepted — 2026-09-11, passive dock cold-store fittings:**
   `Dock`: liners/guards/joists/wiring, guarded lamps, evaporator/condenser/drain
@@ -1924,15 +1923,18 @@
 
 - **Accepted — 2026-09-09, a small working fishing port:**
   §6 level `0`: art §10d docking/dark shore/sand, story §5/§7/§12/§18, art §10g.
-  Mine/station/fisherman stay, no reopening lore. One berth/two cranes/~`20 m`
+  Mine/station/fisherman stay, no reopening lore. One berth/one crane/~`20 m`
   trawler/five workers/finite catch; fenders/bollards/moorings/free edge. Approach
   clears bed/mouth/island/pier; caissons `-3.4 m`/`20 m` seaward, rear path `.5 m`
   inland, side ramps above sand. Public lanes avoid hung loads. Moor→lift,
   unmoor→depart; crane→cart→store contacts, fog entry/exit, offshore passes avoid.
-  `CityPortCycle` `64 s` slots; controller custody/hatches/moorings/motion/crew/
-  wake/sound, Blender plan anchors, runtime pause/release. Shared water/materials,
-  nonyellow clothes, causal sound/warm light retain fisherman accent/day floor.
-  No boarding/exit/earnings/quest/crime-disease/act-intoxication changes; §16/§21/art checks.
+  Shared water, warm lamps, grey workwear, positional sound. §16/§21/art checks.
+
+- **Accepted architecture exception — 2026-12-07, dock crane shift.**
+  One crane serves both hatches. Foreman assigns it daily 06:00–14:00.
+  An attached load may land after closing. Contact gates supply; the docker
+  takes the trolley. The operator finishes abandoned lifts.
+  No wage or plot event. Story §6/18, art §10d.
 
 - **Accepted — 2026-09-09, the Ferryman's radio and ordinary road speech:**
   Story §6 permits radio/glovebox light/ten driving-maintenance lines beyond

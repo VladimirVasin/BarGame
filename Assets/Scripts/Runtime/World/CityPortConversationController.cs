@@ -46,7 +46,7 @@ namespace BarPromenade
         private double previousConversationLife = double.NaN, previousConversationPort = double.NaN;
         public const float ForemanInteractionRangeMeters = 3f;
         public const string ForemanOfferKey = "city.port.foreman.offer";
-        public const string ForemanAcceptKey = "city.port.foreman.accept";
+        public const string ForemanAcceptKey = "city.port.foreman.crane";
         public const string ForemanDeclineKey = "city.port.foreman.decline";
         public bool ForemanInteractionPending => foremanTalk != ForemanTalk.None;
         public bool ForemanInteractionReady => foremanTalk == ForemanTalk.Reserved;

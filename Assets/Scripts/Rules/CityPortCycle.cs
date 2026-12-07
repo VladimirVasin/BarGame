@@ -69,7 +69,7 @@ namespace BarPromenade
         public CityPortCargoStage CargoStage { get; }
         public float CargoStageProgress { get; }
         public int ActiveCraneIndex => Stage == CityPortCycleStage.Unload
-            ? CargoIndex % 2 : -1;
+            ? 0 : -1;
         public int LandedCargo { get; }
         public int StoredCargo { get; }
         public bool VesselPresent => Stage != CityPortCycleStage.Idle;
@@ -83,6 +83,11 @@ namespace BarPromenade
     public static class CityPortCycle
     {
         public const int CargoCount = 3;
+        public const int ShiftStartMinute = 6 * 60;
+        public const int ShiftEndMinute = 14 * 60;
+        public static bool IsPlayerShiftOpen(double minuteOfDay) =>
+            minuteOfDay >= ShiftStartMinute && minuteOfDay < ShiftEndMinute;
+
         public const double ApproachDurationSeconds = 70d;
         public const double MoorDurationSeconds = 26d;
         public const double PrepareDurationSeconds = 14d;

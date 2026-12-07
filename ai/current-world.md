@@ -1111,7 +1111,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   continue from exact shared shore heights and normals down an `18 m`
   seabed, easing toward a `1:5` slope. River-mouth cuts remain open.
   The shore is zoned around the river mouth — a
-  working fishing port with a quay, two cranes and a breakwater
+  working fishing port with a quay, a crane and a breakwater
   to the west; a granite esplanade with sparse glow lamps, benches and the
   rental hut, printed «ПРОКАТ ЛОДОК», one hooded bulb, boarded hatch, pier ramp and fisherman, chained slip and four keel-up hulls on timbers; rotten
   breakwater piles, driftwood, dune grass and a stranded barge on the wild
@@ -1126,13 +1126,11 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   rotates day and night. Only the fishing pier reveals the island, its beams
   and the matching sea glint. The deck footprint also applies in third person.
 - Port (`CityPort*`): west berth, 20 m plated trawler, hinged holds, windlass,
-  worn deck, two cranes, cart/cold store. First unpaused entry starts supply.
-  Three loads. Autonomous scenes/reentry;
-  new-game reset. Before: Approach `0`. `432 s`+waits: moor, `3*64 s`
-  deliveries, secure/depart/idle; truck gates next ship. Silent custody seek.
+  worn deck, one crane and a dock cart. First unpaused entry starts supply.
+  Three loads per visit; ship moors, unloads and departs. Truck gates next visit. Session advances across scenes.
   Cargo clears baffle; roller leaf/rails move together, outer-jamb bumpers.
-  Sway <`9 cm` settles before lowering; empty trolley/cranes return.
-  Five default workers: captain/deckhand/operators/docker; shore trio rests under
+  Sway <`9 cm` settles before lowering; empty trolley returns.
+  Five default workers: captain/deckhand/operator/lookout/docker; shore trio rests under
   canopy, returns via south lanes. Paired speech keeps absent/no-repeat rounds;
   rest ends before greetings, staggered farewells fit earshot, no replay.
   Pause-aware breath/weight/gaze; turns/Walk→Run retain grips, levers follow hands.
@@ -1142,7 +1140,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Shared mouths/brows/blink/soil twins; punctuation/tail close, face fills mouth,
   chin/jowls lag/decay. Pause freezes; cancel restores faces/input/HUD/rig.
   Held carrot clock/bite; left down/right gestures, paired pose/camera.
-  No job/pay/quest. Solid caissons: `20 m` seaward/`-3.4 m` below sea.
+  Daily 06:00–14:00, accept the crane shift. Finish a suspended load after closing; Q hands over. Solid caissons: `20 m` seaward/`-3.4 m` below sea.
   `CityPortAccessPlan`/`PortAccessLayout.json`: `6 m` road/regrade/L-yard,
   `6.481 x 2.4 m` truck; road/shoulders form city approach; ramp/yard masks join.
   No bypass/spur/crossing in geometry/terrain/walk/map/fence openings.

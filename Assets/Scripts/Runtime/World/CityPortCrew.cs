@@ -10,9 +10,8 @@ namespace BarPromenade
         private CityPortController port;
         private Transform captainDock, helmLeft, helmRight, deckhandDock;
         private Transform bowCleat, sternCleat, trolleyHandle;
-        private readonly Transform[] operatorDocks = new Transform[2];
-        private readonly Transform[] controlsLeft = new Transform[2];
-        private readonly Transform[] controlsRight = new Transform[2];
+        private Transform operatorDock, lookoutDock, controlLeft, controlRight;
+        private float reliefOffset;
         private readonly Transform[] shoreCleats = new Transform[2];
         private readonly VillageResidentPresentation[] workers = new VillageResidentPresentation[5];
         private readonly Transform[] spines = new Transform[5];
@@ -22,7 +21,7 @@ namespace BarPromenade
         public VillageResidentPresentation Captain => workers[0];
         public VillageResidentPresentation Deckhand => workers[1];
         public VillageResidentPresentation FirstCraneOperator => workers[2];
-        public VillageResidentPresentation SecondCraneOperator => workers[3];
+        public VillageResidentPresentation QuayLookout => workers[3];
         public VillageResidentPresentation ShoreWorker => workers[4];
         public CityPortForeman Foreman { get; private set; }
         public int WorkerCount => workers.Length;
@@ -49,16 +48,20 @@ namespace BarPromenade
             crew.bowCleat = Require(controller.Vessel, "ANCHOR_MoorBow");
             crew.sternCleat = Require(controller.Vessel, "ANCHOR_MoorStern");
             crew.trolleyHandle = Require(controller.Trolley, "ANCHOR_Handle");
+            crew.operatorDock = Require(controller.CraneBases[0], "ANCHOR_Operator");
+            crew.controlLeft = Require(controller.CraneBases[0], "ANCHOR_ControlLeft");
+            crew.controlRight = Require(controller.CraneBases[0], "ANCHOR_ControlRight");
+            var lookout = new GameObject("Quay lookout");
+            lookout.transform.SetParent(host.transform, false);
+            lookout.transform.position = controller.Plan.World(new Vector3(5.9f, CityPortPlan.DeckHeight, -2.7f));
+            crew.lookoutDock = lookout.transform;
             for (int i = 0; i < 2; i++)
             {
-                crew.operatorDocks[i] = Require(controller.CraneBases[i], "ANCHOR_Operator");
-                crew.controlsLeft[i] = Require(controller.CraneBases[i], "ANCHOR_ControlLeft");
-                crew.controlsRight[i] = Require(controller.CraneBases[i], "ANCHOR_ControlRight");
                 crew.shoreCleats[i] = Require(controller.transform,
                     i == 0 ? "ANCHOR_BollardWest" : "ANCHOR_BollardEast");
             }
 
-            string[] names = { "Captain", "Deckhand", "West Crane Operator", "East Crane Operator", "Quay Worker" };
+            string[] names = { "Captain", "Deckhand", "Crane Operator", "Quay Lookout", "Quay Worker" };
             for (int i = 0; i < crew.workers.Length; i++)
             {
                 // The default prefab contains only the passive rig/presentation.
@@ -149,25 +152,31 @@ namespace BarPromenade
             CraneHandsMatch = true;
             if (port.ShorePresentationActive)
             {
-            for (int i = 0; i < 2; i++)
-            {
-                var actor = workers[i + 2];
-                actor.transform.SetPositionAndRotation(operatorDocks[i].position, port.transform.rotation);
-                float cargoTime = (float)LastSnapshot.SecondsInCargo;
-                bool active = LastSnapshot.ActiveCraneIndex == i;
-                float work = active ? cargoTime < CityPortCycle.LandedAtSeconds ?
-                    EaseWindow(cargoTime, (float)CityPortCycle.LandedAtSeconds, 1f) :
-                    cargoTime >= CityPortCycle.StoredAtSeconds ? EaseWindow(cargoTime - (float)CityPortCycle.StoredAtSeconds,
-                        (float)(CityPortCycle.CargoDurationSeconds - CityPortCycle.StoredAtSeconds), .7f) : 0f : 0f;
-                // A slight planted lean keeps the waist-height controls in
-                // reach even while the operator waits with both hands resting.
-                actor.Apply(VillageResidentAction.StationWork, Mathf.Lerp(1.02f, 1.4f, work));
-                ApplyPlantedTorso(i + 2, .6f, .9f, lifeSeconds + i * 2.1d);
-                ApplyTaskLook(actor, port.Hooks[i].position, work);
-                CraneHandsMatch &= actor.ApplyHandContacts(controlsRight[i].position, controlsLeft[i].position,
-                    CraneHandsWeight());
-            }
-            ApplyShoreWorker(t);
+                var actor = FirstCraneOperator;
+                bool relieve = port.CraneWork.OperatorRelieved;
+                reliefOffset = Mathf.MoveTowards(reliefOffset, relieve ? 1.55f : 0f, lifeDelta * 2.2f);
+                actor.transform.SetPositionAndRotation(operatorDock.position + Vector3.right * reliefOffset, port.transform.rotation);
+                if (reliefOffset > .01f)
+                {
+                    bool stepping = relieve ? reliefOffset < 1.54f : true;
+                    Vector3 facing = stepping ? (relieve ? Vector3.right : Vector3.left) : port.Hooks[0].position - actor.transform.position;
+                    facing.y = 0f;
+                    actor.transform.rotation = Quaternion.LookRotation(facing);
+                    if (stepping) actor.ApplyLocomotion(2.2f, false, (float)lifeSeconds);
+                    else actor.Apply(VillageResidentAction.Idle, (float)(lifeSeconds % 60d));
+                }
+                else
+                {
+                    float work = LastSnapshot.ActiveCraneIndex == 0
+                        ? Mathf.Sin(LastSnapshot.CargoStageProgress * Mathf.PI) : 0f;
+                    actor.Apply(VillageResidentAction.StationWork, Mathf.Lerp(1.02f, 1.4f, work));
+                    ApplyPlantedTorso(2, .6f, .9f, lifeSeconds);
+                    ApplyTaskLook(actor, port.Hooks[0].position, work);
+                    CraneHandsMatch = actor.ApplyHandContacts(controlRight.position, controlLeft.position, CraneHandsWeight());
+                }
+                Stand(QuayLookout, lookoutDock.position, Vector3.forward, (float)(lifeSeconds % 60d), null);
+                ApplyTaskLook(QuayLookout, port.Hooks[0].position);
+                ApplyShoreWorker(t);
             }
             ApplySocialLife();
         }

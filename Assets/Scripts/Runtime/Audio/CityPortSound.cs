@@ -16,12 +16,12 @@ namespace BarPromenade
         public const float ArrivalHornTailSeconds = 7.2f;
         private CityPortController port;
         private Transform engineAnchor, hornAnchor, refrigerationAnchor;
-        private readonly Transform[] driveAnchors = new Transform[2];
-        private readonly AudioSource[] loops = new AudioSource[5];
+        private Transform driveAnchor;
+        private readonly AudioSource[] loops = new AudioSource[4];
         private readonly AudioClip[] clips = new AudioClip[5];
-        private readonly bool[] started = new bool[5];
-        private readonly float[] gain = new float[5];
-        private readonly CityWorkSoundPath[] loopPaths = new CityWorkSoundPath[5];
+        private readonly bool[] started = new bool[4];
+        private readonly float[] gain = new float[4];
+        private readonly CityWorkSoundPath[] loopPaths = new CityWorkSoundPath[4];
         private AudioSource contact, horn;
         private CityWorkSoundPath contactPath, hornPath;
         private AudioClip hornClip, arrivalHornClip;
@@ -31,11 +31,12 @@ namespace BarPromenade
         private long lastArrivalHornCycle = -1, lastDepartureHornCycle = -1;
         private double previousSeconds;
         private bool hasPrevious, paused;
+        private long lastManualBatch = -1;
+        private int lastManualUnit = -1;
         public AudioSource EngineSource => loops[0];
         public AudioSource FirstCraneSource => loops[1];
-        public AudioSource SecondCraneSource => loops[2];
-        public AudioSource TrolleySource => loops[3];
-        public AudioSource RefrigerationSource => loops[4];
+        public AudioSource TrolleySource => loops[2];
+        public AudioSource RefrigerationSource => loops[3];
         public AudioSource ContactSource => contact;
         public AudioSource HornSource => horn;
         public int ContactsPlayed { get; private set; }
@@ -54,8 +55,7 @@ namespace BarPromenade
             sound.hornAnchor = CityPortAssetProvider.FindPart(controller.Vessel.gameObject, "ANCHOR_Horn");
             sound.refrigerationAnchor = CityPortAssetProvider.FindPart(controller.Dock.gameObject,
                 "ANCHOR_WarehouseRefrigeration");
-            for (int i = 0; i < sound.driveAnchors.Length; i++)
-                sound.driveAnchors[i] = CityPortAssetProvider.FindPart(controller.CraneBases[i].gameObject, "ANCHOR_HoistFeed");
+            sound.driveAnchor = CityPortAssetProvider.FindPart(controller.CraneBases[0].gameObject, "ANCHOR_HoistFeed");
             sound.clips[0] = CityOffshoreBoatSynthesis.CreateEngineClip(seed ^ 0x504F5254, 0);
             sound.clips[1] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 0);
             sound.clips[2] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 2);
@@ -64,17 +64,17 @@ namespace BarPromenade
             sound.clips[4] = AudioClip.Create("Port cold-store ventilation", fanSamples.Length, 1,
                 StairwellSoundscapeSynthesis.SampleRate, false);
             sound.clips[4].SetData(fanSamples, 0);
-            string[] names = { "Trawler Diesel", "West Crane Drive", "East Crane Drive", "Cargo Trolley Wheels",
+            string[] names = { "Trawler Diesel", "Crane Drive", "Cargo Trolley Wheels",
                 "Warehouse refrigeration fan" };
             for (int i = 0; i < sound.loops.Length; i++)
             {
                 sound.loops[i] = sound.CreateVoice(names[i], true,
-                    i == 4 ? 1700f : i == 0 ? 4000f : i == 3 ? 4200f : 6500f,
+                    i == 3 ? 1700f : i == 0 ? 4000f : i == 2 ? 4200f : 6500f,
                     out sound.loopPaths[i],
-                    i == 4, i == 4 ? 14f : i == 0 ? 48f : 32f);
-                int clipIndex = i == 4 ? 4 : i == 0 ? 0 : i == 3 ? 2 : 1;
+                    i == 3, i == 3 ? 14f : i == 0 ? 48f : 32f);
+                int clipIndex = i == 3 ? 4 : i;
                 sound.loops[i].clip = sound.clips[clipIndex];
-                sound.loops[i].pitch = i == 3 ? .62f : i == 2 ? .92f : 1f;
+                sound.loops[i].pitch = i == 2 ? .62f : 1f;
             }
             sound.contact = sound.CreateVoice("Cargo Landing", false, 6500f, out sound.contactPath);
             sound.contact.clip = sound.clips[3];
@@ -95,6 +95,7 @@ namespace BarPromenade
             sound.previousSeconds = controller.ElapsedSeconds;
             sound.hasPrevious = true;
             sound.IsInitialized = true;
+            controller.CraneWork.LandedOnTrolley += sound.OnManualLanding;
             sound.SyncAnchors();
             return sound;
         }
@@ -161,13 +162,9 @@ namespace BarPromenade
                 if (before.CycleIndex == now.CycleIndex && before.CargoIndex == now.CargoIndex &&
                     before.Stage == CityPortCycleStage.Unload && now.Stage == CityPortCycleStage.Unload &&
                     before.SecondsInCargo < CityPortCycle.LandedAtSeconds &&
-                    now.SecondsInCargo >= CityPortCycle.LandedAtSeconds)
-                {
-                    contact.transform.position = port.Cargo[now.CargoIndex].position;
-                    contactPath.ApplyContact(.36f, port.Cargo[now.CargoIndex]);
-                    contact.Play();
-                    ContactsPlayed++;
-                }
+                    now.SecondsInCargo >= CityPortCycle.LandedAtSeconds &&
+                    (now.CycleIndex != lastManualBatch || now.CargoIndex != lastManualUnit))
+                    PlayLanding(port.Cargo[now.CargoIndex]);
             }
             previousSeconds = seconds;
             hasPrevious = true;
@@ -181,22 +178,38 @@ namespace BarPromenade
                 now.CargoStage == CityPortCargoStage.LowerLoad || now.CargoStage == CityPortCargoStage.Return ||
                 (now.CargoStage == CityPortCargoStage.Unhook && now.SecondsInCargo >= 26d);
             float movement = Mathf.Sin(Mathf.Clamp01(now.CargoStageProgress) * Mathf.PI);
-            for (int i = 0; i < 2; i++)
-                SetLoop(i + 1, now.ActiveCraneIndex == i && craneMoves ? .24f * movement : 0f, delta);
+            float drive = port.CraneWork.DrivesHook ? port.CraneWork.DriveGain : craneMoves ? movement : 0f;
+            SetLoop(1, drive * .24f, delta);
             bool cartMoves = now.CargoStage == CityPortCargoStage.Trolley || now.CargoStage == CityPortCargoStage.Return;
-            SetLoop(3, cartMoves ? .16f * movement : 0f, delta);
+            SetLoop(2, cartMoves ? .16f * movement : 0f, delta);
             // Cold storage remains working between deliveries. Its quiet fan
             // belongs to the ceiling unit, with the same pause/distance owner.
-            SetLoop(4, .12f, delta);
+            SetLoop(3, .12f, delta);
+        }
+
+        private void OnManualLanding(long batch, int unit)
+        {
+            lastManualBatch = batch;
+            lastManualUnit = unit;
+            if (isActiveAndEnabled && port.ShorePresentationActive && !GameTimeScaleRuntime.IsPaused &&
+                Audible(contact, port.Trolley.position)) PlayLanding(port.Trolley);
+        }
+
+        private void PlayLanding(Transform source)
+        {
+            contact.transform.position = source.position;
+            contactPath.ApplyContact(.36f, source);
+            contact.Play();
+            ContactsPlayed++;
         }
 
         private void SyncAnchors()
         {
             loops[0].transform.position = engineAnchor.position;
             horn.transform.position = hornAnchor.position;
-            for (int i = 0; i < 2; i++) loops[i + 1].transform.position = driveAnchors[i].position;
-            loops[3].transform.position = port.Trolley.position + Vector3.up * .2f;
-            loops[4].transform.position = refrigerationAnchor.position;
+            loops[1].transform.position = driveAnchor.position;
+            loops[2].transform.position = port.Trolley.position + Vector3.up * .2f;
+            loops[3].transform.position = refrigerationAnchor.position;
         }
 
         private void AdvanceHorn(double seconds, CityPortCycleSnapshot now, bool running, bool continuous, double elapsed)
@@ -327,6 +340,7 @@ namespace BarPromenade
 
         private void OnDestroy()
         {
+            if (port && port.CraneWork) port.CraneWork.LandedOnTrolley -= OnManualLanding;
             OnDisable();
             foreach (AudioSource source in loops) if (source != null) DestroyOwned(source.gameObject);
             if (contact != null) DestroyOwned(contact.gameObject);

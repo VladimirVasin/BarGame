@@ -293,7 +293,7 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 ValidatePortPhysicalBodies(city, port, crew);
 
-                for (int crane = 0; crane < 2; crane++)
+                for (int crane = 0; crane < port.CraneBases.Length; crane++)
                 {
                     double cargo = nextVisit + CityPortCycle.UnloadStartSeconds + crane * CityPortCycle.CargoDurationSeconds;
                     Transform lever = CityPortAssetProvider.FindPart(port.CraneBases[crane].gameObject, "LeverLeft");
@@ -729,7 +729,6 @@ namespace BarPromenade.Tests.PlayMode
             string[] dialogueKeys =
             {
                 CityPortConversationController.ForemanOfferKey,
-                CityPortConversationController.ForemanAcceptKey,
                 CityPortConversationController.ForemanDeclineKey,
                 "city.port.foreman.hero_yes", "city.port.foreman.hero_no"
             };
@@ -742,11 +741,15 @@ namespace BarPromenade.Tests.PlayMode
                 foreach (var entry in catalog.entries)
                     if (entry.key.StartsWith("city.port.", StringComparison.Ordinal))
                         Assert.That(lines.TryAdd(entry.key, entry.value), Is.True, "Duplicate localized port key.");
-                Assert.That(lines.Count, Is.EqualTo(1 + dialogueKeys.Length + 2 * (CityPortConversationCatalog.RestCount + CityPortConversationCatalog.WorkCount +
+                string[] shiftLines = language == "ru"
+                    ? new[] { CityPortConversationController.ForemanAcceptKey, "city.port.foreman.closed" }
+                    : new[] { "city.port.foreman.accept" };
+                Assert.That(lines.Count, Is.EqualTo(1 + dialogueKeys.Length + shiftLines.Length + 2 * (CityPortConversationCatalog.RestCount + CityPortConversationCatalog.WorkCount +
                     CityPortConversationCatalog.GreetingCount + CityPortConversationCatalog.FarewellCount + CityPortConversationCatalog.ForemanCount)));
                 Assert.That(lines[CityPortConversationController.AccessWaitLineKey],
                     Is.EqualTo(language == "ru" ? "Жду тебя, дружище" : "Waiting for you, buddy"));
                 foreach (string key in dialogueKeys) ValidateLine(key);
+                foreach (string key in shiftLines) ValidateLine(key);
                 var ambientText = new HashSet<string>(StringComparer.Ordinal);
                 foreach (CityPortConversationKind kind in Enum.GetValues(typeof(CityPortConversationKind)))
                 for (int variant = 0; variant < CityPortConversationCatalog.Count(kind); variant++)

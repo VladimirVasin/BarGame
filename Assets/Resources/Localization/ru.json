@@ -4141,15 +4141,63 @@
     },
     {
       "key": "city.port.foreman.offer",
-      "value": "Подработать хочешь?"
+      "value": "За кран встанешь?"
     },
     {
-      "key": "city.port.foreman.accept",
-      "value": "Тогда зайди позже."
+      "key": "city.port.foreman.crane",
+      "value": "Пульт у причала. До двух ставь ящики на тележку."
     },
     {
       "key": "city.port.foreman.decline",
       "value": "Ну, как знаешь."
+    },
+    {
+      "key": "city.port.foreman.closed",
+      "value": "Приходи к шести утра. В два смену сдаём."
+    },
+    {
+      "key": "interaction.port_crane_hours",
+      "value": "Смена с 06:00 до 14:00"
+    },
+    {
+      "key": "interaction.port_crane_busy",
+      "value": "Крановщик заканчивает подъём"
+    },
+    {
+      "key": "interaction.port_crane_clear",
+      "value": "Подними крюк над тележкой · Q — отойти"
+    },
+    {
+      "key": "interaction.port_crane_last",
+      "value": "Последний ящик · ЛКМ — отцепить на тележке · Q — сдать пульт"
+    },
+    {
+      "key": "interaction.port_crane_align",
+      "value": "Опусти ящик на настил тележки"
+    },
+    {
+      "key": "interaction.port_crane_cart",
+      "value": "Дождись пустой тележки"
+    },
+    {
+      "key": "interaction.port_crane_loop",
+      "value": "Подведи крюк к петле ящика"
+    },
+    {
+      "key": "interaction.port_crane",
+      "value": "E — встать за пульт"
+    },
+    {
+      "key": "interaction.port_crane_wait",
+      "value": "Ждать разгрузки · Q — отойти"
+    },
+    {
+      "key": "interaction.port_crane_pick",
+      "value": "A/D — поворот · W/S — вылет · колесо — крюк · ЛКМ — зацепить · Q — отойти"
+    },
+    {
+      "key": "interaction.port_crane_land",
+      "value": "Ящик на тележку · колесо — крюк · ЛКМ — отцепить · Q — отойти"
     },
     {
       "key": "interaction.talk_port_foreman",

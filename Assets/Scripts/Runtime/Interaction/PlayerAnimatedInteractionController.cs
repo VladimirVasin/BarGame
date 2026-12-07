@@ -256,6 +256,7 @@ namespace BarPromenade
         private PlayerAnimatedInteractionPose exitPose;
         private bool isPositioning;
         private bool entryPoseSettled;
+        private bool settleOnSupport;
         private int entryPoseSettledFrame = -1;
         private bool placeAtExitOnCompletion;
         private bool ownsClipPresentation;
@@ -649,7 +650,8 @@ namespace BarPromenade
             PlayerAnimatedInteractionPose authoredEntryPose,
             Vector3 actionHipPosition,
             PlayerAnimatedInteractionPose authoredExitPose,
-            float initialVerticalTolerance)
+            float initialVerticalTolerance,
+            bool settleOnSupport = false)
         {
             return BeginPositionedInternal(
                 definition,
@@ -657,7 +659,8 @@ namespace BarPromenade
                 actionHipPosition,
                 authoredExitPose,
                 null,
-                initialVerticalTolerance);
+                initialVerticalTolerance,
+                settleOnSupport: settleOnSupport);
         }
 
         public bool BeginPositioned(
@@ -745,7 +748,8 @@ namespace BarPromenade
                 PlayerMotor.InteractionVerticalTolerance,
             IReadOnlyList<Vector3> entryApproachWaypoints = null,
             int entryApproachWaypointCount = 0,
-            float waypointArrivalRadius = ApproachWaypointArrivalRadius)
+            float waypointArrivalRadius = ApproachWaypointArrivalRadius,
+            bool settleOnSupport = false)
         {
             authoredEntryPose.Validate(nameof(authoredEntryPose));
             authoredExitPose.Validate(nameof(authoredExitPose));
@@ -781,6 +785,7 @@ namespace BarPromenade
 
             entryPose = authoredEntryPose;
             exitPose = authoredExitPose;
+            this.settleOnSupport = settleOnSupport;
             standHip = authoredEntryPose.HipPosition;
             actionHip = actionHipPosition;
             exitHip = authoredExitPose.HipPosition;
@@ -1275,10 +1280,10 @@ namespace BarPromenade
                 return;
             }
 
-            if (player.Motor.MoveTowardsInteractionPose(
-                    entryPose.RootPosition,
-                    entryPose.RootRotation,
-                    seconds))
+            bool arrived = settleOnSupport
+                ? player.Motor.MoveTowardsSupportedInteractionPose(entryPose.RootPosition, entryPose.RootRotation, seconds)
+                : player.Motor.MoveTowardsInteractionPose(entryPose.RootPosition, entryPose.RootRotation, seconds);
+            if (arrived)
             {
                 SettleAtEntryPose();
                 return;
