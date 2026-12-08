@@ -11,13 +11,18 @@ namespace BarPromenade.Rendering
         private static readonly int SkyEye = Shader.PropertyToID("_SkyEye");
         private static readonly int VillageFrame = Shader.PropertyToID("_VillageFrame");
         private static readonly int Tracks = Shader.PropertyToID("_SkyTracks");
+        private static readonly int RidgeLift = Shader.PropertyToID("_RidgeLift");
+        private static readonly int EclipseDisc = Shader.PropertyToID("_EclipseDisc");
+        private static readonly int CoronaPhase = Shader.PropertyToID("_CoronaPhase");
+        private static readonly int ValleyGlow = Shader.PropertyToID("_ValleyGlow");
         private Material material;
 
         private sealed class Data
         {
             public TextureHandle Source;
             public Material Material;
-            public Vector4 Settings, SkyEye;
+            public Vector4 Settings, SkyEye, EclipseDisc;
+            public float RidgeLift, CoronaPhase, ValleyGlow;
             public Vector4[] SkyTracks;
             public Matrix4x4 VillageFrame;
         }
@@ -49,7 +54,10 @@ namespace BarPromenade.Rendering
                 data.Material = material;
                 data.Settings = settings;
                 data.SkyTracks = OpeningNightmareStage.SkyTracks;
-                OpeningNightmareStage.GetSkyFrame(camera, out data.VillageFrame, out data.SkyEye);
+                OpeningNightmareStage.GetSkyFrame(camera, out data.VillageFrame, out data.SkyEye, out data.RidgeLift);
+                data.EclipseDisc = OpeningNightmareStage.EclipseDisc(data.SkyEye);
+                data.CoronaPhase = OpeningNightmareStage.CoronaPhase;
+                data.ValleyGlow = OpeningNightmareStage.ValleyGlow(data.SkyEye);
                 pass.UseTexture(source);
                 pass.UseTexture(resources.cameraDepthTexture);
                 pass.SetRenderAttachment(output, 0, AccessFlags.WriteAll);
@@ -59,6 +67,10 @@ namespace BarPromenade.Rendering
                     d.Material.SetVectorArray(Tracks,d.SkyTracks);
                     d.Material.SetMatrix(VillageFrame, d.VillageFrame);
                     d.Material.SetVector(SkyEye, d.SkyEye);
+                    d.Material.SetFloat(RidgeLift, d.RidgeLift);
+                    d.Material.SetVector(EclipseDisc,d.EclipseDisc);
+                    d.Material.SetFloat(CoronaPhase,d.CoronaPhase);
+                    d.Material.SetFloat(ValleyGlow,d.ValleyGlow);
                     Blitter.BlitTexture(ctx.cmd, (RTHandle)d.Source, new Vector4(1, 1, 0, 0), d.Material, 0);
                 });
             }

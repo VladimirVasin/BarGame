@@ -114,6 +114,7 @@ namespace BarPromenade
             var root = body.transform;
             Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(eye.rotation*Vector3.forward,Vector3.up).normalized,Vector3.up);
             if (cabin) facing = set.rotation;
+            if (Phase == OpeningDreamPhase.Threshold) facing = set.rotation*Quaternion.Euler(0,bodyYaw,0);
             if (Phase == OpeningDreamPhase.Street)
             {
                 root.SetPositionAndRotation(walker.transform.position,set.rotation*Quaternion.Euler(0,bodyYaw,0));

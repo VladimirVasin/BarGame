@@ -14,7 +14,8 @@ Shader "Bar Promenade/Opening Nightmare Fold"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             CBUFFER_START(UnityPerMaterial)
-                float4 _Fold, _SkyEye;
+                float4 _Fold, _SkyEye, _EclipseDisc;
+                float _RidgeLift, _CoronaPhase, _ValleyGlow;
                 float4x4 _VillageFrame;
                 float4 _SkyTracks[8];
             CBUFFER_END
@@ -40,6 +41,94 @@ Shader "Bar Promenade/Opening Nightmare Fold"
                 return (24+11*sin(index*1.8)) * (1-saturate((abs(offset)-2.6)/20.5));
             }
 
+            // A prominence leaves the limb as a ribbon. Its two edges separate
+            // in the middle and draw together again around a hooked, finer tip.
+            float2 Prominence(float radius, float bearing, float root, float reach, float curl, float width)
+            {
+                float phase = _CoronaPhase;
+                float lift = sin(2*phase+3.8*root);
+                float u = saturate((radius-.98)/(reach*(1+.15*lift)));
+                float arch = sin(3.14159*u);
+                float axis = root + curl*(.80*arch-.54*smoothstep(.42,1,u));
+                axis += arch*(.12*sin(4*u-phase+2*root) + .22*curl*sin(7.7*u-2*phase+root));
+                float offset = bearing-axis;
+                float side = (offset-6.283185*floor(offset/6.283185+.5))*radius;
+                float taper = 1-.93*u;
+                float w = width*taper+.003;
+                float fork = curl*(.43+.11*lift)*arch*arch;
+                float d = min(abs(side),abs(side-fork));
+                float tip = 1-smoothstep(.84,1,u);
+                // Bright knots travel from footpoint to tip along the folding strands.
+                float flow = .5+.5*cos(16*u-6*phase+root+1.4*sin(7*u-2*phase-root));
+                float threads = exp2(-1.8*d/w)*tip*(.55+.65*flow);
+                float gas = exp2(-abs(side-.45*fork)/(1.9*w+.30*abs(fork)))*tip;
+                return float2(threads,gas);
+            }
+
+            // A low loop of plasma returns to the limb at a second footpoint.
+            float PlasmaLoop(float2 disc, float2 root, float2 along, float2 size, float warp)
+            {
+                float2 offset = disc-root;
+                float2 p = float2(dot(offset,along),dot(offset,float2(-along.y,along.x)))/size;
+                float edge = abs(length(p)-1+warp);
+                return exp2(-8*edge);
+            }
+
+            half3 EclipseScatter(half3 color, half strength)
+            {
+                half luminance = dot(color,half3(.25,.62,.13));
+                half3 crimson = half3(color.r+.58*luminance,.28*color.g,.40*color.b);
+                return lerp(color,crimson,strength);
+            }
+
+            half3 EclipseSky(half3 sky, float3 ray, float wool, float wisps)
+            {
+                float facing = dot(ray,_EclipseDisc.xyz);
+                const float coronaExtent = 3.55;
+                if (facing <= 0 || facing*facing*(1+coronaExtent*coronaExtent*_EclipseDisc.w*_EclipseDisc.w)<1 ||
+                    _SkyEye.z < -159) return sky;
+                float3 right = normalize(float3(1,0,0)-_EclipseDisc.x*_EclipseDisc.xyz);
+                float3 up = cross(_EclipseDisc.xyz,right);
+                float2 disc = float2(dot(ray,right),dot(ray,up))/(facing*_EclipseDisc.w);
+                float r = length(disc);
+                if (r > coronaExtent) return sky;
+                float angle = atan2(disc.y,disc.x);
+                float aa = clamp(fwidth(r),.0015,.055);
+                half3 umbra = half3(.006,.0035,.006);
+                if (r < .986-aa) return umbra;
+
+                float2 radials = disc/max(r,.001);
+                float2 drift = float2(cos(_CoronaPhase),sin(_CoronaPhase));
+                // Small moving cells refract the bright edge; the umbra stays centred on the roof.
+                float2 seeing = float2(cos(4*_CoronaPhase),sin(4*_CoronaPhase));
+                float cells = CloudNoise(radials*19+1.9*seeing);
+                float rimRadius = 1+.023*(cells-.5);
+                float h = max(0,r-rimRadius);
+                float eddies = CloudNoise(radials*9 + disc*1.2 + 1.35*drift);
+                float streaks = CloudNoise(radials*46 + disc*3.6 + 1.6*seeing);
+                float haze = exp2(-1.85*h)*(.78+.22*wool);
+                half3 redSky = lerp(sky,half3(.30,.006,.018),haze*.94);
+                float warp = CloudNoise(disc*2.4+.55*drift)-.5;
+                angle += warp*(.016+.27*smoothstep(0,1.3,h));
+                float2 plumes = Prominence(r,angle, .14,1.36, .43,.137);
+                plumes = max(plumes,Prominence(r,angle, .84, .69,-.57,.087));
+                plumes = max(plumes,Prominence(r,angle,1.91,2.05, .84,.166));
+                plumes = max(plumes,Prominence(r,angle,2.58,1.09,-.62,.091));
+                plumes = max(plumes,Prominence(r,angle,-2.86,1.74,.68,.100));
+                plumes = max(plumes,Prominence(r,angle,-1.93, .92,-.43,.078));
+                plumes = max(plumes,Prominence(r,angle,-.80,1.38,-.66,.095));
+                float loops = max(PlasmaLoop(disc,float2(.83,.57),float2(.55,-.835),float2(.47,.23+.06*drift.x),warp*.19),
+                    PlasmaLoop(disc,float2(-.72,-.82),float2(.88,-.475),float2(.68,.29+.08*drift.y),warp*.26));
+                float fringe = exp2(-h*(5+26*eddies))*(.16+.84*streaks);
+                float limb = exp2(-h/max(aa,.012+.035*eddies))*(.57+.60*cells);
+                float veil = .72+.28*wisps;
+                redSky = lerp(redSky,half3(.40,.008,.025),saturate(1.38*plumes.y+.48*loops)*veil);
+                redSky += veil*(half3(.68,.025,.040)*(plumes.x+fringe+.74*loops) +
+                                half3(.96,.26,.14)*limb);
+                half3 eclipse = lerp(umbra,redSky,smoothstep(rimRadius-aa,rimRadius+aa,r));
+                return lerp(eclipse,sky,smoothstep(2.85,coronaExtent,r));
+            }
+
             half3 CloudRange(float2 uv)
             {
                 float3 farPoint = ComputeWorldSpacePosition(uv, UNITY_RAW_FAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
@@ -59,7 +148,7 @@ Shader "Bar Promenade/Opening Nightmare Fold"
                 float detail = CloudNoise(cloud*2.13 + billow*2.7);
                 float wisps = CloudNoise(cloud*float2(5.1,3.2) + detail*3.4);
                 float wool = .54*billow + .31*detail + .15*wisps;
-                float ceiling = lerp(51,26,march);
+                float ceiling = lerp(51,26,march) + _RidgeLift*toRidge;
                 float edge = section.y - (ceiling-.76*ridge) + (wool-.5)*12;
                 float front = smoothstep(-1.7,2.7,edge);
                 float distant = smoothstep(-6.5,2.5,edge + 5.5 + 2.5*detail);
@@ -90,7 +179,7 @@ Shader "Bar Promenade/Opening Nightmare Fold"
                 float shoulder = frac(chain);
                 float spur = min(shoulder/.34,(1-shoulder)/.66);
                 float elevation = asin(clamp(ray.y,-1,1));
-                float rim = elevation - (.67-.49*spur+.055*sin(bearing*3)+.038*(wool-.5));
+                float rim = elevation - _RidgeLift - (.67-.49*spur+.055*sin(bearing*3)+.038*(wool-.5));
                 float overhang = smoothstep(-.014,.023,rim);
                 half3 underRock = lerp(half3(.066,.087,.096),half3(.255,.284,.286),
                     saturate(.32+.51*wool+.19*facets+.15*step(.34,shoulder)));
@@ -114,7 +203,18 @@ Shader "Bar Promenade/Opening Nightmare Fold"
                     }
                     sky *= 1-.40*marks;
                 }
-                return sky;
+                float sunward = saturate(.5+.5*dot(ray,_EclipseDisc.xyz));
+                sky = EclipseScatter(sky,_ValleyGlow*(.62+.38*sunward*sunward));
+                return EclipseSky(sky,ray,wool,wisps);
+            }
+
+            // Integral of a linear density ramp along the cableway cutting.
+            // The same length of fog obscures a lamp, bare timber and the sky.
+            float BankIntegral(float z)
+            {
+                float d = max(0, -107-z);
+                float ramp = min(d,23);
+                return ramp*(d-.5*ramp)/23;
             }
 
             half4 FoldFragment(Varyings input) : SV_Target
@@ -147,21 +247,38 @@ Shader "Bar Promenade/Opening Nightmare Fold"
                 float amber = saturate((color.r - color.b) * 2.2);
                 cold = lerp(cold, color, amber);
                 float aerial = smoothstep(8.0, 92.0, depth) * (1.0 - _Fold.z);
-                cold = lerp(cold, half3(0.19, 0.222, 0.216), aerial * .76 * (1.0-.72*amber));
+                half outdoorGlow = _ValleyGlow*_SkyEye.w;
+                cold = EclipseScatter(cold,.30*outdoorGlow*(1-amber));
+                half3 valleyAir = EclipseScatter(half3(.19,.222,.216),outdoorGlow);
+                cold = lerp(cold, valleyAir, aerial * .76 * (1.0-.72*amber));
                 half3 result = lerp(color, cold, _Fold.w);
                 if (_SkyEye.w > 0)
                 {
                     float2 backdropUV = saturate(.5 + warped);
                     float deviceDepth = SampleSceneDepth(backdropUV);
                     if (abs(deviceDepth - UNITY_RAW_FAR_CLIP_VALUE) < .000001)
-                        // The fold moves the silhouettes, but a ray into the clear sky
-                        // always samples the vault in its actual world direction.
                         result = lerp(result, CloudRange(uv), _SkyEye.w);
+                    #if !UNITY_REVERSED_Z
+                        deviceDepth = lerp(UNITY_NEAR_CLIP_VALUE,1,deviceDepth);
+                    #endif
+                    float3 world = ComputeWorldSpacePosition(backdropUV,deviceDepth,UNITY_MATRIX_I_VP);
+                    float3 path = mul((float3x3)_VillageFrame,world-_WorldSpaceCameraPos);
+                    if (min(_SkyEye.z,_SkyEye.z+path.z) < -107)
+                    {
+                        float density = abs(path.z) < .01 ? saturate((-107-_SkyEye.z)/23) :
+                            (BankIntegral(_SkyEye.z)-BankIntegral(_SkyEye.z+path.z))/path.z;
+                        float metres = length(path);
+                        float opacity = smoothstep(5,24,metres*density)*_SkyEye.w;
+                        half3 fog = lerp(half3(.23,.265,.27),half3(.36,.39,.39),
+                            saturate(.47+.65*path.y/max(.01,metres)));
+                        fog = EclipseScatter(fog,_ValleyGlow);
+                        result = lerp(result,fog,opacity);
+                    }
                 }
                 // The distant well drops into darkness. Only real geometry at the
                 // foot of the shaft comes into view as the camera reaches it.
-                float wellHaze = smoothstep(.62,.97,_Fold.z)*_Fold.w*smoothstep(17,44,depth);
-                result = lerp(result,half3(.013,.017,.017),wellHaze);
+                float wellHaze = smoothstep(.62,.97,_Fold.z)*_Fold.w*smoothstep(23,62,depth);
+                result = lerp(result,half3(.014,.022,.022),wellHaze);
                 return half4(result, 1);
             }
             ENDHLSL

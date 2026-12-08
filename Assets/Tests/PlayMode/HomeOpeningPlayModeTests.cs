@@ -112,7 +112,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(overlay.DisplayedProgress, Is.Zero);
                 Assert.That(overlay.Camera, Is.Null);
                 Assert.That(overlay.HasArtwork, Is.False);
-                string loadingCapture = CaptureNewGameLoadingFrame("loading-start");
+                string loadingCapture = CaptureOpeningGameView("loading-start","BARGAME_CAPTURE_NEW_GAME_LOADING_DIR");
                 string readyCapture = null;
                 float lastProgress = 0f;
                 bool sawCompleteCover = false;
@@ -137,7 +137,7 @@ namespace BarPromenade.Tests.PlayMode
                         sawCompleteCover = true;
                         Assert.That(composingHome, Is.Not.Null);
                         Assert.That(composingHome.IsInitialized, Is.True);
-                        readyCapture = CaptureNewGameLoadingFrame("loading-ready");
+                        readyCapture = CaptureOpeningGameView("loading-ready","BARGAME_CAPTURE_NEW_GAME_LOADING_DIR");
                     }
                     Assert.That(ready, Is.False);
                     yield return null;
@@ -176,12 +176,12 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        private static string CaptureNewGameLoadingFrame(string name)
+        private static string CaptureOpeningGameView(string name, string folderVariable)
         {
-            string folder = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_NEW_GAME_LOADING_DIR");
+            string folder = System.Environment.GetEnvironmentVariable(folderVariable);
             if (string.IsNullOrEmpty(folder)) return null;
             Assert.That(Application.isBatchMode, Is.False,
-                "IMGUI loading captures need a graphics-enabled Editor with visible Game View.");
+                "IMGUI captures need a graphics-enabled Editor with visible Game View.");
             Assert.That(SystemInfo.graphicsDeviceType,
                 Is.Not.EqualTo(UnityEngine.Rendering.GraphicsDeviceType.Null));
             System.IO.Directory.CreateDirectory(folder);
@@ -202,17 +202,48 @@ namespace BarPromenade.Tests.PlayMode
             var a = dream.ArrivingCar;
             var b = dream.DescendingCar;
             var party = dream.PassingParty;
-            Assert.That(b.GetComponentsInChildren<VillageResidentPresentation>(), Has.Length.EqualTo(3));
+            Assert.That(b.GetComponentsInChildren<AudioSource>(true).Any(source =>
+                source.clip && source.clip.name == "bar_theme"),Is.False,"The passing cabin has only diegetic sound effects.");
+            Transform wrist = CityPedestrianHandProps.FindSocket(party.StandingPassenger.ModelRoot,"hand.L");
+            Transform elbow = wrist.parent, shoulder = elbow.parent;
+            Assert.That(b.GetComponentsInChildren<VillageResidentPresentation>(true), Has.Length.EqualTo(3));
             float branchSum = a.localPosition.z + b.localPosition.z;
-            Transform wheel = a.parent.Find("Station bullwheel");
+            float? previousZ = b.localPosition.z;
+            float minPassSpeed = float.PositiveInfinity, maxPassSpeed = 0;
+            bool measuredMidspan = false;
+            Transform wheel = a.parent.Find("Sliding return carriage/Station bullwheel");
+            Transform weight = a.parent.Find("Guided counterweight");
+            Vector3 restingWeight = weight.localPosition, bottleStart = party.LooseBottle.localPosition;
+            float maxBraceError = 0, braceSeconds = 0;
+            float fingersOpen = 0, stretchedCheek = 0, visibleNapes = 0;
+            Assert.That(b.Find("Cage_Oxide"),Is.Not.Null);
+            Assert.That(a.Find("Cage_Oxide"),Is.Null);
+            var napes = b.Find("Cage_Wax").GetComponent<Renderer>();
+            var manFace = b.GetComponentsInChildren<Transform>(true).Single(t => t.name == "Drinker face");
+            float nearFaces = 0, maxRoll = 0, maxWeightLift = 0, rolled = 0, rideDuration = 0;
+            var span = a.parent.Find("Loaded rope span");
+            Assert.That(span.GetComponentInChildren<MeshRenderer>(),Is.Not.Null);
+            var mouse = InputSystem.AddDevice<Mouse>();
+            mouse.MakeCurrent();
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            float autoYaw = 0, manualYaw = 0;
+            const float sampleStep = 1f/24;
+            var arrivals = new[] { a,b };
             Assert.That(wheel, Is.Not.Null);
-            Assert.That(a.parent.GetComponentsInChildren<Transform>().Count(t => t.name.StartsWith("Guide roller")),Is.EqualTo(6));
+            Assert.That(a.parent.GetComponentsInChildren<Transform>().Count(t => t.name.StartsWith("Guide roller")),Is.EqualTo(10));
+            Assert.That(a.localPosition.z,Is.LessThan(-195f));
             Quaternion startWheel = wheel.localRotation;
             float maxWheelTurn = 0f;
             float contact = float.PositiveInfinity, miss = 0f, visible = 0f;
             var frameView = Camera.main;
+            GameCursor.SetApplicationFocused(true);
+            var entryForward = a.parent.forward;
             HomeBedSceneCapture recording = null;
-            Time.captureDeltaTime = 1f/24;
+            Time.captureDeltaTime = sampleStep;
             if (System.Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_CABIN") == "1")
             {
                 recording = home.gameObject.AddComponent<HomeBedSceneCapture>();
@@ -220,14 +251,86 @@ namespace BarPromenade.Tests.PlayMode
             }
             try
             {
-                for (int frame=0;frame<450 && dream.Phase == OpeningDreamPhase.Cabin;frame++)
+                for (int frame=0;frame<1760 && dream.Phase == OpeningDreamPhase.Cabin;frame++)
                 {
                     yield return null;
                     Assert.That(a.localPosition.z+b.localPosition.z, Is.EqualTo(branchSum).Within(.003f));
+                    rideDuration += Time.deltaTime;
+                    float gap = b.localPosition.z-a.localPosition.z;
+                    if (gap is < 34 and > 18)
+                    {
+                        Assert.That(Vector3.Angle(frameView.transform.forward,entryForward),Is.LessThan(.35f));
+                        Assert.That(frameView.fieldOfView,Is.EqualTo(65f).Within(.1f));
+                    }
+                    if (gap is <= 18 and > -14)
+                    {
+                        Vector3 rear = napes.bounds.center;
+                        AimWithMouse(mouse,a.parent,Vector3.Lerp(party.FaceCentre,rear,Mathf.InverseLerp(-1,-7,gap)));
+                    }
+                    if (Mathf.Abs(gap)<35 && previousZ.HasValue)
+                    {
+                        float speed = (previousZ.Value-b.localPosition.z)/Time.deltaTime;
+                        minPassSpeed = Mathf.Min(minPassSpeed,speed);
+                        maxPassSpeed = Mathf.Max(maxPassSpeed,speed);
+                    }
+                    previousZ = b.localPosition.z;
+                    maxRoll = Mathf.Max(maxRoll,Vector3.Angle(b.up,b.parent.up));
+                    maxWeightLift = Mathf.Max(maxWeightLift,weight.localPosition.y-restingWeight.y);
+                    rolled = Mathf.Max(rolled,party.LooseBottle.localPosition.x-bottleStart.x);
+                    Assert.That(wheel.parent.localPosition.z,Is.EqualTo(restingWeight.y-weight.localPosition.y).Within(.002f));
+                    if (frame == 709)
+                    {
+                        Vector3 hold = a.position, loose = party.LooseBottle.position;
+                        using (GameTimeScaleRuntime.AcquirePause())
+                        {
+                            yield return null;
+                            yield return null;
+                            Assert.That(a.position,Is.EqualTo(hold));
+                            Assert.That(party.LooseBottle.position,Is.EqualTo(loose));
+                        }
+                        // LateUpdate resumes after the next sample. Start a fresh pair of frames.
+                        previousZ = null;
+                    }
+                    if (!measuredMidspan && gap <= 0)
+                    {
+                        measuredMidspan = true;
+                        Assert.That(span.localScale.y,Is.GreaterThan(1.65f));
+                        // The jaw and the rendered span intersect at the loaded knot.
+                        const float midZ = -146.5f;
+                        float u = (a.localPosition.z+157f)/21f;
+                        float rest = 3.4f+(-91f-a.localPosition.z)*1.7f/31f;
+                        Vector3 jaw = a.parent.InverseTransformPoint(a.TransformPoint(Vector3.up*3.3f));
+                        Assert.That(a.localPosition.z,Is.EqualTo(midZ).Within(3.5f));
+                        Assert.That(jaw.y,Is.EqualTo(rest-1.575f*u*(1-u)*span.localScale.y).Within(.025f));
+                    }
+                    if (frame == 1600)
+                    {
+                        GameCursor.SetApplicationFocused(true);
+                        autoYaw = frameView.transform.eulerAngles.y;
+                        inputFixture.Set(mouse.delta,new Vector2(450,0),queueEventOnly:true);
+                    }
+                    if (frame == 1634)
+                    {
+                        manualYaw = frameView.transform.eulerAngles.y;
+                        Assert.That(Mathf.DeltaAngle(autoYaw,manualYaw),Is.InRange(39,51));
+                    }
+                    if (frame == 1692)
+                        Assert.That(Mathf.Abs(Mathf.DeltaAngle(manualYaw,frameView.transform.eulerAngles.y)),Is.LessThan(2));
+                    if (frame is 64 or 520 or 699 or 736 or 749 or 758 or 770 or 792 or 814 or 914 or 1050 or 1565)
+                        CaptureNewGameFrame("ravine-"+frame);
+                    if (party.IsBraced && Mathf.Abs(gap)<4)
+                    {
+                        braceSeconds += Time.deltaTime;
+                        if (party.FingerClosure < .10f) fingersOpen += Time.deltaTime;
+                        Assert.That(Vector3.Dot(elbow.position-shoulder.position,b.up),Is.LessThan(0));
+                        float bend = Vector3.Angle(shoulder.position-elbow.position,wrist.position-elbow.position);
+                        Assert.That(bend,Is.InRange(30f,158f),"The standing passenger braces with a bent elbow.");
+                        maxBraceError = Mathf.Max(maxBraceError,Vector3.Distance(party.HandOnRail,party.RailContact));
+                    }
                     maxWheelTurn = Mathf.Max(maxWheelTurn,Quaternion.Angle(startWheel,wheel.localRotation));
                     if (frame%4 == 0)
                     {
-                        foreach (var car in new[] { a,b })
+                        foreach (var car in arrivals)
                         {
                             Collider[] nearby = Physics.OverlapBox(car.TransformPoint(Vector3.up*1.59f),
                                 new Vector3(1.02f,1.75f,1.14f),car.rotation,1<<car.gameObject.layer);
@@ -236,7 +339,23 @@ namespace BarPromenade.Tests.PlayMode
                         }
                     }
                     Vector3 p = frameView.WorldToViewportPoint(party.FaceCentre);
-                    if (party.Pouring && p.z>0 && p.x>.08f && p.x<.92f && p.y>.1f && p.y<.9f)
+                    bool framed = p.z>0 && p.x>.08f && p.x<.92f && p.y>.1f && p.y<.9f;
+                    if (framed && Mathf.Abs(gap)<4f) nearFaces += Time.deltaTime;
+                    if (framed && party.CheekSpan > .10f && Mathf.Abs(gap)<6f)
+                    {
+                        stretchedCheek += Time.deltaTime;
+                        Assert.That(b.InverseTransformPoint(manFace.position).z,Is.GreaterThan(-.91f),
+                            "The man's face must stay in front of the rear boards as the kiss opens.");
+                    }
+                    if (gap < -2 && gap > -10)
+                    {
+                        Vector3 back = napes.bounds.center;
+                        Vector3 onScreen = frameView.WorldToViewportPoint(back);
+                        if (Vector3.Dot((frameView.transform.position-back).normalized,-b.forward)>.55f &&
+                            onScreen.z>0 && onScreen.x>.1f && onScreen.x<.9f && onScreen.y>.1f && onScreen.y<.9f)
+                            visibleNapes += Time.deltaTime;
+                    }
+                    if (party.Pouring && framed)
                     {
                         visible += Time.deltaTime;
                         contact = Mathf.Min(contact,party.KissDistance);
@@ -245,15 +364,146 @@ namespace BarPromenade.Tests.PlayMode
                 }
             }
             finally { if (recording) recording.Complete(); }
-            TestContext.Out.WriteLine($"Visible pour {visible:F2}s, closest lips {contact:F3}m, glass miss {miss:F3}m");
+            TestContext.Out.WriteLine($"Ride {rideDuration:F2}s, pass speed {minPassSpeed:F3}–{maxPassSpeed:F3}m/s, faces {nearFaces:F2}s, roll {maxRoll:F1}°, weight {maxWeightLift:F2}m, grip error {maxBraceError:F3}m. Visible pour {visible:F2}s, closest lips {contact:F3}m, glass miss {miss:F3}m");
             Assert.That(dream.Phase,Is.EqualTo(OpeningDreamPhase.Street));
             Assert.That(maxWheelTurn,Is.GreaterThan(165f));
-            Assert.That(visible,Is.InRange(.5f,3.7f));
+            Assert.That(rideDuration,Is.InRange(71f,72.4f));
+            Assert.That(measuredMidspan,Is.True);
+            Assert.That(minPassSpeed,Is.GreaterThan(1.5f),"The cage must carry its travelling speed through the pass.");
+            Assert.That(maxPassSpeed-minPassSpeed,Is.LessThan(.015f),"The haul rope must run evenly from approach to departure.");
+            Assert.That(nearFaces,Is.InRange(2f,2.6f));
+            Assert.That(braceSeconds,Is.GreaterThan(2f));
+            Assert.That(fingersOpen,Is.GreaterThan(1.8f),"Fingers open while the fused palm holds the rail.");
+            Assert.That(stretchedCheek,Is.GreaterThan(1.8f),"The cheek remains joined across a visible gap.");
+            Assert.That(visibleNapes,Is.GreaterThan(1f),"The rear boards come into view before the fog.");
+            Assert.That(maxBraceError,Is.LessThan(.025f),"The braced hand must reach the measured rail.");
+            Assert.That(maxRoll,Is.InRange(10f,13f));
+            Assert.That(maxWeightLift,Is.InRange(.22f,.26f));
+            Assert.That(weight.localPosition,Is.EqualTo(restingWeight));
+            Assert.That(rolled,Is.InRange(.88f,.94f));
+            OpeningNightmareStage.GetSkyFrame(frameView,out _,out _,out float atExit);
+            Vector3 stopped = a.position;
+            yield return new WaitForSeconds(2.8f);
+            OpeningNightmareStage.GetSkyFrame(frameView,out _,out _,out float settled);
+            Assert.That(settled-atExit,Is.GreaterThan(.035f));
+            Assert.That(Vector3.Distance(a.position,stopped),Is.LessThan(.03f));
+            // Watch the return run from the same spot where the player steps off.
+            var localLook = a.parent.InverseTransformDirection(frameView.transform.forward);
+            float turnBack = Mathf.DeltaAngle(Mathf.Atan2(localLook.x,localLook.z)*Mathf.Rad2Deg,180);
+            float lookLevel = -Mathf.Asin(localLook.y)*Mathf.Rad2Deg;
+            yield return LookInDream(mouse,new Vector2(turnBack*10,lookLevel*10));
+            yield return new WaitForSeconds(7f);
+            Assert.That(a.localPosition.z,Is.LessThan(-98));
+            CaptureNewGameFrame("ravine-departure");
+            using (GameTimeScaleRuntime.AcquirePause())
+            {
+                Vector3 held = a.position;
+                yield return null;
+                yield return null;
+                Assert.That(a.position,Is.EqualTo(held));
+            }
+            yield return new WaitForSeconds(21f);
+            Assert.That(a.localPosition.z,Is.LessThan(-145));
+            Assert.That(b.localPosition.z,Is.LessThan(-145));
+            Assert.That(a.localPosition.z+b.localPosition.z,Is.EqualTo(branchSum).Within(.003f));
+            CaptureNewGameFrame("ravine-empty-platform");
+            Assert.That(visible,Is.InRange(1.4f,3.7f));
             Assert.That(contact,Is.LessThan(.09f));
             Assert.That(miss,Is.GreaterThan(.065f));
-            Assert.That(party.Music.isPlaying,Is.False);
             Assert.That(home.AlarmClock.DisplayedTime,Is.EqualTo("05:00"));
             Assert.That(GameSessionState.IsGameTimeRunning,Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator NewGame_PrologueInkJoinsFineSnowUnderMouseLook()
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu,LoadSceneMode.Single);
+            Assert.That(Object.FindAnyObjectByType<StartMenuRoot>().ConfirmSelection(),Is.True);
+            HomeInteriorRoot home = null;
+            yield return WaitForNewGameHome(value => home = value);
+            var dream = home.Sleep.OpeningDream;
+            var mouse = InputSystem.AddDevice<Mouse>();
+            mouse.MakeCurrent();
+            GameCursor.SetApplicationFocused(true);
+            for (int step = 0; step < 300 && dream.Phase == OpeningDreamPhase.Cabin; ++step)
+                dream.Advance(.25f);
+            Assert.That(dream.Phase,Is.EqualTo(OpeningDreamPhase.Street));
+            var title = dream.ArrivingCar.parent.Find("Snow from the prologue title");
+            CaptureOpeningGameView("prologue","BARGAME_CAPTURE_PROLOGUE_DIR");
+            var titleRenderer = title.GetComponent<MeshRenderer>();
+            var ink = title.GetComponent<MeshFilter>().sharedMesh;
+            float titleStep = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f/30f;
+            yield return new WaitForSeconds(2.72f);
+            Assert.That(dream.ChapterTitleRemaining,Is.EqualTo(1f));
+            Assert.That(titleRenderer.enabled,Is.False);
+            var field = dream.ArrivingCar.parent.GetComponentInChildren<CityRainField>();
+            var particles = field.Particles;
+            var buffer = new ParticleSystem.Particle[particles.main.maxParticles+ink.vertexCount/4];
+            float ambientMin = field.Profile.QuietSizeRange.x;
+            Assert.That(particles.sizeOverLifetime.x.constant,Is.EqualTo(1f));
+            Assert.That(particles.sizeOverLifetime.y.constant,Is.EqualTo(1f));
+            Assert.That(particles.sizeOverLifetime.z.constant,Is.EqualTo(1.5f));
+            float largestInkOnScreen = 0f, largestInkInMetres = 0f;
+            bool sawValleySnow = false;
+            for (int frame = 0; frame <= 32; ++frame)
+            {
+                CaptureOpeningGameView($"prologue-{frame:D2}","BARGAME_CAPTURE_PROLOGUE_DIR");
+                var camera = home.CameraFollow.Camera;
+                int count = particles.GetParticles(buffer);
+                float lens = 2f*Mathf.Tan(camera.fieldOfView*.5f*Mathf.Deg2Rad);
+                for (int n = 0; n < count; ++n)
+                {
+                    var flake = buffer[n];
+                    Vector3 screen = camera.WorldToViewportPoint(flake.position);
+                    if (screen.z <= camera.nearClipPlane || screen.x < 0 || screen.x > 1 || screen.y < 0 || screen.y > 1) continue;
+                    if (flake.startSize >= ambientMin)
+                    {
+                        sawValleySnow = true;
+                        continue;
+                    }
+                    Vector3 size = flake.GetCurrentSize3D(particles);
+                    largestInkInMetres = Mathf.Max(largestInkInMetres,size.x);
+                    float diameter = size.magnitude*field.RainRenderer.mesh.bounds.extents.magnitude;
+                    largestInkOnScreen = Mathf.Max(largestInkOnScreen,diameter/(screen.z*lens));
+                }
+                if (frame == 11)
+                {
+                    Assert.That(dream.ChapterTitleRemaining,Is.InRange(.25f,.75f));
+                    Assert.That(titleRenderer.enabled,Is.True);
+                    var drawn = ink.GetSubMesh(0);
+                    int corner = ((drawn.indexStart+drawn.indexCount)/6-1)*4;
+                    Vector3 before = title.TransformPoint(ink.vertices[corner]);
+                    var viewportBefore = Camera.main.WorldToViewportPoint(before);
+                    inputFixture.Set(mouse.delta,new Vector2(115,0),queueEventOnly:true);
+                    yield return null;
+                    yield return null;
+                    Vector3 after = title.TransformPoint(ink.vertices[corner]);
+                    Assert.That(Vector3.Distance(before,after),Is.LessThan(.12f),"Released ink followed the panning camera.");
+                    Assert.That(Mathf.Abs(Camera.main.WorldToViewportPoint(after).x-viewportBefore.x),
+                        Is.GreaterThan(.045f),"Mouse look must move airborne ink across the screen.");
+                    inputFixture.Set(mouse.delta,new Vector2(-115,0),queueEventOnly:true);
+                }
+                yield return new WaitForSeconds(.085f);
+            }
+            Time.captureDeltaTime = titleStep;
+            Assert.That(titleRenderer.enabled,Is.False);
+            Assert.That(sawValleySnow,Is.True,"Full-size valley snow should still be visible as the title breaks.");
+            Assert.That(largestInkInMetres,Is.InRange(.0007f,.00145f),"Only the ink should break into fine powder.");
+            Assert.That(largestInkOnScreen,Is.LessThan(.025f));
+            Assert.That(dream.ChapterTitleRemaining,Is.Zero);
+            var score = dream.ArrivingCar.parent.GetComponentInChildren<PrologueNightmareMusicPlayer>();
+            if (Resources.Load<AudioClip>(PrologueNightmareMusicPlayer.ResourcePath))
+            {
+                yield return WaitUntil(() => score.Source.isPlaying && score.NormalizedGain == 1f,
+                    "The prologue score did not reach its playback level.");
+                Assert.That(score.Source.volume,Is.EqualTo(.60f).Within(.001f));
+            }
         }
 
         [UnityTest]
@@ -285,14 +535,62 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(dream.DreamAlarm.volume, Is.Zero);
             var mouse = InputSystem.AddDevice<Mouse>();
             mouse.MakeCurrent();
-            CaptureNewGameFrame("cabin");
+            AudioSource valleyHum = dream.ArrivingCar.parent.GetComponent<AudioSource>();
+            Assert.That(valleyHum.clip.name,Is.EqualTo("OpeningValleyHum"));
+            Assert.That(valleyHum.loop && valleyHum.isPlaying,Is.True);
+            var score = dream.ArrivingCar.parent.GetComponentInChildren<PrologueNightmareMusicPlayer>();
+            Assert.That(score.ActiveClip,Is.EqualTo(Resources.Load<AudioClip>(PrologueNightmareMusicPlayer.ResourcePath)));
+            Assert.That(score.Source.isPlaying,Is.False);
+            Assert.That(dream.ChapterTitleRemaining,Is.Zero);
+            Assert.That(valleyHum.outputAudioMixerGroup,Is.EqualTo(GameAudioMixer.GetGroup(GameAudioGroup.AmbienceBeds)));
+            Assert.That(OpeningNightmareStage.ArrivalDarkness(Camera.main),Is.GreaterThan(.98f));
             Time.timeScale = 3;
-            yield return new WaitForSeconds(4.5f);
+            yield return WaitUntil(() => OpeningNightmareStage.ArrivalDarkness(Camera.main) < .72f,"Cabin did not emerge from black.");
+            CaptureNewGameFrame("cabin-centre");
+            using (GameTimeScaleRuntime.AcquirePause())
+            {
+                float held = OpeningNightmareStage.ArrivalDarkness(Camera.main);
+                yield return null;
+                yield return null;
+                Assert.That(OpeningNightmareStage.ArrivalDarkness(Camera.main),Is.EqualTo(held));
+            }
+            yield return WaitUntil(() => OpeningNightmareStage.ArrivalDarkness(Camera.main) < .35f,"Reveal stopped short of the cabin walls.");
+            CaptureNewGameFrame("cabin-widening");
+            yield return WaitUntil(() => OpeningNightmareStage.ArrivalDarkness(Camera.main) == 0f,"Corners stayed dark.");
+            CaptureNewGameFrame("cabin");
+            Assert.That(valleyHum.isPlaying,Is.True);
+            float outdoorVolume = valleyHum.volume;
+            Assert.That(outdoorVolume,Is.InRange(.05f,.20f));
+            yield return WaitUntil(() => dream.PassingParty.Pouring,"The party never came alongside.",45f);
+            Assert.That(dream.ChapterTitleRemaining,Is.Zero);
+            Assert.That(score.Source.isPlaying,Is.False);
             CaptureNewGameFrame("passing-cabin");
             yield return WaitUntil(() => dream.Phase == OpeningDreamPhase.Street, "Cabin did not reach its dock.");
             GameCursor.SetApplicationFocused(true); // Graphics-enabled batchmode has no focused Game View.
             keyboard.MakeCurrent();
             Time.timeScale = 1;
+            Assert.That(dream.ChapterTitleRemaining,Is.EqualTo(1f),"The full title should cut in on alighting.");
+            var title = dream.ArrivingCar.parent.Find("Snow from the prologue title");
+            var strike = title.GetComponent<AudioSource>();
+            Assert.That(strike.isPlaying && strike.clip.name == "OpeningStationStrike",Is.True);
+            Assert.That(strike.outputAudioMixerGroup,Is.EqualTo(GameAudioMixer.GetGroup(GameAudioGroup.SfxGameplay)));
+            Assert.That(LocalizationService.Get("opening.chapter.prologue"),Is.EqualTo("Пролог"));
+            CaptureOpeningGameView("prologue","BARGAME_CAPTURE_PROLOGUE_DIR");
+            if (score.ActiveClip)
+            {
+                Assert.That(score.Source.isPlaying && score.Source.loop,Is.True);
+                Assert.That(home.Music.IsPlaybackSuppressed,Is.True);
+                Assert.That(score.Source.outputAudioMixerGroup,Is.EqualTo(GameAudioMixer.MusicGroup));
+                Assert.That(score.ToneFilter.cutoffFrequency,Is.InRange(4000f,6500f));
+                Assert.That(score.GetComponent<AudioReverbFilter>().decayTime,Is.GreaterThan(2f));
+            }
+            Transform village = dream.DreamAlarm.transform.parent;
+            var eclipseLamp = village.Find("Eclipse over the valley").GetComponent<Light>();
+            Assert.That(eclipseLamp.transform.localPosition,Is.EqualTo(OpeningNightmareStage.EclipseCentre));
+            float AirGlow() => OpeningNightmareStage.ValleyGlow(village.InverseTransformPoint(Camera.main.transform.position));
+            float stationGlow = AirGlow();
+            Assert.That(stationGlow,Is.InRange(.2f,.4f));
+            CaptureNewGameFrame("valley-station");
             var walkingBody = dream.DreamAlarm.transform.parent.Find("Dreamer").GetComponent<Player3DAssetRegistry>();
             var field = dream.DreamAlarm.transform.parent.GetComponentInChildren<CityRainField>();
             Assert.That(field.Kind, Is.EqualTo(CityPrecipitationKind.Blizzard));
@@ -416,14 +714,33 @@ namespace BarPromenade.Tests.PlayMode
                 yield return null; // HomeSleepController applies the pause in LateUpdate.
                 Assert.That(field.Particles.isPaused, Is.True);
                 float heldSnow = field.Particles.time;
+                float heldCorona = OpeningNightmareStage.CoronaPhase;
                 yield return null;
                 Assert.That(dream.StreetDistance, Is.EqualTo(held));
                 Assert.That(field.Particles.time,Is.EqualTo(heldSnow));
+                Assert.That(OpeningNightmareStage.CoronaPhase,Is.EqualTo(heldCorona));
             }
             CaptureNewGameFrame("street");
-            yield return LookInDream(mouse,new Vector2(0,260));
+            float workshopGlow = AirGlow();
+            Assert.That(workshopGlow,Is.GreaterThan(stationGlow+.12f));
+            yield return LookInDream(mouse,new Vector2(0,310));
+            AssertEclipseAboveGable(dream);
             CaptureNewGameFrame("sky-workshop");
-            yield return LookInDream(mouse,new Vector2(0,-260));
+            if (System.Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_ECLIPSE") == "1")
+            {
+                float previousDelta = Time.captureDeltaTime;
+                try
+                {
+                    Time.captureDeltaTime = 1f/(12f*Time.timeScale);
+                    for (int frame=0;frame<72;frame++)
+                    {
+                        yield return null;
+                        AreaCaptureFixture.CaptureCurrentCamera(Camera.main,"NewGame/Eclipse",$"{frame:D3}",960,540);
+                    }
+                }
+                finally { Time.captureDeltaTime = previousDelta; }
+            }
+            yield return LookInDream(mouse,new Vector2(0,-310));
             Hold(keyboard.wKey, true);
             yield return WaitUntil(() => dream.StreetDistance >= 39.7f,"Did not reach the workshop yard.");
             Hold(keyboard.wKey,false);
@@ -445,15 +762,20 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
             Assert.That(dream.DreamAlarm.volume, Is.GreaterThan(.15f));
             yield return AreaCaptureFixture.CaptureOpeningSound(dream.DreamAlarm,"churn",true);
-            yield return LookInDream(mouse,new Vector2(0,300));
+            float lastHouseGlow = AirGlow();
+            Assert.That(lastHouseGlow,Is.GreaterThan(workshopGlow+.20f));
+            yield return LookInDream(mouse,new Vector2(0,620));
+            AssertEclipseAboveGable(dream);
             CaptureNewGameFrame("sky-last-houses");
-            yield return LookInDream(mouse,new Vector2(0,-300));
+            yield return LookInDream(mouse,new Vector2(0,-620));
+            CaptureNewGameFrame("valley-last-houses");
             Hold(keyboard.sKey, true);
             yield return WaitUntil(() => dream.StreetDistance < 67, "Did not retreat beyond the audible area.");
             Hold(keyboard.sKey, false);
             yield return null;
             Assert.That(dream.DreamAlarm.volume, Is.Zero);
             yield return AreaCaptureFixture.CaptureOpeningSound(dream.DreamAlarm,"retreat",false);
+            Assert.That(AirGlow(),Is.LessThan(lastHouseGlow-.03f),"Retreat must take the player back into the dimmer valley.");
             Hold(keyboard.wKey, true);
             yield return WaitUntil(() => dream.StreetDistance >= 84.5f,"Did not reach the gable clock.");
             Hold(keyboard.wKey,false);
@@ -470,15 +792,28 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
             Assert.That(home.Opening.TryWake(), Is.False);
             Assert.That(dream.AlarmProximity, Is.GreaterThan(.99f));
+            Assert.That(valleyHum.isPlaying,Is.True);
+            Assert.That(valleyHum.volume,Is.InRange(.01f,outdoorVolume*.4f));
             yield return AreaCaptureFixture.CaptureOpeningSound(dream.DreamAlarm,"door",true);
             AssertInOpeningFrame(Camera.main, dream.DoorHandle);
             CaptureNewGameFrame("door");
+            Assert.That(dream.ChapterTitleRemaining,Is.Zero);
+            Time.timeScale = 1;
+            Time.captureDeltaTime = 1f/(60f*Time.timeScale);
             inputFixture.Press(keyboard.eKey, queueEventOnly: true);
             yield return new WaitForSeconds(1.42f);
             Assert.That(Vector3.Distance(dream.DreamGrip,dream.DoorHandle),Is.LessThan(.045f));
             yield return new WaitForSeconds(1.48f);
             CaptureNewGameFrame("threshold");
+            Assert.That(valleyHum.isPlaying,Is.False);
+            if (score.ActiveClip)
+            {
+                Assert.That(score.NormalizedGain,Is.EqualTo(1f));
+                yield return WaitUntil(() => score.NormalizedGain is > .1f and < .9f,"No audible fade after opening the door.");
+                Assert.That(dream.Phase,Is.EqualTo(OpeningDreamPhase.Threshold));
+            }
             yield return WaitUntil(() => dream.Phase == OpeningDreamPhase.Fall, "Door did not lead into the fall.");
+            Assert.That(score.Source.isPlaying,Is.False);
             Assert.That(snow.gameObject.activeInHierarchy, Is.False);
             Assert.That(dream.DreamBodyVisible,Is.False,"The dream body must disappear on the first fall frame.");
             var shaftSet = dream.DreamAlarm.transform.parent;
@@ -488,23 +823,40 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Camera.main.cullingMask & bedroomLayer,Is.Zero);
             Time.timeScale = 1;
             Time.captureDeltaTime = wakeFrame.RecordFall ? 1f/24f : 1f/60f;
+            IEnumerator WatchStation(float depth, Vector3 bearing)
+            {
+                float deadline = Time.realtimeSinceStartup + TimeoutSeconds;
+                while (dream.FallDistance < depth)
+                {
+                    Assert.That(Time.realtimeSinceStartup,Is.LessThan(deadline),"Fall did not reach "+depth);
+                    Assert.That(dream.Phase,Is.EqualTo(OpeningDreamPhase.Fall));
+                    Vector3 look = Camera.main.transform.position+shaftSet.TransformDirection(bearing);
+                    AimWithMouse(mouse,shaftSet,look,.3f);
+                    yield return null;
+                }
+            }
             inputFixture.Set(mouse.delta,new Vector2(0,880),queueEventOnly:true);
             yield return WaitUntil(() => dream.FallDistance >= 1.25f, "The door did not drop away.");
             CaptureNewGameFrame("closing-skylight");
-            inputFixture.Set(mouse.delta,new Vector2(0,-880),queueEventOnly:true);
+            inputFixture.Set(mouse.delta,new Vector2(0,-1460),queueEventOnly:true);
             yield return WaitUntil(() => dream.FallDistance >= 23, "Corridor did not fall away.");
             CaptureNewGameFrame("shaft");
-            yield return WaitUntil(() => dream.FallDistance >= 41.8f, "Missing side corridor.");
+            Assert.That(eclipseLamp.enabled,Is.False,"The closed shaft cuts off the eclipse light.");
+            yield return WatchStation(41.8f,new Vector3(7,-.7f,.1f));
             CaptureNewGameFrame("side-corridor");
-            if (!wakeFrame.RecordFall) Time.timeScale = 3;
-            yield return WaitUntil(() => dream.FallDistance >= 125, "Missing empty lift.");
+            yield return null; // Consume the final queued mouse delta.
+            var corridorLook = Camera.main.transform.forward;
+            yield return WaitUntil(() => dream.FallDistance >= 116f,"Did not pass the residential landings.");
+            Assert.That(Vector3.Angle(Camera.main.transform.forward,corridorLook),Is.LessThan(.35f),
+                "The corridor must stay on the player's last bearing.");
+            yield return WatchStation(125f,new Vector3(2.4f,-1.8f,2.1f));
             CaptureNewGameFrame("empty-cage");
-            yield return WaitUntil(() => dream.FallDistance >= 163f, "Missing folded passenger.");
-            AssertInOpeningFrame(Camera.main, dream.FoldedHead);
+            yield return WatchStation(163f,new Vector3(-1.9f,-1.4f,1.2f));
             CaptureNewGameFrame("folded");
-            yield return WaitUntil(() => dream.FallDistance >= 219, "Missing companion cage.");
-            AssertInOpeningFrame(Camera.main, dream.CompanionHead);
+            AssertInOpeningFrame(Camera.main,dream.FoldedHead);
+            yield return WatchStation(219f,new Vector3(2.5f,.9f,1.2f));
             CaptureNewGameFrame("companion");
+            AssertInOpeningFrame(Camera.main,dream.CompanionHead);
             using (GameTimeScaleRuntime.AcquirePause())
             {
                 float held = dream.FallDistance;
@@ -521,9 +873,9 @@ namespace BarPromenade.Tests.PlayMode
             float cageOffset = dream.CompanionHead.y-Camera.main.transform.position.y;
             yield return WaitUntil(() => dream.FallDistance >= 264, "Companion never crossed the lit strip.");
             Assert.That(dream.CompanionHead.y-Camera.main.transform.position.y, Is.EqualTo(cageOffset).Within(.12f));
-            yield return WaitUntil(() => dream.FallDistance >= 276, "The gate never opened.");
+            yield return WatchStation(276f,new Vector3(2.5f,.6f,1.2f));
             CaptureNewGameFrame("gate");
-            yield return WaitUntil(() => dream.FallDistance >= 383f, "Missing open inspection cage.");
+            yield return WatchStation(383f,new Vector3(-1.7f,-3.1f,.6f));
             Assert.That(Camera.main.cullingMask & bedroomLayer,Is.Zero,
                 "The apartment must stay out of the corridor shot through the last inspection cage.");
             Assert.That(dream.DreamBodyVisible,Is.False);
@@ -532,11 +884,9 @@ namespace BarPromenade.Tests.PlayMode
             yield return WaitUntil(() => dream.FallDistance >= 411f, "Missing sleeping body.");
             Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.EqualTo(300d));
             Time.timeScale = 1;
-            float beforeImpact = dream.FallDistance, beforeImpactTime = Time.time;
             CaptureNewGameFrame("sleeper");
             yield return WaitUntil(() => dream.FallDistance >= 432f,"The camera did not take the bedside shot.");
             Assert.That(Camera.main.cullingMask & bedroomLayer,Is.Not.Zero);
-            float incomingSpeed = (dream.FallDistance-beforeImpact)/(Time.time-beforeImpactTime);
             Assert.That(dream.DreamBodyVisible,Is.True);
             Assert.That(dream.ImpactSpring.isPlaying,Is.False);
             Assert.That(leftSleeve.shadowCastingMode,Is.Not.EqualTo(ShadowCastingMode.ShadowsOnly));
@@ -545,15 +895,8 @@ namespace BarPromenade.Tests.PlayMode
             AssertInOpeningFrame(Camera.main,hero.Registry.Anchors.Head.position);
             CaptureNewGameFrame("bedside");
             yield return WaitUntil(() => dream.ImpactSpring.isPlaying,"Missing pre-impact sound.");
-            Assert.That(dream.DistanceToBed,Is.InRange(2f,4.5f));
-            yield return AreaCaptureFixture.CaptureOpeningSound(dream.ImpactSpring,"pre-impact",true,.03f,.28f);
-            yield return WaitUntil(() => dream.DistanceToBed <= 2f,"Double stopped above the sleeper.");
-            float slowDistance = dream.FallDistance, slowTime = Time.time;
-            yield return WaitUntil(() => dream.DistanceToBed <= .6f,"Missing final approach.");
-            float impactSpeed = (dream.FallDistance-slowDistance)/(Time.time-slowTime);
-            Assert.That(impactSpeed, Is.EqualTo(.48f).Within(.04f));
-            Assert.That(impactSpeed, Is.LessThan(incomingSpeed * .12f));
-            Assert.That(dream.ImpactSpring.isPlaying, Is.True, "The stretched spring must carry to contact.");
+            Assert.That(dream.DistanceToBed,Is.InRange(8f,11f));
+            yield return AreaCaptureFixture.CaptureOpeningSound(dream.ImpactSpring,"pre-impact",true,.01f,.12f);
             yield return WaitUntil(() => dream.Phase == OpeningDreamPhase.Contact, "Did not land on sleeper.");
             Assert.That(dream.Phase, Is.EqualTo(OpeningDreamPhase.Contact));
             float earlyFlight = wakeFrame.SpeedBetween(20,30);
@@ -562,12 +905,14 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(earlyFlight, Is.GreaterThan(15f));
             Assert.That(middleFlight, Is.GreaterThan(earlyFlight*1.8f));
             Assert.That(lateFlight, Is.GreaterThan(middleFlight+7f));
-            // The same three metres of authored framing must last the same
-            // time at the top, in the faster lower shaft and beside the bed.
-            foreach (int from in new[] { 40, 123, 162, 272, 383, 430 })
-                Assert.That(wakeFrame.SpeedBetween(from, from + 3), Is.EqualTo(2.5f).Within(.08f),
-                    $"Focus at {from} metres was shortened by free-fall acceleration.");
-            Assert.That(wakeFrame.SpeedBetween(225,255), Is.EqualTo(9f).Within(.1f), "Companion");
+            foreach (int from in new[] { 40, 123, 162, 218, 272, 335, 383, 413 })
+            {
+                float ballistic = Mathf.Sqrt(144f+4.8f*(from+1.5f));
+                Assert.That(wakeFrame.SpeedBetween(from,from+3),Is.EqualTo(ballistic).Within(.6f),
+                    $"The fall must carry through {from} m without braking.");
+            }
+            float finalSpeed = wakeFrame.SpeedBetween(444,449);
+            Assert.That(finalSpeed/Mathf.Sqrt(144f+4.8f*446.5f),Is.InRange(.70f,.77f));
             Assert.That(dream.FallDistance, Is.InRange(449f,453f));
             Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
             Assert.That(dream.DreamBodyVisible,Is.False);
@@ -663,10 +1008,35 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        private void AimWithMouse(Mouse mouse, Transform village, Vector3 target, float fraction = 1f)
+        {
+            var view = Camera.main.transform;
+            Vector3 current = village.InverseTransformDirection(view.forward);
+            Vector3 wanted = village.InverseTransformDirection((target-view.position).normalized);
+            float yaw = Mathf.DeltaAngle(Mathf.Atan2(current.x,current.z)*Mathf.Rad2Deg,
+                Mathf.Atan2(wanted.x,wanted.z)*Mathf.Rad2Deg);
+            float pitch = (Mathf.Asin(wanted.y)-Mathf.Asin(current.y))*Mathf.Rad2Deg;
+            inputFixture.Set(mouse.delta,new Vector2(yaw,pitch)*(10f*fraction),queueEventOnly:true);
+        }
+
         private IEnumerator LookInDream(Mouse mouse, Vector2 delta)
         {
             inputFixture.Set(mouse.delta,delta,queueEventOnly:true);
             yield return new WaitForSeconds(.52f);
+        }
+
+        private static void AssertEclipseAboveGable(OpeningNightmareStage dream)
+        {
+            var camera = Camera.main;
+            Transform village = dream.DreamAlarm.transform.parent;
+            var eye = village.InverseTransformPoint(camera.transform.position);
+            Vector4 disc = OpeningNightmareStage.EclipseDisc(eye);
+            Vector3 direction = disc;
+            Assert.That(Vector3.Angle(direction,Vector3.up),Is.InRange(7,54));
+            Assert.That(disc.w,Is.InRange(.10f,.21f));
+            AssertInOpeningFrame(camera,village.TransformPoint(OpeningNightmareStage.EclipseCentre));
+            Assert.That(OpeningNightmareStage.EclipseCentre.x,Is.EqualTo(0f),"The eclipse shares the gable's axis.");
+            Assert.That(OpeningNightmareStage.EclipseCentre.z,Is.InRange(0f,3.62f),"The eclipse is vertically above the roof.");
         }
 
         private void Hold(KeyControl key, bool pressed)

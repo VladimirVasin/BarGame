@@ -499,6 +499,10 @@
       "value": "Поставить справа · A/D — выбрать место"
     },
     {
+      "key": "opening.chapter.prologue",
+      "value": "Пролог"
+    },
+    {
       "key": "opening.new_game",
       "value": "НОВАЯ ИГРА"
     },

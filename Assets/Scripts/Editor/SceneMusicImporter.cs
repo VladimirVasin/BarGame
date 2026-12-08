@@ -32,6 +32,7 @@ namespace BarPromenade.Editor
         {
             CityMusicPlayer.ResourcePath,
             HomeMusicPlayer.ResourcePath,
+            PrologueNightmareMusicPlayer.ResourcePath,
             AlpineVillageMusicPlayer.ResourcePath,
             ChurchMusicPlayer.ResourcePath,
             BarMusicPlayer.ResourcePath,
@@ -138,9 +139,9 @@ namespace BarPromenade.Editor
                 string path = FindAssetPath(resource);
                 if (path == null)
                 {
-                    // Radio stations and the optional village/warehouse slots may
-                    // be empty; their players stay silent until a file arrives.
+                    // Optional music slots may be empty until their track arrives.
                     if (IsMonoResource(resource) || resource == AlpineVillageMusicPlayer.ResourcePath ||
+                        resource == PrologueNightmareMusicPlayer.ResourcePath ||
                         resource == CombatWarehouseMusicPlayer.ResourcePath) continue;
                     throw new InvalidOperationException($"Scene theme is missing: '{resource}'.");
                 }

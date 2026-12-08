@@ -60,9 +60,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   silent hero/no choice;Cat/dinner/news outside MVP.
 - `MainMenu`:0/EditorPlay; gusts, storm, city theme. New Game/Debug/Quit. Story→
   Home/day1/hero1/home1/open balcony, stopped05:00. Charcoal «Загрузка» bar: scene 20%, Home 80%; covers first draw.
-  First-person heads cast shadows. One rope drives both cabins. A kiss, spilled vodka and laughter pass in the other car.
-  WASD/mouse. Form seven coasts. Yellow drops rise; eaves frame the chair. Inverted ridge shifts across yards.
-  Late ring, bent 04:59 clock. Body hidden in shaft. Each shot holds its own pace between faster drops. Spring creaks as bodies slowly meet.
+  Head shadows. Centre-out reveal, village fog. Cage: fused palm, drawn cheek, napes. Laugh, breath, knock. Empty car returns. Exit strike, «Пролог» to dust in coarse snow. Score fades at open door. Hum to latch.
+  Red glow peaks at house. WASD/mouse; form seven coasts. Yellow drops rise, eaves frame chair, ridge shifts.
+  Late ring, bent 04:59 clock. Body hidden in shaft. Mouse look and free fall past raking lamps. Bedside shot eases into contact with a creak.
   Eyes open in third person at 05:00. He recoils, guards his ribs, looks around, sits and catches his breath. E stands. Dose and apartment start clean.
   Debug defaults to 07:40, then location (village first), combat/lab/vocalizer/back.
   Back keeps the time. Closed Bar refuses before reset. Location starts carry

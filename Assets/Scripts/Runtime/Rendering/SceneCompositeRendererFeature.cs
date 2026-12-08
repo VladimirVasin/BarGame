@@ -378,6 +378,7 @@ namespace BarPromenade.Rendering
         {
             private static readonly int AspectFractionId =
                 Shader.PropertyToID("_SceneAspectFraction");
+            private static readonly int ArrivalDarknessId = Shader.PropertyToID("_ArrivalDarkness");
             private static readonly int IntoxicationPixelSizeId = Shader.PropertyToID("_IntoxicationPixelSize");
             private static readonly int IntoxicationVignetteId =
                 Shader.PropertyToID("_IntoxicationVignette");
@@ -409,10 +410,10 @@ namespace BarPromenade.Rendering
             }
             private Material material;
             private bool nativeEffectsNeeded, antialiasing, halationEnabled;
-            private float currentAspect = 1f;
+            private float currentAspect = 1f, arrivalDarkness;
             public bool SmaaApplied { get; private set; }
             public bool HalationApplied { get; private set; }
-            public bool ShouldRender => nativeEffectsNeeded || antialiasing || halationEnabled;
+            public bool ShouldRender => nativeEffectsNeeded || antialiasing || halationEnabled || arrivalDarkness > 0f;
             public SceneCompositePass() => profilingSampler = new ProfilingSampler("World Composite");
             public void ResetDebugState() { SmaaApplied = false; HalationApplied = false; }
 
@@ -430,6 +431,8 @@ namespace BarPromenade.Rendering
                 antialiasing = cleanAntialiasing && smaa.IsAvailable;
                 SmaaApplied = false;
                 currentAspect = Mathf.Clamp(aspectFraction, 0.01f, 1f);
+                arrivalDarkness = OpeningNightmareStage.ArrivalDarkness(camera);
+                material.SetFloat(ArrivalDarknessId,arrivalDarkness);
                 Vector4 hawthorn = HawthornHealingPulse.ForCamera(camera);
                 nativeEffectsNeeded = currentAspect < 1f ||
                     intoxication.VignetteStrength > 0f || intoxication.GhostPixels > 0f ||
@@ -508,7 +511,7 @@ namespace BarPromenade.Rendering
                     live = smaa.Record(graph, live);
                     SmaaApplied = true;
                 }
-                if (currentAspect < 1f)
+                if (currentAspect < 1f || arrivalDarkness > 0f)
                 {
                     TextureHandle framed = CreateTexture(graph, source, "Clean Frame Mask");
                     graph.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(

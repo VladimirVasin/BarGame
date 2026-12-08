@@ -478,12 +478,13 @@
   materials, cached grip indices/bounded obstacle buffers; cost unmeasured.
 
 - **Accepted architecture exception 2026-12-07 — playable opening nightmare.**
-  Form-seven V2 shares the sleeper’s outfit/rig and leaves tracks. User 2026-12-08:
-  one cable drives jaws and wheels. Three assigned adult strangers kiss, spill vodka and laugh
-  in the passing car. Village empty; urine droplets rise; ridge, cable shadow and eaves shift.
-  Last houses carry the occluded bell. Timed shaft shots slow cages and sound, body hidden.
-  Past the lined mouth the double slowly lands under a spring creak and hands off the ring.
-  Eyes open at 05:00. He guards his ribs, scans the room, sits. E stands. Wake/cancel restores control.
+  Form 7 shares sleeper rig/outfit; tracks. User 2026-12-08:
+  Centre-out fade, steady haul, guided ballast, fog, free look.
+  Passing cage: three registered strangers, carved faces, fused palm, joined cheeks, painted napes. Grate shadows, laugh, breath, shoe knock.
+  Exit strike, «Пролог», filtered score. Ink lifts as fine snow. Open door fades score. Empty car reverses. Gable glow peaks. Ridge drifts, drops rise, eaves fold.
+  Hum and drafts yield to latch bell. Free fall/look; raking lamps, barred shadows.
+  Bedside framing returns; brief easing, spring creak, alarm handoff.
+  Eyes open 05:00. He guards ribs, scans, sits. E stands. Wake/cancel restores control.
 
 - **Accepted architecture exception 2026-10-30 — distorted Stairwell/short ascent:**
   Lower walls/columns/household/fixtures stay; broken back/east-south roof.

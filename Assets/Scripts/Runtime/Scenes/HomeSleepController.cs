@@ -479,7 +479,9 @@ namespace BarPromenade
 
         private void OnGUI()
         {
-            if (Phase != HomeSleepPhase.Cut || Event.current.type != EventType.Repaint) return;
+            if (Event.current.type != EventType.Repaint) return;
+            OpeningDream?.DrawChapterTitle();
+            if (Phase != HomeSleepPhase.Cut) return;
             int depth = GUI.depth;
             Color color = GUI.color;
             // Keep the translucent pause card above the covered handoff.

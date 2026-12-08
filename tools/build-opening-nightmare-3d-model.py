@@ -15,6 +15,7 @@ import bar_parts as bp
 import interior_kit as kit
 from opening_nightmare_shaft import SHAFT, build_shaft
 from opening_nightmare_cableway import LINE, build_line, build_back_fence, write_laugh
+from opening_nightmare_ambience import write_valley_hum
 
 
 def build_gable_clock(add, box):
@@ -114,9 +115,17 @@ def geometry():
         box("Cabin_Steel", (x, .24, -.75), (.06, .46, .29))
 
     # Leave a true aperture when the falling player looks back towards the house.
+    # The approaching cars span a cut below the retaining sill. Pylon feet land
+    # on the bed; the two blind branches enter the far rock rather than open sky.
+    box("Yard_Stone", (0,-12.67,-168), (35,.56,128))
+    box("Yard_Stone", (0,-6.23,-103.85), (35,12.4,.40))
+    for side in (-1,1):
+        box("Yard_Stone",(side*13,-6.55,-168),(15.7,.72,128),(0,0,side*48))
+        box("Street_Snow",(side*17.8,-.47,-168),(6.8,.9,128))
+    add("Yard_Stone", bp.u_tapered_cylinder((-1.4,-1.2,-232),(19,16,14),.34,9))
     for x in (-11.68, 11.68):
-        box("Street_Snow", (x, -.62, -58), (20.64, 1.1, 144))
-    box("Street_Snow", (0, -.62, -65.055), (2.72, 1.1, 129.89))
+        box("Street_Snow", (x, -.62, -45), (20.64, 1.1, 118))
+    box("Street_Snow", (0, -.62, -52.055), (2.72, 1.1, 103.89))
     box("Street_Snow", (0, -.62, 8.68), (2.72, 1.1, 10.64))
     for i in range(18):
         box("Street_Wood", (0, -.012, -89.72 + i*.235), (3.6, .13, .228))
@@ -277,6 +286,7 @@ def geometry():
 def main():
     out = HERE.parent / "Assets/Resources/Home"
     write_laugh(out / "OpeningCabinLaugh.wav")
+    write_valley_hum(out / "OpeningValleyHum.wav")
     data = geometry()
     signature = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
     bpy.ops.object.select_all(action="SELECT")

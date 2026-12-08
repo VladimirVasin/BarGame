@@ -94,6 +94,7 @@ namespace BarPromenade
 
         protected abstract string TrackResourcePath { get; }
         protected virtual AudioClip LoadThemeClip() => Resources.Load<AudioClip>(TrackResourcePath);
+        protected virtual bool PlayOnLoad => true;
         protected virtual bool InitiallySuppressed => false;
         protected virtual float SuppressionFadeOutSeconds => MusicMix.FadeOutSeconds;
         protected virtual float OutputVolume =>
@@ -135,13 +136,13 @@ namespace BarPromenade
                 // a later FadeOutAndPause/Resume pair still decides whether
                 // the deferred load starts playing or parks.
                 themeDeferred = true;
-                playbackRequested = true;
+                playbackRequested = PlayOnLoad;
                 ApplyNormalizedGain(0f);
                 PlaybackState = SceneMusicPlaybackState.Unavailable;
                 return;
             }
 
-            LoadTheme(true);
+            LoadTheme(PlayOnLoad);
         }
 
         protected virtual void Update()

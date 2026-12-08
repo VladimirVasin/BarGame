@@ -44,7 +44,7 @@ Shader "Hidden/BarPromenade/SceneComposite"
             #pragma fragment FragNativePresentation
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
-            float _SceneAspectFraction;
+            float _SceneAspectFraction, _ArrivalDarkness;
 
             float4 FragNativePresentation(Varyings input) : SV_Target
             {
@@ -54,6 +54,14 @@ Shader "Hidden/BarPromenade/SceneComposite"
                     return float4(0.0, 0.0, 0.0, 1.0);
                 float4 color = SAMPLE_TEXTURE2D_X_LOD(
                     _BlitTexture, sampler_LinearClamp, input.texcoord, 0.0);
+                if (_ArrivalDarkness > 0.0)
+                {
+                    // Measure a circle in output pixels, up to the corner of the visible frame.
+                    float2 size = _ScaledScreenParams.xy;
+                    float radius = length((input.texcoord-.5)*size) / length(.5*size*float2(_SceneAspectFraction,1));
+                    float front = (1.0-_ArrivalDarkness)*1.38;
+                    color.rgb *= smoothstep(0.0,.38,front-radius);
+                }
                 return color;
             }
             ENDHLSL
