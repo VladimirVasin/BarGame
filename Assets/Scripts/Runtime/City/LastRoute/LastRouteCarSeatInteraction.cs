@@ -795,7 +795,7 @@ namespace BarPromenade
                 ApplyDoorOpenness(ResolveDoorOpenness(phase));
                 UpdateViewOwnership(phase);
                 ReadLookInput(Time.unscaledDeltaTime);
-                if (Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
+                if (GameInput.WasPressed(GameInputAction.TuneRadio, GameInputContext.Contextual))
                     TryTuneRadio();
             }
             else if (doorOpenness > 0f)

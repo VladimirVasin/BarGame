@@ -134,6 +134,10 @@ namespace BarPromenade
         private int strikeCount;
         private bool inscribing;
         private bool reading;
+        private const string PlaqueLetters = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ";
+        private int plaqueLetter;
+        private bool showingPadLetter;
+        private Keyboard plaqueKeyboard;
         private string epitaphDraft = string.Empty;
         private float ropeCue;
 
@@ -1039,11 +1043,8 @@ namespace BarPromenade
             // front of him at arm's length and it is the board that
             // fills up, which is the only presentation of this that is
             // not a form.
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null)
-            {
-                keyboard.onTextInput += OnEpitaphTyped;
-            }
+            plaqueLetter = 0;
+            ListenForPlaqueText(Keyboard.current);
 
             ShowDraftOnPlaque();
             // Round to the front rather than cut to it.
@@ -1076,18 +1077,19 @@ namespace BarPromenade
         /// <summary>Puts the half-written line on the brass.</summary>
         private void ShowDraftOnPlaque()
         {
-            sessionPlaque
-                ?.GetComponent<CemeteryPlaqueSurface>()
-                ?.ShowDraft(epitaphDraft);
+            showingPadLetter = GameInputDevice.UsingGamepad;
+            string preview = showingPadLetter ? epitaphDraft + "[" + PlaqueLetters[plaqueLetter] + "]" : epitaphDraft;
+            sessionPlaque?.GetComponent<CemeteryPlaqueSurface>()?.ShowDraft(preview);
         }
 
-        private void StopListeningForText()
+        private void StopListeningForText() => ListenForPlaqueText(null);
+
+        private void ListenForPlaqueText(Keyboard keyboard)
         {
-            Keyboard keyboard = Keyboard.current;
-            if (keyboard != null)
-            {
-                keyboard.onTextInput -= OnEpitaphTyped;
-            }
+            if (plaqueKeyboard == keyboard) return;
+            if (plaqueKeyboard != null) plaqueKeyboard.onTextInput -= OnEpitaphTyped;
+            plaqueKeyboard = keyboard;
+            if (keyboard != null) keyboard.onTextInput += OnEpitaphTyped;
         }
 
         /// <summary>
@@ -1098,12 +1100,19 @@ namespace BarPromenade
         private void UpdateInscribing()
         {
             Keyboard keyboard = Keyboard.current;
-            if (keyboard == null)
+            ListenForPlaqueText(keyboard);
+            Gamepad pad = Gamepad.current;
+            int step = 0;
+            if (pad?.dpad.left.wasPressedThisFrame == true) step = -1;
+            if (pad?.dpad.right.wasPressedThisFrame == true) step = 1;
+            if (step != 0 || showingPadLetter != GameInputDevice.UsingGamepad)
             {
-                return;
+                plaqueLetter = (plaqueLetter + step + PlaqueLetters.Length) % PlaqueLetters.Length;
+                ShowDraftOnPlaque();
             }
-
-            if (keyboard.backspaceKey.wasPressedThisFrame &&
+            if (pad?.buttonSouth.wasPressedThisFrame == true) OnEpitaphTyped(PlaqueLetters[plaqueLetter]);
+            if (pad?.rightTrigger.wasPressedThisFrame == true) OnEpitaphTyped(' ');
+            if ((keyboard?.backspaceKey.wasPressedThisFrame == true || pad?.buttonWest.wasPressedThisFrame == true) &&
                 epitaphDraft.Length > 0)
             {
                 epitaphDraft = epitaphDraft.Substring(
@@ -1113,10 +1122,9 @@ namespace BarPromenade
                 return;
             }
 
-            bool cut = keyboard.enterKey.wasPressedThisFrame ||
-                       keyboard.numpadEnterKey.wasPressedThisFrame;
-            bool leaveBlank =
-                keyboard.escapeKey.wasPressedThisFrame;
+            bool cut = keyboard?.enterKey.wasPressedThisFrame == true ||
+                keyboard?.numpadEnterKey.wasPressedThisFrame == true || pad?.buttonNorth.wasPressedThisFrame == true;
+            bool leaveBlank = WasLeavePressed();
             if (!cut && !leaveBlank)
             {
                 return;

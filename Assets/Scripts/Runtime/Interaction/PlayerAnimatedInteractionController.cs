@@ -923,8 +923,8 @@ namespace BarPromenade
         }
 
         /// <summary>Resumes the same exit after its explicitly released minimum hold.</summary>
-        public bool ReleaseExitHold() => !isPositioning && !IsNestedLoopActionActive &&
-            timeline != null && timeline.ReleaseExitHold();
+        public bool ReleaseExitHold(bool allowEarlyRelease = false) => !isPositioning && !IsNestedLoopActionActive &&
+            timeline != null && timeline.ReleaseExitHold(allowEarlyRelease);
 
         /// <summary>
         /// Opt-in for stationary actions with matching lower-body samples. Settle

@@ -233,7 +233,7 @@ namespace BarPromenade
                     break;
                 case Step.Inspect:
                     if (DebugFreeCamera.BlocksWorldInput) break;
-                    Vector2 delta = follow.SampleMouseLookDegrees();
+                    Vector2 delta = follow.SampleOrbitInputDegrees(Time.unscaledDeltaTime, includeKeyboard: false);
                     Look(delta);
                     city.Player.Interactor.PromptView?.SetPrompt(InspectKey, use);
                     if (GameInput.WasPressed(GameInputAction.Interact, GameInputContext.Contextual)) Use();

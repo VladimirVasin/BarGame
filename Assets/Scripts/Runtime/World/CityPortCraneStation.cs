@@ -159,7 +159,7 @@ namespace BarPromenade
             if (recovering) RecoverHook(dt);
             else if (rig && rig.Phase == PlayerAnimatedInteractionPhase.Looping)
             {
-                GameInput.ReadDockCrane(out Vector2 axes, out float wheel, out bool grip);
+                GameInput.ReadDockCrane(dt, out Vector2 axes, out float wheel, out bool grip);
                 if (aligningPickup && axes == Vector2.zero && wheel == 0f)
                     AlignPickup(dt);
                 else

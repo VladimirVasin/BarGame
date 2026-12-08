@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using Object = UnityEngine.Object;
 
 namespace BarPromenade
@@ -236,13 +235,7 @@ namespace BarPromenade
             Transform platform = Pivot(set,"Snow from the prologue title",new Vector3(0,1.6f,StreetStart));
             platform.gameObject.layer = DreamLayer;
             chapterTitle = new ChapterTitleOverlay(platform,snowField);
-            stationStrike = platform.gameObject.AddComponent<AudioSource>();
-            stationStrike.playOnAwake = false;
-            stationStrike.clip = Resources.Load<AudioClip>("Home/OpeningStationStrike");
-            stationStrike.spatialBlend = .55f;
-            stationStrike.dopplerLevel = 0f;
-            stationStrike.volume = .58f;
-            GameAudioMixer.Route(stationStrike,GameAudioGroup.SfxGameplay);
+            stationStrike = ChapterTitleOverlay.CreateStrike(platform.gameObject);
             Physics.SyncTransforms();
             Vector3 focus = entry.position + entry.rotation * Vector3.forward * .42f;
             if (!director.BeginAuthored(home.CameraFollow, anchors.Head, home.Player.GameObject.transform,
@@ -361,12 +354,9 @@ namespace BarPromenade
         internal void Advance(float dt)
         {
             if (Phase == OpeningDreamPhase.Contact) return;
-            if (GameCursor.ApplicationFocused && GameInput.CanRead(GameInputContext.Contextual) && Mouse.current != null)
-            {
-                Vector2 delta = Mouse.current.delta.ReadValue();
-                yaw = Mathf.Repeat(yaw+.10f*delta.x+180f,360f)-180f;
-                pitch = Mathf.Clamp(pitch-.10f*delta.y,-88f,88f);
-            }
+            Vector2 look = GameInput.ReadNightmareLook(dt);
+            yaw = Mathf.Repeat(yaw + look.x + 180f, 360f) - 180f;
+            pitch = Mathf.Clamp(pitch - look.y, -88f, 88f);
             armReach = 0;
             elapsed += dt;
             skySeconds += dt;

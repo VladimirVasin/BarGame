@@ -169,7 +169,7 @@ namespace BarPromenade
             {
                 float target = opening ? 1f : 0f;
                 progress = Mathf.MoveTowards(progress, target, Time.unscaledDeltaTime / TransitionSeconds);
-                Vector2 delta = DebugFreeCamera.BlocksWorldInput ? Vector2.zero : follow.SampleMouseLookDegrees();
+                Vector2 delta = DebugFreeCamera.BlocksWorldInput ? Vector2.zero : follow.SampleOrbitInputDegrees(Time.unscaledDeltaTime, includeKeyboard: false);
                 look.x = Mathf.Clamp(look.x + delta.x, -65f, 65f);
                 look.y = Mathf.Clamp(look.y + delta.y, -52f, 40f);
             }

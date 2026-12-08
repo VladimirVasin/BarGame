@@ -482,9 +482,8 @@
   Centre-out fade, steady haul, guided ballast, fog, free look.
   Passing cage: three registered strangers, carved faces, fused palm, joined cheeks, painted napes. Grate shadows, laugh, breath, shoe knock.
   Exit strike, «Пролог», filtered score. Ink lifts as fine snow. Open door fades score. Empty car reverses. Gable glow peaks. Ridge drifts, drops rise, eaves fold.
-  Hum and drafts yield to latch bell. Free fall/look; raking lamps, barred shadows.
-  Bedside framing returns; brief easing, spring creak, alarm handoff.
-  Eyes open 05:00. He guards ribs, scans, sits. E stands. Wake/cancel restores control.
+  Latch bell ends hum. Raking light, bar shadows, accelerating fall. Bedside framing, slow merge, creak, alarm.
+  05:00 recoil, scan, sit. Shot holds. Strike, day over bold work line for player. E/south stands at once, ink runs as roaches.
 
 - **Accepted architecture exception 2026-10-30 — distorted Stairwell/short ascent:**
   Lower walls/columns/household/fixtures stay; broken back/east-south roof.

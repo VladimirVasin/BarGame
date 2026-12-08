@@ -167,8 +167,8 @@ namespace BarPromenade
                 bool mouseChanged = lastMouseRevision != GameCursor.MouseLookRevision;
                 lastMouseRevision = GameCursor.MouseLookRevision;
                 float delta = mouseChanged || inputResumed ? 0f : GameInput.ReadContextualMouseDelta().y /
-                    Mathf.Max(200f, Screen.height * .65f);
-                control.Advance(delta, GameInput.ContextualMouseHeld, available);
+                    Mathf.Max(200f, Screen.height * .65f) + GameInput.ReadContextualStick().y * Time.unscaledDeltaTime * .8f;
+                control.Advance(delta, GameInput.SingingHeld, available);
                 control.AdvanceDrift(Time.unscaledDeltaTime, GameTimeScaleRuntime.SmoothedAudioLevel, available);
                 Voice.SetControl(control.EffectiveFrequencyHz, control.IsSinging);
                 AdvancePerformance(Time.unscaledDeltaTime, available);

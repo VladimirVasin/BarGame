@@ -331,6 +331,11 @@ namespace BarPromenade
             }
             // The text field owns spaces, arrows and Enter while the lab is open.
             // Its IMGUI handler accepts only Escape and Ctrl+Enter as commands.
+            if (model.IsVocalizerActive && GameInput.WasPressed(GameInputAction.GamepadCancel))
+            {
+                ReturnToMainMenu();
+                return;
+            }
             if (IsBusy || model.IsVocalizerActive)
             {
                 return;

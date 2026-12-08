@@ -250,8 +250,8 @@ namespace BarPromenade
             return accepted;
         }
 
-        public bool RequestStandUpFromRecovery() => startledWake && ownsActiveInteraction &&
-            controller != null && controller.ReleaseExitHold();
+        public bool RequestStandUpFromRecovery(bool allowEarlyRelease = false) => startledWake && ownsActiveInteraction &&
+            controller != null && controller.ReleaseExitHold(allowEarlyRelease);
 
         private bool BeginWake(PlayerFacialExpression expression,
             PlayerAnimatedInteractionExitTiming timing)

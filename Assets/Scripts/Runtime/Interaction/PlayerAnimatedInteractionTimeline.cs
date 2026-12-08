@@ -596,17 +596,18 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// Releases an explicitly held exit only after its complete minimum
-        /// hold. Waiting never accumulates motion time; the next Advance starts
-        /// the remaining path from the same exact authored landmark.
+        /// An optional early release skips only stationary time at an already
+        /// presented landmark. The remainder starts at the same authored pose.
         /// </summary>
-        public bool ReleaseExitHold()
+        public bool ReleaseExitHold(bool allowEarlyRelease = false)
         {
             if (Phase != PlayerAnimatedInteractionPhase.Exiting || !exitTiming.HasValue ||
-                !exitTiming.Value.WaitForHoldRelease || exitHoldReleased || !exitHoldPresented ||
-                phaseElapsedSeconds < exitTiming.Value.HoldStartSeconds + exitTiming.Value.HoldSeconds)
+                !exitTiming.Value.WaitForHoldRelease || exitHoldReleased || !exitHoldPresented)
                 return false;
 
+            double holdEnd = exitTiming.Value.HoldStartSeconds + exitTiming.Value.HoldSeconds;
+            if (!allowEarlyRelease && phaseElapsedSeconds < holdEnd) return false;
+            phaseElapsedSeconds = Math.Max(phaseElapsedSeconds, holdEnd);
             exitHoldReleased = true;
             return true;
         }

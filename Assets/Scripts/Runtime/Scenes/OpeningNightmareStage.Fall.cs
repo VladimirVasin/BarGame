@@ -185,17 +185,17 @@ namespace BarPromenade
             weights.localPosition = new Vector3(0, -layout.weights-5 + 12f*Ramp(depth,layout.weights-6,layout.weights+7), 1.8f);
         }
 
-        // The corridor uses one ballistic clock. Only the bedside shot eases to 73% speed.
+        // The corridor stays ballistic until the bedroom camera is fully on the sleeper.
         private static float FallDepth(float seconds, float toBed)
         {
-            const float launchSpeed = 12f, acceleration = 2.4f;
-            const float bedsideDistance = 26f, easingSeconds = .32f;
+            const float launchSpeed = 12f, acceleration = 6f;
+            const float bedsideDistance = 26f, easingSeconds = .32f, bedsideRate = .10f;
             float entrySpeed = Mathf.Sqrt(launchSpeed*launchSpeed+2f*acceleration*(toBed-bedsideDistance));
             float entryTime = (entrySpeed-launchSpeed)/acceleration;
             float bedsideTime = Mathf.Max(0,seconds-entryTime);
             float rampTime = Mathf.Min(bedsideTime,easingSeconds);
             // Integral of the speed reduction during the ramp and its constant tail.
-            float travelTime = seconds-.27f*(.5f*rampTime*rampTime/easingSeconds+bedsideTime-rampTime);
+            float travelTime = seconds-(1f-bedsideRate)*(.5f*rampTime*rampTime/easingSeconds+bedsideTime-rampTime);
             return Mathf.Min(toBed,travelTime*(launchSpeed+.5f*acceleration*travelTime));
         }
 

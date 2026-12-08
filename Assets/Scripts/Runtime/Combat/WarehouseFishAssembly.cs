@@ -22,7 +22,6 @@ namespace BarPromenade
         private int selected = -1, inputFrame;
         private Vector2 pointerOffset;
         private GUIStyle controlsStyle;
-        private string controls, gamepadControls;
         private WarehouseFishAssemblyPhase lastVisualPhase;
         private float nextReceiptAttempt;
 
@@ -102,8 +101,6 @@ namespace BarPromenade
             Interaction.PreparingPlayer += PreparePlayer;
             Interaction.RestoringPlayer += RestorePlayer;
             Interaction.Completed += TryShowReceipt;
-            controls = LocalizationService.Get("combat.warehouse.fish.controls");
-            gamepadControls = LocalizationService.Get("combat.warehouse.fish.gamepad_controls");
             initialized = true;
             RestorePresentation();
         }
@@ -460,7 +457,7 @@ namespace BarPromenade
             {
                 var panel = new Rect(10f, 322f, 620f, 32f);
                 RetroUiTheme.DrawPanel(panel, RetroUiTheme.Ink, RetroUiTheme.BorderMuted, false, 0f, 1f);
-                GUI.Label(panel, UnityEngine.InputSystem.Gamepad.current != null ? gamepadControls : controls, controlsStyle);
+                GUI.Label(panel, LocalizationService.Get("combat.warehouse.fish.controls"), controlsStyle);
                 if (selected < 0) return;
                 Bounds bounds = partColliders[selected][0].bounds;
                 Vector3 a = owner.CameraFollow.Camera.WorldToScreenPoint(bounds.min);

@@ -45,7 +45,7 @@ namespace BarPromenade
             }
             if ((Mode == CombatTestMode.Standard || IsLaboratory) && GameInput.WasPressed(GameInputAction.CombatMode, GameInputContext.Gameplay))
             { SetSparring(!Sparring); return false; }
-            if (GameCursor.GameplayMouseInputAllowed && GameInput.WasPressed(GameInputAction.CombatFocus, GameInputContext.Gameplay))
+            if (GameInput.WasPressed(GameInputAction.CombatFocus, GameInputContext.Gameplay))
                 SetOpponentFocus(!IsOpponentFocused);
             ReadWeaponSelectionInput();
             if (BottleOwnsCombatHand)

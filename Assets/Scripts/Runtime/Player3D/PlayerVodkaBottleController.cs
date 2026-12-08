@@ -291,7 +291,7 @@ namespace BarPromenade
             !interaction.IsActive) && !(player.Ragdoll != null && player.Ragdoll.IsActive) &&
             !(combat != null && (combat.IsKnockedDown || combat.IsRagdollActive || combat.IsRestrained || combat.State.IsDefeated)) &&
             !SceneTransitionService.IsTransitioning && !DebugFreeCamera.BlocksWorldInput;
-        private bool CanRead => CanPresent && (!interaction.IsActive || SeatSipReady) && GameCursor.ApplicationFocused && GameCursor.GameplayMouseInputAllowed &&
+        private bool CanRead => CanPresent && (!interaction.IsActive || SeatSipReady) && GameCursor.ApplicationFocused && (GameCursor.GameplayMouseInputAllowed || GameInputDevice.UsingGamepad) &&
             GameInput.CanRead(GameInputContext.Gameplay);
 
         private void Update()

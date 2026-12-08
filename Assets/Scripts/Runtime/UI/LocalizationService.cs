@@ -21,11 +21,20 @@ namespace BarPromenade
 
         private static readonly Dictionary<string, string> Values =
             new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> GamepadHints = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string> PlayStationHints = new Dictionary<string, string>();
+        private static readonly System.Text.RegularExpressions.Regex PadButton =
+            new System.Text.RegularExpressions.Regex(@"\b(A|B|X|Y|LB|RB|LT|RT|Start)\b");
         private static bool loaded;
 
         public static string Get(string key)
         {
             EnsureLoaded();
+            if (GameInputDevice.UsingGamepad)
+            {
+                var hints = GameInputDevice.UsingPlayStation ? PlayStationHints : GamepadHints;
+                if (hints.TryGetValue(key, out string hint)) return hint;
+            }
             return Values.TryGetValue(key, out string value) ? value : key;
         }
 
@@ -38,12 +47,20 @@ namespace BarPromenade
 
             loaded = true;
             Values.Clear();
+            GamepadHints.Clear();
+            PlayStationHints.Clear();
             // New text is Russian. Existing English overlays it where present.
             LoadCatalog("ru");
             string language = Application.systemLanguage == SystemLanguage.Russian
                 ? "ru"
                 : "en";
             if (language != "ru") LoadCatalog(language);
+            foreach (var hint in GamepadHints)
+                PlayStationHints[hint.Key] = PadButton.Replace(hint.Value, match => match.Value switch
+                {
+                    "A" => "×", "B" => "○", "X" => "□", "Y" => "△",
+                    "LB" => "L1", "RB" => "R1", "LT" => "L2", "RT" => "R2", _ => "Options"
+                });
         }
 
         private static void LoadCatalog(string language)
@@ -68,7 +85,16 @@ namespace BarPromenade
                 Entry entry = catalog.entries[i];
                 if (entry != null && !string.IsNullOrWhiteSpace(entry.key))
                 {
-                    if (!string.IsNullOrEmpty(entry.value)) Values[entry.key] = entry.value;
+                    if (string.IsNullOrEmpty(entry.value)) continue;
+                    if (entry.key.EndsWith(".gamepad", StringComparison.Ordinal))
+                        GamepadHints[entry.key.Substring(0, entry.key.Length - ".gamepad".Length)] = entry.value;
+                    else
+                    {
+                        Values[entry.key] = entry.value;
+                        if (entry.value.StartsWith("E — ", StringComparison.Ordinal) ||
+                            entry.value.StartsWith("E - ", StringComparison.Ordinal))
+                            GamepadHints[entry.key] = "A" + entry.value.Substring(1);
+                    }
                 }
             }
         }

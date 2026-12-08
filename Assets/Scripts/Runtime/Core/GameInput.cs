@@ -56,7 +56,7 @@ namespace BarPromenade
             return CanRead(context) && ReadAction(action, true);
         }
 
-        public static void ReadDockCrane(out Vector2 axes, out float wheel, out bool grip)
+        public static void ReadDockCrane(float seconds, out Vector2 axes, out float wheel, out bool grip)
         {
             axes = Vector2.zero;
             wheel = 0f;
@@ -67,10 +67,13 @@ namespace BarPromenade
                 (keys.dKey.isPressed ? 1 : 0) - (keys.aKey.isPressed ? 1 : 0),
                 (keys.wKey.isPressed ? 1 : 0) - (keys.sKey.isPressed ? 1 : 0));
             var mouse = Mouse.current;
-            if (mouse == null) return;
-            float scroll = mouse.scroll.ReadValue().y;
+            Gamepad pad = Gamepad.current;
+            Vector2 stick = pad?.leftStick.ReadValue() ?? Vector2.zero;
+            if (stick.sqrMagnitude > axes.sqrMagnitude) axes = stick;
+            float scroll = mouse?.scroll.ReadValue().y ?? 0f;
             wheel = Mathf.Abs(scroll) >= 120f ? Mathf.Clamp(scroll / 120f, -8f, 8f) : Mathf.Clamp(scroll, -1f, 1f);
-            grip = mouse.leftButton.wasPressedThisFrame;
+            wheel += (pad?.rightStick.ReadValue().y ?? 0f) * 5f * seconds;
+            grip = Pressed(mouse?.leftButton) || Pressed(pad?.rightTrigger);
         }
 
         public static Vector2 ReadMovement()
@@ -215,8 +218,15 @@ namespace BarPromenade
         public static Vector2 ReadContextualMouseDelta() => GameCursor.ApplicationFocused &&
             CanRead(GameInputContext.Contextual) && Mouse.current != null
                 ? Mouse.current.delta.ReadValue() : Vector2.zero;
-        public static bool ContextualMouseHeld => GameCursor.ApplicationFocused &&
-            CanRead(GameInputContext.Contextual) && Read(Mouse.current?.leftButton, true);
+        public static Vector2 ReadContextualStick() => GameCursor.ApplicationFocused &&
+            CanRead(GameInputContext.Contextual) && Gamepad.current != null
+                ? Gamepad.current.rightStick.ReadValue() : Vector2.zero;
+
+        public static Vector2 ReadNightmareLook(float seconds) => ReadContextualMouseDelta() * .1f +
+            Vector2.Scale(ReadContextualStick(), new Vector2(150f, 120f)) * seconds;
+
+        public static bool SingingHeld => GameCursor.ApplicationFocused &&
+            CanRead(GameInputContext.Contextual) && (Read(Mouse.current?.leftButton, true) || Read(Gamepad.current?.rightTrigger, true));
 
         private static bool ReadAction(GameInputAction action, bool held)
         {
@@ -229,13 +239,13 @@ namespace BarPromenade
                            Read(keyboard?.enterKey, held) ||
                            Read(gamepad?.buttonSouth, held);
                 case GameInputAction.PuzzlePreviousControl:
-                    return Read(keyboard?.leftArrowKey, held) || Read(keyboard?.aKey, held);
+                    return Read(keyboard?.leftArrowKey, held) || Read(keyboard?.aKey, held) || Read(gamepad?.dpad.left, held);
                 case GameInputAction.PuzzleNextControl:
-                    return Read(keyboard?.rightArrowKey, held) || Read(keyboard?.dKey, held);
+                    return Read(keyboard?.rightArrowKey, held) || Read(keyboard?.dKey, held) || Read(gamepad?.dpad.right, held);
                 case GameInputAction.PuzzleExit:
-                    return Read(keyboard?.qKey, held);
+                    return Read(keyboard?.qKey, held) || Read(gamepad?.buttonEast, held);
                 case GameInputAction.LeavePhoneBooth:
-                    return Read(keyboard?.escapeKey, held) || Read(keyboard?.qKey, held);
+                    return Read(keyboard?.escapeKey, held) || Read(keyboard?.qKey, held) || Read(gamepad?.buttonEast, held);
                 case GameInputAction.Confirm:
                     return ReadAction(GameInputAction.Submit, held) ||
                            Read(keyboard?.spaceKey, held);
@@ -262,8 +272,10 @@ namespace BarPromenade
                 case GameInputAction.CounterConfirm:
                     return Read(keyboard?.spaceKey, held) ||
                            Read(gamepad?.buttonWest, held);
+                case GameInputAction.TuneRadio:
+                    return Read(keyboard?.qKey, held) || Read(gamepad?.dpad.left, held);
                 case GameInputAction.SkipRide:
-                    return Read(keyboard?.f10Key, held);
+                    return Read(keyboard?.f10Key, held) || Read(gamepad?.dpad.up, held);
                 case GameInputAction.Sprint:
                     return Read(keyboard?.leftShiftKey, held) ||
                            Read(keyboard?.rightShiftKey, held) ||
@@ -271,9 +283,9 @@ namespace BarPromenade
                 case GameInputAction.MeleeAttack:
                     return Read(Mouse.current?.leftButton, held) || Read(gamepad?.rightTrigger, held);
                 case GameInputAction.VodkaSip:
-                    return Read(Mouse.current?.leftButton, held);
+                    return (GameCursor.GameplayMouseInputAllowed && Read(Mouse.current?.leftButton, held)) || Read(gamepad?.rightTrigger, held);
                 case GameInputAction.CheckWatch:
-                    return Read(keyboard?.hKey, held);
+                    return Read(keyboard?.hKey, held) || Read(gamepad?.dpad.down, held);
                 case GameInputAction.MeleeBlock:
                     return Read(Mouse.current?.rightButton, held) || Read(gamepad?.leftTrigger, held);
                 case GameInputAction.CombatReset:
@@ -291,7 +303,7 @@ namespace BarPromenade
                 case GameInputAction.CombatKick:
                     return Read(keyboard?.qKey, held) || Read(gamepad?.buttonEast, held);
                 case GameInputAction.CombatFocus:
-                    return Read(Mouse.current?.middleButton, held);
+                    return (GameCursor.GameplayMouseInputAllowed && Read(Mouse.current?.middleButton, held)) || Read(gamepad?.rightStickButton, held);
                 case GameInputAction.EquipPistol:
                     return Read(keyboard?.digit1Key, held);
                 case GameInputAction.EquipCrowbar:

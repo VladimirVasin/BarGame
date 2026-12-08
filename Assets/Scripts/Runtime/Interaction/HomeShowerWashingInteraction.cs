@@ -104,7 +104,7 @@ namespace BarPromenade
         {
             if (timeline.Phase != HomeShowerScenePhase.Wash || PauseMenuController.IsAnyPaused) return;
             bool acceptsInput = GameCursor.ApplicationFocused && GameInput.CanRead(GameInputContext.Contextual);
-            if (acceptsInput && Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
+            if (acceptsInput && GameInput.WasPressed(GameInputAction.PuzzleExit, GameInputContext.Contextual))
             {
                 RequestStopFromSceneInput();
                 if (washingFinishRequested) return;

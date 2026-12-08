@@ -28,6 +28,7 @@ namespace BarPromenade.Tests.PlayMode
             Time.timeScale = 1f;
             inputFixture = new InputTestFixture();
             inputFixture.Setup();
+            GameInputDevice.Initialize();
             keyboard = InputSystem.AddDevice<Keyboard>();
             GameSessionState.BeginNewGame();
             yield return null;
@@ -70,6 +71,7 @@ namespace BarPromenade.Tests.PlayMode
             }
 
             inputFixture?.TearDown();
+            GameInputDevice.Initialize();
             inputFixture = null;
             yield return null;
         }
@@ -506,6 +508,45 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        [Test]
+        public void DeviceHintsFollowInputAndCraneWorksWithoutMouse()
+        {
+            GameCursor.SetApplicationFocused(true);
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            inputFixture.Press(keyboard.jKey);
+            string keyboardHint = LocalizationService.Get("interaction.stand_up");
+            Assert.That(keyboardHint, Does.StartWith("E "));
+            inputFixture.Set(pad.leftStick, new Vector2(.06f, 0f));
+            Assert.That(GameInputDevice.UsingGamepad, Is.False);
+            inputFixture.Set(pad.leftStick, Vector2.left);
+            Assert.That(LocalizationService.Get("interaction.stand_up"), Does.StartWith("A "));
+            inputFixture.Set(mouse.delta, new Vector2(4f, 1f));
+            Assert.That(LocalizationService.Get("interaction.stand_up"), Is.EqualTo(keyboardHint));
+            InputSystem.RemoveDevice(mouse);
+            InputSystem.RemoveDevice(keyboard);
+            inputFixture.Set(pad.rightStick, Vector2.up);
+            inputFixture.Press(pad.rightTrigger);
+            GameInput.ReadDockCrane(.1f, out var axes, out float hoist, out bool grip);
+            Assert.That(axes.x, Is.LessThan(-.9f));
+            Assert.That(hoist, Is.GreaterThan(0f));
+            Assert.That(grip, Is.True);
+            Assert.That(GameInput.ReadNightmareLook(.1f).y, Is.GreaterThan(0f));
+            Assert.That(GameInput.SingingHeld, Is.True);
+            Assert.That(LocalizationService.Get("interaction.port_crane_pick"), Does.Contain("RT"));
+            inputFixture.Press(pad.buttonEast);
+            Assert.That(GameInput.WasPressed(GameInputAction.PuzzleExit, GameInputContext.Contextual), Is.True);
+            InputSystem.RemoveDevice(pad);
+            Assert.That(LocalizationService.Get("interaction.stand_up"), Is.EqualTo(keyboardHint));
+            var playStation = InputSystem.AddDevice<UnityEngine.InputSystem.DualShock.DualShockGamepad>();
+            inputFixture.Press(playStation.buttonSouth);
+            Assert.That(LocalizationService.Get("interaction.stand_up"), Does.StartWith("× "));
+            Assert.That(LocalizationService.Get("interaction.port_crane_pick"), Does.Contain("R2"));
+            keyboard = InputSystem.AddDevice<Keyboard>();
+            inputFixture.Press(keyboard.eKey);
+            Assert.That(LocalizationService.Get("interaction.stand_up"), Is.EqualTo(keyboardHint));
+        }
+
         [UnityTest]
         public IEnumerator NewGame_CablewayToSleepingBodyAndStand()
         {
@@ -518,7 +559,10 @@ namespace BarPromenade.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
             var menu = Object.FindAnyObjectByType<StartMenuRoot>();
             GameSessionState.TrySetDebugHeroCorruptionLevel(7);
-            Assert.That(menu.ConfirmSelection(), Is.True);
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            inputFixture.Press(pad.buttonSouth, queueEventOnly: true);
+            yield return null;
+            inputFixture.Release(pad.buttonSouth, queueEventOnly: true);
             HomeInteriorRoot home = null;
             yield return WaitForNewGameHome(value => home = value);
             var dream = home.Sleep.OpeningDream;
@@ -572,6 +616,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(dream.ChapterTitleRemaining,Is.EqualTo(1f),"The full title should cut in on alighting.");
             var title = dream.ArrivingCar.parent.Find("Snow from the prologue title");
             var strike = title.GetComponent<AudioSource>();
+            var titleStrikeClip = strike.clip;
             Assert.That(strike.isPlaying && strike.clip.name == "OpeningStationStrike",Is.True);
             Assert.That(strike.outputAudioMixerGroup,Is.EqualTo(GameAudioMixer.GetGroup(GameAudioGroup.SfxGameplay)));
             Assert.That(LocalizationService.Get("opening.chapter.prologue"),Is.EqualTo("Пролог"));
@@ -799,7 +844,8 @@ namespace BarPromenade.Tests.PlayMode
             CaptureNewGameFrame("door");
             Assert.That(dream.ChapterTitleRemaining,Is.Zero);
             Time.timeScale = 1;
-            Time.captureDeltaTime = 1f/(60f*Time.timeScale);
+            // The door uses game time and the score fades in real time. Keep both clocks together.
+            Time.captureDeltaTime = 0f;
             inputFixture.Press(keyboard.eKey, queueEventOnly: true);
             yield return new WaitForSeconds(1.42f);
             Assert.That(Vector3.Distance(dream.DreamGrip,dream.DoorHandle),Is.LessThan(.045f));
@@ -907,12 +953,14 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(lateFlight, Is.GreaterThan(middleFlight+7f));
             foreach (int from in new[] { 40, 123, 162, 218, 272, 335, 383, 413 })
             {
-                float ballistic = Mathf.Sqrt(144f+4.8f*(from+1.5f));
+                float ballistic = Mathf.Sqrt(144f+12f*(from+1.5f));
                 Assert.That(wakeFrame.SpeedBetween(from,from+3),Is.EqualTo(ballistic).Within(.6f),
                     $"The fall must carry through {from} m without braking.");
             }
             float finalSpeed = wakeFrame.SpeedBetween(444,449);
-            Assert.That(finalSpeed/Mathf.Sqrt(144f+4.8f*446.5f),Is.InRange(.70f,.77f));
+            Assert.That(finalSpeed/Mathf.Sqrt(144f+12f*446.5f),Is.InRange(.095f,.105f));
+            Assert.That(10f/wakeFrame.SpeedBetween(439,449),Is.InRange(1.30f,1.40f),
+                "Give the bedside merge time to read while the double is moving.");
             Assert.That(dream.FallDistance, Is.InRange(449f,453f));
             Assert.That(GameSessionState.IsGameTimeRunning, Is.False);
             Assert.That(dream.DreamBodyVisible,Is.False);
@@ -938,7 +986,6 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(home.AlarmClock.DisplayedTime, Is.EqualTo("05:00"));
             AssertFreshStoryAppearance(home, hero);
             CaptureNewGameFrame("eyes-open");
-            float eyesOpened = Time.time;
             yield return WaitUntil(() => wakeFrame.SawFirstLook, "Missing recoil on the pillow.");
             Assert.That(hero.ActiveClipName, Is.EqualTo("BedSleepLoop"));
             Assert.That(wakeFrame.GuardTravel,
@@ -950,19 +997,53 @@ namespace BarPromenade.Tests.PlayMode
             yield return WaitUntil(() => home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Exiting,
                 "The sleeper never released the protective pose.");
             Assert.That(wakeFrame.ReleasedWristDistance, Is.LessThan(.09f));
+            Assert.That(home.Sleep.WakeWriting, Is.Null);
             yield return WaitUntil(() => home.Sleep.Phase == HomeSleepPhase.Recovering,
                 "The hero did not reach the supported seat.", 55f);
+            var writing = home.Sleep.WakeWriting;
+            Camera seatedCamera = home.CameraFollow.Camera;
+            Pose seatedShot = new Pose(seatedCamera.transform.position, seatedCamera.transform.rotation);
+            float seatedFov = seatedCamera.fieldOfView;
+            Assert.That(writing, Is.Not.Null);
+            Assert.That(writing.Strike.clip, Is.SameAs(titleStrikeClip));
+            Assert.That(writing.Strike.isPlaying, Is.True);
+            Assert.That(writing.Strike.outputAudioMixerGroup, Is.EqualTo(GameAudioMixer.GetGroup(GameAudioGroup.SfxGameplay)));
+            Assert.That(home.Room.InverseTransformPoint(writing.Strike.transform.position).x,
+                Is.LessThan(home.BedInteractionPlan.SeatHipPosition.x));
+            Assert.That(LocalizationService.Get("opening.wall.day"), Is.EqualTo("День 1"));
+            Assert.That(LocalizationService.Get("opening.wall.work"), Is.EqualTo("Я должен добраться до работы"));
             CaptureNewGameFrame("recovering");
-            yield return WaitUntil(() => home.Sleep.WaitingForStandUp, "Wake did not settle on the bed.", 75f);
-            Assert.That(Time.time - eyesOpened, Is.GreaterThan(27f));
+            Assert.That(home.Sleep.WaitingForStandUp, Is.True, "The supported seat must already accept input.");
+            yield return null;
+            Assert.That(home.InteractionPrompt.PromptKey, Is.EqualTo("interaction.stand_up"));
             CaptureNewGameFrame("awake");
+            Assert.That(home.Sleep.WakeWriting, Is.SameAs(writing));
+            Assert.That(writing.Scattering, Is.False);
+            inputFixture.Set(mouse.delta, new Vector2(190, -70), queueEventOnly: true);
+            for (int frame = 0; frame < 5; ++frame)
+            {
+                yield return null;
+                Assert.That(Vector3.Distance(seatedCamera.transform.position, seatedShot.position), Is.LessThan(.0001f));
+                Assert.That(Quaternion.Angle(seatedCamera.transform.rotation, seatedShot.rotation), Is.LessThan(.01f));
+                Assert.That(seatedCamera.fieldOfView, Is.EqualTo(seatedFov).Within(.001f));
+            }
+            AssertWakeInkInFrame(Camera.main, writing.Strike.GetComponent<MeshRenderer>());
             Assert.That(home.AlarmClock.IsRinging, Is.False);
             Assert.That(GameSessionState.GameTimeOfDayMinutes, Is.GreaterThan(300d));
             inputFixture.Release(keyboard.eKey, queueEventOnly: true);
             yield return null;
             yield return null;
-            inputFixture.Press(keyboard.eKey, queueEventOnly: true);
-            yield return WaitUntil(() => !home.Sleep.IsActive, "Fresh E must release the seated rig.");
+            Assert.That(home.Bed.WakeRecoveryProgress, Is.LessThan(1f));
+            Assert.That(home.InteractionPrompt.GetDisplayedTextAt(Time.unscaledTime), Does.StartWith("E "));
+            inputFixture.Press(pad.buttonSouth, queueEventOnly: true);
+            yield return WaitUntil(() => writing.Scattering, "The first south-button press must start the rise.");
+            Assert.That(LocalizationService.Get("interaction.stand_up"), Does.StartWith("A "));
+            yield return new WaitForSeconds(.43f);
+            CaptureNewGameFrame("wall-roaches");
+            yield return new WaitForSeconds(.58f);
+            CaptureNewGameFrame("wall-running");
+            yield return WaitUntil(() => !home.Sleep.IsActive, "Fresh action must release the seated rig.");
+            yield return WaitUntil(() => home.Sleep.WakeWriting == null, "The last insect never left the wall.");
             Assert.That(home.Player.Motor.InputEnabled, Is.True);
             Assert.That(BarMinigameModalLock.IsAnyLocked, Is.False);
             AssertFreshStoryAppearance(home, hero);
@@ -1085,6 +1166,42 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(point.z, Is.GreaterThan(camera.nearClipPlane));
             Assert.That(point.x, Is.InRange(.04f,.96f));
             Assert.That(point.y, Is.InRange(.04f,.96f));
+        }
+
+        private static void AssertWakeInkInFrame(Camera camera, MeshRenderer ink)
+        {
+            const int width = 480, height = 270;
+            var target = RenderTexture.GetTemporary(width, height, 24);
+            var frame = new Texture2D(width, height, TextureFormat.RGB24, false);
+            var previousTarget = camera.targetTexture;
+            var previousActive = RenderTexture.active;
+            Color32[] Read()
+            {
+                camera.Render();
+                RenderTexture.active = target;
+                frame.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                return frame.GetPixels32();
+            }
+            try
+            {
+                camera.targetTexture = target;
+                ink.forceRenderingOff = true;
+                var plain = Read();
+                ink.forceRenderingOff = false;
+                var lettered = Read();
+                int lit = 0;
+                for (int i = 0; i < plain.Length; ++i)
+                    if (lettered[i].r > plain[i].r + 35 && lettered[i].g > plain[i].g + 35) ++lit;
+                Assert.That(lit, Is.GreaterThan(600), "The camera must draw readable ink on the actual wall while waiting for E.");
+            }
+            finally
+            {
+                ink.forceRenderingOff = false;
+                camera.targetTexture = previousTarget;
+                RenderTexture.active = previousActive;
+                RenderTexture.ReleaseTemporary(target);
+                Object.DestroyImmediate(frame);
+            }
         }
 
         private static void CaptureNewGameFrame(string name)

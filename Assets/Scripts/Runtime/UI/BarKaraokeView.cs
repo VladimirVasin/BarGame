@@ -13,7 +13,7 @@ namespace BarPromenade
         private readonly string[] labels = new string[25];
         private int head, count, selectedNote;
         private float remainder, pitch = .5f, envelope;
-        private string title, controls, sourceLabel;
+        private string title, sourceLabel;
         private GUIStyle labelStyle, titleStyle, smallStyle;
         public bool IsOpen { get; private set; }
         public int HistoryCount => count;
@@ -23,7 +23,6 @@ namespace BarPromenade
         {
             head = count = 0; remainder = envelope = 0f;
             title = LocalizationService.Get("karaoke.title");
-            controls = LocalizationService.Get("karaoke.controls");
             sourceLabel = LocalizationService.Get("karaoke.source_pitch");
             for (int i = 0; i < labels.Length; i++) labels[i] = Notes[i % 12] + (2 + (i + 9) / 12);
             IsOpen = true;
@@ -94,7 +93,7 @@ namespace BarPromenade
                 RetroUiTheme.FillRect(new Rect(graph.x, markerY, graph.width, 1f), RetroUiTheme.WithAlpha(marker, .35f));
                 GUI.Label(new Rect(542f, 257f, 76f, 31f), sourceLabel, smallStyle);
                 RetroUiTheme.FillRect(new Rect(12f, 316f, 616f, 32f), RetroUiTheme.WithAlpha(RetroUiTheme.PanelInset, .82f));
-                GUI.Label(new Rect(22f, 319f, 596f, 26f), controls, labelStyle);
+                GUI.Label(new Rect(22f, 319f, 596f, 26f), LocalizationService.Get("karaoke.controls"), labelStyle);
             }
             finally { GUI.color = old; GUI.depth = depth; RetroUiTheme.EndCanvas(previous); }
         }

@@ -8,12 +8,10 @@ namespace BarPromenade
     {
         private HomeShowerInteraction interaction;
         private GUIStyle controlsStyle;
-        private string controls;
 
         public void Bind(HomeShowerInteraction value)
         {
             interaction = value;
-            controls = LocalizationService.Get("interaction.shower_washing_controls");
         }
 
         private void OnGUI()
@@ -29,12 +27,12 @@ namespace BarPromenade
                 float fill = (track.height - 4f) * interaction.WashingProgress.Amount;
                 RetroUiTheme.FillRect(new Rect(track.x + 2f, track.yMax - 2f - fill,
                     track.width - 4f, fill), RetroUiTheme.Accent);
-                if (interaction.UsesMouseWashingAim)
+                if (interaction.WashingPointerAvailable)
                 {
                     if (controlsStyle == null)
                         controlsStyle = RetroUiTheme.CreateLabelStyle(11, TextAnchor.MiddleCenter, RetroUiTheme.Text);
                     GUI.Label(new Rect(24f, RetroUiTheme.LogicalHeight - 34f,
-                        RetroUiTheme.LogicalWidth - 48f, 22f), controls, controlsStyle);
+                        RetroUiTheme.LogicalWidth - 48f, 22f), LocalizationService.Get("interaction.shower_washing_controls"), controlsStyle);
                 }
             }
             finally { RetroUiTheme.EndCanvas(previous); }

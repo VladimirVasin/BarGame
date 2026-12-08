@@ -8,6 +8,18 @@ namespace BarPromenade
     // Each piece uses the same four ink coordinates in the screen title and in the valley.
     internal sealed class ChapterTitleOverlay
     {
+        internal static AudioSource CreateStrike(GameObject host)
+        {
+            var source = host.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.clip = Resources.Load<AudioClip>("Home/OpeningStationStrike");
+            source.spatialBlend = .55f;
+            source.dopplerLevel = 0f;
+            source.volume = .58f;
+            GameAudioMixer.Route(source, GameAudioGroup.SfxGameplay);
+            return source;
+        }
+
         internal const float HoldSeconds = 3f;
         private const float BreakSeconds = 1.85f, FlightSeconds = .85f;
         private static readonly int ReleaseId = Shader.PropertyToID("_Release");

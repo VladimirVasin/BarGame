@@ -624,9 +624,6 @@ namespace BarPromenade
             return degrees;
         }
 
-        internal Vector2 SampleMouseLookDegrees() =>
-            PrepareLookSample() ? ReadMouseLookDegrees() : Vector2.zero;
-
         private bool PrepareLookSample()
         {
             GameCursor.Refresh();

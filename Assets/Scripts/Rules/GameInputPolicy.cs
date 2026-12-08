@@ -42,7 +42,8 @@ namespace BarPromenade
         PuzzleExit,
         VodkaSip,
         CheckWatch,
-        LeavePhoneBooth
+        LeavePhoneBooth,
+        TuneRadio
     }
 
     /// <summary>Input ownership rules with no device or scene dependencies.</summary>
