@@ -13,9 +13,11 @@ namespace BarPromenade
         {
             internal readonly Vector3 Start, End;
             internal readonly Rect Bounds;
-            internal Apron(Vector3 start, Vector3 end)
+            internal readonly float Width;
+            internal Apron(Vector3 start, Vector3 end, float width = CityHillsideShortcut.Width)
             {
                 Start = start; End = end;
+                Width = width;
                 Vector3 side = Vector3.Cross(Vector3.up, Vector3.ProjectOnPlane(end - start, Vector3.up).normalized)
                     * (Width * .5f);
                 Vector3 a = Vector3.Min(start - side, start + side), b = Vector3.Max(end - side, end + side);
@@ -30,6 +32,8 @@ namespace BarPromenade
 
         private readonly List<Apron> aprons = new();
         internal IReadOnlyList<Apron> Aprons => aprons;
+        // These approaches sit over retained terrain, so its baked cut stays at the deck.
+        internal IReadOnlyList<Apron> SideAprons { get; private set; } = Array.Empty<Apron>();
 
         private void Pitch(Vector3 direction, float length, float finalHeight)
         {
@@ -63,7 +67,18 @@ namespace BarPromenade
             walk.Flat(Vector3.left, walk.Cursor.x - (endX + Width * .5f));
             walk.Turn(Vector3.left, Vector3.back, Width);
             walk.Pitch(Vector3.back, walk.Cursor.z + 74f, StreetTop(layout, endX, -74f));
+            walk.SideAprons = new[] { SideApron(-1f), SideApron(1f) };
             return walk;
+
+            Apron SideApron(float outward)
+            {
+                const float crossingX = -90.8f, run = 1.10f, width = 1.45f;
+                Vector3 lip = new Vector3(crossingX, walk.Floors[1].Center.y, z + outward * Width * .5f);
+                Vector2 toe = new Vector2(crossingX, lip.z + outward * run);
+                if (!CityTerrainSurfacePlan.TrySampleGroundTop(layout, toe, out float top, out _))
+                    throw new InvalidOperationException("The workshop ramp needs ground at both approaches.");
+                return new Apron(new Vector3(toe.x, top - .035f, toe.y), lip, width);
+            }
         }
 
         internal static CityHillsideShortcut CulvertWalk(CityLayout layout)

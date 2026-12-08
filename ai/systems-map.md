@@ -65,7 +65,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Bar hours and crowd | Daily12-02/3-8; warning/grace/safe exit; accepted service and physical cleanup finish. | `BarBusinessHours`, `BarCrowdController`, `BarClosingController` | Current |
 | Russian vocalizer | Twelve M/F styles; menu A/B/free/window; shared phonetic text/face timing, bounded workers/PCM. | `RussianVocalizer{Lab,Synthesis,Voice,Plan}`, `RussianSpeechPhonetics` | Current |
 | Free karaoke | LMB/mouse, drunk DSP drift; silent hall gaze, dynamic hero/guest shots, rare WC; cleanup. | `BarKaraoke*`, `KaraokeVoice{,Output}`, `RussianVocalizerSustainOutput` | Current |
-| Opening nightmare | Free walk, late alarm, accelerating fall into sleeper. Eyes start 05:00. | `OpeningNightmareStage`, `OpeningNightmareFoldPass`, `HomeSleepController` | Current |
+| Opening nightmare | Passing party, free walk, late ring, timed fall. Eyes start 05:00, recoil/seat. | `OpeningNightmareStage`, `OpeningNightmareFoldPass`, `HomeSleepController` | Current |
 | Session clock and day/night rules | Persistent 96-minute day at ×1; four real seconds per game minute. Intoxication preserves its rate. | `GameTimeState`, `GameTimeRuntime` | Current |
 | World time and pause ownership | Intoxication/debug factors compose; pauses freeze world/calendar. Debug speed preserves the physics step. | `GameTimeScale{State,Runtime}`, `PauseMenuController` | Current |
 | Session day/time displays | Calendar HUD and H wristwatch. Final7 alarm clock can lie. | `HomeAlarmClock`, `InventoryView`, `PlayerWatchController` | Current |
@@ -120,7 +120,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Seacoast precinct | Truck road, working trawler, rental hut, hauled hulls, pier and east shore. | `CitySeacoast*`, `CityBoatRentalArt`, `CityPort*` | Current |
 | Port social life | Canopy breaks, paired city/weather talk in nonrepeating rounds; driver speaks only to docker. | `CityPortCrew*`, `CityPortConversation*`, `CityPortLighting` | Current |
 | Port cold store | Braced canopy/rigging rack, supported cooling and three warm lamps retain cargo lanes; fan follows pause/distance. | `build-city-port-3d-model.py`, `CityPortLighting`, `CityPortSound` | Current |
-| Port crane shift | Hero loads the trolley. Docker delivers to storage. | `CityPortCraneStation`, `CityPortForemanInteraction` | Current |
+| Port shift | Trawler ready 07:00, unmoors 14:00. Hero loads until 13:45. | `CityPortCycle`, `CityPortCraneStation` | Current |
 | NPC dialogue | Foreman/kiosk. One or two NPCs, bottom subtitles and choices. | `DialogueGraph`, `DialogueSessionController`, `ContextualCameraDirector` | Current |
 | Dialogue faces | Expressive hero/foreman mouths, brows/blink follow reveal/pause; soil and snack state retained. | `SpeechFaceAnimation`, `SpeechFaceAtlasPresenter` | Current |
 | Sea water | Shared water drive owns sea swell, foam and uneven shore swash. | `CitySeaResources`, `CityWaterResources` | Current |
@@ -198,7 +198,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Structured session diagnostics | 20MiB/adaptive samples/end reserve/32-action tail;CPU/cloth/ammo/carry/input/F8. | `Runtime/Diagnostics`, `DuelJournal` | Current |
 | Bar activity flavour | Legacy activity identity still selects bar flavour; the removed sprite minigames remain absent. | `BarActivityKind`, `BarActivityAssignment` | Current |
 | Area map UI | Fullscreen;scrollable place list→one plaque/line/square;large hero arrow;travel/XYZ. | `CityMap{Controller,View,AreaController,AreaView,MountainRoadOverlay,AlpineVillageOverlay}` | Current |
-| Area map art | City charcoal:Ridge sites/stairs. Village brochure;Road/other seeds schematic. | `{City,AlpineVillage}MapArtResources`, `CityMapArtReferenceExport`, `CityMapIllustratedLabels` | Current |
+| Area map art | Survey scheme for stale City art. Village brochure. | `{City,AlpineVillage}MapArtResources`, `CityMapArtReferenceExport`, `CityMapIllustratedLabels` | Current |
 | Map XYZ inspection | Map points, fair/post/docks/arch/church-door places included, expose world coordinates and validated teleport targets. | `CityMapTeleport{Lattice,Grounds}`, `CityMapPointDescriptor` | Current |
 | Map arrival ground | Area-owned ground; City lot/XYZ arrivals re-sample land Y and move occupied markers to a clear street. | `ICityMapTeleportGround`, `CityMap{City,MountainRoad}TeleportGround` | Current |
 | Scene transition | Guarded loads/cleanup; closed entrance leaves stay solid and door-action docks clear. | `PlayerDoorAction{Plan,Controller,Target}`, `ApartmentEntranceDoor`, `CityGameRoot` | Current |

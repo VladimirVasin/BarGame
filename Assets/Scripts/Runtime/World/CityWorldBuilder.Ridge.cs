@@ -18,6 +18,10 @@ namespace BarPromenade
             yield return RuntimeComposition.Range(CityStreetSurfaceWorldBuilder.BuildSteps(
                 "Ridge Street Surface", root, layout, streets,
                 include: partition.IncludeRidgeStreet, incremental: true), .10f, .22f);
+            // These stripes already follow the measured asphalt. Keep them with the Ridge
+            // road even when its surface comes from a previously baked sector mesh.
+            CityStreetSurfaceWorldBuilder.BuildPaint("Ridge Bus Stop Crossings", root,
+                new List<RuntimeOrientedBox>(RidgeStopPaint(streets)), projectOntoGround: false);
             CityStreetSurfaceWorldBuilder.BuildPaint("Pawnshop Pedestrian Crossings", root,
                 CityPawnshopCrosswalkPlan.ForLayout(layout).Markings);
             yield return new CompositionStep("ridge_streets", .22f);

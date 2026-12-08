@@ -9,10 +9,11 @@ namespace BarPromenade
         private Player3DAssetRegistry body;
         private CharacterJointDeformation joints;
         private AnimationClip idle, gait, reverseGait, snowGait, reverseSnowGait, riding, alighting, falling;
-        private Transform upper, forearm;
+        private Transform upper, leftUpper, forearm;
         private readonly List<(Transform dream, Transform sleeper)> pairedBones = new();
         private Pose[] movingPose;
-        private readonly List<(Renderer part, ShadowCastingMode casting)> headParts = new();
+        private Player3DHeadVisibility hiddenHead;
+        private readonly List<(Renderer part, ShadowCastingMode casting)> shoulderParts = new();
         private float armReach;
         internal Vector3 DreamPelvis => body.Anchors.Pelvis.position;
         internal bool DreamBodyVisible => body.gameObject.activeSelf;
@@ -34,12 +35,13 @@ namespace BarPromenade
             joints = body.GetComponent<CharacterJointDeformation>();
             foreach (Transform node in body.GetComponentsInChildren<Transform>(true)) node.gameObject.layer = BodyLayer;
             foreach (Collider collider in body.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+            hiddenHead = Player3DHeadVisibility.Hide(body);
             foreach (var binding in body.MeshBindings)
             {
                 if (binding.Renderer == null) continue;
-                if (binding.BoneName == "head" || binding.BoneName == "neck")
+                if (binding.BoneName is "upper_arm.L" or "upper_arm.R" || binding.MeshName == "CLO_JacketCollar")
                 {
-                    headParts.Add((binding.Renderer,binding.Renderer.shadowCastingMode));
+                    shoulderParts.Add((binding.Renderer,binding.Renderer.shadowCastingMode));
                     binding.Renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
                 }
                 if (binding.Renderer is SkinnedMeshRenderer skin) skin.updateWhenOffscreen = true;
@@ -57,8 +59,10 @@ namespace BarPromenade
             Pair(body.Anchors.Pelvis,real.Anchors.Pelvis);
             movingPose = new Pose[pairedBones.Count];
             body.TryGetPart(Player3DAnatomicalPart.RightUpperArm,out var shoulder);
+            body.TryGetPart(Player3DAnatomicalPart.LeftUpperArm,out var leftShoulder);
             body.TryGetPart(Player3DAnatomicalPart.RightForearm,out var elbow);
             upper = shoulder.Bone;
+            leftUpper = leftShoulder.Bone;
             forearm = elbow.Bone;
             idle = Clip("Idle"); gait = Clip("Walk"); reverseGait = Clip("WalkBack");
             snowGait = Clip("SnowWalk"); reverseSnowGait = Clip("SnowWalkBackward");
@@ -89,7 +93,7 @@ namespace BarPromenade
             else
             {
                 if (cabin) clip = riding;
-                sample = Mathf.Repeat(elapsed*.72f/Mathf.Max(.01f,clip.length),1);
+                sample = Mathf.Repeat(elapsed/Mathf.Max(.01f,clip.length),1);
             }
             clip.SampleAnimation(body.Animator.gameObject,sample*clip.length);
             if (Phase == OpeningDreamPhase.Street && gaitWeight > 0 && gaitWeight < 1)
@@ -99,7 +103,7 @@ namespace BarPromenade
                     var bone = pairedBones[i].dream;
                     movingPose[i] = new Pose(bone.localPosition,bone.localRotation);
                 }
-                idle.SampleAnimation(body.Animator.gameObject,Mathf.Repeat(elapsed*.72f,idle.length));
+                idle.SampleAnimation(body.Animator.gameObject,Mathf.Repeat(elapsed,idle.length));
                 for (int i=0;i<pairedBones.Count;i++)
                 {
                     var bone = pairedBones[i].dream;
@@ -110,11 +114,26 @@ namespace BarPromenade
             var root = body.transform;
             Quaternion facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(eye.rotation*Vector3.forward,Vector3.up).normalized,Vector3.up);
             if (cabin) facing = set.rotation;
-            if (Phase == OpeningDreamPhase.Street) facing = set.rotation*Quaternion.Euler(0,bodyYaw,0);
-            root.SetPositionAndRotation(eye.position,facing);
-            root.position += eye.position - (body.Anchors.Head.position + root.forward*.145f + Vector3.up*.065f);
             if (Phase == OpeningDreamPhase.Street)
-                root.position = walker.transform.position;
+            {
+                root.SetPositionAndRotation(walker.transform.position,set.rotation*Quaternion.Euler(0,bodyYaw,0));
+                // The feet keep the travelled cadence. The torso and hanging arms
+                // carry weight through starts, reversals and stops, even between steps.
+                Vector3 axis = Vector3.Cross(set.up,set.TransformDirection(UpperBodyLag));
+                float lag = Mathf.Min(axis.magnitude,1);
+                if (lag > .0001f)
+                {
+                    body.Anchors.Chest.rotation = Quaternion.AngleAxis(15f*lag,axis)*body.Anchors.Chest.rotation;
+                    Quaternion armDrag = Quaternion.AngleAxis(-42f*lag,axis);
+                    upper.rotation = armDrag*upper.rotation;
+                    leftUpper.rotation = armDrag*leftUpper.rotation;
+                }
+            }
+            else
+            {
+                root.SetPositionAndRotation(eye.position,facing);
+                root.position += eye.position - (body.Anchors.Head.position + root.forward*.145f + Vector3.up*.065f);
+            }
             if (armReach > 0) Reach(Vector3.Lerp(DreamGrip,target,armReach));
             joints?.ApplyPose();
         }
@@ -125,7 +144,8 @@ namespace BarPromenade
         {
             if (!body.gameObject.activeSelf)
             {
-                foreach (var entry in headParts) entry.part.shadowCastingMode = entry.casting;
+                hiddenHead.Restore();
+                foreach (var entry in shoulderParts) entry.part.shadowCastingMode = entry.casting;
                 body.gameObject.SetActive(true);
             }
             falling.SampleAnimation(body.Animator.gameObject,falling.length*.62f);
@@ -141,7 +161,7 @@ namespace BarPromenade
             Quaternion aligned = anchors.Pelvis.rotation*Quaternion.Inverse(hips.rotation)*root.rotation;
             root.rotation = Quaternion.Slerp(root.rotation,aligned,matchPose);
             float p = Mathf.Clamp01(remaining/69);
-            float height = 2.1f*Ramp(remaining,19,35) + .87f*(2*p-p*p) + .52f*(1-Mathf.Exp(-remaining/.74f));
+            float height = 2.1f*Ramp(remaining,19,35) + .87f*(2*p-p*p) + .52f*Ramp(remaining,0,ImpactDistance);
             Vector3 footward = home.Room.TransformDirection(home.BedInteractionPlan.HeadToFootAxis);
             Vector3 target = anchors.Pelvis.position + Vector3.up*height + (home.Room.right*.12f+footward*.34f)*p;
             root.position += target - hips.position;

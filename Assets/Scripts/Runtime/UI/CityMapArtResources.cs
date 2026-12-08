@@ -397,6 +397,10 @@ namespace BarPromenade
                     foreach (Rect footprint in stair.WalkableBounds) RectValue(writer, footprint);
                     foreach (Vector3 point in stair.RouteWorld) Point(writer, point);
                     foreach (var flight in stair.Flights) { writer.Write(flight.StepCount); Scalar(writer, flight.Width); }
+                    foreach (var apron in stair.SideAprons)
+                    {
+                        RectValue(writer, apron.Bounds); Point(writer, apron.Start); Point(writer, apron.End);
+                    }
                 }
                 foreach (CityHillsideBuilding building in CityHillsideNeighborhoodPlan.ForLayout(layout).AllBuildings)
                 {

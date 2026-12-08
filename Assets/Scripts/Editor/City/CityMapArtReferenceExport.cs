@@ -505,6 +505,8 @@ namespace BarPromenade.Editor
                 string id = "hill-stair:" + stair.Id;
                 for (int i = 0; i < stair.WalkableBounds.Count; i++)
                     Box(id + ":floor:" + i, "terrace-landing", stair.WalkableBounds[i]);
+                for (int i = 0; i < stair.SideAprons.Count; i++)
+                    Box(id + ":side-apron:" + i, "terrace-landing", stair.SideAprons[i].Bounds);
                 foreach (var flight in stair.Flights)
                 {
                     Vector2 side = XZ(Vector3.Cross(Vector3.up, flight.Direction)) * (flight.Width * .5f);

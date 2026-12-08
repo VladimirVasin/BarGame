@@ -58,14 +58,12 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   ten shuffled domestic lines/35–55s/6m/same floor/E same bag;reload keeps bag.
   First separate scarf request raises quest;wearing retires it. Empty hands,
   silent hero/no choice;Cat/dinner/news outside MVP.
-- `MainMenu`:index0/EditorPlay; New Game/Debug/Quit. New Game directly loads
-  fresh Home/day1/hero1/home1/open balcony at actual stopped05:00. Shared neutral
-  loading screen: charcoal/«Загрузка»/percentage/bottom bar, 20% scene load and
-  80% staged Home composition; held through the first rendered frame, no timer.
-  Form seven walks with drag. Shoulders trail the gaze. Boots mark snow. WASD/mouse.
-  The workshop chair lines up with distant eaves. The inverted cloud ridge shifts across the yards.
-  Late alarm. The bent gable clock reads 04:59. The shaft hides the body. At the bedside the double slows
-  into the sleeper with a spring creak. Eyes open in third person at 05:00. E stands. Session dose and apartment start clean.
+- `MainMenu`:0/EditorPlay; gusts, storm, city theme. New Game/Debug/Quit. Story→
+  Home/day1/hero1/home1/open balcony, stopped05:00. Charcoal «Загрузка» bar: scene 20%, Home 80%; covers first draw.
+  First-person heads cast shadows. One rope drives both cabins. A kiss, spilled vodka and laughter pass in the other car.
+  WASD/mouse. Form seven coasts. Yellow drops rise; eaves frame the chair. Inverted ridge shifts across yards.
+  Late ring, bent 04:59 clock. Body hidden in shaft. Each shot holds its own pace between faster drops. Spring creaks as bodies slowly meet.
+  Eyes open in third person at 05:00. He recoils, guards his ribs, looks around, sits and catches his breath. E stands. Dose and apartment start clean.
   Debug defaults to 07:40, then location (village first), combat/lab/vocalizer/back.
   Back keeps the time. Closed Bar refuses before reset. Location starts carry
   the stairwell lamp unequipped. Areas use AreaLoading, interiors load directly.
@@ -423,7 +421,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   roof12.883 below upper eye15.073. Sheltered3m alley under4.8×2.4m bridge,
   east exit3×2.4m atX126.4. City Hall: southern upper court, two armed guards at grilles, west clock on session minutes, door to vestibule and back. Hero/NPC/map use distinct floors.
   Twin 7-tier climbs: tiled outer bends, coast/Court/homes.
-  Shielded steps/court lamps, bevelled cuts/curbs, clear paths/loft. Home bench→truss/ravine/roofs. Ridge bins in recesses/along walls.
+  Shielded stair/court lamps, bevelled curbs, ridge zebras stream with roads. Home bench→truss/ravine/roofs. Bins recessed. Workshop deck has side ramps.
   E:3s/fixed view hides hero/dock per day/30% pawnshop. Esc leaves it. Last sip: Finish.
   Loft/kiosk booths: finger dial, Esc/Q exits.
   West Lane6: (-24,-8)/4fl/X-99.2; (-25,-8)/3fl/X-84.
@@ -1126,8 +1124,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   rotates day and night. Only the fishing pier reveals the island, its beams
   and the matching sea glint. The deck footprint also applies in third person.
 - Port (`CityPort*`): west berth, 20 m plated trawler, hinged holds, windlass,
-  worn deck, one crane and a dock cart. First unpaused entry starts supply.
-  Three loads per visit; ship moors, unloads and departs. Truck gates next visit. Session advances across scenes.
+  worn deck, one crane and dock cart. Daily 07:00 ready, 14:00 unmoor.
+  One three-load batch per day across scenes.
   Cargo clears baffle; roller leaf/rails move together, outer-jamb bumpers.
   Sway <`9 cm` settles before lowering; empty trolley returns.
   Five default workers: captain/deckhand/operator/lookout/docker; shore trio rests under
@@ -1140,7 +1138,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Shared mouths/brows/blink/soil twins; punctuation/tail close, face fills mouth,
   chin/jowls lag/decay. Pause freezes; cancel restores faces/input/HUD/rig.
   Held carrot clock/bite; left down/right gestures, paired pose/camera.
-  Daily 06:00–14:00, accept the crane shift. Finish a suspended load after closing; Q hands over. Solid caissons: `20 m` seaward/`-3.4 m` below sea.
+  06:00 shift begins, 13:45 operator relieves hero. Click near a hatch to seat the hook. Q hands over. Caissons `20 m` seaward/`-3.4 m` deep.
   `CityPortAccessPlan`/`PortAccessLayout.json`: `6 m` road/regrade/L-yard,
   `6.481 x 2.4 m` truck; road/shoulders form city approach; ramp/yard masks join.
   No bypass/spur/crossing in geometry/terrain/walk/map/fence openings.

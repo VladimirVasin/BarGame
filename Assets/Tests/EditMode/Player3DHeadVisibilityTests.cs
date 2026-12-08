@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace BarPromenade.Tests.EditMode
 {
@@ -97,7 +98,7 @@ namespace BarPromenade.Tests.EditMode
                     Is.True,
                     "The production default must be the V2 hero.");
 
-                var before = new Dictionary<string, bool>(96);
+                var before = new Dictionary<Renderer, ShadowCastingMode>();
                 var expectedHiddenRenderers = new HashSet<Renderer>();
                 IReadOnlyList<Player3DMeshBinding> bindings =
                     registry.MeshBindings;
@@ -108,7 +109,7 @@ namespace BarPromenade.Tests.EditMode
                     if (binding?.Renderer != null)
                     {
                         binding.Renderer.enabled = true;
-                        before[binding.MeshName] = true;
+                        before[binding.Renderer] = binding.Renderer.shadowCastingMode;
                         if (Player3DHeadVisibility.IsHeadGeometry(
                                 binding.BoneName))
                         {
@@ -130,6 +131,7 @@ namespace BarPromenade.Tests.EditMode
                     "Every enabled renderer classified by the head-bone " +
                     "rule must be hidden exactly once.");
 
+                Assert.That(Player3DHeadVisibility.IsHeadDrawn(registry), Is.False);
                 for (int index = 0; index < bindings.Count; index++)
                 {
                     Player3DMeshBinding binding = bindings[index];
@@ -142,8 +144,8 @@ namespace BarPromenade.Tests.EditMode
                         Player3DHeadVisibility.IsHeadGeometry(
                             binding.BoneName);
                     Assert.That(
-                        binding.Renderer.enabled,
-                        Is.EqualTo(!isHead),
+                        binding.Renderer.shadowCastingMode,
+                        Is.EqualTo(isHead ? ShadowCastingMode.ShadowsOnly : before[binding.Renderer]),
                         $"'{binding.MeshName}' on bone " +
                         $"'{binding.BoneName}' is on the wrong side of " +
                         "the collar.");
@@ -152,13 +154,18 @@ namespace BarPromenade.Tests.EditMode
                 AssertNamedParts(bindings, MustBeHidden, false);
                 AssertNamedParts(bindings, MustStayVisible, true);
 
+                var secondView = Player3DHeadVisibility.Hide(registry);
                 hidden.Restore();
+                Assert.That(Player3DHeadVisibility.IsHeadDrawn(registry), Is.False);
+                secondView.Restore();
+                Assert.That(Player3DHeadVisibility.IsHeadDrawn(registry), Is.True);
                 for (int index = 0; index < bindings.Count; index++)
                 {
                     Player3DMeshBinding binding = bindings[index];
                     if (binding?.Renderer != null &&
-                        before.ContainsKey(binding.MeshName))
+                        before.ContainsKey(binding.Renderer))
                     {
+                        Assert.That(binding.Renderer.shadowCastingMode, Is.EqualTo(before[binding.Renderer]));
                         Assert.That(
                             binding.Renderer.enabled,
                             Is.True,
@@ -228,7 +235,7 @@ namespace BarPromenade.Tests.EditMode
                     Is.Not.Null,
                     $"The rig no longer has '{names[index]}'.");
                 Assert.That(
-                    binding.Renderer.enabled,
+                    binding.Renderer.enabled && binding.Renderer.shadowCastingMode != ShadowCastingMode.ShadowsOnly,
                     Is.EqualTo(expectedEnabled),
                     $"'{names[index]}' is visible when it should not " +
                     "be, or the other way round.");

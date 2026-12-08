@@ -33,19 +33,8 @@ namespace BarPromenade
                         new Vector3(floor.Size.x, .25f, floor.Size.y), Quaternion.identity);
                     Support(support, root, floor.Id + " base", top - Vector3.up * .24f, floor.Size, baseY);
                 }
-                foreach (var apron in stair.Aprons)
-                {
-                    Vector3 delta = apron.End - apron.Start, mid = (apron.Start + apron.End) * .5f;
-                    Quaternion rotation = Quaternion.LookRotation(delta);
-                    var scale = new Vector3(CityHillsideShortcut.Width / 2.4f, 1f, delta.magnitude / 2.4f);
-                    Model(deck, root, "Service approach", mid, rotation, scale, true,
-                        new Vector4(scale.x, scale.z, 0, 0));
-                    Box(root, "Approach surface", mid - rotation * Vector3.up * .125f,
-                        new Vector3(CityHillsideShortcut.Width, .25f, delta.magnitude), rotation);
-                    // Solid fascia follows the sloping deck all the way into the ground.
-                    Model(support, root, "Approach footing", mid - rotation * Vector3.up * .24f, rotation,
-                        new Vector3(CityHillsideShortcut.Width / 2.4f, .75f, delta.magnitude / 2.4f));
-                }
+                foreach (var apron in stair.Aprons) BuildApproach(apron);
+                foreach (var apron in stair.SideAprons) BuildApproach(apron);
                 if (stair.Id == CityHillsideShortcut.Workshop)
                 {
                     Vector3 lip = flight.End + flight.Direction * .1f + Vector3.forward * 1.045f;
@@ -72,6 +61,20 @@ namespace BarPromenade
                     LightFlight(root, flight, new Color(.79f, .88f, .81f), 29f);
                 }
                 CitySurfaceLibrary.ApplyHierarchy(root);
+
+                void BuildApproach(CityHillsideShortcut.Apron apron)
+                {
+                    Vector3 delta = apron.End - apron.Start, mid = (apron.Start + apron.End) * .5f;
+                    Quaternion rotation = Quaternion.LookRotation(delta);
+                    var scale = new Vector3(apron.Width / 2.4f, 1f, delta.magnitude / 2.4f);
+                    Model(deck, root, "Service approach", mid, rotation, scale, true,
+                        new Vector4(scale.x, scale.z, 0, 0));
+                    Box(root, "Approach surface", mid - rotation * Vector3.up * .125f,
+                        new Vector3(apron.Width, .25f, delta.magnitude), rotation);
+                    // Solid fascia follows the sloping deck all the way into the ground.
+                    Model(support, root, "Approach footing", mid - rotation * Vector3.up * .24f, rotation,
+                        new Vector3(scale.x, .75f, scale.z));
+                }
             }
         }
 

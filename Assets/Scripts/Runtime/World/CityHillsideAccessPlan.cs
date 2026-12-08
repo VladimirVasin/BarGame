@@ -38,6 +38,8 @@ namespace BarPromenade
         public bool TrySampleTop(Vector2 point, out float top)
         {
             top = 0f;
+            foreach (var apron in SideAprons)
+                if (CityTerracePilotPlan.Inside(apron.Bounds, point.x, point.y)) { top = apron.Top(point); return true; }
             if (!CityTerracePilotPlan.Inside(Bounds, point.x, point.y)) return false;
             foreach (var apron in aprons)
                 if (CityTerracePilotPlan.Inside(apron.Bounds, point.x, point.y)) { top = apron.Top(point); return true; }

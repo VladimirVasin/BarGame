@@ -74,7 +74,7 @@ float2 SwingPosition(float2 p, float2 rotation, float foreshortening)
         dot(offset, rotation.yx));
 }
 
-half3 HangingSign(half3 color, float2 p, float pixel, float clock)
+half3 HangingSign(half3 color, float2 p, float pixel, float clock, float gust)
 {
     if (_MenuDetails.x < .5 || p.x < 1194.0 || p.x > 1353.0 || p.y < 274.0 || p.y > 411.0)
         return color;
@@ -90,8 +90,7 @@ half3 HangingSign(half3 color, float2 p, float pixel, float clock)
     }
 
     // Mixed wind periods stay continuous when the sixty-second clock wraps.
-    float gust = sin(clock * (2.0 * UNITY_PI / 12.0) + .8);
-    float swing = (.143 + .046 * gust) * sin(clock * (2.0 * UNITY_PI / 4.0)) +
+    float swing = .068 * gust + (.125 + .055 * gust) * sin(clock * (2.0 * UNITY_PI / 4.0)) +
         .038 * sin(clock * (2.0 * UNITY_PI / 3.0) + 1.1);
     float yaw = .32 * sin(clock * (2.0 * UNITY_PI / 5.0) + .94) + .19 * gust;
     float foreshortening = cos(yaw);

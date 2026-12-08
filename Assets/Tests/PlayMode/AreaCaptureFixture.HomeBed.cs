@@ -470,11 +470,11 @@ namespace BarPromenade.Tests.PlayMode
         private StreamWriter concat;
         private string folder;
         private float previousVolume, previousCaptureStep;
-        private int frames, images, samples, sampleRate;
+        private int frames, images, samples, sampleRate, imageStep;
         private bool active;
         private HomeSleepPhase previousPhase;
 
-        internal void Initialize(HomeInteriorRoot owner, string name)
+        internal void Initialize(HomeInteriorRoot owner, string name, bool fullRate = false)
         {
             home = owner; camera = Camera.main;
             previousVolume = AudioListener.volume;
@@ -482,8 +482,9 @@ namespace BarPromenade.Tests.PlayMode
             sampleRate = Mathf.Max(8000, AudioSettings.outputSampleRate);
             folder = Path.Combine(Directory.GetCurrentDirectory(), "Captures", "HomeBed", name);
             Directory.CreateDirectory(folder);
-            target = new RenderTexture(640, 360, 24);
-            pixels = new Texture2D(640, 360, TextureFormat.RGB24, false);
+            imageStep = fullRate ? 1 : 2;
+            target = new RenderTexture(fullRate ? 960 : 640, fullRate ? 540 : 360, 24);
+            pixels = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
             concat = new StreamWriter(Path.Combine(folder, "frames.ffconcat"));
             concat.WriteLine("ffconcat version 1.0");
             wave = new BinaryWriter(File.Create(Path.Combine(folder, "scene.wav")));
@@ -522,7 +523,7 @@ namespace BarPromenade.Tests.PlayMode
                         samples++;
                     }
             }
-            if (frames % 2 == 0) CaptureFrame();
+            if (frames % imageStep == 0) CaptureFrame();
             frames++;
         }
 
@@ -534,13 +535,13 @@ namespace BarPromenade.Tests.PlayMode
                 camera.targetTexture = target;
                 camera.Render();
                 RenderTexture.active = target;
-                pixels.ReadPixels(new Rect(0f, 0f, 640f, 360f), 0, 0);
+                pixels.ReadPixels(new Rect(0f, 0f, target.width, target.height), 0, 0);
                 pixels.Apply();
                 string name = "frame-" + images.ToString("00000") + ".png";
                 File.WriteAllBytes(Path.Combine(folder, name), pixels.EncodeToPNG());
                 concat.WriteLine("file '" + name + "'");
                 concat.WriteLine("option framerate 1000");
-                concat.WriteLine("duration " + (2f / Rate).ToString("0.######", CultureInfo.InvariantCulture));
+                concat.WriteLine("duration " + (imageStep / (float)Rate).ToString("0.######", CultureInfo.InvariantCulture));
                 images++;
             }
             finally

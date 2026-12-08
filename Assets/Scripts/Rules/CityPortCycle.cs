@@ -85,6 +85,9 @@ namespace BarPromenade
         public const int CargoCount = 3;
         public const int ShiftStartMinute = 6 * 60;
         public const int ShiftEndMinute = 14 * 60;
+        public const int ReadyToUnloadMinute = 7 * 60;
+        public const int UnmoorMinute = 14 * 60;
+        public const int ManualHandoverMinute = UnmoorMinute - 15;
         public static bool IsPlayerShiftOpen(double minuteOfDay) =>
             minuteOfDay >= ShiftStartMinute && minuteOfDay < ShiftEndMinute;
 
@@ -99,9 +102,29 @@ namespace BarPromenade
         public const double IdleDurationSeconds = 26d;
         public const double UnloadStartSeconds = ApproachDurationSeconds +
             MoorDurationSeconds + PrepareDurationSeconds;
-        public const double CycleDurationSeconds = UnloadStartSeconds +
-            UnloadDurationSeconds + SecureDurationSeconds +
-            UnmoorDurationSeconds + DepartDurationSeconds + IdleDurationSeconds;
+        public const double UnloadEndSeconds = UnloadStartSeconds + UnloadDurationSeconds;
+        public const double UnmoorStartSeconds = UnloadEndSeconds + SecureDurationSeconds;
+        public const double IdleStartSeconds = UnmoorStartSeconds + UnmoorDurationSeconds + DepartDurationSeconds;
+        public const double CycleDurationSeconds = IdleStartSeconds + IdleDurationSeconds;
+        public const double ApproachStartMinute = ReadyToUnloadMinute -
+            UnloadStartSeconds * GameTimeState.GameMinutesPerRealSecond;
+
+        public static double ScheduledSeconds(int day, double minute, double? supplyPortSeconds = null)
+        {
+            double start = day * CycleDurationSeconds;
+            if (minute < ApproachStartMinute)
+                return Math.Max(0, day - 1) * CycleDurationSeconds + IdleStartSeconds;
+            if (minute < ReadyToUnloadMinute)
+                return start + (minute - ApproachStartMinute) / GameTimeState.GameMinutesPerRealSecond;
+            if (minute < UnmoorMinute)
+            {
+                double local = supplyPortSeconds.HasValue ? supplyPortSeconds.Value - start :
+                    (minute - ApproachStartMinute) / GameTimeState.GameMinutesPerRealSecond;
+                return start + Math.Max(UnloadStartSeconds, Math.Min(UnmoorStartSeconds - .001d, local));
+            }
+            return start + Math.Min(IdleStartSeconds,
+                UnmoorStartSeconds + (minute - UnmoorMinute) / GameTimeState.GameMinutesPerRealSecond);
+        }
 
         public const double HookedAtSeconds = 6d;
         public const double HoistedAtSeconds = 12d;

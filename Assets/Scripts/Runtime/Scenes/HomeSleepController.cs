@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 namespace BarPromenade
 {
-    public enum HomeSleepPhase { Idle, LyingDown, FaceHold, Nightmare, Cut, Startle, Waking, Recovering, Returning, AwaitingStandUp, OpeningSleep, OpeningContact }
+    public enum HomeSleepPhase { Idle, LyingDown, FaceHold, Nightmare, Cut, Startle, Waking, Recovering, Returning, AwaitingStandUp, OpeningSleep, OpeningContact, OpeningAftershock }
 
     /// <summary>Owns the ordinary bed's finite camera sequence; the shared action owns the rig.</summary>
     [DefaultExecutionOrder(350)]
@@ -19,6 +19,7 @@ namespace BarPromenade
         public const float MontageBeatSeconds = .3f;
         public const int MontageBeatCount = 6;
         public const float StartleSeconds = .65f;
+        private const float OpeningAftershockSeconds = 7.2f;
         public const float CameraReturnSeconds = 6.8f;
         public const float FaceCameraDistanceScale = 1.45f;
         private const float CutCommitSeconds = 1.92f;
@@ -162,16 +163,30 @@ namespace BarPromenade
                     else OpeningDream.Advance(dt);
                     break;
                 case HomeSleepPhase.OpeningContact:
-                    // Follow the head from the impact pose as BedExit lifts it off the
-                    // pillow. The external camera and its focus belong to the same shot.
-                    if (!UpdateFaceCamera(dt,waking:true)) { Restore(true); return; }
-                    // BedExit owns the eyelids. The first visible opening, sampled on the
-                    // real rig, starts the calendar after the current frame's clock update.
-                    if (hero.CurrentFacialExpression == PlayerFacialExpression.ClosedBlink) break;
-                    if (!GameSessionState.TryStartPreparedGameTime()) { Restore(true); return; }
-                    home.Audio.TryPlay(RetroSfxId.HomeBedGasp, head.position, .65f);
-                    Phase = HomeSleepPhase.Waking;
+                    elapsed += dt;
+                    if (!UpdateFaceCamera(dt, waking: true)) { Restore(true); return; }
+                    if (elapsed < .36f) break;
+                    if (!SetFace(PlayerFacialExpression.Horror) ||
+                        hero.CurrentFacialExpression != PlayerFacialExpression.Horror ||
+                        !GameSessionState.TryStartPreparedGameTime()) { Restore(true); return; }
+                    Phase = HomeSleepPhase.OpeningAftershock;
                     elapsed = wakeElapsed = 0f;
+                    break;
+                case HomeSleepPhase.OpeningAftershock:
+                    wakeElapsed += dt;
+                    elapsed = wakeElapsed;
+                    if (finishingAlarm && wakeElapsed >= .38f) StopOpeningAlarm();
+                    var expression = wakeElapsed < .9f ? PlayerFacialExpression.Horror :
+                        wakeElapsed < 2.75f ? PlayerFacialExpression.Tense :
+                        wakeElapsed < 2.88f ? PlayerFacialExpression.ClosedBlink : PlayerFacialExpression.Watchful;
+                    if (!SetFace(expression) || !SetBody(0f, 0f, wakeElapsed, openingAftershock: true) ||
+                        !UpdateFaceCamera(dt, waking: true)) { Restore(true); return; }
+                    if (wakeElapsed >= OpeningAftershockSeconds)
+                    {
+                        if (!home.Bed.RequestOpeningNightmareRise()) { Restore(true); return; }
+                        Phase = HomeSleepPhase.Waking;
+                        elapsed = 0f;
+                    }
                     break;
                 case HomeSleepPhase.LyingDown:
                     if (home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Positioning) return;
@@ -272,7 +287,8 @@ namespace BarPromenade
                     {
                         Phase = HomeSleepPhase.Recovering;
                         float recovery = home.Bed.WakeRecoveryProgress;
-                        elapsed = recovery * HomeBedInteraction.WakeRecoveryHoldSeconds;
+                        elapsed = recovery * (normalOpening ? HomeBedInteraction.OpeningWakeRecoverySeconds :
+                            HomeBedInteraction.WakeRecoveryHoldSeconds);
                         float envelope = Mathf.SmoothStep(0f, 1f, recovery / .18f) *
                             (1f - Mathf.SmoothStep(0f, 1f, (recovery - .78f) / .22f));
                         if (!SetBody(0f, envelope, wakeElapsed)) { Restore(true); return; }
@@ -345,7 +361,7 @@ namespace BarPromenade
 
         private bool LandOnSleeper()
         {
-            if (GameSessionState.IsGameTimeRunning || !home.Bed.RequestSeatedWake(false)) return false;
+            if (GameSessionState.IsGameTimeRunning) return false;
             trackedFace = head.position + Vector3.up * .065f;
             faceTrackingInitialized = true;
             wakeStartOffset = OpeningDream.ContactPose.position - trackedFace;
@@ -356,8 +372,6 @@ namespace BarPromenade
             finishingAlarm = true;
             OpeningDream.Dispose();
             OpeningDream = null;
-            hero.ReleaseContextualFacialExpression(this);
-            ownsFace = false;
             Phase = HomeSleepPhase.OpeningContact;
             elapsed = wakeElapsed = 0f;
             return true;
@@ -387,8 +401,8 @@ namespace BarPromenade
         }
 
         private bool SetBody(float nightmare, float recovery, float seconds, float startle = 0f,
-            float seatedIdle = 0f) => hero != null && hero.TrySetSleepBodyPresentation(
-                this, nightmare, recovery, seconds, startle, seatedIdle);
+            float seatedIdle = 0f, bool openingAftershock = false) => hero != null && hero.TrySetSleepBodyPresentation(
+                this, nightmare, recovery, seconds, startle, seatedIdle, openingAftershock);
 
         private bool UpdateSeatedIdle(float dt)
         {
@@ -404,7 +418,7 @@ namespace BarPromenade
         {
             Vector3 footward = home.Room.TransformDirection(home.BedInteractionPlan.HeadToFootAxis).normalized;
             Vector3 roomSide = home.Room.right;
-            float reframe = waking ? SmoothCameraProgress(wakeElapsed / 1.2f) : 0f;
+            float reframe = waking ? SmoothCameraProgress(wakeElapsed / (normalOpening ? 6.4f : 1.2f)) : 0f;
             Vector3 target = head.position + Vector3.up * .065f;
             Transform mouth = hero.Registry.Anchors.Mouth;
             if (waking && mouth != null)

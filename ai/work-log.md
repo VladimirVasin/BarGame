@@ -3,6 +3,20 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-08
+
+Ridge stop paint follows the road district over baked asphalt. The workshop deck has side ramps over retained terrain. `LiveCity_WorkshopApproachAndRidgeCrossingSurviveStreaming` verified both directions and Ridge-only paint. Frames reviewed.
+
+The trawler is ready at 07:00 and starts unmooring at 14:00. It stays berthed after unloading and supplies one batch per day. The operator relieves the hero at 13:45. `CityPortManualCraneShift` verified the timetable and the three-load handoff after an offset one-click pickup.
+
+Title rain uses the city bed and separate sheet-metal and paving contacts. The city strike envelope lights the painted sky and puddles and schedules thunder from the same bearing. One city gust drives the air bed, rain angle and hanging sign. The city theme uses its ordinary music carrier. `MainMenu_RainAndLightningShareTheCitySoundscape` checks gust range, music playback, flash, delayed thunder, mixer routes and the round trip through Debug.
+
+First-person cameras keep the rig’s head, neck and hair in the shadow pass. The last camera restores each renderer’s original mode. `FirstPersonHead_CastsItsSilhouetteAcrossOverlappingViews` compares the cast silhouettes and overlapping views.
+
+The cableway model shares its surveyed line with the moving jaws, guides and bullwheel. The fence returns along the platform. The passing car owns its three assigned guests, drinks, lamp, radio and laugh. `NewGame_CabinsClearFenceAndPassTheParty` checks the crossing, screen framing, kiss and missed glass before alighting.
+
+The dream walk uses a level eye and a damped chest and arm pose driven by travel through collisions. The first-person rig hides the collar, upper sleeves and head parts. `NewGame_CablewayToSleepingBodyAndStand` covers acceleration, carry, reversal, clear street framing and the restored bedside sleeves. Village precipitation rises from the ground with the shared urine droplet mesh and liquid finish. Outdoor particles draw over the cloud ridge. The same route checks their material, motion, pause and shaft cutoff, and measures equal close-up pacing at different depths, the slower final approach, protective wrist motion, head turns and recovery before standing.
+
 ## 2026-12-07
 
 Dream steps ease in and coast. Shoulders trail the gaze. The latch takes a slow reach. Roof edges line up across the workshop yard. The bent gable dial and register read 04:59. Past the last dark cage the camera clears the lined opening into the bedroom. `NewGame_CablewayToSleepingBodyAndStand` checks both courtyard routes, latch contact, late alarm and retreat, acceleration, hidden first-person body, bedside slowdown, spring cue and rig contact, clock start on the first open eye and standing. `NewGame_CancelledIntroRestoresModalAndCameraWithoutCorruption` passed. All Layered Ground passes share the extended Lit material buffer. `LayeredGround_IsCompatibleWithSrpBatcher` passed.

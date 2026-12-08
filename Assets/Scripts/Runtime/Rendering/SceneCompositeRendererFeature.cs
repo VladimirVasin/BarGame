@@ -175,7 +175,12 @@ namespace BarPromenade.Rendering
             renderer.EnqueuePass(globalsPass);
 
             if (cameraData.resolveFinalTarget && OpeningNightmareStage.TryGetFold(cameraData.camera, out _))
+            {
+                // The ridge replaces clear sky pixels. Draw outdoor snow over that sky.
+                openingFold.renderPassEvent = OpeningNightmareStage.HasOutdoorSnow
+                    ? RenderPassEvent.BeforeRenderingTransparents : injectionPoint;
                 renderer.EnqueuePass(openingFold);
+            }
 
             bool frostNeeded = coldFrostPass != null && cameraData.resolveFinalTarget &&
                 coldFrostPass.IsNeeded(cameraData.camera);

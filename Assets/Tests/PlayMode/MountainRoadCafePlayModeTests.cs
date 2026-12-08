@@ -364,7 +364,8 @@ namespace BarPromenade.Tests.PlayMode
                 root.CafeSeatView.HiddenHeadRendererCount,
                 Is.GreaterThan(0));
             Assert.That(
-                visibleHeadRenderers.All(renderer => !renderer.enabled),
+                visibleHeadRenderers.All(renderer => renderer.enabled &&
+                    renderer.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly),
                 Is.True);
             Assert.That(
                 Camera.main.fieldOfView,

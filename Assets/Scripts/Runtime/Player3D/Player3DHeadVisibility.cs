@@ -1,78 +1,60 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace BarPromenade
 {
-    /// <summary>
-    /// Takes the hero's own head off while a camera is sitting inside
-    /// it, and puts it back afterwards.
-    ///
-    /// The skull, neck, face, fixed hair cap and moving hair locks are
-    /// independently drawn. Hiding only the skull would leave the
-    /// player looking at the inside of his own hair.
-    ///
-    /// So the rule is stated against the rig rather than against a
-    /// list of meshes: anything weighted to `head`, to `neck`, to any
-    /// `face.*` bone or an authored hair chain comes off together. A part
-    /// added to the model later lands on one of those bones or it does
-    /// not, and either way this keeps being right.
-    ///
-    /// Renderers that were already off are left alone, so restoring
-    /// never switches on something somebody else had switched off.
-    /// </summary>
+    /// <summary>Hides the real rig's head, neck, face and hair from the eye camera
+    /// while the same animated meshes continue to cast their world shadows.</summary>
     public sealed class Player3DHeadVisibility
     {
         public const string HeadBoneName = "head";
         public const string NeckBoneName = "neck";
         public const string FaceBonePrefix = "face.";
 
-        private readonly List<Renderer> hidden = new List<Renderer>(24);
-        private readonly List<Renderer> ownedSources = new List<Renderer>();
-        private static readonly HashSet<Renderer> temporarilyHidden = new HashSet<Renderer>();
-        private static readonly Dictionary<Renderer, List<Renderer>> derived = new Dictionary<Renderer, List<Renderer>>();
-        private static readonly Dictionary<Renderer, bool> derivedVisibility = new Dictionary<Renderer, bool>();
-        private static readonly Dictionary<Renderer, Player3DHeadVisibility> hideOwners = new Dictionary<Renderer, Player3DHeadVisibility>();
-        internal static bool IsTemporarilyHidden(Renderer renderer) => temporarilyHidden.Contains(renderer);
+        private readonly HashSet<Renderer> sources = new();
+        private static readonly Dictionary<Renderer, (ShadowCastingMode original, int holds)> masks = new();
+        private static readonly Dictionary<Renderer, List<Renderer>> derived = new();
 
         internal static void RegisterDerived(Renderer source, Renderer renderer)
         {
-            if (!derived.TryGetValue(source, out List<Renderer> surfaces)) derived.Add(source, surfaces = new List<Renderer>());
+            if (!derived.TryGetValue(source, out var surfaces)) derived.Add(source, surfaces = new List<Renderer>());
             surfaces.Add(renderer);
-            derivedVisibility.Add(renderer, renderer.enabled);
+            if (masks.TryGetValue(source, out var mask)) Mask(renderer, mask.holds);
         }
 
         internal static void UnregisterDerived(Renderer source, Renderer renderer)
         {
-            if (derived.TryGetValue(source, out List<Renderer> surfaces))
+            if (!derived.TryGetValue(source, out var surfaces) || !surfaces.Remove(renderer)) return;
+            if (surfaces.Count == 0) derived.Remove(source);
+            if (masks.TryGetValue(source, out var mask)) Unmask(renderer, mask.holds);
+        }
+
+        private static void Mask(Renderer renderer, int holds)
+        {
+            if (masks.TryGetValue(renderer, out var mask))
+                masks[renderer] = (mask.original, mask.holds + holds);
+            else
             {
-                surfaces.Remove(renderer);
-                if (surfaces.Count == 0) derived.Remove(source);
+                masks.Add(renderer, (renderer.shadowCastingMode, holds));
+                renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
-            temporarilyHidden.Remove(renderer); hideOwners.Remove(renderer);
-            derivedVisibility.Remove(renderer);
         }
 
-        internal static void SetDerivedEnabled(Renderer source, Renderer renderer, bool enabled)
+        private static void Unmask(Renderer renderer, int holds)
         {
-            renderer.enabled = enabled;
-            derivedVisibility[renderer] = enabled;
-            if (enabled && hideOwners.TryGetValue(source, out Player3DHeadVisibility owner)) owner.HideRenderer(renderer);
+            if (!masks.TryGetValue(renderer, out var mask)) return;
+            if (mask.holds > holds)
+                masks[renderer] = (mask.original, mask.holds - holds);
+            else
+            {
+                masks.Remove(renderer);
+                if (renderer != null) renderer.shadowCastingMode = mask.original;
+            }
         }
 
-        private void HideRenderer(Renderer renderer)
-        {
-            if (temporarilyHidden.Contains(renderer)) { renderer.enabled = false; return; }
-            if (!renderer.enabled) return;
-            renderer.enabled = false; hidden.Add(renderer); temporarilyHidden.Add(renderer); hideOwners[renderer] = this;
-        }
-
-        private Player3DHeadVisibility()
-        {
-        }
-
-        /// <summary>How many renderers this actually switched off.</summary>
-        public int HiddenRendererCount => hidden.Count;
+        public int HiddenRendererCount { get; private set; }
 
         /// <summary>
         /// Whether a mesh weighted to this bone is part of the head.
@@ -129,6 +111,7 @@ namespace BarPromenade
                 if (binding != null &&
                     binding.Renderer != null &&
                     binding.Renderer.enabled &&
+                    binding.Renderer.shadowCastingMode != ShadowCastingMode.ShadowsOnly &&
                     IsHeadGeometry(binding.BoneName))
                 {
                     return true;
@@ -139,8 +122,7 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// Switches off every head renderer on one rig and returns the
-        /// handle that puts them back. Never null: a rig with no head
+        /// Masks head geometry on one rig and returns the handle that restores it. Never null: a rig with no head
         /// bindings simply hides nothing.
         /// </summary>
         public static Player3DHeadVisibility Hide(
@@ -164,14 +146,17 @@ namespace BarPromenade
                     continue;
                 }
 
-                if (!hideOwners.ContainsKey(binding.Renderer))
-                {
-                    hideOwners.Add(binding.Renderer, visibility);
-                    visibility.ownedSources.Add(binding.Renderer);
-                }
-                visibility.HideRenderer(binding.Renderer);
-                if (derived.TryGetValue(binding.Renderer, out List<Renderer> surfaces))
-                    foreach (Renderer renderer in surfaces) if (renderer != null) visibility.HideRenderer(renderer);
+                var source = binding.Renderer;
+                if (!visibility.sources.Add(source)) continue;
+                Mask(source, 1);
+                if (source.enabled) visibility.HiddenRendererCount++;
+                if (derived.TryGetValue(source, out var surfaces))
+                    foreach (var surface in surfaces)
+                    {
+                        if (surface == null) continue;
+                        Mask(surface, 1);
+                        if (surface.enabled) visibility.HiddenRendererCount++;
+                    }
             }
 
             return visibility;
@@ -179,22 +164,14 @@ namespace BarPromenade
 
         public void Restore()
         {
-            for (int index = 0; index < hidden.Count; index++)
+            foreach (var source in sources)
             {
-                Renderer renderer = hidden[index];
-                temporarilyHidden.Remove(renderer);
-                hideOwners.Remove(renderer);
-                if (renderer != null && !CombatHeadDestruction.IsSuppressed(renderer) &&
-                    (!derivedVisibility.TryGetValue(renderer, out bool enabled) || enabled))
-                {
-                    renderer.enabled = true;
-                }
+                Unmask(source, 1);
+                if (derived.TryGetValue(source, out var surfaces))
+                    foreach (var surface in surfaces) Unmask(surface, 1);
             }
-
-            hidden.Clear();
-            foreach (Renderer source in ownedSources)
-                if (hideOwners.TryGetValue(source, out Player3DHeadVisibility owner) && owner == this) hideOwners.Remove(source);
-            ownedSources.Clear();
+            sources.Clear();
+            HiddenRendererCount = 0;
         }
     }
 }

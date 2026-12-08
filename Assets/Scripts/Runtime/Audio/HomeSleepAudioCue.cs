@@ -145,6 +145,8 @@ namespace BarPromenade
                     else if (phase == HomeSleepPhase.Startle)
                         Breath(home, owner, anchors, RetroSfxId.HomeBedGasp, 1f, immediate: true);
                 }
+                if (phase == HomeSleepPhase.OpeningAftershock && previousPhase != phase)
+                    Breath(home, owner, anchors, RetroSfxId.HomeBedGasp, .85f, immediate: true);
                 previousPhase = phase;
 
                 int mode = action == PlayerAnimatedInteractionPhase.Looping &&

@@ -190,7 +190,7 @@ namespace BarPromenade
             if (source == null || !source.gameObject.activeInHierarchy) return false;
             if (owners.TryGetValue(actor, out CombatBodyDestruction owner) && owner.bodies.TryGetValue(actor, out Body body) &&
                 body.Active && body.Originals.TryGetValue(source, out bool visible)) return visible;
-            return source.enabled || Player3DHeadVisibility.IsTemporarilyHidden(source);
+            return source.enabled;
         }
         internal static bool TryClassifySurface(CombatActor actor, SkinnedMeshRenderer source, Vector3 point,
             out BodyDamageRegion region, out int patch, Dictionary<Transform, Matrix4x4> worldBones = null)

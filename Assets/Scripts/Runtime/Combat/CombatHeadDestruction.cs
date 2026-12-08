@@ -323,7 +323,7 @@ namespace BarPromenade
                     isBrain ? new[] { RequireMaterial(true) } : interior ? new[] { RequireMaterial(false) } : source.sharedMaterials;
                 if (!interior && !isBrain) { source.GetPropertyBlock(properties); skin.SetPropertyBlock(properties); properties.Clear(); }
                 skin.shadowCastingMode = ShadowCastingMode.On; skin.receiveShadows = true;
-                bool sourceVisible = source.enabled || Player3DHeadVisibility.IsTemporarilyHidden(source);
+                bool sourceVisible = source.enabled;
                 var piece = new Piece { Skin = skin, Source = source, Visible = interior || isBrain || sourceVisible && source.gameObject.activeInHierarchy,
                     Interior = interior, Anatomical = interior || CombatHurtboxes.IsHeadFlesh(sourceName) };
                 skin.enabled = false;
@@ -363,7 +363,7 @@ namespace BarPromenade
             foreach (Piece piece in head.Brains)
             {
                 piece.Tissue.Initialize(piece.SoftMesh, piece.Skin.transform, brainBounds, false);
-                Player3DHeadVisibility.SetDerivedEnabled(piece.Source, piece.Skin, true);
+                piece.Skin.enabled = true;
             }
             foreach (Sector sector in head.Sectors)
             {
@@ -414,7 +414,7 @@ namespace BarPromenade
                 stamp = System.Diagnostics.Stopwatch.GetTimestamp();
                 sector.Proxy.enabled = true;
                 CombatCorpseTraversal.NotifyColliderEnabled(sector.Proxy);
-                foreach (Piece piece in sector.Pieces) Player3DHeadVisibility.SetDerivedEnabled(piece.Source, piece.Skin, TissueVisible(head, piece));
+                foreach (Piece piece in sector.Pieces) piece.Skin.enabled = TissueVisible(head, piece);
                 ActivationVisibilityTicks += System.Diagnostics.Stopwatch.GetTimestamp() - stamp;
             }
             stamp = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -464,7 +464,7 @@ namespace BarPromenade
                 if (!piece.Visible) continue;
                 if (piece.Baked == null) { piece.Baked = new Mesh { name = "Fractured Head Skin" }; piece.Baked.MarkDynamic(); }
                 piece.Skin.BakeMesh(piece.Baked, true);
-                Player3DHeadVisibility.SetDerivedEnabled(piece.Source, piece.Skin, false);
+                piece.Skin.enabled = false;
                 suppressed.Add(piece.Skin);
                 if (piece.Released == null)
                 {
@@ -611,7 +611,7 @@ namespace BarPromenade
                 {
                     piece.TissueEmitted = false;
                     suppressed.Remove(piece.Skin);
-                    Player3DHeadVisibility.SetDerivedEnabled(piece.Source, piece.Skin, false);
+                    piece.Skin.enabled = false;
                 }
             }
             actor.Hurtboxes.SetHeadShapes(null);
@@ -633,7 +633,7 @@ namespace BarPromenade
             {
                 piece.Released = null; piece.Detached = false;
                 suppressed.Remove(piece.Skin); piece.Tissue.ResetShape();
-                Player3DHeadVisibility.SetDerivedEnabled(piece.Source, piece.Skin, true);
+                piece.Skin.enabled = true;
             }
             head.PreviousPosition = head.Bone.position; head.PreviousVelocity = Vector3.zero;
             CombatCorpseTraversal.RefreshActor(actor);

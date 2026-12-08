@@ -451,8 +451,9 @@
   releases UI/load/pauses. World FX owners retained, cost unmeasured.
 
 - **Accepted architecture exception 2026-12-07 — title art:** User trial (art §15a).
-  `StartMenuArtwork`: fitted rain/drain pass, swinging mug, OrdinaryWorker portraits
-  and seated hero with vodka in one atlas. Camera culled. No story/audio.
+  Painted drain, mug, workers and seated hero share fitted art. Camera culled.
+  `2026-12-08`: city theme, rain taps, reflected flash and distant thunder.
+  City gusts drive wind audio, slanted rain and the hanging mug.
 
 - **Accepted 2026-10-30 — balcony contacts, shoulder orbit and folding door:**
   User: cigarette at lips; close right-shoulder city view/slow right-side face
@@ -477,13 +478,12 @@
   materials, cached grip indices/bounded obstacle buffers; cost unmeasured.
 
 - **Accepted architecture exception 2026-12-07 — playable opening nightmare.**
-  A local form-seven V2 shares the sleeper’s outfit and rig. A capsule walks the
-  village and leaves tracks. The ridge,
-  cable shadow and separated workshop eaves read in parallax. The bell follows distance
-  and occlusion at the last houses. The shaft hides the dream body. Past the last cage,
-  the main camera descends through the lined opening. At the bedside the double slows
-  before contact with a pitched spring creak. Contact hands off the ring. The first
-  open eye starts 05:00 in third person. E stands. Wake/cancel restores camera and input.
+  Form-seven V2 shares the sleeper’s outfit/rig and leaves tracks. User 2026-12-08:
+  one cable drives jaws and wheels. Three assigned adult strangers kiss, spill vodka and laugh
+  in the passing car. Village empty; urine droplets rise; ridge, cable shadow and eaves shift.
+  Last houses carry the occluded bell. Timed shaft shots slow cages and sound, body hidden.
+  Past the lined mouth the double slowly lands under a spring creak and hands off the ring.
+  Eyes open at 05:00. He guards his ribs, scans the room, sits. E stands. Wake/cancel restores control.
 
 - **Accepted architecture exception 2026-10-30 — distorted Stairwell/short ascent:**
   Lower walls/columns/household/fixtures stay; broken back/east-south roof.
@@ -1888,12 +1888,11 @@
   Free docker/deckhand Walk→hero Run `1.8–2.6 m/s`, paths/grips stay; pause-aware
   breath/weight/gaze/smoking/levers. Finite catch/observation `0-5`; no crime/quest/ride/reward.
 
-- **Accepted — 2026-09-10, fish logistics/session start:**
-  Stock/routes stay, tare Deferred; travel/reverse `3/1.1 m/s`.
-  `CityFishSupplySession.HasStarted`: running/unpaused `CityPortPlan.LandBounds`
-  entry, `abs(Y-QuayTopY)<=3 m`. Approach `0`/no catch-up before; autonomous
-  across scenes after; reset only `BeginNewGame`. Pause/obstacles hold work;
-  `80/96 m` gates retain custody/collision/traffic/restore.
+- **Accepted — 2026-12-08, daily trawler:**
+  Calendar 07:00 ready/14:00 unmoor, 13:45 relief. One FIFO batch per day;
+  blocks hold handling, departure settles overdue unload. Debug seeks use
+  authored time. Checkpoint retains batch/clock. Travel/reverse `3/1.1 m/s`;
+  `80/96 m` gates retain custody/collision/traffic; tare Deferred.
 
 - **Accepted — 2026-09-10, cannery surface and process detail:**
   Ten Blender models/metre UVs/port floor/wall/steel/insulation/cardboard maps.
@@ -1932,9 +1931,9 @@
   Shared water, warm lamps, grey workwear, positional sound. §16/§21/art checks.
 
 - **Accepted architecture exception — 2026-12-07, dock crane shift.**
-  One crane serves both hatches. Foreman assigns it daily 06:00–14:00.
-  An attached load may land after closing. Contact gates supply; the docker
-  takes the trolley. The operator finishes abandoned lifts.
+  One crane serves both hatches. Foreman assigns it from 06:00. A click
+  near a hatch seats the hook on the loop. Contact gates supply; the docker
+  takes the trolley. The operator finishes abandoned lifts and relieves at 13:45.
   No wage or plot event. Story §6/18, art §10d.
 
 - **Accepted — 2026-09-09, the Ferryman's radio and ordinary road speech:**
@@ -7281,9 +7280,8 @@
   reflected hero is a second instance of the one production prefab, neutered
   (animator, every other `MonoBehaviour`, colliders, lights, audio, particles,
   shadows) and driven bone for bone every frame, with one rule of its own: head
-  geometry follows the body rather than the source, so the first-person views
-  that take the real head off leave the reflection whole, while a hero hidden
-  entirely takes his reflection with him. The mirrored world exists while
+  geometry follows the body. In first person the real head casts shadows and
+  the mirror draws the whole rig. Hiding the body also hides its reflection. The mirrored world exists while
   the pinned bathroom shot is active, including the `2026-09-07` first-person
   brushing action's owned camera pose; at every other moment the original plate
   is re-enabled and plugs the hole, so no shot and no prologue frame ever looks

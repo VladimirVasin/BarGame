@@ -11,8 +11,11 @@ namespace BarPromenade
         private readonly Vector4[] skyTracks = new Vector4[8];
         internal static Vector4[] SkyTracks => active.skyTracks;
         private Vector3 lastStep;
-        private const float WalkSpeed = 1.4f, StepLength = .68f;
+        private const float WalkSpeed = 2.35f, StepLength = .79f;
         private Vector3 walkVelocity;
+        private SecondOrderFilter trailingX = new(7f,1f), trailingZ = new(7f,1f);
+        // In village axes so turning the camera cannot rotate carried momentum.
+        internal Vector3 UpperBodyLag { get; private set; }
         private float verticalSpeed, bodyYaw, gaitWeight;
         internal Vector3 StreetPosition => walker.transform.localPosition;
         private bool OnTimberDeck => StreetPosition.z < -85.75f && Mathf.Abs(StreetPosition.x)<1.83f;
@@ -53,7 +56,7 @@ namespace BarPromenade
             Vector3 target = heading*new Vector3(input.x,0,input.y)*WalkSpeed;
             if (!GameCursor.ApplicationFocused) walkVelocity = Vector3.zero;
             // Integrate drag in world space so turning does not rotate existing momentum.
-            float response = input == Vector2.zero ? .26f : .46f;
+            float response = input == Vector2.zero ? .32f : .54f;
             float follow = 1-Mathf.Exp(-dt/response);
             Vector3 travel = target*dt + (walkVelocity-target)*(response*follow);
             walkVelocity = Vector3.Lerp(walkVelocity,target,follow);
@@ -64,7 +67,10 @@ namespace BarPromenade
             if ((contact & CollisionFlags.Sides) != 0 && dt > 0)
                 walkVelocity = Vector3.ClampMagnitude(lastStep/dt,walkVelocity.magnitude);
             bodyYaw = Mathf.LerpAngle(bodyYaw,yaw,1-Mathf.Exp(-dt/.17f));
-            float speed = dt > 0 ? lastStep.magnitude/dt : 0;
+            Vector3 motion = dt > 0 ? Vector3.ClampMagnitude(lastStep/dt,WalkSpeed) : Vector3.zero;
+            Vector3 pace = set.InverseTransformDirection(motion)/WalkSpeed;
+            UpperBodyLag = new Vector3(trailingX.Advance(pace.x,dt)-pace.x,0,trailingZ.Advance(pace.z,dt)-pace.z);
+            float speed = motion.magnitude;
             gaitWeight = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.025f,WalkSpeed*.88f,speed));
             Vector3 local = StreetPosition;
             streetZ = local.z;
@@ -76,9 +82,8 @@ namespace BarPromenade
                 home.Audio.TryPlay(deck ? RetroSfxId.FootstepWood : RetroSfxId.FootstepSnow,walker.transform.position,.58f);
                 if (!deck) StampFoot(heading);
             }
-            float stepPhase = stride*(Mathf.PI/StepLength);
-            Vector3 eye = walker.transform.position+Vector3.up*(1.61f+.011f*gaitWeight*Mathf.Sin(2*stepPhase))+
-                heading*new Vector3(.014f*gaitWeight*Mathf.Sin(stepPhase),0,.12f);
+            // The eye stays inside the collision capsule, clear of the moving collar.
+            Vector3 eye = walker.transform.position+Vector3.up*1.65f+heading*Vector3.forward*.20f;
             return new Pose(eye,heading*Quaternion.Euler(pitch,0,0));
         }
 
@@ -95,8 +100,8 @@ namespace BarPromenade
             print.gameObject.SetActive(true);
             Vector3 local = set.InverseTransformPoint(hit.point);
             Vector3 direction = set.InverseTransformDirection(heading*Vector3.forward);
-            skyTracks[(nextPrint+skyTracks.Length-1)%skyTracks.Length] =
-                new Vector4(local.x,local.z,direction.x,direction.z);
+            int slot = (nextPrint+skyTracks.Length-1)%skyTracks.Length;
+            skyTracks[slot] = new Vector4(local.x,local.z,direction.x,direction.z);
         }
 
         private float DoorDistance(Pose eye, out bool clear)

@@ -29,6 +29,7 @@ namespace BarPromenade
         public const float AbruptWakeRemainingSeconds = 4.2f;
         public const float WakeRecoveryClipProgress = .87f;
         public const float WakeRecoveryHoldSeconds = 3f;
+        public const float OpeningWakeRecoverySeconds = 7.4f;
         public const float WakeStandSeconds = 2.8f;
         public const float NormalWakeStartSeconds = 1.4f;
 
@@ -231,18 +232,20 @@ namespace BarPromenade
         /// <summary>The same authored wake pauses at its supported, feet-down seated landmark.</summary>
         public bool RequestStartledWake() => RequestSeatedWake(true);
 
-        public bool RequestSeatedWake(bool startled)
+        public bool RequestSeatedWake(bool startled) => RequestSeatedWake(
+            startled ? AbruptWakeStartSeconds : NormalWakeStartSeconds, AbruptWakeRemainingSeconds,
+            WakeRecoveryHoldSeconds);
+
+        public bool RequestOpeningNightmareRise() => RequestSeatedWake(2.6f, 7.8f, OpeningWakeRecoverySeconds);
+
+        private bool RequestSeatedWake(float firstSeconds, float remainingSeconds, float holdSeconds)
         {
             if (!ownsActiveInteraction || controller == null ||
                 controller.Phase != PlayerAnimatedInteractionPhase.Looping)
                 return false;
-            // The technical sleep director owns its face and additive body
-            // performance throughout; this method owns only the shared clip.
             bool accepted = controller.RequestExitWithTiming(
-                new PlayerAnimatedInteractionExitTiming(AbruptWakeClipSplit,
-                    startled ? AbruptWakeStartSeconds : NormalWakeStartSeconds, AbruptWakeRemainingSeconds,
-                    WakeRecoveryClipProgress, WakeRecoveryHoldSeconds, WakeStandSeconds,
-                    waitForHoldRelease: true));
+                new PlayerAnimatedInteractionExitTiming(AbruptWakeClipSplit, firstSeconds, remainingSeconds,
+                    WakeRecoveryClipProgress, holdSeconds, WakeStandSeconds, waitForHoldRelease: true));
             if (accepted) startledWake = true;
             return accepted;
         }

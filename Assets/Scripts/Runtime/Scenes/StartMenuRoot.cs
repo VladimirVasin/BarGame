@@ -52,6 +52,7 @@ namespace BarPromenade
 
         private readonly StartMenuModel model = new StartMenuModel();
         private readonly StartMenuArtwork artwork = new StartMenuArtwork();
+        private StartMenuStorm storm;
 
         private GUIStyle selectedStyle;
         private GUIStyle optionStyle;
@@ -112,6 +113,10 @@ namespace BarPromenade
         {
             // Give the launch card its first frame before issuing any work.
             yield return null;
+            var weather = new GameObject("Title street weather");
+            weather.transform.SetParent(transform,false);
+            weather.SetActive(false);
+            storm = weather.AddComponent<StartMenuStorm>();
             AreaAssetWarmup.BeginFromMenu();
         }
 
@@ -318,6 +323,12 @@ namespace BarPromenade
 
         private void Update()
         {
+            if (storm)
+            {
+                bool showStreet = !IsBusy && !model.IsDebugMenu;
+                if (storm.gameObject.activeSelf != showStreet) storm.gameObject.SetActive(showStreet);
+                if (showStreet) storm.Advance(Time.unscaledTimeAsDouble-openedAt,BackdropCamera.transform);
+            }
             // The text field owns spaces, arrows and Enter while the lab is open.
             // Its IMGUI handler accepts only Escape and Ctrl+Enter as commands.
             if (IsBusy || model.IsVocalizerActive)
@@ -357,6 +368,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            if (storm) storm.gameObject.SetActive(false);
             hasPointerPosition = false;
             pointerMoved = false;
             artwork.Release();
@@ -401,7 +413,7 @@ namespace BarPromenade
                 Screen.height);
             RefreshPointerHover(canvas);
             double now = Time.unscaledTimeAsDouble;
-            if (!model.IsDebugMenu) artwork.Draw(now - openedAt);
+            if (!model.IsDebugMenu) artwork.Draw(now - openedAt,storm ? storm.Flash : Vector4.zero,storm ? storm.Gust : 0f);
             Matrix4x4 previousMatrix =
                 RetroUiTheme.BeginCanvas(canvas);
             try

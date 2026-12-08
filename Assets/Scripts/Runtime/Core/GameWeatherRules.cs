@@ -260,7 +260,7 @@ namespace BarPromenade
             int seed,
             double absoluteGameMinutes) => EvaluateLightning(seed, absoluteGameMinutes, false);
 
-        private static LightningSample EvaluateLightning(
+        internal static LightningSample EvaluateLightning(
             int seed,
             double absoluteGameMinutes,
             bool forcedThunderstorm)

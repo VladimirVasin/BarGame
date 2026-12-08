@@ -77,7 +77,9 @@ namespace BarPromenade
 
         internal bool Begin()
         {
-            layout = JsonUtility.FromJson<ShaftManifest>(Resources.Load<TextAsset>("Home/OpeningNightmare3D").text).shaft;
+            var manifest = JsonUtility.FromJson<DreamManifest>(Resources.Load<TextAsset>("Home/OpeningNightmare3D").text);
+            layout = manifest.shaft;
+            line = manifest.cableway;
             set = new GameObject("Opening nightmare village").transform;
             set.SetParent(home.transform, false);
             Vector3 hip = home.Room.TransformPoint(home.BedInteractionPlan.ActionHipPosition);
@@ -90,24 +92,25 @@ namespace BarPromenade
 
             printTemplate = Pivot(set, "Boot tread", Vector3.zero);
             CreateShaftPivots();
+            CreateLinePivots();
             GameObject model = Object.Instantiate(Resources.Load<GameObject>("Home/OpeningNightmare3D"), set, false);
             foreach (MeshRenderer part in model.GetComponentsInChildren<MeshRenderer>())
             {
                 string[] role = part.name.Split('_');
-                Transform owner = role[0] switch { "Print" => printTemplate, "Cabin" => car, "Rail" => rail, "Leaf" => leaf, "Lever" => lever, _ => ShaftPartOwner(role[0]) };
+                Transform owner = role[0] switch { "Print" => printTemplate, "Cabin" => car, "Rail" => rail, "Leaf" => leaf, "Lever" => lever, _ => LinePartOwner(role[0]) };
                 // The mesh contains original metre coordinates. Retain the import unit factor
                 // when attaching it to its moving pivot, then offset by that pivot's authored origin.
                 Vector3 pivotOffset = owner.position - set.position;
                 part.transform.SetParent(owner, true);
                 part.transform.position += pivotOffset;
                 Surface(part, role[1]);
-                if (role[0] is "Fence" or "Yard" or "Shaft" or "Cabin" or "Rail" ||
+                if (role[0] is "Fence" or "Yard" or "Shaft" or "Cabin" or "WindowSkirt" or "Rail" or "Line" ||
                     (role[0] == "Street" && role[1] != "Needles"))
                     part.gameObject.AddComponent<MeshCollider>().sharedMesh = part.GetComponent<MeshFilter>().sharedMesh;
             }
             DressShaft();
             returnCar = Object.Instantiate(car, set, false);
-            returnCar.name = "Empty descending cabin";
+            AssembleCableway();
             var houses = VillageExpansionAssetProvider.LoadOrThrow();
             for (int i = 0; i < 12; i++)
             {
@@ -172,6 +175,7 @@ namespace BarPromenade
             GameCursor.Capture(this, CursorLockMode.Locked, false);
             active = this;
             Pose entry = CabinPose(0);
+            BuildDreamSnow(entry.position);
             Physics.SyncTransforms();
             Vector3 focus = entry.position + entry.rotation * Vector3.forward * .42f;
             if (!director.BeginAuthored(home.CameraFollow, anchors.Head, home.Player.GameObject.transform,
@@ -224,6 +228,16 @@ namespace BarPromenade
                 VillageSurfaceAppearance.ApplyFamily(part,"Cloth",cloth,new Vector4(1,1,0,0));
                 return;
             }
+            if (finish == "Liquor" || finish == "Wet")
+            {
+                part.sharedMaterial = BarDrinkServiceResources.LiquidMaterial;
+                var props = new MaterialPropertyBlock();
+                Color color = finish == "Wet" ? new Color(.21f,.105f,.045f,.82f) : new Color(.91f,.65f,.35f,.78f);
+                props.SetColor("_BaseColor",color);
+                props.SetColor("_Color",color);
+                part.SetPropertyBlock(props);
+                return;
+            }
             var (kind, tint) = finish switch
             {
                 "Track" => (MountainRoadSurfaceKind.WindSnow, new Color(.38f,.43f,.42f)),
@@ -247,18 +261,18 @@ namespace BarPromenade
         private Pose CabinPose(float t)
         {
             float dock = Mathf.SmoothStep(0, 1, t / .78f);
-            float joint = Mathf.Clamp01((t - .22f) / .18f);
-            float kick = Mathf.Sin(joint * 2 * Mathf.PI) * (1 - joint);
-            car.localPosition = new Vector3(0, Mathf.Lerp(1.8f,.10f,dock) + kick*.055f, Mathf.Lerp(-122f,-91f,dock));
-            returnCar.localPosition = new Vector3(-2.8f,Mathf.Lerp(.38f,1.8f,dock),Mathf.Lerp(-99f,-125f,dock));
+            float kick = PositionCars(dock);
             rail.localRotation = Quaternion.Euler(0, 0, 85 * Mathf.SmoothStep(0,1,(t-.7f)/.18f));
             float exit = Mathf.SmoothStep(0,1,(t-.80f)/.20f);
             Vector3 eye = Vector3.Lerp(car.TransformPoint(new Vector3(0,1.29f,-.14f)),
                 set.TransformPoint(new Vector3(0,1.60f,StreetStart)), exit);
-            // Follow the empty bench as the two cars pass; let the player turn away.
-            float glance = Mathf.SmoothStep(0, 1, t/.34f) * (1-Mathf.SmoothStep(0,1,(t-.34f)/.28f));
-            return new Pose(eye, set.rotation * Quaternion.Euler(pitch + (1-dock)*5f, yaw - glance*34f,
-                Mathf.Sin(dock * Mathf.PI * 3f) * (1-dock) * 2.5f + kick*3.4f));
+            float gap = returnCar.localPosition.z - car.localPosition.z;
+            float glance = (1-Ramp(gap,9,21)) * Ramp(gap,-10,-1);
+            Vector3 subject = set.InverseTransformDirection(party.FaceCentre - eye);
+            float glanceYaw = Mathf.Clamp(Mathf.Atan2(subject.x, subject.z) * Mathf.Rad2Deg,-82,0);
+            float glancePitch = -Mathf.Atan2(subject.y,new Vector2(subject.x,subject.z).magnitude)*Mathf.Rad2Deg;
+            return new Pose(eye, set.rotation * Quaternion.Euler(pitch + Mathf.Lerp((1-dock)*5f,glancePitch,glance),
+                yaw + glance*glanceYaw, Mathf.Sin(dock*Mathf.PI*3f)*(1-dock)*2.5f + kick*2.4f));
         }
 
         private void ApplyAlarm(float proximity)
@@ -284,7 +298,7 @@ namespace BarPromenade
                 Vector2 delta = Mouse.current != null ? Mouse.current.delta.ReadValue() : Vector2.zero;
                 yawRemaining += .10f * delta.x;
                 targetPitch = Mathf.Clamp(targetPitch - .10f * delta.y, navigable ? -85f : -88f, navigable ? 85f : 86f);
-                float follow = 1-Mathf.Exp(-dt/.12f);
+                float follow = Phase == OpeningDreamPhase.Street ? 1f : 1-Mathf.Exp(-dt/.12f);
                 float turn = yawRemaining*follow;
                 yaw = Mathf.Repeat(yaw + turn + 180f,360f)-180f;
                 yawRemaining -= turn;
@@ -308,7 +322,7 @@ namespace BarPromenade
                 armReach = 1-Ramp(t,.65f,.77f);
                 grip = Vector3.Lerp(railContact, RestGrip(pose), Mathf.SmoothStep(0,1,(t-.65f)/.12f));
                 cable.volume = .85f * (1 - Mathf.SmoothStep(0, 1, (t-.50f)/.30f));
-                if (t == 1) { cable.Stop(); Phase = OpeningDreamPhase.Street; bodyYaw = yaw; elapsed = 0; }
+                if (t == 1) { party.EndPass(); cable.Stop(); Phase = OpeningDreamPhase.Street; bodyYaw = yaw; elapsed = 0; }
             }
             else if (Phase == OpeningDreamPhase.Street)
             {
@@ -363,16 +377,21 @@ namespace BarPromenade
                 {
                     shaft.gameObject.SetActive(true);
                     body.gameObject.SetActive(false);
+                    snowField.gameObject.SetActive(false);
                     Phase = OpeningDreamPhase.Fall;
                     yaw = pitch = targetPitch = yawRemaining = elapsed = 0;
                 }
             }
             else
             {
-                pose = FlyShaft(out grip, out lens, out drop, out envelope);
+                pose = FlyShaft(dt, out grip, out lens, out drop, out envelope);
                 strength = envelope;
             }
-            if (Phase < OpeningDreamPhase.Fall) SetBodyPose(pose,grip);
+            if (Phase < OpeningDreamPhase.Fall)
+            {
+                SetBodyPose(pose,grip);
+                PositionDreamSnow(pose.position);
+            }
             fold = new Vector4(strength, streetZ - WorkshopZ, drop, envelope);
             float focusDistance = 2.4f;
             if (FallDistance > layout.inspection)
@@ -407,6 +426,13 @@ namespace BarPromenade
         {
             if (paused == value) return;
             paused = value;
+            if (snowField != null && snowField.isActiveAndEnabled)
+            {
+                if (value) snowField.Particles.Pause();
+                else snowField.Particles.Play();
+            }
+            party?.SetPaused(value);
+            PauseCue(rollerKnock,value);
             PauseCue(benchSound,value);
             PauseCue(gateSound,value);
             PauseCue(weightSound,value);
@@ -449,6 +475,7 @@ namespace BarPromenade
                 camera.backgroundColor = originalBackground;
             }
             RestoreCeiling();
+            hiddenHead?.Restore();
             if (set != null) { set.gameObject.SetActive(false); Object.Destroy(set.gameObject); }
             if (cableClip != null) Object.Destroy(cableClip);
         }

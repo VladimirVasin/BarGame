@@ -14,6 +14,7 @@ sys.path.insert(0, str(HERE))
 import bar_parts as bp
 import interior_kit as kit
 from opening_nightmare_shaft import SHAFT, build_shaft
+from opening_nightmare_cableway import LINE, build_line, build_back_fence, write_laugh
 
 
 def build_gable_clock(add, box):
@@ -100,11 +101,11 @@ def geometry():
     fitting("Deck", "Cabin_Steel", (0, -.08, 0), (2, .16, 2.2))
     fitting("Bench", "Cabin_Wood", (0, .48, -.76), (1.8, .12, .43))
     for x in (-.96, .96):
-        fitting("Skirt", "Cabin_Steel", (x, .39, 0), (.07, .78, 2.2))
+        fitting("Skirt", "WindowSkirt_Steel" if x<0 else "Cabin_Steel", (x, .39, 0), (.07, .78, 2.2))
         for z in (-1.02, 1.02):
             fitting("PostY", "Cabin_Steel", (x, 1.44, z), (.065, 1.45, .065))
     box("Cabin_Steel", (0, .43, -1.05), (1.88, .86, .065))
-    box("Cabin_Steel", (0, 2.72, 0), (.15, 1.04, .16))
+    build_line(add, box, fitting, cable)
     box("Rail_Steel", (.94, 0, 0), (1.88, .055, .055))
     box("Rail_Bare", (1.14, .003, 0), (.23, .057, .057))
     for x in (-.68, -.22, .24, .68):
@@ -117,8 +118,8 @@ def geometry():
         box("Street_Snow", (x, -.62, -58), (20.64, 1.1, 144))
     box("Street_Snow", (0, -.62, -65.055), (2.72, 1.1, 129.89))
     box("Street_Snow", (0, -.62, 8.68), (2.72, 1.1, 10.64))
-    for i in range(31):
-        box("Street_Wood", (0, -.012, -92.9 + i*.235), (3.6, .13, .228))
+    for i in range(18):
+        box("Street_Wood", (0, -.012, -89.72 + i*.235), (3.6, .13, .228))
     for side in (-1, 1):
         for i in range(35):
             z = -88 + i * 2.55
@@ -153,12 +154,6 @@ def geometry():
         x = -76 + i*24
         add("Street_Stone", bp.u_tapered_cylinder((x, 1, 31 + 7*math.cos(i)),
             (52, 23 + 11*math.sin(i*1.8), 25), .10, 7))
-    for z in (-125, -113, -101, -91):
-        for x in (-4.9, 2.23):
-            box("Street_Steel", (x, 2.1, z), (.15, 4.2, .16), (0, 0, x*2))
-        box("Street_Steel", (-1.4, 4.15, z), (7.2, .17, .18))
-    for x in (0, -2.8):
-        box("Street_Steel", (x, 4.28, -108), (.036, .036, 39), (3.14,0,0))
     # The outer service lanes loop back to the street. Timber fences and piled
     # snow close the playable yard on all sides, including behind the station.
     for side in (-1,1):
@@ -167,7 +162,8 @@ def geometry():
             for y in (.47,1.01):
                 box("Fence_Wood",(side*15.0,y,z),(.12,.19,4.02))
             box("Fence_Worn",(side*15.0,.71,z-2),(.18,1.54,.19))
-    for z in (-100.9,3.8):
+    build_back_fence(box)
+    for z in (3.8,):
         for i in range(8):
             x=-13.1+i*3.75
             for y in (.47,1.01):
@@ -280,6 +276,7 @@ def geometry():
 
 def main():
     out = HERE.parent / "Assets/Resources/Home"
+    write_laugh(out / "OpeningCabinLaugh.wav")
     data = geometry()
     signature = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
     bpy.ops.object.select_all(action="SELECT")
@@ -304,7 +301,7 @@ def main():
     bpy.ops.export_scene.fbx(filepath=str(out / "OpeningNightmare3D.fbx"), object_types={"MESH"},
         axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL", bake_anim=False,
         add_leaf_bones=False, mesh_smooth_type="FACE")
-    (out / "OpeningNightmare3D.json").write_text(json.dumps({"signature": signature, "shaft": SHAFT, "parts": records},
+    (out / "OpeningNightmare3D.json").write_text(json.dumps({"signature": signature, "shaft": SHAFT, "cableway": LINE, "parts": records},
         indent=2) + "\n")
 
 

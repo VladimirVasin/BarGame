@@ -30,6 +30,7 @@ namespace BarPromenade.Tests.PlayMode
             var hero = city.Player.Interactor;
             var station = port.CraneWork;
             var supply = city.Cannery;
+            yield return VerifyPortTimetable(city, port);
             Assert.That(port.CraneBases.Length, Is.EqualTo(1));
             Assert.That(CityPortCycle.IsPlayerShiftOpen(359.999d), Is.False);
             Assert.That(CityPortCycle.IsPlayerShiftOpen(360d), Is.True);
@@ -75,8 +76,17 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(CityFishSupplySession.Advance(1f, stop), Is.EqualTo(stop).Within(.001d));
                 supply.ApplyAt(stop);
                 Assert.That(port.Snapshot.LandedCargo, Is.EqualTo(index));
-                Aim(port.PickupContact(index));
+                Vector3 pickup = port.PickupContact(index);
+                Vector3 radial = Vector3.ProjectOnPlane(pickup - port.CraneBases[0].position, Vector3.up);
+                Vector3 offset = radial.normalized * (radial.magnitude > 5f ? -.8f : .8f);
+                Aim(index == 0 ? pickup + offset : pickup);
+                if (index == 0)
+                    Assert.That(Vector3.Distance(station.Contact, pickup), Is.GreaterThan(.55f),
+                        "Approach the hatch without exact alignment or lowering the hook into the hold.");
                 Assert.That(station.TryGrip(), Is.True, "Attach cage " + index);
+                for (int frame = 0; frame < 180 && !station.Attached; frame++) yield return null;
+                Assert.That(station.Attached, Is.True, "One click seats the hook on the loop.");
+                Assert.That(Vector3.Distance(station.Contact, port.PickupContact(index)), Is.LessThan(.04f));
                 if (index == CityPortCycle.CargoCount - 1)
                 {
                     SetPortForemanHour(14);
@@ -131,6 +141,52 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 for (int step = 0; step < 80; step++) station.MoveHook(Vector2.zero, -1f, .05f);
             }
+        }
+
+        private static IEnumerator VerifyPortTimetable(CityGameRoot city, CityPortController port)
+        {
+            var supply = city.Cannery;
+            Assert.That(port.Plan.IsAtDocks(city.Player.GameObject.transform.position), Is.False);
+            Assert.That(CityPortCycle.Sample(CityPortCycle.ScheduledSeconds(0, 419.999d, 0d)).Stage,
+                Is.EqualTo(CityPortCycleStage.Prepare));
+            Assert.That(CityPortCycle.Sample(CityPortCycle.ScheduledSeconds(0, 420d, 0d)).Stage,
+                Is.EqualTo(CityPortCycleStage.Unload));
+            Assert.That(CityPortCycle.Sample(CityPortCycle.ScheduledSeconds(0, 839.999d, CityPortCycle.IdleStartSeconds)).Stage,
+                Is.EqualTo(CityPortCycleStage.Secure));
+            Assert.That(CityPortCycle.Sample(CityPortCycle.ScheduledSeconds(0, 840d, 0d)).Stage,
+                Is.EqualTo(CityPortCycleStage.Unmoor));
+
+            supply.AutoAdvance = true;
+            SetPortForemanHour(6);
+            yield return null;
+            Assert.That(port.Snapshot.VesselPresent, Is.False);
+            SetPortForemanHour(7);
+            yield return null;
+            Assert.That(port.Snapshot.Stage, Is.EqualTo(CityPortCycleStage.Unload));
+            Assert.That(FlatDistance(port.Vessel.position, port.Plan.World(port.Plan.SampleVesselPosition(1f))), Is.LessThan(.02f));
+            long batch = port.Snapshot.CycleIndex;
+            SetPortForemanHour(13);
+            CityFishSupplySession.AdvanceScheduled(supply.Cycle, 1f, double.PositiveInfinity);
+            yield return null;
+            Assert.That(port.Snapshot.Stage, Is.EqualTo(CityPortCycleStage.Secure));
+            SetPortForemanHour(14);
+            yield return null;
+            Assert.That(port.Snapshot.Stage, Is.EqualTo(CityPortCycleStage.Unmoor));
+            GameSessionState.AdvanceGameTime((float)CityPortCycle.UnmoorDurationSeconds);
+            yield return null;
+            Assert.That(port.Snapshot.Stage, Is.EqualTo(CityPortCycleStage.Depart));
+            SetPortForemanHour(15);
+            yield return null;
+            Assert.That(port.Snapshot.VesselPresent, Is.False);
+            Assert.That(supply.Snapshot.Batch, Is.EqualTo(batch));
+            SetPortForemanHour(7);
+            yield return null;
+            Assert.That(port.Snapshot.Stage, Is.EqualTo(CityPortCycleStage.Unload));
+            Assert.That(port.Snapshot.CycleIndex, Is.EqualTo(batch + 1));
+            supply.AutoAdvance = false;
+
+            static float FlatDistance(Vector3 a, Vector3 b) =>
+                Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
         }
 
         [UnityTest]

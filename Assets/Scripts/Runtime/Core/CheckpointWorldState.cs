@@ -9,7 +9,7 @@ namespace BarPromenade
     /// </summary>
     internal sealed class CheckpointWorldState
     {
-        private (bool Started, double Working, double Last) fishSupply;
+        private (bool Started, double Working, double Last, int Day, bool Calendar) fishSupply;
         private KeyValuePair<string, int>[] potDocks;
         private LodgeStoveStage stove;
         private (bool Left, bool Right, bool Lantern) shelter;

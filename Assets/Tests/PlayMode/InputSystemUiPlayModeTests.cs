@@ -334,6 +334,75 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MainMenu_RainAndLightningShareTheCitySoundscape()
+        {
+            var menu = Object.FindAnyObjectByType<StartMenuRoot>();
+            var storm = menu.GetComponentInChildren<StartMenuStorm>();
+            var rain = storm.GetComponent<CityRainSoundPlayer>();
+            var thunder = storm.GetComponent<CityThunderSoundPlayer>();
+            Assert.That(rain.Source.isPlaying && rain.Source.loop,Is.True);
+            Assert.That(rain.Source.outputAudioMixerGroup,Is.EqualTo(GameAudioMixer.AmbienceBedsGroup));
+            var wind = storm.GetComponentInChildren<MountainRoadWindSoundPlayer>();
+            var score = storm.GetComponentInChildren<CityMusicPlayer>();
+            Assert.That(score.ActiveClip.name, Is.EqualTo(CityMusicPlayer.TrackName));
+            Assert.That(score.Source.outputAudioMixerGroup, Is.EqualTo(GameAudioMixer.MusicGroup));
+            Assert.That(wind.Source.outputAudioMixerGroup, Is.EqualTo(GameAudioMixer.AmbienceBedsGroup));
+            var voices = thunder.GetComponentsInChildren<AudioSource>();
+            var contact = storm.transform.Find("Rain on the gutter and pavement").GetComponent<AudioSource>();
+            Assert.That(contact.clip,Is.Not.Null);
+            Assert.That(contact.outputAudioMixerGroup,Is.EqualTo(GameAudioMixer.SfxWorldGroup));
+
+            // Use the real menu update and IMGUI repaint. Keep both samples away from title lettering.
+            yield return new WaitForEndOfFrame();
+            while (storm.Flash.x > 0f) yield return new WaitForEndOfFrame();
+            var quiet = ScreenCapture.CaptureScreenshotAsTexture();
+            int before = thunder.StrikesPlayed;
+            Texture2D flash = null;
+            try
+            {
+                float deadline = Time.realtimeSinceStartup+35;
+                while (storm.Flash.x < .15f && Time.realtimeSinceStartup < deadline)
+                    yield return new WaitForEndOfFrame();
+                Assert.That(thunder.StrikesPlayed,Is.EqualTo(before+1));
+                flash = ScreenCapture.CaptureScreenshotAsTexture();
+                float bright = SampleTitleFrame(flash,.30f,.89f).b;
+                Assert.That(bright,Is.GreaterThan(SampleTitleFrame(quiet,.30f,.89f).b+.016f));
+                string folder = Path.Combine(Application.dataPath,"../Captures/InputSystemUi");
+                Directory.CreateDirectory(folder);
+                File.WriteAllBytes(Path.Combine(folder,"street-storm.png"),flash.EncodeToPNG());
+            }
+            finally { Object.Destroy(quiet); if (flash) Object.Destroy(flash); }
+
+            AudioSource roll = System.Array.Find(voices,voice => voice.clip == thunder.ActiveClip && voice.isPlaying);
+            Assert.That(roll,Is.Not.Null);
+            Assert.That(roll.outputAudioMixerGroup,Is.EqualTo(GameAudioMixer.SfxWorldGroup));
+            float soundDeadline = Time.realtimeSinceStartup+CityThunderSoundPlayer.FarDelaySeconds+1;
+            while (roll.timeSamples == 0 && Time.realtimeSinceStartup < soundDeadline) yield return null;
+            Assert.That(roll.timeSamples,Is.Positive,"The scheduled rumble must start after the flash.");
+            Assert.That(storm.Flash.x,Is.Zero);
+            Assert.That(thunder.StrikesPlayed,Is.EqualTo(before+1));
+            Assert.That(GameSessionState.IsGameTimeRunning,Is.False);
+            float quietest = 1f, strongest = 0f;
+            float gustDeadline = Time.realtimeSinceStartup + 18f;
+            while ((quietest > .06f || strongest < .70f) && Time.realtimeSinceStartup < gustDeadline)
+            {
+                yield return null;
+                Assert.That(wind.Strength, Is.EqualTo(storm.Gust).Within(.001f));
+                quietest = Mathf.Min(quietest, wind.Strength);
+                strongest = Mathf.Max(strongest, wind.Strength);
+            }
+            Assert.That(quietest, Is.LessThanOrEqualTo(.06f));
+            Assert.That(strongest, Is.GreaterThanOrEqualTo(.70f));
+            Assert.That(score.Source.loop && score.Source.isPlaying && score.Source.timeSamples > 0, Is.True);
+            Assert.That(menu.OpenDebugMenu(),Is.True);
+            yield return null;
+            Assert.That(wind.Source.isPlaying || score.Source.isPlaying || rain.Source.isPlaying || roll.isPlaying,Is.False);
+            Assert.That(menu.ReturnToMainMenu(),Is.True);
+            yield return null;
+            Assert.That(rain.Source.isPlaying && wind.Source.isPlaying && score.Source.isPlaying,Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator MainMenu_UsesPointerKeyboardAndRussianTextWithoutLegacyInput()
         {
             StartMenuRoot menu = Object.FindAnyObjectByType<StartMenuRoot>();

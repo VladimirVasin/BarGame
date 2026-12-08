@@ -126,7 +126,7 @@ namespace BarPromenade
                 foreach (Piece piece in sector.Pieces)
                 {
                     bool visible = TissueVisible(head, piece);
-                    Player3DHeadVisibility.SetDerivedEnabled(piece.Source, piece.Skin, visible);
+                    piece.Skin.enabled = visible;
                     if (visible && piece.Anatomical) surfaces.Add(piece.Skin);
                 }
             }

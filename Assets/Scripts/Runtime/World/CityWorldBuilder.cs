@@ -1049,17 +1049,14 @@ namespace BarPromenade
                 FootstepGroundKind.None, false);
             var pawnshopPaint = CityPawnshopCrosswalkPlan.ForLayout(layout).Markings;
             var legacyCrossings = new List<RuntimeOrientedBox>(plan.CrosswalkMarkingGeometry.Count - pawnshopPaint.Count);
+            var ridgeCrossings = partition == null ? null : new HashSet<RuntimeOrientedBox>(RidgeStopPaint(plan));
             // The planner appends the new imported paint after the unchanged legacy zebras.
             for (int i = 0; i < plan.CrosswalkMarkingGeometry.Count - pawnshopPaint.Count; i++)
-                legacyCrossings.Add(plan.CrosswalkMarkingGeometry[i]);
-            BuildOrientedSurfaceBoxesIfAny(
-                "Pedestrian Crossings",
-                roads,
-                legacyCrossings,
-                Color.white,
-                false,
-                CityExteriorAppearance.RoadMarkingTextureTileSize,
-                CityExteriorAppearance.ApplyRoadMarkingSurface);
+            {
+                var stripe = plan.CrosswalkMarkingGeometry[i];
+                if (ridgeCrossings == null || !ridgeCrossings.Contains(stripe)) legacyCrossings.Add(stripe);
+            }
+            BuildStreetCrossingPaint(roads, legacyCrossings);
             if (partition == null)
                 CityStreetSurfaceWorldBuilder.BuildPaint("Pawnshop Pedestrian Crossings", roads, pawnshopPaint);
             ReportBlock(
@@ -1093,6 +1090,17 @@ namespace BarPromenade
                 GameLog.Field("plan_ms", puddlePlanMs),
                 GameLog.Field("patches", puddles.Count));
         }
+
+        private static IEnumerable<RuntimeOrientedBox> RidgeStopPaint(CityStreetSurfacePlan plan)
+        {
+            foreach (var site in plan.StopCrossings)
+                if (site.HillsideBank.HasValue)
+                    foreach (var stripe in site.Stripes) yield return stripe;
+        }
+
+        private static void BuildStreetCrossingPaint(Transform root, IReadOnlyList<RuntimeOrientedBox> paint) =>
+            BuildOrientedSurfaceBoxesIfAny("Pedestrian Crossings", root, paint, Color.white, false,
+                CityExteriorAppearance.RoadMarkingTextureTileSize, CityExteriorAppearance.ApplyRoadMarkingSurface);
 
         private static void AddRoadGeometry(
             IDictionary<WorldChunkKey, RoadChunkGeometry> chunks,

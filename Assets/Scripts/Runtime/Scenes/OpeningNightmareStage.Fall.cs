@@ -5,7 +5,7 @@ namespace BarPromenade
     internal sealed partial class OpeningNightmareStage
     {
         [System.Serializable]
-        private sealed class ShaftManifest { public ShaftLayout shaft; }
+        private sealed class DreamManifest { public ShaftLayout shaft; public CablewayLayout cableway; }
 
         [System.Serializable]
         private sealed class ShaftLayout
@@ -14,7 +14,7 @@ namespace BarPromenade
         }
 
         private const float ImpactDistance = 4.5f;
-        private const float ImpactTimeScale = .13f;
+        private const float ContactSpeed = .48f;
         internal float DistanceToBed { get; private set; }
         private AudioSource impactSpring;
         private bool springTriggered;
@@ -98,6 +98,7 @@ namespace BarPromenade
             spring.position = anchors.Pelvis.position;
             impactSpring = ShaftSound(spring,RetroSfxId.HomeBedCreak,1f);
             impactSpring.priority = 75;
+            impactSpring.loop = true;
             MoveCages(0,1.53f);
             shaft.gameObject.SetActive(false);
         }
@@ -158,31 +159,122 @@ namespace BarPromenade
             weights.localPosition = new Vector3(0, -layout.weights-5 + 12f*Ramp(depth,layout.weights-6,layout.weights+7), 1.8f);
         }
 
-        private static float DistanceFallen(float seconds, float toBed)
+        private enum Subject { Hall, Empty, Folded, Companion, Gate, Inspection, Sleeper }
+
+        // A metre mark cues the shot. Once crossed, the shot clock owns both
+        // the lens and the dolly until release, at any incoming velocity.
+        private readonly struct FallShot
         {
-            const float initialSpeed = 4.8f, acceleration = .48f;
-            float distance = initialSpeed*seconds + .5f*acceleration*seconds*seconds;
-            float onset = toBed-ImpactDistance;
-            if (distance <= onset) return distance;
-            // Integrate a short ramp into local slow motion. The clock, mixer,
-            // alarm sample position and ordinary wake animation keep their own time.
-            float onsetTime = 2*onset/(initialSpeed+Mathf.Sqrt(initialSpeed*initialSpeed+2*acceleration*onset));
-            float after = seconds-onsetTime;
-            const float attack = .075f;
-            float ramp = Mathf.Min(after,attack);
-            float localTime = onsetTime + after*ImpactTimeScale + (1-ImpactTimeScale)*ramp*(1-.5f*ramp/attack);
-            return Mathf.Min(toBed,initialSpeed*localTime+.5f*acceleration*localTime*localTime);
+            public readonly float Start, Speed, Duration;
+            private readonly float acquire, release;
+
+            public FallShot(float mark)
+            {
+                Speed = 2.5f;
+                acquire = 1.1f;
+                release = 1.1f;
+                Duration = acquire + 1.8f + release;
+                Start = mark - (acquire + 1.1f) * Speed;
+            }
+
+            public FallShot(float start, float end)
+            {
+                Start = start;
+                Speed = 9f;
+                Duration = (end - start) / Speed;
+                acquire = 1.1f;
+                release = 0f; // Travel alongside until the gate turns across the lens.
+            }
+
+            public float End => Start + Speed * Duration;
+            public float Weight(float seconds) => Ramp(seconds, 0, acquire) *
+                (release > 0 ? 1 - Ramp(seconds, Duration - release, Duration) : 1);
+        }
+
+        private FallShot[] shots;
+        private int shotIndex;
+        private float shotSeconds;
+
+        private float Look(Subject subject)
+        {
+            if (subject == Subject.Companion && shotIndex == (int)Subject.Gate)
+                return 1 - Ramp(shotSeconds, 2.9f, 4f);
+            return shotIndex == (int)subject ? shots[shotIndex].Weight(shotSeconds) : 0f;
+        }
+
+        private static float FreeFallSpeed(float depth) => Mathf.Sqrt(144f + 4.8f * depth);
+
+        private float BetweenShotsSpeed(float depth, float toBed)
+        {
+            float free = FreeFallSpeed(depth);
+            float speed = free;
+            if (shotIndex > 0)
+            {
+                var previous = shots[shotIndex - 1];
+                speed = Mathf.Lerp(previous.Speed, free, Ramp(depth, previous.End, previous.End + 4f));
+            }
+            if (shotIndex < shots.Length)
+            {
+                var next = shots[shotIndex];
+                speed = Mathf.Lerp(next.Speed, speed, Ramp(next.Start - depth, 0, 4f));
+            }
+            return Mathf.Lerp(ContactSpeed, speed, Ramp(toBed - depth, ImpactDistance - 1.4f, ImpactDistance));
+        }
+
+        private float AdvanceFall(float seconds, float toBed)
+        {
+            shots ??= new[] {
+                new FallShot(layout.sideHall + 1), new FallShot(layout.empty), new FallShot(layout.folded),
+                new FallShot(layout.alongside - 10, layout.gate - 11), new FallShot(layout.gate),
+                new FallShot(layout.inspection), new FallShot(toBed - 19)
+            };
+            float depth = FallDistance;
+            while (seconds > 0 && depth < toBed)
+            {
+                if (shotIndex < shots.Length && depth >= shots[shotIndex].Start)
+                {
+                    var shot = shots[shotIndex];
+                    float left = shot.Duration - shotSeconds;
+                    if (seconds < left)
+                    {
+                        shotSeconds += seconds;
+                        return shot.Start + shot.Speed * shotSeconds;
+                    }
+                    depth = shot.End;
+                    seconds -= left;
+                    shotSeconds = 0;
+                    shotIndex++;
+                    continue;
+                }
+
+                // Split at the entrance, even when a hitch crosses it mid-frame.
+                float step = Mathf.Min(seconds, 1f/90f);
+                float middle = depth + .5f * step * BetweenShotsSpeed(depth, toBed);
+                float speed = BetweenShotsSpeed(middle, toBed);
+                float boundary = shotIndex < shots.Length ? shots[shotIndex].Start : toBed;
+                if (depth + step * speed >= boundary)
+                {
+                    seconds -= Mathf.Min(step, (boundary - depth) / speed);
+                    depth = boundary;
+                }
+                else
+                {
+                    depth += step * speed;
+                    seconds -= step;
+                }
+            }
+            return depth;
         }
 
         private static float BedsideBlend(float remaining) => 1-Ramp(remaining,34,60);
 
-        private Pose FlyShaft(out Vector3 grip, out float lens, out float drop, out float envelope)
+        private Pose FlyShaft(float dt, out Vector3 grip, out float lens, out float drop, out float envelope)
         {
             Vector3 start = set.TransformPoint(new Vector3(0,1.53f,1.52f));
             Vector3 end = anchors.Pelvis.position;
             float toBed = start.y-end.y;
             float previous = FallDistance;
-            float d = FallDistance = DistanceFallen(elapsed,toBed);
+            float d = FallDistance = AdvanceFall(dt,toBed);
             float remaining = DistanceToBed = toBed-d;
             float exitStation = layout.inspection+7f;
             if (previous < exitStation && d >= exitStation) EnterBedroomShaft();
@@ -197,6 +289,9 @@ namespace BarPromenade
             leaf.localPosition = Vector3.Lerp(new Vector3(-.56f,0,-.37f),new Vector3(-.56f,2.31f,.37f),close);
             leaf.localRotation = Quaternion.Slerp(Quaternion.Euler(0,-87,0),Quaternion.Euler(90,0,0),close);
             thresholdLight.intensity = 7*(1-close);
+            float speedRatio = dt > 0 ? (d - previous) / (dt * FreeFallSpeed(d)) : 0;
+            float mechanicalPitch = Mathf.Lerp(.48f, 1f, speedRatio);
+            benchSound.pitch = gateSound.pitch = weightSound.pitch = mechanicalPitch;
             if (previous < 5.5f && d >= 5.5f) doorSound.Play();
             if (previous < layout.folded && d >= layout.folded) benchSound.Play();
             if (previous < layout.gate-1 && d >= layout.gate-1) gateSound.Play();
@@ -205,19 +300,18 @@ namespace BarPromenade
             Quaternion attitude = set.rotation*Quaternion.Euler(48+23*Ramp(d,0,14),0,-5);
             Quaternion Aim(Vector3 target, float roll) =>
                 Quaternion.LookRotation(target-eye, set.up)*Quaternion.Euler(0,0,roll);
-            float Pass(float at, float approach, float follow) =>
-                Ramp(d,at-approach,at-2) - Ramp(d,at,at+follow);
             attitude = Quaternion.Slerp(attitude,Aim(set.TransformPoint(new Vector3(6.5f,1.5f-layout.sideHall,1.65f)),3),
-                Pass(layout.sideHall+1,8,5));
+                Look(Subject.Hall));
             attitude = Quaternion.Slerp(attitude,Aim(emptyCage.TransformPoint(new Vector3(0,.62f,.63f)),-7),
-                Pass(layout.empty,10,4));
-            attitude = Quaternion.Slerp(attitude,Aim(FoldedHead,7), Pass(layout.folded,12,5));
+                Look(Subject.Empty));
+            attitude = Quaternion.Slerp(attitude,Aim(FoldedHead,7), Look(Subject.Folded));
             attitude = Quaternion.Slerp(attitude,Aim(CompanionHead,-4),
-                Ramp(d,layout.alongside-10,layout.alongside)-Ramp(d,layout.gate+3,layout.gate+12));
+                Look(Subject.Companion));
+            attitude = Quaternion.Slerp(attitude,Aim(gate.TransformPoint(new Vector3(.75f,1.2f,0)),3),Look(Subject.Gate));
             Quaternion rush = set.rotation*Quaternion.Euler(79,11,-11);
             attitude = Quaternion.Slerp(attitude,rush,Ramp(d,layout.gate+4,layout.gate+14));
             attitude = Quaternion.Slerp(attitude,Aim(set.TransformPoint(new Vector3(-1.74f,.55f-layout.inspection,2.1f)),6),
-                .75f*Pass(layout.inspection,9,3));
+                .75f*Look(Subject.Inspection));
             float releaseLook = Ramp(remaining,36,78);
             float detach = BedsideBlend(remaining);
             float glance = Ramp(d,0,.6f)*releaseLook;
@@ -236,9 +330,9 @@ namespace BarPromenade
             grip = RestGrip(pose);
             drop = Mathf.Lerp(.46f,1f,Ramp(d,0,9));
             envelope = 1-detach;
-            lens = Mathf.Lerp(69 - 8*Pass(layout.folded,12,6) - 10*slip +
+            lens = Mathf.Lerp(69 - 8*Look(Subject.Folded) - 10*slip +
                 7*Ramp(d,layout.gate+3,layout.gate+12),bedroomLens,detach);
-            lens = Mathf.Lerp(65,lens,Ramp(d,0,4));
+            lens = Mathf.Lerp(65,lens,Ramp(d,0,4)) - 3f*Look(Subject.Sleeper);
             camera.backgroundColor = Color.Lerp(OutsideAir,ShaftDark,close);
             if (passingCeiling && pose.position.y < ceiling.bounds.min.y-camera.nearClipPlane)
             {
@@ -268,7 +362,7 @@ namespace BarPromenade
             {
                 float pull = 1-Ramp(remaining,0,ImpactDistance);
                 impactSpring.pitch = Mathf.Lerp(.66f,.23f,pull);
-                impactSpring.volume = Ramp(remaining,0,.35f);
+                impactSpring.volume = Mathf.Lerp(.45f,1f,1-pull) * Ramp(remaining,0,.6f);
                 bell.volume *= 1-.70f*(1-Ramp(remaining,3.9f,ImpactDistance))*Ramp(remaining,0,.55f);
                 if (!springTriggered && remaining > 0) { springTriggered = true; impactSpring.Play(); }
                 if (remaining <= 0) impactSpring.Stop();

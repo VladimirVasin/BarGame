@@ -261,6 +261,7 @@ namespace BarPromenade
         private MaterialPropertyBlock rendererProperties;
         private Vector4 contactFade;
         private int fieldSeed;
+        private bool risesFromGround;
 
         public bool IsInitialized { get; private set; }
         public CityPrecipitationKind Kind { get; private set; }
@@ -281,7 +282,8 @@ namespace BarPromenade
             int seed,
             float initialIntensity = 0f,
             CityPrecipitationKind kind = CityPrecipitationKind.Rain,
-            bool initiallySheltered = false)
+            bool initiallySheltered = false,
+            bool risesFromGround = false)
         {
             followTarget = target != null
                 ? target
@@ -293,6 +295,7 @@ namespace BarPromenade
 
             Kind = kind;
             fieldSeed = seed;
+            this.risesFromGround = risesFromGround;
             profile = CityPrecipitationProfile.For(kind);
             EnsureParticleSystem();
             PositionEmitter();
@@ -466,7 +469,7 @@ namespace BarPromenade
             main.prewarm = false;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.useUnscaledTime = true;
+            main.useUnscaledTime = !risesFromGround;
             main.maxParticles = profile.MaximumParticles;
             main.startLifetime = profile.LifetimeSeconds;
             main.startSpeed = 0f;
@@ -487,9 +490,9 @@ namespace BarPromenade
                 particles.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.y = new ParticleSystem.MinMaxCurve(
-                profile.FallSpeedRange.x,
-                profile.FallSpeedRange.y);
+            velocity.y = risesFromGround
+                ? new ParticleSystem.MinMaxCurve(-profile.FallSpeedRange.y, -profile.FallSpeedRange.x)
+                : new ParticleSystem.MinMaxCurve(profile.FallSpeedRange.x, profile.FallSpeedRange.y);
             appliedWindDrift = Vector2.zero;
             ApplyWindDrift(appliedWindDrift);
 
@@ -577,14 +580,14 @@ namespace BarPromenade
                 shape.radius = FieldExtent * 0.5f;
                 shape.donutRadius =
                     FieldExtent * 0.5f - ShelterHoleRadius;
-                shape.position = new Vector3(0f, FieldHeight, 0f);
+                shape.position = new Vector3(0f, risesFromGround ? 0f : FieldHeight, 0f);
                 shape.rotation = new Vector3(90f, 0f, 0f);
                 shape.scale = Vector3.one;
                 return;
             }
 
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.position = new Vector3(0f, FieldHeight, 0f);
+            shape.position = new Vector3(0f, risesFromGround ? 0f : FieldHeight, 0f);
             shape.rotation = Vector3.zero;
             shape.scale = new Vector3(FieldExtent, 0.5f, FieldExtent);
         }

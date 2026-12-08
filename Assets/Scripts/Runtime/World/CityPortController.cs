@@ -145,7 +145,8 @@ namespace BarPromenade
             }
             CraneWork = CityPortCraneStation.Build(this, Part(CraneBases[0], "ANCHOR_Operator"));
             waves = CitySeaResources.CreateWaveProfile();
-            ApplyAt(CityFishSupplySession.Advance(false), Time.timeSinceLevelLoad);
+            ApplyAt(CityFishSupplySession.VesselSeconds(CityFishSupplySession.WorkingSeconds), Time.timeSinceLevelLoad,
+                scheduled: CityFishSupplySession.UsesCalendar);
         }
 
         private Transform Create(string name) =>
@@ -165,20 +166,22 @@ namespace BarPromenade
         internal Vector3 AutomaticHook => HookContact();
 
         public bool IsSupplyDriven { get; set; }
+        internal bool IsCalendarDriven { get; private set; }
 
         private void Update()
         {
             if (!AutoAdvance) { RefreshPresentation(); return; }
             if (GameSessionState.IsGameTimeRunning && !GameTimeScaleRuntime.IsPaused)
-            {
                 lastWaveTime = Time.timeSinceLevelLoad;
-                CityFishSupplySession.TryStart(PresentationObserver != null && Plan.IsAtDocks(PresentationObserver.position));
-            }
-            ApplyAt(CityFishSupplySession.Advance(1f, CraneWork.PortTimeLimit), lastWaveTime);
+            double seconds = CityFishSupplySession.UsesCalendar
+                ? CityPortCycle.ScheduledSeconds(GameSessionState.GameDayIndex, GameSessionState.GameTimeOfDayMinutes)
+                : CityFishSupplySession.Advance(1f, CraneWork.PortTimeLimit);
+            ApplyAt(seconds, lastWaveTime, scheduled: CityFishSupplySession.UsesCalendar);
         }
 
-        public void ApplyAt(double seconds, float waveTime, bool waitingForStoreAccess = false)
+        public void ApplyAt(double seconds, float waveTime, bool waitingForStoreAccess = false, bool scheduled = false)
         {
+            IsCalendarDriven = scheduled;
             Snapshot = CityPortCycle.Sample(seconds);
             WaitingForStoreAccess = waitingForStoreAccess;
             ElapsedSeconds = seconds;

@@ -12,12 +12,15 @@ namespace BarPromenade
         private PlayerInteractor assigned;
         private long batch;
         private int unit, released = -1, assignedDay = -1;
-        private bool attached, recovering, awaitingClear;
+        private bool attached, recovering, awaitingClear, aligningPickup;
         private Vector3 contact, velocity, sway;
         private Quaternion cargoRotation;
         private float yaw, radius, height, hoistDemand;
         private const float GripRadius = .34f, GripHeight = .25f;
         private const float ClearHeight = 4.65f;
+        private const float HatchLoweringRadius = .55f;
+        private const float PickupAssistRadius = 1.2f;
+        private const float PickupAssistHeadroom = .75f;
 
         internal bool DrivesHook { get; private set; }
         internal bool OperatorRelieved => (rig && rig.IsActive) ||
@@ -39,6 +42,8 @@ namespace BarPromenade
         internal static bool ShiftOpen => GameSessionState.IsGameTimeRunning &&
             CityPortCycle.IsPlayerShiftOpen(GameSessionState.GameTimeOfDayMinutes);
         private bool HasCurrentShift => assigned && assignedDay == GameSessionState.GameDayIndex && ShiftOpen;
+        private bool ScheduledHandover => port.IsCalendarDriven &&
+            GameSessionState.GameTimeOfDayMinutes >= CityPortCycle.ManualHandoverMinute;
         private bool AutomaticLiftInAir => Unloading && port.Snapshot.SecondsInCargo >= CityPortCycle.HookedAtSeconds &&
             port.Snapshot.SecondsInCargo < CityPortCycle.UnhookedAtSeconds;
 
@@ -78,7 +83,8 @@ namespace BarPromenade
             isActiveAndEnabled && hero && hero.InputEnabled &&
             !SceneTransitionService.IsTransitioning && !BarMinigameModalLock.IsAnyLocked &&
             (rig ? hero == operatorHero && rig.Phase == PlayerAnimatedInteractionPhase.Looping :
-             hero == assigned && HasCurrentShift && !DrivesHook && hero.GetComponent<PlayerAnimatedInteractionController>() is { IsActive: false });
+             hero == assigned && HasCurrentShift && !ScheduledHandover && !DrivesHook &&
+             hero.GetComponent<PlayerAnimatedInteractionController>() is { IsActive: false });
 
         public void Interact(PlayerInteractor hero)
         {
@@ -134,9 +140,9 @@ namespace BarPromenade
             if (rig && (!rig.isActiveAndEnabled || !rig.IsActive || SceneTransitionService.IsTransitioning))
                 CancelControls();
             if (GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused || !GameSessionState.IsGameTimeRunning) return;
-            if (rig && !HasCurrentShift && !attached && !leaving)
+            if (rig && !leaving && (ScheduledHandover || !HasCurrentShift && !attached))
             {
-                operatorHero.ShowFeedback("interaction.port_crane_hours", 3f);
+                operatorHero.ShowFeedback(ScheduledHandover ? "interaction.port_crane_handover" : "interaction.port_crane_hours", 3f);
                 LeaveControls();
             }
             if (rig && GameInput.WasPressed(GameInputAction.PuzzleExit, GameInputContext.Contextual)) LeaveControls();
@@ -154,7 +160,13 @@ namespace BarPromenade
             else if (rig && rig.Phase == PlayerAnimatedInteractionPhase.Looping)
             {
                 GameInput.ReadDockCrane(out Vector2 axes, out float wheel, out bool grip);
-                MoveHook(axes, wheel, dt);
+                if (aligningPickup && axes == Vector2.zero && wheel == 0f)
+                    AlignPickup(dt);
+                else
+                {
+                    aligningPickup = false;
+                    MoveHook(axes, wheel, dt);
+                }
                 if (grip && !TryGrip())
                     operatorHero.ShowFeedback(attached ? CartReady ? "interaction.port_crane_align" : "interaction.port_crane_cart" :
                         CanPick ? "interaction.port_crane_loop" : "interaction.port_crane_wait", 1.2f);
@@ -170,7 +182,7 @@ namespace BarPromenade
             Vector3 planar = Centre + Quaternion.Euler(0, nextYaw, 0) * Vector3.forward * nextRadius;
             Vector3 pick = unit < CityPortCycle.CargoCount ? port.PickupContact(unit) : contact;
             Vector3 drop = port.DropContact(Mathf.Min(unit, CityPortCycle.CargoCount - 1));
-            bool overHold = CanPick && FlatDistance(planar, pick) < .55f;
+            bool overHold = CanPick && FlatDistance(planar, pick) < HatchLoweringRadius;
             bool overCart = (CartReady || awaitingClear) && FlatDistance(planar, drop) < .6f;
             float clear = port.Plan.Origin.y + ClearHeight;
             float floor = overHold ? pick.y : overCart ? drop.y : clear;
@@ -184,7 +196,7 @@ namespace BarPromenade
             }
             else
             {
-                overHold = CanPick && FlatDistance(contact, pick) < .55f;
+                overHold = CanPick && FlatDistance(contact, pick) < HatchLoweringRadius;
                 overCart = (CartReady || awaitingClear) && FlatDistance(contact, drop) < .6f;
                 floor = overHold ? pick.y : overCart ? drop.y : clear;
             }
@@ -206,12 +218,57 @@ namespace BarPromenade
 
         internal bool TryGrip()
         {
-            if (!DrivesHook || unit >= CityPortCycle.CargoCount ||
+            if (!DrivesHook || awaitingClear || unit >= CityPortCycle.CargoCount ||
                 (!attached && !recovering && !HasCurrentShift)) return false;
+            if (attached ? !CartReady : !CanPick) return false;
             Vector3 target = attached ? port.DropContact(unit) : port.PickupContact(unit);
-            if ((attached ? !CartReady : !CanPick) || FlatDistance(Contact, target) > GripRadius ||
-                Mathf.Abs(Contact.y - target.y) > GripHeight) return false;
+            float horizontal = FlatDistance(Contact, target);
+            if (horizontal <= GripRadius && Mathf.Abs(Contact.y - target.y) <= GripHeight)
+            {
+                CompleteGrip(target);
+                return true;
+            }
+
+            // The click can pick up from just above the hatch. Align the empty hook
+            // clear of the coaming before lowering onto the actual lifting loop.
+            if (attached || recovering || horizontal > PickupAssistRadius ||
+                Contact.y > Mathf.Max(port.Plan.Origin.y + ClearHeight, target.y) + PickupAssistHeadroom)
+                return false;
+            aligningPickup = true;
+            hoistDemand = 0f;
+            return true;
+        }
+
+        private void AlignPickup(float dt)
+        {
+            if (!CanPick || !HasCurrentShift)
+            {
+                aligningPickup = false;
+                return;
+            }
+            Vector3 target = port.PickupContact(unit);
+            Vector3 from = contact;
+            float horizontal = FlatDistance(from, target);
+            float clear = port.Plan.Origin.y + ClearHeight;
+            Vector3 destination = horizontal <= .025f ? target :
+                horizontal >= HatchLoweringRadius && from.y < clear
+                    ? new Vector3(from.x, clear, from.z)
+                    : new Vector3(target.x, from.y, target.z);
+            SetContact(Vector3.MoveTowards(from, destination, 3.3f * dt));
+            if (dt > 0f)
+            {
+                HoistLever = Mathf.Clamp((contact.y - from.y) / (3.3f * dt), -1f, 1f);
+                SlewLever = 0f;
+                DriveGain = contact != from ? 1f : 0f;
+            }
+            if ((contact - target).sqrMagnitude <= .025f * .025f)
+                CompleteGrip(target);
+        }
+
+        private void CompleteGrip(Vector3 target)
+        {
             SetContact(target);
+            aligningPickup = false;
             sway = velocity = Vector3.zero;
             hoistDemand = 0f;
             if (!attached)
@@ -232,7 +289,6 @@ namespace BarPromenade
                     if (rig) LeaveControls();
                 }
             }
-            return true;
         }
 
         private static float FlatDistance(Vector3 a, Vector3 b)
@@ -307,7 +363,7 @@ namespace BarPromenade
 
         private void ResetHook()
         {
-            DrivesHook = recovering = attached = awaitingClear = false;
+            DrivesHook = recovering = attached = awaitingClear = aligningPickup = false;
             released = -1;
             hoistDemand = DriveGain = HoistLever = SlewLever = 0f;
         }

@@ -7,6 +7,8 @@ Shader "Hidden/Bar Promenade/Start Menu Bar"
         [NoScaleOffset] _BarGuests("Painted figures", 2D) = "black" {}
         [HideInInspector] _MenuDetails("Wall and guest layers", Vector) = (0,0,0,0)
         [HideInInspector] _MenuPhases("Animation phases", Vector) = (0,0,0,0)
+        [HideInInspector] _MenuGust("Wind gust", Float) = 0
+        [HideInInspector] _MenuLightning("Flash, sky position, strike seed, distance", Vector) = (0,0,0,0)
     }
 
     SubShader
@@ -25,11 +27,50 @@ Shader "Hidden/Bar Promenade/Start Menu Bar"
             #include "StartMenuBarLife.hlsl"
 
             float4 _MenuPhases;
+            float4 _MenuLightning;
+            float _MenuGust;
+
+            float BoltOffset(float y, float seed)
+            {
+                float step = y * 25.0;
+                return lerp(WaterSeed(float2(floor(step), seed)),
+                    WaterSeed(float2(floor(step)+1, seed)), frac(step)) - .5;
+            }
+
+            half3 StormLight(half3 color, float2 uv, float2 pixel, float2 ripple)
+            {
+                if (_MenuLightning.x <= 0.0) return color;
+                float source = _MenuLightning.y, seed = _MenuLightning.z;
+                float spread = exp2(-14.0*(uv.x-source)*(uv.x-source));
+                // This gap in the painted skyline lies between the low far roofs
+                // and the first tall chimney. The channel dies in the haze behind them.
+                float openSky = (1.0-smoothstep(.34,.375,uv.x))*(1.0-smoothstep(.56,.635,uv.y));
+                float head = .12+.09*WaterSeed(float2(seed,6));
+                float boltX = source + (.44-uv.y)*.085 + .043*BoltOffset(uv.y,seed);
+                float trunk = abs(uv.x-boltX);
+                const float forkY = .325;
+                float forkX = source + (.44-forkY)*.085 + .043*BoltOffset(forkY,seed)
+                    - (uv.y-forkY)*.32 + .022*(BoltOffset(uv.y,seed+3)-BoltOffset(forkY,seed+3));
+                float branch = (1.0-smoothstep(.0004,.0013+pixel.x,abs(uv.x-forkX))) *
+                    smoothstep(forkY,forkY+.009,uv.y)*(1.0-smoothstep(.43,.48,uv.y));
+                float channel = (1.0-smoothstep(.0005,.0018+pixel.x,trunk) +
+                    .16*(1.0-smoothstep(.001,.012,trunk)) + .54*branch) *
+                    smoothstep(head,head+.045,uv.y)*openSky;
+
+                float cloud = spread*openSky*(.045+.15*saturate(.25+color.b*5));
+                float2 ground = GroundSurfaces(uv);
+                float wet = (ground.x*.35+ground.y*.18)*spread + Pools(uv+ripple)*.75;
+                float warmWindow = smoothstep(.015,.11,color.r-color.b);
+                half3 lit = color*(1.0+_MenuLightning.x*(1.0-warmWindow)*half3(.31,.49,.78));
+                return lit + _MenuLightning.x*half3(.64,.76,1.0)*
+                    (cloud + wet*.19 + channel*lerp(.85,.50,_MenuLightning.w));
+            }
 
             // Layer: columns, rows, fall speed in rows per second, wind slant.
             float RainLayer(float2 artUv, float2 pixel, float4 layer, float density)
             {
-                float column = (artUv.x + layer.w * artUv.y) * layer.x;
+                float slant = layer.w * (1.0 + 1.4 * _MenuGust);
+                float column = (artUv.x + layer.w * .5 + slant * (artUv.y - .5)) * layer.x;
                 float stagger = frac(floor(column) * .754878 + density);
                 float2 grid = float2(column, artUv.y * layer.y - _MenuPhases.x * layer.z + stagger);
                 float2 cell = floor(grid);
@@ -39,7 +80,7 @@ Shader "Hidden/Bar Promenade/Start Menu Bar"
                 float seed = frac(dot(cell, float2(.618034, .414214)) + density);
                 float2 within = frac(grid);
                 float variation = frac(seed * 13.7);
-                float edge = min(.18, (pixel.x + layer.w * pixel.y) * layer.x * .5);
+                float edge = min(.18, (pixel.x + slant * pixel.y) * layer.x * .5);
                 float width = 1.0 - smoothstep(.021, .064 + edge,
                     abs(within.x - (.23 + variation * .54)));
                 float tip = .32 + .29 * variation;
@@ -84,7 +125,7 @@ Shader "Hidden/Bar Promenade/Start Menu Bar"
                 half3 color = tex2D(_MainTex, input.uv + refraction * float2(1.0, -1.0)).rgb;
                 float2 paintingPoint = artUv * PaintingSize;
                 float paintingPixel = max(pixel.x * PaintingSize.x, pixel.y * PaintingSize.y);
-                color = HangingSign(color, paintingPoint, paintingPixel, _MenuPhases.w);
+                color = HangingSign(color, paintingPoint, paintingPixel, _MenuPhases.w, _MenuGust);
                 color = OccupiedWindows(color, paintingPoint, _MenuPhases.w);
                 // Broad, low-contrast haze drifts across the distant street.
                 float2 haze = (artUv - float2(.295 + .045 * _MenuPhases.z, .693)) /
@@ -100,6 +141,7 @@ Shader "Hidden/Bar Promenade/Start Menu Bar"
                 color += surfaceLight * wetGround + half3(.24, .31, .34) * (wetRoof + pipeOutflow);
                 color = SeatedHero(color, paintingPoint, _MenuPhases.w);
                 color += Rain(artUv, pixel);
+                color = StormLight(color, artUv, pixel, groundRefraction);
                 return fixed4(color, 1.0);
             }
             ENDCG

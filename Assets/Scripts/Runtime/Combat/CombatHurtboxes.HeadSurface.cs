@@ -281,7 +281,7 @@ namespace BarPromenade
             {
                 bool wasActive = Active;
                 Active = source != null && source.gameObject.activeInHierarchy &&
-                    (includeDisabled || source.enabled || Player3DHeadVisibility.IsTemporarilyHidden(source));
+                    (includeDisabled || source.enabled);
                 if (!Active) { poseCaptured = false; return wasActive; }
                 // Freeze mutable vertices now: a later contact must not see the next cloth/tissue pose.
                 bool changed = CaptureVertices(geometryVersion, topologyVersion) || !poseCaptured;

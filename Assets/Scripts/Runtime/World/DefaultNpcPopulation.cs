@@ -44,6 +44,9 @@ namespace BarPromenade
         public const string CityPigeonKeeper = "city.ridge.pigeon-keeper";
         public const string CityGlassReturnWorker = "city.ridge.glass-return.worker";
         internal static string MotelGuestId(int slot) => "zzzzzzzzz.city.motel.guest." + slot;
+        internal const string DreamCabinDrinker = "dream.cableway.drinker";
+        internal const string DreamCabinPartner = "dream.cableway.partner";
+        internal const string DreamCabinToast = "dream.cableway.toast";
         internal const string MotelHousekeeper = "zzzzzzzzz.city.motel.housekeeper";
         internal const string RidgeCellarKeeper = "city.ridge.cellar-keeper";
         public const string CourtDoorResident = "zzzzzzzz.city.passage-court.resident";
@@ -555,6 +558,17 @@ namespace BarPromenade
                     new SlotConstraint("headwear", "headwear.work", "headwear.everyday"),
                     new SlotConstraint("scarf", new string[] { null }),
                     new SlotConstraint("apron", new string[] { null })));
+            // Dream passengers allocate last, after all waking-world identities.
+            roster.Add(new CharacterDefinition(DreamCabinDrinker, model, false,
+                new SlotConstraint("shirt", "shirt.everyday"), new SlotConstraint("outerwear", "outerwear.overshirt"),
+                new SlotConstraint("apron", new string[] { null }), new SlotConstraint("gloves", new string[] { null }),
+                new SlotConstraint("headwear", new string[] { null }), new SlotConstraint("scarf", new string[] { null })));
+            foreach (string id in new[] { DreamCabinPartner, DreamCabinToast })
+                roster.Add(new CharacterDefinition(id, DefaultNpcCatalog.OrdinaryWoman, false,
+                    new SlotConstraint("hair", id == DreamCabinPartner ? "hair.loose" : "hair.ponytail"),
+                    new SlotConstraint("outerwear", id == DreamCabinPartner ? null : "outerwear.cardigan"),
+                    new SlotConstraint("gloves", new string[] { null }), new SlotConstraint("headwear", new string[] { null }),
+                    new SlotConstraint("scarf", new string[] { null })));
             return roster.ToArray();
 
             void RegisterCafeMan(MountainRoadCafeCastRole role, string coat, string hat, string apron) =>

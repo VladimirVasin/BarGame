@@ -148,7 +148,7 @@ namespace BarPromenade
             CreatePresentation();
             ReportCanneryPhase("life_and_presentation", phaseTimer);
             IsInitialized = true;
-            ApplyAt(CityFishSupplySession.Advance(false));
+            ApplyScheduled(CityFishSupplySession.AdvanceScheduled(Cycle, 1f, double.PositiveInfinity));
         }
 
         private static void ReportCanneryPhase(string phase, Stopwatch timer)
@@ -171,33 +171,28 @@ namespace BarPromenade
             RefreshPresentation();
             if (!AutoAdvance || !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused) return;
             LifeSeconds += Time.deltaTime;
-            if (!CityFishSupplySession.HasStarted &&
-                !CityFishSupplySession.TryStart(hero != null && port.Plan.IsAtDocks(hero.position)))
-            {
-                // People are already here before the first delivery. Only
-                // cargo and vehicles wait for the player's first dock visit.
-                IsBlocked = false;
-                LastObstacleName = null;
-                ApplyWorkers();
-                return;
-            }
-            bool trafficClear=Traffic.TryAcquire(Snapshot);
-            IsBlocked = !trafficClear || ((Snapshot.IsDriving || Snapshot.IsTransfer) && DetectObstacle()) ||
-                DetectInspectionObstacle();
+            IsBlocked = CityFishSupplySession.HasStarted &&
+                (!Traffic.TryAcquire(Snapshot) || ((Snapshot.IsDriving || Snapshot.IsTransfer) && DetectObstacle()) ||
+                 DetectInspectionObstacle());
             movementRate = Mathf.MoveTowards(movementRate, IsBlocked ? 0f : 1f, Time.deltaTime * 1.5f);
             // Stop at the sensor boundary; easing is used when setting off again.
             if (IsBlocked) movementRate = 0;
             waveTime = Time.timeSinceLevelLoad;
-            ApplyAt(CityFishSupplySession.Advance(IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
+            ApplyScheduled(CityFishSupplySession.AdvanceScheduled(Cycle, IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
                 port.CraneWork.SupplyTimeLimit(Cycle)));
         }
 
-        public void ApplyAt(double seconds)
+        public void ApplyAt(double seconds) => ApplyAt(seconds, useSchedule: false);
+
+        private void ApplyScheduled(double seconds) => ApplyAt(seconds, useSchedule: true);
+
+        private void ApplyAt(double seconds, bool useSchedule)
         {
             WorkingSeconds = seconds;
             Snapshot = Cycle.Sample(seconds);
             port.ForcePresentation = ForcePresentation;
-            port.ApplyAt(Snapshot.PortSeconds, waveTime, Snapshot.DockWorkerWaitingForPortAccess);
+            double portSeconds = useSchedule ? CityFishSupplySession.VesselSeconds(Snapshot.PortSeconds) : Snapshot.PortSeconds;
+            port.ApplyAt(portSeconds, waveTime, Snapshot.DockWorkerWaitingForPortAccess, useSchedule && CityFishSupplySession.UsesCalendar);
             CityPortTruckPose pose = TruckPose(Snapshot);
             Truck.SetPositionAndRotation(pose.RearAxle, pose.Rotation);
             UpdatePresentationVisibility();

@@ -3,12 +3,68 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
 
 namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class CityTerracePilotPlayModeTests
     {
+        [UnityTest, Timeout(150000)]
+        public IEnumerator LiveCity_WorkshopApproachAndRidgeCrossingSurviveStreaming()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeAt(14 * 60), Is.True);
+            yield return LoadProductionCity();
+            var layout = city.Layout;
+            var motor = city.Player.Motor;
+            motor.SetInputEnabled(false);
+            var workshop = CityServiceStairPlan.Lowland(layout).Single(walk => walk.Id == CityHillsideShortcut.Workshop);
+            var south = workshop.SideAprons[0];
+            var north = workshop.SideAprons[1];
+            var across = new[] { south.Start + Vector3.back * .12f, south.End, north.End, north.Start + Vector3.forward * .12f };
+            var offset = Vector3.up * PlayerFactory.GroundedRootOffset;
+            var terrace = CityTerraceDistrictPlan.ForLayout(layout);
+            motor.Teleport(across[0] + offset);
+            Physics.SyncTransforms();
+            for (int frame = 0; frame < 10; frame++) yield return null;
+            CaptureCity("reported-workshop-approach", across[0] + new Vector3(-1.4f, 1.65f, -.6f), north.End);
+            yield return WalkCityRoute(across, false, "workshop-side-approach-north", terrace);
+            yield return WalkCityRoute(across, true, "workshop-side-approach-south", terrace);
+
+            Vector3 report = new Vector3(-107.2f, 19.7f, -240.1f);
+            var zebra = CityStreetSurfacePlanner.Create(layout).StopCrossings
+                .Where(site => site.HillsideBank == CityTerraceTransportBank.West)
+                .OrderBy(site => (site.Center - report).sqrMagnitude).First();
+            Assert.That(Vector3.Distance(zebra.Center, report), Is.LessThan(12f));
+
+            // The menu path enables district streaming. A synchronous City load
+            // builds both districts and cannot reproduce a missing lower payload.
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+            Assert.That(NewGameStartService.TryStart(NewGameLocation.Ridge, 14 * 60), Is.True);
+            float deadline = Time.realtimeSinceStartup + 90f;
+            do
+            {
+                yield return null;
+                city = Object.FindAnyObjectByType<CityGameRoot>();
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "The staged Ridge did not load.");
+            } while (city == null || !city.IsInitialized || SceneTransitionService.IsTransitioning);
+            pilotScene = SceneManager.GetActiveScene();
+            Assert.That(city.RidgeDistrictReady && !city.LowerDistrictReady, Is.True,
+                "The zebra must render when only the Ridge has been loaded.");
+            motor = city.Player.Motor;
+            motor.SetInputEnabled(false);
+            motor.Teleport(zebra.WalkPath[0] + offset);
+            Physics.SyncTransforms();
+            yield return null;
+            var paint = city.World.Root.transform.Find("Ridge Bus Stop Crossings");
+            Assert.That(paint && paint.GetComponent<Renderer>().enabled, Is.True);
+            Assert.That(paint.GetComponent<Renderer>().bounds.Contains(zebra.Stripes[0].Center), Is.True);
+            CaptureCity("reported-ridge-crossing", zebra.WalkPath[0] + Vector3.up * 1.7f, zebra.WalkPath[3]);
+            yield return WalkCityRoute(zebra.WalkPath, false, "ridge-zebra-without-lower-district", terrace);
+            Assert.That(paint && paint.GetComponent<Renderer>().enabled, Is.True);
+        }
+
         [UnityTest, Timeout(400000)]
         public IEnumerator LiveCity_ServiceStairsJoinBothEndsAndKeepLandingArrivals()
         {

@@ -92,8 +92,7 @@ Repair/publication: [../tools/README.md](../tools/README.md).
   2 buses/ring, transfer stairs, stop zebras. 10 seats+3 stands.
   City NPC192/≤36+12 ambient, Home5/2, dogs3/owners2.
   Eight industrial types with staff doors/shifts. Visible mains feed City/Ridge. Sewers reach the east beach.
-  First unpaused dock entry starts port→factory→shop supply;
-  catch-up spans scene changes, excluding pre-entry time. Three units,
+  Daily trawler ready 07:00, unmoors 14:00. Port→factory→shop advances across scenes. Three units,
   one player-operable crane, crew and a
   `6.481 x 2.4 x 3.2 m` closed truck/full cab share the cycle.
   Truck keeps/parks right after the factory turn and yields to buses; six-second

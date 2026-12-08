@@ -1969,6 +1969,8 @@ namespace BarPromenade
             {
                 foreach (var patch in stair.WalkableBounds)
                     DrawSolidRect(ProjectWorldRect(projection, patch), PublicPlaceLand);
+                foreach (var apron in stair.SideAprons)
+                    DrawSolidRect(ProjectWorldRect(projection, apron.Bounds), PublicPlaceLand);
                 foreach (var flight in stair.Flights)
                 {
                     Vector3 side = Vector3.Cross(Vector3.up, flight.Direction) * (flight.Width * .5f);

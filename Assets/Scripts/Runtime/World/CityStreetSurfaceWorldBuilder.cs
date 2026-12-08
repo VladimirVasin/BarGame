@@ -253,7 +253,8 @@ namespace BarPromenade
 
         /// <summary>Deforms the existing Blender patch topology into paint. The
         /// shared ground compositor clips it onto real support, including grade breaks.</summary>
-        internal static GameObject BuildPaint(string name, Transform parent, IReadOnlyList<RuntimeOrientedBox> stripes)
+        internal static GameObject BuildPaint(string name, Transform parent, IReadOnlyList<RuntimeOrientedBox> stripes,
+            bool projectOntoGround = true)
         {
             if (stripes.Count == 0) return null;
             EnsureTopology();
@@ -281,7 +282,7 @@ namespace BarPromenade
             renderer.sharedMaterial = RuntimePrimitiveFactory.DefaultMaterial;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             CityExteriorAppearance.ApplyRoadMarkingSurface(renderer);
-            CityGroundSurfaceSystem.Register(host, 100, paint: true);
+            if (projectOntoGround) CityGroundSurfaceSystem.Register(host, 100, paint: true);
             return host;
 
             void Face(Vector3 a, Vector3 b, Vector3 c)

@@ -8,13 +8,16 @@ namespace BarPromenade
     {
         private static readonly int MenuPhases = Shader.PropertyToID("_MenuPhases");
         private static readonly int MenuDetails = Shader.PropertyToID("_MenuDetails");
+        private static readonly int Lightning = Shader.PropertyToID("_MenuLightning");
         private static readonly int BarWall = Shader.PropertyToID("_BarWall");
         private static readonly int BarGuests = Shader.PropertyToID("_BarGuests");
         private Texture2D texture, wall, guests;
         private Material material;
         private bool loaded;
 
-        public void Draw(double elapsedSeconds)
+        private static readonly int Gust = Shader.PropertyToID("_MenuGust");
+
+        public void Draw(double elapsedSeconds, Vector4 flash, float gust)
         {
             if (Event.current.type != EventType.Repaint) return;
             if (!loaded)
@@ -47,6 +50,8 @@ namespace BarPromenade
             // Submit the layers alongside their clock on the repaint that uses them.
             material.SetTexture(BarWall, wall);
             material.SetTexture(BarGuests, guests);
+            material.SetVector(Lightning,flash);
+            material.SetFloat(Gust, gust);
             material.SetVector(MenuDetails, new Vector4(wall != null ? 1f : 0f, guests != null ? 1f : 0f));
             material.SetVector(MenuPhases, new Vector4(
                 (float)(elapsedSeconds % 12.0),

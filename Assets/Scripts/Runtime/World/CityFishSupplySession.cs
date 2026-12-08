@@ -6,21 +6,54 @@ namespace BarPromenade
     public static class CityFishSupplySession
     {
         private static double lastSessionSeconds;
+        private static int scheduledDay = -1;
+        internal static bool UsesCalendar { get; private set; } = true;
         public static bool HasStarted { get; private set; }
         public static double WorkingSeconds { get; private set; }
         private static double SessionSeconds => (GameSessionState.GameDayIndex * 1440d +
             GameSessionState.GameTimeOfDayMinutes) / GameTimeState.GameMinutesPerRealSecond;
 
-        public static bool TryStart(bool heroAtDocks)
+        // Standalone choreography previews can opt out of the daily timetable.
+        public static bool TryStart(bool startPreview)
         {
-            if (HasStarted || !heroAtDocks || !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused)
+            if (HasStarted || !startPreview || !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused)
                 return false;
-            // Time spent elsewhere before the first visit is not port time.
-            // This session latch survives unloading City; returning never restarts it.
-            lastSessionSeconds = SessionSeconds;
-            HasStarted = true;
-            return true;
+            return TrySetDebugWorkingSeconds(0d);
         }
+
+        internal static double AdvanceScheduled(CityFishSupplyCycle cycle, float rate, double maximum)
+        {
+            if (!GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused) return WorkingSeconds;
+            if (!UsesCalendar) return Advance(rate, maximum);
+
+            int day = GameSessionState.GameDayIndex;
+            double minute = GameSessionState.GameTimeOfDayMinutes;
+            double end = cycle.BatchStart((long)day + 1) - .001d;
+            if (scheduledDay != day && minute >= CityPortCycle.ApproachStartMinute)
+            {
+                scheduledDay = day;
+                HasStarted = true;
+                double elapsed = (minute - CityPortCycle.ApproachStartMinute) / GameTimeState.GameMinutesPerRealSecond;
+                WorkingSeconds = System.Math.Min(cycle.BatchStart(day) + elapsed, end);
+                lastSessionSeconds = SessionSeconds;
+            }
+            if (scheduledDay != day)
+            {
+                // After midnight finish the last visit before opening another.
+                if (HasStarted) return Advance(rate, System.Math.Min(cycle.BatchStart(day) - .001d, maximum));
+                return WorkingSeconds;
+            }
+
+            // A missed interval or a blocked truck cannot keep the ship at the
+            // berth after departure. The finished unload still feeds this batch.
+            if (minute >= CityPortCycle.UnmoorMinute)
+                WorkingSeconds = System.Math.Max(WorkingSeconds, cycle.PortEventTime(CityPortCycle.UnloadEndSeconds, day));
+            return Advance(rate, System.Math.Min(end, maximum));
+        }
+
+        internal static double VesselSeconds(double supplyPortSeconds) => UsesCalendar
+            ? CityPortCycle.ScheduledSeconds(GameSessionState.GameDayIndex, GameSessionState.GameTimeOfDayMinutes, supplyPortSeconds)
+            : supplyPortSeconds;
 
         public static double Advance(bool blocked)
             => Advance(blocked ? 0f : 1f);
@@ -45,23 +78,28 @@ namespace BarPromenade
             WorkingSeconds = seconds;
             lastSessionSeconds = SessionSeconds;
             HasStarted = true;
+            UsesCalendar = false;
             return true;
         }
 
-        internal static (bool Started, double Working, double Last) CaptureCheckpoint()
-            => (HasStarted, WorkingSeconds, lastSessionSeconds);
+        internal static (bool Started, double Working, double Last, int Day, bool Calendar) CaptureCheckpoint()
+            => (HasStarted, WorkingSeconds, lastSessionSeconds, scheduledDay, UsesCalendar);
 
-        internal static void RestoreCheckpoint((bool Started, double Working, double Last) state)
+        internal static void RestoreCheckpoint((bool Started, double Working, double Last, int Day, bool Calendar) state)
         {
             HasStarted = state.Started;
             WorkingSeconds = state.Working;
             lastSessionSeconds = state.Last;
+            scheduledDay = state.Day;
+            UsesCalendar = state.Calendar;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         public static void ResetForNewGame()
         {
             HasStarted = false;
+            scheduledDay = -1;
+            UsesCalendar = true;
             lastSessionSeconds = WorkingSeconds = 0;
         }
     }

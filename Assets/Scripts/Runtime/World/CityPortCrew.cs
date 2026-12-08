@@ -209,8 +209,11 @@ namespace BarPromenade
                     }
                     break;
                 case CityPortCycleStage.Secure:
-                    WalkDeck(HatchDock(CityPortCycle.CargoCount % 2), stern, t / (float)CityPortCycle.SecureDurationSeconds,
-                        (float)CityPortCycle.SecureDurationSeconds);
+                    if (!UseManualClock && port.IsCalendarDriven && LastSnapshot.StageProgress >= .999f)
+                        Stand(Deckhand, stern, sternCleat.position - stern, (float)LifeElapsedSeconds, null, port.Vessel.up);
+                    else
+                        WalkDeck(HatchDock(CityPortCycle.CargoCount % 2), stern, t / (float)CityPortCycle.SecureDurationSeconds,
+                            (float)CityPortCycle.SecureDurationSeconds);
                     break;
                 case CityPortCycleStage.Unmoor:
                     if (t < 4f) Moor(Deckhand, stern, sternCleat.position, t, 4f, port.Vessel.up);
@@ -268,8 +271,11 @@ namespace BarPromenade
                         trolleyHandle.position - across, handWeight);
                     break;
                 case CityPortCycleStage.Secure:
-                    WalkShore(TrolleyDock(), east, t / (float)CityPortCycle.SecureDurationSeconds,
-                        (float)CityPortCycle.SecureDurationSeconds, false);
+                    if (!UseManualClock && port.IsCalendarDriven && LastSnapshot.StageProgress >= .999f)
+                        Stand(ShoreWorker, east, shoreCleats[1].position - east, (float)LifeElapsedSeconds, null);
+                    else
+                        WalkShore(TrolleyDock(), east, t / (float)CityPortCycle.SecureDurationSeconds,
+                            (float)CityPortCycle.SecureDurationSeconds, false);
                     break;
                 case CityPortCycleStage.Unmoor:
                     if (t < 4f) Moor(ShoreWorker, east, shoreCleats[1].position, t, 4f, Vector3.up);
