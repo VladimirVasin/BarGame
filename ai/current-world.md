@@ -58,7 +58,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   ten shuffled domestic lines/35–55s/6m/same floor/E same bag;reload keeps bag.
   First separate scarf request raises quest;wearing retires it. Empty hands,
   silent hero/no choice;Cat/dinner/news outside MVP.
-- `MainMenu`:0/EditorPlay; gusts, storm, city theme. New Game/Debug/Quit. Story→
+- `MainMenu`:0/EditorPlay; gusts, storm, menu theme. New Game/Debug/Quit. Story→
   Home/day1/hero1/home1/open balcony, stopped05:00. Charcoal «Загрузка» bar: scene 20%, Home 80%; covers first draw.
   Head shadows. Centre-out reveal, village fog. Cage: fused palm, drawn cheek, napes. Laugh, breath, knock. Empty car returns. Exit strike, «Пролог» to dust in coarse snow. Score fades at open door. Hum to latch.
   Red glow peaks at house. WASD/mouse; form seven coasts. Yellow drops rise, eaves frame chair, ridge shifts.

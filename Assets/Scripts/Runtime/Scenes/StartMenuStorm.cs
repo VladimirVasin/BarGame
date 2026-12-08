@@ -11,7 +11,7 @@ namespace BarPromenade
         private RetroAudioService audioService;
         private AudioSource contact;
         private MountainRoadWindSoundPlayer wind;
-        private CityMusicPlayer music;
+        private MainMenuMusicPlayer music;
         private double nextDrop;
         private long lastStrike = -1;
 
@@ -38,10 +38,9 @@ namespace BarPromenade
         {
             if (music == null)
             {
-                var carrier = new GameObject("Title city theme");
+                var carrier = new GameObject("Main menu theme");
                 carrier.transform.SetParent(transform, false);
-                music = carrier.AddComponent<CityMusicPlayer>();
-                music.SetPlaybackSuppressed(false);
+                music = carrier.AddComponent<MainMenuMusicPlayer>();
             }
             else music.ResumeWithFadeIn();
         }

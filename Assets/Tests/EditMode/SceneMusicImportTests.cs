@@ -25,6 +25,7 @@ namespace BarPromenade.Tests.EditMode
 
         private static readonly string[] ThemeResourcePaths =
         {
+            MainMenuMusicPlayer.ResourcePath,
             CityMusicPlayer.ResourcePath,
             HomeMusicPlayer.ResourcePath,
             AlpineVillageMusicPlayer.ResourcePath,
@@ -44,11 +45,10 @@ namespace BarPromenade.Tests.EditMode
             foreach (string resource in ThemeResourcePaths)
             {
                 string path = FindAssetPath(resource);
-                if (resource == AlpineVillageMusicPlayer.ResourcePath && path == null)
+                if (path == null && (resource == AlpineVillageMusicPlayer.ResourcePath || resource == MainMenuMusicPlayer.ResourcePath))
                 {
-                    Assert.That(AssetDatabase.IsValidFolder(ResourcesRoot +
-                        AlpineVillageMusicPlayer.ResourceFolder), Is.True,
-                        "The optional village theme needs its drop-in folder.");
+                    string folder = resource.Substring(0, resource.LastIndexOf('/'));
+                    Assert.That(AssetDatabase.IsValidFolder(ResourcesRoot + folder), Is.True, resource);
                     continue;
                 }
                 Assert.That(path, Is.Not.Null, resource);
@@ -93,6 +93,8 @@ namespace BarPromenade.Tests.EditMode
             {
                 Assert.That(scope.Invoke(null, new object[] {
                     ResourcesRoot + AlpineVillageMusicPlayer.ResourcePath + extension }), Is.EqualTo(true));
+                Assert.That(scope.Invoke(null, new object[] {
+                    ResourcesRoot + MainMenuMusicPlayer.ResourcePath + extension }), Is.EqualTo(true));
             }
             Assert.That(scope.Invoke(null, new object[] {
                 "Assets/Resources/Audio/LastRouteRadio/Station2/radio_theme.ogg" }), Is.EqualTo(true));

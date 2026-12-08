@@ -343,8 +343,11 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(rain.Source.isPlaying && rain.Source.loop,Is.True);
             Assert.That(rain.Source.outputAudioMixerGroup,Is.EqualTo(GameAudioMixer.AmbienceBedsGroup));
             var wind = storm.GetComponentInChildren<MountainRoadWindSoundPlayer>();
-            var score = storm.GetComponentInChildren<CityMusicPlayer>();
-            Assert.That(score.ActiveClip.name, Is.EqualTo(CityMusicPlayer.TrackName));
+            var score = storm.GetComponentInChildren<MainMenuMusicPlayer>();
+            var titleClip = Resources.Load<AudioClip>(MainMenuMusicPlayer.ResourcePath);
+            var expectedClip = titleClip != null ? titleClip : Resources.Load<AudioClip>(CityMusicPlayer.ResourcePath);
+            Assert.That(expectedClip, Is.Not.Null);
+            Assert.That(score.ActiveClip, Is.SameAs(expectedClip));
             Assert.That(score.Source.outputAudioMixerGroup, Is.EqualTo(GameAudioMixer.MusicGroup));
             Assert.That(wind.Source.outputAudioMixerGroup, Is.EqualTo(GameAudioMixer.AmbienceBedsGroup));
             var voices = thunder.GetComponentsInChildren<AudioSource>();

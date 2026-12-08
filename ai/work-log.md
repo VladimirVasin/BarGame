@@ -9,7 +9,7 @@ Ridge stop paint follows the road district over baked asphalt. The workshop deck
 
 The trawler is ready at 07:00 and starts unmooring at 14:00. It stays berthed after unloading and supplies one batch per day. The operator relieves the hero at 13:45. `CityPortManualCraneShift` verified the timetable and the three-load handoff after an offset one-click pickup.
 
-Title rain uses the city bed and separate sheet-metal and paving contacts. The city strike envelope lights the painted sky and puddles and schedules thunder from the same bearing. One city gust drives the air bed, rain angle and hanging sign. The city theme uses its ordinary music carrier. `MainMenu_RainAndLightningShareTheCitySoundscape` checks gust range, music playback, flash, delayed thunder, mixer routes and the round trip through Debug.
+Title rain uses the city bed and separate sheet-metal and paving contacts. The city strike envelope lights the painted sky and puddles and schedules thunder from the same bearing. One city gust drives the air bed, rain angle and hanging sign. The menu loops its own drop-in theme and falls back to the city track while the slot is empty. `MainMenu_RainAndLightningShareTheCitySoundscape` checks gust range, music playback, flash, delayed thunder, mixer routes and the round trip through Debug.
 
 First-person cameras keep the rig’s head, neck and hair in the shadow pass. The last camera restores each renderer’s original mode. `FirstPersonHead_CastsItsSilhouetteAcrossOverlappingViews` compares the cast silhouettes and overlapping views.
 

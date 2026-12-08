@@ -452,7 +452,7 @@
 
 - **Accepted architecture exception 2026-12-07 — title art:** User trial (art §15a).
   Painted drain, mug, workers and seated hero share fitted art. Camera culled.
-  `2026-12-08`: city theme, rain taps, reflected flash and distant thunder.
+  `2026-12-08`: menu score (city fallback), rain taps, flash and thunder.
   City gusts drive wind audio, slanted rain and the hanging mug.
 
 - **Accepted 2026-10-30 — balcony contacts, shoulder orbit and folding door:**

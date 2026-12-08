@@ -4052,7 +4052,7 @@ gameplay-модификатор морали.
 ### Область действия
 
 Keep world/camera/light/material/format/audio/rules/input/text.
-640×360 legible dark/drunk; City/Ridge separate. Title: city theme, wind bends rain and swings the mug; haze, gutter taps, runoff, wet slabs/rings.
+640×360 legible dark/drunk; City/Ridge separate. Title: menu theme, wind bends rain and swings the mug; haze, gutter taps, runoff, wet slabs/rings.
 Puddle flash, thunder. Windows: OrdinaryWorker barman/two guests.
 Seated hero bows, vodka sways. Bone title/rows left; no lore. Loading:
 fitted art/bottom strip; soot/paper/rule/air. Shop/kiosk:card↙/cash↗ at viewport
