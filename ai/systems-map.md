@@ -50,7 +50,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Residential laundry | Residual L-shell; silent worker folds/carries the same cloth/basket; enamel sign/shared light/hum. | `CityLaundry{Plan,AssetProvider,Controller,WorldBuilder}`, `build-city-laundry-3d-model.py` | Current |
 | Residential dog park | Residual fenced yard; three articulated dogs, two permanent owners; open entry and local voices. | `CityDogPark{Plan,AssetProvider,Controller,WorldBuilder}`, `CityDogPose`, `CityDogActivity` | Current |
 | City Blender low-rise landmarks | Metric Home03–04, bar, grocery with lit enamel sign. | `CityBarFacadeWorldBuilder`, `CitySupermarketFacadeWorldBuilder` | Current |
-| Unity URP foundation | 16 scenes, PC Neutral/Bloom/Vignette and SSAO. | `6000.7.0f1`, `17.7.0` | Current |
+| Unity URP foundation | 16 scenes, PC Neutral/Bloom/Vignette and GTAO. | `6000.7.0f1`, `17.7.0` | Current |
 | Scene presentation | 16:9/native/SMAA, saved ambient, City/warehouse SSR. Stair, bar and night street share tonal bands. | `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade` | Current |
 | Village local lighting | Real emitters; bounded air/snow/bounce, metal and spring reflections. | `AlpineVillageLightingPresentation`, `SceneReflectionCapture` | Current |
 | Road lighting | Bounded air/snow/headlights/halos/metal/bounce; station reflections. | `MountainRoad{LightingPresentation,ReflectionController,MetalAppearance}` | Current |

@@ -1047,7 +1047,7 @@ MonoBehaviour:
   active: 1
   m_Mode:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 1
   m_Quality:
     m_OverrideState: 1
     m_Value: 3
@@ -1086,7 +1086,7 @@ MonoBehaviour:
     m_Value: 1
   m_MinimumRadiusInPixels:
     m_OverrideState: 1
-    m_Value: 40
+    m_Value: 4
   m_UseComputeShader:
     m_OverrideState: 1
     m_Value: 0

@@ -25,7 +25,7 @@ with applicability separate. Group trivial work; record lasting facts.
    bounce, SSGI (screen-space) and SCGI (surface cache). Assess changing sources,
    doors, material sampling, SSGI visibility/history, leaks, cache/update/memory
    bounds; replace existing bounce to avoid duplicate energy.
-2. **SSAO:** contact and recess readability; control radius, strength and halos
+2. **GTAO:** contact and recess readability; control radius, strength and halos
    on faces, thin members, vegetation and moving geometry.
 3. **Height/depth fog:** depth layers, visibility and shelters; preserve
    canonical haze and readable routes.

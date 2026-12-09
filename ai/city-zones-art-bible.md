@@ -3687,7 +3687,7 @@ HUD виден на каждом кадре, включая WC.
 мышь её поправляет, шкала показывает; трезвая нота не гуляет.
 Светильник перед лицом (`3,25;2,5;-2,7`), тёплый как WC, пятно `120°` на
 героя/микрофон/подиум. Те же восемь практикалов, три тени, четыре конечных
-отскока; SSAO/пробы/материалы/пыль и сохранённый пост прежние. Shared DOF следует
+отскока; GTAO/пробы/материалы/пыль и сохранённый пост. Shared DOF следует
 ракурсу, underwater/постановочный свет только в чаше. Без новых SSR/SSGI/SCGI/тумана/концертного света.
 Пауза/фокус гасят голос/выступление, удерживают кадр; возврат к базе/новой ЛКМ.
 Закрытие завершает сеанс.
@@ -4175,7 +4175,7 @@ frames replace black raster;UI/world/camera/light/materials compositor kept.
 `2026-11-01`,user:target16:9;4:3 unsupported,no mandatory camera/UI proof.
 Legacy crop/settings stay;runtime removal0.
 `2026-10-20`,user/story§6:native/SMAA High default-on;style/console raster0.
-Shared light/fog/SSAO/bloom/DoF/intoxication/UI. Reflections/volume/halos/metal/
+Shared light/fog/GTAO/bloom/DoF/intoxication/UI. Reflections/volume/halos/metal/
 bounce:independent saved flags/default-on. CombatTest: лампа вентилятора;
 деревня: окна/гирлянды; дом матери: собственный комнатный профиль (§10g).
 Горная дорога: свой местный профиль прежних приборов/движущихся фар,

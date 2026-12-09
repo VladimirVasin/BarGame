@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using BarPromenade.Rendering;
 using NUnit.Framework;
 using UnityEngine;
@@ -15,6 +17,90 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class AreaCaptureFixture
     {
+        [UnityTest, Explicit("Check the active GTAO pass on a wet City street and inside the bar.")]
+        [PrebuildSetup(typeof(CompactBarAssetsSetup))]
+        public IEnumerator Gtao_WetStreetAndDarkBar()
+        {
+            Camera captureCamera = null;
+            bool renderedGtao = false;
+            void ObserveOcclusion(ScriptableRenderContext context, Camera camera)
+            {
+                if (camera != captureCamera) return;
+                var ao = VolumeManager.instance.stack.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>();
+                renderedGtao |= ao != null && ao.active && ao.IsActive()
+                    && ao.mode == ScreenSpaceAmbientOcclusionMode.GTAO;
+            }
+
+            RenderPipelineManager.endCameraRendering += ObserveOcclusion;
+            try
+            {
+                GameSessionState.BeginNewGame("GTAO");
+                Assert.That(GameSessionState.TryStartGameTimeAt(19 * 60), Is.True);
+                CityGameRoot city = null;
+                yield return Capture(SceneIds.City, () =>
+                {
+                    city = Object.FindAnyObjectByType<CityGameRoot>();
+                    return city != null && city.IsInitialized ? city : null;
+                }, () =>
+                {
+                    captureCamera = city.Camera;
+                    city.Weather.enabled = false;
+                    CityWetSurfaceRegistry.SetImmediate(1f);
+                    Assert.That(CityWetSurfaceRegistry.CurrentWetness, Is.EqualTo(1f));
+                    BuildingLot barLot = city.Layout.BuildingLots.First(lot => lot.IsBar);
+                    var forward = new Vector3(barLot.FrontageDirection.x, 0f, barLot.FrontageDirection.y).normalized;
+                    Vector3 right = Vector3.Cross(Vector3.up, forward);
+                    Vector3 door = barLot.DoorPosition;
+                    Shot street = Shot.At("gtao-wet-street", door + forward * 7f + right * 2.4f + Vector3.up * EyeHeight,
+                        door + forward * .6f + Vector3.up * .65f, 60f);
+                    MoveCityLightingObserver(city, street);
+                    city.Visibility.Refresh(true);
+                    return new[] { street };
+                });
+                Assert.That(renderedGtao, Is.True, "The wet street camera must resolve the live GTAO Volume.");
+                AssertGtaoRasterPass();
+
+                captureCamera = null;
+                renderedGtao = false;
+                BarInteriorRoot bar = null;
+                GameSessionState.EnterBar("GTAO", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                yield return Capture(SceneIds.BarInterior, () =>
+                {
+                    bar = Object.FindAnyObjectByType<BarInteriorRoot>();
+                    return bar != null && bar.IsInitialized ? bar : null;
+                }, () =>
+                {
+                    captureCamera = Camera.main;
+                    return new[] { Shot.At("gtao-dark-booth",
+                        bar.Room.TransformPoint(new Vector3(-2.73f, 1.39f, -1.81f)),
+                        bar.Room.TransformPoint(new Vector3(-4.51f, .78f, -2.46f)), 66f) };
+                });
+                Assert.That(renderedGtao, Is.True, "The bar camera must resolve the live GTAO Volume.");
+                AssertGtaoRasterPass();
+            }
+            finally
+            {
+                RenderPipelineManager.endCameraRendering -= ObserveOcclusion;
+                CityWetSurfaceRegistry.SetImmediate(0f);
+                GameSessionState.BeginNewGame("GTAO cleanup");
+            }
+        }
+
+        private static void AssertGtaoRasterPass()
+        {
+            // RenderGraph owns the occlusion texture lifetime. Read the native pass's
+            // raster material, which URP configures when it records the AO pass.
+            ScriptableRendererFeature feature = FindPolishAmbientOcclusion();
+            Assert.That(feature.isActive, Is.True);
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            object pass = feature.GetType().GetField("m_GTAOPass", flags)?.GetValue(feature);
+            Assert.That(pass, Is.Not.Null, "The URP ambient occlusion feature needs a GTAO pass.");
+            var rasterMaterial = pass.GetType().GetField("m_Material", flags)?.GetValue(pass) as Material;
+            Assert.That(rasterMaterial, Is.Not.Null, "The GTAO pass must prepare its raster material.");
+            Assert.That(rasterMaterial.IsKeywordEnabled("_GTAO_MODE"), Is.True,
+                "URP must record the GTAO raster variant.");
+        }
+
         [UnityTest]
         [Timeout(240000)]
         [Explicit("Focused bar bounce/tonemapping, City soft shadows and house air edge acceptance.")]
