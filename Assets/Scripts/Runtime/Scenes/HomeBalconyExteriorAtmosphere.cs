@@ -61,6 +61,7 @@ namespace BarPromenade
 
         public bool IsInitialized { get; private set; }
         public bool IsBalconyVisibilityActive { get; private set; }
+        internal Vector3 CurrentWindVelocity { get; private set; }
         public Transform ExteriorRoot { get; private set; }
         public CityFogField FogField { get; private set; }
         public Transform RainAnchor { get; private set; }
@@ -267,6 +268,7 @@ namespace BarPromenade
             WindSample gust = CityWindField.GustForHome(GameWeatherRules.EvaluateCurrentWind(), homeLot);
             CityClothWindRegistry.SetCityWind(gust);
             Vector3 windVelocity = gust.Velocity(GameWeatherRules.WindSpeedAtFullStrength);
+            CurrentWindVelocity = windVelocity;
             RainField.SetWindDrift(
                 new Vector2(windVelocity.x, windVelocity.z));
             FogField.SetWindDrift(new Vector2(windVelocity.x, windVelocity.z));
@@ -330,6 +332,7 @@ namespace BarPromenade
             fogObject.transform.SetParent(ExteriorRoot, false);
             FogField = fogObject.AddComponent<CityFogField>();
             FogField.InitializeStreet(player, citySeed);
+            FogField.BindOutdoorVolume(targetCamera, Rendering.OutdoorFogProfile.City);
 
             GameObject rainSoundObject = new GameObject(
                 "Home Exterior Rain Sound");

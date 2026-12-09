@@ -154,7 +154,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Supermarket cashier | Wall checkout/decor snacks;anchored palms/light;ordinary cashier,bulging 3D face/shared rig. | `SupermarketCashier{Provider,AssetRegistry,Factory,Presentation,Actor,SurveillanceState,BlinkState,Interaction}` | Current |
 | Supermarket CCTV corner cameras | Four authored corner cameras follow the hero without gameplay surveillance. | `SupermarketInteriorAssetRegistry`, `SupermarketSecurityCamera{,WorldBuilder}` | Current |
 | Supermarket fluorescent atmosphere | Visible fixtures own the store's restrained light, flicker and sound within explicit shared-resource budgets. | `SupermarketInteriorAtmosphere`, `SupermarketFluorescentFlicker` | Current |
-| City day/night presentation | City streets and balcony share fog volumes and a 96 m radius. Night dims sky/fill. Ridge fixtures keep a day floor. | `City{FogField,NightAtmosphere,AltitudeVisibility,DayNightController}`, `HomeBalconyExteriorAtmosphere` | Current |
+| City day/night and outdoor fog | Night dims sky/fill. City, balcony, road and village share volume rendering and shelter control. | `CityDayNightController`, `CityAltitudeVisibility`, `OutdoorFogPass`, `CityFogField` | Current |
 | Exterior weather | Rain contacts, wet film, snow and audio follow the clock. Gap: weather-driven grade. | `GameWeatherRules`, `CityWeatherController`, `CityRainContactField` | Partial |
 | Runtime cloth rags | Visible cloth uses shared bounded wind response and explicit attachment constraints. | `ClothPanelFactory`, `CityClothWindRegistry` | Current |
 | City wind | City/Home share gusts. Soil trees shed into drifts that part underfoot. | `CityWindField`, `CityWindDressing*`, `CityLeafField`, `CitySoilTrees`, `CityRidgeVegetationPlan` | Current |
@@ -188,7 +188,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Ferryman coin | One authored coin supplies the toss and contained glovebox pile; shared material, no pickups. | `LastRouteCoinAsset`, `LastRouteGloveboxCoins` | Current |
 | The last route | Shared Ferryman identity and outfit; ride stages, blackouts, arrivals, drunkenness refusal. | `DefaultNpcPopulation`, `LastRouteFerrymanFactory`, `LastRouteRideController`, `LastRouteFerrymanRideRules` | Current |
 | Home sofa sleep | Supported hands/body→face; stable wake/foley/breath; forms→7, seated return→E stand. | `HomeBedInteraction`, `HomeSleep{Controller,AudioCue}` | Current |
-| Home balcony | Mouth-contact smoke/right orbit; E folding door; final7 seal waits if outside. | `HomeBalconySmoking*`, `HomeBalconyWorldBuilder`, `HomeBalcony{FoldingDoorInteraction,CorruptionBarrier}` | Current |
+| Home balcony | Pack/light/draw and ash flick; mouse look; E folding door, final7 waits if outside. | `HomeBalconySmoking*`, `HomeBalconyWorldBuilder`, `HomeBalcony{FoldingDoorInteraction,CorruptionBarrier}` | Current |
 | Shared refrigerator | Hand-free Home/warehouse;entry/chest aim;atomic Take/Back. Gap: `Use` hidden/unimplemented. | `HomeRefrigerator*`, `RefrigeratorInteractionContext`, `WorldItemInspectionPresenter` | Partial |
 | Player shadows | Real mesh shadows and an analytic contact patch follow hero/contextual visibility ownership. | `Player3DCharacterPresentation`, `Player3DRagdollController` | Current |
 | Interaction/UI | Prompts/input; nearest family;locker Take > open > close > distance; look/debug local. | `PlayerInteractor`, `IPrioritizedInteractable`, `InteractionPromptView` | Current |

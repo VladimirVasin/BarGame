@@ -7,6 +7,7 @@ Shader "Bar Promenade/City Street Fog"
         [HideInInspector] _StreetObserver("Hero centre", Vector) = (0, 0, 0, 0)
         [HideInInspector] _DensityNoise("Air density", 3D) = "" {}
         [HideInInspector] _NearSurfaceOpacity("Near surface opacity per volume", Float) = .006
+        [HideInInspector] _OutdoorFogFallback("Outdoor fog fallback", Float) = 0
     }
     SubShader
     {
@@ -33,7 +34,9 @@ Shader "Bar Promenade/City Street Fog"
                 float4 _StreetFlow;
                 float4 _StreetObserver;
                 float _NearSurfaceOpacity;
+                float _OutdoorFogFallback;
             CBUFFER_END
+            int _OutdoorVolumeActive;
             TEXTURE3D(_DensityNoise);
             SAMPLER(sampler_DensityNoise);
             static const float HeightRatio = .49;
@@ -73,6 +76,7 @@ Shader "Bar Promenade/City Street Fog"
 
             half4 FogFragment(Varyings input) : SV_Target
             {
+                if (_OutdoorVolumeActive != 0 && _OutdoorFogFallback > .5) discard;
                 float3 eye = GetCameraPositionWS();
                 float3 ray = normalize(input.positionWS - eye);
                 float3 metric = float3(1, 1 / HeightRatio, 1) * input.centerAndRadius.w;

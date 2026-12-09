@@ -249,6 +249,7 @@ namespace BarPromenade.Rendering
                 if (shader == null || !shader.isSupported) { lights.Count = 0; return false; }
                 material = CoreUtils.CreateEngineMaterial(shader);
             }
+            material.SetTexture(OutdoorFogPass.NoiseId, CityNightResources.FogDensityNoise);
             return true;
         }
 

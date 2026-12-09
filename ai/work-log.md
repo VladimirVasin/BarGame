@@ -5,6 +5,8 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-09
 
+Outdoor cameras share wind-driven 3D fog and depth-clipped compositing. Local lamps scatter through the same density. The shared setting restores each area's particle fog. `OutdoorVolumetricFogProfiles` passed on Metal. City day/night, the tunnel, balcony/room and mountain frames were reviewed.
+
 Unity 6.7 LTS uses URP 17.7 and the built-in Input System. Both baseline volumes retain SSAO. Lit generators follow the new URP pass and sampling contracts while preserving the City fog, wet reflection and motion hooks. The Bar GI probe checks for Raw mesh buffers and uses the public volume API. Shader generator parity, `CityAsphaltPaving` and `DeviceHintsFollowInputAndCraneWorksWithoutMouse` passed on Metal. Day, night and joint frames reviewed. Unity reported import consistency diagnostics during migration.
 
 Both baseline volumes now use native raster GTAO. The four-pixel minimum keeps contact shading local in distant screen areas. `Gtao_WetStreetAndDarkBar` verified the active camera Volume and raster variant on Metal. The wet curb and the dark booth frames were reviewed.
@@ -12,6 +14,8 @@ Both baseline volumes now use native raster GTAO. The four-pixel minimum keeps c
 The PC URP asset enables GPU Occlusion Culling. On Metal, `LiveCity_GpuOcclusionKeepsCornerRevealsAndStreamedRidgeVisible` confirmed the first frames after a wall reveal and a rapid turn. The first City camera frame after the additive Ridge and crossing bank were ready showed the crossing, stop and stairs.
 
 Ordinary Stairwell uses native Surface Cache GI with its existing practicals and property-block finishes. Standalone uses Raw mesh buffers and static batching off. `SurfaceCacheGi_OrdinaryStairwell` verified the native pass and scene-unload cleanup on Metal. The gameplay views were reviewed. URP emitted a Metal estimation shader warning.
+
+Balcony smoking seats both props in the palms, with timed `SfxWorld` contacts, thumb flex and lip poses. The camera moves in at fixed FOV on ignition and shows ash falling into the tray at each flick. Small depth-clipped puffs launch along the mouth axis before the wind bends them. `Smoking_SynchronizesFoleyThumbLipsAndVolumetricExhale` and `Smoking_LightsAndDrawsWithLipContactThenBurnsToSafeExit` passed on Metal. Ignition, exhale and ash frames reviewed.
 
 ## 2026-12-08
 

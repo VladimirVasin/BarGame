@@ -725,9 +725,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Home copies bounded street/terrain/perimeters without collision. Furnished panes fit behind the outer sash in City and Home. Ordinary panes
   keep a street-front primary and timed Residential extra;dark gaps/districts/
   special Bar/Home/Shop materials stay;
-- `CityFogField` carries up to 36 wind-driven particles. On streets and the Home balcony, two scales of moving 3D density break up soft ellipsoids. Opaque surfaces clip each volume. Local haze is clear on surfaces within 10 m of the camera or hero and fades in by 18 m. Close geometry keeps 80% transmission through the local layers. Full haze resumes at 90 m. The first 6.5 m around the hero and camera stay clear of these volumes. They build up by 11 m and dissolve by 22 m. Sheltered areas clear and refill the field;
-  road/village retain their field profile and weather shelter owner. Exp2 is
-  per-area;only village haze breathes with gusts. Depth-tested soft halos stay;
+- Streets, the Home balcony, Mountain Road and Alpine Village share wind-driven 3D fog density. Opaque depth ends the integral at the surface. Streets and balcony keep the first 6.5 m around the hero and camera clear. Outdoor lights scatter through the same moving density. Weather shelters suspend the nearby volume. The volumetric light setting falls back to each area's particle field. Area Exp2 distances and the village's breathing haze stay;
 
 ### Streets, transport and sound
 
@@ -2246,31 +2244,23 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   leaving pools them. The static stop activates no bus/director: no complete-body,
   two-ended fog-hidden passage. Fog/grade agree every hour; no second City root/
   player/camera;
-- modal balcony smoking docks at Home-local `(6.60, 0.04, -1.45)`. First E locks
-  manual input while the ordinary visible rig walks to entry/faces city+X;
-  exact alignment holds a neutral rendered frame, then samples SmokeEnter/
-  SmokeLoop/SmokeExit. He settles toward the rail, retrieves the cigarette from
-  his coat, holds it at his lips, lowers it for outward exhale and discards it.
-  Each9.5s loop, frame16 emits one bounded gray-green world-space mouth plume:
-  cityward drift/growth/fade before the next cycle. Queued exit stops emission
-  and lets detached smoke dissipate. The74mm cigarette follows the animated
-  right socket; canonical socket rest stays. SmokingGrip morphs only the six
-  original right-hand meshes: index/middle pinch, thumb faceward, other fingers
-  curled; palm/wrist stay. Shared NpcHandPose reapplies after clip sampling;
-  reveal/flick blends and owned finish/cancel/disable restore the preceding
-  grip. The prop appears after leaving the coat and hides at the flick.
-  Permanent worn enamel ashtray at`(7.25, 1.12, -1.67)` rests on the outer rail
-  below that flick, independent of smoking ownership. The deterministic9.5s
-  cadence waits for a calm low-hand boundary after second E: no inhale/raised
-  hand cut, renderer swap, sprite fade or shadow handoff. Camera48° starts
-  behind/right at37°/radius1.16m/root+1.64m; a38s cycle reaches125°/radius1m/
-  root+1.70m for partial profile during calm exhale, then returns. Cityward look
-  bias1.05→.20m keeps city beside the face. Tiny drift shares the continuous
-  clock; pause freezes it, exit restores Balcony over2s and cleanup releases
-  ownership. Validators cover source/imported mouth and finger contacts.
-  Optional smoking_theme waits for the mixing rule to clear Home music; it
-  exits through the shared4s fade, separately from camera return. With no
-  supplied clip the full interaction remains playable and silent;
+- balcony smoking docks at Home-local `(6.60, 0.04, -1.45)`. E guides the
+  visible hero to entry, facing +X. The 16s entry draws the pack out from the jacket seam, lifts the cigarette by its filter and raises the lighter toward the tip. A wheel strike sparks and a second lights it.
+  Spatial sounds follow the pack, filter and both lighter strikes. The thumb
+  rolls the wheel while the other fingers hold the lighter. Lips tighten twice
+  around the filter. The right-side camera moves in for both strikes, then
+  pulls back as the lighter drops.
+  Deep draws last 4.4–5.8s. Chest and shoulders lower as small depth-clipped
+  puffs leave in quick succession along the mouth axis. They slow before they
+  rise and bend with the balcony wind. Paper shortens from
+  64 to 4 mm over 84s of looping. After every second draw and on exit, the
+  camera follows pale ash flecks falling from the tip into the enamel tray at
+  `(7.25, 1.12, -1.67)`. Burnout or a second E queues the calm exit.
+  The 48° camera orbits on the right with subtle
+  drift and eases back to the gameplay shot over 2.75s on exit. Mouse adds
+  ±8° yaw and ±5° pitch while lighting and smoking. Alt frees the cursor. Pause freezes action
+  and burn. The optional smoking_theme waits for the apartment music to clear
+  and fades out independently over 4s;
 
 - one reusable animated-interaction timeline and player controller with a
   visible `Positioning` pre-phase followed by

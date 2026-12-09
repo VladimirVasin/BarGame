@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace BarPromenade
 {
@@ -10,7 +11,7 @@ namespace BarPromenade
     /// </summary>
     [DefaultExecutionOrder(260)]
     [DisallowMultipleComponent]
-    public sealed class HomeBalconySmokingInteraction :
+    public sealed partial class HomeBalconySmokingInteraction :
         MonoBehaviour,
         IInteractable
     {
@@ -20,17 +21,21 @@ namespace BarPromenade
             "interaction.stop_smoking";
         public const float ExitInputDebounceSeconds = 0.12f;
 
-        public const int CigaretteRevealEnterLocalFrame = 10;
+        public const int CigaretteRevealEnterLocalFrame = 11;
+        private const int CigarettePinchEnterLocalFrame = 29;
         public const int CigaretteHideExitLocalFrame = 8;
         public const float CigaretteGripBlendFrames = 3f;
-        public static readonly Vector3 CigarettePaperLocalPosition =
-            new Vector3(0f, 0.030f, 0f);
-        public static readonly Vector3 CigarettePaperLocalScale =
-            new Vector3(0.0065f, 0.035f, 0.0065f);
-        public static readonly Vector3 CigaretteEmberLocalPosition =
-            new Vector3(0f, 0.067f, 0f);
-        public static readonly Vector3 CigaretteEmberLocalScale =
-            new Vector3(0.007f, 0.002f, 0.007f);
+        internal const float MaximumLookYaw = 8f;
+        internal const float MaximumLookPitch = 5f;
+        private const float LookDegreesPerPixel = .12f;
+        private const float LookResponse = 18f;
+        internal const float CigaretteBaseY = -.005f;
+        internal const float CigaretteFilterLength = .020f;
+        internal const float CigarettePaperLength = .064f;
+        internal const float CigaretteStubPaperLength = .004f;
+        internal const float CigaretteDiameter = .008f;
+        internal const float CigaretteEmberLength = .004f;
+        private const float FreshAshLength = .001f;
 
         private readonly BarMinigameModalLock modalLock =
             new BarMinigameModalLock();
@@ -46,6 +51,10 @@ namespace BarPromenade
         private Quaternion cameraStartRotation;
         private float cameraStartFieldOfView;
         private Vector3 cameraControlPosition;
+        private Vector2 targetLook;
+        private Vector2 cameraLook;
+        private bool ownsLookCursor;
+        private int lookResumeFrame;
         private bool ownsInteraction;
         private bool exitQueued;
         private bool exitInputArmed;
@@ -53,6 +62,13 @@ namespace BarPromenade
         private bool cameraPathCaptured;
         private Func<bool> exitPromptAction;
         private GameObject cigaretteProp;
+        private Transform cigarettePaper;
+        private Transform cigaretteEmber;
+        private Transform cigaretteAsh;
+        private Vector3 paperMetreScale;
+        private Vector3 ashMetreScale;
+        private float displayedBurnProgress;
+        private float burnProgressAtAshFlick;
         private HomeBalconySmokingExhaleEffect exhaleEffect;
         private NpcHandPose handPose;
         private bool ownsSmokingGrip;
@@ -188,12 +204,12 @@ namespace BarPromenade
             Quaternion previousRotation = playerRoot.rotation;
             try
             {
-                if (!handPose.TryCaptureGrip(this, false, NpcHandGripKind.Cigarette))
+                ownsSmokingGrip = handPose.TryCaptureGrip(this, false, NpcHandGripKind.Cigarette);
+                if (!ownsSmokingGrip || !handPose.TryCaptureGrip(this, true, NpcHandGripKind.Cylindrical))
                 {
                     RestoreFailedBegin(previousPosition, previousRotation);
                     return false;
                 }
-                ownsSmokingGrip = true;
                 cigaretteGripWeight = 0f;
                 Vector3 entryRootWorldPosition =
                     home.transform.TransformPoint(
@@ -290,6 +306,11 @@ namespace BarPromenade
             RefreshCigaretteVisibility();
             RefreshSmokingGrip();
             timeline.Advance(controller != null && controller.IsWaitingForMouthAccess ? 0f : Time.deltaTime);
+            RefreshCigaretteLength();
+            if (!exitQueued && timeline.CigaretteBurnProgress >= 1f)
+                RequestExit();
+            UpdateSmokingBeats();
+            UpdateCameraLook();
             ApplyPresentation();
         }
 
@@ -297,7 +318,11 @@ namespace BarPromenade
         {
             if (ownsInteraction)
             {
+                if (home.ExteriorAtmosphere != null)
+                    exhaleEffect.ApplyBalconyWind(home.ExteriorAtmosphere.CurrentWindVelocity);
                 RefreshSmokingGrip();
+                ApplyLightingAndDrawContacts();
+                ApplyAshFlick();
                 ApplyCamera(timeline.CameraBlend);
             }
         }
@@ -320,6 +345,7 @@ namespace BarPromenade
 
             exhaleEffect?.StopAndClear();
             ReleaseCigaretteProp();
+            ReleaseLightingProps();
         }
 
         private void CaptureCameraPath()
@@ -387,6 +413,17 @@ namespace BarPromenade
                 cameraStartRotation,
                 cameraTargetRotation,
                 amount);
+            float ashFraming = AshFramingWeight();
+            if (ashFraming > 0f)
+            {
+                // Keep the shot on the same side of the hero as the tray.
+                // A tilt alone leaves the last flick behind the shoulder.
+                Vector3 ashCamera = home.transform.TransformPoint(plan.EntryRootPosition + new Vector3(.18f, 1.53f, -.92f));
+                basePosition = Vector3.Lerp(basePosition, ashCamera, ashFraming);
+                Vector3 aboveAshtray = home.transform.TransformPoint(plan.AshtrayPosition) + home.transform.up * .15f;
+                Quaternion ashRotation = Quaternion.LookRotation(aboveAshtray - basePosition, home.transform.up);
+                baseRotation = Quaternion.Slerp(baseRotation, ashRotation, ashFraming);
+            }
             HomeBalconySmokingCameraDriftSample drift =
                 timeline.CameraDrift;
             Vector3 position =
@@ -394,7 +431,8 @@ namespace BarPromenade
                 baseRotation * drift.LocalPosition;
             Quaternion rotation =
                 baseRotation *
-                Quaternion.Euler(drift.LocalEulerAngles);
+                Quaternion.Euler(drift.LocalEulerAngles) *
+                Quaternion.Euler(cameraLook.y * amount, cameraLook.x * amount, 0f);
             home.CameraFollow.SetFixedPose(
                 position,
                 rotation,
@@ -402,6 +440,33 @@ namespace BarPromenade
                     cameraStartFieldOfView,
                     HomeBalconySmokingPlan.CameraFieldOfView,
                     amount));
+        }
+
+        private void UpdateCameraLook()
+        {
+            Keyboard keys = Keyboard.current;
+            bool pointer = keys != null && (keys.leftAltKey.isPressed || keys.rightAltKey.isPressed);
+            bool canAdjustShot = timeline.Phase == PlayerAnimatedInteractionPhase.Entering ||
+                timeline.Phase == PlayerAnimatedInteractionPhase.Looping;
+            bool canLook = canAdjustShot && !pointer &&
+                GameInput.CanRead(GameInputContext.Contextual) && GameCursor.ApplicationFocused;
+            if (canLook != ownsLookCursor)
+            {
+                ownsLookCursor = canLook;
+                if (canLook) GameCursor.Capture(this, CursorLockMode.Locked, false);
+                else GameCursor.Release(this);
+                // The cursor warp may reach the input system on the following frame.
+                lookResumeFrame = Time.frameCount + 1;
+            }
+            if (ownsLookCursor && Time.frameCount > lookResumeFrame)
+            {
+                Vector2 delta = GameInput.ReadContextualMouseDelta() * LookDegreesPerPixel;
+                targetLook.x = Mathf.Clamp(targetLook.x + delta.x, -MaximumLookYaw, MaximumLookYaw);
+                targetLook.y = Mathf.Clamp(targetLook.y - delta.y, -MaximumLookPitch, MaximumLookPitch);
+            }
+
+            if (canAdjustShot)
+                cameraLook = Vector2.Lerp(cameraLook, targetLook, 1f - Mathf.Exp(-LookResponse * Time.deltaTime));
         }
 
         private void ApplyPrompt()
@@ -441,7 +506,9 @@ namespace BarPromenade
             if (!exitQueued ||
                 controller == null ||
                 controller.Phase !=
-                    PlayerAnimatedInteractionPhase.Looping)
+                    PlayerAnimatedInteractionPhase.Looping ||
+                controller.IsNestedLoopActionActive ||
+                TryGetAshFlick(out _, out _))
             {
                 return false;
             }
@@ -472,16 +539,6 @@ namespace BarPromenade
                 case PlayerAnimatedInteractionPhase.Looping:
                     RefreshCigaretteVisibility();
                     timeline.EnterLooping();
-                    if (exhaleEffect == null ||
-                        !exhaleEffect.BeginLooping())
-                    {
-                        Debug.LogError(
-                            "The smoking exhale effect could not begin.",
-                            this);
-                        CancelOwnedInteraction();
-                        break;
-                    }
-
                     TryBeginSafeExit();
                     break;
                 case PlayerAnimatedInteractionPhase.Exiting:
@@ -560,6 +617,13 @@ namespace BarPromenade
             cameraPathCaptured = false;
             timeline?.Reset();
             SetCigaretteVisible(false);
+            ResetLightingAndDraw();
+            ResetAshFlick();
+            burnProgressAtAshFlick = 0f;
+            RefreshCigaretteLength(force: true);
+            targetLook = cameraLook = Vector2.zero;
+            if (ownsLookCursor) GameCursor.Release(this);
+            ownsLookCursor = false;
             ReleaseSmokingGrip();
             exhaleEffect?.StopAndClear();
             music?.BeginRuleFadeOut();
@@ -575,6 +639,7 @@ namespace BarPromenade
             ownsInteraction = false;
             cameraPathCaptured = false;
             SetCigaretteVisible(false);
+            ResetLightingAndDraw();
             ReleaseSmokingGrip();
             exhaleEffect?.StopAndClear();
             if (home?.Player.Motor != null)
@@ -625,6 +690,7 @@ namespace BarPromenade
         private void RebuildSmokingPresentation()
         {
             ReleaseCigaretteProp();
+            ReleaseLightingProps();
             handPose = null;
             exhaleEffect =
                 GetComponent<HomeBalconySmokingExhaleEffect>();
@@ -642,9 +708,9 @@ namespace BarPromenade
             handPose = visual.Registry != null ? visual.Registry.GetComponent<NpcHandPose>() : null;
             if (handPose == null)
                 throw new InvalidOperationException("Balcony smoking requires the shared authored hand-pose catalog.");
-            // Resolve six right-hand shape indices once before taking input or
-            // showing the cigarette. Other variants and the left hand stay lazy.
+            // Resolve the authored finger shapes before taking input.
             handPose.PrepareGrip(false, NpcHandGripKind.Cigarette);
+            handPose.PrepareGrip(true, NpcHandGripKind.Cylindrical);
 
             Transform socket = visual.Registry != null
                 ? visual.Registry.Anchors.RightCigarette
@@ -670,20 +736,19 @@ namespace BarPromenade
             cigaretteProp.transform.SetParent(socket, false);
             cigaretteProp.transform.localScale =
                 InverseScale(socket.lossyScale);
-            HomeAuthoredVisualFactory.CreateCylinder(
-                "Paper",
-                cigaretteProp.transform,
-                CigarettePaperLocalPosition,
-                CigarettePaperLocalScale,
-                new Color(0.76f, 0.72f, 0.60f),
-                collider: false);
-            HomeAuthoredVisualFactory.CreateCylinder(
-                "Ember",
-                cigaretteProp.transform,
-                CigaretteEmberLocalPosition,
-                CigaretteEmberLocalScale,
-                new Color(0.92f, 0.20f, 0.055f),
-                collider: false);
+            var paperShape = new Vector3(.0065f, .035f, .0065f);
+            var shortShape = new Vector3(.007f, .002f, .007f);
+            cigarettePaper = CreateCigarettePart("Paper", "Paper", paperShape, new Color(.97f, .95f, .88f));
+            paperMetreScale = MetreScale(cigarettePaper);
+            Transform filter = CreateCigarettePart("Paper", "Filter", paperShape, new Color(.66f, .40f, .20f));
+            SetCigarettePart(filter, paperMetreScale, CigaretteDiameter, CigaretteBaseY, CigaretteFilterLength);
+            cigaretteEmber = CreateCigarettePart("Ember", "Ember", shortShape, ColdEmberColor);
+            cigaretteAsh = CreateCigarettePart("Ember", "Ash", shortShape, new Color(.40f, .37f, .34f));
+            ashMetreScale = MetreScale(cigaretteAsh);
+            displayedBurnProgress = 0f;
+            RefreshCigaretteLength(force: true);
+            PrepareAshFlick(visual.Registry);
+            PrepareLightingAndDraw(visual, mouth);
             cigaretteProp.SetActive(false);
 
             if (exhaleEffect == null)
@@ -696,7 +761,8 @@ namespace BarPromenade
                 exhaleEffect.enabled = true;
             }
 
-            exhaleEffect.Initialize(mouth, definition);
+            exhaleEffect.Initialize(mouth, definition, directedPlume: true);
+            exhaleEffect.EnableManualBurstMode();
         }
 
         private static Vector3 InverseScale(Vector3 scale)
@@ -755,6 +821,41 @@ namespace BarPromenade
             SetCigaretteVisible(visible);
         }
 
+        private Transform CreateCigarettePart(string shape, string name, Vector3 dimensions, Color color, Material material = null)
+        {
+            Transform part = HomeAuthoredVisualFactory.CreateCylinder(shape, cigaretteProp.transform,
+                Vector3.zero, dimensions, color, material, collider: false).transform;
+            part.name = name;
+            return part;
+        }
+
+        private static Vector3 MetreScale(Transform part)
+        {
+            Vector3 size = part.GetComponent<MeshFilter>().sharedMesh.bounds.size;
+            return new Vector3(1f / size.x, 1f / size.y, 1f / size.z);
+        }
+
+        private static void SetCigarettePart(Transform part, Vector3 metreScale, float diameter, float startY, float length)
+        {
+            part.localScale = Vector3.Scale(metreScale, new Vector3(diameter, length, diameter));
+            part.localPosition = Vector3.up * (startY + length * .5f);
+        }
+
+        private void RefreshCigaretteLength(bool force = false)
+        {
+            float progress = timeline?.CigaretteBurnProgress ?? 0f;
+            if (cigarettePaper == null || (!force && progress == displayedBurnProgress))
+                return;
+            displayedBurnProgress = progress;
+            float length = Mathf.Lerp(CigarettePaperLength, CigaretteStubPaperLength, progress);
+            float paperStart = CigaretteBaseY + CigaretteFilterLength;
+            SetCigarettePart(cigarettePaper, paperMetreScale, CigaretteDiameter, paperStart, length);
+            float emberStart = paperStart + length;
+            SetCigarettePart(cigaretteEmber, ashMetreScale, CigaretteDiameter, emberStart, CigaretteEmberLength);
+            float ashLength = FreshAshLength + Mathf.Min(.007f, (progress - burnProgressAtAshFlick) * .020f);
+            SetCigarettePart(cigaretteAsh, ashMetreScale, CigaretteDiameter, emberStart + CigaretteEmberLength, ashLength);
+        }
+
         /// <summary>Reconcile the owned authored finger shape after the shared body-clip sampling.</summary>
         public void RefreshSmokingGrip()
         {
@@ -764,8 +865,8 @@ namespace BarPromenade
             {
                 case PlayerAnimatedInteractionPhase.Entering:
                     float enterFrame = controller.ClipProgress * definition.EnterFrameCount;
-                    weight = SmoothGrip(Mathf.InverseLerp(CigaretteRevealEnterLocalFrame - CigaretteGripBlendFrames,
-                        CigaretteRevealEnterLocalFrame, enterFrame));
+                    weight = SmoothGrip(Mathf.InverseLerp(CigarettePinchEnterLocalFrame - CigaretteGripBlendFrames,
+                        CigarettePinchEnterLocalFrame, enterFrame));
                     break;
                 case PlayerAnimatedInteractionPhase.Looping:
                     weight = 1f;
@@ -794,39 +895,27 @@ namespace BarPromenade
         private void ReleaseSmokingGrip()
         {
             if (ownsSmokingGrip && handPose != null) handPose.ReleaseGrip(this, false);
+            if (handPose != null) handPose.ReleaseGrip(this, true);
             ownsSmokingGrip = false;
             cigaretteGripWeight = 0f;
         }
 
         private static float SmoothGrip(float value) => value * value * (3f - 2f * value);
 
-        private void SetCigaretteVisible(bool visible)
-        {
-            if (cigaretteProp != null &&
-                cigaretteProp.activeSelf != visible)
-            {
-                cigaretteProp.SetActive(visible);
-            }
-        }
+        private void SetCigaretteVisible(bool visible) => SetPropVisible(cigaretteProp, visible);
 
         private void ReleaseCigaretteProp()
         {
             ReleaseSmokingGrip();
-            if (cigaretteProp == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(cigaretteProp);
-            }
-            else
-            {
-                DestroyImmediate(cigaretteProp);
-            }
-
+            DestroyPresentationProp(cigaretteProp);
             cigaretteProp = null;
+        }
+
+        private static void DestroyPresentationProp(GameObject prop)
+        {
+            if (prop == null) return;
+            if (Application.isPlaying) Destroy(prop);
+            else DestroyImmediate(prop);
         }
     }
 }

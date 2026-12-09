@@ -567,6 +567,7 @@ namespace BarPromenade
             Night.InitializeLighting(Player.GameObject.transform, Layout.Seed, taskRoot: transform,
                 initializeFixtures: false);
             cityFog = Night.FogField;
+            cityFog.BindOutdoorVolume(camera, Rendering.OutdoorFogProfile.City);
             DayNight = gameObject.AddComponent<CityDayNightController>();
             DayNight.Initialize(Night, camera);
             Visibility = Night.Root.AddComponent<CityAltitudeVisibility>();

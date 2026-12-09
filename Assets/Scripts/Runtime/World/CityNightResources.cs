@@ -14,6 +14,7 @@ namespace BarPromenade
         private static Material emissiveMaterial;
         private static Material atmosphereMaterial;
         private static Material streetFogMaterial;
+        private static Material balconySmokeMaterial;
         private static Texture3D streetDensityNoise;
 
         public static Material EmissiveMaterial
@@ -40,12 +41,33 @@ namespace BarPromenade
         public static Material AtmosphereMaterial => SharedMaterial(ref atmosphereMaterial,
             AtmosphereShaderResourcePath, "City Atmosphere Shared", true);
 
+        internal static Material BalconySmokeMaterial
+        {
+            get
+            {
+                if (balconySmokeMaterial != null) return balconySmokeMaterial;
+                SharedMaterial(ref balconySmokeMaterial, "Shaders/BalconyBreathVolume", "Balcony Breath Volume", false);
+                balconySmokeMaterial.SetTexture("_OutdoorFogDensityNoise", FogDensityNoise);
+                return balconySmokeMaterial;
+            }
+        }
+
         internal static Material StreetFogMaterial
         {
             get
             {
                 if (streetFogMaterial != null) return streetFogMaterial;
                 SharedMaterial(ref streetFogMaterial, "Shaders/CityStreetFog", "City Street Fog Shared", false);
+                streetFogMaterial.SetTexture("_DensityNoise", FogDensityNoise);
+                return streetFogMaterial;
+            }
+        }
+
+        internal static Texture3D FogDensityNoise
+        {
+            get
+            {
+                if (streetDensityNoise != null) return streetDensityNoise;
                 // A repeating 4 KiB lattice. Hardware interpolates all three axes and the
                 // shader samples it at two scales. Nothing is regenerated as the wind changes.
                 const int side = 16;
@@ -65,8 +87,7 @@ namespace BarPromenade
                 };
                 streetDensityNoise.SetPixelData(values, 0);
                 streetDensityNoise.Apply(false, true);
-                streetFogMaterial.SetTexture("_DensityNoise", streetDensityNoise);
-                return streetFogMaterial;
+                return streetDensityNoise;
             }
         }
 
@@ -99,6 +120,11 @@ namespace BarPromenade
             {
                 UnityEngine.Object.Destroy(streetFogMaterial);
                 streetFogMaterial = null;
+            }
+            if (balconySmokeMaterial != null)
+            {
+                UnityEngine.Object.Destroy(balconySmokeMaterial);
+                balconySmokeMaterial = null;
             }
             if (streetDensityNoise != null)
             {

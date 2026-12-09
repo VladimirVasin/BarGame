@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -20,6 +21,10 @@ namespace BarPromenade
         private const string ParticleObjectName =
             "Home Smoking Exhale Particles";
         private const uint ParticleRandomSeed = 0x534D4F4Bu;
+        private static readonly AnimationCurve WindByAge = new AnimationCurve(
+            new Keyframe(0f, 0f), new Keyframe(.15f, 0f), new Keyframe(.55f, .75f), new Keyframe(1f, 1f));
+        private static readonly AnimationCurve RiseByAge = new AnimationCurve(
+            new Keyframe(0f, 0f), new Keyframe(.12f, .04f), new Keyframe(.48f, .66f), new Keyframe(1f, 1f));
         private static readonly int BaseColorId =
             Shader.PropertyToID("_BaseColor");
         private static readonly int EdgePowerId =
@@ -35,6 +40,8 @@ namespace BarPromenade
 
         private Transform mouthAnchor;
         private Transform particleTransform;
+        private Vector2 windDrift;
+        private bool directedPlume;
 
         public bool IsInitialized { get; private set; }
         public bool IsEmissionCycleActive { get; private set; }
@@ -49,10 +56,15 @@ namespace BarPromenade
         public void Initialize(
             Transform mouth,
             PlayerAnimatedInteractionDefinition definition)
+            => Initialize(mouth, definition, directedPlume: false);
+
+        internal void Initialize(Transform mouth, PlayerAnimatedInteractionDefinition definition, bool directedPlume)
         {
             IsInitialized = false;
+            this.directedPlume = directedPlume;
             IsManualBurstMode = false;
             ManualBurstCount = 0;
+            windDrift = Vector2.zero;
             mouthAnchor = mouth != null
                 ? mouth
                 : throw new ArgumentNullException(nameof(mouth));
@@ -131,7 +143,18 @@ namespace BarPromenade
         /// Calls made while uninitialised, disabled or in looping mode are
         /// rejected rather than queued for a later duplicate emission.
         /// </summary>
-        public bool EmitManualBurst()
+        public bool EmitManualBurst() => EmitManualPuff(BurstParticleCount, true);
+
+        internal void ApplyBalconyWind(Vector3 wind)
+        {
+            if (!IsInitialized || !directedPlume) return;
+            Vector2 drift = Vector2.ClampMagnitude(new Vector2(wind.x, wind.z) * .04f, .073f);
+            if ((drift - windDrift).sqrMagnitude < .000016f) return;
+            windDrift = drift;
+            ApplyDrift(particles.velocityOverLifetime);
+        }
+
+        internal bool EmitManualPuff(int particleCount, bool beginsPlume, float strength = 1f)
         {
             if (!IsInitialized ||
                 !IsManualBurstMode ||
@@ -147,9 +170,33 @@ namespace BarPromenade
                 particles.Play(true);
             }
 
-            particles.Emit(BurstParticleCount);
-            ManualBurstCount++;
+            if (directedPlume) EmitDirectedPuff(particleCount, strength);
+            else particles.Emit(particleCount);
+            if (beginsPlume) ManualBurstCount++;
             return true;
+        }
+
+        private void EmitDirectedPuff(int particleCount, float strength)
+        {
+            // Moving the head changes the next puff. Existing particles keep
+            // the mouth's axis and momentum from the moment they were born.
+            Vector3 forward = particleTransform.forward;
+            Vector3 right = particleTransform.right;
+            Vector3 up = particleTransform.up;
+            Vector3 origin = particleTransform.position;
+            for (int index = 0; index < particleCount; index++)
+            {
+                float radius = Mathf.Sqrt((index + .5f) / particleCount);
+                float angle = index * 2.399963f + strength * 3f;
+                Vector3 radial = right * Mathf.Cos(angle) + up * Mathf.Sin(angle);
+                Vector3 axis = (forward + radial * (.052f * radius)).normalized;
+                var emission = new ParticleSystem.EmitParams
+                {
+                    position = origin + radial * (.004f * radius),
+                    velocity = axis * (Mathf.Lerp(.42f, .33f, radius) * strength)
+                };
+                particles.Emit(emission, 1);
+            }
         }
 
         public void StopEmitting()
@@ -249,12 +296,12 @@ namespace BarPromenade
             main.scalingMode = ParticleSystemScalingMode.Local;
             main.useUnscaledTime = false;
             main.maxParticles = MaximumParticles;
-            main.startLifetime =
-                new ParticleSystem.MinMaxCurve(2.05f, 2.75f);
-            main.startSpeed =
-                new ParticleSystem.MinMaxCurve(0.17f, 0.25f);
-            main.startSize =
-                new ParticleSystem.MinMaxCurve(0.055f, 0.090f);
+            main.startLifetime = directedPlume ? new ParticleSystem.MinMaxCurve(1.85f, 2.30f)
+                : new ParticleSystem.MinMaxCurve(2.05f, 2.75f);
+            main.startSpeed = directedPlume ? new ParticleSystem.MinMaxCurve(.31f, .38f)
+                : new ParticleSystem.MinMaxCurve(.17f, .25f);
+            main.startSize = directedPlume ? new ParticleSystem.MinMaxCurve(.028f, .047f)
+                : new ParticleSystem.MinMaxCurve(.055f, .090f);
             main.startRotation = new ParticleSystem.MinMaxCurve(
                 0f,
                 Mathf.PI * 2f);
@@ -279,55 +326,75 @@ namespace BarPromenade
             ParticleSystem.ShapeModule shape = particles.shape;
             shape.enabled = true;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 9f;
-            shape.radius = 0.008f;
-            shape.length = 0.020f;
+            shape.angle = directedPlume ? 5f : 9f;
+            shape.radius = directedPlume ? .004f : .008f;
+            shape.length = directedPlume ? .012f : .020f;
 
             ParticleSystem.VelocityOverLifetimeModule velocity =
                 particles.velocityOverLifetime;
             velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x =
-                new ParticleSystem.MinMaxCurve(-0.012f, 0.018f);
-            velocity.y =
-                new ParticleSystem.MinMaxCurve(0.035f, 0.085f);
-            velocity.z =
-                new ParticleSystem.MinMaxCurve(-0.018f, 0.018f);
             velocity.enabled = true;
-
-            ParticleSystem.NoiseModule noise = particles.noise;
-            noise.enabled = true;
-            noise.separateAxes = true;
-            noise.strengthX =
-                new ParticleSystem.MinMaxCurve(0.035f, 0.075f);
-            noise.strengthY =
-                new ParticleSystem.MinMaxCurve(0.018f, 0.045f);
-            noise.strengthZ =
-                new ParticleSystem.MinMaxCurve(0.035f, 0.075f);
-            noise.frequency = 0.34f;
-            noise.damping = true;
-            noise.octaveCount = 1;
-            noise.quality = ParticleSystemNoiseQuality.Low;
-            noise.scrollSpeed = new ParticleSystem.MinMaxCurve(0.18f);
+            ParticleSystem.LimitVelocityOverLifetimeModule drag = particles.limitVelocityOverLifetime;
+            drag.enabled = directedPlume;
+            if (directedPlume)
+            {
+                ApplyDrift(velocity);
+                velocity.y = new ParticleSystem.MinMaxCurve(.091f, RiseByAge);
+                drag.limit = 1f;
+                drag.drag = .83f;
+                drag.multiplyDragByParticleSize = false;
+                drag.multiplyDragByParticleVelocity = true;
+                ParticleSystem.NoiseModule noise = particles.noise;
+                noise.enabled = false;
+            }
+            else
+            {
+                ConfigureAmbientMotion(velocity);
+            }
 
             ParticleSystem.ColorOverLifetimeModule color =
                 particles.colorOverLifetime;
             color.enabled = true;
             color.color = new ParticleSystem.MinMaxGradient(
-                CreateVisibilityGradient());
+                CreateVisibilityGradient(directedPlume));
 
             ParticleSystem.SizeOverLifetimeModule size =
                 particles.sizeOverLifetime;
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(
                 1f,
-                new AnimationCurve(
-                    new Keyframe(0f, 0.65f),
-                    new Keyframe(0.18f, 1.15f),
-                    new Keyframe(0.66f, 2.30f),
-                    new Keyframe(1f, 2.90f)));
+                directedPlume ? new AnimationCurve(
+                    new Keyframe(0f, .65f), new Keyframe(.20f, 1.05f),
+                    new Keyframe(.66f, 1.62f), new Keyframe(1f, 1.95f)) : new AnimationCurve(
+                    new Keyframe(0f, .65f), new Keyframe(.18f, 1.15f),
+                    new Keyframe(.66f, 2.30f), new Keyframe(1f, 2.90f)));
 
             DisableUnusedModules();
             ConfigureRenderer();
+        }
+
+        private void ApplyDrift(ParticleSystem.VelocityOverLifetimeModule velocity)
+        {
+            velocity.x = new ParticleSystem.MinMaxCurve(windDrift.x, WindByAge);
+            velocity.z = new ParticleSystem.MinMaxCurve(windDrift.y, WindByAge);
+        }
+
+        private void ConfigureAmbientMotion(ParticleSystem.VelocityOverLifetimeModule velocity)
+        {
+            velocity.x = new ParticleSystem.MinMaxCurve(-.012f, .018f);
+            velocity.y = new ParticleSystem.MinMaxCurve(.038f, .090f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-.018f, .018f);
+            ParticleSystem.NoiseModule noise = particles.noise;
+            noise.enabled = true;
+            noise.separateAxes = true;
+            noise.strengthX = new ParticleSystem.MinMaxCurve(.035f, .075f);
+            noise.strengthY = new ParticleSystem.MinMaxCurve(.018f, .045f);
+            noise.strengthZ = new ParticleSystem.MinMaxCurve(.035f, .075f);
+            noise.frequency = .34f;
+            noise.damping = true;
+            noise.octaveCount = 1;
+            noise.quality = ParticleSystemNoiseQuality.Low;
+            noise.scrollSpeed = new ParticleSystem.MinMaxCurve(.18f);
         }
 
         private void DisableUnusedModules()
@@ -353,30 +420,39 @@ namespace BarPromenade
 
         private void ConfigureRenderer()
         {
-            smokeRenderer.sharedMaterial =
-                CityNightResources.AtmosphereMaterial;
-            smokeRenderer.renderMode = ParticleSystemRenderMode.Billboard;
-            smokeRenderer.alignment = ParticleSystemRenderSpace.View;
+            Material volume = CityNightResources.BalconySmokeMaterial;
+            bool volumetric = volume.shader.isSupported;
+            smokeRenderer.sharedMaterial = volumetric ? volume : CityNightResources.AtmosphereMaterial;
+            smokeRenderer.renderMode = volumetric ? ParticleSystemRenderMode.Mesh : ParticleSystemRenderMode.Billboard;
+            smokeRenderer.alignment = volumetric ? ParticleSystemRenderSpace.World : ParticleSystemRenderSpace.View;
+            if (volumetric)
+            {
+                smokeRenderer.mesh = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+                smokeRenderer.SetActiveVertexStreams(new List<ParticleSystemVertexStream>
+                {
+                    ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.Center
+                });
+            }
             smokeRenderer.sortMode = ParticleSystemSortMode.Distance;
             smokeRenderer.minParticleSize = 0.006f;
             smokeRenderer.maxParticleSize = 0.14f;
-            smokeRenderer.enableGPUInstancing = true;
+            smokeRenderer.enableGPUInstancing = !volumetric;
             smokeRenderer.shadowCastingMode = ShadowCastingMode.Off;
             smokeRenderer.receiveShadows = false;
             smokeRenderer.lightProbeUsage = LightProbeUsage.Off;
             smokeRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             smokeRenderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
-            smokeRenderer.allowOcclusionWhenDynamic = true;
 
-            var properties = new MaterialPropertyBlock();
-            properties.SetColor(
-                BaseColorId,
-                new Color(0.86f, 0.91f, 0.85f, 1f));
-            properties.SetFloat(EdgePowerId, 1.35f);
-            properties.SetFloat(NoiseStrengthId, 0.52f);
-            properties.SetFloat(SoftParticleDistanceId, 0.16f);
-            smokeRenderer.SetPropertyBlock(properties);
+            if (!volumetric)
+            {
+                var properties = new MaterialPropertyBlock();
+                properties.SetColor(BaseColorId, new Color(0.86f, 0.91f, 0.85f, 1f));
+                properties.SetFloat(EdgePowerId, 1.35f);
+                properties.SetFloat(NoiseStrengthId, 0.52f);
+                properties.SetFloat(SoftParticleDistanceId, 0.16f);
+                smokeRenderer.SetPropertyBlock(properties);
+            }
         }
 
         private void FollowMouth()
@@ -418,7 +494,7 @@ namespace BarPromenade
             return checked((float)seconds);
         }
 
-        private static Gradient CreateVisibilityGradient()
+        private static Gradient CreateVisibilityGradient(bool directedPlume)
         {
             var gradient = new Gradient();
             gradient.SetKeys(
@@ -435,9 +511,9 @@ namespace BarPromenade
                 new[]
                 {
                     new GradientAlphaKey(0f, 0f),
-                    new GradientAlphaKey(1f, 0.06f),
-                    new GradientAlphaKey(0.82f, 0.38f),
-                    new GradientAlphaKey(0.48f, 0.78f),
+                    new GradientAlphaKey(directedPlume ? .91f : 1f, 0.06f),
+                    new GradientAlphaKey(directedPlume ? .64f : .82f, 0.38f),
+                    new GradientAlphaKey(directedPlume ? .29f : .48f, 0.78f),
                     new GradientAlphaKey(0f, 1f)
                 });
             return gradient;

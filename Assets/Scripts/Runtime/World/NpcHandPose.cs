@@ -189,6 +189,15 @@ namespace BarPromenade
             return Hand(isLeft).SetOwned(owner, Mathf.Clamp01(weight));
         }
 
+        internal bool SetOwnedGrip(UnityEngine.Object owner, bool isLeft, float weight, float thumbWeight)
+        {
+            if (!Finite(weight) || !Finite(thumbWeight)) throw new ArgumentOutOfRangeException(nameof(weight));
+            return Hand(isLeft).SetOwned(owner, Mathf.Clamp01(weight), Mathf.Clamp01(thumbWeight));
+        }
+
+        internal void MeasureCylindricalThumbTravel(bool isLeft, out Vector3 open, out Vector3 curled) =>
+            Hand(isLeft).MeasureCylindricalThumbTravel(out open, out curled);
+
         public bool ReleaseGrip(UnityEngine.Object owner, bool isLeft) => Hand(isLeft).Release(owner);
 
         public void ResetGrip()
@@ -263,6 +272,7 @@ namespace BarPromenade
             public float Weight { get; private set; } = -1f;
             public NpcHandGripKind Kind { get; private set; }
             private readonly int[] shapes;
+            private readonly bool[] thumbParts;
             private readonly string shapeName;
             private readonly Mesh[] meshes;
             private readonly int[] shapeCounts;
@@ -309,6 +319,7 @@ namespace BarPromenade
                 if (binding.Renderers == null || binding.Renderers.Count == 0)
                     throw new ArgumentException("An authored grip needs its existing hand renderers.");
                 shapes = new int[binding.Renderers.Count];
+                thumbParts = new bool[shapes.Length];
                 meshes = new Mesh[shapes.Length];
                 shapeCounts = new int[shapes.Length];
                 for (int part = 0; part < shapes.Length; part++)
@@ -317,6 +328,7 @@ namespace BarPromenade
                     if (renderer == null || !renderer.transform.IsChildOf(owner) || !owned.Add(renderer) || renderer.sharedMesh == null)
                         throw new ArgumentException("Grip renderers must be unique parts of this NPC.");
                     Mesh mesh = renderer.sharedMesh;
+                    thumbParts[part] = renderer.name.Contains("Thumb.", StringComparison.Ordinal);
                     meshes[part] = mesh;
                     shapeCounts[part] = mesh.blendShapeCount;
                     shapes[part] = -1;
@@ -358,10 +370,10 @@ namespace BarPromenade
                 return true;
             }
 
-            public bool SetOwned(UnityEngine.Object owner, float weight)
+            public bool SetOwned(UnityEngine.Object owner, float weight, float? thumbWeight = null)
             {
                 if (ReferenceEquals(gripOwner, null) || !ReferenceEquals(gripOwner, owner)) return false;
-                SetWeight(weight, ownedKind);
+                SetWeight(weight, ownedKind, thumbWeight);
                 return true;
             }
 
@@ -373,18 +385,20 @@ namespace BarPromenade
                 return true;
             }
 
-            public void SetWeight(float weight, NpcHandGripKind kind = NpcHandGripKind.Cylindrical)
+            public void SetWeight(float weight, NpcHandGripKind kind = NpcHandGripKind.Cylindrical, float? thumbWeight = null)
             {
                 RefreshShapes();
                 GetVariantShapes(kind);
                 foreach (KeyValuePair<NpcHandGripKind, int[]> variant in variantShapes)
-                    WriteWeights(variant.Value, variant.Key == kind ? weight : 0f);
-                WriteWeights(shapes, kind == NpcHandGripKind.Cylindrical ? weight : 0f);
+                    WriteWeights(variant.Value, variant.Key == kind ? weight : 0f,
+                        variant.Key == kind ? thumbWeight : null);
+                WriteWeights(shapes, kind == NpcHandGripKind.Cylindrical ? weight : 0f,
+                    kind == NpcHandGripKind.Cylindrical ? thumbWeight : null);
                 Kind = kind;
                 Weight = weight;
             }
 
-            private void WriteWeights(int[] indices, float weight)
+            private void WriteWeights(int[] indices, float weight, float? thumbWeight)
             {
                 // Sampling a body clip can restore renderer defaults without
                 // changing this owner's cached weight. Reconcile the actual
@@ -394,9 +408,10 @@ namespace BarPromenade
                     SkinnedMeshRenderer renderer = Binding.Renderers[i];
                     Mesh mesh = renderer != null ? renderer.sharedMesh : null;
                     int index = indices[i];
+                    float meshWeight = (thumbParts[i] ? thumbWeight ?? weight : weight) * 100f;
                     if (mesh != null && index >= 0 && index < mesh.blendShapeCount &&
-                        renderer.GetBlendShapeWeight(index) != weight * 100f)
-                        renderer.SetBlendShapeWeight(index, weight * 100f);
+                        renderer.GetBlendShapeWeight(index) != meshWeight)
+                        renderer.SetBlendShapeWeight(index, meshWeight);
                 }
             }
 
@@ -573,18 +588,57 @@ namespace BarPromenade
                 throw new InvalidOperationException("Pointing needs the hero's index surface.");
             }
 
+            public void MeasureCylindricalThumbTravel(out Vector3 open, out Vector3 curled)
+            {
+                RefreshShapes();
+                AnatomicalHandFrame frame = AnatomicalFrame;
+                Vector3 axis = (frame.FingerDirectionInHand + .55f * frame.ThumbDirectionInHand).normalized;
+                for (int part = 0; part < shapes.Length; part++)
+                {
+                    SkinnedMeshRenderer renderer = Binding.Renderers[part];
+                    if (!thumbParts[part] || !renderer.name.StartsWith("GEO_Thumb.", StringComparison.Ordinal)) continue;
+                    Vector3[] neutral = NeutralVerticesInHand(renderer, out Matrix4x4 meshToHand);
+                    Mesh mesh = renderer.sharedMesh;
+                    int shape = shapes[part];
+                    int lastFrame = mesh.GetBlendShapeFrameCount(shape) - 1;
+                    var delta = new Vector3[neutral.Length];
+                    mesh.GetBlendShapeFrameVertices(shape, lastFrame, delta, null, null);
+                    float tip = float.NegativeInfinity;
+                    foreach (Vector3 vertex in neutral) tip = Mathf.Max(tip, Vector3.Dot(vertex, axis));
+                    open = curled = Vector3.zero;
+                    int count = 0;
+                    for (int i = 0; i < neutral.Length; i++)
+                    {
+                        if (Vector3.Dot(neutral[i], axis) < tip - .003f) continue;
+                        open += neutral[i];
+                        curled += neutral[i] + meshToHand.MultiplyVector(delta[i]);
+                        count++;
+                    }
+                    open /= count;
+                    curled /= count;
+                    return;
+                }
+                throw new InvalidOperationException("Thumb contact requires the authored thumb and cylindrical grip.");
+            }
+
             private Vector3[] NeutralVerticesInHand(SkinnedMeshRenderer renderer)
+                => NeutralVerticesInHand(renderer, out _);
+
+            private Vector3[] NeutralVerticesInHand(SkinnedMeshRenderer renderer, out Matrix4x4 meshToHand)
             {
                 Mesh mesh = renderer.sharedMesh;
                 Transform[] bones = renderer.bones;
                 int bone = Array.IndexOf(bones, Binding.Hand);
                 if (bone < 0)
                     throw new InvalidOperationException("An anatomical hand mesh must retain its original hand bone.");
-                Matrix4x4 bindPose = mesh.bindposes[bone];
+                // Keep the bind-pose offset and scale in metres, dropping only
+                // the live world translation of the wrist itself.
+                Matrix4x4 wristToWorld = Binding.Hand.localToWorldMatrix;
+                wristToWorld.SetColumn(3, new Vector4(0f, 0f, 0f, 1f));
+                meshToHand = Matrix4x4.Rotate(Quaternion.Inverse(Binding.Hand.rotation)) * wristToWorld * mesh.bindposes[bone];
                 Vector3[] vertices = mesh.vertices;
-                Quaternion inverse = Quaternion.Inverse(Binding.Hand.rotation);
                 for (int index = 0; index < vertices.Length; index++)
-                    vertices[index] = inverse * Binding.Hand.TransformVector(bindPose.MultiplyPoint3x4(vertices[index]));
+                    vertices[index] = meshToHand.MultiplyPoint3x4(vertices[index]);
                 return vertices;
             }
         }

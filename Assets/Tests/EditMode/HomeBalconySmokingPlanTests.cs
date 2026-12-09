@@ -144,8 +144,8 @@ namespace BarPromenade.Tests.EditMode
                      0.001f)),
                 Is.False);
 
-            HomeBalconySmokingCameraPose shoulder = plan.EvaluateCamera(4d);
-            HomeBalconySmokingCameraPose face = plan.EvaluateCamera(22d);
+            HomeBalconySmokingCameraPose shoulder = plan.EvaluateCamera(0d);
+            HomeBalconySmokingCameraPose face = plan.EvaluateCamera(HomeBalconySmokingTimeline.EnterDurationSeconds + 14d);
             Assert.That(shoulder.Position.x, Is.LessThan(plan.EntryRootPosition.x));
             Assert.That(shoulder.Position.z, Is.LessThan(plan.EntryRootPosition.z));
             Assert.That(Vector3.Dot(shoulder.Rotation * Vector3.forward, Vector3.right),
@@ -156,22 +156,22 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(Vector2.Distance(new Vector2(face.Position.x, face.Position.z),
                 new Vector2(plan.EntryRootPosition.x, plan.EntryRootPosition.z)),
                 Is.EqualTo(HomeBalconySmokingPlan.CameraFaceRadius).Within(.0001f));
-            Assert.That(plan.EvaluateCamera(42d).Position, Is.EqualTo(shoulder.Position));
+            Assert.That(plan.EvaluateCamera(HomeBalconySmokingTimeline.EnterDurationSeconds + 34d).Position, Is.EqualTo(shoulder.Position));
             Assert.That(() => plan.EvaluateCamera(double.NaN),
                 Throws.TypeOf<System.ArgumentOutOfRangeException>());
             Vector3 previous = shoulder.Position;
             for (int sample = 1; sample <= 38 * 60; sample++)
             {
-                HomeBalconySmokingCameraPose pose = plan.EvaluateCamera(4d + sample / 60d);
+                HomeBalconySmokingCameraPose pose = plan.EvaluateCamera(sample / 60d);
                 Assert.That(pose.Position.z, Is.LessThan(plan.EntryRootPosition.z));
                 Assert.That(pose.Position.x, Is.InRange(5.2f, 7.23f));
-                Assert.That(Vector3.Distance(previous, pose.Position), Is.LessThan(.004f));
+                Assert.That(Vector3.Distance(previous, pose.Position), Is.LessThan(.028f));
                 previous = pose.Position;
             }
         }
 
         [Test]
-        public void AnimationDefinition_UsesAll64FramesAndSlowLoopHolds()
+        public void AnimationDefinition_UsesTheLightingClipAndAnEvenRestLoop()
         {
             HomeInteriorLayoutPlan interior =
                 HomeInteriorLayoutPlanner.Generate();
@@ -186,41 +186,41 @@ namespace BarPromenade.Tests.EditMode
 
             Assert.That(
                 definition.EnterClipName,
-                Is.EqualTo("SmokeEnter"));
+                Is.EqualTo("BalconyLight"));
             Assert.That(
                 definition.LoopClipName,
-                Is.EqualTo("SmokeLoop"));
+                Is.EqualTo("BalconySmokeRest"));
             Assert.That(
                 definition.ExitClipName,
                 Is.EqualTo("SmokeExit"));
-            Assert.That(definition.EnterFrameCount, Is.EqualTo(24));
+            Assert.That(definition.EnterFrameCount, Is.EqualTo(HomeBalconySmokingPlan.LightingFrameCount));
             Assert.That(
                 definition.EnterFramesPerSecond,
                 Is.EqualTo(6f));
             Assert.That(definition.LoopFrameCount, Is.EqualTo(24));
             Assert.That(
                 definition.LoopFramesPerSecond,
-                Is.EqualTo(6f));
+                Is.EqualTo(4f));
             Assert.That(definition.ExitFrameCount, Is.EqualTo(16));
             Assert.That(
-                definition.ExitFramesPerSecond,
-                Is.EqualTo(8f));
-            Assert.That(definition.TotalFrameCount, Is.EqualTo(64));
+                definition.ExitFrameCount / definition.ExitFramesPerSecond,
+                Is.EqualTo(HomeBalconySmokingTimeline.ExitDurationSeconds).Within(.001f));
+            Assert.That(definition.TotalFrameCount, Is.EqualTo(124));
             Assert.That(
                 definition.LoopDurationSeconds,
-                Is.EqualTo(9.5d).Within(0.0001d));
+                Is.EqualTo(6d).Within(0.0001d));
             Assert.That(
                 definition.GetLoopFrameExtraHoldSeconds(3),
-                Is.EqualTo(2f));
+                Is.Zero);
             Assert.That(
                 definition.GetLoopFrameExtraHoldSeconds(11),
-                Is.EqualTo(0.65f));
+                Is.Zero);
             Assert.That(
                 definition.GetLoopFrameExtraHoldSeconds(14),
-                Is.EqualTo(0.55f));
+                Is.Zero);
             Assert.That(
                 definition.GetLoopFrameExtraHoldSeconds(23),
-                Is.EqualTo(2.30f));
+                Is.Zero);
         }
 
         private static void AssertFinite(Vector3 value)

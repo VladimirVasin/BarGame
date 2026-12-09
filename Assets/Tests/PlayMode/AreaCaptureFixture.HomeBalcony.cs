@@ -85,7 +85,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(home.Smoking.OwnsInteraction, Is.True);
                 yield return WaitHomeBalcony(() => home.AnimatedInteraction.Phase ==
                     PlayerAnimatedInteractionPhase.Looping, "smoking loop");
-                HomeBalconySmokingCameraPose shoulder = home.SmokingPlan.EvaluateCamera(4d);
+                HomeBalconySmokingCameraPose shoulder = home.SmokingPlan.EvaluateCamera(0d);
                 Assert.That(shoulder.OrbitFraction, Is.Zero);
                 Vector3 shoulderFromHero = shoulder.Position - home.SmokingPlan.EntryRootPosition;
                 Assert.That(shoulderFromHero.x, Is.LessThan(-.5f));
@@ -94,9 +94,10 @@ namespace BarPromenade.Tests.PlayMode
                     "The shoulder shot must look materially out into the city.");
                 AssertBalconyLiveCamera(home);
 
-                int start = home.Smoking.Definition.LoopStartFrame;
-                yield return WaitHomeBalcony(() => home.AnimatedInteraction.FrameIndex - start ==
-                    HomeBalconySmokingPlan.InhaleHoldLoopFrame, "held cigarette-to-mouth contact");
+                yield return WaitHomeBalcony(() => home.AnimatedInteraction.NestedLoopActionPhase ==
+                    PlayerAnimatedInteractionPhase.Entering && home.AnimatedInteraction.NestedLoopActionClipProgress >= .46f,
+                    "held cigarette-to-mouth contact");
+                yield return new WaitForFixedUpdate();
                 var hero = (Player3DCharacterPresentation)home.Player.Visual;
                 Transform mouth = hero.Registry.Anchors.Mouth;
                 Transform cigarette = hero.Registry.Anchors.RightCigarette;
@@ -106,8 +107,9 @@ namespace BarPromenade.Tests.PlayMode
                 CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, "balcony-05-inhale-right-shoulder");
                 CaptureBalconyInhaleProfile(home);
                 AssertSmokingFingerGrip(hero.Registry, cigarette);
-                float mouthError = Vector3.Distance(mouth.position, cigarette.position);
-                Assert.That(mouthError, Is.LessThanOrEqualTo(.035f),
+                float mouthError = Vector3.Distance(mouth.position - mouth.up * HomeBalconySmokingInteraction.FilterInsertionDepth,
+                    home.Smoking.FilterEnd);
+                Assert.That(mouthError, Is.LessThanOrEqualTo(.008f),
                     "The imported live cigarette must reach the mouth rather than the forehead: " + mouthError);
                 Assert.That(Vector3.Dot(mouth.up.normalized, cigarette.up.normalized), Is.GreaterThan(.8f),
                     "The cigarette ember must point away from the face during the drag.");
@@ -117,11 +119,11 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(Vector3.Angle(forearm.up, hand.up), Is.LessThanOrEqualTo(40f),
                     "The imported smoking hand must continue the forearm instead of folding back on itself.");
 
-                yield return WaitHomeBalcony(() => home.AnimatedInteraction.FrameIndex - start >= 21,
+                yield return WaitHomeBalcony(() => !home.AnimatedInteraction.IsNestedLoopActionActive,
                     "calm exhale for face view");
                 // Sample the existing presentation clock only: the imported rig
                 // stays in its genuine calm loop, with no alternate hero/camera.
-                AdvanceBalconyCameraClock(home, 22d);
+                AdvanceBalconyCameraClock(home, HomeBalconySmokingTimeline.EnterDurationSeconds + 14d);
                 yield return null;
                 HomeBalconySmokingCameraPose profile = home.SmokingPlan.EvaluateCamera(
                     home.Smoking.Timeline.PresentationElapsedSeconds);
@@ -138,12 +140,12 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(mouthViewport.y, Is.InRange(.1f, .9f));
                 CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, "balcony-06-right-profile");
                 CaptureBalconyRearCity(home, rearCity);
-                AdvanceBalconyCameraClock(home, 36d);
+                AdvanceBalconyCameraClock(home, HomeBalconySmokingTimeline.EnterDurationSeconds + 33d);
                 yield return null;
                 AssertBalconyLiveCamera(home);
-                HomeBalconySmokingCameraPose returned = home.SmokingPlan.EvaluateCamera(36d);
+                HomeBalconySmokingCameraPose returned = home.SmokingPlan.EvaluateCamera(HomeBalconySmokingTimeline.EnterDurationSeconds + 33d);
                 Assert.That(Vector3.Distance(returned.Position, shoulder.Position), Is.LessThan(.0001f));
-                Assert.That(Vector3.Distance(home.SmokingPlan.EvaluateCamera(42d).Position, shoulder.Position),
+                Assert.That(Vector3.Distance(home.SmokingPlan.EvaluateCamera(HomeBalconySmokingTimeline.EnterDurationSeconds + 38d).Position, shoulder.Position),
                     Is.LessThan(.0001f), "The next orbit begins at the same shoulder pose.");
                 CaptureCurrentCamera(Camera.main, SceneIds.HomeInterior, "balcony-07-return-to-city");
 
@@ -446,7 +448,7 @@ namespace BarPromenade.Tests.PlayMode
             {
                 // Inspect the live held inhale from the profile angle too;
                 // leave the genuine presentation clock and rig untouched.
-                HomeBalconySmokingCameraPose profile = home.SmokingPlan.EvaluateCamera(22d);
+                HomeBalconySmokingCameraPose profile = home.SmokingPlan.EvaluateCamera(HomeBalconySmokingTimeline.EnterDurationSeconds + 14d);
                 camera.transform.SetPositionAndRotation(home.Room.TransformPoint(profile.Position),
                     home.Room.rotation * profile.Rotation);
                 camera.fieldOfView = HomeBalconySmokingPlan.CameraFieldOfView;

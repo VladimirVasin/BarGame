@@ -114,6 +114,10 @@ namespace BarPromenade
         RainOnCanvas,
         RainOnSheet,
         RainOnStone,
+        BalconyPackDraw,
+        BalconyCigaretteDraw,
+        BalconyLighterStrike,
+        BalconyLighterIgnite,
         Count
     }
 
@@ -992,7 +996,15 @@ namespace BarPromenade
             new RetroSfxDefinition(RetroSfxId.RainOnSheet, RetroSfxCategory.World,
                 .13f, .28f, 1f, 2, .04f, 1, 4096, 6000f, .12f, 160, 3),
             new RetroSfxDefinition(RetroSfxId.RainOnStone, RetroSfxCategory.World,
-                .09f, .23f, 1f, 2, .04f, 1, 4096, 4000f, .13f, 160, 3)
+                .09f, .23f, 1f, 2, .04f, 1, 4096, 4000f, .13f, 160, 3),
+            new RetroSfxDefinition(RetroSfxId.BalconyPackDraw, RetroSfxCategory.World,
+                .32f, .30f, .84f, 1, .05f, 1, 4096, 4100f, 0f, 78),
+            new RetroSfxDefinition(RetroSfxId.BalconyCigaretteDraw, RetroSfxCategory.World,
+                .20f, .26f, .84f, 1, .05f, 1, 4096, 5400f, 0f, 78),
+            new RetroSfxDefinition(RetroSfxId.BalconyLighterStrike, RetroSfxCategory.World,
+                .13f, .40f, .86f, 1, .05f, 1, 4096, 7100f, 0f, 74),
+            new RetroSfxDefinition(RetroSfxId.BalconyLighterIgnite, RetroSfxCategory.World,
+                .19f, .41f, .86f, 1, .05f, 1, 4096, 7100f, 0f, 74)
         };
 
         public static int Count => definitions.Length - 1;
@@ -1436,6 +1448,11 @@ namespace BarPromenade
                 case RetroSfxId.HandsetSeat:
                 case RetroSfxId.PayphoneKey:
                     return StreetUtilityContact(id,time,duration,ref noiseState,detune);
+                case RetroSfxId.BalconyPackDraw:
+                case RetroSfxId.BalconyCigaretteDraw:
+                case RetroSfxId.BalconyLighterStrike:
+                case RetroSfxId.BalconyLighterIgnite:
+                    return BalconySmokingContact(id, time, duration, ref noiseState);
                 case RetroSfxId.RefrigeratorSeal:
                     return GenerateRefrigeratorSeal(
                         time,
@@ -1753,6 +1770,33 @@ namespace BarPromenade
                     return .54f*Strike(0f,1080f,145f,.75f)+.18f*Strike(.009f,530f,110f,.35f);
                 default: return 0f;
             }
+        }
+
+        private static float BalconySmokingContact(RetroSfxId id, float time, float duration, ref uint state)
+        {
+            float noise = NextNoise(ref state);
+            if (id == RetroSfxId.BalconyPackDraw)
+            {
+                float fold = .74f + .26f * Mathf.Sin(75f * time + Mathf.Sin(44f * time));
+                return noise * fold * (.55f * Envelope(time, duration, .035f, 2.1f) +
+                    .39f * Envelope(time - .091f, .16f, .006f, 2.7f)) +
+                    MetalModes(time, 195f, 1f) * .10f * Envelope(time, .19f, .004f, 3f);
+            }
+            if (id == RetroSfxId.BalconyCigaretteDraw)
+            {
+                float paper = .63f + .37f * Mathf.Sin(95f * time + 1.2f * Mathf.Sin(36f * time));
+                return noise * paper * (.65f * Envelope(time, .16f, .011f, 1.8f) +
+                    .34f * Envelope(time - .105f, .045f, .002f, 3.8f));
+            }
+
+            float strike = (.69f * noise + .28f * MetalModes(time, 1720f, 1f)) *
+                (.92f * Envelope(time, .061f, .001f, 4f) +
+                 .69f * Envelope(time - .019f, .038f, .001f, 4f) +
+                 .32f * Envelope(time - .035f, .029f, .001f, 4f));
+            float flame = id == RetroSfxId.BalconyLighterIgnite
+                ? (.31f * noise + .10f * Mathf.Sin(1530f * time)) * Envelope(time - .028f, .13f, .008f, 3.5f)
+                : 0f;
+            return strike + flame;
         }
 
         private static float MetalModes(float time, float frequency, float detune) =>

@@ -10,14 +10,17 @@ namespace BarPromenade
     /// </summary>
     public sealed class HomeBalconySmokingTimeline
     {
-        public const float EnterDurationSeconds = 4f;
+        public const float EnterDurationSeconds = HomeBalconySmokingPlan.LightingFrameCount /
+            HomeBalconySmokingPlan.EnterFramesPerSecond;
         public const float CameraHoldSeconds = 0.35f;
-        public const float CameraArrivalSeconds = 3.60f;
+        public const float CameraArrivalSeconds = 2.85f;
         public const float MusicFadeInSeconds = 3.20f;
-        public const float ExitDurationSeconds = 2f;
+        public const float ExitDurationSeconds = 2.75f;
+        public const float CigaretteBurnSeconds = 84f;
 
         private double phaseElapsedSeconds;
         private double presentationElapsedSeconds;
+        private double smokingElapsedSeconds;
 
         public PlayerAnimatedInteractionPhase Phase
         {
@@ -29,6 +32,8 @@ namespace BarPromenade
 
         public double PresentationElapsedSeconds =>
             presentationElapsedSeconds;
+
+        public float CigaretteBurnProgress => Mathf.Clamp01((float)(smokingElapsedSeconds / CigaretteBurnSeconds));
 
         public float CameraBlend => EvaluateCameraBlend(
             Phase,
@@ -53,6 +58,7 @@ namespace BarPromenade
             }
 
             presentationElapsedSeconds = 0d;
+            smokingElapsedSeconds = 0d;
             SetPhase(PlayerAnimatedInteractionPhase.Entering);
             return true;
         }
@@ -90,12 +96,15 @@ namespace BarPromenade
 
             phaseElapsedSeconds += deltaTime;
             presentationElapsedSeconds += deltaTime;
+            if (Phase == PlayerAnimatedInteractionPhase.Looping)
+                smokingElapsedSeconds += deltaTime;
         }
 
         public void Reset()
         {
             SetPhase(PlayerAnimatedInteractionPhase.Idle);
             presentationElapsedSeconds = 0d;
+            smokingElapsedSeconds = 0d;
         }
 
         public static bool IsSafeExitLoopFrame(

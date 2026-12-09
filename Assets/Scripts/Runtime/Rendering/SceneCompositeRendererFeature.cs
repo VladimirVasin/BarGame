@@ -26,6 +26,7 @@ namespace BarPromenade.Rendering
         private WarehouseFanVolumePass volumePass;
         private AlpineVillageLightVolumePass villageVolumePass;
         private MothersHouseLightVolumePass mothersHouseVolumePass;
+        private OutdoorFogPass outdoorFogPass;
         private bool volumeScheduled;
         private bool villageVolumeScheduled;
         private bool mothersHouseVolumeScheduled;
@@ -43,6 +44,7 @@ namespace BarPromenade.Rendering
             volumeScheduled && volumePass != null && volumePass.LastLightIndex >= 0 ||
             villageVolumeScheduled && villageVolumePass != null && villageVolumePass.LastSourceCount > 0 ||
             mothersHouseVolumeScheduled && mothersHouseVolumePass != null && mothersHouseVolumePass.LastSourceCount > 0;
+        internal Vector2Int DebugOutdoorFogResolution => outdoorFogPass?.LastResolution ?? Vector2Int.zero;
         internal Vector2Int DebugCleanVolumeResolution => mothersHouseVolumeScheduled
             ? mothersHouseVolumePass?.LastResolution ?? Vector2Int.zero : villageVolumeScheduled
             ? villageVolumePass?.LastResolution ?? Vector2Int.zero
@@ -84,6 +86,8 @@ namespace BarPromenade.Rendering
             villageVolumePass = new AlpineVillageLightVolumePass();
             mothersHouseVolumePass?.Dispose();
             mothersHouseVolumePass = new MothersHouseLightVolumePass();
+            outdoorFogPass?.Dispose();
+            outdoorFogPass = new OutdoorFogPass();
             toiletUnderwaterPass?.Dispose();
             coldFrostPass?.Dispose();
             nameplatePass?.Dispose();
@@ -130,6 +134,9 @@ namespace BarPromenade.Rendering
                 cameraData.cameraType == CameraType.Game &&
                 cameraData.resolveFinalTarget &&
                 compositeMaterial != null;
+            if (outdoorFogPass != null && outdoorFogPass.Setup(cameraData.camera,
+                    present && cameraData.renderType == CameraRenderType.Base && GraphicsEffectsSettings.CleanVolumeEnabled))
+                renderer.EnqueuePass(outdoorFogPass);
             int outputWidth = cameraData.cameraTargetDescriptor.width;
             int outputHeight = cameraData.cameraTargetDescriptor.height;
             float aspectFraction = 1f;
@@ -284,6 +291,8 @@ namespace BarPromenade.Rendering
             villageVolumePass = null;
             mothersHouseVolumePass?.Dispose();
             mothersHouseVolumePass = null;
+            outdoorFogPass?.Dispose();
+            outdoorFogPass = null;
             globalsPass = null;
             streetRangePass?.Dispose();
             streetRangePass = null;
@@ -370,6 +379,7 @@ namespace BarPromenade.Rendering
                         passData.LocalLights.BindGlobals(context.cmd);
                         context.cmd.SetGlobalInt(InteriorAirCountId, passData.InteriorAirCount);
                         context.cmd.SetGlobalInt(SurfaceReflectionCountId, passData.SurfaceReflectionCount);
+                        context.cmd.SetGlobalInt(OutdoorFogPass.ActiveId, 0);
                     });
             }
         }

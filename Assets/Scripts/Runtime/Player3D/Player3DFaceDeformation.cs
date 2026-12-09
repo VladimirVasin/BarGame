@@ -74,6 +74,12 @@ namespace BarPromenade
 
         internal void SetJaw(float opening) => SetWeight(jaw, opening);
 
+        internal void SetMouth(float opening, float pucker)
+        {
+            SetJaw(opening);
+            SetWeight(purse, pucker);
+        }
+
         private float Read(int index) => index >= 0 ? renderer.GetBlendShapeWeight(index) : 0f;
 
         private void Set(float jawWeight = 0f, float lidWeight = 0f, float eyeWeight = 0f,

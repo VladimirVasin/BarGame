@@ -684,6 +684,12 @@ namespace BarPromenade
 
         internal void SetActionJaw(float opening) => faceDeformation?.SetJaw(opening);
 
+        internal void SetContextualMouth(object owner, float opening, float pucker)
+        {
+            if (owner != null && ReferenceEquals(contextualFaceOwner, owner) && !HasSpeechFace)
+                faceDeformation?.SetMouth(opening, pucker);
+        }
+
         /// <summary>
         /// Acquires or updates a facial override belonging to one interaction.
         /// Other owners cannot replace it. Suppressing soil changes only the

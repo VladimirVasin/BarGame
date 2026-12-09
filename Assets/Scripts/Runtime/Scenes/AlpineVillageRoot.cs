@@ -1037,11 +1037,7 @@ namespace BarPromenade
                 AlpineVillageWeatherRules.PrecipitationKind,
                 IsSheltered());
 
-            // The city's fog, verbatim - same component, same shared
-            // atmosphere material, same 36-sheet cap. The village's own warm
-            // haze keeps doing the distance; these do the metre in front of
-            // the hero, which is what a bulb hanging over a lane needs in
-            // order to have anything to glow into.
+            // The village weather still sets the distance haze and shelter state.
             var fogObject = new GameObject("Village Fog Field");
             fogObject.transform.SetParent(transform, false);
             Fog = fogObject.AddComponent<CityFogField>();
@@ -1049,6 +1045,7 @@ namespace BarPromenade
                 Player.GameObject.transform,
                 CityNightResources.AtmosphereMaterial,
                 Plan.Seed);
+            Fog.BindOutdoorVolume(areaCamera, Rendering.OutdoorFogProfile.AlpineVillage);
 
             Weather = gameObject.AddComponent<CityWeatherController>();
             Weather.Initialize(

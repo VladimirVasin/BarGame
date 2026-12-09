@@ -25,6 +25,7 @@ namespace BarPromenade
         private static readonly int FogMotionId = Shader.PropertyToID("_FogMotion");
         private static readonly int StreetObserverId = Shader.PropertyToID("_StreetObserver");
         private static readonly int StreetFlowId = Shader.PropertyToID("_StreetFlow");
+        private static readonly int OutdoorFogFallbackId = Shader.PropertyToID("_OutdoorFogFallback");
 
         [SerializeField] private ParticleSystem particles;
         [SerializeField] private ParticleSystemRenderer fogRenderer;
@@ -35,6 +36,7 @@ namespace BarPromenade
         private MaterialPropertyBlock properties;
         private Vector2 windDrift;
         private bool streetVolumes;
+        private bool hasOutdoorVolume;
         private Vector2 flowOffset;
 
         public bool IsInitialized { get; private set; }
@@ -44,6 +46,7 @@ namespace BarPromenade
         public ParticleSystem Particles => particles;
         public ParticleSystemRenderer FogRenderer => fogRenderer;
         public float LayerOpacityMultiplier { get; private set; } = 1f;
+        internal Vector2 FlowOffset => flowOffset;
 
         public void Initialize(
             Transform playerTransform,
@@ -54,6 +57,14 @@ namespace BarPromenade
 
         internal void InitializeStreet(Transform playerTransform, int seed)
             => Initialize(playerTransform, CityNightResources.StreetFogMaterial, seed, true, true);
+
+        internal void BindOutdoorVolume(Camera camera, Rendering.OutdoorFogProfile profile)
+        {
+            Rendering.OutdoorFogCamera.Bind(camera, this, profile);
+            hasOutdoorVolume = true;
+            properties.SetFloat(OutdoorFogFallbackId, 1f);
+            fogRenderer.SetPropertyBlock(properties);
+        }
 
         private void Initialize(Transform playerTransform, Material fogMaterial, int seed,
             bool useCityLayers, bool streetVolumes)
@@ -81,7 +92,13 @@ namespace BarPromenade
         /// <summary>City air follows the same wind as rain, at a slower bounded drift.</summary>
         public void SetWindDrift(Vector2 horizontalMetersPerSecond)
         {
-            if (!IsInitialized || !CityLayers) return;
+            if (!IsInitialized) return;
+            if (!CityLayers)
+            {
+                if (hasOutdoorVolume)
+                    windDrift = Vector2.ClampMagnitude(horizontalMetersPerSecond * .32f, 1.15f);
+                return;
+            }
             Vector2 next = streetVolumes
                 ? Vector2.ClampMagnitude(horizontalMetersPerSecond * .48f, 1.35f)
                 : Vector2.ClampMagnitude(horizontalMetersPerSecond * .14f, .45f);
@@ -149,7 +166,7 @@ namespace BarPromenade
             }
 
             PositionEmitter();
-            if (streetVolumes && !isSheltered && fogRenderer.enabled)
+            if ((streetVolumes || hasOutdoorVolume) && !isSheltered && fogRenderer.enabled)
             {
                 // Integrate in texture cycles so a wind direction change cannot jump the field.
                 flowOffset += windDrift * (Time.deltaTime / 36f);

@@ -571,12 +571,7 @@ namespace BarPromenade
                     .RainIntensity,
                 CityPrecipitationKind.Snow);
 
-            // The city's fog, verbatim: same component, same shared
-            // atmosphere material, same 36-sheet cap. Distance haze alone
-            // fades the mountain out without ever putting anything IN the
-            // air between the hero and it, and that is what read as a fade
-            // rather than as weather. Built before the weather owner,
-            // which clears it under the tunnel and the terminal roof.
+            // The weather owner suspends the exterior air under the tunnel and terminal roof.
             GameObject fogObject = new GameObject("Mountain Fog Field");
             fogObject.transform.SetParent(transform, false);
             Fog = fogObject.AddComponent<CityFogField>();
@@ -584,6 +579,7 @@ namespace BarPromenade
                 Player.GameObject.transform,
                 CityNightResources.AtmosphereMaterial,
                 Plan.Seed);
+            Fog.BindOutdoorVolume(camera, Rendering.OutdoorFogProfile.MountainRoad);
 
             // No rain bed up here: snow is silent, and what the climb sounds
             // like is the wind driving it sideways.

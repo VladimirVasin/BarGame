@@ -188,8 +188,8 @@
 - **Accepted exceptions 2026-11-03/2026-11-05/2026-11-11,user — City visibility/night:**
   City streets and the Home balcony share Exp2 .030, a 96 m radius and a 16–56 m Gaussian band. Night dims sky/fill/haze/reflections;fixed practicals stay.
   Accepted 2026-11-26, user: City street fog leaves 6.5 m clear around hero and camera,
-  rising to full local strength at 11 m. Depth-clipped ellipsoids drift on two R8 scales
-  out to 22 m at 35% opacity. Surface depth keeps rock and walls clear through 10 m. Per-volume opacity caps at .006 to 34 m, .02 at 56–60 m. Full haze by 90 m. Returning indoors restores the room camera.
+  rising to full local strength at 11 m. The City street and balcony fallback uses depth-clipped ellipsoids on two R8 scales out to 22 m. Surface depth preserves nearby walls and rock. Full distance haze by 90 m. Returning indoors restores the room camera.
+  The four outdoor cameras use a shared depth-clipped fog integral with per-area reach and the existing shelter owner. One capped `320×180` buffer feeds a depth-aware resolve. A completed resolve suppresses the camera's particle fallback and supplies the same moving density to shadowed local-light scattering. Disabling volumetric light restores the particles. Exp2 remains the owner of distance visibility and the local-light pass retains its selected source bounds.
   The fishing pier alone reveals the island, beams and sea glint. Mainland skyline/windows/glow
   fade 6–10 m from the checkpoint and 6–12 m from the village cliff. Outside, all vanish.
   City roads, traffic and mountains retain physical depth. Mountain Road keeps its own valley silhouette and lights. Cached refs/MPBs avoid
@@ -463,9 +463,11 @@
   curled; palm/wrist/canonical socket rest stay. Socket delta is Smoke-only.
   Shared NpcHandPose reapplies after clip samples; reveal/flick blend and owned
   completion/cancel/disable cleanup restore the preceding grip. No hand/rig swap.
-  Camera48°:37°/radius1.16m/height1.64m→125°/1m/1.70m;38s continuous clock:
-  6s shoulder/12s outward/2s profile/12s return/6s shoulder. Profile meets exhale;
-  city bias1.05→.20m; existing drift/entry/2s return share ownership.
+  Camera48°:37°/radius1.16m/height1.64m→125°/1m/1.70m on a 38s orbit.
+  The lighting shot lowers to the pack and rises to the lips before joining
+  the orbit. Mouse capture adds ±8° yaw and ±5° pitch. Alt frees the cursor.
+  Paper shortens at the ember over 84s. Each second deep draw adds an ashtray
+  flick on the planted right arm. Burnout queues the calm exit.
   Home omits eave/fascia/north visual return; real shell/City roof/rain shelter/
   guards stay. Door casings clear structural reveals/header31mm and stand31mm
   proud of facade skin. Four imported wood/glass panels fold room-side; shared
@@ -5807,28 +5809,24 @@
   and contact shadows visible while `PlayerMotor` walks the physical root
   through the existing
   CharacterController/walkable constraint to the explicit entry point and
-  turns it along `+X`, out toward the reconstructed city. Only exact entry
-  alignment begins continuous sampling of `SmokeEnter`, `SmokeLoop` and
-  `SmokeExit` on that same rig. A separately authored exit root, pelvis and
-  facing receive the ordinary rig before control returns; entry and exit may
-  currently coincide without sharing one implicit stand anchor. The cigarette
-  prop follows the serialized `SOCKET_Cigarette.R` bone. A visual-only worn
-  enamel ashtray is composed permanently with the balcony at Home-local
-  `(7.25, 1.12, -1.67)`: its base rests on the outer rail cap and its dish
-  covers the ember at the authored exit flick. It is not owned by the
-  interaction or registered with the rail dither group, so it remains visible
-  before, during and after smoking. Real mesh and contact shadows remain active
-  throughout because no alternate player renderer is introduced. Existing
-  loop-local frames `3`, `11`, `14` and `23` produce the
-  `9.5 s` rest/drag/breath/exhale cadence without duplicate art. A bounded
-  deterministic ParticleSystem starts one gray-green burst at loop-local frame
-  `16` from the registered mouth socket. Its emitter follows the animated mouth
-  without inheriting the FBX bone scale, while world-space particles drift
-  cityward and finish fading before the next loop. Exit stops new emission but
-  lets the detached plume dissipate until owned cleanup. A second `E` queues
-  immediately but reaches the exit sequence only at calm loop-local frames
-  `0-3` or `21-23`, so no active drag or smoke plume is cut. Camera staging is owned by the accepted
-  2026-10-30 balcony decision above. A separate non-spatial
+  turns it along `+X`. Exact alignment plays `BalconyLight`, then rests in
+  `BalconySmokeRest` and eventually plays `SmokeExit`. The supplemental Home
+  bank uses the production rig. The 16s entry gives the pocket pull and wrist
+  lift their own stages. Measured palms seat the pack and lighter at different
+  offsets. The left elbow follows the held grip and the right hand aligns its
+  pinch to the filter. Grip, top and front anchors keep both props upright at
+  contact. The same cigarette rests in the open pack and follows the pinching
+  hand. The measured thumb flexes twice while the fingers hold the lighter.
+  Each strike drives a lip pose and owned `SfxWorld` cue. The camera moves in
+  at fixed FOV for the strikes and pulls back after ignition.
+  Pack and filter contacts use the same sound pool. `BalconyDeepDraw`
+  plays as a nested action with a locally selected 4.4–5.8s duration.
+  A late two-bone contact seats the filter 9mm into the mouth anchor and the
+  contextual face purses the lips. `BalconyExhale` plays after lighting and each
+  draw. Small puffs launch down the live mouth axis and lose speed
+  before buoyancy and balcony wind develop. They use shared 3D fog density and
+  clip at depth. The camera follows ash flecks from tip to tray on each flick.
+  Second E or burnout waits for calm loop frames `0-3` or `21-23`. The non-spatial
   `HomeSmokingMusicPlayer` loads only the optional user-supplied
   `Resources/Audio/SmokingMusic/smoking_theme`. It obeys the shared mixing
   rule rather than the timeline: it waits for the apartment theme to finish

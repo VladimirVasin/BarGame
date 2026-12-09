@@ -9,6 +9,7 @@ Shader "Bar Promenade/City Atmosphere Particle"
         _FogMotion("City Layer Motion", Vector) = (0, 0, 0, 0)
         _ReceiveCitySkyFill("Weather receives City sky fill", Float) = 0
         [HideInInspector] _RainContactFade("Near rain centre and range", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OutdoorFogFallback("Outdoor fog fallback", Float) = 0
     }
 
     SubShader
@@ -57,7 +58,9 @@ Shader "Bar Promenade/City Atmosphere Particle"
                 float4 _FogMotion;
                 half _ReceiveCitySkyFill;
                 float4 _RainContactFade;
+                float _OutdoorFogFallback;
             CBUFFER_END
+            int _OutdoorVolumeActive;
 
             struct Attributes
             {
@@ -109,6 +112,7 @@ Shader "Bar Promenade/City Atmosphere Particle"
             half4 AtmosphereFragment(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                if (_OutdoorVolumeActive != 0 && _OutdoorFogFallback > .5) discard;
 
                 half2 centered = input.uv * 2.0h - 1.0h;
                 half radius = length(centered);

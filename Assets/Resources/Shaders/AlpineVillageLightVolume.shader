@@ -12,6 +12,7 @@ Shader "Hidden/BarPromenade/Alpine Village Local Lit Air"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/RealtimeLights.hlsl"
         #define BAR_PROMENADE_LOCAL_LIGHT_SHADOWS 1
         #include "AlpineVillageLocalLighting.hlsl"
+        #include "OutdoorFogDensity.hlsl"
         TEXTURE2D_X_FLOAT(_AlpineAirDepth);
         TEXTURE2D_X(_AlpineAirVolume);
         float4 _AlpineAirTexelSize;
@@ -104,10 +105,12 @@ Shader "Hidden/BarPromenade/Alpine Village Local Lit Air"
                     float shadow = AlpineLocalShadowVisibility(lightIndex, world);
                     float nearToFarZ = max(-TransformWorldToView(world).z - _ProjectionParams.y, 0);
                     float visibility = ComputeFogIntensity(ComputeFogFactorZ0ToFar(nearToFarZ));
-                    // Local scattering adds light; the existing village fog
-                    // continues to own visibility and all weather timing.
+                    float density = 1;
+                    [branch] if (_OutdoorVolumeActive != 0)
+                        density = lerp(.70, 1.30, OutdoorFogDensity(world));
+                    // The selected fixtures light the same drifting density as the exterior haze.
                     sum += radiance / (1 + peak * .35) *
-                        (segment * .012 * visibility * shadow * _AlpineLocalLightOptions[lightIndex].x);
+                        (segment * .012 * visibility * shadow * density * _AlpineLocalLightOptions[lightIndex].x);
                 }
             }
             return sum;

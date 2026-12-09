@@ -26,7 +26,9 @@ namespace BarPromenade
     public sealed class HomeBalconySmokingPlan
     {
         public const int EnterFrameCount = 24;
-        public const float EnterFramesPerSecond = 6f;
+        public const float EnterFramesPerSecond = 5.25f;
+        public const int LightingFrameCount = 84;
+        public const float BalconyRestFramesPerSecond = 4f;
         public const int LoopFrameCount = 24;
         public const float LoopFramesPerSecond = 6f;
         public const int ExitFrameCount = 16;
@@ -61,8 +63,7 @@ namespace BarPromenade
         public const float CameraFaceLookOffset = .20f;
         public const float CameraShoulderAngle = 37f;
         public const float CameraFaceAngle = 125f;
-        // Four smoke loops: the near-profile hold meets the calm exhale,
-        // rather than allowing the raised smoking hand to cover his face.
+        // Establish the hands and lips early, then let the shot return to the city.
         public const double CameraOrbitPeriodSeconds = 38d;
         public static readonly Vector3 FacingDirection =
             Vector3.right;
@@ -133,16 +134,28 @@ namespace BarPromenade
             double elapsed = Math.Max(0d,
                 presentationElapsedSeconds - HomeBalconySmokingTimeline.EnterDurationSeconds);
             double phase = elapsed % CameraOrbitPeriodSeconds;
-            float orbit = phase < 6d || phase >= 32d ? 0f :
-                phase < 18d ? SmoothOrbit((float)((phase - 6d) / 12d)) :
+            float orbit = phase < 1d || phase >= 32d ? 0f :
+                phase < 13d ? SmoothOrbit((float)((phase - 1d) / 12d)) :
                 phase < 20d ? 1f : 1f - SmoothOrbit((float)((phase - 20d) / 12d));
+            float lightingProgress = (float)(presentationElapsedSeconds / HomeBalconySmokingTimeline.EnterDurationSeconds);
+            float intro = SmoothOrbit(Mathf.InverseLerp(.04f, .26f, lightingProgress)) *
+                (1f - SmoothOrbit(Mathf.InverseLerp(7f, 11f, (float)elapsed)));
+            orbit += (1f - orbit) * intro * .93f;
             float angle = Mathf.Lerp(CameraShoulderAngle, CameraFaceAngle, orbit) * Mathf.Deg2Rad;
             float radius = Mathf.Lerp(CameraRadius, CameraFaceRadius, orbit);
+            float hands = SmoothOrbit(Mathf.InverseLerp(.07f, .23f, lightingProgress)) *
+                (1f - SmoothOrbit(Mathf.InverseLerp(.425f, .58f, lightingProgress)));
             Vector3 position = EntryRootPosition + new Vector3(
-                -Mathf.Cos(angle) * radius, Mathf.Lerp(CameraHeight, CameraFaceHeight, orbit),
+                -Mathf.Cos(angle) * radius, Mathf.Lerp(CameraHeight, CameraFaceHeight, orbit) - .20f * hands,
                 -Mathf.Sin(angle) * radius);
             Vector3 lookAt = EntryRootPosition + new Vector3(
-                Mathf.Lerp(CameraCityLookOffset, CameraFaceLookOffset, orbit), CameraLookHeight, 0f);
+                Mathf.Lerp(CameraCityLookOffset, CameraFaceLookOffset, orbit), CameraLookHeight - .29f * hands, 0f);
+            // Ease in with the rising lighter, hold both strikes in view, then
+            // pull back as the lighter drops and the first smoke moves outward.
+            float ignition = SmoothOrbit(Mathf.InverseLerp(.55f, .713f, lightingProgress)) *
+                (1f - SmoothOrbit(Mathf.InverseLerp(.845f, 1.02f, lightingProgress)));
+            lookAt += new Vector3(.035f, -.042f, 0f) * ignition;
+            position = Vector3.Lerp(position, lookAt, .32f * ignition);
             return new HomeBalconySmokingCameraPose(position, lookAt, orbit);
         }
 
@@ -252,28 +265,16 @@ namespace BarPromenade
             CreateAnimationDefinition()
         {
             return new PlayerAnimatedInteractionDefinition(
-                "SmokeEnter",
-                "SmokeLoop",
+                "BalconyLight",
+                "BalconySmokeRest",
                 "SmokeExit",
-                enterFrameCount: EnterFrameCount,
+                enterFrameCount: LightingFrameCount,
                 enterFramesPerSecond: EnterFramesPerSecond,
                 loopFrameCount: LoopFrameCount,
-                loopFramesPerSecond: LoopFramesPerSecond,
+                loopFramesPerSecond: BalconyRestFramesPerSecond,
                 exitFrameCount: ExitFrameCount,
-                exitFramesPerSecond: ExitFramesPerSecond,
-                loopFrameExtraHoldSeconds:
-                    CreateLoopFrameHolds(),
+                exitFramesPerSecond: ExitFrameCount / HomeBalconySmokingTimeline.ExitDurationSeconds,
                 requiresMouthAccess: true);
-        }
-
-        private static float[] CreateLoopFrameHolds()
-        {
-            var holds = new float[LoopFrameCount];
-            holds[RestHoldLoopFrame] = RestHoldSeconds;
-            holds[InhaleHoldLoopFrame] = InhaleHoldSeconds;
-            holds[BreathHoldLoopFrame] = BreathHoldSeconds;
-            holds[ExhaleHoldLoopFrame] = ExhaleHoldSeconds;
-            return holds;
         }
 
         private static bool IsFinite(Vector3 value)

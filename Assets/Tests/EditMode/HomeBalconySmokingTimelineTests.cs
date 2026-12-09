@@ -105,10 +105,10 @@ namespace BarPromenade.Tests.EditMode
 
             Assert.That(
                 timeline.PresentationElapsedSeconds,
-                Is.EqualTo(6d).Within(0.0001d));
+                Is.EqualTo(HomeBalconySmokingTimeline.EnterDurationSeconds + 2d).Within(0.0001d));
             HomeBalconySmokingCameraDriftSample expected =
                 HomeBalconySmokingCameraDrift.Evaluate(
-                    6d,
+                    timeline.PresentationElapsedSeconds,
                     timeline.CameraBlend);
             Assert.That(
                 Vector3.Distance(

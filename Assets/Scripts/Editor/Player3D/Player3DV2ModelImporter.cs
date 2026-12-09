@@ -29,6 +29,7 @@ namespace BarPromenade.Editor
                 "TurnRight",
                 "BedSleepLoop",
                 "SmokeLoop",
+                "BalconySmokeRest",
                 "CatFeedLoop",
                 "DoorUseLoop",
                 "BusRideLoop",
@@ -55,6 +56,17 @@ namespace BarPromenade.Editor
                 return;
             }
 
+            if (assetPath == HomeBalconySmokingInteraction.PackAssetPath ||
+                assetPath == HomeBalconySmokingInteraction.LighterAssetPath)
+            {
+                importer.globalScale = 1f;
+                importer.useFileScale = true;
+                importer.bakeAxisConversion = true;
+                importer.materialImportMode = ModelImporterMaterialImportMode.None;
+                importer.importAnimation = false;
+                return;
+            }
+
             if (string.Equals(
                     assetPath,
                     Player3DV2AssetSetup.ModelPath,
@@ -74,15 +86,14 @@ namespace BarPromenade.Editor
                 return;
             }
 
-            if (!string.Equals(
-                    assetPath,
-                    Player3DV2AssetSetup.AnimationPath,
-                    StringComparison.OrdinalIgnoreCase))
+            if (!IsHeroActionBank())
             {
                 return;
             }
 
             ConfigureShared(importer);
+            if (assetPath == HomeBalconySmokingInteraction.SmokingActionsAssetPath)
+                importer.useFileScale = true;
             importer.importAnimation = true;
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
 
@@ -138,10 +149,7 @@ namespace BarPromenade.Editor
 
         private void OnPreprocessAnimation()
         {
-            if (!string.Equals(
-                    assetPath,
-                    Player3DV2AssetSetup.AnimationPath,
-                    StringComparison.OrdinalIgnoreCase) ||
+            if (!IsHeroActionBank() ||
                 !(assetImporter is ModelImporter importer))
             {
                 return;
@@ -165,6 +173,10 @@ namespace BarPromenade.Editor
 
             importer.clipAnimations = clips;
         }
+
+        private bool IsHeroActionBank() =>
+            string.Equals(assetPath, Player3DV2AssetSetup.AnimationPath, StringComparison.OrdinalIgnoreCase) ||
+            assetPath == HomeBalconySmokingInteraction.SmokingActionsAssetPath;
 
         private static void OnPostprocessAllAssets(
             string[] importedAssets,
