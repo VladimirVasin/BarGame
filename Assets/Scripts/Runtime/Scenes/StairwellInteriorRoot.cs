@@ -271,6 +271,10 @@ namespace BarPromenade
             GameLogPhases.Report("stairwell", "exits_and_ui", phaseTimer);
 
             IsInitialized = true;
+#if SURFACE_CACHE
+            if (!Layout.IsCorrupted)
+                Rendering.InteriorSurfaceCacheGi.Install(this, camera);
+#endif
             timer.Stop();
             GameLog.Info(
                 "stairwell",

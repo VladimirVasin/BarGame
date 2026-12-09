@@ -5,8 +5,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace BarPromenade.Rendering
 {
-    /// <summary>Explicit Bar-only pilot around the pinned native preview provider.</summary>
-    public sealed class BarSurfaceCacheGiRendererFeature : SurfaceCacheGIRendererFeature
+    /// <summary>Dispatches native Surface Cache GI for an opted-in interior's gameplay camera.</summary>
+    public sealed class InteriorSurfaceCacheGiRendererFeature : SurfaceCacheGIRendererFeature
     {
         public bool ResourcesReady { get; private set; }
         public string FailureReason { get; private set; } = string.Empty;
@@ -16,7 +16,7 @@ namespace BarPromenade.Rendering
         {
             base.Dispose(true);
             ResourcesReady = false;
-            if (!isActive || BarSurfaceCacheGiPilot.Current == null || FailureReason.Length != 0) return;
+            if (!isActive || InteriorSurfaceCacheGi.Current == null || FailureReason.Length != 0) return;
             if (!SystemInfo.supportsComputeShaders)
             {
                 FailureReason = "The current graphics device does not support compute shaders.";
@@ -49,7 +49,7 @@ namespace BarPromenade.Rendering
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
-            BarSurfaceCacheGiPilot pilot = BarSurfaceCacheGiPilot.Current;
+            InteriorSurfaceCacheGi pilot = InteriorSurfaceCacheGi.Current;
             Camera camera = renderingData.cameraData.camera;
             if (pilot == null || !GraphicsEffectsSettings.CleanBounceEnabled)
             {

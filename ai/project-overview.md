@@ -8,8 +8,8 @@
   `ProjectSettings/ProjectVersion.txt`, `Packages/manifest.json`.
   Editor Play reloads domain+scene (`m_EnterPlayModeOptions=0`).
 - 16:9/native/SMAA/GTAO/savedFX/no4:3;City/balcony Soft,bar/church Neutral.
-  GPU Occlusion Culling on in URP.
-  4096px local shadow atlas cap; City/Home/bar UV0+1;house air/bar WC mirror.
+  GPU occlusion; Stairwell SCGI.
+  4096px local shadow cap; City/Home/bar UV0+1;house air/bar WC mirror.
   City/Ridge soil grows trees. Home shares wind, shoes disturb leaves. RoadRGB/pistol/fountain pilots.
 - Scenes in `ProjectSettings/EditorBuildSettings.asset`:
 

@@ -8,15 +8,13 @@ using UnityEngine.Rendering.Universal;
 namespace BarPromenade.Rendering
 {
     /// <summary>
-    /// Opt-in, bounded GI representation of the existing Bar room. Hidden renderers
-    /// reuse imported meshes; shared cached materials resolve the native adapter's
-    /// lack of MaterialPropertyBlock support without altering visible materials.
+    /// Bounded GI contributors for an interior. Hidden renderers reuse its meshes.
+    /// Cached materials carry the visible renderers' property blocks into the Meta pass.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class BarSurfaceCacheGiPilot : MonoBehaviour
+    public sealed class InteriorSurfaceCacheGi : MonoBehaviour
     {
         public const int MaximumContributors = 1024, MaximumMaterials = 512;
-        public const float VolumeSize = 32f;
         public const uint ContributionLayer = 1u << 7;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -83,38 +81,65 @@ namespace BarPromenade.Rendering
         private readonly Dictionary<MaterialKey, Material> materials = new Dictionary<MaterialKey, Material>();
         private readonly Dictionary<Mesh, MeshState> meshes = new Dictionary<Mesh, MeshState>();
         private readonly Dictionary<Light, uint> lightLayers = new Dictionary<Light, uint>();
-        private BarInteriorRoot owner;
+        private MonoBehaviour owner;
+        private Camera gameplayCamera;
+        private bool replacesFiniteBounce;
         private Volume volume;
         private VolumeProfile profile;
         private Camera activeCamera;
-        private BarSurfaceCacheGiRendererFeature provider;
+        private InteriorSurfaceCacheGiRendererFeature provider;
         private bool initialized;
-        public static BarSurfaceCacheGiPilot Current { get; private set; }
+        public static InteriorSurfaceCacheGi Current { get; private set; }
         public int ContributorCount => contributors.Count;
         public int MaterialCount => materials.Count;
         public int MeshCount => meshes.Count;
         public long EstimatedMeshCpuBytes { get; private set; }
         public SurfaceCacheGIVolumeOverride Settings { get; private set; }
-        public bool ReplacesFiniteBounce(Camera camera) => provider != null && provider.isActive && provider.ResourcesReady &&
+        public bool ReplacesFiniteBounce(Camera camera) => replacesFiniteBounce && provider != null && provider.isActive && provider.ResourcesReady &&
             activeCamera == camera && IsForCamera(camera) && GraphicsEffectsSettings.CleanBounceEnabled;
 
         public void Initialize(BarInteriorRoot bar)
         {
-            if (initialized || Current != null) throw new InvalidOperationException("A Bar GI pilot is already initialized.");
             if (bar == null || !bar.IsInitialized || bar.Room == null || bar.Lighting == null)
                 throw new ArgumentException("The Bar must finish composition before the GI pilot starts.", nameof(bar));
-            owner = bar;
+            Initialize(bar, bar.Room, bar.Atmosphere.PracticalLights, null, 32f, 1f, true);
+        }
+
+        internal static void Install(StairwellInteriorRoot stairwell, Camera camera)
+        {
+            if (!SystemInfo.supportsComputeShaders) return;
+            var host = new GameObject("Stairwell Surface Cache GI");
+            host.transform.SetParent(stairwell.transform, false);
             try
             {
-                BuildContributors();
-                BuildVolume();
-                foreach (Light light in bar.Atmosphere.PracticalLights)
+                host.AddComponent<InteriorSurfaceCacheGi>().Initialize(stairwell, stairwell.World.Root,
+                    stairwell.Atmosphere.PracticalLights, camera, 20f, .55f, false);
+            }
+            catch (InvalidOperationException exception)
+            {
+                Debug.LogWarning($"Stairwell Surface Cache GI could not initialize: {exception.Message}", stairwell);
+                Destroy(host);
+            }
+        }
+
+        private void Initialize(MonoBehaviour area, Transform geometry, IReadOnlyList<Light> practicals,
+            Camera camera, float volumeSize, float intensity, bool finiteBounce)
+        {
+            if (initialized || Current != null) throw new InvalidOperationException("An interior GI scope is already active.");
+            owner = area;
+            gameplayCamera = camera;
+            replacesFiniteBounce = finiteBounce;
+            try
+            {
+                BuildContributors(geometry);
+                BuildVolume(volumeSize, intensity);
+                foreach (Light light in practicals)
                 {
                     if (light == null) continue;
                     UniversalAdditionalLightData data = light.GetUniversalAdditionalLightData();
                     uint layers = data.renderingLayers;
                     if ((layers & ContributionLayer) != 0)
-                        throw new InvalidOperationException("The Bar GI contribution layer is already occupied by a practical.");
+                        throw new InvalidOperationException("The interior GI contribution layer is already occupied by a practical.");
                     lightLayers.Add(light, layers);
                     data.renderingLayers = layers | ContributionLayer;
                 }
@@ -130,15 +155,16 @@ namespace BarPromenade.Rendering
 
         public bool IsForCamera(Camera camera) => initialized && isActiveAndEnabled && owner != null &&
             owner.isActiveAndEnabled && camera != null && camera.cameraType == CameraType.Game &&
+            (gameplayCamera == null || gameplayCamera == camera) &&
             camera.gameObject.scene == owner.gameObject.scene && !camera.TryGetComponent(out ScenePresentationExclusion _);
 
-        internal void PrepareForCamera(Camera camera, BarSurfaceCacheGiRendererFeature feature)
+        internal void PrepareForCamera(Camera camera, InteriorSurfaceCacheGiRendererFeature feature)
         {
             provider = feature;
             activeCamera = camera;
             // The native GI pass has been enqueued successfully. Do not add the
             // scene's existing finite approximation to its actual indirect light.
-            Shader.SetGlobalInt(BounceCountId, 0);
+            if (replacesFiniteBounce) Shader.SetGlobalInt(BounceCountId, 0);
         }
 
         internal void ReleaseCamera(Camera camera)
@@ -146,45 +172,48 @@ namespace BarPromenade.Rendering
             if (activeCamera == camera) activeCamera = null;
         }
 
-        private void BuildContributors()
+        private void BuildContributors(Transform geometry)
         {
             var common = new MaterialPropertyBlock();
             var slot = new MaterialPropertyBlock();
-            MeshRenderer[] renderers = owner.Room.GetComponentsInChildren<MeshRenderer>(true);
+            MeshRenderer[] renderers = geometry.GetComponentsInChildren<MeshRenderer>(true);
             foreach (MeshRenderer source in renderers)
             {
                 if (!source.enabled || !source.gameObject.activeInHierarchy || source.forceRenderingOff) continue;
                 Mesh mesh = source.GetComponent<MeshFilter>()?.sharedMesh;
                 if (mesh == null || mesh.vertexCount == 0) continue;
                 if ((source.renderingLayerMask & ContributionLayer) != 0)
-                    throw new InvalidOperationException("The Bar GI contribution layer is already occupied by a visible renderer.");
+                    throw new InvalidOperationException("The interior GI contribution layer is already occupied by a visible renderer.");
                 if (source.isPartOfStaticBatch)
-                    throw new InvalidOperationException("A Bar mesh is statically batched; SCGI cannot register it.");
-                if (contributors.Count >= MaximumContributors)
-                    throw new InvalidOperationException("The Bar exceeds the bounded GI contributor budget.");
+                    throw new InvalidOperationException("An interior mesh is statically batched and cannot contribute GI.");
                 Material[] sourceMaterials = source.sharedMaterials;
                 bool transparent = sourceMaterials.Length > 0;
                 foreach (Material candidate in sourceMaterials)
                     if (candidate == null || candidate.renderQueue < 3000) { transparent = false; break; }
                 if (transparent) continue; // Native SCGI contributes opaque surfaces only.
-                if (sourceMaterials.Length != mesh.subMeshCount)
-                    throw new InvalidOperationException("Every Bar GI submesh needs an explicit compatible material.");
+                if (sourceMaterials.Length != mesh.subMeshCount ||
+                    Array.Exists(sourceMaterials, material => material == null || material.FindPass("Meta") < 0))
+                {
+                    if (replacesFiniteBounce)
+                        throw new InvalidOperationException("A Bar GI contributor has incompatible submesh materials: " + source.name);
+                    continue;
+                }
+                if (contributors.Count >= MaximumContributors)
+                    throw new InvalidOperationException("The interior exceeds the bounded GI contributor budget.");
                 common.Clear();
                 source.GetPropertyBlock(common);
                 var resolved = new Material[sourceMaterials.Length];
                 for (int i = 0; i < resolved.Length; i++)
                 {
                     Material sourceMaterial = sourceMaterials[i];
-                    if (sourceMaterial == null || sourceMaterial.FindPass("Meta") < 0)
-                        throw new InvalidOperationException("A Bar GI contributor has no compatible Meta pass: " + source.name);
                     slot.Clear();
                     source.GetPropertyBlock(slot, i);
                     var key = new MaterialKey(sourceMaterial, common, slot);
                     if (!materials.TryGetValue(key, out Material material))
                     {
                         if (materials.Count >= MaximumMaterials)
-                            throw new InvalidOperationException("The Bar exceeds the shared GI material budget.");
-                        material = new Material(sourceMaterial) { name = "Bar GI material", hideFlags = HideFlags.DontSave };
+                            throw new InvalidOperationException("The interior exceeds the shared GI material budget.");
+                        material = new Material(sourceMaterial) { name = "Interior GI material", hideFlags = HideFlags.DontSave };
                         SetMaterial(material, key);
                         materials.Add(key, material);
                     }
@@ -200,7 +229,7 @@ namespace BarPromenade.Rendering
                     if ((state.Index & GraphicsBuffer.Target.Raw) == 0)
                         mesh.indexBufferTarget = state.Index | GraphicsBuffer.Target.Raw;
                 }
-                var contribution = new GameObject("Bar GI contribution");
+                var contribution = new GameObject("Interior GI contribution");
                 contribution.transform.SetParent(source.transform, false);
                 contribution.hideFlags = HideFlags.DontSave;
                 contributors.Add(contribution);
@@ -214,20 +243,21 @@ namespace BarPromenade.Rendering
                 target.lightProbeUsage = LightProbeUsage.Off;
                 target.reflectionProbeUsage = ReflectionProbeUsage.Off;
             }
-            if (contributors.Count == 0) throw new InvalidOperationException("The Bar has no GI contributors.");
+            if (contributors.Count == 0) throw new InvalidOperationException("The interior has no GI contributors.");
         }
 
-        private void BuildVolume()
+        private void BuildVolume(float volumeSize, float intensity)
         {
             profile = ScriptableObject.CreateInstance<VolumeProfile>();
-            profile.name = "Bar GI pilot profile";
+            profile.name = "Interior GI profile";
             profile.hideFlags = HideFlags.DontSave;
             Settings = profile.Add<SurfaceCacheGIVolumeOverride>(true);
             Settings.ApplyPreset(SurfaceCacheGIVolumeOverride.PresetQuality.Low);
             Settings.enabled.Override(true);
+            Settings.intensity.Override(intensity);
             Settings.lightTransportMultiBounce.Override(false);
             Settings.lightTransportBouncePatchAllocation.Override(false);
-            Settings.volumeSize.Override(VolumeSize);
+            Settings.volumeSize.Override(volumeSize);
             Settings.volumeResolution.Override(32);
             Settings.volumeCascadeCount.Override(1);
             Settings.lightTransportRenderingLayerMask.Override(ContributionLayer);

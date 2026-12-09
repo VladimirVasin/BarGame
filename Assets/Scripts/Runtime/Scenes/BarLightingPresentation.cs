@@ -116,8 +116,8 @@ namespace BarPromenade
             Reflection?.Prepare(eligible && GraphicsEffectsSettings.CleanReflectionsEnabled);
             if (!eligible) { Shader.SetGlobalInt(BounceCountId, 0); return; }
 #if SURFACE_CACHE
-            if (BarSurfaceCacheGiPilot.Current != null &&
-                BarSurfaceCacheGiPilot.Current.ReplacesFiniteBounce(camera))
+            if (InteriorSurfaceCacheGi.Current != null &&
+                InteriorSurfaceCacheGi.Current.ReplacesFiniteBounce(camera))
             {
                 Shader.SetGlobalInt(BounceCountId, 0);
                 return;

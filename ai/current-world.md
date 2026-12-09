@@ -1978,7 +1978,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   `StairwellSurfaceAppearance`:cached recipes/nativeUV `_BaseMap_ST`,smoothness/
   metallic/compensated tint via MPBs/shared `RuntimePrimitiveLit`. Applies to
   shell/dressing/nonemissive fixtures;excludes ramps/upper blocker/tubes/halos/
-  hero/cat/dust/VFX. Ordinary:three height-hysteresis shots/lower-middle-apartment,
+  hero/cat/dust/VFX. Ordinary SCGI; three height-based shots/lower-middle-apartment,
   visible suspended HDR tube/halo;three flickering pools/green desaturated
   Bloom-vignette-grain/≤14dust. Concrete bed/spatial vent-electrical/rare industrial
   cues/long dark reverb/moderate echo/optional `stairwell_theme`;

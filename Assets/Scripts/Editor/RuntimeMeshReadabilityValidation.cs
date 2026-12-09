@@ -136,7 +136,7 @@ namespace BarPromenade.Editor
             Add(BarAssetSetup.ServicePropsModelPath, "BarBartenderAssetRegistry.CacheTowelBounds",
                 "BarPromenade.Editor.BarAssetSetup.BuildOrThrow (BarModelImporter must retain this CPU source)");
 #if SURFACE_CACHE
-            Add(BarAssetSetup.InteriorModelPath, "BarSurfaceCacheGiPilot native contributor CPU buffers",
+            Add(BarAssetSetup.InteriorModelPath, "InteriorSurfaceCacheGi native contributor CPU buffers",
                 "Reimport BarInterior3D.fbx with the SURFACE_CACHE BarModelImporter policy");
 #endif
             Add(CityChessSetAssetSetup.ModelPath, "CityChessBoardGeometry runtime Mesh.CombineMeshes",

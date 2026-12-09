@@ -43,7 +43,8 @@ MonoBehaviour:
   - {fileID: 7833122117494664109}
   - {fileID: -361612406671190837}
   - {fileID: 6775583187344695748}
-  m_RendererFeatureMap: ad6b866f10d7b46ccb54fd996e4bfbfac421caa302b5075el
+  - {fileID: 6738033900731485943}
+  m_RendererFeatureMap: ad6b866f10d7b46ccb54fd996e4bfbfac421caa302b5075ef7cea311224e825d
   xrSystemData: {fileID: 0}
   postProcessData: {fileID: 11400000, guid: 41439944d30ece34e96484bdb6645b55, type: 2}
   m_AssetVersion: 3
@@ -72,6 +73,19 @@ MonoBehaviour:
   m_AccurateGbufferNormals: 0
   m_IntermediateTextureMode: 0
   m_TileOnlyMode: 0
+--- !u!114 &6738033900731485943
+MonoBehaviour:
+  m_ObjectHideFlags: 1
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d1970a378174b26bfca08d8c67189d8, type: 3}
+  m_Name: Interior Surface Cache GI
+  m_EditorClassIdentifier: BarPromenade.Runtime::BarPromenade.Rendering.InteriorSurfaceCacheGiRendererFeature
+  m_Active: 1
 --- !u!114 &6775583187344695748
 MonoBehaviour:
   m_ObjectHideFlags: 1

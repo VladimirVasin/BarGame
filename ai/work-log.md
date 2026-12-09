@@ -11,6 +11,8 @@ Both baseline volumes now use native raster GTAO. The four-pixel minimum keeps c
 
 The PC URP asset enables GPU Occlusion Culling. On Metal, `LiveCity_GpuOcclusionKeepsCornerRevealsAndStreamedRidgeVisible` confirmed the first frames after a wall reveal and a rapid turn. The first City camera frame after the additive Ridge and crossing bank were ready showed the crossing, stop and stairs.
 
+Ordinary Stairwell uses native Surface Cache GI with its existing practicals and property-block finishes. Standalone uses Raw mesh buffers and static batching off. `SurfaceCacheGi_OrdinaryStairwell` verified the native pass and scene-unload cleanup on Metal. The gameplay views were reviewed. URP emitted a Metal estimation shader warning.
+
 ## 2026-12-08
 
 Ridge stop paint follows the road district over baked asphalt. The workshop deck has side ramps over retained terrain. `LiveCity_WorkshopApproachAndRidgeCrossingSurviveStreaming` verified both directions and Ridge-only paint. Frames reviewed.

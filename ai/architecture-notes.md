@@ -970,18 +970,15 @@
   Coastal MotionVectors use matching previous-frame wind.
   Shared-material cache cap 1024; restores bindings, no immutable edits.
   RealtimeLightingPolish passed; City/warehouse fallback/blackout frames reviewed.
-  BarSurfaceCacheGiPilot/RendererFeature native gate passed: bounded proxies/material
-  snapshots/shared meshes and two readable imports. SURFACE_CACHE builds the provider, but normal gameplay does
-  not create it. The scoped fixture clones global settings/disables static batching,
-  restores both, and uses a dedicated contributor layer/effective MPB material bridge.
-  Low/32 m/32 resolution/one cascade/single bounce; six existing practicals. Active
-  resources/keyword suppress finite bounce; saved-off/cleanup release resources
-  and Current. The preview's DX12 frame cost kept the pilot out of gameplay.
-  Therefore SCGI stays fixture-only: normal bar retains two finite bounces.
-  Gap: gameplay activation/player budget. Prior Persistent-allocation shutdown
-  warning predates GI; cold-compile capture leases recover/Ready passes. No shader errors.
-  URP 17.7 retains the pilot's single-bounce contributor mask. The probe now
-  requires Raw mesh buffers configured in Edit Mode. Gameplay keeps None.
+  Bar fixture: Low/32 m/32 resolution/one cascade/single bounce. Its
+  existing practicals and shared meshes contribute through cached Meta
+  materials that resolve MPBs. Active GI suppresses finite bounce for the
+  fixture; gameplay Bar retains its own bounce after the DX12 preview cost.
+  On 2026-12-09 the user extended SCGI beyond the Bar. The ordinary Stairwell
+  activates `InteriorSurfaceCacheGi` on its gameplay camera with existing
+  practicals, 20 m, resolution 32, one cascade and single bounce. Standalone
+  uses Raw mesh buffers and static batching off. Saved bounce-off and unloading
+  release the native resources. Player GPU cost remains unmeasured.
   Sources/palette/darkness follow story §16/§21 and art §16.
 - **Accepted 2026-10-21, restrained interior post-processing — user decision:**
   Bar/Home grain .04; Stairwell grain .05/vignette .23; palette/light/intoxication

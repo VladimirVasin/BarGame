@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using BarPromenade.Rendering;
 using NUnit.Framework;
@@ -31,6 +32,80 @@ namespace BarPromenade.Tests.PlayMode
 
     public sealed partial class AreaCaptureFixture
     {
+#if SURFACE_CACHE
+        [UnityTest, Explicit("Verify the native GI pass and review the ordinary stairwell on a graphics device.")]
+        [PrebuildSetup(typeof(StairwellAuthoredAssetsSetup))]
+        public IEnumerator SurfaceCacheGi_OrdinaryStairwell()
+        {
+            bool previousBounce = GraphicsEffectsSettings.CleanBounceEnabled;
+            GraphicsEffectsSettings.CleanBounceEnabled = true;
+            GameSessionState.BeginNewGame();
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneIds.StairwellInterior, LoadSceneMode.Single);
+                yield return null;
+                var stairwell = Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                Assert.That(stairwell.IsInitialized && !stairwell.Layout.IsCorrupted, Is.True);
+                var gi = InteriorSurfaceCacheGi.Current;
+                Assert.That(gi, Is.Not.Null, "The normal scene entry must install the GI scope.");
+                Assert.That(gi.ContributorCount, Is.InRange(1, InteriorSurfaceCacheGi.MaximumContributors));
+                Assert.That(gi.Settings.volumeCascadeCount.value, Is.EqualTo(1));
+                Assert.That(stairwell.World.StreetDoor.GetComponentsInChildren<MeshRenderer>()
+                    .Any(renderer => renderer.renderingLayerMask == InteriorSurfaceCacheGi.ContributionLayer), Is.True,
+                    "The door leaf needs to occlude the light in the GI world.");
+
+                Camera camera = Camera.main;
+                bool renderedGi = false;
+                void ObserveCamera(ScriptableRenderContext context, Camera rendered)
+                {
+                    if (rendered == camera && Shader.IsKeywordEnabled("_SCREEN_SPACE_IRRADIANCE"))
+                        renderedGi = true;
+                }
+
+                const int width = 960, height = 540;
+                var target = new RenderTexture(width, height, 24);
+                RenderTexture previousTarget = camera.targetTexture;
+                stairwell.FixedCamera.enabled = false;
+                camera.targetTexture = target;
+                RenderPipelineManager.endCameraRendering += ObserveCamera;
+                try
+                {
+                    foreach (var shot in StairwellFixedCameraController.CreateDefaultShots(stairwell.Layout))
+                    {
+                        stairwell.CameraFollow.SetFixedPose(stairwell.transform.TransformPoint(shot.Position),
+                            stairwell.transform.rotation * shot.Rotation, shot.FieldOfView);
+                        for (int frame = 0; frame < 16; frame++) yield return null;
+                        AreaCaptureFixture.CaptureCurrentCamera(camera, "SurfaceCacheGiStairwell", shot.Kind.ToString(), width, height);
+                    }
+                    Assert.That(renderedGi, Is.True, "The native GI pass must produce the lighting on the gameplay camera.");
+                }
+                finally
+                {
+                    RenderPipelineManager.endCameraRendering -= ObserveCamera;
+                    camera.targetTexture = previousTarget;
+                    Object.DestroyImmediate(target);
+                }
+
+                yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+                Assert.That(InteriorSurfaceCacheGi.Current, Is.Null);
+                var provider = FindInteriorGiRenderer();
+                Assert.That(provider.ResourcesReady, Is.False, "Unloading the stairwell must release native GI buffers.");
+            }
+            finally
+            {
+                GraphicsEffectsSettings.CleanBounceEnabled = previousBounce;
+                GameSessionState.BeginNewGame();
+            }
+        }
+
+        private static InteriorSurfaceCacheGiRendererFeature FindInteriorGiRenderer()
+        {
+            foreach (var feature in Resources.FindObjectsOfTypeAll<InteriorSurfaceCacheGiRendererFeature>())
+                if (feature.isActive) return feature;
+            throw new InvalidOperationException("The active interior GI renderer feature was not found.");
+        }
+#endif
+
         [UnityTest, Timeout(600000)]
         [Explicit("Scoped native SSR acceptance and current-version Bar Surface Cache GI compatibility pilot.")]
         [PrebuildSetup(typeof(RealtimeLightingCaptureSetup))]
@@ -94,9 +169,8 @@ namespace BarPromenade.Tests.PlayMode
             yield return MeasurePolish(SceneIds.BarInterior, "Test bar - Finite bounce baseline");
             IDisposable configuration = null;
             GameObject host = null;
-            BarSurfaceCacheGiRendererFeature provider = null;
-            BarSurfaceCacheGiPilot pilot = null;
-            UniversalRendererData rendererData = null;
+            InteriorSurfaceCacheGiRendererFeature provider = null;
+            InteriorSurfaceCacheGi pilot = null;
             bool previousIgnore = LogAssert.ignoreFailingMessages;
             var errors = new List<string>();
             string failure = null;
@@ -117,17 +191,11 @@ namespace BarPromenade.Tests.PlayMode
                     configuration = (IDisposable)preflight.GetMethod("BeginIsolatedProviderProbe").Invoke(null, null);
                     host = new GameObject("Test bar GI pilot");
                     host.transform.SetParent(bar.transform, false);
-                    pilot = host.AddComponent<BarSurfaceCacheGiPilot>();
+                    pilot = host.AddComponent<InteriorSurfaceCacheGi>();
                     pilot.Initialize(bar);
-                    Assert.That(pilot.ContributorCount, Is.InRange(1, BarSurfaceCacheGiPilot.MaximumContributors));
-                    Assert.That(pilot.MaterialCount, Is.InRange(1, BarSurfaceCacheGiPilot.MaximumMaterials));
-                    foreach (UniversalRendererData candidate in Resources.FindObjectsOfTypeAll<UniversalRendererData>())
-                        if (candidate.name == "PC_Renderer") { rendererData = candidate; break; }
-                    if (rendererData == null) throw new InvalidOperationException("The active PC renderer was not found.");
-                    provider = ScriptableObject.CreateInstance<BarSurfaceCacheGiRendererFeature>();
-                    provider.name = "Test bar native GI";
-                    rendererData.rendererFeatures.Add(provider);
-                    rendererData.SetDirty();
+                    Assert.That(pilot.ContributorCount, Is.InRange(1, InteriorSurfaceCacheGi.MaximumContributors));
+                    Assert.That(pilot.MaterialCount, Is.InRange(1, InteriorSurfaceCacheGi.MaximumMaterials));
+                    provider = FindInteriorGiRenderer();
                 }
                 catch (Exception exception)
                 {
@@ -169,14 +237,8 @@ namespace BarPromenade.Tests.PlayMode
             finally
             {
                 GraphicsEffectsSettings.CleanBounceEnabled = true;
-                if (provider != null)
-                {
-                    if (rendererData != null) rendererData.rendererFeatures.Remove(provider);
-                    provider.ReleasePilotResources();
-                    Object.DestroyImmediate(provider);
-                }
+                if (provider != null) provider.ReleasePilotResources();
                 if (host != null) Object.DestroyImmediate(host);
-                if (rendererData != null) rendererData.SetDirty();
                 configuration?.Dispose();
                 Application.logMessageReceived -= receive;
                 LogAssert.ignoreFailingMessages = previousIgnore;
@@ -184,7 +246,7 @@ namespace BarPromenade.Tests.PlayMode
                 target.Release(); Object.DestroyImmediate(target);
             }
             yield return null;
-            Assert.That(BarSurfaceCacheGiPilot.Current, Is.Null);
+            Assert.That(InteriorSurfaceCacheGi.Current, Is.Null);
             // Preserve the established camera-local service teardown order.
             var arms = bar.DrinkShop.FirstPersonArms;
             Object.Destroy(bar.DrinkShop); yield return null;
