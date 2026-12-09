@@ -9,6 +9,8 @@ Unity 6.7 LTS uses URP 17.7 and the built-in Input System. Both baseline volumes
 
 Both baseline volumes now use native raster GTAO. The four-pixel minimum keeps contact shading local in distant screen areas. `Gtao_WetStreetAndDarkBar` verified the active camera Volume and raster variant on Metal. The wet curb and the dark booth frames were reviewed.
 
+The PC URP asset enables GPU Occlusion Culling. On Metal, `LiveCity_GpuOcclusionKeepsCornerRevealsAndStreamedRidgeVisible` confirmed the first frames after a wall reveal and a rapid turn. The first City camera frame after the additive Ridge and crossing bank were ready showed the crossing, stop and stairs.
+
 ## 2026-12-08
 
 Ridge stop paint follows the road district over baked asphalt. The workshop deck has side ramps over retained terrain. `LiveCity_WorkshopApproachAndRidgeCrossingSurviveStreaming` verified both directions and Ridge-only paint. Frames reviewed.

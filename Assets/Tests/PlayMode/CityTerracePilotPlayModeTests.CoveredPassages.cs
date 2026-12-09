@@ -1,9 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -11,6 +14,204 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class CityTerracePilotPlayModeTests
     {
+        [UnityTest, Explicit("Inspect GPU occlusion and Ridge streaming on a real graphics device."), Timeout(180000)]
+        public IEnumerator LiveCity_GpuOcclusionKeepsCornerRevealsAndStreamedRidgeVisible()
+        {
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+            Assert.That(NewGameStartService.TryStart(NewGameLocation.City, 14 * 60), Is.True);
+            float deadline = Time.realtimeSinceStartup + 90f;
+            do
+            {
+                yield return null;
+                city = Object.FindAnyObjectByType<CityGameRoot>();
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "The lower City did not load.");
+            } while (city == null || !city.IsInitialized || SceneTransitionService.IsTransitioning);
+            pilotScene = city.Scene;
+            Assert.That(city.LowerDistrictReady && !city.RidgeDistrictReady, Is.True);
+
+            Camera camera = city.Camera;
+            Assert.That(camera.cameraType, Is.EqualTo(CameraType.Game));
+            // Leaving the loading screen does not guarantee a render has run.
+            yield return new WaitUntil(GPUResidentDrawer.IsInstanceOcclusionCullingEnabled,
+                System.TimeSpan.FromSeconds(10), () => Assert.Fail("The City render pipeline did not enable GPU occlusion."));
+            PlayerMotor motor = city.Player.Motor;
+            motor.SetInputEnabled(false);
+            city.Player.Interactor.SetInputEnabled(false);
+            var follow = camera.GetComponent<PlayerCameraFollow>();
+            follow.SetOrbitInputEnabled(false);
+
+            (Vector3 behindWall, Vector3 outsideWall, Vector3 target) = FindCityPassageCorner(camera.transform.position);
+            string captures = Path.Combine(Directory.GetCurrentDirectory(), "Captures", "GpuOcclusionCity");
+            Directory.CreateDirectory(captures);
+            const int width = 960, height = 540;
+            var targetTexture = new RenderTexture(width, height, 24);
+            var pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
+            RenderTexture previousTarget = camera.targetTexture;
+            RenderTexture previousActive = RenderTexture.active;
+            follow.enabled = false;
+            camera.enabled = false;
+            camera.targetTexture = targetTexture;
+            try
+            {
+                Quaternion view = Quaternion.LookRotation(target - outsideWall);
+                camera.transform.SetPositionAndRotation(behindWall, Quaternion.LookRotation(target - behindWall));
+                for (int frame = 0; frame < 3; frame++)
+                {
+                    camera.Render();
+                    yield return null;
+                }
+                Assert.That(GPUResidentDrawer.IsInstanceOcclusionCullingEnabled(), Is.True);
+                Assert.That(camera.GetUniversalAdditionalCameraData().scriptableRenderer.supportsGPUOcclusion, Is.True);
+                CaptureFrame("01-behind-wall");
+                yield return null;
+                camera.transform.SetPositionAndRotation(outsideWall, view);
+                yield return CheckReveal("02-first-frame-around-wall");
+
+                camera.transform.rotation = Quaternion.AngleAxis(130f, Vector3.up) * view;
+                CaptureFrame("03-quick-turn-away");
+                yield return null;
+                camera.Render();
+                yield return null;
+                camera.transform.rotation = view;
+                yield return CheckReveal("04-first-frame-after-turn");
+
+                yield return CaptureFirstRidgeFrame();
+            }
+            finally
+            {
+                camera.targetTexture = previousTarget;
+                RenderTexture.active = previousActive;
+                camera.enabled = true;
+                follow.enabled = true;
+                Object.DestroyImmediate(pixels);
+                Object.DestroyImmediate(targetTexture);
+            }
+
+            IEnumerator CaptureFirstRidgeFrame()
+            {
+                var district = new CityDistrictStreamingPlan(city.Layout);
+                district.AddTransitApproaches(city.Layout, city.BusPlans);
+                Vector3 approach = city.BusPlans.SelectMany(line => line.Stops.Select(stop =>
+                        CityBusStopWaitPlanner.StandingPosition(line, stop, city.Layout)))
+                    .First(point => district.IsLower(point) && district.NeedsAdjacentDetail(point, point, false)
+                        && district.SignedDistance(point) < CityDistrictStreamingPlan.PreloadDistance);
+                Vector3 westCrossing = new Vector3(-107.2f, 19.7f, -240.1f);
+                var zebra = CityStreetSurfacePlanner.Create(city.Layout).StopCrossings
+                    .Where(site => site.HillsideBank == CityTerraceTransportBank.West)
+                    .OrderBy(site => (site.Center - westCrossing).sqrMagnitude).First();
+                Vector3 arrival = zebra.WalkPath[0];
+                Vector3 eye = arrival + Vector3.up * 1.7f;
+                follow.SetFixedPose(eye,
+                    Quaternion.LookRotation(zebra.WalkPath[3] + Vector3.up * .5f - eye), follow.FollowFieldOfView);
+
+                bool captured = false;
+                void OnRendered(ScriptableRenderContext context, Camera rendered)
+                {
+                    if (captured || rendered != camera || !city.RidgeDistrictReady || !city.ReadyBankSceneAt(arrival).isLoaded)
+                        return;
+                    ReadFrame("05-first-frame-streamed-ridge");
+                    captured = true;
+                }
+
+                Assert.That(SceneManager.GetSceneByName(SceneIds.CityRidge).isLoaded, Is.False);
+                RenderPipelineManager.endCameraRendering += OnRendered;
+                camera.enabled = true;
+                try
+                {
+                    yield return null;
+                    motor.Teleport(approach + Vector3.up * PlayerFactory.GroundedRootOffset);
+                    yield return new WaitUntil(() => captured, System.TimeSpan.FromSeconds(90),
+                        () => Assert.Fail("The Ridge crossing did not render after approaching from the lower City."));
+                }
+                finally
+                {
+                    RenderPipelineManager.endCameraRendering -= OnRendered;
+                }
+
+                Scene ridge = SceneManager.GetSceneByName(SceneIds.CityRidge);
+                Assert.That(ridge.isLoaded, Is.True);
+                Transform generated = ridge.GetRootGameObjects().Select(root => root.transform.Find("Generated Ridge"))
+                    .Single(root => root != null);
+                var paint = generated.Find("Ridge Bus Stop Crossings").GetComponent<Renderer>();
+                Assert.That(paint.enabled && paint.bounds.Contains(zebra.Stripes[0].Center), Is.True);
+                Assert.That(city.Camera, Is.SameAs(camera));
+                Assert.That(GPUResidentDrawer.IsInstanceOcclusionCullingEnabled(), Is.True);
+            }
+
+            void CaptureFrame(string name = null)
+            {
+                camera.Render();
+                ReadFrame(name);
+            }
+
+            void ReadFrame(string name)
+            {
+                RenderTexture active = RenderTexture.active;
+                try
+                {
+                    RenderTexture.active = targetTexture;
+                    pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                }
+                finally
+                {
+                    RenderTexture.active = active;
+                }
+                if (name != null) File.WriteAllBytes(Path.Combine(captures, name + ".png"), pixels.EncodeToPNG());
+            }
+
+            IEnumerator CheckReveal(string name)
+            {
+                CaptureFrame(name);
+                Color32[] first = pixels.GetPixels32();
+                for (int frame = 0; frame < 3; frame++)
+                {
+                    yield return null;
+                    CaptureFrame();
+                }
+                Color32[] settled = pixels.GetPixels32();
+                float delta = 0f;
+                // Compare around the revealed passage. Street traffic and
+                // animated sky elsewhere in the frame can move between reads.
+                for (int y = height / 3; y < 2 * height / 3; y++)
+                for (int x = width / 3; x < 2 * width / 3; x++)
+                {
+                    int index = y * width + x;
+                    Color32 a = first[index], b = settled[index];
+                    delta += (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b)) / (3f * 255f);
+                }
+                Assert.That(delta / (width / 3 * (height / 3)), Is.LessThan(.035f),
+                    name + " should show the passage immediately.");
+            }
+        }
+
+        private static (Vector3 BehindWall, Vector3 OutsideWall, Vector3 Target) FindCityPassageCorner(Vector3 near)
+        {
+            foreach (var passage in Object.FindObjectsByType<CityCoveredPassageWorld>()
+                .OrderBy(passage => (passage.transform.position - near).sqrMagnitude)
+                .ThenBy(passage => passage.Plan.Id))
+            {
+                Transform opening = passage.transform;
+                Bounds bounds = passage.Plan.LocalBounds;
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float end = side < 0 ? bounds.min.z : bounds.max.z;
+                    float height = bounds.min.y + 1.55f;
+                    Vector3 target = opening.TransformPoint(new Vector3(0f, height, end - 3f * side));
+                    Vector3 clear = opening.TransformPoint(new Vector3(0f, height, end + .8f * side));
+                    if (Physics.Linecast(clear, target, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                    foreach (float wallX in new[] { bounds.min.x - 1.3f, bounds.max.x + 1.3f })
+                    {
+                        Vector3 hidden = opening.TransformPoint(new Vector3(wallX, height, end + .8f * side));
+                        if (Physics.CheckSphere(hidden, .1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                            !Physics.Linecast(hidden, target, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
+                        TestContext.WriteLine($"City corner: {passage.Plan.Id}, entrance {side}");
+                        return (hidden, clear, target);
+                    }
+                }
+            }
+            throw new AssertionException("No loaded City passage has a wall and an adjacent clear view.");
+        }
+
         [UnityTest, Timeout(360000)]
         public IEnumerator LiveCity_CoveredPassagesKeepUniqueDressingLightAndClearRoutes()
         {
