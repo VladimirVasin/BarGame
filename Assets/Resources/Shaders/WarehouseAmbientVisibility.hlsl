@@ -7,7 +7,9 @@
 float4 _WarehouseAmbientOrigin;
 float4 _WarehouseAmbientFalloff;
 
-half4 WarehouseFragmentPBR(InputData inputData, SurfaceData surfaceData)
+URP_LIGHT_ACCUM4 WarehouseFragmentPBR(InputData inputData, SurfaceData surfaceData,
+    bool isSpecularSetup, bool useSpecularHighlights, bool useAlphaPremultiply, bool useClearCoat,
+    bool receiveShadows, bool isSurfaceTypeTransparent, bool useEnvironmentReflections)
 {
     UNITY_BRANCH
     if (_WarehouseAmbientOrigin.w > 0.5)
@@ -22,7 +24,8 @@ half4 WarehouseFragmentPBR(InputData inputData, SurfaceData surfaceData)
     // This bounded irradiance comes from a real nearby lit floor patch. The
     // hero-distance rule above owns ambient, not this local source's transport.
     inputData.bakedGI += WarehouseLocalBounce(inputData.positionWS, inputData.normalWS);
-    return UniversalFragmentPBR(inputData, surfaceData);
+    return UniversalFragmentPBR(inputData, surfaceData, isSpecularSetup, useSpecularHighlights,
+        useAlphaPremultiply, useClearCoat, receiveShadows, isSurfaceTypeTransparent, useEnvironmentReflections);
 }
 
 #endif

@@ -48,7 +48,9 @@ def outputs():
             #include "WarehouseAmbientVisibility.hlsl"
             #define UniversalFragmentPBR ProjectLitFragmentPBR
             #define InitializeStandardLitSurfaceData ProjectLitSurfaceData
+            #define BlendDistanceFog(color, positionCS) ProjectLitBlendDistanceFog(color, positionCS, inputData.positionWS.y)
             #include "CitySurfaceForwardPass.hlsl"
+            #undef BlendDistanceFog
             #undef InitializeStandardLitSurfaceData
             #undef UniversalFragmentPBR
             #undef PROJECT_LIT_SURFACE_RESPONSE''')
@@ -88,7 +90,7 @@ def outputs():
     gbuffer = '            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/GBufferOutputFormat.hlsl"'
     foliage = source.once(foliage, gbuffer, gbuffer + "\n" +
                           wind_vertex("FoliageGBufferVertex", "LitGBufferPassVertex", "positionOS", "normalOS"))
-    foliage = foliage.replace('Packages/com.unity.render-pipelines.universal/ShaderLibrary/ObjectMotionVectors.hlsl',
+    foliage = foliage.replace('Packages/com.unity.render-pipelines.universal/Shaders/Utils/ObjectMotionVectors.hlsl',
                               'CityWindSurfaceMotionVectors.hlsl')
     result[SHADERS/"CitySurfaceFoliage.shader"] = header+"\n".join(line.rstrip() for line in foliage.splitlines())+"\n"
 

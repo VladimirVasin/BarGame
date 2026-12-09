@@ -43,7 +43,9 @@ def outputs():
             #include "WarehouseAmbientVisibility.hlsl"
             #define UniversalFragmentPBR ProjectLitFragmentPBR
             #define InitializeStandardLitSurfaceData ProjectLitSurfaceData
+            #define BlendDistanceFog(color, positionCS) ProjectLitBlendDistanceFog(color, positionCS, inputData.positionWS.y)
             #include "VillageSurfaceForwardPass.hlsl"
+            #undef BlendDistanceFog
             #undef InitializeStandardLitSurfaceData
             #undef UniversalFragmentPBR
             #undef PROJECT_LIT_SURFACE_RESPONSE''')

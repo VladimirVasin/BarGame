@@ -76,6 +76,14 @@ Material:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _GroundTalusMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GroundTalusResponse:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _MainTex:
         m_Texture: {fileID: 2800000, guid: ce80bb0aa3954ee4cb2a73381a3a0fb7, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -89,6 +97,10 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _ParallaxMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _PortGroundWear:
         m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
@@ -133,15 +145,21 @@ Material:
     - _Glossiness: 0
     - _GlossyReflections: 0
     - _GroundCityClimate: 1
+    - _GroundClampV: 0
     - _GroundJunctions: 0
     - _GroundKind: 1
+    - _GroundMountainTalus: 0
+    - _GroundPavingMetres: 0
     - _GroundRoadCoordinates: 0
+    - _GroundSidewalkMetres: 0
+    - _GroundVergeTileRatio: 0
     - _GroundVertexData: 0
     - _GroundWetness: 0
     - _Metallic: 0.02
     - _OcclusionStrength: 1
     - _Parallax: 0.005
     - _QueueOffset: 0
+    - _ReceiveFog: 1
     - _ReceiveShadows: 1
     - _ScreenSpaceReflections: 1
     - _ScreenSpaceReflectionsContributeTransparent: 1
@@ -159,7 +177,12 @@ Material:
     - _Color: {r: 0.42999998, g: 0.25499997, b: 0.16999996, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _GroundAsphaltColor: {r: 1, g: 1, b: 1, a: 1}
+    - _GroundCourtStoneFrame: {r: 0, g: 0, b: 0, a: 0}
+    - _GroundCoveSand: {r: 0, g: 0, b: 0, a: 0}
+    - _GroundShoulderMix: {r: 0, g: 0, b: 0, a: 0}
     - _GroundSubstrateColor: {r: 1, g: 1, b: 1, a: 1}
+    - _GroundTalusColor: {r: 1, g: 1, b: 1, a: 1}
+    - _PortGroundWearBounds: {r: 0, g: 0, b: 0, a: 0}
     - _SpecColor: {r: 0.2, g: 0.2, b: 0.2, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

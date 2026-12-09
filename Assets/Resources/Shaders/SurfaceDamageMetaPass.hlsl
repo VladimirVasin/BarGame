@@ -2,6 +2,7 @@
 #ifndef UNIVERSAL_LIT_META_PASS_INCLUDED
 #define UNIVERSAL_LIT_META_PASS_INCLUDED
 
+#include "Packages/com.unity.render-pipelines.universal/Shaders/LitFeatures.hlsl"
 #include "SurfaceDamageUniversalMetaPass.hlsl"
 #include "SurfaceDamageCommon.hlsl"
 
@@ -14,8 +15,7 @@ half4 UniversalFragmentMetaLit(Varyings input) : SV_Target
 #endif
     ApplySurfaceDamage(input.damagePositionOS, input.damageNormalOS, surfaceData);
 
-    BRDFData brdfData;
-    InitializeBRDFData(surfaceData.albedo, surfaceData.metallic, surfaceData.specular, surfaceData.smoothness, surfaceData.alpha, brdfData);
+    BRDFData brdfData = InitializeBRDFData(surfaceData, IsSpecularSetup(), UseAlphaPremultiply());
 
     MetaInput metaInput;
     metaInput.Albedo = brdfData.diffuse + brdfData.specular * brdfData.roughness * 0.5;

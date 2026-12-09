@@ -9,7 +9,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace BarPromenade.Editor
 {
-    /// <summary>Read-only readiness check for the pinned, opt-in URP preview.</summary>
+    /// <summary>Read-only readiness check for the opt-in Bar GI pilot.</summary>
     public static class SurfaceCacheGiPreflight
     {
         private const string NativeFeature = "UnityEngine.Rendering.Universal.SurfaceCacheGIRendererFeature";
@@ -20,17 +20,18 @@ namespace BarPromenade.Editor
 
         public readonly struct Result
         {
-            public readonly bool ProviderCompiled, StaticBatchingDisabled, ComputeSupported;
+            public readonly bool ProviderCompiled, StaticBatchingDisabled, ComputeSupported, RawMeshBuffers;
             public readonly int MeshRenderers, PropertyBlockRenderers, MissingMetaMaterials;
             public readonly int MaterialColourOverrides, MaterialTextureOverrides, MaterialUvOverrides;
 
-            internal Result(bool providerCompiled, bool staticBatchingDisabled, bool computeSupported,
+            internal Result(bool providerCompiled, bool staticBatchingDisabled, bool computeSupported, bool rawMeshBuffers,
                 int meshRenderers, int propertyBlockRenderers, int missingMetaMaterials,
                 int materialColourOverrides, int materialTextureOverrides, int materialUvOverrides)
             {
                 ProviderCompiled = providerCompiled;
                 StaticBatchingDisabled = staticBatchingDisabled;
                 ComputeSupported = computeSupported;
+                RawMeshBuffers = rawMeshBuffers;
                 MeshRenderers = meshRenderers;
                 PropertyBlockRenderers = propertyBlockRenderers;
                 MissingMetaMaterials = missingMetaMaterials;
@@ -41,7 +42,7 @@ namespace BarPromenade.Editor
 
             // Native SCGI evaluates shared-material Meta passes, ignoring renderer MPBs.
             // A successful provider check alone is not permission to replace the fallback.
-            public bool CanProbeProvider => ProviderCompiled && StaticBatchingDisabled && ComputeSupported;
+            public bool CanProbeProvider => ProviderCompiled && StaticBatchingDisabled && ComputeSupported && RawMeshBuffers;
             public bool NeedsMaterialBridge => MaterialColourOverrides != 0 || MaterialTextureOverrides != 0 ||
                 MaterialUvOverrides != 0 || MissingMetaMaterials != 0;
 
@@ -52,6 +53,7 @@ namespace BarPromenade.Editor
                 text.Append("; native feature/volume compiled=").Append(ProviderCompiled);
                 text.Append("; static batching disabled=").Append(StaticBatchingDisabled);
                 text.Append("; compute supported=").Append(ComputeSupported);
+                text.Append("; default mesh buffers are Raw=").Append(RawMeshBuffers);
                 text.Append("; mesh renderers=").Append(MeshRenderers);
                 text.Append("; property blocks=").Append(PropertyBlockRenderers);
                 text.Append("; differing colour/map/UV=").Append(MaterialColourOverrides).Append('/')
@@ -99,6 +101,7 @@ namespace BarPromenade.Editor
                 }
             }
             return new Result(providerCompiled, staticBatchingDisabled, SystemInfo.supportsComputeShaders,
+                EditorGraphicsSettings.defaultMeshBufferTarget == DefaultMeshBufferTarget.Raw,
                 meshes, propertyBlocks, missingMeta.Count, colours, textures, transforms);
         }
 
@@ -128,8 +131,8 @@ namespace BarPromenade.Editor
         /// <summary>
         /// Explicit test/editor scope. Populate newly compiled native resources on
         /// an unsaved clone and temporarily disable batching; Dispose restores both.
-        /// Dispose the native feature/pilot before disposing this scope. Mesh Raw
-        /// targets belong to BarSurfaceCacheGiPilot and are restored with its owner.
+        /// URP 17.7 requires the project mesh buffer target to be set in Edit Mode.
+        /// Dispose the native feature/pilot before disposing this scope.
         /// </summary>
         public static IDisposable BeginIsolatedProviderProbe() => new ProviderProbeScope();
 
@@ -143,6 +146,8 @@ namespace BarPromenade.Editor
 
             internal ProviderProbeScope()
             {
+                if (EditorGraphicsSettings.defaultMeshBufferTarget != DefaultMeshBufferTarget.Raw)
+                    throw new InvalidOperationException("Set Default Mesh Buffer Target to Raw in Edit Mode before running the isolated Bar GI probe.");
                 target = EditorUserBuildSettings.activeBuildTarget;
                 staticBatching = PlayerSettings.GetStaticBatchingForPlatform(target);
                 original = EditorGraphicsSettings.GetRenderPipelineGlobalSettingsAsset(typeof(UniversalRenderPipeline));

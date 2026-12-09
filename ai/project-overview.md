@@ -4,7 +4,7 @@
 
 - Windows x64/macOS Universal; runtime-composed city/road/village/interiors.
   [World](current-world.md).
-- Unity `6000.6.10f1`, URP `17.6.0`, Input System `1.20.1`, Navigation `2.0.16`:
+- Unity `6000.7.0f1` LTS, URP `17.7.0`, Input System `6.7.0`, Navigation `2.0.17`:
   `ProjectSettings/ProjectVersion.txt`, `Packages/manifest.json`.
   Editor Play reloads domain+scene (`m_EnterPlayModeOptions=0`).
 - 16:9/native/SMAA/savedFX/no4:3;City/balcony Soft,bar/church Neutral.

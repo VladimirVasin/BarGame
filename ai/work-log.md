@@ -3,6 +3,10 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-09
+
+Unity 6.7 LTS uses URP 17.7 and the built-in Input System. Both baseline volumes retain SSAO. Lit generators follow the new URP pass and sampling contracts while preserving the City fog, wet reflection and motion hooks. The Bar GI probe checks for Raw mesh buffers and uses the public volume API. Shader generator parity, `CityAsphaltPaving` and `DeviceHintsFollowInputAndCraneWorksWithoutMouse` passed on Metal. Day, night and joint frames reviewed. Unity reported import consistency diagnostics during migration.
+
 ## 2026-12-08
 
 Ridge stop paint follows the road district over baked asphalt. The workshop deck has side ramps over retained terrain. `LiveCity_WorkshopApproachAndRidgeCrossingSurviveStreaming` verified both directions and Ridge-only paint. Frames reviewed.

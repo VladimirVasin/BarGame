@@ -225,13 +225,12 @@ namespace BarPromenade.Rendering
             Settings = profile.Add<SurfaceCacheGIVolumeOverride>(true);
             Settings.ApplyPreset(SurfaceCacheGIVolumeOverride.PresetQuality.Low);
             Settings.enabled.Override(true);
-            Settings.multiBounce.Override(false);
-            Settings.bouncePatchAllocation.Override(false);
+            Settings.lightTransportMultiBounce.Override(false);
+            Settings.lightTransportBouncePatchAllocation.Override(false);
             Settings.volumeSize.Override(VolumeSize);
             Settings.volumeResolution.Override(32);
             Settings.volumeCascadeCount.Override(1);
-            Settings.cascadeMovement.Override(false);
-            Settings.renderingLayerMask.Override(ContributionLayer);
+            Settings.lightTransportRenderingLayerMask.Override(ContributionLayer);
             volume = gameObject.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 20f;

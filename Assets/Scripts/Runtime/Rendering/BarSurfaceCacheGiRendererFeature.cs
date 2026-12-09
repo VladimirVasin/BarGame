@@ -25,7 +25,13 @@ namespace BarPromenade.Rendering
 #if UNITY_EDITOR
             if (UnityEditor.PlayerSettings.GetStaticBatchingForPlatform(UnityEditor.EditorUserBuildSettings.activeBuildTarget))
             {
-                FailureReason = k_StaticBatchingErrorMesssage;
+                FailureReason = "Surface Cache GI requires Static Batching to be disabled.";
+                return;
+            }
+            if (UnityEditor.Rendering.EditorGraphicsSettings.defaultMeshBufferTarget !=
+                UnityEditor.Rendering.DefaultMeshBufferTarget.Raw)
+            {
+                FailureReason = "Surface Cache GI requires Default Mesh Buffer Target to be Raw.";
                 return;
             }
 #endif

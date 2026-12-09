@@ -957,7 +957,7 @@
   Every scene change follows `ai/visual-effects-standard.md`: all three groups,
   now including SSR/SSGI/SCGI. Coverage/fit/cost audit, not all-on/canon override.
 - **Accepted 2026-10-21, SSR rollout and SCGI gate — explicit user decision:**
-  SceneScreenSpaceReflectionFeature uses URP preview on PC Forward+:
+  SceneScreenSpaceReflectionFeature uses URP SSR on PC Forward+:
   BeforeOpaque, Half/Bilateral, 20 m/32 steps/5 refinement, strength .35,
   minSmoothness .2/fade .45/Gaussian roughness; no sky/temporal filtering.
   macOS Metal player City uses the base trace without roughness mips. Both
@@ -971,18 +971,18 @@
   Shared-material cache cap 1024; restores bindings, no immutable edits.
   RealtimeLightingPolish passed; City/warehouse fallback/blackout frames reviewed.
   BarSurfaceCacheGiPilot/RendererFeature native gate passed: bounded proxies/material
-  snapshots/shared meshes, 1,202,160 B CPU mesh data;
-  two imports readable. SURFACE_CACHE builds the provider, but normal gameplay does
+  snapshots/shared meshes and two readable imports. SURFACE_CACHE builds the provider, but normal gameplay does
   not create it. The scoped fixture clones global settings/disables static batching,
   restores both, and uses a dedicated contributor layer/effective MPB material bridge.
   Low/32 m/32 resolution/one cascade/single bounce; six existing practicals. Active
   resources/keyword suppress finite bounce; saved-off/cleanup release resources
-  and Current. Baseline/GI/moving frames reviewed. Unfocused DX12 RTX3060 Editor
-  at 1280x720: mean 32.66→38.72 ms, p95 39.49→44.74 ms; no GPU timing/player benchmark.
+  and Current. The preview's DX12 frame cost kept the pilot out of gameplay.
   Therefore SCGI stays fixture-only: normal bar retains two finite bounces.
   Gap: gameplay activation/player budget. Prior Persistent-allocation shutdown
   warning predates GI; cold-compile capture leases recover/Ready passes. No shader errors.
-  No engine upgrade/broad GI rollout. Sources/palette/darkness/story §16/§21/art §16 stay.
+  URP 17.7 retains the pilot's single-bounce contributor mask. The probe now
+  requires Raw mesh buffers configured in Edit Mode. Gameplay keeps None.
+  Sources/palette/darkness follow story §16/§21 and art §16.
 - **Accepted 2026-10-21, restrained interior post-processing — user decision:**
   Bar/Home grain .04; Stairwell grain .05/vignette .23; palette/light/intoxication
   stay. Inventory: local 4x MSAA/device fallback, same exclusions/gameplay SMAA;

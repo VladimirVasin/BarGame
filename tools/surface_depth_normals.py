@@ -7,7 +7,7 @@ def build_depth_normals(source, family):
         '#include "ProjectScreenSpaceReflection.hlsl"\n#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"\n' +
         ('#include "GroundSurfaceLayers.hlsl"' if ground else
          '#include "WarehouseSurfaceLayers.hlsl"\n#include "WarehouseReflection.hlsl"'), 1)
-    start = source.index('#if defined(_ALPHATEST_ON) || defined(_PARALLAXMAP)')
+    start = source.index('#if defined(_ALPHATEST_ON) || FEATURES_PARALLAXMAP')
     end = source.index('#endif', start) + len('#endif')
     source = source[:start] + '#define REQUIRES_UV_INTERPOLATOR' + source[end:]
     metadata = ('    float4 groundRoad : TEXCOORD3;\n    half4 groundState : COLOR;\n    half2 groundTalus : TEXCOORD4;'
@@ -23,13 +23,15 @@ def build_depth_normals(source, family):
         '    output.surfaceWorld = vertexInput.positionWS;\n' + transfer +
         '\n    output.normalWS = half3(normalInput.normalWS);', 1)
     if not ground:
-        marker = '    #if defined(_PARALLAXMAP)\n'
+        marker = '''    #if defined(REQUIRES_TANGENT_SPACE_VIEW_DIR_INTERPOLATOR)
+        half3 viewDirTS = input.viewDirTS;'''
+        if source.count(marker) != 1:
+            raise ValueError('Pinned URP DepthNormals fragment UV hook changed')
         source = source.replace(marker,
             '    input.uv = WarehouseSurfaceUv(input.uv, input.warehouseMetres);\n\n' + marker, 1)
-    old = '''    #if defined(_WRITE_SMOOTHNESS) && !defined(_SCREENSPACEREFLECTIONS_OFF)
-        outNormalWS.a = SampleMetallicSpecGloss(input.uv, alpha).a;
-    #endif'''
-    if source.count(old) != 1:
+    start = source.index('    outNormalWS = half4(PackNormalWSToTexture(')
+    end = source.index('    #ifdef _WRITE_RENDERING_LAYERS', start)
+    if 'outNormalWS.a = specGloss.a;' not in source[start:end]:
         raise ValueError('Pinned URP DepthNormals smoothness hook changed')
     hook = '''    SurfaceData surface;
     InitializeStandardLitSurfaceData(input.uv, surface);
@@ -57,12 +59,10 @@ def build_depth_normals(source, family):
     ApplyWarehouseWetSmoothness(input.surfaceWorld, surfaceNormal, surface);
     half receiver = WarehouseScreenSpaceReceiver(input.surfaceWorld, surfaceNormal);
 '''
-    hook += '''    #if defined(_GBUFFER_NORMALS_OCT)
-        outNormalWS.rgb = PackFloat2To888(saturate(PackNormalOctQuadEncode(surfaceNormal) * .5 + .5));
-    #else
-        outNormalWS.rgb = surfaceNormal;
-    #endif
+    hook += '''    outNormalWS = half4(PackNormalWSToTexture(surfaceNormal), 0.0);
     #if defined(_WRITE_SMOOTHNESS) && !defined(_SCREENSPACEREFLECTIONS_OFF)
         outNormalWS.a = receiver > .0001h ? surface.smoothness : 0;
-    #endif'''
-    return source.replace(old, hook, 1)
+    #endif
+
+'''
+    return source[:start] + hook + source[end:]

@@ -159,7 +159,7 @@ def outputs():
         raise ValueError("Expected one imported URP LitInput source")
     shaders = packages[0].parent
     package = json.loads((shaders.parent / "package.json").read_text(encoding="utf-8"))
-    if package.get("version") != "17.6.0":
+    if package.get("version") != "17.7.0":
         raise ValueError("Review surface damage shader hooks against the imported URP version")
     shader = (SHADERS / "Lit.shader").read_text(encoding="utf-8")
     shader = shader[shader.index('Shader "'):]
@@ -181,6 +181,8 @@ def outputs():
         shader = once(shader,
             '#include "Packages/com.unity.render-pipelines.universal/Shaders/' + source + '"',
             '#include "' + target + '"')
+    shader = once(shader, '#include "SurfaceDamageMetaPass.hlsl"',
+        '#pragma shader_feature_local_fragment _WORLD_CONTACT_FINISH\n            #include "SurfaceDamageMetaPass.hlsl"')
 
     shader_input = once(packages[0].read_text(encoding="utf-8"),
         'UNITY_TEXTURE_STREAMING_DEBUG_VARS;\nCBUFFER_END',
@@ -193,8 +195,8 @@ def outputs():
         '''    InitializeStandardLitSurfaceData(input.uv, surfaceData);
     ApplySurfaceDamage(TransformWorldToObject(input.positionWS),
         TransformWorldToObjectNormal(input.normalWS), surfaceData);''')
-    forward = once(forward, '    color.rgb = MixFog(color.rgb, inputData.fogCoord);',
-        '''    color.rgb = MixFog(color.rgb, inputData.fogCoord);
+    forward = once(forward, '    color.rgb = ClampExposed(inputData.preExposureMultiplier * BlendDistanceFog(color.rgb, input.positionCS));',
+        '''    color.rgb = ClampExposed(inputData.preExposureMultiplier * BlendDistanceFog(color.rgb, input.positionCS));
     color.rgb = ApplySurfaceHaze(color.rgb, input.positionWS);''')
 
     gbuffer = (shaders / "LitGBufferPass.hlsl").read_text(encoding="utf-8")

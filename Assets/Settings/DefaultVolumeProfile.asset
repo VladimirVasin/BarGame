@@ -221,6 +221,12 @@ MonoBehaviour:
   acesPreset:
     m_OverrideState: 1
     m_Value: 3
+  agxContrast:
+    m_OverrideState: 0
+    m_Value: 1.193
+  agxMidGrey:
+    m_OverrideState: 0
+    m_Value: 0.18
   hueShiftAmount:
     m_OverrideState: 1
     m_Value: 0
@@ -315,38 +321,55 @@ MonoBehaviour:
   enabled:
     m_OverrideState: 1
     m_Value: 1
-  multiBounce:
-    m_OverrideState: 1
+  intensity:
+    m_OverrideState: 0
     m_Value: 1
-  bouncePatchAllocation:
-    m_OverrideState: 1
+  lightTransportMultiBounce:
+    m_OverrideState: 0
     m_Value: 1
-  sampleCount:
-    m_OverrideState: 1
+  lightTransportBouncePatchAllocation:
+    m_OverrideState: 0
+    m_Value: 0
+  lightTransportSampleCount:
+    m_OverrideState: 0
     m_Value: 2
-  temporalSmoothing:
-    m_OverrideState: 1
+  lightTransportRenderingLayerMask:
+    m_OverrideState: 0
+    m_Value:
+      serializedVersion: 0
+      m_Bits: 4294967295
+  lightTransportDefragCount:
+    m_OverrideState: 0
+    m_Value: 4
+  lightTransportWarmupSampleMultiplier:
+    m_OverrideState: 0
+    m_Value: 2
+  lightTransportPunctualLightCandidateCount:
+    m_OverrideState: 0
+    m_Value: 4
+  lightTransportRayTracingNormalBias:
+    m_OverrideState: 0
+    m_Value: 0
+  patchFilteringTemporalSmoothing:
+    m_OverrideState: 0
     m_Value: 0.8
-  spatialFilterEnabled:
-    m_OverrideState: 1
+  patchFilteringSpatialEnabled:
+    m_OverrideState: 0
     m_Value: 1
-  spatialSampleCount:
-    m_OverrideState: 1
+  patchFilteringSpatialSampleCount:
+    m_OverrideState: 0
     m_Value: 4
-  spatialRadius:
-    m_OverrideState: 1
+  patchFilteringSpatialRadius:
+    m_OverrideState: 0
     m_Value: 1
-  temporalPostFilter:
-    m_OverrideState: 1
+  patchFilteringPostTemporalEnabled:
+    m_OverrideState: 0
     m_Value: 1
-  lookupSampleCount:
-    m_OverrideState: 1
-    m_Value: 6
-  upsamplingKernelSize:
-    m_OverrideState: 1
+  screenFilteringLookupSampleCount:
+    m_OverrideState: 0
     m_Value: 4
-  upsamplingSampleCount:
-    m_OverrideState: 1
+  screenFilteringDenoisingPassCount:
+    m_OverrideState: 0
     m_Value: 2
   volumeSize:
     m_OverrideState: 1
@@ -357,17 +380,13 @@ MonoBehaviour:
   volumeCascadeCount:
     m_OverrideState: 1
     m_Value: 4
-  cascadeMovement:
-    m_OverrideState: 1
+  volumeDistanceFallback:
+    m_OverrideState: 0
+    m_Value: 0
+  volumePatchWarpingEnabled:
+    m_OverrideState: 0
     m_Value: 1
-  defragCount:
-    m_OverrideState: 1
-    m_Value: 2
-  renderingLayerMask:
-    m_OverrideState: 1
-    m_Value:
-      serializedVersion: 0
-      m_Bits: 4294967295
+  m_SerializedVersion: 1
 --- !u!114 &-1410297666881709256
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -539,6 +558,7 @@ MonoBehaviour:
   - {fileID: -1410297666881709256}
   - {fileID: -4424074712860293369}
   - {fileID: 3983140301730148190}
+  - {fileID: 6178486384339113079}
 --- !u!114 &853819529557874667
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -603,7 +623,7 @@ MonoBehaviour:
   resolution:
     m_OverrideState: 1
     m_Value: 4
-  chromaticAbberationIntensity:
+  chromaticAberrationIntensity:
     m_OverrideState: 1
     m_Value: 0.5
 --- !u!114 &1052315754049611418
@@ -941,6 +961,12 @@ MonoBehaviour:
   roughnessScale:
     m_OverrideState: 1
     m_Value: 0
+  contactHardeningScale:
+    m_OverrideState: 0
+    m_Value: 0
+  contactDistanceBias:
+    m_OverrideState: 0
+    m_Value: 0
   minimumSmoothness:
     m_OverrideState: 1
     m_Value: 0.05
@@ -1006,6 +1032,85 @@ MonoBehaviour:
   intensity:
     m_OverrideState: 1
     m_Value: 0
+--- !u!114 &6178486384339113079
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5182da28fcdc1ac41a47126f0d404cf8, type: 3}
+  m_Name: ScreenSpaceAmbientOcclusionVolumeOverride
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.ScreenSpaceAmbientOcclusionVolumeOverride
+  active: 1
+  m_Mode:
+    m_OverrideState: 1
+    m_Value: 0
+  m_Quality:
+    m_OverrideState: 1
+    m_Value: 3
+  m_Intensity:
+    m_OverrideState: 1
+    m_Value: 0.4
+  m_Radius:
+    m_OverrideState: 1
+    m_Value: 0.3
+  m_DirectLightingStrength:
+    m_OverrideState: 1
+    m_Value: 0.25
+  m_FalloffDistance:
+    m_OverrideState: 1
+    m_Value: 100
+  m_SampleCount:
+    m_OverrideState: 1
+    m_Value: 1
+  m_Downsample:
+    m_OverrideState: 1
+    m_Value: 0
+  m_AfterOpaque:
+    m_OverrideState: 1
+    m_Value: 0
+  m_BlurQuality:
+    m_OverrideState: 1
+    m_Value: 2
+  m_Method:
+    m_OverrideState: 1
+    m_Value: 0
+  m_DepthSource:
+    m_OverrideState: 1
+    m_Value: 1
+  m_NormalQuality:
+    m_OverrideState: 1
+    m_Value: 1
+  m_MinimumRadiusInPixels:
+    m_OverrideState: 1
+    m_Value: 40
+  m_UseComputeShader:
+    m_OverrideState: 1
+    m_Value: 0
+  m_SpatialFilter:
+    m_OverrideState: 1
+    m_Value: 0
+  m_DepthSampling:
+    m_OverrideState: 1
+    m_Value: 0
+  m_TemporalFilter:
+    m_OverrideState: 1
+    m_Value: 0
+  m_GhostingMitigation:
+    m_OverrideState: 1
+    m_Value: 0.5
+  m_HistoryLength:
+    m_OverrideState: 1
+    m_Value: 0.9
+  m_DirectionCount:
+    m_OverrideState: 1
+    m_Value: 2
+  m_StepCount:
+    m_OverrideState: 1
+    m_Value: 4
 --- !u!114 &6940869943325143175
 MonoBehaviour:
   m_ObjectHideFlags: 3

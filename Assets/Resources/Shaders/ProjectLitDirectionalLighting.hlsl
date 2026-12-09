@@ -28,10 +28,10 @@ void ProjectLitSurfaceData(float2 uv, out SurfaceData surfaceData)
             saturate(_WarehouseCleanEffects.y));
 }
 
-half4 ProjectLitFragmentPBR(inout InputData inputData, SurfaceData surfaceData)
+URP_LIGHT_ACCUM4 ProjectLitFragmentPBR(InputData inputData, SurfaceData surfaceData,
+    bool isSpecularSetup, bool useSpecularHighlights, bool useAlphaPremultiply, bool useClearCoat,
+    bool receiveShadows, bool isSurfaceTypeTransparent, bool useEnvironmentReflections)
 {
-    // URP applies this coordinate after shading, including the reflection.
-    inputData.fogCoord = CityValleyFogFactor(inputData.fogCoord, inputData.positionWS.y);
     directionalMetalAmount = clamp(_ClearCoatMask, 0, .3h) * _WarehouseCleanEffects.y;
 #if defined(_NORMALMAP)
     // Character hair uses a negative mask and UV-V follows the large locks.
@@ -52,8 +52,17 @@ half4 ProjectLitFragmentPBR(inout InputData inputData, SurfaceData surfaceData)
         DirectionalMetalSetFrame(inputData.positionWS, projectLitSurfaceUv,
             inputData.normalWS, fallbackTangent, directionalMetalAmount);
     }
-    half4 color = WarehouseFragmentPBR(inputData, surfaceData);
+    URP_LIGHT_ACCUM4 color = WarehouseFragmentPBR(inputData, surfaceData, isSpecularSetup,
+        useSpecularHighlights, useAlphaPremultiply, useClearCoat, receiveShadows,
+        isSurfaceTypeTransparent, useEnvironmentReflections);
     color.rgb += SceneSurfaceReflection(inputData, surfaceData);
     return color;
+}
+
+URP_LIGHT_ACCUM3 ProjectLitBlendDistanceFog(URP_LIGHT_ACCUM3 color, float4 positionCS, float receiverY)
+{
+    // Preserve the established City altitude adjustment after lighting and reflections.
+    float distanceFog = ComputeFogFactorZ0ToFar(max(DistanceFogNearToFarZ(positionCS), 0.0));
+    return MixFog(color, CityValleyFogFactor(distanceFog, receiverY));
 }
 #endif

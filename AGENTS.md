@@ -55,7 +55,7 @@ required parity/coverage need explicit requests.
 
 ## Current baseline
 
-- Unity `6000.6.10f1`, URP `17.6.0`, Input System `1.20.1`, AI Navigation `2.0.16`.
+- Unity `6000.7.0f1` LTS, URP `17.7.0`, Input System `6.7.0`, AI Navigation `2.0.17`.
 - Runtime composition builds near-empty scenes from validated pure plans.
 - Sixteen `.unity` build scenes under `Assets/Scenes/`, in order:
   `MainMenu` (index `0`), `City`, `DoorTransition`, `BarInterior`,

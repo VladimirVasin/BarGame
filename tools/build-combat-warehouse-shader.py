@@ -33,6 +33,8 @@ def outputs():
     shader = shader.replace('            #include "ProjectLitDirectionalLighting.hlsl"\n', '')
     shader = shader.replace('            #define InitializeStandardLitSurfaceData ProjectLitSurfaceData\n', '')
     shader = shader.replace('            #undef InitializeStandardLitSurfaceData\n', '')
+    shader = shader.replace('            #define BlendDistanceFog(color, positionCS) ProjectLitBlendDistanceFog(color, positionCS, inputData.positionWS.y)\n', '')
+    shader = shader.replace('            #undef BlendDistanceFog\n', '')
     shader = shader.replace('#define UniversalFragmentPBR ProjectLitFragmentPBR',
                             '#define UniversalFragmentPBR WarehouseFragmentPBR')
     shader = shader[shader.index('Shader "'):]
@@ -75,23 +77,20 @@ half _WarehouseAuxiliary;
 half _CorpseDecay;
 float _CorpseSeed;
 CBUFFER_END''')
-    # Sampling is the common fragment boundary used by Forward, GBuffer, Meta,
-    # ShadowCaster, DepthOnly, DepthNormals and MotionVectors. The corpse shader
-    # forces alpha testing so the latter passes also sample albedo in players.
-    # The wrapper deliberately calls stock sampling before defining its macro.
-    shader_input = once(shader_input, 'TEXTURE2D(_ParallaxMap);', '''#if defined(WAREHOUSE_CORPSE_DECAY)
+    # Keep breakup on the shared base-map sampler used by the URP passes.
+    shader_input = once(shader_input,
+        'half4 SampleBaseMap(float2 uv)          { return SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv); }',
+        '''#if defined(WAREHOUSE_CORPSE_DECAY)
 #include "WarehouseCorpseDecay.hlsl"
-
-half4 WarehouseCorpseAlbedo(float2 uv, TEXTURE2D_PARAM(albedoAlphaMap, sampler_albedoAlphaMap))
-{
-    half4 albedo = SampleAlbedoAlpha(uv, TEXTURE2D_ARGS(albedoAlphaMap, sampler_albedoAlphaMap));
-    albedo.rgb *= WarehouseCorpseBreakup(uv);
-    return albedo;
-}
-#define SampleAlbedoAlpha WarehouseCorpseAlbedo
 #endif
-
-TEXTURE2D(_ParallaxMap);''')
+half4 SampleBaseMap(float2 uv)
+{
+    half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+#if defined(WAREHOUSE_CORPSE_DECAY)
+    albedo.rgb *= WarehouseCorpseBreakup(uv);
+#endif
+    return albedo;
+}''')
     forward = (source_folder / "LitForwardPass.hlsl").read_text(encoding="utf-8")
     forward = forward.replace('"LitInput.hlsl"', '"WarehouseSurfaceInput.hlsl"')
     forward = once(forward, 'struct Attributes\n{',
@@ -108,13 +107,15 @@ TEXTURE2D(_ParallaxMap);''')
     forward = once(forward, '    InitializeInputData(input, surfaceData.normalTS, inputData);',
         '''    InitializeInputData(input, surfaceData.normalTS, inputData);
     ApplyWarehouseNormal(input.positionWS, warehouseSurfaceUv, warehouseSlope, inputData.normalWS);''')
-    forward = once(forward, '    half4 color = UniversalFragmentPBR(inputData, surfaceData);',
+    forward = once(forward, '    URP_LIGHT_ACCUM4 color = UniversalFragmentPBR(',
         '''    ApplyWarehouseWetSmoothness(input.positionWS, inputData.normalWS, surfaceData);
     projectScreenSpaceReceiver = WarehouseScreenSpaceReceiver(input.positionWS, inputData.normalWS);
     WarehouseSetBrushFrame(input.positionWS, warehouseSurfaceUv, inputData.normalWS);
-    half4 color = UniversalFragmentPBR(inputData, surfaceData);
-    color.rgb += WarehouseWetReflection(input.positionWS, inputData.normalWS,
-        inputData.viewDirectionWS, surfaceData);''')
+    URP_LIGHT_ACCUM4 color = UniversalFragmentPBR(''')
+    forward = once(forward, '    color.rgb = ClampExposed(',
+        '''    color.rgb += WarehouseWetReflection(input.positionWS, inputData.normalWS,
+        inputData.viewDirectionWS, surfaceData);
+    color.rgb = ClampExposed(''')
     # Corpse snapshots are runtime-created materials. Their clipping variant
     # must exist in players even if no authored warehouse material uses alpha
     # testing. Keep a separate, always-clipped shader instead of retaining
