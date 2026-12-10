@@ -392,14 +392,66 @@ namespace BarPromenade
             return Begin(handoff, true);
         }
 
-        private bool Begin(in PlayerRagdollHandoff handoff, bool rebaseCombatElbows)
+        private struct ElbowBrace
         {
-            if (!ActivateFromCurrentPose(rebaseCombatElbows)) return false;
+            private ConfigurableJoint joint;
+            private JointDrive previousDrive;
+            private RotationDriveMode previousMode;
+
+            public void Engage(ConfigurableJoint elbow, float weight)
+            {
+                if (elbow == null || weight <= 0f) return;
+                joint = elbow;
+                previousDrive = joint.angularXDrive;
+                previousMode = joint.rotationDriveMode;
+                // Resist fast compression when the forearm meets the floor.
+                // No target angle: the elbow can yield through its whole range.
+                joint.rotationDriveMode = RotationDriveMode.XYAndZ;
+                joint.angularXDrive = new JointDrive { positionDamper = 4f * weight, maximumForce = 18f * weight };
+            }
+
+            public void Release()
+            {
+                if (joint == null) return;
+                joint.angularXDrive = previousDrive;
+                joint.rotationDriveMode = previousMode;
+                joint = null;
+            }
+        }
+
+        private ElbowBrace leftElbowBrace, rightElbowBrace;
+
+        internal bool BeginBalance(in PlayerRagdollHandoff handoff, Vector3 travelVelocity)
+        {
+            PlayerBalancePose pose = presentation != null ? presentation.BalancePose : PlayerBalancePose.Neutral;
+            if (!Begin(handoff, false, true, travelVelocity)) return false;
+            foreach (ConfigurableJoint joint in joints)
+            {
+                if (joint.transform == bones[Player3DAnatomicalPart.LeftForearm])
+                    leftElbowBrace.Engage(joint, pose.LeftBrace.Weight);
+                if (joint.transform == bones[Player3DAnatomicalPart.RightForearm])
+                    rightElbowBrace.Engage(joint, pose.RightBrace.Weight);
+            }
+            return true;
+        }
+
+        internal void ReleaseBalanceBrace()
+        {
+            leftElbowBrace.Release();
+            rightElbowBrace.Release();
+        }
+
+        private bool Begin(in PlayerRagdollHandoff handoff, bool rebaseCombatElbows,
+            bool walkingFall = false, Vector3 travelVelocity = default)
+        {
+            if (!initialized || IsActive) return false;
+            bool hasPresentedPose = walkingFall && presentation != null && presentation.RestorePresentedBalancePose();
+            if (!ActivateFromCurrentPose(rebaseCombatElbows, hasPresentedPose)) return false;
             Vector3 angular = handoff.AngularVelocity;
             for (int index = 0; index < bodyList.Count; index++)
             {
                 Rigidbody body = bodyList[index];
-                if (presentation != null && handoff.AngularSpeed >= SlowToppleAngularVelocity &&
+                if (presentation != null && (walkingFall || handoff.AngularSpeed >= SlowToppleAngularVelocity) &&
                     presentation.TryGetPresentedBoneVelocity(body.transform, out Vector3 visibleLinear,
                         out Vector3 visibleAngular))
                 {
@@ -409,10 +461,14 @@ namespace BarPromenade
                 }
                 else
                 {
-                    body.linearVelocity = handoff.VelocityAt(body.worldCenterOfMass);
+                    body.linearVelocity = travelVelocity + handoff.VelocityAt(body.worldCenterOfMass);
                     body.angularVelocity = angular;
                 }
             }
+
+            // A natural topple already has both the gait and the swing of each
+            // limb. Gravity continues it, including a slow spill while walking.
+            if (walkingFall) return true;
 
             // A hair of downward push keeps a body that is only just past
             // upright from balancing on the tether for a frame.
@@ -1393,6 +1449,7 @@ namespace BarPromenade
             // where the bout's head drive comes off: a frozen body must
             // not wake up with a spring still pulling its chin down.
             ClearHeadDrive();
+            ReleaseBalanceBrace();
             for (int index = 0; index < bodyList.Count; index++)
             {
                 Rigidbody body = bodyList[index];

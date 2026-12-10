@@ -7901,16 +7901,11 @@
   `3 m/s` shove at 100 is always lost, a forward one is run off with two
   lunges and `4.5 m/s` is not. The old cadence (level 100 p50 `17 s`) was
   accepted as lengthening: the fights are the point. (3) THE HANDOFF:
-  `PlayerRagdollHandoff` carries the topple's motion — the world velocity field
-  of a rigid rotation about the boot under the pressure (`ω = v/(h cos θ)`),
-  so every ragdoll body starts moving as the body was, the head fastest, the
-  feet hardly; a velocity back toward upright is stripped first; the old
-  scripted shove fades in only below `1.5 rad/s` (a forced fall). The ragdoll
-  takes the bones as the late layer wrote them THIS frame
-  (`BeginRagdollPoseFromLatePose`: re-apply at `dt = 0`, forget the base so
-  nothing restores the clip, release the foot locks, raise the flag without
-  the restore) and only then is the model frozen, because freezing pushes a
-  neutral pose. The `Fall{Side}` and `Down{Side}` clips are no longer played
+  Natural falls inherit the last presented bone poses and per-body velocities.
+  Without velocity history, `PlayerRagdollHandoff` supplies rotation about the
+  supporting boot plus walking translation. A braced elbow briefly resists
+  flexion on impact. Scripted falls keep their impulse. The balance model
+  freezes after the ragdoll takes the bones. The `Fall{Side}` and `Down{Side}` clips are no longer played
   (kept, registered, and still the path when there is no ragdoll); the shadow
   slides along the fall's own axis (`PlayerPresentationMetrics.FallAxis`).
   `Player3DCharacterPresentation.SetMotion` blends no gait under a topple's
@@ -7919,14 +7914,13 @@
   recovery decision. Root reconciliation at the first stirring frame: the
   ragdoll freezes and reports the pelvis, the chest and the shoulder heights
   (the lower shoulder picks the clip side, `6 cm` dead band, the fall side on
-  a tie); `Rise{Side}(0)` goes on the bones so the authored lying frame can be
-  read; the capsule is teleported under the lying pelvis and yawed to the
+  a tie). Prone yaw fits the all-fours chest and extended legs to the landing; seated yaw uses the supine frame; the capsule is teleported under the lying pelvis and yawed to the
   lying axis through `PlayerMotor.TeleportPlanar` (walkable-constrained, the
   residual logged) with the camera told to absorb the shift
   (`AbsorbTargetShift`, no `Snap`); and the frozen pose — the pelvis captured
   in WORLD space, everything else in its parent's, so the root can move under
   the body without the body moving — is put back on top and blended into the
-  clip while he stirs. Verification: `SecondOrderFilterTests`,
+  prone tuck or seated brace while he stirs. Verification: `SecondOrderFilterTests`,
   `PlayerBalanceToppleTests`, `PlayerBalanceToppleRulesTests`,
   `PlayerRiseModelTests`, `PlayerRagdollHandoffTests`;
   `IntoxicationStatusPlayModeTests` (the ragdoll starts moving toward the fall

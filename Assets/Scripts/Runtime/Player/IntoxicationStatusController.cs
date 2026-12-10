@@ -582,6 +582,7 @@ namespace BarPromenade
                     UpdateTwitch(deltaTime);
                     if (balanceStateElapsed >= FallDuration)
                     {
+                        ragdoll?.ReleaseBalanceBrace();
                         balanceState = BalanceState.Down;
                         balanceStateElapsed = 0f;
                         fallAmount = 1f;
@@ -773,8 +774,8 @@ namespace BarPromenade
         /// <summary>
         /// The body stirs. The ragdoll freezes where it lies and says
         /// where; the side he lies on picks the Rise clip and the lead
-        /// boot; the clip's first frame goes on the bones so its authored
-        /// lying frame can be read; the root is brought under the body
+        /// boot; a reference frame supplies the route's heading so
+        /// the root can be brought under the body
         /// and turned to match it; and the frozen pose is put back on
         /// top, now expressed under a root that is where he is.
         /// </summary>
@@ -786,21 +787,25 @@ namespace BarPromenade
             riseSide = hasLying ? lying.LowerShoulder(fallSide) : fallSide;
             fallDirection = riseSide == FootSide.Left ? -1f : 1f;
             riseModel?.SetLyingSide(riseSide);
-            riseModel?.SetRecoveryRoute(hasLying ? lying.SelectRecoveryRoute() : PlayerRiseRoute.AllFours);
+            riseModel?.SetRecoveryRoute(hasLying ? lying.SelectRecoveryRoute() : PlayerRiseRoute.AllFours, hasLying);
+            Vector3? landingFeet = hasLying ? heroPresentation?.CaptureLandingFeet() : null;
             if (riseModel != null)
                 risePresentation?.SetRise(PlayerRisePose.FromOutput(riseModel.Output));
             heroPresentation?.SetRagdollPoseActive(false);
             playerPresentation?.SetFallPose(fallDirection, 1f);
             playerPresentation?.SetFallAnimation(
                 PlayerFallAnimationPhase.Rising,
-                0f);
+                // The authored prone clip starts on its side. Its first
+                // all-fours support faces where the fallen chest is pointing.
+                hasLying && RiseRoute == PlayerRiseRoute.AllFours
+                    ? PlayerRiseRules.AllFoursKey : PlayerRiseRules.DownKey);
             riseResidual = Vector3.zero;
             if (hasLying &&
                 heroPresentation != null &&
                 heroPresentation.Registry != null &&
                 motor != null)
             {
-                riseResidual = ReconcileRoot(lying);
+                riseResidual = ReconcileRoot(lying, landingFeet);
             }
 
             ragdoll?.ApplyRecoveryBlend(0f);
@@ -829,7 +834,7 @@ namespace BarPromenade
         /// clip's authored lying frame matches the way he actually lies;
         /// returns what the walkable area refused of the move.
         /// </summary>
-        private Vector3 ReconcileRoot(in PlayerRagdollLyingPose lying)
+        private Vector3 ReconcileRoot(in PlayerRagdollLyingPose lying, Vector3? landingFeet)
         {
             Player3DBoneAnchors anchors = heroPresentation.Registry.Anchors;
             Transform root = motor.transform;
@@ -845,6 +850,20 @@ namespace BarPromenade
                              actualAxis.sqrMagnitude > 0.0001f
                 ? Vector3.SignedAngle(authoredAxis.normalized, actualAxis, Vector3.up)
                 : 0f;
+            if (landingFeet.HasValue && RiseRoute == PlayerRiseRoute.AllFours &&
+                anchors.LeftFoot != null && anchors.RightFoot != null)
+            {
+                // On a twisted landing the chest and legs have different headings.
+                // Fit the loaded legs as well as the shoulders. Folded-up ankles
+                // close to the hips supply little directional information.
+                Vector3 supportAxis = anchors.Pelvis.position - (anchors.LeftFoot.position + anchors.RightFoot.position) * .5f;
+                Vector3 landingAxis = lying.PelvisWorld - landingFeet.Value;
+                supportAxis.y = landingAxis.y = 0f;
+                float span = Mathf.Min(supportAxis.magnitude, landingAxis.magnitude);
+                float legWeight = Mathf.SmoothStep(0f, .75f, Mathf.InverseLerp(.15f, .55f, span));
+                float legYaw = Vector3.SignedAngle(supportAxis, landingAxis, Vector3.up);
+                deltaYaw += legWeight * Mathf.Clamp(Mathf.DeltaAngle(deltaYaw, legYaw), -45f, 45f);
+            }
             Vector3 authoredOffset = anchors.Pelvis.position - root.position;
             authoredOffset.y = 0f;
             Vector3 rotatedOffset = Quaternion.AngleAxis(deltaYaw, Vector3.up) * authoredOffset;
@@ -936,7 +955,15 @@ namespace BarPromenade
                 PlayerRagdollHandoff handoff = roadImpact ?? balance.BuildRagdollHandoff();
                 (playerPresentation as Player3DCharacterPresentation)
                     ?.SetFallAxis(handoff.FallAxis);
-                ragdoll.Begin(handoff);
+                if (!roadImpact.HasValue && model != null && model.FallCause != BalanceFallCause.Forced)
+                {
+                    Vector3 travel = motor != null ? motor.PlanarVelocity - motor.BalanceDriftVelocity : Vector3.zero;
+                    ragdoll.BeginBalance(handoff, travel);
+                }
+                else
+                {
+                    ragdoll.Begin(handoff);
+                }
             }
 
             // The fall owns the interactor the way the old check did, and

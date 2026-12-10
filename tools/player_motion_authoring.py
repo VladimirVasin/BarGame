@@ -292,7 +292,7 @@ def attach_stride_metadata(payload, result, common, scale):
     payload["ordinary_strides"] = _validate_strides(result, common, scale)
 
 
-def _fbx_stride_curves(root):
+def _fbx_action_curves(root, takes):
     objects = next(elem for elem in root.elems if elem.id == b"Objects")
     connections = next(elem for elem in root.elems if elem.id == b"Connections")
     by_id = {elem.props[0]: elem for elem in objects.elems}
@@ -307,7 +307,7 @@ def _fbx_stride_curves(root):
         if stack.id != b"AnimationStack":
             continue
         name = stack.props[1].split(b"\0")[0].decode().rsplit("|", 1)[-1]
-        if name not in STRIDE_TIMINGS:
+        if name not in takes:
             continue
         (layer, _), = incoming[stack.props[0]]
         for node, _ in incoming[layer]:
@@ -316,12 +316,12 @@ def _fbx_stride_curves(root):
             for curve, (axis,) in incoming[node]:
                 key = (name, target_name, *path, axis)
                 if key in curves or by_id[curve].id != b"AnimationCurve":
-                    raise RuntimeError(f"Unexpected stride curve {key}")
+                    raise RuntimeError(f"Unexpected animation curve {key}")
                 curves[key] = by_id[curve]
     return curves
 
 
-def _export_strides(previous_path, output_path, result, common, takes):
+def export_action_curves(previous_path, output_path, result, common, takes):
     from io_scene_fbx import encode_bin, parse_fbx
 
     # Bake the new takes with Blender. Keep the published samples for every
@@ -332,13 +332,11 @@ def _export_strides(previous_path, output_path, result, common, takes):
         common.export_animation_fbx(baked_path, result)
         baked, baked_version = parse_fbx.parse(baked_path)
     bank, version = parse_fbx.parse(previous_path)
-    previous = _fbx_stride_curves(bank)
-    updated = _fbx_stride_curves(baked)
-    if version != baked_version or previous.keys() != updated.keys() or {key[0] for key in updated} != set(STRIDE_TIMINGS):
-        raise RuntimeError("The stride FBX must retain the published skeleton and animation channels")
+    previous = _fbx_action_curves(bank, takes)
+    updated = _fbx_action_curves(baked, takes)
+    if version != baked_version or previous.keys() != updated.keys() or {key[0] for key in updated} != set(takes):
+        raise RuntimeError("The animation FBX must retain the published skeleton and animation channels")
     for key, curve in previous.items():
-        if key[0] not in takes:
-            continue
         replacement = updated[key]
         # Curve IDs are referenced by the published bank's connections.
         curve.props[1:] = replacement.props[1:]
@@ -394,7 +392,7 @@ def refresh_strides(module, config, takes):
     original["content_signature_sha256"] = first
     result.root["bp_content_signature_sha256"] = first
     bpy.context.scene["bp_content_signature_sha256"] = first
-    _export_strides(module.DEFAULT_ANIMATION_FBX, config.animation_fbx, result, common, takes)
+    export_action_curves(module.DEFAULT_ANIMATION_FBX, config.animation_fbx, result, common, takes)
     result.rig.animation_data.action = None
     builder._reset_pose()
     config.output.parent.mkdir(parents=True, exist_ok=True)

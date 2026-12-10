@@ -2,7 +2,7 @@
   "generator": "tools/build-player-flashlight-3d-model.py",
   "generator_version": "1.1.0",
   "blender_version": "5.2.3 LTS",
-  "build_signature": "03edadfa16263da3dec26ab7b23be509452b6ba1fdb6dda19066fd56f1c0b635",
+  "build_signature": "e9b991339c6015742571fb7d1c8f12f25ea4a0dfabec9a98ca817b8441d82817",
   "units": "metres",
   "unity_forward": "+Z",
   "unity_up": "+Y",
@@ -117,7 +117,7 @@
       0.9838361
     ],
     "maximum_imported_clip_gap_m": 0.006,
-    "hero_manifest_sha256": "88981947f7f5e7acecff83fb310deb2d0057c1a6d88c3912fdb7781636ff4f22"
+    "hero_manifest_sha256": "c16faea8be06c340d3770231ab5d2c1878835d5b020d9fae1e4f7363ad905f62"
   },
   "geometry_signature": "30869d041abc75ab1b120fd24787d4efc7df465a491c5a2d3395a63e0c6e7cfe"
 }

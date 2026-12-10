@@ -170,9 +170,13 @@ namespace BarPromenade
             float leftKneeWeight = 0f,
             bool rightKneeActive = false,
             Vector3 rightKneeWorldPosition = default,
-            float rightKneeWeight = 0f)
+            float rightKneeWeight = 0f,
+            FootSide thighSide = FootSide.Right, float handOnThigh = 0f, float floorSupport = 0f)
         {
             Enabled = enabled;
+            FloorSupport = floorSupport;
+            ThighSide = thighSide;
+            HandOnThigh = handOnThigh;
             LeftHand = leftHand;
             RightHand = rightHand;
             LeftKneeActive = leftKneeActive;
@@ -196,6 +200,9 @@ namespace BarPromenade
         public static Player3DRiseLayerInput Disabled => default;
 
         public bool Enabled { get; }
+        public float FloorSupport { get; }
+        public FootSide ThighSide { get; }
+        public float HandOnThigh { get; }
         public PlayerArmReachPose LeftHand { get; }
         public PlayerArmReachPose RightHand { get; }
         public bool StepActive { get; }
@@ -451,7 +458,10 @@ namespace BarPromenade
             Vector3 actorForward = PlanarForward();
             for (int index = 0; index < legs.Length; index++)
             {
-                legs[index].Calibrate(actorForward);
+                Leg leg = legs[index];
+                leg.Calibrate(actorForward);
+                if (leg.IsComplete && TryGetSole((FootSide)index, out float sole))
+                    leg.StandingAnkleHeight = Mathf.Max(0f, leg.Foot.position.y - sole);
             }
             ClearGroundHistory();
 
@@ -556,8 +566,10 @@ namespace BarPromenade
         public void SetStepTarget(
             FootSide side,
             Vector3 worldPosition,
-            float liftMetres)
+            float liftMetres, float startAnkleY = 0f, float landingBlend = 1f)
         {
+            stepStartAnkleY = startAnkleY;
+            stepLandingBlend = landingBlend;
             stepActive = true;
             stepSide = side;
             stepWorldPosition = worldPosition;
@@ -575,6 +587,8 @@ namespace BarPromenade
         private bool stepActive;
         private FootSide stepSide;
         private Vector3 stepWorldPosition;
+        private float stepStartAnkleY;
+        private float stepLandingBlend;
         private float stepLift;
 
         /// <summary>
@@ -920,8 +934,47 @@ namespace BarPromenade
             }
 
             ikBlend = 1f;
-            ApplyArmReach(input.LeftHand, false);
-            ApplyArmReach(input.RightHand, true);
+            if (input.FloorSupport > 0f && spine != null && chest != null)
+            {
+                // Lower the shoulders over the loaded palms while the pelvis
+                // remains on its knees. Keep a little flexion in each elbow.
+                float shortfall = Mathf.Max(ArmShortfall(arms[0], input.LeftHand),
+                    ArmShortfall(arms[1], input.RightHand));
+                float pitch = Mathf.Min(22f, Mathf.Rad2Deg * shortfall /
+                    Mathf.Max(.15f, Vector3.Distance(spine.position, chest.position)));
+                spine.rotation = Quaternion.AngleAxis(pitch * input.FloorSupport,
+                    Vector3.Cross(Vector3.up, PlanarForward())) * spine.rotation;
+            }
+            ApplySupportHand(input, false);
+            ApplySupportHand(input, true);
+        }
+
+        private static float ArmShortfall(Arm arm, in PlayerArmReachPose hand)
+        {
+            if (!arm.IsComplete || !hand.Active) return 0f;
+            return hand.Weight * Mathf.Max(0f,
+                Vector3.Distance(arm.Upper.position, hand.WorldPosition) - arm.Length * 0.92f);
+        }
+
+        private void ApplySupportHand(in Player3DRiseLayerInput input, bool right)
+        {
+            PlayerArmReachPose hand = right ? input.RightHand : input.LeftHand;
+            if (!hand.Active) return;
+            FootSide side = right ? FootSide.Right : FootSide.Left;
+            Leg leg = legs[(int)side];
+            float transfer = side == input.ThighSide ? input.HandOnThigh : 0f;
+            if (transfer > 0f && leg.IsComplete)
+            {
+                // Follow the loaded leg after the pelvis and boot have been solved.
+                Vector3 thigh = Vector3.Lerp(leg.Thigh.position, leg.Shin.position, 0.7f);
+                Vector3 top = Vector3.ProjectOnPlane(Vector3.up, leg.Shin.position - leg.Thigh.position);
+                if (top.sqrMagnitude < 0.01f) top = PlanarForward();
+                top.Normalize();
+                Vector3 point = Vector3.Lerp(hand.WorldPosition, thigh + top * 0.065f, transfer);
+                hand = new PlayerArmReachPose(true, right, point,
+                    Vector3.Slerp(hand.WorldNormal, top, transfer), hand.Weight);
+            }
+            ApplyArmReach(hand, right);
         }
 
         /// <summary>
@@ -1004,7 +1057,24 @@ namespace BarPromenade
                 return;
             }
 
-            Vector3 target = input.StepWorldPosition + Vector3.up * input.StepLift;
+            Vector3 target = input.StepWorldPosition + Vector3.up * (leg.StandingAnkleHeight + input.StepLift);
+            SolveRiseAnkle(leg, target, input.StepWeight);
+        }
+
+        internal void SolveLandingFoot(FootSide side, Vector3 target, float floor, float weight, bool grounded)
+        {
+            Leg leg = legs[(int)side];
+            if (!leg.IsComplete) return;
+            if (TryGetSole(side, out float sole))
+            {
+                float groundedAnkle = floor + leg.Foot.position.y - sole;
+                target.y = grounded ? groundedAnkle : Mathf.Max(target.y, groundedAnkle);
+            }
+            SolveRiseAnkle(leg, target, weight, keepBootRotation: true);
+        }
+
+        private void SolveRiseAnkle(Leg leg, Vector3 target, float weight, bool keepBootRotation = false)
+        {
             Vector3 hip = leg.Thigh.position;
             float reach = Mathf.Max(
                 leg.Length * PlayerFootPlacementRules.DefaultReachFraction,
@@ -1022,12 +1092,12 @@ namespace BarPromenade
                 clamped,
                 leg.Foot.rotation,
                 hint,
-                input.StepWeight,
+                weight,
                 float.PositiveInfinity,
-                false);
+                keepBootRotation);
             PreserveLegTwist(leg, thighBefore, thighAxisBefore, shinBefore, shinAxisBefore);
             AlignHingeRoll(leg.Thigh, leg.Shin, leg.Foot, leg.KneeForward(),
-                input.StepWeight, continuousLeg: leg);
+                weight, continuousLeg: leg);
         }
 
         /// <summary>
@@ -1551,7 +1621,7 @@ namespace BarPromenade
                     // found there.
                     target.x = stepWorldPosition.x;
                     target.z = stepWorldPosition.z;
-                    target.y += stepLift;
+                    target.y = Mathf.Lerp(stepStartAnkleY, target.y, stepLandingBlend) + stepLift;
                 }
                 else if (leg.Locked)
                 {
@@ -1946,6 +2016,7 @@ namespace BarPromenade
             public Transform Shin { get; private set; }
             public Transform Foot { get; private set; }
             public float Length { get; private set; }
+            public float StandingAnkleHeight;
             public bool IsComplete =>
                 Thigh != null && Shin != null && Foot != null;
 

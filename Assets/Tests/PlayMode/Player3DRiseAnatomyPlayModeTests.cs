@@ -395,7 +395,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.Fail($"The rise never reached {stage} at {stageProgress:F2} (at {status.RiseStageName}).");
         }
 
-        private static List<Limb> Limbs(
+        internal static List<Limb> Limbs(
             Player3DAssetRegistry registry,
             Player3DCharacterPresentation presentation)
         {
@@ -428,7 +428,7 @@ namespace BarPromenade.Tests.PlayMode
             };
         }
 
-        private static Transform Bone(
+        internal static Transform Bone(
             Player3DAssetRegistry registry,
             Player3DAnatomicalPart part)
         {
@@ -503,7 +503,7 @@ namespace BarPromenade.Tests.PlayMode
         /// root-to-tip line (the calibrated knee-forward or elbow-back,
         /// read in the upper bone's current frame) or the other one.
         /// </summary>
-        private sealed class Limb
+        internal sealed class Limb
         {
             private readonly Transform root;
             private readonly Transform hinge;

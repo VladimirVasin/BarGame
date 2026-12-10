@@ -470,6 +470,7 @@ namespace BarPromenade
         private float crawlPhase;
         private float crawlReleaseTimer;
         private PlayerRiseRoute route;
+        private bool blendToProneTuck;
         private PlayerRiseOutput transitionFrom;
         private bool supportTransition;
 
@@ -530,11 +531,12 @@ namespace BarPromenade
         }
 
         /// <summary>The settled body chooses once, before the first support attempt begins.</summary>
-        public void SetRecoveryRoute(PlayerRiseRoute value)
+        public void SetRecoveryRoute(PlayerRiseRoute value, bool fromRagdoll = false)
         {
             if (stage <= PlayerRiseStage.Stirring)
             {
                 route = value;
+                blendToProneTuck = fromRagdoll && route == PlayerRiseRoute.AllFours;
                 output = BuildOutput();
             }
         }
@@ -906,7 +908,8 @@ namespace BarPromenade
                         stage,
                         p,
                         PlayerRiseRules.StirringShare * p,
-                        Mathf.Lerp(PlayerRiseRules.DownKey, PlayerRiseRules.BraceKey, Ease(p)),
+                        blendToProneTuck ? PlayerRiseRules.ProneTuckKey :
+                            Mathf.Lerp(PlayerRiseRules.DownKey, PlayerRiseRules.BraceKey, Ease(p)),
                         p,
                         0f,
                         hands,
@@ -927,7 +930,7 @@ namespace BarPromenade
                 {
                     float shape = inSlump ? PlayerRiseRules.SlumpShape(slumpElapsed) : 0f;
                     float clip = Mathf.Lerp(
-                                     PlayerRiseRules.BraceKey,
+                                     blendToProneTuck ? PlayerRiseRules.ProneTuckKey : PlayerRiseRules.BraceKey,
                                      PlayerRiseRules.AllFoursKey,
                                      Ease(pushProgress)) -
                                  PlayerRiseRules.SlumpRetreatClip * shape;
@@ -1026,8 +1029,11 @@ namespace BarPromenade
                 case PlayerRiseStage.Kneeling:
                 {
                     float p = Mathf.Clamp01(stageElapsed / kneelingSeconds);
-                    float stepPhase = Ease((p - 0.55f) / 0.45f);
-                    float handOnKneeWeight = Ease((p - 0.45f) / 0.40f);
+                    float clip = Mathf.Lerp(PlayerRiseRules.AllFoursKey, PlayerRiseRules.HalfKneelKey, Ease(p));
+                    float stepPhase = Ease(Mathf.InverseLerp(PlayerRiseRules.AllFoursShiftKey, 0.60f, clip));
+                    // The boot takes the load before the same-side hand leaves the floor.
+                    float handOnKneeWeight = Ease(Mathf.InverseLerp(0.60f, PlayerRiseRules.HalfKneelKey, clip));
+                    float trailingHand = 1f - handOnKneeWeight;
                     var step = new PlayerRiseStepPose(
                         stepPhase > 0f,
                         leadFoot,
@@ -1042,12 +1048,12 @@ namespace BarPromenade
                         PlayerRiseRules.StirringShare +
                         PlayerRiseRules.PushingUpShare +
                         PlayerRiseRules.KneelingShare * p,
-                        Mathf.Lerp(PlayerRiseRules.AllFoursKey, PlayerRiseRules.HalfKneelKey, Ease(p)),
+                        clip,
                         1f,
                         0f,
-                        1f,
+                        leadFoot == FootSide.Left ? 1f : trailingHand,
                         leftHand,
-                        1f,
+                        leadFoot == FootSide.Right ? 1f : trailingHand,
                         rightHand,
                         handOnKneeWeight > 0f,
                         leadFoot,
@@ -1079,9 +1085,9 @@ namespace BarPromenade
                         Mathf.Lerp(PlayerRiseRules.HalfKneelKey, PlayerRiseRules.RelaxedKey, Ease(p)),
                         1f,
                         0f,
-                        hands,
+                        leadFoot == FootSide.Left ? hands : 0f,
                         leftHand,
-                        hands,
+                        leadFoot == FootSide.Right ? hands : 0f,
                         rightHand,
                         hands > 0f,
                         leadFoot,

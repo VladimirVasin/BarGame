@@ -1249,9 +1249,12 @@ namespace BarPromenade
             {
                 toppleElapsed += h;
                 instability = 1f;
-                braceWeight = Mathf.Max(
-                    braceWeight,
-                    PlayerBalanceRules.BraceWeight(leanDegrees));
+                // While a fast lunge is still savable, the leading hand is
+                // already coming out. The lean takes it the rest of the way.
+                float anticipation = 0.50f * Mathf.InverseLerp(0.45f, 2f, comVelocity.magnitude) *
+                    Mathf.SmoothStep(0f, 1f, toppleElapsed / 0.20f);
+                braceWeight = Mathf.Max(braceWeight,
+                    Mathf.Max(anticipation, PlayerBalanceRules.BraceWeight(leanDegrees)));
 
                 bool beyondLunge = !StepActive &&
                                    lungesTaken > 0 &&
@@ -1371,8 +1374,8 @@ namespace BarPromenade
         /// <summary>The latch, and everything the ragdoll needs to carry on the motion.</summary>
         private void Fall(BalanceFallCause cause)
         {
+            // Keep the last swing until physics owns the bones. A fall is not a footfall.
             phase = BalancePhase.Fallen;
-            stepPhase = BalanceStepPhase.None;
             stepDrift = Vector2.zero;
             lostBalance = true;
             fallCause = cause;
@@ -1450,10 +1453,11 @@ namespace BarPromenade
             FootSide swingPreference = input.PlantLeft <= input.PlantRight
                 ? FootSide.Left
                 : FootSide.Right;
-            FootSide side = PlayerBalanceRules.StepSide(
-                capturePoint,
-                support,
-                swingPreference);
+            // During a stride, redirect the boot already off the ground.
+            bool inStride = input.PlanarVelocity.sqrMagnitude > 0.04f &&
+                            Mathf.Abs(input.PlantLeft - input.PlantRight) > 0.45f;
+            FootSide side = inStride ? swingPreference :
+                PlayerBalanceRules.StepSide(capturePoint, support, swingPreference);
             Vector2 left = leftFoot - rootShift;
             Vector2 right = rightFoot - rootShift;
             RecentreFeet();

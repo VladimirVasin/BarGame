@@ -392,7 +392,7 @@ MonoBehaviour:
   sourceTriangleCount: 9088
   sourceGeneratorVersion: 3.1.0
   designId: supermarket_cashier_v1
-  buildSignature: 5b9748fa214227d489163f81180b20b29b685e5980a1e5ebd689249460a85c8e
+  buildSignature: 00c3854fc5b68f7dff4177a0e633c5cf5c87bd75bd5e01ef94da3f6af7e34262
 --- !u!114 &5539476462886449851
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -218,10 +218,6 @@ namespace BarPromenade.Editor
                         variant.ModelPath,
                         ImportAssetOptions.ForceUpdate |
                         ImportAssetOptions.ForceSynchronousImport);
-                    AssetDatabase.ImportAsset(
-                        variant.ManifestPath,
-                        ImportAssetOptions.ForceUpdate |
-                        ImportAssetOptions.ForceSynchronousImport);
 
                     SupermarketCashierManifest manifest =
                         LoadAndValidateManifest(variant);
@@ -461,19 +457,9 @@ namespace BarPromenade.Editor
         private static SupermarketCashierManifest
             LoadAndValidateManifest(CashierVariant variant)
         {
-            TextAsset source =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(
-                    variant.ManifestPath);
-            if (source == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not import manifest " +
-                    $"'{variant.ManifestPath}'.");
-            }
-
             SupermarketCashierManifest manifest =
                 JsonUtility.FromJson<SupermarketCashierManifest>(
-                    source.text);
+                    File.ReadAllText(variant.ManifestPath));
             if (manifest == null ||
                 manifest.parts == null ||
                 manifest.bones == null ||

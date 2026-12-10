@@ -7,7 +7,7 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 One walker reacts. Adults vary by district. Children pass or wait on crossing paths. `CityAmbientAdultMakesRoomOnBothDrunkStages` and `CityStreetChildPassesAt75AndWaitsAt95` verify both roles. Passing and contact frames reviewed.
 
-Pawnshop $24 player and $18 chest light commit stock, cash and item on confirmation. A lease hides the hero for the receipt. `PAWNSHOP FINDS FBX CONTACTS OK` verified the export. `Pawnshop_PurchasesAndInventoryScroll` covered cancel, purchases, duplicate refusal and two-way wheel paging. Shop, quote, receipt and inventory frames reviewed.
+Pawnshop confirms the $24 player or $18 chest light sale. The receipt lease hides the hero. `PAWNSHOP FINDS FBX CONTACTS OK` and `Pawnshop_PurchasesAndInventoryScroll` verified export, cancel, sale, repeat refusal and wheel paging. Shop, quote, receipt and inventory frames reviewed.
 
 Kiosks sell sealed $8 packs. `RIDGE KIOSK AND STOCK MODELS OK` verified its authored asset. `LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets` verified labels, pack placement and purchase. Receipt bounds clear the sill. Returning restores pack focus.
 
@@ -17,13 +17,15 @@ Pack tile, details and inspection show stock. `LiveCity_SmokesWhileWalkingAndDis
 
 `LiveCity_EatsTwoKioskPiesFromInventory` bought and ate both pies by mouse on the Ridge. `InventoryEatsSecondPieAtZeroHunger` covered the returning scarf. `InventoryEatsPieWithOccupiedHands` covers direct use when the rig is busy.
 
-Bus and sedan right turns use compact baked arcs on the map. Route 01's shorter leg serves the same platforms. The live scheme replaces the older illustration. Sedans leave crossing clearance. A blocked bus yields its reservation when the crossing sedan's full exit is clear. `DistrictNetwork_ClosesEachLineAndServesItsTransfers` checked approach envelopes. `LiveCity_OpposingBusesWaitOutsideTheWholeTurn` and `LiveCity_AmbientTrafficClearsEastSlopeJunctionQueue` verified passage. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` verified both doors at every platform.
+Compact bus and sedan turns use the live map. Route 01 keeps its platforms. Sedans clear crossings. A blocked bus yields when the crossing sedan's full exit is clear. `DistrictNetwork_ClosesEachLineAndServesItsTransfers` checked approach envelopes. `LiveCity_OpposingBusesWaitOutsideTheWholeTurn` and `LiveCity_AmbientTrafficClearsEastSlopeJunctionQueue` verified passage. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` verified both doors at every platform.
 
 Bumper reaction follows the contact face and speed. `RoadContact_WaitsSevenSecondsBeforeCreeping` checks the wait. `RoadContact_ResidentUsesFreeSideWaitsForTailAndResumes` and `RoadContact_HeroClearsSedanAndBusOnTheirLane` passed. Reviewed falls at the bumper and steps past its rounded corner.
 
 `CityStreetsKeepOnlyLargeManholeCovers` showed a single large sewer lid and a bare curb grate.
 
-Stair catches probe their tread. Cancellation frees both boots. Landings expire. `StairContact` confirmed one trip per swing. `StairExit_StairRampAllowsACompleteFallAndRecovery` passed. Rise frames reviewed.
+Stairs release missed treads. Falls retain swing and brace. Heels support sitting; the prone tuck follows the torso. `StairContact`, `StairExit_StairRampAllowsACompleteFallAndRecovery`, `WalkingFallAndAllFours_KeepMotionAndJointDirection`, `SettledLegs_ReachFirstSeatedAndKneelingSupport`.
+
+Cashier vest hems use quads and setup reads JSON. `SupermarketCashierAssetSetup.Run` passed.
 
 ## 2026-12-09
 

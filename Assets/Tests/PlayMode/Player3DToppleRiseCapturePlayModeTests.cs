@@ -4,6 +4,8 @@ using System.IO;
 using System.Text;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.TestTools;
@@ -157,6 +159,271 @@ namespace BarPromenade.Tests.PlayMode
             Time.captureDeltaTime = 0f;
             yield return null;
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator WalkingFallAndAllFours_KeepMotionAndJointDirection()
+        {
+            string directory = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures", "walking-fall"));
+            Directory.CreateDirectory(directory);
+            var input = new InputTestFixture();
+            input.Setup();
+            bool focus = GameInput.MovementFocused;
+            try
+            {
+                GameInput.HandleApplicationFocus(true);
+                Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+                groundObject.transform.localScale = new Vector3(80f, 0.2f, 80f);
+                var leadFeet = new HashSet<FootSide>();
+                foreach (int side in new[] { -1, 1 })
+                {
+                    PlayerRuntime hero = CreateHero();
+                    var presentation = (Player3DCharacterPresentation)hero.Visual;
+                    IntoxicationStatusController status = CreateStatus(hero, 100);
+                    var upright = new RigSample(presentation.Registry);
+                    var limbs = Player3DRiseAnatomyPlayModeTests.Limbs(presentation.Registry, presentation);
+                    for (int frame = 0; frame < 400 && !status.Balance.FallAllowedNow; frame++)
+                        yield return null;
+                    GameInput.HandleApplicationFocus(true);
+                    keyboard.MakeCurrent();
+                    GameInput.ReadMovement();
+                    InputState.Change(keyboard, new KeyboardState(Key.W));
+                    Assert.That(GameInput.ReadMovement().y, Is.GreaterThan(.9f), $"W={keyboard.wKey.isPressed} current={Keyboard.current == keyboard} " +
+                        $"focus={GameInput.MovementFocused} neutral={GameInput.MovementAwaitingNeutral} " +
+                        $"allowed={GameInput.CanRead(GameInputContext.Movement)}");
+                    for (int frame = 0; frame < 420 &&
+                        (!status.Balance.FallAllowedNow || !presentation.ForwardGaitDominant || hero.Motor.RequestedPlanarVelocity.z < .5f ||
+                         hero.Motor.PlanarVelocity.z < .8f); frame++)
+                        yield return null;
+                    Assert.That(status.Balance.FallAllowedNow, Is.True);
+                    Vector3 walkingDirection = hero.GameObject.transform.forward;
+                    Assert.That(Vector3.Dot(hero.Motor.PlanarVelocity, walkingDirection), Is.GreaterThan(0.4f),
+                        $"enter from a moving stride, velocity {hero.Motor.PlanarVelocity}, heading {walkingDirection}");
+                    if (side < 0)
+                    {
+                        status.Balance.Reseed(4242);
+                        status.Balance.InjectPerturbation(new Vector2(0f, 1.85f));
+                        ClearSheet();
+                        int catchTile = 0;
+                        bool toppled = false, caught = false;
+                        for (int frame = 0; frame < 150 && !caught && !status.IsFalling; frame++)
+                        {
+                            yield return AtFinalPresentation(() =>
+                            {
+                                BalancePhase phase = status.Balance.Model.Phase;
+                                toppled |= phase == BalancePhase.Toppling;
+                                caught = toppled && phase == BalancePhase.Recovering;
+                                if (frame % 4 == 0 && catchTile < Columns * Rows)
+                                    CaptureTile(cameraObject.GetComponent<Camera>(), presentation,
+                                        catchTile++, .8f, .32f, 1.12f);
+                            });
+                        }
+                        SaveSheet(directory, "walking-catch", catchTile);
+                        Assert.That(caught, Is.True, $"walking catch toppled={toppled}, ended at {status.Balance.Model.Phase}");
+                    }
+                    status.Balance.InjectPerturbation(new Vector2(side * 4f, 0f));
+                    ClearSheet();
+                    int tile = 0;
+                    bool sawSwing = false;
+                    bool sawBrace = false;
+                    for (int frame = 0; frame < 160 && !hero.Ragdoll.IsSimulating; frame++)
+                    {
+                        yield return AtFinalPresentation(() =>
+                        {
+                            var pose = presentation.BalancePose;
+                            sawSwing |= pose.Step.Active;
+                            var nearHand = side < 0 ? pose.LeftBrace : pose.RightBrace;
+                            var farHand = side < 0 ? pose.RightBrace : pose.LeftBrace;
+                            sawBrace |= nearHand.Active && nearHand.Weight > .15f &&
+                                        nearHand.Weight > farHand.Weight;
+                            if (frame % 3 == 0 && tile < 12)
+                                CaptureTile(cameraObject.GetComponent<Camera>(), presentation, tile++, .8f, .32f, 1.12f);
+                        });
+                    }
+                    Assert.That(sawSwing, Is.True, "the falling stride attempts to land a boot");
+                    Assert.That(sawBrace, Is.True, "the downhill hand reaches for the floor first");
+                    Assert.That(hero.Ragdoll.IsSimulating, Is.True);
+                    Assert.That(Vector3.Dot(hero.Ragdoll.PelvisBody.linearVelocity, walkingDirection), Is.GreaterThan(0f),
+                        "sideways loss of support retains forward walking momentum");
+                    InputState.Change(keyboard, new KeyboardState());
+                    for (int frame = 0; frame < 25; frame++)
+                    {
+                        yield return null;
+                        if (frame % 4 == 0)
+                            CaptureTile(cameraObject.GetComponent<Camera>(), presentation, tile++, .8f, .32f, 1.12f);
+                    }
+                    SaveSheet(directory, "fall-" + side, tile);
+
+                    // Place the real skeleton prone with each shoulder lower in turn.
+                    foreach (Rigidbody body in playerObject.GetComponentsInChildren<Rigidbody>(true))
+                        body.isKinematic = true;
+                    upright.PlaceRotated(Quaternion.AngleAxis(12f * side, Vector3.forward) * Quaternion.Euler(90f, 0f, 0f),
+                        presentation.Registry.Anchors.Pelvis.position);
+                    Physics.SyncTransforms();
+                    upright.TranslateCurrent(Vector3.up * (.01f - MinimumBodyContactY()));
+                    Physics.SyncTransforms();
+                    Assert.That(status.DebugBeginRiseFromCurrentPose(), Is.True);
+                    Assert.That(status.Rise.Route, Is.EqualTo(PlayerRiseRoute.AllFours));
+                    leadFeet.Add(status.Rise.LeadFoot);
+                    status.Rise.DebugPlanSlumps(0);
+                    status.DebugDownedInput(Vector2.zero);
+                    ClearSheet();
+                    tile = 0;
+                    float nextKey = .30f;
+                    var violations = new List<string>();
+                    bool checkedPalms = false;
+                    for (int frame = 0; frame < 1200 && status.IsFalling; frame++)
+                    {
+                        status.DebugAdvanceRise(PinnedFrameSeconds);
+                        if (status.Rise == null) continue;
+                        float clip = status.Rise.Output.ClipTime;
+                        if (clip < .30f) continue;
+                        if (!checkedPalms && clip >= .38f)
+                        {
+                            foreach (Transform palm in new[] { presentation.Registry.Anchors.LeftGrip,
+                                         presentation.Registry.Anchors.RightGrip })
+                                if (Mathf.Abs(palm.position.y) > .105f)
+                                    violations.Add($"palm {palm.name} at {palm.position.y:F3} m on all fours");
+                            checkedPalms = true;
+                        }
+                        foreach (var limb in limbs)
+                        {
+                            float angle = limb.SignedFlexion();
+                            if ((angle < -10f || angle > 145f) && violations.Count < 10)
+                                violations.Add($"{limb.Name} {angle:F1} at {clip:F3}");
+                        }
+                        if (clip >= nextKey && tile + 1 < Rows * Columns)
+                        {
+                            CaptureTile(cameraObject.GetComponent<Camera>(), presentation, tile++, .75f, .34f, 1.06f);
+                            CaptureTile(cameraObject.GetComponent<Camera>(), presentation, tile++, 5f * side, .5f, 1.06f);
+                            nextKey += .05f;
+                        }
+                    }
+                    SaveSheet(directory, "rise-" + side, tile);
+                    Assert.That(status.IsFalling, Is.False);
+                    Assert.That(tile, Is.GreaterThanOrEqualTo(26));
+                    Assert.That(violations, Is.Empty, string.Join(", ", violations));
+                    DestroyHero();
+                    yield return Frames(2);
+                }
+                Assert.That(leadFeet.Count, Is.EqualTo(2), "both lead boots are exercised");
+            }
+            finally
+            {
+                input.TearDown();
+                GameInput.HandleApplicationFocus(focus);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SettledLegs_ReachFirstSeatedAndKneelingSupport()
+        {
+            string directory = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures", "rise-entry"));
+            Directory.CreateDirectory(directory);
+            cameraObject.AddComponent<AudioListener>();
+            var failures = new List<string>();
+            foreach (float roll in new[] { 12f, -45f })
+            foreach (var route in new[] { PlayerRiseRoute.Seated, PlayerRiseRoute.AllFours })
+            {
+                var hero = CreateHero();
+                var view = (Player3DCharacterPresentation)hero.Visual;
+                var status = CreateStatus(hero, 100);
+                yield return Frames(3);
+                var upright = new RigSample(view.Registry);
+                Assert.That(status.DebugForceLoseBalance(1f), Is.True);
+                yield return null;
+                Assert.That(hero.Ragdoll.IsSimulating, Is.True);
+                float pitch = route == PlayerRiseRoute.Seated ? -90f : 90f;
+                var anchors = view.Registry.Anchors;
+                upright.PlaceRotated(Quaternion.AngleAxis(roll, Vector3.forward) * Quaternion.Euler(pitch, 0f, 0f),
+                    anchors.Pelvis.position);
+                Physics.SyncTransforms();
+                upright.TranslateCurrent(Vector3.up * (.035f - MinimumBodyContactY()));
+                Physics.SyncTransforms();
+                foreach (var body in hero.Ragdoll.Bodies)
+                {
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                }
+                // Let the joints and floor determine the landing before freezing the real body.
+                for (float t = 0f; t < .6f; t += Time.fixedDeltaTime)
+                    yield return new WaitForFixedUpdate();
+                var feet = new[] { anchors.LeftFoot, anchors.RightFoot };
+                var start = new[] { feet[0].position, feet[1].position };
+                var previous = (Vector3[])start.Clone();
+                Vector3 across = Vector3.Cross(Vector3.up, anchors.Chest.position - anchors.Pelvis.position).normalized;
+                var knees = Player3DRiseAnatomyPlayModeTests.Limbs(view.Registry, view);
+                using var soles = Player3DFootGroundProbe.CreateForHero(view.Registry, hero.GameObject.transform);
+                ClearSheet();
+                int tile = 0;
+                var camera = cameraObject.GetComponent<Camera>();
+                Vector3 cameraHeading = hero.GameObject.transform.forward;
+                CaptureTile(camera, view, tile++, 2f, .48f, 1f, cameraHeading);
+                var frozen = new RigSample(view.Registry);
+                Assert.That(status.DebugBeginRiseFromCurrentPose(), Is.True);
+                new RigSample(view.Registry).AssertDelta(frozen, .003f, .3f, route + " frozen-body handoff");
+                Assert.That(status.Rise.Route, Is.EqualTo(route));
+                status.Rise.DebugPlanSlumps(0);
+                status.DebugDownedInput(Vector2.zero);
+                float worstSide = 0f, worstStep = 0f, lowest = 1f, worstBend = 0f, earlyTravel = 0f;
+                float highestSupportGap = 0f, firstSupportGap = 0f, finalSeatGap = 0f;
+                float worstTurn = 0f;
+                var lowerLegs = new[] {
+                    Player3DRiseAnatomyPlayModeTests.Bone(view.Registry, Player3DAnatomicalPart.LeftShin),
+                    Player3DRiseAnatomyPlayModeTests.Bone(view.Registry, Player3DAnatomicalPart.RightShin) };
+                var legBones = new[] { feet[0], feet[1], lowerLegs[0], lowerLegs[1],
+                    Player3DRiseAnatomyPlayModeTests.Bone(view.Registry, Player3DAnatomicalPart.LeftThigh),
+                    Player3DRiseAnatomyPlayModeTests.Bone(view.Registry, Player3DAnatomicalPart.RightThigh) };
+                var rotations = System.Array.ConvertAll(legBones, bone => bone.rotation);
+                for (int frame = 0; frame < 240; frame++)
+                {
+                    status.DebugAdvanceRise(PinnedFrameSeconds);
+                    var pose = status.Rise.Output;
+                    for (int i = 0; i < legBones.Length; i++)
+                    {
+                        Quaternion turn = legBones[i].rotation;
+                        worstTurn = Mathf.Max(worstTurn, Quaternion.Angle(turn, rotations[i]));
+                        rotations[i] = turn;
+                    }
+                    float supportGap = float.PositiveInfinity;
+                    for (int i = 0; i < feet.Length; i++)
+                    {
+                        Vector3 here = feet[i].position;
+                        worstSide = Mathf.Max(worstSide, Mathf.Abs(Vector3.Dot(here - start[i], across)));
+                        worstStep = Mathf.Max(worstStep, Vector3.Distance(here, previous[i]));
+                        if (pose.Stage == PlayerRiseStage.Stirring && pose.StageProgress < .22f)
+                            earlyTravel = Mathf.Max(earlyTravel, Vector3.Distance(here, start[i]));
+                        Assert.That(soles.TryGetSoleHeight((FootSide)i, out float sole), Is.True);
+                        lowest = Mathf.Min(lowest, sole);
+                        float support = route == PlayerRiseRoute.Seated ? sole :
+                            Mathf.Min(sole, lowerLegs[i].position.y - PlayerRiseRules.CrawlKneeClearanceMetres);
+                        supportGap = Mathf.Min(supportGap, support);
+                        worstBend = Mathf.Min(worstBend, knees[i].SignedFlexion());
+                        previous[i] = here;
+                    }
+                    if (frame == 0) firstSupportGap = Mathf.Max(0f, supportGap);
+                    highestSupportGap = Mathf.Max(highestSupportGap, supportGap - firstSupportGap);
+                    if (frame % 8 == 0 && tile < Columns * Rows)
+                        CaptureTile(camera, view, tile++, 2f, .48f, 1f, cameraHeading);
+                    if (pose.Stage == PlayerRiseStage.Seated || pose.Stage == PlayerRiseStage.Kneeling)
+                    {
+                        if (pose.Stage == PlayerRiseStage.Seated)
+                            finalSeatGap = anchors.Pelvis.position.y - PlayerCharacterDimensions.SeatedPelvisSupportOffset;
+                        CaptureTile(camera, view, tile++, 2f, .48f, 1f, cameraHeading);
+                        break;
+                    }
+                    Assert.That(frame, Is.LessThan(239), "must reach the first support");
+                }
+                SaveSheet(directory, $"{route}-{roll}", tile);
+                string metrics = $"{route} ({roll}°): lateral {worstSide:F3}, frame {worstStep:F3}, initial {earlyTravel:F3}, sole {lowest:F3}, knee {worstBend:F1}, turn {worstTurn:F1}, support gap {highestSupportGap:F3} above initial {firstSupportGap:F3}, seated gap {finalSeatGap:F3}";
+                Debug.Log(metrics);
+                if (worstSide > .22f || worstStep > .065f || earlyTravel > .045f || lowest < -.035f ||
+                    worstBend < -12f || worstTurn > 24f || highestSupportGap > .045f || Mathf.Abs(finalSeatGap) > .035f)
+                    failures.Add(metrics);
+                DestroyHero();
+                yield return Frames(2);
+            }
+            Assert.That(failures, Is.Empty, string.Join("\n", failures));
         }
 
         [UnityTest]
@@ -766,10 +1033,11 @@ namespace BarPromenade.Tests.PlayMode
             int tile,
             float side,
             float up,
-            float size)
+            float size,
+            Vector3? fixedHeading = null)
         {
             Bounds bounds = GetEnabledBounds(presentation);
-            Vector3 forward = playerObject.transform.forward;
+            Vector3 forward = fixedHeading ?? playerObject.transform.forward;
             forward.y = 0f;
             forward.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, forward);

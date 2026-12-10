@@ -618,6 +618,7 @@ namespace BarPromenade
         /// </summary>
         public void SetRise(in PlayerRisePose pose)
         {
+            if (!pose.Active) hasLandingFeet = false;
             if (risePose.Active && pose.Active && risePose.Stage != pose.Stage)
             {
                 BeginRecoveryPoseTransition(0.22f);
@@ -2266,7 +2267,8 @@ namespace BarPromenade
                     gait.RightFootLift * modelWeight,
                     handToMouth,
                     gaitElbowFlexDegrees: 13f * transitionArms,
-                    gaitHeadLiftDegrees: .6f * transitionPitch),
+                    gaitHeadLiftDegrees: .6f * transitionPitch -
+                        14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight),
                 deltaTime);
         }
 
@@ -2366,36 +2368,6 @@ namespace BarPromenade
                 risePose.RightHandLift,
                 right,
                 forward);
-            if (risePose.HandOnKneeWeight > 0f)
-            {
-                bool kneeRight = risePose.KneeSide == FootSide.Right;
-                Transform shin = kneeRight ? rightShinBone : leftShinBone;
-                float weight = kneeRight
-                    ? risePose.RightHandWeight
-                    : risePose.LeftHandWeight;
-                if (shin != null && weight > 0.0001f)
-                {
-                    PlayerArmReachPose floorHand = kneeRight ? rightHand : leftHand;
-                    var knee = new PlayerArmReachPose(
-                        true,
-                        kneeRight,
-                        Vector3.Lerp(floorHand.WorldPosition,
-                            shin.position + Vector3.up * RiseKneeHandLift, risePose.HandOnKneeWeight),
-                        Vector3.Slerp(floorHand.WorldNormal, Vector3.up, risePose.HandOnKneeWeight),
-                        weight,
-                        0.15f,
-                        0.05f);
-                    if (kneeRight)
-                    {
-                        rightHand = knee;
-                    }
-                    else
-                    {
-                        leftHand = knee;
-                    }
-                }
-            }
-
             PlayerRiseStepPose step = risePose.Step;
             Vector3 stepWorld = Vector3.zero;
             if (step.Active)
@@ -2408,7 +2380,9 @@ namespace BarPromenade
 
             // Adapt the authored support to the actual floor: lower the
             // hips until the resting knee reaches its probed contact.
-            float kneeDrop = RestingKneeDrop();
+            float supportDrop = RestingKneeDrop();
+            if (hasLandingFeet && risePose.Route == PlayerRiseRoute.Seated)
+                supportDrop = Mathf.Max(supportDrop, SeatedSupportDrop());
             layer.ApplyRise(
                 new Player3DRiseLayerInput(
                     true,
@@ -2419,12 +2393,27 @@ namespace BarPromenade
                     stepWorld,
                     step.Lift,
                     step.Weight,
-                    risePose.PelvisOffsetMetres - kneeDrop,
+                    risePose.PelvisOffsetMetres - supportDrop,
                     risePose.PelvisRollDegrees,
                     risePose.PelvisPitchDegrees,
                     risePose.HeadLiftDegrees,
-                    risePose.LegsWeight),
+                    risePose.LegsWeight,
+                    floorSupport: PalmSupportWeight(),
+                    thighSide: risePose.KneeSide,
+                    handOnThigh: risePose.HandOnKneeWeight),
                 deltaTime);
+        }
+
+        private float PalmSupportWeight()
+        {
+            if (risePose.Route != PlayerRiseRoute.AllFours) return 0f;
+            switch (risePose.Stage)
+            {
+                case PlayerRiseStage.Stirring: return hasLandingFeet ? 1f : 0f;
+                case PlayerRiseStage.PushingUp: return hasLandingFeet ? 1f : Mathf.SmoothStep(0f, 1f, risePose.StageProgress);
+                case PlayerRiseStage.Kneeling: return 1f - risePose.HandOnKneeWeight;
+                default: return 0f;
+            }
         }
 
         /// <summary>
@@ -2440,8 +2429,9 @@ namespace BarPromenade
             bool rightSide;
             switch (risePose.Stage)
             {
+                case PlayerRiseStage.Stirring when hasLandingFeet && risePose.Route == PlayerRiseRoute.AllFours:
                 case PlayerRiseStage.PushingUp:
-                    weight = Mathf.Clamp01((risePose.StageProgress - 0.3f) / 0.7f);
+                    weight = hasLandingFeet ? 1f : Mathf.Clamp01((risePose.StageProgress - 0.3f) / 0.7f);
                     left = true;
                     rightSide = true;
                     break;
@@ -2484,6 +2474,31 @@ namespace BarPromenade
         {
             float floor = ProbeRiseFloor(knee.position, out _);
             return knee.position.y - floor - PlayerRiseRules.CrawlKneeClearanceMetres;
+        }
+
+        private float SeatedSupportDrop()
+        {
+            float weight;
+            switch (risePose.Stage)
+            {
+                case PlayerRiseStage.Stirring:
+                case PlayerRiseStage.SittingUp:
+                case PlayerRiseStage.Seated:
+                    weight = 1f;
+                    break;
+                case PlayerRiseStage.Kneeling:
+                case PlayerRiseStage.SeatedToCrawl:
+                    weight = 1f - Mathf.SmoothStep(0f, 1f, risePose.StageProgress * 3f);
+                    break;
+                default:
+                    return 0f;
+            }
+            var anchors = registry.Anchors;
+            Vector3 pelvis = anchors.Pelvis.position;
+            float upright = (anchors.Chest.position - pelvis).normalized.y;
+            float clearance = Mathf.Lerp(PlayerCharacterDimensions.SupinePelvisSupportOffset,
+                PlayerCharacterDimensions.SeatedPelvisSupportOffset, upright);
+            return weight * Mathf.Max(0f, pelvis.y - ProbeRiseFloor(pelvis, out _) - clearance);
         }
 
         /// <summary>One contact of the crawl: where it holds the floor, and whether it was swinging last frame.</summary>
@@ -2736,17 +2751,34 @@ namespace BarPromenade
             Transform hand = rightHand ? rightHandBone : leftHandBone;
             Vector3 point = hand != null ? hand.position : actorFacingTransform.position;
             float authoredHeight = point.y;
+            bool placingPalm = risePose.Route == PlayerRiseRoute.AllFours &&
+                               risePose.Stage == PlayerRiseStage.PushingUp;
+            bool plantedFromTuck = hasLandingFeet && risePose.Route == PlayerRiseRoute.AllFours &&
+                (risePose.Stage == PlayerRiseStage.Stirring || placingPalm);
+            Transform shoulder = rightHand ? rightUpperArmBone : leftUpperArmBone;
+            if ((placingPalm || plantedFromTuck) && shoulder != null && !riseHandContactValid[index])
+            {
+                // Gather under the shoulder while rolling onto the knees. A
+                // palm left at the side-lying reach is too far away to load.
+                Vector3 underShoulder = shoulder.position + right * offsetLocal.x + forward * offsetLocal.y;
+                point = Vector3.Lerp(point, underShoulder, plantedFromTuck ? 1f : Mathf.SmoothStep(0f, 1f,
+                    Mathf.InverseLerp(0f, 0.55f, risePose.StageProgress)));
+            }
             point.y = ProbeRiseFloor(point, out Vector3 normal);
             bool gathering = risePose.Stage == PlayerRiseStage.Stirring ||
+                             (placingPalm && risePose.StageProgress < 0.55f) ||
                              risePose.Stage == PlayerRiseStage.SeatedToCrawl ||
                              (risePose.Stage == PlayerRiseStage.SittingUp && risePose.StageProgress < 0.7f);
-            if (gathering)
+            if (gathering && !plantedFromTuck)
             {
                 // An authored hand in transit has not planted yet. Preserve
                 // its lift instead of dragging it along the floor through
                 // the roll from lying, or the turn out of the seated pose.
                 riseHandContactValid[index] = false;
                 float clearance = Mathf.Max(RisePalmClearance, authoredHeight - point.y);
+                if (placingPalm)
+                    clearance = Mathf.Lerp(clearance, RisePalmClearance,
+                        Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.26f, 0.55f, risePose.StageProgress)));
                 if (risePose.Stage == PlayerRiseStage.SittingUp)
                     clearance = Mathf.Lerp(clearance, RisePalmClearance,
                         Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 0.7f, risePose.StageProgress)));
@@ -2827,6 +2859,9 @@ namespace BarPromenade
         private int balanceStepSequence;
         private BalanceStepPhase balanceStepPhase;
 
+        private Vector3 balanceSwingStart;
+        private float previousSwingProgress;
+
         private void UpdateBalanceStep()
         {
             PlayerBalanceStepPose step = balancePose.Step;
@@ -2858,9 +2893,26 @@ namespace BarPromenade
                     }
                 }
 
-                Vector2 local = Vector2.Lerp(step.FromLocal, step.ToLocal, Mathf.SmoothStep(0f, 1f, step.Progress));
-                Vector3 world = actorFacingTransform.position + right * local.x + forward * local.y;
-                layer.SetStepTarget(step.Side, world, Mathf.Sin(step.Progress * Mathf.PI) * step.Lift);
+                // A lunge can redirect the same swing with its clock reset. Start
+                // both the horizontal motion and its arc at the visible ankle.
+                if (entered || step.Progress < previousSwingProgress)
+                {
+                    Transform foot = step.Side == FootSide.Left ? leftFootBone : rightFootBone;
+                    if (TryGetPresentedBonePose(foot, out Pose ankle))
+                    {
+                        balanceSwingStart = ankle.position;
+                    }
+                    else if (!layer.TryGetLastAnklePosition(step.Side, out balanceSwingStart))
+                    {
+                        balanceSwingStart = foot != null ? foot.position :
+                            actorFacingTransform.position + right * step.FromLocal.x + forward * step.FromLocal.y;
+                    }
+                }
+                previousSwingProgress = step.Progress;
+                float swing = Mathf.SmoothStep(0f, 1f, step.Progress);
+                Vector3 landing = actorFacingTransform.position + right * step.ToLocal.x + forward * step.ToLocal.y;
+                layer.SetStepTarget(step.Side, Vector3.Lerp(balanceSwingStart, landing, swing),
+                    Mathf.Sin(step.Progress * Mathf.PI) * step.Lift, balanceSwingStart.y, swing);
                 return;
             }
 

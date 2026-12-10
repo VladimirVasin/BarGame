@@ -340,6 +340,7 @@ def parse_args():
                         help="Refresh hand contact shapes in the verified production source without rebuilding actions.")
     parser.add_argument("--smoking-only", action="store_true",
                         help="Refresh only the three mouth-contact smoking takes on the verified production source.")
+    parser.add_argument("--recovery-only", action="store_true", help="Refresh the authored recovery routes and their shared support poses.")
     parser.add_argument("--bed-only", action="store_true",
                         help="Refresh only supported sofa entry/exit actions and their measured bed contract.")
     parser.add_argument("--counter-seat-only", action="store_true",
@@ -399,8 +400,8 @@ def parse_args():
         default="apose",
     )
     args = parser.parse_args(user_args)
-    if args.bed_only and args.skip_animation_export:
-        parser.error("--bed-only must export the corrected animation bank")
+    if (args.bed_only or args.recovery_only) and args.skip_animation_export:
+        parser.error("The selected actions must be exported to the animation bank")
     if args.strides_only and args.skip_animation_export:
         parser.error("--strides-only must export the corrected animation bank")
     if not 1.40 <= args.height <= 2.10:
@@ -464,6 +465,7 @@ def parse_args():
         args.corruption_only,
         args.smoking_only,
         args.bed_only,
+        args.recovery_only,
         resolve_path(args.dialogue_dir),
     )
 
@@ -3172,6 +3174,46 @@ def render_relaxed_study(
         bpy.context.view_layer.update()
 
 
+def refresh_recovery_actions(config):
+    payload, builder = player_counter_seat_actions.load(sys.modules[__name__], config)
+    result = builder.result
+    takes = {kind + side for kind in ("Rise", "RiseSeated", "RiseSeatedToCrawl") for side in ("Left", "Right")}
+    hashes = (payload["face_atlas"]["sha256"], payload["texture_bindings"][0]["sha256"],
+              payload["bare_skin_atlas"]["sha256"])
+
+    def signature():
+        result.rig.animation_data.action = None
+        builder._reset_pose()
+        return content_signature(config, result, *hashes)
+
+    if signature() != payload["content_signature_sha256"]:
+        raise ValueError("Recovery source differs from the published hero")
+    for name in sorted(takes):
+        bpy.data.actions.remove(result.actions.pop(name).action)
+    builder.build_fall_actions(takes)
+    for name in takes:
+        result.actions[name].action["bp_torso_skin"] = "pelvis_spine_chest_v1"
+        result.actions[name].action["bp_generator_version"] = V2_GENERATOR_VERSION
+    errors = []
+    common.validate_fall_recovery_dense(result, errors)
+    common.validate_recovery_routes(result, errors)
+    if errors:
+        raise ValueError("\n".join(errors))
+    payload["content_signature_sha256"] = signature()
+    result.root["bp_content_signature_sha256"] = payload["content_signature_sha256"]
+    bpy.context.scene["bp_content_signature_sha256"] = payload["content_signature_sha256"]
+    player_motion_authoring.attach_stride_metadata(payload, result, common, builder.scale)
+    player_motion_authoring.export_action_curves(DEFAULT_ANIMATION_FBX, config.animation_fbx, result, common, takes)
+    result.rig.animation_data.action = None
+    builder._reset_pose()
+    bpy.context.preferences.filepaths.save_version = 0
+    config.output.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(config.output), compress=True, relative_remap=False)
+    config.manifest.parent.mkdir(parents=True, exist_ok=True)
+    config.manifest.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print("Recovery actions validated and published", flush=True)
+
+
 def main() -> None:
     (
         config,
@@ -3192,8 +3234,12 @@ def main() -> None:
         corruption_only,
         smoking_only,
         bed_only,
+        recovery_only,
         dialogue_dir,
     ) = parse_args()
+    if recovery_only:
+        refresh_recovery_actions(config)
+        return
     if strides_only:
         takes = player_motion_authoring.STRIDE_TIMINGS if strides_only == "all" else (strides_only,)
         player_motion_authoring.refresh_strides(sys.modules[__name__], config, takes)

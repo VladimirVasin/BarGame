@@ -201,6 +201,17 @@ namespace BarPromenade
                     angularVelocity.normalized) * rotation : rotation;
         }
 
+        internal bool RestorePresentedBalancePose()
+        {
+            if (visibleRecoverySamples == 0 || visibleRecoveryDelta <= 0f || visibleRecoveryDelta > 0.1f)
+                return false;
+            // The motor can already have moved this frame. Restoring local
+            // bone frames retains that travel and the last visible swing.
+            for (int i = 0; i < recoveryBones.Length; i++)
+                recoveryBones[i].SetLocalPositionAndRotation(visibleRecoveryPose[i].Position, visibleRecoveryPose[i].Rotation);
+            return true;
+        }
+
         internal bool TryGetPresentedBoneVelocity(Transform bone, out Vector3 linear, out Vector3 angular)
         {
             linear = angular = Vector3.zero;
@@ -266,6 +277,68 @@ namespace BarPromenade
             recoveryPhysicsProgress = Mathf.Clamp01(progress);
         }
 
+        private bool hasLandingFeet;
+        private Vector3 landingLeftAnkle, landingRightAnkle;
+
+        internal Vector3? CaptureLandingFeet()
+        {
+            hasLandingFeet = leftFootBone != null && rightFootBone != null;
+            if (!hasLandingFeet) return null;
+            landingLeftAnkle = leftFootBone.position;
+            landingRightAnkle = rightFootBone.position;
+            return (landingLeftAnkle + landingRightAnkle) * .5f;
+        }
+
+        private void ApplyLandingFeet()
+        {
+            if (!hasLandingFeet || !risePose.Active) return;
+            bool seated = risePose.Route == PlayerRiseRoute.Seated;
+            float p = risePose.StageProgress;
+            float weight;
+            float gather;
+            switch (risePose.Stage)
+            {
+                case PlayerRiseStage.Stirring:
+                    weight = Mathf.SmoothStep(0f, 1f, p * 2f);
+                    gather = seated ? 0f : p * .5f;
+                    break;
+                case PlayerRiseStage.PushingUp:
+                    gather = .5f + .5f * p;
+                    weight = 1f - Mathf.SmoothStep(0f, 1f, p);
+                    break;
+                case PlayerRiseStage.SittingUp:
+                    weight = 1f;
+                    gather = p;
+                    break;
+                case PlayerRiseStage.Seated:
+                    weight = gather = 1f;
+                    break;
+                case PlayerRiseStage.Kneeling when seated:
+                case PlayerRiseStage.SeatedToCrawl:
+                    gather = 1f;
+                    weight = 1f - Mathf.SmoothStep(0f, 1f, p * 3f);
+                    break;
+                default:
+                    return;
+            }
+            if (weight <= .0001f) return;
+            PlaceLandingFoot(FootSide.Left, leftFootBone, landingLeftAnkle, gather, weight, seated);
+            PlaceLandingFoot(FootSide.Right, rightFootBone, landingRightAnkle, gather, weight, seated);
+        }
+
+        private void PlaceLandingFoot(FootSide side, Transform foot, Vector3 landing,
+            float gather, float weight, bool seated)
+        {
+            // The first leg draws in before the other releases its landing spot.
+            float start = side == risePose.KneeSide ? 0f : .18f;
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, 1f, gather));
+            Vector3 target = Vector3.Lerp(landing, foot.position, t);
+            float floor = ProbeRiseFloor(target, out _);
+            // The trailing toe bears weight until the knees have come under
+            // the body. The leading boot may lift as its knee folds.
+            layer.SolveLandingFoot(side, target, floor, weight, seated || side != risePose.KneeSide);
+        }
+
         private void CompleteRecoveryPresentation(float deltaTime)
         {
             if (ragdollPoseActive) return;
@@ -275,6 +348,7 @@ namespace BarPromenade
                 // hands cannot get ahead of a still-frozen chest.
                 recoveryPhysics.ApplyRecoveryBlend(recoveryPhysicsProgress);
             }
+            ApplyLandingFeet();
             if (recoveryTransitionDuration <= 0f || recoveryBones == null) return;
             float elapsed = Mathf.Min(recoveryTransitionDuration, recoveryTransitionElapsed +
                 (recoveryClockOwner != null ? 0f : Mathf.Max(0f, deltaTime)));
@@ -322,6 +396,7 @@ namespace BarPromenade
             RestoreRecoveryPoseTransition();
             recoveryClockOwner = null;
             recoveryPhysics = null;
+            hasLandingFeet = false;
             recoverySampleClockOwner = null;
             recoveryTransitionDuration = 0f;
             visibleRecoverySamples = 0;

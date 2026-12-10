@@ -145,17 +145,26 @@ def geometry_for(base, name, geometry):
             for z,y in ((1.205,-.118),(1.255,-.116),(1.305,-.107),
                         (1.335,-.101),(1.372,-.087))])
     if name == "CLO_VestBack":
-        rings=[]
-        for z,rx,ry,cy in ((.787,.154,.106,.008),(.82,.164,.110,.006),
-                (.96,.164,.111,.001),(1.10,.165,.119,-.002),
-                (1.27,.183,.117,-.004),(1.365,.151,.094,-.009)):
-            ring=[]
-            for inner in (False,True):
-                for j in (range(13) if not inner else reversed(range(13))):
-                    a=math.pi*j/12
-                    ring.append(((rx+.01)*math.cos(a),cy+(ry+.01-(.006 if inner else 0))*math.sin(a),z))
+        rings = []
+        segments = 12
+        thickness = .006
+        for z, rx, ry, cy in ((.787, .154, .106, .008), (.82, .164, .110, .006),
+                              (.96, .164, .111, .001), (1.10, .165, .119, -.002),
+                              (1.27, .183, .117, -.004), (1.365, .151, .094, -.009)):
+            ring = []
+            for inset in (0.0, thickness):
+                indices = range(segments + 1)
+                for j in (reversed(indices) if inset else indices):
+                    a = math.pi * j / segments
+                    ring.append(((rx + .01 - inset) * math.cos(a),
+                                 cy + (ry + .01 - inset) * math.sin(a), z))
             rings.append(ring)
-        return detail.loft(rings)
+        points, faces = detail.loft(rings)
+        # Bridge the paired arcs so the FBX importer receives a strip of
+        # simple faces at each hem, including where the vest closes at the sides.
+        hems = [(cap[j], cap[j + 1], cap[-2 - j], cap[-1 - j])
+                for cap in (faces[0], faces[-1]) for j in range(segments)]
+        return points, faces[1:-1] + hems
     if name.startswith("GEO_Hand."):
         return _hands(base,side,False)
     if name.startswith("GEO_Thumb."):

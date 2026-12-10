@@ -1674,8 +1674,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Landing holds for one reaction interval at most. Lost support frees both
   boots and brace. One or two lunges can catch a topple on stairs or level
   ground. Level and interaction gates discard ineligible falls;
-- a lost topple hands the bracing pose and its motion about the supporting boot
-  to a 14-body runtime ragdoll. The pelvis is tethered within `0.68 m` of the
+- a lost topple carries the swinging boot, walking momentum and measured bone
+  velocities into the 14-body ragdoll. The leading arm reaches first and its
+  elbow gives under load. The pelvis is tethered within `0.68 m` of the
   root;lower-spine/chest joints share `18 kg` as `8/10 kg`.
   Every ragdoll collider ignores its jointed neighbor and the upright
   `CharacterController`, while other non-overlapping body pairs collide, and the expanded
@@ -1685,11 +1686,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   under him and turned to match how he lies. Calibrated chest/pelvis fronts
   against the probed floor distinguish stomach from back; a side landing
   compares the required rotation and reachable supports. The selected route
-  stays fixed during the attempt, independently of the lead side. Stomach
-  goes through `RiseLeft/Right` onto all fours; back goes through
-  `RiseSeatedLeft/Right` into a supported seated pause. Both can slump, bring
-  a boot under the body and rise with a hand on the knee. Held movement keeps
-  the existing crawl; from sitting it first completes the visible
+  stays fixed during the attempt, independently of the lead side. The prone tuck follows the fallen torso and legs. The knees gather as the trailing toe bears weight. On the back the heels support the seated rise. Both can slump, bring
+  a boot under the pelvis and load its sole before a palm moves to the thigh.
+  Held movement keeps the existing crawl; from sitting it first completes the visible
   `RiseSeatedToCrawlLeft/Right` transfer. A seeded model scrubs the authored
   actions, eases internal support changes and retains the terminal wobble.
   Final pose transitions run after the clip and limb solve, carrying the last

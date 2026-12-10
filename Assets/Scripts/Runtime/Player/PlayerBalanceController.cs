@@ -405,7 +405,7 @@ namespace BarPromenade
         /// The hands go out for the ground as the topple passes the lean
         /// a lunge can still save: each palm aims at the floor ahead of
         /// its own shoulder along the fall, where a ray from chest height
-        /// finds it (the root's ground when it finds nothing), the hand
+        /// finds a surface, the hand
         /// on the side he is going commits fully and the other less.
         /// </summary>
         private void UpdateBrace(Vector3 right, Vector3 forward)
@@ -423,17 +423,25 @@ namespace BarPromenade
             fallWorld = fallWorld.sqrMagnitude > 0.0001f
                 ? fallWorld.normalized
                 : right;
-            bool rightSide = axis.x >= 0f;
+            float sideBias = Mathf.Abs(axis.x) > 0.15f ? axis.x :
+                (lastOutput.Step.Side == FootSide.Right ? 0.15f : -0.15f);
+            bool rightSide = sideBias > 0f;
+            // In a backward fall turn toward the nearer shoulder. A hand far
+            // behind both shoulders cannot take weight.
+            float backward = Mathf.Clamp01(-axis.y);
+            fallWorld = (fallWorld + right * (rightSide ? 1f : -1f) * backward * 0.65f).normalized;
+            float following = Mathf.SmoothStep(0f, BraceOffHandWeight,
+                Mathf.InverseLerp(0.20f, 1f, weight)) * (1f - backward * 0.7f);
             leftBrace = ProbeBrace(
                 false,
                 fallWorld,
                 right,
-                rightSide ? weight * BraceOffHandWeight : weight);
+                rightSide ? following : weight);
             rightBrace = ProbeBrace(
                 true,
                 fallWorld,
                 right,
-                rightSide ? weight : weight * BraceOffHandWeight);
+                rightSide ? weight : following);
         }
 
         private PlayerArmReachPose ProbeBrace(
@@ -445,20 +453,29 @@ namespace BarPromenade
             Vector3 shoulder = root.position +
                                Vector3.up * BraceProbeHeight +
                                right * (rightHand ? BraceShoulderHalfWidth : -BraceShoulderHalfWidth);
-            Vector3 origin = shoulder + fallWorld * BraceReachAhead;
-            Vector3 point = new Vector3(origin.x, root.position.y, origin.z);
+            Vector3 start = shoulder + fallWorld * BraceReachAhead;
+            Vector3 point = default;
             Vector3 normal = Vector3.up;
+            RaycastHit[] hits = Hits;
+            // Sample below the soles too: the capsule can ride a little high
+            // on level ground, and the next stair tread can be lower.
             int count = Physics.RaycastNonAlloc(
-                origin + Vector3.up * 0.3f,
+                start,
                 Vector3.down,
-                Hits,
+                hits,
                 BraceProbeDistance,
                 Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Ignore);
+            if (count == hits.Length)
+            {
+                hits = Physics.RaycastAll(start, Vector3.down, BraceProbeDistance,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                count = hits.Length;
+            }
             float closest = float.PositiveInfinity;
             for (int index = 0; index < count; index++)
             {
-                RaycastHit hit = Hits[index];
+                RaycastHit hit = hits[index];
                 if (hit.collider == null ||
                     hit.collider.transform.IsChildOf(root) ||
                     hit.normal.y <= 0.001f ||
@@ -471,6 +488,8 @@ namespace BarPromenade
                 point = hit.point;
                 normal = hit.normal.normalized;
             }
+
+            if (float.IsPositiveInfinity(closest)) return PlayerArmReachPose.None;
 
             return new PlayerArmReachPose(
                 true,

@@ -1761,6 +1761,17 @@ class ProductionPlayerBuilderBase:
                 ((0.0, pose), (1.0, pose)),
             )
 
+        self.build_fall_actions()
+        self.build_bed_actions()
+        self.build_remaining_actions()
+
+    def build_fall_actions(self, selected=None) -> None:
+        relaxed = self.relaxed_pose()
+
+        def create(name, *args, **kwargs):
+            if selected is None or name in selected:
+                self._create_action(name, *args, **kwargs)
+
         for side_name, sign in (("Left", 1.0), ("Right", -1.0)):
             lead_suffix, trail_suffix = (
                 ("L", "R") if side_name == "Left" else ("R", "L")
@@ -2020,16 +2031,16 @@ class ProductionPlayerBuilderBase:
                     "neck": BonePose(rotation_degrees=(-38.0, 0.0, 0.0)),
                     "head": BonePose(rotation_degrees=(-22.0, 0.0, 0.0)),
                     "upper_arm.L": BonePose(
-                        armature_direction=(0.06, -0.10, -0.30)
+                        armature_direction=(0.075, 0.005, -0.30)
                     ),
                     "upper_arm.R": BonePose(
-                        armature_direction=(-0.06, -0.10, -0.30)
+                        armature_direction=(-0.075, 0.005, -0.30)
                     ),
                     "forearm.L": BonePose(
-                        armature_direction=(0.02, -0.10, -0.22)
+                        armature_direction=(0.012, -0.15, -0.25)
                     ),
                     "forearm.R": BonePose(
-                        armature_direction=(-0.02, -0.10, -0.22)
+                        armature_direction=(-0.012, -0.15, -0.25)
                     ),
                     "hand.L": BonePose(
                         armature_direction=(0.01, -0.08, -0.04)
@@ -2038,10 +2049,10 @@ class ProductionPlayerBuilderBase:
                         armature_direction=(-0.01, -0.08, -0.04)
                     ),
                     "thigh.L": BonePose(
-                        armature_direction=(0.04, 0.29, -0.25)
+                        armature_direction=(0.04, 0.24, -0.28)
                     ),
                     "thigh.R": BonePose(
-                        armature_direction=(-0.04, 0.29, -0.25)
+                        armature_direction=(-0.04, 0.24, -0.28)
                     ),
                     "shin.L": BonePose(
                         armature_direction=(0.01, 0.25, 0.02)
@@ -2062,37 +2073,37 @@ class ProductionPlayerBuilderBase:
                 {
                     "pelvis": BonePose(
                         rotation_degrees=(66.0, 0.0, -sign * 3.0),
-                        armature_location_m=(-sign * 0.018, 0.025, -0.468),
+                        armature_location_m=(-sign * 0.024, 0.044, -0.440),
                     ),
                     "spine": BonePose(
                         rotation_degrees=(-8.0, 0.0, sign * 2.0)
                     ),
                     f"upper_arm.{lead_suffix}": BonePose(
                         armature_direction=(
-                            lead_sign * 0.055,
-                            -0.11,
+                            lead_sign * 0.070,
+                            0.010,
                             -0.30,
                         )
                     ),
                     f"forearm.{lead_suffix}": BonePose(
                         armature_direction=(
-                            lead_sign * 0.018,
-                            -0.10,
+                            lead_sign * 0.012,
+                            -0.14,
                             -0.22,
                         )
                     ),
                     f"thigh.{lead_suffix}": BonePose(
                         armature_direction=(
                             lead_sign * 0.045,
-                            0.285,
-                            -0.25,
+                            0.24,
+                            -0.28,
                         )
                     ),
                     f"thigh.{trail_suffix}": BonePose(
                         armature_direction=(
                             -lead_sign * 0.035,
-                            0.295,
-                            -0.25,
+                            0.245,
+                            -0.28,
                         )
                     ),
                 },
@@ -2100,13 +2111,9 @@ class ProductionPlayerBuilderBase:
             foot_lift = self.merge_pose(
                 all_fours_shift,
                 {
-                    # The hips come up off the knees first — onto the
-                    # trailing toes, hands still down — so the lead leg
-                    # can swing through folded without the foot sweeping
-                    # the floor: a knee swung under hips this low would.
                     "pelvis": BonePose(
-                        rotation_degrees=(48.0, 0.0, -sign * 4.0),
-                        armature_location_m=(-sign * 0.022, 0.02, -0.155),
+                        rotation_degrees=(63.0, 0.0, -sign * 4.0),
+                        armature_location_m=(-sign * 0.042, 0.050, -0.183),
                     ),
                     "spine": BonePose(
                         rotation_degrees=(5.0, 0.0, sign * 2.0)
@@ -2137,24 +2144,24 @@ class ProductionPlayerBuilderBase:
                         )
                     ),
                     f"shin.{lead_suffix}": BonePose(
-                        armature_direction=(lead_sign * 0.01, 0.28, -0.06)
+                        armature_direction=(lead_sign * 0.01, 0.28, -0.060)
                     ),
                     f"foot.{lead_suffix}": BonePose(
-                        armature_direction=(0.0, -0.02, -0.20)
+                        armature_direction=(0.0, 0.052, -0.18)
                     ),
-                    # The trailing leg stretches back onto its toes.
+                    # Keep the trailing knee flexed below the pelvis as the other boot passes.
                     f"thigh.{trail_suffix}": BonePose(
                         armature_direction=(
                             -lead_sign * 0.035,
-                            0.32,
-                            -0.22,
+                            0.095,
+                            -0.345,
                         )
                     ),
                     f"shin.{trail_suffix}": BonePose(
-                        armature_direction=(-lead_sign * 0.01, 0.30, -0.24)
+                        armature_direction=(-lead_sign * 0.01, 0.34, 0.012)
                     ),
                     f"foot.{trail_suffix}": BonePose(
-                        armature_direction=(0.0, 0.14, -0.14)
+                        armature_direction=(0.0, 0.18, -0.012)
                     ),
                 },
             )
@@ -2287,7 +2294,7 @@ class ProductionPlayerBuilderBase:
                 {
                     "pelvis": BonePose(
                         rotation_degrees=(20.0, 0.0, -sign * 4.0),
-                        armature_location_m=(-sign * 0.02, 0.008, -0.26),
+                        armature_location_m=(-sign * 0.02, 0.008, -0.244),
                     ),
                     "spine": BonePose(
                         rotation_degrees=(20.0, 0.0, sign * 2.0)
@@ -2373,15 +2380,15 @@ class ProductionPlayerBuilderBase:
                     ),
                 },
             )
-            self._create_action(
+            create(
                 f"Fall{side_name}", "fall", 0.45, False, 14, 31.111,
                 ((0.0, relaxed), (0.42, stumble), (1.0, down)),
             )
-            self._create_action(
+            create(
                 f"Down{side_name}", "fall", 1.20, False, 36, 30,
                 ((0.0, down), (0.5, down_breath), (1.0, down)),
             )
-            self._create_action(
+            create(
                 f"Rise{side_name}", "fall", 50.0 / 30.0, False, 50, 30,
                 (
                     (0.0, down),
@@ -2480,7 +2487,7 @@ class ProductionPlayerBuilderBase:
                 for suffix, lateral in (("L", 1.0), ("R", -1.0)):
                     pose[f"upper_arm.{suffix}"] = BonePose(armature_direction=(lateral * 0.06, upper_y, -0.30))
                     pose[f"forearm.{suffix}"] = BonePose(armature_direction=(lateral * 0.025, lower_y, -0.25))
-            self._create_action(
+            create(
                 f"RiseSeated{side_name}", "fall", 50.0 / 30.0, False, 50, 30,
                 ((0.0, supine), (0.10, supine_brace), (0.24, seated_elbows),
                  (0.38, seated), (0.43, seated_knee_lift), (0.48, seated_gather),
@@ -2511,7 +2518,7 @@ class ProductionPlayerBuilderBase:
                 for suffix, lateral in (("L", 1.0), ("R", -1.0)):
                     for bone, direction in (("thigh", thigh), ("shin", shin), ("foot", foot)):
                         pose[f"{bone}.{suffix}"] = BonePose(armature_direction=(lateral * direction[0], *direction[1:]))
-            self._create_action(
+            create(
                 f"RiseSeatedToCrawl{side_name}", "fall", 1.20, False, 36, 30,
                 ((0.0, seated), (0.24, seat_turn), (0.48, seat_side), (0.70, seat_roll),
                  (0.82, prone_tuck), (1.0, all_fours)),
@@ -2527,6 +2534,8 @@ class ProductionPlayerBuilderBase:
                 (f"RiseSeated{side_name}", (0.0, 0.10, 0.38, 0.64, 1.0)),
                 (f"RiseSeatedToCrawl{side_name}", (0.0, 1.0)),
             ):
+                if selected is not None and action_name not in selected:
+                    continue
                 action = self.result.actions[action_name].action
                 stop_frames = {round(action.frame_end * t) for t in stops}
                 for curve in iter_action_fcurves(action):
@@ -2536,10 +2545,6 @@ class ProductionPlayerBuilderBase:
                             key.handle_right_type = "FREE"
                             key.handle_left.y = key.co.y
                             key.handle_right.y = key.co.y
-
-        self.build_bed_actions()
-
-        self.build_remaining_actions()
 
     def build_bed_actions(self) -> None:
         """Sofa-only refresh shares the exact full-generator authored actions."""
