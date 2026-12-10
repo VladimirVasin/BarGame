@@ -244,6 +244,85 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(player.Motor.InputEnabled && player.Interactor.InputEnabled, Is.True);
         }
 
+        private static readonly bool[] ScarfStates = { false, true };
+
+        [UnityTest]
+        public IEnumerator InventoryEatsPieWithOccupiedHands()
+        {
+            const InventoryItemId pie = InventoryItemId.PotatoPirozhok;
+            var eating = player.GameObject.GetComponent<PlayerPieEatingController>();
+            yield return Await(() => eating.CanPrepare, "Hero did not settle.");
+            GameSessionState.UpdateNeeds(0, GameSessionState.StressLevel);
+            Assert.That(GameSessionState.TryAddInventoryItem(pie, 2), Is.True);
+            var fingers = presentation.Registry.GetComponent<NpcHandPose>();
+            Assert.That(fingers.TryCaptureGrip(fixture, true, NpcHandGripKind.Cylindrical, exclusive: true), Is.True);
+            try
+            {
+                yield return StartEating();
+                yield return Await(() => player.Motor.InputEnabled, "The occupied hand should release the eating action.");
+                Assert.That(GameSessionState.GetInventoryItemCount(pie), Is.EqualTo(1));
+            }
+            finally { fingers.ReleaseGrip(fixture, true); }
+
+            yield return InventoryToggle(true);
+            yield return Await(() => bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying, "Bottle did not reach the hand.");
+            Assert.That(inventory.Open(), Is.True);
+            for (int i = 0; i < GameSessionState.InventoryItems.Count; i++)
+                if (GameSessionState.InventoryItems[i].ItemId == pie) inventory.SelectItem(i);
+            yield return Frames(3);
+            Assert.That(eating.CanPrepare, Is.False);
+            Assert.That(inventory.CanUseSelected, Is.True);
+            Assert.That(inventory.SelectedUseActionLabel, Is.EqualTo(LocalizationService.Get("inventory.action.eat.plain")));
+            Assert.That(inventory.UseSelected(), Is.True);
+            Assert.That(inventory.UseSelected(), Is.False);
+            Assert.That(GameSessionState.GetInventoryItemCount(pie), Is.Zero);
+            Assert.That(GameSessionState.HungerLevel, Is.Zero);
+            Assert.That(GameSessionState.IsInventoryItemEquipped(InventoryItemId.VodkaBottle), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator InventoryEatsSecondPieAtZeroHunger([ValueSource(nameof(ScarfStates))] bool wearScarf)
+        {
+            const InventoryItemId pie = InventoryItemId.PotatoPirozhok;
+            var eating = player.GameObject.GetComponent<PlayerPieEatingController>();
+            var scarf = player.GameObject.GetComponent<PlayerScarfController>();
+            yield return Await(() => player.Motor.IsGrounded && eating.CanPrepare, "Hero did not settle.");
+            Time.captureDeltaTime = 1f / 30f;
+            if (wearScarf)
+            {
+                Assert.That(GameSessionState.TryAddInventoryItem(InventoryItemId.Scarf), Is.True);
+                Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.Scarf, true), Is.True);
+            }
+            GameSessionState.UpdateNeeds(17, GameSessionState.StressLevel);
+            Assert.That(GameSessionState.TryAddInventoryItem(pie, 2), Is.True);
+
+            for (int remaining = 2; remaining > 0; remaining--)
+            {
+                Assert.That(inventory.Open(), Is.True);
+                for (int i = 0; i < GameSessionState.InventoryItems.Count; i++)
+                    if (GameSessionState.InventoryItems[i].ItemId == pie) inventory.SelectItem(i);
+                yield return Frames(3);
+                Assert.That(inventory.SelectedStack.ItemId, Is.EqualTo(pie));
+                if (wearScarf && remaining == 1)
+                    Assert.That(scarf.IsGestureActive, Is.True, "Inventory should freeze the returning scarf.");
+                Assert.That(inventory.CanUseSelected, Is.True, $"Eat disabled with {remaining} left.");
+                input.Press(keyboard.uKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keyboard.uKey, queueEventOnly: true);
+                yield return null;
+                Assert.That(inventory.IsOpen, Is.False);
+                Assert.That(GameSessionState.GetInventoryItemCount(pie), Is.EqualTo(remaining));
+                yield return Await(() => eating.BitesPresented == 1, "First bite did not commit.");
+                Assert.That(scarf.IsMouthReady, Is.True);
+                Assert.That(GameSessionState.GetInventoryItemCount(pie), Is.EqualTo(remaining - 1));
+                Assert.That(GameSessionState.HungerLevel, Is.Zero);
+                yield return Await(() => player.Motor.InputEnabled, "Eating did not return control.");
+                Assert.That(eating.BitesPresented, Is.EqualTo(3));
+                Assert.That(eating.BurpPresented, Is.True);
+                Assert.That(GameSessionState.GetInventoryItemCount(pie), Is.EqualTo(remaining - 1));
+            }
+        }
+
         private IEnumerator StartEating()
         {
             Assert.That(inventory.Open(), Is.True);

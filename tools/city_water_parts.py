@@ -42,7 +42,6 @@ def water_parts():
         ribs = [box((x*radius*.28, .009, 0), (.018, .009, radius*(1.45-.14*abs(x))))
                 for x in range(-2, 3)]
         return {'SteelDark': disc, 'SteelLight': kit.merge_all(ribs)}
-    groups['StopCover'] = lid(.16)
     groups['SewerCover'] = lid(.31)
     # Isolating valve, wheel with an open centre, repair flanges, gauge and feet.
     steel = [barrel((-1.0, .57, 0), (1.0, .57, 0), .148),

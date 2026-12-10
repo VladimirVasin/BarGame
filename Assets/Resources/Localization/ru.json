@@ -2421,7 +2421,7 @@
       "value": "Я ещё не голоден. Это для кота."
     },
     {
-      "key": "inventory.action.eat.reserved",
+      "key": "inventory.action.eat.plain",
       "value": "СЪЕСТЬ"
     },
     {

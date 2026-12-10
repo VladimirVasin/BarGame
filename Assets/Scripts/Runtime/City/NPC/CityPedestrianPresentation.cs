@@ -151,7 +151,7 @@ namespace BarPromenade
 
         internal CityWalkerRoadContact RoadContact;
 
-        internal void SampleRoadFall(Vector3 direction, float weight)
+        internal void SampleRoadFall(Vector3 direction, float weight, Transform supportFoot, Vector3 plant, float plantWeight)
         {
             if (weight <= 0f)
             {
@@ -159,6 +159,7 @@ namespace BarPromenade
                 RestoreModelBasePosition();
                 return;
             }
+            RestoreModelBasePosition();
             // Bend at the hips and knees, then roll the seated pose onto its side.
             if (registry.SitClip != null) ApplyAuthoredAction(registry.SitClip, .5f, weight);
             var model = registry.ModelRoot;
@@ -170,6 +171,8 @@ namespace BarPromenade
                 float height = registry.Pelvis.position.y - transform.position.y;
                 model.position += Vector3.up * ((.24f - height) * weight);
             }
+            if (supportFoot != null && plantWeight > 0f)
+                model.position += (plant - supportFoot.position) * plantWeight;
         }
 
         public bool IsInitialized { get; private set; }

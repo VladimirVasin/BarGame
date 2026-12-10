@@ -194,6 +194,7 @@ namespace BarPromenade
         private float balanceLean;
         private float fallAmount;
         private float fallDirection = 1f;
+        internal Vector3 RoadBrace { get; set; }
         private Vector3 fallAxisWorld = Vector3.right;
         private bool hasFallAxis;
         private float footPlantAmount = 1f;
@@ -2063,6 +2064,8 @@ namespace BarPromenade
             float torsoPitch = torsoPitchFilter.Advance(
                 balancePose.TorsoPitchDegrees * modelWeight,
                 deltaTime);
+            modelPitch += RoadBrace.z * 14f;
+            modelRoll -= RoadBrace.x * 14f;
             lastModelRoll = modelRoll + torsoRoll;
             lastModelPitch = modelPitch + torsoPitch;
 
@@ -2090,6 +2093,7 @@ namespace BarPromenade
             // The cold mask owns a closed hand-to-shoulder contact. Fade the
             // ambient arm spread out as it takes hold; protective reaches
             // release the mask and recover the ordinary balance pose.
+            armSpread += RoadBrace.magnitude * 22f;
             armSpread *= 1f - coldArmWeight;
             armLean *= 1f - coldArmWeight;
             armForward *= 1f - coldArmWeight;

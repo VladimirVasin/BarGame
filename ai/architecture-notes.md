@@ -2,10 +2,10 @@
 
 ## Current facts
 
-- **2026-11-26, potato pie.** Inventory hands off to stationary context at once.
-  The seated variant borrows the parent loop's support and returns to it. Authored
-  bite anchors join hand IK and the three Blender sections. First contact spends
-  one item and applies food relief. Wipe and spatial burp finish the same timeline.
+- **Accepted exception — 2026-12-10, potato pie.** Eat is always available for an owned pie.
+  Standing or seated, hand IK meets three bite anchors. First contact spends one pie.
+  The wipe and burp return to the parent pose. If the pose is unavailable, inventory
+  spends the pie directly and plays the bite.
 
 - **Accepted architecture exception — 2026-11-28, City Hall.** User approved government offices at the twin stairs with an interior scene. Story §6 limits the change to the office and its armed guards. City owns the clock, terrace and return. The vestibule uses ordinary door travel and resident arrival.
 

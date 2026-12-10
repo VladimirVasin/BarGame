@@ -451,7 +451,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Home/bar/fair/arch and service approaches retain owners;
 - `CityCoastalInfrastructurePlan`: substation 5×4×3.7 m, municipal works
   7.4×4.2×4.4 m, port workshop 6×4.4×4.2 m. Sites clear paths/works; grade spread ≤0.24 m.
-  `CityWaterNetwork` feeds both banks and Ridge along façades, stairs and bridges. Sewers reach the grated beach outfall.
+  `CityWaterNetwork` feeds both banks and Ridge along façades, stairs and bridges. Roads have only large sewer lids. Sewers reach the grated beach outfall.
   Substation feeds lower City and every Ridge building. Ridge drops prefer a wired
   neighbour; house (21,-6) feeds the cobbler. Upper pole axes stay 2 m from buildings; shafts and crossarms clear geometry;
   lower offset 5.35 m. Wires clear roads by 7 m and avoid bays, galleries and roofs
@@ -761,7 +761,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   A visible pair waves in turn every 30–60 s if available. A gust draws a hand to cap or collar. Walkers pass on stair shoulders or landings.
   At corners guests skirt parked yielders. Bounded curved-lane probes bypass props and retain goals. Bus/rest keeps identity.
   `CityPedestrianVehicleTraffic` shares buses, Ferryman, truck and ambient sedans.
-  Crossing exits are reserved. Stalled buses/sedans creep and push NPCs or the hero to a checked refuge. Long shoves can cause a fall. Walkers resume after tails and followers.
+  Exits are reserved. After 7 s, a bus/sedan creeps. Heroes and NPCs fall at the bumper or step away from its corner. Drivers wait for clearance. NPCs rejoin after traffic.
   `CityAmbientTraffic`: four circulating City/Ridge sedans and one pooled pass-by.
   After 35–55 s it seeks a clear hidden entry 40–66 m away with a
   lane passing within 20 m of the hero. It returns to the pool past 80 m when hidden.
@@ -2217,8 +2217,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   reset clear the resting posture. Shower
   clothing ownership temporarily removes its visible form. Head/body hiding
   applies to the accessory, and the bathroom mirror copies its live appearance
-  and corrected surfaces without another contact update. Food spends one item
-  even at zero hunger. Relief stops at zero. Alcohol has separate stress relief. Vodka:LMB click1;hold raises once,keeps at mouth for successive
+  and corrected surfaces without another contact update. Food spends one item even at zero hunger.
+  Eat always accepts a pie, including with occupied hands. Alcohol relieves stress. Vodka:LMB click1;hold at mouth for successive
   swallows,lowers on release/empty/refusal. Full500ml=15×33/34ml,four servings;
   Vodka+24/serving,nominal96/full bottle before recovery/cap;Home100ml.
   IDs/fills persist,max100refuses without spending;dose also feeds decay.

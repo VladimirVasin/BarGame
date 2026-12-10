@@ -168,6 +168,84 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        [UnityTest, PrebuildSetup(typeof(KioskMenuCaptureSetup))]
+        public IEnumerator LiveCity_EatsTwoKioskPiesFromInventory()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            bool previousFocus = GameInput.MovementFocused;
+            try
+            {
+                Mouse mouse = InputSystem.AddDevice<Mouse>();
+                mouse.MakeCurrent();
+                yield return LoadProductionCity();
+                GameInput.HandleApplicationFocus(true);
+                Time.captureDeltaTime = .1f;
+                var player = city.Player;
+                var inventory = city.Inventory;
+                var eating = player.GameObject.GetComponent<PlayerPieEatingController>();
+                var station = city.World.RidgeRoot.transform.Find("Ridge Kiosk").GetComponentInChildren<RidgeKioskStation>();
+                var menu = station.Menu;
+                var receipt = WorldItemFoundScreen.For(player.Interactor);
+                var site = CityKioskSites.ForLayout(city.Layout).Sites.First(x => x.IsRidge);
+                player.Motor.Teleport(site.Approach + Vector3.up * PlayerFactory.GroundedRootOffset);
+                Physics.SyncTransforms();
+                yield return null;
+                Assert.That(GameSessionState.IsInventoryItemEquipped(InventoryItemId.Scarf), Is.False);
+                const InventoryItemId pie = InventoryItemId.PotatoPirozhok;
+                GameSessionState.UpdateNeeds(17, GameSessionState.StressLevel);
+                Assert.That(menu.Open(station, player.Interactor), Is.True);
+                Assert.That(menu.Select((int)RidgeKioskFocus.Pie), Is.True);
+                for (int purchase = 0; purchase < 2; purchase++)
+                {
+                    yield return null;
+                    yield return null;
+                    Assert.That(menu.ConfirmSelection(), Is.True);
+                    yield return WaitForKiosk(() => receipt.IsShowing, "Pie receipt did not appear.");
+                    Assert.That(receipt.Dismiss(), Is.True);
+                    yield return WaitForKiosk(() => !receipt.IsPresenting, "Pie receipt did not close.");
+                }
+                menu.Close();
+                for (int remaining = 2; remaining > 0; remaining--)
+                {
+                    Assert.That(inventory.Open(), Is.True);
+                    inventory.SelectItem(GameSessionState.InventoryItems.ToList().FindIndex(stack => stack.ItemId == pie));
+                    yield return null;
+                    yield return null;
+                    Assert.That(inventory.SelectedStack.Count, Is.EqualTo(remaining));
+                    Assert.That(inventory.CanUseSelected, Is.True, $"Eat disabled with {remaining} left, " +
+                        $"hunger={GameSessionState.HungerLevel}, grounded={player.Motor.IsGrounded}, " +
+                        $"head={Player3DHeadVisibility.IsHeadDrawn(((Player3DCharacterPresentation)player.Visual).Registry)}, " +
+                        $"context={player.GameObject.GetComponent<PlayerAnimatedInteractionController>().IsActive}.");
+                    if (Application.isBatchMode)
+                        Assert.That(inventory.UseSelected(), Is.True);
+                    else
+                    {
+                        var canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
+                        Vector2 point = canvas.LogicalToScreen(new Vector2(560f, 243f));
+                        foreach (ushort buttons in new ushort[] { 0, 1, 0 })
+                        {
+                            InputSystem.QueueStateEvent(mouse, new MouseState {
+                                position = new Vector2(point.x, Screen.height - point.y), buttons = buttons });
+                            yield return null;
+                            yield return null;
+                        }
+                    }
+                    yield return WaitForKiosk(() => !inventory.IsOpen, "Clicking Eat did not close the inventory.");
+                    yield return WaitForKiosk(() => eating.BitesPresented == 1, "Pie did not reach first bite.");
+                    Assert.That(GameSessionState.HungerLevel, Is.Zero);
+                    yield return WaitForKiosk(() => player.Motor.InputEnabled, "Eating did not release movement.");
+                    Assert.That(eating.BitesPresented, Is.EqualTo(3));
+                    Assert.That(GameSessionState.GetInventoryItemCount(pie), Is.EqualTo(remaining - 1));
+                }
+            }
+            finally
+            {
+                GameInput.HandleApplicationFocus(previousFocus);
+                input.TearDown();
+            }
+        }
+
         [UnityTest, PrebuildSetup(typeof(KioskMenuCaptureSetup)), Timeout(240000)]
         public IEnumerator LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets()
         {

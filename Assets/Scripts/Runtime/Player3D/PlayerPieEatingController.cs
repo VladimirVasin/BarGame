@@ -15,7 +15,6 @@ namespace BarPromenade
         private PlayerRuntime player;
         private Player3DCharacterPresentation visual;
         private PlayerAnimatedInteractionController interaction;
-        private PlayerScarfController scarf;
         private PlayerCrowbarCombatController combat;
         private PlayerCameraFollow follow;
         private Camera view;
@@ -66,7 +65,6 @@ namespace BarPromenade
             owner.visual = visual;
             owner.interaction = interaction;
             owner.view = camera;
-            owner.scarf = player.GameObject.GetComponent<PlayerScarfController>();
             owner.combat = player.GameObject.GetComponent<PlayerCrowbarCombatController>();
             owner.cleanup = owner.Restore;
         }
@@ -81,7 +79,6 @@ namespace BarPromenade
             !GameSessionState.IsRidingAVehicle && !SceneTransitionService.IsTransitioning &&
             !Player3DBathingAppearance.IsActive && Player3DHeadVisibility.IsHeadDrawn(visual.Registry) &&
             !PlayerVodkaBottleController.IsHandOccupied(gameObject) && !PlayerStreetSmokingController.IsHandOccupied(gameObject) &&
-            (scarf == null || !scarf.IsGestureActive) &&
             (combat == null || (!combat.HasPendingAction && !combat.IsPreparingInteraction &&
                 (combat.Actor == null || (!combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon))));
 
@@ -163,6 +160,8 @@ namespace BarPromenade
             burped = false;
             terminalFrame = -1;
             settledFrame = Time.frameCount;
+            // Inventory pauses the scarf mid-gesture. Once it closes, the existing
+            // mouth-access lease lowers the scarf before either hand takes the pie.
             mouthAccess = PlayerScarfController.RequireMouthAccess(player, this);
             originalView = new Pose(view.transform.position, view.transform.rotation);
             originalLens = view.fieldOfView;
@@ -178,11 +177,15 @@ namespace BarPromenade
             if (!playing) return;
             UndoPose();
             if (terminalFrame >= 0 && Time.frameCount > terminalFrame ||
-                SceneTransitionService.IsTransitioning || session != GameSessionState.SessionGeneration ||
-                view == null || IsIncapacitated || !seated && !GameTimeScaleRuntime.IsPaused && !player.Motor.IsGrounded ||
-                seated && interaction.Phase != PlayerAnimatedInteractionPhase.Looping)
+                SceneTransitionService.IsTransitioning || session != GameSessionState.SessionGeneration)
             {
                 interaction.EndStationaryAction(cleanup);
+                return;
+            }
+            if (view == null || IsIncapacitated || !seated && !GameTimeScaleRuntime.IsPaused && !player.Motor.IsGrounded ||
+                seated && interaction.Phase != PlayerAnimatedInteractionPhase.Looping)
+            {
+                FinishWithoutPose();
                 return;
             }
 
@@ -198,7 +201,7 @@ namespace BarPromenade
                 gripping = fingers.TryCaptureGrip(this, false, NpcHandGripKind.Cylindrical, exclusive: true);
                 if (!gripping || !fingers.TryCaptureGrip(this, true, NpcHandGripKind.Cylindrical, exclusive: true))
                 {
-                    interaction.EndStationaryAction(cleanup);
+                    FinishWithoutPose();
                     return;
                 }
 
@@ -241,6 +244,19 @@ namespace BarPromenade
             {
                 terminalFrame = Time.frameCount;
             }
+        }
+
+        internal static bool EatWithoutAnimation(Transform actor)
+        {
+            if (!GameSessionState.TryConsumeInventoryItem(InventoryItemId.PotatoPirozhok).Succeeded) return false;
+            RetroAudio.PlayAt(RetroSfxId.PieBite, actor.position);
+            return true;
+        }
+
+        private void FinishWithoutPose()
+        {
+            if (bite == 0) EatWithoutAnimation(mouth != null ? mouth : transform);
+            interaction.EndStationaryAction(cleanup);
         }
 
         private Vector3 LipPosition()

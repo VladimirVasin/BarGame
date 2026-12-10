@@ -1509,14 +1509,7 @@ def build_lot_ground_downpipe_outfall() -> AssemblySpec:
 
 
 def build_roadside_drain_and_cover() -> AssemblySpec:
-    """A gutter grate and a valve lid, both flush with the pavement.
-
-    The city dies of its water and shows none of it: until now the only
-    municipal water anywhere on the ground was the one waterworks court.
-    This is the network the rest of the time — walked over, never looked
-    at. Everything sits within `56 mm` of the ground so nothing here is
-    ever an obstacle; the runtime gives it no collider at all.
-    """
+    """A gutter grate set in a shallow concrete frame."""
     kind, variant = "RoadsideDrainAndCover", 0
     street: list[Geometry] = [
         # The shallow dark recess remains visible through the five bars.
@@ -1525,19 +1518,12 @@ def build_roadside_drain_and_cover() -> AssemblySpec:
         *(local_box(0, .020, z, .576, .040, .042, .004) for z in (-.189, .189)),
         *(local_box(bar_x, 0.028, 0.0, 0.052, 0.024, 0.34, 0.004)
           for bar_x in (-0.20, -0.10, 0.0, 0.10, 0.20)),
-        # The lid, set apart the way a valve chamber always is.
-        local_vertical_solid(0.62, 0.0, 0.034, 0.10,
-                             0.155, 0.155, top_scale=0.94, sides=12),
-        local_vertical_solid(0.62, 0.034, 0.050, 0.10,
-                             0.048, 0.048, top_scale=0.80, sides=8),
     ]
     masonry: list[Geometry] = [
         # The concrete the ironwork is bedded into, proud by a
         # centimetre so the joint reads without becoming a lip.
         *(local_box(x, .012, 0, .075, .024, .56, .007) for x in (-.3625, .3625)),
         *(local_box(0, .012, z, .65, .024, .075, .007) for z in (-.2425, .2425)),
-        local_vertical_solid(0.62, 0.0, 0.022, 0.10,
-                             0.205, 0.205, top_scale=0.96, sides=12),
     ]
     return AssemblySpec(
         kind, variant, (
@@ -1547,8 +1533,7 @@ def build_roadside_drain_and_cover() -> AssemblySpec:
         root_derivation="RoadsideDrainAndCover.DescriptorGround+Forward",
         coordinate_profile="root_local_direct",
         expected_source_min_z=0.0,
-        canonical_reference=(
-            ("grate_width", 0.66), ("lid_offset", 0.62)),
+        canonical_reference=(("grate_width", 0.66),),
     )
 
 

@@ -9,6 +9,49 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class AreaCaptureFixture
     {
+        [UnityTest, Explicit("Inspect the road cover and curb grate in the built City.")]
+        public IEnumerator CityStreetsKeepOnlyLargeManholeCovers()
+        {
+            GameSessionState.BeginNewGame("City street covers");
+            GameSessionState.TryStartGameTimeAt(8 * 60);
+            var playerPosition = new Vector3(113f, 6.6f, -25.8f);
+            CityGameRoot city = null;
+            yield return Capture(SceneIds.City, () =>
+            {
+                city = Object.FindAnyObjectByType<CityGameRoot>();
+                return city != null && city.IsInitialized ? city : null;
+            }, () =>
+            {
+                city.Player.Motor.Teleport(playerPosition);
+                var kit = Resources.Load<GameObject>(CityCoastalInfrastructureWorldBuilder.ResourcePath);
+                var groups = kit.GetComponentsInChildren<Transform>(true);
+                Assert.That(groups.Any(group => group.name == "StopCover"), Is.False);
+                var sewer = groups.Single(group => group.name == nameof(CityWaterKit.SewerCover));
+                var disk = sewer.GetComponentsInChildren<MeshRenderer>().Single(part => part.name.EndsWith("__SteelDark"));
+                Assert.That(disk.bounds.size.x, Is.EqualTo(.62f).Within(.01f));
+
+                var covers = CityWaterNetwork.ForLayout(city.Layout).Fixtures.Where(f => f.Kind == CityWaterKit.SewerCover);
+                Assert.That(covers.All(f => f.Scale == Vector3.one), Is.True);
+                var cover = covers.OrderBy(f => (f.Position - playerPosition).sqrMagnitude).First();
+                var road = cover.Position - cover.Rotation * Vector3.right * .57f;
+
+                var provider = CityMiscAssetProvider.LoadOrThrow();
+                foreach (var part in new[] { "Street", "Masonry" })
+                {
+                    var bounds = provider.GetPartOrThrow(CityMiscKind.RoadsideDrainAndCover, 0, part).Mesh.bounds;
+                    Assert.That(bounds.center.x, Is.EqualTo(0f).Within(bounds.size.x * .01f),
+                        $"The grate's {part} mesh should end at the frame on both sides.");
+                }
+                var grate = city.World.DecorationPlan.Descriptors.Where(d => d.Kind == CityDecorationKind.RoadsideDrainAndCover)
+                    .OrderBy(d => (d.Position - road).sqrMagnitude).First();
+                CityDecorationWorldBuilder.GetDecorationFrame(city.Layout, grate, out var gutter, out _, out var forward);
+                return new[] {
+                    Shot.At("road-single-sewer-cover", road + Vector3.up * 2.8f - cover.Rotation * Vector3.forward * 1.8f, road, 50f),
+                    Shot.At("curb-grate-without-lid", gutter + Vector3.up * 2.4f + forward, gutter, 50f)
+                };
+            });
+        }
+
         [UnityTest, Explicit("Trace every municipal connection and inspect both streamed districts at eye level.")]
         public IEnumerator CityWaterNetworkReachesEveryBuildingAndTheSea()
         {

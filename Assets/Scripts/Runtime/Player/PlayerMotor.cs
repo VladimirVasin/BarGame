@@ -47,42 +47,100 @@ namespace BarPromenade
         private CityPedestrianVehicleTraffic roadTraffic;
         private IntoxicationStatusController roadFall;
         private Vector3 roadOrigin, roadExit, roadDirection;
-        private bool fallOnArrival;
+        private Transform roadVehicle;
+        private CityBumperImpact roadImpact;
+        private float roadBraceRemaining, roadStall;
+        private bool roadClear, roadFallPending;
+        internal bool RoadContactClearing => roadTraffic != null && !roadClear;
+        internal bool IsClearingFor(Transform driver) => RoadContactClearing && roadVehicle == driver;
 
-        internal bool TryRoadPush(Vector3 exit, CityPedestrianVehicleTraffic traffic, IntoxicationStatusController fall)
+        internal bool TryRoadPush(Vector3 exit, CityPedestrianVehicleTraffic traffic, IntoxicationStatusController fall,
+            Transform vehicle, CityBumperImpact impact)
         {
-            Vector3 shove = Vector3.ProjectOnPlane(exit - transform.position, Vector3.up);
-            if (!TryApplyExternalPush(shove, shove.magnitude, Mathf.Max(.24f, shove.magnitude / 3.8f))) return false;
+            if (RoadContactClearing || !TryApplyExternalPush(impact.Direction, .14f, CityBumperImpact.CatchStepSeconds)) return false;
             ClearRoadContact();
             roadOrigin = transform.position;
-            roadDirection = shove.normalized;
             roadExit = exit;
+            roadDirection = Vector3.ProjectOnPlane(exit - roadOrigin, Vector3.up).normalized;
+            roadImpact = impact;
+            roadBraceRemaining = CityBumperImpact.CatchStepSeconds;
+            roadFallPending = impact.Knockdown;
+            roadVehicle = vehicle;
             roadTraffic = traffic;
             roadFall = fall;
-            fallOnArrival = shove.magnitude > .85f;
+            SetRoadBrace(.2f);
             return true;
+        }
+
+        private void SetRoadBrace(float weight)
+        {
+            if (presentation is Player3DCharacterPresentation rig)
+                rig.RoadBrace = transform.InverseTransformDirection(roadImpact.Direction) * weight;
         }
 
         private void ClearRoadContact()
         {
+            if (roadTraffic != null) SetRoadBrace(0f);
             roadTraffic?.ReleaseExit(transform);
             roadTraffic = null;
+            roadVehicle = null;
             roadFall = null;
-            fallOnArrival = false;
+            roadClear = roadFallPending = false;
+            roadStall = roadBraceRemaining = 0f;
         }
 
-        private void AdvanceRoadContact()
+        private Vector3 AdvanceRoadContact(float dt)
         {
-            if (roadTraffic == null || ExternalPushActive) return;
-            if (fallOnArrival)
+            if (roadVehicle == null)
             {
-                fallOnArrival = false;
-                if (Vector3.ProjectOnPlane(transform.position - roadExit, Vector3.up).sqrMagnitude < .18f * .18f &&
-                    !roadTraffic.Blocks(transform.position, controller.radius))
-                    roadFall?.TryRoadFall(roadDirection);
+                ClearRoadContact();
+                return Vector3.zero;
             }
-            if (!roadTraffic.Blocks(roadOrigin, controller.radius) ||
-                (transform.position - roadExit).sqrMagnitude > 16f) ClearRoadContact();
+            if (roadBraceRemaining > 0f)
+            {
+                roadBraceRemaining = Mathf.Max(0f, roadBraceRemaining - dt);
+                float phase = 1f - roadBraceRemaining / CityBumperImpact.CatchStepSeconds;
+                SetRoadBrace(roadImpact.Knockdown ? Mathf.Lerp(.2f, 1f, phase) : Mathf.Sin(Mathf.PI * phase));
+                return Vector3.zero;
+            }
+            if (roadFallPending)
+            {
+                roadFallPending = false;
+                roadFall?.TryRoadFall(roadImpact.Direction);
+            }
+            SetRoadBrace(0f);
+            if ((roadFall != null && roadFall.IsFalling) || !InputEnabled || dt <= 0f) return Vector3.zero;
+
+            Vector3 feet = transform.position;
+            Vector3 offset = Vector3.ProjectOnPlane(roadExit - feet, Vector3.up);
+            if (!roadClear && (offset.sqrMagnitude < .06f * .06f || !roadTraffic.Blocks(feet, controller.radius + .22f)))
+                roadClear = true;
+            if (roadClear)
+            {
+                if (!roadTraffic.Blocks(roadOrigin, controller.radius) || (feet - roadExit).sqrMagnitude > 16f)
+                    ClearRoadContact();
+                return Vector3.zero;
+            }
+
+            Vector3 step = Vector3.ClampMagnitude(offset, 1.35f * dt);
+            if (roadTraffic.FreeContactStep(transform, feet, feet + step, controller.radius, roadVehicle) &&
+                !roadTraffic.BlocksEscapeSegment(feet, feet + step, controller.radius, roadVehicle))
+            {
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(offset), 300f * dt);
+                if (PlanarVelocity.sqrMagnitude > .01f) roadStall = 0f;
+            }
+            else step = Vector3.zero;
+            roadStall += dt;
+            if (roadStall >= .4f)
+            {
+                roadStall = 0f;
+                if (roadTraffic.TryContactExit(transform, roadVehicle, walkableArea, feet, roadDirection, controller.radius, out var exit))
+                {
+                    roadExit = exit;
+                    roadTraffic.ReserveExit(transform, exit, controller.radius);
+                }
+            }
+            return step / dt;
         }
         private float balanceYawScale = 1f;
         private Vector3 momentumVelocity;
@@ -308,6 +366,11 @@ namespace BarPromenade
         public void Teleport(Vector3 position)
         {
             ClearRoadContact();
+            Reposition(position);
+        }
+
+        private void Reposition(Vector3 position)
+        {
             bool wasEnabled = controller != null && controller.enabled;
             if (controller != null)
             {
@@ -349,7 +412,9 @@ namespace BarPromenade
                 ? walkableArea.Constrain(current, desired, radius)
                 : desired;
             constrained.y = current.y;
-            Teleport(constrained);
+            // A ragdoll rise aligns the capsule under the pelvis during the same road contact.
+            if (roadFall != null && roadFall.IsFalling) Reposition(constrained);
+            else Teleport(constrained);
             transform.rotation = Quaternion.Euler(0f, yawDegrees, 0f);
             Vector3 residual = desired - constrained;
             residual.y = 0f;
@@ -607,7 +672,7 @@ namespace BarPromenade
 
             // Ordinary movement retains tank controls. Combat can instead own
             // a target-facing or free-aim translation basis without A/D yaw.
-            Vector2 input = InputEnabled && !isTransitioning
+            Vector2 input = InputEnabled && !isTransitioning && !RoadContactClearing
                 ? ReadMovement()
                 : Vector2.zero;
             bool targetRelative = MovementTargetActive;
@@ -676,15 +741,19 @@ namespace BarPromenade
             Vector3 steeredPlanarVelocity = airborne || basisRelative || targetRelative && inertialTargetMovement
                 ? momentumVelocity
                 : Quaternion.AngleAxis(yawDelta, Vector3.up) * momentumVelocity;
-            AdvanceRoadContact();
-            if (roadTraffic != null && (ExternalPushActive || roadTraffic.Blocks(
-                transform.position + desiredPlanarVelocity * Time.deltaTime, controller.radius + .22f)))
+            Vector3 roadWalk = roadTraffic != null ? AdvanceRoadContact(Time.deltaTime) : Vector3.zero;
+            if (RoadContactClearing)
+            {
+                desiredPlanarVelocity = steeredPlanarVelocity = roadWalk;
+                directionalMovement = true;
+            }
+            else if (roadTraffic != null && roadTraffic.Blocks(
+                transform.position + desiredPlanarVelocity * Time.deltaTime, controller.radius + .22f))
             {
                 // Holding forward cannot steer back under the turning rear axle.
                 // The player can still move along the verge or away from the road.
                 desiredPlanarVelocity -= roadDirection * Mathf.Min(0f, Vector3.Dot(desiredPlanarVelocity, roadDirection));
                 steeredPlanarVelocity -= roadDirection * Mathf.Min(0f, Vector3.Dot(steeredPlanarVelocity, roadDirection));
-                if (ExternalPushActive) desiredPlanarVelocity = steeredPlanarVelocity = Vector3.zero;
             }
             if (ExternalPushActive)
             {

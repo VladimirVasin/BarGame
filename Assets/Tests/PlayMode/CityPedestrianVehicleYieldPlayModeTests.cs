@@ -62,6 +62,27 @@ namespace BarPromenade.Tests.PlayMode
                 "A vehicle below a terrace must not displace pedestrians above it.");
         }
 
+        [TestCase(-1)] // Hero
+        [TestCase(0)]  // Resident
+        [TestCase(-2)] // Ambient pedestrian
+        public void RoadContact_WaitsSevenSecondsBeforeCreeping(int slot)
+        {
+            root = new GameObject("Stopped vehicle");
+            var contact = new CityRoadContact();
+            const float tick = .125f;
+
+            contact.Begin(tick, 0f, true);
+            for (int elapsedTicks = 0; elapsedTicks < 56; elapsedTicks++)
+            {
+                Assert.That(contact.Creeping, Is.False, $"Elapsed wait: {elapsedTicks * tick} seconds");
+                contact.Travel(null, root.transform, VehicleBody, null, Vector3.forward, .35f, slot, 0f);
+                contact.Begin(tick, 0f, true);
+            }
+            Assert.That(contact.Creeping, Is.True, "A stationary blocker has held the vehicle for seven seconds.");
+            contact.Begin(tick, 0f, true); // The last probe found no pedestrian.
+            Assert.That(contact.Creeping, Is.False);
+        }
+
         [Test]
         public void EscapeSegment_LeavesOwnCorridorWithoutCrossingTheNextLane()
         {
@@ -75,6 +96,14 @@ namespace BarPromenade.Tests.PlayMode
                 Is.True, "A clear endpoint does not permit crossing another occupied lane.");
             Assert.That(sampled.BlocksEscapeSegment(Origin, Origin + Vector3.left * 2f, 0.35f),
                 Is.False, "The opposite verge remains reachable.");
+
+            // At a front corner the square broad phase can still contain both feet
+            // even though the round capsule has already left the actual body.
+            Vector3 corner = Origin + new Vector3(-VehicleBody.extents.x, 0f, VehicleBody.extents.z);
+            Vector3 outside = corner + new Vector3(-.4f, 0f, .4f);
+            Assert.That(sampled.Blocks(outside, .35f), Is.False);
+            Assert.That(sampled.BlocksEscapeSegment(outside, outside + Vector3.left * .6f, .35f), Is.False);
+            Assert.That(sampled.BlocksEscapeSegment(outside, corner, .35f), Is.True);
         }
 
         [Test]
@@ -203,8 +232,35 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(exit.x, Is.LessThan(start.x));
             traffic.ReserveExit(actor.transform, exit, actor.AgentRadius);
             Assert.That(traffic.ExitAvailable(driver, exit, actor.AgentRadius), Is.False);
-            presentation.RoadContact.Start(start, exit, actor.transform, traffic, sharedRoad, driver);
-            for (int i = 0; i < 70; i++) actor.Advance(Step, vehicleTraffic: traffic);
+            var hull = new CityTrafficHull(start - Vector3.forward * VehicleBody.extents.z, Quaternion.identity, VehicleBody);
+            var impact = new CityBumperImpact(hull, start, actor.AgentRadius, .45f);
+            Assert.That(impact.Knockdown, Is.True);
+            bool capture = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_BUMPER") == "1";
+            Camera camera = null;
+            if (capture)
+            {
+                camera = new GameObject("Bumper pose camera").AddComponent<Camera>();
+                camera.transform.SetParent(root.transform);
+                camera.enabled = false;
+                camera.transform.position = start + new Vector3(-3.6f, 1.55f, 1.1f);
+                camera.transform.LookAt(start + Vector3.up * .9f);
+                var light = new GameObject("Bumper pose light").AddComponent<Light>();
+                light.transform.SetParent(root.transform);
+                light.type = LightType.Directional;
+                light.transform.rotation = Quaternion.Euler(35, 65, 0);
+            }
+            presentation.RoadContact.Start(start, exit, actor.transform, traffic, sharedRoad, driver, impact);
+            for (int i = 0; i < 180; i++)
+            {
+                actor.Advance(Step, vehicleTraffic: traffic);
+                if (i == 19)
+                {
+                    Assert.That(actor.Position.x, Is.EqualTo(start.x).Within(.04f), "Fall at the bumper before walking to the refuge.");
+                    Assert.That(actor.Position.z, Is.GreaterThan(start.z + .05f));
+                }
+                if (capture && (i == 2 || i == 16 || i == 50))
+                    AreaCaptureFixture.CaptureCurrentCamera(camera, "Bumper", $"resident-centre-{i}", 640, 360);
+            }
             AssertPlanarDistance(actor.Position, exit, .04f, "The body must leave its narrow walking route.");
             traffic.ClearFootprints();
             traffic.AddFootprint(start + Vector3.forward * 4f, Quaternion.identity, VehicleBody);
@@ -218,6 +274,31 @@ namespace BarPromenade.Tests.PlayMode
             AssertPlanarDistance(actor.Position, start, .04f, "Return to the interrupted route.");
             for (int i = 0; i < 30; i++) actor.Advance(Step, vehicleTraffic: traffic);
             Assert.That(actor.Position.z, Is.GreaterThan(start.z + .15f));
+
+            start = actor.Position;
+            var corner = new CityTrafficHull(start - Vector3.forward * VehicleBody.extents.z + Vector3.right * .9f,
+                Quaternion.identity, VehicleBody);
+            impact = new CityBumperImpact(corner, start, actor.AgentRadius, .45f);
+            Assert.That(impact.Knockdown, Is.False);
+            traffic.AddFootprint(corner.Position, corner.Rotation, VehicleBody);
+            Assert.That(traffic.TryContactExit(actor.transform, driver, sharedRoad, start, Vector3.left, actor.AgentRadius, out exit), Is.True);
+            traffic.ReserveExit(actor.transform, exit, actor.AgentRadius);
+            presentation.RoadContact.Start(start, exit, actor.transform, traffic, sharedRoad, driver, impact);
+            for (int i = 0; i < 120; i++)
+            {
+                actor.Advance(Step, vehicleTraffic: traffic);
+                if (i == 4)
+                {
+                    Assert.That(actor.Position.x, Is.LessThan(start.x - .025f));
+                    Assert.That(actor.Position.z, Is.GreaterThan(start.z + .01f));
+                    if (capture) AreaCaptureFixture.CaptureCurrentCamera(camera, "Bumper", "resident-corner", 640, 360);
+                }
+            }
+            Assert.That(presentation.RoadContact.Clearing, Is.False);
+            AssertPlanarDistance(actor.Position, exit, .04f, "The corner contact clears the lane on foot.");
+            traffic.ClearFootprints();
+            for (int i = 0; i < 150 && presentation.RoadContact.Active; i++) actor.Advance(Step, vehicleTraffic: traffic);
+            Assert.That(presentation.RoadContact.Active, Is.False);
         }
 
         [UnityTest]

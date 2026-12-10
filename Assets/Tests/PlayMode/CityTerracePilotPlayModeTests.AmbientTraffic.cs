@@ -20,7 +20,8 @@ namespace BarPromenade.Tests.PlayMode
             var bus = city.Bus.GetVehicle(2);
             var hero = city.Player.Motor;
             var keyboard = InputSystem.AddDevice<Keyboard>();
-            Time.captureDeltaTime = .06f;
+            bool capture = System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_BUMPER") == "1";
+            Time.captureDeltaTime = .10f;
             try
             {
                 // Exclude vehicle-to-vehicle queues from these pedestrian-only cases.
@@ -31,6 +32,7 @@ namespace BarPromenade.Tests.PlayMode
                     other.PrepareForDetachedTravel();
                     other.Actor.WaitingForRoadEntry = true;
                 }
+                var issues = new System.Collections.Generic.List<string>();
                 foreach (bool testBus in new[] { false, true })
                 foreach (bool holdForward in new[] { false, true })
                 {
@@ -42,7 +44,8 @@ namespace BarPromenade.Tests.PlayMode
                         // just traversed this same junction, alongside the live fleet.
                         traffic.gameObject.SetActive(false);
                         PlaceBus(bus, "bus:junction:9:1:right-wide:8:1:9:0:route-02:84", 12f);
-                        bus.Actor.SampleAhead(9f, out crossing, out heading);
+                        if (!bus.Actor.IsSpawned) bus.Actor.BindPresentation(bus.GetOrCreatePresentation());
+                        bus.Actor.SampleAhead(1.4f, out crossing, out heading);
                         start = bus.DistanceAlongLoop;
                     }
                     else
@@ -50,22 +53,58 @@ namespace BarPromenade.Tests.PlayMode
                         float at = sedan.Plan.Path.FindNearestDistance(new Vector3(78f, 6.8f, -134f));
                         start = sedan.Plan.Length + Mathf.Repeat(at - 8f, sedan.Plan.Length);
                         sedan.Driver.Begin(sedan.Plan.Path, sedan.Profile, 0f, start);
-                        sedan.Plan.Path.Sample(start + 8f, out crossing, out heading);
+                        sedan.Plan.Path.Sample(start + 1.4f, out crossing, out heading);
                     }
+                    // Place the feet against a known future bumper face, including on the bend.
+                    // A walker on the road centreline can meet the turning corner well before the nose.
+                    var bounds = testBus ? bus.Actor.LocalVisualBounds : sedan.Bounds;
+                    var bumper = bounds.center + Vector3.forward * (bounds.extents.z + .38f);
+                    if (holdForward) bumper.x += bounds.extents.x * .86f;
+                    bumper.y = 0f;
+                    crossing += Quaternion.LookRotation(heading) * bumper;
                     hero.Teleport(crossing + Vector3.up * PlayerFactory.GroundedRootOffset);
                     hero.transform.rotation = Quaternion.LookRotation(-heading);
                     Physics.SyncTransforms();
                     bool pushed = false, fell = false, recovered = false;
                     float travel = 0f;
+                    int impactFrame = -1;
+                    Vector3 contactFeet = default;
+                    bool leftLane = false;
+                    float contactDistance = 0f;
+                    Vector3 localContact = default;
                     for (int frame = 0; frame < 780; frame++)
                     {
                         yield return null;
                         if (hero.ExternalPushActive && !pushed)
                         {
                             pushed = true;
+                            impactFrame = frame;
+                            contactFeet = hero.transform.position;
+                            var vehicle = testBus ? bus.Actor.transform : sedan.Driver.transform;
+                            localContact = vehicle.InverseTransformPoint(contactFeet) - bounds.center;
+                            contactDistance = testBus ? bus.DistanceAlongLoop : sedan.Driver.Distance;
                             if (holdForward) InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
                         }
+                        if (capture && pushed && (frame == impactFrame || frame == impactFrame + 2 || frame == impactFrame + 7 || frame == impactFrame + 25))
+                        {
+                            var cam = city.Camera.transform;
+                            var eye = cam.position;
+                            var rotation = cam.rotation;
+                            var target = crossing + Vector3.up;
+                            cam.position = target + Vector3.Cross(Vector3.up, heading) * 4f + heading * 1.7f + Vector3.up;
+                            cam.LookAt(target);
+                            try { AreaCaptureFixture.CaptureCurrentCamera(city.Camera, "Bumper", $"hero-{testBus}-{holdForward}-{frame-impactFrame}", 640, 360); }
+                            finally { cam.SetPositionAndRotation(eye, rotation); }
+                        }
+                        if (!fell && city.IntoxicationStatus.IsFalling)
+                            Assert.That(Vector3.ProjectOnPlane(hero.transform.position - contactFeet, Vector3.up).magnitude,
+                                Is.LessThan(.45f), "The fall starts at the bumper.");
                         fell |= city.IntoxicationStatus.IsFalling;
+                        if (pushed && !leftLane && !hero.RoadContactClearing)
+                        {
+                            leftLane = true;
+                            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                        }
                         if (fell && !city.IntoxicationStatus.IsFalling && hero.InputEnabled)
                         {
                             recovered = true;
@@ -73,28 +112,37 @@ namespace BarPromenade.Tests.PlayMode
                         }
                         travel = testBus ? Mathf.Repeat(bus.DistanceAlongLoop - start, bus.Plan.LoopLength) :
                             Mathf.Repeat(sedan.Driver.Distance - start, sedan.Plan.Length);
+                        if (pushed && hero.RoadContactClearing)
+                            Assert.That(Mathf.Abs((testBus ? bus.DistanceAlongLoop : sedan.Driver.Distance) - contactDistance),
+                                Is.LessThan(.12f), "The driver waits while the pedestrian is down or stepping clear.");
                         var hull = testBus ? new CityTrafficHull(bus.Actor.Position, bus.Actor.Rotation,
                             bus.Actor.LocalVisualBounds) : new CityTrafficHull(sedan.Position, sedan.Driver.transform.rotation, sedan.Bounds);
                         Assert.That(hull.ContainsCapsule(hero.transform.position, .22f), Is.False,
                             "Vehicle entered the hero capsule at frame " + frame + " bus=" + testBus);
-                        if (recovered && travel > 19f) break;
+                        if (leftLane && travel > 19f) break;
                     }
-                    if (!(pushed && fell && recovered && travel > 19f))
+                    if (!(pushed && leftLane && (holdForward ? !fell : recovered) && travel > 19f))
                     {
                         var feet = hero.transform.position;
                         var actor = bus.Actor;
-                        bool refuge = city.Pedestrians.VehicleTraffic.TryContactExit(hero.transform, actor.transform,
-                            city.PlayerWalkableArea, feet, actor.transform.right, .32f, out var exit);
+                        var driver = testBus ? actor.transform : sedan.Driver.transform;
+                        var vehicles = city.Pedestrians.VehicleTraffic;
+                        bool refuge = vehicles.TryContactExit(hero.transform, driver, city.PlayerWalkableArea, feet,
+                            driver.right, .32f, out var exit);
+                        var outward = feet + driver.right * .15f;
+                        bool geometryBlocked = vehicles.BlocksEscapeSegment(feet, outward, .32f, driver);
+                        bool solidBlocked = !vehicles.FreeContactStep(hero.transform, feet, outward, .32f, driver);
                         var physical = CityBusObstacleState.Clear;
                         actor.AccumulateRoadObstacle(12f, ref physical);
-                        Assert.Fail($"bus={testBus}, W={holdForward}, pushed={pushed}, fell={fell}, recovered={recovered}, " +
+                        issues.Add($"bus={testBus}, W={holdForward}, pushed={pushed}, fell={fell}, recovered={recovered}, " +
                             $"travel={travel:F2}, hero={feet:F2}, grounded={hero.IsGrounded}, input={hero.InputEnabled}, " +
-                            $"refuge={refuge} {exit:F2}, bumper={actor.GetClosestPlanarBodyDistance(feet):F3}, " +
+                            $"clearing={hero.RoadContactClearing}, leftLane={leftLane}, contact={localContact}, extents={bounds.extents}, geometry={geometryBlocked}, solid={solidBlocked}, refuge={refuge} {exit:F2}, bumper={actor.GetClosestPlanarBodyDistance(feet):F3}, " +
                             $"bus spawned={actor.IsSpawned}, service hold={actor.HasServiceHold}, " +
                             $"road={physical.RoadCollider?.name} {physical.ForwardClearance}, car={sedan.PhysicalBlocker?.name}, " +
                             $"bus state={DescribeTraffic(bus)}");
                     }
                 }
+                Assert.That(issues, Is.Empty, string.Join("\n", issues));
             }
             finally { InputSystem.RemoveDevice(keyboard); }
         }

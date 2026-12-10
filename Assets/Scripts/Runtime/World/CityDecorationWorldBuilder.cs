@@ -985,8 +985,6 @@ namespace BarPromenade
         {
             Add(parts, c, c.Primary, 0f, 0.014f, 0f, 0.80f, 0.028f, 0.56f);
             Add(parts, c, c.Primary, 0f, 0.040f, 0f, 0.66f, 0.040f, 0.42f);
-            Add(parts, c, c.Primary, 0.62f, 0.022f, 0.10f,
-                0.41f, 0.044f, 0.41f);
         }
 
         private static void BuildCappedStandpipe(

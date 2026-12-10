@@ -8,7 +8,7 @@
     180,
     0
   ],
-  "signature": "b29eeb0037a86df95ea85ea71b1d95033109ade91849ecd3dc0f220ead7f48cd",
+  "signature": "b36ca29c2aa5a27b3366f410a0e479088d30140cdb316ce3d0e2c7e4170fa028",
   "cable_span": {
     "rings": 17,
     "sides": 6,
@@ -288,27 +288,6 @@
       "task_light_anchor": null
     },
     {
-      "name": "StopCover",
-      "logical_wall_size_unity": null,
-      "bounds_min_unity": [
-        -0.16,
-        -0.044,
-        -0.16
-      ],
-      "bounds_max_unity": [
-        0.16,
-        0.0135,
-        0.16
-      ],
-      "triangle_count": 264,
-      "roles": [
-        "SteelDark",
-        "SteelLight"
-      ],
-      "functional_equipment": [],
-      "task_light_anchor": null
-    },
-    {
       "name": "SewerCover",
       "logical_wall_size_unity": null,
       "bounds_min_unity": [
@@ -559,5 +538,5 @@
       "task_light_anchor": null
     }
   ],
-  "triangle_count": 11552
+  "triangle_count": 11288
 }

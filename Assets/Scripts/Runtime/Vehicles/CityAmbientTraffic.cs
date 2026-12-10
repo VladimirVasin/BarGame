@@ -527,17 +527,17 @@ namespace BarPromenade
             {
                 var p = people[i];
                 if (p.IsSpawned && !p.IsAttachedToVehicle)
-                    AddWalker(p.Position, p.AgentRadius, p.TrafficVelocity, i);
+                    AddWalker(p.Position, p.Presentation.RoadContact.BodyRadius(p.AgentRadius), p.TrafficVelocity, i);
             }
             var ambient = city.Pedestrians.AmbientStreet;
             if (ambient != null)
                 for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
                     if (ambient.TryGetWalker(i, out var p, out _, out _))
-                        AddWalker(p, CityAmbientWalking.Radius, Vector3.zero, -2 - i);
+                        AddWalker(p, ambient.GetWalkerBody(i).RoadContact.BodyRadius(CityAmbientWalking.Radius), Vector3.zero, -2 - i);
 
             float peopleHold = distance + peopleTravel;
             if (!car.Contact.Creeping) peopleHold = car.Plan.KeepJunctionExitClear(distance, peopleHold);
-            float hold = Mathf.Min(hardHold, peopleHold);
+            float hold = car.Contact.Holding ? distance : Mathf.Min(hardHold, peopleHold);
             car.HasRealBlocker = !queued && !float.IsPositiveInfinity(actual) && actual <= Mathf.Min(conflict, physical) + SampleSpacing;
             return hold;
 

@@ -99,8 +99,7 @@ namespace BarPromenade
                 ? drinkController != null && drinkController.CanQueueLastSip(SelectedStack.ItemId)
                 : SelectedStack.ItemId == InventoryItemId.HawthornTincture
                 ? drinkController != null && drinkController.CanQueueMedicineUse
-                : (SelectedStack.ItemId != InventoryItemId.PotatoPirozhok || pieEating != null && pieEating.CanPrepare) &&
-                    (SelectedIsEquippable || SelectedUseEvaluation.Succeeded));
+                : SelectedIsEquippable || SelectedUseEvaluation.Succeeded);
 
         public string SelectedUseActionLabel
         {
@@ -136,11 +135,9 @@ namespace BarPromenade
 
                 InventoryItemUseResult evaluation =
                     SelectedUseEvaluation;
-                if (evaluation.Status ==
-                    InventoryItemUseStatus.ReservedForQuest)
+                if (evaluation.Kind == InventoryConsumableKind.Food && evaluation.ActualHungerRelief == 0)
                 {
-                    return LocalizationService.Get(
-                        "inventory.action.eat.reserved");
+                    return LocalizationService.Get("inventory.action.eat.plain");
                 }
 
                 if (evaluation.Kind == InventoryConsumableKind.Alcohol)
@@ -306,16 +303,12 @@ namespace BarPromenade
             }
             if (itemId == InventoryItemId.PotatoPirozhok)
             {
-                if (pieEating == null || !pieEating.TryPrepare(cameraFollow))
-                {
-                    RetroAudio.Play(RetroSfxId.UiCancel);
-                    return false;
-                }
-
+                bool prepared = pieEating != null && pieEating.TryPrepare(cameraFollow);
                 Close("user", false);
-                bool began = pieEating.BeginPrepared();
-                RetroAudio.Play(began ? RetroSfxId.UiConfirm : RetroSfxId.UiCancel);
-                return began;
+                bool accepted = prepared && pieEating.BeginPrepared() ||
+                    PlayerPieEatingController.EatWithoutAnimation(player.GameObject.transform);
+                RetroAudio.Play(accepted ? RetroSfxId.UiConfirm : RetroSfxId.UiCancel);
+                return accepted;
             }
             bool lastSip = DrinkContainerCatalog.IsLastSip(itemId);
             if (lastSip || itemId == InventoryItemId.HawthornTincture)

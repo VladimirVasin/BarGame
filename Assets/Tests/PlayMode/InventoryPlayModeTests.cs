@@ -261,7 +261,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(inventory.HasSelectedUseAction, Is.True);
             Assert.That(inventory.CanUseSelected, Is.False);
             Assert.That(inventory.SelectedUseActionLabel, Is.EqualTo(
-                LocalizationService.Get("inventory.action.eat.reserved")));
+                LocalizationService.Get("inventory.action.eat.plain")));
             Assert.That(GameSessionState.TryCompleteQuest(QuestId.FeedTheCat), Is.True);
             Assert.That(inventory.HasSelectedUseAction && inventory.CanUseSelected, Is.True);
 

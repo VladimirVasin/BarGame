@@ -424,10 +424,27 @@ namespace BarPromenade
                 float enter = 0f, exit = 1f;
                 if (!Clip(localFrom.x, delta.x, minimum.x - clearance, maximum.x + clearance, ref enter, ref exit) ||
                     !Clip(localFrom.z, delta.z, minimum.z - clearance, maximum.z + clearance, ref enter, ref exit)) return false;
-                float fromY = Mathf.Lerp(from.y, to.y, enter);
-                float toY = Mathf.Lerp(from.y, to.y, exit);
-                return Mathf.Min(fromY, toY) <= maximumY &&
-                    Mathf.Max(fromY, toY) + CityPedestrianActor.CollisionHeight >= minimumY;
+                if (!Clip(from.y, to.y - from.y, minimumY - CityPedestrianActor.CollisionHeight, maximumY,
+                        ref enter, ref exit)) return false;
+
+                // The broad box has square corners. The capsule expands those corners
+                // into arcs: a foot outside an arc must be able to walk past the bumper.
+                Vector3 a = localFrom + delta * enter;
+                Vector3 b = localFrom + delta * exit;
+                Vector2 da = CornerOffset(a);
+                Vector2 db = CornerOffset(b);
+                float r2 = clearance * clearance;
+                if (da.sqrMagnitude <= r2 || db.sqrMagnitude <= r2) return true;
+                // Endpoints outside different arcs cross one of the flat side strips.
+                if (da.x * db.x <= 0f || da.y * db.y <= 0f) return true;
+                Vector2 segment = db - da;
+                float length2 = segment.sqrMagnitude;
+                float t = length2 > 0f ? Mathf.Clamp01(-Vector2.Dot(da, segment) / length2) : 0f;
+                return (da + t * segment).sqrMagnitude <= r2;
+
+                Vector2 CornerOffset(Vector3 point) => new Vector2(
+                    point.x - Mathf.Clamp(point.x, minimum.x, maximum.x),
+                    point.z - Mathf.Clamp(point.z, minimum.z, maximum.z));
             }
 
             private static bool Clip(float origin, float delta, float minimum, float maximum,

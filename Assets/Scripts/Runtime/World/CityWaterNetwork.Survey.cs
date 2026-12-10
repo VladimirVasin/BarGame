@@ -65,11 +65,7 @@ namespace BarPromenade
                     int next = Node(new Vector3(p.x, route.Profile.Stations[i].Height, p.y));
                     Edge(previous, next, supply:i != 0 || boosted, crossing:i==0, onRidge:true);
                     if (boosted && i==0)
-                    {
-                        // Subsurface booster at the pressure boundary, serviced through a flush cover.
                         Booster = junctions[next].Water;
-                        Piece(CityWaterKit.StopCover, junctions[next].Surface, Quaternion.identity);
-                    }
                     previous = next;
                 }
                 summits.Add(route.Bank,previous);

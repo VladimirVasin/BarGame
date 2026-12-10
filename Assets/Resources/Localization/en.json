@@ -2024,7 +2024,7 @@
       "value": "I'm not hungry yet. This one is for the cat."
     },
     {
-      "key": "inventory.action.eat.reserved",
+      "key": "inventory.action.eat.plain",
       "value": "EAT"
     },
     {

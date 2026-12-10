@@ -149,7 +149,7 @@
   "animation_count": 0,
   "mesh_count": 310,
   "assembly_count": 145,
-  "triangle_count": 81270,
+  "triangle_count": 81154,
   "assemblies": [
     {
       "kind": "IndustrialStacksAndTanks",
@@ -4364,8 +4364,7 @@
       "scale_mode": "fixed_meters",
       "placement_contract": "ground_forward_frame",
       "canonical_reference": {
-        "grate_width": 0.66,
-        "lid_offset": 0.62
+        "grate_width": 0.66
       },
       "scale_parameters": [],
       "unity_owned_parts": [],
@@ -4382,9 +4381,9 @@
         0.0
       ],
       "bounds_max_source": [
-        0.825,
-        0.305,
-        0.05
+        0.4,
+        0.28,
+        0.04
       ],
       "bounds_min_unity": [
         -0.4,
@@ -4392,9 +4391,9 @@
         -0.28
       ],
       "bounds_max_unity": [
-        0.825,
-        0.05,
-        0.305
+        0.4,
+        0.04,
+        0.28
       ]
     },
     {
@@ -14337,17 +14336,17 @@
       "tint_role": "Street",
       "placement_mode": "recipe_local_rigid",
       "normalized_height_m": null,
-      "vertices": 200,
-      "triangles": 352,
+      "vertices": 160,
+      "triangles": 280,
       "bounds_min_source": [
         -0.33,
         -0.21,
         0.0
       ],
       "bounds_max_source": [
-        0.775,
-        0.255,
-        0.05
+        0.33,
+        0.21,
+        0.04
       ],
       "bounds_min_unity": [
         -0.33,
@@ -14355,9 +14354,9 @@
         -0.21
       ],
       "bounds_max_unity": [
-        0.775,
-        0.05,
-        0.255
+        0.33,
+        0.04,
+        0.21
       ],
       "uv_min": [
         0.0,
@@ -14377,16 +14376,16 @@
       "tint_role": "Masonry",
       "placement_mode": "recipe_local_rigid",
       "normalized_height_m": null,
-      "vertices": 88,
-      "triangles": 156,
+      "vertices": 64,
+      "triangles": 112,
       "bounds_min_source": [
         -0.4,
         -0.28,
         0.0
       ],
       "bounds_max_source": [
-        0.825,
-        0.305,
+        0.4,
+        0.28,
         0.024
       ],
       "bounds_min_unity": [
@@ -14395,9 +14394,9 @@
         -0.28
       ],
       "bounds_max_unity": [
-        0.825,
+        0.4,
         0.024,
-        0.305
+        0.28
       ],
       "uv_min": [
         0.0,
@@ -19049,5 +19048,5 @@
       ]
     }
   ],
-  "build_signature": "93922a108a4bcfa920b1dec421134e69b0fadbd941b0a0c9c5f5d07ce6b2a28f"
+  "build_signature": "f80aea1f13ad41321df242f30818c35c5fd7bd88754d957001051f6431a205c1"
 }

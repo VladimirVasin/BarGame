@@ -6,7 +6,7 @@ using UnityEngine;
 namespace BarPromenade
 {
     public enum CityWaterPipeKind { Supply, GravitySewer, ForceMain, CoastalDischarge, SpringFeed }
-    public enum CityWaterKit { WallService, StopCover, SewerCover, PumpHeader, WaterBarrel, PipeSaddle, VentGrille, OutfallHead, OutfallStream,
+    public enum CityWaterKit { WallService, SewerCover = 2, PumpHeader, WaterBarrel, PipeSaddle, VentGrille, OutfallHead, OutfallStream,
         StreetBarrel, StreetBend, PipeCollar, WallClamp, GroundShoe, LineValve, StairBracket }
 
     public readonly struct CityWaterPipe
@@ -181,7 +181,6 @@ namespace BarPromenade
                 Vector3 right = Vector3.Cross(Vector3.up,tangent).normalized;
                 var grade = Quaternion.LookRotation(tangent, Vector3.Cross(tangent,right));
                 Piece(CityWaterKit.SewerCover,p+Vector3.up*.013f+right*.52f,grade);
-                Piece(CityWaterKit.StopCover,p+Vector3.up*.013f-right*.62f,grade);
             }
         }
 

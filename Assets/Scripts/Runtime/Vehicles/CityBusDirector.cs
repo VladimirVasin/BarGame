@@ -1069,7 +1069,8 @@ namespace BarPromenade
                     int resident = pedestrians.ResidentAtSlot(index);
                     string pedestrianId = resident >= 0 ? "resident" : "pedestrian_slot";
                     int pedestrianIndex = resident >= 0 ? resident : index;
-                    bool creepingAtResident = ActualWalker(pedestrian.Position, pedestrian.AgentRadius,
+                    float radius = pedestrian.Presentation.RoadContact.BodyRadius(pedestrian.AgentRadius);
+                    bool creepingAtResident = ActualWalker(pedestrian.Position, radius,
                         CityBusBlockerKind.Pedestrian, pedestrianId, pedestrianIndex, index);
                     Vector3 velocity = pedestrian.TrafficVelocity;
                     if (!creepingAtResident && velocity.sqrMagnitude > .0001f)
@@ -1081,9 +1082,11 @@ namespace BarPromenade
                 if (street != null && street.ActiveCount > 0)
                     for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
                         if (street.TryGetWalker(i, out var feet, out _, out int encounter))
-                            ActualWalker(feet, CityAmbientWalking.Radius, CityBusBlockerKind.Pedestrian, "ambient_walker", encounter, -2 - i);
+                            ActualWalker(feet, street.GetWalkerBody(i).RoadContact.BodyRadius(CityAmbientWalking.Radius), CityBusBlockerKind.Pedestrian, "ambient_walker", encounter, -2 - i);
             }
 
+            if (roadContact.Holding)
+                return new CityBusObstacleState(true, 0f, CityBusBlockerKind.Pedestrian, actor.Position, "bumper contact");
             return obstacle;
 
             bool ActualWalker(Vector3 feet, float radius, CityBusBlockerKind kind, string id, int index, int slot)
