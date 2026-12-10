@@ -526,6 +526,9 @@ namespace BarPromenade
             {
                 sawExternalBlock = true;
                 balance?.SetFallsAllowedByLevel(false);
+                // The gate can close after the model tick. An unclaimed
+                // Fallen pose suppresses the walk for as long as it is held.
+                if (balance != null && balance.Model.LostBalance) balance.ResetModel();
                 return;
             }
 

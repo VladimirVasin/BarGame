@@ -40,11 +40,10 @@ namespace BarPromenade
     {
         public const string RuntimeObjectName = "Pedestrian Insult Controller";
 
-        private IReadOnlyList<CityPedestrianActor> actors;
         private CityPedestrianPersonalSpaceController personalSpace;
         private Transform player;
         private NpcSpeechBubbleView bubbles;
-        private bool[] encounterUsed = Array.Empty<bool>();
+        private CityPedestrianPersonalSpaceController.Walker speakerWalker;
         private CityPedestrianInsultWalk walk;
         private float cooldown;
         private CityPedestrianActor activeActor;
@@ -119,11 +118,9 @@ namespace BarPromenade
             var host = new GameObject(RuntimeObjectName);
             host.transform.SetParent(parent, false);
             var controller = host.AddComponent<CityPedestrianInsultController>();
-            controller.actors = routeActors;
             controller.personalSpace = personalSpaceController;
             controller.player = playerTransform;
             controller.bubbles = bubbleView;
-            controller.encounterUsed = new bool[routeActors.Count];
             // The walk is the session's, not this City's: the street goes
             // on through the bag where it left off when he last stepped
             // through a door, instead of dealing the same order again.
@@ -136,8 +133,7 @@ namespace BarPromenade
         /// last came within reach.</summary>
         public bool IsEncounterUsed(CityPedestrianActor actor)
         {
-            int index = IndexOf(actor);
-            return index >= 0 && index < encounterUsed.Length && encounterUsed[index];
+            return personalSpace.HasSpoken(actor);
         }
 
         /// <summary>
@@ -156,43 +152,20 @@ namespace BarPromenade
                 return;
             }
 
-            if (bubbles == null || player == null || actors == null)
+            if (bubbles == null || player == null)
             {
                 Disengage();
                 return;
             }
 
-            EnsureFlags();
             cooldown = Mathf.Max(0f, cooldown - deltaTime);
-            Vector3 heroPosition = player.position;
-            for (int index = 0; index < actors.Count; index++)
+            if (!ReferenceEquals(activePresentation, null))
             {
-                CityPedestrianActor actor = actors[index];
-                if (actor == null ||
-                    !actor.IsSpawned ||
-                    CityPedestrianInsultRules.PlanarDistance(
-                        actor.Position,
-                        heroPosition) >
-                    CityPedestrianInsultRules.ReleaseDistance)
-                {
-                    encounterUsed[index] = false;
-                }
-            }
-
-            if (activeActor != null)
-            {
-                // One line at a time. It ends when the view takes the
-                // bubble down, or sooner if the body under it was released
-                // or handed to another slot — the presentation is the owner
-                // the view knows, and it must not outlive the man.
-                if (!activeActor.IsSpawned ||
-                    activeActor.Presentation != activePresentation ||
-                    activePresentation == null ||
-                    !bubbles.IsShowing(activePresentation))
-                {
+                if (!personalSpace.IsLive(speakerWalker) || !personalSpace.IsHeroAvailable ||
+                    !CityPedestrianInsultRules.IsInsultStage(GameSessionState.IntoxicationLevel) ||
+                    !CityPedestrianPersonalSpaceRules.WithinReach(speakerWalker.Position, player.position,
+                        CityPedestrianInsultRules.ReleaseDistance) || !bubbles.IsShowing(activePresentation))
                     Disengage();
-                }
-
                 return;
             }
 
@@ -204,7 +177,7 @@ namespace BarPromenade
                 return;
             }
 
-            TrySpeak(heroPosition);
+            TrySpeak();
         }
 
         /// <summary>
@@ -221,6 +194,8 @@ namespace BarPromenade
                 bubbles.WithdrawSpeaker(activePresentation);
             }
 
+            personalSpace?.ReleaseSpeaker();
+            speakerWalker = default;
             activeActor = null;
             activePresentation = null;
         }
@@ -246,68 +221,11 @@ namespace BarPromenade
             Shutdown();
         }
 
-        private void TrySpeak(Vector3 heroPosition)
+        private void TrySpeak()
         {
-            CityPedestrianActor nearest = null;
-            int nearestIndex = -1;
-            float bestDistance = float.PositiveInfinity;
-            for (int index = 0; index < actors.Count; index++)
-            {
-                CityPedestrianActor actor = actors[index];
-                if (actor == null ||
-                    !actor.IsSpawned ||
-                    !actor.isActiveAndEnabled ||
-                    encounterUsed[index] ||
-                    // Walking admits the walker mid-shove: the personal
-                    // space holds its state, and he is facing the hero
-                    // anyway. Riders, sitters and stop-waiters never speak.
-                    actor.MotionState != CityPedestrianMotionState.Walking ||
-                    !actor.IsAttending ||
-                    !CityPedestrianInsultRules.MaySpeak(actor.DesignId))
-                {
-                    continue;
-                }
-
-                CityPedestrianPresentation presentation = actor.Presentation;
-                if (presentation == null ||
-                    presentation.IsSeated ||
-                    presentation.Registry == null ||
-                    presentation.Registry.HeadAnchor == null)
-                {
-                    continue;
-                }
-
-                if (!CityPedestrianPersonalSpaceRules.WithinReach(
-                        actor.Position,
-                        heroPosition,
-                        CityPedestrianInsultRules.SpeakDistance) ||
-                    !CityPedestrianInsultRules.IsFacing(
-                        actor.transform.forward,
-                        actor.Position,
-                        heroPosition))
-                {
-                    continue;
-                }
-
-                Vector3 offset = heroPosition - actor.Position;
-                offset.y = 0f;
-                if (offset.sqrMagnitude >= bestDistance ||
-                    !personalSpace.HasClearSightTo(actor))
-                {
-                    continue;
-                }
-
-                nearest = actor;
-                nearestIndex = index;
-                bestDistance = offset.sqrMagnitude;
-            }
-
-            if (nearest == null)
-            {
-                return;
-            }
-
-            CityPedestrianPresentation owner = nearest.Presentation;
+            var walker = personalSpace.Focus;
+            if (!personalSpace.CanSpeak(walker)) return;
+            CityPedestrianPresentation owner = walker.Body;
             // The person keys the voice variation. The model declares which
             // voice pool owns that variation.
             CityPedestrianDefaultNpcBody person =
@@ -336,6 +254,7 @@ namespace BarPromenade
             int lineIndex = walk.Peek();
             if (lineIndex < 0)
             {
+                bubbles.WithdrawSpeaker(owner);
                 return;
             }
 
@@ -348,42 +267,14 @@ namespace BarPromenade
             }
 
             walk.Take();
-            encounterUsed[nearestIndex] = true;
-            activeActor = nearest;
+            personalSpace.MarkSpoken(walker);
+            speakerWalker = walker;
+            activeActor = walker.Actor;
             activePresentation = owner;
             cooldown = CityPedestrianInsultRules.CooldownSeconds;
             LastLineKey = key;
             SpokenLineCount++;
         }
 
-        private void EnsureFlags()
-        {
-            if (encounterUsed.Length >= actors.Count)
-            {
-                return;
-            }
-
-            var grown = new bool[actors.Count];
-            Array.Copy(encounterUsed, grown, encounterUsed.Length);
-            encounterUsed = grown;
-        }
-
-        private int IndexOf(CityPedestrianActor actor)
-        {
-            if (actor == null || actors == null)
-            {
-                return -1;
-            }
-
-            for (int index = 0; index < actors.Count; index++)
-            {
-                if (ReferenceEquals(actors[index], actor))
-                {
-                    return index;
-                }
-            }
-
-            return -1;
-        }
     }
 }

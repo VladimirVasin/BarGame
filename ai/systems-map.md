@@ -134,9 +134,9 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City world builder | One validated plan feeds shared staged/synchronous construction; temporary scene, input and audio ownership is explicit. | `CityWorldBuilder`, `CityTerrainSurfaceWorldBuilder` | Current |
 | City surfaces | Nine areas/Home, bar UV0+1, road lots, curb/flags, shop brick. | `CitySurfaceLibrary`, `CityGroundSurfaceSystem` | Current |
 | Central Park surfaces | Shared gravel, paths and bridge follow the divided park plan. | `CityParkSurfaceAppearance`, `CityWorldBuilder` | Current |
-| Pedestrian personal space | Above alcohol `60`: guarding palm; above `80`: close shove. | `CityPedestrianPersonalSpace{Rules,Controller}`, `PlayerMotor` | Current |
+| Pedestrian personal space | Adults guard/shove. Children pass/wait at 61/81. | `CityPedestrianPersonalSpace{Rules,Controller}`, `PlayerMotor` | Current |
 | City street gestures | Walking waves every 30–60 s; cap/collar on a gust. | `CityStreetGreetings`, `CityStreetGusts`, `CityStreetArmPose` | Current |
-| Pedestrian street insults | Proximity/facing gates. Twenty lines per shuffle, retained on reload. | `CityPedestrianInsult{Rules,Lines,Walk,SessionState,Controller}`, `CityPedestrianPersonalSpaceController` | Current |
+| Pedestrian street insults | Same adult at 81–100. District odds, session shuffle. | `CityPedestrianInsult{Rules,Lines,Walk,SessionState,Controller}`, `CityPedestrianPersonalSpaceController` | Current |
 | City/Home pedestrians | 192 commutes. City ≤36 + ≤12 ambient (≤2 daylight children) + ≤2 janitors. Home 5/2. Yard visits. | `City{ResidentJourneyDirector,AmbientPedestrians,PlaygroundVisit,JanitorDirector}`, `RidgeBasketballCourt` | Current |
 | NPC Human V2 anatomy, appearance and visibility | Shared rigs; joint fields/volume and shaped hands/clothes retain UVs. | `NpcHumanV2AssetSetup`, `NpcDesignAppearanceCatalog`, `CharacterJointDeformation` | Current |
 | City district buses | Two/ring, transfers, right turns. Gap:Home service/live buses. | `CityBus{Director,Actor,Timetable,Planner}`, `City{District,Hillside}BusPlanner` | Partial |

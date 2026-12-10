@@ -232,6 +232,10 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(bubbles.IsDeclared(secondPresentation), Is.False);
 
             yield return WaitUntilBubbleCloses(presentation);
+            yield return TickFor(CityPedestrianInsultRules.CooldownSeconds);
+            Assert.That(insults.SpokenLineCount, Is.EqualTo(1), "One encounter keeps one voice.");
+            actor.transform.position += Vector3.left * 6f;
+            Physics.SyncTransforms();
             // The next speaker may claim the line on the very frame the
             // shared cooldown ends, which immediately starts a fresh cooldown.
             yield return TickUntil(() => insults.SpokenLineCount == 2,
@@ -241,8 +245,8 @@ namespace BarPromenade.Tests.PlayMode
                 "After the pause the other walker gets his turn.");
             Assert.That(bubbles.IsShowing(secondPresentation), Is.True);
             Assert.That(bubbles.IsShowing(presentation), Is.False);
-            Assert.That(insults.IsEncounterUsed(actor), Is.True,
-                "The first walker has had his say until the hero leaves.");
+            Assert.That(insults.IsEncounterUsed(actor), Is.False,
+                "The first walker has left earshot.");
         }
 
         [UnityTest]
@@ -402,6 +406,7 @@ namespace BarPromenade.Tests.PlayMode
         /// </summary>
         private void AdvanceWalkers()
         {
+            personalSpace.Advance(Step);
             if (actor.IsSpawned)
             {
                 actor.Advance(0f, shouldYield: true, attentionCandidate: HeroFocus);

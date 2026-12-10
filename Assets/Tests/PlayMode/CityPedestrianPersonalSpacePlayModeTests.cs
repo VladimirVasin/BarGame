@@ -152,7 +152,7 @@ namespace BarPromenade.Tests.PlayMode
         [UnityTest]
         public IEnumerator RawStageBoundaries_UseAuthoredGuardOrOnePhysicalContact()
         {
-            int[] levels = { 60, 61, 80, 81 };
+            int[] levels = { 60, 61, 80, 81, 100 };
             foreach (int level in levels)
             {
                 yield return ResetEncounter(level);
@@ -170,7 +170,7 @@ namespace BarPromenade.Tests.PlayMode
                     continue;
                 }
 
-                bool shove = level == 81;
+                bool shove = level >= 81;
                 Assert.That(personalSpace.ActiveActor, Is.SameAs(actor));
                 Assert.That(personalSpace.Reaction, Is.EqualTo(shove
                     ? CityPedestrianPersonalSpaceReaction.Shove
@@ -212,10 +212,10 @@ namespace BarPromenade.Tests.PlayMode
                                 "The palm must reach the visible chest, not shove across an air gap.");
                         }
 
-                        if (level == 61 || level == 81)
+                        if (level == 61 || level == 100)
                         {
                             CityPedestrianPersonalSpaceCapture.Write(player, actor,
-                                level == 61 ? "guard61-contact" : "shove81-contact");
+                                level == 61 ? "guard61-contact" : "shove100-contact");
                         }
 
                         break;

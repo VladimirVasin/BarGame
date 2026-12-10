@@ -9,25 +9,22 @@ namespace BarPromenade
     /// </summary>
     public readonly struct PlayerBalanceStepPose
     {
-        public PlayerBalanceStepPose(
-            bool active,
-            FootSide side,
-            float progress,
-            Vector2 fromLocal,
-            Vector2 toLocal,
-            float lift)
+        public PlayerBalanceStepPose(in BalanceStepCommand step)
         {
-            Active = active;
-            Side = side;
-            Progress = Mathf.Clamp01(progress);
-            FromLocal = fromLocal;
-            ToLocal = toLocal;
-            Lift = Mathf.Max(0f, lift);
+            Phase = step.Phase;
+            Sequence = step.Sequence;
+            Side = step.Side;
+            Progress = step.Progress;
+            FromLocal = step.From;
+            ToLocal = step.To;
+            Lift = step.Lift;
         }
 
         public static PlayerBalanceStepPose None => default;
 
-        public bool Active { get; }
+        public bool Active => Phase == BalanceStepPhase.Swing;
+        public BalanceStepPhase Phase { get; }
+        public int Sequence { get; }
         public FootSide Side { get; }
         public float Progress { get; }
         public Vector2 FromLocal { get; }

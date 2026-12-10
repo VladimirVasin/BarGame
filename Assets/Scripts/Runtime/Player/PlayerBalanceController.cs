@@ -203,6 +203,7 @@ namespace BarPromenade
         {
             model?.Reset();
             lastOutput = PlayerBalanceOutput.Still;
+            balancePresentation?.SetBalance(PlayerBalancePose.Neutral);
         }
 
         /// <summary>Debug and test seam: latch a fall on the next status update.</summary>
@@ -276,6 +277,8 @@ namespace BarPromenade
                 (ragdoll != null && ragdoll.IsActive);
             if (frozen)
             {
+                if (IsActive && !GameTimeScaleRuntime.IsPaused && !model.LostBalance)
+                    ResetModel();
                 IsActive = false;
                 FallAllowedNow = false;
                 WallWithinReach = false;
@@ -383,13 +386,7 @@ namespace BarPromenade
                 lastOutput.Instability,
                 lastOutput.ArmReaction,
                 lastOutput.CrouchMetres,
-                new PlayerBalanceStepPose(
-                    step.Active,
-                    step.Side,
-                    step.Progress,
-                    step.From,
-                    step.To,
-                    step.Lift),
+                new PlayerBalanceStepPose(step),
                 wallReachPose,
                 lastOutput.LeftFoot,
                 lastOutput.RightFoot,
@@ -540,8 +537,8 @@ namespace BarPromenade
             }
 
             float angle = Vector3.Angle(normal, Vector3.up);
-            supportsFall = angle <= PlayerBalanceRules.MaximumBalanceSurfaceAngle ||
-                           (support != null && support.TryGetComponent<StairWalkableSurface>(out _));
+            supportsFall = support != null && (angle <= PlayerBalanceRules.MaximumBalanceSurfaceAngle ||
+                                               support.TryGetComponent<StairWalkableSurface>(out _));
             if (angle > 0.5f)
             {
                 downhill = Vector3.ProjectOnPlane(normal, Vector3.up);

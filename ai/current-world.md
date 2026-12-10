@@ -778,19 +778,15 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   A slot's `CharacterController` is enabled only after a unique, obstacle-safe
   spawn and disabled before pooling. The dedicated layer collides with the player,
   ignores other pedestrians and is excluded from camera/interaction queries.
-  A roaming walker alone may briefly defend personal space: raw alcohol above
-  `60` through `80` selects the Guard hand at `1 m`, and above `80` selects a
-  Shove at `0.75 m`. One reaction at a time stops and turns the walker, samples
-  a dedicated one-second action, then resumes its graph route. The isolated
-  `CityPedestrianPersonalSpace` bank contains Guard/Shove for the six ordinary
-  residents: the free left palm acts while the right hand keeps its grip pose
-  (a roaming walker holds no prop in it; see the hand-prop library below).
-  Contact occurs at one third of the action. A strong contact
-  requests a collision-constrained `0.4 m` push over `0.3 s` and a modest balance
-  perturbation (`0.65 m/s`). Another reaction requires leaving `1.5 m` and a
-  `3 s` cooldown;
-  staged roles, bus/bench activity and a player already under action or fall
-  ownership do not participate. The reaction adds no dialogue or audio.
+  One approaching street walker gives room on the surveyed path. Adults follow the district pattern.
+  At 61–80 the shoulder turns slightly and the left palm guards at 1 m. At 81–100
+  the adult turns further, gives a wider berth, may speak within 3 m and can shove at 0.75 m.
+  The arm samples contact at one third of its one-second clip. The motor limits the shove
+  to 0.4 m over 0.3 s and perturbs balance. Separation beyond 1.5 m and a 3 s cooldown
+  rearm touch. The shared street voice rearms beyond 4.5 m with an 8 s cooldown.
+  A walking child glances at the hero’s feet and passes at 61–80. At 81–100 the child
+  waits on level pavement and walks around a stationary hero. Occupied play equipment, the ball game,
+  fair children, seated roles, queues and riders keep their activities.
   The authored humanoid-NPC asset set comprises `25` rigged designs: five
   production-folder pedestrian models, `17` staged residents, the active normal
   and retained inactive Watcher cashiers, and the bus driver. The bartender
@@ -1673,12 +1669,11 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   bodies; intoxication leaves calendar, needs and recovery at their intended
   real-time rates. Explicit debug speed multiplies world/calendar progression;
   UI/input keep real-time response, true pause freezes progression;
-- above `60`,seeded balance moves COM;ankles chase late,torso/arms whip,
-  boots catch;A/D toward the lean recovers. Beyond ordinary reach the root
-  follows the fall;one or two lunges and bracing hands catch it or yield to
-  ragdoll. Stairs allow falls with their physical slope. An unsupported
-  topple releases step/brace and recovers;an ineligible latch at `60` or below
-  clears;
+- above `60`, A/D toward the lean helps the delayed ankles, torso and arms
+  catch the seeded sway. Stairs retain their slope. Each swing can trip once.
+  Landing holds for one reaction interval at most. Lost support frees both
+  boots and brace. One or two lunges can catch a topple on stairs or level
+  ground. Level and interaction gates discard ineligible falls;
 - a lost topple hands the bracing pose and its motion about the supporting boot
   to a 14-body runtime ragdoll. The pelvis is tethered within `0.68 m` of the
   root;lower-spine/chest joints share `18 kg` as `8/10 kg`.
@@ -1702,8 +1697,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   The frozen ragdoll also blends against that complete solved pose, so the
   hands cannot reach their new pose before the chest. Completion and owned
   cleanup restore the graph, kinematic bodies, disabled ragdoll colliders and
-  ordinary contact shadow. Dense source validation and the focused ten-sequence
-  runtime capture verify the `2026-09-06` recovery change; see the work log;
+  ordinary contact shadow. See the `2026-09-06` recovery checks in the work log;
 
 ### Map, transitions and shared interaction
 

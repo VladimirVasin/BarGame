@@ -96,9 +96,9 @@
   chunks include their landings. Shared balance/status support sampling keeps
   the real normal/downhill force and permits marked stairs above `12°`;
   unmarked slopes retain that limit. The existing ragdoll/rise owns the fall.
-  An unsupported unlatched topple releases its step/brace/trip and decays into
-  recovery;an ineligible fall latch at level `60` or below clears without an
-  episode. No pose may remain stuck between a saved balance and a fall.
+  Each swing probes its tread and can trip once. Loss of support frees both
+  boots until footing is stable. Landing holds at most one reaction interval.
+  An ineligible fall clears without consuming an episode.
   All three FX groups reviewed:motion only;existing light/material/post owners
   unchanged. No new text,sound,lore or registry exception;story16/art9 stay.
 
@@ -2724,8 +2724,11 @@
   time, spawn/release and audio obey pause; unload clears water slots and
   owned clips.
 
-- **2026-09-05 — roaming personal-space reactions:** the director gives one
-  `Walking` actor a temporary reaction hold, preserving its graph destination.
+- **2026-09-05 — roaming personal-space reactions:** one projected crossing selects a resident or ambient walker by path, sight and lease generation.
+  Adults own shoulder, clearance, contact and a district-weighted line per visit.
+  `CityChildStreetEncounter` admits a walking child at 2/3 m. A foot glance leads the pass.
+  At 81+ the child yields on flat pavement, then walks around a stationary hero. One encounter
+  until separation. Playground visits and fair tableaux own their full cycles.
   `CityPedestrianPersonalSpaceRules` owns raw alcohol gates (`>60..80` Guard,
   `>80` Shove), approach distances (`1 / 0.75 m`), contact timing and rearming
   only after withdrawal beyond `1.5 m` plus a `3 s` cooldown. The controller
@@ -2734,17 +2737,11 @@
   roaming designs, contact at `1/3 s`, free left palm and an unchanged
   right-hand grip (the props themselves are separate attachments since the
   same day). Its deterministic generator path is `--personal-space-only`.
-  Standing action endpoints use full action weight, including chess/checkers;
-  historical seated idle clips are neither changed nor blended into the gesture.
-  The neutral endpoint is shown before ordinary walking resumes. Strong contact
-  asks `PlayerMotor.TryApplyExternalPush` for at most
-  `0.4 m` over `0.3 s` through ordinary world/navigation collision and perturbs
-  existing balance by `0.65 m/s`. It never commands a fall or takes the player rig.
-  Bus/bench states, staged roles, modal actions and falls retain their owners.
-  This implements the existing canon's ordinary social boundary without an
-  exception, speech, new audio or a reaction to muttering/perceptual distortion.
-  (The street insult of the same day is the one speech exception, recorded
-  beside the mutter below; it reads the level, never the muttering.)
+  Full-weight standing endpoints include chess/checkers. The neutral sample precedes
+  route resumption. `PlayerMotor.TryApplyExternalPush` caps travel at 0.4 m over 0.3 s,
+  respects world collision and adds 0.65 m/s to balance. Bus/bench states, staged roles,
+  modal actions and falls keep ownership. Only the separately admitted street line
+  accompanies an encounter. Hero muttering and perceptual distortion supply no trigger.
 
 - **Accepted by explicit user decision, 2026-09-05 — intoxication changes
   perceived sound and world pace:** `IntoxicationPerceptionRules.Evaluate`
@@ -4358,8 +4355,8 @@
   walk still takes an explicit seed so
   `CityPedestrianInsultTests.Walk_OutlivesTheCityAndDiffersBetweenPlaythroughs`
   pins both halves. Peek and take are separate on the walk: a line the
-  shared view refuses was never said and keeps its place in the bag. (3) THE TRIGGER is the walker's own
-  glance: `CityPedestrianActor.IsAttending` (the hero's notice cone run
+  shared view refuses was never said and keeps its place in the bag. (3) THE TRIGGER is the selected adult's own
+  glance: `CityPedestrianPresentation.IsAttendingToHero` (the hero's notice cone run
   from the walker), `3 m`, facing dot `> 0.2`, the personal-space
   controller's chest-height sight ray and its `IsHeroAvailable` gate, so the
   same eleven hero conditions gate the palm and the word. (4) ONE SPEAKER AT

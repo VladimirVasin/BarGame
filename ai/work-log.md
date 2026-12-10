@@ -5,21 +5,25 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-10
 
-The pawnshop lists a $24 cassette player and an $18 chest flashlight. Confirming the shared 3D quote grants the item and opens its receipt. Stock and cash commit together. A visibility lease clears the hero from the close-up. `PAWNSHOP FINDS FBX CONTACTS OK` verified the player export. `Pawnshop_PurchasesAndInventoryScroll` verified cancellation, both purchases, duplicate refusal and wheel paging in both directions. Shop, quote, receipt and inventory frames were reviewed.
+One walker reacts. Adults vary by district. Children pass or wait on crossing paths. `CityAmbientAdultMakesRoomOnBothDrunkStages` and `CityStreetChildPassesAt75AndWaitsAt95` verify both roles. Passing and contact frames reviewed.
 
-All kiosks sell the sealed $8 cigarette pack. `RIDGE KIOSK AND STOCK MODELS OK` verified its authored asset. `LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets` verified labels, pack placement and purchase. The receipt frame showed sill clipping. Shared preview bounds clear the rail. Returning restores pack focus.
+Pawnshop $24 player and $18 chest light commit stock, cash and item on confirmation. A lease hides the hero for the receipt. `PAWNSHOP FINDS FBX CONTACTS OK` verified the export. `Pawnshop_PurchasesAndInventoryScroll` covered cancel, purchases, duplicate refusal and two-way wheel paging. Shop, quote, receipt and inventory frames reviewed.
 
-Street smoking layers the balcony props, hand contacts and shared wind-driven exhale above live gait. Ignition debits one cigarette from the checkpointed open pack. Finishing detaches the same prop into a bounded trajectory that inherits movement. A deferred interaction resumes after the flick. Area lighting, camera and post-processing use their existing owners. `LiveCity_SmokesWhileWalkingAndDiscardsOnce` verified purchase, ignition debit, paused burn, held draws, moving release, ground contact and one-press kiosk handoff. Ignition, exhale and release frames reviewed.
+Kiosks sell sealed $8 packs. `RIDGE KIOSK AND STOCK MODELS OK` verified its authored asset. `LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets` verified labels, pack placement and purchase. Receipt bounds clear the sill. Returning restores pack focus.
 
-Pack tile, details and inspection show cigarettes left. `LiveCity_SmokesWhileWalkingAndDiscardsOnce` also verified wheel and thumb scrolling without selection changes, click selection, longer right-hand bench draws, standing, early discard and one-press bottle stow at its current fill. Pack and seated contact frames reviewed.
+Street smoking uses the balcony props, hand contacts and wind-driven exhale over live gait. Ignition debits the checkpointed pack. The flick inherits movement and resumes a deferred interaction. `LiveCity_SmokesWhileWalkingAndDiscardsOnce` verified purchase, ignition debit, paused burn, held draws, moving release, ground contact and one-press kiosk handoff. Ignition, exhale and release frames reviewed.
+
+Pack tile, details and inspection show stock. `LiveCity_SmokesWhileWalkingAndDiscardsOnce` also verified wheel and thumb scrolling without selection changes, click selection, longer right-hand bench draws, standing, early discard and one-press bottle stow at its current fill. Pack and seated contact frames reviewed.
 
 `LiveCity_EatsTwoKioskPiesFromInventory` bought and ate both pies by mouse on the Ridge. `InventoryEatsSecondPieAtZeroHunger` covered the returning scarf. `InventoryEatsPieWithOccupiedHands` covers direct use when the rig is busy.
 
-City bus and sedan right turns follow a compact lane arc in the baked routes and map overlay. Route 01's shorter leg serves the same platforms. The live scheme replaces the older illustration. Sedans leave a sample interval beside stopped crossing vehicles. A blocked bus yields its reservation when the crossing sedan's full exit is clear. `DistrictNetwork_ClosesEachLineAndServesItsTransfers` checked approach envelopes. `LiveCity_OpposingBusesWaitOutsideTheWholeTurn` and `LiveCity_AmbientTrafficClearsEastSlopeJunctionQueue` verified passage. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` verified both doors at every platform.
+Bus and sedan right turns use compact baked arcs on the map. Route 01's shorter leg serves the same platforms. The live scheme replaces the older illustration. Sedans leave crossing clearance. A blocked bus yields its reservation when the crossing sedan's full exit is clear. `DistrictNetwork_ClosesEachLineAndServesItsTransfers` checked approach envelopes. `LiveCity_OpposingBusesWaitOutsideTheWholeTurn` and `LiveCity_AmbientTrafficClearsEastSlopeJunctionQueue` verified passage. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` verified both doors at every platform.
 
 Bumper reaction follows the contact face and speed. `RoadContact_WaitsSevenSecondsBeforeCreeping` checks the wait. `RoadContact_ResidentUsesFreeSideWaitsForTailAndResumes` and `RoadContact_HeroClearsSedanAndBusOnTheirLane` passed. Reviewed falls at the bumper and steps past its rounded corner.
 
 `CityStreetsKeepOnlyLargeManholeCovers` showed a single large sewer lid and a bare curb grate.
+
+Stair catches probe their tread. Cancellation frees both boots. Landings expire. `StairContact` confirmed one trip per swing. `StairExit_StairRampAllowsACompleteFallAndRecovery` passed. Rise frames reviewed.
 
 ## 2026-12-09
 

@@ -1317,17 +1317,21 @@ namespace BarPromenade
 
             // The existing rays run before baking authored footwear, so this frame's
             // heel/toe roll is measured from this frame's support and completed clip.
-            if (boots != null)
+            for (int index = 0; index < legs.Length; index++)
             {
-                for (int index = 0; index < legs.Length; index++)
+                Leg leg = legs[index];
+                if (!leg.IsComplete || probe == null)
                 {
-                    Leg leg = legs[index];
-                    samples[index] = leg.IsComplete && probe != null
-                        ? probe.Probe(leg.Foot.position, leg.FootForward(), rootY)
-                        : FootGroundSample.None;
+                    samples[index] = FootGroundSample.None;
+                    continue;
                 }
-                boots.ApplyPose(samples[0], samples[1]);
+
+                Vector3 contact = stepActive && stepSide == (FootSide)index ? stepWorldPosition :
+                    leg.Locked ? leg.LockPosition : leg.Foot.position;
+                samples[index] = probe.Probe(contact, leg.FootForward(), rootY);
+                if (leg.Locked && !samples[index].HasSurface) leg.Release(registry != null);
             }
+            boots?.ApplyPose(samples[0], samples[1]);
 
             // The clip's own lowest sole is the reference every lift is
             // measured from: the planted boot has none, the swinging boot
@@ -1371,17 +1375,11 @@ namespace BarPromenade
 
                 float plant = plants[index];
                 Vector3 anklePosition = leg.Foot.position;
-                FootGroundSample sample = boots != null ? samples[index] : probe != null
-                    ? probe.Probe(
-                        anklePosition,
-                        leg.FootForward(),
-                        rootY)
-                    : FootGroundSample.None;
-                samples[index] = sample;
-
-                float lift = PlayerFootPlacementRules.ClipLift(
-                    leg.SoleY,
-                    referenceSole);
+                FootGroundSample sample = samples[index];
+                // A balance step supplies its own swing arc over this contact.
+                // The underlying Walk clip may still have this same foot raised.
+                bool balanceFoot = leg.Locked || (stepActive && stepSide == (FootSide)index);
+                float lift = balanceFoot ? 0f : PlayerFootPlacementRules.ClipLift(leg.SoleY, referenceSole);
                 float baseSole = sample.HasSurface
                     ? PlayerFootPlacementRules.TargetSoleHeight(
                         PlayerFootPlacementRules.SupportHeight(

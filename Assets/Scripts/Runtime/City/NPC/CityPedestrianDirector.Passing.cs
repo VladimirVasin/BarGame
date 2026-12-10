@@ -36,6 +36,8 @@ namespace BarPromenade
                 actor.IsYieldingToVehicle || actor.IsPersonalSpaceReacting) return;
 
             float heroDistance = PlanarSquaredDistance(actor.Position, player.position);
+            float extraRoom = personalSpace.PassingMargin(actor.Presentation);
+            float heroRange = extraRoom > 0f ? 3.6f : PassingLookAhead;
             int nearby = pedestrianIndex.Query(actor.Position, PassingLookAhead);
             if (!actor.TryGetPassingFrame(out Vector3 centre, out Vector3 travel)) return;
             Vector3 right = Vector3.Cross(Vector3.up, travel);
@@ -46,7 +48,7 @@ namespace BarPromenade
                 actors[retained].SpawnAnchorId != memory.EncounterSpawn ||
                 PlanarSquaredDistance(actor.Position, actors[retained].Position) > retainedRange * retainedRange))
                 retained = -1;
-            if (heroDistance > PassingLookAhead * PassingLookAhead && nearby <= 1 && retained < 0)
+            if (heroDistance > heroRange * heroRange && nearby <= 1 && retained < 0)
             {
                 memory.EncounterPlusOne = 0;
                 memory.EncounterSpawn = null;
@@ -54,7 +56,7 @@ namespace BarPromenade
                 return;
             }
             var heroBody = GetPlayerController();
-            if (heroDistance <= PassingLookAhead * PassingLookAhead &&
+            if (heroDistance <= heroRange * heroRange &&
                 VerticalCapsulesOverlap(actor.Position, CityPedestrianActor.CollisionHeight, player,
                     heroBody, CityPedestrianActor.CollisionHeight, CollisionActivationPadding))
             {
@@ -70,7 +72,7 @@ namespace BarPromenade
                 if ((along >= -clearance || catchingUp) && Mathf.Abs(Vector3.Dot(delta, right)) < clearance + FullLane)
                 {
                     GiveWayTo(actor, slot, centre, right, player, along, clearance,
-                        allowRetreat: !stationary, canUseEdge: stationary);
+                        allowRetreat: !stationary, canUseEdge: stationary, extraRoom: extraRoom);
                     return;
                 }
             }
@@ -152,7 +154,7 @@ namespace BarPromenade
         }
 
         private void GiveWayTo(CityPedestrianActor actor, int slot, Vector3 centre, Vector3 right,
-            Transform priority, float along, float clearance, bool allowRetreat = true, bool canUseEdge = false)
+            Transform priority, float along, float clearance, bool allowRetreat = true, bool canUseEdge = false, float extraRoom = 0f)
         {
             var room = MeasureWidth(actor, slot, centre);
             float theirSide = Vector3.Dot(priority.position - centre, right);
@@ -160,6 +162,15 @@ namespace BarPromenade
             // against a railing, so try the other when it leaves a larger gap.
             bool goRight = room.Right + .01f - theirSide >= room.Left + theirSide;
             float offset = goRight ? room.Right : -room.Left;
+            if (extraRoom > 0f)
+            {
+                int sign = goRight ? 1 : -1;
+                float preferred = theirSide + sign * (clearance + extraRoom);
+                if (Mathf.Abs(preferred) <= FullLane && Mathf.Abs(preferred - theirSide) > Mathf.Abs(offset - theirSide) &&
+                    actor.CanWalkPassingLane(preferred, ObstacleLookAhead, true)) offset = preferred;
+                if (Mathf.Abs(offset - theirSide) < clearance + extraRoom)
+                    actor.SetAvoidance(extraRoom > .2f ? .62f : .88f, 0f);
+            }
             float separation = Mathf.Abs(offset - theirSide);
             // During a slow pass the capsule itself enforces contact. Start
             // moving forward once the actual lane clears, while still easing

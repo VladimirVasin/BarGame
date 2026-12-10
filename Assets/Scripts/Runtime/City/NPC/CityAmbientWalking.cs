@@ -68,12 +68,12 @@ namespace BarPromenade
         }
 
         internal bool Advance(ref Route walk, int encounter, Vector3 feet, float speed, float delta,
-            Contact[] contacts, int count, out Vector3 position, out Vector3 facing)
+            Contact[] contacts, int count, out Vector3 position, out Vector3 facing, float extraHeroRoom = 0f)
         {
             walk.NextProbe -= delta;
             if (walk.NextProbe <= 0f)
             {
-                ChooseMotion(ref walk, encounter, feet, contacts, count);
+                ChooseMotion(ref walk, encounter, feet, contacts, count, extraHeroRoom);
                 walk.NextProbe = .16f;
             }
             if (walk.Kerb && traffic != null && traffic.Blocks(feet, Radius))
@@ -116,12 +116,12 @@ namespace BarPromenade
             return moving;
         }
 
-        private void ChooseMotion(ref Route walk, int encounter, Vector3 feet, Contact[] contacts, int count)
+        private void ChooseMotion(ref Route walk, int encounter, Vector3 feet, Contact[] contacts, int count, float extraHeroRoom)
         {
             Vector3 centre = plan.Sample(walk.Link, walk.Along, out Vector3 axis);
             Vector3 travel = axis * walk.Direction;
             Vector3 right = Vector3.Cross(Vector3.up, axis);
-            Contact peer = FindEncounter(walk, encounter, feet, travel, contacts, count);
+            Contact peer = FindEncounter(walk, encounter, feet, travel, contacts, count, extraHeroRoom);
             bool finishAlignment = walk.Aligning && walk.YieldTo == peer.Id;
             walk.Backing = walk.InPocket = walk.Aligning = walk.WaitingForRetreat = false;
             walk.SurfaceBlocked = false;
@@ -176,13 +176,16 @@ namespace BarPromenade
             float longitudinal = Vector3.Dot(peer.Feet - feet, travel);
             float separation = Radius + peer.Radius + BodyMargin + .025f;
             walk.YieldTo = peer.Id;
-            bool canPass = TryFindShoulder(walk, feet, peerSide, separation, .55f, out walk.DesiredOffset, peer);
+            bool canPass = peer.Id == -1 && extraHeroRoom > 0f &&
+                TryFindShoulder(walk, feet, peerSide, separation + extraHeroRoom, .55f, out walk.DesiredOffset, peer);
+            if (!canPass) canPass = TryFindShoulder(walk, feet, peerSide, separation, .55f, out walk.DesiredOffset, peer);
             if (!canPass && peer.Id < 0)
             {
                 float tight = Radius + peer.Radius + TightBodyMargin + .025f;
                 canPass = TryFindShoulder(walk, feet, peerSide, tight, .55f, out walk.DesiredOffset, peer, TightBodyMargin);
                 walk.TightPassing = canPass;
-                if (!canPass && TryFindShoulder(walk, feet, peerSide, separation, .55f, out walk.DesiredOffset, peer, kerb: true))
+                if (!canPass && !(walk.IsChild && extraHeroRoom > 0f) &&
+                    TryFindShoulder(walk, feet, peerSide, separation, .55f, out walk.DesiredOffset, peer, kerb: true))
                     canPass = walk.Kerb = true;
             }
             if (canPass)
@@ -202,10 +205,10 @@ namespace BarPromenade
         }
 
         private Contact FindEncounter(Route walk, int encounter, Vector3 feet, Vector3 travel,
-            Contact[] contacts, int count)
+            Contact[] contacts, int count, float extraHeroRoom)
         {
             Contact nearest = default;
-            float best = EncounterRange * EncounterRange;
+            float best = float.PositiveInfinity;
             Vector3 right = Vector3.Cross(Vector3.up, travel);
             for (int i = 0; i < count; i++)
             {
@@ -222,7 +225,8 @@ namespace BarPromenade
                     Mathf.Abs(Vector3.Dot(offset, right)) > gap + (walk.Kerb ? 1.1f : PassingOffset))
                     continue;
                 if (peer.Id == walk.YieldTo && distance < 7f * 7f) return peer;
-                if (distance >= best) continue;
+                float range = peer.Id == -1 && extraHeroRoom > 0f ? 3.6f : EncounterRange;
+                if (distance >= best || distance >= range * range) continue;
                 if (peer.Id > 0 && !peer.Walk.Backing)
                 {
                     plan.Sample(peer.Walk.Link, peer.Walk.Along, out Vector3 peerAxis);

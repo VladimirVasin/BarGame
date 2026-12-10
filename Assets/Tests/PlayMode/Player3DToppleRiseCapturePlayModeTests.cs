@@ -509,7 +509,7 @@ namespace BarPromenade.Tests.PlayMode
                 output.BraceWeight * (rightSide ? 1f : offHand), 0.15f, 0.05f);
             return new PlayerBalancePose(1f, output.LeanRollDegrees, output.LeanPitchDegrees,
                 output.Instability, output.ArmReaction, output.CrouchMetres,
-                new PlayerBalanceStepPose(step.Active, step.Side, step.Progress, step.From, step.To, step.Lift),
+                new PlayerBalanceStepPose(step),
                 PlayerWallReachPose.None, output.LeftFoot, output.RightFoot,
                 output.TorsoReactionDegrees.x, output.TorsoReactionDegrees.y, output.Phase,
                 output.BraceWeight, output.FallAxis, leftBrace, rightBrace);

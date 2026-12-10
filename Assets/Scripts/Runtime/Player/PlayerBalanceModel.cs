@@ -122,18 +122,22 @@ namespace BarPromenade
         public bool HandHolding { get; }
     }
 
-    /// <summary>A recovery step in flight, in the hero's frame.</summary>
+    public enum BalanceStepPhase { None, Swing, Landed }
+
+    /// <summary>The current recovery foot contact in the hero's frame.</summary>
     public readonly struct BalanceStepCommand
     {
         public BalanceStepCommand(
-            bool active,
+            BalanceStepPhase phase,
+            int sequence,
             FootSide side,
             float progress,
             Vector2 from,
             Vector2 to,
             float lift)
         {
-            Active = active;
+            Phase = phase;
+            Sequence = sequence;
             Side = side;
             Progress = Mathf.Clamp01(progress);
             From = from;
@@ -143,7 +147,9 @@ namespace BarPromenade
 
         public static BalanceStepCommand None => default;
 
-        public bool Active { get; }
+        public bool Active => Phase == BalanceStepPhase.Swing;
+        public BalanceStepPhase Phase { get; }
+        public int Sequence { get; }
         public FootSide Side { get; }
         public float Progress { get; }
         public Vector2 From { get; }
@@ -382,7 +388,7 @@ namespace BarPromenade
         private Vector2 leftFoot = DefaultLeftFoot;
         private Vector2 rightFoot = DefaultRightFoot;
         private Vector2 rootShift;
-        private bool stepActive;
+        private BalanceStepPhase stepPhase;
         private FootSide stepSide;
         private Vector2 stepFrom;
         private Vector2 stepTo;
@@ -395,6 +401,8 @@ namespace BarPromenade
         private float reactionTimer;
         private float stanceWaitTimer;
         private float gatherTimer;
+        private bool leftSwingTripped;
+        private bool rightSwingTripped;
         private float tripTimer;
         private float tripAcceleration;
         private float blockedTimer;
@@ -452,7 +460,7 @@ namespace BarPromenade
         public float Instability => instability;
         public bool LostBalance => lostBalance;
         public float FallDirection => fallDirection;
-        public bool StepActive => stepActive;
+        public bool StepActive => stepPhase == BalanceStepPhase.Swing;
         public FootSide StepSide => stepSide;
         public float GraceSeconds => graceSeconds;
         public int StepsTaken => stepsTaken;
@@ -472,7 +480,7 @@ namespace BarPromenade
         public int LungesTaken => lungesTaken;
 
         /// <summary>The step in flight is a lunge.</summary>
-        public bool StepIsLunge => stepActive && stepIsLunge;
+        public bool StepIsLunge => StepActive && stepIsLunge;
 
         /// <summary>Topples entered since the last reset, recovered or not.</summary>
         public int Topples => topples;
@@ -533,7 +541,7 @@ namespace BarPromenade
             fallCause = BalanceFallCause.Forced;
             braceWeight = 1f;
             instability = 1f;
-            stepActive = false;
+            stepPhase = BalanceStepPhase.None;
             stepDrift = Vector2.zero;
             output = BuildOutput(Vector2.zero, 0f);
         }
@@ -550,13 +558,14 @@ namespace BarPromenade
             leftFoot = DefaultLeftFoot;
             rightFoot = DefaultRightFoot;
             rootShift = Vector2.zero;
-            stepActive = false;
+            stepPhase = BalanceStepPhase.None;
             stepElapsed = 0f;
             stepDrift = Vector2.zero;
             stepIsLunge = false;
             reactionTimer = 0f;
             stanceWaitTimer = 0f;
             gatherTimer = 0f;
+            leftSwingTripped = rightSwingTripped = false;
             tripTimer = 0f;
             tripAcceleration = 0f;
             blockedTimer = 0f;
@@ -633,6 +642,9 @@ namespace BarPromenade
             elapsed += h;
             graceSeconds = Mathf.Max(0f, graceSeconds - h);
             reactionTimer = Mathf.Max(0f, reactionTimer - h);
+            if (stepPhase == BalanceStepPhase.Landed && reactionTimer <= 0f)
+                stepPhase = BalanceStepPhase.None;
+
             bool drunk = settings.Intoxication > 0f;
             float omega = settings.Omega;
             drift = Vector2.zero;
@@ -649,7 +661,14 @@ namespace BarPromenade
                     // motor owns that motion; a planted recovery step
                     // cannot keep its boot, brace and topple frozen in
                     // mid-air, suppressing the ordinary gait forever.
-                    stepActive = false;
+                    // Require continuous support for a reaction interval before
+                    // another catch. Intermittent stair contact cannot restart it.
+                    if (drunk)
+                    {
+                        reactionTimer = settings.ReactionDelay;
+                        ArmGrace(reactionTimer);
+                    }
+                    stepPhase = BalanceStepPhase.None;
                     stepDrift = Vector2.zero;
                     stepIsLunge = false;
                     gatherTimer = 0f;
@@ -688,7 +707,7 @@ namespace BarPromenade
                     }
                 }
 
-                if (!stepActive)
+                if (!StepActive)
                 {
                     RecentreFeet();
                 }
@@ -707,7 +726,9 @@ namespace BarPromenade
                 noiseState2 = Vector2.zero;
                 instability = 0f;
                 wallSupport = false;
-                stepActive = false;
+                stepPhase = BalanceStepPhase.None;
+                leftSwingTripped = rightSwingTripped = false;
+                tripTimer = gatherTimer = reactionTimer = 0f;
                 RecentreFeet();
                 pendingImpulse = Vector2.zero;
                 previousSideContact = input.SideContact;
@@ -754,7 +775,7 @@ namespace BarPromenade
             // the wall the hand is holding.
             Vector2 left = leftFoot - rootShift;
             Vector2 right = rightFoot - rootShift;
-            BalanceSupportPolygon support = stepActive
+            BalanceSupportPolygon support = StepActive
                 ? BalanceSupportPolygon.FromFoot(
                     stepSide == FootSide.Left ? right : left,
                     settings)
@@ -857,7 +878,11 @@ namespace BarPromenade
 
             // Kerb trip: a swinging boot catching a rise throws the COM
             // forward for a moment.
-            if (tripTimer <= 0f && input.KerbRiseAhead > 0f)
+            if (input.PlantLeft >= 0.6f) leftSwingTripped = false;
+            if (input.PlantRight >= 0.6f) rightSwingTripped = false;
+            bool leftSwings = input.PlantLeft <= input.PlantRight;
+            if (tripTimer <= 0f && input.KerbRiseAhead > 0f &&
+                !(leftSwings ? leftSwingTripped : rightSwingTripped))
             {
                 float swingPlant = Mathf.Min(input.PlantLeft, input.PlantRight);
                 float trip = PlayerBalanceRules.TripImpulse(
@@ -867,6 +892,8 @@ namespace BarPromenade
                 {
                     tripAcceleration = trip;
                     tripTimer = PlayerBalanceRules.TripDuration;
+                    if (leftSwings) leftSwingTripped = true;
+                    else rightSwingTripped = true;
                     stumbles++;
                 }
             }
@@ -913,7 +940,7 @@ namespace BarPromenade
                 com,
                 comVelocity,
                 omega);
-            if (!stepActive)
+            if (!StepActive)
             {
                 support = BalanceSupportPolygon.FromFeet(
                     leftFoot - rootShift,
@@ -991,11 +1018,14 @@ namespace BarPromenade
             out Vector2 drift)
         {
             drift = Vector2.zero;
-            if (stepActive)
+            if (StepActive)
             {
                 drift = stepDrift;
-                rootShift += stepDrift * h;
-                com -= stepDrift * h;
+                // The protected stagger only moves the capsule sideways.
+                // Keep the planted foot in that same frame on a slope.
+                if (!input.FallAllowed) drift.y = 0f;
+                rootShift += drift * h;
+                com -= drift * h;
                 AdvanceStepInFlight(h, settings);
                 return;
             }
@@ -1009,7 +1039,7 @@ namespace BarPromenade
                 }
             }
 
-            if (!stepActive &&
+            if (!StepActive &&
                 PlayerBalanceRules.NeedsStep(
                     capturePoint,
                     support,
@@ -1069,7 +1099,7 @@ namespace BarPromenade
                 }
                 else
                 {
-                    PlanStep(side, capturePoint, urgency, settings);
+                    PlanStep(side, capturePoint, urgency, support, settings);
                 }
             }
             else
@@ -1077,7 +1107,7 @@ namespace BarPromenade
                 stanceWaitTimer = 0f;
             }
 
-            if (!stepActive && com.magnitude > CreepDeadZone)
+            if (!StepActive && com.magnitude > CreepDeadZone)
             {
                 drift = Vector2.ClampMagnitude(
                     com * settings.DriftGain,
@@ -1106,7 +1136,7 @@ namespace BarPromenade
             drift = comVelocity;
             rootShift += drift * h;
             com -= drift * h;
-            if (stepActive)
+            if (StepActive)
             {
                 if (!stepIsLunge &&
                     lungesTaken < PlayerBalanceRules.MaximumLunges &&
@@ -1223,14 +1253,14 @@ namespace BarPromenade
                     braceWeight,
                     PlayerBalanceRules.BraceWeight(leanDegrees));
 
-                bool beyondLunge = !stepActive &&
+                bool beyondLunge = !StepActive &&
                                    lungesTaken > 0 &&
                                    !PlayerBalanceRules.CanRecoverByStep(
                                        capturePoint,
                                        support,
                                        settings.WithStepReach(
                                            PlayerBalanceRules.LungeReachMultiplier));
-                bool lungesSpent = !stepActive &&
+                bool lungesSpent = !StepActive &&
                                    lungesTaken >= PlayerBalanceRules.MaximumLunges &&
                                    excursion > settings.CaptureMargin;
                 bool stopped = input.SideContact && !handHolding;
@@ -1267,7 +1297,7 @@ namespace BarPromenade
                 }
 
                 if (toppleElapsed >= PlayerBalanceRules.MinimumToppleSeconds &&
-                    !stepActive &&
+                    !StepActive &&
                     excursion <= 0f &&
                     leanDegrees < PlayerBalanceRules.RecoverLeanDegrees)
                 {
@@ -1300,7 +1330,7 @@ namespace BarPromenade
             // the capture point against the polygon the landing will make,
             // not against the lone stance foot, or every step away from
             // the stance foot reads as a lost cause the moment it starts.
-            BalanceSupportPolygon recoverySupport = stepActive
+            BalanceSupportPolygon recoverySupport = StepActive
                 ? BalanceSupportPolygon.FromFeet(
                     stepSide == FootSide.Left ? right : left,
                     stepTo - rootShift,
@@ -1342,6 +1372,8 @@ namespace BarPromenade
         private void Fall(BalanceFallCause cause)
         {
             phase = BalancePhase.Fallen;
+            stepPhase = BalanceStepPhase.None;
+            stepDrift = Vector2.zero;
             lostBalance = true;
             fallCause = cause;
             Vector2 axis = leanVector.sqrMagnitude > 0.000001f
@@ -1375,6 +1407,7 @@ namespace BarPromenade
             FootSide side,
             Vector2 capturePoint,
             float urgency,
+            in BalanceSupportPolygon support,
             in PlayerBalanceSettings settings)
         {
             Vector2 left = leftFoot - rootShift;
@@ -1387,6 +1420,14 @@ namespace BarPromenade
                 other,
                 side,
                 settings);
+            // At the reach limit another swing to the same spot buys no
+            // support. Keep the sole down and catch over the planted polygon.
+            if ((to - from).sqrMagnitude <= settings.CaptureMargin * settings.CaptureMargin)
+            {
+                comVelocity = (support.Clamp(capturePoint) - com) * settings.Omega;
+                return;
+            }
+
             BeginStep(side, from, to, settings.StepDuration,
                 PlayerBalanceRules.StepLiftBase +
                 PlayerBalanceRules.StepLiftPerUrgency *
@@ -1542,7 +1583,7 @@ namespace BarPromenade
             float duration,
             float lift)
         {
-            stepActive = true;
+            stepPhase = BalanceStepPhase.Swing;
             stepSide = side;
             stepFrom = from;
             stepTo = to;
@@ -1580,7 +1621,7 @@ namespace BarPromenade
                     PlayerBalanceRules.LungeLandingRetentionAtMaximum,
                     settings.Intoxication)
                 : LandingVelocityRetention;
-            stepActive = false;
+            stepPhase = BalanceStepPhase.Landed;
             stepDrift = Vector2.zero;
             stepIsLunge = false;
             RecentreFeet();
@@ -1633,9 +1674,10 @@ namespace BarPromenade
                     settings.FallLeanDegrees);
             }
 
-            BalanceStepCommand step = stepActive
+            BalanceStepCommand step = stepPhase != BalanceStepPhase.None
                 ? new BalanceStepCommand(
-                    true,
+                    stepPhase,
+                    stepsTaken,
                     stepSide,
                     stepElapsed / stepDuration,
                     stepFrom - rootShift,

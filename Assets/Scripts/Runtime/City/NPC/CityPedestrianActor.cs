@@ -128,7 +128,7 @@ namespace BarPromenade
         /// <summary>Whether this walker is attending to the hero.</summary>
         public bool IsAttending => presentation != null && presentation.IsAttendingToHero;
         public bool IsPersonalSpaceReacting { get; private set; }
-        internal bool PersonalSpaceEncounterUsed { get; set; }
+        internal int SpawnGeneration { get; private set; }
         public bool HasPresentation => presentation != null;
         public bool CollisionEnabled =>
             characterController != null && characterController.enabled;
@@ -342,6 +342,7 @@ namespace BarPromenade
             randomState = behaviorSeed != 0u
                 ? behaviorSeed
                 : 0xA341316Cu;
+            SpawnGeneration++;
             SpawnAnchorId = anchor.Id;
             MotionState = CityPedestrianMotionState.Walking;
             IsYielding = false;
@@ -572,13 +573,12 @@ namespace BarPromenade
         {
             if (!IsSpawned || !isActiveAndEnabled ||
                 MotionState != CityPedestrianMotionState.Walking ||
-                IsPersonalSpaceReacting || IsYieldingToVehicle || presentation.RoadContact.Active || PersonalSpaceEncounterUsed)
+                IsPersonalSpaceReacting || IsYieldingToVehicle || presentation.RoadContact.Active)
             {
                 return false;
             }
 
             IsPersonalSpaceReacting = true;
-            PersonalSpaceEncounterUsed = true;
             blockedTime = 0f;
             LastDisplacement = Vector3.zero;
             presentation.SetMoving(false, true);
@@ -1659,7 +1659,6 @@ namespace BarPromenade
             StopWaitNodeIndex = -1;
             SpawnAnchorId = string.Empty;
             IsPersonalSpaceReacting = false;
-            PersonalSpaceEncounterUsed = false;
             MotionState = CityPedestrianMotionState.Dormant;
             IsYielding = false;
             LastDisplacement = Vector3.zero;

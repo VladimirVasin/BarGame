@@ -108,10 +108,39 @@ namespace BarPromenade
             new NpcAttentionHeadLayer();
         private readonly NpcAttentionNotice heroNotice = new NpcAttentionNotice();
         private CityPedestrianPresentation attentionPeer;
+        internal float StreetShoulderTurn { get; set; }
+        private float shoulderYaw;
+        private Transform shoulderSpine;
+        private Quaternion shoulderBase;
+        private bool shoulderWritten;
+
+        private void RestoreStreetShoulder()
+        {
+            if (shoulderWritten && shoulderSpine != null) shoulderSpine.localRotation = shoulderBase;
+            shoulderWritten = false;
+        }
+
+        private void ApplyStreetShoulder(float delta)
+        {
+            shoulderYaw = Mathf.MoveTowards(shoulderYaw, StreetShoulderTurn, 90f * delta);
+            if (Mathf.Abs(shoulderYaw) < .01f || IsInBus || IsSeated || AuthoredActionWeight > 0f) return;
+            if (shoulderSpine == null) shoulderSpine = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "spine");
+            if (shoulderSpine == null) return;
+            shoulderBase = shoulderSpine.localRotation;
+            shoulderWritten = true;
+            shoulderSpine.rotation = Quaternion.AngleAxis(shoulderYaw, transform.up) * shoulderSpine.rotation;
+        }
+
+        private void ClearStreetShoulder()
+        {
+            RestoreStreetShoulder();
+            StreetShoulderTurn = shoulderYaw = 0f;
+        }
+
         private CityStreetArmPose streetArm;
         internal bool RespondingToGust { get; private set; }
         internal bool CanMakeStreetGesture => isActiveAndEnabled && IsInitialized && IsMoving &&
-            !IsInBus && !IsRestingAtRail && AuthoredActionWeight <= 0f;
+            !IsInBus && !IsRestingAtRail && AuthoredActionWeight <= 0f && StreetShoulderTurn == 0f;
         internal CityPedestrianPresentation GreetingPartner { get; private set; }
 
         internal void BeginGreeting(CityPedestrianPresentation partner)
@@ -309,6 +338,7 @@ namespace BarPromenade
                 SetAttentionFocus(GreetingPartner.Registry.HeadAnchor.position);
                 return;
             }
+            if (street?.PersonalSpace != null && !street.PersonalSpace.AdmitsHeroGlance(this)) heroFocus = null;
             Vector3? focus = heroNotice.Resolve(transform.position, transform.eulerAngles.y, heroFocus);
             attentionPeer = focus.HasValue ? null : street?.ResolveAttentionPeer(this, attentionPeer);
             if (attentionPeer != null) focus = attentionPeer.Registry.HeadAnchor.position;
@@ -323,6 +353,7 @@ namespace BarPromenade
         /// </summary>
         public void ClearAttention()
         {
+            ClearStreetShoulder();
             ClearBusArrival();
             EndGreeting();
             EndGust();
@@ -721,6 +752,7 @@ namespace BarPromenade
                 BlendGroundSeatTransition(elapsed);
                 attention.Apply(elapsed);
                 ApplyBusArrivalPose();
+                ApplyStreetShoulder(elapsed);
             }
             LastAdvanceDeltaTime = elapsed;
             Advanced?.Invoke(elapsed);
@@ -735,6 +767,7 @@ namespace BarPromenade
 
             EndGreeting();
             EndGust();
+            ClearStreetShoulder();
             ClearBusArrival();
             streetArm = null;
             railRest?.Release();
@@ -887,6 +920,7 @@ namespace BarPromenade
             standing?.RestoreBones();
             seatedPose?.RestoreBones();
             legLayer.Restore();
+            RestoreStreetShoulder();
             RestoreBusArrivalPose();
             attention.Restore();
             if (pendingWalkSeconds > 0f)

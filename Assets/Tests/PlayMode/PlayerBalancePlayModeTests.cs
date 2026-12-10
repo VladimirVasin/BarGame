@@ -2,6 +2,7 @@ using System.Collections;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.InputSystem;
 
 namespace BarPromenade.Tests.PlayMode
 {
@@ -890,6 +891,89 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(motor.InputEnabled, Is.True);
             Assert.That(GameSessionState.BalanceCheckSequence, Is.Zero,
                 "Discarding a stale latch must not consume a fall episode.");
+        }
+
+        [UnityTest]
+        public IEnumerator StairCatch_BlockedFallHandoffCannotHoldTheWalkingPose()
+        {
+            yield return Prepare(100, 0f);
+            Assert.That(status.DebugForceLoseBalance(1f), Is.True);
+            runtime.Interactor.SetInputEnabled(false);
+            yield return Frames(3);
+            Assert.That(status.IsFalling, Is.False);
+            Assert.That(status.Balance.Model.LostBalance, Is.False);
+            Assert.That(presentation.BalancePose.Phase, Is.Not.EqualTo(BalancePhase.Fallen));
+            Assert.That(motor.InputEnabled, Is.True);
+            runtime.Interactor.SetInputEnabled(true);
+            yield return Frames(2);
+            Assert.That(GameSessionState.BalanceCheckSequence, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator StairCatch_InterruptedSwingReleasesBothFeetAndResumesWalking()
+        {
+            yield return Prepare(100, ModelGraceSeconds);
+            wallObject = new GameObject("Stair catch regression");
+            CityExteriorStairPlan plan = CityExteriorStairPlanner.CreateStraightFlight(
+                "stair-catch", Vector3.back * 1.28f, Vector3.forward, 3f, 8);
+            CityExteriorStairWorldBuilder.Build(wallObject.transform, plan);
+            motor.Teleport(Vector3.up * 0.94f);
+            Physics.SyncTransforms();
+            yield return WaitForGrounded();
+            yield return Frames(20);
+
+            var input = new InputTestFixture();
+            bool previousFocus = GameInput.MovementFocused;
+            try
+            {
+                input.Setup();
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                GameInput.HandleApplicationFocus(true);
+                GameInput.ReadMovement();
+                float startZ = root.position.z;
+                input.Press(keyboard.wKey, queueEventOnly: true);
+                yield return null;
+                Assert.That(GameInput.ReadMovement().y, Is.EqualTo(1f), "A focused keyboard supplies uphill input.");
+                for (int frame = 0; frame < 90 && root.position.z < startZ + 0.25f; frame++)
+                    yield return null;
+                Assert.That(root.position.z, Is.GreaterThanOrEqualTo(startZ + 0.25f));
+                Assert.That(status.Balance.SurfaceAngleDegrees, Is.GreaterThan(PlayerBalanceRules.MaximumBalanceSurfaceAngle));
+
+                status.Balance.InjectPerturbation(Vector2.up * 2f);
+                for (int frame = 0; frame < 30 && !presentation.BalancePose.Step.Active; frame++)
+                    yield return null;
+                presentation.ReapplyLatePresentationPose();
+                Assert.That(presentation.Layer.HasStepTarget, Is.True, "Catch must own a boot on the flight.");
+                CaptureStairPose("catch");
+                input.Release(keyboard.wKey);
+
+                // Reproduce the instant the supporting tread disappears while
+                // the catch is in flight. The motor and foot IK still run normally.
+                wallObject.SetActive(false);
+                Physics.SyncTransforms();
+                for (int frame = 0; frame < 8 && presentation.BalancePose.Step.Active; frame++)
+                    yield return null;
+                presentation.ReapplyLatePresentationPose();
+                Assert.That(motor.IsGrounded, Is.False);
+                Assert.That(presentation.BalancePose.Step.Phase, Is.EqualTo(BalanceStepPhase.None));
+                Assert.That(presentation.Layer.HasStepTarget, Is.False);
+                Assert.That(presentation.Layer.IsFootLocked(FootSide.Left), Is.False);
+                Assert.That(presentation.Layer.IsFootLocked(FootSide.Right), Is.False);
+                yield return WaitForGrounded();
+
+                startZ = root.position.z;
+                input.Press(keyboard.wKey);
+                for (int frame = 0; frame < 90 && root.position.z < startZ + 0.4f; frame++)
+                    yield return null;
+                Assert.That(root.position.z, Is.GreaterThanOrEqualTo(startZ + 0.4f));
+                Assert.That(presentation.CurrentLocomotionState, Is.EqualTo(Player3DLocomotionState.Walk));
+                CaptureStairPose("walk-after-catch");
+            }
+            finally
+            {
+                input.TearDown();
+                GameInput.HandleApplicationFocus(previousFocus);
+            }
         }
 
         [UnityTest]

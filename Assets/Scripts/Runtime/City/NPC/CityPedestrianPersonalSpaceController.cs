@@ -7,7 +7,7 @@ namespace BarPromenade
     /// One brief encounter at a time, owned and advanced by the population
     /// director. Only ordinary Walking actors can lend their presentation.
     /// </summary>
-    public sealed class CityPedestrianPersonalSpaceController
+    public sealed partial class CityPedestrianPersonalSpaceController
     {
         private readonly Transform player;
         private readonly IReadOnlyList<CityPedestrianActor> actors;
@@ -16,8 +16,8 @@ namespace BarPromenade
         private readonly PlayerInteractor interactor;
         private readonly Player3DCharacterPresentation hero;
         private readonly Player3DRagdollController ragdoll;
-        private readonly RaycastHit[] obstructionHits = new RaycastHit[16];
-        private CityPedestrianActor active;
+        private RaycastHit[] obstructionHits = new RaycastHit[16];
+        private Walker active;
         private AnimationClip clip;
         private float elapsed;
         private float cooldown;
@@ -31,6 +31,7 @@ namespace BarPromenade
         {
             player = playerTransform;
             actors = routeActors;
+            memory = new EncounterMemory[actors.Count];
             motor = player.GetComponent<PlayerMotor>();
             balance = player.GetComponent<PlayerBalanceController>();
             interactor = player.GetComponent<PlayerInteractor>();
@@ -38,7 +39,7 @@ namespace BarPromenade
             ragdoll = player.GetComponentInChildren<Player3DRagdollController>(true);
         }
 
-        public CityPedestrianActor ActiveActor => active;
+        public CityPedestrianActor ActiveActor => active.Actor;
         public CityPedestrianPersonalSpaceReaction Reaction { get; private set; }
         public int PushCount { get; private set; }
         public float Elapsed => elapsed;
@@ -55,7 +56,7 @@ namespace BarPromenade
         /// the same ray the palm is refused without.</summary>
         public bool HasClearSightTo(CityPedestrianActor actor)
         {
-            return actor != null && player != null && ClearContact(actor);
+            return actor != null && player != null && ClearContact(new Walker(0, actor.SpawnGeneration, actor, actor.Presentation));
         }
 
         public void Advance(float deltaTime)
@@ -67,40 +68,32 @@ namespace BarPromenade
             }
 
             cooldown = Mathf.Max(0f, cooldown - deltaTime);
-            foreach (CityPedestrianActor actor in actors)
-            {
-                if (actor != null && actor.IsSpawned &&
-                    Vector3.Distance(actor.Position, player.position) >
-                    CityPedestrianPersonalSpaceRules.ReleaseDistance)
-                {
-                    actor.PersonalSpaceEncounterUsed = false;
-                }
-            }
+            var requested = CityPedestrianPersonalSpaceRules.ReactionFor(GameSessionState.IntoxicationLevel);
+            if (requested == CityPedestrianPersonalSpaceReaction.None && Focus.Body == null &&
+                active.Body == null && !hasEncounterMemory) return;
+            SelectEncounter(requested, deltaTime);
 
-            if (!PlayerAvailable())
+            if (requested == CityPedestrianPersonalSpaceReaction.None || !PlayerAvailable())
             {
                 EndEncounter();
                 return;
             }
 
-            if (active == null)
+            if (active.Body == null)
             {
                 if (cooldown <= 0f && !motor.ExternalPushActive)
                 {
-                    TryBegin();
+                    TryBegin(requested);
                 }
 
                 return;
             }
 
-            if (!active.isActiveAndEnabled || !active.IsSpawned || !active.IsPersonalSpaceReacting ||
-                active.MotionState != CityPedestrianMotionState.Walking ||
+            if (!IsLive(active) || active.Actor != null && !active.Actor.IsPersonalSpaceReacting ||
                 !CityPedestrianPersonalSpaceRules.WithinReach(
                     active.Position, player.position,
                     CityPedestrianPersonalSpaceRules.ReleaseDistance) ||
-                CityPedestrianPersonalSpaceRules.ReactionFor(
-                    GameSessionState.IntoxicationLevel) ==
-                    CityPedestrianPersonalSpaceReaction.None || terminalPresented)
+                requested != Reaction || terminalPresented)
             {
                 EndEncounter();
                 return;
@@ -113,14 +106,14 @@ namespace BarPromenade
             // Once contact has happened, the arm recovers in the same direction.
             if (!contactVisited)
             {
-                active.transform.rotation = Quaternion.RotateTowards(
-                    active.transform.rotation, facing,
+                active.Root.rotation = Quaternion.RotateTowards(
+                    active.Root.rotation, facing,
                     CityPedestrianActor.TurnSpeedDegrees * deltaTime);
             }
 
             if (!facingReady)
             {
-                facingReady = Quaternion.Angle(active.transform.rotation, facing) <= 5f;
+                facingReady = Quaternion.Angle(active.Root.rotation, facing) <= 5f;
                 return;
             }
 
@@ -130,7 +123,7 @@ namespace BarPromenade
                 next >= CityPedestrianPersonalSpaceRules.ContactTime;
             // Even a hitch must show the palm's contact sample before recovery.
             elapsed = contact ? CityPedestrianPersonalSpaceRules.ContactTime : next;
-            if (!active.Presentation.ApplyAuthoredAction(clip,
+            if (!active.Body.ApplyAuthoredAction(clip,
                     elapsed / CityPedestrianPersonalSpaceRules.Duration,
                     1f))
             {
@@ -151,70 +144,30 @@ namespace BarPromenade
         {
             EndEncounter();
             cooldown = 0f;
-            foreach (CityPedestrianActor actor in actors)
-            {
-                if (actor != null)
-                {
-                    actor.EndPersonalSpaceReaction();
-                    actor.PersonalSpaceEncounterUsed = false;
-                }
-            }
+            ClearEncounterPose(Focus);
+            childPass = default;
+            Focus = speaking = default;
+            passingMargin = 0f;
+            hasEncounterMemory = false;
+            System.Array.Clear(memory, 0, memory.Length);
         }
 
-        private void TryBegin()
+        private void TryBegin(CityPedestrianPersonalSpaceReaction requested)
         {
-            CityPedestrianPersonalSpaceReaction requested =
-                CityPedestrianPersonalSpaceRules.ReactionFor(
-                    GameSessionState.IntoxicationLevel);
-            if (requested == CityPedestrianPersonalSpaceReaction.None)
-            {
-                return;
-            }
-
+            Walker walker = Focus;
             float range = requested == CityPedestrianPersonalSpaceReaction.Shove
-                ? CityPedestrianPersonalSpaceRules.ShoveDistance
-                : CityPedestrianPersonalSpaceRules.GuardDistance;
-            float bestDistance = float.PositiveInfinity;
-            CityPedestrianActor nearest = null;
-            AnimationClip selected = null;
-            foreach (CityPedestrianActor actor in actors)
-            {
-                if (actor == null || !actor.IsSpawned ||
-                    actor.MotionState != CityPedestrianMotionState.Walking ||
-                    actor.PersonalSpaceEncounterUsed || actor.IsPersonalSpaceReacting ||
-                    !CityPedestrianPersonalSpaceRules.WithinReach(
-                        actor.Position, player.position, range))
-                {
-                    continue;
-                }
+                ? CityPedestrianPersonalSpaceRules.ShoveDistance : CityPedestrianPersonalSpaceRules.GuardDistance;
+            if (walker.Body == null || walker.IsChild || memory[walker.Slot].Gestured ||
+                !CityPedestrianPersonalSpaceRules.WithinReach(walker.Position, player.position, range)) return;
 
-                Vector3 offset = player.position - actor.Position;
-                offset.y = 0f;
-                // A nearby person at the side may be noticed; a back turned
-                // toward the hero cannot deliver a blind backwards shove.
-                if (Vector3.Dot(actor.transform.forward, offset.normalized) < -0.1f ||
-                    offset.sqrMagnitude >= bestDistance || !ClearContact(actor))
-                {
-                    continue;
-                }
-
-                AnimationClip candidate = requested == CityPedestrianPersonalSpaceReaction.Shove
-                    ? actor.Presentation.Registry.PersonalSpaceShoveClip
-                    : actor.Presentation.Registry.PersonalSpaceGuardClip;
-                if (candidate != null)
-                {
-                    nearest = actor;
-                    selected = candidate;
-                    bestDistance = offset.sqrMagnitude;
-                }
-            }
-
-            if (nearest == null || !nearest.TryBeginPersonalSpaceReaction())
-            {
-                return;
-            }
-
-            active = nearest;
+            var selected = requested == CityPedestrianPersonalSpaceReaction.Shove
+                ? walker.Body.Registry.PersonalSpaceShoveClip : walker.Body.Registry.PersonalSpaceGuardClip;
+            if (selected == null || walker.Actor != null && !walker.Actor.TryBeginPersonalSpaceReaction()) return;
+            if (walker.Actor == null) walker.Body.SetMoving(false, true);
+            memory[walker.Slot].Gestured = true;
+            walker.Body.StreetShoulderTurn = 0f;
+            passingMargin = 0f;
+            active = walker;
             Reaction = requested;
             clip = selected;
             elapsed = 0f;
@@ -223,7 +176,7 @@ namespace BarPromenade
             facingReady = false;
             // The action's own endpoints are standing. Some roaming designs
             // retain a seated legacy idle, which must never enter this gesture.
-            active.Presentation.ApplyAuthoredAction(clip, 0f, 1f);
+            active.Body.ApplyAuthoredAction(clip, 0f, 1f);
         }
 
         private void TryPush()
@@ -244,7 +197,7 @@ namespace BarPromenade
             Vector3 away = player.position - active.Position;
             away.y = 0f;
             away.Normalize();
-            if (Vector3.Dot(active.transform.forward, away) < 0.94f)
+            if (Vector3.Dot(active.Root.forward, away) < 0.94f)
             {
                 // The hero can sidestep the palm while the body finishes turning.
                 return;
@@ -279,25 +232,33 @@ namespace BarPromenade
                 (ragdoll == null || !ragdoll.IsActive);
         }
 
-        private bool ClearContact(CityPedestrianActor actor)
+        private bool ClearContact(Walker actor)
         {
-            Vector3 from = actor.Position + Vector3.up * 1.25f;
-            Vector3 to = player.position + Vector3.up * 1.25f;
-            Vector3 direction = to - from;
-            int count = Physics.RaycastNonAlloc(from, direction.normalized,
-                obstructionHits, direction.magnitude, Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore);
-            // A saturated query cannot prove a clear path.
-            if (count >= obstructionHits.Length)
+            bool child = actor.IsChild;
+            Vector3 gap = player.position - actor.Position;
+            float distance = gap.magnitude;
+            if (distance <= .0001f) return false;
+            Vector3 direction = gap / distance;
+            int count;
+            do
             {
-                return false;
-            }
+                // An open gap between railings can admit a sight ray and still
+                // separate the two paths. Check the child's body clearance.
+                count = child
+                    ? Physics.CapsuleCastNonAlloc(actor.Position + Vector3.up * .31f,
+                        actor.Position + Vector3.up * 1.03f, .19f, direction, obstructionHits,
+                        distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    : Physics.RaycastNonAlloc(actor.Position + Vector3.up * 1.25f, direction,
+                        obstructionHits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                if (count < obstructionHits.Length) break;
+                System.Array.Resize(ref obstructionHits, obstructionHits.Length * 2);
+            } while (true);
 
             for (int index = 0; index < count; index++)
             {
                 Transform hit = obstructionHits[index].transform;
                 if (hit != null && !hit.IsChildOf(player) &&
-                    !hit.IsChildOf(actor.transform))
+                    !hit.IsChildOf(actor.Root))
                 {
                     return false;
                 }
@@ -308,13 +269,22 @@ namespace BarPromenade
 
         private void EndEncounter()
         {
-            if (active != null)
+            if (active.Body != null)
             {
-                active.EndPersonalSpaceReaction();
+                // Touch only the same lease. A released body may already belong to another walker.
+                if (active.Actor != null && active.Actor.SpawnGeneration == active.Generation)
+                    active.Actor.EndPersonalSpaceReaction();
+                else if (active.Actor == null && ambient != null &&
+                    ambient.TryGetWalker(active.Slot - actors.Count, out _, out _, out int generation) &&
+                    generation == active.Generation && !active.Body.RoadContact.Active)
+                {
+                    active.Body.ClearAuthoredAction();
+                    active.Body.SetMoving(true, true);
+                }
                 cooldown = CityPedestrianPersonalSpaceRules.CooldownSeconds;
             }
 
-            active = null;
+            active = default;
             clip = null;
             Reaction = CityPedestrianPersonalSpaceReaction.None;
         }

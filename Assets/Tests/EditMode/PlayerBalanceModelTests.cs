@@ -504,6 +504,80 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void StairContact_OneTripPerSwingAndStableGroundRequiredToRestart()
+        {
+            PlayerBalanceInput AtEdge(float leftPlant, float rightPlant, bool grounded = true) =>
+                new PlayerBalanceInput(1f, Vector2.zero, 0f, 0f, grounded, Vector2.up * 0.5f,
+                    false, Vector2.zero, leftPlant, rightPlant, 0.16f, false, false, Vector2.zero, false);
+
+            var model = new PlayerBalanceModel(Seed);
+            for (int i = 0; i < 120; i++) model.Advance(Frame, AtEdge(0.15f, 1f));
+            Assert.That(model.Stumbles, Is.EqualTo(1), "One boot hanging over the same nosing.");
+            model.Advance(Frame, AtEdge(1f, 0.15f));
+            Assert.That(model.Stumbles, Is.EqualTo(2), "The other foot has its own swing.");
+            for (int i = 0; i < 24; i++) model.Advance(Frame, AtEdge(1f, 1f));
+            model.Advance(Frame, AtEdge(0.15f, 1f));
+            Assert.That(model.Stumbles, Is.EqualTo(3), "A planted boot can trip on its next swing.");
+
+            model.Reset();
+            model.InjectPerturbation(new Vector2(3f, 0f));
+            model.Advance(Frame, PlayerBalanceInput.Quiet(1f));
+            Assert.That(model.StepActive, Is.True);
+            for (int i = 0; i < 120; i++)
+            {
+                model.Advance(Frame, AtEdge(0.15f, 1f, grounded: false));
+                model.Advance(Frame, PlayerBalanceInput.Quiet(1f));
+                Assert.That(model.Output.Step.Phase, Is.EqualTo(BalanceStepPhase.None));
+                Assert.That(model.Phase, Is.Not.EqualTo(BalancePhase.Toppling));
+            }
+
+            for (int i = 0; i < 20; i++) model.Advance(Frame, PlayerBalanceInput.Quiet(1f, false));
+            model.InjectPerturbation(new Vector2(3f, 0f));
+            model.Advance(Frame, PlayerBalanceInput.Quiet(1f));
+            Assert.That(model.StepActive, Is.True, "Real, stable support must rearm the catch.");
+        }
+
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void StairContact_StationaryCatchHasUsefulTravelAndEndsWithBothFeetFree(float direction)
+        {
+            var input = new PlayerBalanceInput(1f, Vector2.zero, 0f, 0f, true, Vector2.up * (0.55f * direction),
+                false, Vector2.zero, 1f, 1f, 0f, false, false, Vector2.zero, false);
+            var model = new PlayerBalanceModel(Seed);
+            model.InjectPerturbation(Vector2.up * direction);
+            int sequence = 0;
+            float contactTime = 0f;
+            bool landed = false;
+            bool released = false;
+            float stanceZ = 0f;
+            for (int i = 0; i < 60 * 30; i++)
+            {
+                model.Advance(Frame, input);
+                BalanceStepCommand step = model.Output.Step;
+                if (step.Phase == BalanceStepPhase.None)
+                {
+                    released |= landed;
+                    continue;
+                }
+                if (step.Sequence != sequence)
+                {
+                    sequence = step.Sequence;
+                    contactTime = 0f;
+                    Assert.That(Vector2.Distance(step.From, step.To), Is.GreaterThan(0.025f),
+                        "A stationary boot must not be lifted to land on the same spot.");
+                    stanceZ = step.Side == FootSide.Left ? model.RightFoot.y : model.LeftFoot.y;
+                }
+                if (step.Active)
+                    Assert.That(step.Side == FootSide.Left ? model.RightFoot.y : model.LeftFoot.y,
+                        Is.EqualTo(stanceZ).Within(0.0001f), "No fore/aft capsule drift was applied.");
+                contactTime += Frame;
+                Assert.That(contactTime, Is.LessThan(0.65f), "Includes both swing and landing hold.");
+                landed |= step.Phase == BalanceStepPhase.Landed;
+            }
+            Assert.That(released, Is.True, "Even with both clip plants held at one, the foot must release.");
+        }
+
+        [Test]
         public void Slope_AboveTwelveDegrees_NeverLatchesFall()
         {
             // The controller passes fallAllowed = false above

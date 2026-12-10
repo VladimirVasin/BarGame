@@ -604,6 +604,8 @@ namespace BarPromenade
             {
                 BeginRecoveryPoseTransition(0.24f);
             }
+            if (pose.Weight <= 0f && balanceStepPhase != BalanceStepPhase.None)
+                ReleaseBalanceStep();
             balancePose = pose;
         }
 
@@ -2822,106 +2824,59 @@ namespace BarPromenade
             torsoPitchFilter.Reset();
         }
 
-        private bool balanceStepWasActive;
-        private FootSide balanceStepSide;
-        private Vector3 balanceStepLandingWorld;
+        private int balanceStepSequence;
+        private BalanceStepPhase balanceStepPhase;
 
-        /// <summary>
-        /// Turns the balance model's recovery step into world targets for
-        /// the leg layer: the stepping boot arcs to where the model put
-        /// it, the stance boot holds its ground for the whole step, and a
-        /// boot that has landed stays where it landed until the clip
-        /// itself lifts it again.
-        /// </summary>
         private void UpdateBalanceStep()
         {
             PlayerBalanceStepPose step = balancePose.Step;
-            bool active = step.Active &&
-                          balancePose.Weight > 0f &&
-                          actorFacingTransform != null;
-            if (active)
+            if (step.Phase == BalanceStepPhase.None || balancePose.Weight <= 0f || actorFacingTransform == null)
             {
-                Vector3 forward = actorFacingTransform.forward;
-                forward.y = 0f;
-                forward = forward.sqrMagnitude > 0.0001f
-                    ? forward.normalized
-                    : Vector3.forward;
-                Vector3 right = Vector3.Cross(Vector3.up, forward);
-                float eased = Mathf.SmoothStep(0f, 1f, step.Progress);
-                Vector2 local = Vector2.Lerp(
-                    step.FromLocal,
-                    step.ToLocal,
-                    eased);
-                Vector3 world = actorFacingTransform.position +
-                                right * local.x +
-                                forward * local.y;
-                float lift = Mathf.Sin(step.Progress * Mathf.PI) * step.Lift;
-                layer.SetStepTarget(step.Side, world, lift);
-                balanceStepLandingWorld = actorFacingTransform.position +
-                                          right * step.ToLocal.x +
-                                          forward * step.ToLocal.y;
-
-                bool stepStarted = !balanceStepWasActive ||
-                                   balanceStepSide != step.Side;
-                if (stepStarted)
-                {
-                    // The stance boot holds the ground it was LAST solved
-                    // onto — the raw clip pose under it may be centimetres
-                    // away, and a lock taken there would jump the boot.
-                    FootSide stance = step.Side == FootSide.Left
-                        ? FootSide.Right
-                        : FootSide.Left;
-                    Transform stanceFoot = stance == FootSide.Left
-                        ? leftFootBone
-                        : rightFootBone;
-                    layer.ReleaseFoot(step.Side);
-                    if (layer.TryGetLastAnklePosition(
-                            stance,
-                            out Vector3 stancePosition))
-                    {
-                        layer.LockFoot(stance, stancePosition);
-                    }
-                    else if (stanceFoot != null)
-                    {
-                        layer.LockFoot(stance, stanceFoot.position);
-                    }
-                }
-
-                balanceStepWasActive = true;
-                balanceStepSide = step.Side;
+                if (balanceStepPhase != BalanceStepPhase.None) ReleaseBalanceStep();
                 return;
             }
 
-            if (balanceStepWasActive)
+            Vector3 forward = Vector3.ProjectOnPlane(actorFacingTransform.forward, Vector3.up).normalized;
+            if (forward == Vector3.zero) forward = Vector3.forward;
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            bool entered = balanceStepSequence != step.Sequence || balanceStepPhase != step.Phase;
+            balanceStepSequence = step.Sequence;
+            balanceStepPhase = step.Phase;
+            if (step.Active)
             {
-                // Landed: the boot keeps the spot the step put it on until
-                // the clip swings it, and the stance boot is free again.
+                if (entered)
+                {
+                    // Lock the stance where the previous solve actually left it.
+                    FootSide stance = step.Side == FootSide.Left ? FootSide.Right : FootSide.Left;
+                    layer.ReleaseFoot(step.Side);
+                    if (layer.TryGetLastAnklePosition(stance, out Vector3 position))
+                        layer.LockFoot(stance, position);
+                    else
+                    {
+                        Transform bone = stance == FootSide.Left ? leftFootBone : rightFootBone;
+                        if (bone != null) layer.LockFoot(stance, bone.position);
+                    }
+                }
+
+                Vector2 local = Vector2.Lerp(step.FromLocal, step.ToLocal, Mathf.SmoothStep(0f, 1f, step.Progress));
+                Vector3 world = actorFacingTransform.position + right * local.x + forward * local.y;
+                layer.SetStepTarget(step.Side, world, Mathf.Sin(step.Progress * Mathf.PI) * step.Lift);
+                return;
+            }
+
+            if (entered)
+            {
+                // Only FinishStep can issue Landed. Losing the ground,
+                // sobering up or handing the rig off never plants a boot.
                 layer.ClearStepTarget();
                 layer.ReleaseFoot(FootSide.Left);
                 layer.ReleaseFoot(FootSide.Right);
-                if (balancePose.Weight > 0f)
-                {
-                    layer.LockFoot(balanceStepSide, balanceStepLandingWorld);
-                }
-
-                balanceStepWasActive = false;
+                Vector2 local = step.ToLocal;
+                layer.LockFoot(step.Side, actorFacingTransform.position + right * local.x + forward * local.y);
             }
 
-            if (layer.IsFootLocked(FootSide.Left) && footPlantLeft < 0.5f)
-            {
-                layer.ReleaseFoot(FootSide.Left);
-            }
-
-            if (layer.IsFootLocked(FootSide.Right) && footPlantRight < 0.5f)
-            {
-                layer.ReleaseFoot(FootSide.Right);
-            }
-
-            if (balancePose.Weight <= 0f)
-            {
-                layer.ReleaseFoot(FootSide.Left);
-                layer.ReleaseFoot(FootSide.Right);
-            }
+            float plant = step.Side == FootSide.Left ? footPlantLeft : footPlantRight;
+            if (plant < 0.5f) layer.ReleaseFoot(step.Side);
         }
 
         private void ReleaseBalanceStep()
@@ -2929,7 +2884,7 @@ namespace BarPromenade
             layer.ClearStepTarget();
             layer.ReleaseFoot(FootSide.Left);
             layer.ReleaseFoot(FootSide.Right);
-            balanceStepWasActive = false;
+            balanceStepPhase = BalanceStepPhase.None;
         }
 
         private void CaptureStatusBones()
