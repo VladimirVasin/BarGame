@@ -118,12 +118,12 @@ namespace BarPromenade.Tests.PlayMode
             var northBus = city.Bus.GetVehicle(4);
             // Recorded 2026-11-15: route 02 waits behind car 1, route 03
             // behind car 2, at the foot of the eastern hillside. Rewind the
-            // queues to their approaches: once both noses enter the narrow
-            // lane shifts, neither can safely drive forward through the other.
+            // queues to their approaches so both directions must clear their turns.
             float southApproach = PlaceCar(southCar, new Vector3(78.10502f, 6.83802f, -133.7672f));
             float northApproach = PlaceCar(northCar, new Vector3(78.051216f, 6.978259f, -147.432114f));
-            PlaceBus(southBus, "bus:junction:9:1:right-wide:8:1:9:0:route-02:84", 16.66601f, southApproach);
-            PlaceBus(northBus, "bus-route:default-coastal:route-03:link:4", 21.26222f, northApproach);
+            const float initialQueueGap = 2.5f;
+            PlaceBus(southBus, "bus:junction:9:1:right-wide:8:1:9:0:route-02:84", 16.66601f, southApproach + initialQueueGap);
+            PlaceBus(northBus, "bus-route:default-coastal:route-03:link:4", 21.26222f, northApproach + initialQueueGap);
             Physics.SyncTransforms();
             float southTravel = 0f, northTravel = 0f, southBusTravel = 0f, northBusTravel = 0f;
             foreach (var bus in new[] { southBus, northBus })
@@ -168,7 +168,8 @@ namespace BarPromenade.Tests.PlayMode
                 }
             }
             Assert.That(southTravel, Is.GreaterThan(southApproach + 12f), "South queue leader must clear the junction.");
-            Assert.That(northTravel, Is.GreaterThan(northApproach + 12f), "North queue leader must clear the junction.");
+            Assert.That(northTravel, Is.GreaterThan(northApproach + 12f), "North queue leader must clear the junction. " +
+                $"02: {DescribeTraffic(southBus)}. 03: {DescribeTraffic(northBus)}.");
             Assert.That(southBusTravel, Is.GreaterThan(southApproach + 12f), "Route 02 must resume.");
             Assert.That(northBusTravel, Is.GreaterThan(northApproach + 12f), "Route 03 must resume.");
 
@@ -267,28 +268,30 @@ namespace BarPromenade.Tests.PlayMode
             city.Player.Motor.SetInputEnabled(false);
             const string turn02 = "bus:junction:9:1:right-wide:8:1:9:0:route-02:84";
             const string turn03 = "bus-route:default-coastal:route-03:link:4";
-            // The November 28 log ends with both noses committed at these stations.
+            const float sharedTurn02 = 20f;
+            const float sharedTurn03 = 36f;
+            // Use the remaining physical crossing of the revised paths at the east slope.
             // Start upstream, then repeat with 03 already entering while 02 is still away.
             foreach (var approach in new[] {
                 (rewind02: 30f, rewind03: 30f, distant: false, timeJump: false),
                 (rewind02: 45f, rewind03: 3f, distant: true, timeJump: false),
                 (rewind02: 0f, rewind03: 0f, distant: false, timeJump: true) })
             {
-                city.Player.Motor.Teleport(approach.distant ? new Vector3(0f, 5f, 180f) : new Vector3(81f, 6.3f, -143.8f));
+                city.Player.Motor.Teleport(approach.distant ? new Vector3(0f, 5f, 180f) : new Vector3(72f, 6.3f, -145f));
                 if (approach.timeJump)
                 {
                     // A clock jump can put both timetable phases inside the recorded
                     // conflict. Only one may occupy the street until it is clear.
-                    SeekDetached(route02, turn02, 31.0719f);
-                    SeekDetached(route03, turn03, 26.1974f);
+                    SeekDetached(route02, turn02, sharedTurn02);
+                    SeekDetached(route03, turn03, sharedTurn03);
                     CityBusDirector.RejoinTrafficAfterTimeJump(city.BusVehicles);
                     Assert.That(route02.Actor.OccupiesRoad, Is.True);
                     Assert.That(route03.Actor.OccupiesRoad, Is.False);
                 }
                 else
                 {
-                    PlaceBus(route02, turn02, 31.0719f, approach.rewind02);
-                    PlaceBus(route03, turn03, 26.1974f, approach.rewind03);
+                    PlaceBus(route02, turn02, sharedTurn02, approach.rewind02);
+                    PlaceBus(route03, turn03, sharedTurn03, approach.rewind03);
                 }
                 Physics.SyncTransforms();
                 float start02 = route02.DistanceAlongLoop, start03 = route03.DistanceAlongLoop;
@@ -345,7 +348,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return LoadProductionCity();
             Time.timeScale = 0f;
             var cases = new[] {
-                (line: 1, link: "bus:road:3:11:2:11:route-01:56", along: 5.1742f),
+                (line: 1, link: "bus:road:3:11:2:11:route-01:54", along: 5.1742f),
                 (line: 3, link: "bus:junction:13:2:left:12:2:13:3:route-02:9", along: 5.8576f),
                 (line: 3, link: "bus:junction:13:4:left:13:3:12:4:route-02:13", along: 2.6284f)
             };

@@ -381,9 +381,8 @@ namespace BarPromenade
         private static void ReadPath(Vehicle v, LastRouteCarDriver driver, Bounds bounds)
         {
             if (driver == null || !driver.IsDriving || driver.Model == null || driver.HasArrived) return;
-            // Wide junction links include both lane shifts. A speed-based 18 m
-            // horizon loses the far exit when slowing, allowing opposing cars to
-            // enter the same manoeuvre before either sees the conflict.
+            // A speed-based horizon loses the far exit when slowing. Keep
+            // enough of the route to see a crossing before committing to it.
             for (float d = SampleSpacing; d <= CarPredictionReach && v.Count < SampleCapacity; d += SampleSpacing)
             {
                 driver.Model.Path.Sample(driver.Distance + d, out var p, out var f);
@@ -467,16 +466,20 @@ namespace BarPromenade
                 for (int a = 0; a < own.Count && a * SampleSpacing <= Mathf.Min(actual, conflict + SampleSpacing); a++)
                 {
                     float along = a * SampleSpacing;
-                    if (along < actual && own.Samples[a].Overlaps(other.Samples[0]))
+                    // Crossing footprints can meet between samples. Keep one
+                    // interval clear even when the other vehicle is stationary.
+                    float crossing = Mathf.Max(0f, along - SampleSpacing);
+                    float occupied = sameWay ? along : crossing;
+                    if (occupied < actual && own.Samples[a].Overlaps(other.Samples[0]))
                     {
-                        actual = along;
+                        actual = occupied;
                         queued = other.Queued;
                     }
-                    if (!forecast || along >= conflict || along >= actual) continue;
+                    if (!forecast || crossing >= conflict || crossing >= actual) continue;
                     for (int b = 1; b < other.Count; b++)
                         if (own.Samples[a].Overlaps(other.Samples[b]))
                         {
-                            conflict = along;
+                            conflict = crossing;
                             break;
                         }
                 }

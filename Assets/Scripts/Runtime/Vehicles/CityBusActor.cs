@@ -139,6 +139,7 @@ namespace BarPromenade
         private CityBusBlockerKind blockingRoadUser;
         internal bool IsHeldByVehicle => MotionState == CityBusMotionState.Yielding && speed < .02f &&
             blockingRoadUser is CityBusBlockerKind.BusBody or CityBusBlockerKind.AmbientCar or CityBusBlockerKind.CanneryTruck;
+        internal bool IsHeldByAmbientCar => IsHeldByVehicle && blockingRoadUser == CityBusBlockerKind.AmbientCar;
         public bool IsBraking { get; private set; }
         public CityBusMotionState MotionState { get; private set; } =
             CityBusMotionState.Dormant;

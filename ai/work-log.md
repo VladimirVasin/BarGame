@@ -13,6 +13,8 @@ Street smoking layers the balcony props, hand contacts and shared wind-driven ex
 
 The inventory scrolls by row independently of selection. The pack tile, details and inspection show remaining cigarettes. The right-hand overlay carries the cigarette through the bench timeline and keeps each drawing contact longer. Hand equipment clears before other interactions. The bottle stays in inventory with its existing fill, and the cigarette is released to the ground. The extended `LiveCity_SmokesWhileWalkingAndDiscardsOnce` verified the pack badge, wheel and thumb scrolling, click selection, seated draw and stand, early discard, and bottle stow with one interaction press. Pack and seated contact frames reviewed.
 
+The City bus and sedan paths meet their right-lane tangents with a compact arc. The shared baked routes and map overlay follow that arc. Route 01 uses a shorter leg with the same platforms. The older illustration falls back to the live scheme. Sedans leave a sample interval beside a crossing vehicle even after it stops. A bus held by a sedan yields its reservation when the crossing vehicle's full exit is clear. `DistrictNetwork_ClosesEachLineAndServesItsTransfers` checked the approach envelopes. `LiveCity_OpposingBusesWaitOutsideTheWholeTurn` and `LiveCity_AmbientTrafficClearsEastSlopeJunctionQueue` verified passage. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` verified both doors at every platform.
+
 ## 2026-12-09
 
 Outdoor cameras share wind-driven 3D fog and depth-clipped compositing. Local lamps scatter through the same density. The shared setting restores each area's particle fog. `OutdoorVolumetricFogProfiles` passed on Metal. City day/night, the tunnel, balcony/room and mountain frames were reviewed.

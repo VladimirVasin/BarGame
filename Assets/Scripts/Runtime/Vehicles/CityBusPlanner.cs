@@ -9,7 +9,7 @@ namespace BarPromenade
     /// <summary>
     /// Builds one immutable right-hand Route 01 through every actual district
     /// point of interest and the player home. It retains only full-body-clear
-    /// straights, six-metre left arcs and two-edge wide-right macros; at signal
+    /// straights, six-metre left arcs and two-edge right turns; at signal
     /// nodes the inflated vehicle envelope must also clear both static poles.
     /// </summary>
     public static partial class CityBusPlanner

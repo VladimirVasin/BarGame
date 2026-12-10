@@ -9,6 +9,36 @@ namespace BarPromenade.Tests.EditMode
     {
         private const float GeometryTolerance = 0.001f;
 
+        private static void AssertRightTurnUsesItsLane(CityLayout layout, CityBusPlan line, CityBusRouteLink link)
+        {
+            // The tail of a midibus swings within the junction approaches. Beyond
+            // this envelope, an oncoming vehicle must have its full lane available.
+            const float approachLimit = 10f;
+            Vector3 junction = layout.GetNodeWorldPosition(link.JunctionNode);
+            Vector3 incoming = Vector3.ProjectOnPlane(link.Samples[0].Forward, Vector3.up).normalized;
+            Vector3 outgoing = Vector3.ProjectOnPlane(link.Samples[link.Samples.Count - 1].Forward, Vector3.up).normalized;
+            Vector3 incomingRight = Vector3.Cross(Vector3.up, incoming);
+            Vector3 outgoingRight = Vector3.Cross(Vector3.up, outgoing);
+            foreach (CityBusPathSample sample in link.Samples)
+            {
+                Vector3 center = sample.Position - junction;
+                Assert.That(Vector3.Dot(center, incomingRight), Is.GreaterThanOrEqualTo(line.LaneCenterOffset - .01f), link.Id);
+                Assert.That(Vector3.Dot(center, outgoingRight), Is.GreaterThanOrEqualTo(line.LaneCenterOffset - .01f), link.Id);
+                Vector3 forward = Vector3.ProjectOnPlane(sample.Forward, Vector3.up).normalized;
+                Vector3 right = Vector3.Cross(Vector3.up, forward);
+                for (int end = -1; end <= 1; end += 2)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 corner = center + forward * (end * line.Vehicle.InflatedLength * .5f) +
+                        right * (side * line.Vehicle.InflatedWidth * .5f);
+                    if (Vector3.Dot(corner, incoming) < -approachLimit)
+                        Assert.That(Vector3.Dot(corner, incomingRight), Is.GreaterThanOrEqualTo(0f), link.Id);
+                    if (Vector3.Dot(corner, outgoing) > approachLimit)
+                        Assert.That(Vector3.Dot(corner, outgoingRight), Is.GreaterThanOrEqualTo(0f), link.Id);
+                }
+            }
+        }
+
         [Test]
         public void DistrictNetwork_ClosesEachLineAndServesItsTransfers()
         {
@@ -63,6 +93,8 @@ namespace BarPromenade.Tests.EditMode
                     Assert.That(Vector3.Distance(link.Samples[link.Samples.Count - 1].Position,
                         next.Samples[0].Position), Is.LessThan(.15f), link.Id);
                     Assert.That(link.Clearance.IsClear, Is.True, link.Id);
+                    if (link.Kind == CityBusRouteLinkKind.RightTurn)
+                        AssertRightTurnUsesItsLane(layout, line, link);
                     if (line.Number == 1)
                         Assert.That(link.Samples.Max(p => p.Position.x), Is.LessThanOrEqualTo(westEdge + layout.RoadWidth));
                     if (line.Number == 2)
@@ -448,7 +480,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void Turns_RetainClearWideArcsAndRejectTightRights()
+        public void Turns_RetainClearArcsAndRejectTightRights()
         {
             CreateContext(
                 out CityLayout layout,

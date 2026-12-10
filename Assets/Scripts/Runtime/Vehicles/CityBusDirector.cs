@@ -651,11 +651,11 @@ namespace BarPromenade
                 float hold = conflictZones.HoldDistance(LineIndex, station, otherVehicle.LineIndex,
                     otherVehicle.DistanceAlongLoop, lookAhead, approachingWithPriority, out float exit);
                 if (hold >= obstacle.ForwardClearance) continue;
-                // A queue can already straddle an entrance. Let the bus across its
-                // nose finish if the stationary hull leaves the whole exit open.
-                // Longer passages retain their reservation and the ordinary body brake.
+                // A queue can straddle an entrance, with either a bus or a
+                // sedan at its head. Let crossing traffic clear if the held
+                // bus leaves the entire exit open. Actual bodies still stop us.
                 if (nearby && other.Speed < .08f && exit <= 2f * MinimumObstacleLookAhead &&
-                    other.TryGetBodyClearance(actor.TrafficHullAt(0), 2f, out _) &&
+                    (other.IsHeldByAmbientCar || other.TryGetBodyClearance(actor.TrafficHullAt(0), 2f, out _)) &&
                     !actor.TryGetBodyClearance(body, exit, out _)) continue;
                 obstacle = new CityBusObstacleState(true, hold, CityBusBlockerKind.BusPrediction, other.Position, routeId, i, other);
             }

@@ -766,9 +766,10 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   `CityAmbientTraffic`: four circulating City/Ridge sedans and one pooled pass-by.
   After 35–55 s it seeks a clear hidden entry 40–66 m away with a
   lane passing within 20 m of the hero. It returns to the pool past 80 m when hidden.
-  Fixed drivers, axle pitch, 40m forecasts. Buses/sedans read curvature, brake
-  with local sound, and press the hub to warn while blocked. Their obstacle probes exclude the road surface and its paint. Queues release
-  crossings. Sedan boarding/island/tunnel/exit absent. Two near beam pairs.
+  Fixed drivers, axle pitch, 40m forecasts. Sedans share the bus lane geometry
+  with right turns tangent to their lane. Buses/sedans read curvature, brake
+  with local sound and press the horn when blocked. Probes ignore road and paint.
+  Queues leave room for crossing sweeps. Sedan boarding/island/tunnel/exit absent. Two near beam pairs.
   Ridge:4 lit bays/silent sedan. Working/Residential:4 empty bays each,
   through aisles; shared grade/grass/nav/City map.
   Persistent `city.pedestrian.NN` keeps model/face/hair/clothes as IDs grow. Six library residents stay local.
@@ -897,7 +898,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Each bus serves its ordered stops and opens both doors for a ten-second dwell.
   Offscreen buses keep the same route and clock. Models bind in fog and release at 92 m
   once transfers finish and the hero leaves. Nearby buses keep their driver, cabin and riders.
-  Buses wait outside a shared turn until the other bus clears it.
+  Right turns connect lane tangents with a checked 4.5 m arc. Buses wait
+  outside a shared turn until the other bus clears it.
   Suspension, wheel/steering articulation, button travel, driver hands/look, the
   door timeline, a synthesized engine loop and night-scaled head, tail and cabin
   emission reset with the pool. Two shadowless Spots use the sedan's City

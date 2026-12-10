@@ -33,12 +33,12 @@ namespace BarPromenade
             }
 
             List<CityBusPathSample> samples =
-                CreateWideRightTurnSamples(
+                CreateRightTurnSamples(
                     layout,
                     incoming,
                     outgoing,
                     laneCenterOffset,
-                    out float laneShiftRadius);
+                    out float approachRadius);
             var allowed = new List<Rect>
             {
                 GetCarriagewayRect(layout, incoming.RoadEdge),
@@ -64,7 +64,8 @@ namespace BarPromenade
                 clearance);
             float minimumRadius = Mathf.Min(
                 RightTurnRadius,
-                laneShiftRadius);
+                approachRadius);
+            // The existing ID names the two-edge link in the baked routes.
             string id = ManeuverId(incoming, outgoing, "right-wide");
             if (minimumRadius + GeometryTolerance >=
                     vehicle.MinimumBodyCenterTurnRadius &&
@@ -239,52 +240,26 @@ namespace BarPromenade
         }
 
         private static List<CityBusPathSample>
-            CreateWideRightTurnSamples(
+            CreateRightTurnSamples(
                 CityLayout layout,
                 DirectedStreet incoming,
                 DirectedStreet outgoing,
                 float laneCenterOffset,
-                out float minimumLaneShiftRadius)
+                out float minimumApproachRadius)
         {
             var result = new List<CityBusPathSample>();
             Vector3 junction = layout.GetNodeWorldPosition(incoming.To);
             junction.y += CityStreetSurfacePlanner.RoadTop;
             float halfRoad = layout.RoadWidth * 0.5f;
-            float cornerOffset = halfRoad - TurnTangentInset;
+            // Intersect the two right-lane tangents before offsetting the arc.
+            // Starting and ending on the lane removes the previous swing to the centre line.
+            float tangentOffset = RightTurnRadius + laneCenterOffset;
 
             Vector3 start = GetDeparturePosition(layout, incoming);
             start = AlignToJunctionMouth(layout, incoming, start, junction);
-            Vector3 incomingTangent = junction -
-                (incoming.Forward * cornerOffset);
-            float incomingShiftLength = Vector3.Dot(
-                incomingTangent - start,
-                incoming.Forward);
-            float incomingShiftAngle = CalculateLaneShiftAngle(
-                incomingShiftLength,
-                laneCenterOffset);
-            float incomingShiftRadius = CalculateLaneShiftRadius(
-                incomingShiftLength,
-                incomingShiftAngle);
-
-            AppendTurnArc(
-                result,
-                start,
-                incoming.Forward,
-                true,
-                incomingShiftRadius,
-                incomingShiftAngle);
-            CityBusPathSample firstShift = result[result.Count - 1];
-            AppendTurnArc(
-                result,
-                firstShift.Position,
-                firstShift.Forward,
-                false,
-                incomingShiftRadius,
-                incomingShiftAngle);
-            AppendLinearCorrection(
-                result,
-                incomingTangent,
-                incoming.Forward);
+            Vector3 incomingTangent = junction - incoming.Forward * tangentOffset +
+                incoming.Right * laneCenterOffset;
+            AppendLinear(result, start, incomingTangent, incoming.Forward);
             int incomingEndIndex = result.Count - 1;
 
             AppendTurnArc(
@@ -294,8 +269,8 @@ namespace BarPromenade
                 false,
                 RightTurnRadius,
                 Mathf.PI * 0.5f);
-            Vector3 outgoingTangent = junction +
-                (outgoing.Forward * cornerOffset);
+            Vector3 outgoingTangent = junction + outgoing.Forward * tangentOffset +
+                outgoing.Right * laneCenterOffset;
             AppendLinearCorrection(
                 result,
                 outgoingTangent,
@@ -304,38 +279,7 @@ namespace BarPromenade
 
             Vector3 end = GetArrivalPosition(layout, outgoing);
             end = AlignToJunctionMouth(layout, outgoing, end, junction);
-            float outgoingShiftLength = Vector3.Dot(
-                end - outgoingTangent,
-                outgoing.Forward);
-            float outgoingShiftAngle = CalculateLaneShiftAngle(
-                outgoingShiftLength,
-                laneCenterOffset);
-            float outgoingShiftRadius = CalculateLaneShiftRadius(
-                outgoingShiftLength,
-                outgoingShiftAngle);
-            minimumLaneShiftRadius = Mathf.Min(
-                incomingShiftRadius,
-                outgoingShiftRadius);
-            CityBusPathSample turnEnd = result[result.Count - 1];
-            AppendTurnArc(
-                result,
-                turnEnd.Position,
-                turnEnd.Forward,
-                false,
-                outgoingShiftRadius,
-                outgoingShiftAngle);
-            CityBusPathSample secondShift = result[result.Count - 1];
-            AppendTurnArc(
-                result,
-                secondShift.Position,
-                secondShift.Forward,
-                true,
-                outgoingShiftRadius,
-                outgoingShiftAngle);
-            AppendLinearCorrection(
-                result,
-                end,
-                outgoing.Forward);
+            AppendLinear(result, outgoingTangent, end, outgoing.Forward);
             ApplyRoadGrade(
                 result,
                 0,
@@ -355,9 +299,8 @@ namespace BarPromenade
                 junction + (outgoing.Forward * halfRoad),
                 end,
                 outgoing.Forward);
-            minimumLaneShiftRadius = Mathf.Min(minimumLaneShiftRadius,
-                WarpCurvedStreetSamples(layout, incoming, result, 0, incomingEndIndex, incoming.To));
-            minimumLaneShiftRadius = Mathf.Min(minimumLaneShiftRadius,
+            minimumApproachRadius = Mathf.Min(
+                WarpCurvedStreetSamples(layout, incoming, result, 0, incomingEndIndex, incoming.To),
                 WarpCurvedStreetSamples(layout, outgoing, result, turnEndIndex, result.Count - 1, outgoing.From));
             RebuildSampleDistances(result);
             return result;
@@ -476,31 +419,6 @@ namespace BarPromenade
                     sample.Forward,
                     distance);
             }
-        }
-
-        private static float CalculateLaneShiftAngle(
-            float length,
-            float lateralOffset)
-        {
-            if (length <= GeometryTolerance ||
-                lateralOffset <= GeometryTolerance)
-            {
-                return 0f;
-            }
-
-            return 2f * Mathf.Atan(lateralOffset / length);
-        }
-
-        private static float CalculateLaneShiftRadius(
-            float length,
-            float angle)
-        {
-            if (angle <= GeometryTolerance)
-            {
-                return float.PositiveInfinity;
-            }
-
-            return length / (2f * Mathf.Sin(angle));
         }
 
         private static void AppendTurnArc(
