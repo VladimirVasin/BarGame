@@ -86,6 +86,7 @@ namespace BarPromenade
             root.transform.SetParent(city.transform, false);
             var ambient = root.AddComponent<CityAmbientPedestrians>();
             ambient.city = city;
+            city.Pedestrians.VehicleTraffic.Street = ambient;
             ambient.hero = city.Player.GameObject.transform;
             var playerBody = ambient.hero.GetComponent<CharacterController>();
             ambient.heroRadius = playerBody != null ? playerBody.radius : .32f;
@@ -208,6 +209,11 @@ namespace BarPromenade
                 }
                 body.MinimumEvaluationInterval = city.Visibility.CanChangeAmbientBodyAt(position) ? 1f / 8f :
                     distanceSquared < 15f * 15f ? 0f : 1f / 15f;
+                if (body.RoadContact.Advance(step, CityAmbientWalking.Radius, body))
+                {
+                    contacts[index] = new CityAmbientWalking.Contact(walker.Encounter, body.transform.position, CityAmbientWalking.Radius);
+                    continue;
+                }
                 if (walker.Basketball != null) continue;
                 if (walker.Walk.IsChild && AdvancePlayground(index, ref walker, body, step, daylight))
                     continue;

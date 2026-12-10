@@ -15,18 +15,32 @@ namespace BarPromenade
         private bool hasVehicleRefuge;
         private float refugeRetry;
         private float vehicleMoveBlocked;
+        private CityPedestrianVehicleTraffic crossingReservation;
         private int crossingExit = -1;
         private bool crossingCommitted;
         private float crossingCheckDelay;
 
-        public bool IsYieldingToVehicle { get; private set; }
+        private bool yieldingToVehicle;
+        public bool IsYieldingToVehicle
+        {
+            get => yieldingToVehicle || presentation != null && presentation.RoadContact.Active;
+            private set => yieldingToVehicle = value;
+        }
         public bool IsWaitingToCross { get; private set; }
         public bool IsCrossingRoad => crossingCommitted && crossingExit >= 0;
         public bool IsReturningFromVehicle { get; private set; }
-        public Vector3 VehicleReturnPosition { get; private set; }
+        private Vector3 returnBeforeYield;
+        public Vector3 VehicleReturnPosition
+        {
+            get => !yieldingToVehicle && presentation != null && presentation.RoadContact.Active
+                ? presentation.RoadContact.Origin : returnBeforeYield;
+            private set => returnBeforeYield = value;
+        }
 
         private void ClearCrossing()
         {
+            crossingReservation?.ReleaseExit(transform, crossing: true);
+            crossingReservation = null;
             crossingExit = -1;
             crossingCommitted = false;
             IsWaitingToCross = false;
@@ -71,11 +85,21 @@ namespace BarPromenade
             }
             crossingCheckDelay -= deltaTime;
             if (IsWaitingToCross && crossingCheckDelay > 0f) return true;
-            IsWaitingToCross = traffic != null && traffic.BlocksCrossing(Position, plan.Nodes[crossingExit].Position, agentRadius, speed);
+            Vector3 exit = plan.Nodes[crossingExit].Position;
+            IsWaitingToCross = traffic != null && (traffic.BlocksCrossing(Position, exit, agentRadius, speed) ||
+                !traffic.ExitAvailable(transform, exit, agentRadius) || !FreeCrossingExit(exit));
+            if (!IsWaitingToCross && traffic != null)
+            {
+                crossingReservation = traffic;
+                traffic.ReserveExit(transform, exit, agentRadius, crossing: true);
+            }
             crossingCheckDelay = .2f;
             crossingCommitted = !IsWaitingToCross;
             return IsWaitingToCross;
         }
+
+        private bool FreeCrossingExit(Vector3 exit) =>
+            walkableArea.Contains(exit, agentRadius) && ClearVehicleWalkCapsule(exit, exit, false);
 
         // Keep the graph state and wait/bench/resident destination intact. An
         // excursion owns movement until the actor has walked back to its feet.

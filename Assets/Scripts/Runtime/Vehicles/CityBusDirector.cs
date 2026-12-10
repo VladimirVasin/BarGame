@@ -67,6 +67,7 @@ namespace BarPromenade
         private IReadOnlyList<CityBusDirector> network;
         private CityBusConflictZones conflictZones;
         private CityGameRoot city;
+        private readonly CityRoadContact roadContact = new();
         private float backgroundTime;
         private CityBusTimetable timetable;
         private double detachedPhase = double.NaN;
@@ -465,7 +466,7 @@ namespace BarPromenade
                 RefreshInitialApproach();
                 actor.Advance(
                     safeDeltaTime,
-                    ResolveObstacleState(),
+                    ResolveObstacleState(safeDeltaTime),
                     GetNightFactor(),
                     GetRainIntensity());
                 RefreshInitialApproach();
@@ -538,7 +539,7 @@ namespace BarPromenade
                 actor.RoadFeedbackAudible = actor.HasPlayerPassenger || distance < CityRoadVehicleFeedback.AudibleDistance;
                 actor.CirculationSpeedFactor = CirculationPace();
                 detachedPhase = double.NaN;
-                actor.Advance(deltaTime + backgroundTime, ResolveObstacleState(), GetNightFactor(), GetRainIntensity());
+                actor.Advance(deltaTime + backgroundTime, ResolveObstacleState(deltaTime), GetNightFactor(), GetRainIntensity());
                 backgroundTime = 0f;
                 return;
             }
@@ -1021,7 +1022,7 @@ namespace BarPromenade
             }
         }
 
-        internal CityBusObstacleState ResolveObstacleState()
+        internal CityBusObstacleState ResolveObstacleState(float contactDelta = 0f)
         {
             float lookAhead = Mathf.Max(
                 MinimumObstacleLookAhead,
@@ -1030,15 +1031,22 @@ namespace BarPromenade
             AccumulateOtherBuses(lookAhead, ref obstacle);
             CanneryTraffic?.AccumulateObstacle(actor, lookAhead, ref obstacle);
             city?.AmbientTraffic?.AccumulateObstacle(actor, lookAhead, ref obstacle);
+            if (city != null && city.IntoxicationStatus != null &&
+                city.IntoxicationStatus.TryGetFallenRoadHull(out var fallen) &&
+                (fallen.Centre - actor.Position).sqrMagnitude < 50f * 50f &&
+                actor.TryGetBodyClearance(fallen, Mathf.Min(lookAhead, obstacle.ForwardClearance), out float clearance) &&
+                clearance < obstacle.ForwardClearance)
+                obstacle = new CityBusObstacleState(true, clearance, CityBusBlockerKind.Player, fallen.Centre, "player");
+            actor.AccumulateRoadObstacle(lookAhead, ref obstacle);
+            bool contacts = contactDelta > 0f && city?.Pedestrians?.VehicleTraffic != null && actor.IsSpawned &&
+                actor.CurrentStopIndex < 0 && !actor.HasServiceHold;
+            if (contactDelta > 0f) roadContact.Begin(contactDelta, actor.Speed,
+                contacts && obstacle.ForwardClearance > CityBusActor.ObstacleStopPadding + .15f);
             if (!actor.HasPlayerPassenger)
             {
                 float playerRadius = GetPlayerRadius();
-                CheckWalker(
-                    player.position,
-                    playerRadius,
-                    lookAhead,
-                    ref obstacle, CityBusBlockerKind.Player, "player");
-                if (playerVelocity.sqrMagnitude > 0.0001f)
+                bool creepingAtPlayer = ActualWalker(player.position, playerRadius, CityBusBlockerKind.Player, "player", -1, -1);
+                if (!creepingAtPlayer && playerVelocity.sqrMagnitude > 0.0001f)
                 {
                     CheckWalker(
                         player.position +
@@ -1061,13 +1069,10 @@ namespace BarPromenade
                     int resident = pedestrians.ResidentAtSlot(index);
                     string pedestrianId = resident >= 0 ? "resident" : "pedestrian_slot";
                     int pedestrianIndex = resident >= 0 ? resident : index;
-                    CheckWalker(
-                        pedestrian.Position,
-                        pedestrian.AgentRadius,
-                        lookAhead,
-                        ref obstacle, CityBusBlockerKind.Pedestrian, pedestrianId, pedestrianIndex);
+                    bool creepingAtResident = ActualWalker(pedestrian.Position, pedestrian.AgentRadius,
+                        CityBusBlockerKind.Pedestrian, pedestrianId, pedestrianIndex, index);
                     Vector3 velocity = pedestrian.TrafficVelocity;
-                    if (velocity.sqrMagnitude > .0001f)
+                    if (!creepingAtResident && velocity.sqrMagnitude > .0001f)
                         CheckWalker(pedestrian.Position + velocity * PedestrianPredictionSeconds,
                             pedestrian.AgentRadius, lookAhead, ref obstacle,
                             CityBusBlockerKind.PedestrianPrediction, pedestrianId, pedestrianIndex);
@@ -1076,12 +1081,27 @@ namespace BarPromenade
                 if (street != null && street.ActiveCount > 0)
                     for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
                         if (street.TryGetWalker(i, out var feet, out _, out int encounter))
-                            CheckWalker(feet, CityAmbientWalking.Radius, lookAhead, ref obstacle,
-                                CityBusBlockerKind.Pedestrian, "ambient_walker", encounter);
+                            ActualWalker(feet, CityAmbientWalking.Radius, CityBusBlockerKind.Pedestrian, "ambient_walker", encounter, -2 - i);
             }
 
-            actor.AccumulateRoadObstacle(lookAhead, ref obstacle);
             return obstacle;
+
+            bool ActualWalker(Vector3 feet, float radius, CityBusBlockerKind kind, string id, int index, int slot)
+            {
+                var person = CityBusObstacleState.Clear;
+                CheckWalker(feet, radius, lookAhead, ref person, kind, id, index);
+                if (!person.MustStop) return false;
+                if (contacts)
+                {
+                    float padding = CityBusActor.ObstacleStopPadding;
+                    float travel = roadContact.Travel(city, actor.transform, actor.LocalVisualBounds, actor.ContactPath,
+                        feet, radius, slot, Mathf.Max(0f, person.ForwardClearance - padding));
+                    if (roadContact.Creeping)
+                        person = new CityBusObstacleState(true, travel + padding, kind, feet, id, index);
+                }
+                if (person.ForwardClearance < obstacle.ForwardClearance) obstacle = person;
+                return contacts && roadContact.Creeping;
+            }
         }
 
         private void RefreshInitialApproach()
@@ -1265,6 +1285,7 @@ namespace BarPromenade
 
         private void ReleaseActor(bool forcePassengerCleanup, bool preserveRoute = false)
         {
+            roadContact.Reset();
             if (actor != null && actor.HasRoutePhase)
             {
                 if (forcePassengerCleanup)

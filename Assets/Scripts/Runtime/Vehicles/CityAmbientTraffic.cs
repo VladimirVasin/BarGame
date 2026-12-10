@@ -58,6 +58,7 @@ namespace BarPromenade
             internal readonly Light[] Beams;
             internal readonly LastRouteCarAudio Audio;
             internal readonly LastRouteCarDriveProfile Profile;
+            internal readonly CityRoadContact Contact = new();
             internal readonly CityRoadObstacleProbe ObstacleProbe = new CityRoadObstacleProbe();
             internal readonly CityRoadObstacleProbe.SamplePath SampleAhead;
             internal readonly CityRoadVehicleFeedback Feedback;
@@ -241,7 +242,7 @@ namespace BarPromenade
                 float step = Mathf.Min(.05f, remaining);
                 remaining -= step;
                 ReadVehicles();
-                for (int i = 0; i < Count; i++) holds[i] = ResolveHold(cars[i]);
+                for (int i = 0; i < Count; i++) holds[i] = ResolveHold(cars[i], step);
                 for (int i = 0; i < Count; i++)
                 {
                     Car car = cars[i];
@@ -273,6 +274,7 @@ namespace BarPromenade
                         car.Driver.Model.ReleaseHold();
                         car.Driver.Model.Resume(car.Driver.Speed, car.Driver.Distance - car.Plan.Length);
                         car.PreviousHold = float.PositiveInfinity;
+                        car.Contact.Reset();
                         car.ObstacleProbe.Reset();
                     }
                 }
@@ -329,6 +331,7 @@ namespace BarPromenade
                     passingCar.PhysicalBlocker = null;
                     passingCar.WaitingInTraffic = false;
                     passingCar.HasRealBlocker = false;
+                    passingCar.Contact.Reset();
                     passingCar.ObstacleProbe.Reset();
                     passingCar.VehicleClearance = float.PositiveInfinity;
                     passingCar.Driver.Begin(route.Path, passingCar.Profile, 4f, distance);
@@ -446,7 +449,7 @@ namespace BarPromenade
             }
         }
 
-        private float ResolveHold(Car car)
+        private float ResolveHold(Car car, float step)
         {
             Vehicle own = vehicles[car.SnapshotIndex];
             float conflict = float.PositiveInfinity;
@@ -491,47 +494,73 @@ namespace BarPromenade
             car.VehicleClearance = car.Plan.KeepJunctionExitClear(distance,
                 AmbientTrafficRules.StopDistance(distance, conflict, gap)) - distance;
 
-            AddWalker(heroTransform.position, hero != null ? hero.radius : .35f,
-                hero != null ? hero.velocity : Vector3.zero);
-            var people = city.Pedestrians.Actors;
-            for (int i = 0; i < people.Count; i++)
-            {
-                var p = people[i];
-                if (p.IsSpawned && !p.IsAttachedToVehicle)
-                    AddWalker(p.Position, p.AgentRadius, p.TrafficVelocity);
-            }
-            var ambient = city.Pedestrians.AmbientStreet;
-            if (ambient != null)
-                for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
-                    if (ambient.TryGetWalker(i, out var p, out _, out _))
-                        AddWalker(p, CityAmbientWalking.Radius, Vector3.zero);
-
             float reach = Mathf.Max(4f, CityRoadBraking.LookAhead(car.Driver.Speed,
                 car.Profile.ObstacleDeceleration) + 2f);
             var hit = car.ObstacleProbe.Find(car.SampleAhead, car.Driver.transform, car.Bounds,
-                reach, out float physical, checkAllNear: true);
+                reach, out float physical, checkAllNear: true, ignoreWalkers: car.Contact.Creeping);
             car.PhysicalBlocker = hit;
             if (hit != null && !CityRoadObstacleProbe.IsTrackedRoadUser(hit) && physical < actual)
             {
                 actual = physical;
                 queued = false;
             }
-            float hold = car.Plan.KeepJunctionExitClear(distance,
+            if (city.IntoxicationStatus != null && city.IntoxicationStatus.TryGetFallenRoadHull(out var fallen) &&
+                (fallen.Centre - car.Position).sqrMagnitude < 48f * 48f)
+                for (int i = 0; i < own.Count && i * SampleSpacing < conflict; i++)
+                    if (own.Samples[i].Overlaps(fallen))
+                    {
+                        conflict = Mathf.Max(0f, (i - 1) * SampleSpacing);
+                        break;
+                    }
+            float hardHold = car.Plan.KeepJunctionExitClear(distance,
                 AmbientTrafficRules.StopDistance(distance, Mathf.Min(physical, conflict), gap));
+            // The physical near probe may see the same walker as the route forecast.
+            bool walkerHit = hit is CharacterController && (hit.TryGetComponent<PlayerMotor>(out _) ||
+                hit.TryGetComponent<CityPedestrianActor>(out _));
+            car.Contact.Begin(step, car.Driver.Speed, car.VehicleClearance > .15f &&
+                (walkerHit || hardHold - distance > .15f));
+            float peopleTravel = float.PositiveInfinity;
+            AddWalker(heroTransform.position, hero != null ? hero.radius : .35f,
+                hero != null ? hero.velocity : Vector3.zero, -1);
+            var people = city.Pedestrians.Actors;
+            for (int i = 0; i < people.Count; i++)
+            {
+                var p = people[i];
+                if (p.IsSpawned && !p.IsAttachedToVehicle)
+                    AddWalker(p.Position, p.AgentRadius, p.TrafficVelocity, i);
+            }
+            var ambient = city.Pedestrians.AmbientStreet;
+            if (ambient != null)
+                for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
+                    if (ambient.TryGetWalker(i, out var p, out _, out _))
+                        AddWalker(p, CityAmbientWalking.Radius, Vector3.zero, -2 - i);
+
+            float peopleHold = distance + peopleTravel;
+            if (!car.Contact.Creeping) peopleHold = car.Plan.KeepJunctionExitClear(distance, peopleHold);
+            float hold = Mathf.Min(hardHold, peopleHold);
             car.HasRealBlocker = !queued && !float.IsPositiveInfinity(actual) && actual <= Mathf.Min(conflict, physical) + SampleSpacing;
             return hold;
 
-            void AddWalker(Vector3 feet, float radius, Vector3 velocity)
+            void AddWalker(Vector3 feet, float radius, Vector3 velocity, int slot)
             {
-                float here = WalkerClearance(own, feet, radius, actual);
+                float here = WalkerClearance(own, feet, radius, car.VehicleClearance + gap + SampleSpacing);
                 if (here < actual)
                 {
                     actual = here;
                     queued = false;
                 }
-                conflict = Mathf.Min(conflict, here);
+                if (!float.IsPositiveInfinity(here))
+                {
+                    float travel = car.Contact.Travel(city, car.Driver.transform, car.Bounds, car.SampleAhead,
+                        feet, radius, slot, Mathf.Max(0f, here - gap));
+                    peopleTravel = Mathf.Min(peopleTravel, travel);
+                    if (car.Contact.Creeping) return;
+                }
                 if (velocity.sqrMagnitude > .001f)
-                    conflict = Mathf.Min(conflict, WalkerClearance(own, feet + velocity * .8f, radius, conflict));
+                {
+                    float predicted = WalkerClearance(own, feet + velocity * .8f, radius, conflict + SampleSpacing);
+                    peopleTravel = Mathf.Min(peopleTravel, Mathf.Max(0f, predicted - gap));
+                }
             }
         }
 
@@ -647,6 +676,7 @@ namespace BarPromenade
             for (int i = 0; i < Count; i++)
             {
                 var car = cars[i];
+                car.Contact.Reset();
                 car.Feedback.ResetPlayback();
                 car.Person.SetHornReach(car.Driver, 0f);
                 car.ObstacleProbe.Reset();

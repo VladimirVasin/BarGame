@@ -250,7 +250,8 @@ namespace BarPromenade
         public void ConfigureVehicleTraffic(CityBusDirector busDirector,
             CityCanneryController canneryController, LastRouteCarDriver carDriver, CityAmbientTraffic ambient = null)
         {
-            vehicleTraffic = new CityPedestrianVehicleTraffic(busDirector, canneryController, carDriver, ambient);
+            vehicleTraffic ??= new CityPedestrianVehicleTraffic();
+            vehicleTraffic.Bind(busDirector, canneryController, carDriver, ambient);
             residentFleet = busDirector;
         }
 
@@ -272,7 +273,7 @@ namespace BarPromenade
             }
 
             passingClock += SanitizeDeltaTime(deltaTime);
-            vehicleTraffic?.Refresh(actors, AmbientStreet != null && AmbientStreet.ActiveCount > 0 ? player.position : null);
+            vehicleTraffic?.Refresh(actors, player.position);
             if (HasResidentLife)
             {
                 using (ResidentSimulationMarker.Auto())

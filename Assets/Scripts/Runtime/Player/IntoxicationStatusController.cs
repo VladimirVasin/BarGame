@@ -881,13 +881,47 @@ namespace BarPromenade
             risePresentation?.SetRise(PlayerRisePose.FromOutput(rise));
         }
 
-        private void BeginFall()
+        private int roadBodyFrame = -1;
+        private Bounds roadBodyBounds;
+
+        internal bool TryGetFallenRoadHull(out CityTrafficHull hull)
+        {
+            hull = default;
+            if (!IsFalling || ragdoll == null || !ragdoll.IsActive || ragdoll.BodyCount == 0) return false;
+            if (roadBodyFrame != Time.frameCount)
+            {
+                roadBodyFrame = Time.frameCount;
+                roadBodyBounds = new Bounds(ragdoll.PelvisBody.position, Vector3.zero);
+                foreach (var bone in ragdoll.AnatomicalColliders.Keys)
+                {
+                    if (bone.enabled) roadBodyBounds.Encapsulate(bone.bounds);
+                    else roadBodyBounds.Encapsulate(new Bounds(bone.transform.position, Vector3.one * .22f));
+                }
+            }
+            hull = new CityTrafficHull(roadBodyBounds.center, Quaternion.identity,
+                new Bounds(Vector3.zero, roadBodyBounds.size));
+            return true;
+        }
+
+        internal bool TryRoadFall(Vector3 direction)
+        {
+            if (!initialized || balanceState != BalanceState.Idle || !motor.InputEnabled ||
+                !interactor.InputEnabled || SceneTransitionService.IsTransitioning || GameTimeScaleRuntime.IsPaused ||
+                BarMinigameModalLock.IsAnyLocked || !motor.IsGrounded) return false;
+            float side = Vector3.Dot(motor.transform.right, direction);
+            var handoff = new PlayerRagdollHandoff(direction * .65f,
+                Vector3.Cross(Vector3.up, direction) * 1.15f, direction, motor.transform.position, side);
+            BeginFall(handoff);
+            return true;
+        }
+
+        private void BeginFall(PlayerRagdollHandoff? roadImpact = null)
         {
             PlayerBalanceOutput output = balance != null
                 ? balance.Output
                 : PlayerBalanceOutput.Still;
             PlayerBalanceModel model = balance != null ? balance.Model : null;
-            fallDirection = output.FallDirection < 0f ? -1f : 1f;
+            fallDirection = roadImpact?.SignedDirection ?? (output.FallDirection < 0f ? -1f : 1f);
 
             // The ragdoll takes the body FIRST: from the pose the late
             // layer wrote this frame (the topple's lean, the hands out
@@ -896,7 +930,7 @@ namespace BarPromenade
             // pose, and that must never precede the capture.
             if (ragdoll != null && balance != null)
             {
-                PlayerRagdollHandoff handoff = balance.BuildRagdollHandoff();
+                PlayerRagdollHandoff handoff = roadImpact ?? balance.BuildRagdollHandoff();
                 (playerPresentation as Player3DCharacterPresentation)
                     ?.SetFallAxis(handoff.FallAxis);
                 ragdoll.Begin(handoff);

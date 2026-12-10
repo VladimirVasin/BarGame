@@ -37,15 +37,11 @@
   `2026-11-24`: district lots each have four empty bays, two graded mouths,
   shared materials/lights, safe arrivals and test-only sedan paths.
 
-- **Accepted 2026-11-15, user — ambient City traffic.** Four City/Ridge sedans,
-  40m forecast, full bodies win over priority. No timed bypass; bus forecasts
-  end at leaders. Default IDs, grounded paths.
-  Two dipped pairs. Island/tunnel/exit excluded. `2026-11-16`: pooled pass-by
-  spawns off turns, releases hidden beyond 80m; driver ID follows bus IDs.
-  `2026-11-27`,user (§6): city buses/sedans read curvature and brake ahead.
-  Bus clock shares limits. Nearby brake friction and short horn pulses at hub
-  contact; hand returns to rim. Lead vehicle only. Pool/disable clears cues.
-  City GI/SSAO/fog/shadows/grade/SSR/probes/materials/post retained; story16/21/art9.
+- **Accepted 2026-11-15 — City traffic.** Four grounded City/Ridge sedans, reserved IDs, two dipped pairs. Exclude island/tunnel/exit. Bodies override 40m forecasts; bus forecasts end at leaders.
+  `2026-11-16`: pooled pass-by enters off turns, exits hidden beyond 80m. Driver ID follows buses.
+  `2026-11-27`: buses/sedans brake for curvature. Bus clock shares limits. Lead driver sounds local horn at hub contact and returns hand to rim. Local brake friction. Pool resets cues. City FX and story16/21/art9.
+
+- **Accepted exception 2026-12-10 (§6).** Buses/sedans creep to contact. NPCs and the walking hero yield into reserved space, fall and recover without injury.
 
 - **Accepted 2026-11-15, user — Ferryman and sedan.** Default reserved
   `last-route.ferryman`: long coat/cap/work boots at both stops. Two-door sedan,

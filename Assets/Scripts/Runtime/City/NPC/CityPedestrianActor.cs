@@ -446,6 +446,15 @@ namespace BarPromenade
             approachTarget = initialApproachTarget;
             approachNodeDistances = initialApproachNodeDistances;
             LastDisplacement = Vector3.zero;
+            if (presentation.RoadContact.Active)
+            {
+                Vector3 from = Position;
+                presentation.RoadContact.Advance(safeDeltaTime, agentRadius, presentation, characterController);
+                LastDisplacement = Position - from;
+                blockedTime = 0f;
+                IsYielding = true;
+                return;
+            }
             if (WaitForCrossingGap(safeDeltaTime, vehicleTraffic))
             {
                 IsYielding = true;
@@ -563,7 +572,7 @@ namespace BarPromenade
         {
             if (!IsSpawned || !isActiveAndEnabled ||
                 MotionState != CityPedestrianMotionState.Walking ||
-                IsPersonalSpaceReacting || IsYieldingToVehicle || PersonalSpaceEncounterUsed)
+                IsPersonalSpaceReacting || IsYieldingToVehicle || presentation.RoadContact.Active || PersonalSpaceEncounterUsed)
             {
                 return false;
             }

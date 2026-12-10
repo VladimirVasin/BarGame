@@ -761,8 +761,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   A visible pair waves in turn every 30–60 s if available. A gust draws a hand to cap or collar. Walkers pass on stair shoulders or landings.
   At corners guests skirt parked yielders. Bounded curved-lane probes bypass props and retain goals. Bus/rest keeps identity.
   `CityPedestrianVehicleTraffic` shares buses, Ferryman, truck and ambient sedans.
-  Walkers yield to safe refuges, wait for tails/followers and resume their route;
-  Without refuge vehicles wait; collision persists, pooling resets yields.
+  Crossing exits are reserved. Stalled buses/sedans creep and push NPCs or the hero to a checked refuge. Long shoves can cause a fall. Walkers resume after tails and followers.
   `CityAmbientTraffic`: four circulating City/Ridge sedans and one pooled pass-by.
   After 35–55 s it seeks a clear hidden entry 40–66 m away with a
   lane passing within 20 m of the hero. It returns to the pool past 80 m when hidden.

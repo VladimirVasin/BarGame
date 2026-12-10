@@ -181,6 +181,46 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RoadContact_ResidentUsesFreeSideWaitsForTailAndResumes()
+        {
+            CreateActor(new FlatArea { HalfWidth = .45f });
+            yield return null;
+            var sharedRoad = new FlatArea();
+            Vector3 start = actor.Position;
+            var driver = new GameObject("Turning bus").transform;
+            driver.SetParent(root.transform);
+            CreateWall(1f);
+            Physics.SyncTransforms();
+            traffic.AddFootprint(start, Quaternion.identity, VehicleBody);
+            // On a bend, the future tail can sweep across the path to the refuge.
+            // The stopped driver's forecast clears only for the outbound segment.
+            var tail = start + Vector3.left * 2.5f;
+            traffic.AddFootprint(tail, Quaternion.identity, VehicleBody, predicted: true, yieldingVehicle: driver);
+            Assert.That(traffic.BlocksEscapeSegment(start, start + Vector3.left * 5f, actor.AgentRadius), Is.True);
+            Assert.That(traffic.BlocksEscapeSegment(start, start + Vector3.left * 5f, actor.AgentRadius, driver), Is.False);
+            Assert.That(traffic.TryContactExit(actor.transform, driver, sharedRoad, start,
+                Vector3.right, actor.AgentRadius, out var exit), Is.True);
+            Assert.That(exit.x, Is.LessThan(start.x));
+            traffic.ReserveExit(actor.transform, exit, actor.AgentRadius);
+            Assert.That(traffic.ExitAvailable(driver, exit, actor.AgentRadius), Is.False);
+            presentation.RoadContact.Start(start, exit, actor.transform, traffic, sharedRoad, driver);
+            for (int i = 0; i < 70; i++) actor.Advance(Step, vehicleTraffic: traffic);
+            AssertPlanarDistance(actor.Position, exit, .04f, "The body must leave its narrow walking route.");
+            traffic.ClearFootprints();
+            traffic.AddFootprint(start + Vector3.forward * 4f, Quaternion.identity, VehicleBody);
+            for (int i = 0; i < 30; i++) actor.Advance(Step, vehicleTraffic: traffic);
+            AssertPlanarDistance(actor.Position, exit, .04f, "Wait for the turning tail.");
+            traffic.ClearFootprints();
+            for (int i = 0; i < 150 && presentation.RoadContact.Active; i++)
+                actor.Advance(Step, vehicleTraffic: traffic);
+            Assert.That(presentation.RoadContact.Active, Is.False);
+            Assert.That(traffic.ExitAvailable(driver, exit, actor.AgentRadius), Is.True);
+            AssertPlanarDistance(actor.Position, start, .04f, "Return to the interrupted route.");
+            for (int i = 0; i < 30; i++) actor.Advance(Step, vehicleTraffic: traffic);
+            Assert.That(actor.Position.z, Is.GreaterThan(start.z + .15f));
+        }
+
+        [UnityTest]
         public IEnumerator Walker_WithoutWalkableRefugeDoesNotLeaveTheAllowedArea()
         {
             var area = new FlatArea { HalfWidth = 0.45f };

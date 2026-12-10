@@ -3,11 +3,102 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class CityTerracePilotPlayModeTests
     {
+        [UnityTest, Timeout(180000)]
+        public IEnumerator RoadContact_HeroClearsSedanAndBusOnTheirLane()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeAt(14 * 60), Is.True);
+            yield return LoadProductionCity();
+            var traffic = city.AmbientTraffic;
+            var sedan = traffic.GetCar(1);
+            var bus = city.Bus.GetVehicle(2);
+            var hero = city.Player.Motor;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            Time.captureDeltaTime = .06f;
+            try
+            {
+                // Exclude vehicle-to-vehicle queues from these pedestrian-only cases.
+                foreach (var other in city.BusVehicles)
+                {
+                    if (other == bus) continue;
+                    other.AutomaticUpdatesSuspended = true;
+                    other.PrepareForDetachedTravel();
+                    other.Actor.WaitingForRoadEntry = true;
+                }
+                foreach (bool testBus in new[] { false, true })
+                foreach (bool holdForward in new[] { false, true })
+                {
+                    Vector3 crossing, heading;
+                    float start;
+                    if (testBus)
+                    {
+                        // Only a pedestrian may occupy this reproduction. The sedan has
+                        // just traversed this same junction, alongside the live fleet.
+                        traffic.gameObject.SetActive(false);
+                        PlaceBus(bus, "bus:junction:9:1:right-wide:8:1:9:0:route-02:84", 12f);
+                        bus.Actor.SampleAhead(9f, out crossing, out heading);
+                        start = bus.DistanceAlongLoop;
+                    }
+                    else
+                    {
+                        float at = sedan.Plan.Path.FindNearestDistance(new Vector3(78f, 6.8f, -134f));
+                        start = sedan.Plan.Length + Mathf.Repeat(at - 8f, sedan.Plan.Length);
+                        sedan.Driver.Begin(sedan.Plan.Path, sedan.Profile, 0f, start);
+                        sedan.Plan.Path.Sample(start + 8f, out crossing, out heading);
+                    }
+                    hero.Teleport(crossing + Vector3.up * PlayerFactory.GroundedRootOffset);
+                    hero.transform.rotation = Quaternion.LookRotation(-heading);
+                    Physics.SyncTransforms();
+                    bool pushed = false, fell = false, recovered = false;
+                    float travel = 0f;
+                    for (int frame = 0; frame < 780; frame++)
+                    {
+                        yield return null;
+                        if (hero.ExternalPushActive && !pushed)
+                        {
+                            pushed = true;
+                            if (holdForward) InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                        }
+                        fell |= city.IntoxicationStatus.IsFalling;
+                        if (fell && !city.IntoxicationStatus.IsFalling && hero.InputEnabled)
+                        {
+                            recovered = true;
+                            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                        }
+                        travel = testBus ? Mathf.Repeat(bus.DistanceAlongLoop - start, bus.Plan.LoopLength) :
+                            Mathf.Repeat(sedan.Driver.Distance - start, sedan.Plan.Length);
+                        var hull = testBus ? new CityTrafficHull(bus.Actor.Position, bus.Actor.Rotation,
+                            bus.Actor.LocalVisualBounds) : new CityTrafficHull(sedan.Position, sedan.Driver.transform.rotation, sedan.Bounds);
+                        Assert.That(hull.ContainsCapsule(hero.transform.position, .22f), Is.False,
+                            "Vehicle entered the hero capsule at frame " + frame + " bus=" + testBus);
+                        if (recovered && travel > 19f) break;
+                    }
+                    if (!(pushed && fell && recovered && travel > 19f))
+                    {
+                        var feet = hero.transform.position;
+                        var actor = bus.Actor;
+                        bool refuge = city.Pedestrians.VehicleTraffic.TryContactExit(hero.transform, actor.transform,
+                            city.PlayerWalkableArea, feet, actor.transform.right, .32f, out var exit);
+                        var physical = CityBusObstacleState.Clear;
+                        actor.AccumulateRoadObstacle(12f, ref physical);
+                        Assert.Fail($"bus={testBus}, W={holdForward}, pushed={pushed}, fell={fell}, recovered={recovered}, " +
+                            $"travel={travel:F2}, hero={feet:F2}, grounded={hero.IsGrounded}, input={hero.InputEnabled}, " +
+                            $"refuge={refuge} {exit:F2}, bumper={actor.GetClosestPlanarBodyDistance(feet):F3}, " +
+                            $"bus spawned={actor.IsSpawned}, service hold={actor.HasServiceHold}, " +
+                            $"road={physical.RoadCollider?.name} {physical.ForwardClearance}, car={sedan.PhysicalBlocker?.name}, " +
+                            $"bus state={DescribeTraffic(bus)}");
+                    }
+                }
+            }
+            finally { InputSystem.RemoveDevice(keyboard); }
+        }
+
         [UnityTest]
         public IEnumerator LiveCity_AmbientPassByReusesDriverAndClearsRoad()
         {

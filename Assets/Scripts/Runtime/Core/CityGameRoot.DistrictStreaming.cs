@@ -41,7 +41,7 @@ namespace BarPromenade
             }
         }
 
-        private IWalkableArea PlayerWalkableArea => districtWalkableArea != null
+        internal IWalkableArea PlayerWalkableArea => districtWalkableArea != null
             ? districtWalkableArea : World.WalkableArea;
 
         internal int PendingLowerTerrain => lowerDistrict?.Banks?.PendingTerrainCount ?? 0;

@@ -149,6 +149,29 @@ namespace BarPromenade
             RespondingToGust = false;
         }
 
+        internal CityWalkerRoadContact RoadContact;
+
+        internal void SampleRoadFall(Vector3 direction, float weight)
+        {
+            if (weight <= 0f)
+            {
+                if (authoredActionWeight > 0f) ClearAuthoredAction();
+                RestoreModelBasePosition();
+                return;
+            }
+            // Bend at the hips and knees, then roll the seated pose onto its side.
+            if (registry.SitClip != null) ApplyAuthoredAction(registry.SitClip, .5f, weight);
+            var model = registry.ModelRoot;
+            if (model == null || model == transform) return;
+            Quaternion basis = model.parent.rotation * modelBaseLocalRotation;
+            model.rotation = Quaternion.AngleAxis(68f * weight, Vector3.Cross(Vector3.up, direction)) * basis;
+            if (registry.Pelvis != null)
+            {
+                float height = registry.Pelvis.position.y - transform.position.y;
+                model.position += Vector3.up * ((.24f - height) * weight);
+            }
+        }
+
         public bool IsInitialized { get; private set; }
         public bool IsMoving { get; private set; }
         public bool IsSeated => seatAnchor != null;
@@ -1036,6 +1059,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            RoadContact.Clear();
             if (streetBlink != null) streetBlink.SetEyesClosed(false);
             railRest?.Release();
             walkingThroughBusDoor = false;

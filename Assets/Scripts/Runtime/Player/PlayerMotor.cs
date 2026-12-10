@@ -44,6 +44,46 @@ namespace BarPromenade
         private float externalPushDistance;
         private float externalPushDuration;
         private float externalPushElapsed;
+        private CityPedestrianVehicleTraffic roadTraffic;
+        private IntoxicationStatusController roadFall;
+        private Vector3 roadOrigin, roadExit, roadDirection;
+        private bool fallOnArrival;
+
+        internal bool TryRoadPush(Vector3 exit, CityPedestrianVehicleTraffic traffic, IntoxicationStatusController fall)
+        {
+            Vector3 shove = Vector3.ProjectOnPlane(exit - transform.position, Vector3.up);
+            if (!TryApplyExternalPush(shove, shove.magnitude, Mathf.Max(.24f, shove.magnitude / 3.8f))) return false;
+            ClearRoadContact();
+            roadOrigin = transform.position;
+            roadDirection = shove.normalized;
+            roadExit = exit;
+            roadTraffic = traffic;
+            roadFall = fall;
+            fallOnArrival = shove.magnitude > .85f;
+            return true;
+        }
+
+        private void ClearRoadContact()
+        {
+            roadTraffic?.ReleaseExit(transform);
+            roadTraffic = null;
+            roadFall = null;
+            fallOnArrival = false;
+        }
+
+        private void AdvanceRoadContact()
+        {
+            if (roadTraffic == null || ExternalPushActive) return;
+            if (fallOnArrival)
+            {
+                fallOnArrival = false;
+                if (Vector3.ProjectOnPlane(transform.position - roadExit, Vector3.up).sqrMagnitude < .18f * .18f &&
+                    !roadTraffic.Blocks(transform.position, controller.radius))
+                    roadFall?.TryRoadFall(roadDirection);
+            }
+            if (!roadTraffic.Blocks(roadOrigin, controller.radius) ||
+                (transform.position - roadExit).sqrMagnitude > 16f) ClearRoadContact();
+        }
         private float balanceYawScale = 1f;
         private Vector3 momentumVelocity;
         private PlayerMotorContactSample lastContact;
@@ -267,6 +307,7 @@ namespace BarPromenade
 
         public void Teleport(Vector3 position)
         {
+            ClearRoadContact();
             bool wasEnabled = controller != null && controller.enabled;
             if (controller != null)
             {
@@ -635,6 +676,16 @@ namespace BarPromenade
             Vector3 steeredPlanarVelocity = airborne || basisRelative || targetRelative && inertialTargetMovement
                 ? momentumVelocity
                 : Quaternion.AngleAxis(yawDelta, Vector3.up) * momentumVelocity;
+            AdvanceRoadContact();
+            if (roadTraffic != null && (ExternalPushActive || roadTraffic.Blocks(
+                transform.position + desiredPlanarVelocity * Time.deltaTime, controller.radius + .22f)))
+            {
+                // Holding forward cannot steer back under the turning rear axle.
+                // The player can still move along the verge or away from the road.
+                desiredPlanarVelocity -= roadDirection * Mathf.Min(0f, Vector3.Dot(desiredPlanarVelocity, roadDirection));
+                steeredPlanarVelocity -= roadDirection * Mathf.Min(0f, Vector3.Dot(steeredPlanarVelocity, roadDirection));
+                if (ExternalPushActive) desiredPlanarVelocity = steeredPlanarVelocity = Vector3.zero;
+            }
             if (ExternalPushActive)
             {
                 desiredPlanarVelocity =
@@ -882,6 +933,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            ClearRoadContact();
             verticalSpeed = 0f;
             groundedAfterMainMove = false;
             ResetSnowMotion();

@@ -29,12 +29,12 @@ namespace BarPromenade
         internal void Travel(float metres) => covered += Mathf.Max(0f, metres);
 
         internal Collider Find(SamplePath sample, Transform owner, Bounds bounds, float reach,
-            out float distance, bool checkAllNear = false)
+            out float distance, bool checkAllNear = false, bool ignoreWalkers = false)
         {
             reach = Mathf.Clamp(reach, NearStep, MaximumReach);
             sample(NearStep, out var near, out var nearForward);
             var immediate = Overlap(owner, bounds, near, Quaternion.LookRotation(nearForward),
-                ignoreRoadUsers: !checkAllNear);
+                ignoreRoadUsers: !checkAllNear, ignoreWalkers: ignoreWalkers);
             if (immediate != null)
             {
                 distance = 0f;
@@ -72,7 +72,7 @@ namespace BarPromenade
         }
 
         internal Collider Overlap(Transform owner, Bounds bounds, Vector3 position, Quaternion rotation,
-            float lengthPadding = 0f, bool ignoreRoadUsers = false)
+            float lengthPadding = 0f, bool ignoreRoadUsers = false, bool ignoreWalkers = false)
         {
             // Clear small wheel-level details. The road itself can intersect the
             // body probe at a grade break and is identified by its builder below.
@@ -98,6 +98,8 @@ namespace BarPromenade
                 if (hit == null || hit.transform.IsChildOf(owner) || hit.bounds.max.y <= position.y + .4f)
                     continue;
                 if (hit is MeshCollider && hit.TryGetComponent<CityTrafficRoadSurface>(out _)) continue;
+                if (ignoreWalkers && hit is CharacterController &&
+                    (hit.TryGetComponent<PlayerMotor>(out _) || hit.TryGetComponent<CityPedestrianActor>(out _))) continue;
                 if (ignoreRoadUsers && IsTrackedRoadUser(hit)) continue;
                 blocker = hit;
                 break;

@@ -704,6 +704,8 @@ namespace BarPromenade
         internal float GetComfortableStoppingDistance() =>
             CityRoadBraking.LookAhead(speed, ServiceDeceleration) + ObstacleStopPadding;
 
+        internal CityRoadObstacleProbe.SamplePath ContactPath => sampleRoadAhead;
+
         internal void AccumulateRoadObstacle(float lookAhead, ref CityBusObstacleState nearest)
         {
             if (!IsSpawned) return;

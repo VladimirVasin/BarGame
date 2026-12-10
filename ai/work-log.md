@@ -15,6 +15,8 @@ The inventory scrolls by row independently of selection. The pack tile, details 
 
 The City bus and sedan paths meet their right-lane tangents with a compact arc. The shared baked routes and map overlay follow that arc. Route 01 uses a shorter leg with the same platforms. The older illustration falls back to the live scheme. Sedans leave a sample interval beside a crossing vehicle even after it stops. A bus held by a sedan yields its reservation when the crossing vehicle's full exit is clear. `DistrictNetwork_ClosesEachLineAndServesItsTransfers` checked the approach envelopes. `LiveCity_OpposingBusesWaitOutsideTheWholeTurn` and `LiveCity_AmbientTrafficClearsEastSlopeJunctionQueue` verified passage. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` verified both doors at every platform.
 
+Road contact reserves a refuge. `RoadContact_ResidentUsesFreeSideWaitsForTailAndResumes` passed. `RoadContact_HeroClearsSedanAndBusOnTheirLane` cleared the sedan and found a stalled bus.
+
 ## 2026-12-09
 
 Outdoor cameras share wind-driven 3D fog and depth-clipped compositing. Local lamps scatter through the same density. The shared setting restores each area's particle fog. `OutdoorVolumetricFogProfiles` passed on Metal. City day/night, the tunnel, balcony/room and mountain frames were reviewed.
