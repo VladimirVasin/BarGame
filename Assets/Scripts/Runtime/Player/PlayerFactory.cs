@@ -188,6 +188,7 @@ namespace BarPromenade
             PlayerChestFlashlightController.Install(runtime);
             PlayerCrowbarCombatController.Install(runtime, camera);
             PlayerVodkaBottleController.Install(runtime, camera);
+            PlayerStreetSmokingController.Install(runtime, animatedInteraction);
             PlayerWatchController.Install(runtime, camera, animatedInteraction);
             PlayerPieEatingController.Install(runtime, camera, animatedInteraction);
             registry.GetComponent<PlayerJacketCloth>()?.BindRuntime(runtime);

@@ -90,6 +90,20 @@ namespace BarPromenade
 
             switch (itemId)
             {
+                case InventoryItemId.CigarettePack:
+                    const string cigarettePackPath = "RidgeKiosk/KioskCigarettePack";
+                    var cigarettePack = Resources.Load<GameObject>(cigarettePackPath);
+                    if (!cigarettePack) throw new InvalidOperationException("Missing authored " + cigarettePackPath);
+                    Transform pack = CreateRoot(rootPrefix + " Cigarette Pack", parent);
+                    UnityEngine.Object.Instantiate(cigarettePack, pack, false);
+                    return pack;
+                case InventoryItemId.CassettePlayer:
+                    const string cassettePlayerPath = "Pawnshop/Finds/CassettePlayer";
+                    var cassettePlayer = Resources.Load<GameObject>(cassettePlayerPath);
+                    if (!cassettePlayer) throw new InvalidOperationException("Missing authored " + cassettePlayerPath);
+                    Transform playerBody = CreateRoot(rootPrefix + " Cassette Player", parent);
+                    UnityEngine.Object.Instantiate(cassettePlayer, playerBody, false);
+                    return playerBody;
                 case InventoryItemId.HomeBills:
                     // Keep the imported unit conversion on the child when the presenter moves the wrapper.
                     const string billsPath = "City/HomeMailbox/HomeBills";

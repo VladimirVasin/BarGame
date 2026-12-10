@@ -296,10 +296,6 @@ namespace BarPromenade.Editor
                 ModelPath,
                 ImportAssetOptions.ForceSynchronousImport |
                 ImportAssetOptions.ForceUpdate);
-            AssetDatabase.ImportAsset(
-                ManifestPath,
-                ImportAssetOptions.ForceSynchronousImport |
-                ImportAssetOptions.ForceUpdate);
         }
 
         private static void BuildPrefab(CafeManifest manifest)

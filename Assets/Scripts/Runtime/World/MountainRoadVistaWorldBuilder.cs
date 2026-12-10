@@ -147,7 +147,6 @@ namespace BarPromenade
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             renderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
-            renderer.allowOcclusionWhenDynamic = false;
             layer.AddComponent<RuntimeGeneratedMeshOwner>()
                 .Initialize(mesh);
             return renderer;

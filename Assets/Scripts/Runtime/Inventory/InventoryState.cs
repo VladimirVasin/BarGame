@@ -6,6 +6,10 @@ namespace BarPromenade
 {
     public sealed class InventoryState
     {
+        public const int CigarettesPerPack = 20;
+        private int openPackRemaining;
+        public int CigarettesInCurrentPack => openPackRemaining > 0 ? openPackRemaining :
+            GetCount(InventoryItemId.CigarettePack) > 0 ? CigarettesPerPack : 0;
         private readonly List<InventoryItemStack> items =
             new List<InventoryItemStack>();
         private readonly ReadOnlyCollection<InventoryItemStack> itemsView;
@@ -52,10 +56,12 @@ namespace BarPromenade
         {
             internal readonly InventoryItemStack[] Items;
             internal readonly InventoryItemId[] Equipped;
+            internal readonly int OpenPackRemaining;
             internal readonly VodkaBottleState.Checkpoint Vodka, Beer, Wine, Hawthorn, FoundBeer, FoundWine;
             internal Checkpoint(InventoryState state)
             {
                 Items = state.items.ToArray();
+                OpenPackRemaining = state.openPackRemaining;
                 Equipped = new InventoryItemId[state.equippedItems.Count]; state.equippedItems.CopyTo(Equipped);
                 Vodka = state.vodkaBottles.CaptureCheckpoint(); Beer = state.beerCans.CaptureCheckpoint();
                 Wine = state.wineBottles.CaptureCheckpoint(); Hawthorn = state.hawthornBottles.CaptureCheckpoint();
@@ -68,6 +74,7 @@ namespace BarPromenade
         {
             if (saved == null) throw new ArgumentNullException(nameof(saved));
             items.Clear(); items.AddRange(saved.Items);
+            openPackRemaining = saved.OpenPackRemaining;
             equippedItems.Clear(); equippedItems.UnionWith(saved.Equipped);
             vodkaBottles.RestoreCheckpoint(saved.Vodka); beerCans.RestoreCheckpoint(saved.Beer);
             wineBottles.RestoreCheckpoint(saved.Wine); hawthornBottles.RestoreCheckpoint(saved.Hawthorn);
@@ -85,6 +92,7 @@ namespace BarPromenade
         public void Clear()
         {
             items.Clear();
+            openPackRemaining = 0;
             equippedItems.Clear();
             vodkaBottles.Clear(); beerCans.Clear(); wineBottles.Clear(); hawthornBottles.Clear();
             foundBeerCans.Clear(); foundWineBottles.Clear();
@@ -203,7 +211,18 @@ namespace BarPromenade
                 if (drink.ActiveId == 0) equippedItems.Remove(itemId);
             }
 
+            if (itemId == InventoryItemId.CigarettePack && count == items[index].Count)
+                openPackRemaining = 0;
             DecreaseStack(index, count);
+            return true;
+        }
+
+        internal bool TryLightCigarette()
+        {
+            int pack = FindIndex(InventoryItemId.CigarettePack);
+            if (pack < 0 || GetCount(InventoryItemId.Lighter) == 0) return false;
+            if (openPackRemaining == 0) openPackRemaining = CigarettesPerPack;
+            if (--openPackRemaining == 0) DecreaseStack(pack, 1);
             return true;
         }
 

@@ -69,7 +69,9 @@ namespace BarPromenade
             GetOffer(InventoryItemId.BeerCan),
             GetOffer(InventoryItemId.VodkaBottle),
             new SupermarketProductOffer(InventoryItemId.PotatoPirozhok, "inventory.item.potato_pirozhok.name",
-                "inventory.item.potato_pirozhok.description", 5)
+                "inventory.item.potato_pirozhok.description", 5),
+            new SupermarketProductOffer(InventoryItemId.CigarettePack, "inventory.item.cigarette_pack.name",
+                "inventory.item.cigarette_pack.description", 8)
         };
 
         public static bool TryGetOffer(

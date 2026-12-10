@@ -658,7 +658,6 @@ namespace BarPromenade
             ParticleRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             ParticleRenderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
-            ParticleRenderer.allowOcclusionWhenDynamic = true;
             ApplyRendererProperties();
         }
 

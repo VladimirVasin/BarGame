@@ -133,7 +133,8 @@
 
 - **Accepted 2026-11-06,user — pawnshop:** west island/2zebras/2.4m path→door,face hero;
   `PawnshopInterior`/secure room/silent clerk. `2026-11-27`: bin finds and fixed ravine heirlooms
-  sold singly at tray contact; Buy stub. Shared DoorUse/dormant City/cleanup;
+  sold singly at tray contact. Cassette player and chest lamp share 3D quote and receipt.
+  Shared DoorUse/dormant City/cleanup;
   shielded pair→even matte sign/halo0,6fixedtasks. Hall3HDRdiffusers/1shadow256;
   ambient/exposure/bloom kept;24FX/cleanup.
   unmeasured;ordinary0–5. Art§7.
@@ -155,8 +156,8 @@
   ≤128 receivers restore disable/destroy;leases reset masks. 24FX;new GI/pass/
   grade/fog0;GPU unmeasured.
 
-- **Accepted 2026-11-05/07/08/22,user — City kiosks.** 3 mapped shops, E/4 foci/atomic
-  buy; Ridge speaks. Act V alcohol ends. Lower courts share shifts/door/window:
+- **Accepted 2026-11-05/07/08/22,user — City kiosks.** 3 mapped shops, E/5 foci/atomic
+  buy, including cigarettes. Ridge speaks. Act V alcohol ends. Lower courts share shifts/door/window:
   seats+wipe vs standing+return crate. City wet paving/FX. Courtyard map exemption.
 
 - **Accepted 2026-11-04,user — pedestrian vehicle passage:** silent City walkers

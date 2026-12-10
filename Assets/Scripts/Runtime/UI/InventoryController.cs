@@ -19,6 +19,7 @@ namespace BarPromenade
 
         private PlayerRuntime player;
         private PlayerVodkaBottleController drinkController;
+        private PlayerStreetSmokingController smoking;
         private PlayerPieEatingController pieEating;
         private CombatActor healthActor;
         private PlayerCameraFollow cameraFollow;
@@ -69,7 +70,12 @@ namespace BarPromenade
             HasSelection && GameSessionState.IsInventoryItemEquipped(
                 SelectedStack.ItemId);
 
-        public string SelectedEquipmentStatusLabel => DrinkContainerCatalog.IsDrink(SelectedStack.ItemId)
+        internal bool ShowsSelectedStatus => SelectedIsEquippable || SelectedStack.ItemId == InventoryItemId.CigarettePack;
+
+        public string SelectedEquipmentStatusLabel => SelectedStack.ItemId == InventoryItemId.CigarettePack
+            ? string.Format(LocalizationService.Get("inventory.cigarette_pack.remaining"), GameSessionState.CigarettesInCurrentPack,
+                InventoryState.CigarettesPerPack)
+            : DrinkContainerCatalog.IsDrink(SelectedStack.ItemId)
             ? string.Format(LocalizationService.Get("inventory.bottle.remaining"), GameSessionState.DrinkPreviewRemainingMl(SelectedStack.ItemId))
             : SelectedIsEquippable
                 ? LocalizationService.Get(SelectedIsEquipped ? "inventory.equipment.used" : "inventory.equipment.unused")
@@ -78,7 +84,7 @@ namespace BarPromenade
         public bool HasSelectedUseAction =>
             HasSelection &&
             !HidesUnannouncedQuestFood &&
-            (SelectedIsEquippable || InventoryConsumableCatalog.TryGet(
+            (SelectedStack.ItemId == InventoryItemId.CigarettePack || SelectedIsEquippable || InventoryConsumableCatalog.TryGet(
                 SelectedStack.ItemId, out _));
 
         private bool HidesUnannouncedQuestFood =>
@@ -88,7 +94,8 @@ namespace BarPromenade
 
         public bool CanUseSelected =>
             HasSelectedUseAction &&
-            (DrinkContainerCatalog.IsLastSip(SelectedStack.ItemId)
+            (SelectedStack.ItemId == InventoryItemId.CigarettePack ? smoking != null && smoking.CanQueue :
+                DrinkContainerCatalog.IsLastSip(SelectedStack.ItemId)
                 ? drinkController != null && drinkController.CanQueueLastSip(SelectedStack.ItemId)
                 : SelectedStack.ItemId == InventoryItemId.HawthornTincture
                 ? drinkController != null && drinkController.CanQueueMedicineUse
@@ -99,6 +106,8 @@ namespace BarPromenade
         {
             get
             {
+                if (SelectedStack.ItemId == InventoryItemId.CigarettePack)
+                    return LocalizationService.Get("inventory.action.cigarette_pack.light");
                 if (HasSelection && SelectedStack.ItemId == InventoryItemId.HawthornTincture)
                     return LocalizationService.Get("inventory.action.use");
                 if (HasSelection && DrinkContainerCatalog.IsLastSip(SelectedStack.ItemId))
@@ -177,6 +186,7 @@ namespace BarPromenade
 
             player = playerRuntime;
             drinkController = playerRuntime.GameObject.GetComponent<PlayerVodkaBottleController>();
+            smoking = playerRuntime.GameObject.GetComponent<PlayerStreetSmokingController>();
             pieEating = playerRuntime.GameObject.GetComponent<PlayerPieEatingController>();
             healthActor = playerRuntime.GameObject.GetComponent<CombatActor>();
             seatedInteraction = playerRuntime.GameObject.GetComponent<PlayerAnimatedInteractionController>();
@@ -210,6 +220,7 @@ namespace BarPromenade
             activeController = this;
             if (healthActor == null) healthActor = player.GameObject.GetComponent<CombatActor>();
             model.Open(GameSessionState.InventoryItems.Count);
+            View.RevealSelectedRow();
             ClearUseFeedback();
             inputUnlockFrame = Time.frameCount + 1;
             IsOpen = true;
@@ -242,6 +253,7 @@ namespace BarPromenade
 
             RetroAudio.Play(RetroSfxId.UiMove);
             ClearUseFeedback();
+            View.RevealSelectedRow();
             View.RefreshPreview();
             return true;
         }
@@ -258,6 +270,7 @@ namespace BarPromenade
 
             RetroAudio.Play(RetroSfxId.UiMove);
             ClearUseFeedback();
+            View.RevealSelectedRow();
             View.RefreshPreview();
             return true;
         }
@@ -284,6 +297,13 @@ namespace BarPromenade
             }
 
             InventoryItemId itemId = SelectedStack.ItemId;
+            if (itemId == InventoryItemId.CigarettePack)
+            {
+                bool queued = smoking != null && smoking.TryQueue();
+                if (queued) Close("user", false);
+                RetroAudio.Play(queued ? RetroSfxId.UiConfirm : RetroSfxId.UiCancel);
+                return queued;
+            }
             if (itemId == InventoryItemId.PotatoPirozhok)
             {
                 if (pieEating == null || !pieEating.TryPrepare(cameraFollow))
@@ -334,6 +354,7 @@ namespace BarPromenade
             }
 
             model.Open(GameSessionState.InventoryItems.Count);
+            View.RevealSelectedRow();
             View.RefreshPreview();
             RetroAudio.Play(RetroSfxId.UiConfirm);
             return true;

@@ -52,7 +52,9 @@ namespace BarPromenade
         TailorShears = 44,
         NotchedGauge = 45,
         CordedWeddingRings = 46,
-        HomeBills = 47
+        HomeBills = 47,
+        CassettePlayer = 48,
+        CigarettePack = 49
     }
 
     public enum InventoryItemCategory
@@ -110,6 +112,10 @@ namespace BarPromenade
 
         private static readonly InventoryItemDefinition[] Definitions =
         {
+            new InventoryItemDefinition(InventoryItemId.CigarettePack, InventoryItemCategory.Tool,
+                "inventory.item.cigarette_pack.name", "inventory.item.cigarette_pack.description", 9),
+            new InventoryItemDefinition(InventoryItemId.CassettePlayer, InventoryItemCategory.Tool,
+                "inventory.item.cassette_player.name", "inventory.item.cassette_player.description", 1),
             new InventoryItemDefinition(InventoryItemId.HomeBills, InventoryItemCategory.KeyItem,
                 "inventory.item.home_bills.name", "inventory.item.home_bills.description", 1),
             new InventoryItemDefinition(InventoryItemId.ChildShoeLast, InventoryItemCategory.Tool,

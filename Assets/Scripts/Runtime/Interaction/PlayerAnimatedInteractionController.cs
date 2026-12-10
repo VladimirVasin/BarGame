@@ -267,6 +267,7 @@ namespace BarPromenade
         private int externalTerminalSampleFrame = -1;
         private bool externalClockPaused;
         private PlayerVodkaBottleController handEquipment;
+        private PlayerStreetSmokingController smokingEquipment;
         private bool handEquipmentResolved;
         private BarMinigameModalLock stationaryInput;
         private Action stationaryCleanup;
@@ -1227,11 +1228,18 @@ namespace BarPromenade
             if (!handEquipmentResolved)
             {
                 handEquipment = player.GameObject.GetComponent<PlayerVodkaBottleController>();
+                smokingEquipment = player.GameObject.GetComponent<PlayerStreetSmokingController>();
                 handEquipmentResolved = true;
             }
             if (AllowsHandEquipment && handEquipment != null && handEquipment.OccupiesHand)
             {
                 handEquipment.RequestContextualStow();
+                return;
+            }
+            if (AllowsHandEquipment && smokingEquipment != null &&
+                smokingEquipment.Phase != PlayerStreetSmokingController.SmokingPhase.Idle)
+            {
+                smokingEquipment.RequestContextualDiscard();
                 return;
             }
             if (nestedMouthAccess != null && !nestedMouthAccess.IsReady) return;

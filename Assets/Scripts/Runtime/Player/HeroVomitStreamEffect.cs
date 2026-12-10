@@ -885,7 +885,6 @@ namespace BarPromenade
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             renderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
-            renderer.allowOcclusionWhenDynamic = true;
         }
 
         private static Mesh CubeMesh

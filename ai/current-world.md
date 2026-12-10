@@ -1519,7 +1519,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 - Home `8.8 m` body/upper gallery/open balcony/left lit window. City/Home share
   `4.7 m` floor, door/window and `2.3 m` deck. City starts at Ridge Home; custom
   fallback≤48m street walk. Interior returns to its own sidewalk.
-- `CityKioskSites`: E→seller/pie5/beer6/vodka28, 3D receipt. Residential
+- `CityKioskSites`: E→seller/pie5/beer6/vodka28/cigarette pack8, 3D receipt. Residential
   ≥120m route/60m XZ from bars. Matte signs, 24/7 neon and prints. Ridge rear
   umbrellas/booth/rail and seller smoke; sealed pair gifts unlock three shared
   subtitle questions. Residential side tables, two seated/one standing and
@@ -1529,6 +1529,11 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 
 ### The hero
 
+- Inventory shows the current pack's count out of 20. Outdoor smoking layers
+  over walking, bench transfers and sitting. Left click draws for 4s; holding
+  repeats. The hero flicks the cigarette after 84 active seconds, reduced by draws.
+  Non-seat interactions wait for the flick or for the held bottle to return
+  to inventory. Checkpoints keep the pack count.
 - Seven session decay appearances (`1–7`) use the same Hero V2. Confirmed
   alcoholic servings add their authored intoxication gain before the live cap;
   cumulative dose thresholds: `0/120/300/540/840/1200/1620`, severity
@@ -2075,7 +2080,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 - `PawnshopInterior`:island pavilion8×9m at west turn(-54,-307),door faces the
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
   folded tray, radio/tools and appliance under glass;silent `city.pawnshop.clerk` stands in secure rear room.
-  E:Buy stub/Sell bin finds or heirlooms at tray.
+  E opens trade. Buy lists one $24 cassette player and one $18 chest flashlight.
+  Each has a 3D quote and receipt, with one grant to inventory.
+  Sell takes bin finds or heirlooms at the tray.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
   matte sign,entry/side/rear washes. Hall3visible HDRdiffusers/local24/24/18
   lights/one256shadow;ambient/exposure/bloom unchanged. Fitted finishes on tray, glazing, laminate and lino; finite bounce/bounded reflection;art§7.
@@ -2087,7 +2094,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Packages rest on authored tiers;vodka≈.299m/top fit.37m stays below2.05m shelf. OpenStewCan remains Home/cat-only;
   ClosedStewCan cannot feed cat. Atomic price/item commit rejects funds/capacity
   without mutation. Stock/price/colliders persist;no unique collection history.
-  Shop/kiosk card↙/cash↗ at actual viewport corners;arrows.Shared receipt preflights
+  Shop/kiosk card↙/cash↗ at viewport corners. The kiosk card has five named
+  choices with a selection frame and fixed arrows. The shared receipt preflights
   one model,borrows modal,returns choice;close/Escape/unload cannot grant/refund/rebuy.
   One carried owner:vodka/beer/wine/hawthorn;container ID/fill/open state.
   Bar/inventory gains:LightBeer10,DarkBeer12,WhiteWine17,RedWine20,CognacVs22/
@@ -2165,7 +2173,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   `I`/gamepad North:shared modal lock,time freeze,HUD hidden,ambient bed kept.
   Escape/toggle/gamepad East restores input/camera/HUD/time exactly, without
   opening pause that frame. `640x360`:production hero transparent3D portrait,
-  four needs bars,cash,five-column icons,description,Use/Equip/Remove/Examine/Close.
+  needs/cash/five-column grid. Click selects; wheel or scrollbar moves rows.
+  Description and Use/Equip/Remove/Examine/Close follow selection.
   Hunger/stress/fatigue start0 and survive travel;
   Wake starts hunger100/1440 and fatigue100/1080 game minutes,with double
   fractions. Pause freezes progression;intoxication slowdown does not. Food

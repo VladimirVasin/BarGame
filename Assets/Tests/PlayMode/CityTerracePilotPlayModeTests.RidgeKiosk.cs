@@ -576,7 +576,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(station, Is.Not.Null);
             var products = kiosk.GetComponentsInChildren<RidgeKioskPurchase>();
             Assert.That(products.Select(p => p.ItemId), Is.EquivalentTo(new[] {
-                InventoryItemId.BeerCan, InventoryItemId.VodkaBottle, InventoryItemId.PotatoPirozhok }));
+                InventoryItemId.BeerCan, InventoryItemId.VodkaBottle, InventoryItemId.PotatoPirozhok, InventoryItemId.CigarettePack }));
             var modelRenderers = kiosk.GetComponentsInChildren<Renderer>(true);
             Assert.That(modelRenderers.Any(r => r.name == "RidgeKiosk_RidgeKioskSurface" &&
                 r.bounds.size.x > 3f && r.bounds.size.y > 3f), Is.True, "Imported shell retains its authored metres.");

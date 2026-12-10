@@ -75,7 +75,8 @@ namespace BarPromenade
         private void ApplyEquipmentRequest(bool attackHeld, bool parryHeld)
         {
             if (!equipmentRequestPending) return;
-            if (desiredWeapon.HasValue && PlayerVodkaBottleController.IsHandOccupied(gameObject)) return;
+            if (desiredWeapon.HasValue && (PlayerVodkaBottleController.IsHandOccupied(gameObject) ||
+                PlayerStreetSmokingController.IsHandOccupied(gameObject))) return;
             if (Actor.State.IsDefeated || Actor.IsKnockedDown || Actor.IsRagdollActive ||
                 !Actor.BodyDamage.CanUseRightHand) return;
             Actor.SetCombatFocused(false);
@@ -163,7 +164,8 @@ namespace BarPromenade
             ReadWeaponSelectionInput();
             ApplyEquipmentRequest(attackHeld, parryHeld);
             if (GameSessionState.EquippedDrinkItem != InventoryItemId.None ||
-                PlayerVodkaBottleController.IsHandOccupied(gameObject))
+                PlayerVodkaBottleController.IsHandOccupied(gameObject) ||
+                PlayerStreetSmokingController.IsHandOccupied(gameObject))
             {
                 pending = PendingCommand.None;
                 attackRelease |= attackHeld; parryRelease |= parryHeld;

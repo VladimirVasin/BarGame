@@ -115,6 +115,18 @@ namespace BarPromenade
             return true;
         }
 
+        internal void InitializeManual(Transform mouth)
+        {
+            mouthAnchor = mouth;
+            directedPlume = true;
+            LoopDurationSeconds = 3f;
+            BurstTimeSeconds = .05f;
+            EnsureParticleSystem();
+            ConfigureParticleSystem();
+            IsInitialized = true;
+            EnableManualBurstMode();
+        }
+
         /// <summary>
         /// Removes the self-timed looping burst so an external manual
         /// animation graph can trigger the same plume exactly when its

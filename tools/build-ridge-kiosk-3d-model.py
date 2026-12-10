@@ -621,6 +621,17 @@ def signature(model):
     return hashlib.sha256(json.dumps(stable,separators=(",",":")).encode()).hexdigest()
 
 
+def cigarette_pack():
+    model = Model()
+    # Folded matte board, with a printed band and a sealed flip-top seam.
+    model.box("paper", (0, .0325, 0), (.054, .065, .022), .0015)
+    model.box("paper", (0, .076, 0), (.054, .022, .022), .0015)
+    model.box("rust", (0, .011, 0), (.0544, .020, .0224), .0015)
+    model.box("paper", (0, .06525, 0), (.052, .002, .020), .0004)
+    model.box("stitch", (0, .067, .011), (.016, .014, .0007), .00015)
+    return model
+
+
 def measure(model):
     combined = kit.merge_all(solid for _,solid in model.solids)
     low, high = kit.bounds(combined)
@@ -798,8 +809,11 @@ def main():
                         help="Publish the rear court; preserve kiosk, stock and shared palette.")
     parser.add_argument("--pie-only", action="store_true",
                         help="Publish the pie; preserve kiosk, court and shared palette.")
+    parser.add_argument("--pack-only", action="store_true",
+                        help="Publish the cigarette pack with the existing kiosk palette.")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
-    builds = (("RidgeKiosk", kiosk, ANCHORS),("PotatoPie", pie, PIE_MARKS),("RidgeKioskCourt", court, COURT_ANCHORS))
+    builds = (("RidgeKiosk", kiosk, ANCHORS), ("PotatoPie", pie, PIE_MARKS),
+              ("RidgeKioskCourt", court, COURT_ANCHORS), ("KioskCigarettePack", cigarette_pack, {}))
     texture = atlas_bytes()
     payload = {"front":"+Z","unit":"metre","palette_sha256":hashlib.sha256(texture).hexdigest(),
                "sign_text":SIGN_TEXT,"hours_text":HOURS_TEXT,"neon_sectors":list(NEON_SLOTS),
@@ -830,7 +844,9 @@ def main():
             assert max(v[2] for v in solid[0]) <= -1.27 + 1e-6
         if group == "KioskCourtEdgeLamp":
             assert all(4.76 - 1e-6 <= x <= 5.0 for x, _, _ in solid[0]), "Rail lamp projects into the aisle"
-    assert bounds["triangles"] + payload["models"]["PotatoPie"]["triangles"] < 13000
+    pack_bounds = payload["models"]["KioskCigarettePack"]
+    assert pack_bounds["bounds_min"][1] == 0 and pack_bounds["bounds_max"][1] == .087
+    assert bounds["triangles"] + payload["models"]["PotatoPie"]["triangles"] + pack_bounds["triangles"] < 13000
     manifest = json.dumps(payload, indent=2)+"\n"
     if args.validate_only:
         assert (args.model_dir/"RidgeKiosk.json").read_text() == manifest
@@ -838,29 +854,31 @@ def main():
     else:
         args.model_dir.mkdir(parents=True,exist_ok=True)
         args.source_dir.mkdir(parents=True,exist_ok=True)
-        partial = args.kiosk_only or args.court_only or args.pie_only
+        partial = args.kiosk_only or args.court_only or args.pie_only or args.pack_only
         path = (OUT if partial else args.model_dir)/"RidgeKioskPalette.png"
         if partial:
             existing = json.loads((OUT/"RidgeKiosk.json").read_text())
             if not args.pie_only:
                 assert existing["models"]["PotatoPie"] == json.loads(manifest)["models"]["PotatoPie"]
-            if args.court_only or args.pie_only:
+            if args.court_only or args.pie_only or args.pack_only:
                 assert existing["models"]["RidgeKiosk"] == payload["models"]["RidgeKiosk"]
-            if args.pie_only:
+            if args.pie_only or args.pack_only:
                 assert existing["models"]["RidgeKioskCourt"] == payload["models"]["RidgeKioskCourt"]
             assert path.read_bytes() == texture
         else:
             path.write_bytes(texture)
         (args.model_dir/"RidgeKiosk.json").write_text(manifest)
         for name,make,marks in builds:
+            if args.pack_only and name != "KioskCigarettePack":
+                continue
             if args.pie_only and name != "PotatoPie":
                 continue
             if args.court_only and name != "RidgeKioskCourt":
                 continue
-            if args.kiosk_only and name == "PotatoPie":
+            if args.kiosk_only and name in ("PotatoPie", "KioskCigarettePack"):
                 continue
             emit(name,make(),marks,args.model_dir,args.source_dir,path)
-    print("RIDGE KIOSK, COURT AND POTATO PIE OK")
+    print("RIDGE KIOSK AND STOCK MODELS OK")
 
 if __name__ == "__main__":
     main()

@@ -110,7 +110,6 @@ namespace BarPromenade
                     renderer.receiveShadows = false;
                     renderer.lightProbeUsage = LightProbeUsage.Off;
                     renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-                    renderer.allowOcclusionWhenDynamic = false;
                     if (!luminous) opaque.Add(renderer);
                 }
                 hulls[i] = opaque.ToArray();

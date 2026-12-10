@@ -353,7 +353,6 @@ namespace BarPromenade
             fogRenderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             fogRenderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
-            fogRenderer.allowOcclusionWhenDynamic = true;
 
             properties = new MaterialPropertyBlock();
             properties.SetFloat(CityNightResources.ReceiveSkyFillId, 1f);

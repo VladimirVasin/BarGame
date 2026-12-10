@@ -5,14 +5,14 @@ namespace BarPromenade
 {
     public sealed partial class HomeBalconySmokingInteraction
     {
-        private const string SmokingBank = "Player/PlayerBalconySmokingActions";
-        private const string PackResource = "Player/BalconyCigarettePack";
-        private const string LighterResource = "Player/BalconyLighter";
+        internal const string SmokingBank = "Player/PlayerBalconySmokingActions";
+        internal const string PackResource = "Player/BalconyCigarettePack";
+        internal const string LighterResource = "Player/BalconyLighter";
         public const string SmokingActionsAssetPath = "Assets/Resources/" + SmokingBank + ".fbx";
         public const string PackAssetPath = "Assets/Resources/" + PackResource + ".fbx";
         public const string LighterAssetPath = "Assets/Resources/" + LighterResource + ".fbx";
 
-        private const string DeepDrawClip = "BalconyDeepDraw";
+        internal const string DeepDrawClip = "BalconyDeepDraw";
         internal const string ExhaleClip = "BalconyExhale";
         private const string RestClip = "BalconySmokeRest";
         private const int ExhaleFrames = 56;
@@ -21,8 +21,8 @@ namespace BarPromenade
         private const float FirstStrikeContact = .714f;
         private const float SecondStrikeContact = .814f;
         internal const float FilterInsertionDepth = .009f;
-        private static readonly Color ColdEmberColor = new Color(.26f, .22f, .19f);
-        private static readonly Color LitEmberColor = new Color(.92f, .14f, .025f);
+        internal static readonly Color ColdEmberColor = new Color(.26f, .22f, .19f);
+        internal static readonly Color LitEmberColor = new Color(.92f, .14f, .025f);
         private static readonly float[] DrawDurations = { 4.4f, 4.8f, 5.3f, 5.8f };
         private static readonly (float Time, int Count, float Strength)[] ExhalePuffs =
         {
@@ -125,7 +125,7 @@ namespace BarPromenade
             ResetLightingAndDraw();
         }
 
-        private static GameObject CreateLightingProp(string path, Transform grip)
+        internal static GameObject CreateLightingProp(string path, Transform grip)
         {
             GameObject prefab = Resources.Load<GameObject>(path);
             if (prefab == null)
@@ -153,7 +153,7 @@ namespace BarPromenade
             return prop;
         }
 
-        private static Transform ResolvePropAnchor(GameObject prop, string name)
+        internal static Transform ResolvePropAnchor(GameObject prop, string name)
         {
             Transform anchor = prop.transform.Find(name);
             if (anchor == null)
@@ -162,16 +162,20 @@ namespace BarPromenade
         }
 
         private Quaternion MountLightingProp(GameObject prop, Vector3 contactInWrist, Vector3 distalInHero)
+            => MountLightingProp(prop, leftWrist, leftHandFrame, contactInWrist, distalInHero);
+
+        internal static Quaternion MountLightingProp(GameObject prop, Transform wrist,
+            AnatomicalHandFrame frame, Vector3 contactInWrist, Vector3 distalInHero)
         {
             Transform grip = ResolvePropAnchor(prop, "SOCKET_Grip");
             Transform top = ResolvePropAnchor(prop, "SOCKET_Top");
             Transform front = ResolvePropAnchor(prop, "SOCKET_Front");
-            Quaternion wristInHero = leftHandFrame.ResolveHandRotation(Vector3.Cross(Vector3.up, distalInHero), distalInHero);
+            Quaternion wristInHero = frame.ResolveHandRotation(Vector3.Cross(Vector3.up, distalInHero), distalInHero);
             Quaternion propInHero = Quaternion.LookRotation(Vector3.right + Vector3.forward * .55f, Vector3.up);
-            Quaternion mounted = leftWrist.rotation * Quaternion.Inverse(wristInHero) * propInHero;
+            Quaternion mounted = wrist.rotation * Quaternion.Inverse(wristInHero) * propInHero;
             Quaternion imported = Quaternion.LookRotation(front.position - grip.position, top.position - grip.position);
             prop.transform.rotation = mounted * Quaternion.Inverse(imported) * prop.transform.rotation;
-            prop.transform.position += leftWrist.position + leftWrist.rotation * contactInWrist - grip.position;
+            prop.transform.position += wrist.position + wrist.rotation * contactInWrist - grip.position;
             return wristInHero;
         }
 

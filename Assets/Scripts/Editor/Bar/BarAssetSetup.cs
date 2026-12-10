@@ -182,10 +182,9 @@ namespace BarPromenade.Editor
             {
                 foreach (string path in new[]
                          {
-                             InteriorModelPath, ManifestPath,
+                             InteriorModelPath,
                              ServicePropsModelPath,
-                             ServicePropsManifestPath,
-                             FacadeModelPath, FacadeManifestPath,
+                             FacadeModelPath,
                          })
                 {
                     AssetDatabase.ImportAsset(

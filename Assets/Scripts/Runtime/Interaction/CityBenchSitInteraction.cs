@@ -89,7 +89,7 @@ namespace BarPromenade
         /// <summary>The hero is on this plank, in the seated loop
         /// rather than still walking in or standing up.</summary>
         public bool IsSeated => seated;
-        public bool AllowsHandEquipment => true;
+        public bool AllowsHandEquipment => !seated || seatedInteractionHandler == null;
         public bool OwnsActiveInteraction => ownsActiveInteraction;
 
         public void Initialize(

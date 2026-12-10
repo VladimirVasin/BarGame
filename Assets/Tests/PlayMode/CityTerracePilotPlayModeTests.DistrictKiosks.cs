@@ -299,7 +299,7 @@ namespace BarPromenade.Tests.PlayMode
                     }
                     var products = kiosk.GetComponentsInChildren<RidgeKioskPurchase>();
                     Assert.That(products.Select(product => product.ItemId), Is.EquivalentTo(new[] {
-                        InventoryItemId.BeerCan, InventoryItemId.VodkaBottle, InventoryItemId.PotatoPirozhok }));
+                        InventoryItemId.BeerCan, InventoryItemId.VodkaBottle, InventoryItemId.PotatoPirozhok, InventoryItemId.CigarettePack }));
                     string prefix = site.IsRidge ? "city.ridge.kiosk." : "city.kiosk." + site.StableId + ".";
                     foreach (RidgeKioskPurchase product in products)
                     {

@@ -626,7 +626,7 @@ namespace BarPromenade.EditorTools
 
             material.EnableKeyword("_EMISSION");
             material.globalIlluminationFlags =
-                MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
         }
 
         private static float GetEmissionStrength(

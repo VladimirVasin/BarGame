@@ -3,6 +3,16 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-10
+
+The pawnshop lists a $24 cassette player and an $18 chest flashlight. Confirming the shared 3D quote grants the item and opens its receipt. Stock and cash commit together. A visibility lease clears the hero from the close-up. `PAWNSHOP FINDS FBX CONTACTS OK` verified the player export. `Pawnshop_PurchasesAndInventoryScroll` verified cancellation, both purchases, duplicate refusal and wheel paging in both directions. Shop, quote, receipt and inventory frames were reviewed.
+
+All kiosks sell the sealed $8 cigarette pack. `RIDGE KIOSK AND STOCK MODELS OK` verified its authored asset. `LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets` verified labels, pack placement and purchase. The receipt frame showed sill clipping. The level receipt view clears the rail by the shared preview bounds and restores the pack focus on return.
+
+Street smoking layers the balcony props, hand contacts and shared wind-driven exhale above live gait. Ignition debits one cigarette from the checkpointed open pack. Finishing detaches the same prop into a bounded trajectory that inherits movement. A deferred interaction resumes after the flick. Area lighting, camera and post-processing use their existing owners. `LiveCity_SmokesWhileWalkingAndDiscardsOnce` verified purchase, ignition debit, paused burn, held draws, moving release, ground contact and one-press kiosk handoff. Ignition, exhale and release frames reviewed.
+
+The inventory scrolls by row independently of selection. The pack tile, details and inspection show remaining cigarettes. The right-hand overlay carries the cigarette through the bench timeline and keeps each drawing contact longer. Hand equipment clears before other interactions. The bottle stays in inventory with its existing fill, and the cigarette is released to the ground. The extended `LiveCity_SmokesWhileWalkingAndDiscardsOnce` verified the pack badge, wheel and thumb scrolling, click selection, seated draw and stand, early discard, and bottle stow with one interaction press. Pack and seated contact frames reviewed.
+
 ## 2026-12-09
 
 Outdoor cameras share wind-driven 3D fog and depth-clipped compositing. Local lamps scatter through the same density. The shared setting restores each area's particle fog. `OutdoorVolumetricFogProfiles` passed on Metal. City day/night, the tunnel, balcony/room and mountain frames were reviewed.
@@ -16,6 +26,10 @@ The PC URP asset enables GPU Occlusion Culling. On Metal, `LiveCity_GpuOcclusion
 Ordinary Stairwell uses native Surface Cache GI with its existing practicals and property-block finishes. Standalone uses Raw mesh buffers and static batching off. `SurfaceCacheGi_OrdinaryStairwell` verified the native pass and scene-unload cleanup on Metal. The gameplay views were reviewed. URP emitted a Metal estimation shader warning.
 
 Balcony smoking seats both props in the palms, with timed `SfxWorld` contacts, thumb flex and lip poses. The camera moves in at fixed FOV on ignition and shows ash falling into the tray at each flick. Small depth-clipped puffs launch along the mouth axis before the wind bends them. `Smoking_SynchronizesFoleyThumbLipsAndVolumetricExhale` and `Smoking_LightsAndDrawsWithLipContactThenBurnsToSafeExit` passed on Metal. Ignition, exhale and ash frames reviewed.
+
+Hero V2 prefab setup reads and hashes the source JSON directly. `ProductionRebuild_UsesCompletedSourcesAndPreservesModelReferences` passed two rebuilds without reimporting the hero manifest. The affected authoring tools now read their manifests directly and reimport the actual model and texture assets. Obsolete CPU occlusion calls are gone and vehicle materials use the renamed emission flag. The Unity Editor refresh compiled both assemblies and reran authoring without either diagnostic.
+
+Kiosks keep named choices and arrows fixed. `LiveCity_KioskMenuUsesOneEntryAndFourFocusedTargets` verified keyboard and mouse selection, label fit and receipt return. The seller and product frames were reviewed.
 
 ## 2026-12-08
 

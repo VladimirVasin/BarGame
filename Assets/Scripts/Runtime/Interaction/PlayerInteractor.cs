@@ -209,12 +209,21 @@ namespace BarPromenade
                 return false;
             }
 
+            var smoking = GetComponent<PlayerStreetSmokingController>();
+            if (smoking != null && smoking.TryPrepareInteraction(activeInteractable)) return true;
             var bottle = GetComponent<PlayerVodkaBottleController>();
             if (bottle != null && bottle.TryPrepareInteraction(activeInteractable)) return true;
             var crowbar = GetComponent<PlayerCrowbarCombatController>();
             if (crowbar != null && crowbar.TryPrepareInteraction(activeInteractable)) return true;
             activeInteractable.Interact(this);
             return true;
+        }
+
+        internal void ResumeAfterSmoking(IInteractable target)
+        {
+            if (InputEnabled && !InteractKeyClaimed && !SceneTransitionService.IsTransitioning &&
+                target == FindClosestInteractable() && target.CanInteract(this))
+                target.Interact(this);
         }
 
         private IInteractable FindClosestInteractable()

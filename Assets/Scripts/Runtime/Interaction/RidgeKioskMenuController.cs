@@ -4,12 +4,17 @@ using UnityEngine.InputSystem;
 
 namespace BarPromenade
 {
-    public enum RidgeKioskFocus { Vendor, Pie, Beer, Vodka }
+    public enum RidgeKioskFocus { Vendor, Pie, Beer, Vodka, Cigarettes }
 
     /// <summary>The shared shelf panels focus a real seller or sample; one modal also owns its receipt.</summary>
     [DefaultExecutionOrder(260), DisallowMultipleComponent]
-    public sealed class RidgeKioskMenuController : MonoBehaviour, IWorldShelfMenu
+    public sealed class RidgeKioskMenuController : MonoBehaviour, IWorldShelfChoiceMenu
     {
+        private static readonly string[] ChoiceNameKeys =
+        {
+            "kiosk.menu.vendor", "kiosk.menu.pie", "kiosk.menu.beer", "kiosk.menu.vodka", "kiosk.menu.cigarettes"
+        };
+
         private readonly BarMinigameModalLock modal = new();
         private RidgeKioskStation station;
         private PlayerInteractor player;
@@ -43,6 +48,9 @@ namespace BarPromenade
         public string DescriptionKey => SelectedIndex == 0 ? string.Empty : SelectedOffer.DescriptionLocalizationKey;
         public string ConfirmKey => SelectedIndex == 0 ? (station.Vendor.HasDialogue ? "kiosk.menu.talk" : string.Empty) : "supermarket.shop.buy";
         public int? Price => SelectedIndex == 0 ? null : SelectedOffer.Price;
+        private int ChoiceCount => ChoiceNameKeys.Length;
+        int IWorldShelfChoiceMenu.ChoiceCount => ChoiceCount;
+        string IWorldShelfChoiceMenu.GetChoiceNameKey(int index) => ChoiceNameKeys[index];
 
         internal void Initialize(RidgeKioskStation owner)
         {
@@ -77,14 +85,15 @@ namespace BarPromenade
 
         public bool Select(int index)
         {
-            if (!IsVisible || index < 0 || index >= 4) return false;
+            if (!IsVisible || index < 0 || index >= ChoiceCount) return false;
             bool changed = SelectedIndex != index;
             SelectedIndex = index; FeedbackKey = string.Empty;
             FocusCamera();
             if (changed) RetroAudio.Play(RetroSfxId.UiMove);
             return true;
         }
-        public bool MoveSelection(int direction) => direction != 0 && Select((SelectedIndex + (direction > 0 ? 1 : 3)) % 4);
+        public bool MoveSelection(int direction) => direction != 0 &&
+            Select((SelectedIndex + (direction > 0 ? 1 : ChoiceCount - 1)) % ChoiceCount);
 
         public bool ConfirmSelection()
         {
@@ -113,6 +122,13 @@ namespace BarPromenade
             {
                 receiptModel = InventoryItemModelFactory.BuildPreviewModel(offer.ItemId, transform);
                 if (receiptModel.TryGetComponent(out VodkaBottleView bottle)) { bottle.SetRemaining(1f); bottle.SetOpened(false); }
+                // Looking down at the low pack aims the receipt pivot into the sill.
+                if (offer.ItemId == InventoryItemId.CigarettePack)
+                {
+                    Vector3 towardSeller = station.Vendor.Actor.Head.position - cameraPosition;
+                    Vector3 level = Vector3.ProjectOnPlane(towardSeller, Vector3.up);
+                    follow.SetFixedPose(cameraPosition, Quaternion.LookRotation(level, Vector3.up), follow.FixedBaseFieldOfView);
+                }
                 bool presented = screen.TryPresentReceivedWithin(modal, player, offer.ItemId, receiptModel,
                     SupermarketShelfShopController.ReceivedFeedbackKey,
                     () => { committed = true; result = GameSessionState.TryPurchaseWorldItem(offer.SourceId, offer.ItemId, RetailStock.RidgeKiosk); return result.Succeeded; },
@@ -138,6 +154,7 @@ namespace BarPromenade
         }
         private void ClearReceipt()
         {
+            bool restorePackFocus = receipt && IsOpen && SelectedItemId == InventoryItemId.CigarettePack;
             receipt = null;
             if (receiptModel)
             {
@@ -145,6 +162,7 @@ namespace BarPromenade
                 if (Application.isPlaying) Destroy(receiptModel.gameObject); else DestroyImmediate(receiptModel.gameObject);
                 receiptModel = null;
             }
+            if (restorePackFocus) FocusCamera();
             inputUnlockFrame = Time.frameCount + 1;
         }
         public void Exit() { if (IsOpen && !GameTimeScaleRuntime.IsPaused) { RetroAudio.Play(RetroSfxId.UiCancel); Close(); } }
@@ -212,7 +230,7 @@ namespace BarPromenade
             {
                 Vector2 pointer = Mouse.current.position.ReadValue();
                 float closest = 90f * 90f; int selected = -1;
-                for (int index = 0; index < 4; index++)
+                for (int index = 0; index < ChoiceCount; index++)
                 {
                     Vector3 point = camera.WorldToScreenPoint(index == 0 ? station.Vendor.Actor.Head.position : station.Offers[index - 1].InteractionPosition);
                     if (point.z <= camera.nearClipPlane) continue;

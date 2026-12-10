@@ -587,7 +587,7 @@ namespace BarPromenade.Editor
                 SetColorIfPresent(material, "_EmissionColor", color * emission);
                 material.EnableKeyword("_EMISSION");
                 material.globalIlluminationFlags =
-                    MaterialGlobalIlluminationFlags.RealtimeEmissive;
+                    MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
             }
             else
             {

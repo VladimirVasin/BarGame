@@ -769,7 +769,6 @@ namespace BarPromenade
                 ReflectionProbeUsage.Off;
             rainRenderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
-            rainRenderer.allowOcclusionWhenDynamic = true;
 
             rendererProperties = new MaterialPropertyBlock();
             contactFade = Vector4.zero;

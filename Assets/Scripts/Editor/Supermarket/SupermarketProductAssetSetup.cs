@@ -251,10 +251,6 @@ namespace BarPromenade.Editor
         private static void ImportSources()
         {
             AssetDatabase.ImportAsset(
-                ManifestPath,
-                ImportAssetOptions.ForceUpdate |
-                ImportAssetOptions.ForceSynchronousImport);
-            AssetDatabase.ImportAsset(
                 ModelPath,
                 ImportAssetOptions.ForceUpdate |
                 ImportAssetOptions.ForceSynchronousImport);

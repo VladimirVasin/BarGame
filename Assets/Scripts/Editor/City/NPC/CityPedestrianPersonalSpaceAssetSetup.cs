@@ -71,7 +71,6 @@ namespace BarPromenade.Editor
             try
             {
                 AssetDatabase.ImportAsset(AnimationPath, ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(ManifestPath, ImportAssetOptions.ForceSynchronousImport);
                 ValidateBank();
                 foreach (CityPedestrianArchetype archetype in CityPedestrianResources.OrdinaryResidentArchetypes)
                 {

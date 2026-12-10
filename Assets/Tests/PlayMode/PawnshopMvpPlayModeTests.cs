@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -36,6 +37,193 @@ namespace BarPromenade.Tests.PlayMode
     {
         private const float Step = 1f / 30f;
         private const float Timeout = 45f;
+
+        [UnityTest]
+        public IEnumerator Pawnshop_PurchasesAndInventoryScroll()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            keyboard.MakeCurrent();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            mouse.MakeCurrent();
+            bool capture = !Application.isBatchMode && Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PAWNSHOP") == "1";
+            bool previousFocus = GameInput.MovementFocused;
+            var previousSession = GameSessionState.CaptureCheckpoint();
+            PawnshopInteriorRoot interior = null;
+
+            IEnumerator Tap(Key key)
+            {
+                input.Press(keyboard[key], queueEventOnly: true);
+                yield return null;
+                input.Release(keyboard[key], queueEventOnly: true);
+                yield return null;
+                yield return null;
+            }
+
+            try
+            {
+                GameInput.HandleApplicationFocus(true);
+                GameSessionState.BeginNewGame();
+                yield return SceneManager.LoadSceneAsync(SceneIds.PawnshopInterior, LoadSceneMode.Single);
+                yield return WaitFor(() => (interior = Object.FindAnyObjectByType<PawnshopInteriorRoot>()) && interior.IsInitialized,
+                    "The pawnshop was not ready.");
+                var player = interior.Player;
+                var trade = interior.Trade;
+                const InventoryItemId item = InventoryItemId.CassettePlayer;
+                const InventoryItemId flashlight = InventoryItemId.ChestFlashlight;
+                const int cassettePrice = 24, flashlightPrice = 18;
+                var screen = WorldItemFoundScreen.For(player.Interactor);
+                int cash = GameSessionState.CashBalance;
+                player.Motor.Teleport(interior.Layout.TradePosition + new Vector3(0f, PlayerFactory.GroundedRootOffset, -.48f));
+                yield return AimAt(player, interior.CameraFollow, trade.InteractionPosition);
+                Assert.That(player.Interactor.ActiveInteractable, Is.SameAs(trade));
+
+                yield return Tap(Key.E);
+                Assert.That(trade.IsOpen && !screen.IsPresenting, Is.True);
+                yield return Tap(Key.E);
+                Assert.That(trade.SelectedBranch, Is.EqualTo(PawnshopTradeBranch.Buy));
+                if (capture) yield return CaptureGameView("purchase-list");
+                yield return Tap(Key.E);
+                yield return WaitFor(() => screen.IsShowing, "The purchase quote did not show the item.");
+                Assert.That(player.PresentationVisibility.RenderersHidden, Is.True,
+                    "The third-person hero must not occlude the held model.");
+                Assert.That(screen.ActiveItemId, Is.EqualTo(item));
+                Assert.That(screen.ActionLabel, Is.EqualTo("Купить за $" + cassettePrice));
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash));
+                Assert.That(GameSessionState.GetInventoryItemCount(item), Is.Zero);
+                if (capture) yield return CaptureGameView("cassette-player-quote");
+                yield return Tap(Key.Escape);
+                yield return WaitFor(() => !screen.IsPresenting, "Cancelling the quote left the screen open.");
+                Assert.That(trade.IsOpen && trade.SelectedBranch == PawnshopTradeBranch.Buy, Is.True);
+                Assert.That(player.PresentationVisibility.RenderersHidden, Is.False);
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash));
+                Assert.That(GameSessionState.GetInventoryItemCount(item), Is.Zero);
+                yield return null; yield return null;
+
+                Assert.That(GameSessionState.TryAddInventoryItem(item), Is.True);
+                yield return Tap(Key.E);
+                Assert.That(screen.IsPresenting, Is.False);
+                Assert.That(trade.FeedbackKey, Is.EqualTo("pawnshop.trade.already_owned"));
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash));
+                Assert.That(GameSessionState.TryRemoveInventoryItem(item), Is.True);
+
+                yield return Tap(Key.E);
+                yield return WaitFor(() => screen.IsShowing, "The purchase quote did not reopen.");
+                yield return Tap(Key.E);
+                Assert.That(screen.IsShowing && screen.ActionKey == WorldItemFoundScreen.CloseActionKey, Is.True);
+                Assert.That(screen.FeedbackKey, Is.EqualTo(SupermarketShelfShopController.ReceivedFeedbackKey));
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash - cassettePrice));
+                Assert.That(GameSessionState.GetInventoryItemCount(item), Is.EqualTo(1));
+                if (capture) yield return CaptureGameView("cassette-player-receipt");
+                yield return Tap(Key.E);
+                yield return WaitFor(() => !screen.IsPresenting, "Closing the receipt left the screen open.");
+                Assert.That(trade.IsOpen && BarMinigameModalLock.IsAnyLocked, Is.True);
+                Assert.That(player.PresentationVisibility.RenderersHidden, Is.False);
+                yield return null; yield return null;
+                yield return Tap(Key.E);
+                Assert.That(trade.FeedbackKey, Is.EqualTo("pawnshop.trade.sold_out"));
+                Assert.That(screen.IsPresenting, Is.False);
+                Assert.That(GameSessionState.GetInventoryItemCount(item), Is.EqualTo(1));
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash - cassettePrice));
+
+                yield return Tap(Key.DownArrow);
+                yield return Tap(Key.E);
+                yield return WaitFor(() => screen.IsShowing, "The flashlight quote did not show the item.");
+                Assert.That(screen.ActiveItemId, Is.EqualTo(flashlight));
+                Assert.That(screen.ActionLabel, Is.EqualTo("Купить за $" + flashlightPrice));
+                if (capture)
+                {
+#if UNITY_EDITOR
+                    yield return WaitFor(() => !UnityEditor.ShaderUtil.anythingCompiling,
+                        "The flashlight shade was still compiling for the capture.", 15f);
+#endif
+                    yield return CaptureGameView("flashlight-quote");
+                }
+                yield return Tap(Key.E);
+                Assert.That(screen.ActionKey, Is.EqualTo(WorldItemFoundScreen.CloseActionKey));
+                Assert.That(GameSessionState.GetInventoryItemCount(flashlight), Is.EqualTo(1));
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash - cassettePrice - flashlightPrice));
+                yield return Tap(Key.E);
+                yield return WaitFor(() => !screen.IsPresenting, "Closing the flashlight receipt left the screen open.");
+                yield return null; yield return null;
+                yield return Tap(Key.E);
+                Assert.That(trade.FeedbackKey, Is.EqualTo("pawnshop.trade.sold_out"));
+                Assert.That(GameSessionState.GetInventoryItemCount(flashlight), Is.EqualTo(1));
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash - cassettePrice - flashlightPrice));
+
+                yield return Tap(Key.Escape);
+                yield return Tap(Key.Escape);
+                Assert.That(BarMinigameModalLock.IsAnyLocked, Is.False);
+                Assert.That(player.Interactor.InputEnabled && player.Motor.InputEnabled, Is.True);
+                Assert.That(trade.transform.Find("Inventory Preview Cassette Player"), Is.Null);
+                Assert.That(interior.Inventory.Open(), Is.True);
+                int index = GameSessionState.InventoryItems.ToList().FindIndex(stack => stack.ItemId == item);
+                Assert.That(index, Is.GreaterThanOrEqualTo(0));
+                if (interior.Inventory.SelectedItemIndex != index) Assert.That(interior.Inventory.SelectItem(index), Is.True);
+                Assert.That(interior.Inventory.HasSelectedUseAction, Is.False);
+                if (capture) yield return CaptureGameView("cassette-player-inventory");
+                int lightIndex = GameSessionState.InventoryItems.ToList().FindIndex(stack => stack.ItemId == flashlight);
+                Assert.That(interior.Inventory.SelectItem(lightIndex), Is.True);
+                Assert.That(interior.Inventory.CanUseSelected && interior.Inventory.SelectedIsEquippable, Is.True);
+
+                if (!Application.isBatchMode)
+                    yield return CheckInventoryScroll(interior.Inventory, mouse);
+            }
+            finally
+            {
+                if (interior)
+                {
+                    interior.Inventory.Close();
+                    interior.Trade.Close();
+                    interior.CameraFollow.ClearFixedPose();
+                }
+                GameSessionState.RestoreCheckpoint(previousSession);
+                GameInput.HandleApplicationFocus(previousFocus);
+                input.TearDown();
+            }
+        }
+
+        internal static IEnumerator CheckInventoryScroll(InventoryController inventory, Mouse mouse)
+        {
+            var extraItems = new[] { InventoryItemId.FoldingScrewdriver, InventoryItemId.Caliper,
+                InventoryItemId.PocketRadio, InventoryItemId.MechanicalWatch, InventoryItemId.SilverRing,
+                InventoryItemId.ChildShoeLast, InventoryItemId.BracedBoot, InventoryItemId.ClampMirror };
+            foreach (InventoryItemId item in extraItems) Assert.That(GameSessionState.TryAddInventoryItem(item), Is.True);
+            inventory.SelectItem(0);
+            Assert.That(inventory.View.FirstVisibleRow, Is.Zero);
+            RetroUiCanvas canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
+            void Point(float x, float y, ushort buttons = 0, float scroll = 0f)
+            {
+                Vector2 pixel = canvas.LogicalToScreen(new Vector2(x, y));
+                InputSystem.QueueStateEvent(mouse, new MouseState
+                {
+                    position = new Vector2(pixel.x, Screen.height - pixel.y),
+                    buttons = buttons, scroll = new Vector2(0f, scroll)
+                });
+            }
+
+            Point(304f, 70f);
+            yield return null; yield return null;
+            Assert.That(inventory.SelectedItemIndex, Is.Zero, "Hovering must keep the current selection.");
+            Point(304f, 70f, 1);
+            yield return null; yield return null;
+            Point(304f, 70f);
+            yield return WaitFor(() => inventory.SelectedItemIndex == 1, "Clicking the next slot did not select it.", 5f);
+            Point(400f, 30f, scroll: -120f);
+            yield return WaitFor(() => inventory.View.FirstVisibleRow == 1, "The mouse wheel did not scroll one row.", 5f);
+            Assert.That(inventory.SelectedItemIndex, Is.EqualTo(1));
+            Point(400f, 30f, scroll: 120f);
+            yield return WaitFor(() => inventory.View.FirstVisibleRow == 0, "The wheel did not return to the first row.", 5f);
+            Point(617f, 62f, 1);
+            yield return null; yield return null;
+            Point(617f, 169f, 1);
+            int last = (GameSessionState.InventoryItems.Count - 1) / InventoryController.GridColumns - 1;
+            yield return WaitFor(() => inventory.View.FirstVisibleRow == last, "The scrollbar thumb did not reach the last row.", 5f);
+            Point(617f, 169f);
+            yield return null; yield return null;
+            Assert.That(inventory.SelectedItemIndex, Is.EqualTo(1), "Dragging must keep the selected item.");
+        }
 
         [UnityTest]
         public IEnumerator CityPawnshop_EnterViewBuyAndEmptySaleAndReturn()
@@ -296,9 +484,9 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(interior.Trade.SelectedBranch, Is.EqualTo(PawnshopTradeBranch.None));
                 Assert.That(interior.Trade.SelectBuy(), Is.True);
                 Assert.That(interior.Trade.SelectedBranch, Is.EqualTo(PawnshopTradeBranch.Buy));
-                Assert.That(interior.Trade.FeedbackKey, Is.Not.Empty);
+                var quote = WorldItemFoundScreen.For(player.Interactor);
+                Assert.That(quote.IsPresenting, Is.False);
                 AssertNoTransaction(cash, inventory);
-                if (capture) yield return CaptureGameView("05-buy-placeholder");
                 Assert.That(interior.Trade.SelectSell(), Is.True);
                 Assert.That(interior.Trade.SelectedBranch, Is.EqualTo(PawnshopTradeBranch.Sell));
                 Assert.That(interior.Trade.FeedbackKey, Is.Not.Empty);
@@ -371,7 +559,7 @@ namespace BarPromenade.Tests.PlayMode
         private static void AssertNoTransaction(int cash, string[] inventory)
         {
             Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash));
-            Assert.That(InventorySnapshot(), Is.EqualTo(inventory), "Neither placeholder may grant or consume an item.");
+            Assert.That(InventorySnapshot(), Is.EqualTo(inventory), "Opening or dismissing a trade must not change inventory.");
         }
 
         private static IEnumerator WalkTo(PlayerRuntime player, Vector3 target)

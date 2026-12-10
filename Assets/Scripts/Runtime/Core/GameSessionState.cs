@@ -123,6 +123,9 @@ namespace BarPromenade
         private static float intoxicationRecoveryElapsed;
         private static int sessionGeneration;
         internal static int SessionGeneration => sessionGeneration;
+        internal static int CigarettesInCurrentPack => inventory.CigarettesInCurrentPack;
+        internal static bool TryLightCigarette(int generation) =>
+            generation == sessionGeneration && inventory.TryLightCigarette();
         private static long nextDrinkOrderSequence;
 
         public static int CitySeed { get; private set; } = DefaultCitySeed;

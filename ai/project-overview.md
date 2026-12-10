@@ -116,8 +116,8 @@ Repair/publication: [../tools/README.md](../tools/README.md).
   Hero observes; shop stock stays. Anchored port/factory voices use local reverb via
   `CityWorkAudio`; the shared Music bus is reduced by `6 dB`.
 - Diner cast/seat/menu/shelter/light;mountain brink/car/cableway;church metric kit/light.
-  Shop7/stack9;3 kiosks with distinct courts/Ridge 3 table talks;shared receipt/subtitles.
-- Pawnshop:turn-island pavilion/separate scene,silent clerk behind grille;buy/sell stubs, no transactions.
+  Shop7/stack9;3 kiosks with four wares and distinct courts/Ridge 3 table talks;shared receipt/subtitles.
+- Pawnshop on the west island. Silent clerk, tray sales, cassette player and chest lamp.
 - Six named village neighbours; household help persists across visits.
   27 silent RU/EN inspections: props side/bokeh, paper/photos close-up.
   Lodge minibar/chairs; group photo inspect/pickup, shared receipt/session state.

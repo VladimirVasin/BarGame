@@ -80,7 +80,7 @@ namespace BarPromenade
             (CanStand || interaction.CanUseStationarySeat) && !IsIncapacitated &&
             !GameSessionState.IsRidingAVehicle && !SceneTransitionService.IsTransitioning &&
             !Player3DBathingAppearance.IsActive && Player3DHeadVisibility.IsHeadDrawn(visual.Registry) &&
-            !PlayerVodkaBottleController.IsHandOccupied(gameObject) &&
+            !PlayerVodkaBottleController.IsHandOccupied(gameObject) && !PlayerStreetSmokingController.IsHandOccupied(gameObject) &&
             (scarf == null || !scarf.IsGestureActive) &&
             (combat == null || (!combat.HasPendingAction && !combat.IsPreparingInteraction &&
                 (combat.Actor == null || (!combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon))));

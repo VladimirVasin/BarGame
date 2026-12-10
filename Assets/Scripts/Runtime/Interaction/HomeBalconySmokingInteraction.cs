@@ -765,7 +765,7 @@ namespace BarPromenade
             exhaleEffect.EnableManualBurstMode();
         }
 
-        private static Vector3 InverseScale(Vector3 scale)
+        internal static Vector3 InverseScale(Vector3 scale)
         {
             const float minimumAxis = 0.0001f;
             if (Mathf.Abs(scale.x) < minimumAxis ||
@@ -822,20 +822,24 @@ namespace BarPromenade
         }
 
         private Transform CreateCigarettePart(string shape, string name, Vector3 dimensions, Color color, Material material = null)
+            => CreateCigarettePart(cigaretteProp.transform, shape, name, dimensions, color, material);
+
+        internal static Transform CreateCigarettePart(Transform parent, string shape, string name,
+            Vector3 dimensions, Color color, Material material = null)
         {
-            Transform part = HomeAuthoredVisualFactory.CreateCylinder(shape, cigaretteProp.transform,
+            Transform part = HomeAuthoredVisualFactory.CreateCylinder(shape, parent,
                 Vector3.zero, dimensions, color, material, collider: false).transform;
             part.name = name;
             return part;
         }
 
-        private static Vector3 MetreScale(Transform part)
+        internal static Vector3 MetreScale(Transform part)
         {
             Vector3 size = part.GetComponent<MeshFilter>().sharedMesh.bounds.size;
             return new Vector3(1f / size.x, 1f / size.y, 1f / size.z);
         }
 
-        private static void SetCigarettePart(Transform part, Vector3 metreScale, float diameter, float startY, float length)
+        internal static void SetCigarettePart(Transform part, Vector3 metreScale, float diameter, float startY, float length)
         {
             part.localScale = Vector3.Scale(metreScale, new Vector3(diameter, length, diameter));
             part.localPosition = Vector3.up * (startY + length * .5f);

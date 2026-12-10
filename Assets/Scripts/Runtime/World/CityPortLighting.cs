@@ -310,7 +310,6 @@ namespace BarPromenade
             renderer.receiveShadows = false;
             renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
             renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-            renderer.allowOcclusionWhenDynamic = false;
         }
 
         private void LateUpdate() => Apply();

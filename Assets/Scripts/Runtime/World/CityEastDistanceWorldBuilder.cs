@@ -139,7 +139,6 @@ namespace BarPromenade
             renderer.lightProbeUsage = LightProbeUsage.Off;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
             renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
-            renderer.allowOcclusionWhenDynamic = false;
             // Shader-displaced distant geometry must not be culled by its
             // unprojected source bounds. This is a renderer override, not
             // a mutation or clone of the shared imported mesh asset.

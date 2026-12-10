@@ -307,6 +307,7 @@ namespace BarPromenade
             if (!CanRead || Paused) { freshClick = true; repeatWhileHeld = false; }
             else if (!held) { freshClick = false; repeatWhileHeld = false; }
             if (Paused || !GameCursor.ApplicationFocused) return;
+            if (Phase == BottlePhase.Hidden && PlayerStreetSmokingController.IsHandOccupied(gameObject)) return;
             if (medicineReleased && !medicineUseStarted && !InventoryController.IsAnyOpen)
             {
                 changingMedicineEquipment = true;
@@ -550,7 +551,7 @@ namespace BarPromenade
             if (!OccupiesHand) return false;
             if (pendingInteraction != null) return true;
             bool compatibleSeat = target is IHandEquipmentSeat seat && seat.AllowsHandEquipment && !emptyBottle &&
-                (Phase == BottlePhase.Carrying || Phase == BottlePhase.MouthAccess || IsDrinking);
+                (Phase is BottlePhase.Drawing or BottlePhase.Opening or BottlePhase.Carrying or BottlePhase.MouthAccess || IsDrinking);
             if (compatibleSeat && (Phase == BottlePhase.Carrying || Phase == BottlePhase.MouthAccess))
             {
                 if (Phase != BottlePhase.Carrying) Carry();
@@ -618,6 +619,8 @@ namespace BarPromenade
         private void FinishHandoff()
         {
             IInteractable target = pendingInteraction;
+            if (target != null && !IsMedicine && !emptyBottle && GameSessionState.DrinkContainerId(itemId) == bottleId)
+                GameSessionState.TrySetInventoryItemEquipped(itemId, false);
             bool continueMedicine = medicineUseStarted && !IsMedicine && target == null;
             CancelPendingInteraction(); Suspend(continueMedicine); resumeAfterFrame = Time.frameCount + 1;
             if (target != null && (!(target is Object obj) || obj != null) && target.CanInteract(player.Interactor))

@@ -167,6 +167,23 @@ namespace BarPromenade
                     painter.FillRect(14, 15, 3, 7, pale);
                     painter.OutlineRect(12, 10, 7, 7, ink);
                     break;
+                case InventoryItemId.CigarettePack:
+                    painter.FillRect(8, 4, 16, 24, pale);
+                    painter.FillRect(9, 20, 14, 7, amber);
+                    painter.FillRect(9, 10, 14, 1, metal);
+                    painter.OutlineRect(8, 4, 16, 24, ink);
+                    break;
+                case InventoryItemId.CassettePlayer:
+                    painter.FillRect(4, 8, 24, 17, metal);
+                    painter.OutlineRect(4, 8, 24, 17, ink);
+                    painter.FillRect(7, 11, 18, 11, pale);
+                    painter.FillRect(9, 13, 14, 5, ink);
+                    painter.FillRect(11, 14, 3, 3, pale);
+                    painter.FillRect(18, 14, 3, 3, pale);
+                    painter.FillRect(8, 6, 4, 2, metal);
+                    painter.FillRect(14, 6, 4, 2, pale);
+                    painter.FillRect(20, 6, 4, 2, metal);
+                    break;
                 case InventoryItemId.PocketRadio:
                     painter.FillRect(6, 7, 20, 18, metal);
                     painter.OutlineRect(6, 7, 20, 18, ink);

@@ -25,11 +25,12 @@ namespace BarPromenade.Tests.PlayMode
 
     internal static class CompactShelfMenuAssertions
     {
-        internal static void Check(SupermarketShelfShopView view, bool hasAction, string descriptionKey = null)
+        internal static void Check(SupermarketShelfShopView view, bool hasAction, string descriptionKey = null,
+            bool kioskChoices = false)
         {
             view.GetPanelRects(out Rect card, out Rect balance);
-            Assert.That(card.width, Is.InRange(180f, 320f));
-            Assert.That(card.height, Is.InRange(40f, 105f));
+            Assert.That(card.width, Is.InRange(180f, kioskChoices ? 370f : 320f));
+            Assert.That(card.height, Is.InRange(40f, kioskChoices ? 135f : 105f));
             Assert.That(balance.width, Is.InRange(100f, 170f));
             Assert.That(balance.height, Is.InRange(16f, 28f));
             var canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
@@ -40,7 +41,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(balance.yMin, Is.EqualTo(viewport.yMin + 6f).Within(.1f));
             Assert.That(card.Overlaps(balance), Is.False);
             Assert.That((card.width * card.height + balance.width * balance.height) /
-                (viewport.width * viewport.height), Is.LessThan(.15f),
+                (viewport.width * viewport.height), Is.LessThan(kioskChoices ? .23f : .15f),
                 "The common shop panels must leave most of the actual world view clear.");
             bool Blocks(Vector2 logical)
             {
@@ -72,8 +73,24 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(view.TryGetNavigationRects(out Rect left, out Rect right), Is.True);
             Assert.That(left.width, Is.LessThanOrEqualTo(24f));
             Assert.That(left.height, Is.LessThanOrEqualTo(30f));
-            Assert.That(left.Overlaps(card) || left.Overlaps(balance) || right.Overlaps(card) || right.Overlaps(balance), Is.False);
             Assert.That(Blocks(left.center) && Blocks(right.center), Is.True);
+            if (kioskChoices)
+            {
+                Assert.That(Inside(left) && Inside(right), Is.True);
+                Rect previous = left;
+                for (int index = 0; index < 5; index++)
+                {
+                    Assert.That(view.TryGetChoiceRect(index, out Rect choice), Is.True);
+                    Assert.That(Inside(choice) && Blocks(choice.center), Is.True);
+                    Assert.That(choice.xMin, Is.GreaterThan(previous.xMax));
+                    Assert.That(choice.xMax, Is.LessThan(right.xMin));
+                    Assert.That(choice.yMin, Is.EqualTo(left.yMin));
+                    previous = choice;
+                }
+                Assert.That(view.TryGetChoiceRect(5, out _), Is.False);
+                Assert.That(exit.yMax, Is.LessThan(left.yMin));
+            }
+            else Assert.That(left.Overlaps(card) || left.Overlaps(balance) || right.Overlaps(card) || right.Overlaps(balance), Is.False);
             CheckDescription(view, descriptionKey);
         }
 
@@ -152,7 +169,7 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest, PrebuildSetup(typeof(KioskMenuCaptureSetup)), Timeout(240000)]
-        public IEnumerator LiveCity_KioskMenuUsesOneEntryAndFourFocusedTargets()
+        public IEnumerator LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets()
         {
             var input = new InputTestFixture(); input.Setup();
             var keyboard = InputSystem.AddDevice<Keyboard>(); keyboard.MakeCurrent();
@@ -178,7 +195,9 @@ namespace BarPromenade.Tests.PlayMode
                 follow.SetOrbitInputEnabled(false);
                 var sites = CityKioskSites.ForLayout(city.Layout).Sites;
                 Assert.That(sites.Count, Is.EqualTo(3));
-                InventoryItemId?[] order = { null, InventoryItemId.PotatoPirozhok, InventoryItemId.BeerCan, InventoryItemId.VodkaBottle };
+                InventoryItemId?[] order = { null, InventoryItemId.PotatoPirozhok, InventoryItemId.BeerCan,
+                    InventoryItemId.VodkaBottle, InventoryItemId.CigarettePack };
+                const int cigaretteIndex = (int)RidgeKioskFocus.Cigarettes;
                 int siteIndex = 0;
                 foreach (var site in sites)
                 {
@@ -186,6 +205,11 @@ namespace BarPromenade.Tests.PlayMode
                         site.IsRidge ? "Ridge Kiosk" : "Kiosk " + site.StableId);
                     var station = kiosk.GetComponentInChildren<RidgeKioskStation>();
                     Assert.That(station, Is.Not.Null);
+                    var pack = station.Offers[cigaretteIndex - 1];
+                    Assert.That(pack.ItemId, Is.EqualTo(InventoryItemId.CigarettePack));
+                    Assert.That(pack.TryGetWorldBounds(out Bounds packBounds), Is.True);
+                    Assert.That(packBounds.size.y, Is.EqualTo(.087f).Within(.001f));
+                    Assert.That(packBounds.min.y, Is.EqualTo(pack.transform.position.y).Within(.001f));
                     activeMenu = station.Menu;
                     Assert.That(activeMenu, Is.Not.Null);
                     motor.Teleport(site.Approach + Vector3.up * PlayerFactory.GroundedRootOffset);
@@ -226,15 +250,26 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(hero.InputEnabled || motor.InputEnabled, Is.False);
                     Assert.That(city.Player.PresentationVisibility.RenderersHidden, Is.False,
                         "This menu does not replace or hide the production hero.");
-                    CompactShelfMenuAssertions.Check(activeMenu.View, station.Vendor.HasDialogue);
-                    if (capture && site.IsRidge) yield return CaptureShopMenuFrame("01-vendor");
+                    CompactShelfMenuAssertions.Check(activeMenu.View, station.Vendor.HasDialogue, kioskChoices: true);
+                    Assert.That(activeMenu.View.TryGetNavigationRects(out Rect initialLeft, out Rect initialRight), Is.True);
+                    Assert.That(activeMenu.View.TryGetChoiceRect(3, out Rect initialVodka), Is.True);
+                    if (capture && site.IsRidge)
+                    {
+                        yield return CaptureShopMenuFrame("01-vendor");
+                        CheckKioskChoiceLabels(activeMenu);
+                    }
                     for (int selected = 1; selected < order.Length; selected++)
                     {
                         input.Press(keyboard.rightArrowKey); yield return null;
                         input.Release(keyboard.rightArrowKey); yield return null;
                         Assert.That(activeMenu.SelectedIndex, Is.EqualTo(selected));
                         Assert.That(activeMenu.SelectedItemId, Is.EqualTo(order[selected]));
-                        CompactShelfMenuAssertions.Check(activeMenu.View, true, activeMenu.SelectedOffer.DescriptionLocalizationKey);
+                        CompactShelfMenuAssertions.Check(activeMenu.View, true, activeMenu.SelectedOffer.DescriptionLocalizationKey, kioskChoices: true);
+                        Assert.That(activeMenu.View.TryGetNavigationRects(out Rect left, out Rect right), Is.True);
+                        Assert.That(left, Is.EqualTo(initialLeft));
+                        Assert.That(right, Is.EqualTo(initialRight));
+                        Assert.That(activeMenu.View.TryGetChoiceRect(3, out Rect vodka), Is.True);
+                        Assert.That(vodka, Is.EqualTo(initialVodka));
                         Vector3 focus = city.Camera.WorldToViewportPoint(activeMenu.SelectedFocusPosition);
                         Assert.That(focus.z, Is.GreaterThan(city.Camera.nearClipPlane));
                         Assert.That(focus.x, Is.InRange(.1f, .9f));
@@ -251,12 +286,13 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(activeMenu.SelectedIndex, Is.Zero);
                     if (!station.Vendor.HasDialogue)
                     {
-                        CompactShelfMenuAssertions.Check(activeMenu.View, false);
+                        CompactShelfMenuAssertions.Check(activeMenu.View, false, kioskChoices: true);
                         Assert.That(activeMenu.ConfirmSelection(), Is.False);
                         Assert.That(activeMenu.IsOpen, Is.True, "A silent vendor remains a selectable view without new speech.");
                     }
 
-                    int purchaseIndex = ++siteIndex;
+                    siteIndex++;
+                    int purchaseIndex = site.IsRidge ? cigaretteIndex : siteIndex;
                     activeMenu.Select(purchaseIndex);
                     yield return null; yield return null;
                     if (capture && site.IsRidge)
@@ -264,52 +300,37 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(GameCursor.ApplicationFocused, Is.True);
                         Assert.That(GameInput.CanRead(GameInputContext.Menu), Is.True);
                         Assert.That(Mouse.current, Is.SameAs(mouse));
-                        Assert.That(activeMenu.View.TryGetNavigationRects(out Rect left, out _), Is.True);
-                        RetroUiCanvas canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
-                        Vector2 pixel = canvas.LogicalToScreen(left.center);
-                        Vector2 mousePosition = new Vector2(pixel.x, Screen.height - pixel.y);
-                        InputSystem.QueueStateEvent(mouse, new MouseState { position = mousePosition });
-                        yield return null;
-                        int paintRevision = activeMenu.View.PaintRevision;
-                        yield return WaitForKiosk(() => activeMenu.View.PaintRevision != paintRevision,
-                            "The active shop view did not paint the moved pointer.");
-                        InputSystem.QueueStateEvent(mouse, new MouseState { position = mousePosition, buttons = 1 });
-                        yield return null;
-                        paintRevision = activeMenu.View.PaintRevision;
-                        yield return WaitForKiosk(() => activeMenu.View.PaintRevision != paintRevision,
-                            "The active shop view did not paint the pointer press.");
-                        InputSystem.QueueStateEvent(mouse, new MouseState { position = mousePosition });
-                        yield return null;
-                        paintRevision = activeMenu.View.PaintRevision;
-                        yield return WaitForKiosk(() => activeMenu.View.PaintRevision != paintRevision,
-                            "The active shop view did not paint the pointer release.");
-                        yield return WaitForKiosk(() => activeMenu.SelectedIndex == 0,
-                            "The shared mouse arrow did not finish its native release paint.");
-                        Assert.That(activeMenu.SelectedIndex, Is.Zero, "The shared mouse arrow changes the active world focus.");
-                        activeMenu.Select(purchaseIndex);
-                        yield return null; yield return null;
+                        int cashBeforeSelection = GameSessionState.CashBalance;
+                        yield return ClickKioskChoice(mouse, activeMenu, initialVodka, 3);
+                        yield return ClickKioskChoice(mouse, activeMenu, initialLeft, 2);
+                        Assert.That(GameSessionState.CashBalance, Is.EqualTo(cashBeforeSelection));
+                        Assert.That(activeMenu.IsReceiptOpen, Is.False);
+                        Assert.That(activeMenu.View.TryGetChoiceRect(purchaseIndex, out Rect purchaseChoice), Is.True);
+                        yield return ClickKioskChoice(mouse, activeMenu, purchaseChoice, purchaseIndex);
                     }
                     InventoryItemId item = order[purchaseIndex].Value;
                     int cash = GameSessionState.CashBalance, count = GameSessionState.GetInventoryItemCount(item);
                     Assert.That(SupermarketProductCatalog.TryGetOffer(RetailStock.RidgeKiosk, item, out var offer), Is.True);
+                    if (item == InventoryItemId.CigarettePack) Assert.That(offer.Price, Is.EqualTo(8));
                     input.Press(keyboard.eKey); yield return null;
                     input.Release(keyboard.eKey); yield return null;
                     Assert.That(activeMenu.IsReceiptOpen && receipt.IsPresenting, Is.True);
                     Assert.That(activeMenu.View.TryGetActionRects(out _, out _), Is.False,
                         "Only the shared receipt exposes actions while it owns the screen.");
+                    Assert.That(activeMenu.View.TryGetChoiceRect(0, out _), Is.False);
                     Assert.That(activeMenu.ConfirmSelection(), Is.False, "Only one sale is permitted per receipt.");
                     Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash - offer.Price));
                     Assert.That(GameSessionState.GetInventoryItemCount(item), Is.EqualTo(count + 1));
                     Assert.That(activeMenu.Select(0), Is.False, "The receipt owns navigation until it closes.");
                     yield return WaitForKiosk(() => receipt.IsShowing, "The shared 3D receipt did not settle.");
-                    if (capture && site.IsRidge) yield return CaptureShopMenuFrame("05-pie-receipt");
+                    if (capture && site.IsRidge) yield return CaptureShopMenuFrame("06-cigarettes-receipt");
                     Assert.That(receipt.Dismiss(), Is.True);
                     Assert.That(activeMenu.ConfirmSelection(), Is.False);
                     yield return WaitForKiosk(() => !receipt.IsPresenting, "Closing the receipt did not return to the kiosk.");
                     yield return null; yield return null;
                     Assert.That(activeMenu.IsOpen && BarMinigameModalLock.IsAnyLocked, Is.True);
                     Assert.That(activeMenu.SelectedIndex, Is.EqualTo(purchaseIndex));
-                    CompactShelfMenuAssertions.Check(activeMenu.View, true, activeMenu.SelectedOffer.DescriptionLocalizationKey);
+                    CompactShelfMenuAssertions.Check(activeMenu.View, true, activeMenu.SelectedOffer.DescriptionLocalizationKey, kioskChoices: true);
                     Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash - offer.Price));
                     Assert.That(GameSessionState.GetInventoryItemCount(item), Is.EqualTo(count + 1));
 
@@ -341,7 +362,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(activeMenu.IsOpen, Is.False);
                 Assert.That(ridge.Vendor.Session.IsActive, Is.True, "The existing staged dialogue takes ownership after the menu releases it.");
                 yield return WaitForKiosk(() => ridge.Vendor.Session.IsChoosing, "The existing conversation did not reach its choice.");
-                if (capture) yield return CaptureShopMenuFrame("06-existing-vendor-dialogue");
+                if (capture) yield return CaptureShopMenuFrame("07-existing-vendor-dialogue");
                 ridge.Vendor.Session.RestoreImmediate();
                 yield return null; yield return null;
                 Assert.That(BarMinigameModalLock.IsAnyLocked, Is.False);
@@ -363,6 +384,35 @@ namespace BarPromenade.Tests.PlayMode
                 GameInput.HandleApplicationFocus(previousFocus);
                 input.TearDown();
             }
+        }
+
+        private static void CheckKioskChoiceLabels(RidgeKioskMenuController menu)
+        {
+            IWorldShelfChoiceMenu choices = menu;
+            var style = (GUIStyle)typeof(SupermarketShelfShopView).GetField("choiceStyle",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(menu.View);
+            Assert.That(style, Is.Not.Null);
+            for (int index = 0; index < choices.ChoiceCount; index++)
+            {
+                Assert.That(menu.View.TryGetChoiceRect(index, out Rect button), Is.True);
+                string label = LocalizationService.Get(choices.GetChoiceNameKey(index));
+                Assert.That(style.CalcSize(new GUIContent(label)).x, Is.LessThanOrEqualTo(button.width - 2f), label);
+            }
+        }
+
+        private static IEnumerator ClickKioskChoice(Mouse mouse, RidgeKioskMenuController menu, Rect button, int expectedIndex)
+        {
+            RetroUiCanvas canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
+            Vector2 pixel = canvas.LogicalToScreen(button.center);
+            Vector2 position = new Vector2(pixel.x, Screen.height - pixel.y);
+            foreach (ushort buttons in new ushort[] { 0, 1, 0 })
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState { position = position, buttons = buttons });
+                yield return null;
+                int revision = menu.View.PaintRevision;
+                yield return WaitForKiosk(() => menu.View.PaintRevision != revision, "The kiosk did not paint the pointer state.");
+            }
+            yield return WaitForKiosk(() => menu.SelectedIndex == expectedIndex, "The kiosk click did not change the world focus.");
         }
 
         internal static IEnumerator CaptureShopMenuFrame(string name)

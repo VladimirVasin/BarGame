@@ -6,6 +6,8 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed class InventoryView : MonoBehaviour
     {
+        private const int VisibleItemRows = 2;
+        private const int VisibleItemSlots = InventoryController.GridColumns * VisibleItemRows;
         private static readonly Rect InventoryFrame =
             new Rect(12f, 12f, 616f, 336f);
         private static readonly Rect StatusPanel =
@@ -36,6 +38,11 @@ namespace BarPromenade
         private GUIStyle examineFeedbackStyle;
         private int displayedHealth = -1, displayedMaximumHealth = -1;
         private string healthValueText = string.Empty;
+        private int lastCigaretteCount = -1;
+        private bool draggingItemScroll;
+        private float itemScrollGrabOffset;
+        internal int FirstVisibleRow { get; private set; }
+        internal string CigarettePackBadge { get; private set; }
 
         public InventoryItemPreviewRenderer PreviewRenderer
         {
@@ -77,7 +84,18 @@ namespace BarPromenade
 
         public void HidePreview()
         {
+            draggingItemScroll = false;
             PreviewRenderer?.Hide();
+        }
+
+        private static int ItemRows(int count) =>
+            (count + InventoryController.GridColumns - 1) / InventoryController.GridColumns;
+
+        internal void RevealSelectedRow()
+        {
+            int row = Mathf.Max(0, controller.SelectedItemIndex) / InventoryController.GridColumns;
+            int first = Mathf.Clamp(FirstVisibleRow, row - VisibleItemRows + 1, row);
+            FirstVisibleRow = Mathf.Clamp(first, 0, Mathf.Max(0, ItemRows(GameSessionState.InventoryItems.Count) - VisibleItemRows));
         }
 
         private void OnGUI()
@@ -282,16 +300,19 @@ namespace BarPromenade
             const float slotHeight = 61f;
             const float horizontalGap = 6f;
             const float verticalGap = 7f;
-            const int visibleSlots = InventoryController.GridColumns * 2;
+            int rows = ItemRows(items.Count);
+            int lastStartRow = Mathf.Max(0, rows - VisibleItemRows);
+            FirstVisibleRow = Mathf.Min(FirstVisibleRow, lastStartRow);
             float wheel = RetroUiInput.ScrollDelta.y;
-            if (items.Count > visibleSlots && ItemsPanel.Contains(logicalMouse) && wheel != 0f)
+            if (lastStartRow > 0 && ItemsPanel.Contains(logicalMouse) && wheel != 0f)
             {
-                controller.SelectItem(Mathf.Clamp(controller.SelectedItemIndex +
-                    (wheel > 0f ? visibleSlots : -visibleSlots), 0, items.Count - 1));
+                FirstVisibleRow = Mathf.Clamp(FirstVisibleRow + (wheel > 0f ? 1 : -1), 0, lastStartRow);
                 RetroUiInput.ConsumeScroll();
             }
-            int first = Mathf.Clamp(controller.SelectedItemIndex, 0, items.Count - 1) / visibleSlots * visibleSlots;
-            int end = Mathf.Min(first + visibleSlots, items.Count);
+            if (lastStartRow > 0) DrawItemScrollbar(logicalMouse, rows, lastStartRow);
+            else draggingItemScroll = false;
+            int first = FirstVisibleRow * InventoryController.GridColumns;
+            int end = Mathf.Min(first + VisibleItemSlots, items.Count);
             for (int index = first; index < end; index++)
             {
                 int offset = index - first;
@@ -303,12 +324,6 @@ namespace BarPromenade
                     slotWidth,
                     slotHeight);
                 bool selected = index == controller.SelectedItemIndex;
-                bool hovered = slot.Contains(logicalMouse);
-                if (hovered && RetroUiInput.PointerMoved)
-                {
-                    controller.SelectItem(index);
-                    selected = true;
-                }
 
                 if (RetroUiInput.Button(
                         slot,
@@ -330,24 +345,29 @@ namespace BarPromenade
                         RetroUiTheme.PanelInset);
                     RetroUiTheme.DrawFrame(
                         slot,
-                        hovered
-                            ? RetroUiTheme.FrameOuter
-                            : RetroUiTheme.FrameInner,
+                        RetroUiTheme.FrameInner,
                         RetroUiTheme.FrameInner);
                 }
                 InventoryItemStack stack = items[index];
                 bool lastSip = DrinkContainerCatalog.IsLastSip(stack.ItemId);
-                float iconSize = lastSip ? 28f : 36f;
+                bool cigarettePack = stack.ItemId == InventoryItemId.CigarettePack;
+                bool marked = lastSip || cigarettePack;
+                float iconSize = marked ? 28f : 36f;
                 RetroUiTexture.DrawTexture(
                     new Rect(slot.center.x - iconSize * .5f, slot.y + 5f, iconSize, iconSize),
                     InventoryIconLibrary.GetIcon(stack.ItemId),
                     ScaleMode.ScaleToFit,
                     true);
-                if (lastSip)
+                if (marked)
                 {
+                    if (cigarettePack && lastCigaretteCount != GameSessionState.CigarettesInCurrentPack)
+                    {
+                        lastCigaretteCount = GameSessionState.CigarettesInCurrentPack;
+                        CigarettePackBadge = $"{lastCigaretteCount}/{InventoryState.CigarettesPerPack}";
+                    }
                     var mark = new Rect(slot.center.x - 22f, slot.y + 31f, 44f, 11f);
                     RetroUiTheme.FillRect(mark, RetroUiTheme.PanelInset);
-                    GUI.Label(mark, LocalizationService.Get("inventory.bottle.one_sip"), sipMarkStyle);
+                    GUI.Label(mark, cigarettePack ? CigarettePackBadge : LocalizationService.Get("inventory.bottle.one_sip"), sipMarkStyle);
                 }
                 if (stack.ItemId == InventoryItemId.HomeBills)
                 {
@@ -359,9 +379,9 @@ namespace BarPromenade
                     InventoryItemCatalog.Get(stack.ItemId)
                         .NameLocalizationKey);
                 GUI.Label(
-                    new Rect(slot.x + 3f, slot.y + (lastSip ? 43f : 42f), slot.width - 6f, 15f),
+                    new Rect(slot.x + 3f, slot.y + (marked ? 43f : 42f), slot.width - 6f, 15f),
                     name,
-                    lastSip ? sipMarkStyle : selected ? selectedItemStyle : itemNameStyle);
+                    marked ? sipMarkStyle : selected ? selectedItemStyle : itemNameStyle);
                 if (stack.Count > 1)
                 {
                     GUI.Label(
@@ -370,6 +390,46 @@ namespace BarPromenade
                         selectedItemStyle);
                 }
             }
+        }
+
+        private void DrawItemScrollbar(Vector2 pointer, int rows, int lastStartRow)
+        {
+            var track = new Rect(612f, 42f, 10f, 129f);
+            float height = Mathf.Max(18f, track.height * VisibleItemRows / rows);
+            float travel = track.height - height;
+            float top = track.y + travel * FirstVisibleRow / lastStartRow;
+            if (Event.current.type == EventType.Repaint)
+            {
+                bool pressed = RetroUiInput.PointerPressed && track.Contains(pointer);
+                if (pressed)
+                {
+                    draggingItemScroll = true;
+                    itemScrollGrabOffset = pointer.y >= top && pointer.y <= top + height ? pointer.y - top : height * .5f;
+                    RetroUiInput.ConsumePointerPress();
+                }
+
+                if (draggingItemScroll)
+                {
+                    bool held = RetroUiInput.PointerHeld;
+                    if (held || pressed)
+                    {
+                        float position = Mathf.Clamp01((pointer.y - track.y - itemScrollGrabOffset) / travel);
+                        FirstVisibleRow = Mathf.RoundToInt(position * lastStartRow);
+                        top = track.y + travel * FirstVisibleRow / lastStartRow;
+                        RetroUiInput.ConsumePointerDrag();
+                    }
+                    if (!held)
+                    {
+                        draggingItemScroll = false;
+                        if (RetroUiInput.PointerReleased) RetroUiInput.ConsumePointerRelease();
+                    }
+                }
+            }
+
+            RetroUiTheme.FillRect(track, RetroUiTheme.Ink);
+            RetroUiTheme.StrokeRect(track, 1f, RetroUiTheme.FrameInner);
+            RetroUiTheme.FillRect(new Rect(track.x + 2f, top + 1f, track.width - 4f, height - 2f),
+                RetroUiTheme.SelectionText);
         }
 
         private void DrawDescription()
@@ -390,8 +450,8 @@ namespace BarPromenade
                 new Rect(128f, 231f, 334f, 25f),
                 LocalizationService.Get(definition.NameLocalizationKey),
                 selectedItemStyle);
-            bool showsEquipment = controller.SelectedIsEquippable;
-            if (showsEquipment)
+            bool showsStatus = controller.ShowsSelectedStatus;
+            if (showsStatus)
             {
                 GUI.Label(
                     new Rect(128f, 256f, 334f, 20f),
@@ -402,12 +462,12 @@ namespace BarPromenade
             GUI.Label(
                 new Rect(
                     128f,
-                    showsEquipment ? 280f : 258f,
+                    showsStatus ? 280f : 258f,
                     334f,
                     string.IsNullOrEmpty(
                         controller.UseFeedbackMessage)
-                        ? (showsEquipment ? 45f : 67f)
-                        : (showsEquipment ? 23f : 45f)),
+                        ? (showsStatus ? 45f : 67f)
+                        : (showsStatus ? 23f : 45f)),
                 InventoryItemCatalog.Describe(definition),
                 descriptionStyle);
             DrawUseFeedback();
@@ -481,7 +541,7 @@ namespace BarPromenade
                 RetroItemPanel.DescriptionBounds(definition.Id, new Rect(150f, 268f, 340f, 30f)),
                 InventoryItemCatalog.Describe(definition),
                 examineDescriptionStyle);
-            if (controller.SelectedIsEquippable)
+            if (controller.ShowsSelectedStatus)
             {
                 GUI.Label(
                     RetroItemPanel.FeedbackRect,

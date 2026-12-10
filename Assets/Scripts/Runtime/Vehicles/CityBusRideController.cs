@@ -436,6 +436,7 @@ namespace BarPromenade
             }
 
             player.GameObject.GetComponent<PlayerVodkaBottleController>()?.BindBusRide(this);
+            player.GameObject.GetComponent<PlayerStreetSmokingController>()?.BindBusRide(this);
             CapturePlayerOwnership(plan.EntryPose);
             activePlan = plan;
             boardedServiceOrdinal = actor.ServiceOrdinal;

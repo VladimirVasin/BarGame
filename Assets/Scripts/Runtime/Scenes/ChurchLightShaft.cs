@@ -160,7 +160,6 @@ namespace BarPromenade
                 ReflectionProbeUsage.Off;
             meshRenderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
-            meshRenderer.allowOcclusionWhenDynamic = false;
             meshRenderer.enabled = false;
             block = new MaterialPropertyBlock();
         }

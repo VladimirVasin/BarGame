@@ -6,7 +6,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace BarPromenade
 {
-    /// <summary>One small room, one ordinary clerk and a transaction-free service prototype.</summary>
+    /// <summary>One small room with a silent clerk and a trade counter.</summary>
     public sealed class PawnshopInteriorRoot : MonoBehaviour, IResidentArrival
     {
         private readonly List<Light> lights = new List<Light>(3);

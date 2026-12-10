@@ -217,13 +217,10 @@ namespace BarPromenade.Editor
                     ImportAssetOptions.ForceSynchronousImport);
             }
 
-            foreach (string path in new[] { ModelPath, ManifestPath })
-            {
-                AssetDatabase.ImportAsset(
-                    path,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-            }
+            AssetDatabase.ImportAsset(
+                ModelPath,
+                ImportAssetOptions.ForceUpdate |
+                ImportAssetOptions.ForceSynchronousImport);
         }
 
         private static void BuildPrefab(

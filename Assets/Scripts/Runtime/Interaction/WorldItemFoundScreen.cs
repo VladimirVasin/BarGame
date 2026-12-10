@@ -59,6 +59,7 @@ namespace BarPromenade
         private string feedbackKey = string.Empty;
         private string actionKey, titleKey, descriptionKey, refusalKey;
         private string formattedAction, formattedDescription;
+        private string purchaseReceiptFeedbackKey;
         private bool alreadyReceived;
         private BarMinigameModalLock outerModalLock;
 
@@ -220,6 +221,17 @@ namespace BarPromenade
             return true;
         }
 
+        internal bool TryPresentPurchaseOfferWithin(BarMinigameModalLock outerModal, PlayerInteractor interactor,
+            InventoryItemId itemId, Transform model, string buyLabel, string receiptFeedback, string refusal,
+            Func<bool> buy, Action<bool> onFinished)
+        {
+            if (!TryPresentWithin(outerModal, interactor, itemId, model, buy, onFinished)) return false;
+            formattedAction = buyLabel;
+            purchaseReceiptFeedbackKey = receiptFeedback;
+            refusalKey = refusal;
+            return true;
+        }
+
         internal bool TryPresentAction(PlayerInteractor interactor, InventoryItemId itemId, Transform model,
             string action, string title, string description, string refusal, Func<bool> confirm, Action<bool> finished)
         {
@@ -323,12 +335,12 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// Commits a pending take once, or closes an already credited receipt.
+        /// Commits a take or purchase once, or closes an already credited receipt.
         /// An inventory refusal keeps a normal find open with feedback.
         /// </summary>
         public bool Confirm()
         {
-            if (pickup == null || !pickup.CanConfirm)
+            if (pickup == null || !pickup.CanConfirm || Time.frameCount < inputUnlockFrame)
             {
                 return false;
             }
@@ -337,6 +349,17 @@ namespace BarPromenade
             {
                 feedbackKey = refusalKey ?? NoRoomFeedbackKey;
                 RetroAudio.Play(RetroSfxId.UiCancel);
+                return true;
+            }
+
+            if (purchaseReceiptFeedbackKey != null)
+            {
+                alreadyReceived = true;
+                feedbackKey = purchaseReceiptFeedbackKey;
+                purchaseReceiptFeedbackKey = formattedAction = null;
+                commit = static () => true;
+                inputUnlockFrame = Time.frameCount + 1;
+                RetroAudio.Play(RetroSfxId.UiConfirm);
                 return true;
             }
 
@@ -503,6 +526,7 @@ namespace BarPromenade
             alreadyReceived = false;
             actionKey = titleKey = descriptionKey = refusalKey = null;
             formattedAction = formattedDescription = null;
+            purchaseReceiptFeedbackKey = null;
             feedbackKey = string.Empty;
             ActiveItemId = InventoryItemId.None;
             if (restoreModal) modalLock.Restore();

@@ -196,7 +196,6 @@ namespace BarPromenade
                 ReflectionProbeUsage.Off;
             renderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
-            renderer.allowOcclusionWhenDynamic = false;
         }
 
         private static Color ResolveColor(

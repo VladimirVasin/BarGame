@@ -19,4 +19,12 @@ namespace BarPromenade
         bool ConfirmSelection();
         void Exit();
     }
+
+    internal interface IWorldShelfChoiceMenu : IWorldShelfMenu
+    {
+        int ChoiceCount { get; }
+        int SelectedIndex { get; }
+        string GetChoiceNameKey(int index);
+        bool Select(int index);
+    }
 }

@@ -93,7 +93,8 @@ namespace BarPromenade
                 player.Motor.ExternalPushActive || interaction.IsActive || visual.InteractionHandoffLocked ||
                 player.PresentationVisibility.RenderersHidden || Player3DBathingAppearance.IsActive ||
                 GameSessionState.IsRidingAVehicle || !Player3DHeadVisibility.IsHeadDrawn(visual.Registry) ||
-                PlayerVodkaBottleController.IsHandOccupied(gameObject) || (scarf != null && scarf.IsGestureActive) ||
+                PlayerVodkaBottleController.IsHandOccupied(gameObject) || PlayerStreetSmokingController.IsHandOccupied(gameObject) ||
+                (scarf != null && scarf.IsGestureActive) ||
                 (combat != null && (combat.HasPendingAction || combat.IsPreparingInteraction ||
                     (combat.Actor != null && (combat.Actor.HasWeaponInHand || combat.Actor.IsSwitchingWeapon))))) return;
 

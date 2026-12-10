@@ -319,7 +319,6 @@ namespace BarPromenade.Editor
                 EnsureFolderForAsset(PrefabPath);
                 CombatGoreAssetSetup.EnsureHeroSourceSkins();
                 ImportSource(ModelPath);
-                ImportSource(ManifestPath);
                 ImportSource(AnimationPath);
                 ImportSource(AtlasPath);
                 ImportSource(ClothingAtlasPath);
@@ -450,16 +449,10 @@ namespace BarPromenade.Editor
 
         private static Player3DV2Manifest LoadAndValidateManifest()
         {
-            TextAsset text =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(ManifestPath);
-            if (text == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not import Hero V2 manifest '{ManifestPath}'.");
-            }
-
+            // The manifest is editor input. Read its source rather than
+            // reimporting it to obtain an equivalent TextAsset.
             Player3DV2Manifest manifest =
-                JsonUtility.FromJson<Player3DV2Manifest>(text.text);
+                JsonUtility.FromJson<Player3DV2Manifest>(File.ReadAllText(ManifestPath));
             if (manifest == null || manifest.parts == null)
             {
                 throw new InvalidOperationException(
@@ -1539,7 +1532,7 @@ namespace BarPromenade.Editor
             {
                 BuildSchemaVersion.ToString(),
                 DependencyStamp(ModelPath),
-                DependencyStamp(ManifestPath),
+                AuthoringSignature(ManifestPath),
                 DependencyStamp(AnimationPath),
                 DependencyStamp(AtlasPath),
                 DependencyStamp(ClothingAtlasPath),

@@ -159,7 +159,6 @@ namespace BarPromenade
             previewCamera.targetTexture = previewTexture;
             previewCamera.allowHDR = false;
             previewCamera.allowMSAA = previewTexture.antiAliasing > 1;
-            previewCamera.useOcclusionCulling = false;
             previewCamera.depthTextureMode = DepthTextureMode.None;
             UniversalAdditionalCameraData cameraData =
                 previewCamera.GetUniversalAdditionalCameraData();

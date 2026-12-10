@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>The kiosk's one world action; its four focus points belong to the menu.</summary>
+    /// <summary>The kiosk's one world action. The menu owns the seller and product focus points.</summary>
     [DisallowMultipleComponent]
     public sealed class RidgeKioskStation : MonoBehaviour, IInteractable
     {
@@ -25,7 +25,8 @@ namespace BarPromenade
 
         internal void Initialize(RidgeKioskVendor vendor, IReadOnlyList<RidgeKioskPurchase> offers, Transform window, Transform approach)
         {
-            if (!vendor || offers == null || offers.Count != 3) throw new ArgumentException("A kiosk menu requires its existing seller and three offers.");
+            if (!vendor || offers == null || offers.Count != RidgeKioskOffers.OfferCount)
+                throw new ArgumentException("A kiosk menu requires its seller and all counter offers.");
             Vendor = vendor; Offers = offers; focus = window;
             var trigger = new GameObject("Kiosk window interaction").transform;
             trigger.SetParent(transform, false);

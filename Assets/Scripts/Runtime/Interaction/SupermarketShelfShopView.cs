@@ -12,8 +12,14 @@ namespace BarPromenade
         private const float NavigationWidth = 18f;
         private const float NavigationHeight = 24f;
         private const float NavigationGap = 6f;
+        private const float ChoiceCardWidth = 368f;
+        private const float ChoiceArrowWidth = 20f;
+        private const float ChoiceRowHeight = 34f;
+        private const float ChoiceRowInset = 8f;
+        private const float ChoiceGap = 2f;
 
         private IWorldShelfMenu menu;
+        private IWorldShelfChoiceMenu choiceMenu;
         private Camera worldCamera;
 
         // Bound once at Initialize: method-group and lambda arguments
@@ -28,6 +34,9 @@ namespace BarPromenade
         private GUIStyle buttonStyle;
         private GUIStyle priceStyle;
         private GUIStyle navigationStyle;
+        private GUIStyle choiceStyle;
+        private GUIStyle selectedChoiceStyle;
+        private GUIStyle choiceArrowStyle;
         private Vector2 logicalPointer;
         internal int PaintRevision { get; private set; }
 
@@ -37,6 +46,11 @@ namespace BarPromenade
             bool details = menu != null && (menu.Price.HasValue || !string.IsNullOrEmpty(menu.DescriptionKey) ||
                 !string.IsNullOrEmpty(menu.FeedbackKey));
             card = details ? ProductCard : PersonCard;
+            if (choiceMenu != null)
+            {
+                card.width = ChoiceCardWidth;
+                card.height += ChoiceRowHeight;
+            }
             balance = BalanceBadge;
             Rect viewport = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height).ViewportRect;
             card.position = new Vector2(viewport.xMin + EdgeMargin, viewport.yMax - EdgeMargin - card.height);
@@ -48,7 +62,7 @@ namespace BarPromenade
             confirm = exit = default;
             if (menu == null || !menu.IsVisible) return false;
             GetPanelRects(out Rect card, out _);
-            exit = new Rect(card.xMax - 76f, card.yMax - 29f, 66f, 22f);
+            exit = new Rect(card.xMax - 76f, DetailsBottom(card) - 29f, 66f, 22f);
             if (!string.IsNullOrEmpty(menu.ConfirmKey))
                 confirm = new Rect(exit.xMin - 102f, exit.y, 95f, 22f);
             return true;
@@ -72,6 +86,7 @@ namespace BarPromenade
         public void Initialize(IWorldShelfMenu shopMenu, Camera camera)
         {
             menu = shopMenu;
+            choiceMenu = shopMenu as IWorldShelfChoiceMenu;
             worldCamera = camera;
             confirmAction = shopMenu == null
                 ? null
@@ -152,8 +167,8 @@ namespace BarPromenade
             try
             {
                 DrawBalance();
-                DrawNavigation(canvas);
                 DrawCard();
+                DrawNavigation(canvas);
                 if (Event.current.type == EventType.Repaint) PaintRevision++;
             }
             finally
@@ -192,7 +207,7 @@ namespace BarPromenade
                 GUI.Label(descriptionRect,
                     LocalizationService.Get(description), string.IsNullOrEmpty(menu.FeedbackKey) ? descriptionStyle : feedbackStyle);
             if (menu.Price is int price)
-                GUI.Label(new Rect(card.x + 10f, card.yMax - 28f, 94f, 20f),
+                GUI.Label(new Rect(card.x + 10f, DetailsBottom(card) - 28f, 94f, 20f),
                     string.Format(LocalizationService.Get("supermarket.shop.price"), price), priceStyle);
 
             string confirmKey = menu.ConfirmKey;
@@ -206,6 +221,8 @@ namespace BarPromenade
                 false);
         }
 
+        private float DetailsBottom(Rect card) => card.yMax - (choiceMenu == null ? 0f : ChoiceRowHeight);
+
         private void DrawNavigation(RetroUiCanvas canvas)
         {
             if (!TryGetNavigationRects(
@@ -216,9 +233,59 @@ namespace BarPromenade
                 return;
             }
 
-            Vector2 pointer = RetroUiTheme.LogicalMousePosition(canvas);
-            DrawNavigationButton(left, "<", -1, left.Contains(pointer));
-            DrawNavigationButton(right, ">", 1, right.Contains(pointer));
+            if (choiceMenu != null)
+            {
+                DrawChoices(left, right);
+                return;
+            }
+
+            DrawNavigationButton(left, "<", -1, left.Contains(logicalPointer));
+            DrawNavigationButton(right, ">", 1, right.Contains(logicalPointer));
+        }
+
+        private void DrawChoices(Rect left, Rect right)
+        {
+            int selectedIndex = choiceMenu.SelectedIndex;
+            int clickedIndex = selectedIndex;
+            RetroUiTheme.FillRect(new Rect(left.xMin, left.yMin - 5f, right.xMax - left.xMin, 1f), RetroUiTheme.BorderMuted);
+            for (int index = 0; index < choiceMenu.ChoiceCount; index++)
+            {
+                bool selected = index == selectedIndex;
+                Rect rect = GetChoiceRect(left, right, index);
+                string label = LocalizationService.Get(choiceMenu.GetChoiceNameKey(index));
+                if (DrawChoiceButton(rect, label, selected ? selectedChoiceStyle : choiceStyle, selected)) clickedIndex = index;
+            }
+            if (DrawChoiceButton(left, "←", choiceArrowStyle)) choiceMenu.MoveSelection(-1);
+            if (DrawChoiceButton(right, "→", choiceArrowStyle)) choiceMenu.MoveSelection(1);
+            if (clickedIndex != selectedIndex) choiceMenu.Select(clickedIndex);
+        }
+
+        private bool DrawChoiceButton(Rect rect, string label, GUIStyle style, bool selected = false)
+        {
+            if (selected) RetroUiTheme.DrawSelection(rect, true);
+            else
+            {
+                bool hovered = rect.Contains(logicalPointer);
+                RetroUiTheme.FillRect(rect, hovered ? RetroUiTheme.PanelRaised : RetroUiTheme.PanelInset);
+                RetroUiTheme.StrokeRect(rect, 1f, hovered ? RetroUiTheme.AccentPale : RetroUiTheme.BorderMuted);
+            }
+            return RetroUiInput.Button(rect, label, style);
+        }
+
+        internal bool TryGetChoiceRect(int index, out Rect choice)
+        {
+            choice = default;
+            if (choiceMenu == null || index < 0 || index >= choiceMenu.ChoiceCount ||
+                !TryGetNavigationRects(out Rect left, out Rect right)) return false;
+            choice = GetChoiceRect(left, right, index);
+            return true;
+        }
+
+        private Rect GetChoiceRect(Rect left, Rect right, int index)
+        {
+            float width = (right.xMin - left.xMax - (choiceMenu.ChoiceCount + 1) * ChoiceGap) / choiceMenu.ChoiceCount;
+            return RetroUiTheme.SnapRect(new Rect(left.xMax + ChoiceGap + index * (width + ChoiceGap),
+                left.y, width, left.height));
         }
 
         private void DrawNavigationButton(
@@ -241,11 +308,16 @@ namespace BarPromenade
         {
             left = default;
             right = default;
-            if (menu == null || !menu.CanNavigate || worldCamera == null ||
-                !TryProjectSelectedProduct(canvas, out Rect productRect))
+            if (menu == null || !menu.CanNavigate) return false;
+            GetPanelRects(out Rect card, out Rect balance);
+            if (choiceMenu != null)
             {
-                return false;
+                float choiceY = card.yMax - NavigationHeight - 5f;
+                left = RetroUiTheme.SnapRect(new Rect(card.xMin + ChoiceRowInset, choiceY, ChoiceArrowWidth, NavigationHeight));
+                right = RetroUiTheme.SnapRect(new Rect(card.xMax - ChoiceRowInset - ChoiceArrowWidth, choiceY, ChoiceArrowWidth, NavigationHeight));
+                return true;
             }
+            if (worldCamera == null || !TryProjectSelectedProduct(canvas, out Rect productRect)) return false;
 
             Rect viewport = canvas.ViewportRect;
             Rect content = Rect.MinMaxRect(viewport.xMin + 8f, viewport.yMin + 8f, viewport.xMax - 8f, viewport.yMax - 8f);
@@ -273,7 +345,6 @@ namespace BarPromenade
                     y,
                     NavigationWidth,
                     NavigationHeight));
-            GetPanelRects(out Rect card, out Rect balance);
             left = AvoidPanel(AvoidPanel(left, card, content), balance, content);
             right = AvoidPanel(AvoidPanel(right, card, content), balance, content);
             return true;
@@ -398,6 +469,11 @@ namespace BarPromenade
                 TextAnchor.MiddleCenter,
                 RetroUiTheme.WithAlpha(RetroUiTheme.Muted, 0.78f),
                 true);
+            choiceStyle = RetroUiTheme.CreateButtonStyle(10, TextAnchor.MiddleCenter, RetroUiTheme.Text);
+            selectedChoiceStyle = RetroUiTheme.CreateButtonStyle(10, TextAnchor.MiddleCenter, RetroUiTheme.SelectionText);
+            choiceArrowStyle = RetroUiTheme.CreateButtonStyle(16, TextAnchor.MiddleCenter, RetroUiTheme.SelectionText);
+            choiceStyle.padding = selectedChoiceStyle.padding = new RectOffset(2, 2, 0, 0);
+            choiceArrowStyle.padding = new RectOffset(1, 1, 0, 0);
         }
     }
 }

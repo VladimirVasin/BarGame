@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the five hand-scale City finds with shared matte and metal finishes."""
+"""Generate hand-scale City finds and the pawnshop cassette player."""
 import argparse
 import importlib.util
 import json
@@ -21,7 +21,8 @@ street.FINISHES = {
     "paper": ((109, 85, 57), .16), "concrete": ((158, 151, 124), .31),
     "inside": ((70, 73, 60), .23), "edge": ((166, 168, 155), response(BARE_METAL, .42)[0]),
 }
-MATERIALS = {"default": "FindFinish", "Metal": "FindMetal", "SecondHand": "FindMetal"}
+MATERIALS = {"default": "FindFinish", "Metal": "FindMetal", "SecondHand": "FindMetal", "Window": "PawnshopGlass"}
+MODEL_DIR = TOOLS.parent / "Assets/Resources/Pawnshop/Finds"
 
 
 def screwdriver():
@@ -69,6 +70,40 @@ def radio():
     return m
 
 
+def cassette_player():
+    m = street.Model()
+    m.anchors["Grip"] = (.039, .026, -.017)
+    box = m.box
+    box("Body", "rubber", (0, .009, 0), (.119, .018, .082), .004)
+    box("Body", "inside", (0, .0185, 0), (.116, .004, .079), .0009)
+    box("Body", "iron", (0, .023, -.003), (.112, .007, .072), .0015)
+
+    # The lid sits proud of the shell. The paired hubs are under its smoky insert.
+    box("Body", "rubber", (-.003, .027, .001), (.102, .0042, .058), .001)
+    box("Body", "enamel", (-.003, .029, .001), (.098, .003, .054), .0007)
+    box("Body", "rubber", (-.003, .0306, .003), (.071, .0018, .021), .0004)
+    box("Body", "paper", (-.003, .0316, .003), (.059, .0008, .015), .00015)
+    for x in (-.021, .015):
+        m.rod("Body", "rubber", (x, .032, .003), (x, .0328, .003), .0063)
+        m.rod("Body", "enamel", (x, .0328, .003), (x, .0336, .003), .0044)
+        m.rod("Body", "rubber", (x, .0336, .003), (x, .034, .003), .0023)
+    box("Window", "rubber", (-.003, .03455, .003), (.068, .0009, .0196), .0002)
+
+    # Raised mechanical keys, a volume wheel and a recessed headphone jack.
+    for x, width in ((-.034, .015), (-.014, .018), (.009, .019), (.032, .014)):
+        box("Body", "rubber", (x, .023, .037), (width + .002, .008, .008), .001)
+        box("Metal", "edge" if x == -.014 else "iron", (x, .0276, .037), (width, .004, .007), .0008)
+    m.rod("Body", "rubber", (.053, .022, -.021), (.0605, .022, -.021), .0065)
+    for z in (-.025, -.022, -.019, -.016):
+        box("Body", "iron", (.0605, .023, z), (.0013, .006, .0012), .00025)
+    m.rod("Metal", "edge", (.058, .014, -.005), (.0604, .014, -.005), .0041)
+    m.rod("Body", "rubber", (.0604, .014, -.005), (.061, .014, -.005), .0026)
+    box("Body", "inside", (.022, .0012, -.002), (.057, .0024, .055), .0005)
+    for z in (-.012, -.006, 0):
+        box("Body", "rubber", (.041, .0006, z), (.008, .0012, .002), .00025)
+    return m
+
+
 def watch():
     m = street.Model()
     m.anchors.update(Grip=(.007,.013,.020), SecondHand=(0,.017,0))
@@ -109,19 +144,25 @@ def ring():
 
 MODELS = {
     "FoldingScrewdriver": screwdriver, "Caliper": caliper, "PocketRadio": radio,
-    "MechanicalWatch": watch, "SilverRing": ring,
+    "MechanicalWatch": watch, "SilverRing": ring, "CassettePlayer": cassette_player,
 }
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model-dir", type=Path, default=TOOLS.parent / "Assets/Resources/Pawnshop/Finds")
+    parser.add_argument("--model-dir", type=Path, default=MODEL_DIR)
+    parser.add_argument("--cassette-player-only", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
     street.OUT = args.model_dir
     street.OUT.mkdir(parents=True, exist_ok=True)
-    street.atlas("PawnshopFindWear.png")
-    contract = {}
-    for name, build in MODELS.items():
+    if args.cassette_player_only:
+        models = {"CassettePlayer": cassette_player}
+        contract = json.loads((MODEL_DIR / "PawnshopFinds3D.json").read_text())
+    else:
+        street.atlas("PawnshopFindWear.png")
+        models = MODELS
+        contract = {}
+    for name, build in models.items():
         model = build()
         model.export(name, MATERIALS)
         bpy.ops.wm.read_factory_settings(use_empty=True)

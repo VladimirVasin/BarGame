@@ -272,6 +272,20 @@
       ],
       "triangles": 10892,
       "geometry_sha256": "ca441bacdb9bee5a5cb088d2c59cdb8d81163246e1dd01f76aa03aab5e5565fe"
+    },
+    "KioskCigarettePack": {
+      "bounds_min": [
+        -0.0272,
+        0.0,
+        -0.0112
+      ],
+      "bounds_max": [
+        0.0272,
+        0.087,
+        0.01135
+      ],
+      "triangles": 140,
+      "geometry_sha256": "58c1f3dcef70ba5f2731d65c8a879105e2cd28a54a02ea7237b7b5d21ec93e5f"
     }
   }
 }
