@@ -9,7 +9,7 @@ namespace BarPromenade
     {
         Idle, Walk, Turn, Stop, GoodsEnter, GoodsLoop, GoodsExit,
         ToyEnter, ToyLoop, ToyExit, SitEnter, SitLoop, SitExit, AdjustSleeve, AdjustCap, StreetWalk, SwingEnter, SwingPump, SwingExit, BarsCross, BeamCross, SlideCross, SlideViaBridge, SeesawMount, BalanceStep,
-        BallPickup, BallCarry, BallThrow, BasketJump
+        BallPickup, BallCarry, BallThrow, BasketJump, StreetRun
     }
 
     public readonly struct CityFairChildFrame
@@ -31,6 +31,7 @@ namespace BarPromenade
         public const string ResourcePath = "City/FairChild/ChildActions";
         public const float Height = 1.30f;
         public const float StreetCycleMetres = .66f;
+        public const float RunCycleMetres = 1.04f;
         public static readonly Vector3 SeatedPelvisFromDock = new Vector3(0f, .57f, -.54f);
         private static Manifest manifest;
         private static AnimationClip[] clips;

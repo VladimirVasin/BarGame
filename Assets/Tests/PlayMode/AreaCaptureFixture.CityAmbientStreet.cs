@@ -27,7 +27,7 @@ namespace BarPromenade.Tests.PlayMode
     {
         [UnityTest]
         [Timeout(180000)]
-        public IEnumerator CityAmbientAdultMakesRoomOnBothDrunkStages()
+        public IEnumerator CityAmbientAdultNoticesHeroBesidePathAndClosesForShove()
         {
             GameSessionState.BeginNewGame();
             GameSessionState.PrepareHomeReturn();
@@ -47,7 +47,7 @@ namespace BarPromenade.Tests.PlayMode
                 for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
                 {
                     var candidate = street.EncounterAdult(i, out _);
-                    if (candidate == null || !candidate.IsMoving || candidate.GreetingPartner != null) continue;
+                    if (candidate == null || !candidate.PrefersShove || !candidate.IsMoving || candidate.GreetingPartner != null) continue;
                     walker = candidate;
                     break;
                 }
@@ -60,14 +60,13 @@ namespace BarPromenade.Tests.PlayMode
             foreach (int level in new[] { 75, 100 })
             {
                 GameSessionState.UpdateDrinkingProgress(level, DrinkId.RedWine, 4);
-                var feet = walker.transform.position + walker.transform.forward * 1.65f;
+                var feet = walker.transform.position - walker.transform.forward * 1.65f + walker.transform.right * .1f;
                 city.Player.Motor.Teleport(feet + Vector3.up * PlayerFactory.GroundedRootOffset);
                 deadline = Time.realtimeSinceStartup + 4f;
-                while ((personal.Focus.Body != walker || Mathf.Abs(walker.StreetShoulderTurn) < 1f) &&
+                yield return null;
+                while ((Mathf.Abs(walker.StreetShoulderTurn) < 1f || personal.PassingMargin(walker) <= mild) &&
                     Time.realtimeSinceStartup < deadline) yield return null;
-                // Let both the path and the sampled spine advance at this stage.
-                for (int frame = 0; frame < 3; frame++) yield return null;
-                Assert.That(personal.Focus.Body, Is.SameAs(walker));
+
                 float room = personal.PassingMargin(walker);
                 Assert.That(room, Is.GreaterThan(mild));
                 Assert.That(Mathf.Abs(walker.StreetShoulderTurn), Is.GreaterThan(1f));
@@ -86,49 +85,146 @@ namespace BarPromenade.Tests.PlayMode
                 finally { camera.transform.SetPositionAndRotation(oldEye, oldRotation); }
             }
 
-            // Walk into the same uncollided ambient body after the stronger pass.
-            // Its walking owner must hold the route until the palm has sampled contact.
+            // Enter beside the walker, outside arm’s reach. The player stays still.
             int pushes = personal.PushCount;
-            city.Player.Motor.Teleport(walker.transform.position + walker.transform.forward * .68f +
+            city.Player.Motor.Teleport(walker.transform.position + walker.transform.forward * 1.23f +
                 Vector3.up * PlayerFactory.GroundedRootOffset);
+            Vector3 beforePush = city.Player.GameObject.transform.position;
+            Vector3 beforeStep = walker.transform.position;
             bool sawAmbientAction = false;
-            deadline = Time.realtimeSinceStartup + 3f;
+            float furthestSample = 0f;
+            float gapAtSample = 0f;
+            bool readyAtSample = false;
+            deadline = Time.realtimeSinceStartup + 8f;
             while (personal.PushCount == pushes && Time.realtimeSinceStartup < deadline)
             {
-                if (personal.IsHolding(walker))
+                if (personal.IsHolding(walker) && walker.AuthoredActionClip != null)
                 {
                     sawAmbientAction = true;
+                    if (personal.Elapsed >= furthestSample)
+                    {
+                        furthestSample = personal.Elapsed;
+                        gapAtSample = Vector3.Distance(city.Player.Motor.transform.position, walker.transform.position);
+                        readyAtSample = personal.IsHeroAvailable;
+                    }
                     Assert.That(walker.AuthoredActionClip, Is.SameAs(walker.Registry.PersonalSpaceShoveClip));
                 }
                 yield return null;
             }
-            Assert.That(sawAmbientAction, Is.True);
-            Assert.That(personal.PushCount, Is.EqualTo(pushes + 1));
-        }
-
-        [Test]
-        public void CityChildStreetCrossingNeedsAnIntersectingPath()
-        {
-            var path = new CityChildStreetEncounter.Path(Vector3.forward, .9f, true, false);
-            Vector3 ahead = Vector3.forward * 2.5f;
-            Assert.That(path.MeetsHero(ahead, Vector3.zero, false, false), Is.False);
-            Assert.That(path.MeetsHero(ahead, Vector3.zero, true, false), Is.True);
-            Assert.That(path.MeetsHero(ahead, Vector3.forward * .9f, true, false), Is.False);
-            Assert.That(path.MeetsHero(ahead + Vector3.right * 1.2f, Vector3.zero, true, false), Is.False);
-            var child = new CityChildStreetEncounter();
-            for (int i = 0; i < 18; i++)
-                child.Advance(path, ahead, Vector3.back, true, .1f);
-            Assert.That(child.Waiting, Is.True, "Keep the path clear while the hero is walking through.");
-            child.Advance(path, ahead, Vector3.zero, false, .05f);
-            Assert.That(child.Waiting, Is.False, "Sobering to the quieter stage releases the stop.");
-            var stairs = new CityChildStreetEncounter.Path(Vector3.forward, .9f, false, true);
-            child.Advance(stairs, ahead, Vector3.back, true, .4f);
-            Assert.That(child.Waiting, Is.False, "Pause only on a landing.");
+            Assert.That(sawAmbientAction, Is.True, $"Walker {walker.transform.position}, hero {city.Player.Motor.transform.position}, " +
+                $"hero ready {personal.IsHeroAvailable}, focus {personal.Focus.Body}, held {personal.IsHolding(walker)}, pushes {personal.PushCount}");
+            Assert.That(personal.PushCount, Is.EqualTo(pushes + 1),
+                $"Last clip sample {furthestSample:F3}s, distance {gapAtSample:F3} m, hero ready {readyAtSample}, " +
+                $"stage {GameSessionState.IntoxicationLevel}, walker travel {Vector3.Distance(beforeStep, walker.transform.position):F3} m.");
+            Assert.That(Vector3.Distance(beforeStep, walker.transform.position), Is.GreaterThan(.2f));
+            Vector3 away = Vector3.ProjectOnPlane(beforePush - walker.transform.position, Vector3.up).normalized;
+            deadline = Time.realtimeSinceStartup + 2f;
+            while (Vector3.Dot(city.Player.GameObject.transform.position - beforePush, away) < .18f &&
+                Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(Vector3.Dot(city.Player.GameObject.transform.position - beforePush, away), Is.GreaterThanOrEqualTo(.18f));
+            Assert.That(personal.IsHolding(walker), Is.True, "The shover remains planted as the hero recoils.");
         }
 
         [UnityTest]
         [Timeout(180000)]
-        public IEnumerator CityStreetChildPassesAt75AndWaitsAt95()
+        public IEnumerator CityAdultScoldsAndBacksAwayFacingTheHero()
+        {
+            GameSessionState.BeginNewGame();
+            GameSessionState.PrepareHomeReturn();
+            GameSessionState.TryStartGameTimeAt(12 * 60);
+            yield return SceneManager.LoadSceneAsync(SceneIds.City, LoadSceneMode.Single);
+            var city = Object.FindAnyObjectByType<CityGameRoot>();
+            float deadline = Time.realtimeSinceStartup + TimeoutSeconds * 2f;
+            while (!city.IsInitialized && Time.realtimeSinceStartup < deadline) yield return null;
+            var street = city.AmbientPedestrians;
+            CityPedestrianPresentation body = null;
+            deadline = Time.realtimeSinceStartup + 25f;
+            while (!body && Time.realtimeSinceStartup < deadline)
+            {
+                for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
+                {
+                    var next = street.EncounterAdult(i, out _);
+                    if (next != null && !next.PrefersShove && next.IsMoving && next.GreetingPartner == null)
+                    { body = next; break; }
+                }
+                if (!body) yield return null;
+            }
+            Assert.That(body, Is.Not.Null, "An argumentative adult is walking in the daytime cast.");
+            Vector3 start = body.transform.position, forward = body.transform.forward;
+            var motor = city.Player.Motor;
+            var home = motor.transform.position;
+            int pushes = city.Pedestrians.PersonalSpace.PushCount;
+            GameSessionState.UpdateDrinkingProgress(96, DrinkId.RedWine, 4);
+            motor.Teleport(start - forward * 1.45f + Vector3.up * PlayerFactory.GroundedRootOffset);
+            bool spoke = false;
+            deadline = Time.realtimeSinceStartup + 8f;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                spoke |= city.PedestrianInsults.ActivePresentation == body;
+                if (spoke && body.IsScolding && Vector3.Dot(body.transform.position - start, forward) > .32f) break;
+                yield return null;
+            }
+            Assert.That(spoke, Is.True, "Its own street bubble opened.");
+            Assert.That(body.IsScolding, Is.True);
+            Assert.That(Vector3.Dot(body.transform.position - start, forward), Is.GreaterThan(.32f));
+            Assert.That(Vector3.Dot(body.transform.forward, -forward), Is.GreaterThan(.82f));
+            Assert.That(city.Pedestrians.PersonalSpace.PushCount, Is.EqualTo(pushes));
+            var camera = city.Camera;
+            var eye = camera.transform.position;
+            var rotation = camera.transform.rotation;
+            try
+            {
+                Vector3 middle = (body.transform.position + motor.transform.position) * .5f;
+                camera.transform.position = middle - body.transform.right * 2.4f + body.transform.forward * .65f + Vector3.up * 2f;
+                camera.transform.LookAt(middle + Vector3.up);
+                CaptureCurrentCamera(camera, "CityStreetReactions", "backstep", 960, 720);
+            }
+            finally { camera.transform.SetPositionAndRotation(eye, rotation); }
+            motor.Teleport(home + Vector3.back * 8f);
+            yield return null;
+            yield return null;
+            Assert.That(body.IsScolding, Is.False);
+        }
+
+        [TestCase(-2, 0f)]
+        [TestCase(3, .65f)]
+        [TestCase(7, -.45f)]
+        public void FleeingChildPassesAnotherWalkerOnClearSide(int blockerId, float blockerSpeed)
+        {
+            Vector3 origin = new Vector3(5000, 50, 5000);
+            var strip = Rect.MinMaxRect(origin.x - 1.65f, origin.z - 8f, origin.x + 1.65f, origin.z + 8f);
+            var plan = new CityPedestrianPlan(1, 2, 3u, .35f,
+                new[] { new CityPedestrianNode("s", origin + Vector3.back * 7f, false),
+                    new CityPedestrianNode("n", origin + Vector3.forward * 7f, false) },
+                new[] { new CityPedestrianLink("pavement", 0, 1, CityPedestrianLinkKind.Sidewalk) },
+                Array.Empty<CityPedestrianSpawnAnchor>(), new[] { strip });
+            var graph = new CityAmbientWalkPlan(plan);
+            var pavement = new RoadWalkableArea(new[] { strip });
+            var motion = new CityAmbientWalking(graph, pavement);
+            var run = new CityAmbientWalking.Route(0, 1, 5f, true);
+            Vector3 feet = graph.Sample(0, run.Along, out _);
+            var people = new CityAmbientWalking.Contact[2];
+            Vector3 other = origin;
+            float widest = 0f;
+            for (int i = 0; i < 120 && feet.z < other.z + 1f; i++)
+            {
+                other += Vector3.forward * (blockerSpeed * .05f);
+                people[0] = new CityAmbientWalking.Contact(blockerId, other, .30f,
+                    new CityAmbientWalking.Route(0, blockerSpeed >= 0f ? 1 : -1, 7f));
+                people[1] = new CityAmbientWalking.Contact(-4, other + Vector3.right * .74f, .30f);
+                motion.Advance(ref run, 5, feet, 2.2f, .05f, people, 2, out feet, out _, .12f, origin + Vector3.back * 4f);
+                widest = Mathf.Max(widest, origin.x - feet.x);
+                foreach (var peer in people)
+                    Assert.That(Vector3.Distance(feet, peer.Feet), Is.GreaterThan(.54f));
+                Assert.That(pavement.Contains(feet, CityAmbientWalking.Radius), Is.True);
+            }
+            Assert.That(widest, Is.GreaterThan(.55f));
+            Assert.That(feet.z - other.z, Is.GreaterThanOrEqualTo(1f));
+        }
+
+        [UnityTest]
+        [Timeout(180000)]
+        public IEnumerator CityStreetChildRunsFromHeroAtBothStages()
         {
             GameSessionState.BeginNewGame();
             GameSessionState.PrepareHomeReturn();
@@ -138,107 +234,58 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(city, Is.Not.Null);
             float deadline = Time.realtimeSinceStartup + TimeoutSeconds * 2f;
             while (!city.IsInitialized && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.That(city.IsInitialized, Is.True);
             var street = city.AmbientPedestrians;
-            var encounter = city.Pedestrians.PersonalSpace;
-            var away = city.Player.GameObject.transform.position;
-            CityPedestrianPresentation child = null;
-            CityChildStreetEncounter.Path path = default;
+            var motor = city.Player.Motor;
+            Vector3 home = motor.transform.position;
             int slot = -1;
             deadline = Time.realtimeSinceStartup + 30f;
-            while (child == null && Time.realtimeSinceStartup < deadline)
+            while (slot < 0 && Time.realtimeSinceStartup < deadline)
             {
                 for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
                 {
-                    if (!street.TryGetChildPath(i, out path) || !path.CanWait || path.Narrow) continue;
                     var body = street.GetWalkerBody(i);
-                    if (!body.IsMoving || (body.transform.position - away).sqrMagnitude < 36f) continue;
-                    child = body;
+                    if (body == null || !DefaultNpcCatalog.IsStreetChild(body.Registry.DesignId) ||
+                        !body.IsMoving || street.GetPlaygroundPhase(i) != CityPlaygroundVisit.Phase.None ||
+                        (body.transform.position - home).sqrMagnitude < 36f) continue;
                     slot = i;
                     break;
                 }
-                if (child == null) yield return null;
+                if (slot < 0) yield return null;
             }
-            Assert.That(child, Is.Not.Null, "A daytime child is walking on an ordinary flat path.");
-            int pushes = encounter.PushCount;
+            Assert.That(slot, Is.GreaterThanOrEqualTo(0));
+            var child = street.GetWalkerBody(slot);
+            int pushes = city.Pedestrians.PersonalSpace.PushCount;
             foreach (int level in new[] { 75, 95 })
             {
-                Assert.That(street.TryGetChildPath(slot, out path), Is.True);
                 GameSessionState.UpdateDrinkingProgress(level, DrinkId.RedWine, 4);
-                Vector3 feet = child.transform.position + path.Forward * (level == 75 ? 1.65f : 2.35f);
-                city.Player.Motor.Teleport(feet + Vector3.up * PlayerFactory.GroundedRootOffset);
-                if (level == 95)
-                {
-                    var rail = new GameObject("Low fence across the predicted meeting");
-                    rail.transform.SetPositionAndRotation((child.transform.position + feet) * .5f + Vector3.up * .32f,
-                        Quaternion.LookRotation(path.Forward));
-                    rail.AddComponent<BoxCollider>().size = new Vector3(1.6f, .15f, .08f);
-                    Physics.SyncTransforms();
-                    try
-                    {
-                        for (int frame = 0; frame < 3; frame++) yield return null;
-                        Assert.That(encounter.Focus.Body, Is.Not.SameAs(child));
-                    }
-                    finally { Object.DestroyImmediate(rail); }
-                }
-                deadline = Time.realtimeSinceStartup + 4f;
-                while ((encounter.Focus.Body != child || !child.AttentionFocus.HasValue) &&
-                    Time.realtimeSinceStartup < deadline) yield return null;
-                Assert.That(encounter.Focus.Body, Is.SameAs(child));
-                Assert.That(child.AttentionFocus.HasValue, Is.True);
-                Assert.That(child.AttentionFocus.Value.y, Is.LessThan(city.Player.GameObject.transform.position.y + .3f));
-                Assert.That(encounter.CanSpeak(encounter.Focus), Is.False);
                 Vector3 before = child.transform.position;
-                if (level == 75)
-                {
-                    for (int frame = 0; frame < 4; frame++)
-                    {
-                        yield return null;
-                        Assert.That(encounter.ChildPass.Waiting, Is.False);
-                    }
-                    Assert.That((child.transform.position - before).sqrMagnitude, Is.GreaterThan(.00001f));
-                }
-                else
-                {
-                    deadline = Time.realtimeSinceStartup + 3f;
-                    while ((!encounter.ChildPass.Waiting || child.WalkWeight > .03f) &&
-                        Time.realtimeSinceStartup < deadline) yield return null;
-                    Assert.That(encounter.ChildPass.Waiting, Is.True);
-                    Vector3 standing = child.transform.position;
-                    yield return null;
-                    Assert.That(child.transform.position, Is.EqualTo(standing));
-                    Assert.That(child.IsMoving, Is.False);
-                    Assert.That(child.WalkWeight, Is.LessThanOrEqualTo(.03f), "The weight has settled onto both feet.");
-                }
-
-                Vector3 centre = (child.transform.position + city.Player.GameObject.transform.position) * .5f;
-                var camera = city.Camera;
+                Vector3 forward = child.transform.forward;
+                Vector3 heroFeet = before + forward * (level == 75 ? -2.1f : 2.7f);
+                motor.Teleport(heroFeet + Vector3.up * PlayerFactory.GroundedRootOffset);
+                Vector3 away = Vector3.ProjectOnPlane(before - heroFeet, Vector3.up).normalized;
+                deadline = Time.realtimeSinceStartup + 4f;
+                while ((!street.ChildFleeing(slot) || Vector3.Dot(child.transform.position - before, away) < .6f) &&
+                    Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.That(street.ChildFleeing(slot), Is.True);
+                Assert.That(child.ChildRunning, Is.True);
+                Assert.That(Vector3.Dot(child.transform.position - before, away), Is.GreaterThanOrEqualTo(.6f));
+                Assert.That(city.Pedestrians.PersonalSpace.IsHolding(child), Is.False);
+                Assert.That(city.Pedestrians.PersonalSpace.PushCount, Is.EqualTo(pushes));
+                Camera camera = city.Camera;
                 Vector3 oldEye = camera.transform.position;
                 Quaternion oldRotation = camera.transform.rotation;
                 try
                 {
-                    camera.transform.position = centre + Vector3.Cross(Vector3.up, path.Forward) * 2.6f +
-                        path.Forward * .55f + Vector3.up * 1.45f;
-                    camera.transform.LookAt(centre + Vector3.up * .85f);
-                    CaptureCurrentCamera(camera, "CityChildPassing", "encounter-" + level, 960, 720);
+                    var centre = (child.transform.position + heroFeet) * .5f;
+                    camera.transform.position = centre + Vector3.Cross(Vector3.up, forward) * 4.3f + Vector3.up * 1.65f;
+                    camera.transform.LookAt(centre + Vector3.up * .9f);
+                    CaptureCurrentCamera(camera, "CityChildFlight", "flight-" + level, 960, 720);
                 }
                 finally { camera.transform.SetPositionAndRotation(oldEye, oldRotation); }
-
-                if (level == 95)
-                {
-                    Vector3 standing = child.transform.position;
-                    deadline = Time.realtimeSinceStartup + 4f;
-                    while ((child.transform.position - standing).sqrMagnitude < .01f &&
-                        Time.realtimeSinceStartup < deadline) yield return null;
-                    Assert.That((child.transform.position - standing).sqrMagnitude, Is.GreaterThanOrEqualTo(.01f),
-                        "A child goes around a hero who stays in the opening.");
-                }
-                Assert.That(encounter.IsHolding(child), Is.False);
-                Assert.That(encounter.PushCount, Is.EqualTo(pushes));
-                city.Player.Motor.Teleport(away);
+                motor.Teleport(home);
                 yield return null;
                 yield return null;
-                Assert.That(child.AttentionFocus, Is.Null);
+                Assert.That(street.ChildFleeing(slot), Is.False);
             }
         }
 

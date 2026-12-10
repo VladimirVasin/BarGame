@@ -169,9 +169,10 @@ namespace BarPromenade
                 case Phase.Approach:
                     if (!sideReached) sideReached = WalkTo(body, sidePoint, speed, delta);
                     else if (WalkTo(body, stagingPoint, speed, delta)) SetPhase(Phase.Dock);
-                    if (blocked >= ApproachTimeout) SetPhase(Phase.Return);
+                    if (!daylight || blocked >= ApproachTimeout) SetPhase(Phase.Return);
                     break;
                 case Phase.Dock:
+                    if (!daylight) { SetPhase(Phase.Leave); break; }
                     if (!Seat.ReadyToMount && (body.transform.position - stagingPoint).sqrMagnitude < .01f)
                     {
                         body.Advance(delta, false);
@@ -196,7 +197,7 @@ namespace BarPromenade
                     float cycle = elapsed * Mathf.PI * .65f;
                     Seat.DriveRider(encounter, Mathf.Sin(cycle) * 17f * rideAmount);
                     Sample(body, CityFairChildAction.SwingPump, PhaseOfLegs());
-                    if (elapsed >= RideDuration) SetPhase(Phase.Brake);
+                    if (!daylight || elapsed >= RideDuration) SetPhase(Phase.Brake);
                     break;
                 case Phase.Brake:
                     Seat.DriveRider(encounter, 0f);

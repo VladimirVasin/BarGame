@@ -13568,6 +13568,8 @@ PERSONAL_SPACE_DESIGNS = (
 )
 PERSONAL_SPACE_CONTACT_FRAME = 8
 PERSONAL_SPACE_FRAME_END = 24
+SHOVE_CONTACT_FRAME = 21
+SHOVE_FRAME_END = 66
 
 
 def personal_space_reach_pose(
@@ -13575,11 +13577,11 @@ def personal_space_reach_pose(
     base: dict[str, BonePose],
     forward: float,
     lean: float,
+    both: bool = False,
 ) -> dict[str, BonePose]:
-    """Solve the free left palm in metres; no runtime IK or root movement.
+    """Solve the guard palm or both shoving palms in chest space.
 
-    The left hand leaves the right-hand bouquet, cigarette and role props
-    alone. Shoulder/elbow rotations solve a real two-segment reach, with an
+    Shoulder/elbow rotations solve a real two-segment reach, with an
     outward, low elbow and the flat palm facing the approaching body.
     """
     pose = dict(base)
@@ -13595,59 +13597,98 @@ def personal_space_reach_pose(
         ))
     reset_pose(rig)
     apply_pose(rig, pose)
-    upper = rig.pose.bones["upper_arm.L"]
-    forearm = rig.pose.bones["forearm.L"]
-    hand = rig.pose.bones["hand.L"]
-    shoulder = upper.head.copy()
-    # The contact sits at lower chest height, not face height. Account for
-    # a design's own shoulder instead of stretching a short character's arm.
-    target = Vector((0.13, -forward, shoulder.z - 0.14))
-    vector = target - shoulder
-    length = vector.length
-    upper_length = upper.length
-    lower_length = forearm.length
-    if length >= upper_length + lower_length - 0.006:
-        raise RuntimeError(f"Personal-space palm exceeds its real arm: {length:.4f} m")
-    along = vector.normalized()
-    bend = Vector((0.45, 0.0, -1.0))
-    bend = (bend - along * bend.dot(along)).normalized()
-    elbow_along = (
-        upper_length ** 2 - lower_length ** 2 + length ** 2
-    ) / (2.0 * length)
-    elbow_height = math.sqrt(max(0.0, upper_length ** 2 - elbow_along ** 2))
-    elbow = shoulder + along * elbow_along + bend * elbow_height
+    for side, sign in (("L", 1), ("R", -1)) if both else (("L", 1),):
+        upper = rig.pose.bones["upper_arm." + side]
+        forearm = rig.pose.bones["forearm." + side]
+        hand = rig.pose.bones["hand." + side]
+        shoulder = upper.head.copy()
+        # The contact sits at lower chest height, not face height. Account for
+        # a design's own shoulder instead of stretching a short character's arm.
+        lead = 1.0 if side == "L" or forward >= .6 else .88
+        target = Vector((sign * .13, -forward * lead, shoulder.z - (.14 if side == "L" else .16)))
+        vector = target - shoulder
+        length = vector.length
+        upper_length = upper.length
+        lower_length = forearm.length
+        if length >= upper_length + lower_length - 0.006:
+            raise RuntimeError(f"Personal-space palm exceeds its real arm: {length:.4f} m")
+        along = vector.normalized()
+        bend = Vector((sign * .45, 0., -1.))
+        bend = (bend - along * bend.dot(along)).normalized()
+        elbow_along = (
+            upper_length ** 2 - lower_length ** 2 + length ** 2
+        ) / (2.0 * length)
+        elbow_height = math.sqrt(max(0.0, upper_length ** 2 - elbow_along ** 2))
+        elbow = shoulder + along * elbow_along + bend * elbow_height
 
-    def aim(bone: bpy.types.PoseBone, endpoint: Vector) -> None:
-        delta = (bone.tail - bone.head).rotation_difference(endpoint - bone.head)
-        matrix = (delta @ bone.matrix.to_quaternion()).to_matrix().to_4x4()
-        matrix.translation = bone.head.copy()
-        bone.matrix = matrix
+        def aim(bone: bpy.types.PoseBone, endpoint: Vector) -> None:
+            delta = (bone.tail - bone.head).rotation_difference(endpoint - bone.head)
+            matrix = (delta @ bone.matrix.to_quaternion()).to_matrix().to_4x4()
+            matrix.translation = bone.head.copy()
+            bone.matrix = matrix
+            bpy.context.view_layer.update()
+
+        aim(upper, elbow)
+        aim(forearm, target)
+        # Transform the actual hand's bind finger/palm axes to upright fingers
+        # and a forward normal, rather than guessing an Euler wrist angle.
+        finger = (hand.bone.tail_local - hand.bone.head_local).normalized()
+        normal = Vector((0.0, -1.0, 0.0))
+        normal = (normal - finger * normal.dot(finger)).normalized()
+        source_basis = Matrix((finger.cross(normal), finger, normal)).transposed()
+        target_finger = Vector((0.0, 0.0, 1.0))
+        target_normal = Vector((0.0, -1.0, 0.0))
+        target_basis = Matrix((
+            target_finger.cross(target_normal), target_finger, target_normal,
+        )).transposed()
+        rotation = target_basis @ source_basis.inverted()
+        matrix = (rotation @ hand.bone.matrix_local.to_3x3()).to_4x4()
+        matrix.translation = hand.head.copy()
+        hand.matrix = matrix
         bpy.context.view_layer.update()
-
-    aim(upper, elbow)
-    aim(forearm, target)
-    # Transform the actual hand's bind finger/palm axes to upright fingers
-    # and a forward normal, rather than guessing an Euler wrist angle.
-    finger = (hand.bone.tail_local - hand.bone.head_local).normalized()
-    normal = Vector((0.0, -1.0, 0.0))
-    normal = (normal - finger * normal.dot(finger)).normalized()
-    source_basis = Matrix((finger.cross(normal), finger, normal)).transposed()
-    target_finger = Vector((0.0, 0.0, 1.0))
-    target_normal = Vector((0.0, -1.0, 0.0))
-    target_basis = Matrix((
-        target_finger.cross(target_normal), target_finger, target_normal,
-    )).transposed()
-    rotation = target_basis @ source_basis.inverted()
-    matrix = (rotation @ hand.bone.matrix_local.to_3x3()).to_4x4()
-    matrix.translation = hand.head.copy()
-    hand.matrix = matrix
-    bpy.context.view_layer.update()
-    for name in ("upper_arm.L", "forearm.L", "hand.L"):
-        bone = rig.pose.bones[name]
-        pose[name] = BonePose(
-            rotation_degrees=tuple(math.degrees(v) for v in bone.rotation_quaternion.to_euler("XYZ")),
-        )
+        for name in (upper.name, forearm.name, hand.name):
+            bone = rig.pose.bones[name]
+            pose[name] = BonePose(
+                rotation_degrees=tuple(math.degrees(v) for v in bone.rotation_quaternion.to_euler("XYZ")),
+            )
     return pose
+
+
+def braced_shove_pose(rig, base, forward, lean, side, depth, twist):
+    """Load one leg, then drive across the planted ankles into the palm."""
+    reset_pose(rig)
+    apply_pose(rig, base)
+    bones = rig.pose.bones
+    ankles = {suffix: bones["foot." + suffix].matrix.copy() for suffix in ("L", "R")}
+    pelvis = bones["pelvis"]
+    shifted = pelvis.matrix.copy()
+    shifted.translation += Vector((side, -.32 * side, -depth))
+    pelvis.matrix = shifted
+    bpy.context.view_layer.update()
+    pose = dict(base)
+    for suffix, foot_matrix in ankles.items():
+        thigh, shin = (bones[name + "." + suffix] for name in ("thigh", "shin"))
+        hip = thigh.head.copy()
+        delta = foot_matrix.translation - hip
+        axis = delta.normalized()
+        length = min(delta.length, thigh.length + shin.length - .0001)
+        pole = Vector((0, -1, 0))
+        pole = (pole - axis * pole.dot(axis)).normalized()
+        along = (thigh.length ** 2 - shin.length ** 2 + length ** 2) / (2 * length)
+        knee = hip + axis * along + pole * math.sqrt(max(0., thigh.length ** 2 - along ** 2))
+        for bone, target in ((thigh, knee), (shin, foot_matrix.translation)):
+            matrix = bone.matrix.copy()
+            rotation = (bone.tail - bone.head).rotation_difference(target - bone.head)
+            bone.matrix = Matrix.LocRotScale(bone.head.copy(), rotation @ matrix.to_quaternion(), matrix.to_scale())
+            bpy.context.view_layer.update()
+        foot = bones["foot." + suffix]
+        foot.matrix = foot_matrix
+        for bone in (thigh, shin, foot):
+            pose[bone.name] = BonePose(tuple(math.degrees(v) for v in bone.rotation_quaternion.to_euler("XYZ")))
+    pose["pelvis"] = BonePose(tuple(math.degrees(v) for v in pelvis.rotation_quaternion.to_euler("XYZ")), tuple(pelvis.location))
+    pose["head"] = BonePose((2.5 - lean * .24, twist * -.37, 1.5))
+    pose["spine"] = BonePose((lean * .26, twist, -twist * .22))
+    return personal_space_reach_pose(rig, pose, forward, lean, both=True)
 
 
 def personal_space_keys(
@@ -13657,14 +13698,26 @@ def personal_space_keys(
 ) -> tuple[tuple[float, dict[str, BonePose]], ...]:
     reach = lambda forward, lean: personal_space_reach_pose(rig, base, forward, lean)
     if shove:
-        samples = ((0, base), (4, reach(0.26, -2.0)),
-                   (8, reach(0.62, 18.0)), (10, reach(0.65, 20.0)),
-                   (16, reach(0.34, 2.0)), (24, base))
+        def brace(forward, lean, side, depth, twist):
+            return braced_shove_pose(rig, base, forward, lean, side, depth, twist)
+        # Gather slowly on the rear leg. The last three frames deliver the
+        # thrust. Keep the hands out briefly, catch the weight, lower them
+        # and stand for a beat before handing locomotion back to the route.
+        samples = ((0, base), (8, brace(.22, -2, -.018, .019, -4)),
+                   (15, brace(.265, -5, -.044, .039, -8)),
+                   (18, brace(.305, -2, -.039, .040, -6)),
+                   (SHOVE_CONTACT_FRAME, brace(.62, 18, .024, .022, 5)),
+                   (24, brace(.635, 19, .032, .020, 6)),
+                   (31, brace(.585, 14, .027, .022, 4)),
+                   (40, brace(.39, 6, .013, .014, 1)),
+                   (47, brace(.285, 2, .004, .008, -1)),
+                   (59, base), (SHOVE_FRAME_END, base))
     else:
         samples = ((0, base), (4, reach(0.31, 0.0)),
                    (8, reach(0.49, 0.0)), (14, reach(0.49, 0.0)),
                    (20, reach(0.30, 0.0)), (24, base))
-    return tuple((frame / PERSONAL_SPACE_FRAME_END, pose) for frame, pose in samples)
+    end = SHOVE_FRAME_END if shove else PERSONAL_SPACE_FRAME_END
+    return tuple((frame / end, pose) for frame, pose in samples)
 
 
 def validate_personal_space_contact(
@@ -13672,27 +13725,32 @@ def validate_personal_space_contact(
 ) -> dict[str, object]:
     rig = result.rig
     rig.animation_data_create().action = action
-    bpy.context.scene.frame_set(PERSONAL_SPACE_CONTACT_FRAME)
+    frame = SHOVE_CONTACT_FRAME if action.name.endswith("Shove") else PERSONAL_SPACE_CONTACT_FRAME
+    bpy.context.scene.frame_set(frame)
     bpy.context.view_layer.update()
-    hand = rig.pose.bones["hand.L"]
-    finger = (hand.bone.tail_local - hand.bone.head_local).normalized()
-    normal = Vector((0.0, -1.0, 0.0))
-    normal = (normal - finger * normal.dot(finger)).normalized()
-    deformation = hand.matrix.to_3x3() @ hand.bone.matrix_local.to_3x3().inverted()
-    palm_alignment = (deformation @ normal).normalized().dot(Vector((0, -1, 0)))
-    fingers_alignment = (hand.tail - hand.head).normalized().dot(Vector((0, 0, 1)))
-    contact = (hand.head + hand.tail) * 0.5
-    minimum_reach = 0.60 if action.name.endswith("PersonalSpaceShove") else 0.46
-    if contact.y > -minimum_reach or palm_alignment < 0.995 or fingers_alignment < 0.995:
-        raise RuntimeError(f"{action.name} has no forward open-palm contact: {contact}, {palm_alignment}")
-    if not 0.85 <= contact.z <= 1.55:
-        raise RuntimeError(f"{action.name} contacts outside adult chest height: {contact.z}")
+    palm_points = {}
+    for side in (("R", "L") if action.name.endswith("Shove") else ("L",)):
+        hand = rig.pose.bones["hand." + side]
+        finger = (hand.bone.tail_local - hand.bone.head_local).normalized()
+        normal = Vector((0.0, -1.0, 0.0))
+        normal = (normal - finger * normal.dot(finger)).normalized()
+        deformation = hand.matrix.to_3x3() @ hand.bone.matrix_local.to_3x3().inverted()
+        palm_alignment = (deformation @ normal).normalized().dot(Vector((0, -1, 0)))
+        fingers_alignment = (hand.tail - hand.head).normalized().dot(Vector((0, 0, 1)))
+        contact = (hand.head + hand.tail) * 0.5
+        minimum_reach = 0.60 if action.name.endswith("PersonalSpaceShove") else 0.46
+        if contact.y > -minimum_reach or palm_alignment < 0.995 or fingers_alignment < 0.995:
+            raise RuntimeError(f"{action.name} has no forward open-palm contact: {contact}, {palm_alignment}")
+        if not 0.85 <= contact.z <= 1.55:
+            raise RuntimeError(f"{action.name} contacts outside adult chest height: {contact.z}")
+        palm_points[side] = [stable_float(v) for v in contact]
     rig.animation_data.action = None
     reset_pose(rig)
     return {
-        "contact_seconds": PERSONAL_SPACE_CONTACT_FRAME / ANIMATION_FPS,
-        "contact_frame": PERSONAL_SPACE_CONTACT_FRAME,
-        "contact_palm_blender_m": [stable_float(v) for v in contact],
+        "contact_seconds": frame / ANIMATION_FPS,
+        "contact_frame": frame,
+        "contact_palm_blender_m": palm_points["L"],
+        "contact_palms_blender_m": palm_points,
         "contact_forward_palm_dot": stable_float(palm_alignment),
         "contact_upright_fingers_dot": stable_float(fingers_alignment),
     }
@@ -13710,7 +13768,7 @@ def build_personal_space_animation_library(config: argparse.Namespace) -> None:
         archetype = ARCHETYPES[design_key]
         result = PedestrianBuilder(archetype).build()
         # The street idle's first key: the pose the roaming actor is
-        # playing when the reach begins, so frame 0 and frame 24 of the
+        # playing when the reach begins, so the first and last frames of the
         # response are exactly what it blends from and back to - the
         # citizen arms hanging, and for the park players the stooped
         # standing stance their street pair has been built on since
@@ -13721,12 +13779,14 @@ def build_personal_space_animation_library(config: argparse.Namespace) -> None:
         for shove in (False, True):
             suffix = "Shove" if shove else "Guard"
             name = f"{archetype.design_id}_PersonalSpace{suffix}"
+            frame_end = SHOVE_FRAME_END if shove else PERSONAL_SPACE_FRAME_END
+            contact = SHOVE_CONTACT_FRAME if shove else PERSONAL_SPACE_CONTACT_FRAME
             spec = ActionSpec(
-                name, archetype.design_id, 1.0, PERSONAL_SPACE_FRAME_END,
-                "grounded standing personal-distance response, free left palm",
-                "brief shoulder-assisted push" if shove else "quiet palm-held boundary",
+                name, archetype.design_id, frame_end / ANIMATION_FPS, frame_end,
+                "planted two-palm shove" if shove else "standing guard with free left palm",
+                "weight shift, braced palm contact and recovery" if shove else "quiet palm-held boundary",
                 one_shot=True,
-                motion_beats=(("contact", PERSONAL_SPACE_CONTACT_FRAME / PERSONAL_SPACE_FRAME_END),),
+                motion_beats=(("contact", contact / frame_end),),
             )
             keys = personal_space_keys(result.rig, base, shove)
             if keys != personal_space_keys(result.rig, base, shove):
@@ -13749,7 +13809,7 @@ def build_personal_space_animation_library(config: argparse.Namespace) -> None:
             ).to_track_quat("-Z", "Y").to_euler()
             for name, action in actions.items():
                 result.rig.animation_data_create().action = action
-                bpy.context.scene.frame_set(PERSONAL_SPACE_CONTACT_FRAME)
+                bpy.context.scene.frame_set(SHOVE_CONTACT_FRAME if name.endswith("Shove") else PERSONAL_SPACE_CONTACT_FRAME)
                 bpy.context.view_layer.update()
                 tile = config.source_dir / f".personal-space-{len(review_tiles)}.png"
                 tile.parent.mkdir(parents=True, exist_ok=True)

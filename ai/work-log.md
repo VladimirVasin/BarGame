@@ -5,11 +5,11 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-10
 
-One walker reacts. Adults vary by district. Children pass or wait on crossing paths. `CityAmbientAdultMakesRoomOnBothDrunkStages` and `CityStreetChildPassesAt75AndWaitsAt95` verify both roles. Passing and contact frames reviewed.
+Fleeing children pass walkers. Adults backpedal or shove with both hands and recover. `FleeingChildPassesAnotherWalkerOnClearSide`, `CityAdultScoldsAndBacksAwayFacingTheHero`, `StreetImpulseAddsToVelocityAndLosesMomentumOnContactWithWall`.
 
 Pawnshop confirms the $24 player or $18 chest light sale. The receipt lease hides the hero. `PAWNSHOP FINDS FBX CONTACTS OK` and `Pawnshop_PurchasesAndInventoryScroll` verified export, cancel, sale, repeat refusal and wheel paging. Shop, quote, receipt and inventory frames reviewed.
 
-Kiosks sell sealed $8 packs. `RIDGE KIOSK AND STOCK MODELS OK` verified its authored asset. `LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets` verified labels, pack placement and purchase. Receipt bounds clear the sill. Returning restores pack focus.
+Sealed $8 kiosk packs. `RIDGE KIOSK AND STOCK MODELS OK`, `LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets` verified the model, labels, placement, sale, receipt clearance and restored focus.
 
 Street smoking uses the balcony props, hand contacts and wind-driven exhale over live gait. Ignition debits the checkpointed pack. The flick inherits movement and resumes a deferred interaction. `LiveCity_SmokesWhileWalkingAndDiscardsOnce` verified purchase, ignition debit, paused burn, held draws, moving release, ground contact and one-press kiosk handoff. Ignition, exhale and release frames reviewed.
 
@@ -25,7 +25,7 @@ Bumper reaction follows the contact face and speed. `RoadContact_WaitsSevenSecon
 
 Stairs release missed treads. Falls retain swing and brace. Heels support sitting; the prone tuck follows the torso. `StairContact`, `StairExit_StairRampAllowsACompleteFallAndRecovery`, `WalkingFallAndAllFours_KeepMotionAndJointDirection`, `SettledLegs_ReachFirstSeatedAndKneelingSupport`.
 
-Cashier vest hems use quads and setup reads JSON. `SupermarketCashierAssetSetup.Run` passed.
+Cashier hems use quads, setup reads JSON. Hand props reuse imported FBXs. `SupermarketCashierAssetSetup.Run`, `RebuildReusesImportedHandPropSources`.
 
 ## 2026-12-09
 

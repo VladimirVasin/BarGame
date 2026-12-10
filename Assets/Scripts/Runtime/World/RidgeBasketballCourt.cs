@@ -182,6 +182,8 @@ namespace BarPromenade
             Set(Phase.Gathering);
         }
 
+        internal void RequestDeparture() => leaving = true;
+
         internal void Advance(float dt, bool daylight)
         {
             if (!players[0] && !players[1]) return;

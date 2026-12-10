@@ -44,6 +44,8 @@ namespace BarPromenade
         private AnimationMixerPlayable locomotionMixer;
         private AnimationClipPlayable idlePlayable;
         private AnimationClipPlayable walkPlayable;
+        private AnimationClipPlayable childWalk, childRun;
+        internal bool ChildRunning { get; private set; }
         private AnimationClipPlayable sitPlayable;
         private AnimationClipPlayable authoredActionPlayable;
         private AnimationLayerMixerPlayable doorStepLayer;
@@ -109,6 +111,7 @@ namespace BarPromenade
         private readonly NpcAttentionNotice heroNotice = new NpcAttentionNotice();
         private CityPedestrianPresentation attentionPeer;
         internal float StreetShoulderTurn { get; set; }
+        internal float StreetPassingMargin { get; set; }
         private float shoulderYaw;
         private Transform shoulderSpine;
         private Quaternion shoulderBase;
@@ -133,14 +136,36 @@ namespace BarPromenade
 
         private void ClearStreetShoulder()
         {
+            StreetPassingMargin = 0f;
             RestoreStreetShoulder();
             StreetShoulderTurn = shoulderYaw = 0f;
         }
 
-        private CityStreetArmPose streetArm;
+        private CityStreetArmPose streetArm, scoldingArm;
+        internal bool IsScolding { get; private set; }
+        internal bool PrefersShove { get; private set; }
+        private float scoldSeconds;
+
+        internal void AdvanceScolding(Vector3 target, float seconds, float delta, Vector3 displacement)
+        {
+            if (!IsScolding && walkCycleMetres <= 0f) walkPlayable.SetSpeed(-animationSpeed);
+            IsScolding = true;
+            scoldSeconds = seconds;
+            SetAttentionFocus(target);
+            AdvanceTravelled(delta, displacement.sqrMagnitude > .000001f, displacement);
+        }
+
+        internal void EndScolding()
+        {
+            if (!IsScolding) return;
+            scoldingArm?.Restore();
+            if (walkCycleMetres <= 0f && walkPlayable.IsValid()) walkPlayable.SetSpeed(animationSpeed);
+            IsScolding = false;
+            SetAttentionFocus(null);
+        }
         internal bool RespondingToGust { get; private set; }
         internal bool CanMakeStreetGesture => isActiveAndEnabled && IsInitialized && IsMoving &&
-            !IsInBus && !IsRestingAtRail && AuthoredActionWeight <= 0f && StreetShoulderTurn == 0f;
+            !IsInBus && !IsRestingAtRail && !IsScolding && AuthoredActionWeight <= 0f && StreetShoulderTurn == 0f;
         internal CityPedestrianPresentation GreetingPartner { get; private set; }
 
         internal void BeginGreeting(CityPedestrianPresentation partner)
@@ -279,6 +304,8 @@ namespace BarPromenade
                 ? assetRegistry
                 : throw new ArgumentNullException(nameof(assetRegistry));
             var defaultBody = registry.GetComponent<CityPedestrianDefaultNpcBody>();
+            string person = defaultBody != null ? defaultBody.CharacterId : registry.DesignId;
+            PrefersShove = (CityPedestrianStableHash.String(person) & 0x40000000u) != 0;
             defaultBodyShape = defaultBody != null && defaultBody.Character != null
                 ? defaultBody.Character.GetComponent<DefaultNpcBodyShape>() : null;
             if (registry.DesignId == DefaultNpcCatalog.StreetGirl && defaultBody != null)
@@ -338,7 +365,6 @@ namespace BarPromenade
                 SetAttentionFocus(GreetingPartner.Registry.HeadAnchor.position);
                 return;
             }
-            if (street?.PersonalSpace != null && !street.PersonalSpace.AdmitsHeroGlance(this)) heroFocus = null;
             Vector3? focus = heroNotice.Resolve(transform.position, transform.eulerAngles.y, heroFocus);
             attentionPeer = focus.HasValue ? null : street?.ResolveAttentionPeer(this, attentionPeer);
             if (attentionPeer != null) focus = attentionPeer.Registry.HeadAnchor.position;
@@ -353,6 +379,7 @@ namespace BarPromenade
         /// </summary>
         public void ClearAttention()
         {
+            EndScolding();
             ClearStreetShoulder();
             ClearBusArrival();
             EndGreeting();
@@ -397,6 +424,10 @@ namespace BarPromenade
         {
             SetMoving(moving, true);
         }
+
+        // Default street bodies have standing idles and can blend into the next
+        // stride. Legacy actors whose idle is seated must resume the walk directly.
+        internal void ResumeStreetWalk() => SetMoving(true, walkCycleMetres <= 0f);
 
         public void SetMoving(bool moving, bool immediately)
         {
@@ -642,6 +673,29 @@ namespace BarPromenade
             bool immediately)
             => Advance(deltaTime, moving, immediately, null);
 
+        internal void SetChildRunning(bool running)
+        {
+            if (running == ChildRunning || !IsInitialized) return;
+            if (!childRun.IsValid())
+            {
+                childWalk = walkPlayable;
+                childRun = AnimationClipPlayable.Create(graph, CityFairChildActions.GetClip(CityFairChildAction.StreetRun));
+                childRun.SetApplyFootIK(false);
+                childRun.SetApplyPlayableIK(false);
+                childRun.SetSpeed(0d);
+            }
+            FlushPendingEvaluation();
+            float phase = Mathf.Repeat(WalkCycle, 1f);
+            graph.Disconnect(locomotionMixer, 1);
+            walkPlayable = running ? childRun : childWalk;
+            activeWalkClip = walkPlayable.GetAnimationClip();
+            walkCycleMetres = running ? CityFairChildActions.RunCycleMetres : CityFairChildActions.StreetCycleMetres;
+            walkPlayable.SetTime(phase * activeWalkClip.length);
+            graph.Connect(walkPlayable, 0, locomotionMixer, 1);
+            ChildRunning = running;
+            ApplyMixerWeights();
+        }
+
         internal void AdvanceTravelled(float deltaTime, bool moving, Vector3 displacement)
             => Advance(deltaTime, moving, false, displacement);
 
@@ -666,7 +720,7 @@ namespace BarPromenade
                 }
                 // Accumulate before the render interval gate so distant walkers
                 // consume all of their travel when the pose is next evaluated.
-                pendingWalkSeconds += clipSeconds;
+                pendingWalkSeconds += IsScolding ? -clipSeconds : clipSeconds;
             }
             if (!immediately &&
                 Mathf.Abs(WalkWeight - targetWalkWeight) > 0.0001f)
@@ -753,6 +807,11 @@ namespace BarPromenade
                 attention.Apply(elapsed);
                 ApplyBusArrivalPose();
                 ApplyStreetShoulder(elapsed);
+                if (IsScolding)
+                {
+                    scoldingArm ??= new CityStreetArmPose(registry, left: true);
+                    scoldingArm.Scold(scoldSeconds);
+                }
             }
             LastAdvanceDeltaTime = elapsed;
             Advanced?.Invoke(elapsed);
@@ -786,6 +845,7 @@ namespace BarPromenade
                 graph.Destroy();
             }
 
+            ChildRunning = false;
             IsInitialized = false;
             IsMoving = false;
             walkingThroughBusDoor = false;
@@ -917,13 +977,14 @@ namespace BarPromenade
 
             RestoreModelBasePosition();
             streetArm?.Restore();
+            scoldingArm?.Restore();
             standing?.RestoreBones();
             seatedPose?.RestoreBones();
             legLayer.Restore();
             RestoreStreetShoulder();
             RestoreBusArrivalPose();
             attention.Restore();
-            if (pendingWalkSeconds > 0f)
+            if (pendingWalkSeconds != 0f)
             {
                 walkPlayable.SetTime(walkPlayable.GetTime() + pendingWalkSeconds);
                 pendingWalkSeconds = 0f;

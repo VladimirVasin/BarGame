@@ -128,6 +128,7 @@ namespace BarPromenade
         /// <summary>Whether this walker is attending to the hero.</summary>
         public bool IsAttending => presentation != null && presentation.IsAttendingToHero;
         public bool IsPersonalSpaceReacting { get; private set; }
+        private bool presentedEncounterStep;
         internal int SpawnGeneration { get; private set; }
         public bool HasPresentation => presentation != null;
         public bool CollisionEnabled =>
@@ -487,7 +488,8 @@ namespace BarPromenade
                 approachTarget = null;
                 approachNodeDistances = null;
                 UpdateAttention();
-                presentation.Advance(safeDeltaTime, false, true);
+                if (!presentedEncounterStep && !presentation.IsScolding) presentation.Advance(safeDeltaTime, false, true);
+                presentedEncounterStep = false;
                 return;
             }
 
@@ -585,6 +587,17 @@ namespace BarPromenade
             return true;
         }
 
+        internal bool TryEncounterStep(Vector3 step)
+        {
+            Vector3 from = Position;
+            Vector3 to = walkableArea.Constrain(from, from + step, agentRadius);
+            if (!CanWalkVehicleSegment(from, to)) return false;
+            if (CollisionEnabled) characterController.Move(to - from);
+            else transform.position = to;
+            presentedEncounterStep = Vector3.Dot(Position - from, step) > step.sqrMagnitude * .5f;
+            return presentedEncounterStep;
+        }
+
         internal void EndPersonalSpaceReaction()
         {
             if (!IsPersonalSpaceReacting)
@@ -592,11 +605,12 @@ namespace BarPromenade
                 return;
             }
 
+            presentedEncounterStep = false;
             IsPersonalSpaceReacting = false;
             blockedTime = 0f;
             if (IsSpawned && MotionState == CityPedestrianMotionState.Walking)
             {
-                presentation.SetMoving(true, true);
+                presentation.ResumeStreetWalk();
             }
 
             presentation?.ClearAuthoredAction();
@@ -1658,6 +1672,7 @@ namespace BarPromenade
             benchApproachWaypoint = null;
             StopWaitNodeIndex = -1;
             SpawnAnchorId = string.Empty;
+            presentedEncounterStep = false;
             IsPersonalSpaceReacting = false;
             MotionState = CityPedestrianMotionState.Dormant;
             IsYielding = false;

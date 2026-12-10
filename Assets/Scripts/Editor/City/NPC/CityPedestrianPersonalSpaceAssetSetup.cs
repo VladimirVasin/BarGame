@@ -124,7 +124,7 @@ namespace BarPromenade.Editor
             AnimationClip clip = AssetDatabase.LoadAllAssetsAtPath(AnimationPath)
                 .OfType<AnimationClip>().SingleOrDefault(candidate => candidate.name == name);
             if (clip == null || clip.isLooping || clip.events.Length != 0 ||
-                Mathf.Abs(clip.length - 1f) > 0.002f)
+                Mathf.Abs(clip.length - (suffix == "Shove" ? CityPedestrianPersonalSpaceRules.ShoveDuration : 1f)) > 0.002f)
             {
                 throw new InvalidOperationException("Invalid personal-space one-shot: " + name);
             }
@@ -147,10 +147,13 @@ namespace BarPromenade.Editor
                 {
                     string name = archetype.DesignId + "_PersonalSpace" + suffix;
                     ClipManifest clip = manifest.clips.SingleOrDefault(candidate => candidate.name == name);
+                    bool shove = suffix == "Shove";
+                    float duration = shove ? CityPedestrianPersonalSpaceRules.ShoveDuration : 1f;
+                    float contact = shove ? CityPedestrianPersonalSpaceRules.ShoveContactTime : CityPedestrianPersonalSpaceRules.GuardContactTime;
                     if (clip == null || clip.archetype != archetype.DesignId || clip.loop ||
                         !clip.one_shot || !clip.in_place || clip.keyed_bone_count != 31 ||
-                        clip.contact_frame != 8 || Mathf.Abs(clip.duration_seconds - 1f) > 0.0001f ||
-                        Mathf.Abs(clip.contact_seconds - 1f / 3f) > 0.0001f ||
+                        clip.contact_frame != Mathf.RoundToInt(contact * manifest.fps) || Mathf.Abs(clip.duration_seconds - duration) > 0.0001f ||
+                        Mathf.Abs(clip.contact_seconds - contact) > 0.0001f ||
                         clip.contact_forward_palm_dot < 0.995f ||
                         clip.contact_upright_fingers_dot < 0.995f)
                     {

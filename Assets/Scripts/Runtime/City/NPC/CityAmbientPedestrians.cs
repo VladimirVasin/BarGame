@@ -65,6 +65,7 @@ namespace BarPromenade
             public CityAmbientWalking.Route Walk;
             public float Age, Speed, NextBlockedLog, NextPlaygroundProbe;
             public CityPlaygroundVisit Playground;
+            public CityChildStreetEncounter Flight;
         }
 
         private readonly struct SpawnCandidate
@@ -152,23 +153,32 @@ namespace BarPromenade
             ref Walker walker = ref walkers[index];
             generation = walker.Encounter;
             return generation != 0 && !walker.Walk.IsChild && !walker.AtRail &&
-                walker.Basketball == null && !walker.Walk.Backing ? looks[walker.Look].Body : null;
+                walker.Basketball == null ? looks[walker.Look].Body : null;
         }
 
-        internal bool TryGetChildPath(int index, out CityChildStreetEncounter.Path path)
+        internal bool TryEncounterStep(int index, Vector3 step)
         {
-            ref Walker walker = ref walkers[index];
-            path = default;
-            if (walker.Encounter == 0 || !walker.Walk.IsChild || walker.Basketball != null ||
-                walker.Playground.CurrentPhase != CityPlaygroundVisit.Phase.None ||
-                !GameTimeDayNightRules.IsDaylight(GameSessionState.GameTimeOfDayMinutes)) return false;
-            var route = walker.Walk;
-            plan.Sample(route.Link, route.Along, out Vector3 axis);
-            bool narrow = route.Blocker == -1 && (route.InPocket || route.Backing || route.SurfaceBlocked);
-            path = new CityChildStreetEncounter.Path(axis * route.Direction, walker.Speed,
-                !route.Kerb && plan.IsLevelPavement(route.Link, route.Along), narrow);
+            ref var walker = ref walkers[index];
+            var body = looks[walker.Look].Body;
+            if (!movement.TryEncounterStep(ref walker.Walk, walker.Encounter, body.transform.position, step,
+                    contacts, CollectContacts(), out var next)) return false;
+            body.transform.position = next;
             return true;
         }
+
+        internal bool ClearsAmbientBodies(Vector3 from, Vector3 step, float radius)
+        {
+            for (int i = 0; i < walkers.Length; i++)
+            {
+                var body = GetWalkerBody(i);
+                if (body == null) continue;
+                var contact = new CityAmbientWalking.Contact(walkers[i].Encounter, body.transform.position, radius);
+                if (!CityAmbientWalking.ClearsBody(from, from + step, contact, .035f)) return false;
+            }
+            return true;
+        }
+
+        internal bool ChildFleeing(int index) => walkers[index].Flight.Fleeing;
 
         internal CityPlaygroundVisit.Phase GetPlaygroundPhase(int index) => walkers[index].Playground.CurrentPhase;
 
@@ -203,6 +213,8 @@ namespace BarPromenade
             var court = city.World.Basketball;
             if (court != null) court.Advance(step, daylight);
             int contactCount = CollectContacts();
+            var reaction = CityPedestrianPersonalSpaceRules.ReactionFor(GameSessionState.IntoxicationLevel);
+            bool strong = reaction == CityPedestrianPersonalSpaceReaction.Shove;
             Vector3 heroHead = city.Pedestrians.ResolveHeroFocus();
             crowdCheckCountdown -= delta;
             bool checkCrowd = crowdCheckCountdown <= 0f;
@@ -240,8 +252,17 @@ namespace BarPromenade
                     contacts[index] = new CityAmbientWalking.Contact(walker.Encounter, body.transform.position, CityAmbientWalking.Radius);
                     continue;
                 }
+                if (walker.Walk.IsChild)
+                {
+                    float radius = walker.Flight.NoticeRadius(strong);
+                    bool visible = distanceSquared <= radius * radius && reaction != CityPedestrianPersonalSpaceReaction.None &&
+                        city.Pedestrians.PersonalSpace.ChildSeesHero(index);
+                    walker.Flight.Notice(strong, visible);
+                    body.SetChildRunning(visible && !atPlayground);
+                    if (walker.Flight.Fleeing && walker.Basketball != null) walker.Basketball.RequestDeparture();
+                }
                 if (walker.Basketball != null) continue;
-                if (walker.Walk.IsChild && AdvancePlayground(index, ref walker, body, step, daylight))
+                if (walker.Walk.IsChild && AdvancePlayground(index, ref walker, body, step, daylight && !walker.Flight.Fleeing))
                     continue;
                 if (walker.AtRail)
                 {
@@ -264,7 +285,7 @@ namespace BarPromenade
         {
             if (walker.Playground.CurrentPhase == CityPlaygroundVisit.Phase.None)
             {
-                if (!daylight || city.Pedestrians.PersonalSpace.Focus.Body == body || walker.Age < walker.NextPlaygroundProbe || walker.Walk.Backing ||
+                if (!daylight || walker.Age < walker.NextPlaygroundProbe || walker.Walk.Backing ||
                     walker.Walk.IsChild && plan.IsStair(walker.Walk.Link)) return false;
                 walker.NextPlaygroundProbe = walker.Age + .8f;
                 var court = city.World.Basketball;
@@ -598,10 +619,22 @@ namespace BarPromenade
             int link = walker.Walk.Link;
             Vector3 previous = body.transform.position;
             var encounter = city.Pedestrians.PersonalSpace;
-            float pace = walker.Walk.IsChild && encounter.Focus.Body == body ? encounter.ChildPass.Pace : 1f;
+            bool fleeing = walker.Flight.Fleeing;
+            float pace = fleeing ? walker.Flight.Pace : 1f;
+            if (fleeing)
+            {
+                plan.Sample(link, walker.Walk.Along, out var axis);
+                int direction = CityChildStreetEncounter.EscapeDirection(axis, previous - hero.position, walker.Walk.Direction);
+                if (direction != walker.Walk.Direction)
+                {
+                    walker.Walk.Direction = direction;
+                    walker.Walk.NextProbe = 0f;
+                    walker.Walk.YieldTo = 0;
+                }
+            }
             Vector3 position = previous, facing = body.transform.forward;
-            bool moving = pace > 0f && movement.Advance(ref walker.Walk, walker.Encounter, previous, walker.Speed * pace,
-                delta, contacts, contactCount, out position, out facing, encounter.PassingMargin(body));
+            bool moving = movement.Advance(ref walker.Walk, walker.Encounter, previous, walker.Speed * pace,
+                delta, contacts, contactCount, out position, out facing, fleeing ? .12f : encounter.PassingMargin(body), fleeing ? hero.position : (Vector3?)null);
             if (walker.Walk.Link != link)
             {
                 lanePopulation[link]--;
@@ -609,7 +642,7 @@ namespace BarPromenade
             }
             contacts[index] = new CityAmbientWalking.Contact(walker.Encounter, position, CityAmbientWalking.Radius, walker.Walk);
             body.transform.SetPositionAndRotation(position, Quaternion.RotateTowards(body.transform.rotation,
-                Quaternion.LookRotation(facing), 210f * delta));
+                Quaternion.LookRotation(facing), (fleeing ? 540f : 210f) * delta));
             if (!walker.Walk.IsChild) body.UpdateStreetAttention(heroHead, city.Pedestrians);
             body.AdvanceTravelled(delta, moving, position - previous);
 
@@ -664,7 +697,9 @@ namespace BarPromenade
             var body = looks[walker.Look].Body;
             if (walker.Basketball != null) walker.Basketball.Remove(body);
             walker.Playground.Cancel(body, walker.Encounter);
+            body.EndScolding();
             if (!walker.AtRail) lanePopulation[walker.Walk.Link]--;
+            if (walker.Walk.IsChild) body.SetChildRunning(false);
             body.gameObject.SetActive(false);
             looks[walker.Look].Leased = false;
             walkers[index] = default;

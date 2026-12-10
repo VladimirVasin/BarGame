@@ -227,7 +227,7 @@ namespace BarPromenade.Editor
 
             try
             {
-                BuildOrThrow();
+                BuildFromSources(refreshSources: false);
             }
             catch (Exception exception)
             {
@@ -237,6 +237,11 @@ namespace BarPromenade.Editor
         }
 
         public static void BuildOrThrow()
+        {
+            BuildFromSources(refreshSources: true);
+        }
+
+        private static void BuildFromSources(bool refreshSources)
         {
             if (isBuilding)
             {
@@ -261,33 +266,15 @@ namespace BarPromenade.Editor
             var previewScope = new PreviewSceneScope();
             try
             {
-                // The generator may have written the library into a folder
-                // the asset database has never seen; importing an unknown
-                // path is a silent no-op that leaves LoadAssetAtPath null.
-                if (!AssetDatabase.IsValidFolder(
-                        Path.GetDirectoryName(ModelPath)?.Replace('\\', '/')))
+                // Explicit builds can follow an external generator write. The
+                // post-import callback already sees the completed refresh.
+                if (refreshSources)
                 {
-                    AssetDatabase.Refresh();
+                    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
                 }
 
                 CityPedestrianAssetSetup.EnsureFolderForAsset(
                     GetPrefabPath(CityPedestrianHandPropId.CarpetBeater));
-
-                AssetDatabase.ImportAsset(
-                    ModelPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                for (int index = 0; index < ReferenceModelPaths.Length; index++)
-                {
-                    AssetDatabase.ImportAsset(
-                        ReferenceModelPaths[index],
-                        ImportAssetOptions.ForceUpdate |
-                        ImportAssetOptions.ForceSynchronousImport);
-                }
 
                 HandPropLibraryManifest manifest = LoadAndValidateManifest();
                 Material sharedMaterial =

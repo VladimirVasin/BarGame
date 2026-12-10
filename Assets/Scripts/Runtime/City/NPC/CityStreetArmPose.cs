@@ -10,21 +10,23 @@ namespace BarPromenade
         internal const float WaveDuration = 1.05f;
         private readonly Transform root, head, neck, wrist, elbow, shoulder;
         private readonly AnatomicalHandFrame palm;
+        private readonly float elbowSide;
         private readonly NpcWardrobe wardrobe;
         private Vector3 hatPoint;
         private bool hasHat, hasCollar, clothingMeasured;
         private Quaternion shoulderBase, elbowBase, wristBase, neckBase;
         private bool applied, neckMoved;
 
-        internal CityStreetArmPose(CityPedestrianAssetRegistry registry)
+        internal CityStreetArmPose(CityPedestrianAssetRegistry registry, bool left = false)
         {
+            elbowSide = left ? -1f : 1f;
             root = registry.transform;
             head = registry.HeadAnchor;
             neck = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "neck");
             var hands = registry.GetComponentInChildren<NpcHandPose>(true);
-            wardrobe = hands.GetComponent<NpcWardrobe>();
-            palm = hands.GetAnatomicalFrame(false);
-            wrist = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "hand.R");
+            wardrobe = hands != null ? hands.GetComponent<NpcWardrobe>() : null;
+            palm = hands != null ? hands.GetAnatomicalFrame(left) : default;
+            wrist = CityPedestrianHandProps.FindSocket(registry.ModelRoot, left ? "hand.L" : "hand.R");
             elbow = wrist.parent;
             shoulder = elbow.parent;
         }
@@ -43,6 +45,31 @@ namespace BarPromenade
             Vector3 fingers = Quaternion.AngleAxis(16f * swing, face) * root.up;
             float weight = Mathf.SmoothStep(0f, 1f, Mathf.Min(seconds / .27f, (WaveDuration - seconds) / .30f));
             PlacePalm(centre, face, fingers, reach, weight);
+        }
+
+        internal void Scold(float seconds)
+        {
+            Restore();
+            Capture();
+            neckBase = neck.localRotation;
+            neckMoved = true;
+            float lift = Mathf.SmoothStep(0f, 1f, seconds / .36f);
+            // Two unequal beats of the free hand, then a lower open palm while watching.
+            float first = Mathf.Clamp01(1f - Mathf.Abs(seconds - .64f) / .34f);
+            float second = Mathf.Clamp01(1f - Mathf.Abs(seconds - 1.39f) / .44f);
+            float emphasis = Mathf.SmoothStep(0f, 1f, first + .72f * second);
+            float reach = LimbTwoBoneIk.ChainLength(shoulder, elbow, wrist);
+            Vector3 across = root.right * elbowSide;
+            Vector3 centre = shoulder.position + reach * (root.forward * (.40f + .31f * emphasis) +
+                across * (.29f - .23f * emphasis) + root.up * (-.34f + .34f * emphasis));
+            Vector3 normal = (root.forward + root.up * .26f + across * .15f).normalized;
+            if (palm.FingerDirectionInHand != Vector3.zero)
+                PlacePalm(centre, normal, Vector3.ProjectOnPlane(root.up, normal).normalized, reach, lift);
+            else
+                LimbTwoBoneIk.Solve(shoulder, elbow, wrist, centre, wrist.rotation,
+                    shoulder.position + across * reach - root.up * (.45f * reach), lift, .98f, true);
+            neck.rotation = Quaternion.AngleAxis(lift * (5f * first - 7f * second), root.up) *
+                Quaternion.AngleAxis(emphasis * 6f, root.right) * neck.rotation;
         }
 
         internal void Brace(Vector3 wind, float weight)
@@ -110,7 +137,7 @@ namespace BarPromenade
         {
             Quaternion rotation = palm.ResolveHandRotation(normal, fingers);
             LimbTwoBoneIk.Solve(shoulder, elbow, wrist, palm.ResolveHandPosition(centre, rotation), rotation,
-                shoulder.position + root.right * reach - root.up * (.45f * reach), weight, .98f, true);
+                shoulder.position + root.right * (elbowSide * reach) - root.up * (.45f * reach), weight, .98f, true);
         }
 
         internal void Restore()

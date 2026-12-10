@@ -1088,7 +1088,7 @@
     },
     {
       "name": "OrdinaryWomanShove",
-      "seconds": 1.0,
+      "seconds": 2.75,
       "loop": false
     }
   ],

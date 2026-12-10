@@ -102,15 +102,6 @@ namespace BarPromenade
         public float Length(int link) => lengths[link];
         public string LinkId(int link) => streets.Links[link].Id;
         public bool IsStair(int link) => streets.Links[link].Kind == CityPedestrianLinkKind.Stair;
-        internal bool IsLevelPavement(int link, float along)
-        {
-            if (IsStair(link)) return false;
-            float start = Mathf.Max(0f, along - .3f);
-            float end = Mathf.Min(lengths[link], along + .3f);
-            float rise = Sample(link, end, out _).y - Sample(link, start, out _).y;
-            return Mathf.Abs(rise) <= (end - start) * .08f;
-        }
-
         public bool AllowsChild(int link) => childLinks[link];
         internal bool IsPlaygroundLink(int link) => playgroundLinks[link];
         public bool IsBusy(int link) => busy[link];

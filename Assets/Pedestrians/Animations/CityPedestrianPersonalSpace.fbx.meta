@@ -65,7 +65,7 @@ ModelImporter:
       takeName: RIG_Player|cemetery_mourner_v1_PersonalSpaceShove
       internalID: -6223973721212317202
       firstFrame: 0
-      lastFrame: 24
+      lastFrame: 66
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -123,7 +123,7 @@ ModelImporter:
       takeName: RIG_Player|cemetery_watchman_v1_PersonalSpaceShove
       internalID: 2755143712854997762
       firstFrame: 0
-      lastFrame: 24
+      lastFrame: 66
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -181,7 +181,7 @@ ModelImporter:
       takeName: RIG_Player|weigh_attendant_v1_PersonalSpaceShove
       internalID: 3345037529033634719
       firstFrame: 0
-      lastFrame: 24
+      lastFrame: 66
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -239,7 +239,7 @@ ModelImporter:
       takeName: RIG_Player|yard_babushka_v1_PersonalSpaceShove
       internalID: 5490216812222849970
       firstFrame: 0
-      lastFrame: 24
+      lastFrame: 66
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

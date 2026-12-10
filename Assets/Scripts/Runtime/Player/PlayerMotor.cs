@@ -41,6 +41,8 @@ namespace BarPromenade
         // that stops the drift cannot fling him the other way.
         private Vector3 balanceDrift;
         private Vector3 externalPushDirection;
+        private bool recoveringFromImpulse;
+        private const float ImpulseGroundBraking = 5.8f;
         private float externalPushDistance;
         private float externalPushDuration;
         private float externalPushElapsed;
@@ -225,8 +227,8 @@ namespace BarPromenade
         public bool InteractionPoseMoveActive =>
             interactionPoseMoveActive;
         public bool InteractionPoseMoveStalled { get; private set; }
-        public bool ExternalPushActive =>
-            externalPushDuration > externalPushElapsed;
+        private bool ScriptedPushActive => externalPushDuration > externalPushElapsed;
+        public bool ExternalPushActive => ScriptedPushActive || recoveringFromImpulse;
 
         public void Initialize(
             IWalkableArea area,
@@ -282,6 +284,17 @@ namespace BarPromenade
         /// <summary>What the capsule met during its last move.</summary>
         public PlayerMotorContactSample LastContact => lastContact;
 
+        internal bool TryApplyStreetImpulse(Vector3 velocityChange)
+        {
+            velocityChange.y = 0f;
+            if (!isActiveAndEnabled || controller == null || !controller.enabled || !InputEnabled ||
+                !IsGrounded || interactionPoseMoveActive || ExternalPushActive || SceneTransitionService.IsTransitioning ||
+                GameTimeScaleRuntime.IsPaused || !IsFinite(velocityChange) || velocityChange.sqrMagnitude < .0001f) return false;
+            momentumVelocity += velocityChange;
+            recoveringFromImpulse = true;
+            return true;
+        }
+
         /// <summary>
         /// One short, linearly slowing shove in world space. Distance is its
         /// complete unobstructed travel, independent of frame length. The
@@ -295,7 +308,7 @@ namespace BarPromenade
         {
             if (!isActiveAndEnabled ||
                 controller == null || !controller.enabled ||
-                !InputEnabled || !groundedAfterMainMove ||
+                !InputEnabled || !IsGrounded ||
                 interactionPoseMoveActive || ExternalPushActive ||
                 SceneTransitionService.IsTransitioning ||
                 GameTimeScaleRuntime.IsPaused ||
@@ -738,7 +751,7 @@ namespace BarPromenade
             // drift moves the capsule in a second, separate move below and
             // is never re-integrated here.
             bool airborne = !IsGrounded;
-            Vector3 steeredPlanarVelocity = airborne || basisRelative || targetRelative && inertialTargetMovement
+            Vector3 steeredPlanarVelocity = recoveringFromImpulse || airborne || basisRelative || targetRelative && inertialTargetMovement
                 ? momentumVelocity
                 : Quaternion.AngleAxis(yawDelta, Vector3.up) * momentumVelocity;
             Vector3 roadWalk = roadTraffic != null ? AdvanceRoadContact(Time.deltaTime) : Vector3.zero;
@@ -755,7 +768,7 @@ namespace BarPromenade
                 desiredPlanarVelocity -= roadDirection * Mathf.Min(0f, Vector3.Dot(desiredPlanarVelocity, roadDirection));
                 steeredPlanarVelocity -= roadDirection * Mathf.Min(0f, Vector3.Dot(steeredPlanarVelocity, roadDirection));
             }
-            if (ExternalPushActive)
+            if (ScriptedPushActive)
             {
                 desiredPlanarVelocity =
                     RemoveMotionAgainstPush(desiredPlanarVelocity);
@@ -769,6 +782,7 @@ namespace BarPromenade
             float velocityChangeRate = airborne
                 ? (desiredPlanarVelocity.sqrMagnitude > FacingThresholdSquared ? AirAcceleration * ownedMoveScale : 0f)
                 : GetVelocityChangeRate(steeredPlanarVelocity, desiredPlanarVelocity);
+            if (recoveringFromImpulse && !airborne) velocityChangeRate = Mathf.Min(velocityChangeRate, ImpulseGroundBraking);
             Vector3 inertialPlanarVelocity = Vector3.MoveTowards(
                 steeredPlanarVelocity,
                 desiredPlanarVelocity,
@@ -806,7 +820,12 @@ namespace BarPromenade
             // restores contact and must not become next frame's propulsion.
             momentumDisplacement = ExtractLocomotionDisplacement(
                 momentumDisplacement, desired - current);
-            momentumVelocity = momentumDisplacement * inverseDelta;
+            if (Time.deltaTime > 0f)
+            {
+                momentumVelocity = momentumDisplacement * inverseDelta;
+                if (recoveringFromImpulse && ((momentumVelocity - desiredPlanarVelocity).sqrMagnitude <= .0025f ||
+                    momentumVelocity.sqrMagnitude <= .0025f)) recoveringFromImpulse = false;
+            }
 
             Vector3 driftDisplacement = Vector3.zero;
             Vector3 drift = balanceDrift;
@@ -821,7 +840,7 @@ namespace BarPromenade
 
             Vector3 pushDisplacement = Vector3.zero;
             BalanceDriftVelocity = driftDisplacement * inverseDelta;
-            if (ExternalPushActive && Time.deltaTime > 0f)
+            if (ScriptedPushActive && Time.deltaTime > 0f)
             {
                 Vector3 pushDirection = externalPushDirection;
                 Vector3 pushDelta = AdvanceExternalPush(Time.deltaTime);
@@ -911,6 +930,7 @@ namespace BarPromenade
 
         private void ClearExternalPush()
         {
+            recoveringFromImpulse = false;
             externalPushDirection = Vector3.zero;
             externalPushDistance = 0f;
             externalPushDuration = 0f;

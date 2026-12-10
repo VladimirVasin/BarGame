@@ -68,12 +68,12 @@ namespace BarPromenade
         }
 
         internal bool Advance(ref Route walk, int encounter, Vector3 feet, float speed, float delta,
-            Contact[] contacts, int count, out Vector3 position, out Vector3 facing, float extraHeroRoom = 0f)
+            Contact[] contacts, int count, out Vector3 position, out Vector3 facing, float extraHeroRoom = 0f, Vector3? fleeFrom = null)
         {
             walk.NextProbe -= delta;
             if (walk.NextProbe <= 0f)
             {
-                ChooseMotion(ref walk, encounter, feet, contacts, count, extraHeroRoom);
+                ChooseMotion(ref walk, encounter, feet, contacts, count, extraHeroRoom, fleeFrom.HasValue);
                 walk.NextProbe = .16f;
             }
             if (walk.Kerb && traffic != null && traffic.Blocks(feet, Radius))
@@ -87,9 +87,9 @@ namespace BarPromenade
             float end = direction > 0 ? plan.Length(walk.Link) : 0f;
             if (!holdProgress && Mathf.Abs(end - walk.Along) < .02f)
             {
-                if (Continue(ref walk, encounter, direction, feet, out bool connected))
+                if (Continue(ref walk, encounter, direction, feet, out bool connected, fleeFrom))
                     direction = walk.Backing ? -walk.Direction : walk.Direction;
-                else if (!connected && !walk.Backing)
+                else if (!connected && !walk.Backing && !fleeFrom.HasValue)
                     walk.Direction = direction = -direction;
                 else
                     walk.SurfaceBlocked = true;
@@ -97,7 +97,7 @@ namespace BarPromenade
 
             plan.Sample(walk.Link, walk.Along, out Vector3 axis);
             facing = axis * direction;
-            float lateral = Mathf.MoveTowards(walk.Offset, walk.DesiredOffset, delta * .9f);
+            float lateral = Mathf.MoveTowards(walk.Offset, walk.DesiredOffset, delta * (fleeFrom.HasValue ? 1.8f : .9f));
             float stride = speed * delta;
             float next = Mathf.Clamp(walk.Along + direction * stride, 0f, plan.Length(walk.Link));
             position = feet;
@@ -106,7 +106,7 @@ namespace BarPromenade
                 TryStep(ref walk, walk.Along, lateral, feet, stride, encounter, contacts, count, out position);
             if (moving) facing = CityPedestrianPassingGround.PassingFacing(facing, position - feet);
             walk.Stopped = moving ? 0f : walk.Stopped + delta;
-            if (walk.SurfaceBlocked && walk.Blocker == 0 && walk.Stopped > 2.5f)
+            if (!fleeFrom.HasValue && walk.SurfaceBlocked && walk.Blocker == 0 && walk.Stopped > 2.5f)
             {
                 // A genuine scenery obstruction can send a short walk back.
                 // A person retains priority until the encounter is clear.
@@ -116,12 +116,13 @@ namespace BarPromenade
             return moving;
         }
 
-        private void ChooseMotion(ref Route walk, int encounter, Vector3 feet, Contact[] contacts, int count, float extraHeroRoom)
+        private void ChooseMotion(ref Route walk, int encounter, Vector3 feet, Contact[] contacts, int count, float extraHeroRoom, bool fleeing)
         {
             Vector3 centre = plan.Sample(walk.Link, walk.Along, out Vector3 axis);
             Vector3 travel = axis * walk.Direction;
             Vector3 right = Vector3.Cross(Vector3.up, axis);
-            Contact peer = FindEncounter(walk, encounter, feet, travel, contacts, count, extraHeroRoom);
+            if (fleeing && ChooseEscapeLane(ref walk, encounter, feet, centre, travel, right, contacts, count)) return;
+            Contact peer = fleeing ? default : FindEncounter(walk, encounter, feet, travel, contacts, count, extraHeroRoom);
             bool finishAlignment = walk.Aligning && walk.YieldTo == peer.Id;
             walk.Backing = walk.InPocket = walk.Aligning = walk.WaitingForRetreat = false;
             walk.SurfaceBlocked = false;
@@ -133,7 +134,7 @@ namespace BarPromenade
                 if (Fits(walk, feet, 0f, .55f)) walk.DesiredOffset = 0f;
                 else if (!TryFindShoulder(walk, feet, 0f, .20f, .55f, out walk.DesiredOffset))
                 {
-                    if (TryFindShoulder(walk, feet, 0f, .35f, .55f, out walk.DesiredOffset, kerb: true)) walk.Kerb = true;
+                    if (!fleeing && TryFindShoulder(walk, feet, 0f, .35f, .55f, out walk.DesiredOffset, kerb: true)) walk.Kerb = true;
                     else { walk.DesiredOffset = walk.Offset; walk.SurfaceBlocked = true; }
                 }
                 return;
@@ -202,6 +203,61 @@ namespace BarPromenade
             walk.Backing = longitudinal >= 0f;
             walk.DesiredOffset = walk.Offset;
             walk.SurfaceBlocked = !Fits(walk, feet, walk.Offset, walk.Backing ? -.4f : .4f, peer, kerb: walk.Kerb);
+        }
+
+        private bool ChooseEscapeLane(ref Route walk, int encounter, Vector3 feet, Vector3 centre,
+            Vector3 travel, Vector3 right, Contact[] contacts, int count)
+        {
+            Contact blocker = default;
+            float nearest = 2.7f;
+            for (int i = 0; i < count; i++)
+            {
+                var peer = contacts[i];
+                if (peer.Id == 0 || peer.Id == encounter || Mathf.Abs(feet.y - peer.Feet.y) > HeightTolerance) continue;
+                float ahead = Vector3.Dot(peer.Feet - feet, travel);
+                float gap = Radius + peer.Radius + BodyMargin;
+                float side = Vector3.Dot(peer.Feet - centre, right);
+                bool clearing = walk.YieldTo == peer.Id;
+                if (ahead < (clearing ? -gap : -.05f) || ahead > nearest ||
+                    Mathf.Abs(side) > gap && Mathf.Abs(side - walk.Offset) > gap && !clearing) continue;
+                blocker = peer;
+                nearest = ahead;
+            }
+            if (blocker.Id == 0) return false;
+
+            float room = Radius + blocker.Radius + BodyMargin + .05f;
+            float obstacleSide = Vector3.Dot(blocker.Feet - centre, right);
+            int firstSide = walk.YieldTo == blocker.Id && Mathf.Abs(walk.DesiredOffset - obstacleSide) >= room - .02f
+                ? (walk.DesiredOffset >= obstacleSide ? 1 : -1) : (walk.Offset >= obstacleSide ? 1 : -1);
+            walk.YieldTo = walk.Blocker = blocker.Id;
+            walk.Backing = walk.InPocket = walk.Aligning = walk.WaitingForRetreat = walk.TightPassing = false;
+            float aheadDistance = Mathf.Clamp(nearest + room, .45f, 2.7f);
+            float aheadAlong = Mathf.Clamp(walk.Along + aheadDistance * walk.Direction, 0f, plan.Length(walk.Link));
+            for (int n = 0; n < 6; n++)
+            {
+                int side = (n & 1) == 0 ? firstSide : -firstSide;
+                float lane = obstacleSide + side * (room + n / 2 * .16f);
+                if (Mathf.Abs(lane) > 1.35f) continue;
+                Vector3 shoulder = Point(walk.Link, walk.Along, lane);
+                Vector3 beyond = Point(walk.Link, aheadAlong, lane);
+                if (!ClearsContacts(feet, shoulder, encounter, contacts, count) ||
+                    !ClearsContacts(shoulder, beyond, encounter, contacts, count) ||
+                    !Fits(walk, feet, lane, aheadDistance)) continue;
+                walk.DesiredOffset = lane;
+                walk.Aligning = nearest < room + .35f && Mathf.Abs(walk.Offset - obstacleSide) < room - .02f;
+                walk.SurfaceBlocked = false;
+                return true;
+            }
+            walk.DesiredOffset = walk.Offset;
+            walk.SurfaceBlocked = true;
+            return true;
+        }
+
+        private static bool ClearsContacts(Vector3 from, Vector3 to, int encounter, Contact[] contacts, int count)
+        {
+            for (int i = 0; i < count; i++)
+                if (contacts[i].Id != encounter && !ClearsBody(from, to, contacts[i], BodyMargin)) return false;
+            return true;
         }
 
         private Contact FindEncounter(Route walk, int encounter, Vector3 feet, Vector3 travel,
@@ -306,7 +362,7 @@ namespace BarPromenade
             return true;
         }
 
-        private static bool ClearsBody(Vector3 from, Vector3 to, Contact peer, float margin)
+        internal static bool ClearsBody(Vector3 from, Vector3 to, Contact peer, float margin)
         {
             if (peer.Id == 0 || Mathf.Abs(to.y - peer.Feet.y) > HeightTolerance) return true;
             Vector3 offset = from - peer.Feet;
@@ -320,7 +376,7 @@ namespace BarPromenade
             return PlanarSquared(offset + step * closest) >= gap * gap;
         }
 
-        private bool Continue(ref Route walk, int encounter, int direction, Vector3 feet, out bool connected)
+        private bool Continue(ref Route walk, int encounter, int direction, Vector3 feet, out bool connected, Vector3? fleeFrom)
         {
             plan.Sample(walk.Link, walk.Along, out Vector3 incoming);
             incoming *= direction;
@@ -340,7 +396,9 @@ namespace BarPromenade
                 float distance = candidateDirection > 0 ? 0f : plan.Length(link);
                 plan.Sample(link, distance, out Vector3 axis);
                 float score = Vector3.Dot(incoming, axis * candidateDirection);
-                if (walk.IsChild && !walk.Backing && !plan.IsPlaygroundLink(walk.Link) && plan.IsPlaygroundLink(link))
+                if (fleeFrom.HasValue)
+                    score += 4f * Vector3.Dot((feet - fleeFrom.Value).normalized, axis * candidateDirection);
+                else if (walk.IsChild && !walk.Backing && !plan.IsPlaygroundLink(walk.Link) && plan.IsPlaygroundLink(link))
                     score += 2.1f;
                 uint choice = CityPedestrianStableHash.Combine((uint)encounter, (uint)node);
                 if (!walk.Backing && (choice & 3u) == 0 && plan.IsStair(link) && !plan.IsStair(walk.Link)) score += 1.15f;
@@ -408,6 +466,23 @@ namespace BarPromenade
         {
             Vector3 centre = plan.Sample(link, Mathf.Clamp(along, 0f, plan.Length(link)), out Vector3 axis);
             return centre + Vector3.Cross(Vector3.up, axis) * offset;
+        }
+
+        internal bool TryEncounterStep(ref Route walk, int encounter, Vector3 from, Vector3 step,
+            Contact[] contacts, int count, out Vector3 next)
+        {
+            next = from + step;
+            float along = plan.ProjectDistance(walk.Link, next);
+            Vector3 centre = plan.Sample(walk.Link, along, out Vector3 axis);
+            next.y = centre.y;
+            if (!TryFooting(next, centre, false, false, out next)) return false;
+            for (int i = 0; i < count; i++)
+                if (contacts[i].Id != encounter && !ClearsBody(from, next, contacts[i], TightBodyMargin))
+                    return false;
+            walk.Along = along;
+            walk.Offset = Vector3.Dot(next - centre, Vector3.Cross(Vector3.up, axis));
+            walk.NextProbe = 0f;
+            return true;
         }
 
         internal bool HasClearance(Vector3 feet) => TryFooting(feet, default, false, false, out _);

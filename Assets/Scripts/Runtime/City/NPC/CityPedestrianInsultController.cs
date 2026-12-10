@@ -194,7 +194,6 @@ namespace BarPromenade
                 bubbles.WithdrawSpeaker(activePresentation);
             }
 
-            personalSpace?.ReleaseSpeaker();
             speakerWalker = default;
             activeActor = null;
             activePresentation = null;
@@ -223,7 +222,7 @@ namespace BarPromenade
 
         private void TrySpeak()
         {
-            var walker = personalSpace.Focus;
+            var walker = personalSpace.SpeakerCandidate;
             if (!personalSpace.CanSpeak(walker)) return;
             CityPedestrianPresentation owner = walker.Body;
             // The person keys the voice variation. The model declares which

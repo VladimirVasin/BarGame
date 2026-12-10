@@ -2724,22 +2724,18 @@
   time, spawn/release and audio obey pause; unload clears water slots and
   owned clips.
 
-- **2026-09-05 — roaming personal-space reactions:** one projected crossing selects a resident or ambient walker by path, sight and lease generation.
-  Adults own shoulder, clearance, contact and a district-weighted line per visit.
-  `CityChildStreetEncounter` admits a walking child at 2/3 m. A foot glance leads the pass.
-  At 81+ the child yields on flat pavement, then walks around a stationary hero. One encounter
-  until separation. Playground visits and fair tableaux own their full cycles.
-  `CityPedestrianPersonalSpaceRules` owns raw alcohol gates (`>60..80` Guard,
-  `>80` Shove), approach distances (`1 / 0.75 m`), contact timing and rearming
-  only after withdrawal beyond `1.5 m` plus a `3 s` cooldown. The controller
-  requires a same-level, unobstructed contact within `0.75 m` and drives the isolated
-  `CityPedestrianPersonalSpace` bank: two one-second actions per each of the six
-  roaming designs, contact at `1/3 s`, free left palm and an unchanged
-  right-hand grip (the props themselves are separate attachments since the
-  same day). Its deterministic generator path is `--personal-space-only`.
-  Full-weight standing endpoints include chess/checkers. The neutral sample precedes
-  route resumption. `PlayerMotor.TryApplyExternalPush` caps travel at 0.4 m over 0.3 s,
-  respects world collision and adds 0.65 m/s to balance. Bus/bench states, staged roles,
+- **2026-09-05 — roaming personal-space reactions:** nearby walkers on either side notice the hero through clear space.
+  Per the 2026-12-10 decision a child flees at 61/81, earlier and faster at 81. It checks
+  both paved shoulders against nearby people, including slower walkers ahead. StreetRun cycles
+  over 1.04 m. Play equipment owns its exit. Adults retain district shoulder and clearance cues.
+  The 1 m guard uses the free left palm, contact at 8/24 s. At 81 a stable character ID
+  selects a two-handed shove or a scolding retreat. The latter faces the hero, steps
+  backwards toward 2.55 m clearance and gestures over its gait. Street speech shares one bubble.
+  One shover may close up to 0.72 m from 1.4 m. Its 2.75 s clip loads the legs and drives both palms out in three
+  frames at 24 fps. After contact at 21/24 s, the walker lowers the arms and stands before resuming. Walls block contact. The roots must be within
+  0.79 m or both hands must reach the swaying capsule. Separation and a 3 s cooldown rearm touch.
+  `PlayerMotor.TryApplyStreetImpulse` adds 3.6 m/s to world momentum. Input, ground braking
+  and collisions determine travel. Balance receives 0.65 m/s. Bus/bench states, staged roles,
   modal actions and falls keep ownership. Only the separately admitted street line
   accompanies an encounter. Hero muttering and perceptual distortion supply no trigger.
 

@@ -20,7 +20,7 @@
       "loop": false,
       "one_shot": true,
       "in_place": true,
-      "authored_posture": "grounded standing personal-distance response, free left palm",
+      "authored_posture": "standing guard with free left palm",
       "gait": "quiet palm-held boundary",
       "keyed_bone_count": 31,
       "loop_max_error": 1e-06,
@@ -44,22 +44,29 @@
         -0.49,
         1.347672
       ],
+      "contact_palms_blender_m": {
+        "L": [
+          0.13,
+          -0.49,
+          1.347672
+        ]
+      },
       "contact_forward_palm_dot": 1.0,
       "contact_upright_fingers_dot": 1.0
     },
     {
       "name": "yard_babushka_v1_PersonalSpaceShove",
       "archetype": "yard_babushka_v1",
-      "duration_seconds": 1.0,
+      "duration_seconds": 2.75,
       "frame_start": 0,
-      "frame_end": 24,
+      "frame_end": 66,
       "loop": false,
       "one_shot": true,
       "in_place": true,
-      "authored_posture": "grounded standing personal-distance response, free left palm",
-      "gait": "brief shoulder-assisted push",
+      "authored_posture": "planted two-palm shove",
+      "gait": "weight shift, braced palm contact and recovery",
       "keyed_bone_count": 31,
-      "loop_max_error": 1e-06,
+      "loop_max_error": 0.0,
       "root_translation_range_m": [
         0.0,
         0.0,
@@ -68,18 +75,30 @@
       "motion_beats": [
         {
           "name": "contact",
-          "normalized_time": 0.333333
+          "normalized_time": 0.318182
         }
       ],
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
-      "contact_seconds": 0.3333333333333333,
-      "contact_frame": 8,
+      "contact_seconds": 0.875,
+      "contact_frame": 21,
       "contact_palm_blender_m": [
         0.13,
         -0.62,
-        1.297993
+        1.259689
       ],
+      "contact_palms_blender_m": {
+        "R": [
+          -0.13,
+          -0.62,
+          1.268023
+        ],
+        "L": [
+          0.13,
+          -0.62,
+          1.259689
+        ]
+      },
       "contact_forward_palm_dot": 1.0,
       "contact_upright_fingers_dot": 1.0
     },
@@ -92,7 +111,7 @@
       "loop": false,
       "one_shot": true,
       "in_place": true,
-      "authored_posture": "grounded standing personal-distance response, free left palm",
+      "authored_posture": "standing guard with free left palm",
       "gait": "quiet palm-held boundary",
       "keyed_bone_count": 31,
       "loop_max_error": 0.0,
@@ -116,22 +135,29 @@
         -0.49,
         1.343033
       ],
+      "contact_palms_blender_m": {
+        "L": [
+          0.13,
+          -0.49,
+          1.343033
+        ]
+      },
       "contact_forward_palm_dot": 1.0,
       "contact_upright_fingers_dot": 1.0
     },
     {
       "name": "weigh_attendant_v1_PersonalSpaceShove",
       "archetype": "weigh_attendant_v1",
-      "duration_seconds": 1.0,
+      "duration_seconds": 2.75,
       "frame_start": 0,
-      "frame_end": 24,
+      "frame_end": 66,
       "loop": false,
       "one_shot": true,
       "in_place": true,
-      "authored_posture": "grounded standing personal-distance response, free left palm",
-      "gait": "brief shoulder-assisted push",
+      "authored_posture": "planted two-palm shove",
+      "gait": "weight shift, braced palm contact and recovery",
       "keyed_bone_count": 31,
-      "loop_max_error": 0.0,
+      "loop_max_error": 1e-06,
       "root_translation_range_m": [
         0.0,
         0.0,
@@ -140,18 +166,30 @@
       "motion_beats": [
         {
           "name": "contact",
-          "normalized_time": 0.333333
+          "normalized_time": 0.318182
         }
       ],
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
-      "contact_seconds": 0.3333333333333333,
-      "contact_frame": 8,
+      "contact_seconds": 0.875,
+      "contact_frame": 21,
       "contact_palm_blender_m": [
         0.13,
         -0.62,
-        1.299164
+        1.261309
       ],
+      "contact_palms_blender_m": {
+        "R": [
+          -0.13,
+          -0.62,
+          1.271464
+        ],
+        "L": [
+          0.13,
+          -0.62,
+          1.261309
+        ]
+      },
       "contact_forward_palm_dot": 1.0,
       "contact_upright_fingers_dot": 1.0
     },
@@ -164,7 +202,7 @@
       "loop": false,
       "one_shot": true,
       "in_place": true,
-      "authored_posture": "grounded standing personal-distance response, free left palm",
+      "authored_posture": "standing guard with free left palm",
       "gait": "quiet palm-held boundary",
       "keyed_bone_count": 31,
       "loop_max_error": 1e-06,
@@ -188,22 +226,29 @@
         -0.49,
         1.345089
       ],
+      "contact_palms_blender_m": {
+        "L": [
+          0.13,
+          -0.49,
+          1.345089
+        ]
+      },
       "contact_forward_palm_dot": 1.0,
       "contact_upright_fingers_dot": 1.0
     },
     {
       "name": "cemetery_watchman_v1_PersonalSpaceShove",
       "archetype": "cemetery_watchman_v1",
-      "duration_seconds": 1.0,
+      "duration_seconds": 2.75,
       "frame_start": 0,
-      "frame_end": 24,
+      "frame_end": 66,
       "loop": false,
       "one_shot": true,
       "in_place": true,
-      "authored_posture": "grounded standing personal-distance response, free left palm",
-      "gait": "brief shoulder-assisted push",
+      "authored_posture": "planted two-palm shove",
+      "gait": "weight shift, braced palm contact and recovery",
       "keyed_bone_count": 31,
-      "loop_max_error": 1e-06,
+      "loop_max_error": 0.0,
       "root_translation_range_m": [
         0.0,
         0.0,
@@ -212,18 +257,30 @@
       "motion_beats": [
         {
           "name": "contact",
-          "normalized_time": 0.333333
+          "normalized_time": 0.318182
         }
       ],
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
-      "contact_seconds": 0.3333333333333333,
-      "contact_frame": 8,
+      "contact_seconds": 0.875,
+      "contact_frame": 21,
       "contact_palm_blender_m": [
         0.13,
         -0.62,
-        1.299269
+        1.261259
       ],
+      "contact_palms_blender_m": {
+        "R": [
+          -0.13,
+          -0.62,
+          1.270816
+        ],
+        "L": [
+          0.13,
+          -0.62,
+          1.261259
+        ]
+      },
       "contact_forward_palm_dot": 1.0,
       "contact_upright_fingers_dot": 1.0
     },
@@ -236,7 +293,7 @@
       "loop": false,
       "one_shot": true,
       "in_place": true,
-      "authored_posture": "grounded standing personal-distance response, free left palm",
+      "authored_posture": "standing guard with free left palm",
       "gait": "quiet palm-held boundary",
       "keyed_bone_count": 31,
       "loop_max_error": 1e-06,
@@ -260,20 +317,27 @@
         -0.49,
         1.348136
       ],
+      "contact_palms_blender_m": {
+        "L": [
+          0.13,
+          -0.49,
+          1.348136
+        ]
+      },
       "contact_forward_palm_dot": 1.0,
       "contact_upright_fingers_dot": 1.0
     },
     {
       "name": "cemetery_mourner_v1_PersonalSpaceShove",
       "archetype": "cemetery_mourner_v1",
-      "duration_seconds": 1.0,
+      "duration_seconds": 2.75,
       "frame_start": 0,
-      "frame_end": 24,
+      "frame_end": 66,
       "loop": false,
       "one_shot": true,
       "in_place": true,
-      "authored_posture": "grounded standing personal-distance response, free left palm",
-      "gait": "brief shoulder-assisted push",
+      "authored_posture": "planted two-palm shove",
+      "gait": "weight shift, braced palm contact and recovery",
       "keyed_bone_count": 31,
       "loop_max_error": 1e-06,
       "root_translation_range_m": [
@@ -284,21 +348,33 @@
       "motion_beats": [
         {
           "name": "contact",
-          "normalized_time": 0.333333
+          "normalized_time": 0.318182
         }
       ],
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
-      "contact_seconds": 0.3333333333333333,
-      "contact_frame": 8,
+      "contact_seconds": 0.875,
+      "contact_frame": 21,
       "contact_palm_blender_m": [
         0.13,
         -0.62,
-        1.29655
+        1.258107
       ],
+      "contact_palms_blender_m": {
+        "R": [
+          -0.13,
+          -0.62,
+          1.265815
+        ],
+        "L": [
+          0.13,
+          -0.62,
+          1.258107
+        ]
+      },
       "contact_forward_palm_dot": 1.0,
       "contact_upright_fingers_dot": 1.0
     }
   ],
-  "build_signature": "c6c47f40896909f75c8deae1730dcf7cb2eb7fbf0700f9f77a68575cfe709480"
+  "build_signature": "520af4761c5bc837827016cc6a921d4cde653c07a808d0e5fad66af3b82d67a7"
 }

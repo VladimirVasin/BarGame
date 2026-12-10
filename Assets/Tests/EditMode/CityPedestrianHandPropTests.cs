@@ -9,6 +9,17 @@ using Object = UnityEngine.Object;
 
 namespace BarPromenade.Tests.EditMode
 {
+    internal sealed class HandPropBuildImportObserver : AssetPostprocessor
+    {
+        internal static HashSet<string> ImportedDuringBuild;
+
+        private static void OnPostprocessAllAssets(string[] importedAssets, string[] deletedAssets,
+            string[] movedAssets, string[] movedFromAssetPaths)
+        {
+            ImportedDuringBuild?.UnionWith(importedAssets);
+        }
+    }
+
     /// <summary>
     /// The nine hand props of the pedestrian library as separate prefabs
     /// (the user's rule of 2026-09-05: nothing an NPC holds is part of
@@ -134,6 +145,26 @@ namespace BarPromenade.Tests.EditMode
 
             Assert.That(names, Is.Not.Empty);
             return names;
+        }
+
+        [Test]
+        public void RebuildReusesImportedHandPropSources()
+        {
+            var imported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HandPropBuildImportObserver.ImportedDuringBuild = imported;
+            try
+            {
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Log, "City pedestrian hand prop prefabs rebuilt and validated.");
+                Assert.That(EditorApplication.ExecuteMenuItem("Bar Promenade/City Pedestrian 3D/Build Hand Props"), Is.True);
+            }
+            finally
+            {
+                HandPropBuildImportObserver.ImportedDuringBuild = null;
+            }
+
+            Assert.That(imported, Does.Not.Contain(ManifestPath));
+            Assert.That(imported, Does.Not.Contain("Assets/Pedestrians/Props/CityPedestrianHandProps.fbx"));
+            Assert.That(imported, Does.Not.Contain("Assets/Resources/VillageLife/StationWorker.fbx"));
         }
 
         [Test]

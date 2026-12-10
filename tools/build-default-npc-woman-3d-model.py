@@ -54,7 +54,7 @@ GRIP_SHAPE = "CylindricalGrip"
 GRIP_RADIUS = .022
 TROUSER_NAMES = ("CLO_Trousers_SlacksUpper", "CLO_Trousers_StraightUpper")
 CLIPS = (("Idle", 4.0, True), ("Walk", 1.25, True), ("Sit", 4.0, True),
-         ("Guard", 1.0, False), ("Shove", 1.0, False))
+         ("Guard", 1.0, False), ("Shove", base.SHOVE_FRAME_END / base.ANIMATION_FPS, False))
 
 
 def smoothstep(value):

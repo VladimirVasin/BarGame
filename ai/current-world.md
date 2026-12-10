@@ -778,15 +778,12 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   A slot's `CharacterController` is enabled only after a unique, obstacle-safe
   spawn and disabled before pooling. The dedicated layer collides with the player,
   ignores other pedestrians and is excluded from camera/interaction queries.
-  One approaching street walker gives room on the surveyed path. Adults follow the district pattern.
-  At 61–80 the shoulder turns slightly and the left palm guards at 1 m. At 81–100
-  the adult turns further, gives a wider berth, may speak within 3 m and can shove at 0.75 m.
-  The arm samples contact at one third of its one-second clip. The motor limits the shove
-  to 0.4 m over 0.3 s and perturbs balance. Separation beyond 1.5 m and a 3 s cooldown
-  rearm touch. The shared street voice rearms beyond 4.5 m with an 8 s cooldown.
-  A walking child glances at the hero’s feet and passes at 61–80. At 81–100 the child
-  waits on level pavement and walks around a stationary hero. Occupied play equipment, the ball game,
-  fair children, seated roles, queues and riders keep their activities.
+  Nearby walking adults notice the hero from any direction. At 61–80 they turn a shoulder
+  and guard at 1 m. At 81–100 some step in and shove with both hands, adding velocity to
+  the hero's stride. Others gesture and back away facing the hero, keeping 2.55 m clear.
+  Each street child flees within 3 m at 61–80, earlier (4.5 m) and faster at 81–100.
+  It passes people on the open pavement shoulder. Play equipment and basketball own their exits.
+  Fair tableaux, seated roles, queues and riders retain their activities.
   The authored humanoid-NPC asset set comprises `25` rigged designs: five
   production-folder pedestrian models, `17` staged residents, the active normal
   and retained inactive Watcher cashiers, and the bus driver. The bartender

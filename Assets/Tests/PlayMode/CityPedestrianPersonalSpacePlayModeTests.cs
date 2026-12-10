@@ -61,6 +61,7 @@ namespace BarPromenade.Tests.PlayMode
         private CityPedestrianArchetype archetype;
         private CityPedestrianPersonalSpaceController personalSpace;
         private InputTestFixture input;
+        private bool previousFocus;
         private float previousTimeScale;
         private float previousCaptureDeltaTime;
         private Vector3 PlayerStart => GroundOrigin + Vector3.up * PlayerFactory.GroundedRootOffset;
@@ -69,6 +70,7 @@ namespace BarPromenade.Tests.PlayMode
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            previousFocus = GameInput.MovementFocused;
             previousTimeScale = Time.timeScale;
             previousCaptureDeltaTime = Time.captureDeltaTime;
             GameSessionState.BeginNewGame();
@@ -143,6 +145,7 @@ namespace BarPromenade.Tests.PlayMode
             }
 
             input?.TearDown();
+            GameInput.HandleApplicationFocus(previousFocus);
             GameSessionState.BeginNewGame();
             Time.captureDeltaTime = previousCaptureDeltaTime;
             Time.timeScale = previousTimeScale;
@@ -152,6 +155,9 @@ namespace BarPromenade.Tests.PlayMode
         [UnityTest]
         public IEnumerator RawStageBoundaries_UseAuthoredGuardOrOnePhysicalContact()
         {
+            var woman = Resources.Load<GameObject>(DefaultNpcCatalog.OrdinaryWomanResourcePath);
+            Assert.That(woman.GetComponent<DefaultNpcStreetClips>().Shove.length,
+                Is.EqualTo(CityPedestrianPersonalSpaceRules.ShoveDuration).Within(.002f));
             int[] levels = { 60, 61, 80, 81, 100 };
             foreach (int level in levels)
             {
@@ -171,6 +177,7 @@ namespace BarPromenade.Tests.PlayMode
                 }
 
                 bool shove = level >= 81;
+                float contactTime = shove ? CityPedestrianPersonalSpaceRules.ShoveContactTime : CityPedestrianPersonalSpaceRules.GuardContactTime;
                 Assert.That(personalSpace.ActiveActor, Is.SameAs(actor));
                 Assert.That(personalSpace.Reaction, Is.EqualTo(shove
                     ? CityPedestrianPersonalSpaceReaction.Shove
@@ -183,12 +190,18 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(PlanarDistance(before, player.GameObject.transform.position),
                     Is.LessThan(0.001f));
 
+                bool windupCaptured = false;
                 for (int frame = 0; frame < 90 && personalSpace.Elapsed <
-                     CityPedestrianPersonalSpaceRules.ContactTime; frame++)
+                     contactTime; frame++)
                 {
                     personalSpace.Advance(Step);
                     actor.Advance(Step);
-                    if (personalSpace.Elapsed >= CityPedestrianPersonalSpaceRules.ContactTime)
+                    if (!windupCaptured && level == 100 && personalSpace.Elapsed >= 18f / 24f)
+                    {
+                        CityPedestrianPersonalSpaceCapture.Write(player, actor, "shove100-windup");
+                        windupCaptured = true;
+                    }
+                    if (personalSpace.Elapsed >= contactTime)
                     {
                         Transform hand = null;
                         foreach (Transform bone in presentation.GetComponentsInChildren<Transform>(true))
@@ -206,6 +219,10 @@ namespace BarPromenade.Tests.PlayMode
                             "The imported contact arm must extend toward the hero, not behind the walker.");
                         if (shove)
                         {
+                            var right = CityPedestrianHandProps.FindSocket(presentation.Registry.ModelRoot, "hand.R");
+                            Assert.That(right, Is.Not.Null);
+                            Assert.That(Vector3.Dot(right.position - actor.Position, actor.transform.forward),
+                                Is.GreaterThan(.50f), "The second palm reaches the hero on the same sample.");
                             Vector3 toChest = player.GameObject.transform.position - hand.position;
                             Assert.That(Vector3.Dot(toChest, actor.transform.forward),
                                 Is.LessThan(0.14f),
@@ -225,23 +242,30 @@ namespace BarPromenade.Tests.PlayMode
                 }
 
                 Assert.That(personalSpace.Elapsed,
-                    Is.EqualTo(CityPedestrianPersonalSpaceRules.ContactTime).Within(0.0001f));
+                    Is.EqualTo(contactTime).Within(0.0001f));
                 Assert.That(presentation.AuthoredActionWeight, Is.GreaterThan(0.99f));
                 Assert.That(personalSpace.PushCount,
                     Is.EqualTo(pushesBefore + (shove ? 1 : 0)));
-                yield return TickFor(1.2f);
                 if (shove)
                 {
-                    CityPedestrianPersonalSpaceCapture.Write(player, actor, "shove81-recovered");
+                    Vector3 planted = actor.Position;
+                    yield return TickFor(.85f);
+                    Assert.That(personalSpace.ActiveActor, Is.SameAs(actor), "Recovery continues after the hero slides beyond reach.");
+                    Assert.That(PlanarDistance(planted, actor.Position), Is.LessThan(.01f));
+                    Assert.That(presentation.IsMoving, Is.False);
+                    CityPedestrianPersonalSpaceCapture.Write(player, actor, "shove81-recovery");
+                    yield return TickFor(CityPedestrianPersonalSpaceRules.ShoveDuration - contactTime - .85f + .12f);
                 }
+                else yield return TickFor(1.2f);
                 Assert.That(personalSpace.ActiveActor, Is.Null);
                 Assert.That(actor.IsPersonalSpaceReacting, Is.False);
                 Assert.That(presentation.AuthoredActionWeight, Is.Zero);
                 Assert.That(personalSpace.PushCount,
                     Is.EqualTo(pushesBefore + (shove ? 1 : 0)),
                     "The same extended hand must never apply another impact.");
-                Assert.That(before.z - player.GameObject.transform.position.z,
-                    Is.EqualTo(shove ? 0.4f : 0f).Within(0.02f));
+                float travel = before.z - player.GameObject.transform.position.z;
+                if (shove) Assert.That(travel, Is.InRange(.72f, 1.55f));
+                else Assert.That(travel, Is.EqualTo(0f).Within(.02f));
                 Assert.That(PlanarDistance(walkerBefore, actor.Position), Is.LessThan(0.001f));
                 Assert.That(actor.PreviousNodeIndex, Is.EqualTo(previousNode));
                 Assert.That(actor.TargetNodeIndex, Is.EqualTo(targetNode));
@@ -250,7 +274,7 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ObstructionHeightAndFacing_BlockTheInitialEncounter()
+        public IEnumerator ObstructionAndHeightBlockContact_ButWalkerTurnsAndStepsFromBehind()
         {
             SetLevel(81);
             CreateObstruction();
@@ -263,12 +287,15 @@ namespace BarPromenade.Tests.PlayMode
             personalSpace.Advance(Step);
             Assert.That(personalSpace.ActiveActor, Is.Null,
                 "A person on another step cannot reach through the height gap.");
-            SetWalkerPosition(WalkerStart);
+            SetWalkerPosition(GroundOrigin + Vector3.forward * 1.26f);
+            Vector3 before = player.GameObject.transform.position;
             actor.transform.rotation = Quaternion.identity;
             personalSpace.Advance(Step);
-            Assert.That(personalSpace.ActiveActor, Is.Null,
-                "A walker with his back to the hero cannot shove behind himself.");
+            Assert.That(personalSpace.ActiveActor, Is.SameAs(actor));
             Assert.That(personalSpace.PushCount, Is.Zero);
+            yield return TickFor(3f);
+            Assert.That(personalSpace.PushCount, Is.EqualTo(1));
+            Assert.That(before.z - player.GameObject.transform.position.z, Is.InRange(.72f, 1.55f));
         }
 
         [UnityTest]
@@ -281,7 +308,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return TickFor(0.15f);
                 Assert.That(personalSpace.ActiveActor, Is.SameAs(actor));
                 Assert.That(personalSpace.Elapsed,
-                    Is.LessThan(CityPedestrianPersonalSpaceRules.ContactTime));
+                    Is.LessThan(CityPedestrianPersonalSpaceRules.ShoveContactTime));
                 switch (interruption)
                 {
                     case 0: CreateObstruction(); break;
@@ -307,10 +334,50 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StreetImpulseAddsToVelocityAndLosesMomentumOnContactWithWall()
+        {
+            SetLevel(0);
+            SetWalkerPosition(GroundOrigin + Vector3.left * 6f);
+            var motor = player.Motor;
+            GameInput.HandleApplicationFocus(true);
+            GameInput.ReadMovement();
+            input.Press(Keyboard.current.wKey, queueEventOnly: true);
+            for (int i = 0; i < 35; i++) yield return null;
+            Vector3 along = motor.transform.forward;
+            Vector3 side = motor.transform.right;
+            float approach = Vector3.Dot(motor.PlanarVelocity, along);
+            Assert.That(approach, Is.GreaterThan(.5f));
+            Assert.That(motor.TryApplyStreetImpulse(side * CityPedestrianPersonalSpaceRules.ShoveVelocityChange), Is.True);
+            yield return null;
+            Assert.That(Vector3.Dot(motor.PlanarVelocity, along), Is.GreaterThan(approach * .8f));
+            float outward = Vector3.Dot(motor.PlanarVelocity, side);
+            Assert.That(outward, Is.GreaterThan(2.5f));
+            input.Release(Keyboard.current.wKey);
+            for (int i = 0; i < 7; i++) yield return null;
+            Assert.That(Vector3.Dot(motor.PlanarVelocity, side), Is.InRange(.4f, outward - .1f));
+            for (int i = 0; i < 65; i++) yield return null;
+            Assert.That(motor.ExternalPushActive, Is.False);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.SetParent(root.transform);
+            Vector3 start = motor.transform.position;
+            wall.transform.SetPositionAndRotation(start + side * .55f + Vector3.up, motor.transform.rotation);
+            wall.transform.localScale = new Vector3(.1f, 3f, 5f);
+            Physics.SyncTransforms();
+            Assert.That(motor.TryApplyStreetImpulse(side * CityPedestrianPersonalSpaceRules.ShoveVelocityChange), Is.True);
+            for (int i = 0; i < 24; i++) yield return null;
+            Assert.That(Vector3.Dot(motor.transform.position - start, side), Is.LessThan(.30f));
+            Assert.That(motor.PlanarVelocity.magnitude, Is.LessThan(.12f));
+            UnityEngine.Object.Destroy(wall);
+            Vector3 stopped = motor.transform.position;
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.That(PlanarDistance(motor.transform.position, stopped), Is.LessThan(.02f));
+        }
+
+        [UnityTest]
         public IEnumerator RepeatContact_RequiresSeparationAndCooldownThenResumesTheSameRoute()
         {
             SetLevel(81);
-            yield return TickFor(1.3f);
+            yield return TickFor(CityPedestrianPersonalSpaceRules.ShoveDuration + .3f);
             Assert.That(personalSpace.PushCount, Is.EqualTo(1));
             yield return TickFor(CityPedestrianPersonalSpaceRules.CooldownSeconds + 0.2f);
             Assert.That(personalSpace.ActiveActor, Is.Null);
@@ -321,7 +388,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return TickFor(Step);
             player.Motor.Teleport(PlayerStart);
             yield return WaitForPlayerReady();
-            yield return TickFor(1.3f);
+            yield return TickFor(CityPedestrianPersonalSpaceRules.ShoveDuration + .3f);
             Assert.That(personalSpace.PushCount, Is.EqualTo(2));
 
             player.Motor.Teleport(PlayerStart + Vector3.back * 3f);

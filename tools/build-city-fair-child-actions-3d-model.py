@@ -37,8 +37,9 @@ CLIPS = (("Idle",4.,True),("Walk",1.25,True),("Turn",1.,False),("Stop",.5,False)
          ("BarsCross",6.5,False),("BeamCross",5.5,False),("SlideCross",8.,False),
          ("SlideViaBridge",8. + BRIDGE_CROSS_TIME,False),("SeesawMount",1.5,False),
          ("BalanceStep",1.5,False), ("BallPickup",1.5,False), ("BallCarry",1.,True),
-         ("BallThrow",1.25,False), ("BasketJump",1.,False))
+         ("BallThrow",1.25,False), ("BasketJump",1.,False), ("StreetRun",.625,True))
 STREET_CYCLE_METRES = .66
+RUN_CYCLE_METRES = 1.04
 
 
 def smooth(t):
@@ -92,14 +93,14 @@ def arm(rig,side,target,hand_direction=(0,-.08,1)):
     if error>.0002:raise ValueError(f"Child {side} IK residual {error:.6f} at {tuple(target)}")
 
 
-def street_foot(rig, side, phase):
+def street_foot(rig, side, phase, running=False):
     foot = rig.pose.bones["foot." + side]
     thigh = rig.pose.bones["thigh." + side]
     shin = rig.pose.bones["shin." + side]
-    stance = .52
+    stance = .40 if running else .52
     swing = max(0., (phase - stance) / (1. - stance))
-    height = .090 * math.sin(math.pi * swing) ** 2
-    forward = STREET_CYCLE_METRES * (.5 * stance - phase + smooth(swing))
+    height = (.175 if running else .090) * math.sin(math.pi * swing) ** 2
+    forward = (RUN_CYCLE_METRES if running else STREET_CYCLE_METRES) * (.5 * stance - phase + smooth(swing))
     target = src((-.079 if side == "L" else .079, .065 + height, forward))
     hip = thigh.head.copy()
     delta = target - hip
@@ -135,6 +136,19 @@ def street_walk(rig, phase):
         rotate(rig, "upper_arm." + side, (1,0,0), -26 * sign * swing)
         rotate(rig, "forearm." + side, (1,0,0), -11 - 8 * abs(swing))
         street_foot(rig, side, (phase + (0. if side == "L" else .5)) % 1.)
+
+
+def street_run(rig, phase):
+    # Short support, a flight interval between footfalls, elbows bent close to the ribs.
+    swing = math.cos(math.tau * phase)
+    rise = math.sin(math.pi * ((2 * phase) % 1.)) ** 2
+    move_pelvis(rig, (.012 * math.sin(math.tau * phase), .542 + .053 * rise, 0))
+    rotate(rig, "chest", (1,0,0), 12)
+    rotate(rig, "chest", (0,1,0), -10 * swing)
+    for side, sign in (("L",1), ("R",-1)):
+        rotate(rig, "upper_arm." + side, (1,0,0), 8 - 36 * sign * swing)
+        rotate(rig, "forearm." + side, (1,0,0), -58 - 10 * sign * swing)
+        street_foot(rig, side, (phase + (0. if side == "L" else .5)) % 1., running=True)
 
 
 def held(rig,kind,t=0.):
@@ -617,6 +631,8 @@ def construct(rig,name,phase):
     elif name=="Idle":
         rotate(rig,"chest",(1,0,0),.45*math.sin(phase*2*math.pi))
         rotate(rig,"head",(0,1,0),1.5*math.sin(phase*2*math.pi))
+    elif name=="StreetRun":
+        street_run(rig, phase % 1.)
     elif name=="StreetWalk":
         street_walk(rig, phase % 1.)
     elif name=="Walk":
