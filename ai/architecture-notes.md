@@ -2,6 +2,8 @@
 
 ## Current facts
 
+- **Accepted exception — 2026-12-10, alcohol blackout.** Load 120. Walks 18–22/32–38/46–54s, tempo 88→75%. Cuts advance time, needs, recovery near origin. Lean drives lens/stereo, gaze limits focus, HUD off. User 2026-12-11: red City, prologue sun, 27s in poppies, arms on soil, bloom. Street heard first. Wake unequips all, +1 look (max 7), dose intact. Frame head through failed push and rise. Palms at temples, elbows down. Bed E stands. Tempo returns, shower clears soil. Story §6/art §16.
+
 - **Accepted exception — 2026-12-10, potato pie.** Eat is always available for an owned pie.
   Standing or seated, hand IK meets three bite anchors. First contact spends one pie.
   The wipe and burp return to the parent pose. If the pose is unavailable, inventory
@@ -325,12 +327,12 @@
   empty2s:inspect→strict world-down for2shakes(.25s apart)→resentful toss. Text/voice0.
 
 - **Accepted 2026-11-02 — vodka balance, user:**
-  Vodka+24;four servings=nominal96,cap100/recovery apply. Dose feeds decay;
+  Vodka+24;four servings=nominal96,HUD100/hidden120/recovery apply. Dose feeds decay;
   recovery4.5–18s/point rises with level;stages/clocks/pause/FX kept.
 
 - **Accepted 2026-11-02 — carried vodka, user:**
   ≤9sessionIDs/fills,500ml/Home100ml;ID+fill commits1x/swallow,
-  max100refuses. Mouse hand wins weapons;UI/focus/handoff fresh press.
+  blackout blocks further swallows. Mouse hand wins weapons;UI/focus/handoff fresh press.
   Blender hollow glass/gravity liquid/anchors/cells;last sip debits1;
   actual prop→CCD/surface-normal breakage;finite debris pause/sleep/cleanup;
   NPC damage/reactions/persistence0. 24FX:light/shadows/PP owners/settings kept;

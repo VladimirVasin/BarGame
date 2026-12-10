@@ -38,7 +38,7 @@ namespace BarPromenade
             if (!CheckBusinessHours()) return false;
             if (repeatGesture == null || !repeatGesture.CanBegin || GameTimeScaleRuntime.IsPaused) return false;
             DrinkPurchaseResult preview = DrinkPurchaseRules.Evaluate(SelectedOffer.DrinkId,
-                GameSessionState.CashBalance, GameSessionState.IntoxicationLevel,
+                GameSessionState.CashBalance, GameSessionState.OrderingAlcoholLoad,
                 GameSessionState.LastAlcoholicDrink, GameSessionState.DrinksConsumed);
             if (!preview.Succeeded)
             {
@@ -229,7 +229,7 @@ namespace BarPromenade
             if (!CanRepeatServedDrink || !IsLookingAtRepeatVessel || repeatGesture == null ||
                 GameTimeScaleRuntime.IsPaused) return false;
             DrinkPurchaseResult preview = DrinkPurchaseRules.Evaluate(lastServedDrinkId,
-                GameSessionState.CashBalance, GameSessionState.IntoxicationLevel,
+                GameSessionState.CashBalance, GameSessionState.OrderingAlcoholLoad,
                 GameSessionState.LastAlcoholicDrink, GameSessionState.DrinksConsumed);
             if (!preview.Succeeded)
             {

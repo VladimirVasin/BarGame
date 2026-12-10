@@ -67,7 +67,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Free karaoke | LMB/mouse, drunk DSP drift; silent hall gaze, dynamic hero/guest shots, rare WC; cleanup. | `BarKaraoke*`, `KaraokeVoice{,Output}`, `RussianVocalizerSustainOutput` | Current |
 | Opening nightmare | Cage exit title/score, red valley, free fall to bedside. Wake 05:00. | `OpeningNightmareStage`, `OpeningNightmareFoldPass`, `HomeSleepController` | Current |
 | Session clock and day/night rules | Persistent 96-minute day at ×1; four real seconds per game minute. Intoxication preserves its rate. | `GameTimeState`, `GameTimeRuntime` | Current |
-| World time and pause ownership | Intoxication/debug factors compose; pauses freeze world/calendar. Debug speed preserves the physics step. | `GameTimeScale{State,Runtime}`, `PauseMenuController` | Current |
+| World time and pause ownership | Alcohol 1→0.88→0.75. Debug preserves physics steps. Pause freezes world and calendar. | `GameTimeScale{State,Runtime}`, `PauseMenuController` | Current |
 | Session day/time displays | Calendar HUD and H wristwatch. Final7 alarm clock can lie. | `HomeAlarmClock`, `InventoryView`, `PlayerWatchController` | Current |
 | Pause / cutscene debug | Pause/replay/timecode;safe hoist→pistol∞reserve/reload→Crane rises/attacks. | `PauseMenu*`,`Cutscene*`,`WarehouseDoorAmbush*` | Current |
 | Hero inventory | Row scroll, equip/sip/eat/smoke, finds, empties, mail. | `Inventory*`, `GameSessionState`, `PlayerStreetSmokingController` | Current |
@@ -206,7 +206,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Door transition presentation | Deterministic1.6s/unscaled door shot:black void,warm entry/cold exit. | `DoorTransition{Root,Timeline,Direction}`, `RuntimeSceneSetup` | Current |
 | Session state / checkpoint | Latest scene-entry RAM snapshot; pause restores progress/world. New Game/exit clears; no disk save. | `GameSessionState`, `SessionCheckpointService`, `CheckpointWorldState` | Current |
 | Bar drink service | Menu/repeat/receipt;beer/wine three portions,full wine;guest FIFO/look/nod. | `BarDrink*`, `BarRepeatGesture`, `BarBartenderServiceQueue` | Current |
-| Intoxication stages and presentation | Vodka+24;reversible FX/body;recovery4.5–18s/point,higher→slower. | `IntoxicationStageRules`,`IntoxicationStatusController` | Current |
+| Intoxication stages and presentation | HUD100/load120, lost time, eclipse, poppy dream, seated E. | `IntoxicationStageRules`, `IntoxicationStatusController`, `AlcoholBlackout` | Current |
 | Continuous balance and falling | Stair catches,fall inertia,elbow brace,combat caps,seated/all-fours rise. | `PlayerBalance{Model,Controller}`, `StairWalkableSurface`, `PlayerRiseModel` | Current |
 | Hero drunk muttering | A seeded stage-dependent clock drives short authored mutters, slurring and an owned speech bubble. | `HeroMutterModel`, `HeroMutterLines` | Current |
 | Hero nausea bouts | High intoxication drives the walking gauge, cancellation gates, vomiting relief and session mouth-soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel` | Current |

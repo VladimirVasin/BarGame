@@ -449,6 +449,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (!active || Suspended || Phase != WarehouseFishAssemblyPhase.Assembling) return;
             controlsStyle ??= RetroUiTheme.CreateLabelStyle(10, TextAnchor.MiddleCenter, RetroUiTheme.Text);
             RetroUiCanvas canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);

@@ -369,6 +369,40 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(model.Output.Route, Is.EqualTo(route));
         }
 
+        [TestCase(PlayerRiseRoute.AllFours, 0f)]
+        [TestCase(PlayerRiseRoute.Seated, 0f)]
+        [TestCase(PlayerRiseRoute.AllFours, 1f)]
+        [TestCase(PlayerRiseRoute.Seated, 1f)]
+        public void HangoverRiseFailsOnceOnPlantedHands(PlayerRiseRoute route, float alcohol)
+        {
+            var model = new PlayerRiseModel(123, alcohol, hungover: true);
+            model.SetRecoveryRoute(route, fromRagdoll: true);
+            float strainSeconds = 0f, lowestPelvis = 0f;
+            var input = Still(alcohol);
+            bool heldHead = false;
+            for (int frame = 0; frame < 2400 && model.Stage != PlayerRiseStage.Done; ++frame)
+            {
+                model.SetDownedInput(Vector2.up);
+                if (model.Stage == PlayerRiseStage.Seated && model.StageElapsed >= 4f)
+                {
+                    if (!heldHead) Assert.That(model.Output.HeadHold, Is.EqualTo(1f));
+                    heldHead = true;
+                    model.RequestStand();
+                }
+                model.Advance(Frame, input);
+                if (!model.Output.SlumpActive) continue;
+                strainSeconds += Frame;
+                lowestPelvis = Mathf.Min(lowestPelvis, model.Output.PelvisOffsetMetres);
+                Assert.That(model.Output.LeftHandWeight, Is.GreaterThan(.98f));
+                Assert.That(model.Output.RightHandWeight, Is.GreaterThan(.98f));
+            }
+            Assert.That(strainSeconds, Is.GreaterThan(1f));
+            Assert.That(heldHead, Is.True);
+            Assert.That(lowestPelvis, Is.LessThan(-.10f));
+            Assert.That(model.SlumpsTaken, Is.EqualTo(1));
+            Assert.That(model.Stage, Is.EqualTo(PlayerRiseStage.Done));
+        }
+
         [TestCase(FootSide.Left)]
         [TestCase(FootSide.Right)]
         public void Seated_HeldInputShowsTheSeatAndAuthoredTransferBeforeCrawling(FootSide side)

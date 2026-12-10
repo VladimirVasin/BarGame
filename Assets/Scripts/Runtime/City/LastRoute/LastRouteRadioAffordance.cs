@@ -55,6 +55,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (Event.current.type != EventType.Repaint) return;
             RepaintFrame = Time.frameCount;
             Power.RenderedFrame = Tuning.RenderedFrame = Glovebox.RenderedFrame = -1;

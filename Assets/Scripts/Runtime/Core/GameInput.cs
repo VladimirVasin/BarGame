@@ -31,7 +31,9 @@ namespace BarPromenade
 
         public static bool CanRead(GameInputContext context)
         {
+            if (!AlcoholBlackout.AllowInput(context)) return false;
             bool modalLocked = BarMinigameModalLock.IsAnyLocked;
+            if (context == GameInputContext.PauseMenu && AlcoholBlackout.InProgress) modalLocked = false;
             return GameInputPolicy.Allows(
                 context,
                 SceneTransitionService.IsTransitioning,

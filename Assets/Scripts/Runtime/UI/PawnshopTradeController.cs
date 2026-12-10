@@ -199,6 +199,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (!IsOpen || purchaseScreen || saleScreen || IsHandingOver || GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning) return;
             if (titleStyle == null)
             {

@@ -181,10 +181,11 @@ namespace BarPromenade.Rendering
             }
             renderer.EnqueuePass(globalsPass);
 
-            if (cameraData.resolveFinalTarget && OpeningNightmareStage.TryGetFold(cameraData.camera, out _))
+            bool cityEclipse = AlcoholBlackout.CitySkyFor(cameraData.camera) > 0f;
+            if (cameraData.resolveFinalTarget && (cityEclipse || OpeningNightmareStage.TryGetFold(cameraData.camera, out _)))
             {
                 // The ridge replaces clear sky pixels. Draw outdoor snow over that sky.
-                openingFold.renderPassEvent = OpeningNightmareStage.HasOutdoorSnow
+                openingFold.renderPassEvent = cityEclipse || OpeningNightmareStage.HasOutdoorSnow
                     ? RenderPassEvent.BeforeRenderingTransparents : injectionPoint;
                 renderer.EnqueuePass(openingFold);
             }
@@ -409,6 +410,11 @@ namespace BarPromenade.Rendering
             private static readonly int HawthornPulseId = Shader.PropertyToID("_HawthornPulse");
             private static readonly int HawthornAfterimageId = Shader.PropertyToID("_HawthornAfterimage");
             private static readonly int HawthornSnapshotId = Shader.PropertyToID("_HawthornSnapshot");
+            private static readonly int FocusEyeId = Shader.PropertyToID("_BlackoutFocusEye");
+            private static readonly int FocusDirectionId = Shader.PropertyToID("_BlackoutFocusDirection");
+            private static readonly int FocusDepthId = Shader.PropertyToID("_BlackoutFocusDepth");
+            private static readonly int SoftSceneId = Shader.PropertyToID("_BlackoutSoftScene");
+            private static readonly int CoarseSceneId = Shader.PropertyToID("_BlackoutCoarseScene");
             private readonly CleanSmaaPass smaa = new CleanSmaaPass();
             private readonly CleanHalationPass halation = new CleanHalationPass();
             internal HawthornAfterimageHistory HawthornHistory { get; } = new HawthornAfterimageHistory();
@@ -416,14 +422,20 @@ namespace BarPromenade.Rendering
             {
                 internal Material Material;
                 internal TextureHandle Source, Snapshot;
-                internal Vector4 Pulse, Afterimage;
+                internal Vector4 Pulse, Afterimage, FocusEye, FocusDirection;
+                internal TextureHandle FocusDepth, SoftScene, CoarseScene;
             }
             private Material material;
             private bool nativeEffectsNeeded, antialiasing, halationEnabled;
             private float currentAspect = 1f, arrivalDarkness;
+            private Vector4 focusEye;
+            private Vector3 focusDirection;
             public bool SmaaApplied { get; private set; }
             public bool HalationApplied { get; private set; }
-            public bool ShouldRender => nativeEffectsNeeded || antialiasing || halationEnabled || arrivalDarkness > 0f;
+            private float eyeClosure;
+            private static readonly int EyeClosureId = Shader.PropertyToID("_EyeClosure");
+            private static readonly int BlackoutLensId = Shader.PropertyToID("_BlackoutLens");
+            public bool ShouldRender => nativeEffectsNeeded || antialiasing || halationEnabled || arrivalDarkness > 0f || eyeClosure > 0f;
             public SceneCompositePass() => profilingSampler = new ProfilingSampler("World Composite");
             public void ResetDebugState() { SmaaApplied = false; HalationApplied = false; }
 
@@ -444,7 +456,15 @@ namespace BarPromenade.Rendering
                 arrivalDarkness = OpeningNightmareStage.ArrivalDarkness(camera);
                 material.SetFloat(ArrivalDarknessId,arrivalDarkness);
                 Vector4 hawthorn = HawthornHealingPulse.ForCamera(camera);
-                nativeEffectsNeeded = currentAspect < 1f ||
+                eyeClosure = AlcoholBlackout.ClosureFor(camera);
+                material.SetFloat(EyeClosureId, eyeClosure);
+                Vector4 blackout = AlcoholBlackout.Lens(camera);
+                material.SetVector(BlackoutLensId, blackout);
+                float focusLoss = AlcoholBlackout.FocusFor(camera, out Ray gaze);
+                focusEye = new Vector4(gaze.origin.x, gaze.origin.y, gaze.origin.z, focusLoss);
+                focusDirection = gaze.direction;
+                ConfigureInput(focusLoss > 0f ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None);
+                nativeEffectsNeeded = focusLoss > 0f || blackout.x > 0f || currentAspect < 1f ||
                     intoxication.VignetteStrength > 0f || intoxication.GhostPixels > 0f ||
                     intoxication.WarpStrength > 0f || intoxication.Warmth > 0f ||
                     intoxication.ExposurePulse > 0f || vertigo.w != 0f ||
@@ -501,8 +521,8 @@ namespace BarPromenade.Rendering
                     Vector4 pulse = HawthornHealingPulse.ForCamera(camera);
                     TextureHandle snapshot = HawthornHistory.Prepare(graph, source, camera, pulse, out Vector4 afterimage);
                     live = CreateTexture(graph, source, "Clean Shared Effects");
-                    RecordComposite(graph, source, live, snapshot, pulse, afterimage);
-                    HawthornHistory.RecordCapture(graph, source, pulse.w);
+                    RecordComposite(graph, source, live, snapshot, pulse, afterimage, resources.cameraDepthTexture);
+                    HawthornHistory.RecordCapture(graph, source, HawthornHistory.CueTime);
                     if (glow.IsValid())
                     {
                         TextureHandle warpedGlow = CreateTexture(graph, glow, "Clean Warped Light Sources");
@@ -521,7 +541,7 @@ namespace BarPromenade.Rendering
                     live = smaa.Record(graph, live);
                     SmaaApplied = true;
                 }
-                if (currentAspect < 1f || arrivalDarkness > 0f)
+                if (currentAspect < 1f || arrivalDarkness > 0f || eyeClosure > 0f)
                 {
                     TextureHandle framed = CreateTexture(graph, source, "Clean Frame Mask");
                     graph.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(
@@ -531,14 +551,53 @@ namespace BarPromenade.Rendering
                 resources.cameraColor = live;
             }
 
-            private void RecordComposite(RenderGraph graph, TextureHandle source, TextureHandle destination,
-                TextureHandle snapshot, Vector4 pulse, Vector4 afterimage)
+            // Three small, frame-local colour levels. Each reduction integrates the
+            // source footprint before the next; a bright moving edge cannot leave a trail.
+            private TextureHandle ReduceScene(RenderGraph graph, TextureHandle source, int maxHeight, string name)
             {
+                TextureDesc desc = graph.GetTextureDesc(source);
+                Vector2Int size = desc.CalculateFinalDimensions();
+                float scale = Mathf.Min(.5f, Mathf.Min((2f * maxHeight) / size.x, (float)maxHeight / size.y));
+                desc.sizeMode = TextureSizeMode.Explicit;
+                desc.width = Mathf.Max(1, Mathf.CeilToInt(size.x * scale));
+                desc.height = Mathf.Max(1, Mathf.CeilToInt(size.y * scale));
+                desc.filterMode = FilterMode.Bilinear;
+                desc.wrapMode = TextureWrapMode.Clamp;
+                desc.depthBufferBits = DepthBits.None;
+                desc.msaaSamples = MSAASamples.None;
+                desc.bindTextureMS = desc.useMipMap = desc.autoGenerateMips = desc.clearBuffer = false;
+                desc.name = name;
+                TextureHandle reduced = graph.CreateTexture(desc);
+                graph.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(source, reduced, material, 3), name);
+                return reduced;
+            }
+
+            private void RecordComposite(RenderGraph graph, TextureHandle source, TextureHandle destination,
+                TextureHandle snapshot, Vector4 pulse, Vector4 afterimage, TextureHandle depth)
+            {
+                TextureHandle soft = default, coarse = default;
+                if (focusEye.w > 0f && depth.IsValid())
+                {
+                    var first = ReduceScene(graph, source, 384, "Blackout Colour Reduction");
+                    soft = ReduceScene(graph, first, 96, "Blackout Soft Detail");
+                    coarse = ReduceScene(graph, soft, 24, "Blackout Broad Shapes");
+                }
                 using IRasterRenderGraphBuilder builder = graph.AddRasterRenderPass(
                     "Clean Shared Effects", out CompositeData data);
                 data.Material = material;
                 data.Source = source;
                 data.Snapshot = snapshot;
+                data.FocusEye = soft.IsValid() ? focusEye : Vector4.zero;
+                data.FocusDirection = focusDirection;
+                if (soft.IsValid())
+                {
+                    data.FocusDepth = depth;
+                    data.SoftScene = soft;
+                    data.CoarseScene = coarse;
+                    builder.UseTexture(depth, AccessFlags.Read);
+                    builder.UseTexture(soft, AccessFlags.Read);
+                    builder.UseTexture(coarse, AccessFlags.Read);
+                }
                 data.Pulse = pulse;
                 data.Afterimage = afterimage;
                 builder.UseTexture(source, AccessFlags.Read);
@@ -548,6 +607,14 @@ namespace BarPromenade.Rendering
                 {
                     // Bind the held frame at execution, with its RenderGraph read
                     // dependency declared above; another camera cannot replace it.
+                    pass.Material.SetVector(FocusEyeId, pass.FocusEye);
+                    pass.Material.SetVector(FocusDirectionId, pass.FocusDirection);
+                    if (pass.SoftScene.IsValid())
+                    {
+                        pass.Material.SetTexture(FocusDepthId, pass.FocusDepth);
+                        pass.Material.SetTexture(SoftSceneId, pass.SoftScene);
+                        pass.Material.SetTexture(CoarseSceneId, pass.CoarseScene);
+                    }
                     pass.Material.SetVector(HawthornPulseId, pass.Pulse);
                     pass.Material.SetVector(HawthornAfterimageId, pass.Afterimage);
                     if (pass.Snapshot.IsValid()) pass.Material.SetTexture(HawthornSnapshotId, pass.Snapshot);

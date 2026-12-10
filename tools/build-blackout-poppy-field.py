@@ -1,0 +1,138 @@
+"""Deterministic, vertex-painted poppy meadow in Unity metres. Run through Blender."""
+import math
+import random
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+OUT = Path(__file__).resolve().parents[1] / "Assets/Resources/Player/BlackoutPoppies3D.fbx"
+rng = random.Random(7311)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+verts, faces, colors = [], [], []
+
+
+def face(points, color):
+    index = len(verts)
+    verts.extend((p.x, p.z, p.y) for p in points)
+    faces.append(tuple(reversed(range(index, len(verts)))))
+    colors.extend([color] * len(points))
+
+
+def emit(name):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    paint = mesh.color_attributes.new(name="Color", type="BYTE_COLOR", domain="POINT")
+    for datum, color in zip(paint.data, colors):
+        datum.color = (*color, 1)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    verts.clear()
+    faces.clear()
+    colors.clear()
+
+
+def axis(angle):
+    return Vector((math.cos(angle), 0, math.sin(angle)))
+
+
+up = Vector((0, 1, 0))
+
+
+def rod(a, b, radius, color, sides=4):
+    for i in range(sides):
+        p = axis(math.tau*i/sides)*radius
+        q = axis(math.tau*(i+1)/sides)*radius
+        face((a+p, a+q, b+q*.7, b+p*.7), color)
+
+
+def petal(center, angle, size, tilt, red):
+    radial = axis(angle)
+    tangent = axis(angle + math.pi/2)
+    rows = []
+    for length, width, lift in ((.03,.18,0),(.43,.52,.13),(.77,.71,.27),(1,.68,.39)):
+        row = []
+        for j in (-1,-.5,0,.5,1):
+            pt = center + size * (radial*(length-.27*j*j) + tangent*j*width +
+                up*(lift + tilt*length + .12*j*j + rng.uniform(-.085,.085)))
+            row.append(pt)
+        rows.append(row)
+    for i in range(3):
+        for j in range(4):
+            face((rows[i][j],rows[i+1][j],rows[i+1][j+1],rows[i][j+1]),
+                 (red*(.36,.78,1)[i]*rng.uniform(.80,1), .002+i*.002, .008+i*.003))
+
+
+def grow(x, z, height, flower):
+    p = Vector((x, 0, z))
+    angle = rng.random()*math.tau
+    bend = axis(angle)*height*rng.uniform(.08,.25)
+    knee = p + up*height*.52 + bend*.27
+    top = p + up*height + bend
+    green = (.045, rng.uniform(.072,.17), .031)
+    rod(p, knee, .0065, green)
+    rod(knee, top, .0048, green)
+    for i in range(3):
+        base = p.lerp(top,.17+i*.17)
+        along = axis(angle+i*2.4)
+        mid = base+along*.057+up*.032
+        edge = axis(angle+i*2.4+math.pi/2)*.021
+        tip = base+along*.115+up*.067
+        face((base, mid+edge, tip, mid-edge), green)
+    if flower:
+        spread = rng.uniform(.043,.074)
+        for i in range(5):
+            petal(top, angle+i*math.tau/5, spread, .25+.39*math.sin(angle+i), rng.uniform(.47,.91))
+        rod(top,top+up*.015,.014,(.027,.015,.012),7)
+    else:
+        rod(top,top+up*.021,.012,(.065,.108,.051),6)
+
+
+for i in range(1100):
+    theta = rng.random()*math.tau
+    r = 4.35*math.sqrt(rng.random())
+    x, z = math.cos(theta)*r, math.sin(theta)*r*.87
+    # A body-sized hollow. Stems bend away from the jacket instead of clipping it.
+    body = (x/.41)**2 + ((z-.12)/1.05)**2
+    if body < 1: continue
+    height = rng.uniform(.20,.48)*min(1, .30+.50*(body-1))
+    grow(x,z,height,rng.random()<.76)
+# Broken matt leaf litter and short grass carry the body and disappear into the dark.
+for i in range(2100):
+    theta = rng.random()*math.tau
+    r = 4.45*math.sqrt(rng.random())
+    p = Vector((r*math.cos(theta),.001,r*.87*math.sin(theta)))
+    a = axis(rng.random()*math.tau)
+    b = Vector((-a.z,0,a.x))
+    size = rng.uniform(.035,.10)
+    face((p-a*size,p+b*size*.20,p+a*size,p-b*size*.17),(.029,.025,.013))
+    for j in range(2):
+        face((p-a*.009,p+a*.009,p+b*.035+up*rng.uniform(.035,.12)),(.047,.083,.028))
+emit("PoppyMeadow")
+
+# A single closed patch under every stem, with low hummocks outside the
+# impression of the body. Adjacent triangles share identical rim positions.
+rings = []
+sectors = 96
+for band in range(1, 25):
+    row = []
+    for i in range(sectors):
+        angle = math.tau*i/sectors
+        radius = band/24 * (4.78 + .09*math.sin(5*angle) + .07*math.cos(9*angle))
+        x,z = radius*math.cos(angle), radius*math.sin(angle)*.88
+        hollow = min(1, (x/.50)**2 + ((z-.04)/1.15)**2)
+        y = -.013 + hollow*(.009*math.sin(5*x+z)*math.cos(3*z) + rng.uniform(-.009,.004))
+        row.append(Vector((x,y,z)))
+    rings.append(row)
+for i in range(sectors):
+    nxt = (i+1)%sectors
+    face((Vector((0,-.013,0)),rings[0][i],rings[0][nxt]),(.80,.80,.80))
+    for a,b in zip(rings,rings[1:]):
+        face((a[i],b[i],b[nxt],a[nxt]),(.80,.80,.80))
+emit("FieldSoil")
+
+petal(Vector((0,0,0)),0,1,.12,.66)
+emit("LastPetal")
+bpy.ops.export_scene.fbx(filepath=str(OUT), object_types={"MESH"}, axis_forward="-Z", axis_up="Y",
+    apply_scale_options="FBX_SCALE_ALL", bake_anim=False, add_leaf_bones=False, mesh_smooth_type="FACE")

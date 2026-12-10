@@ -1442,7 +1442,7 @@ namespace BarPromenade
             return DrinkPurchaseRules.Evaluate(
                 offer.DrinkId,
                 GameSessionState.CashBalance,
-                GameSessionState.IntoxicationLevel,
+                GameSessionState.OrderingAlcoholLoad,
                 GameSessionState.LastAlcoholicDrink,
                 GameSessionState.DrinksConsumed);
         }
@@ -1775,6 +1775,13 @@ namespace BarPromenade
         private void Update()
         {
             AdvancePatronService(Time.deltaTime);
+            if (IsOpen && GameSessionState.BlackoutPending && !GameTimeScaleRuntime.IsPaused)
+            {
+                // The finished sip has committed. Set the vessel down and let the stool
+                // play its own exit instead of trapping the long first interval at the counter.
+                Close();
+                return;
+            }
             if (!IsOpen)
             {
                 return;

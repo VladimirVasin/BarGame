@@ -36,7 +36,7 @@ namespace BarPromenade
             float rightFootLift = 0f,
             float mouthReachWeight = 0f,
             float gaitElbowFlexDegrees = 0f,
-            float gaitHeadLiftDegrees = 0f)
+            float gaitHeadLiftDegrees = 0f, float turnLagDegrees = 0f)
         {
             Enabled = enabled;
             MouthReachWeight = Mathf.Clamp01(mouthReachWeight);
@@ -65,6 +65,7 @@ namespace BarPromenade
             WallReach = wallReach;
             GaitElbowFlexDegrees = gaitElbowFlexDegrees;
             GaitHeadLiftDegrees = gaitHeadLiftDegrees;
+            TurnLagDegrees = turnLagDegrees;
         }
 
         /// <summary>A hand reaching for a wall, if any.</summary>
@@ -99,6 +100,7 @@ namespace BarPromenade
         public float ChestPitchDegrees { get; }
         public float GaitElbowFlexDegrees { get; }
         public float GaitHeadLiftDegrees { get; }
+        public float TurnLagDegrees { get; }
 
         /// <summary>
         /// Each arm's swing in the ACTOR's frame, degrees: out to the
@@ -171,10 +173,11 @@ namespace BarPromenade
             bool rightKneeActive = false,
             Vector3 rightKneeWorldPosition = default,
             float rightKneeWeight = 0f,
-            FootSide thighSide = FootSide.Right, float handOnThigh = 0f, float floorSupport = 0f)
+            FootSide thighSide = FootSide.Right, float handOnThigh = 0f, float floorSupport = 0f, float headHold = 0f)
         {
             Enabled = enabled;
             FloorSupport = floorSupport;
+            HeadHold = headHold;
             ThighSide = thighSide;
             HandOnThigh = handOnThigh;
             LeftHand = leftHand;
@@ -201,6 +204,7 @@ namespace BarPromenade
 
         public bool Enabled { get; }
         public float FloorSupport { get; }
+        public float HeadHold { get; }
         public FootSide ThighSide { get; }
         public float HandOnThigh { get; }
         public PlayerArmReachPose LeftHand { get; }
@@ -339,6 +343,7 @@ namespace BarPromenade
         private Transform rightUpperArm;
         private Transform neck;
         private Transform head;
+        private Vector3 headLocalUp, headLocalRight;
         private Transform mouth;
         private Player3DFootGroundProbe probe;
         private PlayerBootDeformation boots;
@@ -610,6 +615,11 @@ namespace BarPromenade
         {
             neck = neckBone;
             head = headBone;
+            if (head != null)
+            {
+                headLocalUp = head.InverseTransformDirection(Vector3.up);
+                headLocalRight = head.InverseTransformDirection(Vector3.Cross(Vector3.up, PlanarForward()));
+            }
         }
 
         /// <summary>
@@ -894,6 +904,11 @@ namespace BarPromenade
                 RotateBone(pelvis, Vector3.right, -input.PelvisPitchDegrees);
             }
 
+            if (input.HeadHold > 0f)
+            {
+                RotateBone(chest, Vector3.right, 7f * input.HeadHold);
+                RotateBone(neck, Vector3.right, 9f * input.HeadHold);
+            }
             if (Mathf.Abs(input.HeadLiftDegrees) > 0.00001f)
             {
                 RotateBone(
@@ -963,6 +978,33 @@ namespace BarPromenade
             FootSide side = right ? FootSide.Right : FootSide.Left;
             Leg leg = legs[(int)side];
             float transfer = side == input.ThighSide ? input.HandOnThigh : 0f;
+            if (input.HeadHold > 0f && head != null)
+            {
+                Arm arm = arms[right ? 1 : 0];
+                Transform grip = right ? registry.Anchors.RightGrip : registry.Anchors.LeftGrip;
+                if (!arm.IsComplete || grip == null) return;
+                Vector3 headUp = head.TransformDirection(headLocalUp);
+                Vector3 headRight = head.TransformDirection(headLocalRight);
+                Vector3 forward = Vector3.Cross(headRight, headUp);
+                Vector3 outward = right ? headRight : -headRight;
+                Vector3 temple = head.position + headUp * .115f + outward * .09f + forward * .046f;
+                // The grip lies along the fingers. Match both that axis and the
+                // palm normal; matching only the normal leaves wrist roll free.
+                Vector3 wristToPalm = grip.position - arm.Hand.position;
+                Quaternion turn = Quaternion.LookRotation(headUp - forward * .15f, -outward) *
+                    Quaternion.Inverse(Quaternion.LookRotation(wristToPalm, arm.PalmDirection()));
+                Quaternion wristRotation = turn * arm.Hand.rotation;
+                float weight = input.HeadHold;
+                Vector3 wrist = Vector3.Lerp(hand.WorldPosition, temple - turn * wristToPalm, weight) +
+                    outward * (.14f * Mathf.Sin(Mathf.PI * weight));
+                Vector3 lowElbow = arm.Upper.position + outward * .16f + PlanarForward() * .30f - Vector3.up * .36f;
+                hand = new PlayerArmReachPose(true, right, wrist,
+                    Vector3.Slerp(hand.WorldNormal, outward, weight), hand.Weight,
+                    elbowHintWorld: Vector3.Lerp(arm.Forearm.position, lowElbow, weight));
+                ApplyArmReach(hand, right);
+                arm.Hand.rotation = Quaternion.Slerp(arm.Hand.rotation, wristRotation, weight);
+                return;
+            }
             if (transfer > 0f && leg.IsComplete)
             {
                 // Follow the loaded leg after the pelvis and boot have been solved.
@@ -1263,6 +1305,14 @@ namespace BarPromenade
             RotateBone(spine, Vector3.right, -input.ChestPitchDegrees * lowerShare);
             RotateBone(chest, Vector3.forward, input.ChestRollDegrees * (1f - lowerShare));
             RotateBone(chest, Vector3.right, -input.ChestPitchDegrees * (1f - lowerShare));
+
+            if (chest != null && head != null && Mathf.Abs(input.TurnLagDegrees) > .01f)
+            {
+                // Ribcage trails the change in facing while the gaze finds the turn first.
+                float lag = input.TurnLagDegrees * ikBlend;
+                chest.rotation = Quaternion.AngleAxis(-lag, Vector3.up) * chest.rotation;
+                head.rotation = Quaternion.AngleAxis(lag * 1.32f, Vector3.up) * head.rotation;
+            }
 
             // The arms swing in the actor's frame, never the bone's. An
             // imported upper-arm bone's local axes sit at whatever roll

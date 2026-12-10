@@ -96,7 +96,7 @@ namespace BarPromenade
         private Vector3 MedicineRecoilHeadAngles => Phase == BottlePhase.Recoiling ? RecoilHeadAngles(PhaseProgress) : Vector3.zero;
         internal bool CanQueueLastSip(InventoryItemId item) => isActiveAndEnabled &&
             DrinkContainerCatalog.IsLastSip(item) && GameSessionState.HasInventoryItem(item) &&
-            GameSessionState.IntoxicationLevel < IntoxicationStageRules.MaximumLevel && !SceneTransitionService.IsTransitioning;
+            GameSessionState.CanSwallowAlcohol && !SceneTransitionService.IsTransitioning;
 
         internal bool TryQueueLastSip(InventoryItemId item)
         {

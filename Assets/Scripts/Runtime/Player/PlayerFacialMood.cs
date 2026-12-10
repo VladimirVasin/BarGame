@@ -116,6 +116,7 @@ namespace BarPromenade
                     case PlayerRiseStage.Seated:
                         return PlayerFacialMood.Drowsy;
                     case PlayerRiseStage.SeatedToCrawl:
+                    case PlayerRiseStage.CrawlToSeat:
                         return PlayerFacialMood.Tense;
                     case PlayerRiseStage.Crawling:
                         return PlayerFacialMood.Grimace;

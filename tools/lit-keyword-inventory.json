@@ -220,6 +220,10 @@
       "sha256": "9975ac82f5a13000c128b8a773a7eb7e3551ced3449ceeb988540c2f7821405c",
       "review": "Reviewed: clones RuntimePrimitiveLit, enables straight-alpha transparency; inherited source changes require review."
     },
+    "Assets/Scripts/Runtime/Player/BlackoutPoppyDream.cs": {
+      "sha256": "e5f48adb6f75d66a1425729f56253cca715cef9af59c081fefd359bdb25ab86b",
+      "review": "The field floor enables FIELD_SOIL on its own BlackoutPoppy material."
+    },
     "Assets/Scripts/Runtime/Player3D/PlayerJacketClothSurface.cs": {
       "sha256": "752eae671255b80ecde3da9d3d3b70f480ad1718802677c280f46e48977c9166",
       "review": "Reviewed read-only normal-map keyword checks; no keyword mutation."
@@ -390,6 +394,9 @@
     "Assets/Scripts/Runtime/Inventory/InventoryItemModelFactory.cs": {
       "sha256": "b5a4e917aa1d936e21c08598fd832118b5847ca78570dad10447fa37b95c4d0e"
     },
+    "Assets/Scripts/Runtime/Player/BlackoutPoppyDream.cs": {
+      "sha256": "e5f48adb6f75d66a1425729f56253cca715cef9af59c081fefd359bdb25ab86b"
+    },
     "Assets/Scripts/Runtime/Player/HeroVomitResources.cs": {
       "sha256": "786351afbbcd599130886c1cacc259ac63c8eae5cddcf87f0ec07579ef4e7221"
     },
@@ -421,7 +428,7 @@
       "sha256": "0b055fa7c64dfb23110cbc79643f803edc48ffce81007ad418ca16beae69284a"
     },
     "Assets/Scripts/Runtime/Rendering/SceneCompositeRendererFeature.cs": {
-      "sha256": "863e74713e0eb788a3ed3ed884c04c25d2f73737ced13b4526c6312bde07fdf3"
+      "sha256": "874d2625b65e613a87bbeb91e2646ba238f52fbce27d0ea25c04ddb860fd155b"
     },
     "Assets/Scripts/Runtime/Rendering/SceneScreenSpaceReflectionScope.cs": {
       "sha256": "8a60876179e23d2a8c58f0a9dad8c3f6f14199053b77d8880d333a5f0042ecf6"
@@ -716,8 +723,11 @@
     "Assets/Resources/Shaders/DirectionalMetalLighting.hlsl": {
       "sha256": "cf22c29f89d4faaef68c81f8740762814a137b7f3cfdf506bba7fe7c6097fa8e"
     },
+    "Assets/Resources/Shaders/HeroStreetSoil.hlsl": {
+      "sha256": "8cef58660c51fc6bba1103248d5db8f47ed57bec93999909665ff9bd36de0836"
+    },
     "Assets/Resources/Shaders/Lit.shader": {
-      "sha256": "b319c56b1da0cd00ec35d8cb3cc7ee48522ea73b2a3b26fad53bb2fd98cb6ad3"
+      "sha256": "c6ba1a8e6120a37171ad24a981c1e442769159480f453e3e1c4ab059e333a2ed"
     },
     "Assets/Resources/Shaders/ProjectLitDirectionalLighting.hlsl": {
       "sha256": "c0746871ffba5b540fb110c8010afce48b7629eb864d37b1bd33c930fc63f6bd"

@@ -24,7 +24,7 @@ namespace BarPromenade
         public static bool CoordinatesEnabled { get; set; } = true;
         public string CoordinatesLabel { get; private set; } = string.Empty;
         internal string EnvironmentLabel { get; private set; } = string.Empty;
-        public bool ShouldRender => CoordinatesEnabled && isActiveAndEnabled &&
+        public bool ShouldRender => !GameSessionState.BlackoutPending && CoordinatesEnabled && isActiveAndEnabled &&
             !SceneTransitionService.IsTransitioning && !PauseMenuController.IsAnyPaused && !GameTimeScaleRuntime.IsPaused &&
             !BarMinigameModalLock.IsAnyLocked;
 

@@ -1091,7 +1091,7 @@ namespace BarPromenade
         /// its ground is the layout the map already holds, so an unwired
         /// controller in the City still teleports exactly as it always did.
         /// </summary>
-        private ICityMapTeleportGround EnsureCurrentAreaGround()
+        internal ICityMapTeleportGround EnsureCurrentAreaGround()
         {
             // The deferred configuration is what names the current area and
             // hands over its ground; without it an exterior would measure

@@ -66,13 +66,17 @@ namespace BarPromenade
             BaseTimeScale = value;
         }
 
-        public void SetIntoxicationLevel(float level)
+        public void SetIntoxicationLevel(float level) => SetIntoxicationLevel(level, 1f);
+
+        internal void SetIntoxicationLevel(float level, float worldTempoCeiling)
         {
             IntoxicationPerceptionProfile profile =
                 IntoxicationPerceptionRules.Evaluate(level);
             PerceptionIntensity = profile.Intensity;
             PerceptionPlaybackRate = profile.PlaybackRate;
-            IntoxicationTimeScale = profile.WorldTimeScale;
+            // Both effects describe an absolute world rate. The clock and the
+            // audio profile have their own time domains.
+            IntoxicationTimeScale = Math.Min(profile.WorldTimeScale, worldTempoCeiling);
         }
 
         public long AcquirePause()

@@ -78,7 +78,7 @@ namespace BarPromenade
         {
             get
             {
-                if (!GameSessionState.HasUnreadQuests ||
+                if (GameSessionState.BlackoutPending || !GameSessionState.HasUnreadQuests ||
                     JournalController.IsAnyOpen ||
                     (journal != null && journal.IsOpen) ||
                     BarMinigameModalLock.IsAnyLocked ||

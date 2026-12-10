@@ -34,6 +34,9 @@ namespace BarPromenade
         /// <summary>The authored seated-to-all-fours transfer; never a direct pose switch.</summary>
         SeatedToCrawl,
 
+        /// <summary>Reverse the grounded transfer to sit after a prone blackout landing.</summary>
+        CrawlToSeat,
+
         /// <summary>On all fours and told to go somewhere: crawling, hands alternating, as long as the key is held.</summary>
         Crawling,
 
@@ -142,10 +145,11 @@ namespace BarPromenade
             PlayerCrawlLimb leftKneeCrawl = default,
             PlayerCrawlLimb rightKneeCrawl = default,
             PlayerRiseRoute route = PlayerRiseRoute.AllFours,
-            float handOnKneeWeight = -1f)
+            float handOnKneeWeight = -1f, float headHold = 0f)
         {
             Stage = stage;
             Route = route;
+            HeadHold = headHold;
             LeftHandLift = Mathf.Max(0f, leftHandLift);
             RightHandLift = Mathf.Max(0f, rightHandLift);
             CrawlVelocityLocal = crawlVelocityLocal;
@@ -197,6 +201,7 @@ namespace BarPromenade
 
         public PlayerRiseStage Stage { get; }
         public PlayerRiseRoute Route { get; }
+        public float HeadHold { get; }
 
         /// <summary>How far through the current stage (<c>0..1</c>).</summary>
         public float StageProgress { get; }
@@ -474,8 +479,19 @@ namespace BarPromenade
         private PlayerRiseOutput transitionFrom;
         private bool supportTransition;
 
-        public PlayerRiseModel(int seed, float intoxication)
+        private readonly bool hungover;
+        private float standRequestedAt = -1f;
+        internal bool WaitingForStand => hungover && stage == PlayerRiseStage.Seated && standRequestedAt < 0f;
+
+        internal void RequestStand()
         {
+            if (WaitingForStand)
+                standRequestedAt = stageElapsed;
+        }
+
+        public PlayerRiseModel(int seed, float intoxication, bool hungover = false)
+        {
+            this.hungover = hungover;
             this.intoxication = Mathf.Clamp01(intoxication);
             var random = new System.Random(seed);
             stunSeconds = PlayerRiseRules.StunSeconds(this.intoxication, Unit(random));
@@ -494,6 +510,17 @@ namespace BarPromenade
             kneelingSeconds = PlayerRiseRules.KneelingSeconds(Unit(random));
             standingSeconds = PlayerRiseRules.StandingSeconds(Unit(random));
             wobblePhase = Unit(random) * Mathf.PI * 2f;
+            if (hungover)
+            {
+                // The clock has moved on. The effort of this rise belongs to the
+                // lost night even when the alcohol has already worn off.
+                slumpsPlanned = 1;
+                slumpAt[0] = .53f;
+                stirringSeconds *= 2.8f;
+                pushingUpSeconds *= 2.4f;
+                kneelingSeconds *= 1.9f;
+                standingSeconds *= 1.7f;
+            }
         }
 
         public PlayerRiseStage Stage => stage;
@@ -562,7 +589,7 @@ namespace BarPromenade
         }
 
         public bool HasDownedInput =>
-            downedInput.magnitude > PlayerRiseRules.CrawlDeadZone;
+            !hungover && downedInput.magnitude > PlayerRiseRules.CrawlDeadZone;
 
         /// <summary>The crawl's hand-swing phase, radians; the left hand swings forward over the first half turn.</summary>
         public float CrawlPhase => crawlPhase;
@@ -631,6 +658,12 @@ namespace BarPromenade
                     break;
 
                 case PlayerRiseStage.Seated:
+                    if (hungover)
+                    {
+                        if (standRequestedAt >= 0f && stageElapsed - standRequestedAt >= 1f)
+                            Enter(PlayerRiseStage.Kneeling);
+                        break;
+                    }
                     if (stageElapsed >= PlayerRiseRules.SeatedHoldSeconds(intoxication))
                     {
                         Enter(HasDownedInput
@@ -638,6 +671,11 @@ namespace BarPromenade
                             : PlayerRiseStage.Kneeling);
                     }
 
+                    break;
+
+                case PlayerRiseStage.CrawlToSeat:
+                    if (stageElapsed >= PlayerRiseRules.SeatedToCrawlSeconds)
+                        Enter(PlayerRiseStage.Seated);
                     break;
 
                 case PlayerRiseStage.SeatedToCrawl:
@@ -723,7 +761,7 @@ namespace BarPromenade
         {
             if (inSlump)
             {
-                slumpElapsed += deltaTime;
+                slumpElapsed += hungover ? deltaTime * .50f : deltaTime;
                 if (slumpElapsed >= PlayerRiseRules.SlumpSeconds)
                 {
                     inSlump = false;
@@ -747,6 +785,12 @@ namespace BarPromenade
             if (pushProgress >= 1f)
             {
                 pushProgress = 1f;
+                if (hungover && route == PlayerRiseRoute.AllFours)
+                {
+                    route = PlayerRiseRoute.Seated;
+                    Enter(PlayerRiseStage.CrawlToSeat);
+                    return;
+                }
                 Enter(route == PlayerRiseRoute.Seated
                     ? PlayerRiseStage.Seated
                     : (HasDownedInput ? PlayerRiseStage.Crawling : PlayerRiseStage.Kneeling));
@@ -859,7 +903,10 @@ namespace BarPromenade
                 target.LeftKneeCrawl,
                 target.RightKneeCrawl,
                 route,
-                Mathf.Lerp(from.HandOnKneeWeight, target.HandOnKneeWeight, blend));
+                Mathf.Lerp(from.HandOnKneeWeight, target.HandOnKneeWeight, blend),
+                hungover && stage == PlayerRiseStage.Seated
+                    ? Ease(stageElapsed / 1.35f) * (standRequestedAt < 0f ? 1f : 1f - Ease(stageElapsed - standRequestedAt))
+                    : 0f);
         }
 
         private static float Ease(float progress)
@@ -884,6 +931,7 @@ namespace BarPromenade
                 // they travel forward during the authored support transfer.
                 float seated = stage == PlayerRiseStage.SittingUp ? Ease(pushProgress) :
                     stage == PlayerRiseStage.Seated ? 1f :
+                    stage == PlayerRiseStage.CrawlToSeat ? Ease(stageElapsed / PlayerRiseRules.SeatedToCrawlSeconds) :
                     stage == PlayerRiseStage.SeatedToCrawl
                         ? 1f - Ease(stageElapsed / PlayerRiseRules.SeatedToCrawlSeconds) :
                     stage == PlayerRiseStage.Kneeling
@@ -933,7 +981,7 @@ namespace BarPromenade
                                      blendToProneTuck ? PlayerRiseRules.ProneTuckKey : PlayerRiseRules.BraceKey,
                                      PlayerRiseRules.AllFoursKey,
                                      Ease(pushProgress)) -
-                                 PlayerRiseRules.SlumpRetreatClip * shape;
+                                 PlayerRiseRules.SlumpRetreatClip * (hungover ? 1.50f : 1f) * shape;
                     return new PlayerRiseOutput(
                         stage,
                         pushProgress,
@@ -941,7 +989,7 @@ namespace BarPromenade
                         PlayerRiseRules.PushingUpShare * pushProgress,
                         clip,
                         1f,
-                        -PlayerRiseRules.SlumpDipMetres * shape,
+                        -PlayerRiseRules.SlumpDipMetres * (hungover ? 1.75f : 1f) * shape,
                         1f,
                         leftHand,
                         1f,
@@ -949,7 +997,7 @@ namespace BarPromenade
                         false,
                         leadFoot,
                         PlayerRiseStepPose.None,
-                        PlayerRiseRules.HeadLiftPeakDegrees * 0.5f * (1f - Ease(pushProgress)),
+                        PlayerRiseRules.HeadLiftPeakDegrees * 0.5f * (1f - Ease(pushProgress)) - (hungover ? 14f * shape : 0f),
                         Vector2.zero,
                         0f,
                         inSlump);
@@ -957,15 +1005,16 @@ namespace BarPromenade
 
                 case PlayerRiseStage.Seated:
                 case PlayerRiseStage.SeatedToCrawl:
+                case PlayerRiseStage.CrawlToSeat:
                 {
-                    bool transfer = stage == PlayerRiseStage.SeatedToCrawl;
+                    bool transfer = stage != PlayerRiseStage.Seated;
                     float p = Mathf.Clamp01(stageElapsed / (transfer
                         ? PlayerRiseRules.SeatedToCrawlSeconds
                         : PlayerRiseRules.SeatedHoldSeconds(intoxication)));
                     return new PlayerRiseOutput(
                         stage, p,
                         PlayerRiseRules.StirringShare + PlayerRiseRules.PushingUpShare,
-                        transfer ? Ease(p) : PlayerRiseRules.AllFoursKey,
+                        transfer ? (stage == PlayerRiseStage.CrawlToSeat ? 1f - Ease(p) : Ease(p)) : PlayerRiseRules.AllFoursKey,
                         1f, 0f,
                         1f, leftHand, 1f, rightHand,
                         false, leadFoot, PlayerRiseStepPose.None,

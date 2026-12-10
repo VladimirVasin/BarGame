@@ -8,6 +8,7 @@ shared shader is modified.
 """
 import argparse
 from pathlib import Path
+from world_lit_source import read_world_lit
 import uuid
 from surface_depth_normals import build_depth_normals
 
@@ -27,7 +28,7 @@ def outputs():
     if len(packages) != 1:
         raise ValueError("Expected one imported URP LitInput source")
     source_folder = packages[0].parent
-    shader = (SHADERS / "Lit.shader").read_text(encoding="utf-8")
+    shader = read_world_lit(SHADERS)
     # Warehouse supplies its own surface UV/roughness hooks and brush frame.
     # Both paths reuse DirectionalMetalLighting, never stack forward wrappers.
     shader = shader.replace('            #include "ProjectLitDirectionalLighting.hlsl"\n', '')

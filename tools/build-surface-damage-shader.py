@@ -9,6 +9,7 @@ layout. No source package is edited; --check detects upstream hook drift.
 import argparse
 import json
 from pathlib import Path
+from world_lit_source import read_world_lit
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,7 +162,7 @@ def outputs():
     package = json.loads((shaders.parent / "package.json").read_text(encoding="utf-8"))
     if package.get("version") != "17.7.0":
         raise ValueError("Review surface damage shader hooks against the imported URP version")
-    shader = (SHADERS / "Lit.shader").read_text(encoding="utf-8")
+    shader = read_world_lit(SHADERS)
     shader = shader[shader.index('Shader "'):]
     shader = once(shader, 'Shader "Bar Promenade/Lit"',
                   'Shader "Bar Promenade/Surface Damage Lit"')

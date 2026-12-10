@@ -355,6 +355,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             using var input = RetroUiInput.Begin();
             if (!IsOpen)
             {

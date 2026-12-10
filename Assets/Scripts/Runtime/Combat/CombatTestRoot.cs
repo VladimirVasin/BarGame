@@ -340,6 +340,7 @@ namespace BarPromenade
             CorpseDecay?.SetPaused(!pistolApplicationFocused || PauseMenuController.IsAnyPaused ||
                 GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning ||
                 DoorAmbush != null && DoorAmbush.IsActive);
+            if (IsInitialized && GameSessionState.BlackoutPending) AlcoholBlackout.Observe(Player.Motor, CameraFollow, null);
             BeginJournalFrame();
             if (!IsInitialized) return;
             UpdateHudInput();

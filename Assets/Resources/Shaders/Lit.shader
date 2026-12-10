@@ -209,6 +209,8 @@ Shader "Bar Promenade/Lit"
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "HeroStreetSoil.hlsl"
+            #define PROJECT_LIT_SURFACE_RESPONSE ApplyHeroStreetSoil
             #include "ProjectLitDirectionalLighting.hlsl"
             // Retain stock lighting before redirecting its forward PBR call.
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -360,7 +362,10 @@ Shader "Bar Promenade/Lit"
             // -------------------------------------
             // Includes
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "HeroStreetSoil.hlsl"
+            #define InitializeStandardLitSurfaceData HeroStreetGBufferSurface
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitGBufferPass.hlsl"
+            #undef InitializeStandardLitSurfaceData
             #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/GBufferOutputFormat.hlsl"
             ENDHLSL
         }

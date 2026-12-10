@@ -76,6 +76,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (!Visible || worldCamera == null)
             {
                 return;

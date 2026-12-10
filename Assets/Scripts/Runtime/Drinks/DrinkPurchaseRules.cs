@@ -129,6 +129,8 @@ namespace BarPromenade
                 lastAlcoholicDrink,
                 drinksConsumed);
 
+            int load = intoxication;
+            intoxication = Math.Min(load, IntoxicationStageRules.MaximumLevel);
             if (!BarDrinkCatalog.TryGetOffer(
                     drinkId,
                     out BarDrinkOffer offer))
@@ -145,7 +147,7 @@ namespace BarPromenade
 
             bool isAlcoholic = DrinkRules.IsAlcoholic(drinkId);
             if (isAlcoholic &&
-                intoxication >= IntoxicationStageRules.MaximumLevel)
+                load >= GameSessionState.BlackoutThreshold)
             {
                 return CreateFailure(
                     DrinkPurchaseStatus.MaximumIntoxication,
@@ -232,7 +234,7 @@ namespace BarPromenade
             }
 
             if (intoxication < 0 ||
-                intoxication > IntoxicationStageRules.MaximumLevel)
+                intoxication > GameSessionState.BlackoutThreshold)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(intoxication));

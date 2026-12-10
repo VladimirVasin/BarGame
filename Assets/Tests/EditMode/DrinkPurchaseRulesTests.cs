@@ -62,7 +62,7 @@ namespace BarPromenade.Tests.EditMode
             DrinkPurchaseResult result = DrinkPurchaseRules.Evaluate(
                 DrinkId.LightBeer,
                 100,
-                100,
+                GameSessionState.BlackoutThreshold,
                 DrinkId.Vodka,
                 5);
 
@@ -166,7 +166,7 @@ namespace BarPromenade.Tests.EditMode
                 () => DrinkPurchaseRules.Evaluate(
                     DrinkId.Water,
                     10,
-                    101,
+                    GameSessionState.BlackoutThreshold + 1,
                     DrinkId.None,
                     0));
             Assert.Throws<ArgumentOutOfRangeException>(

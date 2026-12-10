@@ -275,11 +275,12 @@ namespace BarPromenade
             PlayerCrawlLimb leftKneeCrawl = default,
             PlayerCrawlLimb rightKneeCrawl = default,
             PlayerRiseRoute route = PlayerRiseRoute.AllFours,
-            float handOnKneeWeight = -1f)
+            float handOnKneeWeight = -1f, float headHold = 0f)
         {
             Active = active;
             Stage = stage;
             Route = route;
+            HeadHold = headHold;
             LeftHandLift = Mathf.Max(0f, leftHandLift);
             RightHandLift = Mathf.Max(0f, rightHandLift);
             StageProgress = Mathf.Clamp01(stageProgress);
@@ -337,7 +338,7 @@ namespace BarPromenade
                 output.LeftKneeCrawl,
                 output.RightKneeCrawl,
                 output.Route,
-                output.HandOnKneeWeight);
+                output.HandOnKneeWeight, output.HeadHold);
         }
 
         /// <summary>How far each hand is held off the floor, metres (a crawl's swinging hand).</summary>
@@ -357,6 +358,7 @@ namespace BarPromenade
         public bool Active { get; }
         public PlayerRiseStage Stage { get; }
         public PlayerRiseRoute Route { get; }
+        public float HeadHold { get; }
         public float LeftHandWeight { get; }
         public Vector2 LeftHandOffsetLocal { get; }
         public float RightHandWeight { get; }

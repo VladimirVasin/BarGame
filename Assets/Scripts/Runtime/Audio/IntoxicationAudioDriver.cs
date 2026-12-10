@@ -47,6 +47,11 @@ namespace BarPromenade
             return instance;
         }
 
+        internal static void ForgetPreviousPlace()
+        {
+            if (instance != null) instance.ClearHistory();
+        }
+
         public static void ResetSession()
         {
             if (instance == null)

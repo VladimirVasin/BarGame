@@ -6,6 +6,7 @@ Forward and DepthNormals apply the surface layers.
 Run --check after a URP or Lit upgrade. No Unity/package cache is modified.
 """
 from pathlib import Path
+from world_lit_source import read_world_lit
 import argparse
 import uuid
 from surface_depth_normals import build_depth_normals
@@ -21,7 +22,7 @@ def replace_once(text, old, new):
 
 
 def outputs():
-    shader = (SHADERS / "Lit.shader").read_text(encoding="utf-8")
+    shader = read_world_lit(SHADERS)
     shader = shader[shader.index('Shader "'):]
     shader = replace_once(shader, 'Shader "Bar Promenade/Lit"',
                           'Shader "Bar Promenade/Layered Ground"')

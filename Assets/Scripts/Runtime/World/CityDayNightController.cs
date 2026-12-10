@@ -21,6 +21,7 @@ namespace BarPromenade
         private int appliedDayIndex = int.MinValue;
         private int appliedMinute = int.MinValue;
         private bool hasAppliedSample;
+        private bool eclipseApplied;
 
         public bool IsInitialized => night != null;
         public int AppliedDayIndex => appliedDayIndex;
@@ -160,7 +161,23 @@ namespace BarPromenade
 
         private void Update()
         {
-            ApplyCurrentTime();
+            float eclipse = AlcoholBlackout.CityLightFor(sceneCamera);
+            ApplyCurrentTime(eclipseApplied && eclipse <= 0f);
+            eclipseApplied = eclipse > 0f;
+            if (!eclipseApplied) return;
+            Light sun = RenderSettings.sun;
+            if (sun != null)
+            {
+                sun.color = Color.Lerp(CurrentSample.DirectionalLightColor, new Color(1f,.085f,.045f), eclipse);
+                sun.intensity = Mathf.Lerp(CurrentSample.DirectionalLightIntensity, 1.65f, eclipse);
+                sun.transform.rotation = Quaternion.Slerp(sun.transform.rotation,
+                    Quaternion.LookRotation(-AlcoholBlackout.CitySunDirection), eclipse);
+            }
+            SceneAmbientLight.Apply(Color.Lerp(CurrentSample.AmbientLightColor, new Color(.49f,.075f,.069f), eclipse), true);
+            ApplySkyFog(sceneCamera, CurrentSample.NightFactor);
+            Color haze = Color.Lerp(RenderSettings.fogColor, new Color(.48f,.062f,.057f), eclipse);
+            RenderSettings.fogColor = haze;
+            sceneCamera.backgroundColor = haze;
         }
     }
 }

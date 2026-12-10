@@ -151,7 +151,7 @@ namespace BarPromenade.Tests.PlayMode
             MaximumIntoxicationFailure_LeavesOpenAndDoesNotDebit()
         {
             GameSessionState.UpdateDrinkingProgress(
-                100,
+                GameSessionState.BlackoutThreshold,
                 DrinkId.RedWine,
                 3);
             int offerIndex = FindFirstAlcoholicOffer();

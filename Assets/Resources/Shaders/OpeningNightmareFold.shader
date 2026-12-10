@@ -15,7 +15,7 @@ Shader "Bar Promenade/Opening Nightmare Fold"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Fold, _SkyEye, _EclipseDisc;
-                float _RidgeLift, _CoronaPhase, _ValleyGlow;
+                float _RidgeLift, _CoronaPhase, _ValleyGlow, _StreetEclipse;
                 float4x4 _VillageFrame;
                 float4 _SkyTracks[8];
             CBUFFER_END
@@ -221,7 +221,23 @@ Shader "Bar Promenade/Opening Nightmare Fold"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 float2 uv = input.texcoord;
-                float depth = LinearEyeDepth(SampleSceneDepth(uv), _ZBufferParams);
+                float rawDepth = SampleSceneDepth(uv);
+                float depth = LinearEyeDepth(rawDepth, _ZBufferParams);
+                if (_StreetEclipse > 0)
+                {
+                    half3 scene = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv).rgb;
+                    if (abs(rawDepth - UNITY_RAW_FAR_CLIP_VALUE) < .000001)
+                    {
+                        float3 farPoint = ComputeWorldSpacePosition(uv, UNITY_RAW_FAR_CLIP_VALUE, UNITY_MATRIX_I_VP);
+                        float3 ray = normalize(farPoint - _WorldSpaceCameraPos);
+                        half3 sky = lerp(scene, half3(.23,.021,.027), .78*_StreetEclipse);
+                        half3 corona = EclipseSky(sky, ray, .45, .65);
+                        return half4(lerp(sky, corona, smoothstep(.16,.93,_StreetEclipse)), 1);
+                    }
+                    // Scatter across distant blocks; near surfaces are lit by the directional source.
+                    return half4(lerp(scene, half3(.26,.024,.033),
+                        _StreetEclipse*.42*smoothstep(12,90,depth)), 1);
+                }
                 float2 radial = uv - 0.5;
                 float peripheral = smoothstep(0.045, 0.40, length(radial));
                 float moving = smoothstep(2.0, 8.0, depth) * peripheral;

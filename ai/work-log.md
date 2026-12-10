@@ -3,17 +3,23 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-11
+
+The city eclipse follows the longer walks. The field camera blooms highlights as both arms rest on soil. Wake clears worn and held inventory selections together and applies the next look. Seated palms face the temples, elbows hang low. `BlackoutTempoThroughWake` checks arm contact, rendered bloom, retained bottle and empty hand after E. `PoppyDreamHasContinuousSoil` samples the exposed loam. `BlackoutWakeAdvancesAppearanceOnceAcrossCheckpoint` covers the cap and repeat restores.
+
 ## 2026-12-10
+
+`AlcoholBlackoutFromBarToStreet`, `BlackoutFocusFollowsHero`, `HangoverRiseFailsOnceOnPlantedHands`. HUD off, hollow mix. `BlackoutTempoThroughWake` checks framing/E.
 
 Fleeing children pass walkers. Adults backpedal or shove with both hands and recover. `FleeingChildPassesAnotherWalkerOnClearSide`, `CityAdultScoldsAndBacksAwayFacingTheHero`, `StreetImpulseAddsToVelocityAndLosesMomentumOnContactWithWall`.
 
-Pawnshop confirms the $24 player or $18 chest light sale. The receipt lease hides the hero. `PAWNSHOP FINDS FBX CONTACTS OK` and `Pawnshop_PurchasesAndInventoryScroll` verified export, cancel, sale, repeat refusal and wheel paging. Shop, quote, receipt and inventory frames reviewed.
+Pawnshop confirms the $24 player or $18 chest light. Receipt hides hero. `PAWNSHOP FINDS FBX CONTACTS OK`, `Pawnshop_PurchasesAndInventoryScroll` checked export, cancel, sale, repeat refusal and wheel paging. Reviewed shop, quote, receipt and inventory.
 
-Sealed $8 kiosk packs. `RIDGE KIOSK AND STOCK MODELS OK`, `LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets` verified the model, labels, placement, sale, receipt clearance and restored focus.
+Sealed $8 kiosk packs. `RIDGE KIOSK AND STOCK MODELS OK`, `LiveCity_KioskMenuUsesOneEntryAndFiveFocusedTargets` checked model, labels, placement, sale, receipt clearance and focus.
 
 Street smoking uses the balcony props, hand contacts and wind-driven exhale over live gait. Ignition debits the checkpointed pack. The flick inherits movement and resumes a deferred interaction. `LiveCity_SmokesWhileWalkingAndDiscardsOnce` verified purchase, ignition debit, paused burn, held draws, moving release, ground contact and one-press kiosk handoff. Ignition, exhale and release frames reviewed.
 
-Pack tile, details and inspection show stock. `LiveCity_SmokesWhileWalkingAndDiscardsOnce` also verified wheel and thumb scrolling without selection changes, click selection, longer right-hand bench draws, standing, early discard and one-press bottle stow at its current fill. Pack and seated contact frames reviewed.
+It covered pack stock, wheel/thumb scroll, click selection, seated right-hand draws, standing, early discard and one-press bottle stow at current fill. Reviewed pack and bench contacts.
 
 `LiveCity_EatsTwoKioskPiesFromInventory` bought and ate both pies by mouse on the Ridge. `InventoryEatsSecondPieAtZeroHunger` covered the returning scarf. `InventoryEatsPieWithOccupiedHands` covers direct use when the rig is busy.
 

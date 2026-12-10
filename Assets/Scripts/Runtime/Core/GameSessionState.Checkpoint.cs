@@ -23,7 +23,9 @@ namespace BarPromenade
             internal readonly HomeArrivalKind HomeArrival;
             internal readonly bool HomeSleepAppearanceActive;
             internal readonly AlpineVillageArrivalKind AlpineVillageArrival;
-            internal readonly int IntoxicationLevel;
+            internal readonly int AlcoholLoad, StreetSoiling;
+            internal readonly BlackoutWake Wake;
+            internal readonly int BlackoutAppearanceSteps;
             internal readonly int HeroCorruptionDose;
             internal readonly bool HeroMouthSoiled;
             internal readonly bool ScarfRestingLowered;
@@ -72,7 +74,10 @@ namespace BarPromenade
                 HomeArrival = GameSessionState.HomeArrival;
                 HomeSleepAppearanceActive = GameSessionState.HomeSleepAppearanceActive;
                 AlpineVillageArrival = GameSessionState.AlpineVillageArrival;
-                IntoxicationLevel = GameSessionState.IntoxicationLevel;
+                AlcoholLoad = GameSessionState.AlcoholLoad;
+                StreetSoiling = GameSessionState.StreetSoiling;
+                Wake = blackoutWake;
+                BlackoutAppearanceSteps = blackoutAppearanceSteps;
                 HeroCorruptionDose = GameSessionState.HeroCorruptionDose;
                 HeroMouthSoiled = GameSessionState.HeroMouthSoiled;
                 ScarfRestingLowered = GameSessionState.ScarfRestingLowered;
@@ -146,7 +151,10 @@ namespace BarPromenade
             HomeArrival = saved.HomeArrival;
             HomeSleepAppearanceActive = saved.HomeSleepAppearanceActive;
             AlpineVillageArrival = saved.AlpineVillageArrival;
-            IntoxicationLevel = saved.IntoxicationLevel;
+            AlcoholLoad = saved.AlcoholLoad;
+            StreetSoiling = saved.StreetSoiling;
+            blackoutWake = saved.Wake;
+            blackoutAppearanceSteps = saved.BlackoutAppearanceSteps;
             HeroCorruptionDose = saved.HeroCorruptionDose;
             HeroMouthSoiled = saved.HeroMouthSoiled;
             ScarfRestingLowered = saved.ScarfRestingLowered;

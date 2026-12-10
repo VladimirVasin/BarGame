@@ -69,7 +69,7 @@ namespace BarPromenade
             runtime.AdoptExternalBaseline();
             runtime.presentationLevel = Mathf.Clamp(level, 0f, 100f);
             if (synchronizeAudio) runtime.SetAudioLevel(runtime.presentationLevel);
-            runtime.state.SetIntoxicationLevel(level);
+            runtime.RefreshWorldTempo();
             runtime.Apply();
         }
 
@@ -124,7 +124,7 @@ namespace BarPromenade
             state = new GameTimeScaleState(Time.timeScale, Time.fixedDeltaTime);
             presentationLevel = GameSessionState.IntoxicationLevel;
             SetAudioLevel(presentationLevel);
-            state.SetIntoxicationLevel(presentationLevel);
+            RefreshWorldTempo();
             DontDestroyOnLoad(gameObject);
             Apply();
             gameObject.AddComponent<DebugTimeControls>();
@@ -145,9 +145,12 @@ namespace BarPromenade
                     1f - Mathf.Exp(-deltaTime / AudioResponseSeconds));
                 SetAudioLevel(Mathf.Abs(next - target) <= 0.001f ? target : next);
             }
-            state.SetIntoxicationLevel(presentationLevel);
+            RefreshWorldTempo();
             Apply();
         }
+
+        private void RefreshWorldTempo() =>
+            state.SetIntoxicationLevel(presentationLevel, AlcoholBlackout.WorldTempoCeiling);
 
         private void SetAudioLevel(float level)
         {

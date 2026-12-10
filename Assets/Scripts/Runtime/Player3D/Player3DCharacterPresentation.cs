@@ -365,6 +365,7 @@ namespace BarPromenade
         public float FootIkBlend => layer.IkBlend;
 
         /// <summary>The pelvis offset the leg layer applied this frame.</summary>
+        internal BlackoutBodyPose BlackoutPose { get; set; }
         public float PelvisDrop => layer.LastPelvisDrop;
 
         /// <summary>Test seam: the late procedural layer itself, for diagnostics that read its per-foot state.</summary>
@@ -838,7 +839,7 @@ namespace BarPromenade
                     clipName = "Down" + side;
                     break;
                 case PlayerFallAnimationPhase.Rising:
-                    clipName = risePose.Stage == PlayerRiseStage.SeatedToCrawl
+                    clipName = risePose.Stage == PlayerRiseStage.SeatedToCrawl || risePose.Stage == PlayerRiseStage.CrawlToSeat
                         ? "RiseSeatedToCrawl" + side
                         : (risePose.Route == PlayerRiseRoute.Seated ? "RiseSeated" : "Rise") + side;
                     break;
@@ -1170,6 +1171,19 @@ namespace BarPromenade
 
                 return Vector3.SignedAngle(parentForward, headForward, axis);
             }
+        }
+
+        // Imported bone axes differ from the actor's axes. Reuse the rest-pose
+        // calibration so a turn of the actual head also turns its field of focus.
+        internal bool TryGetSightline(out Ray gaze)
+        {
+            if (headPitchProbeCaptured && headBone != null)
+            {
+                gaze = new Ray(headBone.position, headBone.TransformDirection(headPitchProbeHeadForward));
+                return true;
+            }
+            gaze = default;
+            return false;
         }
 
         private void CaptureHeadPitchProbeFrame()
@@ -1791,6 +1805,8 @@ namespace BarPromenade
                             !ragdollPoseActive &&
                             !risePose.Active;
             Vector3? focus = HasOwnedAttention ? ownedAttentionFocus : attentionFocus;
+            if (headFree && BlackoutPose.SkyDirection.sqrMagnitude > .5f)
+                focus = headBone.position + BlackoutPose.SkyDirection * 100f;
             bool allowed = headFree && focus.HasValue;
             // The bout's head-down is deliberately NOT under headFree: a
             // modal clip, an interaction handoff and the rise all keep
@@ -2067,6 +2083,11 @@ namespace BarPromenade
             float torsoPitch = torsoPitchFilter.Advance(
                 balancePose.TorsoPitchDegrees * modelWeight,
                 deltaTime);
+            var blackout = BlackoutPose;
+            modelRoll += blackout.Lean * 19f;
+            torsoRoll += blackout.Lean * 8f;
+            modelPitch += blackout.Buckle * 15f;
+            torsoPitch += blackout.Buckle * 16f;
             modelPitch += RoadBrace.z * 14f;
             modelRoll -= RoadBrace.x * 14f;
             lastModelRoll = modelRoll + torsoRoll;
@@ -2096,6 +2117,8 @@ namespace BarPromenade
             // The cold mask owns a closed hand-to-shoulder contact. Fade the
             // ambient arm spread out as it takes hold; protective reaches
             // release the mask and recover the ordinary balance pose.
+            armSpread += blackout.Catch * 24f;
+            armForward += blackout.Buckle * 21f;
             armSpread += RoadBrace.magnitude * 22f;
             armSpread *= 1f - coldArmWeight;
             armLean *= 1f - coldArmWeight;
@@ -2210,7 +2233,7 @@ namespace BarPromenade
             float crouch = crouchFilter.Advance(
                 intoxicationAmount * IntoxicationCrouchMetres +
                 balancePose.CrouchMetres * modelWeight +
-                vomitPose.CrouchMetres,
+                vomitPose.CrouchMetres + blackout.Buckle * .21f,
                 deltaTime);
 
             // The bout's hands on the knees. The balance model's brace
@@ -2230,6 +2253,11 @@ namespace BarPromenade
             // pelvis rolls over the wide stance. Gated by the model's
             // weight like the rest of its pose.
             PlayerDrunkGaitPose gait = balancePose.Gait;
+            // Only the unweighted boot swings out to catch him. The solver keeps a
+            // planted boot and any model-owned corrective step on their live support.
+            Vector2 catchStep = new Vector2(.16f, -.09f) * blackout.Catch;
+            Vector2 leftCatch = blackout.Lean < 0f ? new Vector2(-catchStep.x, catchStep.y) * (1f - footPlantLeft) : Vector2.zero;
+            Vector2 rightCatch = blackout.Lean > 0f ? catchStep * (1f - footPlantRight) : Vector2.zero;
             layer.Apply(
                 new Player3DProceduralLayerInput(
                     true,
@@ -2259,16 +2287,17 @@ namespace BarPromenade
                     vomitPose.TorsoPitchDegrees,
                     leftReach,
                     rightReach,
-                    gait.LeftFootOffsetLocal * modelWeight,
-                    gait.RightFootOffsetLocal * modelWeight,
+                    gait.LeftFootOffsetLocal * modelWeight + leftCatch,
+                    gait.RightFootOffsetLocal * modelWeight + rightCatch,
                     gait.LeftFootYawDegrees * modelWeight,
                     gait.RightFootYawDegrees * modelWeight,
                     gait.LeftFootLift * modelWeight,
                     gait.RightFootLift * modelWeight,
                     handToMouth,
                     gaitElbowFlexDegrees: 13f * transitionArms,
-                    gaitHeadLiftDegrees: .6f * transitionPitch -
-                        14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight),
+                    gaitHeadLiftDegrees: .6f * transitionPitch - blackout.Buckle * 11f -
+                        14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
+                    turnLagDegrees: blackout.TurnLag * 14f),
                 deltaTime);
         }
 
@@ -2400,7 +2429,7 @@ namespace BarPromenade
                     risePose.LegsWeight,
                     floorSupport: PalmSupportWeight(),
                     thighSide: risePose.KneeSide,
-                    handOnThigh: risePose.HandOnKneeWeight),
+                    handOnThigh: risePose.HandOnKneeWeight, headHold: risePose.HeadHold),
                 deltaTime);
         }
 
@@ -2489,6 +2518,9 @@ namespace BarPromenade
                 case PlayerRiseStage.Kneeling:
                 case PlayerRiseStage.SeatedToCrawl:
                     weight = 1f - Mathf.SmoothStep(0f, 1f, risePose.StageProgress * 3f);
+                    break;
+                case PlayerRiseStage.CrawlToSeat:
+                    weight = Mathf.SmoothStep(0f, 1f, (risePose.StageProgress - .66f) * 3f);
                     break;
                 default:
                     return 0f;
@@ -2768,6 +2800,7 @@ namespace BarPromenade
             bool gathering = risePose.Stage == PlayerRiseStage.Stirring ||
                              (placingPalm && risePose.StageProgress < 0.55f) ||
                              risePose.Stage == PlayerRiseStage.SeatedToCrawl ||
+                             risePose.Stage == PlayerRiseStage.CrawlToSeat ||
                              (risePose.Stage == PlayerRiseStage.SittingUp && risePose.StageProgress < 0.7f);
             if (gathering && !plantedFromTuck)
             {

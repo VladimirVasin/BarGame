@@ -111,6 +111,7 @@ namespace BarPromenade
 
         protected virtual void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (!Visible || Event.current.type != EventType.Repaint)
             {
                 return;

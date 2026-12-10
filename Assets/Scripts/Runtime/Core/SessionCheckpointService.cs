@@ -66,7 +66,7 @@ namespace BarPromenade
 
         internal static void DestinationReady(string scene)
         {
-            if (!IsGameplay(scene)) return;
+            if (!IsGameplay(scene) || AlcoholBlackout.CrossingScene) return;
             PlayerMotor motor = FindPlayer(scene);
             if (motor == null) return;
             if (IsRestoringScene(scene))

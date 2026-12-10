@@ -1656,7 +1656,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   scatter with cached wrapped rows. Sobriety restores; menu auditions stay dry.
   `IntoxicationPerceptionRules` maps the
   alcohol percentage through `A = (exp(4.5 L/100)-1)/(exp(4.5)-1)`; world
-  motion follows `1-0.12 A`, bounded at `0.88`. The persistent
+  motion follows `1-0.12 A` to 0.88. Cuts reach 0.75. Seated, the lone bottom E prompt waits. The persistent
   `GameTimeScaleRuntime` owns the status/world ramp and a separate persistent
   audio level: exponential easing with `0.7 s` unpaused real-time constant,
   retained across player/scene rebinds. VHS, music and speech use its cached
@@ -2211,7 +2211,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Eat always accepts a pie, including with occupied hands. Alcohol relieves stress. Vodka:LMB click1;hold at mouth for successive
   swallows,lowers on release/empty/refusal. Full500ml=15×33/34ml,four servings;
   Vodka+24/serving,nominal96/full bottle before recovery/cap;Home100ml.
-  IDs/fills persist,max100refuses without spending;dose also feeds decay.
+  IDs/fills persist; load 120, HUD/stages cap at 100. Steps widen, edges blur. Lids skip minutes, then hours. City reddens under the black sun. Arms rest on soil among poppies; bloom softens hand, body and face against black. Street sound returns first. Wake clears equipment, keeps the items and adds one decay look (max seven). His first push fails; he sits until E. A shower clears soil. Each dose feeds decay.
   Pistol-path draw/stow owns jacket;left front arc opens/closes cap before stow.
   Same rig/grip/scarf;DrinkGulp once/swallow. Equipment layer above gait or
   bench/chair/sofa/game/counter+bus keeps parent root/pelvis/legs/camera;

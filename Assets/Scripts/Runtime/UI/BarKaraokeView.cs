@@ -49,6 +49,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (!IsOpen || PauseMenuController.IsAnyPaused) return;
             if (labelStyle == null)
             {

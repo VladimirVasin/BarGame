@@ -14,6 +14,7 @@ Shader "Bar Promenade/City Sewer Discharge"
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             struct Attributes { float3 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };

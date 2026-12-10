@@ -7,6 +7,7 @@ namespace BarPromenade.Rendering
 {
     internal sealed class OpeningNightmareFoldPass : ScriptableRenderPass
     {
+        private static readonly int StreetEclipse = Shader.PropertyToID("_StreetEclipse");
         private static readonly int Fold = Shader.PropertyToID("_Fold");
         private static readonly int SkyEye = Shader.PropertyToID("_SkyEye");
         private static readonly int VillageFrame = Shader.PropertyToID("_VillageFrame");
@@ -22,7 +23,7 @@ namespace BarPromenade.Rendering
             public TextureHandle Source;
             public Material Material;
             public Vector4 Settings, SkyEye, EclipseDisc;
-            public float RidgeLift, CoronaPhase, ValleyGlow;
+            public float RidgeLift, CoronaPhase, ValleyGlow, StreetEclipse;
             public Vector4[] SkyTracks;
             public Matrix4x4 VillageFrame;
         }
@@ -36,7 +37,8 @@ namespace BarPromenade.Rendering
         public override void RecordRenderGraph(RenderGraph graph, ContextContainer frame)
         {
             var camera = frame.Get<UniversalCameraData>().camera;
-            if (!OpeningNightmareStage.TryGetFold(camera, out Vector4 settings)) return;
+            float eclipse = AlcoholBlackout.CitySkyFor(camera);
+            if (!OpeningNightmareStage.TryGetFold(camera, out Vector4 settings) && eclipse <= 0f) return;
             var resources = frame.Get<UniversalResourceData>();
             if (resources.isActiveTargetBackBuffer || !resources.cameraDepthTexture.IsValid()) return;
             if (material == null)
@@ -53,18 +55,30 @@ namespace BarPromenade.Rendering
                 data.Source = source;
                 data.Material = material;
                 data.Settings = settings;
-                data.SkyTracks = OpeningNightmareStage.SkyTracks;
-                OpeningNightmareStage.GetSkyFrame(camera, out data.VillageFrame, out data.SkyEye, out data.RidgeLift);
-                data.EclipseDisc = OpeningNightmareStage.EclipseDisc(data.SkyEye);
-                data.CoronaPhase = OpeningNightmareStage.CoronaPhase;
-                data.ValleyGlow = OpeningNightmareStage.ValleyGlow(data.SkyEye);
+                data.StreetEclipse = eclipse;
+                if (eclipse > 0f)
+                {
+                    Vector3 sun = AlcoholBlackout.CitySunDirection;
+                    data.EclipseDisc = new Vector4(sun.x, sun.y, sun.z, .093f);
+                    data.CoronaPhase = AlcoholBlackout.CoronaPhase;
+                    data.SkyEye = Vector4.zero;
+                }
+                else
+                {
+                    data.SkyTracks = OpeningNightmareStage.SkyTracks;
+                    OpeningNightmareStage.GetSkyFrame(camera, out data.VillageFrame, out data.SkyEye, out data.RidgeLift);
+                    data.EclipseDisc = OpeningNightmareStage.EclipseDisc(data.SkyEye);
+                    data.CoronaPhase = OpeningNightmareStage.CoronaPhase;
+                    data.ValleyGlow = OpeningNightmareStage.ValleyGlow(data.SkyEye);
+                }
                 pass.UseTexture(source);
                 pass.UseTexture(resources.cameraDepthTexture);
                 pass.SetRenderAttachment(output, 0, AccessFlags.WriteAll);
                 pass.SetRenderFunc(static (Data d, RasterGraphContext ctx) =>
                 {
                     d.Material.SetVector(Fold, d.Settings);
-                    d.Material.SetVectorArray(Tracks,d.SkyTracks);
+                    d.Material.SetFloat(StreetEclipse, d.StreetEclipse);
+                    if (d.StreetEclipse <= 0f) d.Material.SetVectorArray(Tracks,d.SkyTracks);
                     d.Material.SetMatrix(VillageFrame, d.VillageFrame);
                     d.Material.SetVector(SkyEye, d.SkyEye);
                     d.Material.SetFloat(RidgeLift, d.RidgeLift);

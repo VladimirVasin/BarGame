@@ -15,7 +15,7 @@ namespace BarPromenade
 
         public bool Visible { get; private set; }
         public bool IsVisible => Visible;
-        public bool ShouldRender => Visible && !PauseMenuController.IsAnyPaused && !SceneTransitionService.IsTransitioning;
+        public bool ShouldRender => !GameSessionState.BlackoutPending && Visible && !PauseMenuController.IsAnyPaused && !SceneTransitionService.IsTransitioning;
         public int PaidAmount { get; private set; }
         public int RemainingBalance { get; private set; }
         public int NotificationCount { get; private set; }

@@ -7,6 +7,7 @@ layout. --check detects project Lit/URP changes; no package source is edited.
 """
 import argparse
 from pathlib import Path
+from world_lit_source import read_world_lit
 import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +26,7 @@ def outputs():
     if len(packages) != 1:
         raise ValueError("Expected one imported URP LitInput source")
     source_folder = packages[0].parent
-    shader = (SHADERS / "Lit.shader").read_text(encoding="utf-8")
+    shader = read_world_lit(SHADERS)
     shader = shader[shader.index('Shader "'):]
     shader = once(shader, 'Shader "Bar Promenade/Lit"',
                   'Shader "Bar Promenade/Mothers House Surface"')

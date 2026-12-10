@@ -926,7 +926,7 @@ namespace BarPromenade
             LastRenderedBubbleCount = 0;
             LastRenderedScatteredBubbleCount = 0;
             LastRenderedMaximumScatterRows = 0;
-            if (!RenderEnabled || worldCamera == null)
+            if (GameSessionState.BlackoutPending || !RenderEnabled || worldCamera == null)
             {
                 return;
             }

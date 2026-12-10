@@ -72,6 +72,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (!ShouldRender || Event.current.type != EventType.Repaint)
             {
                 return;

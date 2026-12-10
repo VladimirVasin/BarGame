@@ -44,7 +44,7 @@ namespace BarPromenade
         public bool IsBound => controller != null;
 
         public bool ShouldRender =>
-            controller != null &&
+            !GameSessionState.BlackoutPending && controller != null &&
             (controller.IsBoutActive || controller.IsVerdictShowing);
 
         public void Bind(

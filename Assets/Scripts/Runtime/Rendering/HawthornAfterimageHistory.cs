@@ -20,6 +20,8 @@ namespace BarPromenade.Rendering
         private Quaternion previousRotation;
         private int sourceWidth, sourceHeight;
         private TextureHandle imported;
+        private bool blackoutHistory;
+        internal float CueTime { get; private set; }
         internal int CaptureCount { get; private set; }
         internal float AgeSeconds { get; private set; }
         internal float Strength { get; private set; }
@@ -34,9 +36,14 @@ namespace BarPromenade.Rendering
             parameters = Vector4.zero;
             imported = default;
             capturePending = false;
-            if (pulse.x <= 0f || camera == null) return default;
+            Vector4 blackout = AlcoholBlackout.Lens(camera);
+            bool useBlackout = blackout.x > 0f;
+            if (blackoutHistory != useBlackout) Clear();
+            blackoutHistory = useBlackout;
+            CueTime = useBlackout ? blackout.w : pulse.w;
+            if ((!useBlackout && pulse.x <= 0f) || camera == null) return default;
             if (!GraphicsEffectsSettings.IntoxicationLensFxEnabled ||
-                !HawthornHealingPulse.IsPaused && CounterMenuInput.IsBlockedByOtherUi())
+                !useBlackout && !HawthornHealingPulse.IsPaused && CounterMenuInput.IsBlockedByOtherUi())
             {
                 Clear();
                 return default;
@@ -62,7 +69,7 @@ namespace BarPromenade.Rendering
             if (newCue || cut || sourceWidth != size.x || sourceHeight != size.y)
             {
                 valid = false;
-                capturedAt = pulse.w;
+                capturedAt = CueTime;
                 AgeSeconds = Strength = 0f;
                 if (newCue) CaptureCount = 0;
             }
@@ -75,9 +82,11 @@ namespace BarPromenade.Rendering
             previousFov = camera.fieldOfView;
             poseValid = true;
             imported = graph.ImportTexture(texture);
-            AgeSeconds = valid ? Mathf.Max(0f, pulse.w - capturedAt) : 0f;
+            AgeSeconds = valid ? Mathf.Max(0f, CueTime - capturedAt) : 0f;
             capturePending = !HawthornHealingPulse.IsPaused && (!valid || AgeSeconds >= CaptureIntervalSeconds);
-            Strength = valid ? EvaluateStrength(pulse.w, AgeSeconds) : 0f;
+            Strength = !valid ? 0f : useBlackout
+                ? blackout.x * .75f * Smooth(AgeSeconds / .09f) * (1f - Smooth((AgeSeconds - .30f) / .18f))
+                : EvaluateStrength(pulse.w, AgeSeconds);
             parameters = new Vector4(Strength, AgeSeconds,
                 (CaptureCount & 1) == 0 ? -1f : 1f, pulse.w);
             return valid ? imported : default;

@@ -16,7 +16,7 @@ namespace BarPromenade
 
         public bool Visible { get; set; } = true;
         public bool ShouldRender =>
-            Visible && GameSessionState.IntoxicationLevel > 0;
+            !GameSessionState.BlackoutPending && Visible && GameSessionState.IntoxicationLevel > 0;
         public IntoxicationStage CurrentStage =>
             IntoxicationStageRules.GetStage(
                 GameSessionState.IntoxicationLevel);

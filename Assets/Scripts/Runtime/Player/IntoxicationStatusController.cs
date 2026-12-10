@@ -362,6 +362,8 @@ namespace BarPromenade
                 return;
             }
 
+            if (GameSessionState.BlackoutPending)
+                AlcoholBlackout.Observe(motor, cameraFollow, this);
             float deltaTime = GameTimeScaleRuntime.CalendarDeltaTime;
             if (!SceneTransitionService.IsTransitioning &&
                 !BarMinigameModalLock.IsAnyLocked &&
@@ -392,7 +394,7 @@ namespace BarPromenade
             // After the drunk pose, so the nausea's hand lands on top of
             // it in the presentation's late pass this same frame. While
             // he is being sick the clock's gate stays closed and rearms.
-            nausea?.Tick(
+            if (!GameSessionState.BlackoutPending) nausea?.Tick(
                 deltaTime,
                 IsFalling,
                 IsStaggering,
@@ -515,7 +517,7 @@ namespace BarPromenade
                 return;
             }
 
-            bool externallyBlocked =
+            bool externallyBlocked = GameSessionState.BlackoutPending ||
                 SceneTransitionService.IsTransitioning ||
                 BarMinigameModalLock.IsAnyLocked ||
                 motor == null ||
@@ -599,6 +601,7 @@ namespace BarPromenade
                         riseModel = CreateRiseModel();
                     }
 
+                    if (AlcoholBlackout.HoldsLyingPose) break;
                     UpdateTwitch(deltaTime);
                     riseModel.Advance(deltaTime, BuildRiseInput());
                     if (riseModel.Stage >= PlayerRiseStage.Stirring)
@@ -760,7 +763,7 @@ namespace BarPromenade
                 PlayerBalanceRules.EpisodeSeed(
                     GameSessionState.CitySeed,
                     episodeSequence) ^ RiseSeedSalt,
-                currentProfile.Normalized);
+                currentProfile.Normalized, AlcoholBlackout.IsStreetWake(this));
         }
 
         private PlayerRiseInput BuildRiseInput()
@@ -935,6 +938,29 @@ namespace BarPromenade
                 Vector3.Cross(Vector3.up, direction) * 1.15f, direction, motor.transform.position, side);
             BeginFall(handoff);
             return true;
+        }
+
+        internal void PrepareBlackoutCut()
+        {
+            if (balanceState != BalanceState.Idle) CancelFall(true);
+            nausea?.Cancel();
+        }
+
+        internal int BlackoutGroundSide(int fallback)
+        {
+            var registry = heroPresentation != null ? heroPresentation.Registry : null;
+            if (registry == null) return fallback;
+            Transform left = registry.Anchors.LeftGrip, right = registry.Anchors.RightGrip;
+            return left != null && right != null && Mathf.Abs(left.position.y - right.position.y) > .05f
+                ? (left.position.y < right.position.y ? -1 : 1) : fallback;
+        }
+
+        internal void BeginBlackoutFall(int side)
+        {
+            Vector3 direction = motor.transform.right * side;
+            var handoff = new PlayerRagdollHandoff(direction * .9f,
+                Vector3.Cross(Vector3.up, direction) * 1.6f, direction, motor.transform.position, side);
+            BeginFall(handoff);
         }
 
         private void BeginFall(PlayerRagdollHandoff? roadImpact = null)

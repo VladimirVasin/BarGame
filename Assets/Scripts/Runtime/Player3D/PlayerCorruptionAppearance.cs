@@ -22,12 +22,25 @@ namespace BarPromenade
         private Texture2D originalBare;
         private Texture2D originalClothing;
         private PlayerHair hair;
+        private static readonly int SoilSwitch = Shader.PropertyToID("_DetailAlbedoMapScale");
+        private static readonly int SoilContact = Shader.PropertyToID("_DetailAlbedoMap_ST");
+        private int appliedSoil;
+
+        private void OnEnable()
+        {
+            GameSessionState.StreetSoilingChanged += RefreshPalette;
+            if (appliedSoil != GameSessionState.StreetSoiling) RefreshPalette();
+        }
+
+        private void OnDisable() => GameSessionState.StreetSoilingChanged -= RefreshPalette;
 
         private sealed class Surface
         {
             public Renderer Renderer;
             public SkinnedMeshRenderer Skin;
-            public int Shape;
+            public int Shape, ContactSide;
+            public bool Face;
+            public float ContactCells;
             public int HairShort, HairLong;
             public Color Original;
             public bool BareAtlas, FlatSkin, Clothing, ClothingAtlas;
@@ -74,6 +87,10 @@ namespace BarPromenade
                 surfaces.Add(new Surface
                 {
                     Renderer = renderer, Skin = skin, Shape = shape,
+                    Face = binding.PaletteMaterialName == "MAT_FaceAtlas",
+                    ContactSide = binding.MeshName.EndsWith(".L", StringComparison.Ordinal) ? -1 :
+                        binding.MeshName.EndsWith(".R", StringComparison.Ordinal) ? 1 : 0,
+                    ContactCells = clothingAtlas ? (binding.MeshName == "CLO_JacketBody" ? 2 : 4) : 1,
                     HairShort = skin != null ? CharacterJointDeformation.FindShape(skin.sharedMesh, "HeroHairShort") : -1,
                     HairLong = skin != null ? CharacterJointDeformation.FindShape(skin.sharedMesh, "HeroHairLong") : -1,
                     Original = bare ? Color.white : binding.BaseColor, BareAtlas = bare,
@@ -110,14 +127,29 @@ namespace BarPromenade
         internal void RefreshPalette()
         {
             if (registry == null) return;
+            bool clearSoil = appliedSoil != 0;
+            appliedSoil = GameSessionState.StreetSoiling;
             float amount = Severity;
             Texture2D bare = BareSkinTexture;
             Texture2D clothing = AppliedLevel == 1 ? originalClothing : ResolveTexture(3) ?? originalClothing;
             foreach (Surface surface in surfaces)
             {
-                if (surface.Renderer == null || !(surface.BareAtlas || surface.FlatSkin || surface.Clothing)) continue;
+                if (surface.Renderer == null || !(surface.BareAtlas || surface.FlatSkin || surface.Clothing || surface.Face)) continue;
                 properties.Clear();
                 surface.Renderer.GetPropertyBlock(properties);
+                if (clearSoil || appliedSoil != 0)
+                {
+                    properties.SetFloat(SoilSwitch, appliedSoil == 0 ? 1f : -32f);
+                    float side = Mathf.Sign(appliedSoil);
+                    float coverage = surface.ContactSide == -side ? .28f : surface.ContactSide == 0 ? .69f : .98f;
+                    properties.SetVector(SoilContact, appliedSoil == 0 ? new Vector4(1, 1, 0, 0) :
+                        new Vector4(coverage, Mathf.Abs(appliedSoil) == 2 ? 1 : 0, side, surface.Face ? 0 : surface.ContactCells));
+                }
+                if (surface.Face)
+                {
+                    surface.Renderer.SetPropertyBlock(properties);
+                    continue;
+                }
                 Color multiplier = surface.FlatSkin
                     ? Color.Lerp(Color.white, new Color(.80f, .91f, .82f), amount).linear
                     : surface.Clothing && !surface.ClothingAtlas

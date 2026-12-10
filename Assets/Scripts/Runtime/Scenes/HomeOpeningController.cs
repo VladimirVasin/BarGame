@@ -712,6 +712,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (IsNewGameProfile) return;
             using var input = RetroUiInput.Begin();
             if (!IsInitialized ||

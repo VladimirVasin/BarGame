@@ -103,6 +103,8 @@ namespace BarPromenade
             return equippedItems.Contains(itemId);
         }
 
+        internal void UnequipAll() => equippedItems.Clear();
+
         public bool TrySetEquipped(InventoryItemId itemId, bool equipped)
         {
             if (!InventoryItemCatalog.TryGet(itemId, out var definition) ||

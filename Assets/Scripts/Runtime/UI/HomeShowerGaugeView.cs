@@ -16,6 +16,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             if (interaction == null || !interaction.GaugeVisible) return;
             GUI.depth = -85;
             Matrix4x4 previous = RetroUiTheme.BeginCanvas(

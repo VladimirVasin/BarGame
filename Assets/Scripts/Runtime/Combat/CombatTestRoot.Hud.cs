@@ -129,6 +129,7 @@ namespace BarPromenade
 
         private void OnGUI()
         {
+            if (GameSessionState.BlackoutPending) return;
             using var input = RetroUiInput.Begin();
             bool inspectionDefeat = DefeatResultVisible && !HudCanRender;
             if (!HudCanRender && !inspectionDefeat) return;

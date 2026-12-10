@@ -21,6 +21,28 @@ float4 _HawthornPulse;
 TEXTURE2D_X(_HawthornSnapshot);
 // Opacity, seconds since the held scene was captured, drift sign, cue seconds.
 float4 _HawthornAfterimage;
+float4 _BlackoutLens; // severity, signed body lean, cut index, active time
+float4 _BlackoutFocusEye; // eye in world space, loss of peripheral vision
+float3 _BlackoutFocusDirection;
+TEXTURE2D_X_FLOAT(_BlackoutFocusDepth);
+TEXTURE2D_X(_BlackoutSoftScene);
+TEXTURE2D_X(_BlackoutCoarseScene);
+
+float BlackoutPeriphery(float2 sourceUv, float2 screenUv, float loss)
+{
+    // Use the surface actually displayed after the lens warp. An orbit or
+    // foreground wall cannot turn a patch behind his head into a sharp island.
+    float depth = SAMPLE_TEXTURE2D_X_LOD(_BlackoutFocusDepth, sampler_PointClamp, sourceUv, 0).r;
+    #if !UNITY_REVERSED_Z
+        depth = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, depth);
+    #endif
+    float3 fromEye = ComputeWorldSpacePosition(sourceUv, depth, UNITY_MATRIX_I_VP) - _BlackoutFocusEye.xyz;
+    float alignment = dot(fromEye, _BlackoutFocusDirection) * rsqrt(max(dot(fromEye,fromEye), .000001));
+    // Inner half-angle contracts from 24 to 6 degrees, the feather from 52 to 21.
+    float outside = 1.0 - smoothstep(lerp(.616, .934, loss), lerp(.914, .995, loss), alignment);
+    float2 edge = abs(screenUv * 2.0 - 1.0);
+    return max(outside, smoothstep(.70, 1.0, max(edge.x, edge.y)));
+}
 
 // The drunk vertigo whirlpool. The frame is wound around the
 // hero rather than around the middle of the screen: his own disc
@@ -102,6 +124,23 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
     // so they follow the visible frame; the whirlpool is
     // wound in that same target space, before the crop.
     float2 sourceUv = ApplyVertigoWhirlpool(targetUv);
+    [branch] if (_BlackoutLens.x > 0.0)
+    {
+        float breath = sin(_BlackoutLens.w * .91 + _BlackoutLens.z);
+        float tilt = .39 * _BlackoutLens.y + .055 * breath * _BlackoutLens.x;
+        // Rotate in display units so leaning toward one shoulder never shears the street.
+        float aspect = _ScreenParams.x / max(1.0, _ScreenParams.y);
+        float2 p = sourceUv - .5;
+        float s, c;
+        p.x *= aspect;
+        sincos(tilt, s, c);
+        p = float2(c * p.x - s * p.y, s * p.x + c * p.y);
+        p.x /= aspect;
+        float buckle = abs(_BlackoutLens.y);
+        float pull = 1.0 / (1.0 + abs(s) * aspect + .12 * _BlackoutLens.x);
+        p *= 1.0 + dot(p,p) * .22 * _BlackoutLens.x;
+        sourceUv = .5 + p * pull * float2(1.0, 1.0 - buckle * .14);
+    }
     sourceUv.x =
         0.5 +
         (sourceUv.x - 0.5) * _SceneAspectFraction;
@@ -116,6 +155,14 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
     float4 source = SAMPLE_TEXTURE2D_X_LOD(
         _BlitTexture, sampler_LinearClamp, warpedUv, 0.0);
 
+    float loss = applySwallowGrade ? _BlackoutFocusEye.w : 0.0;
+    float periphery = 0.0;
+    [branch] if (loss > 0.0)
+        periphery = BlackoutPeriphery(saturate(warpedUv), targetUv, loss);
+    float unfocused = loss * periphery;
+    float blurWeight = smoothstep(0.0, .74, unfocused);
+    float ghostGain = 1.0 - smoothstep(0.0, .18, loss) * (1.0 - periphery);
+
     float2 ghostOffset =
         _IntoxicationPixelSize.xy *
         _IntoxicationGhostPixels *
@@ -126,6 +173,9 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
     // still travels when the ordinary intoxication profile is stationary.
     ghostOffset += _IntoxicationPixelSize.xy * _HawthornPulse.z *
         float2(.85, -.25 + .35 * sin(_HawthornPulse.w * 3.2));
+    ghostOffset += _BlackoutLens.x * float2(.012 * sin(_BlackoutLens.w) + .057 * _BlackoutLens.y,
+        .011 * cos(_BlackoutLens.w * .83) - .013 * abs(_BlackoutLens.y));
+    ghostOffset *= ghostGain;
     float4 ghost =
         SAMPLE_TEXTURE2D_X_LOD(
             _BlitTexture,
@@ -137,7 +187,7 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
     source.rgb = lerp(
         source.rgb,
         (source.rgb + ghost.rgb) * 0.5,
-        ghostWeight * 0.38);
+        max(ghostWeight * 0.38, _BlackoutLens.x * .85));
     float redSample =
         SAMPLE_TEXTURE2D_X_LOD(
             _BlitTexture,
@@ -159,6 +209,23 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
         blueSample,
         ghostWeight * 0.42);
 
+    [branch] if (unfocused > 0.0)
+    {
+        float3 soft = SAMPLE_TEXTURE2D_X_LOD(_BlackoutSoftScene, sampler_LinearClamp, warpedUv, 0).rgb;
+        float3 broad = SAMPLE_TEXTURE2D_X_LOD(_BlackoutCoarseScene, sampler_LinearClamp, warpedUv, 0).rgb;
+        source.rgb = lerp(source.rgb, lerp(soft, broad, smoothstep(.20, .94, unfocused)), blurWeight);
+    }
+
+    // Cold, heavy-lidded focus on waking. The real pavement remains legible
+    // near the middle while daylight and lamp edges bleed in the periphery.
+    if (_BlackoutLens.z > 2.5 && _BlackoutLens.x > 0.0)
+    {
+        float peripheral = loss > 0.0 ? periphery : smoothstep(.12, .53, length(centered));
+        float weight = _BlackoutLens.x * peripheral;
+        float luma = dot(source.rgb, float3(.2126, .7152, .0722));
+        source.rgb = lerp(source.rgb, float3(luma * .93, luma * .97, luma), weight * .49);
+        source.rgb *= 1.0 - .31 * weight;
+    }
     source.rgb *=
         1.0 +
         sin(_IntoxicationTime * 0.85) *
@@ -179,8 +246,9 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
     {
         float age = saturate(_HawthornAfterimage.y / .48);
         float sign = _HawthornAfterimage.z;
-        float2 drift = float2(sign * .017, -.0055) * age;
-        float2 smear = float2(sign * .008, .0025) * age;
+        float2 drag = float2(.057 * _BlackoutLens.y, -.014 * abs(_BlackoutLens.y));
+        float2 drift = (float2(sign * .017, -.0055) + drag) * age;
+        float2 smear = (float2(sign * .008, .0025) + drag * .44) * age;
         float2 heldUv = (sourceUv - .5) * (1.0 - .018 * age) + .5 - drift;
         // All three taps read a genuinely frozen earlier frame, not the live
         // image. Its finite travelling smear grows between periodic captures.
@@ -192,7 +260,8 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
             sampler_LinearClamp, heldUv - smear * 2.0, 0.0).rgb * .15;
         float rememberedLight = smoothstep(.012, .10, dot(held, float3(.2126, .7152, .0722)));
         float perimeter = smoothstep(.10, .55, length(centered));
-        float opacity = _HawthornAfterimage.x * rememberedLight * lerp(.65, 1.0, perimeter);
+        float opacity = _HawthornAfterimage.x * rememberedLight * lerp(.65, 1.0, perimeter)
+            * ghostGain * (1.0 - blurWeight);
         source.rgb = lerp(source.rgb, held * float3(1.0, .92, .95), opacity);
     }
 

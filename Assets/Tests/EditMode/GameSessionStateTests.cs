@@ -843,7 +843,7 @@ namespace BarPromenade.Tests.EditMode
         {
             GameSessionState.UpdateNeeds(0, 60);
             GameSessionState.UpdateDrinkingProgress(
-                100,
+                GameSessionState.BlackoutThreshold,
                 DrinkId.RedWine,
                 2);
             Assert.That(
@@ -1241,6 +1241,31 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(1));
         }
 
+        [TestCase(3, 4)]
+        [TestCase(6, 7)]
+        [TestCase(7, 7)]
+        public void BlackoutWakeAdvancesAppearanceOnceAcrossCheckpoint(int startingLook, int expectedLook)
+        {
+            GameSessionState.TrySetDebugHeroCorruptionLevel(startingLook);
+            GameSessionState.UpdateDrinkingProgress(119, DrinkId.Vodka, 4);
+            Assert.That(GameSessionState.TryOrderDrink(DrinkId.LightBeer, out var order).Succeeded, Is.True);
+            Assert.That(GameSessionState.TryConsumeOrderedDrinkPortion(order, 1), Is.True);
+            int dose = GameSessionState.HeroCorruptionDose;
+            var beforeWake = GameSessionState.CaptureCheckpoint();
+            Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(startingLook));
+            GameSessionState.TryCommitBlackoutWake();
+            var awake = GameSessionState.CaptureCheckpoint();
+            GameSessionState.RestoreCheckpoint(beforeWake);
+            GameSessionState.TryCommitBlackoutWake();
+            Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(expectedLook));
+            GameSessionState.RestoreCheckpoint(awake);
+            Assert.That(GameSessionState.TryCommitBlackoutWake(), Is.False);
+            Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(expectedLook));
+            Assert.That(GameSessionState.HeroCorruptionDose, Is.EqualTo(dose));
+            GameSessionState.BeginNewGame();
+            Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(HeroCorruptionRules.FirstLevel));
+        }
+
         [Test]
         public void IntoxicationRecovery_ConsumesTimeAndStopsAtSober()
         {
@@ -1441,7 +1466,7 @@ namespace BarPromenade.Tests.EditMode
         public void TryPurchaseDrink_FailureDoesNotMutateSession()
         {
             GameSessionState.UpdateDrinkingProgress(
-                100,
+                GameSessionState.BlackoutThreshold,
                 DrinkId.Vodka,
                 5);
             int cashBefore = GameSessionState.CashBalance;

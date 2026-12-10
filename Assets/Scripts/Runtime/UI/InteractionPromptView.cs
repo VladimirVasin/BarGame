@@ -336,7 +336,6 @@ namespace BarPromenade
         /// </summary>
         public string GetDisplayedTextAt(float unscaledTime)
         {
-            if (HasHeldPage) return LocalizationService.Get(heldPageKey);
             string key = GetPromptKeyAt(unscaledTime);
             if (string.IsNullOrEmpty(key))
             {
@@ -344,7 +343,7 @@ namespace BarPromenade
             }
 
             string text = LocalizationService.Get(key);
-            return feedbackArguments == null ||
+            return GameSessionState.BlackoutPending || HasHeldPage || feedbackArguments == null ||
                    !IsFeedbackVisibleAt(unscaledTime)
                 ? text
                 : string.Format(text, feedbackArguments);
@@ -356,8 +355,7 @@ namespace BarPromenade
         /// </summary>
         public string GetRevealedTextAt(float unscaledTime)
         {
-            if (HasHeldPage) return LocalizationService.Get(heldPageKey);
-            if (!IsFeedbackVisibleAt(unscaledTime) ||
+            if (GameSessionState.BlackoutPending || HasHeldPage || !IsFeedbackVisibleAt(unscaledTime) ||
                 !spokenFeedback)
             {
                 return GetDisplayedTextAt(unscaledTime);
@@ -368,6 +366,8 @@ namespace BarPromenade
 
         public string GetPromptKeyAt(float unscaledTime)
         {
+            if (GameSessionState.BlackoutPending)
+                return AlcoholBlackout.ShowsStandPrompt(this) ? HomeBedInteraction.StandPromptKey : string.Empty;
             if (HasHeldPage) return heldPageKey;
             return IsFeedbackVisibleAt(unscaledTime)
                 ? feedbackKey
@@ -376,6 +376,7 @@ namespace BarPromenade
 
         public string GetBottomPromptKeyAt(float unscaledTime)
         {
+            if (GameSessionState.BlackoutPending) return GetPromptKeyAt(unscaledTime);
             if (HasHeldPage) return heldPageKey;
             return spokenFeedback && IsFeedbackVisibleAt(unscaledTime)
                 ? string.Empty : GetPromptKeyAt(unscaledTime);
@@ -383,6 +384,7 @@ namespace BarPromenade
 
         public bool IsClickableAt(float unscaledTime)
         {
+            if (GameSessionState.BlackoutPending) return false;
             if (HasHeldPage) return heldPageAction != null;
             return !IsFeedbackVisibleAt(unscaledTime) &&
                    !string.IsNullOrEmpty(promptKey) &&
@@ -406,6 +408,7 @@ namespace BarPromenade
 
         public bool TryInvokePrompt()
         {
+            if (GameSessionState.BlackoutPending) return false;
             if (HasHeldPage)
                 return Time.frameCount > heldPageFrame && GameInput.CanRead(GameInputContext.Menu) && heldPageAction != null && heldPageAction();
             Func<bool> action = promptAction;
@@ -515,7 +518,7 @@ namespace BarPromenade
         {
             using var input = RetroUiInput.Begin();
             HasRenderedLayout = false;
-            if (HasHeldPage && (PauseMenuController.IsAnyPaused || GameTimeScaleRuntime.IsPaused ||
+            if (!GameSessionState.BlackoutPending && HasHeldPage && (PauseMenuController.IsAnyPaused || GameTimeScaleRuntime.IsPaused ||
                 heldPageRequiresRunningGameTime && !GameSessionState.IsGameTimeRunning)) return;
             float unscaledTime = Time.unscaledTime;
             string displayedPromptKey =
@@ -534,7 +537,7 @@ namespace BarPromenade
                 RetroUiTheme.BeginCanvas(canvas);
             try
             {
-                if (HasHeldPage) { DrawHeldPage(); return; }
+                if (!GameSessionState.BlackoutPending && HasHeldPage) { DrawHeldPage(); return; }
                 // Only instant narration and action labels reach this panel.
                 string text = GetDisplayedTextAt(unscaledTime);
                 string drawn = GetRevealedTextAt(unscaledTime);

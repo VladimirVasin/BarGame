@@ -179,18 +179,55 @@ namespace BarPromenade
             get;
             private set;
         } = AlpineVillageArrivalKind.Default;
-        public static int IntoxicationLevel { get; private set; }
+        public const int BlackoutThreshold = 120;
+        internal static int AlcoholLoad { get; private set; }
+        public static int IntoxicationLevel => Math.Min(AlcoholLoad, IntoxicationStageRules.MaximumLevel);
+        internal enum BlackoutWake { None, BeforeWake, Awake }
+        private static BlackoutWake blackoutWake;
+        private static int blackoutAppearanceSteps;
+        internal static bool BlackoutPending => blackoutWake != BlackoutWake.None;
+        internal static bool CanSwallowAlcohol => !BlackoutPending && AlcoholLoad < BlackoutThreshold;
+        internal static int OrderingAlcoholLoad => BlackoutPending ? BlackoutThreshold : AlcoholLoad;
+        // Sign is the side on the ground, magnitude distinguishes damp earth from dust.
+        private static int streetSoiling;
+        internal static event Action StreetSoilingChanged;
+        internal static int StreetSoiling
+        {
+            get => streetSoiling;
+            set
+            {
+                if (streetSoiling == value) return;
+                streetSoiling = value;
+                StreetSoilingChanged?.Invoke();
+            }
+        }
+        internal static void EndBlackout() => blackoutWake = BlackoutWake.None;
+
+        // The dose still measures what he drank. A completed blackout advances
+        // the same seven looks independently, once the real street body wakes.
+        internal static bool TryCommitBlackoutWake()
+        {
+            if (blackoutWake != BlackoutWake.BeforeWake) return false;
+            blackoutWake = BlackoutWake.Awake;
+            if (HeroCorruptionLevel < HeroCorruptionRules.LastLevel) blackoutAppearanceSteps++;
+            inventory.UnequipAll();
+            ScarfRestingLowered = false;
+            ClearHawthornUse();
+            InventoryEquipmentChanged?.Invoke();
+            return true;
+        }
 
         /// <summary>Retained decay dose; drinking and the technical sleep cut raise it, recovery never lowers it.</summary>
         public static int HeroCorruptionDose { get; private set; }
         public static int HeroCorruptionLevel =>
-            HeroCorruptionRules.ResolveLevel(HeroCorruptionDose);
+            Math.Min(HeroCorruptionRules.LastLevel, HeroCorruptionRules.ResolveLevel(HeroCorruptionDose) + blackoutAppearanceSteps);
 
         /// <summary>Exact developer preview, independent of calendar and current intoxication.</summary>
         public static bool TrySetDebugHeroCorruptionLevel(int level)
         {
             if (level < HeroCorruptionRules.FirstLevel || level > HeroCorruptionRules.LastLevel)
                 return false;
+            blackoutAppearanceSteps = 0;
             HeroCorruptionDose = HeroCorruptionRules.MinimumDoseForLevel(level);
             return true;
         }
@@ -615,11 +652,14 @@ namespace BarPromenade
             HomeSleepAppearanceActive = false;
             AlpineVillageArrival = AlpineVillageArrivalKind.Default;
             DebugCityMapOnArrivalRequested = false;
-            IntoxicationLevel = 0;
+            AlcoholLoad = 0;
+            EndBlackout();
+            blackoutAppearanceSteps = 0;
             HeroCorruptionDose = 0;
             // A new game starts with a clean face; assigned directly
             // because nothing here is a change worth a log line.
             HeroMouthSoiled = false;
+            StreetSoiling = 0;
             ScarfRestingLowered = false;
             needsProgression.Reset();
             StressLevel = DefaultStress;
@@ -1112,6 +1152,7 @@ namespace BarPromenade
             if (string.Equals(sourceId, "shower", StringComparison.Ordinal))
             {
                 SetHeroMouthSoiled(false, sourceId);
+                StreetSoiling = 0;
             }
 
             PlayerNeedReliefResult result =
@@ -1235,7 +1276,7 @@ namespace BarPromenade
                     0);
             }
 
-            if (IntoxicationLevel >= IntoxicationStageRules.MaximumLevel)
+            if (!CanSwallowAlcohol)
             {
                 return CreateInventoryItemUseResult(
                     InventoryItemUseStatus.MaximumIntoxication,
@@ -1837,13 +1878,13 @@ namespace BarPromenade
             DrinkId lastDrink,
             int drinksConsumed)
         {
-            int nextIntoxication = Mathf.Clamp(intoxication, 0, 100);
+            int nextIntoxication = Mathf.Clamp(intoxication, 0, BlackoutThreshold);
             int nextDrinksConsumed = Mathf.Max(0, drinksConsumed);
             bool resetBalanceDelay =
                 nextIntoxication <=
                 IntoxicationStageRules.BalanceThreshold &&
                 BalanceCheckDelayRemaining > 0f;
-            if (IntoxicationLevel == nextIntoxication &&
+            if (AlcoholLoad == nextIntoxication &&
                 LastAlcoholicDrink == lastDrink &&
                 DrinksConsumed == nextDrinksConsumed &&
                 !resetBalanceDelay)
@@ -1854,8 +1895,9 @@ namespace BarPromenade
             int previousIntoxication = IntoxicationLevel;
             DrinkId previousDrink = LastAlcoholicDrink;
             int previousDrinksConsumed = DrinksConsumed;
-            IntoxicationLevel = nextIntoxication;
-            if (IntoxicationLevel != previousIntoxication)
+            bool loadChanged = AlcoholLoad != nextIntoxication;
+            AlcoholLoad = nextIntoxication;
+            if (loadChanged)
             {
                 intoxicationRecoveryElapsed = 0f;
             }
@@ -1935,8 +1977,16 @@ namespace BarPromenade
             int swallowedAlcoholDose)
         {
             int previousDrinksConsumed = DrinksConsumed;
+            int before = AlcoholLoad;
+            // Legacy callers supply a projected public reading. At saturation the
+            // actual committed dose still counts, including partial bar servings.
+            int after = intoxication >= IntoxicationStageRules.MaximumLevel
+                ? (int)Math.Min(BlackoutThreshold, Math.Max(intoxication, (long)before + swallowedAlcoholDose))
+                : intoxication;
+            if (before < BlackoutThreshold && after >= BlackoutThreshold && swallowedAlcoholDose > 0)
+                blackoutWake = BlackoutWake.BeforeWake;
             UpdateDrinkingProgress(
-                intoxication,
+                after,
                 lastDrink,
                 drinksConsumed);
             HeroCorruptionDose = HeroCorruptionRules.AddDose(
@@ -1993,7 +2043,7 @@ namespace BarPromenade
 
                 remainingTime -= timeUntilNextPoint;
                 intoxicationRecoveryElapsed = 0f;
-                IntoxicationLevel--;
+                AlcoholLoad--;
                 if (remainingTime <= 0f)
                 {
                     break;
@@ -2042,10 +2092,10 @@ namespace BarPromenade
                 return 0;
             }
 
-            int previousIntoxication = IntoxicationLevel;
-            IntoxicationLevel = Math.Max(
+            int previousIntoxication = AlcoholLoad;
+            AlcoholLoad = Math.Max(
                 0,
-                IntoxicationLevel - requestedPoints);
+                AlcoholLoad - requestedPoints);
             if (IntoxicationLevel == 0)
             {
                 intoxicationRecoveryElapsed = 0f;
@@ -2066,7 +2116,7 @@ namespace BarPromenade
                 GameLog.Field("level", IntoxicationLevel),
                 GameLog.Field("points", requestedPoints),
                 GameLog.Field("reason", reason ?? string.Empty));
-            return previousIntoxication - IntoxicationLevel;
+            return previousIntoxication - AlcoholLoad;
         }
 
         /// <summary>
@@ -2118,7 +2168,7 @@ namespace BarPromenade
                 DrinkPurchaseRules.Evaluate(
                     drinkId,
                     CashBalance,
-                    IntoxicationLevel,
+                    OrderingAlcoholLoad,
                     LastAlcoholicDrink,
                     DrinksConsumed);
             order = null;
@@ -2155,7 +2205,7 @@ namespace BarPromenade
         private static bool TryCommitOrderedDrinkPortions(DrinkOrderToken order, int portionIndex,
             bool consumeRemaining)
         {
-            if (order == null || order.IsConsumed ||
+            if (order == null || order.IsConsumed || (BlackoutPending && DrinkRules.IsAlcoholic(order.DrinkId)) ||
                 order.SessionGeneration != sessionGeneration ||
                 DrinksConsumed == int.MaxValue || portionIndex <= order.CompletedPortionCount ||
                 portionIndex > order.PortionCount)
@@ -2255,6 +2305,7 @@ namespace BarPromenade
             // session resets come through here; without this the sick
             // would leak from one test into the next.
             SetHeroMouthSoiled(false, "drinking_reset");
+            EndBlackout();
             if (IntoxicationLevel == 0 &&
                 LastAlcoholicDrink == DrinkId.None &&
                 DrinksConsumed == 0 &&
@@ -2266,7 +2317,7 @@ namespace BarPromenade
 
             int previousIntoxication = IntoxicationLevel;
             int previousDrinksConsumed = DrinksConsumed;
-            IntoxicationLevel = 0;
+            AlcoholLoad = 0;
             intoxicationRecoveryElapsed = 0f;
             LastAlcoholicDrink = DrinkId.None;
             DrinksConsumed = 0;

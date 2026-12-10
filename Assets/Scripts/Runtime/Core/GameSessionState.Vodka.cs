@@ -15,7 +15,7 @@ namespace BarPromenade
 
         public static bool TryQueueHawthornUse(object owner, MeleeCombatant recipient)
         {
-            if (owner == null || hawthornUseOwner != null || recipient == null || !recipient.CanHeal ||
+            if (!CanSwallowAlcohol || owner == null || hawthornUseOwner != null || recipient == null || !recipient.CanHeal ||
                 !inventory.SelectHawthornForUse()) return false;
             hawthornUseOwner = owner;
             hawthornUseRecipient = recipient;
@@ -46,7 +46,7 @@ namespace BarPromenade
         public static int VodkaBottlePreviewRemainingMl => inventory.VodkaBottlePreviewRemainingMl;
         public static bool CanDrinkVodkaSip => inventory.IsEquipped(InventoryItemId.VodkaBottle) &&
             VodkaBottleId != 0 && VodkaBottleRemainingMl > 0 &&
-            IntoxicationLevel < IntoxicationStageRules.MaximumLevel;
+            CanSwallowAlcohol;
 
         public static bool TryDrinkVodkaSip(int expectedBottleId, out VodkaBottleSipResult result) =>
             TryDrinkVodkaSip(expectedBottleId, VodkaBottleRemainingMl, out result);
@@ -59,10 +59,10 @@ namespace BarPromenade
         public static bool DrinkPreviewOpened(InventoryItemId item) => inventory.DrinkPreviewOpened(item);
         public static bool SetDrinkOpened(InventoryItemId item, int id, bool opened) => inventory.SetDrinkOpened(item, id, opened);
         public static bool CanDrinkContainerSip(InventoryItemId item, MeleeCombatant recipient = null, object useOwner = null) =>
-            item != InventoryItemId.None && DrinkContainerId(item) != 0 && DrinkRemainingMl(item) > 0 &&
+            CanSwallowAlcohol && item != InventoryItemId.None && DrinkContainerId(item) != 0 && DrinkRemainingMl(item) > 0 &&
             (item == InventoryItemId.HawthornTincture
                 ? IsHawthornUseOwned(useOwner) && hawthornUseStarted && ReferenceEquals(hawthornUseRecipient, recipient) && recipient.CanHeal
-                : EquippedDrinkItem == item && IntoxicationLevel < IntoxicationStageRules.MaximumLevel);
+                : EquippedDrinkItem == item);
 
         internal static bool NeedsRoomForEmptyDrink(InventoryItemId item, int expectedId)
         {

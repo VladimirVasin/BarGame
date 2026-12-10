@@ -162,6 +162,7 @@ namespace BarPromenade
                 GUI.color = Color.white;
                 Rect viewport = new Rect(0f, 0f, Screen.width, Screen.height);
                 RetroUiTheme.FillRect(viewport, RetroUiTheme.Ink);
+                if (GameSessionState.BlackoutPending) return;
                 if (HasArtwork)
                 {
                     RetroUiTexture.DrawTexture(viewport, artwork.Texture,

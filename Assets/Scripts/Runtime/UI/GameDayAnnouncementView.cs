@@ -96,7 +96,7 @@ namespace BarPromenade
 
         public GameDayAnnouncementState State => state;
         public bool ShouldRender =>
-            canPresent && state != null && state.IsVisible;
+            !GameSessionState.BlackoutPending && canPresent && state != null && state.IsVisible;
         public string DisplayedText => ShouldRender
             ? string.Format(
                 LocalizationService.Get(LocalizationKey),

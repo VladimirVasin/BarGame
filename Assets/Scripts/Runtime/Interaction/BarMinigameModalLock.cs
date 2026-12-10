@@ -65,7 +65,7 @@ namespace BarPromenade
             IsAnyLocked && activeLock.blocksMotorInput;
 
         /// <summary>A pause overlays this loan; closing pause never releases its parent.</summary>
-        public static bool AllowsPauseMenu => IsAnyLocked && activeLock.allowsPauseMenu;
+        public static bool AllowsPauseMenu => IsAnyLocked && (activeLock.allowsPauseMenu || AlcoholBlackout.InProgress);
 
         /// <summary>
         /// Whether anything currently holds the modal lock.
