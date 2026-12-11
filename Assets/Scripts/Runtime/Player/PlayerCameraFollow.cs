@@ -837,6 +837,13 @@ namespace BarPromenade
                 out Vector3 localFocusOffset,
                 out float pitchOffset,
                 out float rollOffset);
+            var hangover = GameSessionState.Hangover;
+            if (GraphicsEffectsSettings.IntoxicationLensFxEnabled && hangover.StepPulse > 0f)
+            {
+                float dip = Mathf.Sin(hangover.StepPulse * Mathf.PI);
+                localFocusOffset.y -= .045f * dip;
+                pitchOffset += .65f * dip;
+            }
             Quaternion desiredRotation = GetDesiredRotation(
                 pitchOffset,
                 rollOffset);

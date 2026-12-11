@@ -174,6 +174,243 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HangoverPulseChangesEdgeContrastAndPeripheralImage()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("A rendered pulse needs a graphics device.");
+            RenderComposite(640, 360);
+            Camera camera = cameraObject.GetComponent<Camera>();
+            var condition = HangoverState.AfterRise();
+            try
+            {
+                float Mean(Color[] patch)
+                {
+                    float sum = 0f;
+                    foreach (Color pixel in patch) sum += pixel.r;
+                    return sum / patch.Length;
+                }
+                float Detail() => Mathf.Abs(Mean(readback.GetPixels(330, 180, 64, 1))
+                    - Mean(readback.GetPixels(330, 179, 64, 1)));
+                void Sample(float glare = 0f)
+                {
+                    IntoxicationRenderState.SetHangover(camera, condition, glare);
+                    RenderAgain(camera);
+                }
+                // A painted contrast edge isolates pulse sharpening from the bright-source fringe.
+                sourceMaterial.SetColor("_BaseColor", Color.gray);
+                Sample();
+                float soft = Detail();
+                Color32[] trough = readback.GetPixels32();
+                condition.Advance(.6f, false);
+                Assert.That(condition.MigraineAmount, Is.Zero);
+                Assert.That(condition.LensPulse, Is.EqualTo(1f).Within(.001f));
+                Sample();
+                Assert.That(Detail(), Is.GreaterThan(soft + .02f), "The central edge sharpens without moving.");
+                Assert.That(ChangedSamples(trough, readback.GetPixels32()), Is.GreaterThan(300),
+                    "Motion and pressure must read across the periphery between attacks.");
+                condition.Advance(HangoverState.PulseSeconds - .6f, false);
+                Sample();
+                CollectionAssert.AreEqual(trough, readback.GetPixels32(), "The next trough must restore the same image.");
+
+                // Reset optical history between the textured subject and the wall.
+                sourceMaterial.SetTexture("_BaseMap", Texture2D.whiteTexture);
+                sourceMaterial.SetColor("_BaseColor", Color.gray);
+                IntoxicationRenderState.Clear();
+                RenderAgain(camera);
+                float soberWall = readback.GetPixel(320, 180).r;
+                Sample();
+                const string folder = "Captures/HangoverWall";
+                System.IO.Directory.CreateDirectory(folder);
+                void Frame(string name) => System.IO.File.WriteAllBytes(
+                    System.IO.Path.Combine(folder, name + ".png"), readback.EncodeToPNG());
+                float Tone(float x, float y) => Mean(readback.GetPixels(
+                    (int)(x * target.width) - 8, (int)(y * target.height) - 8, 17, 17));
+                float wall = Tone(.5f, .5f);
+                float leftAtRest = Tone(.11f, .50f);
+                Frame("rest");
+                Assert.That(Tone(.94f, .12f), Is.InRange(wall * .40f, wall * .86f));
+                Assert.That(Tone(.94f, .88f), Is.InRange(wall * .40f, wall * .86f));
+                Color[] firstGrain = readback.GetPixels(340, 156, 48, 48);
+                float mean = Mean(firstGrain), variation = 0f;
+                foreach (Color pixel in firstGrain) variation += Mathf.Abs(pixel.r - mean);
+                Assert.That(variation / firstGrain.Length, Is.GreaterThan(.006f), "Grain reads on flat paint at rest.");
+                yield return new WaitForSeconds(.12f);
+                Sample();
+                Color[] nextGrain = readback.GetPixels(340, 156, 48, 48);
+                float patternChange = 0f;
+                for (int i = 0; i < firstGrain.Length; i++) patternChange += Mathf.Abs(nextGrain[i].r - firstGrain[i].r);
+                Assert.That(patternChange / firstGrain.Length, Is.GreaterThan(.006f), "Grain moves with the camera still.");
+                condition.Advance(.6f, false);
+                Sample();
+                Frame("beat");
+                float beatUpper = Tone(.20f, .80f);
+                Assert.That(Tone(.11f, .50f), Is.LessThan(wall * .82f));
+                Assert.That(Tone(.84f, .50f), Is.InRange(wall * .92f, wall * 1.01f));
+                Assert.That(Tone(.50f, .50f), Is.EqualTo(wall).Within(.008f));
+
+                condition.Advance(3.6f, false);
+                Sample();
+                Frame("spasm");
+                Assert.That(condition.MigraineAmount, Is.GreaterThan(.99f));
+                Assert.That(Tone(.20f, .80f), Is.LessThan(beatUpper * .68f));
+                Assert.That(Tone(.20f, .80f), Is.LessThan(Tone(.20f, .20f) * .65f));
+                Assert.That(Tone(.50f, .50f), Is.EqualTo(wall).Within(.012f));
+
+                Assert.That(condition.Swallow(), Is.True);
+                condition.Advance(HangoverState.PulseSeconds, false);
+                Sample();
+                Frame("next-heartbeat-after-sip");
+                Assert.That(Tone(.11f, .5f), Is.GreaterThan(leftAtRest * .92f));
+                condition.Advance(HangoverState.ReliefSeconds - HangoverState.PulseSeconds, false);
+                Sample();
+                Assert.That(condition.Present, Is.False);
+                Assert.That(Tone(.11f, .50f), Is.EqualTo(soberWall).Within(.008f));
+            }
+            finally { IntoxicationRenderState.Clear(); }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator HangoverLightFollowsVisibleSourcesAndLeavesRetinalTrace()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("Light contours require a graphics device.");
+            RenderComposite(640, 360);
+            Camera camera = cameraObject.GetComponent<Camera>();
+            float previousDelta = Time.captureDeltaTime;
+            var strip = new Texture2D(640, 360, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point };
+            var door = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var doorMaterial = new Material(sourceMaterial);
+            var lamp = new GameObject("Light behind door").AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.range = 2f;
+            lamp.cullingMask = camera.cullingMask;
+            lamp.transform.position = camera.ViewportToWorldPoint(new Vector3(371f/640f, .5f, 1.98f));
+            var pin = Object.Instantiate(lamp);
+            pin.transform.position = camera.ViewportToWorldPoint(new Vector3(276f/640f, .5f, 1.98f));
+            GraphicsEffectsSettings.CleanHalationEnabled = false;
+            try
+            {
+                Time.captureDeltaTime = 1f / 30f;
+                // Two registered emitters and a bright painted stripe share the same wall.
+                var pixels = new Color32[640 * 360];
+                for (int y = 0; y < 360; y++)
+                    for (int x = 0; x < 640; x++)
+                    {
+                        var colour = x < 200 ? new Color32(49, 32, 25, 255) : new Color32(100, 68, 50, 255);
+                        if (x >= 367 && x <= 375 && y >= 150 && y < 210) colour = new Color32(238, 157, 77, 255);
+                        if (x >= 496 && x < 536 && y >= 173 && y < 187) colour = new Color32(161, 198, 221, 255);
+                        if ((x-276)*(x-276) + (y-180)*(y-180) < 25) colour = new Color32(154, 109, 71, 255);
+                        pixels[y * 640 + x] = colour;
+                    }
+                strip.SetPixels32(pixels);
+                strip.Apply();
+                sourceMaterial.SetTexture("_BaseMap", strip);
+                door.layer = 30;
+                doorMaterial.SetTexture("_BaseMap", Texture2D.whiteTexture);
+                doorMaterial.SetColor("_BaseColor", new Color(.18f, .18f, .18f));
+                door.GetComponent<Renderer>().sharedMaterial = doorMaterial;
+                door.transform.localScale = new Vector3(.20f, 1.0f, .04f);
+                door.SetActive(false);
+                Color At(int x, int halfHeight = 12)
+                {
+                    Color sum = Color.clear;
+                    for (int y = 180 - halfHeight; y <= 180 + halfHeight; y++)
+                        for (int column = x - 1; column <= x + 1; column++) sum += readback.GetPixel(column, y);
+                    return sum / (3 * (2 * halfHeight + 1));
+                }
+                float Span(Color c) => Mathf.Max(c.r, c.g, c.b) - Mathf.Min(c.r, c.g, c.b);
+                const string folder = "Captures/HangoverOptics";
+                System.IO.Directory.CreateDirectory(folder);
+                void Frame(string name) => System.IO.File.WriteAllBytes(
+                    System.IO.Path.Combine(folder, name + ".png"), readback.EncodeToPNG());
+                RenderAgain(camera);
+                Color paint = At(320), shade = At(140), small = At(276, 2);
+                Frame("sober");
+                var state = HangoverState.AfterRise();
+                IntoxicationRenderState.SetHangover(camera, state, .8f);
+                RenderAgain(camera);
+                Frame("light");
+                Assert.That(At(371).b, Is.GreaterThan(.78f), "The warm tube bleaches inside its outline.");
+                Assert.That(At(516).r, Is.LessThan(.90f), "Unregistered pale paint retains its own tone.");
+                Assert.That(At(276, 2).b, Is.GreaterThan(small.b + .09f), "Even the small dim light must sting.");
+                Assert.That(Span(At(320)), Is.LessThan(Span(paint) * .62f));
+                Assert.That(At(320).grayscale - At(140).grayscale, Is.GreaterThan(paint.grayscale - shade.grayscale + .012f));
+                Vector3 eye = camera.transform.position;
+                void LookAway(bool away)
+                {
+                    camera.transform.position = away ? eye + camera.transform.right * .21f : eye;
+                    door.transform.position = camera.ViewportToWorldPoint(new Vector3(333f/640f, .5f, 1f));
+                    door.SetActive(away);
+                }
+
+                float wall = At(350).grayscale;
+                Color32[] start = readback.GetPixels32();
+                state.Advance(.6f, false);
+                IntoxicationRenderState.SetHangover(camera, state, .8f);
+                RenderAgain(camera);
+                int movingPixels = 0;
+                Color32[] crest = readback.GetPixels32();
+                for (int y = 165; y < 195; y++)
+                    for (int x = 362; x < 379; x++)
+                        if (Mathf.Abs(start[y * 640 + x].b - crest[y * 640 + x].b) > 16) movingPixels++;
+                Assert.That(movingPixels, Is.GreaterThan(12), "The heartbeat moves the edge on a stationary camera.");
+                Assert.That(At(350).grayscale, Is.EqualTo(wall).Within(.012f), "No bands beyond the rim.");
+                state.Advance(1.2f, false);
+                IntoxicationRenderState.SetHangover(camera, state, .8f);
+                yield return null;
+                RenderAgain(camera);
+                LookAway(true);
+                yield return null;
+                RenderAgain(camera);
+                Frame("sweep");
+                float[] moving = { At(354).grayscale, At(362).grayscale, At(371).grayscale };
+                for (int i = 0; i < 12; i++)
+                {
+                    yield return null;
+                    RenderAgain(camera);
+                }
+                Frame("settled");
+                float wake = moving[0] - At(354).grayscale;
+                Assert.That(wake, Is.GreaterThan(.025f), "Light fills the space between the two tube positions.");
+                Assert.That(moving[1] - At(362).grayscale, Is.GreaterThan(.012f), "The wake tapers toward its older end.");
+                Assert.That(moving[2] - At(371).grayscale, Is.LessThan(wake), "The old tube position must not hold a bright stamp.");
+                float settledWall = At(362).grayscale;
+                // Compare the same wall pixels at the same film-grain phase with empty history.
+                IntoxicationRenderState.Clear();
+                RenderAgain(camera);
+                IntoxicationRenderState.SetHangover(camera, state, .8f);
+                RenderAgain(camera);
+                Assert.That(settledWall, Is.EqualTo(At(362).grayscale).Within(.012f), "Shade clears within four tenths of a second.");
+                // A hard camera cut cannot connect unrelated views.
+                camera.transform.rotation *= Quaternion.Euler(0, 40, 0);
+                yield return null;
+                RenderAgain(camera);
+                RenderTexture mask = FindFeature().DebugHangoverOptics;
+                RenderTexture saved = RenderTexture.active;
+                var trail = new Texture2D(mask.width, mask.height, TextureFormat.RGBA32, false, true);
+                try
+                {
+                    RenderTexture.active = mask;
+                    trail.ReadPixels(new Rect(0, 0, mask.width, mask.height), 0, 0);
+                    foreach (Color32 value in trail.GetPixels32())
+                        Assert.That(value.g, Is.Zero, "Cut discards the moving light.");
+                }
+                finally { RenderTexture.active = saved; Object.Destroy(trail); }
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousDelta;
+                IntoxicationRenderState.Clear();
+                Object.Destroy(door);
+                Object.Destroy(doorMaterial);
+                Object.Destroy(lamp.gameObject);
+                Object.Destroy(pin.gameObject);
+                Object.Destroy(strip);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator GameCamera_NativeEffectsAndWarehouseLightingRemainStable()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
@@ -182,7 +419,7 @@ namespace BarPromenade.Tests.PlayMode
             RenderComposite(1280, 720);
             Camera camera = cameraObject.GetComponent<Camera>();
             SceneCompositeRendererFeature feature = FindFeature();
-            Assert.That(feature.CompositeMaterial.passCount, Is.EqualTo(3));
+            Assert.That(feature.CompositeMaterial.FindPass("HangoverGlassGeometry"), Is.EqualTo(5));
             Assert.That(feature.CompositeMaterial.FindPass("NativeLightSourceLens"), Is.EqualTo(2));
             Assert.That(feature.CompositeMaterial.FindPass("NativeComposite"), Is.Zero);
             Assert.That(feature.CompositeMaterial.FindPass("NativePresentation"), Is.EqualTo(1));

@@ -228,7 +228,6 @@ namespace BarPromenade
         private bool mouthSoiled;
         private object contextualFaceOwner;
         private PlayerFacialExpression contextualFaceExpression;
-        private bool contextualFaceSuppressesMouthSoil;
         private bool ragdollPoseActive;
         private bool interactionHandoffLocked;
         private bool releaseInteractionHandoffAfterLateUpdate;
@@ -291,7 +290,10 @@ namespace BarPromenade
         {
             for (int index = 0; index < additions.Count; index++)
                 if (additions[index] != null && !accessoryRenderers.Contains(additions[index]))
+                {
+                    additions[index].renderingLayerMask |= Rendering.HangoverLightHistory.HeroRenderingLayer;
                     accessoryRenderers.Add(additions[index]);
+                }
             allRenderers.Clear();
             if (registry != null) allRenderers.AddRange(registry.Renderers);
             allRenderers.AddRange(accessoryRenderers);
@@ -300,7 +302,8 @@ namespace BarPromenade
         public void UnregisterAccessoryRenderers(IReadOnlyList<Renderer> removals)
         {
             for (int index = 0; index < removals.Count; index++)
-                accessoryRenderers.Remove(removals[index]);
+                if (accessoryRenderers.Remove(removals[index]) && removals[index] != null)
+                    removals[index].renderingLayerMask &= ~Rendering.HangoverLightHistory.HeroRenderingLayer;
             allRenderers.Clear();
             if (registry != null) allRenderers.AddRange(registry.Renderers);
             allRenderers.AddRange(accessoryRenderers);
@@ -366,6 +369,15 @@ namespace BarPromenade
 
         /// <summary>The pelvis offset the leg layer applied this frame.</summary>
         internal BlackoutBodyPose BlackoutPose { get; set; }
+        private NpcHandPose hangoverHand;
+        private bool idleGripCaptured;
+        internal HangoverState StreetHangover { get; set; }
+        internal bool CanHoldTemple => !IsClipActive && EquipmentPosePhysicsAllowed &&
+            !interactionHandoffLocked && !HasCarryPose && combatGripOwner == null &&
+            !balancePose.WallReach.Active && !nauseaPose.Active && !vomitPose.Active &&
+            (equipmentPoseOwner == null || equipmentRightArmOnly);
+        internal float HangoverGlare { get; set; }
+        internal float HangoverGlareSide { get; set; }
         public float PelvisDrop => layer.LastPelvisDrop;
 
         /// <summary>Test seam: the late procedural layer itself, for diagnostics that read its per-foot state.</summary>
@@ -392,6 +404,8 @@ namespace BarPromenade
             ClearSpeechFace();
             ClearContextualFacialExpression();
             registry = assetRegistry;
+            foreach (var part in registry.Renderers)
+                if (part != null) part.renderingLayerMask |= Rendering.HangoverLightHistory.HeroRenderingLayer;
             corruptionAppearance = PlayerCorruptionAppearance.Ensure(registry);
             corruptionAppearance.ApplyLevel(GameSessionState.HeroCorruptionLevel);
             faceAtlasPresenter.Configure(registry.FaceAtlas);
@@ -682,8 +696,7 @@ namespace BarPromenade
 
         /// <summary>The soiled face is actually on screen: flagged AND drawn from an atlas.</summary>
         public bool IsMouthSoiledVisible =>
-            mouthSoiled && faceAtlasPresenter.IsConfigured &&
-            !(HasContextualFacialExpression && contextualFaceSuppressesMouthSoil);
+            mouthSoiled && faceAtlasPresenter.IsConfigured;
 
         public bool HasContextualFacialExpression => contextualFaceOwner != null;
 
@@ -697,13 +710,11 @@ namespace BarPromenade
 
         /// <summary>
         /// Acquires or updates a facial override belonging to one interaction.
-        /// Other owners cannot replace it. Suppressing soil changes only the
-        /// visible cell; the persistent mouth state remains owned by gameplay.
+        /// The expression retains the dirt on the face.
         /// </summary>
         public bool TrySetContextualFacialExpression(
             object owner,
-            PlayerFacialExpression expression,
-            bool suppressMouthSoil = false)
+            PlayerFacialExpression expression)
         {
             if (owner == null || !isActiveAndEnabled ||
                 !Enum.IsDefined(typeof(PlayerFacialExpression), expression) ||
@@ -715,7 +726,6 @@ namespace BarPromenade
 
             contextualFaceOwner = owner;
             contextualFaceExpression = expression;
-            contextualFaceSuppressesMouthSoil = suppressMouthSoil;
             ReapplyFacialPose();
             return true;
         }
@@ -735,7 +745,6 @@ namespace BarPromenade
         {
             contextualFaceOwner = null;
             contextualFaceExpression = PlayerFacialExpression.Neutral;
-            contextualFaceSuppressesMouthSoil = false;
         }
 
         public void SetFallPose(float signedDirection, float amount)
@@ -1012,8 +1021,16 @@ namespace BarPromenade
             ApplyFacialExpression(PlayerFacialExpression.Neutral);
         }
 
+        private void ReleaseIdleGrip()
+        {
+            if (!idleGripCaptured) return;
+            if (hangoverHand != null) hangoverHand.ReleaseGrip(this, false);
+            idleGripCaptured = false;
+        }
+
         private void Update()
         {
+            ReleaseIdleGrip();
             if (!graph.IsValid() || OwnedAttentionPresentationFrozen)
             {
                 return;
@@ -1319,6 +1336,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            ReleaseIdleGrip();
             RestoreEquipmentHeadPitch();
             equipmentHeadPitchOwner = null;
             ResetCorpseStepPose();
@@ -2083,6 +2101,22 @@ namespace BarPromenade
             float torsoPitch = torsoPitchFilter.Advance(
                 balancePose.TorsoPitchDegrees * modelWeight,
                 deltaTime);
+            float freeBody = (1f - fallAmount) * (1f - modelWeight) * (1f - vomitPose.BraceWeight);
+            float hangover = StreetHangover.Weight * freeBody;
+            float wince = Mathf.Sin(StreetHangover.StepPulse * Mathf.PI);
+            float strain = StreetHangover.Strain;
+            float painWeight = CanHoldTemple ? freeBody : 0f;
+            float ache = StreetHangover.VisualPressure * painWeight;
+            float brace = StreetHangover.MigraineBrace * painWeight;
+            float migraine = StreetHangover.MigraineFold * painWeight;
+            float handAtTemple = StreetHangover.TempleHold * painWeight;
+            float heavy = 1f - StreetHangover.Age / 60f;
+            torsoPitch += hangover * (4f + 4f * heavy + 10f * strain + 6f * wince) + 2.4f * ache;
+            torsoRoll += hangover * (2.5f * strain + 3f * wince);
+            float exhale = StreetHangover.ReliefExhale * freeBody;
+            torsoPitch += 34f * migraine + 5f * brace - 4f * exhale;
+            modelPitch += 12f * migraine;
+            torsoRoll -= 12f * migraine;
             var blackout = BlackoutPose;
             modelRoll += blackout.Lean * 19f;
             torsoRoll += blackout.Lean * 8f;
@@ -2134,7 +2168,7 @@ namespace BarPromenade
                 armFloor,
                 MaximumArmOutwardDegrees);
             float leftArmForward = armForward + armHunt;
-            float rightArmForward = armForward - armHunt;
+            float rightArmForward = armForward - armHunt + 17f * migraine;
             leftArmForward += decayTremor * 1.4f * (1f - coldArmWeight);
             rightArmForward -= decayTremor * 1.1f * (1f - coldArmWeight);
             PlayerWallReachPose wallReach = balancePose.WallReach;
@@ -2227,13 +2261,33 @@ namespace BarPromenade
                 rightArmOutward += spread;
             }
 
+            float freeArms = freeBody * (1f - coldArmWeight) * (1f - Mathf.Max(carryWeight, equipmentWeight)) *
+                (1f - handToMouth) * (combatGripOwner == null ? 1f : 0f);
+            float tremor = freeArms * StreetHangover.HandWeight * (0.55f + .45f * heavy) *
+                Mathf.Sin(statusSwayPhase * 28f);
+            if (StreetHangover.NeedsDrink && freeArms > .95f && locomotionBlend < MotionThreshold &&
+                GameSessionState.EquippedDrinkItem == InventoryItemId.None && !scopedPresentationFrozen)
+            {
+                // Once in a quiet interval the thumb holds the curled fingers still.
+                float curl = Mathf.SmoothStep(0f, 1f, (Mathf.Sin(statusSwayPhase * .74f) - .55f) * 3f);
+                if (curl > .001f)
+                {
+                    if (hangoverHand == null) hangoverHand = registry.GetComponent<NpcHandPose>();
+                    idleGripCaptured = hangoverHand != null && hangoverHand.TryCaptureGrip(this, false, NpcHandGripKind.Cylindrical);
+                    if (idleGripCaptured) hangoverHand.SetOwnedGrip(this, false, .47f * curl, .82f * curl);
+                }
+            }
+            rightArmForward += tremor * 2.3f;
+            rightArmOutward += tremor * .9f;
+            leftArmForward += freeArms * hangover * (strain * 15f + wince * 9f);
+
             // Heavy knees come from lowering the pelvis while both boots
             // are held by the leg solve, so they bend anatomically and
             // asymmetrically when the feet stand on different heights.
             float crouch = crouchFilter.Advance(
                 intoxicationAmount * IntoxicationCrouchMetres +
                 balancePose.CrouchMetres * modelWeight +
-                vomitPose.CrouchMetres + blackout.Buckle * .21f,
+                vomitPose.CrouchMetres + blackout.Buckle * .21f + .175f * migraine,
                 deltaTime);
 
             // The bout's hands on the knees. The balance model's brace
@@ -2247,6 +2301,18 @@ namespace BarPromenade
                 modelWeight > 0f && balancePose.RightBrace.Active
                     ? balancePose.RightBrace
                     : BuildVomitKneeReach(true, vomitBrace);
+
+            float browWeight = !leftReach.Active && !balancePose.WallReach.Active
+                ? HangoverGlare * freeArms * painWeight * (1f - handAtTemple) : 0f;
+            if (browWeight <= 0f && !leftReach.Active && freeArms > .01f &&
+                strain * hangover > .02f && !balancePose.WallReach.Active)
+            {
+                Transform facing = actorFacingTransform != null ? actorFacingTransform : transform;
+                Vector3 ribs = registry.Anchors.Chest.position + facing.forward * .14f -
+                    facing.right * .11f - Vector3.up * .12f;
+                leftReach = new PlayerArmReachPose(true, false, ribs, -facing.forward,
+                    strain * hangover * freeArms, .12f, .04f);
+            }
 
             // The drunk walk: the boots land wide, long or short and
             // turned out, the swinging one comes up higher, and the
@@ -2295,9 +2361,12 @@ namespace BarPromenade
                     gait.RightFootLift * modelWeight,
                     handToMouth,
                     gaitElbowFlexDegrees: 13f * transitionArms,
-                    gaitHeadLiftDegrees: .6f * transitionPitch - blackout.Buckle * 11f -
+                    gaitHeadLiftDegrees: .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
+                        13f * migraine - 8f * brace -
                         14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
-                    turnLagDegrees: blackout.TurnLag * 14f),
+                    turnLagDegrees: blackout.TurnLag * 14f, templeWeight: handAtTemple, browWeight: browWeight,
+                    shoulderBrace: Mathf.Max(.2f * ache, Mathf.Max(brace, .54f * migraine)),
+                    glareSide: HangoverGlareSide),
                 deltaTime);
         }
 
@@ -3083,7 +3152,18 @@ namespace BarPromenade
                 intoxicationAmount,
                 mood);
 
-            ApplyFacialExpression(expression);
+            ApplyFacialExpression(HangoverExpression(expression));
+        }
+
+        private PlayerFacialExpression HangoverExpression(PlayerFacialExpression expression)
+        {
+            if (risePose.Active || ragdollPoseActive || vomitPose.Active || !StreetHangover.Present)
+                return expression;
+            if (CanHoldTemple && StreetHangover.MigraineFold > .48f)
+                return PlayerFacialExpression.Grimace;
+            if (HangoverGlare > .24f || StreetHangover.StepPulse > .32f || StreetHangover.MigraineBrace > .28f)
+                return PlayerFacialExpression.HalfBlink;
+            return expression;
         }
 
         /// <summary>The mood the face is being asked for this frame, for probes.</summary>
@@ -3113,7 +3193,7 @@ namespace BarPromenade
                 return;
             }
 
-            ApplyFacialExpression(facialState.CurrentExpression);
+            ApplyFacialExpression(HangoverExpression(facialState.CurrentExpression));
         }
 
         private void ApplyAuthoredClipFacialPose()

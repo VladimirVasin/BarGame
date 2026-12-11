@@ -59,7 +59,7 @@ namespace BarPromenade
             return best;
         }
 
-        private static bool Blocked(Vector3 eyes, Vector3 direction, float distance, Transform person, Transform owner)
+        internal static bool Blocked(Vector3 eyes, Vector3 direction, float distance, Transform person, Transform owner)
         {
             // Read from the face so a housing or a body capsule at either endpoint
             // cannot hide an intervening wall. Reuse the buffer across all probes.

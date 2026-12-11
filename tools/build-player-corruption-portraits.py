@@ -119,9 +119,33 @@ def main():
                 module.render_relaxed_study(args.review_dir / f"stage{stage}-{name}.png", result,
                     Vector(position), Vector(target), lens)
     if not args.no_portraits:
+        # Only the head's meshes enter the transparent portrait, including the
+        # movable hair strips. Clothes and the neck never enter the silhouette.
+        heads = [part.obj for part in result.parts if part.bone == "head" or part.role == "hair"]
+        for obj in bpy.context.scene.objects:
+            if obj.type == "MESH" and obj not in heads:
+                obj.hide_render = True
+        camera = bpy.data.objects["CAM_PlayerPortrait"]
+        camera.data.type = "ORTHO"
+        camera.data.sensor_fit = "VERTICAL"
+        orientation = camera.rotation_euler.to_quaternion()
+        result.rig.animation_data.action = result.actions["Relaxed"].action
         for stage in range(1, 8):
             current_stage[0] = stage
             apply_stage(result, stage, originals)
+            bpy.context.scene.frame_set(0)
+            bpy.context.view_layer.update()
+            graph = bpy.context.evaluated_depsgraph_get()
+            points = []
+            for obj in heads:
+                mesh = obj.evaluated_get(graph)
+                to_camera_axes = orientation.inverted().to_matrix().to_4x4() @ mesh.matrix_world
+                points.extend(to_camera_axes @ vertex.co for vertex in mesh.data.vertices)
+            lo = Vector(tuple(min(p[i] for p in points) for i in range(3)))
+            hi = Vector(tuple(max(p[i] for p in points) for i in range(3)))
+            camera.location = orientation @ ((lo + hi) * .5 + Vector((0, 0, 2)))
+            # Inventory displays the central 192 x 192 square of the 192 x 256 render.
+            camera.data.ortho_scale = max(hi.x - lo.x, hi.y - lo.y) * 1.12 * 256 / 192
             module.common.render_inventory_portrait(args.output_dir / f"Portrait{stage}.png", result)
     print("HERO CORRUPTION SOURCE REVIEW OK: original rig; neutral 1/4/7 form studies; transparent stage portraits", flush=True)
 

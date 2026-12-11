@@ -28,7 +28,8 @@ namespace BarPromenade
         /// the scarf is actually worn, not when it is picked up — she
         /// asked for a scarf, not for an errand.
         /// </summary>
-        FindTheScarf = 4
+        FindTheScarf = 4,
+        EaseHangover = 5
     }
 
     public enum QuestStatus
@@ -62,10 +63,7 @@ namespace BarPromenade
         public string CompletedDescriptionLocalizationKey { get; }
 
         /// <summary>
-        /// True for work that is given again once it is done. The
-        /// gravedigging is the only such job: the watchman always has
-        /// another hole, so a finished entry in the log goes back to
-        /// active rather than standing there closed for good.
+        /// True for work that is given again once it is done. Its existing entry can return to active.
         /// </summary>
         public bool IsRepeatable { get; }
     }
@@ -101,6 +99,12 @@ namespace BarPromenade
                 "quest.feed_cat.title",
                 "quest.feed_cat.description.active",
                 "quest.feed_cat.description.completed"),
+            new QuestDefinition(
+                QuestId.EaseHangover,
+                "quest.hangover.title",
+                "quest.hangover.active",
+                "quest.hangover.completed",
+                true),
             new QuestDefinition(
                 QuestId.DigTheGrave,
                 "quest.dig_grave.title",

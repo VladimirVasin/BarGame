@@ -424,9 +424,8 @@ This opt-in applies only during the interaction handoff without an active clip.
   sRGB texel holding the raw hex would render darker than the hand beside
   it — the lift makes the decoded sample equal the flat number. A build
   without the file falls back to flat skin tones.
-- The inventory portrait is the dedicated transparent render
-  `Assets/Resources/Player/Player3DV2Portrait.png`; UI uses its full UV rectangle
-  rather than cropping a directional sprite atlas.
+- Inventory shows the central square of `Player/Corruption/Portrait1`–`Portrait7`.
+  The camera fits each stage's head and hair; only those meshes render.
 - World meshes cast and receive ordinary URP lighting/shadows. The grounded
   analytic `PlayerContactShadow` remains as a stable foot-contact cue and
   remains expanded/offset during both authored and physics fall phases. No

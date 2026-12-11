@@ -88,9 +88,37 @@ namespace BarPromenade.Rendering
                 vertigoEyeWorldPosition);
         }
 
+        internal static float HangoverNight { get; private set; }
+        internal static float LightSensitivity { get; private set; }
+        private static Camera hangoverCamera;
+        private static Vector4 hangover;
+        internal static Vector4 SurfaceWaveOrigin { get; private set; }
+        internal static Vector4 SurfaceWaveDirection { get; private set; }
+        internal static void SetHangover(Camera camera, HangoverState state, float glare, float nightFactor = 0f,
+            Vector3 origin = default, Vector3 direction = default, float accent = 0f)
+        {
+            hangoverCamera = camera;
+            float age = state.SecondsSinceHeartbeat;
+            SurfaceWaveOrigin = new Vector4(origin.x, origin.y, origin.z, age);
+            float strength = .12f * state.Weight + .88f * state.HandWeight;
+            SurfaceWaveDirection = state.Present && direction.sqrMagnitude > .5f && age < 1.72f
+                ? new Vector4(direction.x, direction.z, strength, accent) : Vector4.zero;
+            HangoverNight = Mathf.Clamp01(nightFactor);
+            LightSensitivity = .18f * state.Weight + .82f * state.HandWeight;
+            hangover = new Vector4(state.Weight, state.MigraineAmount, glare, state.VisualPressure);
+        }
+        internal static Vector4 HangoverFor(Camera camera) =>
+            camera != null && camera == hangoverCamera && GraphicsEffectsSettings.IntoxicationLensFxEnabled
+                ? hangover : Vector4.zero;
+
         public static void Clear()
         {
             Current = default;
+            hangoverCamera = null;
+            SurfaceWaveDirection = SurfaceWaveOrigin = Vector4.zero;
+            LightSensitivity = 0f;
+            HangoverNight = 0f;
+            hangover = Vector4.zero;
         }
     }
 }

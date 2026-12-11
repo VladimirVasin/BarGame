@@ -175,16 +175,15 @@ Use **fast mode by default**, including shared, cross-system and lifecycle
 changes. Risk selects the focused check; it does not authorize broad regression.
 
 - State fast mode at the start of non-trivial work; the user may override it.
-- Use release verification only when the user explicitly requests a full
-  regression, complete EditMode/PlayMode run or release validation. Words such
-  as "finish" or "final" by themselves do not request broad verification.
+- Run release verification only on explicit request (full regression, complete
+  EditMode/PlayMode suites or release validation).
 - A request to create a player build authorizes that build only. Add a smoke
   check only when the user asks for it or the task specifically changes packaged
   startup behavior. It does not imply EditMode or PlayMode suites.
-- Make the requested change first, then run only the smallest relevant check.
-  Do not run full suites, player builds, smoke checks or broad cross-review by
-  default. Say what was intentionally not run in one short sentence **in the
-  reply to the user**, never in `ai/work-log.md`.
+- Make the change, then run the smallest relevant check. Skip broad reviews,
+  suites, builds and smokes by default. Mention omissions briefly in the reply only.
+- Record the editor scene setup before Unity tests. Restore and verify it after
+  success, failure or interruption. If it was a runner scene, reopen MainMenu.
 - In either mode, treat 30 seconds without useful progress as a soft timeout:
   inspect the process immediately instead of repeating long polling cycles.
 - Do not start a check already known to take several minutes unless it is the

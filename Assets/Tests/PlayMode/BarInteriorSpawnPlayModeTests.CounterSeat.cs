@@ -68,6 +68,129 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(sampled, Is.Positive, "No pickup frame sampled at the counter edge.");
         }
 
+        [UnityTest]
+        public IEnumerator HangoverBurstAndFirstPortionSurviveCheckpoint()
+        {
+            BarInteriorRoot bar = null;
+            yield return LoadBar(result => bar = result);
+            // Enter at the completed street rise, after the lost-time recovery.
+            GameSessionState.UpdateDrinkingProgress(119, DrinkId.Vodka, 4);
+            Assert.That(GameSessionState.TryOrderDrink(DrinkId.LightBeer, out var previousOrder).Succeeded, Is.True);
+            Assert.That(GameSessionState.TryConsumeOrderedDrinkPortion(previousOrder, 1), Is.True);
+            Assert.That(GameSessionState.TryCommitBlackoutWake(), Is.True);
+            Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.False);
+            GameSessionState.CompleteBlackoutRise();
+            GameSessionState.AdvanceIntoxicationRecovery(100000f);
+            Assert.That(GameSessionState.PlantHangoverFoot(), Is.True);
+            Assert.That(GameSessionState.PlantHangoverFoot(), Is.False);
+            Assert.That(GameSessionState.AdvanceHangover(HangoverState.BurstSeconds, true), Is.EqualTo(HangoverBreath.Catch));
+            Assert.That(GameSessionState.Hangover.SprintFraction, Is.Zero);
+            GameSessionState.AdvanceHangover(0f, false);
+            Assert.That(GameSessionState.Hangover.Reserve, Is.Zero);
+            GameSessionState.AdvanceHangover(HangoverState.RecoverySeconds / 2f, false);
+            var waiting = GameSessionState.CaptureCheckpoint();
+            Assert.That(GameSessionState.Hangover.Reserve, Is.EqualTo(.5f).Within(.001f));
+            GameSessionState.CompleteBlackoutRise();
+            Assert.That(GameSessionState.Hangover.Reserve, Is.EqualTo(.5f).Within(.001f));
+
+            using var skins = new BarServiceCaptureSkinScope(bar);
+            yield return OrderAtRightStool(bar, DrinkId.LightBeer);
+            var shop = bar.DrinkShop;
+            yield return WaitForContactPhase(() => shop.CanDrinkServedVessel, "served beer");
+            int drinks = GameSessionState.DrinksConsumed;
+            int dose = GameSessionState.HeroCorruptionDose;
+            Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
+            Camera.main.transform.LookAt(shop.HeroServiceVessel.GlassRenderer.bounds.center, Vector3.up);
+            shop.RefreshServedDrinkAffordance();
+            Assert.That(shop.BeginServedDrink(), Is.True);
+            var reach = bar.Player.GameObject.GetComponent<BarPlayerDrinkReach>();
+            var probe = bar.gameObject.AddComponent<WarehouseRefrigeratorPresentationProbe>();
+            const string folder = "Captures/HangoverBar";
+            bool graphics = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            if (graphics) System.IO.Directory.CreateDirectory(folder);
+            yield return WaitForContactPhase(() => reach.IsAttached && reach.CarryProgress > .60f, "supported beer");
+            yield return AtFinalBarPose(probe, () =>
+            {
+                Assert.That(GameSessionState.Hangover.NeedsDrink, Is.True);
+                if (graphics) AreaCaptureFixture.SaveBlackoutFrame(folder, "lift.png");
+            });
+            yield return WaitForContactPhase(() => !GameSessionState.Hangover.NeedsDrink, "first third at the mouth");
+            Assert.That(shop.Phase, Is.EqualTo(BarDrinkServicePhase.PlayerDrinking));
+            Assert.That(GameSessionState.GetQuestStatus(QuestId.EaseHangover), Is.EqualTo(QuestStatus.Completed));
+            Assert.That(GameSessionState.DrinksConsumed, Is.EqualTo(drinks));
+            int afterDose = GameSessionState.HeroCorruptionDose;
+            Assert.That(afterDose - dose, Is.EqualTo(DrinkRules.GetIntoxicationGain(DrinkId.LightBeer) / 3));
+            var eased = GameSessionState.CaptureCheckpoint();
+            yield return WaitForContactPhase(() => shop.Phase == BarDrinkServicePhase.PlayerVesselReturn &&
+                reach.CarryProgress < .7f, "single-hand return");
+            if (graphics) yield return AtFinalBarPose(probe, () => AreaCaptureFixture.SaveBlackoutFrame(folder, "return.png"));
+            yield return WaitForContactPhase(() => shop.CanDrinkServedVessel, "two thirds left on the wood");
+            Assert.That(GameSessionState.HeroCorruptionDose, Is.EqualTo(afterDose));
+            GameSessionState.RestoreCheckpoint(waiting);
+            Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
+            Assert.That(GameSessionState.Hangover.Reserve, Is.EqualTo(.5f).Within(.001f));
+            Assert.That(GameSessionState.PlantHangoverFoot(), Is.False);
+            GameSessionState.RestoreCheckpoint(eased);
+            Assert.That(GameSessionState.GetQuestStatus(QuestId.EaseHangover), Is.EqualTo(QuestStatus.Completed));
+            Assert.That(GameSessionState.Hangover.ReliefRemaining, Is.Positive);
+            GameSessionState.AdvanceHangover(HangoverState.ReliefSeconds, true);
+            Assert.That(GameSessionState.Hangover.Present, Is.False);
+            Assert.That(GameSessionState.Hangover.SprintFraction, Is.EqualTo(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator CounterRepeatAtFullGaugeBlacksOutOnTheStool()
+        {
+            BarInteriorRoot bar = null;
+            yield return LoadBar(result => bar = result);
+            Time.captureDeltaTime = 1f / 30f;
+            yield return OrderAtRightStool(bar, DrinkId.Vodka);
+            var shop = bar.DrinkShop;
+            var station = bar.CounterStations[bar.CounterStations.Count - 1];
+            var seat = station.Seat;
+            var interactor = bar.Player.Interactor;
+            void UseVessel()
+            {
+                Camera.main.transform.LookAt(shop.HeroServiceVessel.GlassRenderer.bounds.center, Vector3.up);
+                shop.RefreshServedDrinkAffordance();
+                station.Interact(interactor);
+            }
+            yield return WaitForContactPhase(() => shop.CanDrinkServedVessel, "First vodka served");
+            GameSessionState.UpdateDrinkingProgress(90, DrinkId.Vodka, 4);
+            int dose = GameSessionState.HeroCorruptionDose;
+            int perShot = DrinkRules.GetIntoxicationGain(DrinkId.Vodka);
+            UseVessel();
+            yield return WaitForContactPhase(() => shop.CanRepeatServedDrink, "Empty shot glass");
+            Assert.That(GameSessionState.AlcoholLoad, Is.InRange(101, 119));
+            Assert.That(GameSessionState.IntoxicationLevel, Is.EqualTo(100));
+            Assert.That(GameSessionState.BlackoutPending, Is.False);
+            Assert.That(seat.IsSeated, Is.True);
+            int cash = GameSessionState.CashBalance;
+            int price = shop.Offers[FindOfferIndex(shop, DrinkId.Vodka)].Price;
+            UseVessel();
+            Assert.That(shop.RepeatGesture.IsActive, Is.True);
+            yield return WaitForContactPhase(() => shop.CanDrinkServedVessel, "Repeat served above 100");
+            Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash - price));
+            Assert.That(GameSessionState.HeroCorruptionDose, Is.EqualTo(dose + perShot));
+            Assert.That(GameSessionState.BlackoutPending, Is.False);
+            UseVessel();
+            yield return WaitForContactPhase(() => GameSessionState.BlackoutPending, "Threshold swallow");
+            Assert.That(shop.Phase, Is.EqualTo(BarDrinkServicePhase.PlayerDrinking));
+            Assert.That(GameSessionState.AlcoholLoad, Is.EqualTo(GameSessionState.BlackoutThreshold));
+            Assert.That(GameSessionState.HeroCorruptionDose, Is.EqualTo(dose + 2 * perShot));
+            Assert.That(GameSessionState.DrinksConsumed, Is.EqualTo(6));
+            for (int frame = 0; frame < 120 && AlcoholBlackout.EyeClosure < .999f; frame++)
+            {
+                Assert.That(shop.IsOpen && seat.IsSeated, Is.True, "Keep the seat through eye closure");
+                Assert.That(station.CanInteract(interactor), Is.False);
+                yield return null;
+            }
+            Assert.That(AlcoholBlackout.EyeClosure, Is.GreaterThanOrEqualTo(.999f));
+            Assert.That(seat.IsSeated, Is.True);
+            yield return WaitForContactPhase(() => AlcoholBlackout.CompletedCuts == 1, "First street cut");
+            Assert.That(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.City));
+        }
+
         private static IEnumerator OrderAtRightStool(BarInteriorRoot bar, DrinkId drink)
         {
             bar.ArrivalPresentation.Skip();

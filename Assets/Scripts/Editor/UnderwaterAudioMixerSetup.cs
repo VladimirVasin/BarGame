@@ -16,6 +16,9 @@ namespace BarPromenade.Editor
         private const string ExposedCutoff = "BowlWaterCutoffHz";
         private const string ExposedGain = "BowlWaterGainDb";
 
+        public static void ExposeGroupVolume(object controller, object group, string name) =>
+            Expose(controller, RequiredMethod(group, "GetGUIDForVolume").Invoke(group, null), name);
+
         public static void Configure(object controller, object group, object tape, object lowpass)
         {
             PlaceAfterTape(group, tape, lowpass);

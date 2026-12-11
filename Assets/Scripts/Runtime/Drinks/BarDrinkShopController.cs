@@ -261,6 +261,8 @@ namespace BarPromenade
         public BarPlayerDrinkReach PlayerDrinkReach => playerDrinkReach;
         public BarDrinkBottleView HoveredBottle => hoveredBottle;
         public CounterSeatView CounterSeatView => counterSeatView;
+        internal bool HasSeatedPlayer => IsOpen && counterSeatView != null &&
+            counterSeatView.Seat != null && counterSeatView.Seat.IsSeated;
         public bool UsesCounterSeatView => counterSeatView != null;
         public BarDrinkMenuPresentation MenuPresentation =>
             menuPresentation;
@@ -1692,6 +1694,7 @@ namespace BarPromenade
                 deltaTime = Mathf.Min(deltaTime, Mathf.Max(0f,
                     timeline.PhaseDurationSeconds - timeline.PhaseElapsedSeconds - .001f));
             timeline.Advance(deltaTime);
+            CommitThresholdSipAtMouth();
             PlayCrossedCues();
             if (drinkActionPending && timeline.IsAwaitingDrink &&
                 (playerInteraction == null || !playerInteraction.IsNestedLoopActionActive))
@@ -1775,11 +1778,13 @@ namespace BarPromenade
         private void Update()
         {
             AdvancePatronService(Time.deltaTime);
-            if (IsOpen && GameSessionState.BlackoutPending && !GameTimeScaleRuntime.IsPaused)
+            if (IsOpen && GameSessionState.BlackoutPending)
             {
-                // The finished sip has committed. Set the vessel down and let the stool
-                // play its own exit instead of trapping the long first interval at the counter.
-                Close();
+                if (GameTimeScaleRuntime.IsPaused) return;
+                // Keep the seated camera and stool until the covered scene transfer.
+                // A portion committed at the mouth can still be animating its return.
+                if (!HasSeatedPlayer) Close();
+                else if (drinkActionPending) AdvancePresentation(Time.deltaTime);
                 return;
             }
             if (!IsOpen)
@@ -3751,6 +3756,16 @@ namespace BarPromenade
             inputUnlockFrame = Time.frameCount + 1;
         }
 
+        private void CommitThresholdSipAtMouth()
+        {
+            if (pendingOrder == null || !drinkActionPending || timeline.Phase != BarDrinkServicePhase.PlayerDrinking) return;
+            int portion = timeline.CompletedDrinkSteps + 1;
+            if (pendingOrder.CompletedPortionCount >= portion) return;
+            if (GameSessionState.Hangover.NeedsDrink ||
+                GameSessionState.AlcoholLoad + pendingOrder.AlcoholDoseThrough(portion) >= GameSessionState.BlackoutThreshold)
+                GameSessionState.TryConsumeOrderedDrinkPortion(pendingOrder, portion);
+        }
+
         private void CommitPendingDrink()
         {
             if (pendingOrder == null)
@@ -3758,6 +3773,13 @@ namespace BarPromenade
                 return;
             }
 
+            // Relief and blackout both start with the swallowed portion.
+            if (pendingOrder.IsConsumed || (timeline.ConsumptionStepCount > 1 &&
+                timeline.CompletedDrinkSteps > 0 && pendingOrder.CompletedPortionCount == timeline.CompletedDrinkSteps))
+            {
+                if (pendingOrder.IsConsumed) pendingOrder = null;
+                return;
+            }
             bool consumed = timeline.ConsumptionStepCount > 1
                 ? GameSessionState.TryConsumeOrderedDrinkPortion(pendingOrder, timeline.CompletedDrinkSteps)
                 : GameSessionState.TryConsumeOrderedDrink(pendingOrder);

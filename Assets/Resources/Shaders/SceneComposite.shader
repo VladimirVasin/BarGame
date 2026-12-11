@@ -1,5 +1,9 @@
 Shader "Hidden/BarPromenade/SceneComposite"
 {
+    Properties
+    {
+        [NoScaleOffset] _HangoverGrain("Hangover Film Grain", 2D) = "gray" {}
+    }
     SubShader
     {
         Tags
@@ -128,7 +132,160 @@ Shader "Hidden/BarPromenade/SceneComposite"
             }
             ENDHLSL
         }
-    }
+        Pass
+        {
+            Name "HangoverVisibleLight"
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment FragLight
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            TEXTURE2D_X(_HangoverFixtures);
+            TEXTURE2D_X(_HangoverGlass);
+            float4 _HangoverMaskParams; // fixture mask present, visible width
 
+            half Energy(half3 c)
+            {
+                // Preserve coloured emitters without mistaking red-brown varnish
+                // or skin with one strong colour channel for an emitting surface.
+                return lerp(dot(c, half3(.2126h, .7152h, .0722h)), max(c.r, max(c.g,c.b)), .22h);
+            }
+            half ScenePeak(float2 uv)
+            {
+                return Energy(SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0).rgb);
+            }
+            half2 Flanks(float2 uv, float2 radius)
+            {
+                return half2(max(ScenePeak(uv + float2(radius.x,0)), ScenePeak(uv - float2(radius.x,0))),
+                    max(ScenePeak(uv + float2(0,radius.y)), ScenePeak(uv - float2(0,radius.y))));
+            }
+
+            half4 FragLight(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float2 uv = input.texcoord;
+                if (abs(uv.x - .5) > .5 * _HangoverMaskParams.y) return 0;
+                half peak = ScenePeak(uv);
+                half2 geometry = SAMPLE_TEXTURE2D_X_LOD(_HangoverGlass, sampler_LinearClamp, uv, 0).rg;
+                half glass = geometry.r;
+                half live = glass * smoothstep(.015h, .22h, peak) * lerp(.75h, 1.0h, smoothstep(.22h, .9h, peak));
+                // Fixtures without a dedicated glass mesh must have both a
+                // surface at the emitter's depth and light above its surroundings.
+                half fixture = SAMPLE_TEXTURE2D_X_LOD(_HangoverFixtures, sampler_PointClamp, uv, 0).a;
+                [branch] if (_HangoverMaskParams.x > .5 && fixture > .5h)
+                {
+                    float2 reach = .045 * float2(_ScreenParams.y / _ScreenParams.x, 1);
+                    half2 flanks = Flanks(uv, reach);
+                    half surplus = peak - min(flanks.x, flanks.y);
+                    live = max(live, smoothstep(.035h, .19h, surplus) * smoothstep(.10h, .36h, peak));
+                }
+                return half4(live, geometry.g, 0, 1);
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "HangoverGlassGeometry"
+            ZTest Always ZWrite Off Cull Off
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex GlassVertex
+            #pragma fragment GlassFragment
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            TEXTURE2D_X_FLOAT(_HangoverGlassDepth);
+            float4 _HangoverGlassPixel;
+
+            struct MaskVertex { float4 pixel : SV_POSITION; nointerpolation half2 channels : TEXCOORD0; };
+            MaskVertex GlassVertex(float3 positionOS : POSITION)
+            {
+                MaskVertex output;
+                output.pixel = TransformObjectToHClip(positionOS);
+                output.channels = (GetMeshRenderingLayer() & (1u << 24)) != 0u ? half2(0, 1) : half2(1, 0);
+                return output;
+            }
+
+            half2 GlassFragment(MaskVertex input) : SV_Target
+            {
+                float4 pixel = input.pixel;
+                float2 uv = pixel.xy * _HangoverGlassPixel.xy;
+                float raw = SAMPLE_TEXTURE2D_X_LOD(_HangoverGlassDepth, sampler_PointClamp, uv, 0).r;
+                float visible = unity_OrthoParams.w > .5 ? LinearDepthToEyeDepth(raw) : LinearEyeDepth(raw, _ZBufferParams);
+                float glass = unity_OrthoParams.w > .5 ? LinearDepthToEyeDepth(pixel.z) : LinearEyeDepth(pixel.z, _ZBufferParams);
+                clip(visible + .018 - glass);
+                return input.channels;
+            }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "HangoverSweptLight"
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment FragTrail
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            TEXTURE2D_X(_HangoverPrevious);
+            float4 _HangoverTrailStep; // low-res texel, elapsed gameplay seconds, UV vertical direction
+            float4x4 _HangoverPreviousClip;
+
+            half Seed(float2 uv)
+            {
+                // Integrate the four-by-four footprint before storing light at quarter resolution.
+                float2 d = .25 * _HangoverTrailStep.xy;
+                float2 e = float2(d.x, -d.y);
+                return .25h * (SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv+d, 0).r
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv-d, 0).r
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv+e, 0).r
+                    + SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv-e, 0).r);
+            }
+            half2 History(float2 uv)
+            {
+                if (any(uv < 0) || any(uv > 1)) return 0;
+                return SAMPLE_TEXTURE2D_X_LOD(_HangoverPrevious, sampler_LinearClamp, uv, 0).rg;
+            }
+
+            half4 FragTrail(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float2 uv = input.texcoord;
+                half seed = Seed(uv);
+                float seconds = _HangoverTrailStep.z;
+                if (seconds <= 0) return half4(seed, History(uv).g, 0, 1);
+                float2 orient = float2(1, _HangoverTrailStep.w);
+                float4 old = mul(_HangoverPreviousClip, float4((2 * uv - 1) * orient, 0, 1));
+                float2 sweep = .5 + .5 * orient * old.xy / max(.001, old.w) - uv;
+                float2 pixels = sweep / _HangoverTrailStep.xy;
+                float lengthPixels = length(pixels);
+                // Carry a fraction of the last wake with the moving light. Any remaining
+                // energy dies in place once the camera stops (60 ms half-life).
+                float tail = History(uv + .36 * sweep).g * exp2(-seconds / .06);
+                float speed = lengthPixels * _HangoverTrailStep.y / seconds;
+                [branch] if (speed > .045 && lengthPixels > .03)
+                {
+                    float2 crosswise = float2(-pixels.y, pixels.x) / lengthPixels * _HangoverTrailStep.xy;
+                    float sum = 0;
+                    // Integrate along the actual path between frames. Spread sideways
+                    // with a wider penumbra toward the faint, older end of the sweep.
+                    [unroll] for (int i = 0; i < 10; i++)
+                    {
+                        float t = (i + .5) * .1;
+                        float2 at = uv + sweep * t;
+                        float2 wing = crosswise * lerp(2.8, 1.3, t);
+                        float light = .38 * History(at).r + .25 * (History(at + wing).r + History(at - wing).r)
+                            + .06 * (History(at + 2 * wing).r + History(at - 2 * wing).r);
+                        sum += light * lerp(.40, 1.0, t);
+                    }
+                    float2 gaze = (uv - .5) * float2(_HangoverTrailStep.y / _HangoverTrailStep.x, 1);
+                    float attention = lerp(1.0, .24, smoothstep(.15, .52, length(gaze)));
+                    float deposited = .115 * sum * smoothstep(.045, .50, speed) * attention;
+                    tail = max(tail, deposited);
+                }
+                return half4(seed, tail < .002 ? 0 : tail, 0, 1);
+            }
+            ENDHLSL
+        }
+    }
     Fallback Off
 }

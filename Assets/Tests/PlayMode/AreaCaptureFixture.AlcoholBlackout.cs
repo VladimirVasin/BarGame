@@ -14,7 +14,7 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class AreaCaptureFixture
     {
-        private static Color32[] SaveBlackoutFrame(string folder, string file, bool measure = false)
+        internal static Color32[] SaveBlackoutFrame(string folder, string file, bool measure = false)
         {
             Camera camera = Camera.main;
             var target = RenderTexture.GetTemporary(960, 540, 24);
@@ -163,12 +163,565 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        [UnityTest, Explicit("Compare actual counter pendants in the bar and during a turn away.")]
+        public IEnumerator HangoverCounterLightsThroughTurn()
+        {
+            const string folder = "Captures/HangoverBarLight";
+            float step = Time.captureDeltaTime;
+            bool lens = GraphicsEffectsSettings.IntoxicationLensFxEnabled;
+            bool crop = GraphicsEffectsSettings.AspectRatio43Enabled;
+            Camera camera = null;
+            RenderTexture reviewTarget = null, previousTarget = null;
+            GameSessionState.BeginNewGame("hangover-counter");
+            GameSessionState.EnterBar("hangover-counter", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+            try
+            {
+                Time.captureDeltaTime = 1f / 30f;
+                GraphicsEffectsSettings.AspectRatio43Enabled = false;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
+                yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
+                BarInteriorRoot bar = null;
+                yield return WaitFor(() => (bar = Object.FindAnyObjectByType<BarInteriorRoot>()) && bar.IsInitialized, "Bar");
+                bar.ArrivalPresentation?.Skip();
+                camera = Camera.main;
+                previousTarget = camera.targetTexture;
+                reviewTarget = RenderTexture.GetTemporary(960, 540, 24);
+                camera.targetTexture = reviewTarget;
+                camera.GetComponent<PlayerCameraFollow>().enabled = false;
+                Transform bulb = bar.Room.Find("Practical Bulb 1");
+                Assert.That(bulb, Is.Not.Null);
+                Vector3 light = bulb.GetComponent<Renderer>().bounds.center;
+                Vector3 eye = bar.Room.TransformPoint(new Vector3(-2.65f, 1.58f, .12f));
+                Quaternion view = Quaternion.LookRotation(light - eye + bar.Room.right * .79f - bar.Room.up * .34f);
+                camera.fieldOfView = 58f;
+                Directory.CreateDirectory(folder);
+                void Photo(string name, float yaw, float pitch = 0f)
+                {
+                    camera.transform.SetPositionAndRotation(eye, Quaternion.AngleAxis(yaw, bar.Room.up) * view * Quaternion.Euler(pitch, 0f, 0f));
+                    SaveBlackoutFrame(folder, name + ".png");
+                }
+
+                Photo("sober", 0f);
+                GameSessionState.StartHangover();
+                for (int i = 0; i < 4; i++) yield return null;
+                Assert.That(BarPromenade.Rendering.IntoxicationRenderState.HangoverFor(camera).x, Is.GreaterThan(.9f));
+                Photo("light", 0f);
+                for (int i = 0; i < 20; i++)
+                {
+                    yield return null;
+                    yield return null;
+                    Photo($"hold-{i:D2}", 0f);
+                }
+                // Lower the gaze to the counter, clear of the pendants, and
+                // stay there through the full decay of the retinal silhouette.
+                for (int i = 1; i <= 8; i++)
+                {
+                    yield return null;
+                    Photo("turn-" + i, 3f * i, 3.5f * i);
+                }
+                for (int i = 0; i < 24; i++)
+                {
+                    for (int tick = 0; tick < 3; tick++) yield return null;
+                    Photo($"fade-{i:D2}", 24f, 28f);
+                }
+                Photo("clear", 24f, 28f);
+            }
+            finally
+            {
+                if (camera != null) camera.targetTexture = previousTarget;
+                if (reviewTarget != null) RenderTexture.ReleaseTemporary(reviewTarget);
+                Time.captureDeltaTime = step;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = lens;
+                GraphicsEffectsSettings.AspectRatio43Enabled = crop;
+                GameSessionState.BeginNewGame();
+            }
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu);
+        }
+
+        [UnityTest, Explicit("Check the night street through a heartbeat and a migraine in the Game view.")]
+        public IEnumerator HangoverNightStreetKeepsShadowsReadable()
+        {
+            if (Application.isBatchMode) Assert.Ignore("Night street review uses the displayed Game view.");
+            const string folder = "Captures/HangoverNightReadability";
+            const int minute = 3 * 60 + 48;
+            var street = new Vector3(-41.9f, 40.1f, -357.2f);
+            var end = new WaitForEndOfFrame();
+            float oldStep = Time.captureDeltaTime;
+            float oldVolume = AudioListener.volume;
+            bool recording = false;
+            bool oldLens = GraphicsEffectsSettings.IntoxicationLensFxEnabled;
+            PlayerCameraFollow follow = null;
+            GameSessionState.BeginNewGame();
+            try
+            {
+                Assert.That(GameSessionState.TryPrepareGameTimeAt(minute), Is.True);
+                GameSessionState.TrySetDebugWeather(WeatherKind.Clear); // City drizzle.
+                GameSessionState.PreparePawnshopReturn();
+                AreaTravelService.PrepareCheckpointArrival(AreaTravelRequest.ToPoint(GameAreaId.City, street));
+                yield return SceneManager.LoadSceneAsync(SceneIds.City);
+                CityGameRoot city = null;
+                yield return WaitFor(() => (city = Object.FindAnyObjectByType<CityGameRoot>()) &&
+                    city.IsInitialized && !AreaTravelService.IsTraveling, "Night ridge street");
+                city.DayNight.ApplyCurrentTime(true);
+                Assert.That(city.DayNight.CurrentSample.NightFactor, Is.EqualTo(1f));
+                var camera = city.Camera;
+                var hero = city.Player.Motor.transform;
+                Assert.That(Vector3.Distance(hero.position, street), Is.LessThan(3f));
+                // Look past the parking lamp toward the cafe entrance from the reported pavement.
+                var bulb = new Vector3(-45.89f, 45.07f, -359.34f);
+                var direction = Vector3.ProjectOnPlane(bulb - hero.position, Vector3.up).normalized;
+                hero.rotation = Quaternion.LookRotation(direction);
+                var eye = hero.position + Vector3.up * 1.75f - direction * 2.45f + Vector3.Cross(Vector3.up, direction) * .65f;
+                follow = camera.GetComponent<PlayerCameraFollow>();
+                follow.SetFixedPose(eye, Quaternion.LookRotation(bulb - eye) * Quaternion.Euler(18f, 0, 0), 58f);
+                city.Night.Atmosphere.RefreshImmediate();
+                city.Visibility.Refresh(true);
+                Time.captureDeltaTime = 1f / 30f;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
+                Directory.CreateDirectory(folder);
+                yield return null;
+                yield return end;
+
+                var rig = (Player3DCharacterPresentation)city.Player.Visual;
+                (float facade, float road, float coat) Photo(string name)
+                {
+                    var frame = ScreenCapture.CaptureScreenshotAsTexture();
+                    try
+                    {
+                        File.WriteAllBytes(Path.Combine(folder, name + ".png"), frame.EncodeToPNG());
+                        var pixels = frame.GetPixels32();
+                        float Patch(float u, float v, float radius)
+                        {
+                            int x0 = Mathf.RoundToInt((u - radius) * frame.width), x1 = Mathf.RoundToInt((u + radius) * frame.width);
+                            int y0 = Mathf.RoundToInt((v - radius) * frame.height), y1 = Mathf.RoundToInt((v + radius) * frame.height);
+                            float sum = 0f;
+                            for (int y = y0; y < y1; y++)
+                                for (int x = x0; x < x1; x++)
+                                {
+                                    Color32 c = pixels[y * frame.width + x];
+                                    sum += .2126f * c.r + .7152f * c.g + .0722f * c.b;
+                                }
+                            return sum / ((x1-x0) * (y1-y0));
+                        }
+                        Vector3 chest = camera.WorldToViewportPoint(rig.Registry.Anchors.Chest.position);
+                        Assert.That(chest.y, Is.InRange(.035f, .9f));
+                        return (Patch(.65f, .62f, .025f), Patch(.18f, .17f, .045f), Patch(chest.x, chest.y, .016f));
+                    }
+                    finally { Object.Destroy(frame); }
+                }
+
+                var sober = Photo("sober");
+                var debug = Object.FindAnyObjectByType<MinigameDebugWindow>();
+                var pcm = new List<float>(AudioSettings.outputSampleRate * 16);
+                void ReadAudio(bool keep)
+                {
+                    int count = AudioRenderer.GetSampleCountForCaptureFrame();
+                    using var frame = new NativeArray<float>(count * 2, Allocator.Temp);
+                    if (count == 0) return;
+                    Assert.That(AudioRenderer.Render(frame), Is.True);
+                    if (keep) pcm.AddRange(frame.ToArray());
+                }
+                recording = AudioRenderer.Start();
+                Assert.That(recording, Is.True);
+                yield return null;
+                ReadAudio(false);
+                AudioRenderer.Stop();
+                recording = false;
+                yield return null;
+                recording = AudioRenderer.Start();
+                Assert.That(recording, Is.True);
+                AudioListener.volume = 1f;
+                (float facade, float road, float coat) rest = default, beat = default, spasm = default;
+                const int onset = 30;
+                int spasmFrame = -1;
+                float peakGain = 0f, lastGain = 0f;
+                Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.GainParameter, out float dryGain), Is.True);
+                for (int i = 0; i < 350; i++)
+                {
+                    if (i == onset) Assert.That(debug.Open() && debug.TryTriggerHangover(), Is.True);
+                    yield return null;
+                    yield return end;
+                    ReadAudio(true);
+                    if (i % 2 == 0) Photo($"street-{i/2:D3}");
+                    if (i == onset) rest = Photo("rest");
+                    if (beat.facade == 0 && GameSessionState.Hangover.LensPulse > .97f) beat = Photo("beat");
+                    if (spasmFrame < 0)
+                    {
+                        if (GameSessionState.Hangover.MigraineAmount <= .94f) continue;
+                        spasm = Photo("spasm");
+                        spasmFrame = i;
+                        Assert.That(GameSessionState.GameMinuteOfDay, Is.EqualTo(minute));
+                    }
+                    int sinceSpasm = i - spasmFrame;
+                    Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.GainParameter, out float gain), Is.True);
+                    if (sinceSpasm == 0) peakGain = gain;
+                    if (sinceSpasm <= 29) Assert.That(gain, Is.LessThan(dryGain - 32f), "Keep the street behind the thud.");
+                    if (sinceSpasm >= 32)
+                        Assert.That(gain - lastGain, Is.InRange(-.01f, 1.3f), "The street returns smoothly.");
+                    if (sinceSpasm == 48) Assert.That(gain, Is.InRange(dryGain - 28f, dryGain - 7f));
+                    lastGain = gain;
+                    if (sinceSpasm == 92) break;
+                }
+                Assert.That(spasmFrame, Is.GreaterThan(onset));
+                Assert.That(lastGain, Is.EqualTo(dryGain).Within(.1f));
+                Debug.Log($"Night street mix: spasm at frame {spasmFrame}, world at crest {peakGain:F1} dB, recovered {lastGain:F1} dB.");
+                Assert.That(pcm.Exists(sample => Mathf.Abs(sample) > .001f), Is.True, "Record the actual street mix.");
+                WritePcmWave(Path.Combine(folder, "street.wav"), pcm.ToArray(), AudioSettings.outputSampleRate, 2, 1f);
+                Debug.Log($"03:48 facade/road/coat: sober={sober}, rest={rest}, beat={beat}, spasm={spasm}");
+                Assert.That(sober.facade, Is.InRange(3f, 75f), "Measure an unlit facade.");
+                Assert.That(rest.facade, Is.GreaterThan(sober.facade + 2f), "Night shadows open at rest.");
+                Assert.That(beat.facade, Is.GreaterThan(rest.facade + .7f), "Heartbeat reads away from the lamp.");
+                Assert.That(spasm.facade, Is.GreaterThan(sober.facade * .90f));
+                Assert.That(spasm.road, Is.GreaterThan(sober.road * .78f), "The pavement remains legible during the attack.");
+                Assert.That(spasm.coat, Is.GreaterThan(sober.coat * .74f), "The hero's jacket stays legible.");
+            }
+            finally
+            {
+                if (recording)
+                {
+                    AudioListener.volume = 0f;
+                    AudioRenderer.Stop();
+                }
+                AudioListener.volume = oldVolume;
+                if (follow) follow.ClearFixedPose();
+                Time.captureDeltaTime = oldStep;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = oldLens;
+                GameSessionState.BeginNewGame();
+            }
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu);
+        }
+
+        [UnityTest, Explicit("Review the city streetlight in drizzle on the actual Game view.")]
+        public IEnumerator HangoverCityStreetlightThroughTurn()
+        {
+            if (Application.isBatchMode) Assert.Ignore("This capture requires the desktop Game view at end of frame.");
+            const string folder = "Captures/HangoverCrossingTrail";
+            Vector3 street = new Vector3(158f, 8.2f, -8.7f);
+            float oldStep = Time.captureDeltaTime;
+            bool oldLens = GraphicsEffectsSettings.IntoxicationLensFxEnabled;
+            PlayerCameraFollow follow = null;
+            GameSessionState.BeginNewGame();
+            try
+            {
+                const int morning = 7 * 60 + 51;
+                Assert.That(GameSessionState.TryPrepareGameTimeAt(morning), Is.True);
+                GameSessionState.TrySetDebugWeather(WeatherKind.Clear); // City's drizzle slot.
+                AreaTravelService.PrepareCheckpointArrival(AreaTravelRequest.ToPoint(GameAreaId.City, street));
+                yield return SceneManager.LoadSceneAsync(SceneIds.City);
+                CityGameRoot city = null;
+                yield return WaitFor(() => !AreaTravelService.IsTraveling &&
+                    (city = Object.FindAnyObjectByType<CityGameRoot>()) && city.IsInitialized, "City street arrival");
+                city.DayNight.ApplyCurrentTime(true);
+                Camera camera = city.Camera;
+                Assert.That(camera.targetTexture, Is.Null, "Use the player's normal display path.");
+                Vector3 foot = city.Player.Motor.transform.position;
+                Transform nearest = null;
+                for (int index = 0; index < city.Night.Atmosphere.StreetMastCount; index++)
+                {
+                    Transform anchor = city.Night.LampAnchors[index];
+                    if (nearest == null || (anchor.position - street).sqrMagnitude < (nearest.position - street).sqrMagnitude)
+                        nearest = anchor;
+                }
+                Assert.That(nearest, Is.Not.Null);
+                Vector3 bulb = nearest.position + Vector3.up * CityNightWorldBuilder.StreetLightBelowBulb;
+                Assert.That(Vector3.Distance(foot, street), Is.LessThan(3f), "Use the reported sidewalk.");
+                Vector3 toward = Vector3.ProjectOnPlane(bulb - foot, Vector3.up).normalized;
+                city.Player.Motor.transform.rotation = Quaternion.LookRotation(toward);
+                Vector3 eye = foot + Vector3.up * 1.75f - toward * 2.45f + Vector3.Cross(Vector3.up, toward) * .65f;
+                Quaternion facing = Quaternion.LookRotation(bulb - eye) * Quaternion.Euler(10f, 0f, 0f);
+                follow = camera.GetComponent<PlayerCameraFollow>();
+                void Aim(float turn) => follow.SetFixedPose(eye, Quaternion.AngleAxis(67f * turn, Vector3.up) *
+                    facing * Quaternion.Euler(11f * turn, 0f, 0f), 58f);
+                Aim(0f);
+                city.Night.Atmosphere.RefreshImmediate();
+                city.Visibility.Refresh(true);
+                Time.captureDeltaTime = 1f / 30f;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
+                Directory.CreateDirectory(folder);
+                var end = new WaitForEndOfFrame();
+                yield return null;
+                var day = Object.FindAnyObjectByType<GameDayAnnouncementView>();
+                yield return WaitFor(() => !day || !day.ShouldRender, "Opening day title clears the sky");
+                yield return end;
+                var point = camera.WorldToViewportPoint(bulb);
+                Debug.Log($"Morning crossing glass {nearest.name} at {bulb}, camera {eye}, viewport {point}");
+                (float core, float surround) Photo(string name)
+                {
+                    Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
+                    try
+                    {
+                        File.WriteAllBytes(Path.Combine(folder, name + ".png"), frame.EncodeToPNG());
+                        var pixels = frame.GetPixels32();
+                        int cx = Mathf.RoundToInt(point.x * frame.width), cy = Mathf.RoundToInt(point.y * frame.height);
+                        int outside = Mathf.CeilToInt(.065f * frame.height);
+                        float core = 0f, surround = 0f;
+                        int coreCount = 0, surroundCount = 0;
+                        for (int y = -outside; y <= outside; y++)
+                            for (int x = -outside; x <= outside; x++)
+                            {
+                                float radius = Mathf.Sqrt(x * x + y * y) / frame.height;
+                                Color32 c = pixels[(cy + y) * frame.width + cx + x];
+                                float light = (.2126f * c.r + .7152f * c.g + .0722f * c.b) / 255f;
+                                if (radius < .0035f) { core += light; coreCount++; }
+                                if (radius > .038f && radius < .063f) { surround += light; surroundCount++; }
+                            }
+                        return (core / coreCount, surround / surroundCount);
+                    }
+                    finally { Object.Destroy(frame); }
+                }
+                var sober = Photo("sober");
+                var debug = Object.FindAnyObjectByType<MinigameDebugWindow>();
+                Assert.That(debug.Open() && debug.TryTriggerHangover(), Is.True);
+                float core = 0f, surround = 0f;
+                for (int i = 0; i < 12; i++)
+                {
+                    for (int tick = 0; tick < 3; tick++) yield return null;
+                    yield return end;
+                    var sample = Photo($"hold-{i:D2}");
+                    core = Mathf.Max(core, sample.core);
+                    surround += sample.surround;
+                }
+                Assert.That(Rendering.IntoxicationRenderState.HangoverFor(camera).x, Is.GreaterThan(.9f));
+                var feature = System.Array.Find(Resources.FindObjectsOfTypeAll<Rendering.SceneCompositeRendererFeature>(),
+                    item => item.isActive && item.DebugHangoverOptics != null);
+                Assert.That(feature, Is.Not.Null);
+                var history = feature.DebugHangoverOptics;
+                var sampleTrail = new Texture2D(history.width, history.height, TextureFormat.RGBA32, false, true);
+                float strongest = 0f, settledPeak = 0f;
+                try
+                {
+                    void ReadTrail()
+                    {
+                        var active = RenderTexture.active;
+                        try
+                        {
+                            RenderTexture.active = feature.DebugHangoverOptics;
+                            sampleTrail.ReadPixels(new Rect(0, 0, history.width, history.height), 0, 0);
+                        }
+                        finally { RenderTexture.active = active; }
+                    }
+                    ReadTrail();
+                    bool flipped = sampleTrail.GetPixelBilinear(point.x, 1f - point.y).r >
+                        sampleTrail.GetPixelBilinear(point.x, point.y).r;
+                    var previousPoint = point;
+                    for (int i = 1; i <= 16; i++)
+                    {
+                        Aim(i / 16f);
+                        yield return null;
+                        yield return end;
+                        Photo($"turn-{i:D2}");
+                        var here = camera.WorldToViewportPoint(bulb);
+                        var midway = Vector3.Lerp(previousPoint, here, .5f);
+                        if (midway.x > .05f && here.x > .03f)
+                        {
+                            ReadTrail();
+                            float y = flipped ? 1f - midway.y : midway.y;
+                            strongest = Mathf.Max(strongest, sampleTrail.GetPixelBilinear(midway.x, y).g);
+                        }
+                        previousPoint = here;
+                    }
+                    for (int i = 0; i < 15; i++)
+                    {
+                        yield return null;
+                        yield return end;
+                        Photo($"fade-{i:D2}");
+                        if (i != 11) continue;
+                        ReadTrail();
+                        foreach (Color32 c in sampleTrail.GetPixels32()) settledPeak = Mathf.Max(settledPeak, c.g / 255f);
+                    }
+                }
+                finally { Object.Destroy(sampleTrail); }
+                // Reframe from the same feet for the original over-the-shoulder
+                // view. Both white paint and the coat occupy the foreground.
+                Vector2 footXZ = new Vector2(foot.x, foot.z);
+                Vector2 crossing = default;
+                float distance = float.MaxValue;
+                var surfaces = CityStreetSurfacePlanner.Create(city.Layout);
+                foreach (Rect rect in surfaces.CrosswalkWalkableRectangles)
+                {
+                    float d = (rect.center - footXZ).sqrMagnitude;
+                    if (d >= distance) continue;
+                    distance = d;
+                    crossing = rect.center;
+                }
+                Assert.That(distance, Is.LessThan(24f * 24f));
+                Vector3 stripeDirection = new Vector3(crossing.x - foot.x, 0f, crossing.y - foot.z).normalized;
+                city.Player.Motor.transform.rotation = Quaternion.LookRotation(stripeDirection);
+                Vector3 shoulder = foot + Vector3.up * 1.65f - stripeDirection * 2.45f
+                    + Vector3.Cross(Vector3.up, stripeDirection) * .65f;
+                follow.SetFixedPose(shoulder, Quaternion.LookRotation(stripeDirection) * Quaternion.Euler(4f, 0, 0), 58f);
+                for (int i = 0; i < 84; i++) yield return null;
+                yield return end;
+                Photo("crossing");
+                var rig = (Player3DCharacterPresentation)city.Player.Visual;
+                Vector3 coat = camera.WorldToViewportPoint(rig.Registry.Anchors.Chest.position);
+                Vector3 stripePoint = default;
+                float stripeDistance = float.MaxValue;
+                foreach (var stripe in surfaces.CrosswalkMarkingGeometry)
+                {
+                    float d = (new Vector2(stripe.Center.x, stripe.Center.z) - crossing).sqrMagnitude;
+                    if (d >= stripeDistance) continue;
+                    stripeDistance = d;
+                    stripePoint = stripe.Center;
+                }
+                Assert.That(stripeDistance, Is.LessThan(9f));
+                Vector3 paint = camera.WorldToViewportPoint(stripePoint);
+                Assert.That(coat.x, Is.InRange(.03f, .97f));
+                Assert.That(coat.y, Is.InRange(.03f, .97f));
+                Assert.That(paint.x, Is.InRange(.03f, .97f));
+                Assert.That(paint.y, Is.InRange(.03f, .97f));
+                RenderTexture mask = feature.DebugHangoverOptics;
+                RenderTexture last = RenderTexture.active;
+                var patch = new Texture2D(9, 9, TextureFormat.RGBA32, false, true);
+                try
+                {
+                    RenderTexture.active = mask;
+                    void AssertClear(Vector3 viewport, string surface)
+                    {
+                        int x = Mathf.RoundToInt(viewport.x * mask.width);
+                        int y = Mathf.RoundToInt(viewport.y * mask.height);
+                        patch.ReadPixels(new Rect(x - 4, y - 4, 9, 9), 0, 0);
+                        foreach (Color32 c in patch.GetPixels32())
+                            Assert.That(Mathf.Max(c.r, c.g), Is.LessThan(4), surface);
+                    }
+                    AssertClear(coat, "The coat contributes no light or retained silhouette.");
+                    AssertClear(paint, "Crosswalk paint stays out of the retinal exposure.");
+                }
+                finally { RenderTexture.active = last; Object.Destroy(patch); }
+                Debug.Log($"07:51 crossing core {sober.core:F3} to {core:F3}, surround {sober.surround:F3} to {surround / 12:F3}, moving trail {strongest:F3}, settled peak {settledPeak:F3}");
+                Assert.That(GameSessionState.GameMinuteOfDay, Is.EqualTo(morning));
+                Assert.That(core, Is.GreaterThan(.78f), "The glass itself burns white.");
+                Assert.That(surround / 12 - sober.surround, Is.LessThan(.055f), "No broad glow over the facade.");
+                Assert.That(strongest, Is.GreaterThan(.09f), "Glass leaves a connected sweep in the morning street.");
+                Assert.That(settledPeak, Is.LessThan(.02f), "The entire trail clears within four tenths of a second.");
+            }
+            finally
+            {
+                if (follow) follow.ClearFixedPose();
+                Time.captureDeltaTime = oldStep;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = oldLens;
+                GameSessionState.BeginNewGame();
+            }
+            yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu);
+        }
+
+        [UnityTest, Explicit("Review a continuous HUD-free walk from F9 hangover through the first swallowed portion.")]
+        public IEnumerator HangoverStreetPerformanceThroughRelief()
+        {
+            const string folder = "Captures/HangoverWalk";
+            float oldStep = Time.captureDeltaTime;
+            bool oldLens = GraphicsEffectsSettings.IntoxicationLensFxEnabled;
+            bool wasFocused = GameCursor.ApplicationFocused;
+            bool wasMovementFocused = GameInput.MovementFocused;
+            var devices = new InputTestFixture();
+            Keyboard keyboard = null;
+            Camera camera = null;
+            RenderTexture target = null, oldTarget = null;
+            Texture2D image = null;
+            GameSessionState.BeginNewGame();
+            try
+            {
+                devices.Setup();
+                GameSessionState.SetCitySeed(7311);
+                GameSessionState.TryStartGameTimeAt(657);
+                GameSessionState.TrySetDebugWeather(WeatherKind.LightRain);
+                yield return SceneManager.LoadSceneAsync(SceneIds.City);
+                CityGameRoot city = null;
+                yield return WaitFor(() => (city = Object.FindAnyObjectByType<CityGameRoot>()) && city.IsInitialized, "City");
+                var rig = (Player3DCharacterPresentation)city.Player.Visual;
+                var bones = rig.Registry.Anchors;
+                var bottle = city.Player.GameObject.GetComponent<PlayerVodkaBottleController>();
+                Assert.That(GameSessionState.TryAddInventoryItem(InventoryItemId.VodkaBottle), Is.True);
+                var debug = Object.FindAnyObjectByType<MinigameDebugWindow>();
+                camera = Camera.main;
+                oldTarget = camera.targetTexture;
+                target = RenderTexture.GetTemporary(640, 360, 24);
+                image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
+                camera.targetTexture = target;
+                Directory.CreateDirectory(folder);
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
+                GameCursor.SetApplicationFocused(true);
+                GameInput.HandleApplicationFocus(true);
+                keyboard = InputSystem.AddDevice<Keyboard>();
+                Time.captureDeltaTime = 1f / 20f;
+                Assert.That(debug.Open() && debug.TryTriggerHangover(), Is.True);
+                Vector3 start = city.Player.GameObject.transform.position;
+                float standingHead = bones.Head.position.y - bones.Pelvis.position.y;
+                var probe = rig.gameObject.AddComponent<WarehouseRefrigeratorPresentationProbe>();
+                bool braced = false, folded = false, heldAfterOpening = false, sipped = false;
+                int frame = 0;
+                void Record()
+                {
+                    var previous = RenderTexture.active;
+                    try
+                    {
+                        camera.Render();
+                        RenderTexture.active = target;
+                        image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0, false);
+                        image.Apply(false, false);
+                        File.WriteAllBytes(Path.Combine(folder, $"walk-{frame:D3}.jpg"), image.EncodeToJPG(78));
+                    }
+                    finally { RenderTexture.active = previous; }
+
+                    var state = GameSessionState.Hangover;
+                    braced |= state.MigraineBrace > .70f && state.MigraineAmount < .05f;
+                    if (state.MigraineFold > .96f && state.MigraineAmount > .95f)
+                    {
+                        Assert.That(bones.Head.position.y - bones.Pelvis.position.y, Is.LessThan(standingHead - .075f));
+                        Assert.That(rig.CurrentFacialExpression, Is.EqualTo(PlayerFacialExpression.Grimace));
+                        Assert.That(Vector3.Distance(bones.LeftGrip.position, bones.Head.position), Is.LessThan(.22f));
+                        folded = true;
+                    }
+                    if (folded && state.MigraineAmount < .02f && state.TempleHold > .9f)
+                    {
+                        Assert.That(Vector3.Distance(bones.LeftGrip.position, bones.Head.position), Is.LessThan(.23f));
+                        heldAfterOpening = true;
+                    }
+                }
+                for (; frame < 500 && GameSessionState.Hangover.Present; frame++)
+                {
+                    if (frame == 10) InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.S));
+                    if (frame == 38)
+                    {
+                        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                        camera.GetComponent<PlayerCameraFollow>().RotateYaw(120f);
+                    }
+                    if (frame == 162)
+                        Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.VodkaBottle, true), Is.True);
+                    if (!sipped && frame > 162 && bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying)
+                        sipped = bottle.TrySip();
+                    probe.Schedule(Record);
+                    yield return null;
+                    if (probe.Failure != null) throw probe.Failure;
+                }
+                Assert.That(Vector3.Distance(start, city.Player.GameObject.transform.position), Is.GreaterThan(.25f));
+                Assert.That(braced && folded && heldAfterOpening && sipped, Is.True,
+                    $"Brace {braced}, fold {folded}, delayed hand {heldAfterOpening}, sip {sipped}");
+                Assert.That(GameSessionState.Hangover.Present, Is.False);
+            }
+            finally
+            {
+                if (camera != null) camera.targetTexture = oldTarget;
+                if (target != null) RenderTexture.ReleaseTemporary(target);
+                if (image != null) Object.Destroy(image);
+                if (keyboard != null) InputSystem.RemoveDevice(keyboard);
+                devices.TearDown();
+                Time.captureDeltaTime = oldStep;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = oldLens;
+                GameInput.HandleApplicationFocus(wasMovementFocused);
+                GameCursor.SetApplicationFocused(wasFocused);
+                GameSessionState.BeginNewGame();
+            }
+        }
+
         [UnityTest, Explicit("Measure the actual world and physics rates through three cuts and the street rise.")]
         public IEnumerator BlackoutTempoThroughWake()
         {
             float previousStep = Time.captureDeltaTime;
             var devices = new InputTestFixture();
+            bool savedLens = GraphicsEffectsSettings.IntoxicationLensFxEnabled;
             bool wasFocused = GameCursor.ApplicationFocused;
+            bool wasMovementFocused = GameInput.MovementFocused;
             Keyboard keyboard = null;
             GameSessionState.BeginNewGame();
             try
@@ -314,13 +867,17 @@ namespace BarPromenade.Tests.PlayMode
                         }
                         Assert.That(Vector3.Distance(bones.LeftGrip.position, bones.Head.position), Is.LessThan(.28f));
                         Assert.That(Vector3.Distance(bones.RightGrip.position, bones.Head.position), Is.LessThan(.28f));
+                        var hands = rig.Registry.GetComponent<NpcHandPose>();
                         foreach (bool right in new[] { false, true })
                         {
                             Assert.That(rig.Registry.TryGetPart(right ? Player3DAnatomicalPart.RightForearm : Player3DAnatomicalPart.LeftForearm, out var forearm), Is.True);
                             Assert.That(rig.Registry.TryGetPart(right ? Player3DAnatomicalPart.RightHand : Player3DAnatomicalPart.LeftHand, out var wrist), Is.True);
-                            Vector3 palm = (right ? bones.RightGrip : bones.LeftGrip).position;
                             Assert.That(forearm.Bone.position.y, Is.LessThan(wrist.Bone.position.y - .06f), "Elbow must hang below the palm.");
-                            Assert.That(palm.y, Is.GreaterThan(wrist.Bone.position.y + .016f), "Fingers must run up the temple.");
+                            Vector3 fingers = hands.AnatomicalFingerDirection(!right);
+                            Assert.That(fingers.y, Is.GreaterThan(.4f), "Fingers must run up the temple.");
+                            Assert.That(Vector3.Angle(fingers, wrist.Bone.position - forearm.Bone.position), Is.LessThan(46f));
+                            Assert.That(Vector3.Dot(hands.AnatomicalPalmNormal(!right),
+                                (bones.Head.position - wrist.Bone.position).normalized), Is.Positive, "Palm faces the head.");
                         }
                         Assert.That(mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float seatedCutoff), Is.True);
                         Assert.That(seatedCutoff, Is.LessThan(dryCutoff * .5f));
@@ -359,7 +916,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return null;
                 float ordinary = IntoxicationPerceptionRules.Evaluate(GameTimeScaleRuntime.SmoothedPresentationLevel).WorldTimeScale;
                 Assert.That(Time.timeScale, Is.EqualTo(ordinary).Within(.0001f));
-                Assert.That(mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float restoredCutoff), Is.True);
+                Assert.That(GameAudioMixer.EarCutoff.TryGetDry(out float restoredCutoff), Is.True);
                 Assert.That(restoredCutoff, Is.EqualTo(dryCutoff).Within(1f));
                 var hand = rig.GetComponentInParent<PlayerVodkaBottleController>();
                 Assert.That(hand, Is.Not.Null);
@@ -368,14 +925,182 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.HasInventoryItem(InventoryItemId.ChestFlashlight), Is.True);
                 Assert.That(GameSessionState.VodkaBottleId, Is.EqualTo(bottleId));
                 Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.EqualTo(bottleMl));
+                Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
+                Assert.That(GameSessionState.Hangover.NeedsDrink, Is.True);
+                const string street = "Captures/HangoverStreet";
+                bool gameView = graphics && !Application.isBatchMode;
+#if UNITY_EDITOR
+                if (gameView)
+                {
+                    var type = typeof(UnityEditor.EditorWindow).Assembly.GetType("UnityEditor.GameView");
+                    var view = UnityEditor.EditorWindow.GetWindow(type);
+                    view.Show();
+                    view.Focus();
+                }
+#endif
+                var hud = Object.FindAnyObjectByType<IntoxicationHudView>();
+                GameSessionState.RelieveIntoxication(GameSessionState.IntoxicationLevel, "hangover_status_check");
+                Assert.That(hud.ShouldRender && GameSessionState.IsHungover, Is.True);
+                Assert.That(GameSessionState.IntoxicationLevel, Is.Zero);
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
+                var poseProbe = rig.gameObject.AddComponent<WarehouseRefrigeratorPresentationProbe>();
+                if (graphics)
+                {
+                    Directory.CreateDirectory(street);
+                    SaveBlackoutFrame(street, "standing.png");
+                    if (gameView) yield return CaptureHangoverUi(street, "hud.png");
+                }
+                var bag = Object.FindAnyObjectByType<InventoryController>();
+                Assert.That(bag.Open(), Is.True);
+                if (gameView) yield return CaptureHangoverUi(street, "inventory.png");
+                Assert.That(bag.Close(), Is.True);
+                for (int i = 0; i < 400 && GameSessionState.Hangover.MigraineAmount < .99f; i++) yield return null;
+                yield return null;
+                yield return null;
+                poseProbe.Schedule(() =>
+                {
+                    float pulse = GameSessionState.Hangover.MigraineAmount;
+                    Assert.That(pulse, Is.GreaterThan(.95f), "A standing hero must experience the attack.");
+                    Assert.That(Rendering.IntoxicationRenderState.HangoverFor(Camera.main).y, Is.EqualTo(pulse).Within(.001f));
+                    var anchors = rig.Registry.Anchors;
+                    Assert.That(Vector3.Distance(anchors.Head.position, anchors.LeftGrip.position), Is.LessThan(.22f));
+                    if (graphics) SaveBlackoutFrame(street, "migraine.png");
+                    GraphicsEffectsSettings.IntoxicationLensFxEnabled = false;
+                    Assert.That(Rendering.IntoxicationRenderState.HangoverFor(Camera.main), Is.EqualTo(Vector4.zero));
+                    if (graphics) SaveBlackoutFrame(street, "migraine-lens-off.png");
+                    GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
+                });
+                while (!poseProbe.Completed) yield return null;
+                if (poseProbe.Failure != null) throw poseProbe.Failure;
+                if (gameView) yield return CaptureHangoverUi(street, "migraine-game-view.png");
+                var streetMotor = hand.GetComponent<PlayerMotor>();
+                yield return RunStreetBurst(streetMotor, keyboard, waitForLimit: true);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                for (int i = 0; i < 160 && GameSessionState.Hangover.Reserve < .999f; i++) yield return null;
+                Assert.That(GameSessionState.Hangover.Reserve, Is.EqualTo(1f).Within(.001f));
+                Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
+                Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.VodkaBottle, true), Is.True);
+                for (int i = 0; i < 140 && hand.Phase != PlayerVodkaBottleController.BottlePhase.Carrying; i++)
+                    yield return null;
+                Assert.That(hand.TrySip(), Is.True);
+                for (int i = 0; i < 120 && hand.Phase != PlayerVodkaBottleController.BottlePhase.Sipping; i++)
+                    yield return null;
+                Assert.That(hand.Phase, Is.EqualTo(PlayerVodkaBottleController.BottlePhase.Sipping));
+                Assert.That(GameSessionState.Hangover.NeedsDrink, Is.True);
+                poseProbe.Schedule(() =>
+                {
+                    if (graphics) SaveBlackoutFrame(street, "wrist-before-swallow.png");
+                    var hands = rig.Registry.GetComponent<NpcHandPose>();
+                    Assert.That(Vector3.Distance(hands.AnatomicalCylinderCentre(false), hand.Bottle.Grip.position),
+                        Is.LessThan(.015f), "The right fingers must wrap the bottle.");
+                    Assert.That(hand.MouthContactError, Is.LessThan(.025f));
+                    rig.Registry.TryGetPart(Player3DAnatomicalPart.RightHand, out var wrist);
+                    rig.Registry.TryGetPart(Player3DAnatomicalPart.RightForearm, out var forearm);
+                    rig.Registry.TryGetPart(Player3DAnatomicalPart.LeftHand, out var left);
+                    Vector3 palm = left.Bone.position + left.Bone.rotation * hands.GetAnatomicalFrame(true).PalmCentreInHand;
+                    Vector3 support = Vector3.MoveTowards(wrist.Bone.position, forearm.Bone.position, .055f) - Vector3.up * .027f;
+                    Assert.That(Vector3.Distance(palm, support), Is.LessThan(.025f), "Left palm beneath the drinking wrist.");
+                });
+                while (!poseProbe.Completed) yield return null;
+                if (poseProbe.Failure != null) throw poseProbe.Failure;
+                for (int i = 0; i < 60 && GameSessionState.Hangover.NeedsDrink; i++) yield return null;
+                Assert.That(GameSessionState.GetQuestStatus(QuestId.EaseHangover), Is.EqualTo(QuestStatus.Completed));
+                Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.LessThan(bottleMl));
+                for (int i = 0; i < 10; i++) yield return null;
+                if (graphics)
+                {
+                    poseProbe.Schedule(() => SaveBlackoutFrame(street, "after-swallow.png"));
+                    while (!poseProbe.Completed) yield return null;
+                    if (poseProbe.Failure != null) throw poseProbe.Failure;
+                }
+                Assert.That(GameSessionState.Hangover.HandWeight, Is.Zero);
+                Assert.That(GameSessionState.IsHungover, Is.False);
+                Assert.That(GameSessionState.Hangover.ReliefRemaining, Is.GreaterThan(0f));
+                for (int i = 0; i < 130 && GameSessionState.Hangover.Present; i++) yield return null;
+                yield return RunStreetBurst(streetMotor, keyboard, waitForLimit: false);
+                var debug = Object.FindAnyObjectByType<MinigameDebugWindow>();
+                Assert.That(debug.Open(), Is.True);
+                if (gameView) yield return CaptureHangoverUi(street, "debug.png");
+                int load = GameSessionState.AlcoholLoad;
+                Assert.That(debug.TryTriggerHangover(), Is.True);
+                Assert.That(debug.IsOpen || GameSessionState.BlackoutPending, Is.False);
+                Assert.That(GameSessionState.IsHungover && GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
+                Assert.That(GameSessionState.AlcoholLoad, Is.EqualTo(load));
+                Assert.That(debug.Open(), Is.True);
+                Assert.That(debug.TryTriggerHangover(), Is.False);
+                debug.Close();
             }
             finally
             {
                 if (keyboard != null) InputSystem.RemoveDevice(keyboard);
                 devices.TearDown();
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = savedLens;
+                GameInput.HandleApplicationFocus(wasMovementFocused);
                 GameCursor.SetApplicationFocused(wasFocused);
                 Time.captureDeltaTime = previousStep;
                 GameSessionState.BeginNewGame();
+            }
+        }
+
+        private static IEnumerator CaptureHangoverUi(string directory, string name)
+        {
+            string path = Path.GetFullPath(Path.Combine(directory, name));
+            var previous = File.GetLastWriteTimeUtc(path);
+            ScreenCapture.CaptureScreenshot(path);
+            float deadline = Time.realtimeSinceStartup + 4f;
+            do { yield return null; }
+            while (File.GetLastWriteTimeUtc(path) <= previous && Time.realtimeSinceStartup < deadline);
+            Assert.That(File.GetLastWriteTimeUtc(path), Is.GreaterThan(previous), "Capture the Game view with the actual UI.");
+        }
+
+        private static IEnumerator RunStreetBurst(PlayerMotor motor, Keyboard keyboard, bool waitForLimit)
+        {
+            // Keep the real scene's motor, rig, input and status clock. Compare both runs
+            // on the same level support, away from the variable wake site's traffic and walls.
+            var city = Object.FindAnyObjectByType<CityGameRoot>();
+            Vector3 street = motor.transform.position;
+            Quaternion facing = motor.transform.rotation;
+            GameObject lane = new GameObject("Hangover sprint comparison floor");
+            Vector3 start = street + Vector3.up * 80f;
+            lane.transform.position = start + Vector3.forward * 15f - Vector3.up * (PlayerFactory.GroundedRootOffset + .25f);
+            lane.AddComponent<BoxCollider>().size = new Vector3(8f, .5f, 70f);
+            try
+            {
+                motor.Initialize(null, city.Player.Visual);
+                motor.Teleport(start);
+                motor.transform.rotation = Quaternion.identity;
+                Physics.SyncTransforms();
+                GameInput.HandleApplicationFocus(true);
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                yield return null;
+                GameInput.ReadMovement();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.LeftShift));
+                float peak = 0f, runningSeconds = 0f;
+                int framesAtWalk = 0;
+                for (int i = 0; i < 130; i++)
+                {
+                    yield return null;
+                    float speed = motor.PlanarVelocity.magnitude / Mathf.Max(.01f, motor.SpeedMultiplier);
+                    peak = Mathf.Max(peak, speed);
+                    if (speed > 3.2f) runningSeconds += Time.deltaTime;
+                    if (waitForLimit && GameSessionState.Hangover.Reserve == 0f && motor.HangoverRunRequested && speed < 2.85f)
+                        framesAtWalk++;
+                    if (waitForLimit ? framesAtWalk >= 3 : runningSeconds > HangoverState.BurstSeconds + 1f) break;
+                }
+                string detail = $"movement={GameInput.ReadMovement()}, Shift={keyboard.leftShiftKey.isPressed}, " +
+                    $"enabled={motor.InputEnabled}, grounded={motor.IsGrounded}, snow={motor.SnowBlend}, " +
+                    $"request={motor.RequestedPlanarVelocity}, reserve={GameSessionState.Hangover.Reserve}, elapsed={runningSeconds}";
+                Assert.That(peak, Is.GreaterThan(3.2f), detail);
+                if (waitForLimit) Assert.That(framesAtWalk, Is.GreaterThanOrEqualTo(3), detail);
+                else Assert.That(runningSeconds, Is.GreaterThan(HangoverState.BurstSeconds + 1f), detail);
+            }
+            finally
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                motor.Initialize(city.PlayerWalkableArea, city.Player.Visual);
+                motor.Teleport(street);
+                motor.transform.rotation = facing;
+                Object.Destroy(lane);
             }
         }
 
@@ -590,7 +1315,7 @@ namespace BarPromenade.Tests.PlayMode
                     {
                         var body = Object.FindAnyObjectByType<IntoxicationStatusController>();
                         Assert.That(body.IsFalling, Is.True);
-                        Assert.That(GameSessionState.StreetSoiling, Is.Not.Zero);
+                        Assert.That(GameSessionState.StreetSoiling, Is.Not.EqualTo(Vector2Int.zero));
                         SaveBlackoutFrame(folder, "03-ground.png");
                         photographedWake = true;
                     }
@@ -619,7 +1344,7 @@ namespace BarPromenade.Tests.PlayMode
                 SaveBlackoutFrame(folder, "04-standing.png");
                 yield return null;
                 GameSessionState.CommitBathroomStressRelief("shower", 0);
-                Assert.That(GameSessionState.StreetSoiling, Is.Zero);
+                Assert.That(GameSessionState.StreetSoiling, Is.EqualTo(Vector2Int.zero));
             }
             finally
             {

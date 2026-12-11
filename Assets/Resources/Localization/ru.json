@@ -2052,6 +2052,10 @@
       "value": "Двор"
     },
     {
+      "key": "status.hangover",
+      "value": "Похмелье"
+    },
+    {
       "key": "inventory.status",
       "value": "СОСТОЯНИЕ"
     },
@@ -2393,6 +2397,10 @@
       "value": "ТЕСТОВАЯ ТЕЛЕПОРТАЦИЯ: ВКЛ"
     },
     {
+      "key": "debug.hangover.trigger",
+      "value": "Включить похмелье"
+    },
+    {
       "key": "debug.nausea.trigger",
       "value": "ТОШНОТА СЕЙЧАС"
     },
@@ -2400,6 +2408,9 @@
       "key": "debug.vomit.trigger",
       "value": "РВОТА СЕЙЧАС"
     },
+    {"key": "quest.hangover.title", "value": "Нужно похмелиться"},
+    {"key": "quest.hangover.active", "value": "Хватит глотка."},
+    {"key": "quest.hangover.completed", "value": "Пока хватит."},
     {
       "key": "quest.feed_cat.title",
       "value": "Накормить кота"

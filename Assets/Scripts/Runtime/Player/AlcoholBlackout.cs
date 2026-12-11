@@ -132,7 +132,12 @@ namespace BarPromenade
             active.side = active.random.Next(2) == 0 ? -1 : 1;
             active.Bind(player, camera, body);
             active.BeginMix();
-            active.BeginWalking();
+            var bar = player.gameObject.scene.name == SceneIds.BarInterior
+                ? FindAnyObjectByType<BarInteriorRoot>() : null;
+            if (bar != null && bar.DrinkShop != null && bar.DrinkShop.HasSeatedPlayer)
+                active.BeginClosing();
+            else
+                active.BeginWalking();
         }
 
         private void Bind(PlayerMotor player, PlayerCameraFollow camera, IntoxicationStatusController body)
@@ -280,6 +285,8 @@ namespace BarPromenade
             duration = seconds;
         }
 
+        private void BeginClosing() => Enter(Phase.Closing, .85f);
+
         private void Update()
         {
             if (!GameSessionState.BlackoutPending || generation != GameSessionState.SessionGeneration ||
@@ -316,7 +323,7 @@ namespace BarPromenade
             {
                 case Phase.Walking:
                     Walk(t, dt);
-                    if (t >= 1f) Enter(Phase.Closing, .85f);
+                    if (t >= 1f) BeginClosing();
                     break;
                 case Phase.Closing:
                     // The upper lid droops, catches for an instant, then shuts.
@@ -360,7 +367,7 @@ namespace BarPromenade
                         int contact = status != null ? status.BlackoutGroundSide(-side) : -side;
                         HeroFootstepGround.TryResolve(wakeOrigin, motor.transform, out FootstepGroundKind surface, out _);
                         bool damp = surface == FootstepGroundKind.Puddle || GameWeatherRules.EvaluateCurrent().HasRain;
-                        GameSessionState.StreetSoiling = contact * (damp ? 2 : 1);
+                        GameSessionState.AddStreetSoil(contact, damp);
                     }
                     if (cuts == 3 && elapsed - dt < 2.14f && elapsed >= 2.14f)
                         RetroAudio.PlayAt(RetroSfxId.HomeBedCloth, wakeOrigin, .85f);
@@ -601,8 +608,8 @@ namespace BarPromenade
         private void BeginMix()
         {
             mixer = GameAudioMixer.Mixer;
-            ownsMix = mixer != null && mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out baseCutoff) &&
-                mixer.GetFloat(HomeToiletUnderwaterEffect.GainParameter, out baseGain);
+            ownsMix = mixer != null && GameAudioMixer.EarCutoff.TryGetDry(out baseCutoff) &&
+                GameAudioMixer.EarGain.TryGetDry(out baseGain);
         }
 
         private void SetEar(float closed)
@@ -619,9 +626,9 @@ namespace BarPromenade
                 stereo.SetResonance(release * (.72f + .28f * strength));
             }
             if (!ownsMix) return;
-            mixer.SetFloat(HomeToiletUnderwaterEffect.CutoffParameter,
+            GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Blackout,
                 Mathf.Exp(Mathf.Lerp(Mathf.Log(Mathf.Max(20f, baseCutoff)), Mathf.Log(180f), tone)));
-            mixer.SetFloat(HomeToiletUnderwaterEffect.GainParameter, baseGain - 3f * pressure - 72f * closed * closed);
+            GameAudioMixer.EarGain.Set(GameAudioMixer.EarEffect.Blackout, baseGain - 3f * pressure - 72f * closed * closed);
         }
 
         private void OnGUI()
@@ -646,12 +653,16 @@ namespace BarPromenade
             bottle?.ReleaseContextualStow(this);
             if (hero != null) hero.BlackoutPose = default;
             if (!completed && visibleFall && status != null && status.IsFalling) status.PrepareBlackoutCut();
-            if (generation == GameSessionState.SessionGeneration) GameSessionState.EndBlackout();
+            if (generation == GameSessionState.SessionGeneration)
+            {
+                if (completed) GameSessionState.CompleteBlackoutRise();
+                else GameSessionState.EndBlackout();
+            }
             if (ownsShot && follow != null) follow.ReleaseFixedPoseToOrbit();
             if (ownsMix)
             {
-                mixer.ClearFloat(HomeToiletUnderwaterEffect.CutoffParameter);
-                mixer.ClearFloat(HomeToiletUnderwaterEffect.GainParameter);
+                GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Blackout, null);
+                GameAudioMixer.EarGain.Set(GameAudioMixer.EarEffect.Blackout, null);
             }
             if (completed && deferredCheckpoint) SessionCheckpointService.DestinationReady(exterior);
             if (stereo != null) Destroy(stereo);

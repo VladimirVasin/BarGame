@@ -79,6 +79,12 @@ namespace BarPromenade
         public int CompletedPortionCount { get; private set; }
         public bool IsConsumed => CompletedPortionCount == PortionCount;
 
+        internal int AlcoholDoseThrough(int portion)
+        {
+            int total = DrinkRules.GetIntoxicationGain(DrinkId);
+            return total * portion / PortionCount - total * CompletedPortionCount / PortionCount;
+        }
+
         internal bool TryMarkPortionConsumed(int currentSessionGeneration, int portionIndex)
         {
             if (IsConsumed || SessionGeneration != currentSessionGeneration ||

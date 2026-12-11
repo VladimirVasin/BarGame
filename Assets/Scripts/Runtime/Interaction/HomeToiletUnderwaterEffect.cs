@@ -64,8 +64,8 @@ namespace BarPromenade
         {
             End();
             if (!Prepare()) return;
-            mixer.GetFloat(CutoffParameter, out previousCutoff);
-            mixer.GetFloat(GainParameter, out previousGain);
+            GameAudioMixer.EarCutoff.TryGetDry(out previousCutoff);
+            GameAudioMixer.EarGain.TryGetDry(out previousGain);
             ownsAudio = true;
             waterHeight = water.position.y;
             previousCameraY = float.PositiveInfinity;
@@ -117,8 +117,8 @@ namespace BarPromenade
             AudioAmount = Mathf.Lerp(AudioAmount, Amount, 1f - Mathf.Exp(-deltaTime / response));
             float cutoff = Mathf.Exp(Mathf.Lerp(Mathf.Log(Mathf.Max(10f, previousCutoff)),
                 Mathf.Log(Mathf.Min(previousCutoff, SubmergedCutoffHz)), AudioAmount));
-            mixer.SetFloat(CutoffParameter, cutoff);
-            mixer.SetFloat(GainParameter, previousGain + SubmergedGainDb * AudioAmount);
+            GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Submerged, cutoff);
+            GameAudioMixer.EarGain.Set(GameAudioMixer.EarEffect.Submerged, previousGain + SubmergedGainDb * AudioAmount);
             submergedVoice.volume = (.22f + .1f * VortexStrength) * AudioAmount;
         }
 
@@ -129,12 +129,8 @@ namespace BarPromenade
             VortexStrength = VortexAngle = 0f;
             if (ownsAudio && mixer != null)
             {
-                mixer.SetFloat(CutoffParameter, previousCutoff);
-                mixer.SetFloat(GainParameter, previousGain);
-                // These two controls have one scoped owner. Return ownership to the
-                // scene snapshots, including a transition that interrupted the episode.
-                mixer.ClearFloat(CutoffParameter);
-                mixer.ClearFloat(GainParameter);
+                GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Submerged, null);
+                GameAudioMixer.EarGain.Set(GameAudioMixer.EarEffect.Submerged, null);
             }
             ownsAudio = false;
             StopVoice(entryVoice);

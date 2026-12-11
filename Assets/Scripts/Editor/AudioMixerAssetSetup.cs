@@ -379,6 +379,8 @@ namespace BarPromenade.Editor
                 api, mixer, perception, int.MaxValue,
                 IntoxicationAudioDriver.EffectName);
             IntoxicationAudioMixerSetup.Configure(controller, tape);
+            UnderwaterAudioMixerSetup.ExposeGroupVolume(controller, groups["Master/Perception/Ambience"],
+                IntoxicationAudioDriver.HangoverAmbienceParameter);
             object underwater = EnsureRequiredEffect(
                 api, mixer, perception, int.MaxValue, "Lowpass");
             UnderwaterAudioMixerSetup.Configure(

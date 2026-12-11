@@ -120,6 +120,10 @@ namespace BarPromenade
                 AudioSource source = sources[targetIndex];
                 source.Stop();
                 RestorePresentationSource(targetIndex);
+                // The internal thud reaches the master while the street and its
+                // room returns are ducked together on Perception.
+                if (definition.Id == RetroSfxId.HangoverHeartbeat && GameSessionState.Hangover.StreetSoundIsolation > .5f)
+                    GameAudioMixer.Route(source, GameAudioGroup.Master);
                 if (presentationOwner != null)
                 {
                     presentationOwners[targetIndex] = presentationOwner;
@@ -193,6 +197,8 @@ namespace BarPromenade
 
             private void RestorePresentationSource(int index)
             {
+                if (voices[index].Id == RetroSfxId.HangoverHeartbeat)
+                    GameAudioMixer.Route(sources[index], GameAudioGroup.SfxGameplay);
                 if (presentationOwners[index] == null) return;
                 sources[index].ignoreListenerPause = previousIgnoreListenerPause[index];
                 presentationOwners[index] = null;

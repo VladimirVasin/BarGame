@@ -9,6 +9,8 @@ namespace BarPromenade
     {
         private const float LampSpatialChunkSize = 48f;
         private const float HillsideLampSpacing = 23f;
+        private static readonly Vector3 StreetBulbCenter = new Vector3(0f, 5f, 1.07f);
+        internal const float StreetLightBelowBulb = .30f;
         private static readonly ConditionalWeakTable<CityLayout, List<StreetLampDescriptor>> HillsideLampPlans = new();
 
         private static readonly Color FixtureColor =
@@ -350,7 +352,7 @@ namespace BarPromenade
             anchor.SetParent(parent, false);
             anchor.localPosition =
                 descriptor.Position +
-                (rotation * new Vector3(0f, 4.70f, 1.07f));
+                (rotation * (StreetBulbCenter - Vector3.up * StreetLightBelowBulb));
             anchor.localRotation = rotation;
             if (descriptor.LightTarget.HasValue)
             {
@@ -419,7 +421,7 @@ namespace BarPromenade
                 descriptor.Position,
                 rotation,
                 origin,
-                new Vector3(0f, 5.00f, 1.07f),
+                StreetBulbCenter,
                 new Vector3(0.38f, 0.15f, 0.35f)));
             geometry.CollisionBoxes.Add(
                 CityStaticCollisionBuilder.CreateLowerPoleBounds(
@@ -499,7 +501,9 @@ namespace BarPromenade
                         geometry.BulbBoxes,
                         LampGlow,
                         emissiveMaterial);
-                bulbRenderers.Add(bulbs.GetComponent<Renderer>());
+                var glass = bulbs.GetComponent<Renderer>();
+                glass.renderingLayerMask |= Rendering.HangoverLightHistory.GlassRenderingLayer;
+                bulbRenderers.Add(glass);
             }
         }
 

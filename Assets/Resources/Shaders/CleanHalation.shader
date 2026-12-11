@@ -10,7 +10,7 @@ Shader "Hidden/BarPromenade/CleanHalation"
         TEXTURE2D_X_FLOAT(_CleanSceneDepth);
         TEXTURE2D_X(_CleanHalationTexture);
         float4 _CleanLightSources[24];
-        float _CleanLightSourceStrengths[24];
+        float4 _CleanLightSourceStrengths[24];
         int _CleanLightSourceCount;
         float4 _CleanBlurDirection;
         ENDHLSL
@@ -28,7 +28,7 @@ Shader "Hidden/BarPromenade/CleanHalation"
                 float raw = SAMPLE_TEXTURE2D_X_LOD(_CleanSceneDepth, sampler_PointClamp, uv, 0).r;
                 float depth = unity_OrthoParams.w > .5 ? LinearDepthToEyeDepth(raw)
                     : LinearEyeDepth(raw, _ZBufferParams);
-                float coverage = 0;
+                float coverage = 0, glass = 0;
                 [loop] for (int i = 0; i < _CleanLightSourceCount; i++)
                 {
                     float4 source = _CleanLightSources[i];
@@ -36,13 +36,16 @@ Shader "Hidden/BarPromenade/CleanHalation"
                     // radius once per camera; no world matrices in this loop.
                     float2 delta = uv - source.xy;
                     delta.x *= _ScreenParams.x / _ScreenParams.y;
-                    float shape = saturate(1 - dot(delta, delta) / source.w);
-                    coverage = max(coverage, shape * step(source.z - .22, depth) * _CleanLightSourceStrengths[i]);
+                    float distanceSq = dot(delta, delta);
+                    float shape = saturate(1 - distanceSq / source.w);
+                    float4 fixture = _CleanLightSourceStrengths[i];
+                    if (distanceSq <= fixture.z && abs(source.z - depth) <= fixture.y) glass = 1;
+                    coverage = max(coverage, shape * step(source.z - .22, depth) * fixture.x);
                 }
                 half3 colour = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0).rgb;
                 half peak = max(colour.r, max(colour.g, colour.b));
                 half knee = smoothstep(.2h, .6h, peak);
-                return half4(colour * knee * coverage, 1);
+                return half4(colour * knee * coverage, glass);
             }
             ENDHLSL
         }

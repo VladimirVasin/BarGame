@@ -23,8 +23,10 @@ namespace BarPromenade
             internal readonly HomeArrivalKind HomeArrival;
             internal readonly bool HomeSleepAppearanceActive;
             internal readonly AlpineVillageArrivalKind AlpineVillageArrival;
-            internal readonly int AlcoholLoad, StreetSoiling;
+            internal readonly int AlcoholLoad;
+            internal readonly UnityEngine.Vector2Int StreetSoiling;
             internal readonly BlackoutWake Wake;
+            internal readonly HangoverState Hangover;
             internal readonly int BlackoutAppearanceSteps;
             internal readonly int HeroCorruptionDose;
             internal readonly bool HeroMouthSoiled;
@@ -77,6 +79,7 @@ namespace BarPromenade
                 AlcoholLoad = GameSessionState.AlcoholLoad;
                 StreetSoiling = GameSessionState.StreetSoiling;
                 Wake = blackoutWake;
+                Hangover = hangover;
                 BlackoutAppearanceSteps = blackoutAppearanceSteps;
                 HeroCorruptionDose = GameSessionState.HeroCorruptionDose;
                 HeroMouthSoiled = GameSessionState.HeroMouthSoiled;
@@ -154,6 +157,7 @@ namespace BarPromenade
             AlcoholLoad = saved.AlcoholLoad;
             StreetSoiling = saved.StreetSoiling;
             blackoutWake = saved.Wake;
+            hangover = saved.Hangover;
             blackoutAppearanceSteps = saved.BlackoutAppearanceSteps;
             HeroCorruptionDose = saved.HeroCorruptionDose;
             HeroMouthSoiled = saved.HeroMouthSoiled;

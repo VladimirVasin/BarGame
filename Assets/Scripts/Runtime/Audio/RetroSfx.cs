@@ -118,6 +118,8 @@ namespace BarPromenade
         BalconyCigaretteDraw,
         BalconyLighterStrike,
         BalconyLighterIgnite,
+        HangoverDrySwallow,
+        HangoverHeartbeat,
         Count
     }
 
@@ -1004,7 +1006,11 @@ namespace BarPromenade
             new RetroSfxDefinition(RetroSfxId.BalconyLighterStrike, RetroSfxCategory.World,
                 .13f, .40f, .86f, 1, .05f, 1, 4096, 7100f, 0f, 74),
             new RetroSfxDefinition(RetroSfxId.BalconyLighterIgnite, RetroSfxCategory.World,
-                .19f, .41f, .86f, 1, .05f, 1, 4096, 7100f, 0f, 74)
+                .19f, .41f, .86f, 1, .05f, 1, 4096, 7100f, 0f, 74),
+            new RetroSfxDefinition(RetroSfxId.HangoverDrySwallow, RetroSfxCategory.World,
+                .52f, .39f, 1f, 1, .5f, 1, 4096, 3500f, .025f, 83),
+            new RetroSfxDefinition(RetroSfxId.HangoverHeartbeat, RetroSfxCategory.Bar,
+                .34f, .68f, 0f, 1, 0f, 1, 4096, 240f, 0f, 72)
         };
 
         public static int Count => definitions.Length - 1;
@@ -1548,6 +1554,22 @@ namespace BarPromenade
                         time,
                         duration,
                         ref noiseState);
+                case RetroSfxId.HangoverHeartbeat:
+                    // One muffled beat with a softer closure. The upper partial keeps
+                    // the low impact audible on speakers with little bass extension.
+                    float thud = (.74f * GlideSine(time, .20f, 82f, 48f) +
+                                  .26f * GlideSine(time, .20f, 164f, 96f)) * Envelope(time, .20f, .012f, 2.4f);
+                    float closure = time - .145f;
+                    if (closure > 0f)
+                        thud += .31f * GlideSine(closure, .19f, 93f, 59f) * Envelope(closure, .19f, .015f, 2.8f);
+                    return thud;
+                case RetroSfxId.HangoverDrySwallow:
+                    // Dry tongue click, a gap, then a small second effort in the throat.
+                    float click = NextNoise(ref noiseState) * Mathf.Exp(-time * 240f);
+                    float second = time - .27f;
+                    float swallow = second < 0f ? 0f : GlideSine(second, .25f, 190f * detune, 90f) *
+                        Envelope(second, .25f, .023f, 3.4f);
+                    return click * .62f + swallow * .52f;
                 case RetroSfxId.DrinkGulp:
                     return GenerateDrinkGulp(
                         time,

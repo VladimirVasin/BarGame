@@ -780,8 +780,10 @@ namespace BarPromenade
                     bulb, room, $"Practical Bulb {index + 1}",
                     anchor.Position,
                     unit);
+                var glass = placedBulb.GetComponent<Renderer>();
+                glass.renderingLayerMask |= Rendering.HangoverLightHistory.GlassRenderingLayer;
                 ApplyTint(
-                    placedBulb.GetComponent<Renderer>(),
+                    glass,
                     properties,
                     bulbColor * 2.2f,
                     string.Empty,

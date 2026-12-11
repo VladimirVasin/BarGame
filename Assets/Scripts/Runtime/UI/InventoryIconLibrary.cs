@@ -14,8 +14,9 @@ namespace BarPromenade
         internal const string HeroPortraitResourcePath =
             "Player/Corruption/Portrait1";
 
+        // Each isolated head is framed in the central square of the stage render.
         internal static readonly Rect HeroPortraitUv =
-            new Rect(0f, 0f, 1f, 1f);
+            new Rect(0f, .125f, 1f, .75f);
 
         public static Texture2D GetIcon(InventoryItemId itemId)
         {

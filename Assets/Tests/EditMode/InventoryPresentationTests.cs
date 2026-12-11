@@ -47,7 +47,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void HeroPortrait_UsesDedicatedFull3DTexture()
+        public void HeroPortrait_FramesOnlyTheHeadInTheStagePortrait()
         {
             GameSessionState.BeginNewGame();
             Texture2D portrait = Resources.Load<Texture2D>(
@@ -61,7 +61,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(portrait.height, Is.EqualTo(256));
             Assert.That(
                 InventoryIconLibrary.HeroPortraitUv,
-                Is.EqualTo(new Rect(0f, 0f, 1f, 1f)));
+                Is.EqualTo(new Rect(0f, .125f, 1f, .75f)));
             Assert.That(portrait.filterMode, Is.EqualTo(FilterMode.Point));
             Assert.That(portrait.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
 

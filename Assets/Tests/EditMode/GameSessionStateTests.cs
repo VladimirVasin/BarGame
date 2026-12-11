@@ -1389,67 +1389,28 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void HeroMouthSoiled_IsSetAndClearedOnlyByWater()
+        public void HeroDirtPersistsOnBothSidesUntilShower()
         {
-            Assert.That(GameSessionState.HeroMouthSoiled, Is.False);
-
             GameSessionState.SetHeroMouthSoiled(true, "test");
-            Assert.That(GameSessionState.HeroMouthSoiled, Is.True);
-
-            // The toilet relieves stress but puts no water on his face.
+            GameSessionState.AddStreetSoil(-1, true);
+            GameSessionState.AddStreetSoil(1, false);
+            GameSessionState.AddStreetSoil(-1, false);
+            var deposits = new UnityEngine.Vector2Int(2, 1);
+            Assert.That(GameSessionState.StreetSoiling, Is.EqualTo(deposits));
+            var saved = GameSessionState.CaptureCheckpoint();
+            Assert.That(GameSessionState.TryCommitTeethBrushingRelief(5), Is.True);
+            Assert.That(GameSessionState.TryCommitTeethBrushingRelief(5), Is.False);
             GameSessionState.CommitBathroomStressRelief("toilet", 6);
-            Assert.That(
-                GameSessionState.HeroMouthSoiled,
-                Is.True,
-                "The toilet must not wash the mouth.");
-
-            GameSessionState.CommitBathroomStressRelief("shower", 1);
-            Assert.That(
-                GameSessionState.HeroMouthSoiled,
-                Is.False,
-                "The shower washes the mouth.");
-        }
-
-        [Test]
-        public void HeroMouthSoiled_IsClearedByTeethBrushingEvenWhenReliefIsGated()
-        {
-            GameSessionState.SetHeroMouthSoiled(true, "test");
-            Assert.That(
-                GameSessionState.TryCommitTeethBrushingRelief(5),
-                Is.True);
-            Assert.That(GameSessionState.HeroMouthSoiled, Is.False);
-
-            GameSessionState.SetHeroMouthSoiled(true, "test");
-            Assert.That(
-                GameSessionState.TryCommitTeethBrushingRelief(5),
-                Is.False,
-                "The second brushing of the day earns no relief.");
-            Assert.That(
-                GameSessionState.HeroMouthSoiled,
-                Is.False,
-                "Water at the sink cleans regardless of the daily gate.");
-        }
-
-        [Test]
-        public void HeroMouthSoiled_IsClearedBySleep()
-        {
-            GameSessionState.SetHeroMouthSoiled(true, "test");
-
             GameSessionState.ResetFatigueAfterSleep();
-
-            Assert.That(GameSessionState.HeroMouthSoiled, Is.False);
-        }
-
-        [Test]
-        public void HeroMouthSoiled_IsClearedByDrinkingResetEvenWhenSober()
-        {
-            // Nothing else about the drinking is set, so this exercises
-            // the early return: the flag has to be cleared ahead of it.
-            GameSessionState.SetHeroMouthSoiled(true, "test");
-
             GameSessionState.ResetDrinkingState();
-
+            Assert.That(GameSessionState.HeroMouthSoiled, Is.True);
+            Assert.That(GameSessionState.StreetSoiling, Is.EqualTo(deposits));
+            GameSessionState.CommitBathroomStressRelief("shower", 1);
             Assert.That(GameSessionState.HeroMouthSoiled, Is.False);
+            Assert.That(GameSessionState.StreetSoiling, Is.EqualTo(UnityEngine.Vector2Int.zero));
+            GameSessionState.RestoreCheckpoint(saved);
+            Assert.That(GameSessionState.HeroMouthSoiled, Is.True);
+            Assert.That(GameSessionState.StreetSoiling, Is.EqualTo(deposits));
         }
 
         [Test]

@@ -33,6 +33,7 @@ namespace BarPromenade.Rendering
 
         public Material CompositeMaterial => compositeMaterial;
 
+        internal RenderTexture DebugHangoverOptics => pass?.HangoverOptics;
         internal bool DebugCleanSmaaApplied => pass != null && pass.SmaaApplied;
         internal bool DebugCleanHalationApplied => pass != null && pass.HalationApplied;
         internal int DebugHawthornSnapshotCount => pass?.HawthornHistory.CaptureCount ?? 0;
@@ -232,8 +233,8 @@ namespace BarPromenade.Rendering
             pass.Setup(compositeMaterial, aspectFraction, intoxication,
                 vertigo, vertigoShape, referenceResolution,
                 GraphicsEffectsSettings.CleanAntialiasingEnabled && !excluded,
-                cleanWorld && GraphicsEffectsSettings.CleanHalationEnabled ? lighting : null,
-                cameraData.camera);
+                cleanWorld ? lighting : null,
+                cameraData.camera, renderingData.lightData.visibleLights);
             if (pass.ShouldRender)
                 renderer.EnqueuePass(pass);
             EnqueueNameplates(renderer, cameraData, aspectFraction);
@@ -399,6 +400,8 @@ namespace BarPromenade.Rendering
                 Shader.PropertyToID("_IntoxicationWarp");
             private static readonly int IntoxicationWarmthId =
                 Shader.PropertyToID("_IntoxicationWarmth");
+            private static readonly int HangoverUvUpId = Shader.PropertyToID("_HangoverUvUp");
+            private static readonly int HangoverLensId = Shader.PropertyToID("_HangoverLens");
             private static readonly int IntoxicationExposurePulseId =
                 Shader.PropertyToID("_IntoxicationExposurePulse");
             private static readonly int IntoxicationTimeId =
@@ -410,25 +413,35 @@ namespace BarPromenade.Rendering
             private static readonly int HawthornPulseId = Shader.PropertyToID("_HawthornPulse");
             private static readonly int HawthornAfterimageId = Shader.PropertyToID("_HawthornAfterimage");
             private static readonly int HawthornSnapshotId = Shader.PropertyToID("_HawthornSnapshot");
+            private static readonly int WaveOriginId = Shader.PropertyToID("_HangoverWaveOrigin");
+            private static readonly int WaveDirectionId = Shader.PropertyToID("_HangoverWaveDirection");
+            private static readonly int WaveDepthId = Shader.PropertyToID("_HangoverWaveDepth");
+            private static readonly int HangoverNightId = Shader.PropertyToID("_HangoverNight");
+            private static readonly int HangoverSensitivityId = Shader.PropertyToID("_HangoverSensitivity");
             private static readonly int FocusEyeId = Shader.PropertyToID("_BlackoutFocusEye");
             private static readonly int FocusDirectionId = Shader.PropertyToID("_BlackoutFocusDirection");
             private static readonly int FocusDepthId = Shader.PropertyToID("_BlackoutFocusDepth");
             private static readonly int SoftSceneId = Shader.PropertyToID("_BlackoutSoftScene");
             private static readonly int CoarseSceneId = Shader.PropertyToID("_BlackoutCoarseScene");
             private readonly CleanSmaaPass smaa = new CleanSmaaPass();
+            private readonly HangoverLightHistory lightHistory = new HangoverLightHistory();
+            internal RenderTexture HangoverOptics => lightHistory.Texture;
             private readonly CleanHalationPass halation = new CleanHalationPass();
             internal HawthornAfterimageHistory HawthornHistory { get; } = new HawthornAfterimageHistory();
             private sealed class CompositeData
             {
                 internal Material Material;
-                internal TextureHandle Source, Snapshot;
-                internal Vector4 Pulse, Afterimage, FocusEye, FocusDirection;
-                internal TextureHandle FocusDepth, SoftScene, CoarseScene;
+                internal TextureHandle Source, Snapshot, Optics, Trail;
+                internal float LightSensitivity, Night;
+                internal Vector4 Pulse, Afterimage, FocusEye, FocusDirection, Hangover;
+                internal int MaterialPass;
+                internal TextureHandle FocusDepth, SoftScene, CoarseScene, WaveDepth;
+                internal Vector4 WaveOrigin, WaveDirection;
             }
             private Material material;
-            private bool nativeEffectsNeeded, antialiasing, halationEnabled;
+            private bool nativeEffectsNeeded, antialiasing, halationEnabled, hasFixtureMask;
             private float currentAspect = 1f, arrivalDarkness;
-            private Vector4 focusEye;
+            private Vector4 focusEye, hangover, waveDirection;
             private Vector3 focusDirection;
             public bool SmaaApplied { get; private set; }
             public bool HalationApplied { get; private set; }
@@ -447,7 +460,7 @@ namespace BarPromenade.Rendering
                 Vector4 vertigoShape,
                 Vector2Int referenceResolution,
                 bool cleanAntialiasing,
-                SceneLightingPresentation lighting, Camera camera)
+                SceneLightingPresentation lighting, Camera camera, Unity.Collections.NativeArray<VisibleLight> visibleLights)
             {
                 material = composite;
                 antialiasing = cleanAntialiasing && smaa.IsAvailable;
@@ -463,8 +476,9 @@ namespace BarPromenade.Rendering
                 float focusLoss = AlcoholBlackout.FocusFor(camera, out Ray gaze);
                 focusEye = new Vector4(gaze.origin.x, gaze.origin.y, gaze.origin.z, focusLoss);
                 focusDirection = gaze.direction;
-                ConfigureInput(focusLoss > 0f ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None);
-                nativeEffectsNeeded = focusLoss > 0f || blackout.x > 0f || currentAspect < 1f ||
+                hangover = IntoxicationRenderState.HangoverFor(camera);
+                waveDirection = hangover.x > 0f ? IntoxicationRenderState.SurfaceWaveDirection : Vector4.zero;
+                nativeEffectsNeeded = hangover.x > 0f || focusLoss > 0f || blackout.x > 0f || currentAspect < 1f ||
                     intoxication.VignetteStrength > 0f || intoxication.GhostPixels > 0f ||
                     intoxication.WarpStrength > 0f || intoxication.Warmth > 0f ||
                     intoxication.ExposurePulse > 0f || vertigo.w != 0f ||
@@ -502,7 +516,13 @@ namespace BarPromenade.Rendering
                 material.SetVector(
                     IntoxicationVertigoShapeId,
                     vertigoShape);
-                halationEnabled = lighting != null && halation.Setup(camera, lighting);
+                hasFixtureMask = (hangover.x > 0f || lighting != null && GraphicsEffectsSettings.CleanHalationEnabled)
+                    && halation.Setup(camera, lighting, visibleLights, hangover.x > 0f);
+                halationEnabled = hasFixtureMask && GraphicsEffectsSettings.CleanHalationEnabled;
+                var inputs = focusLoss > 0f || hasFixtureMask || hangover.x > 0f
+                    ? ScriptableRenderPassInput.Depth : ScriptableRenderPassInput.None;
+                ConfigureInput(inputs);
+                if (hangover.x <= 0f) lightHistory.ResetFor(camera);
                 HalationApplied = false;
                 requiresIntermediateTexture = true;
             }
@@ -512,8 +532,9 @@ namespace BarPromenade.Rendering
                 UniversalResourceData resources = frameData.Get<UniversalResourceData>();
                 if (resources.isActiveTargetBackBuffer || !resources.activeColorTexture.IsValid()) return;
                 TextureHandle source = resources.activeColorTexture;
-                TextureHandle glow = halationEnabled
-                    ? halation.BuildMask(graph, source, resources.cameraDepthTexture, frameData.Get<UniversalCameraData>()) : default;
+                TextureHandle fixtures = hasFixtureMask
+                    ? halation.BuildMask(graph, source, resources.cameraDepthTexture, frameData.Get<UniversalCameraData>(), hangover.x > 0f) : default;
+                TextureHandle glow = halationEnabled ? fixtures : default;
                 TextureHandle live = source;
                 if (nativeEffectsNeeded)
                 {
@@ -521,13 +542,16 @@ namespace BarPromenade.Rendering
                     Vector4 pulse = HawthornHealingPulse.ForCamera(camera);
                     TextureHandle snapshot = HawthornHistory.Prepare(graph, source, camera, pulse, out Vector4 afterimage);
                     live = CreateTexture(graph, source, "Clean Shared Effects");
-                    RecordComposite(graph, source, live, snapshot, pulse, afterimage, resources.cameraDepthTexture);
+                    TextureHandle trail = default;
+                    TextureHandle optics = hangover.x > 0f
+                        ? lightHistory.Record(graph, source, fixtures, camera, material, currentAspect,
+                            resources.cameraDepthTexture, frameData.Get<UniversalRenderingData>().cullResults, waveDirection.z > 0f, out trail) : default;
+                    RecordComposite(graph, source, live, snapshot, pulse, afterimage, resources.cameraDepthTexture, optics, trail);
                     HawthornHistory.RecordCapture(graph, source, HawthornHistory.CueTime);
                     if (glow.IsValid())
                     {
                         TextureHandle warpedGlow = CreateTexture(graph, glow, "Clean Warped Light Sources");
-                        graph.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(
-                            glow, warpedGlow, material, 2), "Clean Light Source Lens");
+                        RecordComposite(graph, glow, warpedGlow, default, pulse, default, default, lightMask: true);
                         glow = warpedGlow;
                     }
                 }
@@ -573,7 +597,7 @@ namespace BarPromenade.Rendering
             }
 
             private void RecordComposite(RenderGraph graph, TextureHandle source, TextureHandle destination,
-                TextureHandle snapshot, Vector4 pulse, Vector4 afterimage, TextureHandle depth)
+                TextureHandle snapshot, Vector4 pulse, Vector4 afterimage, TextureHandle depth, TextureHandle optics = default, TextureHandle trail = default, bool lightMask = false)
             {
                 TextureHandle soft = default, coarse = default;
                 if (focusEye.w > 0f && depth.IsValid())
@@ -583,10 +607,27 @@ namespace BarPromenade.Rendering
                     coarse = ReduceScene(graph, soft, 24, "Blackout Broad Shapes");
                 }
                 using IRasterRenderGraphBuilder builder = graph.AddRasterRenderPass(
-                    "Clean Shared Effects", out CompositeData data);
+                    lightMask ? "Clean Light Source Lens" : "Clean Shared Effects", out CompositeData data);
                 data.Material = material;
                 data.Source = source;
                 data.Snapshot = snapshot;
+                data.WaveDepth = default;
+                data.WaveDirection = Vector4.zero;
+                if (!lightMask && waveDirection.z > 0f && depth.IsValid())
+                {
+                    data.WaveOrigin = IntoxicationRenderState.SurfaceWaveOrigin;
+                    data.WaveDirection = waveDirection;
+                    data.WaveDepth = depth;
+                    if (!soft.IsValid()) builder.UseTexture(depth);
+                }
+                data.Optics = optics;
+                data.Trail = trail;
+                if (trail.IsValid()) builder.UseTexture(trail);
+                data.LightSensitivity = IntoxicationRenderState.LightSensitivity;
+                if (optics.IsValid()) builder.UseTexture(optics, AccessFlags.Read);
+                data.MaterialPass = lightMask ? 2 : 0;
+                data.Hangover = hangover;
+                data.Night = IntoxicationRenderState.HangoverNight;
                 data.FocusEye = soft.IsValid() ? focusEye : Vector4.zero;
                 data.FocusDirection = focusDirection;
                 if (soft.IsValid())
@@ -607,6 +648,26 @@ namespace BarPromenade.Rendering
                 {
                     // Bind the held frame at execution, with its RenderGraph read
                     // dependency declared above; another camera cannot replace it.
+                    pass.Material.SetFloat(HangoverUvUpId,
+                        context.GetTextureUVOrigin(pass.Source) == TextureUVOrigin.BottomLeft ? 1f : -1f);
+                    pass.Material.SetVector(HangoverLensId, pass.Hangover);
+                    pass.Material.SetFloat(HangoverNightId, pass.Night);
+                    // The subsequent light-mask warp uses the same material but
+                    // never samples optics. Keep its draw from unbinding the scene's maps.
+                    if (pass.MaterialPass == 0)
+                    {
+                        pass.Material.SetVector(WaveDirectionId, pass.WaveDirection);
+                        if (pass.WaveDepth.IsValid())
+                        {
+                            pass.Material.SetVector(WaveOriginId, pass.WaveOrigin);
+                            pass.Material.SetTexture(WaveDepthId, pass.WaveDepth);
+                        }
+                        if (pass.Optics.IsValid()) pass.Material.SetTexture(HangoverLightHistory.OpticsId, pass.Optics);
+                        else pass.Material.SetTexture(HangoverLightHistory.OpticsId, Texture2D.blackTexture);
+                        if (pass.Trail.IsValid()) pass.Material.SetTexture(HangoverLightHistory.TrailId, pass.Trail);
+                        else pass.Material.SetTexture(HangoverLightHistory.TrailId, Texture2D.blackTexture);
+                    }
+                    pass.Material.SetFloat(HangoverSensitivityId, pass.LightSensitivity);
                     pass.Material.SetVector(FocusEyeId, pass.FocusEye);
                     pass.Material.SetVector(FocusDirectionId, pass.FocusDirection);
                     if (pass.SoftScene.IsValid())
@@ -620,7 +681,7 @@ namespace BarPromenade.Rendering
                     if (pass.Snapshot.IsValid()) pass.Material.SetTexture(HawthornSnapshotId, pass.Snapshot);
                     else pass.Material.SetTexture(HawthornSnapshotId, Texture2D.blackTexture);
                     Blitter.BlitTexture(context.cmd, (RTHandle)pass.Source,
-                        new Vector4(1f, 1f, 0f, 0f), pass.Material, 0);
+                        new Vector4(1f, 1f, 0f, 0f), pass.Material, pass.MaterialPass);
                 });
             }
 
@@ -638,6 +699,7 @@ namespace BarPromenade.Rendering
             {
                 smaa.Dispose();
                 halation.Dispose();
+                lightHistory.Dispose();
                 HawthornHistory.Dispose();
                 material = null;
             }

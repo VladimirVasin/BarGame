@@ -63,6 +63,10 @@ namespace BarPromenade
             new BarMinigameModalLock();
 
         private PlayerMotor motor;
+        private float lightProbeDelay;
+        private float eyeExposure, glareSide;
+        private float lightAdaptation;
+        private Light[] sceneLights;
         private PlayerInteractor interactor;
         private IPlayerStatusPresentation playerPresentation;
         private IPlayerRisePresentation risePresentation;
@@ -373,6 +377,7 @@ namespace BarPromenade
                     deltaTime);
             }
 
+            TickHangover();
             UpdatePresentationLevel();
             AdvanceVertigo(deltaTime);
             if (!GameTimeScaleRuntime.IsPaused && Time.deltaTime > 0f)
@@ -410,8 +415,136 @@ namespace BarPromenade
             ApplyRiseBlend();
         }
 
+        private Vector3 waveOrigin, waveDirection;
+        private float waveAccent;
+
+        private void TickHangover()
+        {
+            if (heroPresentation != null) heroPresentation.StreetHangover = GameSessionState.BlackoutPending ? default : GameSessionState.Hangover;
+            if (heroPresentation == null || !GameSessionState.Hangover.Present || GameSessionState.BlackoutPending)
+            {
+                if (heroPresentation != null) heroPresentation.HangoverGlare = 0f;
+                eyeExposure = glareSide = 0f;
+                lightAdaptation = 0f;
+                lightProbeDelay = 0f;
+                waveDirection = Vector3.zero;
+                return;
+            }
+            float dt = Time.deltaTime;
+            if (dt <= 0f || GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning ||
+                SessionCheckpointService.IsRestoring || motor.gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene()) return;
+            bool canHoldTemple = motor.InputEnabled && !BarMinigameModalLock.IsAnyLocked &&
+                !InventoryController.IsAnyOpen && !IsFalling && heroPresentation.CanHoldTemple;
+            bool heartbeat = GameSessionState.Hangover.ReachesPulseCrest(dt);
+            HangoverBreath breath = GameSessionState.AdvanceHangover(dt, motor.HangoverRunRequested, canHoldTemple);
+            heroPresentation.StreetHangover = GameSessionState.Hangover;
+            var anchors = heroPresentation.Registry.Anchors;
+            if (breath != HangoverBreath.None)
+            {
+                RetroSfxId sound = breath == HangoverBreath.Catch ? RetroSfxId.HomeBedInhale :
+                    breath == HangoverBreath.Swallow ? RetroSfxId.HangoverDrySwallow : RetroSfxId.HomeBedExhale;
+                RetroAudio.PlayAt(sound, anchors.Mouth.position, .72f);
+            }
+
+            var state = GameSessionState.Hangover;
+            if (heartbeat && state.Present)
+            {
+                var view = cameraFollow != null ? cameraFollow.Camera : null;
+                var forward = view != null ? view.transform.forward : motor.transform.forward;
+                waveDirection = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
+                if (waveDirection.sqrMagnitude < .5f) waveDirection = motor.transform.forward;
+                waveOrigin = motor.transform.position - Vector3.Cross(Vector3.up, waveDirection) * .95f;
+                waveAccent = state.MigraineAmount;
+                RetroAudio.PlayAt(RetroSfxId.HangoverHeartbeat, anchors.Chest.position,
+                    state.Weight * Mathf.Lerp(.47f, 1f, state.MigraineAmount));
+            }
+            lightProbeDelay -= dt;
+            if (lightProbeDelay <= 0f)
+            {
+                lightProbeDelay = .16f;
+                eyeExposure = state.NeedsDrink && canHoldTemple ? ProbeEyeExposure(anchors.Head.position) : 0f;
+            }
+            lightAdaptation = Mathf.MoveTowards(lightAdaptation, eyeExposure,
+                dt * (eyeExposure > 0f ? .67f : 2.5f));
+            float glare = eyeExposure * state.HandWeight * (1f - Mathf.Max(state.StepPulse, state.Strain));
+            heroPresentation.HangoverGlareSide = Mathf.MoveTowards(heroPresentation.HangoverGlareSide, glareSide, dt * 5f);
+            heroPresentation.HangoverGlare = Mathf.MoveTowards(heroPresentation.HangoverGlare, glare, dt * 3f);
+        }
+
+        private int sampledNightMinute = -1;
+        private float nightFactor;
+        private float HangoverNightFactor()
+        {
+            int minute = GameSessionState.GameMinuteOfDay;
+            if (sampledNightMinute != minute)
+            {
+                sampledNightMinute = minute;
+                nightFactor = GameTimeDayNightRules.Evaluate(minute).NightFactor;
+            }
+            return nightFactor;
+        }
+
+        private float ProbeEyeExposure(Vector3 eyes)
+        {
+            Transform actor = motor.transform;
+            // Fixtures can cycle on at dusk. Cache inactive fixtures too; moving
+            // headlamps spawned later also belong to the live directed-light registry.
+            sceneLights ??= FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            float best = 0f;
+            Vector3 strongest = Vector3.zero;
+            void Consider(Vector3 direction, float reach, float power, Transform owner)
+            {
+                float facing = Vector3.Dot(actor.forward, direction);
+                float exposure = Mathf.InverseLerp(.12f, .88f, facing) * Mathf.Clamp01(power);
+                if (exposure <= best || NpcGlareSource.Blocked(eyes, direction, reach, actor, owner)) return;
+                strongest = direction;
+                best = exposure;
+            }
+
+            Light beam = NpcGlareSource.Find(actor, eyes, actor.forward, actor.gameObject.layer);
+            if (beam != null)
+            {
+                strongest = (beam.transform.position - eyes).normalized;
+                best = Mathf.Lerp(.22f, 1f, Mathf.InverseLerp(.24f, .85f, Vector3.Dot(actor.forward, strongest)));
+            }
+
+            foreach (Light light in sceneLights)
+            {
+                if (light == null || !light.isActiveAndEnabled || light.intensity <= .02f ||
+                    (light.cullingMask & (1 << actor.gameObject.layer)) == 0) continue;
+                if (light.type != LightType.Point && light.type != LightType.Spot) continue;
+                Transform lamp = light.transform;
+                if (lamp.IsChildOf(actor)) continue;
+                Vector3 offset = lamp.position - eyes;
+                float squared = offset.sqrMagnitude, range = light.range;
+                if (squared < .001f || squared >= range * range) continue;
+                float distance = Mathf.Sqrt(squared);
+                Vector3 direction = offset / distance;
+                float power = light.intensity * (1f - squared / (range * range)) / (1f + squared * .18f);
+                if (light.type == LightType.Spot)
+                    power *= Mathf.InverseLerp(Mathf.Cos(light.spotAngle * .5f * Mathf.Deg2Rad),
+                        Mathf.Cos(light.innerSpotAngle * .5f * Mathf.Deg2Rad), Vector3.Dot(-direction, lamp.forward));
+                Consider(direction, Mathf.Max(0f, distance - .20f), power, lamp);
+            }
+
+            Light sun = RenderSettings.sun;
+            string place = actor.gameObject.scene.name;
+            if ((place == SceneIds.City || place == SceneIds.AlpineVillage || place == SceneIds.MountainRoad) &&
+                sun != null && sun.isActiveAndEnabled && sun.intensity > .1f &&
+                HangoverNightFactor() < .35f)
+                Consider(-sun.transform.forward, 100f, sun.intensity, sun.transform);
+
+            if (best > 0f) glareSide = Mathf.Clamp(Vector3.Dot(actor.right, strongest) * 2.4f, -1f, 1f);
+            return best;
+        }
+
         private void OnDisable()
         {
+            if (heroPresentation != null)
+            {
+                heroPresentation.HangoverGlare = 0f;
+                heroPresentation.StreetHangover = default;
+            }
             Shutdown();
         }
 
@@ -1240,6 +1373,10 @@ namespace BarPromenade
                 hasEye ? vertigoTwistRadians : 0f,
                 hasEye ? vertigoCorePixels : Vector2.zero,
                 eye);
+            var hangover = heroPresentation != null ? heroPresentation.StreetHangover : default;
+            IntoxicationRenderState.SetHangover(cameraFollow != null ? cameraFollow.Camera : null,
+                hangover, heroPresentation != null ? heroPresentation.HangoverGlare * (1f - .78f * lightAdaptation) : 0f,
+                hangover.Present ? HangoverNightFactor() : 0f, waveOrigin, waveDirection, waveAccent);
             lensDriver?.Apply(
                 currentProfile.ChromaticAberration,
                 currentProfile.LensDistortion);

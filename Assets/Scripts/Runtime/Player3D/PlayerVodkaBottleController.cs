@@ -809,6 +809,13 @@ namespace BarPromenade
                 seatedLift = (seatedGrip.y - grip.y) * seatedWeight;
                 grip = Vector3.Lerp(grip, seatedGrip, seatedWeight);
             }
+            float shake = GameSessionState.Hangover.HandWeight;
+            if (!coatTransfer && shake > 0f)
+            {
+                float wave = Mathf.Sin(Time.time * 35f) * shake;
+                grip += transform.right * (.009f * wave);
+                rotation = Quaternion.AngleAxis(2.4f * wave, transform.forward) * rotation;
+            }
             Vector3 position = grip - rotation * gripLocal;
             if (sip > 0f)
             {
@@ -880,6 +887,16 @@ namespace BarPromenade
                 Bottle.transform.position = grip - rotation * gripLocal;
             }
             hands.SetOwnedGrip(this, false, 1f);
+            if (sip > 0f && shake > 0f && !leftCaptured)
+            {
+                // Keep the support palm under the forearm, clear of the right fingers and lip.
+                Vector3 support = Vector3.MoveTowards(hand.position, lower.position, .055f) - transform.up * .027f;
+                Quaternion supportRotation = leftFrame.ResolveHandRotation(transform.up, transform.right);
+                LimbTwoBoneIk.Solve(leftUpper, leftLower, leftHand,
+                    leftFrame.ResolveHandPosition(support, supportRotation), supportRotation,
+                    leftUpper.position - transform.right * .19f - transform.up * .21f,
+                    shake * Smooth(.12f, .75f, sip), float.PositiveInfinity, true);
+            }
             if (Phase == BottlePhase.Opening && Profile.IsCan)
             {
                 PresentCanOpening(progress);

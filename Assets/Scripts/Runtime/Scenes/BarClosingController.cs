@@ -59,7 +59,8 @@ namespace BarPromenade
             if (!float.IsFinite(calendarSeconds) || calendarSeconds < 0f)
                 throw new ArgumentOutOfRangeException(nameof(calendarSeconds));
             if (bar == null || !isActiveAndEnabled || GameTimeScaleRuntime.IsPaused ||
-                !GameSessionState.IsGameTimeRunning || SceneTransitionService.IsTransitioning) return;
+                !GameSessionState.IsGameTimeRunning || SceneTransitionService.IsTransitioning ||
+                GameSessionState.BlackoutPending) return;
             int minute = GameSessionState.GameMinuteOfDay;
             if (bar.IsBusinessOpen)
             {

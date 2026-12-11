@@ -112,7 +112,7 @@ namespace BarPromenade
             input = Vector2.ClampMagnitude(input, 1f);
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             float forwardSpeed = input.y >= 0f
-                ? SnowSpeed(sprintRequested ? RunSpeed : MoveSpeed) : SnowSpeed(BackwardMoveSpeed, true);
+                ? SnowSpeed(sprintRequested ? AvailableRunSpeed : MoveSpeed) : SnowSpeed(BackwardMoveSpeed, true);
             float sideSpeed = ownedFirearmWalking ? SnowSpeed(MoveSpeed) : SnowSpeed(SideStepSpeed, true);
             float walkScale = ownedFirearmWalking ? FirearmWalkSpeedScale : 1f;
             return (forward * (input.y * forwardSpeed) + right * (input.x * sideSpeed)) *

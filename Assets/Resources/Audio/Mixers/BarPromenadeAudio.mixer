@@ -398,6 +398,8 @@ AudioMixerController:
   m_EnableSuspend: 1
   m_UpdateMode: 0
   m_ExposedParameters:
+  - guid: ddb8d3dfcc6a9f64ea184fb73e91cfa3
+    name: HangoverAmbienceDb
   - guid: a03e45ed30a06b24a93057c8165b18e6
     name: VhsIntensity
   - guid: 0e9dbe6572c8c1c469031237748b8acb

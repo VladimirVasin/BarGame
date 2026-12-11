@@ -68,6 +68,8 @@ namespace BarPromenade
                 SceneTransitionService.IsTransitioning) return;
             Vector3 at = left ? snowFootPresentation.Metrics.LeftFootWorldPosition
                 : snowFootPresentation.Metrics.RightFootWorldPosition;
+            if (InputEnabled && GameSessionState.PlantHangoverFoot())
+                RetroAudio.PlayAt(RetroSfxId.HomeBedGasp, snowFootPresentation.Registry.Anchors.Mouth.position, .56f);
             EmitFootstep(at, 0f);
         }
 

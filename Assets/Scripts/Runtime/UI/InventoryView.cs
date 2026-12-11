@@ -176,7 +176,7 @@ namespace BarPromenade
 
         private void DrawStatus()
         {
-            Rect portraitRect = new Rect(24f, 43f, 62f, 83f);
+            Rect portraitRect = new Rect(22f, 49f, 68f, 68f);
             RetroUiTheme.FillRect(
                 portraitRect,
                 RetroUiTheme.Ink);
@@ -185,7 +185,7 @@ namespace BarPromenade
                 RetroUiTheme.FrameOuter,
                 RetroUiTheme.FrameInner);
             RetroUiTexture.DrawTextureWithTexCoords(
-                new Rect(29f, 48f, 52f, 69f),
+                new Rect(portraitRect.x + 2f, portraitRect.y + 2f, 64f, 64f),
                 InventoryIconLibrary.GetHeroPortrait(),
                 InventoryIconLibrary.HeroPortraitUv,
                 true);
@@ -221,6 +221,9 @@ namespace BarPromenade
                 new Rect(94f, needY + rowStep * 3f, 58f, rowHeight),
                 "inventory.status.fatigue",
                 GameSessionState.FatigueLevel);
+            if (GameSessionState.IsHungover)
+                GUI.Label(new Rect(portraitRect.x - 3f, portraitRect.yMax + 2f, portraitRect.width + 6f, 15f),
+                    LocalizationService.Get(IntoxicationHudView.HangoverLabelKey), statusStyle);
             GUI.Label(
                 new Rect(23f, 142f, 128f, 18f),
                 string.Format(

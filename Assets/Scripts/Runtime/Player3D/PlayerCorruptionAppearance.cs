@@ -24,7 +24,7 @@ namespace BarPromenade
         private PlayerHair hair;
         private static readonly int SoilSwitch = Shader.PropertyToID("_DetailAlbedoMapScale");
         private static readonly int SoilContact = Shader.PropertyToID("_DetailAlbedoMap_ST");
-        private int appliedSoil;
+        private Vector2Int appliedSoil;
 
         private void OnEnable()
         {
@@ -127,7 +127,7 @@ namespace BarPromenade
         internal void RefreshPalette()
         {
             if (registry == null) return;
-            bool clearSoil = appliedSoil != 0;
+            bool clearSoil = appliedSoil != Vector2Int.zero;
             appliedSoil = GameSessionState.StreetSoiling;
             float amount = Severity;
             Texture2D bare = BareSkinTexture;
@@ -137,13 +137,14 @@ namespace BarPromenade
                 if (surface.Renderer == null || !(surface.BareAtlas || surface.FlatSkin || surface.Clothing || surface.Face)) continue;
                 properties.Clear();
                 surface.Renderer.GetPropertyBlock(properties);
-                if (clearSoil || appliedSoil != 0)
+                if (clearSoil || appliedSoil != Vector2Int.zero)
                 {
-                    properties.SetFloat(SoilSwitch, appliedSoil == 0 ? 1f : -32f);
-                    float side = Mathf.Sign(appliedSoil);
-                    float coverage = surface.ContactSide == -side ? .28f : surface.ContactSide == 0 ? .69f : .98f;
-                    properties.SetVector(SoilContact, appliedSoil == 0 ? new Vector4(1, 1, 0, 0) :
-                        new Vector4(coverage, Mathf.Abs(appliedSoil) == 2 ? 1 : 0, side, surface.Face ? 0 : surface.ContactCells));
+                    properties.SetFloat(SoilSwitch, appliedSoil == Vector2Int.zero ? 1f : -32f);
+                    float coverageLeft = surface.ContactSide == 0 ? .69f : surface.ContactSide < 0 ? .98f : .28f;
+                    float coverageRight = surface.ContactSide == 0 ? .69f : surface.ContactSide > 0 ? .98f : .28f;
+                    properties.SetVector(SoilContact, appliedSoil == Vector2Int.zero ? new Vector4(1, 1, 0, 0) :
+                        new Vector4(SoilCoverage(appliedSoil.x, coverageLeft), SoilCoverage(appliedSoil.y, coverageRight),
+                            0f, surface.Face ? 0 : surface.ContactCells));
                 }
                 if (surface.Face)
                 {
@@ -171,6 +172,9 @@ namespace BarPromenade
                 surface.Renderer.SetPropertyBlock(properties);
             }
         }
+
+        private static float SoilCoverage(int deposit, float coverage) =>
+            deposit == 0 ? 0f : deposit == 2 ? -coverage : coverage;
 
         private Texture2D ResolveTexture(int kind)
         {

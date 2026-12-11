@@ -97,6 +97,53 @@ namespace BarPromenade
         private static AudioMixerSnapshot currentSnapshot;
         private static bool loadAttempted;
         private static bool missingAssetWarningIssued;
+        internal enum EarEffect { Hangover, Submerged, Blackout }
+
+        // Each temporary mix can release its contribution independently. The lowest
+        // cutoff and gain win, including while two presentations overlap.
+        internal sealed class EarLimit
+        {
+            private readonly string parameter;
+            private readonly float?[] requests = new float?[3];
+            private float dryValue;
+            private bool held;
+
+            internal EarLimit(string parameter) => this.parameter = parameter;
+
+            internal bool TryGetDry(out float value)
+            {
+                value = dryValue;
+                return held || (Mixer != null && mixer.GetFloat(parameter, out value));
+            }
+
+            internal void Set(EarEffect effect, float? limit)
+            {
+                int index = (int)effect;
+                if (requests[index] == limit || !TryGetDry(out float dry)) return;
+                dryValue = dry;
+                requests[index] = limit;
+                float value = dry;
+                held = false;
+                foreach (float? request in requests)
+                {
+                    if (!request.HasValue) continue;
+                    held = true;
+                    value = Mathf.Min(value, request.Value);
+                }
+                if (held) mixer.SetFloat(parameter, value);
+                else mixer.ClearFloat(parameter);
+            }
+
+            internal void Reset()
+            {
+                if (held && mixer != null) mixer.ClearFloat(parameter);
+                Array.Clear(requests, 0, requests.Length);
+                held = false;
+            }
+        }
+
+        internal static readonly EarLimit EarCutoff = new EarLimit(HomeToiletUnderwaterEffect.CutoffParameter);
+        internal static readonly EarLimit EarGain = new EarLimit(HomeToiletUnderwaterEffect.GainParameter);
 
         public static GameAudioProfile CurrentProfile
         {
@@ -169,6 +216,8 @@ namespace BarPromenade
             RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            EarCutoff.Reset();
+            EarGain.Reset();
             mixer = null;
             groups = null;
             snapshots = null;

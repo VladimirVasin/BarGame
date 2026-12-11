@@ -162,7 +162,7 @@ namespace BarPromenade
                 timeline.Phase == HomeTeethBrushingPhase.ShowTeeth ? InspectionExpression() :
                 timeline.Phase == HomeTeethBrushingPhase.Brushing ?
                 PlayerFacialExpression.TeethDisplay : previousExpression;
-            visual.TrySetContextualFacialExpression(this, expression, timeline.Cleaned);
+            visual.TrySetContextualFacialExpression(this, expression);
             if (pendingSpitSeconds > 0f)
             {
                 spit.EmitStep(visual.Registry.Anchors.Mouth.position, Home.transform.TransformPoint(BasinTarget), pendingSpitSeconds);

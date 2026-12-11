@@ -36,7 +36,8 @@ namespace BarPromenade
             float rightFootLift = 0f,
             float mouthReachWeight = 0f,
             float gaitElbowFlexDegrees = 0f,
-            float gaitHeadLiftDegrees = 0f, float turnLagDegrees = 0f)
+            float gaitHeadLiftDegrees = 0f, float turnLagDegrees = 0f, float templeWeight = 0f,
+            float browWeight = 0f, float shoulderBrace = 0f, float glareSide = 0f)
         {
             Enabled = enabled;
             MouthReachWeight = Mathf.Clamp01(mouthReachWeight);
@@ -66,6 +67,10 @@ namespace BarPromenade
             GaitElbowFlexDegrees = gaitElbowFlexDegrees;
             GaitHeadLiftDegrees = gaitHeadLiftDegrees;
             TurnLagDegrees = turnLagDegrees;
+            TempleWeight = Mathf.Clamp01(templeWeight);
+            BrowWeight = Mathf.Clamp01(browWeight);
+            GlareSide = Mathf.Clamp(glareSide, -1f, 1f);
+            ShoulderBrace = Mathf.Clamp01(shoulderBrace);
         }
 
         /// <summary>A hand reaching for a wall, if any.</summary>
@@ -101,6 +106,10 @@ namespace BarPromenade
         public float GaitElbowFlexDegrees { get; }
         public float GaitHeadLiftDegrees { get; }
         public float TurnLagDegrees { get; }
+        public float TempleWeight { get; }
+        public float BrowWeight { get; }
+        public float GlareSide { get; }
+        public float ShoulderBrace { get; }
 
         /// <summary>
         /// Each arm's swing in the ACTOR's frame, degrees: out to the
@@ -329,7 +338,7 @@ namespace BarPromenade
 
         private readonly Leg[] legs = { new Leg(), new Leg() };
         private readonly Arm[] arms = { new Arm(), new Arm() };
-        private readonly BoneLocalPose[] basePoses = new BoneLocalPose[17];
+        private readonly BoneLocalPose[] basePoses = new BoneLocalPose[19];
         private readonly FootGroundSample[] samples =
             { FootGroundSample.None, FootGroundSample.None };
         private readonly float[] plants = { 1f, 1f };
@@ -340,10 +349,13 @@ namespace BarPromenade
         private Transform spine;
         private Transform chest;
         private Transform leftUpperArm;
+        private Transform leftClavicle, rightClavicle;
         private Transform rightUpperArm;
         private Transform neck;
         private Transform head;
         private Vector3 headLocalUp, headLocalRight;
+        private Transform leftBrow, rightBrow;
+        private NpcHandPose handAnatomy;
         private Transform mouth;
         private Player3DFootGroundProbe probe;
         private PlayerBootDeformation boots;
@@ -427,13 +439,18 @@ namespace BarPromenade
             Restore();
             probe?.Dispose();
             registry = assetRegistry;
+            handAnatomy = assetRegistry != null ? assetRegistry.GetComponent<NpcHandPose>() : null;
             boots = assetRegistry != null ? assetRegistry.GetComponent<PlayerBootDeformation>() : null;
             actorRoot = actorFacingTransform;
             pelvis = pelvisBone;
             spine = assetRegistry != null ? assetRegistry.Anchors.Spine : null;
             chest = chestBone;
             leftUpperArm = leftUpperArmBone;
+            leftClavicle = leftUpperArm != null && leftUpperArm.parent != null &&
+                leftUpperArm.parent.name == "clavicle.L" ? leftUpperArm.parent : null;
             rightUpperArm = rightUpperArmBone;
+            rightClavicle = rightUpperArm != null && rightUpperArm.parent != null &&
+                rightUpperArm.parent.name == "clavicle.R" ? rightUpperArm.parent : null;
             legs[0].Bind(leftThigh, leftShin, leftFoot);
             legs[1].Bind(rightThigh, rightShin, rightFoot);
             probe = groundProbe;
@@ -615,6 +632,8 @@ namespace BarPromenade
         {
             neck = neckBone;
             head = headBone;
+            leftBrow = head != null ? NpcAttentionHeadLayer.FindBone(head, "face.brow.L") : null;
+            rightBrow = head != null ? NpcAttentionHeadLayer.FindBone(head, "face.brow.R") : null;
             if (head != null)
             {
                 headLocalUp = head.InverseTransformDirection(Vector3.up);
@@ -659,7 +678,12 @@ namespace BarPromenade
                 right = Heavier(BuildMouthReach(input.MouthReachWeight), right);
             }
 
-            ApplyArmReach(left, false);
+            // A spasm draws an already raised hand around from the brow to the temple.
+            float headReach = Mathf.Lerp(input.BrowWeight, 1f, input.TempleWeight);
+            if (headReach > 0f && !wall.Active && head != null && handAnatomy != null && arms[0].IsComplete)
+                ApplyHeadContact(false, headReach * ikBlend, input.TempleWeight / headReach);
+            else
+                ApplyArmReach(left, false);
             ApplyArmReach(right, true);
         }
 
@@ -971,6 +995,69 @@ namespace BarPromenade
                 Vector3.Distance(arm.Upper.position, hand.WorldPosition) - arm.Length * 0.92f);
         }
 
+        private void ApplyHeadContact(bool right, float weight, float templeShare)
+        {
+            Arm arm = arms[right ? 1 : 0];
+            AnatomicalHandFrame anatomy = handAnatomy.GetAnatomicalFrame(!right);
+            Vector3 up = head.TransformDirection(headLocalUp);
+            Vector3 side = head.TransformDirection(headLocalRight);
+            Vector3 forward = Vector3.Cross(side, up);
+            Vector3 outward = right ? side : -side;
+
+            // In glare the fingers shade the near eyebrow. During a spasm they
+            // run up the side of the head, with the heel of the palm below them.
+            Vector3 brow = head.position + up * .144f + outward * .055f + forward * .135f;
+            Vector3 temple = head.position + up * .130f + outward * .088f + forward * .080f;
+            Quaternion shade = anatomy.ResolveHandRotation(-up - forward * .35f, up * .54f - outward);
+            // The local skull radius at the outer brow points slightly behind the
+            // face. Use that radius for pronation as the wrist comes to rest.
+            Vector3 skullCentre = head.position + up * .130f + forward * .045f;
+            Vector3 faceUp = up;
+            if (templeShare > 0f && leftBrow != null && rightBrow != null && mouth != null)
+            {
+                Vector3 across = (rightBrow.position - leftBrow.position).normalized;
+                Vector3 browCentre = (leftBrow.position + rightBrow.position) * .5f;
+                faceUp = Vector3.ProjectOnPlane(browCentre - mouth.position, across).normalized;
+                skullCentre = browCentre - Vector3.Cross(across, faceUp) * .09f;
+            }
+            Vector3 inward = Vector3.ProjectOnPlane(skullCentre - temple, faceUp).normalized;
+            Quaternion hold = anatomy.ResolveHandRotation(inward, up + forward * .24f - outward * .16f);
+            Quaternion contact = Quaternion.Slerp(shade, hold, templeShare);
+            Vector3 palm = Vector3.Lerp(brow, temple, templeShare);
+            // Carry the palm around the corner of the forehead as it turns inward.
+            palm += (outward + forward) * (.028f * Mathf.Sin(Mathf.PI * templeShare));
+            Vector3 target = Vector3.Lerp(arm.Hand.position, anatomy.ResolveHandPosition(palm, contact), weight);
+            target += (outward * .09f + forward * .12f) * Mathf.Sin(Mathf.PI * weight);
+            Vector3 elbow = arm.Upper.position + outward * Mathf.Lerp(.34f, .17f, templeShare)
+                + forward * .25f - Vector3.up * Mathf.Lerp(.12f, .36f, templeShare);
+            LimbTwoBoneIk.Solve(arm.Upper, arm.Forearm, arm.Hand, target, Quaternion.identity,
+                Vector3.Lerp(arm.Forearm.position, elbow, weight), 1f, .98f, false);
+
+            AlignHingeRoll(arm.Upper, arm.Forearm, arm.Hand, arm.ElbowBack(), weight);
+
+            // Pronation belongs to the forearm. Carry the neutral wrist with it
+            // and allow only a small bend towards the contact as the arm rises.
+            Vector3 alongArm = (arm.Hand.position - arm.Forearm.position).normalized;
+            Vector3 achievedPalm = arm.Hand.position + contact * anatomy.PalmCentreInHand;
+            inward = Vector3.ProjectOnPlane(skullCentre - achievedPalm, faceUp).normalized;
+            Vector3 normal = Vector3.Lerp(contact * anatomy.PalmNormalInHand, inward, templeShare);
+            Vector3 fingers = contact * anatomy.FingerDirectionInHand;
+            // Keep the fingertips tangent to the head even when the elbow cannot
+            // reach its ideal hint. The forearm supplies the remaining pronation.
+            // On a deep forward fold the wrist is still supported from below.
+            // Keep the fingers rising along the temple as the brow tips down.
+            Vector3 rising = Vector3.Slerp(fingers, Vector3.up, templeShare * .72f);
+            Vector3 tangent = Vector3.ProjectOnPlane(rising, normal).normalized;
+            Vector3 distal = Vector3.RotateTowards(alongArm, tangent,
+                Mathf.Lerp(32f, 38f, templeShare) * Mathf.Deg2Rad, 0f);
+            Quaternion wrist = anatomy.ResolveHandRotation(normal, distal);
+            Vector3 fromPalm = Vector3.ProjectOnPlane(arm.Hand.rotation * anatomy.PalmNormalInHand, alongArm);
+            Vector3 toPalm = Vector3.ProjectOnPlane(wrist * anatomy.PalmNormalInHand, alongArm);
+            float twist = Vector3.SignedAngle(fromPalm, toPalm, alongArm) * weight;
+            arm.Forearm.rotation = Quaternion.AngleAxis(twist, alongArm) * arm.Forearm.rotation;
+            arm.Hand.rotation = Quaternion.Slerp(arm.Hand.rotation, wrist, weight);
+        }
+
         private void ApplySupportHand(in Player3DRiseLayerInput input, bool right)
         {
             PlayerArmReachPose hand = right ? input.RightHand : input.LeftHand;
@@ -978,31 +1065,10 @@ namespace BarPromenade
             FootSide side = right ? FootSide.Right : FootSide.Left;
             Leg leg = legs[(int)side];
             float transfer = side == input.ThighSide ? input.HandOnThigh : 0f;
-            if (input.HeadHold > 0f && head != null)
+            if (input.HeadHold > 0f && head != null && handAnatomy != null && arms[right ? 1 : 0].IsComplete)
             {
-                Arm arm = arms[right ? 1 : 0];
-                Transform grip = right ? registry.Anchors.RightGrip : registry.Anchors.LeftGrip;
-                if (!arm.IsComplete || grip == null) return;
-                Vector3 headUp = head.TransformDirection(headLocalUp);
-                Vector3 headRight = head.TransformDirection(headLocalRight);
-                Vector3 forward = Vector3.Cross(headRight, headUp);
-                Vector3 outward = right ? headRight : -headRight;
-                Vector3 temple = head.position + headUp * .115f + outward * .09f + forward * .046f;
-                // The grip lies along the fingers. Match both that axis and the
-                // palm normal; matching only the normal leaves wrist roll free.
-                Vector3 wristToPalm = grip.position - arm.Hand.position;
-                Quaternion turn = Quaternion.LookRotation(headUp - forward * .15f, -outward) *
-                    Quaternion.Inverse(Quaternion.LookRotation(wristToPalm, arm.PalmDirection()));
-                Quaternion wristRotation = turn * arm.Hand.rotation;
-                float weight = input.HeadHold;
-                Vector3 wrist = Vector3.Lerp(hand.WorldPosition, temple - turn * wristToPalm, weight) +
-                    outward * (.14f * Mathf.Sin(Mathf.PI * weight));
-                Vector3 lowElbow = arm.Upper.position + outward * .16f + PlanarForward() * .30f - Vector3.up * .36f;
-                hand = new PlayerArmReachPose(true, right, wrist,
-                    Vector3.Slerp(hand.WorldNormal, outward, weight), hand.Weight,
-                    elbowHintWorld: Vector3.Lerp(arm.Forearm.position, lowElbow, weight));
-                ApplyArmReach(hand, right);
-                arm.Hand.rotation = Quaternion.Slerp(arm.Hand.rotation, wristRotation, weight);
+                if (input.HeadHold < 1f) ApplyArmReach(hand, right);
+                ApplyHeadContact(right, input.HeadHold, 1f);
                 return;
             }
             if (transfer > 0f && leg.IsComplete)
@@ -1325,6 +1391,19 @@ namespace BarPromenade
             // out on the first frame after a clip hands the body back.
             Vector3 forward = PlanarForward();
             Vector3 right = Vector3.Cross(Vector3.up, forward);
+            float shield = input.BrowWeight * (1f - input.TempleWeight) * ikBlend;
+            if (shield > 0f && head != null)
+            {
+                head.rotation = Quaternion.AngleAxis(-22f * input.GlareSide * shield, Vector3.up) *
+                    Quaternion.AngleAxis(10f * shield, right) * head.rotation;
+                Transform shoulder = input.GlareSide > 0f ? rightClavicle : leftClavicle;
+                float lift = input.GlareSide > 0f ? 12f : -12f;
+                if (shoulder != null)
+                    shoulder.rotation = Quaternion.AngleAxis(lift * shield, forward) * shoulder.rotation;
+            }
+            if (input.ShoulderBrace > 0f && leftClavicle != null)
+                leftClavicle.rotation = Quaternion.AngleAxis(-15f * input.ShoulderBrace * ikBlend, forward) *
+                    leftClavicle.rotation;
             SwingArm(
                 leftUpperArm,
                 forward,
@@ -1946,6 +2025,8 @@ namespace BarPromenade
             basePoses[14] = new BoneLocalPose(neck);
             basePoses[15] = new BoneLocalPose(head);
             basePoses[16] = new BoneLocalPose(spine);
+            basePoses[17] = new BoneLocalPose(leftClavicle);
+            basePoses[18] = new BoneLocalPose(rightClavicle);
             baseCaptured = true;
         }
 

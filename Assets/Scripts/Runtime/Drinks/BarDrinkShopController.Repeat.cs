@@ -129,6 +129,7 @@ namespace BarPromenade
                 seconds = Mathf.Min(seconds, Mathf.Max(0f,
                     timeline.PhaseDurationSeconds - timeline.PhaseElapsedSeconds - .001f));
             timeline.Advance(seconds);
+            CommitThresholdSipAtMouth();
             if (!heroConcurrentGulpPlayed && timeline.Phase == BarDrinkServicePhase.PlayerDrinking)
             {
                 heroConcurrentGulpPlayed = true;

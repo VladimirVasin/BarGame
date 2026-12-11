@@ -7,6 +7,8 @@ namespace BarPromenade
     {
         private GUIStyle labelStyle;
         private GUIStyle stageStyle;
+        private GUIStyle hangoverStyle;
+        internal const string HangoverLabelKey = "status.hangover";
 
         // The HUD runs during ordinary gameplay whenever intoxication
         // is above zero, and the level changes rarely - the formatted
@@ -16,7 +18,8 @@ namespace BarPromenade
 
         public bool Visible { get; set; } = true;
         public bool ShouldRender =>
-            !GameSessionState.BlackoutPending && Visible && GameSessionState.IntoxicationLevel > 0;
+            !GameSessionState.BlackoutPending && Visible &&
+            (GameSessionState.IntoxicationLevel > 0 || GameSessionState.IsHungover);
         public IntoxicationStage CurrentStage =>
             IntoxicationStageRules.GetStage(
                 GameSessionState.IntoxicationLevel);
@@ -28,7 +31,7 @@ namespace BarPromenade
                 viewport.xMin + 10f,
                 viewport.yMin + 9f,
                 164f,
-                42f));
+                GameSessionState.IsHungover ? 52f : 42f));
         }
 
         private void OnGUI()
@@ -96,6 +99,14 @@ namespace BarPromenade
                 DrawStageTrack(
                     track,
                     GameSessionState.IntoxicationLevel);
+                if (GameSessionState.IsHungover)
+                {
+                    Color ink = RetroUiTheme.AccentPale;
+                    ink.a = .45f + .55f * GameSessionState.Hangover.LensPulse;
+                    hangoverStyle.normal.textColor = ink;
+                    GUI.Label(new Rect(track.x, track.yMax + 2f, track.width, 15f),
+                        LocalizationService.Get(HangoverLabelKey), hangoverStyle);
+                }
             }
             finally
             {
@@ -120,6 +131,7 @@ namespace BarPromenade
                 TextAnchor.MiddleRight,
                 RetroUiTheme.AccentPale,
                 true);
+            hangoverStyle = RetroUiTheme.CreateLabelStyle(9, TextAnchor.MiddleLeft, RetroUiTheme.AccentPale, true);
         }
 
         private static void DrawStageTrack(

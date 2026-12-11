@@ -80,6 +80,102 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HangoverHeartbeatFollowsLensAndSpasm()
+        {
+            var service = RetroAudioService.EnsureInstalled();
+            IntoxicationAudioDriver.EnsureInstalled();
+            float Cutoff()
+            {
+                Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float hz), Is.True);
+                return hz;
+            }
+            AudioClip clip = service.GetClip(RetroSfxId.HangoverHeartbeat);
+            var voices = service.GetComponentsInChildren<AudioSource>();
+            AudioSource Heart() => System.Array.Find(voices, source => source.clip == clip);
+            float oldStep = Time.captureDeltaTime;
+            float ordinaryGain = 0f, reliefGain = 0f, ordinaryCutoff = 0f;
+            int beats = 0, fadingBeats = 0;
+            try
+            {
+                GameSessionState.BeginNewGame();
+                float dryCutoff = Cutoff();
+                status.Initialize(CreatePlayerRuntime(), cameraFollow, hud);
+                GameSessionState.StartHangover();
+                Time.captureDeltaTime = .08f;
+                service.StopAll();
+                using (GameTimeScaleRuntime.AcquirePause())
+                {
+                    yield return null;
+                    yield return null;
+                    Assert.That(GameSessionState.Hangover.LensPulse, Is.Zero);
+                    Assert.That(Heart(), Is.Null);
+                }
+
+                for (int frame = 0; frame < 220 && GameSessionState.Hangover.Present; frame++)
+                {
+                    var before = GameSessionState.Hangover;
+                    yield return null;
+                    var state = GameSessionState.Hangover;
+                    var voice = Heart();
+                    bool crest = before.ReachesPulseCrest(Time.deltaTime) && state.Present;
+                    Assert.That(voice != null, Is.EqualTo(crest), "Only a new visual crest starts a sound.");
+                    if (voice == null) continue;
+                    // The voice starts in Update and the world cutoff follows in LateUpdate.
+                    yield return null;
+                    Assert.That(state.LensPulse / state.Weight, Is.GreaterThan(.97f));
+                    Assert.That(voice.spatialBlend, Is.Zero);
+                    Assert.That(voice.outputAudioMixerGroup, Is.EqualTo(state.StreetSoundIsolation > .5f
+                        ? GameAudioMixer.MasterGroup : GameAudioMixer.SfxGameplayGroup));
+                    if (!state.NeedsDrink)
+                    {
+                        Assert.That(voice.volume, Is.LessThan(fadingBeats == 0 ? ordinaryGain : reliefGain));
+                        reliefGain = voice.volume;
+                        fadingBeats++;
+                    }
+                    else if (++beats == 4)
+                    {
+                        Assert.That(state.MigraineAmount, Is.GreaterThan(.95f));
+                        Assert.That(voice.volume, Is.GreaterThan(ordinaryGain * 2f));
+                        Assert.That(Cutoff(), Is.LessThan(ordinaryCutoff * .82f), "The street recedes behind the stronger thud.");
+                        GameAudioMixer.EarGain.Set(GameAudioMixer.EarEffect.Submerged, -5f);
+                        Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.GainParameter, out float duck), Is.True);
+                        Assert.That(duck, Is.LessThan(-32f));
+                        GameSessionState.CommitDrinkingProgress(6, DrinkId.LightBeer, 1, 0);
+                    }
+                    else
+                    {
+                        Assert.That(state.MigraineAmount, Is.Zero);
+                        ordinaryGain = voice.volume;
+                        ordinaryCutoff = Cutoff();
+                        Assert.That(ordinaryCutoff, Is.InRange(1400f, 3200f));
+                        GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Submerged, HomeToiletUnderwaterEffect.SubmergedCutoffHz);
+                        Assert.That(Cutoff(), Is.EqualTo(HomeToiletUnderwaterEffect.SubmergedCutoffHz).Within(1f));
+                        GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Submerged, null);
+                        Assert.That(Cutoff(), Is.EqualTo(ordinaryCutoff).Within(1f));
+                    }
+                    service.StopAll();
+                    Assert.That(voice.outputAudioMixerGroup, Is.EqualTo(GameAudioMixer.SfxGameplayGroup));
+                }
+                Assert.That(beats, Is.EqualTo(4));
+                Assert.That(fadingBeats, Is.GreaterThanOrEqualTo(3));
+                Assert.That(GameSessionState.Hangover.Present, Is.False);
+                yield return null;
+                Assert.That(Heart(), Is.Null);
+                Assert.That(Cutoff(), Is.EqualTo(dryCutoff).Within(1f));
+                Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.GainParameter, out float remaining), Is.True);
+                Assert.That(remaining, Is.EqualTo(-5f).Within(.1f), "Relief releases only the hangover gain.");
+            }
+            finally
+            {
+                GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Submerged, null);
+                GameAudioMixer.EarGain.Set(GameAudioMixer.EarEffect.Submerged, null);
+                Time.captureDeltaTime = oldStep;
+                service.StopAll();
+                GameSessionState.BeginNewGame();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator IncreasingLevel_AppliesStrongerPresentation()
         {
             bool previousLensFxEnabled =

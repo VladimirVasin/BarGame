@@ -228,6 +228,114 @@ namespace BarPromenade.Tests.PlayMode
                 "A None pose leaves the arm exactly where the clip has it.");
         }
 
+        [UnityTest]
+        public IEnumerator HangoverHandShadesBrowAndHoldsTemple()
+        {
+            var presentation = (Player3DCharacterPresentation)CreateHero().Visual;
+            var registry = presentation.Registry;
+            var anatomy = registry.GetComponent<NpcHandPose>();
+            Transform wrist = PartBone(registry, Player3DAnatomicalPart.LeftHand);
+            Transform elbow = PartBone(registry, Player3DAnatomicalPart.LeftForearm);
+            Transform head = registry.Anchors.Head;
+            Transform brow = NpcAttentionHeadLayer.FindBone(head, "face.brow.L");
+            Transform farBrow = NpcAttentionHeadLayer.FindBone(head, "face.brow.R");
+            Assert.That(brow && farBrow, Is.True);
+            var handFrame = anatomy.GetAnatomicalFrame(true);
+            var camera = cameraObject.GetComponent<Camera>();
+            lightObject.GetComponent<Light>().shadows = LightShadows.None;
+            var state = HangoverState.AfterRise();
+            presentation.StreetHangover = state;
+            presentation.HangoverGlareSide = -.8f;
+            yield return Frames(12);
+
+            Vector3 Palm() => wrist.position + wrist.rotation * handFrame.PalmCentreInHand;
+            void CheckWrist()
+            {
+                float bend = Vector3.Angle(wrist.position - elbow.position, anatomy.AnatomicalFingerDirection(true));
+                Assert.That(bend, Is.LessThan(46f), "The fingers must continue past the cuff throughout the reach.");
+            }
+            void CaptureContact(int row)
+            {
+                Vector3 focus = head.position - Vector3.up * .09f;
+                Vector3 side = (brow.position - farBrow.position).normalized;
+                Vector3 front = playerObject.transform.forward;
+                CaptureTile(camera, 2 * row, focus, front + side * .12f, .4f);
+                CaptureTile(camera, 2 * row + 1, focus, side + front * .34f, .4f);
+            }
+
+            for (int step = 0; step <= 10; step++)
+            {
+                presentation.HangoverGlare = step / 10f;
+                yield return null;
+                presentation.ReapplyLatePresentationPose();
+                CheckWrist();
+            }
+            yield return Frames(3);
+            presentation.ReapplyLatePresentationPose();
+            CaptureContact(0);
+            Assert.That(Vector3.Distance(Palm(), brow.position), Is.LessThan(.08f), "Shade the near eyebrow.");
+            Vector3 across = (farBrow.position - brow.position).normalized;
+            Assert.That(Vector3.Dot(anatomy.AnatomicalFingerDirection(true), across), Is.GreaterThan(.5f));
+            Assert.That(Vector3.Dot(anatomy.AnatomicalPalmNormal(true), Vector3.down), Is.GreaterThan(.3f));
+
+            state.Advance(5.78f, false);
+            for (int frame = 0; frame < 84; frame++)
+            {
+                state.Advance(1f / 60f, false);
+                presentation.StreetHangover = state;
+                yield return null;
+                presentation.ReapplyLatePresentationPose();
+                CheckWrist();
+                if (frame != 21) continue;
+
+                Assert.That(state.MigraineAmount, Is.GreaterThan(.99f));
+                CaptureContact(1);
+                sheet.Apply(false, false);
+                const string folder = "Captures/HangoverHands";
+                Directory.CreateDirectory(folder);
+                File.WriteAllBytes(Path.Combine(folder, "brow-and-temple.png"), sheet.EncodeToPNG());
+                across = (farBrow.position - brow.position).normalized;
+                // At the outer eyebrow the skull curves toward the forehead.
+                // Compare against the inward direction at the actual contact.
+                Vector3 browMiddle = (brow.position + farBrow.position) * .5f;
+                Vector3 faceUp = Vector3.ProjectOnPlane(browMiddle - registry.Anchors.Mouth.position, across).normalized;
+                Vector3 faceForward = Vector3.Cross(across, faceUp);
+                Vector3 inward = Vector3.ProjectOnPlane(browMiddle - faceForward * .09f - Palm(), faceUp).normalized;
+                Assert.That(Vector3.Dot(anatomy.AnatomicalPalmNormal(true), inward), Is.GreaterThan(.85f));
+                Assert.That(Vector3.Dot(anatomy.AnatomicalFingerDirection(true), Vector3.up), Is.GreaterThan(.55f),
+                    $"Fingers must rise along the temple. Forearm {(wrist.position - elbow.position).normalized:F3}, " +
+                    $"fingers {anatomy.AnatomicalFingerDirection(true):F3}, inward {inward:F3}.");
+                Assert.That(Vector3.Distance(Palm(), brow.position), Is.LessThan(.10f));
+                Assert.That(Vector3.Dot(Palm() - brow.position, -across), Is.GreaterThan(.008f));
+                Assert.That(elbow.position.y, Is.LessThan(wrist.position.y - .07f));
+            }
+
+            for (int step = 10; step >= 0; step--)
+            {
+                presentation.HangoverGlare = step / 10f;
+                state.Advance(1f / 60f, false);
+                presentation.StreetHangover = state;
+                yield return null;
+                presentation.ReapplyLatePresentationPose();
+                CheckWrist();
+            }
+            Assert.That(Vector3.Distance(Palm(), brow.position), Is.GreaterThan(.42f));
+            // In shade the spasm starts directly from a hanging arm.
+            state = HangoverState.AfterRise();
+            state.Advance(5.8f, false);
+            for (int frame = 0; frame < 92; frame++)
+            {
+                state.Advance(1f / 60f, false);
+                presentation.StreetHangover = state;
+                yield return null;
+                presentation.ReapplyLatePresentationPose();
+                CheckWrist();
+                if (state.MigraineAmount > .99f)
+                    Assert.That(Vector3.Distance(Palm(), brow.position), Is.LessThan(.10f));
+            }
+            Assert.That(Vector3.Distance(Palm(), brow.position), Is.GreaterThan(.42f));
+        }
+
         private static float HandToMouth(Player3DCharacterPresentation presentation)
         {
             Player3DAssetRegistry registry = presentation.Registry;
@@ -311,11 +419,16 @@ namespace BarPromenade.Tests.PlayMode
                 ? (right + Vector3.up * 0.12f).normalized
                 : (forward + Vector3.up * 0.18f).normalized;
             Vector3 focus = bounds.center + Vector3.up * 0.25f;
-            camera.transform.position = focus + viewOffset * 10f;
+            return CaptureTile(camera, tile, focus, viewOffset, .85f);
+        }
+
+        private int CaptureTile(Camera camera, int tile, Vector3 focus, Vector3 viewOffset, float size)
+        {
+            camera.transform.position = focus + viewOffset.normalized * 10f;
             camera.transform.rotation = Quaternion.LookRotation(
                 focus - camera.transform.position,
                 Vector3.up);
-            camera.orthographicSize = 0.85f;
+            camera.orthographicSize = size;
             camera.Render();
             RenderTexture previous = RenderTexture.active;
             RenderTexture.active = renderTarget;

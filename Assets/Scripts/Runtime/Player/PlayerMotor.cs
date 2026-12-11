@@ -6,6 +6,8 @@ namespace BarPromenade
     {
         private const float MoveSpeed = 2.6f;
         private const float RunSpeed = 4.2f;
+        internal bool HangoverRunRequested { get; private set; }
+        private float AvailableRunSpeed => Mathf.Lerp(MoveSpeed, RunSpeed, GameSessionState.Hangover.SprintFraction);
         private const float BackwardMoveSpeed = 1.4f;
         private const float TurnSpeedDegreesPerSecond = 150f;
         private const float InteractionTurnSpeedDegrees = 540f;
@@ -651,6 +653,7 @@ namespace BarPromenade
 
         private void Update()
         {
+            HangoverRunRequested = false;
             // A manually clocked contextual approach may already have moved
             // this frame before the ordinary motor's Update. Keep that motion
             // sample for the gait instead of overwriting it with stationary.
@@ -734,7 +737,7 @@ namespace BarPromenade
                     speedMultiplier * balanceYawScale * Time.deltaTime;
                 transform.Rotate(0f, yawDelta, 0f);
                 float desiredSpeed = input.y >= 0f
-                    ? input.y * SnowSpeed(sprintRequested ? RunSpeed : MoveSpeed)
+                    ? input.y * SnowSpeed(sprintRequested ? AvailableRunSpeed : MoveSpeed)
                     : input.y * SnowSpeed(BackwardMoveSpeed, true);
                 Vector3 heading = Mathf.Abs(balanceHeadingWeaveDegrees) > 0.0001f
                     ? Quaternion.AngleAxis(balanceHeadingWeaveDegrees, Vector3.up) * transform.forward
@@ -877,6 +880,8 @@ namespace BarPromenade
                 runBlend,
                 directionalMovement ? Vector3.Dot(PlanarVelocity, transform.right) : 0f,
                 directionalMovement, SnowBlend));
+            HangoverRunRequested = sprintRequested && input.y > .01f && IsGrounded &&
+                momentumDisplacement.sqrMagnitude > .000001f && !RoadContactClearing && !ownedFirearmWalking;
             UpdateFootsteps(planarVelocity, runBlend: runBlend);
         }
 
@@ -1136,7 +1141,15 @@ namespace BarPromenade
                     CityLeafField.Footfall(foot, sole, PlanarVelocity);
                 }
             }
-            EmitFootstep(transform.position, runBlend);
+            Vector3 contact = transform.position;
+            if (!allowWhenInputDisabled && GameSessionState.PlantHangoverFoot() &&
+                presentation is Player3DCharacterPresentation body && body.Registry != null)
+            {
+                var anchors = body.Registry.Anchors;
+                contact = body.LeftFootPlant >= body.RightFootPlant ? anchors.LeftFoot.position : anchors.RightFoot.position;
+                RetroAudio.PlayAt(RetroSfxId.HomeBedGasp, anchors.Mouth.position, .56f);
+            }
+            EmitFootstep(contact, runBlend);
         }
 
         private void EmitFootstep(Vector3 at, float runBlend)

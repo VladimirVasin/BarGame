@@ -188,19 +188,48 @@ namespace BarPromenade
         internal static bool BlackoutPending => blackoutWake != BlackoutWake.None;
         internal static bool CanSwallowAlcohol => !BlackoutPending && AlcoholLoad < BlackoutThreshold;
         internal static int OrderingAlcoholLoad => BlackoutPending ? BlackoutThreshold : AlcoholLoad;
-        // Sign is the side on the ground, magnitude distinguishes damp earth from dust.
-        private static int streetSoiling;
+        // Left and right contacts retain the heaviest deposit from each fall (0 clean, 1 dust, 2 mud).
+        private static Vector2Int streetSoiling;
         internal static event Action StreetSoilingChanged;
-        internal static int StreetSoiling
+        internal static Vector2Int StreetSoiling
         {
             get => streetSoiling;
-            set
+            private set
             {
                 if (streetSoiling == value) return;
                 streetSoiling = value;
                 StreetSoilingChanged?.Invoke();
             }
         }
+        internal static void AddStreetSoil(int side, bool damp)
+        {
+            var soil = StreetSoiling;
+            int deposit = damp ? 2 : 1;
+            if (side < 0) soil.x = Math.Max(soil.x, deposit);
+            else soil.y = Math.Max(soil.y, deposit);
+            StreetSoiling = soil;
+        }
+
+        private static HangoverState hangover;
+        internal static HangoverState Hangover => hangover;
+        public static bool IsHungover => hangover.NeedsDrink;
+        internal static bool PlantHangoverFoot() => hangover.PlantFoot();
+        internal static HangoverBreath AdvanceHangover(float seconds, bool running, bool canShowMigraine = true) =>
+            hangover.Advance(seconds, running, canShowMigraine);
+
+        internal static void CompleteBlackoutRise()
+        {
+            if (blackoutWake != BlackoutWake.Awake) return;
+            EndBlackout();
+            StartHangover();
+        }
+
+        internal static void StartHangover()
+        {
+            hangover = HangoverState.AfterRise();
+            TryActivateQuest(QuestId.EaseHangover);
+        }
+
         internal static void EndBlackout() => blackoutWake = BlackoutWake.None;
 
         // The dose still measures what he drank. A completed blackout advances
@@ -234,7 +263,7 @@ namespace BarPromenade
 
         /// <summary>
         /// The hero threw up and has not washed since: the face wears
-        /// its soiled atlas twin until water touches it. Session state
+        /// its soiled atlas twin until a completed shower. Session state
         /// rather than a presentation flag because the dirt has to
         /// survive an area change - he walks home from the bar with it.
         /// </summary>
@@ -654,12 +683,13 @@ namespace BarPromenade
             DebugCityMapOnArrivalRequested = false;
             AlcoholLoad = 0;
             EndBlackout();
+            hangover = default;
             blackoutAppearanceSteps = 0;
             HeroCorruptionDose = 0;
             // A new game starts with a clean face; assigned directly
             // because nothing here is a change worth a log line.
             HeroMouthSoiled = false;
-            StreetSoiling = 0;
+            StreetSoiling = default;
             ScarfRestingLowered = false;
             needsProgression.Reset();
             StressLevel = DefaultStress;
@@ -1133,9 +1163,6 @@ namespace BarPromenade
         public static void ResetFatigueAfterSleep()
         {
             UpdateFatigue(DefaultFatigue);
-            // Nobody wakes up still wearing last night's sick - a night
-            // in bed is the one cleaning that needs no water.
-            SetHeroMouthSoiled(false, "sleep");
         }
 
         /// <summary>
@@ -1152,7 +1179,7 @@ namespace BarPromenade
             if (string.Equals(sourceId, "shower", StringComparison.Ordinal))
             {
                 SetHeroMouthSoiled(false, sourceId);
-                StreetSoiling = 0;
+                StreetSoiling = default;
             }
 
             PlayerNeedReliefResult result =
@@ -1179,10 +1206,6 @@ namespace BarPromenade
         /// </summary>
         public static bool TryCommitTeethBrushingRelief(int relief)
         {
-            // Washing at the sink always cleans the mouth, whether or
-            // not today's stress relief is still on offer - the gate
-            // below rations the relief, not the water.
-            SetHeroMouthSoiled(false, "teeth_brushing");
             if (GameDayIndex == LastTeethBrushingDayIndex)
             {
                 GameLog.Info(
@@ -1991,6 +2014,8 @@ namespace BarPromenade
                 drinksConsumed);
             HeroCorruptionDose = HeroCorruptionRules.AddDose(
                 HeroCorruptionDose, swallowedAlcoholDose);
+            if (swallowedAlcoholDose > 0 && hangover.Swallow())
+                TryCompleteQuest(QuestId.EaseHangover);
             int normalizedRelief = Math.Max(0, requestedStressRelief);
             PlayerNeedReliefResult relief =
                 PlayerNeedsRules.ApplyStressRelief(
@@ -2214,12 +2239,10 @@ namespace BarPromenade
             }
 
             int completed = order.CompletedPortionCount;
-            int fullDose = DrinkRules.GetIntoxicationGain(order.DrinkId);
             int fullRelief = DrinkRules.GetStressRelief(order.DrinkId);
             // Cumulative integer shares retain the complete authored dose,
             // including the final remainder, without duplicating earlier sips.
-            int dose = (int)((long)fullDose * portionIndex / order.PortionCount -
-                (long)fullDose * completed / order.PortionCount);
+            int dose = order.AlcoholDoseThrough(portionIndex);
             int relief = (int)((long)fullRelief * portionIndex / order.PortionCount -
                 (long)fullRelief * completed / order.PortionCount);
             int intoxication = IntoxicationLevel;
@@ -2299,12 +2322,6 @@ namespace BarPromenade
 
         public static void ResetDrinkingState()
         {
-            // The dirt on his face is the drinking's last trace, so it
-            // goes with the rest - and it goes BEFORE the early return
-            // below, which only knows about the numbers. The tests'
-            // session resets come through here; without this the sick
-            // would leak from one test into the next.
-            SetHeroMouthSoiled(false, "drinking_reset");
             EndBlackout();
             if (IntoxicationLevel == 0 &&
                 LastAlcoholicDrink == DrinkId.None &&

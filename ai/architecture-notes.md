@@ -2,7 +2,7 @@
 
 ## Current facts
 
-- **Accepted exception — 2026-12-10, alcohol blackout.** Load 120. Walks 18–22/32–38/46–54s, tempo 88→75%. Cuts advance time, needs, recovery near origin. Lean drives lens/stereo, gaze limits focus, HUD off. User 2026-12-11: red City, prologue sun, 27s in poppies, arms on soil, bloom. Street heard first. Wake unequips all, +1 look (max 7), dose intact. Frame head through failed push and rise. Palms at temples, elbows down. Bed E stands. Tempo returns, shower clears soil. Story §6/art §16.
+- **Accepted exception — 2026-12-10, alcohol blackout.** 120 at the bar: lids shut seated. Walks 18–22/32–38/46–54s, tempo 88→75%. Cuts advance clock/needs/recovery nearby. Lean/lens/stereo, gaze focus, HUD off. 2026-12-11: red City/eclipse, 27s poppies, arms down/bloom. Street first. Unequip, +1 look (≤7), keep dose. Failed rise, head close, palms at temples, elbows low. E stands. Shower clears both soil contacts and mouth. Repeat quest. Sprint drains, rest refills. Blink by gauge, steady in pack. F9 starts it. Pulse ducks highs. Spasm: world −36 dB for 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Averted chin; shoulder, lid, knees, hand. Busy arms win. Sip fades. Saved. Story §6/art §16.
 
 - **Accepted exception — 2026-12-10, potato pie.** Eat is always available for an owned pie.
   Standing or seated, hand IK meets three bite anchors. First contact spends one pie.
@@ -6811,13 +6811,8 @@
   The face atlas originally added `TeethDisplay` and `Spit` plus their soiled
   twins. The `2026-09-08` inspection adds two more expressions and their twins;
   the `8 x 4` layout stays. A contextual expression owner prevents mood/blink
-  updates from overwriting the gesture and releases it on every exit. The
-  finished teeth preview uses the clean face locally; persistent mouth
-  cleaning occurs only when the whole scene completes.
-  `TryCommitTeethBrushingRelief` clears `HeroMouthSoiled` on each completed
-  replay before its daily gate, and applies stress `-5` once per
-  `GameDayIndex`. Cancel, disable and transition do not spend the daily
-  relief or clean the mouth. Owned cleanup restores the arm/body pose, facial
+  updates from overwriting the gesture and releases it on every exit. Brushing retains the soiled atlas twin through the mirror inspection.
+  Completion applies stress `-5` once per `GameDayIndex`. Owned cleanup restores the arm/body pose, facial
   lease, handoff, cursor, camera, props and gauge. The existing bathroom
   procedural exception remains scoped to this action; no world-canon
   prohibition, fiction text, reaction, comedy beat or light is added.
@@ -6857,8 +6852,7 @@
   forward gait; the step retains the existing constraints and footsteps.
   Stop before full progress closes any opened valve before the cancelled exit;
   transition, disable, destroy or failed preparation stop water/audio immediately.
-  Only complete finished brushing cleans the mouth and spends the existing
-  once-per-day stress relief.
+  Completed brushing grants the daily stress relief.
 
   Story-bible §6's dated row replaces the literal lens-to-face requirement
   (§2, §7 and §22) with the same one sustained encounter through an actual

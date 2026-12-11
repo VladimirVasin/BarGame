@@ -109,6 +109,7 @@ namespace BarPromenade
         private bool hasAppliedNightFactor;
 
         public IReadOnlyList<Transform> LampAnchors => lampAnchors;
+        internal int StreetMastCount => quayAnchorStartIndex;
         public IReadOnlyList<Light> StreetLightPool => streetLightPool;
         public IReadOnlyList<Light> BarLights => barLights;
         public IReadOnlyList<CityBusStopLighting> BusStopFixtures => busStopFixtures;

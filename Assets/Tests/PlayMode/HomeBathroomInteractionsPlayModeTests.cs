@@ -3303,7 +3303,7 @@ namespace BarPromenade.Tests.PlayMode
                 AssertBrushingFaucetReflection(true);
                 Assert.That(brushing.SpitEffect.EmittedCount, Is.Zero, "Show the teeth before spitting.");
                 Assert.That(brushingSoundHeard, Is.True, "Actual moving brush contact must play the scrub clip through an AudioSource.");
-                Assert.That(visual.IsMouthSoiledVisible, Is.False, "The finishing shot must show the clean teeth atlas cell.");
+                Assert.That(visual.IsMouthSoiledVisible, Is.True, "Clean teeth retain the dirt around the mouth until a shower.");
                 Assert.That(GameSessionState.HeroMouthSoiled, Is.True, "State commits only after the whole action.");
                 Assert.That(visual.CurrentFacialExpression, Is.EqualTo(PlayerFacialExpression.TeethInspect));
                 Assert.That(camera.fieldOfView, Is.EqualTo(34f).Within(0.1f));
@@ -3382,13 +3382,13 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(brushing.GaugeVisible, Is.False);
             Assert.That(visual.HasContextualFacialExpression, Is.False);
             Assert.That(visual.InteractionHandoffLocked, Is.False);
-            Assert.That(GameSessionState.HeroMouthSoiled, Is.False);
+            Assert.That(GameSessionState.HeroMouthSoiled, Is.True);
             Assert.That(Cursor.lockState, Is.EqualTo(previousCursor));
             Assert.That(Cursor.visible, Is.EqualTo(previousCursorVisible));
             int stressAfterFirst = GameSessionState.StressLevel;
             Assert.That(stressAfterFirst, Is.EqualTo(30 - HomeTeethBrushingInteraction.StressRelief));
 
-            // Daily relief is gated; a second complete brushing still cleans the mouth.
+            // A second brushing preserves the dirt and earns no additional relief.
             GameSessionState.SetHeroMouthSoiled(true, "brushing_test_repeat");
             yield return WalkToAndActivate(brushing, new Vector3(2.075f, 0.12f, 2.55f));
             Time.timeScale = 3f;
@@ -3398,7 +3398,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return WaitUntil(() => home.Player.Motor.InputEnabled, "The second brushing never restored the player.");
             Time.timeScale = 1f;
             Assert.That(GameSessionState.StressLevel, Is.EqualTo(stressAfterFirst));
-            Assert.That(GameSessionState.HeroMouthSoiled, Is.False);
+            Assert.That(GameSessionState.HeroMouthSoiled, Is.True);
             yield return AtPresentation(AssertBrushingRestored);
 
             GameSessionState.SetHeroMouthSoiled(true, "brushing_test_cancel");

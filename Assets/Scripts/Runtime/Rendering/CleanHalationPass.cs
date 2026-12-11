@@ -17,7 +17,7 @@ namespace BarPromenade.Rendering
         private static readonly int GlowId = Shader.PropertyToID("_CleanHalationTexture");
         private static readonly int DirectionId = Shader.PropertyToID("_CleanBlurDirection");
         private readonly Vector4[] sources = new Vector4[MaximumSources];
-        private readonly float[] strengths = new float[MaximumSources];
+        private readonly Vector4[] strengths = new Vector4[MaximumSources];
         private readonly float[] distances = new float[MaximumSources];
         private Material material;
         private int sourceCount;
@@ -40,14 +40,15 @@ namespace BarPromenade.Rendering
             // when that pool grows, then reused without per-frame array creation.
             internal readonly Vector4[] WorldSources = new Vector4[MaximumSources];
             internal readonly Vector4[] ProjectedSources = new Vector4[MaximumSources];
-            internal readonly float[] Strengths = new float[MaximumSources];
+            internal readonly Vector4[] Strengths = new Vector4[MaximumSources];
             internal int Count;
         }
 
-        internal bool Setup(Camera camera, SceneLightingPresentation presentation)
+        internal bool Setup(Camera camera, SceneLightingPresentation presentation,
+            Unity.Collections.NativeArray<VisibleLight> visibleLights, bool includeLocalLights)
         {
             sourceCount = 0;
-            if (camera == null || presentation == null || !presentation.IsForCamera(camera)) return false;
+            if (camera == null) return false;
             if (material == null)
             {
                 Shader shader = Resources.Load<Shader>("Shaders/CleanHalation");
@@ -56,49 +57,71 @@ namespace BarPromenade.Rendering
             }
             float scale = 1f / (2f * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f));
             Vector3 cameraPosition = camera.transform.position;
-            int candidateCount = presentation.HalationSourceCount;
+            int candidateCount = presentation != null && presentation.IsForCamera(camera) ? presentation.HalationSourceCount : 0;
             for (int i = 0; i < candidateCount; i++)
-            {
-                if (!presentation.TryGetHalationSource(i, out SceneHalationSource source) ||
-                    !(source.Strength > 0f) || !(source.Radius > 0f)) continue;
-                Vector3 viewport = camera.WorldToViewportPoint(source.Position);
-                if (viewport.z <= camera.nearClipPlane || viewport.x < -.05f || viewport.x > 1.05f ||
-                    viewport.y < -.05f || viewport.y > 1.05f) continue;
-                float projectedRadius = camera.orthographic
-                    ? source.Radius / (2f * Mathf.Max(.01f, camera.orthographicSize))
-                    : source.Radius * scale / viewport.z;
-                float radius = Mathf.Clamp(projectedRadius, .003f, .025f);
-                float distance = (source.Position - cameraPosition).sqrMagnitude;
-                // Keep the nearest visible candidates in a fixed array. Strict
-                // comparison retains provider order for equal distances.
-                int slot = sourceCount;
-                while (slot > 0 && distance < distances[slot - 1]) slot--;
-                if (slot >= MaximumSources) continue;
-                int last = Mathf.Min(sourceCount, MaximumSources - 1);
-                for (int next = last; next > slot; next--)
+                if (presentation.TryGetHalationSource(i, out SceneHalationSource source) && source.Strength > 0f && source.Radius > 0f)
+                    AddCandidate(camera, source, cameraPosition, scale);
+
+            // Cull data also covers unregistered fixtures and lights created after scene load.
+            if (includeLocalLights)
+                for (int i = 0; i < visibleLights.Length; i++)
                 {
-                    sources[next] = sources[next - 1];
-                    strengths[next] = strengths[next - 1];
-                    distances[next] = distances[next - 1];
+                    VisibleLight lamp = visibleLights[i];
+                    if (lamp.lightType != LightType.Point && lamp.lightType != LightType.Spot) continue;
+                    Vector3 position = lamp.localToWorldMatrix.GetColumn(3);
+                    if (lamp.lightType == LightType.Spot && Vector3.Dot(lamp.localToWorldMatrix.GetColumn(2),
+                        (cameraPosition - position).normalized) < Mathf.Cos(lamp.spotAngle * .5f * Mathf.Deg2Rad)) continue;
+                    float strength = Mathf.Clamp01(lamp.finalColor.maxColorComponent);
+                    if (strength > .01f)
+                        AddCandidate(camera, new SceneHalationSource(position, .12f, strength), cameraPosition, scale);
                 }
-                // Preserve world sources until the pass snapshots the actual
-                // per-camera GPU projection and target's texture Y convention.
-                Vector3 position = source.Position;
-                sources[slot] = new Vector4(position.x, position.y, position.z, radius);
-                strengths[slot] = Mathf.Clamp01(source.Strength);
-                distances[slot] = distance;
-                sourceCount = Mathf.Min(sourceCount + 1, MaximumSources);
-            }
             return sourceCount > 0;
         }
 
+        private void AddCandidate(Camera camera, SceneHalationSource source, Vector3 cameraPosition, float scale)
+        {
+            Vector3 viewport = camera.WorldToViewportPoint(source.Position);
+            if (viewport.z <= camera.nearClipPlane || viewport.x < -.05f || viewport.x > 1.05f ||
+                viewport.y < -.05f || viewport.y > 1.05f) return;
+            float projectedRadius = camera.orthographic
+                ? source.Radius / (2f * Mathf.Max(.01f, camera.orthographicSize))
+                : source.Radius * scale / viewport.z;
+            float radius = Mathf.Clamp(projectedRadius, .003f, .025f);
+            float distance = (source.Position - cameraPosition).sqrMagnitude;
+            // Keep the nearest visible candidates in a fixed array. Strict
+            // comparison retains provider order for equal distances.
+            int slot = sourceCount;
+            while (slot > 0 && distance < distances[slot - 1]) slot--;
+            if (slot >= MaximumSources) return;
+            int last = Mathf.Min(sourceCount, MaximumSources - 1);
+            for (int next = last; next > slot; next--)
+            {
+                sources[next] = sources[next - 1];
+                strengths[next] = strengths[next - 1];
+                distances[next] = distances[next - 1];
+            }
+            // Preserve world sources until the pass snapshots the actual
+            // per-camera GPU projection and target's texture Y convention.
+            Vector3 position = source.Position;
+            sources[slot] = new Vector4(position.x, position.y, position.z, radius);
+            strengths[slot] = new Vector4(Mathf.Clamp01(source.Strength), source.Radius + .03f,
+                projectedRadius * projectedRadius, 0f);
+            distances[slot] = distance;
+            sourceCount = Mathf.Min(sourceCount + 1, MaximumSources);
+        }
+
         internal TextureHandle BuildMask(RenderGraph graph, TextureHandle source, TextureHandle depth,
-            UniversalCameraData cameraData)
+            UniversalCameraData cameraData, bool retinalMask)
         {
             if (sourceCount == 0 || !depth.IsValid() || cameraData == null) return default;
             TextureDesc descriptor = graph.GetTextureDesc(source);
             Vector2Int size = descriptor.CalculateFinalDimensions();
             float scale = Mathf.Min(.25f, 512f / Mathf.Max(1, size.x), 288f / Mathf.Max(1, size.y));
+            if (retinalMask)
+            {
+                scale = Mathf.Min(1f, Mathf.Min(960f / size.x, 540f / size.y));
+                descriptor.colorFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R16G16B16A16_SFloat;
+            }
             descriptor.sizeMode = TextureSizeMode.Explicit;
             descriptor.width = Mathf.Max(1, Mathf.CeilToInt(size.x * scale));
             descriptor.height = Mathf.Max(1, Mathf.CeilToInt(size.y * scale));
@@ -143,7 +166,7 @@ namespace BarPromenade.Rendering
                         pass.ProjectedSources[i] = new Vector4(x, y, sourceDepth, sourcePoint.w * sourcePoint.w);
                     }
                     pass.Material.SetVectorArray(SourcesId, pass.ProjectedSources);
-                    pass.Material.SetFloatArray(StrengthsId, pass.Strengths);
+                    pass.Material.SetVectorArray(StrengthsId, pass.Strengths);
                     pass.Material.SetInt(SourceCountId, pass.Count);
                     pass.Material.SetTexture(DepthId, pass.Depth);
                     Blitter.BlitTexture(context.cmd, (RTHandle)pass.Source,

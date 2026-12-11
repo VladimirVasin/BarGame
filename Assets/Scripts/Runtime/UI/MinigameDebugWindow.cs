@@ -202,6 +202,15 @@ namespace BarPromenade
             return true;
         }
 
+        internal bool TryTriggerHangover()
+        {
+            if (!IsOpen || GameSessionState.BlackoutPending || GameSessionState.IsHungover) return false;
+            GameSessionState.StartHangover();
+            Close(false);
+            RetroAudio.Play(RetroSfxId.UiConfirm);
+            return true;
+        }
+
         public bool TrySetHeroCorruptionLevel(int level)
         {
             if (!IsOpen || HomeApartmentDayController.IsHomeBusy(home) ||
@@ -478,6 +487,7 @@ namespace BarPromenade
             DrawSpeedSelectionControl();
             DrawHeroCorruptionControls();
             DrawCoordinatesControl();
+            DrawHangoverControl();
             DrawWeatherControls();
             if (cannery != null) DrawCanneryTruckControl();
 
@@ -534,7 +544,7 @@ namespace BarPromenade
         private void DrawCoordinatesControl()
         {
             bool enabled = PlayerCoordinatesHud.CoordinatesEnabled;
-            Rect button = new Rect(132f, 276f, 376f, 24f);
+            Rect button = new Rect(132f, 276f, 184f, 24f);
             RetroUiTheme.DrawPanel(button, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
             RetroUiTheme.DrawSelection(button, enabled);
             if (RetroUiInput.Button(button, (enabled ? "[X] " : "[ ] ") +
@@ -543,6 +553,17 @@ namespace BarPromenade
                 PlayerCoordinatesHud.CoordinatesEnabled = !enabled;
                 RetroAudio.Play(RetroSfxId.UiMove);
             }
+        }
+
+        private void DrawHangoverControl()
+        {
+            Rect button = new Rect(324f, 276f, 184f, 24f);
+            bool previous = GUI.enabled;
+            GUI.enabled = previous && !GameSessionState.BlackoutPending && !GameSessionState.IsHungover;
+            RetroUiTheme.DrawPanel(button, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
+            if (RetroUiInput.Button(button, LocalizationService.Get("debug.hangover.trigger"), rowStyle))
+                TryTriggerHangover();
+            GUI.enabled = previous;
         }
 
         private void DrawWeatherControls()

@@ -173,7 +173,7 @@ namespace BarPromenade
             if (interactor == null ||
                 controller == null ||
                 controller.IsPresentationSuspended ||
-                SceneTransitionService.IsTransitioning)
+                SceneTransitionService.IsTransitioning || GameSessionState.BlackoutPending)
             {
                 return false;
             }

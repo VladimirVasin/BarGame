@@ -1598,7 +1598,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Ground accel/brake `6.5/11 m/s²`;coasts;modal/transition/teleport stop;
   Blocked motion0. Air:world-space inertia/no release brake/limited
   steering/gravity24. Camera-plane only in CombatTest aim.
-  Intoxication scales walk/run; fatigue no debuff; scripted approaches walk;
+  Intoxication scales walk/run. Fatigue has no debuff. Scripted approaches walk. After blackout, sprint drains breath; rest refills. HUD blinks below gauge, pack under head. F9 starts it. Edges pulse and sharpen to muted thuds. Spasms accent the beat; he folds, palm at temple. First sip clears status.
 - City/Bar/Supermarket:third-person chase `1.9 m` ext/int;
   FOV `53°/57°`,focus `1.6/1.5 m`,hero low.
   Camera-right `.5 m` matches free aim;aim `1.4 m` back/FOV kept.
@@ -1628,10 +1628,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   SupermarketInterior, HomeInterior and StairwellInterior:
   `1–20` Light Buzz / «Лёгкий хмель», `21–40` Tipsy / «Навеселе»,
   `41–60` Drunk / «Подшофе», `61–80` Unsteady / «Шатает» and `81–100`
-  Very Drunk / «В стельку»; `0` is Sober and hides the HUD. Free gameplay
-  continuously lowers the session level on unscaled time, from `18 s`
-  per point at `100` to `4.5 s` per point near sober; modal interactions pause
-  this recovery so their committed drinking snapshots remain authoritative;
+  Very Drunk / «В стельку»; `0` is Sober and hides the HUD. Free play recovers one point per 18s at 100 to 4.5s near sober on unscaled time. Modal interactions pause recovery.
 - continuously escalating movement slowdown, 3D bone sway, arm spread, knee
   bend, camera roll and world-image distortion within those ranges, with the
   HUD rendered as five independently filling 20-point segments; presentation
@@ -2211,7 +2208,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Eat always accepts a pie, including with occupied hands. Alcohol relieves stress. Vodka:LMB click1;hold at mouth for successive
   swallows,lowers on release/empty/refusal. Full500ml=15×33/34ml,four servings;
   Vodka+24/serving,nominal96/full bottle before recovery/cap;Home100ml.
-  IDs/fills persist; load 120, HUD/stages cap at 100. Steps widen, edges blur. Lids skip minutes, then hours. City reddens under the black sun. Arms rest on soil among poppies; bloom softens hand, body and face against black. Street sound returns first. Wake clears equipment, keeps the items and adds one decay look (max seven). His first push fails; he sits until E. A shower clears soil. Each dose feeds decay.
+  IDs/fills persist. HUD caps at 100. At 120 eyes shut on the barstool. Steps widen, edges blur. Lids skip minutes, then hours. City reddens under the black sun. Arms rest in poppies; skin and cloth bloom against black. Street sound returns first. Wake clears equipment, keeps the items and adds one decay look (max seven). His first push fails; he sits until E. A shower clears soil. Each dose feeds decay.
   Pistol-path draw/stow owns jacket;left front arc opens/closes cap before stow.
   Same rig/grip/scarf;DrinkGulp once/swallow. Equipment layer above gait or
   bench/chair/sofa/game/counter+bus keeps parent root/pelvis/legs/camera;
@@ -2459,10 +2456,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Stop `E` cancels before full progress and closes any opened valve first;
   after camera return, completion and cancellation both take one ordinary
   backward step from the sink while facing the mirror, then restore input.
-  Scene interruption immediately stops the owned water and audio. Completion
-  cleans the soiled mouth on every replay and grants stress `-5` once per
-  game day; cancellation does neither. Toilet and shower retain their own
-  completion-only relief;
+  Interruption stops water/audio. Completed brushing grants stress `-5` once a day.
+  Only a shower washes the face and accumulated dirt from both sides;
 - the toilet's single world trigger opens `HomeToiletChoiceInteraction`
   with `По-маленькому` / `По-большому`. Menu/mouse selection dispatches to
   one bathroom owner; cancel starts nothing. Both branches use the hero's

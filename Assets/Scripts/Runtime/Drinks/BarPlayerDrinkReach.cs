@@ -58,6 +58,8 @@ namespace BarPromenade
         private int queuedFrame = -1, contactFrame = -1;
         private float carried, appliedLean;
         private float returnRetraction;
+        private bool hangoverPickup;
+        private int woodTaps;
         private float counterFront, counterHeight;
         private Pose rightRest, leftRest;
         private Pose leftSupport;
@@ -169,6 +171,8 @@ namespace BarPromenade
             ResetPresentation();
             vessel = activeVessel;
             counter = supportedCounterPose;
+            hangoverPickup = GameSessionState.Hangover.NeedsDrink;
+            woodTaps = 0;
             counterFront = Projection(counterSurface, owner.forward, false);
             counterHeight = Projection(counterSurface, owner.up, true);
             rightRest = new Pose(hand.position, hand.rotation);
@@ -247,6 +251,12 @@ namespace BarPromenade
                 carried = Mathf.MoveTowards(carried, carryTarget,
                     Mathf.Max(0f, Time.deltaTime) / TransferSeconds);
             if (!IsAttached) carried = 0f;
+            if (hangoverPickup && IsAttached && !returning && woodTaps < 2 &&
+                carried >= (woodTaps == 0 ? .03f : .15f))
+            {
+                woodTaps++;
+                RetroAudio.PlayAt(RetroSfxId.BottleOnWood, counter.position, .38f);
+            }
             float tip = returning ? 1f - Smooth(progress, 0f, .22f)
                 : queued.Phase == BarDrinkServicePhase.PlayerDrinking ? 1f
                 : Smooth(progress, .60f, .94f);
@@ -303,6 +313,7 @@ namespace BarPromenade
                     if (LastReturnContactError <= ReleaseTolerance && GripError <= ContactTolerance)
                     {
                         vessel.SetWorldPose(counter.position, counter.rotation);
+                        if (hangoverPickup) RetroAudio.PlayAt(RetroSfxId.BottleOnWood, counter.position, .65f);
                         ReturnContactObserved = released = true;
                         IsAttached = false;
                     }
@@ -382,6 +393,19 @@ namespace BarPromenade
             rotation = drink.rotation;
             Vector3 desiredPosition = Vector3.Lerp(counter.position, drink.position, carried) +
                 owner.up * (Mathf.Sin(carried * Mathf.PI) * .035f);
+            if (hangoverPickup && carried > 0f && carried < 1f && GameSessionState.Hangover.HandWeight > 0f)
+            {
+                float lift = Mathf.Sin(carried * Mathf.PI);
+                float shake = Mathf.Sin(Time.time * 35f) * lift * GameSessionState.Hangover.HandWeight;
+                desiredPosition += owner.right * (.012f * shake);
+                rotation = Quaternion.AngleAxis(3f * shake, owner.forward) * rotation;
+                // Two short rocks on the wood before the full lift.
+                if (carried < .16f)
+                    desiredPosition = Vector3.Lerp(counter.position, desiredPosition,
+                        .08f * Mathf.Abs(Mathf.Sin((carried - .03f) * Mathf.PI / .12f)));
+                else if (carried < .32f)
+                    desiredPosition = Vector3.Lerp(counter.position, desiredPosition, Smooth(carried, .16f, .32f));
+            }
             gripOffset = rotation * Vector3.Scale(gripInVessel, vessel.transform.lossyScale);
             Vector3 axis = rotation * Vector3.up;
             Vector3 outward = Vector3.ProjectOnPlane(owner.right, axis).normalized;
@@ -414,6 +438,14 @@ namespace BarPromenade
         private void SolveFreeHand(float approach)
         {
             Pose target = ResolveHandPath(leftPath, leftSupport, approach);
+            if (hangoverPickup && IsAttached)
+            {
+                float supportWeight = Smooth(carried, .06f, .50f) * GameSessionState.Hangover.HandWeight;
+                Vector3 support = Vector3.MoveTowards(hand.position, lower.position, .055f) - owner.up * .027f;
+                Quaternion palmUp = leftAnatomicalHand.ResolveHandRotation(owner.up, owner.right);
+                target.position = Vector3.Lerp(target.position, leftAnatomicalHand.ResolveHandPosition(support, palmUp), supportWeight);
+                target.rotation = Quaternion.Slerp(target.rotation, palmUp, supportWeight);
+            }
             Vector3 hint = Vector3.Lerp(leftRestElbow,
                 leftUpper.position - owner.right * .14f - owner.up * .27f - owner.forward * .05f,
                 Smooth(approach, .45f, .78f));

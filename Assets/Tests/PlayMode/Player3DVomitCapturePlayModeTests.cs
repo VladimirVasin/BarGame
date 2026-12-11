@@ -879,10 +879,7 @@ namespace BarPromenade.Tests.PlayMode
 
         private static void ResetSession()
         {
-            GameSessionState.SetCitySeed(GameSessionState.DefaultCitySeed);
-            GameSessionState.EnterBar(null);
-            GameSessionState.CompleteCityReturn();
-            GameSessionState.ResetDrinkingState();
+            GameSessionState.BeginNewGame();
         }
     }
 }

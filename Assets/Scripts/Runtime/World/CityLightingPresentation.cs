@@ -242,16 +242,21 @@ namespace BarPromenade
                     Radius = Mathf.Clamp(bounds.extents.magnitude * .35f, .06f, .35f), Strength = window ? .18f : .28f,
                     Window = window }, moving);
             }
-            // Every mast/quay anchor is already authored at its physical lens.
-            // Batches contain many disconnected bulbs; their empty centre is never a source.
-            foreach (Transform anchor in Atmosphere.LampAnchors)
+            // Street glass is batched. Its point light hangs below the bulb
+            // to clear the housing, even when that light aims down a slope.
+            for (int index = 0; index < Atmosphere.LampAnchors.Count; index++)
             {
+                Transform anchor = Atmosphere.LampAnchors[index];
                 if (anchor == null) continue;
                 fixtureZones[anchor.position] = ResolveDistrict(anchor.position);
                 // The court fixtures already have registered physical lenses.
                 if (RidgeKioskCourtWorld.IsLampAnchor(anchor.name) || DistrictKioskCourtWorld.IsLampAnchor(anchor.name)) continue;
-                if (!HasEmitterNear(anchor.position)) AddEmitter(new Emitter { Anchor = anchor,
-                    Radius = .13f, Strength = .25f }, false);
+                Vector3 lens = anchor.position;
+                if (index < Atmosphere.StreetMastCount)
+                    lens += sourceRoot.up * CityNightWorldBuilder.StreetLightBelowBulb;
+                if (!HasEmitterNear(lens)) AddEmitter(new Emitter { Anchor = anchor,
+                    LocalPosition = anchor.InverseTransformPoint(lens),
+                    Radius = index < Atmosphere.StreetMastCount ? .18f : .13f, Strength = .25f }, false);
             }
             foreach (CityBusStopLighting stop in Atmosphere.BusStopFixtures)
                 for (int source = 0; source < CityBusStopLighting.LightCount; source++)
@@ -431,7 +436,8 @@ namespace BarPromenade
             VolumeSourceCount = 0; halationSourceCount = 0;
             if (!eligible) { Shader.SetGlobalInt(BounceCountId, 0); return; }
             GeometryUtility.CalculateFrustumPlanes(camera, frustum);
-            if (GraphicsEffectsSettings.CleanHalationEnabled) SelectHalos(camera);
+            if (GraphicsEffectsSettings.CleanHalationEnabled || IntoxicationRenderState.HangoverFor(camera).x > 0f)
+                SelectHalos(camera);
             if (GraphicsEffectsSettings.CleanVolumeEnabled) SelectVolumes(camera);
             bool moved = (lastBounceCamera - camera.transform.position).sqrMagnitude > 2.25f;
             if ((!GameTimeScaleRuntime.IsPaused && Time.unscaledTime >= refreshAt) || moved ||

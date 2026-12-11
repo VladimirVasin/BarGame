@@ -206,7 +206,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Door transition presentation | Deterministic1.6s/unscaled door shot:black void,warm entry/cold exit. | `DoorTransition{Root,Timeline,Direction}`, `RuntimeSceneSetup` | Current |
 | Session state / checkpoint | Latest scene-entry RAM snapshot; pause restores progress/world. New Game/exit clears; no disk save. | `GameSessionState`, `SessionCheckpointService`, `CheckpointWorldState` | Current |
 | Bar drink service | Menu/repeat/receipt;beer/wine three portions,full wine;guest FIFO/look/nod. | `BarDrink*`, `BarRepeatGesture`, `BarBartenderServiceQueue` | Current |
-| Intoxication stages and presentation | HUD100/load120, lost time, eclipse, poppy dream, seated E. | `IntoxicationStageRules`, `IntoxicationStatusController`, `AlcoholBlackout` | Current |
+| Intoxication and hangover | HUD/pack, scarlet wave, thud, grain/vignette, night, lamp trail. 120 seated, dream, E, sip. | `AlcoholBlackout`, `HangoverState`, `IntoxicationStatusController` | Current |
 | Continuous balance and falling | Stair catches,fall inertia,elbow brace,combat caps,seated/all-fours rise. | `PlayerBalance{Model,Controller}`, `StairWalkableSurface`, `PlayerRiseModel` | Current |
 | Hero drunk muttering | A seeded stage-dependent clock drives short authored mutters, slurring and an owned speech bubble. | `HeroMutterModel`, `HeroMutterLines` | Current |
 | Hero nausea bouts | High intoxication drives the walking gauge, cancellation gates, vomiting relief and session mouth-soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel` | Current |
