@@ -382,9 +382,19 @@ namespace BarPromenade
                 list.Add(obstacle);
             }
         }
-        internal bool TrySample(Vector2 p,out Vector3 root,out Vector3 normal,out CityGrassHabitat habitat)
+        // Tree clearance probes use the same surface and exclusion rules as
+        // roots, but only the central root needs a planting habitat.
+        internal bool TrySampleFootprint(Vector2 p, out Vector3 root) =>
+            TrySample(p, out root, out _, out _, classify: false);
+
+        internal bool TrySample(Vector2 p, out Vector3 root, out Vector3 normal, out CityGrassHabitat habitat) =>
+            TrySample(p, out root, out normal, out habitat, classify: true);
+
+        private bool TrySample(Vector2 p, out Vector3 root, out Vector3 normal, out CityGrassHabitat habitat,
+            bool classify)
         {
             root=default; normal=Vector3.up; habitat=CityGrassHabitat.Fringe;
+            if(!Sample(p,out Face face,out float height) || !Eligible(face.Kind)) return false;
             if(excavation!=null)foreach(Rect mouth in excavation.Cuts)
             {
                 Rect cut=mouth;cut.xMin-=.25f;cut.xMax+=.25f;cut.yMin-=.25f;cut.yMax+=.25f;
@@ -398,7 +408,6 @@ namespace BarPromenade
                 span.xMin-=.25f;span.xMax+=.25f;span.yMin-=.25f;span.yMax+=.25f;
                 if(span.Contains(p))return false;
             }
-            if(!Sample(p,out Face face,out float height) || !Eligible(face.Kind)) return false;
             root=new Vector3(p.x,height-.008f,p.y); normal=face.Normal;
             // Keep the full old minimum clearance. A seeded outer margin
             // thins a straight row gradually without growing onto the paving.
@@ -426,7 +435,7 @@ namespace BarPromenade
                             LastBlocker = block;
                             return false;
                         }
-                        if (obstacle.Groomed && !groomed) groomed = NearPath(obstacle.Path, p, GroomedMargin);
+                        if (classify && obstacle.Groomed && !groomed) groomed = NearPath(obstacle.Path, p, GroomedMargin);
                         continue;
                     }
                     if(height<block.min.y-.25f || height>=block.max.y-.08f)continue;
@@ -447,7 +456,7 @@ namespace BarPromenade
                     p.y < coast.Frame.BeachRowBounds.yMin+2f || p.y > coast.Frame.BeachRowBounds.yMax-10f) return false;
                 habitat=CityGrassHabitat.Beach; return true;
             }
-            habitat=groomed ? CityGrassHabitat.PlaygroundEdge : Habitat(root,face.Kind);
+            if (classify) habitat=groomed ? CityGrassHabitat.PlaygroundEdge : Habitat(root,face.Kind);
             return true;
         }
 
@@ -548,7 +557,7 @@ namespace BarPromenade
             face = best;
             return !float.IsNegativeInfinity(top);
 
-            void Consider(Face f)
+            void Consider(in Face f)
             {
                 if(!f.Rect.Contains(p))return;
                 Vector2 a=new Vector2(f.A.x,f.A.z),b=new Vector2(f.B.x,f.B.z),c=new Vector2(f.C.x,f.C.z);

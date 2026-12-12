@@ -116,9 +116,19 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(ground));
             }
 
+            IReadOnlyList<RavenRoostDescriptor> result = null;
+            RuntimeComposition.RunSynchronously(CreateSteps(layout, world, ground, citySeed,
+                value => result = value).GetEnumerator());
+            return result;
+        }
+
+        internal static IEnumerable<CompositionStep> CreateSteps(CityLayout layout, CityWorldResult world,
+            ICityMapTeleportGround ground, int citySeed, Action<IReadOnlyList<RavenRoostDescriptor>> completed)
+        {
             ExclusionSet exclusion = BuildBaseExclusion(layout, world);
             Func<Vector2, bool> ringExcluded =
                 BuildRingExclusion(world, exclusion);
+            yield return new CompositionStep("district_roost_exclusions", .9342f);
             var roosts = new List<RavenRoostDescriptor>(14);
             var acceptedAnchors = new List<Vector2>(14);
 
@@ -135,6 +145,7 @@ namespace BarPromenade
                     landing, exclusion, roosts, acceptedAnchors);
             }
 
+            yield return new CompositionStep("district_roost_river", .9344f);
             TryAddMolHeadRoost(
                 world, exclusion, roosts, acceptedAnchors);
             TryAddEastBargeRoost(
@@ -149,6 +160,7 @@ namespace BarPromenade
                     layout, landing, exclusion, roosts, acceptedAnchors);
             }
 
+            yield return new CompositionStep("district_roost_coast", .9346f);
             TryAddTunnelForecourtRoost(
                 world, ground, exclusion, ringExcluded,
                 roosts, acceptedAnchors);
@@ -168,11 +180,12 @@ namespace BarPromenade
             TryAddClockPlazaRoost(
                 world, ground, exclusion, ringExcluded,
                 roosts, acceptedAnchors);
+            yield return new CompositionStep("district_roost_plazas", .9348f);
             AddPlainKerbRoosts(
                 world, ground, exclusion, ringExcluded,
                 roosts, acceptedAnchors);
 
-            return new ReadOnlyCollection<RavenRoostDescriptor>(roosts);
+            completed(new ReadOnlyCollection<RavenRoostDescriptor>(roosts));
         }
 
         /// <summary>

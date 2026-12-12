@@ -21,34 +21,58 @@ namespace BarPromenade
         // ownership so both submeshes retain their packaged albedo.
         private static Texture2D cachedTexture;
 
-        internal static void Apply(Transform surfaces, CityLayout layout)
+        internal static IEnumerable<CompositionStep> ApplySteps(Transform surfaces, CityLayout layout)
         {
             CityEastGroundTransitionPlan plan = CityEastGroundTransitionPlan.Create(layout);
-            if (!plan.IsEnabled) return;
+            if (!plan.IsEnabled) yield break;
             if (cachedTexture == null)
                 cachedTexture = Resources.Load<Texture2D>(CityEastGroundTransitionPlan.TextureResource);
             Texture2D texture = cachedTexture;
             if (texture == null) throw new InvalidOperationException("Missing packaged eastern ground transition.");
             Transform church = surfaces.Find(CityChurchGroundWorldBuilder.ObjectName);
             Transform yard = surfaces.Find(CityFringeYardGroundWorldBuilder.GenericGroundObjectName);
-            IReadOnlyList<Vertex> seam = CreateSharedSeam(church, yard, plan);
-            Apply(church, plan, texture,
+            var gardenMesh = new Source(church);
+            var yardMesh = new Source(yard);
+            IReadOnlyList<Vertex> seam = CreateSharedSeam(gardenMesh, yardMesh, plan);
+            yield return new CompositionStep("fringe_ground_seam", .145f);
+            Apply(church, gardenMesh, plan, texture,
                 CityParkSurfaceAppearance.GetRecipe(CityParkSurfaceKind.Lawn).MetersPerTile, seam);
-            Apply(yard, plan, texture,
+            yield return new CompositionStep("fringe_ground_garden", .147f);
+            Apply(yard, yardMesh, plan, texture,
                 CityFringeYardSurfaceAppearance.GetRecipe(CityFringeYardSurfaceKind.ForefieldGround).MetersPerTile, seam);
             surfaces.gameObject.AddComponent<CityEastGroundFootsteps>().Configure(layout, plan, FootstepGroundKind.Soil);
             surfaces.gameObject.AddComponent<CityEastGroundFootsteps>().Configure(layout, plan, FootstepGroundKind.Grass);
         }
 
-        private static void Apply(Transform surface, CityEastGroundTransitionPlan plan,
+        // Reading a Mesh channel copies it. Seam discovery and partitioning
+        // consume the same immutable snapshot of each side of the join.
+        private readonly struct Source
+        {
+            internal readonly Vector3[] Positions, Normals;
+            internal readonly Vector2[] Uv;
+            internal readonly int[] Indices;
+
+            internal Source(Transform surface)
+            {
+                if (surface == null) throw new InvalidOperationException("Eastern ground transition needs both terrain owners.");
+                Mesh mesh = surface.GetComponent<MeshFilter>().sharedMesh;
+                Positions = mesh.vertices;
+                Normals = mesh.normals;
+                Uv = mesh.uv;
+                Indices = mesh.triangles;
+            }
+        }
+
+        private static void Apply(Transform surface, Source data, CityEastGroundTransitionPlan plan,
             Texture2D texture, float originalPitch, IReadOnlyList<Vertex> seam)
         {
             if (surface == null) throw new InvalidOperationException("Eastern ground transition needs both terrain owners.");
             MeshFilter filter = surface.GetComponent<MeshFilter>();
             Mesh source = filter.sharedMesh;
-            Vector3[] sourceVertices = source.vertices, sourceNormals = source.normals;
-            Vector2[] sourceUvs = source.uv;
-            int[] sourceTriangles = source.triangles;
+            Vector3[] sourceVertices = data.Positions, sourceNormals = data.Normals;
+            Vector2[] sourceUvs = data.Uv;
+            int[] sourceTriangles = data.Indices;
+            var stitched = new List<Vertex>(11);
             var vertices = new List<Vector3>(sourceVertices.Length);
             var normals = new List<Vector3>(sourceVertices.Length);
             var uvs = new List<Vector2>(sourceVertices.Length);
@@ -57,6 +81,9 @@ namespace BarPromenade
             var remaining = new List<Vertex>(7);
             var inside = new List<Vertex>(7);
             var outside = new List<Vertex>(7);
+#if UNITY_EDITOR
+            int bandFaces = 0, cutFaces = 0;
+#endif
             for (int i = 0; i < sourceTriangles.Length; i += 3)
             {
                 remaining.Clear();
@@ -72,9 +99,13 @@ namespace BarPromenade
                 bool withinEast = center.x >= plan.Bounds.xMin && center.x <= plan.Bounds.xMax;
                 if (withinEast && !upward && OnSeam(remaining[0], plan.SeamZ) &&
                     OnSeam(remaining[1], plan.SeamZ) && OnSeam(remaining[2], plan.SeamZ)) continue;
-                if (withinEast && upward) StitchSeam(remaining, seam, plan.SeamZ);
-                float low = Mathf.Min(remaining[0].Position.z, remaining[1].Position.z, remaining[2].Position.z);
-                float high = Mathf.Max(remaining[0].Position.z, remaining[1].Position.z, remaining[2].Position.z);
+                // Measure the original triangle before inserting seam vertices.
+                // The three-argument overload allocates a params array per triangle.
+                float z0 = remaining[0].Position.z, z1 = remaining[1].Position.z, z2 = remaining[2].Position.z;
+                float low = Mathf.Min(Mathf.Min(z0, z1), z2);
+                float high = Mathf.Max(Mathf.Max(z0, z1), z2);
+                if (withinEast && upward && low <= plan.SeamZ + Epsilon && high >= plan.SeamZ - Epsilon)
+                    StitchSeam(remaining, seam, plan.SeamZ, stitched);
                 if (!upward || high <= plan.Bounds.yMin || low >= plan.Bounds.yMax ||
                     center.x < plan.Bounds.xMin || center.x > plan.Bounds.xMax)
                 {
@@ -84,13 +115,30 @@ namespace BarPromenade
                 // Both source owners end exactly at the common X bounds.
                 // Clipping also handles a triangle straddling a strip edge;
                 // interpolation retains its exact original ground plane.
-                Split(remaining, plan.Bounds.yMin, true, inside, outside);
-                Append(outside, false);
-                remaining.Clear(); remaining.AddRange(inside);
-                Split(remaining, plan.Bounds.yMax, false, inside, outside);
-                Append(outside, false);
-                Append(inside, true);
+                bool cutNear = low <= plan.Bounds.yMin + Epsilon;
+                bool cutFar = high >= plan.Bounds.yMax - Epsilon;
+#if UNITY_EDITOR
+                bandFaces++;
+                if (cutNear || cutFar) cutFaces++;
+#endif
+                if (cutNear)
+                {
+                    Split(remaining, plan.Bounds.yMin, true, inside, outside);
+                    Append(outside, false);
+                    remaining.Clear(); remaining.AddRange(inside);
+                }
+                if (cutFar)
+                {
+                    Split(remaining, plan.Bounds.yMax, false, inside, outside);
+                    Append(outside, false);
+                    Append(inside, true);
+                }
+                else Append(remaining, true);
             }
+#if UNITY_EDITOR
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bp-district-cpu") >= 0)
+                Debug.Log($"Eastern join {surface.name} source {sourceTriangles.Length / 3}, band {bandFaces}, clipping {cutFaces}.");
+#endif
             if (transition.Count == 0) throw new InvalidOperationException("Eastern terrain did not intersect its transition band.");
             var mesh = new Mesh { name = source.name + " Garden–Yard Transition",
                 hideFlags = HideFlags.HideAndDontSave,
@@ -150,11 +198,9 @@ namespace BarPromenade
         private static bool OnSeam(Vertex vertex, float seamZ) =>
             Mathf.Abs(vertex.Position.z - seamZ) <= Epsilon;
 
-        private static IReadOnlyList<Vertex> CreateSharedSeam(Transform church, Transform yard,
+        private static IReadOnlyList<Vertex> CreateSharedSeam(Source church, Source yard,
             CityEastGroundTransitionPlan plan)
         {
-            if (church == null || yard == null)
-                throw new InvalidOperationException("Eastern ground transition needs both terrain owners.");
             List<SeamEdge> churchEdges = Collect(church), yardEdges = Collect(yard);
             var coordinates = new List<float>();
             foreach (SeamEdge edge in churchEdges) { coordinates.Add(edge.A.Position.x); coordinates.Add(edge.B.Position.x); }
@@ -179,12 +225,11 @@ namespace BarPromenade
             if (result.Count < 2) throw new InvalidOperationException("Eastern ground needs a continuous shared edge.");
             return result;
 
-            List<SeamEdge> Collect(Transform surface)
+            List<SeamEdge> Collect(Source data)
             {
-                Mesh mesh = surface.GetComponent<MeshFilter>().sharedMesh;
-                Vector3[] positions = mesh.vertices, normals = mesh.normals;
-                Vector2[] uv = mesh.uv;
-                int[] indices = mesh.triangles;
+                Vector3[] positions = data.Positions, normals = data.Normals;
+                Vector2[] uv = data.Uv;
+                int[] indices = data.Indices;
                 var edges = new List<SeamEdge>();
                 for (int index = 0; index < indices.Length; index += 3)
                 {
@@ -227,10 +272,10 @@ namespace BarPromenade
             return false;
         }
 
-        private static void StitchSeam(List<Vertex> triangle, IReadOnlyList<Vertex> seam, float seamZ)
+        private static void StitchSeam(List<Vertex> triangle, IReadOnlyList<Vertex> seam, float seamZ, List<Vertex> stitched)
         {
             if (!OnSeam(triangle[0], seamZ) && !OnSeam(triangle[1], seamZ) && !OnSeam(triangle[2], seamZ)) return;
-            var stitched = new List<Vertex>(triangle.Count + 8);
+            stitched.Clear();
             bool touched = false;
             for (int index = 0; index < triangle.Count; index++)
             {

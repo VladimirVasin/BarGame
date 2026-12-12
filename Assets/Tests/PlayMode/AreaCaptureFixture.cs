@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using BarPromenade.Rendering;
 using NUnit.Framework;
 using UnityEngine;
@@ -4251,6 +4252,36 @@ namespace BarPromenade.Tests.PlayMode
                 () =>
                 {
                     var shots = new System.Collections.Generic.List<Shot>();
+                    var brook = mountainRoot.Plan.Brook;
+                    Assert.That(mountainRoot.Plan.Forest.Any(tree => brook.IntersectsBank(tree)), Is.False);
+                    var faces = mountainRoot.GetComponentsInChildren<MeshFilter>(true)
+                        .Where(filter => filter.name == "Culvert Headwall").ToArray();
+                    Assert.That(faces.Length, Is.EqualTo(2));
+                    Assert.That(faces.Any(filter => Vector3.Distance(filter.transform.position, brook.Bore) < .01f),
+                        Is.True, "The falling water must start at the outlet face.");
+                    Assert.That(brook.Inlet.Count, Is.GreaterThan(8));
+                    Assert.That(brook.Outlet.Count, Is.GreaterThan(8));
+                    var ground = mountainRoot.GetComponentsInChildren<MeshCollider>().Where(c =>
+                        c.transform.parent && c.transform.parent.name == "Continuous Mountain Terrain").ToArray();
+                    Assert.That(ground, Is.Not.Empty);
+                    Physics.SyncTransforms();
+                    foreach (var reach in new[] { brook.Inlet, brook.Outlet })
+                        for (int i = 1; i < reach.Count; i++)
+                        {
+                            Vector3 downstream = reach[i].Position - reach[i - 1].Position;
+                            Assert.That(downstream.y, Is.LessThan(0f));
+                            Assert.That(Vector3.Cross(downstream, reach[i].Right).y, Is.Positive);
+                            var point = reach[i].Position;
+                            var ray = new Ray(point + Vector3.up * 8f, Vector3.down);
+                            foreach (var mesh in ground)
+                                if (mesh.Raycast(ray, out var hit, 16f))
+                                    Assert.That(hit.point.y, Is.LessThan(point.y - .01f),
+                                        $"Terrain crosses the water at {point:F2} (sample {i}).");
+                            Assert.That(Vector3.Angle(reach[i - 1].Right, reach[i].Right), Is.LessThan(19f));
+                            MountainRoadTerrainSampler.FindClosest(mountainRoot.Plan.Route, new Vector2(point.x, point.z),
+                                out float distance, out _, out _, out float half);
+                            Assert.That(distance, Is.GreaterThan(half + reach[i].HalfWidth));
+                        }
                     AppendMountainRoadCulvertShots(mountainRoot.Plan, shots);
                     return shots.ToArray();
                 });
@@ -4260,8 +4291,7 @@ namespace BarPromenade.Tests.PlayMode
             MountainRoadPlan plan,
             System.Collections.Generic.List<Shot> shots)
         {
-            MountainRoadBrookPlan brook =
-                MountainRoadBrookPlanner.Create(plan);
+            MountainRoadBrookPlan brook = plan.Brook;
             Vector3 crossing = brook.OutletMouth - brook.InletMouth;
             crossing.y = 0f;
             Vector3 along = crossing.sqrMagnitude <= 0.0001f
@@ -4271,15 +4301,15 @@ namespace BarPromenade.Tests.PlayMode
 
             shots.Add(Shot.At(
                 "30-culvert-bore-pouring",
-                brook.Bore + along * 4.2f + across * 2.6f +
-                Vector3.up * 1.5f,
+                brook.Bore + along * 3.4f + across * 1.3f +
+                Vector3.up * 2.1f,
                 brook.Bore + Vector3.down * 0.25f,
                 50f,
                 24));
 
             shots.Add(Shot.At(
                 "31-culvert-inlet-from-uphill",
-                brook.InletMouth - along * 8f + Vector3.up * 2.6f,
+                brook.Inlet[brook.Inlet.Count - 5].Position + Vector3.up * 2.5f,
                 brook.InletMouth + Vector3.down * 0.2f,
                 55f,
                 24));
@@ -4298,10 +4328,27 @@ namespace BarPromenade.Tests.PlayMode
                 : downstream.normalized;
             shots.Add(Shot.At(
                 "32-water-leaving-toward-the-city",
-                brook.Bore - back * 7f + across * 5f + Vector3.up * 5.5f,
-                tail,
+                brook.Bore - back * 4f + across * 2f + Vector3.up * 5.5f,
+                brook.Outlet[brook.Outlet.Count / 3].Position,
                 60f,
                 24));
+
+            // Use the same low angle for the shaded water and its night
+            // counterpart. Do not add a photographic fill light at the bore.
+            Vector3 eye = brook.Bore + along * 2.2f + across * .55f + Vector3.up * .56f;
+            Vector3 lip = brook.Bore + Vector3.down * .2f;
+            shots.Add(Shot.At("33-shaded-lip", eye, lip, 56f, 12));
+            int nightFrame = -1;
+            shots.Add(Shot.At("34-night-lip", eye, lip, 56f, 0, () =>
+            {
+                if (nightFrame < 0)
+                {
+                    GameSessionState.AdvanceGameTime((float)((22d * 60d - GameSessionState.GameTimeOfDayMinutes)
+                        / GameTimeState.GameMinutesPerRealSecond));
+                    nightFrame = Time.frameCount;
+                }
+                return Time.frameCount - nightFrame >= 24;
+            }));
         }
 
         /// <summary>

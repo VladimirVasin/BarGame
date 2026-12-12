@@ -13,6 +13,9 @@ namespace BarPromenade
         private static readonly CityNightFixturePlan EmptyNightPlan = new(
             new List<StreetLampDescriptor>(), new List<TrafficSignalDescriptor>());
 
+        private static readonly Unity.Profiling.ProfilerMarker PublishGeometryMarker = new("City.PublishGeometry");
+        private static readonly Unity.Profiling.ProfilerMarker PublishRainMarker = new("City.PublishRain");
+        private static readonly Unity.Profiling.ProfilerMarker PublishSoundMarker = new("City.PublishSound");
         private CityDistrictStreamingPlan districtPlan;
         private CityDistrictBackdrop backdrop;
         private DistrictWalkableArea districtWalkableArea;
@@ -22,6 +25,8 @@ namespace BarPromenade
         private string districtBuildPhase;
         internal string SlowestDistrictBuildPhase { get; private set; }
         internal double SlowestDistrictBuildMilliseconds { get; private set; }
+        internal event Action<string, double> DistrictFrameMeasured;
+        internal event Action<string> DistrictStepReached;
         private CityStreetSurfacePlan streetSurface;
         private CityMapCityTeleportGround arrivalGround;
         private PlayerCameraFollow cityFollow;
@@ -61,6 +66,7 @@ namespace BarPromenade
             internal CityBenchNpcRestController BenchRests;
             internal IReadOnlyList<CityStreetUtilityInteraction> StreetUtilities;
             internal IReadOnlyList<Collider> Shelters;
+            internal CityRainDripEdge[] DripEdges;
             internal CitySoundscapePlan Sounds;
             internal CityBankStreaming Banks;
 
@@ -100,7 +106,8 @@ namespace BarPromenade
             CityNightFixturePlan lamps = district.Ridge ? EmptyNightPlan : CityLayoutCache.GetOrCreateNightPlan(Layout);
             yield return CityWorldBuilder.BuildSteps(district.Root, Layout, CityGenerationSettings.Default,
                 lamps, value => district.World = value, separateRidge: districtPlan == null,
-                partition: districtPlan, ridgeOnly: district.Ridge, banks: district.Banks);
+                partition: districtPlan, ridgeOnly: district.Ridge, banks: district.Banks,
+                streamingView: IsInitialized ? Camera : null);
             district.Night = CityNightWorldBuilder.Build(district.Root, lamps, district.World.Bars,
                 eastExit: district.World.EastExitPlan,
                 cityLayout: districtPlan == null || district.Ridge ? Layout : null);
@@ -141,7 +148,10 @@ namespace BarPromenade
             Vector3 ahead = aboard ? ride.SectorLookAhead : position;
             bool needAdjacent = backdrop == null || districtPlan.NeedsAdjacentDetail(position, ahead, aboard);
             if (districtBuild != null && (buildingDistrict.Ridge == districtPlan.IsRidge(position) || needAdjacent))
-                AdvanceDistrictBuild(bankBudget * .5d);
+                // Production of adjacent terrain is interruptible at completed
+                // chunks. Use the existing shared deadline for the banks, and
+                // coalesce cheap chunks instead of costing a full frame each.
+                AdvanceDistrictBuild(bankBudget);
             activeDistrict?.Banks?.Update(position, Camera, ahead, aboard, bankDeadline);
             CityDistrict neighbor = activeDistrict == ridgeDistrict ? lowerDistrict : ridgeDistrict;
             neighbor?.Banks?.Update(position, Camera, ahead, aboard, bankDeadline);
@@ -220,7 +230,11 @@ namespace BarPromenade
         {
             buildingDistrict = new CityDistrict(ridge, null);
             districtBuild = new RuntimeComposition(BuildAndBindDistrict(buildingDistrict));
-            reportDistrictStep ??= step => districtBuildPhase = step.Phase;
+            reportDistrictStep ??= step =>
+            {
+                districtBuildPhase = step.Phase;
+                DistrictStepReached?.Invoke(step.Phase);
+            };
             districtBuildPhase = "district_start";
             SlowestDistrictBuildPhase = null;
             SlowestDistrictBuildMilliseconds = 0d;
@@ -235,11 +249,31 @@ namespace BarPromenade
             }
             yield return BuildDistrictSteps(district);
             yield return BindDistrictSteps(district);
-            district.Banks.PublishGeometry(Player.GameObject.transform.position, Camera);
-            if (district.Ridge) ridgeDistrict = district;
-            else lowerDistrict = district;
-            backdrop?.DetailReady(district.Ridge, true);
-            RefreshDistrictRain();
+            yield return new CompositionStep("district_lighting_ready", .99f);
+            if (Soundscape != null)
+                foreach (var step in Soundscape.PrepareDistrictLoops(district.Sounds)) yield return step;
+            yield return district.Banks.PrepareVisibleSteps(Player.GameObject.transform.position, Camera);
+            CityRainSurfaceIndex.PreparedDistrict rain = null;
+            if (Rain.Contacts != null && Rain.Intensity > .005f)
+            {
+                rain = new CityRainSurfaceIndex.PreparedDistrict();
+                var ridge = RidgeScope;
+                yield return Rain.Contacts.PrepareBankSteps(district.Banks, ridge != null ? ridge.transform : null, rain);
+            }
+            using (PublishGeometryMarker.Auto())
+            {
+                district.Banks.PublishGeometry(Player.GameObject.transform.position, Camera);
+                if (district.Ridge) ridgeDistrict = district;
+                else lowerDistrict = district;
+                backdrop?.DetailReady(district.Ridge, true);
+            }
+            using (PublishRainMarker.Auto())
+            {
+                RefreshDistrictRain();
+                if (rain != null && Rain.Contacts != null)
+                    Rain.Contacts.InstallDistrict(rain, district.Ridge ? 2 : 0);
+            }
+            districtBuildPhase = "district_publish";
         }
 
         private void AdvanceDistrictBuild(double budget)
@@ -247,6 +281,7 @@ namespace BarPromenade
             long started = Stopwatch.GetTimestamp();
             bool pending = districtBuild.AdvanceFrame(reportDistrictStep, budget);
             double milliseconds = (Stopwatch.GetTimestamp() - started) * 1000d / Stopwatch.Frequency;
+            DistrictFrameMeasured?.Invoke(districtBuildPhase, milliseconds);
             if (milliseconds > SlowestDistrictBuildMilliseconds)
             {
                 SlowestDistrictBuildMilliseconds = milliseconds;
@@ -280,9 +315,10 @@ namespace BarPromenade
             if (lowerDistrict?.Shelters != null) shelters.AddRange(lowerDistrict.Shelters);
             if (ridgeDistrict?.Shelters != null) shelters.AddRange(ridgeDistrict.Shelters);
             Rain.SetLocalShelters(shelters);
-            RefreshDistrictSounds();
+            using (PublishSoundMarker.Auto()) RefreshDistrictSounds();
             GameObject ridge = RidgeScope;
-            Rain.Contacts?.BindDistrict(ridge != null ? ridge.transform : null, Cannery?.Truck);
+            Rain.Contacts?.BindDistrict(ridge != null ? ridge.transform : null, Cannery?.Truck,
+                lowerDistrict?.DripEdges, ridgeDistrict?.DripEdges);
             BindBankRain();
         }
 
@@ -305,13 +341,7 @@ namespace BarPromenade
             var low = lowerDistrict?.Sounds;
             var high = ridgeDistrict?.Sounds;
             if (low == null && high == null) return;
-            if (low != null && high != null)
-            {
-                var sources = new List<CitySoundSourceDescriptor>(low.Sources);
-                sources.AddRange(high.Sources);
-                SoundscapePlan = CitySoundscapePlanner.Create(Layout.Seed, sources);
-            }
-            else SoundscapePlan = low ?? high;
+            SoundscapePlan = low != null && high != null ? CitySoundscapePlanner.Merge(low, high) : low ?? high;
             var swings = lowerDistrict?.World?.PlaygroundSwings;
             if (Soundscape == null)
                 Soundscape = CitySoundscapeDirector.Create(transform, SoundscapePlan, Camera.transform, Layout,

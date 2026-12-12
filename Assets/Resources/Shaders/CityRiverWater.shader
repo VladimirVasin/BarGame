@@ -91,6 +91,7 @@ Shader "Bar Promenade/City River Water"
         _AdditionalSpecular("Additional Light Specular", Range(0, 2)) = 0
         _FoamColor("Foam Colour", Color) = (1, 1, 1, 1)
         _EdgeFoamStrength("Edge Foam Strength", Range(0, 1)) = 1
+        [HideInInspector] _ParkBasin("Park fountain impacts and lenses", Float) = 0
 
         // The Morrowind mirror: an environment cubemap reflected
         // about the rippled normal. Black and zero by default: the
@@ -222,6 +223,7 @@ Shader "Bar Promenade/City River Water"
                 half _AdditionalSpecular;
                 half4 _FoamColor;
                 half _EdgeFoamStrength;
+                half _ParkBasin;
                 half _ReflectionStrength;
                 half _ReflectionDistortion;
                 half _ReflectionBlur;
@@ -249,6 +251,7 @@ Shader "Bar Promenade/City River Water"
             #include "SceneWaterReflection.hlsl"
             #include "CityOffshoreBoatWater.hlsl"
             #include "CityValleyFog.hlsl"
+            #include "ParkFountain.hlsl"
 
             struct Attributes
             {
@@ -632,6 +635,13 @@ Shader "Bar Promenade/City River Water"
                 float3 normalWS = normalize(
                     waveNormalWS + float3(
                         rippleNormal.x, 0.0, rippleNormal.z));
+                half3 basinLight = 0;
+                [branch] if (_ParkBasin > .5h)
+                {
+                    float3 basinPoint = TransformWorldToObject(input.positionWS);
+                    basinPoint.y += .58;
+                    basinLight = FountainBasin(basinPoint, _NightFactor, normalWS);
+                }
 
                 // `ComputeScreenPos` leaves clip w in .w, which for this
                 // projection is the eye depth of the fragment itself.
@@ -930,6 +940,7 @@ Shader "Bar Promenade/City River Water"
                          (_RainIntensity * (floor(chop * steps) / steps) *
                           0.10h * CitySkyFill());
                 color += _HighlightColor.rgb * (contactRing.z * .17h * CitySkyFill());
+                color += basinLight;
 
                 half fogFactor = ComputeFogFactorZ0ToFar(
                     max(input.viewZ - _ProjectionParams.y, 0));

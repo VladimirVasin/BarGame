@@ -6,20 +6,10 @@ namespace BarPromenade
     /// <summary>
     /// The gutter puddles' one shared water material.
     ///
-    /// A puddle is the city's water shader told the smallest truth of
-    /// all: five millimetres of standing film. No current, no facets
-    /// (a two-triangle patch would hand the Morrowind mirror a single
-    /// flat jump), no refraction, and the edge foam pushed below the
-    /// film's own thickness — at 3 mm of measured depth any honest
-    /// foam distance would whitewash the whole patch. The geometric
-    /// wave is under a millimetre: the sheet stands only
-    /// <see cref="CityPuddlePlanner.SurfaceOffset"/> over the road,
-    /// and a trough that reached the asphalt would be depth-tested
-    /// away - at 4 mm it cut every patch into two slivers with a
-    /// hole walking between them. What remains is
-    /// exactly what the user asked of a puddle: the environment
-    /// mirror, the street lamps' banded glints, the breathing ripple,
-    /// and the rain chop the weather already drives.
+    /// Five millimetres of standing film. The geometric wave must
+    /// stay above the asphalt and foam must stay below the film.
+    /// Local reflections fade at the edge of each street light region.
+    /// Lamp glints and ripples remain independent of that coverage.
     ///
     /// The material registers with <see cref="CityWaterResources"/> as
     /// drying-with-the-streets: the shader's surface-wetness film
@@ -65,7 +55,6 @@ namespace BarPromenade
         private const float NormalStrength = 1.1f;
         private const float RefractionStrength = 0f;
         private const float BandSteps = 6f;
-        private const float ReflectionStrength = 0.8f;
         private const float ReflectionDistortion = 0.30f;
         private const float RippleMetersPerTile = 0.8f;
         private const float FoamMetersPerTile = 3.0f;
@@ -81,7 +70,7 @@ namespace BarPromenade
             new Vector4(2.2f, EdgeBite, 1f, 0f);
 
         // Asphalt-toned water: the puddle's own body barely registers
-        // over 3 mm — the mirror and the glints do the talking — but
+        // over 5 mm — the mirror and the glints do the talking — but
         // what little shows should read as street water, not park
         // pond.
         private static readonly Color ShallowColor =
@@ -194,7 +183,9 @@ namespace BarPromenade
             target.SetFloat(FacetStrengthId, FacetStrength);
             target.SetFloat(CrestFoamStrengthId, CrestFoamStrength);
             target.SetFloat(CrestShadingId, CrestShading);
-            target.SetFloat(ReflectionStrengthId, ReflectionStrength);
+            // Zero selects CityRiverWater's SceneWaterReflection path. Each
+            // fragment uses its street position even on the city-wide mesh.
+            target.SetFloat(ReflectionStrengthId, 0f);
             target.SetFloat(
                 ReflectionDistortionId,
                 ReflectionDistortion);

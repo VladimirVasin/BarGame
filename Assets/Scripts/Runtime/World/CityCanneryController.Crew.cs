@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BarPromenade
@@ -30,16 +31,8 @@ namespace BarPromenade
         public bool DriverSeatedContactsMatch { get; private set; }
         public string LastCrewContactFailure { get; private set; }
 
-        private void CreateWorkers()
+        private IEnumerable<CompositionStep> PrepareWorkers()
         {
-            hairDetailCamera = GetComponentInParent<CityGameRoot>()?.Camera;
-            for (int station = 0; station < stationWorkers.Length; station++)
-            {
-                string name = station == 0 ? "Preparation" : "Seamer";
-                stationWorkers[station] = anchors[name + "Worker"];
-                stationRightHands[station] = anchors[name + "RightHand"];
-                stationLeftHands[station] = anchors[name + "LeftHand"];
-            }
             DefaultNpcCatalog.GetPrefab();
             string[] names = { "Cannery Receiver", "Cannery Preparation Worker", "Cannery Seamer",
                 "Cannery Retort and Packing Worker", "Fish Delivery Driver" };
@@ -53,7 +46,22 @@ namespace BarPromenade
                 workers[i].name = names[i];
                 if (i == 4) CityPortCrew.AlignWorkerModelWithPlacement(workers[i]);
                 workerSpines[i] = Require(workers[i].ModelRoot, "spine");
+                workers[i].gameObject.SetActive(false);
+                yield return new CompositionStep("district_population_worker", .871f + .001f * i);
             }
+        }
+
+        private void BindWorkers()
+        {
+            hairDetailCamera = GetComponentInParent<CityGameRoot>()?.Camera;
+            for (int station = 0; station < stationWorkers.Length; station++)
+            {
+                string name = station == 0 ? "Preparation" : "Seamer";
+                stationWorkers[station] = anchors[name + "Worker"];
+                stationRightHands[station] = anchors[name + "RightHand"];
+                stationLeftHands[station] = anchors[name + "LeftHand"];
+            }
+            foreach (var worker in workers) worker.gameObject.SetActive(true);
             Woman = workers[CanneryWomanPresentation.WorkerSlot].GetComponent<CanneryWomanPresentation>();
             Receiver = workers[CanneryReceiverPresentation.WorkerSlot].GetComponent<CanneryReceiverPresentation>();
             driverPelvis = Require(workers[4].ModelRoot, "pelvis");

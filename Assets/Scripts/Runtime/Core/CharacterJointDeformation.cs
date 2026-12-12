@@ -20,7 +20,9 @@ namespace BarPromenade
             public string ShapeName;
             [NonSerialized] public Mesh BoundMesh;
             [NonSerialized] public int BoundShapeCount, ResolvedShape;
-            [NonSerialized] public bool MeshCaptured;
+            [NonSerialized] public bool MeshCaptured, PoseCaptured;
+            [NonSerialized] public Quaternion LastRotation;
+            [NonSerialized] public float Weight;
         }
 
         [SerializeField] private Binding[] bindings = Array.Empty<Binding>();
@@ -92,26 +94,44 @@ namespace BarPromenade
             controller.ApplyPose();
         }
 
+        private static readonly float MinimumCosine = Mathf.Cos(135f * Mathf.Deg2Rad * .5f);
+        private static readonly float MaximumExpansion = 1f / MinimumCosine - 1f;
+
         public void ApplyPose()
         {
-            float minimumCosine = Mathf.Cos(135f * Mathf.Deg2Rad * .5f);
-            float maximumExpansion = 1f / minimumCosine - 1f;
+            SkinnedMeshRenderer current = null;
+            Mesh mesh = null;
+            int count = 0;
             foreach (Binding binding in bindings)
             {
-                if (binding.Renderer == null || binding.Bone == null || !ResolveCurrentShape(binding)) continue;
-                Quaternion bend = Quaternion.Inverse(binding.RestRotation) * binding.Bone.localRotation;
-                float angle = Vector3.Angle(binding.LongitudinalAxis, bend * binding.LongitudinalAxis);
-                float cosine = Mathf.Max(minimumCosine, Mathf.Cos(angle * Mathf.Deg2Rad * .5f));
-                float weight = Mathf.Clamp01((1f / cosine - 1f) / maximumExpansion) * 100f;
-                if (binding.Renderer.GetBlendShapeWeight(binding.ResolvedShape) != weight)
-                    binding.Renderer.SetBlendShapeWeight(binding.ResolvedShape, weight);
+                if (binding.Renderer == null || binding.Bone == null) continue;
+                // Configure emits a run of bindings per renderer. Refresh the
+                // mesh on every pass so a palette swap or reimport is visible.
+                if (!ReferenceEquals(current, binding.Renderer))
+                {
+                    current = binding.Renderer;
+                    mesh = current.sharedMesh;
+                    count = mesh != null ? mesh.blendShapeCount : 0;
+                }
+                if (!ResolveCurrentShape(binding, mesh, count)) continue;
+                Quaternion rotation = binding.Bone.localRotation;
+                if (!binding.PoseCaptured || !rotation.Equals(binding.LastRotation))
+                {
+                    Quaternion bend = Quaternion.Inverse(binding.RestRotation) * rotation;
+                    float angle = Vector3.Angle(binding.LongitudinalAxis, bend * binding.LongitudinalAxis);
+                    float cosine = Mathf.Max(MinimumCosine, Mathf.Cos(angle * Mathf.Deg2Rad * .5f));
+                    binding.Weight = Mathf.Clamp01((1f / cosine - 1f) / MaximumExpansion) * 100f;
+                    binding.LastRotation = rotation;
+                    binding.PoseCaptured = true;
+                }
+                // An animation can write the shape even when the bone is still.
+                if (current.GetBlendShapeWeight(binding.ResolvedShape) != binding.Weight)
+                    current.SetBlendShapeWeight(binding.ResolvedShape, binding.Weight);
             }
         }
 
-        private static bool ResolveCurrentShape(Binding binding)
+        private static bool ResolveCurrentShape(Binding binding, Mesh mesh, int count)
         {
-            Mesh mesh = binding.Renderer.sharedMesh;
-            int count = mesh != null ? mesh.blendShapeCount : 0;
             if (binding.MeshCaptured && binding.BoundMesh == mesh && binding.BoundShapeCount == count)
                 return binding.ResolvedShape >= 0;
 

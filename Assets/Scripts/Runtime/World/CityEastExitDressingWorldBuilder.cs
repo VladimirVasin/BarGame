@@ -25,15 +25,23 @@ namespace BarPromenade
                 if (!templates.ContainsKey(item.name)) templates.Add(item.name, item);
         }
 
-        internal static Transform Build(Transform parent, CityEastExitPlan exit, CityEastExitDressingPlan plan,
-            IDictionary<string, Transform> templates, out Collider rainShelter)
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent, CityEastExitPlan exit,
+            CityEastExitDressingPlan plan, IDictionary<string, Transform> templates, Action<Collider> completed)
         {
             // Timed apart: the embedding and the support index scale with the
             // yard's triangle count, the placing with the kit, the fitting with both.
-            rainShelter = null;
+            Collider rainShelter = null;
             var total = System.Diagnostics.Stopwatch.StartNew();
-            EmbedPostGround(parent, exit, plan, templates);
+            foreach (var step in EmbedPostGround(parent, exit, plan, templates))
+            {
+                total.Stop();
+                yield return step;
+                total.Start();
+            }
+            total.Stop();
             double embedMs = total.Elapsed.TotalMilliseconds;
+            yield return new CompositionStep("east_exit_ground", .395f);
+            total.Start();
             Transform root = new GameObject(RootName).transform;
             root.SetParent(parent, false);
             var stage = System.Diagnostics.Stopwatch.StartNew();
@@ -44,6 +52,9 @@ namespace BarPromenade
             var export = CitySectorArchive.OutputDirectory != null ? new List<Mesh>() : null;
 #endif
             double supportMs = stage.Elapsed.TotalMilliseconds;
+            total.Stop();
+            yield return new CompositionStep("east_exit_support", .396f);
+            total.Start();
             double placeMs = 0d, fitMs = 0d;
             var timings = new FitTimings();
             int parts = 0;
@@ -144,6 +155,14 @@ namespace BarPromenade
                             renderer.SetPropertyBlock(block);
                         }
                 RegisterGround(placed, part);
+                // The baked stream and support index advance together. Each
+                // checkpoint follows a complete part, including its colliders.
+                if (parts % 32 == 0)
+                {
+                    total.Stop();
+                    yield return new CompositionStep("east_exit_dressing", .397f);
+                    total.Start();
+                }
             }
 #if UNITY_EDITOR
             if (export != null)
@@ -169,9 +188,13 @@ namespace BarPromenade
                 GameLog.Field("faces", support.FaceCount));
             // The scatter uses the already indexed visible terrain; rigid
             // props retain shared meshes instead of entering foliage fitting.
-            CityEastLitterWorldBuilder.Build(root, exit, support.TrySample);
-            CityEastTreeWorldBuilder.Build(root, exit, support.TrySample);
-            return root;
+            yield return new CompositionStep("east_exit_fitted", .398f);
+            foreach (var step in CityEastLitterWorldBuilder.BuildSteps(root, exit, support.TrySample))
+                yield return step;
+            foreach (var step in CityEastTreeWorldBuilder.BuildSteps(root, exit, support.TrySample))
+                yield return step;
+            yield return new CompositionStep("east_exit_trees", .398f);
+            completed(rainShelter);
         }
 
         private static void RegisterGround(Transform placed, CityEastExitDressingPart part)
@@ -192,15 +215,23 @@ namespace BarPromenade
             }
         }
 
-        private static void EmbedPostGround(Transform exitRoot, CityEastExitPlan exit,
+        private static IEnumerable<CompositionStep> EmbedPostGround(Transform exitRoot, CityEastExitPlan exit,
             CityEastExitDressingPlan plan, IDictionary<string, Transform> templates)
         {
             var masks = new List<GroundMask>();
+            Rect workBounds = exit.Swale.Bounds;
             Rect canopy = default;
             GroundMask apron = null;
             foreach (CityEastExitDressingPart part in plan.Parts)
             {
                 if (part.Assembly == "Shelter") canopy = part.Footprint;
+                if (part.Assembly == "Shelter" || IsEmbeddedGroundPart(part))
+                {
+                    Rect area = part.Footprint;
+                    workBounds = Rect.MinMaxRect(Mathf.Min(area.xMin, workBounds.xMin),
+                        Mathf.Min(area.yMin, workBounds.yMin), Mathf.Max(area.xMax, workBounds.xMax),
+                        Mathf.Max(area.yMax, workBounds.yMax));
+                }
                 if (!IsEmbeddedGroundPart(part)) continue;
                 if (!templates.TryGetValue(part.Assembly, out Transform template))
                     throw new InvalidOperationException("Missing post-ground outline " + part.Assembly);
@@ -227,10 +258,16 @@ namespace BarPromenade
                 bool yard = filter.name == CityFringeYardGroundWorldBuilder.GenericGroundObjectName;
                 bool road = filter.transform.IsChildOf(exitRoot) && filter.name.StartsWith("EEX_Road_", StringComparison.Ordinal);
                 if (!yard && !road) continue;
+                Bounds bounds = filter.GetComponent<Renderer>().bounds;
+                if (bounds.max.x < workBounds.xMin || bounds.min.x > workBounds.xMax ||
+                    bounds.max.z < workBounds.yMin || bounds.min.z > workBounds.yMax) continue;
                 Mesh source = filter.sharedMesh;
-                Vector3[] positions = source.vertices, sourceNormals = source.normals;
+                Vector3[] worldPositions = source.vertices, sourceNormals = source.normals;
                 Vector2[] sourceUvs = source.uv;
-                var vertices = new List<Vector3>(positions);
+                var vertices = new List<Vector3>(worldPositions);
+                // Keep the local vertices for the output. All triangle tests
+                // and gravel UVs share the transformed copy.
+                filter.transform.TransformPoints(worldPositions);
                 var normals = new List<Vector3>(sourceNormals);
                 var uv = new List<Vector2>(sourceUvs);
                 int originalSlots = source.subMeshCount;
@@ -244,12 +281,20 @@ namespace BarPromenade
                     ordinary[slot] = new List<int>(triangles.Length);
                     for (int index = 0; index < triangles.Length; index += 3)
                     {
+                        // No live mesh is touched until every slot is ready.
+                        if (index > 0 && index % (4096 * 3) == 0)
+                            yield return new CompositionStep("east_exit_masks", .395f);
                         int a = triangles[index], b = triangles[index + 1], c = triangles[index + 2];
-                        Vector3 worldA = filter.transform.TransformPoint(positions[a]);
-                        Vector3 worldB = filter.transform.TransformPoint(positions[b]);
-                        Vector3 worldC = filter.transform.TransformPoint(positions[c]);
+                        Vector3 worldA = worldPositions[a];
+                        Vector3 worldB = worldPositions[b];
+                        Vector3 worldC = worldPositions[c];
                         Vector3 center = (worldA + worldB + worldC) / 3f;
                         Vector2 point = new Vector2(center.x, center.z);
+                        if (!workBounds.Contains(point))
+                        {
+                            ordinary[slot].Add(a); ordinary[slot].Add(b); ordinary[slot].Add(c);
+                            continue;
+                        }
                         bool nearRoof = canopy.Contains(point) || (apron != null && apron.Contains(point));
                         bool covered = false;
                         // Imported road bevels share smoothed vertex normals
@@ -273,14 +318,16 @@ namespace BarPromenade
                         for (int corner = 0; corner < 3; corner++)
                         {
                             int original = triangles[index + corner];
-                            Vector3 world = filter.transform.TransformPoint(positions[original]);
+                            Vector3 world = worldPositions[original];
                             receiving.Add(vertices.Count);
-                            vertices.Add(positions[original]); normals.Add(sourceNormals[original]);
+                            vertices.Add(vertices[original]);
+                            normals.Add(sourceNormals[original]);
                             uv.Add(new Vector2(world.x / recipe.MetersPerTile, world.z / recipe.MetersPerTile));
                         }
                     }
                 }
                 if (embedded.Count + apronRim.Count + sheltered.Count == 0) continue;
+                if (yard) yield return new CompositionStep("east_exit_ground", .395f);
                 int drySlot = originalSlots;
                 int rimSlot = drySlot + (sheltered.Count > 0 ? 1 : 0);
                 int gravelSlot = rimSlot + (apronRim.Count > 0 ? 1 : 0);
@@ -476,7 +523,7 @@ namespace BarPromenade
                     foundGround |= ground;
                     Mesh mesh = filter.sharedMesh;
                     Vector3[] vertices = mesh.vertices;
-                    for (int i = 0; i < vertices.Length; i++) vertices[i] = filter.transform.TransformPoint(vertices[i]);
+                    filter.transform.TransformPoints(vertices);
                     Add(vertices, mesh.triangles);
                 }
                 if (!foundGround) throw new InvalidOperationException("Checkpoint dressing requires the built Yard Ground mesh.");

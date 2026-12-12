@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BarPromenade
@@ -31,6 +32,14 @@ namespace BarPromenade
         public CityPortCycleSnapshot LastSnapshot { get; private set; }
 
         public static CityPortCrew Build(Transform parent, CityPortController controller)
+        {
+            CityPortCrew result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, controller, value => result = value).GetEnumerator());
+            return result;
+        }
+
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent, CityPortController controller,
+            Action<CityPortCrew> completed = null)
         {
             if (controller == null) throw new ArgumentNullException(nameof(controller));
             DefaultNpcCatalog.GetPrefab();
@@ -79,7 +88,12 @@ namespace BarPromenade
                 body.radius = .21f;
                 crew.workers[i] = actor;
                 crew.spines[i] = Require(actor.ModelRoot, "spine");
+                // Initialise active to bind the authored rig, then park the
+                // whole actor (including collision) until the crew is complete.
+                actor.gameObject.SetActive(false);
+                yield return new CompositionStep("seacoast_port_actor", .643f + i * .001f);
             }
+            foreach (var worker in crew.workers) worker.gameObject.SetActive(true);
             crew.deckRoute = new Vector3[5];
             crew.shoreRoute = new Vector3[6];
             crew.InitializeSocialLife();
@@ -88,7 +102,7 @@ namespace BarPromenade
             var conversations = host.AddComponent<CityPortConversationController>();
             conversations.Initialize(controller, crew);
             crew.Foreman = CityPortForeman.Build(host.transform, controller, crew, conversations);
-            return crew;
+            completed?.Invoke(crew);
         }
 
         internal static void AlignWorkerModelWithPlacement(VillageResidentPresentation actor)

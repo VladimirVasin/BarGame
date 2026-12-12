@@ -37,6 +37,15 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(plan));
             }
 
+            GameObject result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, plan, includeBalcony,
+                value => result = value).GetEnumerator());
+            return result;
+        }
+
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent,
+            CityWindDressingPlan plan, Predicate<Vector3> includeBalcony, Action<GameObject> completed)
+        {
             Transform root = new GameObject(RootName).transform;
             root.SetParent(parent, false);
             // Descriptors carry world positions; pin the root to the
@@ -45,9 +54,11 @@ namespace BarPromenade
             root.localScale = Vector3.one;
 
             BuildSupports(root, plan);
+            yield return new CompositionStep("wind_supports", .976f);
             BuildCloths(root, plan);
+            yield return new CompositionStep("wind_cloths", .977f);
             CityBalconyWashWorld.Build(root, plan.BalconyLines, include: includeBalcony);
-            return root.gameObject;
+            completed(root.gameObject);
         }
 
         /// <summary>

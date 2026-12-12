@@ -10,6 +10,7 @@ namespace BarPromenade
 {
     public static partial class CityWorldBuilder
     {
+        internal static event Action<string, double> BuildBlockMeasured;
         private const float WorldChunkSize = 48f;
         private const float MinimumBuildingFoundationDepth = 0.32f;
         private const float ParkPlazaRadius = 4.25f;
@@ -51,7 +52,8 @@ namespace BarPromenade
         internal static IEnumerator BuildSteps(
             Transform parent, CityLayout layout, CityGenerationSettings settings,
             CityNightFixturePlan nightPlan, Action<CityWorldResult> completed, bool separateRidge = false,
-            CityDistrictStreamingPlan partition = null, bool ridgeOnly = false, CityBankStreaming banks = null)
+            CityDistrictStreamingPlan partition = null, bool ridgeOnly = false, CityBankStreaming banks = null,
+            Camera streamingView = null)
         {
             if (parent == null)
             {
@@ -70,7 +72,7 @@ namespace BarPromenade
 
             if (ridgeOnly)
             {
-                yield return BuildRidgeSteps(parent, layout, partition, completed, banks);
+                yield return BuildRidgeSteps(parent, layout, partition, completed, banks, streamingView);
                 yield break;
             }
 
@@ -160,12 +162,16 @@ namespace BarPromenade
                 archShelterPlan.IsEnabled
                     ? archShelterPlan.Placement.RailSuppressionFootprint
                     : (Rect?)null);
-            GameObject mountainBoundaryRoot =
-                CityMountainBoundaryWorldBuilder.Build(
-                    world,
-                    layout,
-                    mountainBoundaryPlan,
-                    partition, banks: banks);
+            if (partition != null) yield return new CompositionStep("terrain_safety", .19f);
+            GameObject mountainBoundaryRoot = null;
+            foreach (var step in CityMountainBoundaryWorldBuilder.BuildSteps(
+                world, layout, mountainBoundaryPlan, partition, false, banks,
+                value => mountainBoundaryRoot = value))
+            {
+                blockTimer.Stop();
+                yield return step;
+                blockTimer.Start();
+            }
             CityCemeteryRavinePlan ravine = CityCemeteryRavinePlan.Create(layout);
             if (ravine != null && mountainBoundaryRoot != null)
                 CityMountainBoundaryMeshFactory.CreateCemeteryRavine(mountainBoundaryRoot.transform, ravine, banks, world);
@@ -182,11 +188,16 @@ namespace BarPromenade
             // itself keeps its old meaning and its old timer.
             yield return BuildRoadsSteps(world, layout, fringeYardPlan, partition);
             Stopwatch subTimer = Stopwatch.StartNew();
-            GameObject riverRoot = CityRiverWorldBuilder.Build(
-                world,
-                layout,
-                mountainBoundaryPlan,
-                out IReadOnlyList<Transform> riverQuayLampAnchors);
+            GameObject riverRoot = null;
+            IReadOnlyList<Transform> riverQuayLampAnchors = null;
+            foreach (var step in CityRiverWorldBuilder.BuildSteps(world, layout, mountainBoundaryPlan,
+                (root, anchors) => { riverRoot = root; riverQuayLampAnchors = anchors; }))
+            {
+                if (partition == null) continue;
+                subTimer.Stop();
+                yield return step;
+                subTimer.Start();
+            }
             ReportBlock("roads_and_river/river", subTimer);
             if (partition != null) yield return new CompositionStep("river", .38f);
             subTimer.Restart();
@@ -204,12 +215,11 @@ namespace BarPromenade
                 "roads_and_river/fences",
                 subTimer,
                 GameLog.Field("segments", fencePlan.Segments.Count));
-            subTimer.Restart();
-            CityEastExitWorldResult eastExit = CityEastExitWorldBuilder.Build(world, eastExitPlan, fringeYardPlan);
-            ReportBlock(
-                "roads_and_river/east_exit",
-                subTimer,
+            CityEastExitWorldResult eastExit = null;
+            yield return MeasureRoadSteps("roads_and_river/east_exit",
+                CityEastExitWorldBuilder.BuildSteps(world, eastExitPlan, fringeYardPlan, result => eastExit = result),
                 GameLog.Field("enabled", eastExitPlan.IsEnabled));
+            if (partition != null) yield return new CompositionStep("east_exit", .399f);
             subTimer.Restart();
             if (eastExitPlan.IsEnabled) CityEastDistanceWorldBuilder.Build(world, eastExitPlan);
             ReportBlock("roads_and_river/east_distance", subTimer);
@@ -258,8 +268,22 @@ namespace BarPromenade
                 // meshes, then each port owner, so a slow seacoast row
                 // names its cause instead of hiding half a second.
                 Stopwatch seacoastTimer = Stopwatch.StartNew();
-                CitySeacoastWorldBuilder.Build(world, seacoastPlan, layout);
+                foreach (var step in CitySeacoastWorldBuilder.BuildSteps(world, seacoastPlan, layout))
+                {
+                    if (partition == null) continue;
+                    blockTimer.Stop();
+                    seacoastTimer.Stop();
+                    yield return step;
+                    blockTimer.Start();
+                    seacoastTimer.Start();
+                }
                 ReportBlock("seacoast/shore", seacoastTimer);
+                if (partition != null)
+                {
+                    blockTimer.Stop();
+                    yield return new CompositionStep("seacoast_shore", .62f);
+                    blockTimer.Start();
+                }
                 if (seacoastPlan.Port != null)
                 {
                     seacoastTimer.Restart();
@@ -277,10 +301,42 @@ namespace BarPromenade
                     CityPortWater.Build(port);
                     ReportBlock("seacoast/port_lighting_and_water", seacoastTimer);
                     seacoastTimer.Restart();
-                    CityPortCrew.Build(port.transform, port);
+                    if (partition != null)
+                    {
+                        blockTimer.Stop();
+                        seacoastTimer.Stop();
+                        yield return new CompositionStep("seacoast_port_setup", .642f);
+                        seacoastTimer.Start();
+                        blockTimer.Start();
+                    }
+                    foreach (var step in CityPortCrew.BuildSteps(port.transform, port))
+                    {
+                        if (partition == null) continue;
+                        blockTimer.Stop();
+                        seacoastTimer.Stop();
+                        yield return step;
+                        seacoastTimer.Start();
+                        blockTimer.Start();
+                    }
                     ReportBlock("seacoast/port_crew", seacoastTimer);
+                    // The ship, shore equipment and crew share a timeline.
+                    // Finish their contacts before yielding to audio synthesis.
+                    if (partition != null)
+                    {
+                        blockTimer.Stop();
+                        yield return new CompositionStep("seacoast_port", .65f);
+                        blockTimer.Start();
+                    }
                     seacoastTimer.Restart();
-                    CityPortSound.Build(port.transform, port, layout.Seed);
+                    foreach (var step in CityPortSound.BuildSteps(port.transform, port, layout.Seed))
+                    {
+                        if (partition == null) continue;
+                        blockTimer.Stop();
+                        seacoastTimer.Stop();
+                        yield return step;
+                        seacoastTimer.Start();
+                        blockTimer.Start();
+                    }
                     ReportBlock("seacoast/port_sound", seacoastTimer);
                 }
                 // The lighthouse island stands off the dressed shore
@@ -374,13 +430,26 @@ namespace BarPromenade
                     world,
                     layout,
                     archShelterPlan);
+            if (partition != null)
+            {
+                blockTimer.Stop();
+                yield return new CompositionStep("street_arch_shelter", .853f);
+                blockTimer.Start();
+            }
             CityCafePlan cafePlan = CityCafePlan.Create(layout);
             MountainRoadCafeWorldResult cafe = null;
             MountainRoadTerminalSitePlan cafeSite = null;
             Collider cafeRainShelter = null;
             if (cafePlan != null)
             {
-                cafe = MountainRoadCafeWorldBuilder.Build(banks?.GeometryParent(world, cafePlan.Bounds) ?? world, cafePlan.Cafe);
+                foreach (var step in MountainRoadCafeWorldBuilder.BuildSteps(
+                    banks?.GeometryParent(world, cafePlan.Bounds) ?? world, cafePlan.Cafe, value => cafe = value))
+                {
+                    if (partition == null) continue;
+                    blockTimer.Stop();
+                    yield return step;
+                    blockTimer.Start();
+                }
                 cafe.Root.name = "City Diner";
                 cafeSite = MountainRoadTerminalSitePlanner.CreateCafeSite(cafePlan.Cafe);
                 MountainRoadTerminalSiteWorldBuilder.Build(cafe.Root.transform, cafeSite)
@@ -400,23 +469,59 @@ namespace BarPromenade
                     break;
                 }
             }
-            CityFairWorldBuilder.Build(world, fairPlan);
+            if (partition != null && cafePlan != null)
+            {
+                blockTimer.Stop();
+                yield return new CompositionStep("street_diner_and_shelter", .855f);
+                blockTimer.Start();
+            }
+            foreach (var step in CityFairWorldBuilder.BuildSteps(world, fairPlan, partition != null))
+            {
+                blockTimer.Stop();
+                yield return step;
+                blockTimer.Start();
+            }
             if (fairPlan.IsEnabled) walkableArea.Add(fairPlan.Bounds);
+            ReportBlock("street_venues", blockTimer);
+            yield return new CompositionStep("street_venues", .86f);
+            blockTimer.Restart();
 
             CityCoastalInfrastructureWorldBuilder.Build(world, infrastructurePlan,
                 partition == null ? null : partition.IsLower);
             CityWaterNetworkWorld.Build(world, CityWaterNetwork.ForLayout(layout,seacoastPlan,plans.FringeYard),
                 partition == null ? null : partition.IsLower);
+            ReportBlock("street_utilities", blockTimer);
+            yield return new CompositionStep("street_utilities", .87f);
+            blockTimer.Restart();
             CityLaundryWorldBuilder.Build(world, laundryPlan);
+            blockTimer.Stop();
+            yield return new CompositionStep("street_laundry", .871f);
+            blockTimer.Start();
             CityDogParkWorldBuilder.Build(world, layout);
             DistrictParkingWorld.Build(world, layout);
             CityStaticCollisionBuilder.AddDogParkColliders(world, plans.DogPark);
-            GameObject residentialCourtyardRoot = CityResidentialCourtyardWorldBuilder.Build(world, residentialCourtyards);
+            blockTimer.Stop();
+            yield return new CompositionStep("street_court_parking", .873f);
+            blockTimer.Start();
+            GameObject residentialCourtyardRoot = null;
+            foreach (var step in CityResidentialCourtyardWorldBuilder.BuildSteps(world, residentialCourtyards,
+                built => residentialCourtyardRoot = built))
+            {
+                blockTimer.Stop();
+                yield return step;
+                blockTimer.Start();
+            }
             CityResidentialCourtyardLife courtyardLife = residentialCourtyardRoot.AddComponent<CityResidentialCourtyardLife>();
             courtyardLife.Initialize(residentialCourtyards, residentialCourtyardRoot.transform);
+            ReportBlock("street_courtyards", blockTimer);
+            yield return new CompositionStep("street_courtyards", .88f);
+            blockTimer.Restart();
             var railRests = CityRailRestSpot.AlongQuays(layout);
             CityTerracePilotWorld.Build(world, terraces, railRests);
             CityTerracePilotWorld.BuildServiceWalks(world, layout);
+            ReportBlock("street_terraces", blockTimer);
+            yield return new CompositionStep("street_terraces", .89f);
+            blockTimer.Restart();
             // Compose under the common surface owner until the joint meshes,
             // grass and lighting have read both sides of the approaches.
             Transform ridge = world;
@@ -447,6 +552,9 @@ namespace BarPromenade
                 kioskShelters.AddRange(shelters);
             }
 
+            ReportBlock("kiosks_and_entrance_lighting", blockTimer);
+            yield return new CompositionStep("kiosks_and_entrance_lighting", .92f);
+            blockTimer.Restart();
             GameObject decorationRoot =
                 CityDecorationWorldBuilder.Build(
                     world,
@@ -472,13 +580,13 @@ namespace BarPromenade
             yield return new CompositionStep("litter", 0.955f);
             blockTimer.Restart();
 
-            // Animated fountain water is separate from its static stone.
+            // The imported casting and jets share a frame with the water sheet.
             CityFountainWaterBuilder.Build(
                 world,
                 layout,
                 decorationPlan);
             ReportBlock("fountain_water", blockTimer);
-            yield return new CompositionStep("wind_dressing", 0.97f);
+            yield return new CompositionStep("fountain_water", 0.97f);
             blockTimer.Restart();
 
             // Cloth is a live skinned sim and can never join a
@@ -492,17 +600,21 @@ namespace BarPromenade
                     seacoastPlan,
                     cemeteryPlan,
                     fringeYardPlan);
-            GameObject windDressingRoot =
-                CityWindDressingWorldBuilder.Build(
-                    world,
-                    windDressingPlan, partition == null ? null : partition.IsLower);
+            if (partition != null) yield return new CompositionStep("wind_plan", .975f);
+            GameObject windDressingRoot = null;
+            foreach (var step in CityWindDressingWorldBuilder.BuildSteps(world, windDressingPlan,
+                partition == null ? null : partition.IsLower, root => windDressingRoot = root))
+                if (partition != null) yield return step;
 
             var ridgeVegetation = CityRidgeVegetationPlan.ForLayout(layout);
             if (partition == null) ridgeVegetation.Build(ridge);
             walkableArea.ExcludePolygons(ridgeVegetation.Trunks);
             groundSurface.SetGrassContext(layout, seacoastPlan, decorations: decorationPlan);
-            yield return groundSurface.FinalizeSurfaceSteps(partition != null, banks);
-            groundSurface.BuildSoilTreesAndLeaves(lower: true, ridge: partition == null, cemetery: cemeteryPlan, walkable: walkableArea);
+            if (partition != null) yield return new CompositionStep("wind_dressing", .98f);
+            yield return groundSurface.FinalizeSurfaceSteps(partition != null, banks, streamingView);
+            if (partition != null) yield return new CompositionStep("ground_complete", .99f);
+            yield return groundSurface.BuildSoilTreesAndLeavesSteps(lower: true, ridge: partition == null,
+                cemetery: cemeteryPlan, walkable: walkableArea);
             completed(new CityWorldResult(
                 world.gameObject,
                 walkableArea,
@@ -598,17 +710,43 @@ namespace BarPromenade
             }
         }
 
+        // These builders yield only completed composition steps. Time each
+        // MoveNext so rendering between steps stays out of the work totals.
+        private static IEnumerator MeasureRoadSteps(string block, IEnumerator steps, GameLogField detail)
+        {
+            var timer = new Stopwatch();
+            double peak = 0d;
+            try
+            {
+                while (true)
+                {
+                    double previous = timer.Elapsed.TotalMilliseconds;
+                    timer.Start();
+                    bool pending = steps.MoveNext();
+                    timer.Stop();
+                    peak = Math.Max(peak, timer.Elapsed.TotalMilliseconds - previous);
+                    if (!pending) break;
+                    yield return steps.Current;
+                }
+            }
+            finally { (steps as IDisposable)?.Dispose(); }
+            ReportBlock(block, timer, detail, GameLog.Field("max_step_ms", peak));
+            BuildBlockMeasured?.Invoke(block + "/peak_step", peak);
+        }
+
         private static void ReportBlock(
             string block,
             Stopwatch timer,
             params GameLogField[] extra)
         {
             timer.Stop();
+            double milliseconds = timer.Elapsed.TotalMilliseconds;
+            BuildBlockMeasured?.Invoke(block, milliseconds);
             var fields = new GameLogField[2 + extra.Length];
             fields[0] = GameLog.Field("block", block);
             fields[1] = GameLog.Field(
                 "duration_ms",
-                timer.Elapsed.TotalMilliseconds);
+                milliseconds);
             Array.Copy(extra, 0, fields, 2, extra.Length);
             GameLog.Debug("city", "world_build_block", fields);
         }
@@ -711,14 +849,30 @@ namespace BarPromenade
             CityFringeYardGroundWorldResult fringeGround = default;
             yield return CityFringeYardGroundWorldBuilder.BuildSteps(surfaces, layout, fringeYardPlan,
                 background, value => fringeGround = value);
-            GameObject churchGround = CityChurchGroundWorldBuilder.Build(
-                surfaces,
-                layout,
-                precinctBoundaryApertures);
-            CityEastGroundTransition.Apply(surfaces, layout);
+            var groundTimer = Stopwatch.StartNew();
+            GameObject churchGround = null;
+            foreach (var step in CityChurchGroundWorldBuilder.BuildSteps(surfaces, layout,
+                precinctBoundaryApertures, value => churchGround = value))
+            {
+                groundTimer.Stop();
+                yield return step;
+                groundTimer.Start();
+            }
+            ReportBlock("fringe_ground/church", groundTimer);
+            yield return new CompositionStep("fringe_ground_church", .143f);
+            groundTimer.Restart();
+            foreach (var step in CityEastGroundTransition.ApplySteps(surfaces, layout))
+            {
+                groundTimer.Stop();
+                yield return step;
+                groundTimer.Start();
+            }
+            ReportBlock("fringe_ground/transition", groundTimer);
+            groundTimer.Restart();
             CityGroundSurfaceSystem.Register(fringeGround.GenericGround, 0);
             CityGroundSurfaceSystem.Register(fringeGround.MountainGround, 0);
             CityGroundSurfaceSystem.Register(churchGround, 0);
+            ReportBlock("fringe_ground/index", groundTimer);
             yield return new CompositionStep("fringe_ground", .15f);
             // The sand carries the seacoast's tide-banded sheet over
             // UVs baked at its metre pitch; the tint stays the flat
@@ -768,7 +922,17 @@ namespace BarPromenade
                     beach.GetComponent<Renderer>(),
                     CitySeacoastSurfaceKind.Sand,
                     CityExteriorAppearance.BeachSand);
-                AddLooseBeachSand(beach, layout, in beachSource);
+                if (background) yield return new CompositionStep("beach_mesh", .16f);
+                var sand = background ? Task.Run(() => SampleLooseBeachSand(layout, beachSource)) : null;
+                if (sand != null) yield return sand;
+                var (vertices, normals, grounds, depths) = sand == null
+                    ? SampleLooseBeachSand(layout, beachSource) : sand.GetAwaiter().GetResult();
+                Mesh visual = beach.GetComponent<MeshFilter>().sharedMesh;
+                visual.name = "Beach Loose Sand Mesh";
+                visual.SetVertices(vertices);
+                visual.SetNormals(normals);
+                visual.RecalculateBounds();
+                beach.AddComponent<CitySandTreading>().Initialize(layout, visual, grounds, depths, vertices, normals);
                 // The sand claimant answers first while it is attached;
                 // the stamp is what a bare beach sounds like otherwise.
                 FootstepGround.Stamp(beach, FootstepGroundKind.Sand);
@@ -835,19 +999,11 @@ namespace BarPromenade
         /// middle of a road. Any buildable ground that belongs to no
         /// district keeps the neutral sheet.
         /// </summary>
-        private static void AddLooseBeachSand(
-            GameObject beach,
-            CityLayout layout,
-            in CityTerrainMeshSource source)
+        private static (Vector3[] vertices, Vector3[] normals, float[] grounds, float[] depths)
+            SampleLooseBeachSand(CityLayout layout, CityTerrainMeshSource source)
         {
-            MeshFilter filter = beach.GetComponent<MeshFilter>();
-            // The collider stands on its own coarser skin, so the drawn
-            // mesh is reshaped in place: it alone carries loose grains and
-            // can be pressed by a foot. Positions and normals come from
-            // the lists the builder sampled, not from the mesh read back
-            // through the marshal.
-            Mesh visual = filter.sharedMesh;
-            visual.name = "Beach Loose Sand Mesh";
+            // Work on independent channels. Neither the fixed collider nor the
+            // visual mesh is touched on the sampling thread.
             Vector3[] vertices = source.Vertices.ToArray();
             Vector3[] normals = source.Normals.ToArray();
             var grounds = new float[vertices.Length];
@@ -902,10 +1058,7 @@ namespace BarPromenade
                 vertex.y += depths[index];
                 vertices[index] = vertex;
             }
-            visual.SetVertices(vertices);
-            visual.SetNormals(normals);
-            visual.RecalculateBounds();
-            beach.AddComponent<CitySandTreading>().Initialize(layout, visual, grounds, depths);
+            return (vertices, normals, grounds, depths);
         }
 
         private static IEnumerator BuildDistrictGroundSteps(
@@ -1026,13 +1179,15 @@ namespace BarPromenade
                     "marking_boxes",
                     plan.CenterMarkingGeometry.Count +
                     plan.CrosswalkMarkingGeometry.Count));
-            subTimer.Restart();
-            yield return CityStreetSurfaceWorldBuilder.BuildSteps("Unified Street Surface", roads, layout, plan,
+            var surface = CityStreetSurfaceWorldBuilder.BuildSteps("Unified Street Surface", roads, layout, plan,
                 include: partition == null ? null : partition.IncludeLowerStreet,
                 incremental: partition != null);
-            CityBuildingEntranceWorldBuilder.Build(roads, layout);
-            ReportBlock("roads_and_river/street_support", subTimer,
+            yield return MeasureRoadSteps("roads_and_river/street_surface", surface,
                 GameLog.Field("patches", plan.SupportPlan.Patches.Count));
+            if (partition != null) yield return new CompositionStep("street_surface", .365f);
+            subTimer.Restart();
+            CityBuildingEntranceWorldBuilder.Build(roads, layout);
+            ReportBlock("roads_and_river/entrances", subTimer);
             if (partition != null) yield return new CompositionStep("street_entrances", .37f);
             subTimer.Restart();
             BuildOrientedSurfaceBoxesIfAny(

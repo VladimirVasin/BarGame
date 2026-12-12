@@ -309,9 +309,10 @@ namespace BarPromenade
 
             descriptor.TryResolveLot(layout, out BuildingLot lot);
             var context = new RecipeContext(layout, descriptor, lot);
-            // The occupied gazebo owns its roof shadows and exact walkable
-            // mesh collision, outside the shadowless decoration batches.
-            if (kind == CityMiscKind.ParkBandstand) return true;
+            // The gazebo owns its roof and walkable mesh. The fountain casting
+            // belongs with the water so the mirror can isolate that renderer.
+            // Its blocking proxy still goes through the ordinary path above.
+            if (kind is CityMiscKind.ParkBandstand or CityMiscKind.ParkFountainAndStatue) return true;
             if (kind == CityMiscKind.ParkChessTables)
             {
                 if (provider == null)

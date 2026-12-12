@@ -4,20 +4,8 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// The park fountain's three water materials.
-    ///
-    /// The basin is the city's shared water shader told the pond's
-    /// old truth: no current, a breathing centimetre of chop, lamps
-    /// allowed to glint because nothing else in the park is still
-    /// enough to hold them. The spout streams and the splash rings
-    /// they land in share one purpose-built scrolling shader — the
-    /// world-XZ water cannot fall — differing only in numbers, and
-    /// they borrow the river's foam sheet because white water is
-    /// white water wherever it happens.
-    ///
-    /// All three register with <see cref="CityWaterResources"/>, so
-    /// night factor and rain intensity reach the fountain with every
-    /// other water in the city.
+    /// Shared water and cast surfaces follow the City weather drive. The small
+    /// church cascade and alpine spring retain the original scrolling stream.
     /// </summary>
     internal static class CityFountainWaterResources
     {
@@ -125,6 +113,57 @@ namespace BarPromenade
         private static Material basinMaterial;
         private static Material streamMaterial;
         private static Material splashMaterial;
+        private static Material masonryMaterial;
+        private static Material jetsMaterial;
+        private static Shader warmedCasting;
+
+        // The first cubemap face forces synchronous compilation of this one
+        // forward pass. Prime it under the City transition, before streaming.
+        internal static void WarmCasting()
+        {
+            if (warmedCasting != null ||
+                SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            var shader = Shader.Find("Bar Promenade/City Park Masonry");
+            if (shader == null || !shader.isSupported) return;
+            var variants = new ShaderVariantCollection();
+            try
+            {
+                var pass = new ShaderVariantCollection.ShaderVariant(shader,
+                    UnityEngine.Rendering.PassType.ScriptableRenderPipeline, "FOG_EXP2");
+                if (!variants.Add(pass)) return;
+                variants.WarmUp();
+                warmedCasting = shader;
+            }
+            finally { UnityEngine.Object.Destroy(variants); }
+        }
+
+        public static Material MasonryMaterial
+        {
+            get
+            {
+                if (masonryMaterial == null)
+                {
+                    masonryMaterial = CreateMaterial("Bar Promenade/City Park Masonry", "Park Fountain Casting");
+                    masonryMaterial.SetTexture("_BaseMap", CityParkSurfaceAppearance.GetTexture(CityParkSurfaceKind.Stone));
+                    masonryMaterial.SetTexture("_SceneMaterialResponse", LoadSheet("Textures/SurfaceResponse/CityParkStoneResponse"));
+                    CityWaterResources.Register(masonryMaterial);
+                }
+                return masonryMaterial;
+            }
+        }
+
+        public static Material JetsMaterial
+        {
+            get
+            {
+                if (jetsMaterial == null)
+                {
+                    jetsMaterial = CreateMaterial("Bar Promenade/City Park Fountain Jets", "Park Fountain Jets");
+                    CityWaterResources.Register(jetsMaterial);
+                }
+                return jetsMaterial;
+            }
+        }
 
         public static Material BasinMaterial
         {
@@ -218,7 +257,7 @@ namespace BarPromenade
             material.SetFloat(
                 ReflectionStrengthId,
                 ReflectionStrength);
-            // A basin has splash rings, not the river's shoreline foam.
+            material.SetFloat("_ParkBasin", 1f);
             // A small filtered reflection keeps rippled stone/tree edges stable.
             material.SetFloat(EdgeFoamStrengthId, 0f);
             material.SetFloat(ReflectionBlurId, .65f);
@@ -267,9 +306,12 @@ namespace BarPromenade
             RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
+            warmedCasting = null;
             Release(ref basinMaterial);
             Release(ref streamMaterial);
             Release(ref splashMaterial);
+            Release(ref masonryMaterial);
+            Release(ref jetsMaterial);
         }
 
         private static void Release(ref Material material)

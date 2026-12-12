@@ -9,22 +9,14 @@ namespace BarPromenade
     /// Draws the water either side of the road's culvert, and the pour out of
     /// the bore itself.
     ///
-    /// The bore was a dark cylinder. That was honest while there was no water
-    /// on this mountain - "the bore is a hole, not a material", as the road's
-    /// own builder puts it - but the road has carried a `CulvertWater` sound
-    /// anchor beside it the whole time, and a sound with nothing making it is
-    /// the one thing a player notices without being able to say why. The
-    /// cylinder stays; a pour now comes out of it.
+    /// Water follows the same centreline and channel depth as the terrain.
     /// </summary>
     internal static class MountainRoadBrookBuilder
     {
         public const string RootName = "Mountain Road Water";
 
         private const int WaterCrossSteps = 4;
-        private const int BedCrossSteps = 3;
-        private const float BedOverhang = 0.20f;
-        private const float SplashThickness = 0.02f;
-        private const float FallThickness = 0.06f;
+        private const int BedCrossSteps = 8;
 
         /// <summary>Wet channel stone: the road's own layered rock, dark.
         /// </summary>
@@ -40,7 +32,7 @@ namespace BarPromenade
                 return null;
             }
 
-            MountainRoadBrookPlan brook = MountainRoadBrookPlanner.Create(plan);
+            MountainRoadBrookPlan brook = plan.Brook;
             var root = new GameObject(RootName);
             root.transform.SetParent(parent, false);
 
@@ -69,7 +61,6 @@ namespace BarPromenade
             var bedCentres = new List<Vector3>(samples.Count);
             var waterCentres = new List<Vector3>(samples.Count);
             var rights = new List<Vector3>(samples.Count);
-            var bedHalfWidths = new List<float>(samples.Count);
             var waterHalfWidths = new List<float>(samples.Count);
 
             for (int index = 0; index < samples.Count; index++)
@@ -80,7 +71,6 @@ namespace BarPromenade
                     sample.Position - Vector3.up * sample.BedDepth);
                 rights.Add(sample.Right);
                 waterHalfWidths.Add(sample.HalfWidth);
-                bedHalfWidths.Add(sample.HalfWidth + BedOverhang);
             }
 
             // The bed first and always: the water shader composites against
@@ -90,7 +80,7 @@ namespace BarPromenade
                 parent,
                 bedCentres,
                 rights,
-                bedHalfWidths,
+                waterHalfWidths,
                 BedCrossSteps);
             MountainRoadSurfaceAppearance.Apply(
                 bed.GetComponent<Renderer>(),
@@ -122,35 +112,50 @@ namespace BarPromenade
             Transform parent,
             MountainRoadBrookPlan brook)
         {
-            float fall = Mathf.Max(
-                0.10f,
-                brook.Bore.y - brook.OutletMouth.y);
-            var column = RuntimePrimitiveFactory.CreateMaterialBox(
-                "Culvert Pour",
-                parent,
-                brook.Bore - Vector3.up * (fall * 0.5f),
-                new Vector3(
-                    brook.BoreRadius * 1.7f,
-                    fall,
-                    FallThickness),
-                AlpineSpringWaterResources.FallMaterial,
-                false);
-            ConfigureWaterRenderer(column);
+            Vector3 flow = Vector3.ProjectOnPlane(brook.OutletMouth - brook.InletMouth, Vector3.up).normalized;
+            Vector3 right = Vector3.Cross(Vector3.up, flow);
+            Vector3 lip = brook.Bore - Vector3.up * (brook.BoreRadius * .66f);
+            Vector3 impact = brook.Outlet[0].Position + flow * .36f;
+            // A short free fall from the lower part of the pipe. Widen the
+            // receiving ring along the current, keeping it within the bed.
+            const int segments = 12;
+            Create("Culvert Pour", 6, AlpineSpringWaterResources.FallMaterial, (t, x, z) =>
+                lip + flow * (.34f * t - .085f + z * .068f) + right * (x * (.205f - .046f * t)) +
+                Vector3.up * (.038f - (lip.y - impact.y + .065f) * t * t));
+            Create("Culvert Splash", 3, AlpineSpringWaterResources.SplashMaterial, (t, x, z) =>
+                impact + (right * (x * .32f) + flow * (z * .28f)) * (.32f + .68f * t) +
+                Vector3.up * (.025f - .04f * Mathf.Abs(2f * t - 1f)));
 
-            var ring = RuntimePrimitiveFactory.CreateMaterialBox(
-                "Culvert Splash",
-                parent,
-                new Vector3(
-                    brook.Bore.x,
-                    brook.OutletMouth.y + 0.015f,
-                    brook.Bore.z),
-                new Vector3(
-                    brook.BoreRadius * 3.6f,
-                    SplashThickness,
-                    brook.BoreRadius * 3.6f),
-                AlpineSpringWaterResources.SplashMaterial,
-                false);
-            ConfigureWaterRenderer(ring);
+            void Create(string name, int rows, Material material, System.Func<float, float, float, Vector3> point)
+            {
+                var vertices = new Vector3[rows * segments];
+                var uv = new Vector2[vertices.Length];
+                var triangles = new int[6 * (rows - 1) * segments];
+                int cursor = 0;
+                for (int row = 0; row < rows; row++)
+                for (int i = 0; i < segments; i++)
+                {
+                    float angle = i * (2f * Mathf.PI / segments);
+                    int j = row * segments + i, next = row * segments + (i + 1) % segments;
+                    float t = row / (float)(rows - 1);
+                    uv[j] = new Vector2(t, 0f);
+                    vertices[j] = point(t, Mathf.Cos(angle), Mathf.Sin(angle));
+                    if (row == 0) continue;
+                    triangles[cursor++] = j - segments; triangles[cursor++] = next; triangles[cursor++] = j;
+                    triangles[cursor++] = j - segments; triangles[cursor++] = next - segments; triangles[cursor++] = next;
+                }
+                var water = new GameObject(name);
+                water.transform.SetParent(parent, false);
+                var mesh = new Mesh { name = name, vertices = vertices, triangles = triangles, uv = uv };
+                water.AddComponent<MeshFilter>().sharedMesh = mesh;
+                water.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(mesh);
+                var renderer = water.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = material;
+                var properties = new MaterialPropertyBlock();
+                properties.SetFloat("_FollowAmbient", 1f);
+                renderer.SetPropertyBlock(properties);
+                ConfigureWaterRenderer(water);
+            }
         }
 
         private static GameObject CreateGroundRibbon(
@@ -176,11 +181,13 @@ namespace BarPromenade
                     : right.normalized;
                 for (int step = 0; step < across; step++)
                 {
-                    float side = Mathf.Lerp(
-                        -halfWidths[index],
-                        halfWidths[index],
-                        step / (float)(across - 1));
-                    Vector3 point = centres[index] + right * side;
+                    int band = Mathf.Abs(step - across / 2);
+                    float width = halfWidths[index];
+                    float radius = band == 0 ? 0f : band == 1 ? width * .8f :
+                        band == 2 ? width + .04f : band == 3 ? width + .24f : width + .78f;
+                    float rise = band == 0 ? 0f : band == 1 ? .025f :
+                        band == 2 ? .126f : band == 3 ? .173f : -.54f;
+                    Vector3 point = centres[index] + right * (step < across / 2 ? -radius : radius) + Vector3.up * rise;
                     int vertex = index * across + step;
                     vertices[vertex] = point;
                     uvs[vertex] = new Vector2(point.x, point.z);

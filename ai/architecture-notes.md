@@ -990,8 +990,8 @@
   albedo/mean smoothness; one cached material. One physical 48 m Road chunk: scoped shader/
   COLOR 0.93–1; silhouette/UV/ground/wind stay. Pistol Slide__Steel corner normals
   blend 35% toward weighted normals on existing bevels; geometry/UV/anchors stay.
-  CityRiverWater defaults foam=1/blur=0; basin 0/0.65 stays foam-free. Existing
-  fountain/puddle 128 cubes use Trilinear/mips generated only after rare captures.
+  CityRiverWater defaults foam=1/blur=0. Basin 0/0.65 stays foam-free.
+  The 128 px fountain cube uses trilinear filtering and mips after capture.
   No new cubes/frequency/sky/caustics/Lights or canon exception. Story §16/§21,
   nine art §16 checks apply; costs unmeasured.
 - **Accepted exception 2026-10-21, bounded lighting polish — explicit user decision:**
@@ -2626,17 +2626,19 @@
   callers. Both ride skips respect pause, modal ownership and scene
   transitions.
 - **Current — Staged area composition (2026-09-06, extended 2026-09-14 and 2026-11-16):**
-  City, Mountain Road, Alpine Village and Home register build iterators under
-  cover. Standalone loads drain them. Door black uses 250 ms between stage
-  yields and the bar uses 8 ms. After the first menu frame the shared Home/City
-  plans start from authored inputs snapshotted on the main thread. During play,
-  direct exits receive background plans and models. City preparation can
-  continue across gameplay. `AreaAssetWarmup` requests one asset at a time and
-  releases references outside the active scope. A confirmed destination takes
-  precedence. The active layout key has one owner until joined. Covered builds
-  yield for a matching plan and use ordinary planning on failure. The driver
-  holds tempo, listener pause and `renderFrameInterval` 4 during construction.
-  Water cubemaps wait for the composed world.
+  City, Mountain Road, Alpine Village and Home stage builds under cover.
+  Standalone loads drain iterators. Between yields, door black budgets 250 ms
+  and the bar 8 ms. After the first menu frame, Home/City planning uses a
+  main-thread snapshot. Exit plans and models warm during play.
+  `AreaAssetWarmup` loads one asset at a time, drops out-of-scope references
+  and prioritizes confirmed destinations. On entry from MainMenu to City the
+  loading screen covers cleanup before neighbour loads start. One owner holds
+  each layout key until joined.
+  Covered builds await matching plans and replan on failure. The driver holds
+  tempo, listener pause and `renderFrameInterval` 4 during construction.
+  Park fountain (`2026-12-12`) captures one face per frame in view +12 m,
+  resuming short cuts. A 6 m camera sees only bronze on layer 25. Rim lenses
+  use basin axes (FBX up −Z). No church water or extra lights.
 - **Current — Transition/resource ownership (2026-09-06):** Both transition
   services release held scene activation on disable/destruction. Ordinary
   transitions drive nested routines through one exception/cleanup boundary.
@@ -2658,8 +2660,8 @@
   guard diagnostics are boundary snapshots, outside recurring sampling.
   Wardrobe sole queries index the existing renderer lists, removing interface
   enumerators without caching poses or changing bake/probe/tick cadence.
-  Foot-bake scopes retain their meaning. `reflectionCalls`/`reflectionMsPerFrame`
-  cover City fountain work only. Warehouse probe submit/poll CPU, completion/
+  `reflectionCalls`/`reflectionMsPerFrame` track City fountain faces.
+  Warehouse probe submit/poll CPU, completion/
   failure/cancellation/timeout totals and asynchronous wall latency are separate;
   a completion can span a start before the window. First/refresh whole-frame GPU
   windows include the scene and delayed timing boundaries, not isolated probe cost.
@@ -3603,11 +3605,10 @@
   night-gated "Promenade Lamp Glow" batch.
 - **Accepted — Puddles are the fourth water, and wetness is a material
   uniform:** The gutter puddles left the wet-surface MPB registry and
-  became a `CityRiverWater` material (`CityPuddleWaterResources`, the
-  fountain-basin recipe: flow zero, facets zero so the mirror holds,
-  refraction zero, `_FoamDistance 0.002` pinned *below* the planner's
-  3 mm standing depth because edge foam at that scale whitewashes the
-  whole patch). Water carries no property blocks — that rule predates
+  became a `CityRiverWater` material. `CityPuddleWaterResources` sets
+  flow direction, facets and refraction to zero. `_FoamDistance 0.002`
+  stays below the 5 mm film so foam cannot whiten the whole patch.
+  Water carries no property blocks — that rule predates
   puddles — so drying could not ride the MPB path: the shader gained
   `_SurfaceWetness`, a whole-material uniform pushed through
   `CityWaterResources.SetSurfaceWetness` from `CityWetSurfaceRegistry`'s
@@ -3634,11 +3635,10 @@
   for a level skin (±3 mm at centre and corners) and skip the fringe
   yards, which are terrain without a readable height model; and
   `DepthFadeDistance` is `12 mm`, so the 5 mm body reads a third to a
-  half dark instead of 98% road. All
-  patches share one combined mesh, one material and one
-  `CityFountainReflectionController` cubemap hung over the road-network
-  centre — an envmap has no parallax, so one probe serves every puddle
-  exactly as it serves the fountain.
+  half dark. User decision `2026-12-12` keeps one mesh and material.
+  Zero `_ReflectionStrength` selects `SceneWaterReflection` per pixel.
+  Outside active City regions or with reflections off, glints and ripples
+  remain. Only the fountain owns a water camera.
 - **Accepted — Fixed lamps own their halos; realtime spots carry light
   alone:** An emissive lens is a couple of pixels the ExpSquared fog
   swallows by ~25-30 m, so every fixed lamp builds its own `CityLightHalo`.

@@ -27,6 +27,7 @@ Shader "Bar Promenade/City Fountain Stream"
         _AcrossTiling("Across Metres Per Tile", Float) = 0.9
         _AlongTiling("Along Metres Per Tile", Float) = 1.3
         _PlanarScroll("Planar Scroll", Range(0, 1)) = 0
+        [HideInInspector] _FollowAmbient("Follow sky", Float) = 0
     }
 
     SubShader
@@ -68,6 +69,7 @@ Shader "Bar Promenade/City Fountain Stream"
                 float _AcrossTiling;
                 float _AlongTiling;
                 half _PlanarScroll;
+                half _FollowAmbient;
             CBUFFER_END
 
             TEXTURE2D(_FoamMap);
@@ -76,6 +78,7 @@ Shader "Bar Promenade/City Fountain Stream"
             struct Attributes
             {
                 float4 positionOS : POSITION;
+                float2 uv : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -83,6 +86,7 @@ Shader "Bar Promenade/City Fountain Stream"
             {
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
+                half4 fill : TEXCOORD1;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -95,6 +99,12 @@ Shader "Bar Promenade/City Fountain Stream"
                     input.positionOS.xyz);
                 output.positionCS = TransformWorldToHClip(
                     output.positionWS);
+                // Only the unlit culvert follows the sky. Its impact ring
+                // tapers to zero on both submerged edges.
+                half3 sky = saturate(unity_AmbientSky.rgb);
+                output.fill.rgb = lerp(half3(1, 1, 1), lerp(sky, sqrt(sky), .35h), _FollowAmbient);
+                output.fill.a = lerp(1.0h, saturate(1.0h - abs(2.0h * input.uv.x - 1.0h)),
+                    _FollowAmbient * _PlanarScroll);
                 return output;
             }
 
@@ -131,11 +141,13 @@ Shader "Bar Promenade/City Fountain Stream"
                     _StreamColor.rgb,
                     _LaceColor.rgb,
                     mask) * night;
+                color *= input.fill.rgb;
                 half alpha = saturate(
                     _StreamColor.a +
                     mask * (1.0h - _StreamColor.a) +
                     _RainIntensity * 0.08h);
-                return half4(color, alpha);
+                half foam = lerp(1.0h, mask * input.fill.a, _FollowAmbient * _PlanarScroll);
+                return half4(color, alpha * foam);
             }
             ENDHLSL
         }

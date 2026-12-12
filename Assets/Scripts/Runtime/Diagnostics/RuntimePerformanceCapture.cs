@@ -638,7 +638,7 @@ namespace BarPromenade
             "absent optional markers are not subtracted or inferred. CPU counters are per-frame inclusive deltas after setup/warmup; " +
             "stages and NPC timers overlap combat total and must not be summed. NPC animation covers shared sampling; " +
             "composition/snapshot cover generic and zombie paths, not every special composition. Changed NPC slots omit an incomplete frame. " +
-            "reflectionCalls/reflectionMsPerFrame are City fountain work only, never warehouse probes. Warehouse submit/poll are CPU work; " +
+            "reflectionCalls/reflectionMsPerFrame measure City fountain face renders. Warehouse submit/poll measure CPU work. " +
             "probe latency is completed wall time and can include a start before the measured window. Secondary motion snapshots are " +
             "process-cumulative boundaries in Stopwatch ticks; their difference includes only the captured window. " +
             "sampleCapacity is fixed at min(MaximumSamples, ceil(requestedSeconds*1000)+2); a full buffer ends as sample_limit. " +

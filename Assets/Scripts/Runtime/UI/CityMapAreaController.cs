@@ -412,8 +412,28 @@ namespace BarPromenade
 
         private IEnumerator WarmAreasWhenIdle()
         {
-            yield return new WaitForSecondsRealtime(IdleAreaWarmDelaySeconds);
-            EnsureAreasConfigured();
+            double earliest = Time.realtimeSinceStartupAsDouble + IdleAreaWarmDelaySeconds;
+            // DestinationReady prunes non-neighbour plans. The City map also
+            // needs the village, even though the road is the only direct exit.
+            while (deferredAreaConfiguration != null)
+            {
+                if (!SceneTransitionService.IsTransitioning && !AreaTravelService.IsTraveling)
+                {
+                    bool ready = CityLayoutCache.PrimeForeignAreaPlans(Layout.Seed);
+                    double delay = earliest - Time.realtimeSinceStartupAsDouble;
+                    if (delay > 0)
+                    {
+                        yield return new WaitForSecondsRealtime((float)delay);
+                        continue;
+                    }
+                    if (ready)
+                    {
+                        EnsureAreasConfigured();
+                        yield break;
+                    }
+                }
+                yield return null;
+            }
         }
 
         private void EnsureAreasConfigured()

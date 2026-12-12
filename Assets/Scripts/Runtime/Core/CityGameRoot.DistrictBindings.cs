@@ -13,9 +13,6 @@ namespace BarPromenade
         {
             var world = district.World;
             Transform owner = district.Root;
-            // Several existing local binders resolve this district's authored dock through World.
-            CityWorldResult before = World;
-            World = world;
             CityLaundryController laundry = world.Root.GetComponentInChildren<CityLaundryController>();
             if (laundry != null) laundry.PresentationObserver = Player.GameObject.transform;
             CityDogParkController dogPark = world.Root.GetComponentInChildren<CityDogParkController>();
@@ -73,6 +70,7 @@ namespace BarPromenade
                 // The drying yard's three authored grandmothers: two beat
                 // the hung carpets at the rack, one smokes apart watching.
                 // Staged NPCs outside the pedestrian pool, like the rider.
+                yield return new CompositionStep("district_population_rider", .842f);
                 DryingYardBabushkas = DryingYardBabushkaFactory.Create(
                     owner,
                     DryingYardBabushkaPlan.Create(Layout));
@@ -80,6 +78,7 @@ namespace BarPromenade
                 // bodies reuse only unlimited generic pedestrian archetypes and
                 // remain outside both the roaming pool and the unique staged-NPC
                 // providers; the fringe yards carry no resident layer.
+                yield return new CompositionStep("district_population_drying", .846f);
                 CourtyardResidents = CityCourtyardResidentFactory.Create(
                     owner,
                     CityCourtyardResidentPlan.Create(
@@ -97,11 +96,12 @@ namespace BarPromenade
                 // tableau and its player-sensitive scale are never instantiated.
                 WeighbridgeAttendants = System.Array.Empty<WeighbridgeAttendantPresentation>();
                 WeighbridgeNeedle = null;
-                Cannery = CityCanneryController.Build(owner, Layout,
-                    world.Root.GetComponentInChildren<CityPortController>(), Player.GameObject.transform);
-                World = before;
-                yield return new CompositionStep("district_population", .89f);
-                World = world;
+                yield return new CompositionStep("district_population_yards", .85f);
+                var port = world.Root.GetComponentInChildren<CityPortController>();
+                foreach (var step in CityCanneryController.BuildSteps(owner, Layout, port,
+                    Player.GameObject.transform, value => Cannery = value, world))
+                    yield return step;
+                yield return new CompositionStep("district_population_cannery", .88f);
                 // The cemetery's one scripted visitor: while the hero is
                 // near the grounds a mourner spawns out of sight, walks
                 // through the gate to a deterministic random grave, lays
@@ -149,11 +149,9 @@ namespace BarPromenade
                     SeacoastFishermanPlan.Create(world.SeacoastPlan),
                     GameSessionState.CitySeed);
                 bool arrivingByCar = IsReturningByCar(hasAreaArrival, areaArrivalToken);
-                BuildLastRouteCar(Camera, arrivingByCar, hasTunnelTravel, tunnelTravelPlan, owner);
-                BuildLastRouteRide(arrivingByCar, hasTunnelTravel, tunnelTravelPlan, owner);
-                World = before;
-                yield return new CompositionStep("district_population", .89f);
-                World = world;
+                BuildLastRouteCar(Camera, arrivingByCar, hasTunnelTravel, tunnelTravelPlan, owner, world);
+                BuildLastRouteRide(arrivingByCar, hasTunnelTravel, tunnelTravelPlan, owner, world);
+                yield return new CompositionStep("district_population_coast", .89f);
                 // The park kept a place for company and two men still keep
                 // it: an old player at each of the two chess tables, on
                 // seats that are each other's rotated 180 degrees about the
@@ -217,9 +215,7 @@ namespace BarPromenade
             district.Sounds = district.Ridge ? CitySoundscapeAnchorPlanner.CreateRidge(Layout)
                 : CitySoundscapeAnchorPlanner.Create(Layout, world.DecorationPlan, districtPlan == null);
 
-            World = before;
             yield return new CompositionStep("district_interactions", .92f);
-            World = world;
             // Every authored seat is sittable in the bus ride's seated
             // pose: the bar-side yard bench faces the dead tree, ordinary
             // park benches face their own paths, point-of-interest and
@@ -253,7 +249,7 @@ namespace BarPromenade
                 benchPlans,
                 Player,
                 Camera);
-            if (!district.Ridge) InstallChurchGardenPot();
+            if (!district.Ridge) InstallChurchGardenPot(world);
             // Life simulation: every now and then a walker near a free
             // bench sits down for a while and moves on.
             // Fair seats stay available to the hero; background walkers
@@ -271,9 +267,7 @@ namespace BarPromenade
             {
                 var planning = System.Threading.Tasks.Task.Run(() =>
                     CityBenchRestPlanner.Create(restBenchPlans, PedestrianPlan, world.ResidentialCourtyards));
-                World = before;
                 yield return planning;
-                World = world;
                 restPlan = planning.GetAwaiter().GetResult();
             }
             district.BenchRests = CityBenchNpcRestController.Create(owner, restPlan, Pedestrians, GameSessionState.CitySeed);
@@ -283,8 +277,10 @@ namespace BarPromenade
 
             if (!district.Ridge)
             {
-                BenchSits = district.BenchSits;
-                BindCafe(owner, Camera, cityFollow, owner);
+                // Only SelectDistrict publishes the new seats. The active
+                // district still owns World and input between these steps.
+                yield return new CompositionStep("district_street_services", .93f);
+                BindCafe(district);
                 EastGuards = CityEastGuardWorldBuilder.Build(owner, world.EastExitPlan,
                     Player.GameObject.transform, Camera, Layout.Seed);
                 // The two men at the barrel and the sleeper under the arch talk
@@ -295,6 +291,7 @@ namespace BarPromenade
                     ArchShelterConversations = CityArchShelterConversationController.Create(
                         world.ArchShelter, Player.GameObject.transform, Camera, Layout.Seed);
                 }
+                yield return new CompositionStep("district_diner_and_guards", .932f);
                 // Every act of the gravedigger's job is now a piece of
                 // work rather than a press. Raised here rather than beside
                 // the jobs themselves because it takes the Camera down onto
@@ -328,6 +325,7 @@ namespace BarPromenade
                     Player.GameObject.transform,
                     Camera,
                     GameSessionState.CitySeed);
+                yield return new CompositionStep("district_grave_work", .934f);
                 // And the rest of the species: up to eight triggerless
                 // pairs on the open city's planned roosts, always already
                 // perched — nothing about them is an event. Raised right
@@ -339,17 +337,19 @@ namespace BarPromenade
                 // with no work controller at all. The ground is the one the
                 // arrival already built: it is a function of the layout, and
                 // the map takes the same instance below.
+                IReadOnlyList<RavenRoostDescriptor> roosts = null;
+                foreach (var step in CityRavenRoostPlanner.CreateSteps(Layout, world, arrivalGround,
+                    GameSessionState.CitySeed, value => roosts = value))
+                    yield return step;
+                yield return new CompositionStep("district_roost_plan", .935f);
                 CityRavenRoosts = RavenRoostController.Create(
                     owner,
-                    CityRavenRoostPlanner.Create(
-                        Layout,
-                        World,
-                        arrivalGround,
-                        GameSessionState.CitySeed),
+                    roosts,
                     RavenRoostSettings.City,
                     Player.GameObject.transform,
                     () => GraveWork != null && GraveWork.IsActive,
                     GameSessionState.CitySeed);
+                yield return new CompositionStep("district_roosts", .936f);
                 // The argument at the chess set. Null when the layout grew
                 // no park: there is then nobody to have it with.
                 ParkQuarrel = CityParkQuarrelController.Create(
@@ -381,12 +381,16 @@ namespace BarPromenade
                     ParkQuarrel,
                     GameSessionState.CitySeed, RestoreParkMatch);
                 DebugWindow.BindCannery(Cannery);
+                yield return new CompositionStep("district_board_games", .938f);
             }
-            var pigeonKeeper = world.Root.GetComponentInChildren<CityPigeonKeeper>(true);
-            if (pigeonKeeper != null)
-                pigeonKeeper.gameObject.AddComponent<CityPigeonKeeperSpeech>().Initialize(pigeonKeeper, SpeechBubbles);
+            if (district.Ridge || districtPlan == null)
+            {
+                var pigeonKeeper = world.Root.GetComponentInChildren<CityPigeonKeeper>(true);
+                if (pigeonKeeper != null)
+                    pigeonKeeper.gameObject.AddComponent<CityPigeonKeeperSpeech>().Initialize(pigeonKeeper, SpeechBubbles);
 
-            BindRidgeInteractions(world.RidgeRoot ?? world.Root);
+                BindRidgeInteractions(world.RidgeRoot ?? world.Root);
+            }
             world.Root.GetComponentInChildren<CityCoastalGrassWind>(true)?.Initialize(Weather, Player.GameObject.transform);
             world.Root.GetComponent<CityWindField>()?.BindWeather(Weather);
             world.Root.GetComponentInChildren<CityGrassField>(true)?.Initialize(Player.GameObject.transform, Pedestrians, Camera);
@@ -401,7 +405,6 @@ namespace BarPromenade
             foreach (var terraceAnchors in world.Root.GetComponentsInChildren<CityTerraceWorldAnchors>())
                 if (terraceAnchors.RainShelter != null) rainShelters.Add(terraceAnchors.RainShelter);
 
-            district.Shelters = rainShelters;
             if (!district.Ridge)
             {
                 var ferryman = LastRouteCar != null ? LastRouteCar.GetComponentInParent<LastRouteCarDriver>() : null;
@@ -410,10 +413,12 @@ namespace BarPromenade
                 Pedestrians.ConfigureVehicleTraffic(Bus, Cannery, ferryman, AmbientTraffic);
                 Rain.Contacts?.BindFerryman(LastRouteCar != null ? LastRouteCar.transform : null);
             }
-            World = before;
             yield return new CompositionStep("district_local_services", .94f);
             district.Stops = districtPlan == null ? BusStops :
                 CityBusStopWorldBuilder.Build(owner, BusPlans, stop => districtPlan.IsRidge(stop.ShelterPosition) == district.Ridge);
+            CityBusStopWorldBuilder.AddRainShelters(district.Stops, rainShelters);
+            district.Shelters = rainShelters;
+            district.DripEdges = owner.GetComponentsInChildren<CityRainDripEdge>(true);
             yield return new CompositionStep("district_stop_models", .95f);
             var lowLampAnchors = new List<Transform>(world.RiverQuayLampAnchors);
             if (world.Fair != null) lowLampAnchors.AddRange(world.Fair.LampAnchors);
@@ -441,7 +446,6 @@ namespace BarPromenade
                 () => districtPlan == null || activeDistrict == district, districtPlan != null);
             if (districtPlan != null) DayNight.SetDistrictNight(district.Ridge, district.Night);
             else DayNight.ApplyCurrentTime(true);
-            World = before;
         }
     }
 }

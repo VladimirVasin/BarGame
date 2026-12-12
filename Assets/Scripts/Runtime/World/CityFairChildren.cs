@@ -51,6 +51,14 @@ namespace BarPromenade
         public static CityFairChildren Build(Transform parent, CityFairPlan fair)
         {
             if (fair == null || !fair.IsEnabled) throw new ArgumentException("Children require the grounded fair.", nameof(fair));
+            CityFairChildren children = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, fair, value => children = value).GetEnumerator());
+            return children;
+        }
+
+        internal static System.Collections.Generic.IEnumerable<CompositionStep> BuildSteps(Transform parent,
+            CityFairPlan fair, Action<CityFairChildren> completed)
+        {
             var host = new GameObject("Fair Children");
             host.transform.SetParent(parent, false);
             var result = host.AddComponent<CityFairChildren>();
@@ -60,6 +68,7 @@ namespace BarPromenade
             foreach (MeshFilter mesh in result.table.GetComponentsInChildren<MeshFilter>(true))
                 if (mesh.sharedMesh != null) mesh.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh.sharedMesh;
             result.car = CityFairChildAssetProvider.CreateProp("WoodenCar", host.transform).transform;
+            result.car.gameObject.SetActive(false);
             result.carGrip = result.car.InverseTransformPoint(CityFairChildAssetProvider.FindPart(result.car.gameObject, "SOCKET_Grip").position);
             result.wheels = new Transform[4];
             result.wheelRest = new Quaternion[4];
@@ -95,10 +104,13 @@ namespace BarPromenade
                 body.center = Vector3.up * .65f;
                 result.visitors[i] = new Visitor { Route = routes[i], Body = body,
                     Facing = i == 0 ? Vector3.left : Vector3.forward };
+                actor.SetActive(false);
+                yield return new CompositionStep("fair_child_rig", .8575f);
             }
             result.initialized = true;
             result.Restart();
-            return result;
+            result.car.gameObject.SetActive(true);
+            completed(result);
         }
 
         internal void Restart()

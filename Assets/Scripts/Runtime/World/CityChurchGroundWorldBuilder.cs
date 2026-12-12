@@ -34,10 +34,20 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(layout));
             }
 
+            GameObject result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, layout, boundaryApertures,
+                value => result = value).GetEnumerator());
+            return result;
+        }
+
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent, CityLayout layout,
+            IReadOnlyList<Rect> boundaryApertures, Action<GameObject> completed)
+        {
             CityChurchPlan church = CityChurchPlanner.Create(layout);
             if (church == null)
             {
-                return null;
+                completed(null);
+                yield break;
             }
 
             GameObject ground = CityTerrainSurfaceWorldBuilder.Build(
@@ -54,14 +64,16 @@ namespace BarPromenade
                 CityParkSurfaceKind.Lawn,
                 GardenGrass);
             CloseTerrainSkirt(ground, layout, church.Grounds);
+            yield return new CompositionStep("fringe_ground_support", .141f);
             ReplaceGrassUnderPaving(ground, layout, church);
+            yield return new CompositionStep("fringe_ground_paving", .142f);
             FootstepGround.Stamp(ground, FootstepGroundKind.Grass);
             BuildFence(ground.transform,
                 CityChurchGroundPlan.CreateFenceSpans(
                     layout,
                     church,
                     boundaryApertures));
-            return ground;
+            completed(ground);
         }
 
         private static void ReplaceGrassUnderPaving(
@@ -106,11 +118,11 @@ namespace BarPromenade
         private static void AppendTerrainSkirt(
             Mesh mesh, CityLayout layout, Rect bounds)
         {
-            var vertices = new List<Vector3>(mesh.vertices);
+            Vector3[] top = mesh.vertices;
+            var vertices = new List<Vector3>(top);
             var normals = new List<Vector3>(mesh.normals);
             var uvs = new List<Vector2>(mesh.uv);
             var triangles = new List<int>(mesh.triangles);
-            Vector3[] top = mesh.vertices;
             float bottom = Mathf.Min(
                 layout.ElevationPlan.MinimumElevation - TerrainBottomDrop,
                 mesh.bounds.min.y - MinimumSlabHeight);

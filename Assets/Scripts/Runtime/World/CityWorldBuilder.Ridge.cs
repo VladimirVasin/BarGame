@@ -8,7 +8,8 @@ namespace BarPromenade
     public static partial class CityWorldBuilder
     {
         private static IEnumerator BuildRidgeSteps(Transform parent, CityLayout layout,
-            CityDistrictStreamingPlan partition, Action<CityWorldResult> completed, CityBankStreaming banks)
+            CityDistrictStreamingPlan partition, Action<CityWorldResult> completed, CityBankStreaming banks,
+            Camera streamingView)
         {
             var root = new GameObject("Generated Ridge").transform;
             root.SetParent(parent, false);
@@ -57,7 +58,7 @@ namespace BarPromenade
             yield return new CompositionStep("ridge_dressing", .88f);
 
             ground.SetGrassContext(layout);
-            yield return ground.FinalizeSurfaceSteps(true, banks);
+            yield return ground.FinalizeSurfaceSteps(true, banks, streamingView);
             ground.BuildSoilTreesAndLeaves(lower: false, ridge: true);
             completed(new CityWorldResult(root.gameObject, home, walkable, shelters, layout, mountain, mountainRoot, railRests));
             yield return new CompositionStep("ridge_complete", 1f);

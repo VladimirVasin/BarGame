@@ -634,6 +634,9 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator LeavingTheBar_BuildsTheCityOverSeveralFramesBehindTheBlack()
         {
             GameSessionState.BeginNewGame();
+            GameSessionState.TryStartGameTimeFromWake();
+            GameSessionState.AdvanceGameTime((float)((22 * 60 - GameSessionState.GameTimeOfDayMinutes) /
+                GameTimeState.GameMinutesPerRealSecond));
             GameSessionState.EnterBar("door-path-composition-test");
             yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior, LoadSceneMode.Single);
             BarInteriorRoot bar = null;
@@ -654,6 +657,8 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(operationId, Is.Not.Empty);
 
             int composingFrames = 0;
+            double previousTick = Time.realtimeSinceStartupAsDouble;
+            double coveredPeak = 0d, revealPeak = 0d;
             deadline = Time.realtimeSinceStartup + DeadlineSeconds;
             while (SceneTransitionService.IsTransitioning && Time.realtimeSinceStartup < deadline)
             {
@@ -668,6 +673,10 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(AudioListener.pause, Is.True);
                 }
                 yield return null;
+                double now = Time.realtimeSinceStartupAsDouble;
+                if (SceneTransitionService.IsTransitioning) coveredPeak = System.Math.Max(coveredPeak, now - previousTick);
+                else revealPeak = now - previousTick;
+                previousTick = now;
             }
 
             Assert.That(SceneTransitionService.IsTransitioning, Is.False, "The door transition never finished.");
@@ -688,6 +697,18 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(main, Is.Not.Null);
             Assert.That(main.gameObject.scene.name, Is.EqualTo(SceneIds.City),
                 "The door scene's camera must not outlive the Single load.");
+            Assert.That(city.DayNight.CurrentSample.NightFactor, Is.GreaterThan(.95f));
+            int applications = city.DayNight.VisualApplicationCount;
+            for (int i = 0; i < 16; i++)
+            {
+                double now = Time.realtimeSinceStartupAsDouble;
+                revealPeak = System.Math.Max(revealPeak, now - previousTick);
+                previousTick = now;
+                Assert.That(city.DayNight.CurrentSample.NightFactor, Is.GreaterThan(.95f));
+                yield return null;
+            }
+            Debug.Log($"Night bar exit covered peak {coveredPeak * 1000:F2} ms, reveal peak {revealPeak * 1000:F2} ms, " +
+                $"light applications {city.DayNight.VisualApplicationCount - applications}.");
         }
     }
 }

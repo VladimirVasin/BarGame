@@ -115,6 +115,7 @@ namespace BarPromenade
             RefreshPlayerTravel(deltaTime);
             personalSpace.Advance(deltaTime);
             pedestrianIndex.Rebuild(actors);
+            Vector3 playerPosition = player.position;
             Vector3 heroHead = ResolveHeroFocus();
             int day = GameSessionState.GameDayIndex;
             double minute = GameSessionState.GameTimeOfDayMinutes;
@@ -134,7 +135,7 @@ namespace BarPromenade
                 }
                 if (followsResidentSchedule && !visitingKiosk)
                 {
-                    CityResidentLifeSample schedule = residentWorld.Schedule(resident, day, minute);
+                    CityResidentLifeSample schedule = journeys == null ? residentWorld.Schedule(resident, day, minute) : default;
                     // Change goals at schedule boundaries. Public out-and-back
                     // walks reverse only after physically reaching their end.
                     if (journeys != null)
@@ -164,7 +165,7 @@ namespace BarPromenade
                             actor.SetResidentDestination(goal, residentWorld.DistancesTo(goal));
                     }
                 }
-                float squaredDistance = PlanarSquaredDistance(actor.Position, player.position);
+                float squaredDistance = PlanarSquaredDistance(actor.Position, playerPosition);
                 bool ordinaryWalk = (actor.MotionState == CityPedestrianMotionState.Walking ||
                     actor.MotionState == CityPedestrianMotionState.WaitingAtDestination) && !actor.IsPersonalSpaceReacting &&
                     !actor.IsYieldingToVehicle;
@@ -175,14 +176,20 @@ namespace BarPromenade
                 actor.Advance(deltaTime, attentionCandidate: heroHead, vehicleTraffic: vehicleTraffic,
                     holdResidentDestination: holdsKioskPosition, attentionStreet: this);
                 pedestrianIndex.Update(i, actor);
-                squaredDistance = PlanarSquaredDistance(actor.Position, player.position);
+                squaredDistance = PlanarSquaredDistance(actor.Position, playerPosition);
                 // Arrival never makes somebody vanish within view. Distant
                 // excess/finished visits retire under the existing fog contract.
                 bool hidden = squaredDistance >= MinimumConnectedSpawnDistance * MinimumConnectedSpawnDistance;
-                bool indoors = resident >= 0 && actor.IsAtResidentDestination &&
-                    (journeys != null ? IsIndoorDestination(journeys.GetState(resident)) :
-                        !IsPublicResidentActivity(residentWorld.Schedule(resident, day, minute).Activity) &&
-                        residentWorld.Schedule(resident, day, minute).Activity != CityResidentActivity.Leisure);
+                bool indoors = false;
+                if (resident >= 0 && actor.IsAtResidentDestination)
+                {
+                    if (journeys != null) indoors = IsIndoorDestination(journeys.GetState(resident));
+                    else
+                    {
+                        var activity = residentWorld.Schedule(resident, day, minute).Activity;
+                        indoors = !IsPublicResidentActivity(activity) && activity != CityResidentActivity.Leisure;
+                    }
+                }
                 bool activityOwned = actor.IsRouteBound || actor.IsPersonalSpaceReacting || actor.IsYieldingToVehicle ||
                     (actor.MotionState != CityPedestrianMotionState.Walking &&
                      actor.MotionState != CityPedestrianMotionState.WaitingAtDestination &&

@@ -56,6 +56,7 @@ namespace BarPromenade
             public readonly LastRouteFerrymanPresentation Person;
             public readonly Bounds Bounds;
             internal readonly Light[] Beams;
+            internal float EyeDistanceSquared;
             internal readonly LastRouteCarAudio Audio;
             internal readonly LastRouteCarDriveProfile Profile;
             internal readonly CityRoadContact Contact = new();
@@ -636,27 +637,27 @@ namespace BarPromenade
         private void UpdatePresentation(float step)
         {
             Vector3 eye = city.Camera.transform.position;
-            int first = -1, second = -1;
+            int first = -1, second = -1, litPairs = 0;
             float a = float.PositiveInfinity, b = float.PositiveInfinity;
             for (int i = 0; i < Count; i++)
             {
-                float distance = (cars[i].Position - eye).sqrMagnitude;
+                float distance = cars[i].EyeDistanceSquared = (cars[i].Position - eye).sqrMagnitude;
+                if (cars[i].Beams[0].intensity > .01f) litPairs++;
                 if (distance < a) { second = first; b = a; first = i; a = distance; }
                 else if (distance < b) { second = i; b = distance; }
             }
-            int litPairs = 0;
-            for (int i = 0; i < Count; i++) if (cars[i].Beams[0].intensity > .01f) litPairs++;
             for (int i = 0; i < Count; i++)
             {
                 Car car = cars[i];
-                float distance = Vector3.Distance(car.Position, eye);
                 // Preserve authoritative movement and the visible car; only expensive cabin
                 // animation/audio and the nearest two pairs of shadowed beams are gated.
-                bool detail = distance < 64f;
-                car.Person.enabled = detail;
+                bool detail = car.EyeDistanceSquared < 64f * 64f;
+                if (car.Person.enabled != detail) car.Person.enabled = detail;
                 var voices = car.Audio.OwnedSources;
-                for (int voice = 0; voice < voices.Count; voice++) voices[voice].mute = !detail;
-                float target = (i == first || i == second) ? DippedIntensity * Mathf.Clamp01((38f - distance) / 10f) : 0f;
+                for (int voice = 0; voice < voices.Count; voice++)
+                    if (voices[voice].mute == detail) voices[voice].mute = !detail;
+                float target = (i == first || i == second)
+                    ? DippedIntensity * Mathf.Clamp01((38f - Mathf.Sqrt(car.EyeDistanceSquared)) / 10f) : 0f;
                 if (target > 0f && car.Beams[0].intensity <= .01f)
                 {
                     if (litPairs >= 2) target = 0f;
@@ -664,8 +665,10 @@ namespace BarPromenade
                 }
                 foreach (Light beam in car.Beams)
                 {
-                    beam.intensity = Mathf.MoveTowards(beam.intensity, target, step * DippedIntensity * 2f);
-                    beam.enabled = beam.intensity > .01f;
+                    float current = beam.intensity;
+                    float next = Mathf.MoveTowards(current, target, step * DippedIntensity * 2f);
+                    if (next != current) beam.intensity = next;
+                    if (beam.enabled != (next > .01f)) beam.enabled = next > .01f;
                 }
             }
         }

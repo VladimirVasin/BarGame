@@ -19,6 +19,7 @@ namespace BarPromenade
         {
             var basinProperties = new MaterialPropertyBlock();
             basinProperties.SetFloat("_WaveHeight", 0.004f);
+            basinProperties.SetFloat("_ParkBasin", 0f);
             basinProperties.SetFloat("_WaveLength", 0.65f);
             basinProperties.SetFloat("_ReflectionStrength", 0.12f);
             basinProperties.SetFloat("_FlowSpeed", 0.07f);

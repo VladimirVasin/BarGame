@@ -14,7 +14,7 @@ namespace BarPromenade
         private readonly Dictionary<Vector3Int, GameObject>[] visuals = { new(), new() };
         private readonly MeshCollider[,] supports = new MeshCollider[2, 2];
 
-        internal System.Collections.IEnumerator Load(Transform city)
+        internal System.Collections.IEnumerator Load(Transform city, CityLayout layout)
         {
             foreach (bool ridge in new[] { false, true })
             {
@@ -77,6 +77,13 @@ namespace BarPromenade
                             case Finish.Rock:
                                 CityMountainSurfaceAppearance.ApplyPhysicalRidge(renderer, CityMountainBoundaryWorldBuilder.MidRock);
                                 break;
+                            // In the existing archive the unpainted shared lower-city batch
+                            // combines road and footway. Keep the exact contact meshes separate.
+                            case Finish.Tint when !ridge && owners[i] == Shared && tints[i] == Color.white:
+                                RuntimePrimitiveFactory.ApplyWorldUvs(mesh, CityExteriorAppearance.RoadTextureTileSize,
+                                    RuntimeWorldUvMode.XZPlanar, Vector3.zero);
+                                CityExteriorAppearance.ApplyRoadSurface(renderer);
+                                break;
                             default:
                                 RuntimePrimitiveFactory.SetColor(renderer, tints[i]);
                                 break;
@@ -85,6 +92,87 @@ namespace BarPromenade
                     }
                     yield return new CompositionStep("city_distant_surface", .1f);
                 }
+                if (!ridge)
+                {
+                    BuildSkyline(groups[Shared].transform, layout);
+                    yield return new CompositionStep("city_distant_skyline", .1f);
+                }
+            }
+        }
+
+        // The backdrop bake only sees readable meshes. Keep the imported walls behind its
+        // window bands until the lower city takes over, without loading any building prefabs.
+        private static void BuildSkyline(Transform parent, CityLayout layout)
+        {
+            var lots = layout.BuildingMasses;
+            var vertices = new List<Vector3>(lots.Count * 80);
+            var indices = new List<int>(lots.Count * 128);
+            var rim = new Vector3[8];
+            var cap = new Vector3[8];
+            foreach (BuildingLot lot in lots)
+            {
+                if (!lot.IsOrdinaryBuilding) continue;
+                var pose = CityBuildingPrototypePlacement.ResolveExpectedCityPose(lot);
+                foreach (var part in CityBuildingAssetProvider.GetSilhouetteBounds(lot.District, lot.BuildingVariant))
+                {
+                    var center = pose.TransformPoint(part.center);
+                    float top = center.y + part.extents.y;
+                    float bottom = center.y - part.extents.y - (part.min.y < .1f ? .8f : 0f);
+                    float bevel = Mathf.Min(.16f, Mathf.Min(part.extents.x, part.extents.z) * .25f);
+                    var right = pose.Rotation * Vector3.right;
+                    var forward = pose.Rotation * Vector3.forward;
+                    center.y = top - bevel;
+                    for (int corner = 0; corner < 4; corner++)
+                    {
+                        var x = corner == 0 || corner == 3 ? -right : right;
+                        var z = corner < 2 ? -forward : forward;
+                        var edge = center + x * part.extents.x + z * part.extents.z;
+                        int k = corner * 2;
+                        rim[k] = edge - (corner % 2 == 0 ? z : x) * bevel;
+                        rim[k + 1] = edge - (corner % 2 == 0 ? x : z) * bevel;
+                        var inset = (Vector3.up - x - z) * bevel;
+                        cap[k] = rim[k] + inset;
+                        cap[k + 1] = rim[k + 1] + inset;
+                    }
+                    var down = Vector3.down * (center.y - bottom);
+                    for (int i = 0; i < rim.Length; i++)
+                    {
+                        int j = (i + 1) % rim.Length;
+                        Quad(rim[i] + down, rim[i], rim[j], rim[j] + down);
+                        Quad(rim[i], cap[i], cap[j], rim[j]);
+                    }
+                    int start = vertices.Count;
+                    vertices.AddRange(cap);
+                    for (int i = 2; i < cap.Length; i++)
+                    {
+                        indices.Add(start); indices.Add(start + i); indices.Add(start + i - 1);
+                    }
+                }
+            }
+            if (vertices.Count == 0) return;
+            var host = new GameObject("Distant building masses");
+            host.transform.SetParent(parent, false);
+            var mesh = new Mesh { name = host.name };
+            host.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(mesh);
+            if (vertices.Count > ushort.MaxValue) mesh.indexFormat = IndexFormat.UInt32;
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(indices, 0);
+            mesh.RecalculateNormals();
+            const CityFringeYardSurfaceKind masonry = CityFringeYardSurfaceKind.Masonry;
+            RuntimePrimitiveFactory.ApplyWorldUvs(mesh, CityFringeYardSurfaceAppearance.GetRecipe(masonry).MetersPerTile,
+                RuntimeWorldUvMode.BoxProjected, Vector3.zero);
+            mesh.UploadMeshData(true);
+            host.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = host.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            CityFringeYardSurfaceAppearance.ApplyCombined(renderer, masonry, new Color(.46f, .44f, .40f));
+
+            void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int n = vertices.Count;
+                vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
+                indices.Add(n); indices.Add(n + 1); indices.Add(n + 2);
+                indices.Add(n); indices.Add(n + 2); indices.Add(n + 3);
             }
         }
 

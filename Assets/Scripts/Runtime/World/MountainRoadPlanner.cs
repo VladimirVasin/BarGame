@@ -125,7 +125,6 @@ namespace BarPromenade
                     terminal,
                     terrainBounds,
                     ridges);
-            ClearTunnelForest(forest, tunnel, route, plateau, terminal, terrainBounds, ridges);
             List<MountainRoadMiscDescriptor> misc =
                 CreateMisc(seed, tunnel, route, plateau);
             List<MountainRoadSoundAnchor> sounds =
@@ -828,18 +827,18 @@ namespace BarPromenade
             }
         }
 
-        private static void ClearTunnelForest(List<MountainRoadForestDescriptor> forest,
+        internal static void ClearForest(List<MountainRoadForestDescriptor> forest,
             MountainRoadTunnelDescriptor tunnel, MountainRoadRoutePlan route,
             MountainRoadPlateauDescriptor plateau, MountainRoadTerminalPlan terminal,
-            Rect terrainBounds, IReadOnlyList<MountainRoadRidgeDescriptor> ridges)
+            Rect terrainBounds, IReadOnlyList<MountainRoadRidgeDescriptor> ridges, MountainRoadBrookPlan brook)
         {
-            // The forest predates the visible tail. Keep every unaffected tree,
+            // The forest predates the visible tail and the open channel. Keep every unaffected tree,
             // its ID and every layer's count; only displace envelopes that now
-            // intersect the tunnel. Re-seeding a layer would move neighbours too.
+            // intersect the tunnel or channel. Re-seeding would move neighbours too.
             for (int index = 0; index < forest.Count; index++)
             {
                 MountainRoadForestDescriptor tree = forest[index];
-                if (!ForestIntersectsTunnel(tree, tunnel)) continue;
+                if (!ForestIntersectsTunnel(tree, tunnel) && !brook.IntersectsBank(tree)) continue;
                 float minimumOffset = tree.Layer == MountainRoadForestLayer.Physical ? 6.2f :
                     tree.Layer == MountainRoadForestLayer.Mid ? 11f : 17f;
                 float maximumOffset = tree.Layer == MountainRoadForestLayer.Physical ? 14f :
@@ -868,7 +867,7 @@ namespace BarPromenade
                         var candidate = new MountainRoadForestDescriptor(tree.StableId, tree.Layer,
                             position, tree.Height, tree.CrownRadius, tree.YawDegrees,
                             tree.PaletteIndex, tree.BlocksMovement);
-                        if (ForestIntersectsTunnel(candidate, tunnel)) continue;
+                        if (ForestIntersectsTunnel(candidate, tunnel) || brook.IntersectsBank(candidate)) continue;
                         bool crowded = false;
                         for (int other = 0; other < forest.Count && !crowded; other++)
                         {
@@ -882,7 +881,7 @@ namespace BarPromenade
                     }
                 if (!placed)
                     throw new InvalidOperationException(
-                        $"Could not move {tree.StableId} out of the tunnel without changing the surrounding forest.");
+                        $"Could not move {tree.StableId} away from the tunnel and brook without changing the surrounding forest.");
             }
         }
 

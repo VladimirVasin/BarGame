@@ -21,14 +21,25 @@ namespace BarPromenade
         public AudioSource ArrivalHornSource => arrivalHorn;
         public int ArrivalHornPairsPlayed { get; private set; }
 
-        private void CreateSounds(int seed)
+        private System.Collections.Generic.IEnumerable<CompositionStep> CreateSoundClips(int seed)
+        {
+            soundClips[0] = CityOffshoreBoatSynthesis.CreateEngineClip(seed ^ 0x43414E, 1);
+            yield return new CompositionStep("district_population_audio", .861f);
+            soundClips[1] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 1);
+            yield return new CompositionStep("district_population_audio", .862f);
+            soundClips[2] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 2);
+            yield return new CompositionStep("district_population_audio", .863f);
+            soundClips[3] = CreateReverseAlarm();
+            yield return new CompositionStep("district_population_audio", .864f);
+            arrivalHornClip = CreateArrivalHorn();
+            yield return new CompositionStep("district_population_audio", .865f);
+            CreateProcessClips(seed);
+        }
+
+        private void CreateSounds()
         {
             truckEngineAnchor = Require(Truck, "ANCHOR_TruckEngine");
             reverseAlarmAnchor = Require(Truck, "ANCHOR_ReverseAlarm");
-            soundClips[0] = CityOffshoreBoatSynthesis.CreateEngineClip(seed ^ 0x43414E, 1);
-            soundClips[1] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 1);
-            soundClips[2] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 2);
-            soundClips[3] = CreateReverseAlarm();
             string[] names = { "Delivery truck engine", "Seamer motor", "Retort circulation", "Truck reversing alarm" };
             for (int i = 0; i < voices.Length; i++)
             {
@@ -50,11 +61,11 @@ namespace BarPromenade
             arrivalHorn = hornHost.AddComponent<AudioSource>();
             arrivalHorn.playOnAwake = false;
             arrivalHorn.loop = false;
-            arrivalHorn.clip = arrivalHornClip = CreateArrivalHorn();
+            arrivalHorn.clip = arrivalHornClip;
             arrivalHorn.volume = .30f;
             arrivalPath = new CityWorkSoundPath(arrivalHorn, CityWorkAudio.Configure(arrivalHorn, false, 3400f, 64f));
             arrivalHorn.minDistance = 6f;
-            CreateProcessSounds(seed);
+            CreateProcessSounds();
         }
 
         private void LateUpdate() { if (IsInitialized) ApplySounds(); }
@@ -71,11 +82,13 @@ namespace BarPromenade
             {
                 AudioSource source = voices[i];
                 if (source == null) continue;
-                source.transform.position = i == 0 ? truckEngineAnchor.position :
+                Vector3 position = i == 0 ? truckEngineAnchor.position :
                     i == 3 ? reverseAlarmAnchor.position :
                     i == 1 ? seamer.position : Plan.World(new Vector3(-5, 1.35f, 1.7f));
-                bool near = ForcePresentation || hero == null || (hero.position - source.transform.position).sqrMagnitude <
-                    Mathf.Pow(source.maxDistance + (source.isPlaying ? 8f : 4f), 2);
+                source.transform.position = position;
+                bool playing = source.isPlaying;
+                float range = source.maxDistance + (playing ? 8f : 4f);
+                bool near = ForcePresentation || hero == null || (hero.position - position).sqrMagnitude < range * range;
                 bool visible = i == 0 || i == 3 ? TruckPresentationActive : FactoryPresentationActive;
                 bool active = timeRunning && visible && near && (i == 0 ? Snapshot.IsDriving && !IsBlocked :
                     i == 3 ? IsReversing && !IsBlocked :
@@ -84,8 +97,8 @@ namespace BarPromenade
                 if (active)
                     voicePaths[i].Apply(i == 0 ? .24f : i == 1 ? .32f : .26f, i == 0 || i == 3 ? Truck : null);
                 else source.volume = 0f;
-                if (active && !source.isPlaying) source.Play();
-                else if (!active && source.isPlaying) source.Stop();
+                if (active && !playing) source.Play();
+                else if (!active && playing) source.Stop();
             }
             AdvanceArrivalHorn(timeRunning);
             AdvanceProcessSounds(timeRunning);

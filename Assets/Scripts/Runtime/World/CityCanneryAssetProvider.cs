@@ -15,16 +15,25 @@ namespace BarPromenade
         private static readonly Dictionary<string, GameObject> Templates = new Dictionary<string, GameObject>();
         private static Material glassMaterial;
 
-        public static GameObject Create(string name, Transform parent)
+        internal static GameObject LoadTemplate(string name)
         {
             if (Array.IndexOf(ModelNames, name) < 0)
                 throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown cannery model.");
             if (!Templates.TryGetValue(name, out GameObject template) || template == null)
             {
-                template = Resources.Load<GameObject>(ResourceFolder + name);
+                string path = ResourceFolder + name;
+                UnityEngine.Profiling.Profiler.BeginSample(path);
+                try { template = Resources.Load<GameObject>(path); }
+                finally { UnityEngine.Profiling.Profiler.EndSample(); }
                 if (template == null) throw new InvalidOperationException("Missing cannery model: " + name);
                 Templates[name] = template;
             }
+            return template;
+        }
+
+        public static GameObject Create(string name, Transform parent)
+        {
+            var template = LoadTemplate(name);
             var wrapper = new GameObject(name);
             wrapper.transform.SetParent(parent, false);
             GameObject model = UnityEngine.Object.Instantiate(template, wrapper.transform, false);

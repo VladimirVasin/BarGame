@@ -53,12 +53,8 @@ namespace BarPromenade.Tests.EditMode
                     plan);
                 Assert.That(root, Is.Not.Null);
 
-                // One basin sheet, two streams and two splash rings
-                // per fountain, plus the one shared reflection
-                // mirror, nothing else.
-                Assert.That(
-                    root.transform.childCount,
-                    Is.EqualTo(fountains.Count * 5 + 1));
+                // One imported assembly and one rain-receiving water sheet per site.
+                Assert.That(root.transform.childCount, Is.EqualTo(fountains.Count * 2 + 1));
 
                 // The Morrowind mirror: one controller, bound to the
                 // shared basin material, camera prepared but never
@@ -76,45 +72,18 @@ namespace BarPromenade.Tests.EditMode
                     Is.Not.Null,
                     "The basin material lost its mirror cube.");
 
-                int basins = 0;
-                int streams = 0;
-                int splashes = 0;
-                foreach (Transform child in root.transform)
+                Assert.That(mirrorCamera.cullingMask, Is.EqualTo(1 << CityFountainReflectionController.CastingLayer));
+                Assert.That(mirrorCamera.farClipPlane, Is.LessThanOrEqualTo(6f));
+                Assert.That(root.GetComponentsInChildren<Light>(true), Is.Empty);
+                Assert.That(root.GetComponentsInChildren<Collider>(true), Is.Empty);
+                foreach (var material in new[] { CityFountainWaterResources.MasonryMaterial,
+                    CityFountainWaterResources.JetsMaterial, CityFountainWaterResources.BasinMaterial })
                 {
-                    if (child.GetComponent<
-                            CityFountainReflectionController>() !=
-                        null)
-                    {
-                        continue;
-                    }
-
-                    var renderer =
-                        child.GetComponent<MeshRenderer>();
-                    Assert.That(renderer, Is.Not.Null, child.name);
-                    Assert.That(
-                        child.GetComponent<Collider>(),
-                        Is.Null,
-                        $"{child.name} must stay presentation-only.");
-                    if (renderer.sharedMaterial ==
-                        CityFountainWaterResources.BasinMaterial)
-                    {
-                        basins++;
-                    }
-                    else if (renderer.sharedMaterial ==
-                             CityFountainWaterResources.StreamMaterial)
-                    {
-                        streams++;
-                    }
-                    else if (renderer.sharedMaterial ==
-                             CityFountainWaterResources.SplashMaterial)
-                    {
-                        splashes++;
-                    }
+                    var matches = System.Array.FindAll(root.GetComponentsInChildren<MeshRenderer>(true),
+                        r => r.sharedMaterial == material);
+                    Assert.That(matches.Length, Is.EqualTo(fountains.Count), material.name);
+                    Assert.That(UnityEditor.ShaderUtil.ShaderHasError(material.shader), Is.False);
                 }
-
-                Assert.That(basins, Is.EqualTo(fountains.Count));
-                Assert.That(streams, Is.EqualTo(fountains.Count * 2));
-                Assert.That(splashes, Is.EqualTo(fountains.Count * 2));
 
                 // The water stands in the imported fountain's own
                 // frame: a round sheet at the basin's level inside the
@@ -124,7 +93,7 @@ namespace BarPromenade.Tests.EditMode
                     layout,
                     fountains[0],
                     out Vector3 origin,
-                    out Vector3 tangent,
+                    out _,
                     out _);
                 float top = origin.y +
                             CityFountainWaterBuilder.BasinWaterTopY;
@@ -182,82 +151,15 @@ namespace BarPromenade.Tests.EditMode
                         .Within(0.01f),
                     "The sheet must reach the rim, not puddle short.");
 
-                for (int side = -1; side <= 1; side += 2)
+                Transform casting = root.transform.Find("Park Fountain 0");
+                Assert.That(casting.position, Is.EqualTo(origin));
+                Assert.That(casting.rotation, Is.EqualTo(basin.rotation));
+                foreach (var part in casting.GetComponentsInChildren<MeshFilter>())
                 {
-                    Transform stream = root.transform.Find(
-                        $"Fountain Stream 0 {side}");
-                    Assert.That(stream, Is.Not.Null);
-
-                    // The pour leans, so its ends are the box's own
-                    // axis, not its bounding height.
-                    Vector3 half = stream.rotation *
-                                   (Vector3.up *
-                                    stream.localScale.y * 0.5f);
-                    Vector3 streamMouth = stream.position + half;
-                    Vector3 streamFoot = stream.position - half;
-
-                    // The arm the pour hangs from is authored, not
-                    // guessed: the imported statue's spout tubes end at
-                    // 0.72 with their tip centre at 3.30 and a 0.07
-                    // radius, so the mouth is inside that cross section
-                    // and the water starts in the stone, not under it.
-                    Assert.That(
-                        CityFountainWaterBuilder.SpoutTipOffset,
-                        Is.EqualTo(0.72f).Within(0.02f),
-                        "The pour must fall from the spout tip.");
-                    Assert.That(
-                        CityFountainWaterBuilder.SpoutMouthY,
-                        Is.InRange(3.23f, 3.37f),
-                        "The pour must start inside the spout mouth.");
-
-                    Vector3 expected = origin +
-                        tangent *
-                        (side *
-                         CityFountainWaterBuilder.SpoutTipOffset) +
-                        Vector3.up *
-                        CityFountainWaterBuilder.SpoutMouthY;
-                    Assert.That(
-                        Vector3.Distance(streamMouth, expected),
-                        Is.LessThan(0.001f),
-                        "The pour must leave the spout arm.");
-                    Assert.That(
-                        streamFoot.y,
-                        Is.LessThan(top),
-                        "The pour must dip below the surface.");
-
-                    // And it must land in the water, not on the stone:
-                    // the pedestal flares back out under the statue.
-                    float landingRadius = Vector3.ProjectOnPlane(
-                        streamFoot - origin,
-                        Vector3.up).magnitude;
-                    Assert.That(
-                        landingRadius -
-                        CityFountainWaterBuilder.SplashSize * 0.5f,
-                        Is.GreaterThan(
-                            CityFountainWaterBuilder
-                                .PedestalWaterlineRadius),
-                        "The pour must clear the statue's pedestal.");
-                    Assert.That(
-                        landingRadius +
-                        CityFountainWaterBuilder.SplashSize * 0.5f,
-                        Is.LessThan(
-                            CityFountainWaterBuilder.BasinInnerRadius),
-                        "The pour must land inside the basin.");
-
-                    Transform splash = root.transform.Find(
-                        $"Fountain Splash 0 {side}");
-                    Assert.That(splash, Is.Not.Null);
-                    Assert.That(
-                        splash.position.y,
-                        Is.GreaterThan(top),
-                        "The splash ring rides on the surface.");
-                    Assert.That(
-                        Vector3.ProjectOnPlane(
-                            splash.position - streamFoot,
-                            Vector3.up).magnitude,
-                        Is.LessThan(0.001f),
-                        "The splash ring sits where the pour lands.");
+                    Assert.That(part.sharedMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1), Is.True);
+                    Assert.That(part.sharedMesh.subMeshCount, Is.EqualTo(1));
                 }
+                Assert.That(CityFountainWaterResources.BasinMaterial.GetFloat("_ParkBasin"), Is.EqualTo(1f));
             }
             finally
             {

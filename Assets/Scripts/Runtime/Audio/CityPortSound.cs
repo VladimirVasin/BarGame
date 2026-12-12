@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BarPromenade
@@ -46,6 +47,14 @@ namespace BarPromenade
 
         public static CityPortSound Build(Transform parent, CityPortController controller, int seed)
         {
+            CityPortSound result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, controller, seed, value => result = value).GetEnumerator());
+            return result;
+        }
+
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent, CityPortController controller,
+            int seed, Action<CityPortSound> completed = null)
+        {
             if (controller == null) throw new ArgumentNullException(nameof(controller));
             var host = new GameObject("Port Mechanical Sounds");
             host.transform.SetParent(parent, false);
@@ -57,13 +66,18 @@ namespace BarPromenade
                 "ANCHOR_WarehouseRefrigeration");
             sound.driveAnchor = CityPortAssetProvider.FindPart(controller.CraneBases[0].gameObject, "ANCHOR_HoistFeed");
             sound.clips[0] = CityOffshoreBoatSynthesis.CreateEngineClip(seed ^ 0x504F5254, 0);
+            yield return new CompositionStep("seacoast_port_clip", .65f);
             sound.clips[1] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 0);
+            yield return new CompositionStep("seacoast_port_clip", .65f);
             sound.clips[2] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 2);
+            yield return new CompositionStep("seacoast_port_clip", .65f);
             sound.clips[3] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.DryingYardCarpetStrike, 1);
+            yield return new CompositionStep("seacoast_port_clip", .65f);
             float[] fanSamples = StairwellSoundscapeSynthesis.GenerateVentilationLoopSamples();
             sound.clips[4] = AudioClip.Create("Port cold-store ventilation", fanSamples.Length, 1,
                 StairwellSoundscapeSynthesis.SampleRate, false);
             sound.clips[4].SetData(fanSamples, 0);
+            yield return new CompositionStep("seacoast_port_clip", .65f);
             string[] names = { "Trawler Diesel", "Crane Drive", "Cargo Trolley Wheels",
                 "Warehouse refrigeration fan" };
             for (int i = 0; i < sound.loops.Length; i++)
@@ -97,7 +111,7 @@ namespace BarPromenade
             sound.IsInitialized = true;
             controller.CraneWork.LandedOnTrolley += sound.OnManualLanding;
             sound.SyncAnchors();
-            return sound;
+            completed?.Invoke(sound);
         }
 
         private static AudioClip CreateHornClip(string name, float[] dryHorn, float tailSeconds)

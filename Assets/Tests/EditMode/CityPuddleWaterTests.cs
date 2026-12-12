@@ -15,10 +15,7 @@ namespace BarPromenade.Tests.EditMode
                 puddle.shader.name,
                 Is.EqualTo("Bar Promenade/City River Water"));
 
-            // A puddle is standing film: no current, no per-triangle
-            // facets (a two-triangle patch would hand the mirror one
-            // flat jump), nothing to refract through three
-            // millimetres, no fetch for a whitecap.
+            // Only ripples perturb the reflection on the standing film.
             Assert.That(
                 (Vector4)puddle.GetVector("_FlowDirection"),
                 Is.EqualTo(Vector4.zero));
@@ -26,9 +23,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(puddle.GetFloat("_RefractionStrength"), Is.Zero);
             Assert.That(puddle.GetFloat("_CrestFoamStrength"), Is.Zero);
 
-            // Edge foam keys off the measured water depth, and the
-            // film measures ~3 mm everywhere: a foam distance at or
-            // above the film would whitewash the whole patch.
+            // Edge foam reaching the film would whitewash the whole patch.
             Assert.That(
                 puddle.GetFloat("_FoamDistance"),
                 Is.LessThan(CityPuddlePlanner.Thickness * 0.5f),
@@ -51,11 +46,9 @@ namespace BarPromenade.Tests.EditMode
                     CityPuddleWaterResources.FoamDistance),
                 "The wave trough reaches the road or the foam band.");
 
-            // What the user asked of a puddle: the environment mirror
-            // and the street lamps' glints.
-            Assert.That(
-                puddle.GetFloat("_ReflectionStrength"),
-                Is.GreaterThan(0f));
+            // A zero private-cube weight selects the bounded scene environments.
+            Assert.That(puddle.GetFloat("_ReflectionStrength"), Is.Zero);
+            Assert.That(puddle.GetFloat("_ReflectionDistortion"), Is.Positive);
             Assert.That(
                 puddle.GetFloat("_AdditionalSpecular"),
                 Is.GreaterThan(0f));
@@ -142,7 +135,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void Build_BatchesPatchesIntoOneMirroredWaterSheet()
+        public void Build_BatchesPatchesIntoOneSheetWithoutACaptureCamera()
         {
             var patches = new List<RuntimeOrientedBox>
             {
@@ -180,7 +173,7 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(
                     root.GetComponentInChildren<Collider>(),
                     Is.Null,
-                    "A three-millimetre film must never trip a walker.");
+                    "The surface film must never trip a walker.");
 
                 // One 3x3 grid per patch with affine, signed rim coordinates.
                 var filter = root.GetComponent<MeshFilter>();
@@ -200,20 +193,10 @@ namespace BarPromenade.Tests.EditMode
                         "The combined sheet must cover every patch.");
                 }
 
-                // The Morrowind mirror: one controller for the whole
-                // city's puddles, camera prepared but never enabled.
-                var mirror = root.GetComponentInChildren<
-                    CityFountainReflectionController>();
-                Assert.That(mirror, Is.Not.Null);
-                var mirrorCamera =
-                    mirror.GetComponentInChildren<Camera>();
-                Assert.That(mirrorCamera, Is.Not.Null);
-                Assert.That(mirrorCamera.enabled, Is.False);
-                Assert.That(
-                    CityPuddleWaterResources.Material
-                        .GetTexture("_ReflectionCube"),
-                    Is.Not.Null,
-                    "The puddle material lost its mirror cube.");
+                Assert.That(root.GetComponentInChildren<CityFountainReflectionController>(true), Is.Null);
+                Assert.That(root.GetComponentInChildren<Camera>(true), Is.Null);
+                Assert.That(root.GetComponentInChildren<ReflectionProbe>(true), Is.Null);
+                Assert.That(sharedMaterial.GetTexture("_ReflectionCube"), Is.Not.InstanceOf<RenderTexture>());
             }
             finally
             {

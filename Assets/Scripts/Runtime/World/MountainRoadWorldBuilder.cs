@@ -248,8 +248,12 @@ namespace BarPromenade
                 GameLog.Field("item_count", plan.Misc.Count));
             blockTimer.Restart();
 
-            // After the misc, because the culvert it crosses under is one of
-            // them and the pour has to stand in a bore that exists.
+            // Keep the existing semantic anchor for the sound and the map.
+            // The two stone faces share the water plan, including its grade.
+            Transform headwall = semanticObjects[plan.Brook.CulvertStableId];
+            Vector3 flow = Vector3.ProjectOnPlane(plan.Brook.OutletMouth - plan.Brook.InletMouth, Vector3.up).normalized;
+            BuildCulvert(headwall, plan.Brook.InletMouth + Vector3.up * .21f, -flow, plan.Brook.BoreRadius);
+            BuildCulvert(headwall, plan.Brook.Bore, flow, plan.Brook.BoreRadius);
             MountainRoadBrookBuilder.Build(physicalRoot.transform, plan);
             ReportBlock("brook", blockTimer);
             yield return new CompositionStep("roadside", 0.90f);
@@ -1022,7 +1026,7 @@ namespace BarPromenade
                     BuildGuardRailCollision(root.transform, item.Size);
                     break;
                 case MountainRoadMiscKind.Culvert:
-                    BuildCulvert(root.transform, item.Size);
+                    // Both headwalls are fitted to the channel after the anchors exist.
                     break;
                 case MountainRoadMiscKind.ConvexMirror:
                     BuildMirrorCollision(root.transform, item.Size);
@@ -1074,27 +1078,56 @@ namespace BarPromenade
             }
         }
 
-        private static void BuildCulvert(Transform root, Vector3 size)
+        private static void BuildCulvert(Transform root, Vector3 centre, Vector3 outward, float radius)
         {
-            TextureSurface(
-                RuntimePrimitiveFactory.CreateBox(
-                    "Culvert Headwall",
-                    root,
-                    Vector3.zero,
-                    size,
-                    RockColor,
-                    false),
-                MountainRoadSurfaceKind.LayeredStone,
-                RockColor);
-
-            // The bore is a hole, not a material.
-            GameObject mouth = RuntimePrimitiveFactory.CreateCylinder(
-                "Visible Culvert Mouth",
-                root,
-                new Vector3(0f, 0f, -size.z * 0.51f),
-                new Vector3(0.62f, 0.12f, 0.62f),
-                TunnelDarkColor,
-                false);
+            // A recessed throat, chipped lip and splayed stone cheek form a
+            // single open mesh. The disk only closes the dark end of the pipe.
+            const int sides = 16, rings = 9;
+            var vertices = new Vector3[sides * rings];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[((rings - 2) * 6 + 3) * sides];
+            int cursor = 0;
+            for (int i = 0; i < sides; i++)
+            {
+                float angle = i * (2f * Mathf.PI / sides);
+                Vector2 spoke = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                Vector2 edge = spoke / Mathf.Max(Mathf.Abs(spoke.x), Mathf.Abs(spoke.y));
+                Vector2 wall = new Vector2(edge.x * (1.06f - .09f * edge.y), edge.y * .73f);
+                Add(0, spoke * radius, -.44f);
+                Add(1, spoke * radius, -.035f);
+                Add(2, spoke * (radius + .038f), .008f);
+                Add(3, spoke * (radius + .115f), .008f);
+                Add(4, spoke * (radius + .15f), -.04f);
+                Add(5, wall * .94f, -.04f);
+                Add(6, wall, -.12f);
+                Add(7, wall, -.57f);
+                Add(8, Vector2.zero, -.57f);
+                void Add(int row, Vector2 xy, float depth)
+                {
+                    int id = row * sides + i;
+                    vertices[id] = new Vector3(xy.x, xy.y, depth);
+                    uv[id] = xy;
+                    if (row == 0) return;
+                    int next = row * sides + (i + 1) % sides;
+                    if (row < rings - 1)
+                    {
+                        triangles[cursor++] = id - sides; triangles[cursor++] = id; triangles[cursor++] = next;
+                    }
+                    triangles[cursor++] = id - sides; triangles[cursor++] = next; triangles[cursor++] = next - sides;
+                }
+            }
+            var stone = new GameObject("Culvert Headwall");
+            stone.transform.SetParent(root, false);
+            stone.transform.SetPositionAndRotation(root.parent.TransformPoint(centre),
+                root.parent.rotation * Quaternion.LookRotation(outward));
+            var mesh = new Mesh { name = stone.name, vertices = vertices, uv = uv, triangles = triangles };
+            mesh.RecalculateNormals();
+            stone.AddComponent<MeshFilter>().sharedMesh = mesh;
+            stone.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(mesh);
+            stone.AddComponent<MeshRenderer>().sharedMaterial = RuntimePrimitiveFactory.DefaultMaterial;
+            TextureSurface(stone, MountainRoadSurfaceKind.LayeredStone, SurfaceProjection.BoxXY, RockColor);
+            var mouth = RuntimePrimitiveFactory.CreateCylinder("Visible Culvert Mouth", stone.transform,
+                Vector3.back * .445f, new Vector3(radius * 2.04f, .015f, radius * 2.04f), TunnelDarkColor, false);
             mouth.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
         }
 

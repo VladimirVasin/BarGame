@@ -27,7 +27,7 @@ namespace BarPromenade
         private Collider[] obstacles = new Collider[64];
         private float movementRate = 1f;
         private float waveTime;
-        private bool previousPortAutoAdvance, previousPortSupplyDriven;
+        private bool previousPortAutoAdvance, previousPortSupplyDriven, portSupplyBound;
         public bool AutoAdvance { get; set; } = true;
         public bool IsBlocked { get; private set; }
         public string LastObstacleName { get; private set; }
@@ -49,29 +49,73 @@ namespace BarPromenade
         public static CityCanneryController Build(Transform parent, CityLayout layout,
             CityPortController port, Transform hero)
         {
-            CityCanneryPlan plan = CityCanneryPlan.Create(layout);
-            if (plan == null || port == null || port.Plan.Access == null) return null;
-            var host = new GameObject("Working Fish Cannery");
-            host.transform.SetParent(parent, false);
-            var result = host.AddComponent<CityCanneryController>();
-            result.Initialize(layout, plan, port, hero);
+            CityCanneryController result = null;
+            RuntimeComposition.RunSynchronously(
+                BuildSteps(parent, layout, port, hero, value => result = value).GetEnumerator());
             return result;
         }
 
-        private void Initialize(CityLayout layout, CityCanneryPlan plan, CityPortController source, Transform player)
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent, CityLayout layout,
+            CityPortController port, Transform hero, Action<CityCanneryController> completed, CityWorldResult world = null)
+        {
+            CityCanneryPlan plan = CityCanneryPlan.Create(layout);
+            if (plan == null || port == null || port.Plan.Access == null)
+            {
+                completed(null);
+                yield break;
+            }
+
+            var timer = Stopwatch.StartNew();
+            var route = CityLayoutCache.GetOrCreateCanneryRoute(layout, plan, port.Plan.Access);
+            ReportCanneryPhase("equipment_route", timer);
+            yield return new CompositionStep("district_population_route", .86f);
+
+            // Keep clips and parked workers on their lifetime owner. The last
+            // step alone binds live voices, collision and the port clock.
+            var host = new GameObject("Working Fish Cannery");
+            host.transform.SetParent(parent, false);
+            var result = host.AddComponent<CityCanneryController>();
+            try
+            {
+                timer.Restart();
+                foreach (var step in result.CreateSoundClips(layout.Seed))
+                {
+                    timer.Stop();
+                    yield return step;
+                    timer.Start();
+                }
+                ReportCanneryPhase("sound_clips", timer);
+                yield return new CompositionStep("district_population_audio", .87f);
+                foreach (var step in result.PrepareWorkers()) yield return step;
+
+                // The same builder also runs to completion during a synchronous
+                // scene load. Never race an outstanding request with Instantiate.
+                CityCanneryAssetProvider.LoadTemplate("Equipment");
+                yield return new CompositionStep("district_population_equipment_load", .876f);
+                result.Route = route;
+                result.PrepareEquipment(layout, plan, port, hero);
+                yield return new CompositionStep("district_population_equipment", .877f);
+                result.Initialize(layout, world);
+                completed(result);
+            }
+            finally
+            {
+                if (host != null && !result.IsInitialized)
+                {
+                    if (Application.isPlaying) Destroy(host); else DestroyImmediate(host);
+                }
+            }
+        }
+
+        private void PrepareEquipment(CityLayout layout, CityCanneryPlan plan, CityPortController source, Transform player)
         {
             Stopwatch phaseTimer = Stopwatch.StartNew();
             Plan = plan; port = source; hero = player; deliveryLayout = layout;
-            Route = CityLayoutCache.GetOrCreateCanneryRoute(layout, plan, port.Plan.Access);
-            // The street search and the per-pose ground sampling are pure
-            // arithmetic over the whole road graph; they are timed apart from
-            // the imported model so a slow row names its own cause. Memoised
-            // per layout, so a primed start or a second entry pays nothing.
-            ReportCanneryPhase("equipment_route", phaseTimer);
             // The site builder owns the passive shell, including the Home vista.
             // This owner adds only the working parts and the shared delivery vehicle.
             factory = new GameObject("Cannery Process").transform;
             factory.SetParent(transform, false);
+            factory.gameObject.SetActive(false);
             factory.SetPositionAndRotation(plan.Origin, plan.Rotation);
             equipment = CityCanneryAssetProvider.Create("Equipment", factory).transform;
             ReportCanneryPhase("equipment_model", phaseTimer);
@@ -86,6 +130,12 @@ namespace BarPromenade
                 Route.InitialFactoryToPortDuration, port.DockWorkerStoreExitAtSeconds, port.TrolleyStoreEntryAtSeconds,
                 CreateInspectionRoutes());
             ReportCanneryPhase("equipment_cycle", phaseTimer);
+        }
+
+        private void Initialize(CityLayout layout, CityWorldResult world)
+        {
+            var phaseTimer = Stopwatch.StartNew();
+            factory.gameObject.SetActive(true);
             Truck = CityCanneryAssetProvider.Create("Truck", transform).transform;
             Traffic=new CityCanneryTraffic(this,GetComponentInParent<CityGameRoot>()?.Bus);
             CacheDeliverySidewalks(layout);
@@ -130,22 +180,23 @@ namespace BarPromenade
             retortDoorDock = factory.InverseTransformPoint(retortDoor.position);
             retortDoorRest = Quaternion.Inverse(factory.rotation) * retortDoor.rotation;
             ReportCanneryPhase("handling_units", phaseTimer);
-            CreateWorkers();
+            BindWorkers();
             ReportCanneryPhase("workers", phaseTimer);
             CreateDriverRest();
             CreateFactoryLife();
             FactoryConversation = gameObject.AddComponent<CityCanneryConversationController>();
             FactoryConversation.Initialize(this, hero, layout.Seed);
             CreateVisualDetails();
-            CreateSounds(layout.Seed);
+            CreateSounds();
             CreateTruckLights();
             CreateFactoryServiceLight();
             CreateShopReceivingDoor();
             previousPortAutoAdvance = port.AutoAdvance;
             previousPortSupplyDriven = port.IsSupplyDriven;
+            portSupplyBound = true;
             port.AutoAdvance = false;
             port.IsSupplyDriven = true;
-            CreatePresentation();
+            CreatePresentation(world ?? GetComponentInParent<CityGameRoot>()?.World);
             ReportCanneryPhase("life_and_presentation", phaseTimer);
             IsInitialized = true;
             ApplyScheduled(CityFishSupplySession.AdvanceScheduled(Cycle, 1f, double.PositiveInfinity));
@@ -168,8 +219,12 @@ namespace BarPromenade
         private void Update()
         {
             if (!IsInitialized) return;
-            RefreshPresentation();
-            if (!AutoAdvance || !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused) return;
+            // The scheduled sample refreshes both owners after advancing.
+            if (!AutoAdvance || !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused)
+            {
+                RefreshPresentation();
+                return;
+            }
             LifeSeconds += Time.deltaTime;
             IsBlocked = CityFishSupplySession.HasStarted &&
                 (!Traffic.TryAcquire(Snapshot) || ((Snapshot.IsDriving || Snapshot.IsTransfer) && DetectObstacle()) ||
@@ -178,15 +233,15 @@ namespace BarPromenade
             // Stop at the sensor boundary; easing is used when setting off again.
             if (IsBlocked) movementRate = 0;
             waveTime = Time.timeSinceLevelLoad;
-            ApplyScheduled(CityFishSupplySession.AdvanceScheduled(Cycle, IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
-                port.CraneWork.SupplyTimeLimit(Cycle)));
+            ApplyAt(CityFishSupplySession.AdvanceScheduled(Cycle, IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
+                port.CraneWork.SupplyTimeLimit(Cycle)), useSchedule: true, deferAudio: true);
         }
 
         public void ApplyAt(double seconds) => ApplyAt(seconds, useSchedule: false);
 
         private void ApplyScheduled(double seconds) => ApplyAt(seconds, useSchedule: true);
 
-        private void ApplyAt(double seconds, bool useSchedule)
+        private void ApplyAt(double seconds, bool useSchedule, bool deferAudio = false)
         {
             WorkingSeconds = seconds;
             Snapshot = Cycle.Sample(seconds);
@@ -196,7 +251,7 @@ namespace BarPromenade
             CityPortTruckPose pose = TruckPose(Snapshot);
             Truck.SetPositionAndRotation(pose.RearAxle, pose.Rotation);
             UpdatePresentationVisibility();
-            ApplyPresentation();
+            ApplyPresentation(deferAudio);
         }
 
         public CityPortTruckPose TruckPose(CityFishSupplySnapshot state)
@@ -295,7 +350,11 @@ namespace BarPromenade
         private void OnDestroy()
         {
             RestorePresentation();
-            if (port != null) { port.IsSupplyDriven = previousPortSupplyDriven; port.AutoAdvance = previousPortAutoAdvance; }
+            if (portSupplyBound && port != null)
+            {
+                port.IsSupplyDriven = previousPortSupplyDriven;
+                port.AutoAdvance = previousPortAutoAdvance;
+            }
             RestoreShopReceivingDoor();
             Traffic?.Release();
             DestroySounds();

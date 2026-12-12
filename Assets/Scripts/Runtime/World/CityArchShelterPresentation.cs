@@ -61,6 +61,7 @@ namespace BarPromenade
 
         private Renderer flameRenderer;
         private Renderer[] flameRenderers = Array.Empty<Renderer>();
+        private (Transform flame, bool ember, Color tint)[] flameParts;
         private Renderer spillRenderer;
         private Vector3[] flameBaseScales = Array.Empty<Vector3>();
         private Vector3[] flameBasePositions = Array.Empty<Vector3>();
@@ -95,9 +96,12 @@ namespace BarPromenade
             flameBaseScales = new Vector3[flameRenderers.Length];
             flameBasePositions = new Vector3[flameRenderers.Length];
             flameBaseRotations = new Quaternion[flameRenderers.Length];
+            flameParts = new (Transform, bool, Color)[flameRenderers.Length];
             for (int index = 0; index < flameRenderers.Length; index++)
             {
                 Transform flame = flameRenderers[index].transform;
+                string part = flameRenderers[index].name;
+                flameParts[index] = (flame, part == EmberComponentName, ResolveFlameTint(part));
                 flameBaseScales[index] = flame.localScale;
                 flameBasePositions[index] = flame.localPosition;
                 flameBaseRotations[index] = flame.localRotation;
@@ -182,11 +186,7 @@ namespace BarPromenade
             for (int index = 0; index < flameRenderers.Length; index++)
             {
                 Renderer renderer = flameRenderers[index];
-                Transform flame = renderer.transform;
-                bool ember = string.Equals(
-                    renderer.name,
-                    EmberComponentName,
-                    StringComparison.Ordinal);
+                var (flame, ember, tint) = flameParts[index];
                 float own = time * (7.2f + index * 0.71f) +
                             phase + index * 1.37f;
                 float stretch = FireWave(own);
@@ -218,7 +218,7 @@ namespace BarPromenade
                         crossSway * (ember ? 1.5f : 6f + index));
                 SetTint(
                     renderer,
-                    ResolveFlameTint(renderer.name),
+                    tint,
                     Mathf.Max(
                         0.52f,
                         AppliedFireFactor + stretch * 0.08f));

@@ -97,27 +97,51 @@ namespace BarPromenade
         private readonly Transform ignoredRoot;
         private readonly PlayerBootDeformation bootDeformation;
         private readonly PlayerWardrobe wardrobe;
-        private readonly Mesh bakedSoleMesh;
-        private readonly List<Vector3> bakedSoleVertices =
-            new List<Vector3>(64);
+        private readonly SoleBuffer sharedBuffer;
+        private SoleBuffer buffer;
+        internal static event Action<Mesh, Transform, Transform> ScratchMeshBound;
+
+        // BakeMesh and GetVertices run to completion on the main thread. Only the
+        // resulting height escapes the query, so a pool can reuse this storage.
+        internal sealed class SoleBuffer : IDisposable
+        {
+            internal readonly Transform Owner;
+            internal Mesh Mesh { get; private set; }
+            internal List<Vector3> Vertices { get; private set; }
+
+            internal SoleBuffer(Transform owner) => Owner = owner;
+
+            internal void Prepare(int vertexCount)
+            {
+                if (Mesh != null) return;
+                Mesh = new Mesh { name = "Player3D Foot Ground Probe", hideFlags = HideFlags.HideAndDontSave };
+                Mesh.MarkDynamic();
+                Vertices = new List<Vector3>(vertexCount);
+            }
+
+            public void Dispose()
+            {
+                if (Mesh == null) return;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(Mesh);
+                else UnityEngine.Object.DestroyImmediate(Mesh);
+                Mesh = null;
+                Vertices = null;
+            }
+        }
 
         private Player3DFootGroundProbe(
             SkinnedMeshRenderer[] leftRenderers,
             SkinnedMeshRenderer[] rightRenderers,
             Transform rootToIgnore,
             PlayerBootDeformation footwear = null,
-            PlayerWardrobe appearance = null)
+            PlayerWardrobe appearance = null,
+            SoleBuffer sharedBuffer = null)
         {
             soleRenderers = new[] { leftRenderers, rightRenderers };
             ignoredRoot = rootToIgnore;
             bootDeformation = footwear;
             wardrobe = appearance;
-            bakedSoleMesh = new Mesh
-            {
-                name = "Player3D Foot Ground Probe",
-                hideFlags = HideFlags.HideAndDontSave
-            };
-            bakedSoleMesh.MarkDynamic();
+            this.sharedBuffer = sharedBuffer;
         }
 
         /// <summary>Whether either boot has a renderer to bake.</summary>
@@ -177,12 +201,13 @@ namespace BarPromenade
         public static Player3DFootGroundProbe Create(
             IReadOnlyList<SkinnedMeshRenderer> leftRenderers,
             IReadOnlyList<SkinnedMeshRenderer> rightRenderers,
-            Transform rootToIgnore)
+            Transform rootToIgnore,
+            SoleBuffer sharedBuffer = null)
         {
             return new Player3DFootGroundProbe(
                 CopyRenderers(leftRenderers),
                 CopyRenderers(rightRenderers),
-                rootToIgnore);
+                rootToIgnore, sharedBuffer: sharedBuffer);
         }
 
         /// <summary>
@@ -205,21 +230,30 @@ namespace BarPromenade
                     continue;
                 }
 
+                if (buffer == null)
+                {
+                    buffer = sharedBuffer ?? new SoleBuffer(ignoredRoot);
+                    buffer.Prepare(renderer.sharedMesh.vertexCount);
+                    ScratchMeshBound?.Invoke(buffer.Mesh, buffer.Owner, ignoredRoot);
+                }
+                Mesh bakedSoleMesh = buffer.Mesh;
+                List<Vector3> bakedSoleVertices = buffer.Vertices;
                 bakedSoleMesh.Clear(false);
                 renderer.BakeMesh(bakedSoleMesh, true);
                 bakedSoleVertices.Clear();
                 bakedSoleMesh.GetVertices(bakedSoleVertices);
-                Transform rendererTransform = renderer.transform;
+                // Only world height enters the contact solver. Take the live matrix once per
+                // baked renderer, including all parent scale and rotation.
+                Vector4 heightRow = renderer.transform.localToWorldMatrix.GetRow(1);
                 for (int vertexIndex = 0;
                      vertexIndex < bakedSoleVertices.Count;
                      vertexIndex++)
                 {
-                    Vector3 worldVertex = rendererTransform.TransformPoint(
-                        bakedSoleVertices[vertexIndex]);
-                    if (!float.IsNaN(worldVertex.y) &&
-                        !float.IsInfinity(worldVertex.y))
+                    Vector3 vertex = bakedSoleVertices[vertexIndex];
+                    float height = heightRow.x * vertex.x + heightRow.y * vertex.y + heightRow.z * vertex.z + heightRow.w;
+                    if (!float.IsNaN(height) && !float.IsInfinity(height))
                     {
-                        soleY = Mathf.Min(soleY, worldVertex.y);
+                        soleY = Mathf.Min(soleY, height);
                     }
                 }
             }
@@ -319,19 +353,8 @@ namespace BarPromenade
 
         public void Dispose()
         {
-            if (bakedSoleMesh == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(bakedSoleMesh);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(bakedSoleMesh);
-            }
+            if (sharedBuffer == null) buffer?.Dispose();
+            buffer = null;
         }
 
         private bool TryCast(

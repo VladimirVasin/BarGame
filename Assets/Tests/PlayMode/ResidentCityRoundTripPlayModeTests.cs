@@ -1,5 +1,7 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,6 +14,8 @@ namespace BarPromenade.Tests.PlayMode
     public sealed class ResidentCityRoundTripPlayModeTests
     {
         private const float DeadlineSeconds = 120f;
+        private EntityId? ambientSoleMesh;
+        private readonly HashSet<EntityId> frontageMeshes = new();
 
         private static readonly string[] InteriorScenes =
         {
@@ -51,6 +55,18 @@ namespace BarPromenade.Tests.PlayMode
             }
             MusicMix.ClearFadeOuts();
             GameSessionState.BeginNewGame();
+            if (ambientSoleMesh.HasValue)
+            {
+                EntityId mesh = ambientSoleMesh.Value;
+                ambientSoleMesh = null;
+                yield return null;
+                Assert.That(Resources.EntityIdToObject(mesh) == null, Is.True,
+                    $"Ambient foot mesh {mesh} survived the City pool.");
+                foreach (var id in frontageMeshes)
+                    Assert.That(Resources.EntityIdToObject(id) == null, Is.True,
+                        $"Frontage mesh {id} survived City unload.");
+                frontageMeshes.Clear();
+            }
         }
 
         [UnityTest]
@@ -123,12 +139,15 @@ namespace BarPromenade.Tests.PlayMode
         [UnityTest]
         public IEnumerator HomeVisits_KeepTheSameCityThroughTheStairwell_ThenTheBarAgain()
         {
+            bool auditResources = Array.IndexOf(Environment.GetCommandLineArgs(), "-bp-resident-resources") >= 0;
+            using var probeAudit = auditResources ? new FootProbeAudit() : null;
             CityGameRoot city = null;
             yield return LoadCity(root => city = root);
             Camera cityCamera = city.Camera;
             Assert.That(city.World.PlayerHome, Is.Not.Null, "The default seed must grow the hero's home.");
             Vector3 dock = city.World.PlayerHome.ReturnPosition;
-            for (int cycle = 0; cycle < 2; cycle++)
+            int visits = auditResources ? 4 : 2;
+            for (int cycle = 0; cycle < visits; cycle++)
             {
                 string label = $"home cycle {cycle + 1}";
                 yield return WalkIntoInterior(city, cityCamera, SceneIds.City, SceneIds.StairwellInterior,
@@ -159,9 +178,72 @@ namespace BarPromenade.Tests.PlayMode
                 yield return WalkBackToExterior(city, cityCamera, SceneIds.StairwellInterior,
                     DoorTransitionDirection.ExitBuilding, GameSessionState.PrepareHomeReturn, dock, label);
                 AssertSameCityAwake(city, cityCamera, label);
+                if (auditResources)
+                {
+                    // Destruction is deferred. Sample at the same exterior door after each return.
+                    yield return null;
+                    yield return null;
+                    ambientSoleMesh = probeAudit.CheckReturn(label, city.AmbientPedestrians);
+                    int frontages = 0;
+                    foreach (var filter in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include))
+                    {
+                        var parent = filter.transform.parent;
+                        if (!parent || parent.name != ResidentialFrontage.RootName) continue;
+                        Assert.That(filter.sharedMesh && filter.sharedMesh.vertexCount > 0, Is.True, filter.name);
+                        Assert.That(filter.GetComponent<MeshRenderer>().sharedMaterial != null, Is.True, filter.name);
+                        frontageMeshes.Add(filter.sharedMesh.GetEntityId());
+                        frontages++;
+                    }
+                    Assert.That(frontages, Is.Positive);
+                    Debug.Log($"{label} frontage bindings {frontages}, distinct meshes seen {frontageMeshes.Count}.");
+                }
             }
 
             yield return VisitBar(city, cityCamera, "bar after the home");
+        }
+
+        private sealed class FootProbeAudit : IDisposable
+        {
+            private readonly Dictionary<EntityId, (EntityId Owner, string Origin)> owners = new();
+            private readonly HashSet<EntityId> ambientActors = new();
+            private readonly HashSet<EntityId> ambientMeshes = new();
+
+            internal FootProbeAudit() => Player3DFootGroundProbe.ScratchMeshBound += RecordOwner;
+            public void Dispose() => Player3DFootGroundProbe.ScratchMeshBound -= RecordOwner;
+
+            private void RecordOwner(Mesh mesh, Transform owner, Transform actor)
+            {
+                string origin = $"{actor.gameObject.scene.name}/{actor.name} actor={actor.GetEntityId()}";
+                owners[mesh.GetEntityId()] = (owner.GetEntityId(), origin);
+                if (actor.GetComponentInParent<CityAmbientPedestrians>(true) == null) return;
+                ambientActors.Add(actor.GetEntityId());
+                ambientMeshes.Add(mesh.GetEntityId());
+                Debug.Log($"Ambient foot probe mesh={mesh.GetEntityId()} owner={owner.GetEntityId()} {origin}");
+            }
+
+            internal EntityId CheckReturn(string label, CityAmbientPedestrians pool)
+            {
+                var meshes = Resources.FindObjectsOfTypeAll<Mesh>();
+                int tracked = 0;
+                foreach (Mesh mesh in meshes)
+                {
+                    EntityId id = mesh.GetEntityId();
+                    if (!owners.TryGetValue(id, out var info)) continue;
+                    tracked++;
+                    Assert.That(Resources.EntityIdToObject(info.Owner) != null, Is.True,
+                        $"{label} mesh {id} outlived owner {info.Owner} from {info.Origin}");
+                }
+                Debug.Log($"{label} resident resources: meshes={meshes.Length}, " +
+                    $"materials={Resources.FindObjectsOfTypeAll<Material>().Length}, " +
+                    $"renderTextures={Resources.FindObjectsOfTypeAll<RenderTexture>().Length}, " +
+                    $"foot probes={tracked}, ambient actors seen={ambientActors.Count}, ambient meshes={ambientMeshes.Count}");
+                Assert.That(ambientActors.Count, Is.GreaterThan(1), "Exercise sharing between different walkers.");
+                Assert.That(ambientMeshes.Count, Is.EqualTo(1), "All ambient walkers must reuse the pool's mesh.");
+                EntityId shared = ambientMeshes.Single();
+                Assert.That(owners[shared].Owner, Is.EqualTo(pool.transform.GetEntityId()));
+                Assert.That(Resources.EntityIdToObject(shared), Is.InstanceOf<Mesh>());
+                return shared;
+            }
         }
 
         /// <summary>

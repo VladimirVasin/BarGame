@@ -77,11 +77,19 @@ namespace BarPromenade
         internal void SetGrassContext(CityLayout layout, CitySeacoastPlan coast = null, HomeExteriorContextPlan home = null,
             CityDecorationPlan decorations = null)
         { grassLayout = layout; grassCoast = coast; grassHome = home; grassDecorations = decorations; }
-        internal void BuildSoilTreesAndLeaves(bool lower, bool ridge, CityCemeteryPlan cemetery = null, RoadWalkableArea walkable = null)
+        internal void BuildSoilTreesAndLeaves(bool lower, bool ridge) =>
+            RuntimeComposition.RunSynchronously(BuildSoilTreesAndLeavesSteps(lower, ridge));
+
+        internal IEnumerator BuildSoilTreesAndLeavesSteps(bool lower, bool ridge,
+            CityCemeteryPlan cemetery = null, RoadWalkableArea walkable = null)
         {
-            if (grassSupport == null) return;
+            if (grassSupport == null) yield break;
             var sites = CityLeafSite.Build(grassLayout, lower, ridge, cemetery, grassHome);
-            if (lower) CitySoilTrees.BuildLower(transform, grassLayout, grassSupport, sites, walkable);
+            if (lower)
+            {
+                yield return CitySoilTrees.BuildLowerSteps(transform, grassLayout, grassSupport, sites, walkable);
+                yield return new CompositionStep("soil_tree_placement", .99f);
+            }
             CityLeafField.Create(transform, grassSupport, GetComponent<CityWindField>(), sites);
         }
 
@@ -139,7 +147,10 @@ namespace BarPromenade
                     return;
                 }
             var source = new Source(renderer, priority, paint, dynamic, regions) { PaintDepth = depthAtUv };
-            system.Capture(source, stylesOnly: system.indexRead != null && !dynamic);
+            // Sand stays readable for treading. Register its material in order,
+            // then capture the dense mesh once, with the final ground sources.
+            bool deferredSand = !system.sealedSurface && dynamic && renderer.TryGetComponent<CitySandTreading>(out _);
+            system.Capture(source, stylesOnly: deferredSand || (system.indexRead != null && !dynamic));
             if (system.sealedSurface)
             {
                 if (!dynamic) throw new InvalidOperationException("Static ground registered after City surface completion: " + renderer.name);
@@ -157,7 +168,8 @@ namespace BarPromenade
 
         internal void FinalizeSurface() => RuntimeComposition.RunSynchronously(FinalizeSurfaceSteps(false));
 
-        internal IEnumerator FinalizeSurfaceSteps(bool background, CityBankStreaming banks = null)
+        internal IEnumerator FinalizeSurfaceSteps(bool background, CityBankStreaming banks = null,
+            Camera streamingView = null)
         {
             if (sealedSurface) yield break;
             yield return OpenSectorArchive(banks);
@@ -167,7 +179,17 @@ namespace BarPromenade
             var timer = System.Diagnostics.Stopwatch.StartNew();
             foreach (Source source in sources)
             {
-                Capture(source, stylesOnly: bakedGround != null && !source.Dynamic);
+                // The archive already owns static support. Sand only contributes
+                // its ordered top faces to planting. A rejected archive below
+                // recaptures all sources, including the coarse support mesh.
+                bool sandTop = background && bakedGround != null && source.Dynamic &&
+                    source.Renderer.TryGetComponent<CitySandTreading>(out _);
+                Capture(source, stylesOnly: bakedGround != null && !source.Dynamic, topOnly: sandTop);
+                if (sandTop)
+                {
+                    var faces = source.Top;
+                    yield return Task.Run(() => SortTopFaces(faces));
+                }
                 if (background) yield return new CompositionStep("ground_capture", .98f);
             }
             if (background) yield return new CompositionStep("ground_capture", .98f);
@@ -211,13 +233,22 @@ namespace BarPromenade
             }
             else
             {
+                int checkedBrushes = 0;
                 foreach (var brush in bakedGround.Brushes)
+                {
                     if (ProjectedStyle(brush.Paint, brush.Kind, brush.Road, brush.Shared) != brush.Result)
                         throw new System.IO.InvalidDataException("Invalid baked ground paint slot.");
+                    if (background && ++checkedBrushes % 128 == 0)
+                        yield return new CompositionStep("ground_paint_styles", .98f);
+                }
                 if (styles.Count != bakedGround.BaseStyles)
                     throw new System.IO.InvalidDataException("Invalid baked ground material count.");
                 for (int i = 0; i < dynamicRegions.Count; i++)
+                {
                     dynamicRegions[i].Coatings.AddRange(bakedGround.DynamicCoatings[i]);
+                    if (background && (i + 1) % 16 == 0)
+                        yield return new CompositionStep("ground_dynamic_coatings", .98f);
+                }
             }
             double paintMilliseconds = timer.Elapsed.TotalMilliseconds;
             bakeBaseStyles = styles.Count;
@@ -306,7 +337,11 @@ namespace BarPromenade
                 else surface = GroundSurfacePartitioner.Conform(surface, bucketSize: EdgeBucketSize);
                 if (background) yield return new CompositionStep("ground_conform", .98f);
             }
-            else RestoreCoatingStyles(bakedGround);
+            else
+            {
+                RestoreCoatingStyles(bakedGround);
+                if (background) yield return new CompositionStep("ground_restore_styles", .98f);
+            }
             double conformMilliseconds = timer.Elapsed.TotalMilliseconds;
             CityGrassSurface grass = null;
             if (grassLayout != null)
@@ -318,9 +353,19 @@ namespace BarPromenade
                 if (bakedGround != null)
                 {
                     grass.UseIndex(bakedGround.Grass);
+                    if (background) yield return new CompositionStep("ground_grass_index", .98f);
                     // Profiles in the joint palette still refer to the live donor materials.
-                    foreach (Source source in grassScenery) Capture(source, stylesOnly: true);
-                    foreach (Source source in jointScenery) Capture(source, stylesOnly: true);
+                    int donors = 0;
+                    foreach (Source source in grassScenery)
+                    {
+                        Capture(source, stylesOnly: true);
+                        if (background && ++donors % 64 == 0) yield return new CompositionStep("ground_grass_styles", .98f);
+                    }
+                    foreach (Source source in jointScenery)
+                    {
+                        Capture(source, stylesOnly: true);
+                        if (background && ++donors % 64 == 0) yield return new CompositionStep("ground_joint_styles", .98f);
+                    }
                 }
                 else
                 {
@@ -346,7 +391,12 @@ namespace BarPromenade
                 // Grave excavation regions deliberately never receive rooted plants.
                 foreach (Source source in sources)
                     if (source.Dynamic && source.Renderer.GetComponent<CitySandTreading>() != null)
-                        foreach (Triangle triangle in source.Top) AddGrassFace(triangle);
+                        foreach (Triangle triangle in source.Top)
+                        {
+                            AddGrassFace(triangle);
+                            if (background && ++plantedFaces % 4096 == 0)
+                                yield return new CompositionStep("ground_sand_roots", .98f);
+                        }
             }
             SurfaceTriangleCount = bakedGround?.TriangleCount ?? surface.Count;
             var localSurfaces = new List<Triangle>[dynamicRegions.Count];
@@ -387,14 +437,23 @@ namespace BarPromenade
             foreach (Collider collider in replacedColliders) if (collider != null) collider.enabled = false;
             if (grass != null)
             {
+                if (background) yield return new CompositionStep("ground_publish", .99f);
+                int inspected = 0;
                 foreach (Collider collider in GetComponentsInChildren<Collider>(true))
                 {
+                    if (background && ++inspected % 768 == 0)
+                        yield return new CompositionStep("ground_obstacles", .99f);
                     if (!collider.enabled || collider.isTrigger) continue;
+                    Bounds bounds = collider.bounds;
+                    if (bounds.size.y < .1f || bounds.size.x < .05f || bounds.size.z < .05f) continue;
                     var stamped = collider.GetComponentInParent<FootstepGround>();
                     if (stamped != null && (collider is not BoxCollider ||
                         stamped.Kind is not (FootstepGroundKind.Stone or FootstepGroundKind.Concrete))) continue;
-                    Bounds bounds = collider.bounds;
-                    if (bounds.size.y < .1f || bounds.size.x < .05f || bounds.size.z < .05f) continue;
+                    if (grass.Home == null)
+                    {
+                        grass.AddObstacle(bounds, collider is MeshCollider ? collider : null);
+                        continue;
+                    }
                     // Home's view is rotated; transform all bounds corners, not just its centre.
                     Bounds cityBounds = new Bounds(grass.ToCity(bounds.center), Vector3.zero);
                     for (int corner = 0; corner < 8; corner++)
@@ -409,9 +468,15 @@ namespace BarPromenade
                         grass.AddObstacle(new Bounds(new Vector3(body.center.x, 0, body.center.y),
                             new Vector3(body.width, 1000, body.height)));
                     }
+                if (background) yield return new CompositionStep("ground_obstacles", .99f);
                 var wind = gameObject.AddComponent<CityWindField>();
                 wind.Initialize(grass);
-                CityGrassField.Create(transform, grassLayout, grass, wind);
+                var field = CityGrassField.Create(transform, grassLayout, grass, wind);
+                if (streamingView != null)
+                {
+                    yield return new CompositionStep("ground_grass_templates", .99f);
+                    yield return field.PrepareViewSteps(streamingView);
+                }
             }
             supports.Clear();
             supportFaces.Clear(); supportBounds.Clear(); supportPlanes.Clear(); supportContours.Clear();
@@ -506,7 +571,7 @@ namespace BarPromenade
             foreach (Triangle triangle in source.Top) AddGrassFace(triangle);
         }
 
-        private void Capture(Source source, bool stylesOnly = false)
+        private void Capture(Source source, bool stylesOnly = false, bool topOnly = false)
         {
             MeshFilter filter = source.Renderer.GetComponent<MeshFilter>();
             if (filter == null || filter.sharedMesh == null) throw new InvalidOperationException("Ground needs a MeshFilter: " + source.Renderer.name);
@@ -566,10 +631,10 @@ namespace BarPromenade
                     else if (Mathf.Abs(cross.y) < cross.magnitude * .05f && !source.Paint) source.Sides.Add(triangle);
                 }
             }
-            if (stylesOnly) return;
+            if (stylesOnly || topOnly) return;
             // Combined imported paving can contain nested terraces. Highest
             // faces own their footprint before lower faces of the same source.
-            SortTopFaces();
+            SortTopFaces(source.Top);
             source.Support = source.Paint ? null : source.Top;
             MeshCollider collision = source.Renderer.GetComponent<MeshCollider>();
             if (!source.Paint && collision != null && collision.sharedMesh != null && collision.sharedMesh != mesh && collision.sharedMesh.isReadable)
@@ -596,45 +661,44 @@ namespace BarPromenade
                         new Vertex(c, normal, Vector2.zero, Vector4.zero, Color.white), source.Top.Count > 0 ? source.Top[0].Surface : 0));
                 }
             }
+        }
 
-            void SortTopFaces()
+        private static void SortTopFaces(List<Triangle> top)
+        {
+            if (top.Count < 2) return;
+            float previous = HeightKey(top[0]);
+            bool sorted = true;
+            for (int i = 1; i < top.Count; i++)
             {
-                List<Triangle> top = source.Top;
-                if (top.Count < 2) return;
-                float previous = HeightKey(top[0]);
-                bool sorted = true;
-                for (int i = 1; i < top.Count; i++)
-                {
-                    float current = HeightKey(top[i]);
-                    if (current.CompareTo(previous) > 0) { sorted = false; break; }
-                    previous = current;
-                }
-                if (sorted) return;
+                float current = HeightKey(top[i]);
+                if (current.CompareTo(previous) > 0) { sorted = false; break; }
+                previous = current;
+            }
+            if (sorted) return;
 
-                // Move compact indices during sorting, rather than repeatedly
-                // copying three complete vertex records for every comparison.
-                var heights = new float[top.Count];
-                var order = new int[top.Count];
-                for (int i = 0; i < top.Count; i++) { heights[i] = HeightKey(top[i]); order[i] = i; }
-                Array.Sort(order, (first, last) => heights[last].CompareTo(heights[first]));
-                for (int first = 0; first < order.Length; first++)
+            // Move compact indices during sorting, rather than repeatedly
+            // copying three complete vertex records for every comparison.
+            var heights = new float[top.Count];
+            var order = new int[top.Count];
+            for (int i = 0; i < top.Count; i++) { heights[i] = HeightKey(top[i]); order[i] = i; }
+            Array.Sort(order, (first, last) => heights[last].CompareTo(heights[first]));
+            for (int first = 0; first < order.Length; first++)
+            {
+                if (order[first] == first) continue;
+                Triangle saved = top[first];
+                int destination = first;
+                while (order[destination] != first)
                 {
-                    if (order[first] == first) continue;
-                    Triangle saved = top[first];
-                    int destination = first;
-                    while (order[destination] != first)
-                    {
-                        int next = order[destination];
-                        top[destination] = top[next];
-                        order[destination] = destination;
-                        destination = next;
-                    }
-                    top[destination] = saved;
+                    int next = order[destination];
+                    top[destination] = top[next];
                     order[destination] = destination;
+                    destination = next;
                 }
+                top[destination] = saved;
+                order[destination] = destination;
             }
 
-            float HeightKey(Triangle triangle) => triangle.A.Position.y + triangle.B.Position.y + triangle.C.Position.y;
+            static float HeightKey(Triangle triangle) => triangle.A.Position.y + triangle.B.Position.y + triangle.C.Position.y;
         }
 
         private void IndexSupport(Triangle triangle)
@@ -658,7 +722,7 @@ namespace BarPromenade
             var result = new List<Triangle>();
             var candidates = new HashSet<int>();
             var projected = new List<Triangle>();
-            int processed = 0;
+            int processed = 0, comparisons = 0;
             foreach (Triangle triangle in source.Top)
             {
                 if (incremental && ++processed % 64 == 0)
@@ -671,6 +735,8 @@ namespace BarPromenade
                     if (!supports.TryGetValue(new Vector2Int(x, z), out List<int> bucket)) continue;
                     foreach (int supportIndex in bucket)
                     {
+                        if (incremental && ++comparisons % 4096 == 0)
+                            yield return new CompositionStep("ground_project_paint", .98f);
                         if (!bounds.Overlaps(supportBounds[supportIndex]) || !candidates.Add(supportIndex)) continue;
                         Triangle support = supportFaces[supportIndex];
                         SupportPlane plane = supportPlanes[supportIndex];

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -25,6 +26,8 @@ namespace BarPromenade
 
         public static int HeldCount => Held.Count;
         public static int InFlightCount => inFlight != null ? 1 : 0;
+        internal static bool CleanupPending => cleanupAfter != float.PositiveInfinity ||
+            (cleanup != null && !cleanup.isDone);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -178,7 +181,7 @@ namespace BarPromenade
             if (WantedPaths.Add(path)) Assets.Add((path, type));
         }
 
-        internal static void Advance()
+        private static void CollectCompletedRequest()
         {
             if (inFlight != null && inFlight.isDone)
             {
@@ -188,7 +191,31 @@ namespace BarPromenade
                 inFlight = null;
                 inFlightPath = null;
             }
+        }
 
+        // While the area screen owns the transition, Advance can finish the
+        // last menu request but cannot start a neighbour load. Release only
+        // assets already evicted by the new scope, before the first playable frame.
+        internal static IEnumerator FinishMenuCleanup()
+        {
+            if (inFlight != null) yield return inFlight;
+            CollectCompletedRequest();
+            if (cleanup != null && !cleanup.isDone) yield return cleanup;
+            if (cleanupAfter != float.PositiveInfinity) yield return StartCleanup();
+            cleanup = null;
+        }
+
+        private static AsyncOperation StartCleanup()
+        {
+            cleanupAfter = float.PositiveInfinity;
+            cleanup = Resources.UnloadUnusedAssets();
+            cleanup.priority = -1;
+            return cleanup;
+        }
+
+        internal static void Advance()
+        {
+            CollectCompletedRequest();
             if (SceneTransitionService.IsTransitioning)
             {
                 string requested = priorityScene;
@@ -218,12 +245,7 @@ namespace BarPromenade
                 return;
             }
 
-            if (Time.realtimeSinceStartup >= cleanupAfter)
-            {
-                cleanupAfter = float.PositiveInfinity;
-                cleanup = Resources.UnloadUnusedAssets();
-                cleanup.priority = -1;
-            }
+            if (Time.realtimeSinceStartup >= cleanupAfter) StartCleanup();
         }
 
         private static void Prime(string sceneName, string trigger)

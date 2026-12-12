@@ -346,12 +346,13 @@ namespace BarPromenade
             }
         }
 
-        internal static CityPedestrianPresentation CreateAmbientPresentation(Transform poolRoot, string appearanceId)
+        internal static CityPedestrianPresentation CreateAmbientPresentation(Transform poolRoot, string appearanceId,
+            Player3DFootGroundProbe.SoleBuffer soleBuffer = null)
         {
             CityPedestrianAssetRegistry registry = CityPedestrianDefaultNpcBody.Create(poolRoot, appearanceId, null);
             try
             {
-                return InitializePresentation(registry, 0, true, null);
+                return InitializePresentation(registry, 0, true, null, soleBuffer);
             }
             catch
             {
@@ -389,7 +390,8 @@ namespace BarPromenade
             CityPedestrianAssetRegistry registry,
             int index,
             bool requireCatalogComposition,
-            IReadOnlyList<CityPedestrianPresentation> existingPresentations)
+            IReadOnlyList<CityPedestrianPresentation> existingPresentations,
+            Player3DFootGroundProbe.SoleBuffer soleBuffer = null)
         {
             if (registry == null)
             {
@@ -489,7 +491,7 @@ namespace BarPromenade
                     CityPedestrianPresentation>();
             }
 
-            presentation.Initialize(registry);
+            presentation.Initialize(registry, CityPedestrianClipSource.Roaming, soleBuffer);
             if (kettle != null)
             {
                 // Every kettle instance starts with its lid seated,

@@ -22,11 +22,12 @@ namespace BarPromenade
         private const float ShoulderHeightRatio = 0.34f;
         private const float BackHeightRatio = 0f;
 
-        internal static void CreateRidge(
+        internal static IEnumerable<CompositionStep> CreateRidgeSteps(
             Transform parent,
             CityMountainRidgeDescriptor ridge,
             CityLayout layout,
             Predicate<Vector3> include,
+            float progress,
             CityBankStreaming banks = null,
             Transform districtWorld = null)
         {
@@ -72,6 +73,7 @@ namespace BarPromenade
                         root.SetParent(parent, false);
                     }
                     CreateChunk(root, ridge, first, last, distances, chunkIndex, layout, banks, districtWorld);
+                    if (include != null) yield return new CompositionStep("mountain_ridges", progress);
                 }
                 first = last;
                 chunkIndex++;
@@ -96,10 +98,9 @@ namespace BarPromenade
                 new List<int>(closure.TriangleIndices));
         }
 
-        internal static void CreateHeadlandVerge(Transform parent, CityMountainRidgeDescriptor ridge, CityLayout layout)
+        internal static void CreateHeadlandVerge(Transform parent, CityLayout layout, CitySurfaceDescriptor beach,
+            List<Vector3> vertices)
         {
-            var beach = CityBeachSandPlan.GetWestCapeBeach(layout);
-            var vertices = CreateHeadlandContactRim(layout, ridge, beach);
             var triangles = new List<int>((vertices.Count - 2) * 3);
             for (int i = 1; i + 1 < vertices.Count; i++)
             {
@@ -139,7 +140,7 @@ namespace BarPromenade
             }
         }
 
-        private static List<Vector3> CreateHeadlandContactRim(CityLayout layout,
+        internal static List<Vector3> CreateHeadlandContactRim(CityLayout layout,
             CityMountainRidgeDescriptor ridge, CitySurfaceDescriptor beach)
         {
             // The survey includes a buried margin. The compositor cuts that margin

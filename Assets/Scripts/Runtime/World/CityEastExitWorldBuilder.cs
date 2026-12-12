@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -29,9 +30,21 @@ namespace BarPromenade
         public static CityEastExitWorldResult Build(Transform parent, CityEastExitPlan plan,
             CityFringeYardPlan fringePlan)
         {
+            CityEastExitWorldResult result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, plan, fringePlan, value => result = value));
+            return result;
+        }
+
+        internal static IEnumerator BuildSteps(Transform parent, CityEastExitPlan plan,
+            CityFringeYardPlan fringePlan, Action<CityEastExitWorldResult> completed)
+        {
             if (parent == null) throw new ArgumentNullException(nameof(parent));
             if (plan == null) throw new ArgumentNullException(nameof(plan));
-            if (!plan.IsEnabled) return null;
+            if (!plan.IsEnabled)
+            {
+                completed(null);
+                yield break;
+            }
             if (fringePlan == null) throw new ArgumentNullException(nameof(fringePlan));
             GameObject asset = Resources.Load<GameObject>(ResourcePath);
             if (asset == null) throw new InvalidOperationException("Missing authored eastern exit kit: " + ResourcePath);
@@ -42,6 +55,7 @@ namespace BarPromenade
             CityEastExitDressingPlan dressing = CityEastExitDressingPlan.Create(plan);
             Transform root = new GameObject(RootName).transform;
             root.SetParent(parent, false);
+            yield return new CompositionStep("east_exit_plan", .391f);
 
             var stops = new List<float> { plan.ApproachStart.x,
                 plan.ApproachStart.x + CityEastExitPlan.StreetGradeBlendLength,
@@ -62,6 +76,8 @@ namespace BarPromenade
                         Quaternion.identity, new Vector3((bx - ax) / 10f, 1f, 1f));
                     FitRoad(road, plan);
                     FootstepGround.Stamp(road.gameObject, FootstepGroundKind.Concrete);
+                    if (ordinal % 12 == 0)
+                        yield return new CompositionStep("east_exit_road", .392f);
                 }
             }
             // One cooked mesh welds the shared slab edges. Separate collider
@@ -79,6 +95,7 @@ namespace BarPromenade
             collisionRoot.gameObject.AddComponent<MeshCollider>().sharedMesh = collisionMesh;
             collisionRoot.gameObject.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(collisionMesh);
             FootstepGround.Stamp(collisionRoot.gameObject, FootstepGroundKind.Concrete);
+            yield return new CompositionStep("east_exit_collision", .393f);
             Transform booth = Place(templates, root, "Booth", "Civilian Booth", plan.BoothPosition, Quaternion.identity, Vector3.one);
             AddBox(booth, new Vector3(0f, 1.5475f, 0f), new Vector3(3f, 3.095f, 3.4f));
             Transform barrier = Place(templates, root, "Barrier", "Closed Road Barrier",
@@ -108,7 +125,11 @@ namespace BarPromenade
                 CityRainRunoffSite.AddInlet(crossingDrain, crossingDrain.TransformPoint(new Vector3(0f, .042f, z)),
                     crossingDrain.right, .78f, .46f);
 
-            CityEastExitDressingWorldBuilder.Build(root, plan, dressing, templates, out Collider rainShelter);
+            yield return new CompositionStep("east_exit_checkpoint", .394f);
+            Collider rainShelter = null;
+            foreach (var step in CityEastExitDressingWorldBuilder.BuildSteps(root, plan, dressing, templates,
+                         shelter => rainShelter = shelter))
+                yield return step;
             BuildSiteLights(root, dressing, fringePlan, templates);
             Transform lamp = Place(templates, root, "Lamp", "Checkpoint Practical", plan.LampPosition,
                 Quaternion.identity, Vector3.one);
@@ -122,6 +143,8 @@ namespace BarPromenade
             lightAnchor.rotation = Quaternion.LookRotation(roadAim.position - lightAnchor.position, Vector3.up);
             // Dressing embeds gravel into these meshes after their road
             // profile has been fitted. Snapshot their final material regions.
+            yield return new CompositionStep("east_exit_lights", .398f);
+            int registered = 0;
             foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (!renderer.name.StartsWith("EEX_Road_", StringComparison.Ordinal)) continue;
@@ -129,12 +152,14 @@ namespace BarPromenade
                 FootstepGround.Stamp(renderer, renderer.name.EndsWith("_Ground", StringComparison.Ordinal)
                     ? FootstepGroundKind.Soil : FootstepGroundKind.Concrete);
                 CityGroundSurfaceSystem.Register(renderer, paint ? 100 : 20, paint: paint);
+                if (++registered % 24 == 0)
+                    yield return new CompositionStep("east_exit_materials", .398f);
             }
             CityGroundSurfaceSystem.ReplaceCollider(collisionRoot.GetComponent<MeshCollider>());
             // This is the fifth eligible location for the existing last
             // street Spot; it never creates another realtime Light.
-            return new CityEastExitWorldResult(root.gameObject,
-                new CityFringePracticalAnchor(CityFringeYardKind.EastUtilityEdge, lightAnchor), rainShelter);
+            completed(new CityEastExitWorldResult(root.gameObject,
+                new CityFringePracticalAnchor(CityFringeYardKind.EastUtilityEdge, lightAnchor), rainShelter));
         }
 
         private static void BuildSiteLights(Transform root, CityEastExitDressingPlan dressing,

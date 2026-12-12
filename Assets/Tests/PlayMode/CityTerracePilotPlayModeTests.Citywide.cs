@@ -442,6 +442,10 @@ namespace BarPromenade.Tests.PlayMode
                         }
                         yield return null;
                         int before = failures.Count;
+                        var roofRay = new Ray(bench.SeatTopCenter + Vector3.up * 4f, Vector3.down);
+                        Assert.That(city.Rain.LocalShelters.Count(c => c && c.isTrigger &&
+                            c.Raycast(roofRay, out _, 4f) && c.GetComponent<CityRainSoundMaterial>()?.Contact ==
+                            RetroSfxId.RainOnSheet), Is.EqualTo(1), stage + " shared canopy");
                         yield return Walk(curbAtShelter, stage + " public pavement");
                         if (failures.Count == before) yield return Walk(atShelter, stage + " inside shelter");
                         if (failures.Count == before) yield return Walk(curbAtShelter, stage + " shelter exit");

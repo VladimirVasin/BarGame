@@ -51,6 +51,17 @@ namespace BarPromenade
             bool ridgeOnly = false,
             CityBankStreaming banks = null)
         {
+            GameObject result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, layout, plan, partition, ridgeOnly,
+                banks, value => result = value).GetEnumerator());
+            return result;
+        }
+
+        internal static IEnumerable<object> BuildSteps(
+            Transform parent, CityLayout layout, CityMountainBoundaryPlan plan,
+            CityDistrictStreamingPlan partition, bool ridgeOnly, CityBankStreaming banks,
+            Action<GameObject> completed)
+        {
             if (parent == null)
             {
                 throw new ArgumentNullException(nameof(parent));
@@ -68,7 +79,8 @@ namespace BarPromenade
 
             if (!plan.IsEnabled)
             {
-                return null;
+                completed(null);
+                yield break;
             }
 
             var root = new GameObject("Mountain Boundary");
@@ -88,13 +100,30 @@ namespace BarPromenade
             ridges.SetParent(root.transform, false);
             for (int index = 0; index < plan.Ridges.Count; index++)
             {
+                float progress = .20f + .07f * index / plan.Ridges.Count;
                 if (!ridgeOnly && plan.Ridges[index].HeadlandVerge != null)
-                    CityMountainBoundaryMeshFactory.CreateHeadlandVerge(root.transform, plan.Ridges[index], layout);
-                CityMountainBoundaryMeshFactory.CreateRidge(
-                    ridges,
-                    plan.Ridges[index],
-                    layout,
-                    include, banks, parent);
+                {
+                    var ridge = plan.Ridges[index];
+                    var beach = CityBeachSandPlan.GetWestCapeBeach(layout);
+                    List<Vector3> rim;
+                    if (partition != null)
+                    {
+                        // Freeze the shared support plan before the worker samples the two terrain cells.
+                        CityStreetSupportPlan.ForLayout(layout);
+                        var sample = System.Threading.Tasks.Task.Run(() =>
+                            CityMountainBoundaryMeshFactory.CreateHeadlandContactRim(layout, ridge, beach));
+                        yield return sample;
+                        rim = sample.GetAwaiter().GetResult();
+                    }
+                    else rim = CityMountainBoundaryMeshFactory.CreateHeadlandContactRim(layout, ridge, beach);
+                    CityMountainBoundaryMeshFactory.CreateHeadlandVerge(root.transform, layout, beach, rim);
+                    if (partition != null) yield return new CompositionStep("mountain_headland", progress);
+                }
+                // Only yield after a complete chunk, including its collider.
+                // Distances and indices continue across district boundaries.
+                foreach (var step in CityMountainBoundaryMeshFactory.CreateRidgeSteps(
+                    ridges, plan.Ridges[index], layout, include, progress, banks, parent))
+                    yield return step;
             }
 
             CityMountainTalusWorldBuilder.Build(root.transform, layout, plan, include, banks, parent);
@@ -109,7 +138,7 @@ namespace BarPromenade
                 BuildRiverCave(root.transform, plan.RiverCave);
             }
 
-            return root;
+            completed(root);
         }
 
         private static void BuildRiverCave(

@@ -180,14 +180,14 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   gathers into five unequal chapters with deliberate pauses at the same
   structural beats, and a bounded deterministic resolver preserves `0.35 m`
   between conservative footprints and existing roadside furniture. The
-  first deliberate misc migration replaces the visible runtime-box geometry
-  of `FallenLog`, `Stump`, `DeadTree`, `GuardRail`, `SnowPole`,
-  `ConvexMirror`, `UtilityCabinet` and `AbandonedChair`: `102` plan placements
+  `FallenLog`, `Stump`, `DeadTree`, `GuardRail`, `SnowPole`,
+  `ConvexMirror`, `UtilityCabinet` and `AbandonedChair` placements (`102`)
   select `19` deterministic Blender meshes and arrive as `12` combined
-  renderers, while transforms, semantic IDs and simple collision proxies stay
-  plan-owned. Boulders, culvert, utility cable and tunnel lamp remain on their
-  previous builders. Five
-  causal positional sound anchors belong to identifiable visible sources,
+  renderers. Transforms, IDs and collision proxies stay
+  plan-owned. The brook plan sets the stone mouths on either side of the road,
+  the downhill fall and the channel in the shared terrain and collision mesh.
+  The road retains its grade. Boulders, utility cable and tunnel lamp remain
+  on their previous builders. Five sound anchors belong to visible sources,
   including one loose bridge rail; one tunnel practical visibly flickers. Its
   root may generate the pure City layout/mountain plan needed by the City map
   tab, but it never calls a City world builder or creates City GameObjects;
@@ -409,6 +409,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 
 ### City generation and layout
 
+- The Ridge stair view keeps lower City walls and paving until publication.
 - Compact City: Industrial west/Residential east/park; OldTown/Nightlife are
   compatibility IDs. `CitySpatialPlan.IsCompactCoastal`:144 lots/`13×12`,26m
   pitch,137186m²/−29.2%; models/vehicles keep metres. Setbacks1.25–1.55m;
@@ -617,9 +618,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 
 ### Weather, sky and presentation
 
-- City and Home share fast wetting and slow recession to drizzle by absolute
-  game time. New Game resets the film. MPBs keep pigment/relief; `42` puddles
-  share a soft-rim sheet. Near rain gives material splashes, water rings,
+- City/Home wet fast and dry slowly to drizzle by game time. New Game resets
+  the film. MPBs keep pigment/relief. The soft-rim puddle sheet uses local
+  City reflections. Near rain gives material splashes, water rings,
   glass beads and eave drips. Downpipes throw water along their own axes;
   shallow pools ripple toward open grates. Bus beads follow the wiper mask.
   Home runs contacts only in the balcony shot.
@@ -681,9 +682,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Ground/stone/timber: `GroundSurfaceLit`; foliage/metal: City response.
   World UV pitches: ground `3.0/2.2/2.8 m`; face-normal projected
   trunks/crowns/hedges/timber `1.2/1.6/1.4 m`. Palette/brightness compensated;
-  Home shares path. `CityDecorationWorldBuilder` batches landmarks by surface/
-  colour, with continuous chunk UVs; other decor flat. Fountain disc meets
-  inner ring; pours clear pedestal. The gazebo has jointed planks and slatted seats.
+  Home shares path. Decor batches use continuous chunk UVs by surface/colour.
+  `ParkFountain` pairs stone and jets with a disc, ripples and inset lamps.
+  The gazebo has jointed planks and slatted seats.
   A central pendant lights both boards. Two default residents wear a king cap and a disc beret.
   The opposing seats open their games.
   ParkPath lamps omitted. Bins, blank notice board and repaired benches;
@@ -874,10 +875,10 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   the actor. The default City has three one-way rings. Lines 01 and 02 stay
   on the west and east banks. Line 03 climbs the western switchbacks, crosses
   Summit Street Bridge, descends the eastern streets and returns via Works Bridge.
-  Shelters stand on straight sections. City/Home share painted steel/jointed rear
-  sheets/lengthwise timber/enamel codes. Both sidewalk directions reach shelter
-  and both doors,including switchbacks. Queues/infill/litter clear through walks/
-  waiting/door reservations. Zebras reach opposite pavements. Concrete transfers
+  City/Home share painted steel, jointed panels, timber and enamel codes.
+  Straight platforms share one rain and sound trigger per roof. Both doors and
+  shelters stay accessible from both sides, even on switchbacks. Queues and props
+  clear paths and doors. Zebras span the road. Concrete transfers
   link01-01↔03-01/02-01↔03-07;hero/residents share routes. Mouth transfer uses bridge.
   Map distinguishes physical poles;both faces show line/stop(03-02)/transfer code.
   `CityBusStopLighting`:continuous recessed neutral perimeter strip below roof;
@@ -885,8 +886,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Shared mesh/anchors;fixed `CityNightAtmosphere`/day≥2/3/native range/far;
   plate2shadowless Spots stay;platforms dedup. Camera shadows≤2visible
   stops/soft256/≤10maps/fade12–24m;strip air0,power fixed;shared FX budgets stay.
-  The bus displays dark digits on its pale front panel and light digits on the sides and rear.
-  In drizzle and light rain, scattered small drops cling to its panes. Drops run down the glass in heavy rain.
+  Bus digits are dark on the pale front and light on sides and rear.
+  Drops cling to glass in drizzle and light rain, running in heavy rain.
   Each bus serves its ordered stops and opens both doors for a ten-second dwell.
   Offscreen buses keep the same route and clock. Models bind in fog and release at 92 m
   once transfers finish and the hero leaves. Nearby buses keep their driver, cabin and riders.

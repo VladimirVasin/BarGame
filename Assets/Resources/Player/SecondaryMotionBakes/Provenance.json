@@ -188,12 +188,12 @@
     "sources": [
         {
             "path": "Assets/Player3D/V2/Animations/PlayerCharacter3DV2Animations.fbx",
-            "hash": "796d035b893a0c4a557646661de4592e",
+            "hash": "63d1a18c25fbddcf99660acd115c30d8",
             "raw": false
         },
         {
             "path": "Assets/Resources/Combat/CombatActions.fbx",
-            "hash": "d3c5f77ac23a5509e877ba1e75db3e12",
+            "hash": "d9f5d9c69b3fdfbb0d4e279b19708f36",
             "raw": false
         },
         {
@@ -253,7 +253,7 @@
         },
         {
             "path": "Assets/Resources/Player/Player3DV2.prefab",
-            "hash": "62d3b77fdc258c44647d770b3a2b1a4b",
+            "hash": "99476eab77ae8ec8ad70e2026fb6028b",
             "raw": false
         },
         {
@@ -283,7 +283,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Core/CharacterJointDeformation.cs",
-            "hash": "FE4A3F327D3BFFF9BD6E88289810E731B57D373810C741FDB888B839D8FB82E5",
+            "hash": "0EE92AFCACE9A0E80F37050ECD7D79D1F9EF8D1A13278F3D010AD0574066B006",
             "raw": true
         },
         {
@@ -353,7 +353,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Recovery.cs",
-            "hash": "D2613D5BEEDE7B7CC29FC71DB6B5A9A90DA577DA1B307AC44A4B2EC066E4B549",
+            "hash": "32E4F59E781FCF059507E6C14A58D0057D5D36D0242EAF16058E4607389D1099",
             "raw": true
         },
         {
@@ -363,7 +363,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Sleep.cs",
-            "hash": "4F10C1276739AE64007087D054663ACE81A1ABEEAA89933D3480E56ED819C1A5",
+            "hash": "ABFAFD413DC6E7850449FE4997A67304B6D62C09FD3BB8C2AC5A43302341C3DD",
             "raw": true
         },
         {
@@ -388,7 +388,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.cs",
-            "hash": "2EEACD3F1FD8EA2B7A870D8F6AF101E7068D4BEBDE38BE7384C47D95C9D89ABA",
+            "hash": "3CA5CC235EF762CD0A3F7711329CAAC6593D8DC013DDE9E0F96A8FA63CA94C20",
             "raw": true
         },
         {
@@ -398,7 +398,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DFaceDeformation.cs",
-            "hash": "2197473F1C4B25A8786BCEF09CF0991F33EA7D6884E0C0454F9AD282FAF2E268",
+            "hash": "6B55F62B213BB427B8E0CBB4FEE9B0EC9A7A1669785FF298C90AEC92236A5083",
             "raw": true
         },
         {
@@ -408,17 +408,17 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DFootGroundProbe.cs",
-            "hash": "501F431B3302F0E755CACD78E58CF1F75E3F2D6FD98326FB83F03EEE6963D73E",
+            "hash": "2A44EF69012AF003E04A7D7DC9C9805F0C1B2F4A8A97B0903AFEFC75E3E5208A",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DHeadVisibility.cs",
-            "hash": "C34813E3BF655A17B5AA2F443EEBE5FB10837730D6A417CD7A31AC27DE2DC6E4",
+            "hash": "15376BAC6CEE581FEEF13473EE6F58B777CB21C8BEA54086CF087DD5F3514294",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DProceduralLocomotionLayer.cs",
-            "hash": "0CA1C3B919D6A937F92C009E7E58F7A10EAD58315641F0704EAC9E09ACCB8ADD",
+            "hash": "5DDA3AB8DE460FD432C63B1F168DE447CB03A9683232A3C89E6FDFE57FEB4F41",
             "raw": true
         },
         {
@@ -443,7 +443,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DRagdollController.cs",
-            "hash": "96D72D3CF137176E59A4007F59D45636C69BED3BAE15C55E33628DA5B451180A",
+            "hash": "354036DF37364E4959E7B84D3E1F6427783CC726DB59974B604A006AF401251D",
             "raw": true
         },
         {
@@ -513,7 +513,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerCorruptionAppearance.cs",
-            "hash": "6873AA0D9B56E5AC1589F133532AA7F44B4DCFCF03D685A27748D804CF4DBC0A",
+            "hash": "734888BB051D372A653F04A227D394C12E175B5DDD716A7395B9EEAD404CB002",
             "raw": true
         },
         {
@@ -523,7 +523,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerHair.cs",
-            "hash": "E0327C0FC58EB116F5DA15197AC9C7294C0E90EFBDF4491E2895935F098B80A7",
+            "hash": "5BDC264861790664C446BF96EFB5FE8557FF552891662F0F7752FBB4AA9C84B5",
             "raw": true
         },
         {
@@ -558,7 +558,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerPieEatingController.cs",
-            "hash": "E7B95B5C0D894358F567216BE2B52BD2C7A740E4EA5E1A5281ABA8FD8F9C1D33",
+            "hash": "119B2DF2AEC9B5013EAD1AC415A9BDF9F587C46C540A08B3DEBC94AC71B60661",
             "raw": true
         },
         {
@@ -627,6 +627,21 @@
             "raw": true
         },
         {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerStreetSmokingController.Discard.cs",
+            "hash": "B0F60086CEB9270A3C599CA0F67D08A7C10DC6D42A16F9F14C8941D64D46F01C",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerStreetSmokingController.Presentation.cs",
+            "hash": "1A8C22838654AAD58689FF400C3EAB6B54C318480BE53CD4DAC2C456D2E30707",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerStreetSmokingController.cs",
+            "hash": "B60645EC9AF5055DDB115CCD97E8687F8138BE6D5B3AD048BE1BD1D63F4C555B",
+            "raw": true
+        },
+        {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerTorsoLookPose.cs",
             "hash": "9081AC23007B5DF12C6C7AB9B9BFC19D059C81B38A7DEEB5832A2D6B296471B6",
             "raw": true
@@ -638,7 +653,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerVodkaBottleController.cs",
-            "hash": "CDA24C40546F26EF9D672429C45276E3F30EB4C2EF90CC34E7729AAD689CC440",
+            "hash": "81B075DDB8D5204A9A82142EA0C19E1CBB43C7CA4327157EF6C2B4CB406095E2",
             "raw": true
         },
         {
@@ -653,7 +668,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerWatchController.cs",
-            "hash": "9DE8991A5031DC827AFC43C46B7570678290787E53384E9E67E57F095E4EE103",
+            "hash": "92BA157827C780748A591155AAD2AAB9B65E1E1B5866300610774FD87619C873",
             "raw": true
         },
         {

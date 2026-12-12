@@ -123,6 +123,50 @@ namespace BarPromenade
                 }
             }
 
+            // Only visit grid cells alongside this short reach. The player,
+            // the two terrain materials and the road still share one grid.
+            CutChannel(plan.Brook.Inlet);
+            CutChannel(plan.Brook.Outlet);
+            void CutChannel(IReadOnlyList<MountainRoadBrookSample> samples)
+            {
+                // Apply each vertex once using its nearest cross-section. Taking the
+                // minimum over several segments cuts a trench beneath descending banks.
+                var targets = new Dictionary<int, (float distance, float y)>();
+                for (int i = 1; i < samples.Count; i++)
+                {
+                    Vector3 a = samples[i - 1].Position, b = samples[i].Position;
+                    Vector2 line = new Vector2(b.x - a.x, b.z - a.z);
+                    float padding = samples[i].HalfWidth + GridSpacing * 1.8f;
+                    int x0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.x, b.x) - padding - bounds.xMin) / xPitch));
+                    int x1 = Mathf.Min(xSteps, Mathf.CeilToInt((Mathf.Max(a.x, b.x) + padding - bounds.xMin) / xPitch));
+                    int z0 = Mathf.Max(0, Mathf.FloorToInt((Mathf.Min(a.z, b.z) - padding - bounds.yMin) / zPitch));
+                    int z1 = Mathf.Min(zSteps, Mathf.CeilToInt((Mathf.Max(a.z, b.z) + padding - bounds.yMin) / zPitch));
+                    for (int z = z0; z <= z1; z++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        int vertex = z * (xSteps + 1) + x;
+                        Vector3 p = vertices[vertex];
+                        var point = new Vector2(p.x - a.x, p.z - a.z);
+                        float t = Mathf.Clamp01(Vector2.Dot(point, line) / Mathf.Max(.0001f, line.sqrMagnitude));
+                        float distance = (point - line * t).magnitude;
+                        if (distance >= padding) continue;
+                        if (targets.TryGetValue(vertex, out var old) && old.distance <= distance) continue;
+                        targets[vertex] = (distance, Mathf.Lerp(a.y, b.y, t) - samples[i].BedDepth - .105f);
+                    }
+                }
+                foreach (var pair in targets)
+                {
+                    Vector3 p = vertices[pair.Key];
+                    MountainRoadTerrainSampler.FindClosest(plan.Route, new Vector2(p.x, p.z),
+                        out float road, out _, out _, out float halfWidth);
+                    if (road <= halfWidth + .35f) continue;
+                    float weight = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(1.85f, 3.4f, pair.Value.distance));
+                    float graded = Mathf.Lerp(p.y, pair.Value.y, weight);
+                    p.y = graded > p.y ? LowerBelowTunnel(plan.Tunnel, new Vector2(p.x, p.z), graded) : graded;
+                    vertices[pair.Key] = p;
+                }
+            }
+
             double sampleMs = stageTimer.Elapsed.TotalMilliseconds;
             stageTimer.Restart();
             var soilTriangles = new List<int>(xSteps * zSteps * 6);

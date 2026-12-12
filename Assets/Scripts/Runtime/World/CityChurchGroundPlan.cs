@@ -31,11 +31,16 @@ namespace BarPromenade
         internal static float GetFlatGardenNorthZ(
             CityLayout layout, string areaId)
         {
+            var church = ChurchForArea(layout, areaId);
+            return church != null ? GetGardenOrigin(church).y + FlatGardenDepth
+                : GetGrounds(layout, areaId).yMin + FlatGardenDepth;
+        }
+
+        private static CityChurchPlan ChurchForArea(CityLayout layout, string areaId)
+        {
             CityChurchPlan church = CityChurchPlanner.Create(layout);
             return church != null && string.Equals(church.AreaId, areaId,
-                StringComparison.Ordinal)
-                ? GetGardenOrigin(church).y + FlatGardenDepth
-                : GetGrounds(layout, areaId).yMin + FlatGardenDepth;
+                StringComparison.Ordinal) ? church : null;
         }
 
         public static Rect GetGrounds(CityLayout layout, string areaId)
@@ -71,27 +76,41 @@ namespace BarPromenade
             return result;
         }
 
+        // Both terrain skins sample this edge repeatedly. Keep layout order
+        // so points shared by two cells resolve to the same neighbour.
+        internal static IReadOnlyList<CitySurfaceDescriptor> FindNorthGround(CityLayout layout, Rect grounds)
+        {
+            var north = new List<CitySurfaceDescriptor>();
+            foreach (var candidate in layout.Surfaces)
+                if (OnNorthEdge(candidate, grounds)) north.Add(candidate);
+            return north.AsReadOnly();
+        }
+
+        private static bool OnNorthEdge(CitySurfaceDescriptor candidate, Rect grounds) =>
+            candidate.Kind != CitySurfaceKind.ChurchGround && !candidate.IsWater &&
+            Mathf.Abs(candidate.WorldBounds.yMin - grounds.yMax) <= Tolerance;
+
         internal static float SampleDatum(
             CityLayout layout,
             CitySurfaceDescriptor surface,
             Vector2 worldXZ)
         {
-            Rect grounds = GetGrounds(layout, surface.AreaId);
-            float blendStart = GetFlatGardenNorthZ(layout, surface.AreaId);
+            CityChurchPlan church = ChurchForArea(layout, surface.AreaId);
+            Rect grounds = church?.Grounds ?? GetGrounds(layout, surface.AreaId);
+            float blendStart = (church != null ? GetGardenOrigin(church).y : grounds.yMin) + FlatGardenDepth;
             if (grounds.yMax <= blendStart ||
                 worldXZ.y <= blendStart)
             {
                 return surface.DatumY;
             }
 
-            for (int index = 0; index < layout.Surfaces.Count; index++)
+            var north = church?.NorthGround ?? layout.Surfaces;
+            for (int index = 0; index < north.Count; index++)
             {
-                CitySurfaceDescriptor neighbour = layout.Surfaces[index];
+                CitySurfaceDescriptor neighbour = north[index];
+                if (church == null && !OnNorthEdge(neighbour, grounds)) continue;
                 Rect bounds = neighbour.WorldBounds;
-                if (neighbour.Kind == CitySurfaceKind.ChurchGround ||
-                    neighbour.IsWater ||
-                    Mathf.Abs(bounds.yMin - grounds.yMax) > Tolerance ||
-                    worldXZ.x < bounds.xMin - Tolerance ||
+                if (worldXZ.x < bounds.xMin - Tolerance ||
                     worldXZ.x > bounds.xMax + Tolerance)
                 {
                     continue;

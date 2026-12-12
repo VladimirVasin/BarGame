@@ -143,6 +143,7 @@ namespace BarPromenade.Editor
 
         private static void BuildPlayer(BuildTarget target, string location, string platform)
         {
+            PrepareAnimationDependencies();
             EnsureMountainRoadScene();
             EnsureAreaLoadingScene();
             EnsureChurchInteriorScene();
@@ -175,6 +176,15 @@ namespace BarPromenade.Editor
             Debug.Log(
                 $"{platform} build succeeded: {report.summary.totalSize} bytes, " +
                 $"{report.summary.totalWarnings} warnings.");
+        }
+
+        // A command-line build can precede the delayed registration of the
+        // animation importer. Resolve the same dependencies as the bake before
+        // entering the read-only build checks.
+        private static void PrepareAnimationDependencies()
+        {
+            CombatTestAssetSetup.EnsureLocalImports();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         }
 
         public static void ConfigurePlayModeStartScene()

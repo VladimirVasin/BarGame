@@ -15,17 +15,11 @@ namespace BarPromenade
     /// combine into a single mesh under the shared
     /// <see cref="CityPuddleWaterResources"/> material, so the whole
     /// city's puddles stay one draw and follow one wetness, one night
-    /// factor and one rain intensity. No collider, as before: a
-    /// three-millimetre film must never trip a walker.
+    /// factor and one rain intensity. The film has no collider so
+    /// walkers keep their footing on the underlying ground.
     /// </summary>
     internal static class CityPuddleWorldBuilder
     {
-        // Over the road surface the mirror probe stands at street-lamp
-        // eye height: the cube it renders is what every puddle in the
-        // city reflects, Morrowind-style — an environment map has no
-        // parallax for a second probe to correct.
-        private const float MirrorProbeHeight = 1.6f;
-
         public static GameObject Build(
             Transform parent,
             IReadOnlyList<RuntimeOrientedBox> patches)
@@ -59,30 +53,11 @@ namespace BarPromenade
             renderer.motionVectorGenerationMode =
                 MotionVectorGenerationMode.ForceNoMotion;
 
-            var mirror = new GameObject("Puddle Reflection Mirror");
-            mirror.transform.SetParent(result.transform, false);
-            mirror.transform.position =
-                AveragePatchCenter(patches) +
-                Vector3.up * MirrorProbeHeight;
-            mirror.AddComponent<CityFountainReflectionController>()
-                .Initialize(CityPuddleWaterResources.Material);
             // The film has no collider, so the hero's footstep learns of a
             // puddle by footprint, and only where the film is visible.
             result.AddComponent<PuddleFootstepOverlay>().Initialize(patches);
             result.AddComponent<CityRainWaterReceiver>().SetPuddles(patches);
             return result;
-        }
-
-        private static Vector3 AveragePatchCenter(
-            IReadOnlyList<RuntimeOrientedBox> patches)
-        {
-            Vector3 sum = Vector3.zero;
-            for (int index = 0; index < patches.Count; index++)
-            {
-                sum += patches[index].Center;
-            }
-
-            return sum / patches.Count;
         }
 
         private static Mesh CreateCombinedPatchMesh(

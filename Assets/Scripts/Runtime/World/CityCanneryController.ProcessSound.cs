@@ -21,21 +21,26 @@ namespace BarPromenade
         public AudioSource ReceivingContactSource => processVoices[2];
         public AudioSource PressureReleaseSource => processVoices[3];
 
-        private void CreateProcessSounds(int seed)
+        private void CreateProcessClips(int seed)
+        {
+            for (int i = 0; i < processVoices.Length; i++)
+                processClips[i] = CreateProcessContactClip(i, seed);
+            float[] fan = StairwellSoundscapeSynthesis.GenerateVentilationLoopSamples();
+            processClips[4] = AudioClip.Create("Cannery refrigeration", fan.Length, 1,
+                StairwellSoundscapeSynthesis.SampleRate, false);
+            processClips[4].SetData(fan, 0);
+        }
+
+        private void CreateProcessSounds()
         {
             string[] names = { "Cannery tin contact", "Cannery retort latch", "Cannery crate landing", "Cannery pressure release" };
             for (int i = 0; i < processVoices.Length; i++)
             {
-                processClips[i] = CreateProcessContactClip(i, seed);
                 processVoices[i] = CreateFactoryVoice(names[i], false, i == 3 ? 3100f : 5500f, 15f, out processPaths[i]);
                 processVoices[i].clip = processClips[i];
             }
             coldStoreSoundAnchor = Require(equipment, "ANCHOR_ColdStoreSound");
             coldStoreFan = CreateFactoryVoice("Cannery cold-store fan", true, 1500f, 12f, out coldStorePath);
-            float[] fan = StairwellSoundscapeSynthesis.GenerateVentilationLoopSamples();
-            processClips[4] = AudioClip.Create("Cannery refrigeration", fan.Length, 1,
-                StairwellSoundscapeSynthesis.SampleRate, false);
-            processClips[4].SetData(fan, 0);
             coldStoreFan.clip = processClips[4];
             coldStoreFan.volume = .09f;
         }

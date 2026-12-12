@@ -403,6 +403,9 @@ namespace BarPromenade
             Progress = 1f;
             loadingRoot?.SetProgress(Progress);
             yield return null;
+            LocationResidency.DestinationReady(destinationScene);
+            if (sourceScene == SceneIds.MainMenu && destinationScene == SceneIds.City)
+                yield return AreaAssetWarmup.FinishMenuCleanup();
             ReleaseComposition();
             Complete(request);
         }
@@ -517,7 +520,6 @@ namespace BarPromenade
             string sceneName = AreaSceneCatalog.GetSceneName(request.DestinationArea);
             SessionCheckpointService.DestinationReady(sceneName);
             ClearPending();
-            LocationResidency.DestinationReady(sceneName);
         }
 
         private static void Fail(

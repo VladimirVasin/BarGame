@@ -293,6 +293,12 @@ namespace BarPromenade
             CityPedestrianAssetRegistry assetRegistry,
             CityPedestrianClipSource source)
         {
+            Initialize(assetRegistry, source, null);
+        }
+
+        internal void Initialize(CityPedestrianAssetRegistry assetRegistry, CityPedestrianClipSource source,
+            Player3DFootGroundProbe.SoleBuffer soleBuffer)
+        {
             clipSource = source;
             if (IsInitialized)
             {
@@ -340,7 +346,7 @@ namespace BarPromenade
             ConfigureCycle(animationSpeed, 0f);
             if (defaultBody != null && registry.LeftFoot != null && registry.RightFoot != null)
                 shoes = new CityPedestrianShoeContacts(registry, transform.rotation);
-            BindLegLayer();
+            BindLegLayer(soleBuffer);
             BindAttentionBones();
             SetMoving(false);
         }
@@ -1199,7 +1205,7 @@ namespace BarPromenade
         /// project shares, boot soles from the renderer bindings. A rig
         /// missing any of them keeps the legacy whole-model pin.
         /// </summary>
-        private void BindLegLayer()
+        private void BindLegLayer(Player3DFootGroundProbe.SoleBuffer soleBuffer)
         {
             legLayerBound = false;
             if (registry == null ||
@@ -1246,7 +1252,8 @@ namespace BarPromenade
                 Player3DFootGroundProbe.Create(
                     leftSoles,
                     rightSoles,
-                    transform));
+                    transform,
+                    soleBuffer));
             legLayer.Calibrate();
             legLayerBound = legLayer.HasGroundedFootHeightOffset;
             if (!legLayerBound)

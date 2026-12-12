@@ -322,7 +322,13 @@ namespace BarPromenade
             // Baked districts own their geometry and placement plans. Only the deformable
             // beach still needs sampled source vertices. Other callers load their own data.
             if (CitySectorArchive.CanRead(layout))
+            {
+                // The archive contains scenery, not the live delivery path.
+                // Prime the same cached route as for an unbaked district.
+                GetOrCreateCanneryRoute(layout, CityCanneryPlan.Create(layout), CityPortAccessPlan.ForLayout(layout));
+                stop.ThrowIfCancellationRequested();
                 return new CityPrimedPlans(layout, PrimedTerrainSources.Sample(layout, sandTile));
+            }
             Stopwatch total = Stopwatch.StartNew();
             Stopwatch stage = Stopwatch.StartNew();
             CityNightFixturePlan night = GetOrCreateNightPlan(layout);
@@ -560,12 +566,16 @@ namespace BarPromenade
         /// the arrival scene is ready: the getters then join a task that is
         /// usually finished, and a getter that finds no task plans
         /// synchronously exactly as before. Priming twice, or after a
-        /// getter, starts nothing. Main thread only.
+        /// getter, starts nothing. Returns true once neither getter needs to
+        /// block. A faulted task is also complete and the getter rethrows it.
+        /// Main thread only.
         /// </summary>
-        internal static void PrimeForeignAreaPlans(int seed)
+        internal static bool PrimeForeignAreaPlans(int seed)
         {
             PrimeForeignAreaPlan(GameAreaId.MountainRoad, seed);
             PrimeForeignAreaPlan(GameAreaId.AlpineVillage, seed);
+            return (!PendingMountainRoads.TryGetValue(seed, out var road) || road.IsCompleted) &&
+                   (!PendingAlpineVillages.TryGetValue(seed, out var village) || village.IsCompleted);
         }
 
         internal static void PrimeForeignAreaPlan(GameAreaId area, int seed)

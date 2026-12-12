@@ -239,6 +239,13 @@ namespace BarPromenade
 
         private static IReadOnlyList<Bounds> GetMassBounds(CityDistrictKind district, int variantIndex)
         {
+            Bounds[] solids = GetSilhouetteBounds(district, variantIndex);
+            return district == CityDistrictKind.Residential ? CutEntrance(solids, variantIndex) : solids;
+        }
+
+        // The distant shell needs the wings and through passage, without cuts for individual doors.
+        internal static Bounds[] GetSilhouetteBounds(CityDistrictKind district, int variantIndex)
+        {
             Vector3 envelope = GetExpectedEnvelope(district, variantIndex);
             float halfWidth = envelope.x * .5f;
             float halfDepth = envelope.z * .5f;
@@ -247,17 +254,14 @@ namespace BarPromenade
             if (variantIndex == 3)
             {
                 float clearance = GetExpectedPassageBounds(district, variantIndex).size.y;
-                Bounds[] passageSolids = { Solid(-halfWidth, 0f, -halfDepth, -1.8f, clearance, front),
+                return new[] { Solid(-halfWidth, 0f, -halfDepth, -1.8f, clearance, front),
                     Solid(1.8f, 0f, -halfDepth, halfWidth, clearance, front),
                     Solid(-halfWidth, clearance, -halfDepth, halfWidth, bodyTop, front) };
-                return district == CityDistrictKind.Residential
-                    ? CutEntrance(passageSolids, variantIndex) : passageSolids;
             }
-            Bounds[] solids = variantIndex == 2
+            return variantIndex == 2
                 ? new[] { Solid(-halfWidth, 0f, 0f, halfWidth, bodyTop, front),
                     Solid(-halfWidth, 0f, -halfDepth, -halfWidth + 5f, bodyTop, 0f) }
                 : new[] { Solid(-halfWidth, 0f, -halfDepth, halfWidth, bodyTop, front) };
-            return district == CityDistrictKind.Residential ? CutEntrance(solids, variantIndex) : solids;
         }
 
         public static bool HasExpectedEntrance(CityDistrictKind district) =>

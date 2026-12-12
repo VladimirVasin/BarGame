@@ -72,7 +72,7 @@ uses its last leg. It adds no text, story fact or travel time; art-bible §15a
 and the accepted architecture decision define this bounded exception.
 
 Performance captures retain targets/texture mode and frame/GPU/GC plus combat/
-NPC/fountain/probe work; mismatches reject samples. Missing counters stay unavailable.
+NPC/water/probe work. Mismatches reject samples. Missing counters stay unavailable.
 
 `PlayerBuildAssetValidation` checks assets/importer CPU access read-only.
 Repair/publication: [../tools/README.md](../tools/README.md).

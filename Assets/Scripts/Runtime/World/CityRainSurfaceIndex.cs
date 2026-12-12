@@ -97,6 +97,11 @@ namespace BarPromenade
         private readonly List<MovingGroup> moving = new List<MovingGroup>(MaximumMovingGroups);
         private readonly List<MovingGroup> visibleMoving = new List<MovingGroup>(MaximumMovingGroups);
         private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
+        private readonly List<Renderer> renderers = new();
+        private readonly List<Material> materials = new();
+        private readonly Dictionary<Material, MaterialSurface> materialSurfaces = new();
+        private static readonly CityRainSurfaceKind[][] SingleSlots =
+            new CityRainSurfaceKind[(int)CityRainSurfaceKind.Puddle + 1][];
         private readonly List<Vector3> skinVertices = new List<Vector3>(2048);
         private readonly List<int> skinTriangles = new List<int>(6144);
         private CityRainGeometry<Receiver> statics;
@@ -118,6 +123,83 @@ namespace BarPromenade
             statics = new CityRainGeometry<Receiver>(receivers.ToArray());
         }
 
+        // The unpublished district owns this snapshot. Never replace live
+        // receivers until its geometry has been moved to the bank scenes.
+        internal sealed class PreparedBank : Dictionary<Transform, (int revision, CityRainGeometry<Receiver> tree)> { }
+
+        internal sealed class PreparedDistrict
+        {
+            internal readonly PreparedBank West = new(), East = new();
+            internal CityRainGeometry<Receiver> StaticGeometry;
+            internal int Revision;
+            internal Transform Extra;
+        }
+
+        internal IEnumerable<CompositionStep> PrepareStatic(PreparedDistrict snapshot,
+            Transform world, CityBankStreaming banks)
+        {
+            // Keep the live scratch buffers available for moving actors between
+            // slices. Bank geometry is still parented to the district here.
+            var pending = new List<Renderer>();
+            world.GetComponentsInChildren(true, pending);
+            if (snapshot.Extra != null && !snapshot.Extra.IsChildOf(world))
+                pending.AddRange(snapshot.Extra.GetComponentsInChildren<Renderer>(true));
+            var items = new List<CityRainGeometry<Receiver>.Item>(1024);
+            for (int start = 0; start < pending.Count; start += 768)
+            {
+                try
+                {
+                    int end = Math.Min(start + 768, pending.Count);
+                    for (int i = start; i < end; i++)
+                    {
+                        var renderer = pending[i];
+                        if (renderer == null || renderer is not MeshRenderer ||
+                            banks.OwnsUnpublishedGeometry(renderer.transform)) continue;
+                        CollectRenderer(renderer, false, null, items);
+                    }
+                }
+                finally
+                {
+                    materials.Clear();
+                    materialSurfaces.Clear();
+                    properties.Clear();
+                }
+                yield return new CompositionStep("district_rain_surfaces", .99f);
+            }
+            snapshot.StaticGeometry = new CityRainGeometry<Receiver>(items.ToArray());
+            yield return new CompositionStep("district_rain_tree", .99f);
+        }
+
+        internal void InstallStatic(PreparedDistrict snapshot) => statics = snapshot.StaticGeometry;
+
+        internal IEnumerable<CompositionStep> PrepareBank(PreparedBank prepared,
+            IReadOnlyDictionary<Transform, int> sectors)
+        {
+            int count = 0;
+            foreach (var entry in sectors)
+            {
+                prepared.Add(entry.Key, (entry.Value, CollectSector(entry.Key)));
+                if (++count % 12 == 0) yield return new CompositionStep("district_rain_bank", .99f);
+            }
+        }
+
+        private CityRainGeometry<Receiver> CollectSector(Transform root)
+        {
+            var receivers = new List<CityRainGeometry<Receiver>.Item>();
+            Collect(root, false, null, receivers);
+            return new CityRainGeometry<Receiver>(receivers.ToArray());
+        }
+
+        internal void InstallBank(int index, Transform root, PreparedBank prepared)
+        {
+            if (root == null) return;
+            bankRoots[index] = root;
+            bankGeometry[index] = prepared;
+            // Publication can complete additional sectors after a camera cut.
+            // The first BindBank compares revisions and fills any differences.
+            bankRevisions[index] = -1;
+        }
+
         internal void BindBank(int index, Transform root, int revision, IReadOnlyDictionary<Transform, int> sectors)
         {
             var geometry = bankGeometry[index];
@@ -135,9 +217,7 @@ namespace BarPromenade
             foreach (var entry in sectors)
             {
                 if (geometry.TryGetValue(entry.Key, out var previous) && previous.revision == entry.Value) continue;
-                var receivers = new List<CityRainGeometry<Receiver>.Item>();
-                Collect(entry.Key, false, null, receivers);
-                geometry[entry.Key] = (entry.Value, new CityRainGeometry<Receiver>(receivers.ToArray()));
+                geometry[entry.Key] = (entry.Value, CollectSector(entry.Key));
             }
         }
 
@@ -185,38 +265,59 @@ namespace BarPromenade
             List<CityRainGeometry<Receiver>.Item> result)
         {
             if (root == null) return;
-            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+            // A material may be edited or reused by another district. Cache
+            // defaults only for this synchronous scan, never across revisions.
+            try
             {
-                if (renderer is not MeshRenderer && (!isMoving || renderer is not SkinnedMeshRenderer)) continue;
-                var receiver = new Receiver { Renderer = renderer, Bus = bus, Skin = renderer as SkinnedMeshRenderer };
-                if (receiver.Skin == null && (!renderer.TryGetComponent(out receiver.Filter) ||
-                    receiver.Filter.sharedMesh == null)) continue;
-                if (!isMoving && !renderer.enabled) continue;
-                Material[] materials = renderer.sharedMaterials;
-                receiver.Kinds = new CityRainSurfaceKind[materials.Length];
-                bool receives = false;
-                for (int slot = 0; slot < materials.Length; slot++)
-                {
-                    receiver.Kinds[slot] = bus != null && bus.TryGetRainSurface(renderer, out var kind)
-                        ? kind : Classify(renderer, materials[slot], slot, receiver.Skin != null);
-                    receives |= receiver.Kinds[slot] != CityRainSurfaceKind.Ignore;
-                }
-                if (!receives) continue;
-                renderer.TryGetComponent(out receiver.Water);
-                renderer.TryGetComponent(out receiver.WaterShape);
-                if (renderer.TryGetComponent(out MeshCollider ground) &&
-                    receiver.Filter != null && ground.sharedMesh == receiver.Filter.sharedMesh)
-                {
-                    renderer.TryGetComponent(out receiver.GroundKind);
-                    if (receiver.GroundKind != null || materials.Length == 1) receiver.Ground = ground;
-                }
-
-                Bounds bounds = renderer.bounds;
-                // Doors, swings and deforming crowns have a small published
-                // motion envelope. Long-range movers use their live bounds.
-                if (!isMoving) bounds.Expand(.7f);
-                result.Add(new CityRainGeometry<Receiver>.Item(bounds, receiver));
+                root.GetComponentsInChildren(true, renderers);
+                foreach (Renderer renderer in renderers)
+                    CollectRenderer(renderer, isMoving, bus, result);
             }
+            finally
+            {
+                renderers.Clear();
+                materials.Clear();
+                materialSurfaces.Clear();
+                properties.Clear();
+            }
+        }
+
+        private void CollectRenderer(Renderer renderer, bool isMoving, CityBusPresentation bus,
+            List<CityRainGeometry<Receiver>.Item> result)
+        {
+            if (renderer is not MeshRenderer && (!isMoving || renderer is not SkinnedMeshRenderer)) return;
+            if (!isMoving && !renderer.enabled) return;
+            var skin = renderer as SkinnedMeshRenderer;
+            MeshFilter filter = null;
+            if (skin == null && (!renderer.TryGetComponent(out filter) || filter.sharedMesh == null)) return;
+            renderer.GetSharedMaterials(materials);
+            bool hasOverrides = renderer.HasPropertyBlock();
+            bool receives = false;
+            var kinds = materials.Count == 1 ? null : new CityRainSurfaceKind[materials.Count];
+            for (int slot = 0; slot < materials.Count; slot++)
+            {
+                var kind = bus != null && bus.TryGetRainSurface(renderer, out var busKind)
+                    ? busKind : Classify(renderer, materials[slot], slot, skin != null, hasOverrides);
+                if (materials.Count == 1) kinds = SingleSlots[(int)kind] ??= new[] { kind };
+                else kinds[slot] = kind;
+                receives |= kind != CityRainSurfaceKind.Ignore;
+            }
+            if (!receives) return;
+            var receiver = new Receiver { Renderer = renderer, Bus = bus, Skin = skin, Filter = filter, Kinds = kinds };
+            renderer.TryGetComponent(out receiver.Water);
+            renderer.TryGetComponent(out receiver.WaterShape);
+            if (renderer.TryGetComponent(out MeshCollider ground) &&
+                filter != null && ground.sharedMesh == filter.sharedMesh)
+            {
+                renderer.TryGetComponent(out receiver.GroundKind);
+                if (receiver.GroundKind != null || materials.Count == 1) receiver.Ground = ground;
+            }
+
+            Bounds bounds = renderer.bounds;
+            // Doors, swings and deforming crowns have a small published
+            // motion envelope. Long-range movers use their live bounds.
+            if (!isMoving) bounds.Expand(.7f);
+            result.Add(new CityRainGeometry<Receiver>.Item(bounds, receiver));
         }
 
         internal bool Trace(Ray ray, float limit, out Contact contact)
@@ -402,43 +503,91 @@ namespace BarPromenade
             return found;
         }
 
-        private CityRainSurfaceKind Classify(Renderer renderer, Material material, int slot, bool skinned)
+        private readonly struct MaterialSurface
         {
-            if (material == null || material.shader == null) return CityRainSurfaceKind.Ignore;
-            string shader = material.shader.name;
-            if (shader == WaterShaderName) return CityRainSurfaceKind.Water;
-            if (shader == "Bar Promenade/City Bus Glass Rain" || Has(shader, "TextMeshPro", "Decal", "Particle", "Fountain", "Shadow", "Outline", "Light Volume"))
-                return CityRainSurfaceKind.Ignore;
-            if (Has(shader, "Glass", "City Building Window Slots") ||
-                Has(material.name, "Glass", "Glazing", "WindowPane", "City Window")) return CityRainSurfaceKind.Glass;
-            if (material.renderQueue >= 2500) return CityRainSurfaceKind.Ignore;
+            internal readonly CityRainSurfaceKind Kind;
+            internal readonly bool Fixed, Ground, Foliage;
+            internal readonly float Metallic;
+
+            internal MaterialSurface(Material material)
+            {
+                this = default;
+                Fixed = true;
+                Shader shader = material.shader;
+                if (shader == null) return;
+                string shaderName = shader.name;
+                if (shaderName == WaterShaderName) { Kind = CityRainSurfaceKind.Water; return; }
+                if (shaderName == "Bar Promenade/City Bus Glass Rain" ||
+                    Has(shaderName, IgnoredShaders)) return;
+                string name = material.name;
+                if (Has(shaderName, GlassShaders) ||
+                    Has(name, GlassMaterials))
+                {
+                    Kind = CityRainSurfaceKind.Glass;
+                    return;
+                }
+                if (material.renderQueue >= 2500) return;
+
+                Fixed = false;
+                Ground = material.HasProperty(GroundKindId);
+                if (Ground)
+                {
+                    Kind = GroundSurface(material.GetFloat(GroundKindId));
+                    return;
+                }
+                Foliage = shaderName.IndexOf("Foliage", StringComparison.OrdinalIgnoreCase) >= 0;
+                Metallic = material.HasProperty(MetallicId) ? material.GetFloat(MetallicId) : 0f;
+                Texture texture = material.HasProperty(BaseMapId) ? material.GetTexture(BaseMapId) : null;
+                Kind = TextureSurface(texture != null ? texture.name : name, Foliage);
+            }
+        }
+
+        private CityRainSurfaceKind Classify(Renderer renderer, Material material, int slot, bool skinned, bool hasOverrides)
+        {
+            if (material == null) return CityRainSurfaceKind.Ignore;
+            if (!materialSurfaces.TryGetValue(material, out var surface))
+            {
+                surface = new MaterialSurface(material);
+                materialSurfaces.Add(material, surface);
+            }
+            if (surface.Fixed) return surface.Kind;
             if (skinned) return CityRainSurfaceKind.Fabric;
 
-            renderer.GetPropertyBlock(properties, slot);
-            if (properties.isEmpty) renderer.GetPropertyBlock(properties);
-            if (material.HasProperty(GroundKindId))
+            // A slot block wins over the renderer block, including when
+            // the only override on that slot is an unrelated tint.
+            if (hasOverrides)
             {
-                int kind = (int)(properties.HasFloat(GroundKindId) ? properties.GetFloat(GroundKindId) : material.GetFloat(GroundKindId));
-                return (GroundSurfaceKind)kind switch
-                {
-                    GroundSurfaceKind.Timber => CityRainSurfaceKind.Timber,
-                    GroundSurfaceKind.Lawn => CityRainSurfaceKind.Leaves,
-                    GroundSurfaceKind.Soil or GroundSurfaceKind.Gravel or GroundSurfaceKind.Sand or GroundSurfaceKind.Silt => CityRainSurfaceKind.Soil,
-                    _ => CityRainSurfaceKind.Stone
-                };
+                renderer.GetPropertyBlock(properties, slot);
+                if (properties.isEmpty) renderer.GetPropertyBlock(properties);
             }
+            if (surface.Ground)
+                return hasOverrides && properties.HasFloat(GroundKindId)
+                    ? GroundSurface(properties.GetFloat(GroundKindId)) : surface.Kind;
 
-            Texture texture = properties.GetTexture(BaseMapId);
-            if (texture == null && material.HasProperty(BaseMapId)) texture = material.GetTexture(BaseMapId);
-            string name = texture != null ? texture.name : material.name;
-            if (Has(name, "WindowAtlas", "WindowPane")) return CityRainSurfaceKind.Glass;
-            if (Has(shader, "Foliage") || Has(name, "Foliage", "Leaves", "Grass", "Hedge", "Reed")) return CityRainSurfaceKind.Leaves;
-            if (Has(name, "Timber", "Wood", "Bark", "Plank", "Plywood")) return CityRainSurfaceKind.Timber;
-            if (Has(name, "Soil", "Sand", "Gravel", "Dirt", "Silt")) return CityRainSurfaceKind.Soil;
-            if (Has(name, "Fabric", "Cloth", "Canvas", "Textile", "Jacket")) return CityRainSurfaceKind.Fabric;
-            float metallic = properties.HasFloat(MetallicId) ? properties.GetFloat(MetallicId) :
-                material.HasProperty(MetallicId) ? material.GetFloat(MetallicId) : 0f;
-            return metallic >= .35f || Has(name, "Metal", "Steel", "Iron", "Zinc", "TinRoof", "BusBody")
+            Texture texture = hasOverrides ? properties.GetTexture(BaseMapId) : null;
+            var kind = texture != null ? TextureSurface(texture.name, surface.Foliage) : surface.Kind;
+            if (kind != CityRainSurfaceKind.Stone) return kind;
+            float metallic = hasOverrides && properties.HasFloat(MetallicId)
+                ? properties.GetFloat(MetallicId) : surface.Metallic;
+            return metallic >= .35f ? CityRainSurfaceKind.Metal : CityRainSurfaceKind.Stone;
+        }
+
+        private static CityRainSurfaceKind GroundSurface(float kind) => (GroundSurfaceKind)(int)kind switch
+        {
+            GroundSurfaceKind.Timber => CityRainSurfaceKind.Timber,
+            GroundSurfaceKind.Lawn => CityRainSurfaceKind.Leaves,
+            GroundSurfaceKind.Soil or GroundSurfaceKind.Gravel or GroundSurfaceKind.Sand or GroundSurfaceKind.Silt => CityRainSurfaceKind.Soil,
+            _ => CityRainSurfaceKind.Stone
+        };
+
+        private static CityRainSurfaceKind TextureSurface(string name, bool foliage)
+        {
+            if (Has(name, WindowTextures)) return CityRainSurfaceKind.Glass;
+            if (foliage || Has(name, LeafTextures)) return CityRainSurfaceKind.Leaves;
+            if (Has(name, WoodTextures)) return CityRainSurfaceKind.Timber;
+            if (Has(name, SoilTextures)) return CityRainSurfaceKind.Soil;
+            if (Has(name, FabricTextures)) return CityRainSurfaceKind.Fabric;
+            return Has(name, MetalTextures)
                 ? CityRainSurfaceKind.Metal : CityRainSurfaceKind.Stone;
         }
 
@@ -452,7 +601,17 @@ namespace BarPromenade
             _ => CityRainSurfaceKind.Stone
         };
 
-        private static bool Has(string value, params string[] terms)
+        private static readonly string[] IgnoredShaders = { "TextMeshPro", "Decal", "Particle", "Fountain", "Shadow", "Outline", "Light Volume" };
+        private static readonly string[] GlassShaders = { "Glass", "City Building Window Slots" };
+        private static readonly string[] GlassMaterials = { "Glass", "Glazing", "WindowPane", "City Window" };
+        private static readonly string[] WindowTextures = { "WindowAtlas", "WindowPane" };
+        private static readonly string[] LeafTextures = { "Foliage", "Leaves", "Grass", "Hedge", "Reed" };
+        private static readonly string[] WoodTextures = { "Timber", "Wood", "Bark", "Plank", "Plywood" };
+        private static readonly string[] SoilTextures = { "Soil", "Sand", "Gravel", "Dirt", "Silt" };
+        private static readonly string[] FabricTextures = { "Fabric", "Cloth", "Canvas", "Textile", "Jacket" };
+        private static readonly string[] MetalTextures = { "Metal", "Steel", "Iron", "Zinc", "TinRoof", "BusBody" };
+
+        private static bool Has(string value, string[] terms)
         {
             foreach (string term in terms)
                 if (value.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0) return true;

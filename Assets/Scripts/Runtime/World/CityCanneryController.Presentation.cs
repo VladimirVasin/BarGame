@@ -15,12 +15,11 @@ namespace BarPromenade
         public Bounds FactoryPresentationBounds => new Bounds(Plan.World(new Vector3(0, 3, 0)), new Vector3(32, 20, 32));
         public Bounds TruckPresentationBounds => new Bounds(Truck.TransformPoint(new Vector3(0, 2, 2)), new Vector3(52, 36, 52));
 
-        private void CreatePresentation()
+        private void CreatePresentation(CityWorldResult world)
         {
             Transform shell = null;
-            var city = GetComponentInParent<CityGameRoot>();
-            if (city != null && city.World != null)
-                foreach (Transform candidate in city.World.DistrictPointOfInterestRoot.GetComponentsInChildren<Transform>(true))
+            if (world != null)
+                foreach (Transform candidate in world.DistrictPointOfInterestRoot.GetComponentsInChildren<Transform>(true))
                     if (candidate.name == "Industrial Cannery" && candidate.Find("Hall") != null)
                     { shell = candidate; break; }
             factoryPresentation = new WorldDistancePresentation(factory, shell);
@@ -59,14 +58,15 @@ namespace BarPromenade
                 ApplyPresentation();
         }
 
-        private void ApplyPresentation()
+        private void ApplyPresentation(bool deferAudio = false)
         {
             ApplyLocalTrolleys();
             if (TruckPresentationActive) ApplyTruckParts();
             ApplyCargoAndLine();
             ApplyVisualDetails();
             ApplyWorkers();
-            ApplySounds();
+            // During normal play LateUpdate owns the final listener pose.
+            if (!deferAudio) ApplySounds();
             ApplyShopReceivingDoor();
         }
 

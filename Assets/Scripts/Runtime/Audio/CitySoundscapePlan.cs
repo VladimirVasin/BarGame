@@ -221,7 +221,7 @@ namespace BarPromenade
             var scheduled = new List<CitySoundSourceDescriptor>();
             var triggered = new List<CitySoundSourceDescriptor>();
             byStableId = new Dictionary<string, CitySoundSourceDescriptor>(
-                StringComparer.Ordinal);
+                all.Count, StringComparer.Ordinal);
 
             for (int index = 0; index < all.Count; index++)
             {

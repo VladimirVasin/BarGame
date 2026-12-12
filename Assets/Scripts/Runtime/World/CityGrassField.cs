@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using BarPromenade.Rendering;
 using UnityEngine;
@@ -37,7 +38,7 @@ namespace BarPromenade
         private int historyFrame=-1,trailCursor;
         private Vector3 trailAnchor;
         private bool hasHero;
-        private bool hasView;
+        private bool hasView, preparingView;
         private Vector3 previousView;
         internal bool DebugStill {get;set;}
         internal Vector3? DebugContact {get;set;}
@@ -66,22 +67,53 @@ namespace BarPromenade
         private void Awake()=>properties=new MaterialPropertyBlock();
         internal void Initialize(Transform player, CityPedestrianDirector crowd=null,Camera camera=null)
         {hero=player;pedestrians=crowd;if(camera!=null)WarmView(camera);}
+        // The arriving district has no visible grass yet. Fill its cache in
+        // batches before the first render callback can request the whole view.
+        internal IEnumerator PrepareViewSteps(Camera camera)
+        {
+            Vector3 eye = surface.ToCity(camera.transform.position);
+            preparingView = true;
+            try
+            {
+                int cursor = 0;
+                while (!WarmChunks(eye, ref cursor, 4))
+                {
+                    yield return new CompositionStep("ground_grass_view", .99f);
+                    if (chunks.Count == 0) cursor = 0; // OnDisable released the prepared chunks.
+                }
+            }
+            finally { preparingView = false; }
+        }
+
         internal void WarmView(Camera camera)
         {
-            Vector3 eye=surface.ToCity(camera.transform.position);
-            var centre=new Vector2Int(Mathf.FloorToInt(eye.x/CityGrassPlan.ChunkSize),Mathf.FloorToInt(eye.z/CityGrassPlan.ChunkSize));
-            Evict(centre);
-            // Spawn/cuts/teleports publish a complete bounded neighbourhood.
-            // Ordinary travel extends this retained cache ahead of visible grass.
-            for(int z=-4;z<=4;z++)for(int x=-4;x<=4;x++)
+            // Spawn, cuts and teleports still prepare the live view immediately.
+            int cursor = 0;
+            WarmChunks(surface.ToCity(camera.transform.position), ref cursor, MaximumCachedChunks);
+        }
+
+        private bool WarmChunks(Vector3 eye, ref int cursor, int remaining)
+        {
+            var centre = new Vector2Int(Mathf.FloorToInt(eye.x / CityGrassPlan.ChunkSize),
+                Mathf.FloorToInt(eye.z / CityGrassPlan.ChunkSize));
+            if (cursor == 0) Evict(centre);
+            const int diameter = 9;
+            while (cursor < diameter * diameter)
             {
-                Vector2Int key=centre+new Vector2Int(x,z);
-                var rect=new Rect(key.x*CityGrassPlan.ChunkSize,key.y*CityGrassPlan.ChunkSize,CityGrassPlan.ChunkSize,CityGrassPlan.ChunkSize);
-                Vector2 near=new Vector2(Mathf.Clamp(eye.x,rect.xMin,rect.xMax),Mathf.Clamp(eye.z,rect.yMin,rect.yMax));
-                if(rect.Overlaps(surface.Bounds)&&Vector2.Distance(new Vector2(eye.x,eye.z),near)<=DrawDistance&&
-                    !chunks.ContainsKey(key)&&chunks.Count<MaximumCachedChunks)chunks.Add(key,BuildChunk(key));
+                var key = centre + new Vector2Int(cursor % diameter - 4, cursor / diameter - 4);
+                cursor++;
+                if (chunks.ContainsKey(key) || chunks.Count >= MaximumCachedChunks) continue;
+                var rect = new Rect(key.x * CityGrassPlan.ChunkSize, key.y * CityGrassPlan.ChunkSize,
+                    CityGrassPlan.ChunkSize, CityGrassPlan.ChunkSize);
+                if (!rect.Overlaps(surface.Bounds)) continue;
+                var near = new Vector2(Mathf.Clamp(eye.x, rect.xMin, rect.xMax), Mathf.Clamp(eye.z, rect.yMin, rect.yMax));
+                if (Vector2.Distance(new Vector2(eye.x, eye.z), near) > DrawDistance) continue;
+                chunks.Add(key, BuildChunk(key));
+                if (--remaining == 0) return false;
             }
-            hasView=true;previousView=eye;
+            hasView = true;
+            previousView = eye;
+            return true;
         }
         private void Evict(Vector2Int centre)
         {
@@ -196,7 +228,7 @@ namespace BarPromenade
         }
         internal void Draw(Camera camera)
         {
-            if(!isActiveAndEnabled||surface==null||material==null)return;
+            if(preparingView||!isActiveAndEnabled||surface==null||material==null)return;
             long started=System.Diagnostics.Stopwatch.GetTimestamp();
             bool worldView=!camera.TryGetComponent<ScenePresentationExclusion>(out _);
             int savedTufts=LastDrawnTufts,savedCalls=LastDrawCalls,savedTriangles=LastDrawnTriangles;

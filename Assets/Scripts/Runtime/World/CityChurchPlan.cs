@@ -17,6 +17,7 @@ namespace BarPromenade
             string areaId,
             IList<Vector2Int> cells,
             Rect grounds,
+            IReadOnlyList<CitySurfaceDescriptor> northGround,
             float groundTopY,
             CityOpenAreaAccessDescriptor access,
             Vector3 modelRootPosition,
@@ -38,6 +39,7 @@ namespace BarPromenade
                 new List<Vector2Int>(
                     cells ?? throw new ArgumentNullException(nameof(cells))));
             Grounds = grounds;
+            NorthGround = northGround;
             GroundTopY = groundTopY;
             Access = access;
             ModelRootPosition = modelRootPosition;
@@ -62,6 +64,7 @@ namespace BarPromenade
         public string AreaId { get; }
         public IReadOnlyList<Vector2Int> Cells { get; }
         public Rect Grounds { get; }
+        internal IReadOnlyList<CitySurfaceDescriptor> NorthGround { get; }
         public float GroundTopY { get; }
         public CityOpenAreaAccessDescriptor Access { get; }
 
@@ -394,6 +397,7 @@ namespace BarPromenade
                 areaId,
                 cells,
                 grounds,
+                CityChurchGroundPlan.FindNorthGround(layout, grounds),
                 groundTopY,
                 access,
                 modelRootPosition,

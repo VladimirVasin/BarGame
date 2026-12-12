@@ -393,6 +393,11 @@ namespace BarPromenade
             GameLogPhases.Report("city", "runtime_setup", phaseTimer);
             yield return new CompositionStep("runtime_setup", 0.03f);
 
+            if (stagedComposition)
+            {
+                CityFountainWaterResources.WarmCasting();
+                yield return new CompositionStep("park_casting", .035f);
+            }
             phaseTimer.Restart();
             CityGenerationSettings settings = CityGenerationSettings.Default;
             CityBlueprint blueprint = CityBlueprintCatalog.Resolve(
@@ -421,7 +426,7 @@ namespace BarPromenade
                 if (CitySectorArchive.CanRead(Layout))
                 {
                     backdrop = new CityDistrictBackdrop();
-                    yield return backdrop.Load(transform);
+                    yield return backdrop.Load(transform, Layout);
                 }
             }
 
@@ -1240,7 +1245,7 @@ namespace BarPromenade
             GameSessionState.FerrymanRide == LastRouteFerrymanRideStage.Returning;
 
         private void BuildLastRouteCar(Camera camera, bool arrivingByCar,
-            bool hasTunnelTravel, CityTunnelTravelPlan tunnelTravelPlan, Transform owner)
+            bool hasTunnelTravel, CityTunnelTravelPlan tunnelTravelPlan, Transform owner, CityWorldResult world)
         {
             carWasBuiltForReturn = arrivingByCar;
             if (GameSessionState.FerrymanRide ==
@@ -1254,10 +1259,10 @@ namespace BarPromenade
             }
             else if (arrivingByCar &&
                      hasTunnelTravel &&
-                     World.FringeYardPlan.HasTunnelForecourt)
+                     world.FringeYardPlan.HasTunnelForecourt)
             {
                 LastRouteCityDrivePlanner.ResolveReturnEntryPose(
-                    World.FringeYardPlan.TunnelForecourt,
+                    world.FringeYardPlan.TunnelForecourt,
                     tunnelTravelPlan.FloorSurfaceY,
                     out Vector3 entryPosition,
                     out Vector3 entryFacing);
@@ -1271,7 +1276,7 @@ namespace BarPromenade
         }
 
         private void BuildLastRouteRide(bool arrivingByCar,
-            bool hasTunnelTravel, CityTunnelTravelPlan tunnelTravelPlan, Transform owner)
+            bool hasTunnelTravel, CityTunnelTravelPlan tunnelTravelPlan, Transform owner, CityWorldResult world)
         {
             if (LastRouteCar != null)
             {
@@ -1306,10 +1311,10 @@ namespace BarPromenade
                 // to the south portal to find that out would be work done for
                 // nothing on every city build.
                 if (carSeat != null && hasTunnelTravel &&
-                    World.FringeYardPlan.HasTunnelForecourt)
+                    world.FringeYardPlan.HasTunnelForecourt)
                 {
                     CityTunnelForecourtDescriptor forecourt =
-                        World.FringeYardPlan.TunnelForecourt;
+                        world.FringeYardPlan.TunnelForecourt;
                     float tunnelFloorY = tunnelTravelPlan.FloorSurfaceY;
 
                     // Homebound the road is laid from the ISLAND's own stance
@@ -1381,9 +1386,10 @@ namespace BarPromenade
             LastRouteFerryman = null;
             LastRouteCar = null;
 
-            bool hasTunnelTravel = CityTunnelTravelPlanner.TryCreate(World.MountainBoundaryPlan, out var tunnelPlan);
-            BuildLastRouteCar(camera, arrivingByCar, hasTunnelTravel, tunnelPlan, lowerDistrict?.Root ?? transform);
-            BuildLastRouteRide(arrivingByCar, hasTunnelTravel, tunnelPlan, lowerDistrict?.Root ?? transform);
+            var world = lowerDistrict?.World ?? World;
+            bool hasTunnelTravel = CityTunnelTravelPlanner.TryCreate(world.MountainBoundaryPlan, out var tunnelPlan);
+            BuildLastRouteCar(camera, arrivingByCar, hasTunnelTravel, tunnelPlan, lowerDistrict?.Root ?? transform, world);
+            BuildLastRouteRide(arrivingByCar, hasTunnelTravel, tunnelPlan, lowerDistrict?.Root ?? transform, world);
 
             LastRouteCarDriver driver = LastRouteCar != null ? LastRouteCar.GetComponentInParent<LastRouteCarDriver>() : null;
             AmbientTraffic.BindFerryman(driver);
@@ -1464,10 +1470,10 @@ namespace BarPromenade
             target.enabled = false;
         }
 
-        private void InstallChurchGardenPot()
+        private void InstallChurchGardenPot(CityWorldResult world)
         {
-            CityChurchCourtyardPlan courtyard = World.ChurchCourtyardPlan;
-            if (courtyard == null || World.ChurchCourtyardRoot == null) return;
+            CityChurchCourtyardPlan courtyard = world.ChurchCourtyardPlan;
+            if (courtyard == null || world.ChurchCourtyardRoot == null) return;
             CityChurchCourtyardFixtureDescriptor ledge = CityChurchCourtyardPlanner.GetFixture(
                 courtyard, CityChurchCourtyardFixtureKind.PottingLedge);
             Quaternion facing = ledge.Rotation;
@@ -1475,7 +1481,7 @@ namespace BarPromenade
                 ChurchGardenPotPlan.LedgeForwardOffset;
             var plan = new ChurchGardenPotPlan(
                 "church-garden-pot-" + GameSessionState.CitySeed, standing, facing);
-            Transform gardenRoot = World.ChurchCourtyardRoot.transform;
+            Transform gardenRoot = world.ChurchCourtyardRoot.transform;
             GameObject pot = ChurchGardenModelProvider.Load().Instantiate(
                 ChurchGardenAssetKind.PotMedium, gardenRoot, plan.GetDockPosition(0));
             pot.name = "Church Garden Movable Pot";
@@ -1720,22 +1726,23 @@ namespace BarPromenade
                     inventoryTimer.Elapsed.TotalMilliseconds));
         }
 
-        private void BindCafe(Transform ui, Camera camera, PlayerCameraFollow follow, Transform owner)
+        private void BindCafe(CityDistrict district)
         {
-            MountainRoadCafeWorldResult cafe = World.Cafe;
+            MountainRoadCafeWorldResult cafe = district.World.Cafe;
             if (cafe == null) return;
+            Transform owner = district.Root;
             if (!cafe.Cast.BindActivationObserver(Player.GameObject.transform, cafe.Entrance.position) ||
                 !cafe.Cast.BindHeroAttention(Player.GameObject.transform))
                 throw new System.InvalidOperationException("The City diner could not bind its hero and service clock.");
             CafeConversation = MountainRoadCafeConversationController.Create(
-                ui, cafe.Plan, cafe.Cast, Player.GameObject.transform, camera, Layout.Seed);
+                owner, cafe.Plan, cafe.Cast, Player.GameObject.transform, Camera, Layout.Seed);
             if (CafeConversation == null)
                 throw new System.InvalidOperationException("The City diner conversation could not bind.");
-            foreach (CityBenchSitInteraction seat in BenchSits)
+            foreach (CityBenchSitInteraction seat in district.BenchSits)
             {
-                if (seat.Plan.Id != World.CafeSite.CounterSeat.StableId) continue;
+                if (seat.Plan.Id != district.World.CafeSite.CounterSeat.StableId) continue;
                 CafeSeatView = owner.gameObject.AddComponent<MountainRoadCafeSeatView>();
-                CafeSeatView.Initialize(seat, Player, follow);
+                CafeSeatView.Initialize(seat, Player, cityFollow);
                 MountainRoadCafeMenuPresentation menu = MountainRoadCafeMenuPresentation.CreateAndBind(cafe.Model, cafe.Cast);
                 CafeMenu = owner.gameObject.AddComponent<MountainRoadCafeMenuController>();
                 CafeMenu.Initialize(seat, CafeSeatView, cafe.Cast, menu);

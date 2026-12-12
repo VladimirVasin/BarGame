@@ -25,9 +25,32 @@ namespace BarPromenade
         public CityFairChildren Children { get; private set; }
         public CityFairAdults Adults { get; private set; }
 
-        internal void Build(CityFairPlan plan)
+        internal IEnumerable<CompositionStep> BuildSteps(CityFairPlan plan, bool staged)
         {
             Plan = plan;
+            // Each rig must have been active for Unity to dispose its playables
+            // even when streaming stops here or its first shift is at night.
+            // Hide complete groups between frames until the clock places them.
+            Vendors = CityFairVendors.Build(transform, plan);
+            if (staged)
+            {
+                Vendors.gameObject.SetActive(false);
+                yield return new CompositionStep("fair_vendors", .856f);
+            }
+            Adults = CityFairAdults.Build(transform, plan);
+            if (staged)
+            {
+                Adults.gameObject.SetActive(false);
+                yield return new CompositionStep("fair_visitors", .857f);
+            }
+            foreach (var step in CityFairChildren.BuildSteps(transform, plan, children => Children = children))
+                if (staged) yield return step;
+            if (staged)
+            {
+                Children.gameObject.SetActive(false);
+                yield return new CompositionStep("fair_children", .858f);
+            }
+
             foreach (CityFairStall stall in plan.Stalls)
             {
                 GameObject shell = Place("Stall", stall.Position, stall.Rotation, true);
@@ -53,9 +76,12 @@ namespace BarPromenade
             for (int index = 0; index < plan.ClutterPositions.Length; index++)
                 Place("Clutter", plan.ClutterPositions[index], plan.ClutterRotations[index], true);
             BuildGarlands();
-            Vendors = CityFairVendors.Build(transform, plan);
-            Adults = CityFairAdults.Build(transform, plan);
-            Children = CityFairChildren.Build(transform, plan);
+            if (staged)
+            {
+                Vendors.gameObject.SetActive(true);
+                Adults.gameObject.SetActive(true);
+                Children.gameObject.SetActive(true);
+            }
             InitializeSchedule();
         }
 

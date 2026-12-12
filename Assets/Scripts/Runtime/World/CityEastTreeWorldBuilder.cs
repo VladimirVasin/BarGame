@@ -9,9 +9,11 @@ namespace BarPromenade
     {
         public const string RootName = "Eastern Fence Trees";
 
-        internal static Transform Build(Transform parent, CityEastExitPlan exit, CityLitterGroundSample sample)
+        internal static System.Collections.Generic.IEnumerable<CompositionStep> BuildSteps(Transform parent, CityEastExitPlan exit, CityLitterGroundSample sample)
         {
             CityEastTreePlan plan = CityEastTreePlan.Create(exit);
+            yield return new CompositionStep("east_exit_tree_plan", .398f);
+            int placed = 0;
             CityMiscAssetProvider provider = CityMiscAssetProvider.LoadOrThrow();
             Transform root = new GameObject(RootName).transform;
             root.SetParent(parent, false);
@@ -58,9 +60,10 @@ namespace BarPromenade
                 BoxCollider trunk = placement.gameObject.AddComponent<BoxCollider>();
                 trunk.center = new Vector3(0f, 1.15f, 0f);
                 trunk.size = new Vector3(.68f, 2.3f, .68f);
+                if (++placed % 8 == 0) yield return new CompositionStep("east_exit_trees", .398f);
             }
             GameLog.Debug("city", "east_trees_built", GameLog.Field("trees", plan.Parts.Count));
-            return root;
+            yield return new CompositionStep("east_exit_trees", .398f);
         }
     }
 }

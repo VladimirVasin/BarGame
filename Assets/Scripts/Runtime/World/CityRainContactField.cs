@@ -73,6 +73,28 @@ namespace BarPromenade
             dirty = true;
         }
 
+        private int geometryRevision;
+
+        internal System.Collections.IEnumerator PrepareBankSteps(CityBankStreaming banks,
+            Transform extra, CityRainSurfaceIndex.PreparedDistrict snapshot)
+        {
+            snapshot.Revision = geometryRevision;
+            snapshot.Extra = extra;
+            foreach (var step in surfaces.PrepareBank(snapshot.West, banks.RainSectors(true))) yield return step;
+            foreach (var step in surfaces.PrepareBank(snapshot.East, banks.RainSectors(false))) yield return step;
+            foreach (var step in surfaces.PrepareStatic(snapshot, world, banks)) yield return step;
+        }
+
+        internal void InstallDistrict(CityRainSurfaceIndex.PreparedDistrict snapshot, int first)
+        {
+            if (!isActiveAndEnabled || snapshot.Revision != geometryRevision ||
+                !ReferenceEquals(snapshot.Extra, additionalGeometry)) return;
+            surfaces.InstallBank(first, bankGeometry[first], snapshot.West);
+            surfaces.InstallBank(first + 1, bankGeometry[first + 1], snapshot.East);
+            surfaces.InstallStatic(snapshot);
+            RebuildRunoff();
+        }
+
         private void PrepareSurfaces()
         {
             if (dirty) RebuildGeometry();
@@ -80,14 +102,20 @@ namespace BarPromenade
                 surfaces.BindBank(i, bankGeometry[i], bankRevisions[i], bankSectors[i]);
             surfaces.BeginFrame();
         }
-        internal void BindDistrict(Transform additional, Transform movingTruck)
+        internal void BindDistrict(Transform additional, Transform movingTruck,
+            CityRainDripEdge[] lowerEdges, CityRainDripEdge[] ridgeEdges)
         {
+            // Stops are created after the rain field and can live in a separate scene.
+            edges.Clear();
+            if (lowerEdges != null) edges.AddRange(lowerEdges);
+            if (ridgeEdges != null) edges.AddRange(ridgeEdges);
             additionalGeometry = additional;
             truck = movingTruck;
             dirty = true;
             hasFocus = false;
         }
-        private CityRainDripEdge[] edges;
+        private readonly List<CityRainDripEdge> edges = new();
+        internal IReadOnlyList<CityRainDripEdge> DripEdges => edges;
         private Material material;
         private Mesh mesh;
         private Bounds batchBounds;
@@ -121,13 +149,17 @@ namespace BarPromenade
             homeShelter = shelteredInterior;
             random = unchecked((uint)seed) ^ 0x91CB983Bu;
             if (random == 0) random = 1;
-            edges = world.GetComponentsInChildren<CityRainDripEdge>(true);
+            world.GetComponentsInChildren(true, edges);
         }
 
         internal static void InvalidateGeometry(Scene scene)
         {
             foreach (CityRainContactField field in Fields)
-                if (field.gameObject.scene == scene) field.dirty = true;
+                if (field.gameObject.scene == scene)
+                {
+                    field.geometryRevision++;
+                    field.dirty = true;
+                }
         }
 
         private void OnEnable()
@@ -146,6 +178,7 @@ namespace BarPromenade
             Shader.SetGlobalInt(GrassCountId, 0);
             Clear();
             runoffCells.Clear();
+            geometryRevision++;
             dirty = true;
             if (rain != null) rain.SetContactFade(Vector4.zero);
         }

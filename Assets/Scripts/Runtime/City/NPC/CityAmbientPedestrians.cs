@@ -34,6 +34,7 @@ namespace BarPromenade
         private CityAmbientWalkPlan plan;
         private CityAmbientWalking movement;
         private CityPedestrianAssetRegistry streetClipDonor;
+        private Player3DFootGroundProbe.SoleBuffer soleBuffer;
         private Transform hero;
         private float heroRadius;
         private int[] lanePopulation;
@@ -88,6 +89,7 @@ namespace BarPromenade
             root.transform.SetParent(city.transform, false);
             var ambient = root.AddComponent<CityAmbientPedestrians>();
             ambient.city = city;
+            ambient.soleBuffer = new Player3DFootGroundProbe.SoleBuffer(root.transform);
             ambient.streetClipDonor = CityPedestrianResources.LoadStreetClipDonor();
             city.Pedestrians.VehicleTraffic.Street = ambient;
             ambient.hero = city.Player.GameObject.transform;
@@ -217,6 +219,7 @@ namespace BarPromenade
             bool strong = reaction == CityPedestrianPersonalSpaceReaction.Shove;
             Vector3 heroHead = city.Pedestrians.ResolveHeroFocus();
             crowdCheckCountdown -= delta;
+            Vector3 heroPosition = hero.position;
             bool checkCrowd = crowdCheckCountdown <= 0f;
             if (checkCrowd) crowdCheckCountdown = .7f;
             for (int index = 0; index < walkers.Length; index++)
@@ -225,7 +228,7 @@ namespace BarPromenade
                 if (walker.Encounter == 0) continue;
                 CityPedestrianPresentation body = looks[walker.Look].Body;
                 Vector3 position = body.transform.position;
-                float distanceSquared = (position - hero.position).sqrMagnitude;
+                float distanceSquared = (position - heroPosition).sqrMagnitude;
                 walker.Age += delta;
                 bool beyondLocalStreets = distanceSquared > ReleaseRadius * ReleaseRadius;
                 if (walker.Basketball != null && !walker.Basketball.OnCourt(body))
@@ -237,15 +240,16 @@ namespace BarPromenade
                 bool childLeaving = walker.Walk.IsChild && !daylight && !atPlayground;
                 bool canRotateCast = distanceSquared > 15f * 15f &&
                     (walker.Age > 28f || ActiveCount > target || walker.Age > 12f && distanceSquared > 24f * 24f);
+                bool hidden = city.Visibility.CanChangeAmbientBodyAt(position);
                 if ((childLeaving || beyondLocalStreets || !atPlayground && (canRotateCast || checkCrowd && walker.Age > 5f)) &&
-                    city.Visibility.CanChangeAmbientBodyAt(position) &&
+                    hidden &&
                     (childLeaving || beyondLocalStreets || canRotateCast || !HasLocalRoom(position, index)))
                 {
                     Release(index);
                     contacts[index] = default;
                     continue;
                 }
-                body.MinimumEvaluationInterval = city.Visibility.CanChangeAmbientBodyAt(position) ? 1f / 8f :
+                body.MinimumEvaluationInterval = hidden ? 1f / 8f :
                     distanceSquared < 15f * 15f ? 0f : 1f / 15f;
                 if (body.RoadContact.Advance(step, CityAmbientWalking.Radius, body))
                 {
@@ -274,8 +278,8 @@ namespace BarPromenade
             }
 
             // Both populations have completed their walking step at this point.
-            greetings.Advance(delta, hero.position, city.Camera);
-            if (city.Weather != null) gusts.Advance(delta, hero.position, city.Weather.CurrentGust);
+            greetings.Advance(delta, heroPosition, city.Camera);
+            if (city.Weather != null) gusts.Advance(delta, heroPosition, city.Weather.CurrentGust);
             spawnCountdown -= delta;
             if (ActiveCount >= target || spawnCountdown > 0f) return;
             spawnCountdown = TrySpawn(false) ? .9f : 1.2f;
@@ -579,7 +583,7 @@ namespace BarPromenade
             string id = first == AdultLookCount
                 ? DefaultNpcPopulation.AmbientChildId(free - first)
                 : DefaultNpcPopulation.AmbientPedestrianId(free - first, IsWoman(first));
-            var body = CityPedestrianFactory.CreateAmbientPresentation(transform, id);
+            var body = CityPedestrianFactory.CreateAmbientPresentation(transform, id, soleBuffer);
             if (first != AdultLookCount && streetClipDonor != null && body.Registry.PersonalSpaceGuardClip == null)
                 body.Registry.ConfigurePersonalSpaceClips(streetClipDonor.PersonalSpaceGuardClip,
                     streetClipDonor.PersonalSpaceShoveClip);
@@ -716,5 +720,7 @@ namespace BarPromenade
             for (int i = 0; i < walkers.Length; i++) Release(i);
             spawnCountdown = 0f;
         }
+
+        private void OnDestroy() => soleBuffer?.Dispose();
     }
 }

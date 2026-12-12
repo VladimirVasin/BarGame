@@ -43,15 +43,21 @@ namespace BarPromenade
             CityLayout layout,
             Mesh visualMesh,
             float[] compactedHeights,
-            float[] looseDepths)
+            float[] looseDepths) =>
+            Initialize(layout, visualMesh, compactedHeights, looseDepths, null, null);
+
+        // The world builder transfers the arrays it just uploaded. A caller
+        // with only a mesh can still initialize from its readable channels.
+        internal void Initialize(CityLayout layout, Mesh visualMesh, float[] compactedHeights,
+            float[] looseDepths, Vector3[] positions, Vector3[] normals)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             mesh = visualMesh ?? throw new ArgumentNullException(nameof(visualMesh));
             grounds = compactedHeights ??
                       throw new ArgumentNullException(nameof(compactedHeights));
             depths = looseDepths ?? throw new ArgumentNullException(nameof(looseDepths));
-            vertices = mesh.vertices;
-            originalNormals = mesh.normals;
+            vertices = positions ?? mesh.vertices;
+            originalNormals = normals ?? mesh.normals;
             if (vertices.Length != grounds.Length || vertices.Length != depths.Length)
             {
                 throw new ArgumentException("Sand vertices and compacted/loose heights disagree.");

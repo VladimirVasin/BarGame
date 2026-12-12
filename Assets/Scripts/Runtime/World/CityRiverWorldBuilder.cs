@@ -119,6 +119,17 @@ namespace BarPromenade
             CityMountainBoundaryPlan mountainPlan,
             out IReadOnlyList<Transform> quayLampAnchors)
         {
+            GameObject result = null;
+            IReadOnlyList<Transform> lights = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, layout, mountainPlan,
+                (root, anchors) => { result = root; lights = anchors; }).GetEnumerator());
+            quayLampAnchors = lights;
+            return result;
+        }
+
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent, CityLayout layout,
+            CityMountainBoundaryPlan mountainPlan, Action<GameObject, IReadOnlyList<Transform>> completed)
+        {
             if (parent == null)
             {
                 throw new ArgumentNullException(nameof(parent));
@@ -135,10 +146,10 @@ namespace BarPromenade
             }
 
             var anchors = new List<Transform>();
-            quayLampAnchors = anchors;
             if (!layout.River.IsEnabled)
             {
-                return null;
+                completed(null, anchors);
+                yield break;
             }
 
             Transform root = new GameObject(RootName).transform;
@@ -151,9 +162,12 @@ namespace BarPromenade
 
             BuildRiverbed(root, layout.River);
             BuildWater(root, layout.River);
+            yield return new CompositionStep("river_bed", .38f);
             BuildPromenades(root, layout);
             BuildRetainingWalls(root, layout);
+            yield return new CompositionStep("river_walls", .38f);
             BuildUpperQuayRails(root, layout, mountainPlan);
+            yield return new CompositionStep("river_rails", .38f);
             if (mountainPlan.HasRiverCave)
             {
                 BuildRiverCaveExtension(
@@ -163,10 +177,13 @@ namespace BarPromenade
             var worksArt = new CityWorksBridgeArt();
             var mouthArt = new CityMouthBridgeArt();
             BuildBridges(root, layout, worksArt, mouthArt);
+            yield return new CompositionStep("river_bridges", .38f);
             BuildLandings(root, layout, worksArt, mouthArt);
+            yield return new CompositionStep("river_landings", .38f);
             BuildPromenadeLights(root, layout, anchors);
+            yield return new CompositionStep("river_lights", .38f);
             CityRiverDressingWorldBuilder.Build(root, layout);
-            return root.gameObject;
+            completed(root.gameObject, anchors);
         }
 
         private static void BuildWater(

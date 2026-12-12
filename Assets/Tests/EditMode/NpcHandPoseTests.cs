@@ -107,6 +107,11 @@ namespace BarPromenade.Tests.EditMode
                 float expected = renderer.GetBlendShapeWeight(original.GetBlendShapeIndex(joint));
                 Assert.That(expected, Is.GreaterThan(0f));
 
+                renderer.SetBlendShapeWeight(original.GetBlendShapeIndex(joint), 0f);
+                correction.ApplyPose();
+                Assert.That(renderer.GetBlendShapeWeight(original.GetBlendShapeIndex(joint)), Is.EqualTo(expected),
+                    "An external weight write must be repaired even when the bone did not move.");
+
                 original.ClearBlendShapes();
                 correction.ApplyPose();
                 AddShape(original, unrelated); AddShape(original, joint);

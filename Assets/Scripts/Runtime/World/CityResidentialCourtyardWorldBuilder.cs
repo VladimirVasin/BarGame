@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace BarPromenade
@@ -13,6 +14,15 @@ namespace BarPromenade
             if (parent == null) throw new ArgumentNullException(nameof(parent));
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             if (home != null) return BuildHomeExterior(parent, plan, home);
+            GameObject result = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, plan, root => result = root).GetEnumerator());
+            return result;
+        }
+
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent,
+            CityResidentialCourtyardPlan plan, Action<GameObject> completed)
+        {
+            int pending = 0;
             var root = new GameObject(RootName);
             root.transform.SetParent(parent, false);
             foreach (CityResidentialCourtyardPropDescriptor prop in plan.Props)
@@ -20,13 +30,22 @@ namespace BarPromenade
                 GameObject model = CityResidentialCourtyardAssetProvider.Create(root.transform,
                     prop.Kind, prop.Position, prop.Rotation);
                 model.name = prop.StableId;
+                if (++pending == 24)
+                {
+                    pending = 0;
+                    yield return new CompositionStep("street_court_props", .874f);
+                }
             }
             CityStaticCollisionBuilder.AddColliderGroup(root.transform, "Court Solid Contacts", plan.CollisionBounds);
+            yield return new CompositionStep("street_court_play", .875f);
             CityPlaygroundSwingBuilder.BuildCourtyard(root.transform, plan.Playground);
+            yield return new CompositionStep("street_court_play", .876f);
             CityPlaygroundSwingBuilder.BuildCourtyard(root.transform, plan.SlidePlayground);
+            yield return new CompositionStep("street_court_play", .877f);
             CityPlaygroundSwingBuilder.BuildCourtyard(root.transform, plan.BridgePlayground);
+            yield return new CompositionStep("street_court_play", .878f);
             CityPlaygroundSwingBuilder.BuildCourtyard(root.transform, plan.SeesawPlayground);
-            return root;
+            completed(root);
         }
 
         public static GameObject BuildHomeExterior(Transform parent, HomeExteriorContextPlan home)

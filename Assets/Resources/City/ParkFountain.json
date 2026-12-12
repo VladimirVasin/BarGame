@@ -1,0 +1,52 @@
+{
+  "model": "ParkFountain",
+  "generator": "build-city-park-fountain-3d-model.py",
+  "parts": [
+    {
+      "name": "Masonry",
+      "bounds": [
+        [
+          -3.2,
+          0.0,
+          -3.2
+        ],
+        [
+          3.2,
+          4.12,
+          3.2
+        ]
+      ],
+      "triangles": 9658,
+      "sha256": "af476ce532691a3830858ba0c84eacc062763281e79a1b4f584a60a2a46ddda8"
+    },
+    {
+      "name": "Jets",
+      "bounds": [
+        [
+          -2.017,
+          0.43323,
+          -2.01767
+        ],
+        [
+          2.0169,
+          1.72857,
+          2.01548
+        ]
+      ],
+      "triangles": 2128,
+      "sha256": "e0ad95fe90d03b821918260d8e817522691a23104fc072b6ce34594f5606553a"
+    }
+  ],
+  "metres": {
+    "floor": 0.28,
+    "water": 0.58,
+    "rim": 0.82,
+    "inner_radius": 2.72,
+    "outer_radius": 3.2,
+    "nozzle_radius": 0.91,
+    "nozzle_height": 1.634,
+    "landing_radius": 1.94,
+    "lamp_radius": 2.635,
+    "lamp_height": 0.677
+  }
+}

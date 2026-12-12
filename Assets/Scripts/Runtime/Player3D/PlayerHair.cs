@@ -110,8 +110,7 @@ namespace BarPromenade
             for (int i = 0; i < PointCount; i++)
             {
                 int offset = i * 7;
-                Vector3 position = joints[i].localPosition;
-                Quaternion rotation = joints[i].localRotation;
+                joints[i].GetLocalPositionAndRotation(out Vector3 position, out Quaternion rotation);
                 values[offset] = position.x; values[offset + 1] = position.y; values[offset + 2] = position.z;
                 values[offset + 3] = rotation.x; values[offset + 4] = rotation.y;
                 values[offset + 5] = rotation.z; values[offset + 6] = rotation.w;
@@ -209,7 +208,7 @@ namespace BarPromenade
                 Transform parent = i % PointsPerChain == 0 ? head : joints[i - 1];
                 if (joint.parent != parent)
                     throw new ArgumentException("Hero hair must preserve its authored chain hierarchy.", nameof(orderedJoints));
-                bindPositions[i] = joint.localPosition; bindRotations[i] = joint.localRotation;
+                joint.GetLocalPositionAndRotation(out bindPositions[i], out bindRotations[i]);
                 headLocalRest[i] = head.InverseTransformPoint(joint.position);
                 hangingOffsets[i] = transform.InverseTransformVector(joint.position - joints[i / PointsPerChain * PointsPerChain].position);
             }
@@ -277,7 +276,7 @@ namespace BarPromenade
             {
                 // Animator may have written bind rotations again while paused.
                 for (int i = 0; i < PointCount; i++)
-                { joints[i].localPosition = solvedLocalPositions[i]; joints[i].localRotation = solvedLocalRotations[i]; }
+                    joints[i].SetLocalPositionAndRotation(solvedLocalPositions[i], solvedLocalRotations[i]);
                 previousSeconds = IsFinite(seconds) ? seconds : previousSeconds;
                 LastStepSeconds = 0f;
                 LastPoseWasBaked = bakedPlaybackActive;
@@ -295,8 +294,7 @@ namespace BarPromenade
                 // its displayed local hair pose into the current head frame.
                 for (int i = 0; i < PointCount; i++)
                 {
-                    joints[i].localPosition = solvedLocalPositions[i];
-                    joints[i].localRotation = solvedLocalRotations[i];
+                    joints[i].SetLocalPositionAndRotation(solvedLocalPositions[i], solvedLocalRotations[i]);
                     points[i] = joints[i].position;
                     velocities[i] = Vector3.zero;
                 }
@@ -371,7 +369,7 @@ namespace BarPromenade
             }
             ApplyBones();
             for (int i = 0; i < PointCount; i++)
-            { solvedLocalPositions[i] = joints[i].localPosition; solvedLocalRotations[i] = joints[i].localRotation; }
+                joints[i].GetLocalPositionAndRotation(out solvedLocalPositions[i], out solvedLocalRotations[i]);
             for (int i = 0; i < PointCount; i++) previousTargets[i] = targets[i];
             previousSeconds = IsFinite(seconds) ? seconds : 0d;
             previousHead = head.position; previousHeadRotation = head.rotation;
@@ -426,8 +424,9 @@ namespace BarPromenade
                         position = Vector3.Lerp(bakedEntryPositions[i], position, entry);
                         rotation = Quaternion.Slerp(bakedEntryRotations[i], rotation, entry);
                     }
-                    joints[i].localPosition = solvedLocalPositions[i] = position;
-                    joints[i].localRotation = solvedLocalRotations[i] = rotation;
+                    joints[i].SetLocalPositionAndRotation(position, rotation);
+                    solvedLocalPositions[i] = position;
+                    solvedLocalRotations[i] = rotation;
                 }
             }
             MaximumDisplacement = MaximumLengthError = 0f;
@@ -564,8 +563,8 @@ namespace BarPromenade
             target.bakedPoseSignature = null;
             for (int i = 0; i < PointCount; i++)
             {
-                target.joints[i].localPosition = joints[i].localPosition;
-                target.joints[i].localRotation = joints[i].localRotation;
+                joints[i].GetLocalPositionAndRotation(out Vector3 position, out Quaternion rotation);
+                target.joints[i].SetLocalPositionAndRotation(position, rotation);
                 target.points[i] = target.joints[i].position;
             }
         }
@@ -580,8 +579,8 @@ namespace BarPromenade
         {
             for (int i = 0; i < joints.Length; i++)
             {
-                joints[i].localPosition = bindPositions[i] * (i % PointsPerChain == 0 ? 1f : lengthScale);
-                joints[i].localRotation = bindRotations[i];
+                joints[i].SetLocalPositionAndRotation(
+                    bindPositions[i] * (i % PointsPerChain == 0 ? 1f : lengthScale), bindRotations[i]);
             }
         }
         private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);

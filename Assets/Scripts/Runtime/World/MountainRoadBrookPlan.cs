@@ -16,10 +16,8 @@ namespace BarPromenade
     /// the entire climb would say it six times and cost six times as much.
     /// The culvert is the event; this is the water on either side of it.
     ///
-    /// The culvert itself is not new. It has stood at a tenth of the route
-    /// since the road was built, with a stone headwall, a dark cylinder for a
-    /// bore, and a `CulvertWater` sound anchor beside it - A SOUND WITH
-    /// NOTHING MAKING IT. This plan is what that sound has been describing.
+    /// Both mouths and their water share these measurements with the
+    /// terrain cut, tree clearance and the roadside sound anchor.
     /// </summary>
     public sealed class MountainRoadBrookPlan
     {
@@ -61,6 +59,23 @@ namespace BarPromenade
         public float BoreRadius { get; }
 
         public string CulvertStableId { get; }
+
+        internal bool IntersectsBank(MountainRoadForestDescriptor tree)
+        {
+            float clearance = Mathf.Max(1.65f + tree.TrunkRadius, tree.CrownRadius * .75f);
+            return Intersects(Inlet) || Intersects(Outlet);
+
+            bool Intersects(IReadOnlyList<MountainRoadBrookSample> reach)
+            {
+                for (int i = 0; i < reach.Count; i++)
+                {
+                    Vector3 offset = tree.Position - reach[i].Position;
+                    float radius = clearance + reach[i].HalfWidth;
+                    if (offset.x * offset.x + offset.z * offset.z < radius * radius) return true;
+                }
+                return false;
+            }
+        }
     }
 
     /// <summary>One cross-section of the road's water.</summary>
@@ -91,13 +106,8 @@ namespace BarPromenade
     /// <summary>
     /// Traces the two short reaches either side of the road's culvert.
     ///
-    /// The same shape as the village's tracer and for the same reasons -
-    /// steepest descent carries momentum so it spills out of dimples rather
-    /// than sitting in the first one, and the water surface is a running
-    /// minimum afterwards so "it only ever descends" is true by construction.
-    /// It is a separate function rather than a shared one because the two
-    /// grounds are different contracts: this one reads the ROAD's sampler,
-    /// which knows about the carriageway's bed and its plateau.
+    /// Each reach bends into the strip between the road's switchbacks.
+    /// Local slope influences its course and the profile falls downstream.
     /// </summary>
     public static class MountainRoadBrookPlanner
     {
@@ -123,21 +133,7 @@ namespace BarPromenade
         /// </summary>
         public const float HeadwallStandoff = 0.55f;
 
-        private const float MomentumWeight = 1.2f;
-        private const float DescentWeight = 1f;
         private const float GradientProbe = 1.1f;
-        /// <summary>
-        /// How far the channel is held off the carriageway.
-        ///
-        /// It has to be generous, because THE ROAD IS A TRENCH: the terrain
-        /// sampler sinks the soil `RoadBedClearance` under the asphalt, so
-        /// the fall line beside a road points AT it and a brook tracing
-        /// steepest descent runs happily into the carriageway. The first
-        /// trace did exactly that, nine samples below the culvert.
-        /// </summary>
-        private const float RoadClearance = 5.5f;
-
-        private const float RoadPushWeight = 9f;
         private const float MaximumChannelCut = 0.45f;
 
         public static MountainRoadBrookPlan Create(MountainRoadPlan plan)
@@ -165,19 +161,12 @@ namespace BarPromenade
                 ToXZ(road.Position + across * SideProbeDistance));
             float uphillSide = leftGround >= rightGround ? -1f : 1f;
 
-            Vector3 inletMouth = culvert.Position +
-                across * (uphillSide * HeadwallStandoff);
+            // The visible stone faces sit outside the road shoulder. Measure
+            // the side instead of relying on the imported prop's orientation.
+            float offset = Mathf.Abs(Vector3.Dot(culvert.Position - road.Position, across));
+            Vector3 inletMouth = road.Position + across * (uphillSide * (offset + HeadwallStandoff));
             inletMouth.y = Ground(plan, ToXZ(inletMouth));
-
-            // The other end of the culvert, which is the headwall mirrored
-            // through the road's own centreline - not an invented offset.
-            // A bore's two mouths are the same distance out on either side,
-            // and that distance is what makes the crossing read as one
-            // structure rather than two unrelated ends.
-            float culvertLateral = Vector3.Dot(
-                culvert.Position - road.Position,
-                across);
-            Vector3 outletMouth = road.Position - across * culvertLateral;
+            Vector3 outletMouth = road.Position - across * (uphillSide * offset);
             outletMouth.y = Ground(plan, ToXZ(outletMouth));
 
             // The bore pours from the downhill face, a little over the ground
@@ -247,6 +236,11 @@ namespace BarPromenade
                 direction = -direction;
             }
 
+            // The mouths open between consecutive switchbacks. Turn into the
+            // strip between roads before following the grade down to the city.
+            Vector2 outward = direction;
+            Vector2 along = new Vector2(-outward.y, outward.x);
+            var origin = ToXZ(plan.Route.Sample(plan.Route.Length * CulvertRouteFraction).Position);
             points.Add(position);
             ground.Add(Ground(plan, position));
 
@@ -259,16 +253,17 @@ namespace BarPromenade
                     slope = -slope;
                 }
 
-                Vector2 blended = direction * MomentumWeight +
-                                  slope * DescentWeight +
-                                  RoadPush(plan, position) * RoadPushWeight;
-                if (blended.sqrMagnitude <= 0.000001f)
-                {
-                    blended = direction;
-                }
-
-                direction = blended.normalized;
-                position += direction * SampleStep;
+                float middle = MountainRoadPlanner.HairpinRadius + .65f * Mathf.Sin(step * .43f);
+                float drift = middle - Vector2.Dot(position - origin, outward);
+                float target = step == 1 ? 0f : 90f - Mathf.Clamp(
+                    12f * drift + 8f * Vector2.Dot(slope, outward), -25f, 25f);
+                float bearing = Vector2.SignedAngle(outward, direction);
+                float arc = Mathf.MoveTowards(bearing, target, 18f) * Mathf.Deg2Rad;
+                direction = outward * Mathf.Cos(arc) + along * Mathf.Sin(arc);
+                Vector2 next = position + direction * SampleStep;
+                MountainRoadTerrainSampler.FindClosest(plan.Route, next, out float road, out _, out _, out float half);
+                if (road <= half + width * .5f + .25f || !plan.TerrainBoundsXZ.Contains(next)) break;
+                position = next;
                 points.Add(position);
                 ground.Add(Ground(plan, position));
             }
@@ -306,27 +301,20 @@ namespace BarPromenade
                             Mathf.Min(
                                 natural,
                                 surface + MaximumChannelCut))
-                        : Mathf.Min(surface - MinimumFallPerSample, natural);
-                    if (!uphillWalk)
-                    {
-                        surface = Mathf.Max(
-                            surface,
-                            Mathf.Min(
-                                ground[index] - MaximumChannelCut,
-                                surface));
-                    }
+                        : Mathf.Min(surface - MinimumFallPerSample, Mathf.Max(natural, surface - MaximumChannelCut));
                 }
                 else
                 {
                     surface = natural;
                 }
 
+                float taper = Mathf.SmoothStep(.12f, 1f, (points.Count - 1 - index) / 3f);
                 Vector2 forward = ResolveForward(points, index);
                 samples.Add(new MountainRoadBrookSample(
                     travelled,
                     new Vector3(points[index].x, surface, points[index].y),
                     new Vector3(forward.y, 0f, -forward.x),
-                    width,
+                    width * taper * (1f + .11f * Mathf.Sin(travelled * .68f)),
                     BedDepth));
             }
 
@@ -349,7 +337,7 @@ namespace BarPromenade
                 samples[index] = new MountainRoadBrookSample(
                     travelled,
                     sample.Position,
-                    sample.Right,
+                    -sample.Right,
                     sample.Width,
                     sample.BedDepth);
             }
@@ -377,44 +365,6 @@ namespace BarPromenade
             return gradient.sqrMagnitude <= 0.000001f
                 ? Vector2.down
                 : -gradient.normalized;
-        }
-
-        /// <summary>
-        /// Keeps the channel off the carriageway. A brook across the road is
-        /// a ford, and this road has none.
-        /// </summary>
-        private static Vector2 RoadPush(MountainRoadPlan plan, Vector2 point)
-        {
-            MountainRoadRouteSample nearest = NearestRoad(plan, point);
-            Vector2 delta = point - ToXZ(nearest.Position);
-            float distance = delta.magnitude;
-            float keep = nearest.Width * 0.5f + RoadClearance;
-            if (distance >= keep || distance <= 0.0001f)
-            {
-                return Vector2.zero;
-            }
-
-            return delta.normalized * (1f - distance / keep);
-        }
-
-        private static MountainRoadRouteSample NearestRoad(
-            MountainRoadPlan plan,
-            Vector2 point)
-        {
-            MountainRoadRouteSample best = plan.Route.Samples[0];
-            float bestSquared = float.MaxValue;
-            for (int index = 0; index < plan.Route.Samples.Count; index++)
-            {
-                MountainRoadRouteSample sample = plan.Route.Samples[index];
-                float squared = (ToXZ(sample.Position) - point).sqrMagnitude;
-                if (squared < bestSquared)
-                {
-                    bestSquared = squared;
-                    best = sample;
-                }
-            }
-
-            return best;
         }
 
         private static float Ground(MountainRoadPlan plan, Vector2 point)

@@ -104,10 +104,11 @@ namespace BarPromenade
             Sector sector = GetSector(world, bounds, out Bank bank);
             if (prepare != null) sector.Reads.Add(prepare);
             sector.Construction.Add(() => { construct(sector.Root); bank.GeometryChanged(sector); });
+            PendingTerrainCount++;
             return true;
         }
 
-        internal int PendingTerrainCount => west.PendingTerrainCount + east.PendingTerrainCount;
+        internal int PendingTerrainCount { get; private set; }
         internal IReadOnlyDictionary<Transform, int> RainSectors(bool western) => (western ? west : east).RainSectors;
         internal int GeometryRevision(bool western) => (western ? west : east).GeometryRevision;
 
@@ -149,6 +150,12 @@ namespace BarPromenade
             }
         }
 
+        // Only the rain snapshot may inspect unpublished parents, to exclude
+        // them from the permanent world tree before moving them into bank scenes.
+        internal bool OwnsUnpublishedGeometry(Transform part) =>
+            (west.Geometry != null && part.IsChildOf(west.Geometry)) ||
+            (east.Geometry != null && part.IsChildOf(east.Geometry));
+
         internal Transform GeometryRoot(bool western)
         {
             if (!geometryPublished) return null;
@@ -163,20 +170,38 @@ namespace BarPromenade
 
         private Bank BankAt(Vector3 point) => plan.IsWestBank(point, ridge) ? west : east;
 
-        internal IEnumerator PrepareArrivalSteps(Vector3 arrival, Camera view = null)
+        internal IEnumerator PrepareArrivalSteps(Vector3 arrival, Camera view = null) =>
+            PrepareSectors(arrival, arrival,
+                Mathf.Max(CityDistrictStreamingPlan.PreloadDistance, ViewReach(view) + ViewMargin), false);
+
+        // Prepare the same footprint as PublishGeometry, without announcing
+        // visibility yet. Publication rechecks the live camera and hero in
+        // case they moved while the adjacent district was streaming.
+        internal IEnumerator PrepareVisibleSteps(Vector3 arrival, Camera view) =>
+            PrepareSectors(arrival, view != null ? view.transform.position : arrival,
+                ViewReach(view) + ViewMargin, true);
+
+        private IEnumerator PrepareSectors(Vector3 arrival, Vector3 camera, float preload, bool publishing)
         {
-            float preload = Mathf.Max(CityDistrictStreamingPlan.PreloadDistance, ViewReach(view) + ViewMargin);
-            foreach (Bank bank in new[] { west, east })
+            var banks = new[] { west, east };
+            foreach (Bank bank in banks)
                 foreach (Sector sector in bank.Sectors.Values)
-                    if (sector.Distance(arrival, arrival) <= preload * preload) sector.IsPrepared();
-            foreach (Bank bank in new[] { west, east })
+                    if (sector.Distance(arrival, camera) <= preload * preload) sector.IsPrepared();
+            foreach (Bank bank in banks)
             {
-                if (bank.DistanceSquared(arrival, arrival) > preload * preload) continue;
+                if (bank.DistanceSquared(arrival, camera) > preload * preload) continue;
                 if (geometryPublished && bank.Geometry != null) Open(bank);
                 foreach (Sector sector in bank.Sectors.Values)
                 {
-                    if (sector.Distance(arrival, arrival) > preload * preload) continue;
+                    if (sector.Distance(arrival, camera) > preload * preload) continue;
                     foreach (var read in sector.Reads) yield return read();
+                    if (publishing)
+                    {
+                        if (sector.Construction.Count == 0 && sector.Built == sector.Scenery.Count) continue;
+                        CompleteSector(bank, sector);
+                        yield return new CompositionStep("district_visible_sector", .99f);
+                        continue;
+                    }
                     while (sector.BuildTerrain()) yield return new CompositionStep("city_ground_sector", .99f);
                     while (BuildScenery(bank, sector)) yield return new CompositionStep("city_bank_scenery", .99f);
                     sector.SetVisible(true);
@@ -201,6 +226,31 @@ namespace BarPromenade
             if (westDistance > releaseSquared) west.Release();
             if (eastDistance > releaseSquared) east.Release();
             float preloadSquared = preload * preload;
+            // Spend the first available slice on the closest outstanding surface.
+            // Both banks share the deadline, and scenery can otherwise consume it
+            // before the next bus stop's terrain even starts reading.
+            if (PendingTerrainCount != 0 && Stopwatch.GetTimestamp() < deadline)
+            {
+                Sector next = null;
+                float best = preloadSquared;
+                if (westDistance <= preloadSquared) Consider(west);
+                if (eastDistance <= preloadSquared) Consider(east);
+                if (next != null && next.IsPrepared() && Stopwatch.GetTimestamp() < deadline)
+                    next.BuildTerrain();
+
+                void Consider(Bank bank)
+                {
+                    foreach (Sector candidate in bank.Sectors.Values)
+                    {
+                        if (candidate.Construction.Count == 0) continue;
+                        float distance = candidate.Distance(hero, camera);
+                        if (aboard) distance = Mathf.Min(distance, SquaredDistance(candidate.Bounds, ahead));
+                        if (distance >= best) continue;
+                        best = distance;
+                        next = candidate;
+                    }
+                }
+            }
             if (westDistance <= eastDistance)
             {
                 Advance(west, westDistance);
@@ -225,7 +275,8 @@ namespace BarPromenade
                             sector.BuildTerrain();
                         if (sector.Construction.Count != 0 && sector.Distance(hero, hero) < ViewMargin * ViewMargin)
                             while (sector.BuildTerrain()) { }
-                        if (sector.Construction.Count == 0) sector.SetVisible(true);
+                        if (sector.Construction.Count != 0) continue;
+                        sector.SetVisible(true);
                         while (Stopwatch.GetTimestamp() < deadline && BuildScenery(bank, sector)) { }
                     }
                     else if (Mathf.Min(separation, sector.Distance(ahead, camera)) <= preloadSquared)
@@ -325,6 +376,7 @@ namespace BarPromenade
                 if (index < 0) return false;
                 Construction[index]();
                 Construction.RemoveAt(index);
+                owner.PendingTerrainCount--;
                 if (Construction.Count == 0) Reads.Clear();
                 return true;
             }
@@ -360,16 +412,6 @@ namespace BarPromenade
             internal readonly CityBankStreaming Owner;
             internal readonly Dictionary<Vector2Int, Sector> Sectors = new();
             internal int GeometryRevision;
-            internal int PendingTerrainCount
-            {
-                get
-                {
-                    int count = 0;
-                    foreach (var sector in Sectors.Values) count += sector.Construction.Count;
-                    return count;
-                }
-            }
-
             internal Sector SectorFor(Rect footprint)
             {
                 Vector2 middle = footprint.center / CityGroundSurfaceSystem.SectorSize;

@@ -17,6 +17,8 @@ namespace BarPromenade
         /// </summary>
         public const float ShelterOffsetAlongLane = -2.55f;
         internal const float RoofWidth = 4.65f, RoofDepth = 1.18f;
+        private static readonly Vector3 RoofCenter = new(ShelterOffsetAlongLane, 2.62f, 0f);
+        private static readonly Vector3 RoofSize = new(RoofWidth, .18f, RoofDepth);
 
         // The bench under the roof, in stop-local space. Local +Z faces
         // the road, so the sitter watches for the bus.
@@ -75,6 +77,23 @@ namespace BarPromenade
                 GameLog.Field("stops", root.childCount),
                 GameLog.Field("imported", assets.Shelter.Length > 0 && assets.Pole.Length > 0));
             return root.gameObject;
+        }
+
+        // One weather volume per physical platform, including shared transfers.
+        // Only live stops participate. Preview models retain their original colliders.
+        internal static void AddRainShelters(GameObject stops, List<Collider> shelters)
+        {
+            foreach (Transform platform in stops.transform)
+            {
+                var roof = new GameObject("Shelter rain cover");
+                roof.transform.SetParent(platform, false);
+                roof.transform.localPosition = RoofCenter;
+                var shape = roof.AddComponent<BoxCollider>();
+                shape.size = RoofSize;
+                shape.isTrigger = true;
+                roof.AddComponent<CityRainSoundMaterial>().Contact = RetroSfxId.RainOnSheet;
+                shelters.Add(shape);
+            }
         }
 
         private static GameObject BuildStop(
@@ -287,8 +306,8 @@ namespace BarPromenade
             assets.CreateFallbackBox(
                 "Shelter Roof",
                 root,
-                new Vector3(x, 2.62f, 0f),
-                new Vector3(RoofWidth, 0.18f, RoofDepth),
+                RoofCenter,
+                RoofSize,
                 assets.Frame,
                 false);
             assets.CreateFallbackBox(

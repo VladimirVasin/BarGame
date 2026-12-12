@@ -791,10 +791,13 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(terminal));
             TerrainBoundsXZ = terrainBoundsXZ;
             WorldBounds = worldBounds;
-            forest = Copy(sourceForest);
             misc = Copy(sourceMisc);
             ridges = Copy(sourceRidges);
             soundAnchors = Copy(sourceSoundAnchors);
+            Brook = MountainRoadBrookPlanner.Create(this);
+            var placed = new List<MountainRoadForestDescriptor>(sourceForest);
+            MountainRoadPlanner.ClearForest(placed, Tunnel, Route, Plateau, Terminal, TerrainBoundsXZ, ridges, Brook);
+            forest = placed.AsReadOnly();
         }
 
         public int Seed { get; }
@@ -806,6 +809,7 @@ namespace BarPromenade
         /// <summary>What is seen over the brink, or null without one.</summary>
         public MountainRoadVistaPlan Vista { get; }
 
+        public MountainRoadBrookPlan Brook { get; }
         public MountainRoadBridgeDescriptor Bridge => Route.Bridge;
         public Rect TerrainBoundsXZ { get; }
         public Bounds WorldBounds { get; }

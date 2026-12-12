@@ -50,6 +50,14 @@ namespace BarPromenade
             Transform parent,
             MountainRoadCafePlan plan)
         {
+            MountainRoadCafeWorldResult built = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, plan, value => built = value).GetEnumerator());
+            return built;
+        }
+
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent,
+            MountainRoadCafePlan plan, Action<MountainRoadCafeWorldResult> completed)
+        {
             if (parent == null)
             {
                 throw new ArgumentNullException(nameof(parent));
@@ -82,6 +90,7 @@ namespace BarPromenade
                 MountainRoadCafeCollisionWorldBuilder.Build(
                     physicalRoot,
                     plan);
+            yield return new CompositionStep("street_diner_model", .852f);
             MountainRoadCafeCastController cast =
                 MountainRoadCafeCastFactory.Create(
                     npcRoot,
@@ -94,6 +103,7 @@ namespace BarPromenade
                     "The authored mountain cafe cast is unavailable.");
             }
 
+            yield return new CompositionStep("street_diner_cast", .853f);
             MountainRoadCafeServicePresentation service =
                 MountainRoadCafeServicePresentation.CreateAndBind(
                     model,
@@ -108,7 +118,7 @@ namespace BarPromenade
                     semanticAnchors,
                     StableSeed(plan.StableId));
 
-            return new MountainRoadCafeWorldResult(
+            completed(new MountainRoadCafeWorldResult(
                 plan,
                 root,
                 physicalRoot.gameObject,
@@ -121,7 +131,7 @@ namespace BarPromenade
                 cast,
                 model,
                 collision,
-                service);
+                service));
         }
 
         private static void ValidatePlan(MountainRoadCafePlan plan)

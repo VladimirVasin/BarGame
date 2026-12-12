@@ -103,15 +103,24 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(layout));
             }
 
+            GameObject built = null;
+            RuntimeComposition.RunSynchronously(BuildSteps(parent, plan, layout, value => built = value).GetEnumerator());
+            return built;
+        }
+
+        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent,
+            CitySeacoastPlan plan, CityLayout layout, Action<GameObject> completed = null)
+        {
             Transform root = new GameObject(RootName).transform;
             root.SetParent(parent, false);
 
-            BuildSea(root, plan.Frame, layout);
+            foreach (var step in BuildSea(root, plan.Frame, layout)) yield return step;
+            yield return new CompositionStep("seacoast_sea", .605f);
             var rental = new CityBoatRentalArt(root);
             BuildDressing(root, plan, rental);
+            yield return new CompositionStep("seacoast_dressing", .615f);
             BuildLamps(root, plan, rental);
-
-            return root.gameObject;
+            completed?.Invoke(root.gameObject);
         }
 
         /// <summary>
@@ -120,9 +129,9 @@ namespace BarPromenade
         /// into the deep colour on its own, which is all the honesty a
         /// sea seen through this fog can use.
         /// </summary>
-        private static void BuildSea(
+        private static IEnumerable<CompositionStep> BuildSea(
             Transform root,
-            in CitySeacoastFrame frame,
+            CitySeacoastFrame frame,
             CityLayout layout)
         {
             Transform sea = new GameObject("Sea").transform;
@@ -156,7 +165,9 @@ namespace BarPromenade
                     CitySeaResources.WaterMaterial);
             }
 
+            yield return new CompositionStep("seacoast_sheets", .601f);
             BuildSwash(sea, frame, layout);
+            yield return new CompositionStep("seacoast_swash", .602f);
             if (layout.EastCove is { } cove) CityEastCoveWorldBuilder.Build(sea, cove, frame);
 
             // The river pours in: its own material continued past the
@@ -175,6 +186,7 @@ namespace BarPromenade
                 frame.SeaTopY - CitySeacoastSeaLayout.SpillDip,
                 CityRiverResources.WaterMaterial);
 
+            yield return new CompositionStep("seacoast_cove", .603f);
             // Same sand, same UVs and matching edge vertices. Water
             // absorption supplies the darkening as the slope gets deeper.
             // A City-interior start samples the slope on a pool thread.

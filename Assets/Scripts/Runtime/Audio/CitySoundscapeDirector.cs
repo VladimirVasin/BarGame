@@ -943,6 +943,19 @@ namespace BarPromenade
                 GameSessionState.GameTimeOfDayMinutes;
         }
 
+        // Warm just the newly arriving loops. BindLoop requests the same
+        // deterministic variant from this director's lifetime cache.
+        internal IEnumerable<CompositionStep> PrepareDistrictLoops(CitySoundscapePlan next)
+        {
+            if (next == null || next.CitySeed != Plan.CitySeed) yield break;
+            foreach (var descriptor in next.LoopingSources)
+            {
+                int before = runtimeClips.Count;
+                GetRuntimeClip(descriptor, 0u);
+                if (runtimeClips.Count != before) yield return new CompositionStep("district_loop_clip", .99f);
+            }
+        }
+
         internal void SetLoadedDistricts(CitySoundscapePlan next,
             IReadOnlyList<DryingYardBabushkaPresentation> babushkas, CityWeighbridgeNeedleController needle,
             IReadOnlyList<CityPlaygroundSwing> swings)

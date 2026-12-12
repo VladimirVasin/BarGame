@@ -50,7 +50,17 @@ namespace BarPromenade
                 : Vector3.Lerp(Middle, End, fraction * 2f - 1f);
         }
 
-        private readonly Dictionary<Vector2Int, List<Runoff>> runoffCells = new();
+        // Far sites only need a position. Allocate flight, impact and pool state lazily
+        // when an outlet enters the near search, and drop it with its geometry revision.
+        private struct RunoffAnchor
+        {
+            internal CityRainRunoffSite Site;
+            internal Vector3 Position;
+            internal Runoff Contact;
+        }
+
+        private readonly Dictionary<Vector2Int, List<RunoffAnchor>> runoffCells = new();
+        private readonly List<CityRainRunoffSite> runoffSites = new();
         private readonly Runoff[] nearbyRunoffs = new Runoff[MaximumNearbyRunoffs];
         private readonly float[] runoffDistances = new float[MaximumNearbyRunoffs];
         private int nearbyCount;
@@ -79,6 +89,11 @@ namespace BarPromenade
         private void RebuildGeometry()
         {
             surfaces.Rebuild(world, additionalGeometry);
+            RebuildRunoff();
+        }
+
+        private void RebuildRunoff()
+        {
             runoffCells.Clear();
             AddRunoffSites(world);
             if (additionalGeometry != null && !additionalGeometry.IsChildOf(world))
@@ -93,17 +108,19 @@ namespace BarPromenade
         private void AddRunoffSites(Transform root)
         {
             if (root == null) return;
-            foreach (var site in root.GetComponentsInChildren<CityRainRunoffSite>(true))
+            root.GetComponentsInChildren(true, runoffSites);
+            foreach (var site in runoffSites)
             {
                 Vector3 position = site.Position;
                 Vector2Int key = RunoffCell(position);
                 if (!runoffCells.TryGetValue(key, out var bucket))
                 {
-                    bucket = new List<Runoff>();
+                    bucket = new List<RunoffAnchor>();
                     runoffCells.Add(key, bucket);
                 }
-                bucket.Add(new Runoff { Site = site, Position = position, Direction = site.Direction });
+                bucket.Add(new RunoffAnchor { Site = site, Position = position });
             }
+            runoffSites.Clear();
         }
 
         private static Vector2Int RunoffCell(Vector3 at) =>
@@ -151,10 +168,11 @@ namespace BarPromenade
             for (int x = -1; x <= 1; x++)
             {
                 if (!runoffCells.TryGetValue(cell + new Vector2Int(x, z), out var bucket)) continue;
-                foreach (Runoff runoff in bucket)
+                for (int index = 0; index < bucket.Count; index++)
                 {
-                    if (runoff.Site == null || !runoff.Site.isActiveAndEnabled) continue;
-                    float distance = (runoff.Position - focus).sqrMagnitude;
+                    var anchor = bucket[index];
+                    if (anchor.Site == null || !anchor.Site.isActiveAndEnabled) continue;
+                    float distance = (anchor.Position - focus).sqrMagnitude;
                     if (distance >= RunoffRange * RunoffRange) continue;
                     int slot = nearbyCount;
                     while (slot > 0 && distance < runoffDistances[slot - 1]) slot--;
@@ -165,7 +183,15 @@ namespace BarPromenade
                         nearbyRunoffs[i] = nearbyRunoffs[i - 1];
                         runoffDistances[i] = runoffDistances[i - 1];
                     }
-                    nearbyRunoffs[slot] = runoff;
+                    if (anchor.Contact == null)
+                    {
+                        anchor.Contact = new Runoff
+                        {
+                            Site = anchor.Site, Position = anchor.Position, Direction = anchor.Site.Direction
+                        };
+                        bucket[index] = anchor;
+                    }
+                    nearbyRunoffs[slot] = anchor.Contact;
                     runoffDistances[slot] = distance;
                 }
             }

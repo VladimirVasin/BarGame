@@ -38,6 +38,22 @@ namespace BarPromenade
             return new CitySoundscapePlan(citySeed, sources, null);
         }
 
+        // Both plans were validated and sorted at creation. Merge once in stable ID order,
+        // keeping the plan's own ID index as the duplicate check across the boundary.
+        internal static CitySoundscapePlan Merge(CitySoundscapePlan lower, CitySoundscapePlan ridge)
+        {
+            if (lower.CitySeed != ridge.CitySeed)
+                throw new ArgumentException("Cannot merge districts from different cities.", nameof(ridge));
+            var a = lower.Sources;
+            var b = ridge.Sources;
+            var sources = new CitySoundSourceDescriptor[a.Count + b.Count];
+            int i = 0, j = 0;
+            for (int k = 0; k < sources.Length; k++)
+                sources[k] = j == b.Count || i < a.Count && string.CompareOrdinal(a[i].StableId, b[j].StableId) < 0
+                    ? a[i++] : b[j++];
+            return new CitySoundscapePlan(lower.CitySeed, sources, null);
+        }
+
         public static CitySoundscapePlan CreateForDistrict(
             int citySeed,
             CityDistrictKind district,
