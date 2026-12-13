@@ -30,7 +30,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &8391307427186606143
 SkinnedMeshRenderer:
@@ -136,8 +136,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: 0.20211336, y: 0.8692421, z: 0.0077169575}
-    m_Extent: {x: 0.25640836, y: 0.31621686, z: 0.20381434}
+    m_Center: {x: 0.20211336, y: 0.8692421, z: 0.007716961}
+    m_Extent: {x: 0.25640836, y: 0.31621686, z: 0.20381436}
   m_DirtyAABB: 0
 --- !u!1 &145517366668934127
 GameObject:
@@ -233,7 +233,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &4023308143893875033
 SkinnedMeshRenderer:
@@ -372,7 +372,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &8940643795217158561
 SkinnedMeshRenderer:
@@ -511,7 +511,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &3759005557527320601
 SkinnedMeshRenderer:
@@ -682,7 +682,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &8035402149759124238
 SkinnedMeshRenderer:
@@ -800,6 +800,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 12488113427359387}
+  - component: {fileID: 3180802154017428151}
   m_Layer: 0
   m_Name: FairChild
   m_TagString: Untagged
@@ -815,14 +816,87 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 711292717280742122}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071067}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 3964411817740951717}
-  m_Father: {fileID: 7050439237465270788}
+  - {fileID: 3415479195477054282}
+  - {fileID: 8702083218054228312}
+  - {fileID: 7444250927152161755}
+  - {fileID: 3216182797761942554}
+  - {fileID: 906630541367108289}
+  - {fileID: 1976254627403960467}
+  - {fileID: 6829854634974369944}
+  - {fileID: 5726716962080173683}
+  - {fileID: 2370478833874322013}
+  - {fileID: 143053754818077930}
+  - {fileID: 2273500933262268664}
+  - {fileID: 7105230409145902498}
+  - {fileID: 3694663387632868153}
+  - {fileID: 8237337194555939446}
+  - {fileID: 9101621184150985994}
+  - {fileID: 3275754198289448574}
+  - {fileID: 7065205602830779342}
+  - {fileID: 1007024522049965938}
+  - {fileID: 4744518759015909582}
+  - {fileID: 918172476890484481}
+  - {fileID: 7351975324381733524}
+  - {fileID: 3342888053915844734}
+  - {fileID: 7760689469759615464}
+  - {fileID: 8878994092020557895}
+  - {fileID: 1207037311530756406}
+  - {fileID: 4207917577540290679}
+  - {fileID: 1858145280299340349}
+  - {fileID: 5608689093578988676}
+  - {fileID: 7125258422215239026}
+  - {fileID: 643199898970899990}
+  - {fileID: 2510154330954971944}
+  - {fileID: 6732311917079772741}
+  - {fileID: 6149995362443216075}
+  - {fileID: 7879251278370409169}
+  - {fileID: 4216330081835808146}
+  - {fileID: 1509463400776083309}
+  - {fileID: 1627264038301839164}
+  - {fileID: 4065590125921846761}
+  - {fileID: 6667010719809659625}
+  - {fileID: 3096344824733306798}
+  - {fileID: 4729617230112690359}
+  - {fileID: 3148241343668942757}
+  - {fileID: 6032011091982664077}
+  - {fileID: 8411838443494301715}
+  - {fileID: 7279660952185973970}
+  - {fileID: 4653957158521147304}
+  - {fileID: 4998257978783133495}
+  - {fileID: 3610284956286109509}
+  - {fileID: 2149810282471417518}
+  - {fileID: 5508342534827660884}
+  - {fileID: 7775605017611384730}
+  - {fileID: 2561658086879568263}
+  m_Father: {fileID: 8100540037984491170}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &3180802154017428151
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 711292717280742122}
+  m_Enabled: 1
+  m_Avatar: {fileID: 9000000, guid: 698ba1994c3756ad8f77d15096eeb0b6, type: 3}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 1
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &1001702457041923264
 GameObject:
   m_ObjectHideFlags: 0
@@ -853,7 +927,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &4480216943230692923
 SkinnedMeshRenderer:
@@ -992,7 +1066,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &362368531239229644
 SkinnedMeshRenderer:
@@ -1131,7 +1205,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &4469710114849352678
 SkinnedMeshRenderer:
@@ -1237,8 +1311,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: 0, y: 0.40420836, z: 0.010354996}
-    m_Extent: {x: 0.26639676, y: 0.45779145, z: 0.21105886}
+    m_Center: {x: 0, y: 0.40419322, z: 0.010354996}
+    m_Extent: {x: 0.26639676, y: 0.4578066, z: 0.21105886}
   m_DirtyAABB: 0
 --- !u!1 &1138088428675674154
 GameObject:
@@ -1270,7 +1344,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1363696727796483045
 SkinnedMeshRenderer:
@@ -1409,7 +1483,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &3669131612099653370
 SkinnedMeshRenderer:
@@ -1611,7 +1685,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1604024384738099924
 SkinnedMeshRenderer:
@@ -1750,7 +1824,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &2151428148993380464
 SkinnedMeshRenderer:
@@ -1889,7 +1963,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &7704580255134295245
 SkinnedMeshRenderer:
@@ -1995,8 +2069,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: 0, y: 0.86325026, z: 0}
-    m_Extent: {x: 0.261, y: 0.29325044, z: 0.19799998}
+    m_Center: {x: 0, y: 0.86325026, z: -0.0009627864}
+    m_Extent: {x: 0.261, y: 0.29325044, z: 0.19896278}
   m_DirtyAABB: 0
 --- !u!1 &1470064550252226878
 GameObject:
@@ -2028,7 +2102,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &5788621365127866139
 SkinnedMeshRenderer:
@@ -2230,7 +2304,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1297197463423867103
 SkinnedMeshRenderer:
@@ -2369,7 +2443,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &2153375205356130301
 SkinnedMeshRenderer:
@@ -2572,7 +2646,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &5745887803377324298
 SkinnedMeshRenderer:
@@ -2743,7 +2817,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &8301212537509846912
 SkinnedMeshRenderer:
@@ -2913,7 +2987,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &6339785327905856432
 SkinnedMeshRenderer:
@@ -3052,7 +3126,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1941764439913521314
 SkinnedMeshRenderer:
@@ -3191,7 +3265,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &2513849192573358952
 SkinnedMeshRenderer:
@@ -3330,7 +3404,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5775103568687121136}
-  m_Father: {fileID: 12488113427359387}
+  m_Father: {fileID: 3415479195477054282}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2878445459317497383
 GameObject:
@@ -3426,7 +3500,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &2819933817886788496
 SkinnedMeshRenderer:
@@ -3597,7 +3671,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &6339150690453748061
 SkinnedMeshRenderer:
@@ -3703,8 +3777,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: 0, y: 0.4042523, z: 0.009881251}
-    m_Extent: {x: 0.2604936, y: 0.45774752, z: 0.21055654}
+    m_Center: {x: 0, y: 0.4042338, z: 0.009881251}
+    m_Extent: {x: 0.2604936, y: 0.457766, z: 0.21055654}
   m_DirtyAABB: 0
 --- !u!1 &3324124920427711363
 GameObject:
@@ -3736,7 +3810,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1526951045128622804
 SkinnedMeshRenderer:
@@ -3842,8 +3916,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: 0, y: 0.7758029, z: -0.003386803}
-    m_Extent: {x: 0.273, y: 0.37791628, z: 0.22121695}
+    m_Center: {x: 0, y: 0.7755424, z: -0.004351616}
+    m_Extent: {x: 0.273, y: 0.37817678, z: 0.22218177}
   m_DirtyAABB: 0
 --- !u!1 &3342701994687318974
 GameObject:
@@ -3912,7 +3986,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &6940795711279375106
 SkinnedMeshRenderer:
@@ -4087,7 +4161,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &3905106107193705097
 SkinnedMeshRenderer:
@@ -4193,8 +4267,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: 0, y: 0.4042279, z: 0.010172442}
-    m_Extent: {x: 0.26403552, y: 0.4577719, z: 0.21086493}
+    m_Center: {x: 0, y: 0.40420943, z: 0.010172442}
+    m_Extent: {x: 0.26403552, y: 0.45779037, z: 0.21086493}
   m_DirtyAABB: 0
 --- !u!1 &3472379202502426284
 GameObject:
@@ -4261,7 +4335,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 7050439237465270788}
+  - {fileID: 12488113427359387}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &9204739182000858400
@@ -4284,154 +4358,192 @@ MonoBehaviour:
     renderer: {fileID: 1526951045128622804}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 411079987269917446}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 5737354166140849431}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 1361996969951828678}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 1941764439913521314}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 2089480133743700803}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 6129745834510385404}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 4686589672618955133}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 6339785327905856432}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 3759005557527320601}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 6211049856694427668}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 8391307427186606143}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 6339150690453748061}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 396044834151818189}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 8301212537509846912}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 1572154427273511146}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 1366052252466350859}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 1503999636597590901}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 1363696727796483045}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 5745887803377324298}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 257261150502848012}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 2067897437525976651}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 5788621365127866139}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 1589721802993832687}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 4480216943230692923}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 4469710114849352678}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 7704580255134295245}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 3063476206774612275}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 2513849192573358952}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 3664144859363498346}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 2153375205356130301}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 7659765427221202652}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 5975213563642205649}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 5496708698023553378}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 7957671153411485739}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 1604024384738099924}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 3905106107193705097}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   - slot: outfit
     renderer: {fileID: 7790592832251750494}
     color: {r: 1, g: 1, b: 1, a: 1}
     atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+    materialOverride: {fileID: 0}
   wardrobeId: street-child
   bodyRenderers:
   - {fileID: 1297197463423867103}
@@ -4447,54 +4559,67 @@ MonoBehaviour:
       renderer: {fileID: 1526951045128622804}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 411079987269917446}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 5737354166140849431}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 1361996969951828678}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 1941764439913521314}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 2089480133743700803}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 6129745834510385404}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 4686589672618955133}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 6339785327905856432}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 3759005557527320601}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 6211049856694427668}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 8391307427186606143}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 6339150690453748061}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: d9e55261b5c25b9881504f275d56ae01, type: 3}
+      materialOverride: {fileID: 0}
     coveredRenderers: []
   - id: outfit.quilted
     slot: outfit
@@ -4503,54 +4628,67 @@ MonoBehaviour:
       renderer: {fileID: 396044834151818189}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 8301212537509846912}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 1572154427273511146}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 1366052252466350859}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 1503999636597590901}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 1363696727796483045}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 5745887803377324298}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 257261150502848012}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 2067897437525976651}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 5788621365127866139}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 1589721802993832687}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 4480216943230692923}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 4469710114849352678}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 30f151de5ac05d64a75401b9ed1bd495, type: 3}
+      materialOverride: {fileID: 0}
     coveredRenderers: []
   - id: outfit.vest
     slot: outfit
@@ -4559,50 +4697,62 @@ MonoBehaviour:
       renderer: {fileID: 7704580255134295245}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 3063476206774612275}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 2513849192573358952}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 3664144859363498346}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 2153375205356130301}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 7659765427221202652}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 5975213563642205649}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 5496708698023553378}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 7957671153411485739}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 1604024384738099924}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 3905106107193705097}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     - slot: outfit
       renderer: {fileID: 7790592832251750494}
       color: {r: 1, g: 1, b: 1, a: 1}
       atlasOverride: {fileID: 2800000, guid: 5a17dd915c7652048ee1fde85e9991dc, type: 3}
+      materialOverride: {fileID: 0}
     coveredRenderers: []
   presets:
   - id: outfit.raincoat
@@ -4693,6 +4843,7 @@ MonoBehaviour:
   referenceScale: {x: 1, y: 1, z: 1}
   heightCm: 130
   build: 0.5
+  breadth: 0
   hasSelection: 0
   usesAuthoredAnatomy: 1
 --- !u!114 &5676334306466620675
@@ -4708,8 +4859,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: BarPromenade.Runtime::BarPromenade.VillageResidentPresentation
   role: 0
-  animator: {fileID: 6006802400491944746}
-  modelRoot: {fileID: 7050439237465270788}
+  animator: {fileID: 3180802154017428151}
+  modelRoot: {fileID: 12488113427359387}
   rightGrip: {fileID: 0}
   leftGrip: {fileID: 0}
   head: {fileID: 7460125411529004808}
@@ -4760,7 +4911,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1572154427273511146
 SkinnedMeshRenderer:
@@ -4899,7 +5050,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &3063476206774612275
 SkinnedMeshRenderer:
@@ -5038,7 +5189,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &301597600982995748
 SkinnedMeshRenderer:
@@ -5177,7 +5328,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &3004422180265989755
 SkinnedMeshRenderer:
@@ -5411,7 +5562,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &4686589672618955133
 SkinnedMeshRenderer:
@@ -5583,7 +5734,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1366052252466350859
 SkinnedMeshRenderer:
@@ -5722,7 +5873,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1361996969951828678
 SkinnedMeshRenderer:
@@ -5965,7 +6116,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &257261150502848012
 SkinnedMeshRenderer:
@@ -6104,7 +6255,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &7957671153411485739
 SkinnedMeshRenderer:
@@ -6210,8 +6361,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: -0.20128691, y: 0.8681705, z: 0.008055836}
-    m_Extent: {x: 0.25152707, y: 0.31324074, z: 0.19917762}
+    m_Center: {x: -0.20128691, y: 0.8681706, z: 0.0080558285}
+    m_Extent: {x: 0.25152707, y: 0.31324068, z: 0.19917762}
   m_DirtyAABB: 0
 --- !u!1 &4945993234851961383
 GameObject:
@@ -6274,7 +6425,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &7659765427221202652
 SkinnedMeshRenderer:
@@ -6413,7 +6564,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &6211049856694427668
 SkinnedMeshRenderer:
@@ -6519,8 +6670,8 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: -0.20211306, y: 0.86923057, z: 0.0076799244}
-    m_Extent: {x: 0.2564116, y: 0.31622595, z: 0.20378461}
+    m_Center: {x: -0.20211305, y: 0.8692306, z: 0.007679913}
+    m_Extent: {x: 0.2564116, y: 0.3162259, z: 0.20378461}
   m_DirtyAABB: 0
 --- !u!1 &5463622785943928974
 GameObject:
@@ -6646,7 +6797,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &2067897437525976651
 SkinnedMeshRenderer:
@@ -6816,7 +6967,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &7790592832251750494
 SkinnedMeshRenderer:
@@ -6955,7 +7106,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &5496708698023553378
 SkinnedMeshRenderer:
@@ -7157,7 +7308,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &411079987269917446
 SkinnedMeshRenderer:
@@ -7298,6 +7449,38 @@ Transform:
   - {fileID: 605381926087888487}
   m_Father: {fileID: 174696930843966797}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6453121556718028614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3415479195477054282}
+  m_Layer: 0
+  m_Name: FairChild
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3415479195477054282
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6453121556718028614}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071067}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 3964411817740951717}
+  m_Father: {fileID: 12488113427359387}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6474561748517838919
 GameObject:
   m_ObjectHideFlags: 0
@@ -7328,7 +7511,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &5975213563642205649
 SkinnedMeshRenderer:
@@ -7499,112 +7682,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 4714716117788144136}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &6971170028033062245
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7050439237465270788}
-  - component: {fileID: 6006802400491944746}
-  m_Layer: 0
-  m_Name: FairChild
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7050439237465270788
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6971170028033062245}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 12488113427359387}
-  - {fileID: 8702083218054228312}
-  - {fileID: 7444250927152161755}
-  - {fileID: 3216182797761942554}
-  - {fileID: 906630541367108289}
-  - {fileID: 1976254627403960467}
-  - {fileID: 6829854634974369944}
-  - {fileID: 5726716962080173683}
-  - {fileID: 2370478833874322013}
-  - {fileID: 143053754818077930}
-  - {fileID: 2273500933262268664}
-  - {fileID: 7105230409145902498}
-  - {fileID: 3694663387632868153}
-  - {fileID: 8237337194555939446}
-  - {fileID: 9101621184150985994}
-  - {fileID: 3275754198289448574}
-  - {fileID: 7065205602830779342}
-  - {fileID: 1007024522049965938}
-  - {fileID: 4744518759015909582}
-  - {fileID: 918172476890484481}
-  - {fileID: 7351975324381733524}
-  - {fileID: 3342888053915844734}
-  - {fileID: 7760689469759615464}
-  - {fileID: 8878994092020557895}
-  - {fileID: 1207037311530756406}
-  - {fileID: 4207917577540290679}
-  - {fileID: 1858145280299340349}
-  - {fileID: 5608689093578988676}
-  - {fileID: 7125258422215239026}
-  - {fileID: 643199898970899990}
-  - {fileID: 2510154330954971944}
-  - {fileID: 6732311917079772741}
-  - {fileID: 6149995362443216075}
-  - {fileID: 7879251278370409169}
-  - {fileID: 4216330081835808146}
-  - {fileID: 1509463400776083309}
-  - {fileID: 1627264038301839164}
-  - {fileID: 4065590125921846761}
-  - {fileID: 6667010719809659625}
-  - {fileID: 3096344824733306798}
-  - {fileID: 4729617230112690359}
-  - {fileID: 3148241343668942757}
-  - {fileID: 6032011091982664077}
-  - {fileID: 8411838443494301715}
-  - {fileID: 7279660952185973970}
-  - {fileID: 4653957158521147304}
-  - {fileID: 4998257978783133495}
-  - {fileID: 3610284956286109509}
-  - {fileID: 2149810282471417518}
-  - {fileID: 5508342534827660884}
-  - {fileID: 7775605017611384730}
-  - {fileID: 2561658086879568263}
-  m_Father: {fileID: 8100540037984491170}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!95 &6006802400491944746
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6971170028033062245}
-  m_Enabled: 1
-  m_Avatar: {fileID: 9000000, guid: 698ba1994c3756ad8f77d15096eeb0b6, type: 3}
-  m_Controller: {fileID: 0}
-  m_CullingMode: 1
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &7199666312767578861
 GameObject:
   m_ObjectHideFlags: 0
@@ -7697,7 +7774,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &216887685869927128
 SkinnedMeshRenderer:
@@ -7899,7 +7976,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &7156799489386902527
 SkinnedMeshRenderer:
@@ -8101,7 +8178,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &2089480133743700803
 SkinnedMeshRenderer:
@@ -8240,7 +8317,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &6129745834510385404
 SkinnedMeshRenderer:
@@ -8379,7 +8456,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &3664144859363498346
 SkinnedMeshRenderer:
@@ -8550,7 +8627,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1589721802993832687
 SkinnedMeshRenderer:
@@ -8720,7 +8797,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &1503999636597590901
 SkinnedMeshRenderer:
@@ -8859,7 +8936,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &5737354166140849431
 SkinnedMeshRenderer:
@@ -9155,7 +9232,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7050439237465270788}
+  m_Father: {fileID: 12488113427359387}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!137 &396044834151818189
 SkinnedMeshRenderer:
@@ -9261,6 +9338,6 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 5775103568687121136}
   m_AABB:
-    m_Center: {x: 0, y: 0.8644367, z: 0.0016992539}
-    m_Extent: {x: 0.272, y: 0.29443687, z: 0.20824638}
+    m_Center: {x: 0, y: 0.8644368, z: 0.001696907}
+    m_Extent: {x: 0.272, y: 0.294437, z: 0.20824873}
   m_DirtyAABB: 0

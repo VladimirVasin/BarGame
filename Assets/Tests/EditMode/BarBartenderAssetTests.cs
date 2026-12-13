@@ -43,8 +43,7 @@ namespace BarPromenade.Tests.EditMode
                 Renderer counter = room.GetComponent<BarAssetRegistry>().Parts
                     .Single(part => part.SourceName == "Counter Top").Renderer;
                 BarNpcAnchor placement = BarInteriorLayoutPlanner.Generate(
-                    31, "Test bartender service", BarActivityKind.BeerPong,
-                    CityDistrictKind.Nightlife).NpcAnchors.Single(anchor => anchor.Role == BarNpcRole.Bartender);
+                    31, "Test bartender service").NpcAnchors.Single(anchor => anchor.Role == BarNpcRole.Bartender);
                 instance.transform.localPosition = placement.Position;
                 instance.transform.localRotation = Quaternion.Euler(0f, placement.YawDegrees, 0f);
                 BarBartenderAssetRegistry registry =

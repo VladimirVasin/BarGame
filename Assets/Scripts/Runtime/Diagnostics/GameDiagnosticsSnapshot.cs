@@ -79,9 +79,6 @@ namespace BarPromenade
                     "active_bar_id",
                     GameSessionState.ActiveBarId),
                 GameLog.Field(
-                    "active_activity",
-                    GameSessionState.ActiveBarActivity.ToString()),
-                GameLog.Field(
                     "returning_to_city",
                     GameSessionState.IsReturningToCity),
                 GameLog.Field(
@@ -215,10 +212,6 @@ namespace BarPromenade
                 GameLog.Field(
                     "root_initialized",
                     bar.IsInitialized));
-            fields.Add(
-                GameLog.Field(
-                    "bar_activity",
-                    bar.ActiveActivity.ToString()));
             fields.Add(
                 GameLog.Field(
                     "layout_zone_count",

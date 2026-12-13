@@ -24,6 +24,7 @@ import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import interior_kit as kit
+import character_tailoring as cuts
 from atlas_kit import PixelCanvas
 from player_3d_model_common import hex_to_linear_rgba
 
@@ -276,7 +277,8 @@ class GuardBuilder(receiver.ReceiverBuilder):
         points += [b.lerp(c, t) for t in (.12, .3, .5, .7, .85, 1)]
         radii = (.046, .065, .085, .095, .100, .094, .087, .071,
                  .077, .073, .066, .057, .051, .044)
-        sleeve = self.add("CLO_DutySleeve." + side, receiver.tube_path(points, radii, 20), upper, "coat")
+        vertices, faces = receiver.tube_path(points, radii, 20)
+        sleeve = self.add("CLO_DutySleeve." + side, (cuts.sleeve(vertices, 20, 7, .88), faces), upper, "coat")
         for vg in list(sleeve.vertex_groups):
             sleeve.vertex_groups.remove(vg)
         groups = {n:sleeve.vertex_groups.new(name=n) for n in (upper, lower, "chest")}
@@ -343,7 +345,9 @@ class GuardBuilder(receiver.ReceiverBuilder):
             (1.54, .246, .149, -.004), (1.575, .223, .120, -.008),
             (1.603, .184, .105, -.010), (1.627, .112, .090, -.012),
             (1.65, .099, .088, -.012))
-        coat = self.add("CLO_DutyJacket", base.make_vertical_shell(stations, 32), "chest", "coat")
+        vertices, faces = base.make_vertical_shell(stations, 32)
+        shell = [cuts.panel(Vector(p), .8, 1.12) for p in vertices]
+        coat = self.add("CLO_DutyJacket", (shell, faces), "chest", "coat")
         self.weight_height(coat, ((1.11, "pelvis"), (1.27, "spine"), (1.48, "chest")))
         # Closed, sewn front versus a quiet open-neck insert with two turned collars.
         top = 1.628 if senior else 1.50
@@ -613,7 +617,7 @@ def model_manifest(builder, atlas_hash, face_hash):
     result, person = builder.result, builder.person
     base.reset_pose(result.rig)
     metrics = resident.measured(result)
-    if not 7500 <= metrics["triangle_count"] <= 11000:
+    if not 7500 <= metrics["triangle_count"] <= 10000:
         raise RuntimeError("Guard body detail budget changed: " + str(metrics["triangle_count"]))
     closed, inward = [], []
     uv_records = []
@@ -646,7 +650,7 @@ def model_manifest(builder, atlas_hash, face_hash):
     payload = {"generator":Path(__file__).name, "version":VERSION, "role":person.name,
         "anatomy_standard":"NpcHumanV2", "height_m":person.height, "height_scale":1.0,
         "bone_count":len(result.rig.data.bones), "body_bone_count":31, **metrics,
-        "triangle_budget":[7500,11000], "closed_mesh_count":len(closed),
+        "triangle_budget":[7500,10000], "closed_mesh_count":len(closed),
         "profile":{"age":person.age,"width_factor":person.width,"head_width_factor":person.head_width,
                    "hair_length_source_m":person.hair_length},
         "atlas_sha256":atlas_hash, "face_atlas_sha256":face_hash,
@@ -827,6 +831,7 @@ def main():
     parser.add_argument("--source-dir",type=Path,default=DEFAULT_SOURCE)
     parser.add_argument("--validate-only",action="store_true")
     parser.add_argument("--no-preview",action="store_true")
+    parser.add_argument("--models-only",action="store_true",help="Keep existing action banks and props.")
     parser.add_argument("--rifle-only",action="store_true")
     parser.add_argument("--preview-only",action="store_true")
     parser.add_argument("--preview-views")
@@ -853,13 +858,15 @@ def main():
         if not args.validate_only:
             base.export_fbx(args.model_dir/(person.name+".fbx"),result)
         actions=build_actions(builder)
-        publish_json(args.model_dir/(person.name+"Actions.json"),actions,args.validate_only)
+        if not args.models_only:
+            publish_json(args.model_dir/(person.name+"Actions.json"),actions,args.validate_only)
+            if not args.validate_only:
+                base.export_animation_fbx(args.model_dir/(person.name+"Actions.fbx"),result)
         if not args.validate_only:
-            base.export_animation_fbx(args.model_dir/(person.name+"Actions.fbx"),result)
             bpy.context.preferences.filepaths.save_version=0
             bpy.ops.wm.save_as_mainfile(filepath=str(args.source_dir/(person.name+".blend")),check_existing=False)
         print(person.name+" contacts: "+json.dumps(actions["validation"]),flush=True)
-    if args.preview_only:
+    if args.preview_only or args.models_only:
         return
     rifle=build_rifle(args.model_dir,args.source_dir,args.validate_only)
     if not args.validate_only:

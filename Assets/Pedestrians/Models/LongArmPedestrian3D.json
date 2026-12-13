@@ -617,7 +617,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "long_arm_walker_v1",
   "display_name": "Long-Arm Walker",
   "seed": 418833,
@@ -682,7 +682,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "0e0871b1cb414d32a090a80d9588fad738b88201e3c44e2bfad2be4fba95905d",
+  "build_signature": "02439e950b346cbebc3537cccfa0db56869dadb405828876f329406229f150e7",
   "bones": [
     {
       "name": "root",

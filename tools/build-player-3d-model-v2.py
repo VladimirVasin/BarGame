@@ -1493,7 +1493,7 @@ class HeroV2Builder(common.ProductionPlayerBuilderBase):
                 (1.6230, 0.088, 0.081, -0.013),
                 (1.6720, 0.084, 0.079, -0.007),
                 (1.7090, 0.060, 0.056, -0.003),
-                (1.7216, 0.016, 0.016, 0.000),
+                (1.7222, 0.016, 0.016, 0.000),
             )
         )
         self.add_part(
@@ -1790,11 +1790,19 @@ class HeroV2Builder(common.ProductionPlayerBuilderBase):
             self.add_part(
                 f"GEO_Ear.{side}",
                 common.make_ellipsoid_geometry(
-                    self.v(sign * 0.090, -0.020, 1.615),
-                    self.v(0.013, 0.011, 0.030), 6, 3,
+                    self.v(sign * 0.087, -0.013, 1.615),
+                    self.v(0.014, 0.012, 0.032), 8, 5,
                 ),
                 "SkinShadow", "details", "head", "Body", "body_detail", anatomical,
             )
+            ear = bpy.data.objects[f"GEO_Ear.{side}"]
+            for vertex in ear.data.vertices:
+                p = (vertex.co + ear.location) / self.scale
+                t = (p.z - 1.615) / .032
+                # Upper helix flares out, lobule tucks back into the jaw.
+                p.x += sign * (.004*t - .005*math.exp(-((p.y+.020)/.008)**2-(t/.55)**2))
+                p.y += .004*t + .001*sign
+                vertex.co = p*self.scale - ear.location
         hair_profiles = (
             (1.630, 0.089, 0.093, -0.005),
             (1.662, 0.090, 0.092, -0.005),
@@ -2204,7 +2212,7 @@ def validate_v2_result(
     actual_bones = {bone.name for bone in result.rig.data.bones}
     if actual_bones != expected_bones:
         errors.append(
-            f"Hero V2 bones differ from 31 body + 12 optional hair contract: missing={sorted(expected_bones-actual_bones)}, extra={sorted(actual_bones-expected_bones)}"
+            f"Hero V2 bones differ from 31 body + 36 optional hair contract: missing={sorted(expected_bones-actual_bones)}, extra={sorted(actual_bones-expected_bones)}"
         )
     if set(result.actions) != set(V2_REQUIRED_ACTIONS):
         missing_actions = sorted(set(V2_REQUIRED_ACTIONS) - set(result.actions))
@@ -2362,8 +2370,8 @@ def validate_v2_result(
         all_minima.append(minimum)
         all_maxima.append(maximum)
 
-    if triangle_count > 11000:
-        errors.append(f"Complete model including hidden anatomy exceeds 11000 triangles: {triangle_count}")
+    if triangle_count > 12500:
+        errors.append(f"Complete model including hidden anatomy exceeds 12500 triangles: {triangle_count}")
     player_detailed_model.validate(result, errors)
     bounds_min = Vector((min(v.x for v in all_minima), min(v.y for v in all_minima), min(v.z for v in all_minima)))
     bounds_max = Vector((max(v.x for v in all_maxima), max(v.y for v in all_maxima), max(v.z for v in all_maxima)))
@@ -3080,7 +3088,7 @@ def print_report(
     print(f"  Blender: {bpy.app.version_string}")
     print(f"  Export objects: {report.object_count}")
     print(f"  Separate mesh parts: {report.mesh_count}")
-    print(f"  Complete triangles (including hidden body): {report.triangle_count}/11000")
+    print(f"  Complete triangles (including hidden body): {report.triangle_count}/12500")
     print(f"  Bones: {len(common.REQUIRED_BONES) + len(common.REQUIRED_FACE_BONES) + len(common.REQUIRED_SOCKET_BONES)}")
     print(f"  Actions: {report.action_count}")
     print(f"  Bounds min: {report.bounds_min}")
@@ -3296,6 +3304,7 @@ def main() -> None:
         review_dir = face_atlas_path.parent
         print("Hero review: rendering relaxed body studies", flush=True)
         render_relaxed_preview(config.preview, result)
+        common.render_inventory_portrait(config.portrait, result)
         for name, position in (("BodyFront", (0., -3.5, 1.03)),
                                ("BodyProfile", (3.5, 0., 1.03)),
                                ("BodyBack", (0., 3.5, 1.03))):

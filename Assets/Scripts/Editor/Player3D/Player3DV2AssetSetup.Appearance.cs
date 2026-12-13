@@ -10,11 +10,11 @@ namespace BarPromenade.Editor
     {
         private static void ValidateAppearanceManifest(Player3DV2Manifest manifest)
         {
-            if (manifest.body_bone_count != 31 || manifest.hair_bone_count != 12 ||
-                manifest.quality == null || manifest.quality.worn_triangle_count <= 0 || manifest.quality.worn_triangle_count > 8000 ||
+            if (manifest.body_bone_count != 31 || manifest.hair_bone_count != PlayerHair.PointCount ||
+                manifest.quality == null || manifest.quality.worn_triangle_count <= 0 || manifest.quality.worn_triangle_count > 10000 ||
                 manifest.quality.hidden_body_triangle_count <= 0 ||
                 manifest.quality.worn_triangle_count + manifest.quality.hidden_body_triangle_count != manifest.triangle_count)
-                throw new InvalidOperationException("Hero appearance requires 31 body/12 hair bones and measured worn/hidden geometry within budget.");
+                throw new InvalidOperationException("Hero appearance requires 31 body/36 hair bones and measured worn/hidden geometry within budget.");
 
             PlayerWardrobeManifest wardrobe = manifest.wardrobe;
             if (wardrobe == null || wardrobe.contract != "hero_outfit_v1" ||
@@ -45,23 +45,23 @@ namespace BarPromenade.Editor
                 !garments.SetEquals(manifest.parts.Where(part => part.role == "clothing").Select(part => part.name)))
                 throw new InvalidOperationException("Every hero garment must belong to a declared independent wardrobe slot.");
 
-            if (manifest.hair?.contract != "hero_collar_hair_v1" ||
-                manifest.hair.chains == null || manifest.hair.chains.Length != 3)
-                throw new InvalidOperationException("Hero requires three authored hair chains.");
+            if (manifest.hair?.contract != "hero_locks_v2" ||
+                manifest.hair.chains == null || manifest.hair.chains.Length != PlayerHair.ChainCount)
+                throw new InvalidOperationException("Hero requires nine authored hair guides.");
             var hairBones = new HashSet<string>(StringComparer.Ordinal);
-            var hairMeshes = new HashSet<string>(StringComparer.Ordinal);
+            var guides = new HashSet<string>(StringComparer.Ordinal);
             foreach (PlayerHairChain chain in manifest.hair.chains)
             {
-                if (chain == null || chain.bones == null || chain.bones.Length != 4 ||
-                    chain.renderers == null || chain.renderers.Length == 0)
+                if (chain == null || string.IsNullOrEmpty(chain.name) || !guides.Add(chain.name) ||
+                    chain.bones == null || chain.bones.Length != 4 || chain.renderers == null || chain.renderers.Length != 1)
                     throw new InvalidOperationException("Hair chains need three links, a tip and bound hair geometry.");
                 for (int i = 0; i < chain.bones.Length; i++)
                     if (chain.bones[i] != chain.name + (i == 3 ? ".Tip" : "." + i.ToString("D2")) || !hairBones.Add(chain.bones[i]))
                         throw new InvalidOperationException("Hair chains contain missing or duplicate authored joints.");
-                foreach (string name in chain.renderers)
-                    if (!hairMeshes.Add(name) || !parts.TryGetValue(name, out Player3DV2ManifestPart part) ||
-                        part.bone != chain.bones[0] || part.role != "hair")
-                        throw new InvalidOperationException($"Hair geometry '{name}' must bind to its own authored chain.");
+                string name = chain.renderers[0];
+                if (!parts.TryGetValue(name, out Player3DV2ManifestPart part) ||
+                    part.bone != chain.name.Split('.')[0] + ".00" || part.role != "hair")
+                    throw new InvalidOperationException($"Hair geometry '{name}' must bind to its own authored chain.");
             }
             ValidateJacketClothManifest(manifest, parts);
         }
@@ -81,9 +81,13 @@ namespace BarPromenade.Editor
             registry.ConfigureBareSkinAtlas(skin, manifest.bare_skin_atlas.regions
                 .Select(region => renderers[region.renderer]).ToArray());
 
-            var joints = new List<Transform>(12);
+            var joints = new List<Transform>(PlayerHair.PointCount);
             foreach (PlayerHairChain chain in manifest.hair.chains)
             {
+                // Each mesh packs the locks of three separate guides.
+                var locks = renderers[chain.renderers.Single()] as SkinnedMeshRenderer;
+                if (locks == null || !locks.bones.Any(b => b && b.name == chain.bones[2]))
+                    throw new InvalidOperationException("Hair lost its distal skin weights: " + chain.name);
                 Transform parent = registry.Anchors.Head;
                 foreach (string name in chain.bones)
                 {

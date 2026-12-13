@@ -96,6 +96,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, default=player_corruption.TEXTURE_DIR)
     parser.add_argument("--review-dir", type=Path, default=ROOT / "Captures/hero-corruption-source")
+    parser.add_argument("--hair-preview-dir", type=Path, help="Publish matched rear studies of the three hair lengths")
     parser.add_argument("--no-portraits", action="store_true")
     parser.add_argument("--no-review", action="store_true")
     args = parser.parse_args(argv)
@@ -106,11 +107,15 @@ def main():
     def apply_hair_after_action(scene, depsgraph=None):
         player_corruption_hair.apply_preview_pose(result, current_stage[0])
     bpy.app.handlers.frame_change_post.append(apply_hair_after_action)
-    if not args.no_review:
-        args.review_dir.mkdir(parents=True, exist_ok=True)
+    if not args.no_review or args.hair_preview_dir:
         for stage in (1, 4, 7):
             current_stage[0] = stage
             apply_stage(result, stage, originals)
+            if args.hair_preview_dir:
+                module.render_relaxed_study(args.hair_preview_dir / f"PlayerCharacter3DV2Hair{stage}.png", result,
+                    Vector((.33, 1.11, 1.79)), Vector((0., 0., 1.575)), 78.)
+            if args.no_review:
+                continue
             for name, position, target, lens in (
                 ("front", (0., -3.5, 1.03), (0., 0., .9), 54.),
                 ("side", (3.5, 0., 1.03), (0., 0., .9), 54.),
@@ -147,7 +152,9 @@ def main():
             # Inventory displays the central 192 x 192 square of the 192 x 256 render.
             camera.data.ortho_scale = max(hi.x - lo.x, hi.y - lo.y) * 1.12 * 256 / 192
             module.common.render_inventory_portrait(args.output_dir / f"Portrait{stage}.png", result)
-    print("HERO CORRUPTION SOURCE REVIEW OK: original rig; neutral 1/4/7 form studies; transparent stage portraits", flush=True)
+    print("HERO CORRUPTION SOURCE REVIEW OK",
+          dict(form_studies=not args.no_review, rear_studies=bool(args.hair_preview_dir),
+               portraits=not args.no_portraits), flush=True)
 
 
 if __name__ == "__main__":

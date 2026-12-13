@@ -107,7 +107,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Cannery woman | Seamer/painted face/actions; hair contacts 8→2 afar with continuous time; camera/near keeps full; speech/pause. | `CanneryWoman{AssetProvider,Presentation,Hair,Wardrobe}`, `CanneryWomanAssetSetup` | Current |
 | Cannery receiver | Athletic 1.96 m actor/ski hat/3D glasses/painted face; own actions, shared contacts/speech/pause. | `CanneryReceiver{AssetProvider,Presentation}`, `CanneryReceiverAssetSetup` | Current |
 | Authored NPC outfits | Fixed outfits and modular items/slots/coverage/presets; editor selection. Gameplay clothing UI/save Deferred. | `NpcWardrobe`, `CanneryWomanWardrobe`, `NpcWardrobeEditor` | Current |
-| Global default NPCs | Stable adult/child looks, shared surface maps. | `DefaultNpc{Catalog,Population,Factory,Appearance,BodyShape}` | Current |
+| Global default NPCs | Stable faces, breadth and posture by ID. Long hair sways nearby. | `DefaultNpc{Catalog,Population,Factory,Appearance,BodyShape,HairMotion}` | Current |
 | Hand poses | Independent grips, surface contact, release and open-palm shielding from beams. | `NpcHandPose`, `NpcGlareReaction`, `CityCanneryController.DriverHands` | Current |
 | Cemetery mourner | The grave-side mourner uses her own authored presence, gestures and localized response. | `CemeteryMourner{Provider,Plan,Timeline,Presentation,Factory}`, `CityCemeteryMournerController` | Current |
 | Cemetery watchman and gate lodge | The watchman and lodge provide the authored grave-work offer and payment interaction. | `CemeteryWatchman{Provider,Plan,Quips,Interaction,Presentation,Factory}`, `CityCemeteryPlanner.AddLodge` | Current |
@@ -159,22 +159,22 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Runtime cloth rags | Visible cloth uses shared bounded wind response and explicit attachment constraints. | `ClothPanelFactory`, `CityClothWindRegistry` | Current |
 | City wind | City/Home share gusts. Soil trees shed into drifts that part underfoot. | `CityWindField`, `CityWindDressing*`, `CityLeafField`, `CitySoilTrees`, `CityRidgeVegetationPlan` | Current |
 | City vegetation | City/Home grass off paths, Ridge trees and shrubs. | `CityGrass{Plan,Surface,Field}`, `CityRidgeVegetationPlan` | Current |
-| Scene and place music | Lodge gate/radio suppression;warehouse pitch.8/loop. Gap: cemetery/church slots empty. | `MusicMix`, `SceneMusicPlayer`, `CombatWarehouseMusicPlayer` | Partial |
-| Common audio mix | Enhanced stereo/48 kHz, 3D clicks/whispers .8/LP2800/World, dry UI, intoxication. | `GameAudioMixer`,`CombatWarehouseAmbiencePlayer` | Current |
+| Scene and place music | Saved switch, lodge, radio and warehouse. Empty cemetery slot keeps city music. | `MusicMix`, `SceneMusicPlayer`, `CombatWarehouseMusicPlayer` | Current |
+| Common audio mix | 48 kHz stereo, dry UI, intoxication. Speech lowers music. | `GameAudioMixer`,`CombatWarehouseAmbiencePlayer` | Current |
 | Local work audio | Walls filter active machinery and contacts. Arrival horn has a longer tail. | `CityWorkAudio`, `CityPortSound`, `CityCanneryController.{Sound,ProcessSound}`, `CityLaundryController` | Current |
 | Intoxication sound perception | Separate eased audio persists across scenes; speech/music→0.25× over VHS, caption scatter. Sober restores. | `IntoxicationPerceptionRules`, `NpcSpeechVoice`, `SceneMusicPlayer`, `IntoxicationAudioDriver` | Current |
 | Retro SFX and ambience | CC0 takes share pools and bounded recovery with synthesis. | `RecordedFoley`, `RetroSfx`, `RetroAudioService` | Current |
 | Footsteps | Gait, stamped soles and nearby walls shape hero/NPC steps. | `HeroFootstepGround`, `NpcFootstepDirector`, `WorldSoundListener` | Current |
-| City soundscape | Districts share one pool. Structures filter sound. Roofs and crowns voice weather. | `CitySoundscapeDirector`, `CityWeatherSoundscape`, `CitySoundOcclusion` | Current |
+| City soundscape | District air crossfades. One local pool, occlusion and weather. | `CityAmbiencePlayer`, `CitySoundscapeDirector`, `CityWeatherSoundscape` | Current |
 | Home alarm clock | Prepared05:00/legacy05:59→06:00; final7 impossible readouts; actual time stays. | `HomeAlarmClock{Plan,Builder,Synthesis}`, `HomeAlarmClock` | Current |
 | Road, park and ground navigation | Masks follow physical bounds; exclusions retain corner overlap, safe eastern street margins stay open. | `RoadWalkableArea`, `CityGroundTraversalPlan{,ner}`, `CityRoadGroundBoundaryPlanner` | Current |
 | Player motor | Tank/aim walk;world-space air inertia/limited steering;ground/snow/context limits. | `PlayerMotor{,.TargetMovement,.Snow}`, `PlayerDirectionalInput` | Current |
 | Third-person chase camera | Orbit/RMB;.5m right/1.9m back/aim1.4;physical body follows;collision/dolly/fixed-modal. | `PlayerCameraFollow`, `IntoxicationDollyZoomModel` | Current |
 | Home camera | Entry/sofa/kitchen zones + bathroom/balcony; pan/hold and contextual ownership. | `HomeFixedCameraController`, `FixedCameraFocus` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
-| Modular 3D hero presentation | Sculpted face; joint volume; seven forms; mirror/FP/portrait. | `Player3D*`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
+| Modular 3D hero presentation | Sculpted face, seven forms, cold/fatigue posture, mirror/FP/portrait. | `Player3D*`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
 | Hero wardrobe | Atomic slot replacement and body coverage; one authored outfit. Gap: extra outfits, UI and persistence. | `PlayerWardrobe`, `Player3DBathingAppearance` | Partial |
-| Hero hair | Recorded bones; pose/gear guards; live wind/falls/pause/mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
+| Hero hair | Nine guides reuse rotations across growth stages. Live wind/falls, pause and mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
 | Hero jacket cloth | Gameplay:rig/folds/hand-opening,0physics;Editor authoring kept. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |
 | Wearable scarf | Hero/mouth/mirror;5s area height;Combat:rig,0physics. Owned ray buffers/pose-mask leases. | `PlayerScarf*`, `PlayerClothPhysicsPolicy`, `GameSessionState` | Current |
 | Alpine Village cold hero | Hug/rubs persist running; scarf halves shiver. Warmth stops cold/breath. | `Player3DCharacterPresentation.Cold`, `PlayerCold{PresentationModel,BreathEffect}` | Current |
@@ -196,7 +196,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | NPC role labels | Eleven roles (east guards share one), excluding village/Mother; 6–4 m, depth occlusion, speech/modal priority. | `NpcNameplateTarget`, `NpcNameplateContext`, `NpcNameplatePolicy` | Current |
 | Debug controls | F4 flight, F1–F3 speed, F9 tools. F9/F8 XYZ/time/weather. | `DebugFreeCamera`, `MinigameDebugWindow`, `DebugTimeControls`, `PlayerCoordinatesHud` | Current |
 | Structured session diagnostics | 20MiB/adaptive samples/end reserve/32-action tail;CPU/cloth/ammo/carry/input/F8. | `Runtime/Diagnostics`, `DuelJournal` | Current |
-| Bar activity flavour | Legacy activity identity still selects bar flavour; the removed sprite minigames remain absent. | `BarActivityKind`, `BarActivityAssignment` | Current |
+| City bar | One interior, one map name, stable return by ID. | `CityBar`, `BarPalette`, `BarInteriorLayoutPlanner` | Current |
 | Area map UI | Fullscreen;scrollable place list→one plaque/line/square;large hero arrow;travel/XYZ. | `CityMap{Controller,View,AreaController,AreaView,MountainRoadOverlay,AlpineVillageOverlay}` | Current |
 | Area map art | Survey scheme for stale City art. Village brochure. | `{City,AlpineVillage}MapArtResources`, `CityMapArtReferenceExport`, `CityMapIllustratedLabels` | Current |
 | Map XYZ inspection | Map points, fair/post/docks/arch/church-door places included, expose world coordinates and validated teleport targets. | `CityMapTeleport{Lattice,Grounds}`, `CityMapPointDescriptor` | Current |

@@ -17,7 +17,7 @@ namespace BarPromenade.Editor
             AssetDatabase.ImportAsset(AnimationPath, ImportAssetOptions.ForceSynchronousImport);
             Manifest manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath));
             if (manifest == null || manifest.generator != "player_vodka_v1" || manifest.rig != "HeroV2" ||
-                manifest.bone_count != 43 || manifest.fps != 24 || manifest.root_motion || manifest.animation_events != 0 ||
+                manifest.bone_count != 31 + PlayerHair.PointCount || manifest.fps != 24 || manifest.root_motion || manifest.animation_events != 0 ||
                 !ValidError(manifest.maximum_lower_body_error) || !ValidError(manifest.maximum_endpoint_error) ||
                 !ValidError(manifest.maximum_drink_wrist_error_m) ||
                 !ValidError(manifest.maximum_close_reverse_error) || manifest.empty_check_shake_count != 2 ||

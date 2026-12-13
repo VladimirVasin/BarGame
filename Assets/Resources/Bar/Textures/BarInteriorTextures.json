@@ -1,10 +1,6 @@
 {
   "design_id": "compact_bar_unique_surfaces_v1",
   "unique_meshes": [
-    "Activity Bay Border",
-    "Activity Bay Rug",
-    "AfterShift Wall Detail",
-    "AfterShift Wall Field",
     "Back Wall",
     "Backbar Cabinet",
     "Backbar Cabinet Handles",
@@ -72,10 +68,6 @@
     "Bar Washroom Toilet Flush",
     "Bar Washroom WC Sign",
     "Bar Washroom Wastebasket",
-    "Beer Pong Cups -1",
-    "Beer Pong Cups 1",
-    "Beer Pong Table",
-    "Beer Pong Table Legs",
     "Beer Tap Handle 1",
     "Beer Tap Handle 2",
     "Beer Tap Handle 3",
@@ -116,8 +108,6 @@
     "Entrance Door Furniture",
     "Entrance Door Panels",
     "Entrance Notice Frame",
-    "Escape Wall Detail",
-    "Escape Wall Field",
     "Exit Header Frame",
     "Fan Blade 1",
     "Fan Blade 2",
@@ -129,6 +119,7 @@
     "Front Wall",
     "Household Wall Detail",
     "Household Wall Field",
+    "Jukebox Border",
     "Jukebox Corpus",
     "Jukebox Crown",
     "Jukebox Grille",
@@ -136,9 +127,8 @@
     "Jukebox Key 2",
     "Jukebox Key 3",
     "Jukebox Key 4",
+    "Jukebox Rug",
     "Left Wall",
-    "Memory Wall Detail",
-    "Memory Wall Field",
     "Practical Cable",
     "Practical Shade",
     "Pub Carpet Borders",
@@ -175,7 +165,7 @@
     {
       "resource": "Bar/Textures/BarInteriorAlbedo",
       "size": 4096,
-      "sha256": "ff5f3a4be739e08387b7f5a07e79f4188f5e707e1f8ad35a59c764cd9abada78",
+      "sha256": "b28706111eb5e8f470b6b08f9060d137cb145d2b9b59d560d7e850bfb1dc0eea",
       "sRGB": true,
       "wrap": "Clamp",
       "readable": false
@@ -183,7 +173,7 @@
     {
       "resource": "Bar/Textures/BarInteriorResponse",
       "size": 2048,
-      "sha256": "1c7cde51af8e7cb9720caaadc07e9ae0ef6a946ea88a5db5a257812c841690f6",
+      "sha256": "df8784eaed63922d08320e5bac328400be2861476102463086fe65d59de66cc3",
       "sRGB": false,
       "wrap": "Clamp",
       "readable": false
@@ -193,5 +183,5 @@
   "windows_compression": "BC7",
   "estimated_gpu_bytes": 27962080,
   "gpu_budget_bytes": 29360128,
-  "surface_contract_sha256": "78a71acbb356dc04b2fee58459bc3d4a09f34b964171ba55b7fa191c580b912e"
+  "surface_contract_sha256": "c6549611607415cb992f8b2f09a822fff8ecc40e34a22dd43d5479833b8544f1"
 }

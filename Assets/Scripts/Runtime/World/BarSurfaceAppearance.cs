@@ -28,8 +28,8 @@ namespace BarPromenade
     /// recipe constants are the measured contract emitted by
     /// `tools/build-bar-textures.py` into
     /// `ArtSource/Bar/bar-textures.json`; compensation follows the
-    /// city-facade linear rule. District identity still owns the tint;
-    /// the authored part binding owns which physical sheet it wears.
+    /// city-facade linear rule. BarPalette supplies the tint.
+    /// The authored part binding owns which physical sheet it wears.
     /// </summary>
     internal static class BarSurfaceAppearance
     {

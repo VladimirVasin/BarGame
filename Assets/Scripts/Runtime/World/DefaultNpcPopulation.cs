@@ -184,6 +184,9 @@ namespace BarPromenade
             public string VisibleSignature { get; }
             public int HeightCm { get; }
             public float Build { get; }
+            public float Breadth { get; }
+            public ResidentPosture Posture { get; }
+            internal float BreathPhase { get; }
             public bool UsesRandomBody { get; }
             internal Assignment(CharacterDefinition character, string modelId, string face, string hairColor, string[] items,
                 string signature, int referenceHeightCm, int minHeightCm, int maxHeightCm)
@@ -195,6 +198,14 @@ namespace BarPromenade
                 HeightCm = UsesRandomBody ? minHeightCm + DefaultNpcAppearanceSelection.Index(
                     character.Id, "height-cm", maxHeightCm - minHeightCm + 1) : referenceHeightCm;
                 Build = UsesRandomBody ? DefaultNpcAppearanceSelection.Index(character.Id, "body-build", 10001) / 10000f : .5f;
+                bool adult = UsesRandomBody && !DefaultNpcCatalog.IsStreetChild(modelId);
+                if (adult)
+                {
+                    Posture = (ResidentPosture)(1 + DefaultNpcAppearanceSelection.Index(character.Id, "posture", 5));
+                    BreathPhase = DefaultNpcAppearanceSelection.Index(character.Id, "breathing", 1024) * (2f * Mathf.PI / 1024f);
+                }
+                Breadth = adult
+                    ? DefaultNpcAppearanceSelection.Index(character.Id, "shoulder-breadth", 10001) / 10000f : 0f;
             }
         }
 
@@ -914,7 +925,8 @@ namespace BarPromenade
                 CityJanitorFirst or CityJanitorSecond => JanitorDyes, _ => null
             });
             appearance.ApplySelection(assignment.CharacterId, assignment.FaceId, assignment.HairColorId, assignment.ItemIds);
-            if (assignment.UsesRandomBody) bodyShape.Apply(assignment.HeightCm, assignment.Build);
+            actor.SelectPosture(assignment.Posture, assignment.BreathPhase);
+            if (assignment.UsesRandomBody) bodyShape.Apply(assignment.HeightCm, assignment.Build, assignment.Breadth);
             else bodyShape.PreserveAuthoredAnatomy();
         }
     }

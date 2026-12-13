@@ -94,7 +94,9 @@ namespace BarPromenade
             hum = audio.gameObject.AddComponent<AudioSource>();
             hum.playOnAwake = false; hum.loop = true; hum.volume = .075f;
             humPath = new CityWorkSoundPath(hum, CityWorkAudio.Configure(hum, true, 1250f, 13f));
-            float[] samples = RecordedFoley.Ventilation();
+            float[] samples = RecordedFoley.Read("LaundryDrum", frames: Mathf.RoundToInt(
+                StairwellSoundscapeSynthesis.SampleRate * StairwellSoundscapeSynthesis.LoopDuration)) ??
+                RecordedFoley.Ventilation();
             humClip = AudioClip.Create("Laundry machine ventilation", samples.Length, 1,
                 StairwellSoundscapeSynthesis.SampleRate, false);
             humClip.SetData(samples, 0); hum.clip = humClip;

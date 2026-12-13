@@ -54,141 +54,238 @@ MonoBehaviour:
   - slot: jacket
     renderer: {fileID: 7029321771147199457}
     color: {r: 0.3058823, g: 0.36078426, b: 0.32549015, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 2190314252031305882}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 4661899761510298167}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 3119044800994319988}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 4602222572457515663}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 1999105170244161787}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 8816261706596494436}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 8821596222842656960}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 2151591668411222597}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 6257023833338527645}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 5622070687036882876}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 3325913252206367724}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 474026088017031490}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 4188895773985817174}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 5953776072786497908}
     color: {r: 0.3058823, g: 0.36078426, b: 0.32549015, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 8624800864551902393}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 3618789008578887913}
     color: {r: 0.3058823, g: 0.36078426, b: 0.32549015, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: jacket
     renderer: {fileID: 607577062695006837}
     color: {r: 0.41568622, g: 0.4470588, b: 0.3921568, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: trousers
     renderer: {fileID: 5292867711899163612}
     color: {r: 0.26666665, g: 0.29019603, b: 0.26666665, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 6054579554340999231}
     color: {r: 0.2588235, g: 0.23921564, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 7292957868587125985}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 4500549548454711222}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 37307651088494684}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 6203516672087565983}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 9220843278068033996}
     color: {r: 0.46666658, g: 0.4588235, b: 0.40784308, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 8779685448934558036}
     color: {r: 0.26666665, g: 0.29019603, b: 0.26666665, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 9022849477760097119}
     color: {r: 0.26666665, g: 0.29019603, b: 0.26666665, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 6331843282700762390}
     color: {r: 0.26666665, g: 0.29019603, b: 0.26666665, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 4500809060483132111}
     color: {r: 0.26666665, g: 0.29019603, b: 0.26666665, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: belt
     renderer: {fileID: 2573862086100693394}
     color: {r: 0.26666665, g: 0.29019603, b: 0.26666665, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 2149457127311943297}
     color: {r: 0.2588235, g: 0.23921564, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 634496199639493938}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 2449091255934930273}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 2766608068855163250}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 2671559716383445728}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 6213255212455190345}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 1017628012639192241}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 4665600492412050839}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 945333047816921984}
     color: {r: 0.2588235, g: 0.23921564, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 7004165068729058346}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 6196010222404308347}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 7393892859064945980}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 8818379216799201886}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 3595566492361466689}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 8236479394718641545}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 459342678507559276}
     color: {r: 0.1568627, g: 0.16862744, b: 0.1568627, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
+  wardrobeId:
+  bodyRenderers: []
+  items: []
+  presets: []
+  equippedItemIds: []
 --- !u!114 &3600310322836475289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1320,15 +1417,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4385000802321136863, guid: a374c3ef2cde1504383db58fb950de0b, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -2.3283044e-10
+      value: -2.3283084e-10
       objectReference: {fileID: 0}
     - target: {fileID: 4385000802321136863, guid: a374c3ef2cde1504383db58fb950de0b, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.0000000012621381
+      value: 0.0000000012608061
       objectReference: {fileID: 0}
     - target: {fileID: 4385000802321136863, guid: a374c3ef2cde1504383db58fb950de0b, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.0000000034528642
+      value: 0.0000000055370415
       objectReference: {fileID: 0}
     - target: {fileID: 4385000802321136863, guid: a374c3ef2cde1504383db58fb950de0b, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1340,11 +1437,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4385000802321136863, guid: a374c3ef2cde1504383db58fb950de0b, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: -3.552714e-15
       objectReference: {fileID: 0}
     - target: {fileID: 4385000802321136863, guid: a374c3ef2cde1504383db58fb950de0b, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -1.4210856e-14
+      value: 1.0658143e-14
       objectReference: {fileID: 0}
     - target: {fileID: 4385000802321136863, guid: a374c3ef2cde1504383db58fb950de0b, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

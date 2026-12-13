@@ -358,7 +358,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "cemetery_mourner_v1",
   "display_name": "Cemetery Mourner",
   "seed": 918477,
@@ -417,7 +417,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "e8dcadee9fd5267898757504d92c43c5d372f1cf33bc7a6afa2bff094e10c744",
+  "build_signature": "70b431013c9cd28b3f3da66def6780fa69e38972043ad9692de216782d29386e",
   "bones": [
     {
       "name": "root",

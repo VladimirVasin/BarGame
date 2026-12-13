@@ -82,7 +82,7 @@ namespace BarPromenade.Tests.PlayMode
 
                 GameSessionState.BeginNewGame();
                 BarTestTime.StartFullAttendance("joint-capture");
-                GameSessionState.EnterBar("joint-capture", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar("joint-capture");
                 yield return CaptureJointScene<BarInteriorRoot>(SceneIds.BarInterior, root => root.IsInitialized, root =>
                 {
                     Renderer frame = FindJointRenderer(root.Room, "Entrance Door Frame");

@@ -233,6 +233,8 @@ namespace BarPromenade
                 float tail = Mathf.Clamp01((seconds - time) / .012f);
                 samples[index] = Mathf.Clamp(sample * tail, -.93f, .93f);
             }
+            if (kind == 1) RecordedFoley.Blend(samples, "WetImpact", .46f, SampleRate);
+            if (kind == 3) RecordedFoley.Blend(samples, "WetKey", .49f, SampleRate);
             AudioClip clip = AudioClip.Create(name, samples.Length, 1, SampleRate, false);
             clip.SetData(samples, 0);
             return clip;

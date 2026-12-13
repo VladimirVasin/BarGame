@@ -704,7 +704,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "mother_v1",
   "display_name": "Mother",
   "seed": 401882,
@@ -763,7 +763,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "2ef5695e257af0d7ac021d4f4d3fa7cf16340ed36737c17ae0e7a20068f67dc2",
+  "build_signature": "0c6cb4e64efed0069de6ecee0e515151b95ca6568060d26eded39f3ae42818e7",
   "bones": [
     {
       "name": "root",

@@ -390,9 +390,9 @@ namespace BarPromenade
             ConfigureSource();
             if (generatedClip == null)
             {
-                float[] samples =
-                    HomeAlarmClockSynthesis
-                        .GenerateMechanicalAlarmLoopSamples();
+                float[] samples = RecordedFoley.Read("AlarmRing", frames: Mathf.RoundToInt(
+                    SampleRate * HomeAlarmClockSynthesis.LoopDuration)) ??
+                    HomeAlarmClockSynthesis.GenerateMechanicalAlarmLoopSamples();
                 generatedClip = AudioClip.Create(
                     RuntimeClipName,
                     samples.Length,

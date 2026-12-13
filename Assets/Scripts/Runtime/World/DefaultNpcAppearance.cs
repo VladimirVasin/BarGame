@@ -65,6 +65,37 @@ namespace BarPromenade
         private MaterialPropertyBlock properties;
         private static readonly int BaseMapTransform = Shader.PropertyToID("_BaseMap_ST");
         private bool blinkClosed;
+        public const string AngularShape = "Identity.Angular";
+        public const string FullShape = "Identity.Full";
+        private string appliedContour;
+
+        private void RestoreContour()
+        {
+            if (appliedContour == currentFaceId) return;
+            // The same blend is applied on both sides of the open UV boundary.
+            // Child and bespoke meshes have no adult contour channels.
+            var (angular, full) = currentFaceId switch
+            {
+                "face-01" => (12f, 24f),
+                "face-02" => (95f, 0f),
+                "face-03" => (0f, 100f),
+                "face-04" => (58f, 6f),
+                "face-05" => (0f, 65f),
+                "face-06" => (78f, 12f),
+                _ => (0f, 0f)
+            };
+            foreach (Renderer part in permanentRenderers)
+            {
+                if (!(part is SkinnedMeshRenderer skin) ||
+                    (part.name != "GEO_FaceSurface" && part.name != "GEO_Head")) continue;
+                int jaw = CharacterJointDeformation.FindShape(skin.sharedMesh, AngularShape);
+                int cheeks = CharacterJointDeformation.FindShape(skin.sharedMesh, FullShape);
+                if (jaw < 0 || cheeks < 0) continue;
+                skin.SetBlendShapeWeight(jaw, angular);
+                skin.SetBlendShapeWeight(cheeks, full);
+            }
+            appliedContour = currentFaceId;
+        }
         public IReadOnlyList<FaceBinding> Faces => faces;
         public string CurrentFaceId => currentFaceId;
         public string AppearanceKey => appearanceKey;
@@ -115,7 +146,7 @@ namespace BarPromenade
                     throw new ArgumentException("Hair renderers must be unique permanent parts of this body.", nameof(hair));
             wardrobe = nextWardrobe; faces = (FaceBinding[])bindings.Clone();
             permanentRenderers = permanent.ToArray(); separateFaceRenderer = faceRenderer; currentFaceId = defaultFaceId;
-            blinkSurface = eyelidSurface; blinkClosed = false;
+            blinkSurface = eyelidSurface; blinkClosed = false; appliedContour = null;
             hairColors = (HairColorBinding[])colors.Clone(); hairRenderers = (Renderer[])hair.Clone();
             currentHairColorId = "gray";
             appearanceKey = null;
@@ -189,6 +220,7 @@ namespace BarPromenade
         public void RestoreFace()
         {
             if (string.IsNullOrEmpty(currentFaceId)) return;
+            RestoreContour();
             FaceBinding face = RequireFace(currentFaceId);
             Texture2D texture = face.GetAtlas(currentHairColorId);
             properties ??= new MaterialPropertyBlock();
@@ -240,6 +272,6 @@ namespace BarPromenade
             properties.Clear();
         }
 
-        private void OnEnable() => RestoreFace();
+        private void OnEnable() { appliedContour = null; RestoreFace(); }
     }
 }

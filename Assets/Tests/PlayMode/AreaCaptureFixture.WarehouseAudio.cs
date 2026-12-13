@@ -452,7 +452,7 @@ namespace BarPromenade.Tests.PlayMode
                 reference.playOnAwake = false;
                 reference.clip = root.Music.ActiveClip;
                 Assert.That(reference.clip, Is.Not.Null);
-                reference.volume = MusicMix.DefaultOutputVolume;
+                reference.volume = MusicMix.WarehouseOutputVolume;
                 reference.pitch = CombatWarehouseMusicPlayer.PlaybackSpeed;
                 reference.loop = true;
                 reference.spatialBlend = 0f;

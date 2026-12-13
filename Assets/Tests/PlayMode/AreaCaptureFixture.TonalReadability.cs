@@ -32,7 +32,7 @@ namespace BarPromenade.Tests.PlayMode
                 CompareTonalWalk(stair.Atmosphere.PostProcessVolume.profile, "stair",
                     eye, rail - Vector3.up * .32f, stair.World.Root.TransformDirection(forward) * .33f);
 
-                GameSessionState.EnterBar(barId, BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar(barId);
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
                 BarInteriorRoot bar = null;
                 yield return WaitFor(() => (bar = Object.FindAnyObjectByType<BarInteriorRoot>()) && bar.IsInitialized, "Bar");

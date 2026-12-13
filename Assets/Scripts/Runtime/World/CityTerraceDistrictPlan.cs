@@ -343,7 +343,7 @@ namespace BarPromenade
                 Vector3 lowerDoor = lowerCenter + Vector3.left * (lowerEnvelope.z * .5f);
                 return new BuildingLot(source.Cell, lowerCenter, new Vector2(lowerEnvelope.z, lowerEnvelope.x),
                     lowerEnvelope.y, source.Color, source.AreaId, source.District, CityLandUseKind.Building,
-                    false, false, false, string.Empty, BarActivityKind.None, Vector2Int.zero,
+                    false, false, false, string.Empty, Vector2Int.zero,
                     lowerDoor, lowerDoor, lowerDoor, 4, Vector3.left);
             }
             bool house = source.Cell.x == 9;
@@ -356,7 +356,7 @@ namespace BarPromenade
             return new BuildingLot(source.Cell, center, house ? new Vector2(envelope.z, envelope.x) : source.Size,
                 house ? envelope.y : .1f, source.Color, source.AreaId, source.District,
                 house ? CityLandUseKind.Building : CityLandUseKind.OpenGround, false, false, false,
-                string.Empty, BarActivityKind.None, Vector2Int.zero, door, door, door,
+                string.Empty, Vector2Int.zero, door, door, door,
                 house ? 1 : 0, Vector3.right);
         }
     }

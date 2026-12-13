@@ -339,6 +339,7 @@ namespace BarPromenade
             }
 
             samples[sampleCount - 1] = 0f;
+            RecordedFoley.Blend(samples, "FrostWood", .72f);
             return CreateRuntimeClip(
                 "MothersHouseSoftTimberSettle",
                 samples);

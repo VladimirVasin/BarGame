@@ -254,8 +254,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             GameSessionState.BeginNewGame("bar-capture");
             BarTestTime.StartFullAttendance("bar-capture");
-            GameSessionState.EnterBar("bar-capture", BarActivityKind.SplitTheG,
-                CityDistrictKind.Residential);
+            GameSessionState.EnterBar("bar-capture");
             yield return Capture(SceneIds.BarInterior, Root<BarInteriorRoot>(), new[]
             {
                 Shot.At("Test compact ceiling fan from entrance",
@@ -287,14 +286,9 @@ namespace BarPromenade.Tests.PlayMode
 
         private IEnumerator CaptureBarWorldAudit()
         {
-            foreach (BarActivityKind activity in new[] { BarActivityKind.BeerPong,
-                BarActivityKind.Cocktail, BarActivityKind.SplitTheG, BarActivityKind.TinctureMatch })
-                BarInteriorLayoutValidator.ValidateOrThrow(
-                    BarInteriorLayoutPlanner.Generate(47, "Test bar", activity));
             GameSessionState.BeginNewGame("bar-capture");
             BarTestTime.StartFullAttendance("bar-capture");
-            GameSessionState.EnterBar("bar-capture", BarActivityKind.SplitTheG,
-                CityDistrictKind.Residential);
+            GameSessionState.EnterBar("bar-capture");
             yield return Capture(
                 SceneIds.BarInterior,
                 Root<BarInteriorRoot>(),
@@ -317,7 +311,7 @@ namespace BarPromenade.Tests.PlayMode
                     Shot.At("04-booths",
                         new Vector3(-0.7f, 2.35f, -0.4f),
                         new Vector3(-4.38f, 0.85f, -0.75f), 78f),
-                    Shot.At("05-activity-and-music",
+                    Shot.At("05-jukebox",
                         new Vector3(1.8f, 1.9f, -0.4f),
                         new Vector3(4.7f, 0.95f, -1.6f), 65f),
                     Shot.At("06-pendants-and-ceiling",
@@ -398,12 +392,7 @@ namespace BarPromenade.Tests.PlayMode
                 new Vector3(5f, 0f, -0.65f)), Is.LessThan(0.001f));
             Assert.That(Vector3.Dot(musicCabinet.right, -bar.Room.right),
                 Is.GreaterThan(0.999f), "The jukebox face must point into the room.");
-            foreach (Transform part in bar.Room.GetComponentsInChildren<Transform>(true))
-                Assert.That(part.name.Contains(" Console") ||
-                    part.name.StartsWith("SplitTheG Vessel ") ||
-                    part.name.StartsWith("Cocktail Vessel ") ||
-                    part.name.StartsWith("TinctureMatch Vessel "), Is.False,
-                    "The removed table must leave no visible part or collision: " + part.name);
+            Assert.That(bar.Room.Find("Jukebox Rug"), Is.Not.Null);
             Assert.That(Vector3.Distance(bar.Music.transform.position,
                 musicCabinet.Find("Jukebox Grille").GetComponent<Renderer>().bounds.center),
                 Is.LessThan(0.001f), "Music must follow the relocated grille.");
@@ -579,8 +568,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             GameSessionState.BeginNewGame("bar-menu-capture");
             BarTestTime.StartFullAttendance("bar-menu-capture");
-            GameSessionState.EnterBar("bar-menu-capture", BarActivityKind.SplitTheG,
-                CityDistrictKind.Residential);
+            GameSessionState.EnterBar("bar-menu-capture");
             AsyncOperation operation = SceneManager.LoadSceneAsync(
                 SceneIds.BarInterior,
                 LoadSceneMode.Single);

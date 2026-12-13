@@ -418,7 +418,7 @@ MonoBehaviour:
   sourceTriangleCount: 1712
   sourceGeneratorVersion: 4.5.2
   designId: cemetery_mourner_v1
-  buildSignature: e8dcadee9fd5267898757504d92c43c5d372f1cf33bc7a6afa2bff094e10c744
+  buildSignature: 70b431013c9cd28b3f3da66def6780fa69e38972043ad9692de216782d29386e
   paletteVariant: 0
   headLamp: {fileID: 0}
   preservesAirborneMotion: 0
@@ -451,7 +451,7 @@ MonoBehaviour:
   - Renderer: {fileID: 4618497204138411404}
     Bone: {fileID: 7989516926043378036}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 4322257688029507999}
@@ -463,7 +463,7 @@ MonoBehaviour:
   - Renderer: {fileID: 6747391580352784846}
     Bone: {fileID: 7989516926043378036}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
 --- !u!1001 &4660976995884537271

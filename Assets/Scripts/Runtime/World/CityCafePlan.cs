@@ -107,8 +107,7 @@ namespace BarPromenade
             return new BuildingLot(cell, center, new Vector2(9.8f, 10f),
                 MountainRoadTerminalPlanner.CafeHeight, Color.white,
                 area.Id, area.Archetype,
-                CityLandUseKind.Cafe, false, false, false, string.Empty,
-                BarActivityKind.None, Vector2Int.down, door, road, sidewalk);
+                CityLandUseKind.Cafe, false, false, false, string.Empty, Vector2Int.down, door, road, sidewalk);
         }
 
         public float ApplyGroundTop(Vector2 point, float rawTop)

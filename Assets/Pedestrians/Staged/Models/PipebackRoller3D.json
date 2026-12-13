@@ -592,7 +592,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "pipeback_roller_v1",
   "display_name": "Pipeback Roller",
   "seed": 631907,
@@ -658,7 +658,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "b463a624e1a6b7826915a8fe82771ba7a79e755c529033769f403aa9279e0f11",
+  "build_signature": "5ed8870d2bed1567d578267a399c8b3de0880e11a2b7f53899f036e1c36e0649",
   "bones": [
     {
       "name": "root",

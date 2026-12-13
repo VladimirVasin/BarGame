@@ -14,8 +14,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan plan =
                 BarInteriorLayoutPlanner.Generate(
                     20260727,
-                    "bar-layout-test",
-                    BarActivityKind.Cocktail);
+                    "bar-layout-test");
 
             Assert.That(
                 plan.RoomSize,
@@ -126,8 +125,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan layout =
                 BarInteriorLayoutPlanner.Generate(
                     20260904,
-                    "four-offer-menu-test",
-                    BarActivityKind.Cocktail);
+                    "four-offer-menu-test");
             BarDrinkServicePlan valid =
                 BarDrinkServicePlan.FromLayout(layout);
             DrinkId[] legacyDrinks =
@@ -165,36 +163,14 @@ namespace BarPromenade.Tests.EditMode
                 () => invalid.ValidateOrThrow(layout));
         }
 
-        [TestCase(BarActivityKind.Cocktail)]
-        [TestCase(BarActivityKind.BeerPong)]
-        [TestCase(BarActivityKind.SplitTheG)]
-        [TestCase(BarActivityKind.TinctureMatch)]
-        public void Generate_KeepsJukeboxAndOnlyBeerPongOwnsActivityFurniture(
-            BarActivityKind activity)
+        [Test]
+        public void Generate_KeepsTheAisleToTheJukeboxClear()
         {
-            BarInteriorLayoutPlan plan =
-                BarInteriorLayoutPlanner.Generate(
-                    -8821,
-                    "Test jukebox activity",
-                    activity);
-
-            Assert.That(plan.Activity, Is.EqualTo(activity));
-            Assert.That(
-                plan.TryGetFurniture(
-                    BarInteriorFurnitureKind.ActivityFixture,
-                    out BarInteriorFurnitureFootprint fixture),
-                Is.EqualTo(activity == BarActivityKind.BeerPong));
-            if (activity == BarActivityKind.BeerPong)
-            {
-                Assert.That(fixture.Activity, Is.EqualTo(activity));
-                Assert.That(fixture.Bounds, Is.EqualTo(new Rect(3.85f, -1.75f, .76f, 1.83f)));
-            }
-            Assert.That(
-                plan.FurnitureFootprints.Count(
-                    item =>
-                        item.Kind ==
-                        BarInteriorFurnitureKind.ActivityFixture),
-                Is.EqualTo(activity == BarActivityKind.BeerPong ? 1 : 0));
+            var plan = BarInteriorLayoutPlanner.Generate(
+                GameSessionState.DefaultCitySeed, CityBar.DefaultHomeBarId);
+            var aisle = new Rect(3.45f, -1.75f, 1.2f, 1.83f);
+            Assert.That(plan.FurnitureFootprints.Any(item =>
+                item.BlocksMovement && item.Bounds.Overlaps(aisle)), Is.False);
             BarInteriorFurnitureFootprint jukebox = plan.FurnitureFootprints.Single(
                 item => item.Kind == BarInteriorFurnitureKind.Jukebox);
             Assert.That(jukebox.Bounds.xMin, Is.EqualTo(4.69f).Within(.0001f));
@@ -235,7 +211,7 @@ namespace BarPromenade.Tests.EditMode
                 "The hero must fit behind the microphone without crossing its pole.");
             Assert.That(plan.FurnitureFootprints.Where(item => item.Id != platform.Id)
                 .All(item => !item.Bounds.Overlaps(platform.Bounds)), Is.True,
-                "The expanded floor must retain the BeerPong and jukebox separation.");
+                "The stage must remain clear.");
             BarInteriorLightAnchor stageLight = plan.LightAnchors.Single(light => light.Kind == BarInteriorLightKind.StageKey);
             Assert.That(stageLight.Position, Is.EqualTo(new Vector3(3.25f, 2.5f, -2.7f)));
             Assert.That(Vector3.Dot(stageLight.Direction, new Vector3(.55f, -1f, 0f).normalized), Is.GreaterThan(.999f));
@@ -244,7 +220,7 @@ namespace BarPromenade.Tests.EditMode
                     path =>
                         Contains(
                             path.Bounds,
-                            plan.ActivityStationPosition)),
+                            plan.JukeboxApproach)),
                 Is.True);
             Assert.That(
                 plan.CounterStationPosition,
@@ -264,32 +240,16 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void Generate_NoneActivityFallsBackToCocktail()
-        {
-            BarInteriorLayoutPlan plan =
-                BarInteriorLayoutPlanner.Generate(
-                    17,
-                    string.Empty,
-                    BarActivityKind.None);
-
-            Assert.That(
-                plan.Activity,
-                Is.EqualTo(BarActivityKind.Cocktail));
-        }
-
-        [Test]
         public void Generate_SameInputsProduceIdenticalPlan()
         {
             BarInteriorLayoutPlan first =
                 BarInteriorLayoutPlanner.Generate(
                     48125,
-                    "bar-stable-03",
-                    BarActivityKind.TinctureMatch);
+                    "bar-stable-03");
             BarInteriorLayoutPlan second =
                 BarInteriorLayoutPlanner.Generate(
                     48125,
-                    "bar-stable-03",
-                    BarActivityKind.TinctureMatch);
+                    "bar-stable-03");
 
             Assert.That(second.StableSeed, Is.EqualTo(first.StableSeed));
             Assert.That(second.RoomBounds, Is.EqualTo(first.RoomBounds));
@@ -344,13 +304,11 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan first =
                 BarInteriorLayoutPlanner.Generate(
                     712,
-                    "bar-one",
-                    BarActivityKind.SplitTheG);
+                    "bar-one");
             BarInteriorLayoutPlan second =
                 BarInteriorLayoutPlanner.Generate(
                     712,
-                    "bar-two",
-                    BarActivityKind.SplitTheG);
+                    "bar-two");
 
             Assert.That(second.StableSeed, Is.Not.EqualTo(first.StableSeed));
             CollectionAssert.AreEqual(first.Zones, second.Zones);
@@ -381,8 +339,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan plan =
                 BarInteriorLayoutPlanner.Generate(
                     91275,
-                    "bar-crowd",
-                    BarActivityKind.BeerPong);
+                    "bar-crowd");
 
             Assert.That(
                 plan.NpcAnchors.Count(
@@ -418,8 +375,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan plan =
                 BarInteriorLayoutPlanner.Generate(
                     91275,
-                    "bar-furniture-bound-crowd",
-                    BarActivityKind.BeerPong);
+                    "bar-furniture-bound-crowd");
             var expected = new[]
             {
                 (
@@ -491,8 +447,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan plan =
                 BarInteriorLayoutPlanner.Generate(
                     91275,
-                    "bar-grounded-crowd",
-                    BarActivityKind.Cocktail);
+                    "bar-grounded-crowd");
 
             foreach (BarNpcAnchor anchor in plan.NpcAnchors)
             {
@@ -509,8 +464,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan valid =
                 BarInteriorLayoutPlanner.Generate(
                     100,
-                    "bar-invalid-furniture",
-                    BarActivityKind.Cocktail);
+                    "bar-invalid-furniture");
             var furniture =
                 new List<BarInteriorFurnitureFootprint>(
                     valid.FurnitureFootprints)
@@ -537,8 +491,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan valid =
                 BarInteriorLayoutPlanner.Generate(
                     102,
-                    "bar-invalid-counter-station",
-                    BarActivityKind.Cocktail);
+                    "bar-invalid-counter-station");
 
             Assert.Throws<InvalidOperationException>(
                 () => BarInteriorLayoutValidator.ValidateOrThrow(
@@ -564,7 +517,7 @@ namespace BarPromenade.Tests.EditMode
         public void Validator_RejectsFurnitureAcrossFreeStoolEntry()
         {
             BarInteriorLayoutPlan valid = BarInteriorLayoutPlanner.Generate(
-                100, "Test bar with a blocked stool", BarActivityKind.Cocktail);
+                100, "Test bar with a blocked stool");
             Vector3 approach = BarCounterSeatPlanner.CreateAvailable(valid).Last().ApproachGroundLocalPosition;
             var furniture = new List<BarInteriorFurnitureFootprint>(valid.FurnitureFootprints)
             {
@@ -584,8 +537,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan valid =
                 BarInteriorLayoutPlanner.Generate(
                     103,
-                    "bar-counter-station-overlap",
-                    BarActivityKind.BeerPong);
+                    "bar-counter-station-overlap");
 
             Assert.Throws<InvalidOperationException>(
                 () => BarInteriorLayoutValidator.ValidateOrThrow(
@@ -597,7 +549,7 @@ namespace BarPromenade.Tests.EditMode
                 () => BarInteriorLayoutValidator.ValidateOrThrow(
                     Copy(
                         valid,
-                        activityStationPosition:
+                        jukeboxApproach:
                             valid.CounterStationPosition)));
         }
 
@@ -610,8 +562,7 @@ namespace BarPromenade.Tests.EditMode
                 BarInteriorLayoutPlan plan =
                     BarInteriorLayoutPlanner.Generate(
                         104,
-                        "bar-counter-station-stools",
-                        BarActivityKind.TinctureMatch);
+                        "bar-counter-station-stools");
                 Transform room = BarInteriorWorldBuilder.Build(
                     host.transform,
                     plan);
@@ -658,8 +609,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan plan =
                 BarInteriorLayoutPlanner.Generate(
                     105,
-                    "bar-free-counter-seats",
-                    BarActivityKind.Cocktail);
+                    "bar-free-counter-seats");
 
             IReadOnlyList<BarCounterSeatDescriptor> seats =
                 BarCounterSeatPlanner.CreateAvailable(plan);
@@ -734,8 +684,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan valid =
                 BarInteriorLayoutPlanner.Generate(
                     101,
-                    "bar-invalid-lights",
-                    BarActivityKind.Cocktail);
+                    "bar-invalid-lights");
             var lights =
                 new List<BarInteriorLightAnchor>(
                     valid.LightAnchors)
@@ -765,8 +714,7 @@ namespace BarPromenade.Tests.EditMode
             BarInteriorLayoutPlan valid =
                 BarInteriorLayoutPlanner.Generate(
                     102,
-                    "bar-invalid-npcs",
-                    BarActivityKind.Cocktail);
+                    "bar-invalid-npcs");
             var npcs = new List<BarNpcAnchor>(valid.NpcAnchors);
             for (int index = 0; index < 3; index++)
             {
@@ -796,13 +744,12 @@ namespace BarPromenade.Tests.EditMode
             IReadOnlyList<BarNpcAnchor> npcAnchors = null,
             Vector3? counterStationPosition = null,
             Vector3? counterStationTriggerSize = null,
-            Vector3? activityStationPosition = null)
+            Vector3? jukeboxApproach = null)
         {
             return new BarInteriorLayoutPlan(
                 source.CitySeed,
                 source.StableSeed,
                 source.BarId,
-                source.Activity,
                 source.RoomSize,
                 source.RoomHeight,
                 source.WallThickness,
@@ -817,9 +764,9 @@ namespace BarPromenade.Tests.EditMode
                     source.CounterStationPosition,
                 counterStationTriggerSize ??
                     source.CounterStationTriggerSize,
-                activityStationPosition ??
-                    source.ActivityStationPosition,
-                source.ActivityStationTriggerSize,
+                jukeboxApproach ??
+                    source.JukeboxApproach,
+                source.JukeboxClearanceSize,
                 source.Zones,
                 source.Paths,
                 furnitureFootprints ?? source.FurnitureFootprints,

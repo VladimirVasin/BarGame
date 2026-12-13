@@ -167,9 +167,9 @@ namespace BarPromenade
     {
         private AudioClip generatedClip;
 
-        public AudioSource Source { get; private set; }
+        public AudioSource Source { get; protected set; }
         public AudioLowPassFilter ToneFilter { get; private set; }
-        public AudioClip ActiveClip => generatedClip;
+        public AudioClip ActiveClip => Source != null ? Source.clip : null;
 
         protected abstract RetroAmbienceKind AmbienceKind { get; }
         protected abstract float OutputVolume { get; }
@@ -233,7 +233,7 @@ namespace BarPromenade
         }
     }
 
-    public sealed class CityAmbiencePlayer : SceneAmbiencePlayer
+    public sealed partial class CityAmbiencePlayer : SceneAmbiencePlayer
     {
         protected override RetroAmbienceKind AmbienceKind =>
             RetroAmbienceKind.City;

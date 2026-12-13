@@ -272,8 +272,7 @@ namespace BarPromenade.Tests.EditMode
             GameObject host = Track(new GameObject("Bar Footstep Test"));
             BarInteriorLayoutPlan plan = BarInteriorLayoutPlanner.Generate(
                 104,
-                "bar-footsteps",
-                BarActivityKind.TinctureMatch);
+                "bar-footsteps");
             Transform room = BarInteriorWorldBuilder.Build(
                 host.transform,
                 plan);

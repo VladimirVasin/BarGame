@@ -9,14 +9,14 @@
   "models": {
     "Hero": {
       "source": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "source_sha256": "ac81a409d3d2e304ad2c4ae75231e99e875b78a5b9c6979b94989ca7f049bce5",
-      "head_contract_sha256": "65c8406b935a3090bbbd9022eafa0a3aa485f2d13c27cba57559fbbd5b80897d",
+      "source_sha256": "c28eed3a6b789193f6654ac97bef6abb1f07db892ae2d6445044cb9144747bee",
+      "head_contract_sha256": "a0a605c10a404bc125ed0390a03240e25c814c0c788f5286bceb8b19959bd786",
       "head_center_unity_m": [
         0.0,
-        1.6048,
+        1.6051,
         -0.029
       ],
-      "band_height_unity_m": 1.614144,
+      "band_height_unity_m": 1.614468,
       "head_bounds_unity_m": {
         "min": [
           -0.088,
@@ -25,12 +25,12 @@
         ],
         "max": [
           0.088,
-          1.7216,
+          1.7222,
           0.054
         ],
         "size": [
           0.176,
-          0.2336,
+          0.2342,
           0.166
         ]
       },
@@ -42,22 +42,22 @@
           "bounds_unity_m": {
             "min": [
               0.02674,
-              1.5536797,
-              -0.0348672
+              1.5538529,
+              -0.0348673
             ],
             "max": [
               0.0761404,
-              1.6157207,
+              1.6160488,
               0.0217804
             ],
             "size": [
               0.0494004,
-              0.062041,
-              0.0566476
+              0.0621959,
+              0.0566477
             ]
           },
-          "closed_volume_m3": 2.60135e-05,
-          "semantic_sha256": "4b004543c0f943757b037ee64cf36732c2f459255782a01e02ba07e6ffaf5bbc"
+          "closed_volume_m3": 2.60798e-05,
+          "semantic_sha256": "a146dde41cc7a5fc6c806204abd906754dbfc747945120a21591fa0beb5bf727"
         },
         {
           "name": "SkullSector1__GEO_Head",
@@ -66,22 +66,22 @@
           "bounds_unity_m": {
             "min": [
               0.0,
-              1.5573092,
+              1.5574872,
               -0.0037793
             ],
             "max": [
               0.0538394,
-              1.6157207,
+              1.6160488,
               0.0428143
             ],
             "size": [
               0.0538394,
-              0.0584115,
+              0.0585616,
               0.0465936
             ]
           },
-          "closed_volume_m3": 2.22946e-05,
-          "semantic_sha256": "4822fba24ae63d42e903886964a3c7a26dce41c91d7efa441c062747f52a1716"
+          "closed_volume_m3": 2.23517e-05,
+          "semantic_sha256": "622ba3242bad02e82818aae881780bcbff9f099dff9a7974fef6699e36536139"
         },
         {
           "name": "SkullSector2__GEO_Head",
@@ -90,22 +90,22 @@
           "bounds_unity_m": {
             "min": [
               -0.0538394,
-              1.5573092,
+              1.5574872,
               -0.0037793
             ],
             "max": [
               0.0,
-              1.6157207,
+              1.6160488,
               0.0428143
             ],
             "size": [
               0.0538394,
-              0.0584115,
+              0.0585616,
               0.0465936
             ]
           },
-          "closed_volume_m3": 2.22947e-05,
-          "semantic_sha256": "858dc298046966bf21077bc8298007a8619ea9ef516f696e8c3fefaaed37d9dc"
+          "closed_volume_m3": 2.2352e-05,
+          "semantic_sha256": "101d5278c0c8aaf16cea61f668abc7464a7306e054d88aba37da486f01d55c45"
         },
         {
           "name": "SkullSector3__GEO_Head",
@@ -114,22 +114,22 @@
           "bounds_unity_m": {
             "min": [
               -0.0761404,
-              1.5536797,
-              -0.0348672
+              1.5538529,
+              -0.0348673
             ],
             "max": [
               -0.02674,
-              1.6157207,
+              1.6160488,
               0.0217804
             ],
             "size": [
               0.0494004,
-              0.062041,
-              0.0566476
+              0.0621959,
+              0.0566477
             ]
           },
-          "closed_volume_m3": 2.60128e-05,
-          "semantic_sha256": "88ff6618c41762318fa2493191363050a37c46ad2dbb318a63b8ecafbec86592"
+          "closed_volume_m3": 2.60792e-05,
+          "semantic_sha256": "1fe77a4771499925f16d2c207babf4c09d6f6dec5cb660af69f63d098db48250"
         },
         {
           "name": "SkullSector4__GEO_Head",
@@ -138,22 +138,22 @@
           "bounds_unity_m": {
             "min": [
               -0.0761404,
-              1.5210409,
-              -0.0965557
+              1.5211414,
+              -0.0965577
             ],
             "max": [
               -0.02674,
-              1.6157207,
-              -0.0207275
+              1.6160488,
+              -0.0207237
             ],
             "size": [
               0.0494004,
-              0.0946798,
-              0.0758282
+              0.0949074,
+              0.075834
             ]
           },
-          "closed_volume_m3": 4.07582e-05,
-          "semantic_sha256": "7bad7b083ef536c9a2b3de634dac66e097e8b0917affd78d23f141b4489bbab9"
+          "closed_volume_m3": 4.08247e-05,
+          "semantic_sha256": "5074faf84e6ec8f2c0a09cd6d74b4e49ef2c5ae5e4dc8b9b6b9075e5bfba5de5"
         },
         {
           "name": "SkullSector5__GEO_Head",
@@ -161,23 +161,23 @@
           "triangles": 764,
           "bounds_unity_m": {
             "min": [
-              -0.059806,
-              1.5086305,
+              -0.0598066,
+              1.5086997,
               -0.1073044
             ],
             "max": [
               0.0009266,
-              1.630881,
+              1.631246,
               -0.0653204
             ],
             "size": [
-              0.0607326,
-              0.1222505,
+              0.0607332,
+              0.1225463,
               0.041984
             ]
           },
-          "closed_volume_m3": 1.73042e-05,
-          "semantic_sha256": "dad38a0ed9dbb1629a03699bbfee78a8ea2ec23b2e17b2cbc3261acbd3bf7642"
+          "closed_volume_m3": 1.73165e-05,
+          "semantic_sha256": "5fad556084f70b3a37a41daf1ab84bfaeb465910f5af8a294f7089e35eff8241"
         },
         {
           "name": "SkullSector6__GEO_Head",
@@ -186,22 +186,22 @@
           "bounds_unity_m": {
             "min": [
               -0.0009266,
-              1.5086305,
+              1.5086997,
               -0.1073044
             ],
             "max": [
-              0.059806,
-              1.630881,
+              0.0598066,
+              1.631246,
               -0.0653204
             ],
             "size": [
-              0.0607326,
-              0.1222505,
+              0.0607332,
+              0.1225463,
               0.041984
             ]
           },
-          "closed_volume_m3": 1.73029e-05,
-          "semantic_sha256": "80fb61b24731969776ea0459ad44627cc99deba39efb931d186c25c6e7bb2a0c"
+          "closed_volume_m3": 1.73169e-05,
+          "semantic_sha256": "137fa9bd319536dbeb97239465503b132c7251803b32d2605d0b5afcddfdca0a"
         },
         {
           "name": "SkullSector7__GEO_Head",
@@ -210,22 +210,22 @@
           "bounds_unity_m": {
             "min": [
               0.02674,
-              1.5210409,
-              -0.0965557
+              1.5211414,
+              -0.0965577
             ],
             "max": [
               0.0761404,
-              1.6157207,
-              -0.0207275
+              1.6160488,
+              -0.0207237
             ],
             "size": [
               0.0494004,
-              0.0946798,
-              0.0758282
+              0.0949074,
+              0.075834
             ]
           },
-          "closed_volume_m3": 4.07621e-05,
-          "semantic_sha256": "65eb429d91b89e9ddaad60496d1d5272cbcf4c91f47f1c1cc5c2937a7d097f43"
+          "closed_volume_m3": 4.08243e-05,
+          "semantic_sha256": "03f34a9f9cfc6ee9e804dd9b6f36eb4ec9adb6e7239aa9c8cb8b46ee7c53bc3d"
         },
         {
           "name": "SkullSector8__GEO_Head",
@@ -234,22 +234,22 @@
           "bounds_unity_m": {
             "min": [
               0.0085039,
-              1.614144,
+              1.614468,
               -0.029
             ],
             "max": [
               0.0774241,
-              1.7150476,
+              1.7156308,
               0.0226365
             ],
             "size": [
               0.0689202,
-              0.1009036,
+              0.1011628,
               0.0516365
             ]
           },
-          "closed_volume_m3": 3.97853e-05,
-          "semantic_sha256": "630948facf199f3cf5352a58277ee3a974b1815d3de492662e3fced21b331524"
+          "closed_volume_m3": 3.98875e-05,
+          "semantic_sha256": "e4228675ba275888f2f7929074d3c7f10fcaffc952b2310c26aa657eccecaf91"
         },
         {
           "name": "SkullSector9__GEO_Head",
@@ -258,22 +258,22 @@
           "bounds_unity_m": {
             "min": [
               0.0,
-              1.614144,
+              1.614468,
               -0.0209793
             ],
             "max": [
               0.0547471,
-              1.7150476,
+              1.7156308,
               0.044025
             ],
             "size": [
               0.0547471,
-              0.1009036,
+              0.1011628,
               0.0650043
             ]
           },
-          "closed_volume_m3": 3.97848e-05,
-          "semantic_sha256": "8ed6507979907b143944a2c5c72e131fbf250a81f4b0b022fea2d6af769c1ade"
+          "closed_volume_m3": 3.98874e-05,
+          "semantic_sha256": "03da1a27fe6c6f99fc720499382282dfc752b8b0c6a41212805778b1806c9373"
         },
         {
           "name": "SkullSector10__GEO_Head",
@@ -282,22 +282,22 @@
           "bounds_unity_m": {
             "min": [
               -0.0547471,
-              1.614144,
+              1.614468,
               -0.0209793
             ],
             "max": [
               0.0,
-              1.7150476,
+              1.7156308,
               0.044025
             ],
             "size": [
               0.0547471,
-              0.1009036,
+              0.1011628,
               0.0650043
             ]
           },
-          "closed_volume_m3": 3.97847e-05,
-          "semantic_sha256": "1476f61a8f744919e4d32879aad542fd45ce66fae9e13e3aa0792a4424752d20"
+          "closed_volume_m3": 3.98865e-05,
+          "semantic_sha256": "0a73b76d1e5a308ed87175d8b8c1ad6ba0bff63229582f73535403bd213c079a"
         },
         {
           "name": "SkullSector11__GEO_Head",
@@ -306,22 +306,22 @@
           "bounds_unity_m": {
             "min": [
               -0.0774241,
-              1.614144,
+              1.614468,
               -0.029
             ],
             "max": [
               -0.0085039,
-              1.7150476,
+              1.7156308,
               0.0226365
             ],
             "size": [
               0.0689202,
-              0.1009036,
+              0.1011628,
               0.0516365
             ]
           },
-          "closed_volume_m3": 3.97842e-05,
-          "semantic_sha256": "56520388aad4b53e5c62c71d863da03b15758b25783efd31c2f23327a24dc138"
+          "closed_volume_m3": 3.98867e-05,
+          "semantic_sha256": "13e5e8839534d2ec713d6cf8767e0a80970921be0949ea33f06308fcb22e51d7"
         },
         {
           "name": "SkullSector12__GEO_Head",
@@ -330,22 +330,22 @@
           "bounds_unity_m": {
             "min": [
               -0.0774241,
-              1.614144,
+              1.614468,
               -0.0806365
             ],
             "max": [
               -0.0085039,
-              1.7150476,
+              1.7156308,
               -0.029
             ],
             "size": [
               0.0689202,
-              0.1009036,
+              0.1011628,
               0.0516365
             ]
           },
-          "closed_volume_m3": 3.97844e-05,
-          "semantic_sha256": "e6dc53388461a2a995f153431ba81b008633911cb15a800c7653f3ea323de44a"
+          "closed_volume_m3": 3.98873e-05,
+          "semantic_sha256": "a5d59a6d57207e92b32efca928f7f96384dde55b12af8ca0b9d31f2812ab6748"
         },
         {
           "name": "SkullSector13__GEO_Head",
@@ -353,23 +353,23 @@
           "triangles": 680,
           "bounds_unity_m": {
             "min": [
-              -0.059806,
-              1.6119368,
+              -0.0598066,
+              1.6122603,
               -0.105283
             ],
             "max": [
               0.0133909,
-              1.7163441,
+              1.7169306,
               -0.01637
             ],
             "size": [
-              0.0731969,
-              0.1044073,
+              0.0731975,
+              0.1046703,
               0.088913
             ]
           },
-          "closed_volume_m3": 3.87658e-05,
-          "semantic_sha256": "d01a460fe6bdce9b05c701d290680f94bce09ef181d85337dd40489326af6c32"
+          "closed_volume_m3": 3.88598e-05,
+          "semantic_sha256": "8bcd0666249a6d31a88badc8e7117fa5bb21a0be526bd5acfafafa90907737c3"
         },
         {
           "name": "SkullSector14__GEO_Head",
@@ -378,22 +378,22 @@
           "bounds_unity_m": {
             "min": [
               0.0,
-              1.6119368,
+              1.6122603,
               -0.105283
             ],
             "max": [
-              0.059806,
-              1.7150476,
+              0.0598066,
+              1.7156308,
               -0.0370207
             ],
             "size": [
-              0.059806,
-              0.1031108,
+              0.0598066,
+              0.1033705,
               0.0682623
             ]
           },
-          "closed_volume_m3": 3.67214e-05,
-          "semantic_sha256": "df7419a6ada69155780846fa76fc692a15447e2e4a97ce7badc930781c1d2fdf"
+          "closed_volume_m3": 3.68064e-05,
+          "semantic_sha256": "2f55e0cca1e0c9efb64db2b36348b4360f7cbf899fd386d86ca9e2bfcec4bc44"
         },
         {
           "name": "SkullSector15__GEO_Head",
@@ -402,29 +402,29 @@
           "bounds_unity_m": {
             "min": [
               0.0085039,
-              1.614144,
+              1.614468,
               -0.0806365
             ],
             "max": [
               0.0774241,
-              1.7150476,
+              1.7156308,
               -0.029
             ],
             "size": [
               0.0689202,
-              0.1009036,
+              0.1011628,
               0.0516365
             ]
           },
-          "closed_volume_m3": 3.97856e-05,
-          "semantic_sha256": "a58fbdb2fa300b384946e50109f6354c4c9c5496b2432f398ddee148887a6962"
+          "closed_volume_m3": 3.98872e-05,
+          "semantic_sha256": "59420f76f7d69291754766f78a35d903cb6db37f3d8b07549e5a842b5602e10d"
         }
       ]
     },
     "Npc": {
       "source": "Assets/Resources/VillageLife/StationWorker.fbx",
-      "source_sha256": "adde7e742758910909373f41089156a29ec6c139d4d8d2c68f16cbfd58175773",
-      "head_contract_sha256": "65c8406b935a3090bbbd9022eafa0a3aa485f2d13c27cba57559fbbd5b80897d",
+      "source_sha256": "caa3a819eb535901d59332fb528f52bd4b241866e7b74d9e1372220d973522e1",
+      "head_contract_sha256": "a0a605c10a404bc125ed0390a03240e25c814c0c788f5286bceb8b19959bd786",
       "head_center_unity_m": [
         0.0,
         1.6,
@@ -837,7 +837,7 @@
     }
   },
   "files": {
-    "SkullHero.fbx": "127d20990fed5f4e540287678ca358e7d44af6c5de76d28a11bab1d271235c67",
+    "SkullHero.fbx": "a46094a5d4808a8f2c299740ab1d7fc75d846e86e75b89d3fbc3d219fc9a09c5",
     "SkullNpc.fbx": "a19d425246352bccadc500b4d1bd592815fb16e846946bf0a8b504aba9c3b9e9"
   }
 }

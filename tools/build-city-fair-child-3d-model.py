@@ -141,6 +141,18 @@ def loft(profile,sides=20):
     return verts,faces
 
 
+def outerwear(profile):
+    """Small back gathers behind the placket and a loose hem over the trousers."""
+    vertices,faces = loft(profile,24)
+    for i,(x,y,z) in enumerate(vertices):
+        if z >= 0 or i < 24 or y >= .99:
+            continue
+        fold = .005*math.exp(-((abs(x)-.066-.10*(y-.85))/.021)**2)
+        gather = .005*math.exp(-((y-.76-.26*abs(x)+.037*x)/.036)**2)
+        vertices[i] = x,y,z-(fold+gather)*min(1.,-z/.05)
+    return vertices,faces
+
+
 def segment(start,end,width,depth,sides=12,rings=7):
     a,b=Vector(start),Vector(end);direction=(b-a).normalized()
     across=direction.cross(Vector((0,0,1))).normalized()
@@ -180,9 +192,10 @@ def limb_surface(nodes,widths,depths,sides=14,steps=5,fold=0.,fold_joint=1):
         for i in range(sides):
             angle=i*math.tau/sides
             front = math.sin(angle)
-            crease = fold * math.sin((row-hinge)*1.65 + .85*math.cos(angle))
+            crease = fold * math.sin((row-hinge)*1.65 + 1.05*math.cos(angle)+.19*center.x)
             crease *= math.exp(-((row-hinge)/2.6)**2) * front**4
-            vertices.append(tuple(center+across*(math.cos(angle)*width*.5)+normal*(front*(depth*.5+crease))))
+            gather = fold * math.exp(-((row-len(centers)+2+.48*math.cos(angle))/.83)**2)
+            vertices.append(tuple(center+across*(math.cos(angle)*(width*.5+gather))+normal*(front*(depth*.5+crease+gather))))
     faces=[tuple(reversed(range(sides))),tuple(range((len(centers)-1)*sides,len(centers)*sides))]
     for row in range(len(centers)-1):
         for i in range(sides):
@@ -227,6 +240,9 @@ def face_u(angle):
 def head_surface():
     sides = 32
     geometry = loft(HEAD_PROFILE, sides)
+    for i,(x,y,z) in enumerate(geometry[0]):
+        cheek = math.exp(-((abs(x)-.043)/.021)**2-((y-1.157)/.027)**2)
+        geometry[0][i] = (x,y,z+.003*cheek*max(0., min(1.,z/.075)))
     low, high = HEAD_PROFILE[0][0], HEAD_PROFILE[-1][0]
     uv = [(face_u(i * math.tau / sides), (y - low) / (high - low))
           for y, *_ in HEAD_PROFILE for i in range(sides)]
@@ -266,7 +282,7 @@ def hair_surface(outfit):
                 rz *= 1 - .6 * t
             ridge = lift * math.sin(math.pi * t) + .004 + .003 * (1 - t)
             if not cap:
-                ridge += .002 * math.sin(a * (5 if outfit == "Vest" else 3) + 2*t) * (1 - t)
+                ridge += .003 * math.sin(a * (7 if outfit == "Vest" else 5) + 2*t) * (1 - t)
             vertices.append(((rx + ridge) * math.cos(a), y, zc + (rz + ridge) * math.sin(a)))
     faces = [tuple(range(sides)), tuple(reversed(range(10*sides, 11*sides)))]
     for row in range(10):
@@ -352,7 +368,8 @@ def trousers_surface(outfit):
             for i in range(sides):
                 a = i*math.tau/sides
                 pleat = .003 * math.sin((y-.338)*82 + math.cos(a)) * math.exp(-((y-.338)/.10)**2)
-                vertices.append((sign*cx+rx*ease_width*math.cos(a),y,zc+(rz+pleat)*math.sin(a)))
+                cuff = .005*math.exp(-((y-.123+sign*.019*math.cos(a))/.028)**2)
+                vertices.append((sign*cx+(rx*ease_width+cuff)*math.cos(a),y,zc+(rz+pleat+cuff)*math.sin(a)))
         faces.append(tuple(range(start,start+sides)))
         end = len(vertices)-sides
         for row in range(start,end,sides):
@@ -406,7 +423,7 @@ def make_outfit(outfit):
     else:
         profile=[(.695,.104,.069,0),(.717,.111,.073,0),(.766,.110,.071,0),(.834,.119,.070,0),
             (.913,.132,.069,0),(.983,.136,.062,0),(1.014,.091,.047,0),(1.029,.048,.034,0)]
-    coat.add(loft(profile,24),"raincoat" if rain else "torso",0)
+    coat.add(outerwear(profile),"raincoat" if rain else "torso",0)
     # Distinct constructed closures, not a colour variant of a single jacket.
     placket=part("Closure")
     if rain or quilted:
@@ -506,7 +523,9 @@ def face_atlas(faces=None):
             def line(x,y,x2,y2,rgb,thickness=1):
                 canvas.line(ox+x,oy+y,ox+x2,oy+y2,(*rgb,255),thickness)
             for x,side in ((left,-1),(right,1)):
-                ellipse(x+side*6,72,12,9,(186,137,112))
+                ellipse(x+side*6,72,14,10,(188,141,116))
+                ellipse(x+side*7,72,10,6,(184,134,111))
+                line(x-6,64,x+6,64+side,(179,134,112))
                 line(x-8,49+side*tilt,x+7,49-side*tilt,(101,73,54),2)
                 h = 1 if expression==2 else 2 if expression==1 else eye_height
                 ellipse(x,57,9,h,(109,76,57))
@@ -811,7 +830,7 @@ def manifest(parts,props,textures,outfits=OUTFITS,generator=None,version=VERSION
     for outfit in outfits:
         visible=[p for p in parts if p.visible or p.outfit==outfit]
         low,high=part_bounds(visible);count=triangle_count(visible)
-        if count>12000:raise RuntimeError(f"Child {outfit} exceeds the visible triangle ceiling: {count}")
+        if count>10000:raise RuntimeError(f"Child {outfit} exceeds the visible triangle ceiling: {count}")
         if abs(high[1]-HEIGHT)>.002 or abs(low[1])>.003:raise RuntimeError("Child height/ground contract differs")
         variants.append(dict(name=outfit,visible_triangles=count,visible_parts=[p.name for p in visible],bounds_min=rounded(low),bounds_max=rounded(high)))
     prop_records=[]

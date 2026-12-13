@@ -23,6 +23,7 @@ from mathutils.bvhtree import BVHTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
+import character_tailoring as cuts
 spec = importlib.util.spec_from_file_location("receiver_resident_base", Path(__file__).with_name("build-village-residents-3d-model.py"))
 resident = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = resident
@@ -486,11 +487,14 @@ class ReceiverBuilder(base.PedestrianBuilder):
         sides=24;vertices=[];faces=[];weights=[];tops={}
         stations=((.13,.143,.063,.068),(.25,.141,.072,.078),(.40,.140,.080,.085),(.544,.139,.074,.078),
                   (.66,.136,.093,.099),(.78,.133,.108,.114),(.90,.131,.113,.122),(.960,.130,.112,.125))
+        stations=cuts.stations(stations,(.18,.215,.316,.427,.468,.512,.576,.631,.718))
         for side,sign in (("L",1),("R",-1)):
             start=len(vertices)
             for z,cx,rx,ry in stations:
                 for j in range(sides):
-                    angle=math.tau*j/sides;vertices.append((sign*cx+rx*math.cos(angle),.006+ry*math.sin(angle),z))
+                    angle=math.tau*j/sides
+                    slack=cuts.leg(z/1.12,angle,sign,1.18)
+                    vertices.append((sign*cx+(rx+slack)*math.cos(angle),.006+(ry+slack)*math.sin(angle),z))
                     knee=max(0,min(1,(z-.47)/.15));hip=max(0,min(1,(z-.85)/.15))
                     weights.append({"shin."+side:1-knee,"thigh."+side:knee*(1-hip),"pelvis":knee*hip})
             for row in range(len(stations)-1):
@@ -549,7 +553,8 @@ class ReceiverBuilder(base.PedestrianBuilder):
                   (1.34,.232,.155,-.018),(1.39,.242,.166,-.020),(1.44,.245,.169,-.020),
                   (1.49,.248,.163,-.010),(1.535,.243,.147,-.001),(1.572,.226,.120,-.002),
                   (1.60,.190,.105,-.005),(1.621,.112,.090,-.008),(1.626,.100,.083,-.010))
-        shirt=self.add("CLO_WorkTShirt",base.make_vertical_shell(stations,24),"chest","shirt")
+        vertices,faces=base.make_vertical_shell(cuts.stations(stations,(1.218,1.265,1.318,1.412)),24)
+        shirt=self.add("CLO_WorkTShirt",([cuts.panel(Vector(p),.95,1.12) for p in vertices],faces),"chest","shirt")
         self.weight_height(shirt,((1.125,"pelvis"),(1.27,"spine"),(1.47,"chest")))
         self.add("CLO_CrewNeckRib",base.make_vertical_shell(((1.619,.105,.087,-.010),(1.63,.100,.084,-.010)),28),"chest","shirt_edge")
         for side in ("L","R"):
@@ -675,7 +680,7 @@ def make_actions(result):
 
 def manifest(result,wardrobe_hash,face_hash):
     metrics=resident.measured(result)
-    if not 6000<=metrics["triangle_count"]<=8000:raise RuntimeError("Triangle budget 6000..8000: "+str(metrics))
+    if not 6000<=metrics["triangle_count"]<=10000:raise RuntimeError("Triangle budget 6000..10000: "+str(metrics))
     if len(result.rig.data.bones)!=31:raise RuntimeError("Exactly 31 shared body bone identities required")
     if any(p.bone.startswith("face.") for p in result.parts):raise RuntimeError("Facial features must stay painted")
     fingertip=result.anchors["ANCHOR_GlassesFinger"]
@@ -793,7 +798,7 @@ def manifest(result,wardrobe_hash,face_hash):
         raise RuntimeError("Athletic chest-to-waist taper or flat abdomen differs")
     payload={"generator":Path(__file__).name,"version":VERSION,"role":"CanneryReceiver","anatomy_standard":"NpcHumanV2",
              "joint_surfaces":base.npc_joint_surfaces.joints.manifest(result),
-             "height_scale":1.,"height_m":HEIGHT,"dressed_height_m":DRESSED_HEIGHT,"bone_count":31,"body_bone_count":31,**metrics,"triangle_budget":[6000,8000],
+             "height_scale":1.,"height_m":HEIGHT,"dressed_height_m":DRESSED_HEIGHT,"bone_count":31,"body_bone_count":31,**metrics,"triangle_budget":[6000,10000],
              "closed_mesh_count":len(closed),"surface_signature":hash_json(surface),"atlas_sha256":wardrobe_hash,"face_atlas_sha256":face_hash,
              "profile":profile,"trouser_profile":trouser_profile,"beanie_side_to_ear_m":round(cuff_to_ear,6),
              "face":{"renderer":FACE_NAME,"texture":"CanneryReceiverFaceAtlas.png","width":512,"height":256,"columns":8,"rows":4,"cell_size":64,

@@ -620,7 +620,7 @@ MonoBehaviour:
   sourceTriangleCount: 2212
   sourceGeneratorVersion: 4.5.2
   designId: kettle_hat_walker_v1
-  buildSignature: e65c17184b12a640c880b6efb52540bb43af717ebfadf923aea6b28220adb7b0
+  buildSignature: aa3e22c471ce0c5847defee191136264a16e314db5830aae02397bce84520814
   paletteVariant: 0
   headLamp: {fileID: 0}
   preservesAirborneMotion: 0
@@ -675,7 +675,7 @@ MonoBehaviour:
   - Renderer: {fileID: 1238790486497180881}
     Bone: {fileID: 3742398672124405377}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 8441981989164945080}
@@ -711,7 +711,7 @@ MonoBehaviour:
   - Renderer: {fileID: 2522006210433258298}
     Bone: {fileID: 3742398672124405377}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
 --- !u!1 &7523810441934211924

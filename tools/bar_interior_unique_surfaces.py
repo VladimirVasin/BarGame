@@ -159,7 +159,7 @@ def prepare(asset, *, write=False, apply=True):
         "albedo_size": SIZE, "response_size": RESPONSE_SIZE,
         "unique_part_count": sum(part["unique_surface"] for part in parts),
         "projection": projection, "parts": rows, "uv_signature": digest(rows),
-        "tint": "original district tint and compensation applied once at runtime",
+        "tint": "bar tint and compensation applied once at runtime",
         "uv1_contract": "exact original metre UV0; geometry/anchors/collision/special sheets preserved",
         "channels": ["signed_physical_slope_u", "signed_physical_slope_v", "roughness", "cavity"],
         "recipe_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

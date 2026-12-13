@@ -73,7 +73,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(wardrobe, Is.Not.Null);
                 wardrobe.ValidateBindings();
                 Assert.That(hair != null && hair.HasAuthoredBindings && hair.IsRuntimeDriven, Is.True);
-                Assert.That(hair.JointCount, Is.EqualTo(12));
+                Assert.That(hair.JointCount, Is.EqualTo(PlayerHair.PointCount));
                 Assert.That(jacketCloth != null && jacketCloth.HasAuthoredBindings && jacketCloth.IsRuntimeDriven, Is.True);
                 Assert.That(jacketCloth.SurfaceCount, Is.EqualTo(11));
                 Assert.That(registry.Animations.Count, Is.GreaterThanOrEqualTo(48));
@@ -289,22 +289,26 @@ namespace BarPromenade.Tests.PlayMode
                     probeHair.ApplyAt(i / 60d, false, true, new WindSample(4f, 1f));
                     movement = Mathf.Max(movement, probeHair.MaximumDisplacement);
                     Assert.That(probeHair.MaximumLengthError, Is.LessThan(.0001f));
-                    for (int chain = 0; chain < 3; chain++)
+                    for (int chain = 0; chain < PlayerHair.ChainCount; chain++)
                     for (int segment = 0; segment < 3; segment++)
                         Assert.That(probeHair.BendDegrees(chain, segment), Is.LessThanOrEqualTo(
                             (segment == 0 ? PlayerHair.RootBendLimitDegrees : segment == 1 ? PlayerHair.MiddleBendLimitDegrees : PlayerHair.TipBendLimitDegrees) + .1f));
                 }
                 Assert.That(movement, Is.InRange(.001f, .30f), "Hair must move while retaining its bounded shape.");
-                Vector3[] paused = Enumerable.Range(0, 12).Select(probeHair.WorldPoint).ToArray();
-                Transform[] hairJoints = new[] { "HairBack", "HairLeft", "HairRight" }.SelectMany(chain =>
-                    new[] { ".00", ".01", ".02", ".Tip" }.Select(suffix => probe.GetComponentsInChildren<Transform>(true)
-                        .Single(joint => joint.name == chain + suffix))).ToArray();
+                Vector3[] paused = Enumerable.Range(0, PlayerHair.PointCount).Select(probeHair.WorldPoint).ToArray();
+                Transform[] hairJoints = HairGuideNames.SelectMany(chain =>
+                {
+                    Transform root = probe.Anchors.Head.Find(chain + ".00");
+                    Transform middle = root.Find(chain + ".01");
+                    Transform end = middle.Find(chain + ".02");
+                    return new[] { root, middle, end, end.Find(chain + ".Tip") };
+                }).ToArray();
                 Vector3[] solvedHairPositions = hairJoints.Select(joint => joint.localPosition).ToArray();
                 Quaternion[] solvedHairRotations = hairJoints.Select(joint => joint.localRotation).ToArray();
                 foreach (Transform joint in hairJoints)
                 { joint.localPosition += Vector3.one * .01f; joint.localRotation = Quaternion.Euler(40f, 20f, 30f); }
                 probeHair.ApplyAt(.6d, true, true, new WindSample(9f, 2f));
-                Assert.That(Enumerable.Range(0, 12).Select(probeHair.WorldPoint).ToArray(), Is.EqualTo(paused));
+                Assert.That(Enumerable.Range(0, PlayerHair.PointCount).Select(probeHair.WorldPoint).ToArray(), Is.EqualTo(paused));
                 Assert.That(hairJoints.Select(joint => joint.localPosition).ToArray(), Is.EqualTo(solvedHairPositions));
                 for (int joint = 0; joint < hairJoints.Length; joint++)
                     Assert.That(Quaternion.Angle(hairJoints[joint].localRotation, solvedHairRotations[joint]), Is.LessThan(.001f),
@@ -343,7 +347,7 @@ namespace BarPromenade.Tests.PlayMode
                 {
                     yield return ScarfRenderedFrame(camera, () =>
                     {
-                        for (int i = 0; i < 12; i++)
+                        for (int i = 0; i < PlayerHair.PointCount; i++)
                             Assert.That(Vector3.Distance(registry.transform.InverseTransformPoint(hair.WorldPoint(i)),
                                 twin.transform.InverseTransformPoint(twin.WorldPoint(i))), Is.LessThan(.0001f), "Mirror hair point " + i);
                         AssertJacketMeshCopy(jacketCloth, twinCloth, "Mirror jacket");
@@ -421,14 +425,22 @@ namespace BarPromenade.Tests.PlayMode
             hair.RequestReset();
         }
 
+        private static readonly string[] HairGuideNames =
+        {
+            "HairBack", "HairLeft", "HairRight", "HairBack.L", "HairBack.R",
+            "HairLeft.Rear", "HairRight.Rear", "HairLeft.Fore", "HairRight.Fore"
+        };
+
         private static void AssertHairRootFrame(PlayerHair hair)
         {
-            Transform[] hierarchy = hair.GetComponentsInChildren<Transform>(true);
-            string[] names = { "HairBack.00", "HairLeft.00", "HairRight.00" };
+            // Camera subsets and accessories can contain another imported rig.
+            Transform head = hair.GetComponent<Player3DAssetRegistry>().Anchors.Head;
+            string[] names = HairGuideNames.Select(name => name + ".00").ToArray();
             for (int chain = 0; chain < names.Length; chain++)
             {
-                int index = chain * 4;
-                Transform root = hierarchy.Single(joint => joint.name == names[chain]);
+                int index = chain * PlayerHair.PointsPerChain;
+                Transform root = head.Find(names[chain]);
+                Assert.That(root, Is.Not.Null, names[chain]);
                 Vector3 attachment = hair.AuthoredWorldPoint(index);
                 Assert.That(Vector3.Distance(hair.RestWorldPoint(index), attachment), Is.LessThan(.0001f),
                     names[chain] + " target must use the final rendered head frame.");

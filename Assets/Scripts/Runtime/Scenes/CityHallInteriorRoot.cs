@@ -27,8 +27,9 @@ namespace BarPromenade
             var bounds = new RoadWalkableArea(new[] { Rect.MinMaxRect(-3.6f,.08f,3.6f,6.74f) });
             Furniture("Seats", new Vector3(-3.18f,.45f,3.27f), new Vector3(.74f,.92f,2.4f));
             Furniture("Counter ledge", new Vector3(.53f,.94f,6.43f), new Vector3(3.25f,.1f,.56f));
-            AddPractical("Entrance strip", new Vector3(-.96f,3.34f,1.9f), new Vector3(-.42f,.82f,1.14f),
+            var entrance = AddPractical("Entrance strip", new Vector3(-.96f,3.34f,1.9f), new Vector3(-.42f,.82f,1.14f),
                 new Color(.80f,.89f,.91f), 24f, 5.8f, 123f);
+            AddBallast(entrance);
             AddPractical("Counter hood", new Vector3(.53f,2.64f,6.14f), new Vector3(.53f,1.17f,6.53f),
                 new Color(.94f,.93f,.82f), 12f, 3.8f, 114f);
             var ui = new GameObject("Runtime UI");
@@ -54,7 +55,27 @@ namespace BarPromenade
             }
         }
 
-        private void AddPractical(string name, Vector3 source, Vector3 target, Color color,
+        private static void AddBallast(Light lamp)
+        {
+            var clip = RecordedFoley.Master("StairPower");
+            if (clip == null) return;
+            var hum = lamp.gameObject.AddComponent<AudioSource>();
+            hum.clip = clip;
+            hum.loop = true;
+            hum.playOnAwake = true;
+            hum.volume = .085f;
+            hum.spatialBlend = 1f;
+            hum.dopplerLevel = 0f;
+            hum.rolloffMode = AudioRolloffMode.Linear;
+            hum.minDistance = 1.5f;
+            hum.maxDistance = 8f;
+            hum.priority = 168;
+            GameAudioMixer.Route(hum, GameAudioGroup.AmbienceDetails);
+            lamp.gameObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = 850f;
+            hum.Play();
+        }
+
+        private Light AddPractical(string name, Vector3 source, Vector3 target, Color color,
             float intensity, float range, float angle)
         {
             var light = new GameObject(name).AddComponent<Light>();
@@ -74,6 +95,7 @@ namespace BarPromenade
             data.usePipelineSettings = false;
             if (Application.isPlaying)
                 data.additionalLightsShadowResolutionTier = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow;
+            return light;
         }
 
         void IResidentArrival.Resume()

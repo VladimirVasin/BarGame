@@ -192,6 +192,21 @@ def _corrective(result, row):
             fraction=weights.get(b,0)/pair if pair>0 else 0
             compression=math.sqrt(max(.01,1-4*fraction*(1-fraction)*math.sin(math.radians(MAX_ANGLE)*.5)**2))
             target.co = vertex.co+compressed*(1/compression-1) if field>0 else vertex.co
+            # Fabric bunches on the closing side and draws taut on the outside.
+            # Leave seam points, skin, wrist/hip and any attached objects alone.
+            if field > 0 and (row["loose"] or obj.name.startswith("CLO_")) and (
+                    b.startswith(("forearm.", "shin."))) and pair > .5 and radial.length > 1e-5:
+                inward = -radial.y if b.startswith("forearm.") else radial.y
+                amount = max(0., inward/radial.length)
+                band = abs(along)/row["band_m"]
+                # A diagonal tuck on the compressed side, shallow pull on
+                # the outside. Fade both at the exact seam and band ends.
+                slant = .11 * radial.dot(hinge)/radial.length
+                fold = band + (slant if along > 0 else -slant)
+                wrinkle = math.exp(-((fold-.46)/.18)**2) - .52*math.exp(-((fold-.76)/.14)**2)
+                tension = max(0., -inward/radial.length) * math.sin(math.pi*band)
+                ease = _smooth(band/.24) * _smooth((1.-band)/.22)
+                target.co += radial.normalized()*((.010*amount*wrinkle - .002*tension)*ease)
         key.value = 0
     # Shape seam must obey the same equality as its Basis, despite tiny A-pose
     # differences between proximal and distal axes.

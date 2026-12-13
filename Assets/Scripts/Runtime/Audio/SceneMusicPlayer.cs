@@ -145,12 +145,23 @@ namespace BarPromenade
             LoadTheme(PlayOnLoad);
         }
 
+        private float speechGain = 1f;
+
         protected virtual void Update()
         {
             RefreshClipLoadState();
             RefreshDeferredFadeIn();
             AdvanceFade(Time.unscaledDeltaTime);
+            if (AudioListener.pause || GameTimeScaleRuntime.IsPaused) return;
+            bool speaking = NpcSpeechVoice.Instance != null && NpcSpeechVoice.Instance.HasForegroundSpeech;
+            float gain = Mathf.MoveTowards(speechGain, speaking ? .75f : 1f,
+                Time.unscaledDeltaTime * (speaking ? 2f : .4f));
+            if (gain == speechGain) return;
+            speechGain = gain;
+            ApplyNormalizedGain(NormalizedGain);
         }
+
+        protected virtual void OnDestroy() => MusicMix.Unregister(audioSource);
 
         protected virtual void OnDisable()
         {
@@ -421,9 +432,7 @@ namespace BarPromenade
             audioSource.volume = 0f;
             audioSource.priority = 64;
             RefreshPlaybackRate();
-            GameAudioMixer.Route(
-                audioSource,
-                GameAudioGroup.Music);
+            MusicMix.Register(audioSource);
         }
 
         private void ConfigureTone()
@@ -719,7 +728,7 @@ namespace BarPromenade
             if (audioSource != null)
             {
                 audioSource.volume =
-                    Mathf.Max(0f, OutputVolume) * NormalizedGain;
+                    Mathf.Max(0f, OutputVolume) * NormalizedGain * speechGain;
             }
         }
 

@@ -60,7 +60,7 @@ namespace BarPromenade
                 (isArea && !Application.CanStreamedLevelBeLoaded(SceneIds.AreaLoading)))
                 return false;
 
-            // A real lot gives the bar its district/activity and an exterior
+            // A real lot gives the bar its stable ID and an exterior
             // door to return to. The fallback interior ID has no city door.
             BuildingLot bar = location == NewGameLocation.Bar ? FindStartingBar() : null;
             if (location == NewGameLocation.Bar && bar == null)
@@ -113,7 +113,7 @@ namespace BarPromenade
                     GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.StreetDoor);
                     break;
                 case NewGameLocation.Bar:
-                    GameSessionState.EnterBar(bar.BarId, bar.BarActivity, bar.District);
+                    GameSessionState.EnterBar(bar.BarId);
                     break;
                 case NewGameLocation.Supermarket:
                     GameSessionState.EnterSupermarket();

@@ -36,6 +36,8 @@ except ImportError as error:  # pragma: no cover - Blender-only entry point.
 
 GENERATOR_VERSION = "4.5.2"
 CANONICAL_HEIGHT = 1.75
+MIN_MESH_COUNT = 24
+MAX_MESH_COUNT = 60
 NPC_ANATOMY_STANDARD = "NpcHumanV2"
 NPC_PELVIS_HEIGHT = 0.835
 # Standalone generators override this immediately after importing the shared

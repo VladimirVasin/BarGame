@@ -86,6 +86,9 @@ namespace BarPromenade.Editor
                         new DefaultNpcAppearance.FaceBinding(face.id, LoadAtlas(face.texture, 64))).ToArray(),
                     data.faces[0].id, data.hair_colors.Select(hair => new DefaultNpcAppearance.HairColorBinding(hair.id,
                         ReadColor(hair.color))).ToArray(), Array.Empty<Renderer>(), byName["GEO_FaceSurface"]);
+                actor.AddComponent<DefaultNpcHairMotion>().Configure(Joint("head"),
+                    Joint("upper_arm.L"), Joint("upper_arm.R"), byName["HAIR_Loose"],
+                    byName["HAIR_PonytailLength"], byName["HAIR_BraidLength"]);
                 actor.AddComponent<DefaultNpcBodyShape>().Configure(data.shaped_renderers.Select(name => byName[name]).ToArray(),
                     data.height_m, data.min_height_cm, data.max_height_cm);
                 actor.AddComponent<DefaultNpcStreetClips>().Configure(Clip("Sit"), Clip("Guard"), Clip("Shove"));
@@ -104,7 +107,7 @@ namespace BarPromenade.Editor
             Manifest data = ReadManifest();
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
             if (prefab == null || prefab.GetComponent<CanneryWomanPresentation>() != null ||
-                prefab.GetComponent<CanneryWomanHair>() != null)
+                prefab.GetComponent<CanneryWomanHair>() != null || prefab.GetComponent<DefaultNpcHairMotion>() == null)
                 throw new InvalidOperationException("Missing the independent ordinary woman prefab.");
             ValidateBody(prefab, data);
             if (prefab.GetComponent<VillageResidentPresentation>().GetClip(VillageResidentAction.Walk) !=
@@ -186,7 +189,7 @@ namespace BarPromenade.Editor
             Manifest value = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath));
             var ride = CityPedestrianResources.OrdinaryWomanSeatedRide;
             if (value == null || value.catalog_model_id != DefaultNpcCatalog.OrdinaryWoman || value.bone_count != 31 ||
-                value.parts?.Length != value.mesh_count || value.maximum_visible_triangles > 8000 || value.faces?.Length != 4 ||
+                value.parts?.Length != value.mesh_count || value.maximum_visible_triangles is <= 0 or > 10000 || value.faces?.Length != 4 ||
                 value.hair_colors?.Length != 3 || value.clips?.Length != 5 || value.items == null || value.outfits?.Length != 3 ||
                 value.seat == null || !Mathf.Approximately(value.seat.lift, ride.SeatLift) ||
                 !Mathf.Approximately(value.seat.headroom, ride.SeatedHeadroom))

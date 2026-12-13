@@ -26,8 +26,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.TryPrepareGameTimeAt(12 * 60), Is.True);
             Assert.That(GameSessionState.TryCollectWorldItem(
                 EntrySource, InventoryItemId.ClosedStewCan), Is.True);
-            GameSessionState.EnterBar("bar-checkpoint-test", BarActivityKind.Cocktail,
-                CityDistrictKind.Residential);
+            GameSessionState.EnterBar("bar-checkpoint-test");
         }
 
         [UnityTearDown]

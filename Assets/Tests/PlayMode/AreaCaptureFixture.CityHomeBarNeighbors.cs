@@ -124,12 +124,10 @@ namespace BarPromenade.Tests.PlayMode
         {
             CityLayout layout = city.Layout;
             BuildingLot bar = layout.BuildingLots.Single(lot => lot.IsBar);
-            Assert.That(bar.Cell, Is.EqualTo(BarActivityAssignment.DefaultHomeBarCell));
+            Assert.That(bar.Cell, Is.EqualTo(CityBar.DefaultHomeBarCell));
             Assert.That(bar.BarId, Is.EqualTo("bar-01352777-12-06"));
-            Assert.That(bar.BarActivity, Is.EqualTo(BarActivityAssignment.DefaultHomeBarActivity));
             Vector3 streetCorner = layout.GetNodeWorldPosition(new Vector2Int(13, 6));
             Assert.That(city.World.TryGetBar(bar.BarId, out BarEntrance entrance), Is.True);
-            Assert.That(entrance.BarActivity, Is.EqualTo(bar.BarActivity));
             Assert.That(Vector3.Distance(entrance.transform.position,
                 bar.DoorPosition + Vector3.right * .72f + Vector3.up * .82f), Is.LessThan(.001f));
             Assert.That(Vector3.Distance(entrance.ReturnPosition, bar.SidewalkArrivalPosition +

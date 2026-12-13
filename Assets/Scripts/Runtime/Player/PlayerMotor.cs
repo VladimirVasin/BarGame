@@ -37,6 +37,7 @@ namespace BarPromenade
         private float verticalSpeed;
         private float speedMultiplier = 1f;
         private float footstepDistance;
+        private float runningSeconds;
         // The balance model's contribution: a root velocity carried
         // through the same constraint and controller as the player's own
         // motion, but never folded into next frame's momentum, so a wall
@@ -250,6 +251,7 @@ namespace BarPromenade
         public void SetInputEnabled(bool enabled)
         {
             InputEnabled = enabled;
+            if (!enabled) runningSeconds = 0f;
             if (enabled)
             {
                 CancelInteractionPoseMove();
@@ -882,7 +884,29 @@ namespace BarPromenade
                 directionalMovement, SnowBlend));
             HangoverRunRequested = sprintRequested && input.y > .01f && IsGrounded &&
                 momentumDisplacement.sqrMagnitude > .000001f && !RoadContactClearing && !ownedFirearmWalking;
+            UpdateRunBreath(runBlend, Time.deltaTime);
             UpdateFootsteps(planarVelocity, runBlend: runBlend);
+        }
+
+        private void UpdateRunBreath(float runBlend, float deltaTime)
+        {
+            if (deltaTime <= 0f) return;
+            if (!InputEnabled || RoadContactClearing || GameSessionState.Hangover.Present ||
+                !IsGrounded || !GameInput.CanRead(GameInputContext.Movement))
+            {
+                runningSeconds = 0f;
+                return;
+            }
+            const float sustainedRun = 4f;
+            if (HangoverRunRequested && runBlend >= .5f)
+            {
+                runningSeconds = Mathf.Min(sustainedRun, runningSeconds + deltaTime);
+                return;
+            }
+            if (runningSeconds >= sustainedRun && presentation is Player3DCharacterPresentation body &&
+                body.Registry && body.ColdBodyWeight <= 0f && !body.IsClipActive)
+                RetroAudio.PlayAt(RetroSfxId.RunBreath, body.Registry.Anchors.Mouth.position);
+            runningSeconds = 0f;
         }
 
         private Vector3 MoveConstrainedDrift(
@@ -1022,6 +1046,7 @@ namespace BarPromenade
             balanceDrift = Vector3.zero;
             lastContact = default;
             footstepDistance = 0f;
+            runningSeconds = 0f;
             presentation?.SetMotion(StationaryMotion);
         }
 
@@ -1150,6 +1175,10 @@ namespace BarPromenade
                 RetroAudio.PlayAt(RetroSfxId.HomeBedGasp, anchors.Mouth.position, .56f);
             }
             EmitFootstep(contact, runBlend);
+            if (!allowWhenInputDisabled && presentation is Player3DCharacterPresentation walker &&
+                walker.Registry != null)
+                RetroAudio.PlayAt(RetroSfxId.JacketStep, walker.Registry.Anchors.Chest.position,
+                    Mathf.Lerp(.55f, 1f, runBlend));
         }
 
         private void EmitFootstep(Vector3 at, float runBlend)

@@ -211,6 +211,10 @@ namespace BarPromenade
         {
             string recording = kind switch
             {
+                AlpineVillageSoundKind.StationCableMetal => "CableMetal",
+                AlpineVillageSoundKind.GarlandWire => "Wire",
+                AlpineVillageSoundKind.SourceWater => "SourceWater",
+                AlpineVillageSoundKind.SpringCatchWater => "SpringCatch",
                 AlpineVillageSoundKind.BrookRiffle => "Brook",
                 AlpineVillageSoundKind.CascadeFall => "Cascade",
                 AlpineVillageSoundKind.DogBehindFence => "Dog",

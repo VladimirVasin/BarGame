@@ -92,7 +92,7 @@ HERO_SEAT = (-0.75, 0.8175, 0.91)
 HERO_APPROACH = (-0.75, 0.0, -0.27)
 HERO_STAND = (-0.75, 0.0, 0.27)
 BARTENDER_POSITION = (-0.15, 0.0, 2.85)
-ACTIVITY_STATION = (2.7, 0.9, -0.45)
+JUKEBOX_APPROACH = (2.7, 0.9, -0.45)
 STOOL_XS = (-1.65, -0.75, 0.15, 1.05, 1.95)
 
 #: The three decorative beer taps form one compact bank at the right end of
@@ -153,17 +153,6 @@ BOOTH_RECT_WIDTH = 2.05
 BOOTH_RECT_HEIGHT = 2.8
 BOOTH_RECT_X = -5.4
 PUB_TABLES = ((-1.75, -2.8), (1.75, -2.8))
-
-ACTIVITY_RECTS = {
-    "BeerPong": (3.85, -1.75, 0.76, 1.83),
-}
-
-#: `BarDistrictMood`. The group key is the enum name so the runtime
-#: can resolve it with a bare ToString; the PARTS keep their spoken
-#: names, which is why the Escape set is dressed in neon called
-#: "Nightlife".
-DISTRICT_MOODS = ("Memory", "Household", "AfterShift", "Escape")
-ACTIVITY_KINDS = ("BeerPong", "Cocktail", "SplitTheG", "TinctureMatch")
 
 DEFAULT_BLEND = ROOT / "ArtSource" / "Bar" / "Blender" / "Bar3D.blend"
 DEFAULT_FBX = ROOT / "Assets" / "Bar" / "Models" / "BarInterior3D.fbx"
@@ -399,7 +388,7 @@ def ensure_group(
 
     An empty exported to FBX and re-imported carries a unit-scale factor
     with it, and every mesh parented to one arrives in Unity a hundred
-    times too small - a district dressing 4.80 m tall measured 0.048 m.
+    times too small - a wall panel 4.80 m tall measured 0.048 m.
     Anchor empties are unaffected because nothing is parented to them and
     only their position is read.
 
@@ -454,10 +443,6 @@ def resolve_default_sheet(name: str, role: str) -> str:
         "jukebox_key": "AgedBrass",
         "practical_cable": "PaintedMetal",
         "practical_shade": "PaintedMetal",
-        "activity_table": "PolishedWood",
-        "activity_line": "Paper",
-        "activity_cup": "Ceramic",
-        "activity_console_top": "PolishedWood",
         "service_bottle_body": "BottleGlass",
         "service_bottle_closure": "PaintedMetal",
         "service_bottle_label": "Paper",
@@ -469,21 +454,6 @@ def resolve_default_sheet(name: str, role: str) -> str:
     }
     if role in by_role:
         return by_role[role]
-    if role in ("district_field", "district_cards"):
-        if "Curtain" in name or "Pleats" in name:
-            return "WornFabric"
-        if "Industrial" in name:
-            return "PaintedMetal"
-        return "Paper"
-    if role == "activity_prop":
-        if any(token in name for token in (
-                "Glass", "Pint", "Shot", "Bottle")):
-            return "BottleGlass"
-        if "Foam" in name:
-            return "Ceramic"
-        if "Target" in name or "Sign" in name or "Marks" in name:
-            return "Paper"
-        return "PaintedMetal"
     return ""
 
 
@@ -2013,8 +1983,8 @@ def build_interior(materials: dict) -> AssetBuild:
     add_anchor(asset, "Entrance", "entrance", (0.0, 0.0, -ROOM_DEPTH * 0.5))
     add_anchor(asset, "RoomCentre", "room_centre", (0.0, 0.0, 0.0))
     add_anchor(asset, "CounterStation", "counter_station", COUNTER_STATION)
-    add_anchor(asset, "ActivityStation", "activity_station",
-               ACTIVITY_STATION)
+    add_anchor(asset, "JukeboxApproach", "jukebox_approach",
+               JUKEBOX_APPROACH)
     add_anchor(asset, "HeroSeat", "hero_seat", HERO_SEAT)
     add_anchor(asset, "HeroApproach", "hero_approach", HERO_APPROACH)
     add_anchor(asset, "HeroStand", "hero_stand", HERO_STAND)
@@ -2156,15 +2126,10 @@ def validate(asset: AssetBuild) -> None:
             "Entrance Curtain Brass Rail" in names:
         problems.append("the former full-height entrance portal returned")
 
-    if not any(part.group == "activity:BeerPong" for part in asset.parts):
-        problems.append("the retained beer-pong table is missing")
-    if any(part.group in {"activity:Cocktail", "activity:SplitTheG",
-                          "activity:TinctureMatch"} for part in asset.parts):
-        problems.append("a removed three-vessel activity console returned")
-    for mood in DISTRICT_MOODS:
-        if not any(part.group == f"district:{mood}"
-                   for part in asset.parts):
-            problems.append(f"district set '{mood}' is missing")
+    if not {"Household Wall Field", "Household Wall Detail", "Jukebox Rug"} <= names:
+        problems.append("the city bar is missing its wall panel or jukebox rug")
+    if any(part.group.startswith(("district:", "activity:")) for part in asset.parts):
+        problems.append("the city bar must contain only its fixed furnishings")
 
     tap_stems = [
         part for part in asset.parts if part.role == "tap_stem"
@@ -2421,8 +2386,6 @@ def write_manifest(
     wall_thickness: float = WALL_THICKNESS,
     door_opening: Sequence[float] = (DOOR_WIDTH, DOOR_HEIGHT),
     unity_outward_axis: str = "-Z",
-    activity_kinds: Sequence[str] = ACTIVITY_KINDS,
-    district_moods: Sequence[str] = DISTRICT_MOODS,
 ) -> dict:
     merged = kit.merge_all([part.geometry for part in asset.parts])
     low, high = kit.bounds(merged)
@@ -2449,8 +2412,6 @@ def write_manifest(
         "lights": False,
         "cameras": False,
         "animation_count": 0,
-        "activity_kinds": list(activity_kinds),
-        "district_moods": list(district_moods),
         "bounds_min": [stable(value) for value in low],
         "bounds_max": [stable(value) for value in high],
         "mesh_count": len(asset.parts),
@@ -2547,8 +2508,7 @@ def city_facade_surfaces(args) -> None:
             generator_version=exterior.GENERATOR_VERSION, display_name=exterior.DISPLAY_NAME,
             dimensions=(exterior.WIDTH, exterior.DEPTH, exterior.HEIGHT),
             wall_thickness=exterior.WALL_THICKNESS,
-            door_opening=(exterior.DOOR_WIDTH, exterior.DOOR_HEIGHT), unity_outward_axis="+X",
-            activity_kinds=(), district_moods=())
+            door_opening=(exterior.DOOR_WIDTH, exterior.DOOR_HEIGHT), unity_outward_axis="+X")
         export_fbx(facade, FACADE_FBX)
         # The editable source is City-owned; the shared interior/service blend
         # is protected just like its FBXs and manifests.
@@ -2659,9 +2619,7 @@ def main() -> None:
                         SERVICE_MENU_COVER_DEPTH,
                         2.0),
             wall_thickness=0.0,
-            door_opening=(0.0, 0.0),
-            activity_kinds=(),
-            district_moods=())
+            door_opening=(0.0, 0.0))
         export_fbx(service_props, SERVICE_FBX)
 
     if preserve_facade:
@@ -2676,9 +2634,7 @@ def main() -> None:
             dimensions=(exterior.WIDTH, exterior.DEPTH, exterior.HEIGHT),
             wall_thickness=exterior.WALL_THICKNESS,
             door_opening=(exterior.DOOR_WIDTH, exterior.DOOR_HEIGHT),
-            unity_outward_axis="+X",
-            activity_kinds=(),
-            district_moods=())
+            unity_outward_axis="+X")
         export_fbx(facade, FACADE_FBX)
     args.blend.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0

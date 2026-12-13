@@ -140,7 +140,7 @@ namespace BarPromenade
                     return false;
                 }
                 FeedbackKey = string.Empty;
-                RetroAudio.Play(RetroSfxId.UiConfirm);
+                RetroAudio.Play(RetroSfxId.WrappedPurchase);
                 return true;
             }
             catch { ClearReceipt(); throw; }

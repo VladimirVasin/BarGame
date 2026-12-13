@@ -79,6 +79,7 @@ namespace BarPromenade
         private CityPedestrianSeatedRide seatedRide;
         private CityPedestrianAssetRegistry registry;
         private DefaultNpcBodyShape defaultBodyShape;
+        private VillageResidentPresentation resident;
         private CityPedestrianClipSource clipSource =
             CityPedestrianClipSource.Roaming;
         private AnimationClip activeIdleClip;
@@ -310,6 +311,7 @@ namespace BarPromenade
                 ? assetRegistry
                 : throw new ArgumentNullException(nameof(assetRegistry));
             var defaultBody = registry.GetComponent<CityPedestrianDefaultNpcBody>();
+            resident = defaultBody != null ? defaultBody.Character : null;
             string person = defaultBody != null ? defaultBody.CharacterId : registry.DesignId;
             PrefersShove = (CityPedestrianStableHash.String(person) & 0x40000000u) != 0;
             defaultBodyShape = defaultBody != null && defaultBody.Character != null
@@ -1024,6 +1026,9 @@ namespace BarPromenade
                 else GroundFeetToPresentationRoot();
                 return;
             }
+
+            if (resident != null && authoredActionWeight <= 0f && !IsRestingAtRail && !IsScolding)
+                resident.ApplyPosture((float)idlePlayable.GetTime(), WalkCycle, WalkWeight);
 
             if (legLayerBound && !registry.PreservesAirborneMotion)
             {

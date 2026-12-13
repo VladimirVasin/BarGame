@@ -9,6 +9,7 @@ import hashlib
 import math
 
 import bpy
+import character_tailoring as cuts
 from mathutils import Vector
 
 
@@ -150,8 +151,9 @@ def shaped_point(point, kind, rig, weights):
         belly = math.exp(-((p.z - 1.055) / .145) ** 2)
         front = _smooth((.012 - p.y) / .045)
         amount = .12 if chubby else -.10
+        amount += (.045 if chubby else -.024) * math.exp(-((p.z-.937)/.088)**2)
         p.x += p.x * amount * torso_weight
-        p.y += ((-.052 if chubby else .014) * front * belly
+        p.y += ((-.054 if chubby else .018) * front * belly
                 + (.012 if chubby else -.008) * (1. - front)) * torso_weight
     return p
 
@@ -175,6 +177,7 @@ def author_shapes(builder, source, height_scale):
                 weights = {obj.vertex_groups[g.group].name: g.weight for g in vertex.groups}
                 output.co = shaped_point(vertex.co + obj.location, shape_name, rig, weights) - obj.location
             key.value = 0.
+        cuts.frame_shape(obj)
         renderers.append(obj.name)
     # Stature excludes hair/headwear. The old importer scale stays unchanged;
     # runtime uses this measured reference rather than the old nominal height.

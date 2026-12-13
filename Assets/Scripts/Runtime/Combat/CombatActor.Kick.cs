@@ -7,7 +7,9 @@ namespace BarPromenade
     {
         internal const float KickImpulse = 200f;
         internal const float BootRadius = .085f;
-        internal const int KickSurfaceWitnessLimit = 128;
+        // The welt now has six rings of 16 vertices. Reserve the rest for
+        // the foot-weighted toe, keeping both sweep buffers fixed-size.
+        internal const int KickSurfaceWitnessLimit = 6 * 16 + 96;
         private AnimationClip kick;
         private readonly AnimationClip[] kickClips = new AnimationClip[2];
         private readonly Transform[] kickFeet = new Transform[2];

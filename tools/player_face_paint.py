@@ -33,16 +33,19 @@ def draw_identity(canvas: PixelCanvas, ox=0, oy=0):
         for x in range(CELL):
             light = 5 * _plane(x, y, 27, 16, 22, 22) + 3 * _plane(x, y, 33, 36, 3, 10)
             cheek = 3 * (_plane(x, y, 15, 36, 9, 7) + _plane(x, y, 49, 36, 9, 7))
-            hollow = 7 * (_plane(x, y, 11, 45, 7, 9) + _plane(x, y, 53, 45, 7, 9))
-            tired = 18 * (_plane(x, y, 21, 31, 7, 3.5) + _plane(x, y, 43, 32, 7, 3.5))
+            hollow = 12 * (_plane(x, y, 11, 45, 7, 9) + _plane(x, y, 53, 45, 7, 9))
+            tired = 23 * (_plane(x, y, 21, 31, 7, 3.5) + _plane(x, y, 43, 32, 7, 3.5))
             nose = 8 * _plane(x, y, 29, 34, 2.5, 7)
-            beard = 13 * _plane(x, y, 32, 58, 22, 7)
+            beard = (16 * _plane(x, y, 32, 58, 22, 7)
+                     + 9 * _plane(abs(x - 32), y, 19, 50, 6, 8))
+            orbit = 9 * _plane(abs(x - 32), y, 11, 25, 9, 4)
+            rim = 6 * _plane(abs(x - 32), y, 13, 34, 8, 1.9)
             temple = 11 * (_plane(x, y, 9, 23, 6, 11) + _plane(x, y, 54, 22, 6, 10))
             grain = int((x * 11 + y * 7) % 17 == 0) - int((x * 7 + y * 13) % 23 == 0)
             # Match the bare cranial material at the UV boundary; the mesh owns its outline.
             edge = min(1., x / 5., (63 - x) / 5.)
-            change = (light - hollow - tired - nose - beard - temple + grain) * edge
-            color = tuple(round(v + change + (cheek * edge if channel == 0 else 0))
+            change = (light + rim - orbit - hollow - tired - nose - beard - temple + grain) * edge
+            color = tuple(round(v + change + edge * ((cheek * 2 - beard * .3) if channel == 0 else tired * .18 if channel == 2 else 0))
                           for channel, v in enumerate(SKIN[:3])) + (255,)
             canvas.put(ox + x, oy + y, color)
     # A short, softly lit bridge and two restrained nostrils, not a line from brow to lip.
@@ -58,7 +61,7 @@ def draw_identity(canvas: PixelCanvas, ox=0, oy=0):
         for x in range(10, 54):
             if y < 52 and 22 < x < 43:
                 continue
-            density = _plane(x, y, 32, 58, 22, 8)
+            density = _plane(x, y, 32, 58, 22, 8) + .6 * _plane(abs(x-32), y, 18, 49, 5, 6)
             selector = (x * 31 + y * 17 + x * y) % 97
             if selector < 16 * density:
                 canvas.put(ox + x, oy + y, (119, 96, 88, 255))

@@ -63,7 +63,7 @@ namespace BarPromenade.Tests.PlayMode
                 captureCamera = null;
                 renderedGtao = false;
                 BarInteriorRoot bar = null;
-                GameSessionState.EnterBar("GTAO", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar("GTAO");
                 yield return Capture(SceneIds.BarInterior, () =>
                 {
                     bar = Object.FindAnyObjectByType<BarInteriorRoot>();
@@ -132,7 +132,7 @@ namespace BarPromenade.Tests.PlayMode
                 GraphicsEffectsSettings.CleanBounceEnabled = true;
 
                 BarInteriorRoot bar = null;
-                GameSessionState.EnterBar("Test bar lighting", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar("Test bar lighting");
                 yield return Capture(SceneIds.BarInterior, () =>
                 {
                     bar = Object.FindAnyObjectByType<BarInteriorRoot>();

@@ -146,10 +146,10 @@ Both:ABI/DSP;compile-only keeps temporary output.
 
 `build-player-3d-model-v2.py` `--{surfaces,hand-grip,corruption,smoking,bed,strides,recovery}-only`
 `--skip-animation-export --no-previews`;`player_hand_gestures.validate`:FBX.
-`build-player-corruption-portraits.py`:views.
+`build-player-corruption-portraits.py` `--hair-preview-dir`
 `build-player-bar-repeat-actions.py`:wave/wrist;`validate`.
-`build-player-karaoke-actions-3d-model.py`:43-bone Enter/Loop/Exit, planted feet,
-neutral/seam/determinism; `PlayerKaraokeActionAssetSetup`:imports.
+`build-player-karaoke-actions-3d-model.py` 67 bones, Enter/Loop/Exit,
+feet/neutral/seam/determinism. `PlayerKaraokeActionAssetSetup`
 
 `build-combat-{test,blood,pistol,shotgun,gore,body,skull,zombie,crane}-3d-model.py`:
 test:--{simple-strike,actions,kick,recovery,footwork}-only;

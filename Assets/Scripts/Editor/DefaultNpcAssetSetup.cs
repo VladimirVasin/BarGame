@@ -230,6 +230,7 @@ namespace BarPromenade.Editor
             Manifest value = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath));
             if (value == null || value.anatomy_standard != "NpcHumanV2" || value.height_scale <= 0f ||
                 value.parts == null || value.parts.Length != value.mesh_count || value.triangle_count < 2408 ||
+                value.validation == null || value.validation.maximum_visible_triangles is <= 0 or > 10000 ||
                 value.bounds_min?.Length != 3 || value.bounds_max?.Length != 3 || value.wardrobe == null ||
                 value.wardrobe.items == null || value.wardrobe.outfits?.Length != 3 ||
                 value.wardrobe.default_outfit_id != "warm" || value.faces?.items?.Length != 6 ||
@@ -361,8 +362,10 @@ namespace BarPromenade.Editor
             public HairColor[] hair_colors;
             public HandGrip hand_grip;
             public BodyShape body_shape;
+            public Validation validation;
             public DefaultNpcSurfaceManifest surfaces;
         }
+        [Serializable] private sealed class Validation { public int maximum_visible_triangles; }
         [Serializable] private sealed class BodyShape
         {
             public string contract, source_path, source_sha256;

@@ -141,7 +141,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void OptionsEntry_OpensPageOnSmoothingRow()
+        public void OptionsEntry_OpensPageOnMusicRow()
         {
             var model = new PauseMenuModel();
             model.Open();
@@ -155,7 +155,7 @@ namespace BarPromenade.Tests.EditMode
                 Is.EqualTo(PauseMenuPage.Options));
             Assert.That(
                 model.SelectedOptionsRow,
-                Is.EqualTo(PauseMenuOptionsRow.CleanAntialiasing));
+                Is.EqualTo(PauseMenuOptionsRow.Music));
         }
 
         [Test]
@@ -173,9 +173,10 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(model.MoveSelection(1), Is.True);
             Assert.That(
                 model.SelectedOptionsRow,
-                Is.EqualTo(PauseMenuOptionsRow.CleanAntialiasing));
+                Is.EqualTo(PauseMenuOptionsRow.Music));
         }
 
+        [TestCase(PauseMenuOptionsRow.Music)]
         [TestCase(PauseMenuOptionsRow.CleanAntialiasing)]
         [TestCase(PauseMenuOptionsRow.CleanReflections)]
         [TestCase(PauseMenuOptionsRow.CleanVolume)]
@@ -193,7 +194,7 @@ namespace BarPromenade.Tests.EditMode
 
             Assert.That(
                 model.Confirm(),
-                Is.EqualTo(PauseMenuAction.ToggleGraphicsOption));
+                Is.EqualTo(PauseMenuAction.ToggleOption));
             Assert.That(
                 model.Page,
                 Is.EqualTo(PauseMenuPage.Options));

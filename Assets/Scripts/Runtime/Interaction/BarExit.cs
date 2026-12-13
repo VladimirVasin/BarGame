@@ -35,9 +35,6 @@ namespace BarPromenade
                     "bar_id",
                     GameSessionState.ActiveBarId),
                 GameLog.Field(
-                    "activity",
-                    GameSessionState.ActiveBarActivity.ToString()),
-                GameLog.Field(
                     "intoxication",
                     GameSessionState.IntoxicationLevel),
                 GameLog.Field(

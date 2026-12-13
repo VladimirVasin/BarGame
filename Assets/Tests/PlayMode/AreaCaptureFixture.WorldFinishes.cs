@@ -33,7 +33,7 @@ namespace BarPromenade.Tests.PlayMode
                     FinishView("stair-" + step, target + rail.transform.forward * (.68f + step * .27f) +
                         (stair.World.Root.position.x > target.x ? Vector3.right : Vector3.left) * .68f + Vector3.up * .33f, target, 48f);
 
-                GameSessionState.EnterBar("contact-finishes", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar("contact-finishes");
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
                 BarInteriorRoot bar = null;
                 yield return WaitFor(() => (bar = Object.FindAnyObjectByType<BarInteriorRoot>()) && bar.IsInitialized, "Bar");

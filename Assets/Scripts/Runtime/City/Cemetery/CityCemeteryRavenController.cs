@@ -599,8 +599,8 @@ namespace BarPromenade
 
         /// <summary>
         /// B's move off a claimed plot, in two legs the pure director
-        /// sees as one flight: a silent takeoff into the fog, then a
-        /// return onto the re-selected plot. Silent because the caw
+        /// sees as one flight: a takeoff into the fog, then a
+        /// return onto the re-selected plot. Only the wings sound here. The caw
         /// belongs to the startle alone — a displaced bird just moves
         /// over. The new perch is adopted as B's home the moment the
         /// move starts; the selection is pure over the ledger, so

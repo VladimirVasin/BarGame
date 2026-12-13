@@ -358,7 +358,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "yard_babushka_v1",
   "display_name": "Yard Babushka",
   "seed": 715233,
@@ -417,7 +417,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "2888ba254e5918350793c8cabb119f07f574b44c88240cb2f3131605fed9721d",
+  "build_signature": "5e722fa67d17c2764b5f3b0bed2b231e707815c7d92ef644bb3ede2cacb3da22",
   "bones": [
     {
       "name": "root",

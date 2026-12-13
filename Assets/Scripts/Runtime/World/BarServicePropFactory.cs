@@ -271,7 +271,7 @@ namespace BarPromenade
                     ApplySurface(
                         renderer,
                         binding.Sheet,
-                        binding.Tint.Resolve(default(BarDistrictIdentity)),
+                        binding.Tint.Resolve(),
                         binding.Role.StartsWith("service_bottle_", StringComparison.Ordinal));
                     roleRenderers.Add(
                         new KeyValuePair<string, Renderer>(

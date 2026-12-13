@@ -378,7 +378,7 @@ namespace BarPromenade
             }
 
             feedbackKey = string.Empty;
-            RetroAudio.Play(RetroSfxId.UiConfirm);
+            RetroAudio.Play(RetroSfxId.ItemStow);
             return true;
         }
 

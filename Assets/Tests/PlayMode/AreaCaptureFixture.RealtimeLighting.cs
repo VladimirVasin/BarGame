@@ -143,7 +143,7 @@ namespace BarPromenade.Tests.PlayMode
         private static IEnumerator CaptureBarRealtimeGiPilot()
         {
 #if SURFACE_CACHE
-            GameSessionState.EnterBar("Test bar realtime lighting", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+            GameSessionState.EnterBar("Test bar realtime lighting");
             yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior, LoadSceneMode.Single);
             BarInteriorRoot bar = null;
             float deadline = Time.realtimeSinceStartup + 60f;

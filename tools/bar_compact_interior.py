@@ -133,9 +133,9 @@ def build(g, asset, materials):
     part("Pub Carpet Borders", kit.merge_all(border), "pub_carpet_border", bp.rgb(.36, .27, .10), shadows=False)
     motifs = [kit.translated(bp.u_rotated(bp.u_box((0, 0, 0), (.15, .012, .15), .003), (0, 45, 0)), (x, .045, z)) for x in (-2.6, -1.3, 0, 1.3, 2.6) for z in (-3, -2, -1, 0)]
     part("Pub Carpet Diamond Motifs", kit.merge_all(motifs), "pub_carpet_pattern", bp.rgb(.42, .31, .12), shadows=False)
-    box("Activity Bay Rug", (4.5, .018, -.65), (1.8, .035, 2.4), "bay_rug", bp.rgb(.16, .065, .055), shadows=False)
+    box("Jukebox Rug", (4.5, .018, -.65), (1.8, .035, 2.4), "bay_rug", bp.rgb(.16, .065, .055), shadows=False)
     edges = [bp.u_box((x, .04, -.65), (.04, .012, 2.4), .003) for x in (3.62, 5.38)] + [bp.u_box((4.5, .04, z), (1.8, .012, .04), .003) for z in (-1.83, .53)]
-    part("Activity Bay Border", kit.merge_all(edges), "bay_border", bp.rgb(.36, .27, .10), shadows=False)
+    part("Jukebox Border", kit.merge_all(edges), "bay_border", bp.rgb(.36, .27, .10), shadows=False)
     for index, (x, z) in enumerate(g.PUB_TABLES, 1):
         part(f"Social Pub Table {index} Leg", furniture.table_pedestal(x,z,.74), "table_leg", sheet="DarkWood", colliders=[((x, .35, z), (.1, .7, .1))])
         part(f"Social Pub Table {index}", furniture.turned((x,.74,z),[(.29,0),(.301,.006),(.302,.018),(.314,.022),(.322,.029),(.325,.037),(.325,.065),(.322,.074),(.314,.080)],24), "table_top", bp.ident("WoodTint"), sheet="PolishedWood", colliders=[((x, .78, z), (.65, .08, .65))])
@@ -152,23 +152,12 @@ def build(g, asset, materials):
     box("Exit Header Frame", (0, 2.66, -3.72), (1.64, .22, .12), "exit_header_frame", sheet="DarkWood", shadows=False)
     box("Exit Header", (0, 2.66, -3.64), (1.40, .06, .025), "exit_header", bp.ident("SignGlowColor", .58), emissive=True, shadows=False)
 
-    # Retained district alternatives share the same bounded wall footprint.
-    for mood, tint in (("Memory", bp.ident("SignAccentColor")), ("Household", bp.ident("UpholsteryTint")), ("AfterShift", bp.ident("MetalTint")), ("Escape", bp.ident("PendantColor"))):
-        box(f"{mood} Wall Field", (5.47, 1.9, .4), (.045, 1.25, 1.20), "district_field", tint, group="district:" + mood, sheet="WornFabric" if mood == "Household" else "Wallpaper", shadows=False)
-        pleats = [bp.u_box((5.43, 1.9, .4 + offset), (.035, 1.16, .045), .003) for offset in (-.48, -.24, 0, .24, .48)]
-        part(f"{mood} Wall Detail", kit.merge_all(pleats), "district_cards", bp.ident("WallPanelTint"), group="district:" + mood, sheet="DarkWood", shadows=False)
-
-    # Only BeerPong has a physical activity table. The three-vessel consoles
-    # are removed; their former nook now holds the inward-facing jukebox.
-    group = "activity:BeerPong"
-    rect = g.ACTIVITY_RECTS["BeerPong"]
-    x, z = g.rect_center(rect)
-    box("Beer Pong Table", (x, .96, z), (rect[2], .08, rect[3]), "activity_console_top", bp.rgb(.10, .24, .22), solid=True, group=group)
-    legs = [bp.u_box((x + dx, .46, z + dz), (.055, .92, .055), .004) for dx in (-.28, .28) for dz in (-.70, .70)]
-    part("Beer Pong Table Legs", kit.merge_all(legs), "activity_console", bp.ident("MetalTint"), sheet="PaintedMetal", group=group)
-    for end in (-1, 1):
-        cups = [bp.u_tapered_cylinder((x + dx, 1.06, z + end * .60), (.07, .06, .07), .75) for dx in (-.12, 0, .12)]
-        part(f"Beer Pong Cups {end}", kit.merge_all(cups), "activity_prop", bp.rgb(.60, .12, .08), group=group)
+    box("Household Wall Field", (5.47, 1.9, .4), (.045, 1.25, 1.20), "wall_field",
+        bp.ident("UpholsteryTint"), sheet="WornFabric", shadows=False)
+    pleats = [bp.u_box((5.43, 1.9, .4 + offset), (.035, 1.16, .045), .003)
+              for offset in (-.48, -.24, 0, .24, .48)]
+    part("Household Wall Detail", kit.merge_all(pleats), "wall_detail",
+         bp.ident("WallPanelTint"), sheet="DarkWood", shadows=False)
 
 
 def add_frame_anchors(g, asset):

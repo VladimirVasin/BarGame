@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3923342547076645944}
   - component: {fileID: 8569201919859336759}
   - component: {fileID: 4288920941065933395}
+  - component: {fileID: 5700606870779524910}
   - component: {fileID: 6946721926869768940}
   - component: {fileID: 1521951737332428144}
   - component: {fileID: 6309731853690376412}
@@ -58,179 +59,288 @@ MonoBehaviour:
   - slot: shirt
     renderer: {fileID: 1638164109381568575}
     color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: shirt
     renderer: {fileID: 5451689504087330946}
     color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: shirt
     renderer: {fileID: 2223462887138627053}
     color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: shirt
     renderer: {fileID: 6934091283497159847}
     color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: shirt
     renderer: {fileID: 1101273159740801800}
     color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: shirt
     renderer: {fileID: 3885354580013996616}
     color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 7282415760678681478}
     color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 1843279061609821804}
     color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 2651263708450857760}
     color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 3750563635154210476}
     color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 3786020915087419442}
     color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 3278153017749415601}
     color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 1780061944007379122}
     color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 9217319570857034344}
     color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 6299176534936658767}
     color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 2926679675213273624}
     color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 8088887155508977913}
     color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 6881304437403858041}
     color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 531265315572430615}
     color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: outerwear
     renderer: {fileID: 495921573431933967}
     color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: trousers
     renderer: {fileID: 6422189581157071656}
     color: {r: 0.36470583, g: 0.36078426, b: 0.3058823, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: trousers
     renderer: {fileID: 8739458781195202928}
     color: {r: 0.30980387, g: 0.32941172, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: scarf
     renderer: {fileID: 6342014104284307653}
     color: {r: 0.4980392, g: 0.54509795, b: 0.49019605, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 2565447649971694783}
     color: {r: 0.33725485, g: 0.29019603, b: 0.23921564, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 6761492762500978169}
     color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 3900725834906764684}
     color: {r: 0.33725485, g: 0.29019603, b: 0.23921564, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 7984496256342808146}
     color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 165723666735526620}
     color: {r: 0.33725485, g: 0.29019603, b: 0.23921564, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 8794328823900664985}
     color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 3162840978149573079}
     color: {r: 0.33725485, g: 0.29019603, b: 0.23921564, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 8547643421666489243}
     color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 9113986905191379383}
     color: {r: 0.2823529, g: 0.27450976, b: 0.2705882, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 8772235517452641180}
     color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 2121562153375601047}
     color: {r: 0.2823529, g: 0.27450976, b: 0.2705882, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 3177218633394501917}
     color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 1472251428028291487}
     color: {r: 0.2823529, g: 0.27450976, b: 0.2705882, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 3615848656338837436}
     color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 925088484751692212}
     color: {r: 0.2823529, g: 0.27450976, b: 0.2705882, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: boots
     renderer: {fileID: 6092458579745245134}
     color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 8543419130730350441}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 1295455766187790634}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 2762496296837489700}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 277112657499815961}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 1630651443350953053}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 2936460177920263145}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 4895864573051519774}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 7376689774134753918}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 6474437829999469985}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 5967409426659181789}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 2376631415189994395}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: gloves
     renderer: {fileID: 827620473948717488}
     color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   - slot: hair
     renderer: {fileID: 1781434371547036242}
     color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+    atlasOverride: {fileID: 0}
     materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
   - slot: hair
     renderer: {fileID: 8524087128091907714}
     color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+    atlasOverride: {fileID: 0}
     materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
   - slot: hair
     renderer: {fileID: 533885534808166504}
     color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+    atlasOverride: {fileID: 0}
     materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
   - slot: hair
     renderer: {fileID: 8551557483956937046}
     color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+    atlasOverride: {fileID: 0}
     materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
   - slot: hair
     renderer: {fileID: 3052065872694485815}
     color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+    atlasOverride: {fileID: 0}
     materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
   - slot: headwear
     renderer: {fileID: 8805958203707402322}
     color: {r: 0.40784308, g: 0.39999995, b: 0.34901956, a: 1}
+    atlasOverride: {fileID: 0}
+    materialOverride: {fileID: 0}
   wardrobeId: ordinary-woman-v1
   bodyRenderers:
   - {fileID: 2203028125005148561}
@@ -264,21 +374,33 @@ MonoBehaviour:
     - slot: shirt
       renderer: {fileID: 1638164109381568575}
       color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: shirt
       renderer: {fileID: 5451689504087330946}
       color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: shirt
       renderer: {fileID: 2223462887138627053}
       color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: shirt
       renderer: {fileID: 6934091283497159847}
       color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: shirt
       renderer: {fileID: 1101273159740801800}
       color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: shirt
       renderer: {fileID: 3885354580013996616}
       color: {r: 0.76470584, g: 0.75686264, b: 0.6823529, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers:
     - {fileID: 5822090149325458363}
     - {fileID: 4746557788955444701}
@@ -289,24 +411,38 @@ MonoBehaviour:
     - slot: outerwear
       renderer: {fileID: 7282415760678681478}
       color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 1843279061609821804}
       color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 2651263708450857760}
       color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 3750563635154210476}
       color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 3786020915087419442}
       color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 3278153017749415601}
       color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 1780061944007379122}
       color: {r: 0.45098037, g: 0.38823524, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers:
     - {fileID: 1638164109381568575}
     - {fileID: 5451689504087330946}
@@ -323,24 +459,38 @@ MonoBehaviour:
     - slot: outerwear
       renderer: {fileID: 9217319570857034344}
       color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 6299176534936658767}
       color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 2926679675213273624}
       color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 8088887155508977913}
       color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 6881304437403858041}
       color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 531265315572430615}
       color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: outerwear
       renderer: {fileID: 495921573431933967}
       color: {r: 0.37647057, g: 0.4431372, b: 0.41568622, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers:
     - {fileID: 1638164109381568575}
     - {fileID: 5451689504087330946}
@@ -357,6 +507,8 @@ MonoBehaviour:
     - slot: trousers
       renderer: {fileID: 6422189581157071656}
       color: {r: 0.36470583, g: 0.36078426, b: 0.3058823, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers:
     - {fileID: 3905682347183208493}
   - id: trousers.work
@@ -365,6 +517,8 @@ MonoBehaviour:
     - slot: trousers
       renderer: {fileID: 8739458781195202928}
       color: {r: 0.30980387, g: 0.32941172, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers:
     - {fileID: 3905682347183208493}
   - id: scarf.warm
@@ -373,6 +527,8 @@ MonoBehaviour:
     - slot: scarf
       renderer: {fileID: 6342014104284307653}
       color: {r: 0.4980392, g: 0.54509795, b: 0.49019605, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers: []
   - id: boots.everyday
     slot: boots
@@ -380,27 +536,43 @@ MonoBehaviour:
     - slot: boots
       renderer: {fileID: 2565447649971694783}
       color: {r: 0.33725485, g: 0.29019603, b: 0.23921564, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 6761492762500978169}
       color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 3900725834906764684}
       color: {r: 0.33725485, g: 0.29019603, b: 0.23921564, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 7984496256342808146}
       color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 165723666735526620}
       color: {r: 0.33725485, g: 0.29019603, b: 0.23921564, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 8794328823900664985}
       color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 3162840978149573079}
       color: {r: 0.33725485, g: 0.29019603, b: 0.23921564, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 8547643421666489243}
       color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers:
     - {fileID: 2203028125005148561}
     - {fileID: 1581859867356484961}
@@ -410,27 +582,43 @@ MonoBehaviour:
     - slot: boots
       renderer: {fileID: 9113986905191379383}
       color: {r: 0.2823529, g: 0.27450976, b: 0.2705882, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 8772235517452641180}
       color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 2121562153375601047}
       color: {r: 0.2823529, g: 0.27450976, b: 0.2705882, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 3177218633394501917}
       color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 1472251428028291487}
       color: {r: 0.2823529, g: 0.27450976, b: 0.2705882, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 3615848656338837436}
       color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 925088484751692212}
       color: {r: 0.2823529, g: 0.27450976, b: 0.2705882, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: boots
       renderer: {fileID: 6092458579745245134}
       color: {r: 0.2078431, g: 0.20392153, b: 0.19215685, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers:
     - {fileID: 2203028125005148561}
     - {fileID: 1581859867356484961}
@@ -440,39 +628,63 @@ MonoBehaviour:
     - slot: gloves
       renderer: {fileID: 8543419130730350441}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 1295455766187790634}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 2762496296837489700}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 277112657499815961}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 1630651443350953053}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 2936460177920263145}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 4895864573051519774}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 7376689774134753918}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 6474437829999469985}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 5967409426659181789}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 2376631415189994395}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     - slot: gloves
       renderer: {fileID: 827620473948717488}
       color: {r: 0.39999995, g: 0.37647057, b: 0.345098, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers:
     - {fileID: 3019011463572766992}
     - {fileID: 4759796561314367790}
@@ -492,6 +704,7 @@ MonoBehaviour:
     - slot: hair
       renderer: {fileID: 1781434371547036242}
       color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+      atlasOverride: {fileID: 0}
       materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
     coveredRenderers: []
   - id: hair.ponytail
@@ -500,10 +713,12 @@ MonoBehaviour:
     - slot: hair
       renderer: {fileID: 8524087128091907714}
       color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+      atlasOverride: {fileID: 0}
       materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
     - slot: hair
       renderer: {fileID: 533885534808166504}
       color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+      atlasOverride: {fileID: 0}
       materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
     coveredRenderers: []
   - id: hair.braid
@@ -512,10 +727,12 @@ MonoBehaviour:
     - slot: hair
       renderer: {fileID: 8551557483956937046}
       color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+      atlasOverride: {fileID: 0}
       materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
     - slot: hair
       renderer: {fileID: 3052065872694485815}
       color: {r: 0.4431372, g: 0.42745093, b: 0.39999995, a: 1}
+      atlasOverride: {fileID: 0}
       materialOverride: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
     coveredRenderers: []
   - id: headwear.everyday
@@ -524,6 +741,8 @@ MonoBehaviour:
     - slot: headwear
       renderer: {fileID: 8805958203707402322}
       color: {r: 0.40784308, g: 0.39999995, b: 0.34901956, a: 1}
+      atlasOverride: {fileID: 0}
+      materialOverride: {fileID: 0}
     coveredRenderers: []
   presets:
   - id: everyday
@@ -723,21 +942,29 @@ MonoBehaviour:
     brunetteAtlas: {fileID: 2800000, guid: 349fa7ac598e84af79659b703977cf91, type: 3}
     blondAtlas: {fileID: 2800000, guid: 349fa7ac598e84af79659b703977cf91, type: 3}
     hasBlinkTile: 0
+    usesChildTiles: 0
+    childRow: 0
   - id: face-02
     atlas: {fileID: 2800000, guid: b60741d81952645e6927b6d546550b1a, type: 3}
     brunetteAtlas: {fileID: 2800000, guid: b60741d81952645e6927b6d546550b1a, type: 3}
     blondAtlas: {fileID: 2800000, guid: b60741d81952645e6927b6d546550b1a, type: 3}
     hasBlinkTile: 0
+    usesChildTiles: 0
+    childRow: 0
   - id: face-03
     atlas: {fileID: 2800000, guid: 4d2bac7defc5f482c9e67e9c065f7e82, type: 3}
     brunetteAtlas: {fileID: 2800000, guid: 4d2bac7defc5f482c9e67e9c065f7e82, type: 3}
     blondAtlas: {fileID: 2800000, guid: 4d2bac7defc5f482c9e67e9c065f7e82, type: 3}
     hasBlinkTile: 0
+    usesChildTiles: 0
+    childRow: 0
   - id: face-04
     atlas: {fileID: 2800000, guid: dcfd711d418254ecd8cb86e0759cfc1a, type: 3}
     brunetteAtlas: {fileID: 2800000, guid: dcfd711d418254ecd8cb86e0759cfc1a, type: 3}
     blondAtlas: {fileID: 2800000, guid: dcfd711d418254ecd8cb86e0759cfc1a, type: 3}
     hasBlinkTile: 0
+    usesChildTiles: 0
+    childRow: 0
   permanentRenderers:
   - {fileID: 2203028125005148561}
   - {fileID: 1581859867356484961}
@@ -777,6 +1004,35 @@ MonoBehaviour:
   hairRenderers: []
   currentHairColorId: gray
   wardrobe: {fileID: 6450745236742039772}
+--- !u!114 &5700606870779524910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8949815011888466161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba5db836da7994e86af206896bf1980a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BarPromenade.Runtime::BarPromenade.DefaultNpcHairMotion
+  head: {fileID: 8497631623379966562}
+  leftArm: {fileID: 8717296925072226579}
+  rightArm: {fileID: 2412829639933712099}
+  nape: {x: 0.003291915, y: -0.014947941, z: 0.12909575}
+  lengths:
+  - Skin: {fileID: 1781434371547036242}
+    Left: 0
+    Right: 1
+    Lift: 2
+  - Skin: {fileID: 533885534808166504}
+    Left: 0
+    Right: 1
+    Lift: 2
+  - Skin: {fileID: 3052065872694485815}
+    Left: 0
+    Right: 1
+    Lift: 2
 --- !u!114 &6946721926869768940
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -793,165 +1049,192 @@ MonoBehaviour:
   - Renderer: {fileID: 1638164109381568575}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0, y: 0.01249771, z: -0.00035949523}
-      m_Extent: {x: 0.0018204412, y: 0.0023416597, z: 0.0016542261}
+      m_Center: {x: 3.4924597e-10, y: 0.012489345, z: -0.00037981605}
+      m_Extent: {x: 0.0019755866, y: 0.002563927, z: 0.0016504236}
   - Renderer: {fileID: 5451689504087330946}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0, y: 0.014399281, z: -0.00010828291}
-      m_Extent: {x: 0.0006667502, y: 0.00013770157, z: 0.00054238504}
+      m_Center: {x: 0, y: 0.01438932, z: -0.00010661804}
+      m_Extent: {x: 0.00072335324, y: 0.00016068347, z: 0.00056077447}
   - Renderer: {fileID: 2223462887138627053}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0.003786343, y: 0.012377698, z: -0.00007125846}
-      m_Extent: {x: 0.003170018, y: 0.0024309997, z: 0.0008634955}
+      m_Center: {x: 0.0037730637, y: 0.012378015, z: -0.00007328301}
+      m_Extent: {x: 0.0034482013, y: 0.002469567, z: 0.000905195}
   - Renderer: {fileID: 6934091283497159847}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: -0.0037777775, y: 0.012329185, z: 0.000017771497}
-      m_Extent: {x: 0.0031700735, y: 0.0024451888, z: 0.0009407948}
+      m_Center: {x: -0.003752023, y: 0.012338755, z: -0.000011393131}
+      m_Extent: {x: 0.003433614, y: 0.0024927068, z: 0.000976179}
   - Renderer: {fileID: 1101273159740801800}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 0
     Bounds:
       m_Center: {x: 0.006131027, y: 0.010722496, z: -0.00019440107}
       m_Extent: {x: 0.00042413268, y: 0.00045554806, z: 0.00044174527}
   - Renderer: {fileID: 3885354580013996616}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 0
     Bounds:
       m_Center: {x: -0.0061125676, y: 0.010662501, z: -0.00015440119}
       m_Extent: {x: 0.00042413222, y: 0.00045554806, z: 0.00044174492}
   - Renderer: {fileID: 5822090149325458363}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0, y: 0.012494203, z: -0.00029946514}
-      m_Extent: {x: 0.0015655792, y: 0.0022671488, z: 0.0013683713}
+      m_Center: {x: 2.3283064e-10, y: 0.012485694, z: -0.00032077066}
+      m_Extent: {x: 0.0016990043, y: 0.0024855195, z: 0.0013698954}
   - Renderer: {fileID: 4746557788955444701}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0.003717637, y: 0.0123654, z: -0.00005475455}
-      m_Extent: {x: 0.003109686, y: 0.0023128632, z: 0.0007377126}
+      m_Center: {x: 0.0036940377, y: 0.012371644, z: -0.00006552029}
+      m_Extent: {x: 0.0033786492, y: 0.0023542605, z: 0.00078798295}
   - Renderer: {fileID: 2461770249179422418}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: -0.0037068827, y: 0.012323676, z: 0.000012535194}
-      m_Extent: {x: 0.0031074975, y: 0.002324878, z: 0.0008069683}
+      m_Center: {x: -0.0036814776, y: 0.012330392, z: -0.000021577696}
+      m_Extent: {x: 0.0033721172, y: 0.002362776, z: 0.0008449281}
   - Renderer: {fileID: 7282415760678681478}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0, y: 0.01236919, z: -0.00032707362}
-      m_Extent: {x: 0.0020008618, y: 0.0025105919, z: 0.00184285}
+      m_Center: {x: 6.9849193e-10, y: 0.012355907, z: -0.00037990318}
+      m_Extent: {x: 0.002186663, y: 0.0027851355, z: 0.0018499135}
   - Renderer: {fileID: 1843279061609821804}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: -0.0000295582, y: 0.012351248, z: -0.0012743358}
-      m_Extent: {x: 0.00045184826, y: 0.0024050223, z: 0.0007744775}
+      m_Center: {x: -0.000022662862, y: 0.012348007, z: -0.0012680993}
+      m_Extent: {x: 0.00036680864, y: 0.002705188, z: 0.0007562202}
   - Renderer: {fileID: 2651263708450857760}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0.00381216, y: 0.012379849, z: -0.00008281384}
-      m_Extent: {x: 0.0031762163, y: 0.0024694507, z: 0.000907295}
+      m_Center: {x: 0.0037983947, y: 0.012380841, z: -0.00008071994}
+      m_Extent: {x: 0.0034544657, y: 0.002511689, z: 0.0009502267}
   - Renderer: {fileID: 3750563635154210476}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: -0.0038065873, y: 0.012334435, z: 0.000014368095}
-      m_Extent: {x: 0.0031793742, y: 0.0024813004, z: 0.000987661}
+      m_Center: {x: -0.0037803599, y: 0.012344593, z: -0.00001422863}
+      m_Extent: {x: 0.0034464449, y: 0.0025305087, z: 0.0010235525}
   - Renderer: {fileID: 3786020915087419442}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 0
     Bounds:
       m_Center: {x: 0.006131017, y: 0.010722503, z: -0.00021328073}
       m_Extent: {x: 0.0004447368, y: 0.00048002508, z: 0.00047339418}
   - Renderer: {fileID: 3278153017749415601}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 0
     Bounds:
       m_Center: {x: -0.006112558, y: 0.010662509, z: -0.00016928077}
       m_Extent: {x: 0.00044473633, y: 0.00048002508, z: 0.00047339374}
   - Renderer: {fileID: 1780061944007379122}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0, y: 0.014277152, z: -0.00011231698}
-      m_Extent: {x: 0.00076007, y: 0.00024123449, z: 0.0006605686}
+      m_Center: {x: 0, y: 0.014277206, z: -0.00011133886}
+      m_Extent: {x: 0.00083082815, y: 0.00024503167, z: 0.00065599073}
   - Renderer: {fileID: 9217319570857034344}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0, y: 0.012324778, z: -0.0003425338}
-      m_Extent: {x: 0.0020704437, y: 0.002570815, z: 0.0018869919}
+      m_Center: {x: 8.1490725e-10, y: 0.012304684, z: -0.00040559692}
+      m_Extent: {x: 0.0022856668, y: 0.002846604, z: 0.0019036633}
   - Renderer: {fileID: 6299176534936658767}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0, y: 0.012306074, z: -0.0013124736}
-      m_Extent: {x: 0.00031148258, y: 0.0024616641, z: 0.00079053105}
+      m_Center: {x: 0, y: 0.012302784, z: -0.00130316}
+      m_Extent: {x: 0.00025175282, y: 0.002756848, z: 0.00077255594}
   - Renderer: {fileID: 2926679675213273624}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0.0038224033, y: 0.012382423, z: -0.000084288535}
-      m_Extent: {x: 0.0031776791, y: 0.0024789348, z: 0.0009184835}
+      m_Center: {x: 0.003808632, y: 0.012384952, z: -0.00008293765}
+      m_Extent: {x: 0.0034578342, y: 0.0025227242, z: 0.00096434983}
   - Renderer: {fileID: 8088887155508977913}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: -0.0038179709, y: 0.012336299, z: 0.000012548873}
-      m_Extent: {x: 0.0031820238, y: 0.0024918257, z: 0.0010015754}
+      m_Center: {x: -0.0037917949, y: 0.012346696, z: -0.000016558217}
+      m_Extent: {x: 0.003451209, y: 0.0025419819, z: 0.001038328}
   - Renderer: {fileID: 6881304437403858041}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 0
     Bounds:
       m_Center: {x: 0.0061310143, y: 0.010722506, z: -0.00021894458}
       m_Extent: {x: 0.00045110984, y: 0.00048758462, z: 0.00048313237}
   - Renderer: {fileID: 531265315572430615}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 0
     Bounds:
       m_Center: {x: -0.006112555, y: 0.010662511, z: -0.00017374466}
       m_Extent: {x: 0.00045110937, y: 0.00048758462, z: 0.00048313194}
   - Renderer: {fileID: 495921573431933967}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: 0, y: 0.014341894, z: -0.00011547509}
-      m_Extent: {x: 0.00076007, y: 0.00030597538, z: 0.0006637267}
+      m_Center: {x: 0, y: 0.01434196, z: -0.00011449761}
+      m_Extent: {x: 0.00083082815, y: 0.00030978466, z: 0.0006591494}
   - Renderer: {fileID: 6422189581157071656}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: -0.000006620423, y: 0.0061217244, z: 0.00023790676}
-      m_Extent: {x: 0.0024341757, y: 0.005315364, z: 0.0018431118}
+      m_Center: {x: -0.000012360513, y: 0.006122648, z: 0.00015993911}
+      m_Extent: {x: 0.0024425946, y: 0.005440951, z: 0.0019303642}
   - Renderer: {fileID: 8739458781195202928}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: -0.000010377145, y: 0.006119023, z: 0.00022279262}
-      m_Extent: {x: 0.0024379322, y: 0.005318065, z: 0.0019434497}
+      m_Center: {x: -0.00001650257, y: 0.006119895, z: 0.00013926602}
+      m_Extent: {x: 0.0024467364, y: 0.005443704, z: 0.0020369855}
   - Renderer: {fileID: 3905682347183208493}
     Slim: 0
     Chubby: 1
+    BroadPlusOne: 3
     Bounds:
-      m_Center: {x: -0.000007086317, y: 0.0061203265, z: 0.00020872959}
-      m_Extent: {x: 0.002120442, y: 0.005258547, z: 0.0016236415}
+      m_Center: {x: -0.000011945085, y: 0.0061214464, z: 0.00014242675}
+      m_Extent: {x: 0.002127687, y: 0.005396393, z: 0.0016977985}
   referenceHeightMetres: 1.63
   minimumHeightCm: 155
   maximumHeightCm: 178
   referenceScale: {x: 0.9378596, y: 0.9378596, z: 0.9378596}
   heightCm: 163
   build: 0.5
+  breadth: 0
   hasSelection: 0
   usesAuthoredAnatomy: 0
 --- !u!114 &1521951737332428144
@@ -979,92 +1262,92 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b2be743ae8414fe69b45824c1d81d423, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: BarPromenade.Runtime::BarPromenade.CharacterJointDeformation
   bindings:
   - Renderer: {fileID: 2651263708450857760}
     Bone: {fileID: 7993879179024327085}
     RestRotation: {x: 0.040717486, y: 0.051727902, z: 0.029624999, w: 0.997391}
     LongitudinalAxis: {x: -0.000000774849, y: 1, z: 0.00000067982035}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Elbow.L
   - Renderer: {fileID: 3750563635154210476}
     Bone: {fileID: 7437596577858336397}
     RestRotation: {x: 0.03542458, y: -0.052010614, z: -0.036331937, w: 0.99735653}
     LongitudinalAxis: {x: -0.00000048245374, y: 1, z: -0.0000005043835}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 2926679675213273624}
     Bone: {fileID: 7993879179024327085}
     RestRotation: {x: 0.040717486, y: 0.051727902, z: 0.029624999, w: 0.997391}
     LongitudinalAxis: {x: -0.000000774849, y: 1, z: 0.00000067982035}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Elbow.L
   - Renderer: {fileID: 8088887155508977913}
     Bone: {fileID: 7437596577858336397}
     RestRotation: {x: 0.03542458, y: -0.052010614, z: -0.036331937, w: 0.99735653}
     LongitudinalAxis: {x: -0.00000048245374, y: 1, z: -0.0000005043835}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 2223462887138627053}
     Bone: {fileID: 7993879179024327085}
     RestRotation: {x: 0.040717486, y: 0.051727902, z: 0.029624999, w: 0.997391}
     LongitudinalAxis: {x: -0.000000774849, y: 1, z: 0.00000067982035}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Elbow.L
   - Renderer: {fileID: 6934091283497159847}
     Bone: {fileID: 7437596577858336397}
     RestRotation: {x: 0.03542458, y: -0.052010614, z: -0.036331937, w: 0.99735653}
     LongitudinalAxis: {x: -0.00000048245374, y: 1, z: -0.0000005043835}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 6422189581157071656}
     Bone: {fileID: 8890949318794525458}
     RestRotation: {x: -0.019095229, y: -0.04454711, z: -0.043301083, w: 0.99788576}
     LongitudinalAxis: {x: 0.0000010181082, y: 1, z: -0.0000007483095}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Knee.L
   - Renderer: {fileID: 6422189581157071656}
     Bone: {fileID: 4910747391027356256}
     RestRotation: {x: 0.013675228, y: 0.041831393, z: 0.042519003, w: 0.9981259}
     LongitudinalAxis: {x: -0.00000044803812, y: 1, z: -0.000000010182685}
-    Shape: 3
+    Shape: 4
     ShapeName: JointVolume.Knee.R
   - Renderer: {fileID: 8739458781195202928}
     Bone: {fileID: 8890949318794525458}
     RestRotation: {x: -0.019095229, y: -0.04454711, z: -0.043301083, w: 0.99788576}
     LongitudinalAxis: {x: 0.0000010181082, y: 1, z: -0.0000007483095}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Knee.L
   - Renderer: {fileID: 8739458781195202928}
     Bone: {fileID: 4910747391027356256}
     RestRotation: {x: 0.013675228, y: 0.041831393, z: 0.042519003, w: 0.9981259}
     LongitudinalAxis: {x: -0.00000044803812, y: 1, z: -0.000000010182685}
-    Shape: 3
+    Shape: 4
     ShapeName: JointVolume.Knee.R
   - Renderer: {fileID: 4746557788955444701}
     Bone: {fileID: 7993879179024327085}
     RestRotation: {x: 0.040717486, y: 0.051727902, z: 0.029624999, w: 0.997391}
     LongitudinalAxis: {x: -0.000000774849, y: 1, z: 0.00000067982035}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Elbow.L
   - Renderer: {fileID: 2461770249179422418}
     Bone: {fileID: 7437596577858336397}
     RestRotation: {x: 0.03542458, y: -0.052010614, z: -0.036331937, w: 0.99735653}
     LongitudinalAxis: {x: -0.00000048245374, y: 1, z: -0.0000005043835}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 3905682347183208493}
     Bone: {fileID: 8890949318794525458}
     RestRotation: {x: -0.019095229, y: -0.04454711, z: -0.043301083, w: 0.99788576}
     LongitudinalAxis: {x: 0.0000010181082, y: 1, z: -0.0000007483095}
-    Shape: 2
+    Shape: 3
     ShapeName: JointVolume.Knee.L
   - Renderer: {fileID: 3905682347183208493}
     Bone: {fileID: 4910747391027356256}
     RestRotation: {x: 0.013675228, y: 0.041831393, z: 0.042519003, w: 0.9981259}
     LongitudinalAxis: {x: -0.00000044803812, y: 1, z: -0.000000010182685}
-    Shape: 3
+    Shape: 4
     ShapeName: JointVolume.Knee.R
 --- !u!1001 &5294205783340642894
 PrefabInstance:
@@ -1203,20 +1486,12 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     - target: {fileID: -6250403282642174231, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.z
-      value: 0.000017771497
-      objectReference: {fileID: 0}
-    - target: {fileID: -6250403282642174231, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0031700735
+      value: 0.003433614
       objectReference: {fileID: 0}
     - target: {fileID: -6250403282642174231, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0024451888
-      objectReference: {fileID: 0}
-    - target: {fileID: -6250403282642174231, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Extent.z
-      value: 0.0009407948
+      value: 0.0024927068
       objectReference: {fileID: 0}
     - target: {fileID: -6250403282642174231, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1231,20 +1506,24 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -5290969471699718106, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: 0.012304684
+      objectReference: {fileID: 0}
+    - target: {fileID: -5290969471699718106, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: -0.0003425338
+      value: -0.00040559692
       objectReference: {fileID: 0}
     - target: {fileID: -5290969471699718106, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0020704437
+      value: 0.0022856668
       objectReference: {fileID: 0}
     - target: {fileID: -5290969471699718106, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.002570815
+      value: 0.002846604
       objectReference: {fileID: 0}
     - target: {fileID: -5290969471699718106, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.0018869919
+      value: 0.0019036633
       objectReference: {fileID: 0}
     - target: {fileID: -5290969471699718106, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1267,16 +1546,16 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -5099961407135067465, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.y
-      value: 0.012336299
-      objectReference: {fileID: 0}
-    - target: {fileID: -5099961407135067465, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0031820238
+      value: 0.003451209
       objectReference: {fileID: 0}
     - target: {fileID: -5099961407135067465, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0024918257
+      value: 0.0025419819
+      objectReference: {fileID: 0}
+    - target: {fileID: -5099961407135067465, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.001038328
       objectReference: {fileID: 0}
     - target: {fileID: -5099961407135067465, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1412,15 +1691,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3487736546175840703, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.014341894
+      value: 0.01434196
+      objectReference: {fileID: 0}
+    - target: {fileID: -3487736546175840703, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Center.z
+      value: -0.00011449761
       objectReference: {fileID: 0}
     - target: {fileID: -3487736546175840703, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.00076007
+      value: 0.00083082815
       objectReference: {fileID: 0}
     - target: {fileID: -3487736546175840703, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.00030597538
+      value: 0.00030978466
+      objectReference: {fileID: 0}
+    - target: {fileID: -3487736546175840703, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.0006591494
       objectReference: {fileID: 0}
     - target: {fileID: -3487736546175840703, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1444,23 +1731,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3392221423933242334, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.012351248
+      value: 0.012348007
       objectReference: {fileID: 0}
     - target: {fileID: -3392221423933242334, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: -0.0012743358
+      value: -0.0012680993
       objectReference: {fileID: 0}
     - target: {fileID: -3392221423933242334, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.00045184826
+      value: 0.00036680864
       objectReference: {fileID: 0}
     - target: {fileID: -3392221423933242334, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0024050223
+      value: 0.002705188
       objectReference: {fileID: 0}
     - target: {fileID: -3392221423933242334, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.0007744775
+      value: 0.0007562202
       objectReference: {fileID: 0}
     - target: {fileID: -3392221423933242334, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1468,7 +1755,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3392221423933242334, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     - target: {fileID: -3392221423933242334, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_BlendShapeWeights.Array.data[0]'
@@ -1486,25 +1773,37 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
+    - target: {fileID: -3332627425582577636, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[0]'
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3332627425582577636, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -3332627425582577636, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[2]'
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: -3329073870310851844, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_Enabled
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -3329073870310851844, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.014277152
-      objectReference: {fileID: 0}
-    - target: {fileID: -3329073870310851844, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.z
-      value: -0.00011231698
+      value: 0.014277206
       objectReference: {fileID: 0}
     - target: {fileID: -3329073870310851844, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.00076007
+      value: 0.00083082815
       objectReference: {fileID: 0}
     - target: {fileID: -3329073870310851844, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.00024123449
+      value: 0.00024503167
+      objectReference: {fileID: 0}
+    - target: {fileID: -3329073870310851844, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.00065599073
       objectReference: {fileID: 0}
     - target: {fileID: -3329073870310851844, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1532,7 +1831,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3167858383461293095, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     - target: {fileID: -2888365968286415905, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_Enabled
@@ -1568,23 +1867,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -2169209221857990570, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.012382423
-      objectReference: {fileID: 0}
-    - target: {fileID: -2169209221857990570, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.z
-      value: -0.000084288535
+      value: 0.012384952
       objectReference: {fileID: 0}
     - target: {fileID: -2169209221857990570, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0031776791
+      value: 0.0034578342
       objectReference: {fileID: 0}
     - target: {fileID: -2169209221857990570, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0024789348
-      objectReference: {fileID: 0}
-    - target: {fileID: -2169209221857990570, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Extent.z
-      value: 0.0009184835
+      value: 0.0025227242
       objectReference: {fileID: 0}
     - target: {fileID: -2169209221857990570, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1615,20 +1906,20 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -1490345252649653092, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Center.x
+      value: -0.0036814776
+      objectReference: {fileID: 0}
+    - target: {fileID: -1490345252649653092, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.012323676
+      value: 0.012330392
       objectReference: {fileID: 0}
     - target: {fileID: -1490345252649653092, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0031074975
+      value: 0.0033721172
       objectReference: {fileID: 0}
     - target: {fileID: -1490345252649653092, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.002324878
-      objectReference: {fileID: 0}
-    - target: {fileID: -1490345252649653092, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Extent.z
-      value: 0.0008069683
+      value: 0.002362776
       objectReference: {fileID: 0}
     - target: {fileID: -1490345252649653092, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1644,23 +1935,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -1318461400052444818, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.012379849
-      objectReference: {fileID: 0}
-    - target: {fileID: -1318461400052444818, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.z
-      value: -0.00008281384
+      value: 0.012380841
       objectReference: {fileID: 0}
     - target: {fileID: -1318461400052444818, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0031762163
+      value: 0.0034544657
       objectReference: {fileID: 0}
     - target: {fileID: -1318461400052444818, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0024694507
+      value: 0.002511689
       objectReference: {fileID: 0}
     - target: {fileID: -1318461400052444818, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.000907295
+      value: 0.0009502267
       objectReference: {fileID: 0}
     - target: {fileID: -1318461400052444818, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1728,19 +2015,19 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     - target: {fileID: 202810022551331532, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.014399281
+      value: 0.01438932
       objectReference: {fileID: 0}
     - target: {fileID: 202810022551331532, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: -0.00010828291
+      value: -0.00010661804
       objectReference: {fileID: 0}
     - target: {fileID: 202810022551331532, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0006667502
+      value: 0.00072335324
       objectReference: {fileID: 0}
     - target: {fileID: 202810022551331532, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.00013770157
+      value: 0.00016068347
       objectReference: {fileID: 0}
     - target: {fileID: 202810022551331532, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1772,23 +2059,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 623719089467815827, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.0123654
-      objectReference: {fileID: 0}
-    - target: {fileID: 623719089467815827, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.z
-      value: -0.00005475455
+      value: 0.012371644
       objectReference: {fileID: 0}
     - target: {fileID: 623719089467815827, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.003109686
+      value: 0.0033786492
       objectReference: {fileID: 0}
     - target: {fileID: 623719089467815827, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0023128632
-      objectReference: {fileID: 0}
-    - target: {fileID: 623719089467815827, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Extent.z
-      value: 0.0007377126
+      value: 0.0023542605
       objectReference: {fileID: 0}
     - target: {fileID: 623719089467815827, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1820,23 +2099,27 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1177972201786345830, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.x
-      value: -0.000006620423
+      value: -0.000012360513
       objectReference: {fileID: 0}
     - target: {fileID: 1177972201786345830, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.0061217244
+      value: 0.006122648
       objectReference: {fileID: 0}
     - target: {fileID: 1177972201786345830, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: 0.00023790676
+      value: 0.00015993911
       objectReference: {fileID: 0}
     - target: {fileID: 1177972201786345830, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0024341757
+      value: 0.0024425946
       objectReference: {fileID: 0}
     - target: {fileID: 1177972201786345830, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.005315364
+      value: 0.005440951
+      objectReference: {fileID: 0}
+    - target: {fileID: 1177972201786345830, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.0019303642
       objectReference: {fileID: 0}
     - target: {fileID: 1177972201786345830, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1879,24 +2162,16 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1852373871518169589, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.y
-      value: 0.012494203
-      objectReference: {fileID: 0}
-    - target: {fileID: 1852373871518169589, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.z
-      value: -0.00029946514
-      objectReference: {fileID: 0}
-    - target: {fileID: 1852373871518169589, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0015655792
+      value: 0.0016990043
       objectReference: {fileID: 0}
     - target: {fileID: 1852373871518169589, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0022671488
+      value: 0.0024855195
       objectReference: {fileID: 0}
     - target: {fileID: 1852373871518169589, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.0013683713
+      value: 0.0013698954
       objectReference: {fileID: 0}
     - target: {fileID: 1852373871518169589, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1928,23 +2203,23 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2167330602581643521, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.012306074
+      value: 0.012302784
       objectReference: {fileID: 0}
     - target: {fileID: 2167330602581643521, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: -0.0013124736
+      value: -0.00130316
       objectReference: {fileID: 0}
     - target: {fileID: 2167330602581643521, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.00031148258
+      value: 0.00025175282
       objectReference: {fileID: 0}
     - target: {fileID: 2167330602581643521, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0024616641
+      value: 0.002756848
       objectReference: {fileID: 0}
     - target: {fileID: 2167330602581643521, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.00079053105
+      value: 0.00077255594
       objectReference: {fileID: 0}
     - target: {fileID: 2167330602581643521, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -1952,7 +2227,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2167330602581643521, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     - target: {fileID: 2167330602581643521, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_BlendShapeWeights.Array.data[0]'
@@ -1976,23 +2251,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3199977481769781704, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.01236919
+      value: 0.012355907
       objectReference: {fileID: 0}
     - target: {fileID: 3199977481769781704, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: -0.00032707362
+      value: -0.00037990318
       objectReference: {fileID: 0}
     - target: {fileID: 3199977481769781704, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0020008618
+      value: 0.002186663
       objectReference: {fileID: 0}
     - target: {fileID: 3199977481769781704, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0025105919
-      objectReference: {fileID: 0}
-    - target: {fileID: 3199977481769781704, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Extent.z
-      value: 0.00184285
+      value: 0.0027851355
       objectReference: {fileID: 0}
     - target: {fileID: 3199977481769781704, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -2044,19 +2315,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3472283460752147262, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.006119023
+      value: 0.006119895
       objectReference: {fileID: 0}
     - target: {fileID: 3472283460752147262, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: 0.00022279262
+      value: 0.00013926602
       objectReference: {fileID: 0}
     - target: {fileID: 3472283460752147262, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0024379322
+      value: 0.0024467364
       objectReference: {fileID: 0}
     - target: {fileID: 3472283460752147262, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.005318065
+      value: 0.005443704
       objectReference: {fileID: 0}
     - target: {fileID: 3472283460752147262, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -2126,6 +2397,14 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 86cc50dc01d048aba8294b72b7364f7b, type: 2}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[0]'
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 4231837537370602937, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
+      value: 24
+      objectReference: {fileID: 0}
     - target: {fileID: 5021055154686501882, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -2136,7 +2415,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5021055154686501882, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     - target: {fileID: 5418965974725623954, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -2158,6 +2437,18 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
+    - target: {fileID: 5625121333120836134, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[0]'
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5625121333120836134, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5625121333120836134, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[2]'
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5631648947575997785, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_Enabled
       value: 0
@@ -2206,17 +2497,33 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
+    - target: {fileID: 5985216152584102931, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[0]'
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 5985216152584102931, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
+      value: 24
+      objectReference: {fileID: 0}
+    - target: {fileID: 6315066659509895075, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Center.y
+      value: 0.012378015
+      objectReference: {fileID: 0}
     - target: {fileID: 6315066659509895075, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: -0.00007125846
+      value: -0.00007328301
       objectReference: {fileID: 0}
     - target: {fileID: 6315066659509895075, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.003170018
+      value: 0.0034482013
       objectReference: {fileID: 0}
     - target: {fileID: 6315066659509895075, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0024309997
+      value: 0.002469567
+      objectReference: {fileID: 0}
+    - target: {fileID: 6315066659509895075, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: m_AABB.m_Extent.z
+      value: 0.000905195
       objectReference: {fileID: 0}
     - target: {fileID: 6315066659509895075, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -2264,23 +2571,23 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     - target: {fileID: 6900395955693943409, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.01249771
+      value: 0.012489345
       objectReference: {fileID: 0}
     - target: {fileID: 6900395955693943409, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.z
-      value: -0.00035949523
+      value: -0.00037981605
       objectReference: {fileID: 0}
     - target: {fileID: 6900395955693943409, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0018204412
+      value: 0.0019755866
       objectReference: {fileID: 0}
     - target: {fileID: 6900395955693943409, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0023416597
+      value: 0.002563927
       objectReference: {fileID: 0}
     - target: {fileID: 6900395955693943409, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.0016542261
+      value: 0.0016504236
       objectReference: {fileID: 0}
     - target: {fileID: 6900395955693943409, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -2348,7 +2655,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7105667564406174617, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     - target: {fileID: 7143783926427439481, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_Enabled
@@ -2362,6 +2669,18 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: d2ca73805d6041ada5a8a91ec816977a, type: 2}
+    - target: {fileID: 7143783926427439481, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[0]'
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7143783926427439481, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[1]'
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7143783926427439481, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[2]'
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7160476771349061818, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -2433,30 +2752,18 @@ PrefabInstance:
     - target: {fileID: 9039957954241707234, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_Enabled
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9039957954241707234, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.x
-      value: -0.0038065873
-      objectReference: {fileID: 0}
-    - target: {fileID: 9039957954241707234, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.y
-      value: 0.012334435
-      objectReference: {fileID: 0}
-    - target: {fileID: 9039957954241707234, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.z
-      value: 0.000014368095
       objectReference: {fileID: 0}
     - target: {fileID: 9039957954241707234, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.0031793742
+      value: 0.0034464449
       objectReference: {fileID: 0}
     - target: {fileID: 9039957954241707234, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0024813004
+      value: 0.0025305087
       objectReference: {fileID: 0}
     - target: {fileID: 9039957954241707234, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.000987661
+      value: 0.0010235525
       objectReference: {fileID: 0}
     - target: {fileID: 9039957954241707234, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -2484,23 +2791,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9172435489528482403, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.x
-      value: -0.000007086317
+      value: -0.000011945085
       objectReference: {fileID: 0}
     - target: {fileID: 9172435489528482403, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Center.y
-      value: 0.0061203265
-      objectReference: {fileID: 0}
-    - target: {fileID: 9172435489528482403, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
-      propertyPath: m_AABB.m_Center.z
-      value: 0.00020872959
+      value: 0.0061214464
       objectReference: {fileID: 0}
     - target: {fileID: 9172435489528482403, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.002120442
+      value: 0.002127687
       objectReference: {fileID: 0}
     - target: {fileID: 9172435489528482403, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.005258547
+      value: 0.005396393
       objectReference: {fileID: 0}
     - target: {fileID: 9172435489528482403, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -2524,7 +2827,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9176899420998399938, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: 326672fc39f54450192d18ff795c9d82, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2674,6 +2977,11 @@ Transform:
 --- !u!137 &2376631415189994395 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 7603115974190467541, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+  m_PrefabInstance: {fileID: 5294205783340642894}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2412829639933712099 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -1728014626645465939, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
   m_PrefabInstance: {fileID: 5294205783340642894}
   m_PrefabAsset: {fileID: 0}
 --- !u!137 &2461770249179422418 stripped
@@ -2979,6 +3287,11 @@ SkinnedMeshRenderer:
 --- !u!137 &8551557483956937046 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -4623525400448838888, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
+  m_PrefabInstance: {fileID: 5294205783340642894}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &8717296925072226579 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3567628542384442205, guid: bf8fa0594163c421ca6aee709835d7cc, type: 3}
   m_PrefabInstance: {fileID: 5294205783340642894}
   m_PrefabAsset: {fileID: 0}
 --- !u!137 &8739458781195202928 stripped

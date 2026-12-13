@@ -86,14 +86,14 @@ def main():
         common = ("--source-dir", sources / "Pedestrians/Blender", "--model-dir", assets / "Pedestrians/Models",
                   "--staged-model-dir", assets / "Pedestrians/Staged/Models", "--texture-dir", assets / "Pedestrians/Textures",
                   "--models-only", "--no-preview")
-        for selector in (("--archetype", "all"), ("--mother",), ("--cafe-cast",), ("--shelter-residents",)):
+        for selector in (("--archetype", "all"), ("--mother",), ("--shelter-residents",)):
             invoke(base, (*common, *selector))
         cashier = load("joint_publish_cashier", "build-supermarket-cashier-3d-model.py")
-        def cashier_atlas(canvas, path):
+        def cashier_atlas(canvas, path, size):
             if Path(path).read_bytes() != canvas.png_bytes():
                 raise RuntimeError("Published cashier atlas differs from its source")
             return cashier.DetailAtlasReport(Path(path), hashlib.sha256(canvas.png_bytes()).hexdigest(),
-                                             cashier.DETAIL_ATLAS_SIZE, cashier.DETAIL_ATLAS_SIZE)
+                                             size, size)
         cashier.write_detail_atlas = cashier_atlas
         for variant in (cashier.NORMAL_VARIANT, cashier.WATCHER_VARIANT):
             stem = variant.output_stem

@@ -100,12 +100,12 @@ namespace BarPromenade
             pillowLight = ShaftLight("Light at the pillow", Vector3.zero, new Color(1f,.81f,.60f), 4.2f, 2.2f);
             pillowLight.transform.position = anchors.Head.position + Vector3.up*1.4f - home.Room.forward*.45f;
             benchSound = ShaftSound(foldedCage, RetroSfxId.HomeBedCreak, .78f);
-            gateSound = ShaftSound(gate, RetroSfxId.RefrigeratorHinge, .6f);
-            weightSound = ShaftSound(weights, RetroSfxId.RopeCreak, .68f);
+            gateSound = ShaftSound(gate, RetroSfxId.LiftGrille, .6f);
+            weightSound = ShaftSound(weights, RetroSfxId.LiftWeights, .68f);
             doorSound = ShaftSound(leaf, RetroSfxId.BoothLatch, .68f);
             var spring = Pivot(shaft,"Mattress spring before impact",Vector3.zero);
             spring.position = anchors.Pelvis.position;
-            impactSpring = ShaftSound(spring,RetroSfxId.HomeBedCreak,1f);
+            impactSpring = ShaftSound(spring, RetroSfxId.LiftSpring, .76f);
             impactSpring.priority = 75;
             impactSpring.loop = true;
             MoveCages(0,1.53f);

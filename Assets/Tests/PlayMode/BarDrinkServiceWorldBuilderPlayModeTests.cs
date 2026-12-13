@@ -28,8 +28,7 @@ namespace BarPromenade.Tests.PlayMode
             BarInteriorLayoutPlan layout =
                 BarInteriorLayoutPlanner.Generate(
                     20260731,
-                    "bar-drink-builder-test",
-                    BarActivityKind.Cocktail);
+                    "bar-drink-builder-test");
             plan = BarDrinkServicePlan.FromLayout(layout);
             view = BarDrinkServiceWorldBuilder.Build(
                 owner.transform,

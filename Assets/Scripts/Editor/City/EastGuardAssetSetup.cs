@@ -297,7 +297,7 @@ namespace BarPromenade.Editor
         {
             string name = EastGuardAssetProvider.Name(index);
             Manifest value = JsonUtility.FromJson<Manifest>(File.ReadAllText(Folder + name + ".json"));
-            if (value == null || value.mesh_count < 8 || value.triangle_count < 3000 || value.triangle_count > 14000 ||
+            if (value == null || value.mesh_count < 8 || value.triangle_count < 3000 || value.triangle_count > 10000 ||
                 value.height_scale <= 0f || value.bone_count != 31 || value.parts == null ||
                 Mathf.Abs(value.height_m - (index == 0 ? 1.82f : 1.90f)) > .04f ||
                 value.bounds_min?.Length != 3 || value.bounds_max?.Length != 3)

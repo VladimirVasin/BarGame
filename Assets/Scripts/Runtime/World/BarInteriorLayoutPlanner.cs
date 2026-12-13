@@ -30,7 +30,6 @@ namespace BarPromenade
             2.6f, PlayerFactory.GroundedRootOffset, -2.15f);
         public static readonly Vector3 StageEntryPosition = new Vector3(
             4.2f, StageHeight + PlayerFactory.GroundedRootOffset, -2.15f);
-        public static readonly Rect BeerPongFootprint = new Rect(3.85f, -1.75f, 0.76f, 1.83f);
         public const float BoothCentreX = -4.38f;
         public const float FrontBoothCentreZ = -2.15f;
         public const float RearBoothCentreZ = 0.65f;
@@ -49,49 +48,27 @@ namespace BarPromenade
 
         private const int NpcVisualVariantCount = 6;
 
-        public static BarInteriorLayoutPlan Generate(
-            int citySeed,
-            string barId,
-            BarActivityKind activity)
+        public static BarInteriorLayoutPlan Generate(int citySeed, string barId)
         {
-            return Generate(
-                citySeed,
-                barId,
-                activity,
-                BarDistrictIdentityCatalog.FallbackDistrict);
-        }
-
-        public static BarInteriorLayoutPlan Generate(
-            int citySeed,
-            string barId,
-            BarActivityKind activity,
-            CityDistrictKind district)
-        {
-            BarActivityKind normalizedActivity =
-                NormalizeActivity(activity);
             uint stableSeed = ComputeStableSeed(citySeed, barId);
             var zones = CreateZones();
             Vector3 counterStation =
                 new Vector3(-0.75f, 0.9f, 0.55f);
             Vector3 counterStationTriggerSize =
                 new Vector3(1.1f, 1.8f, 0.85f);
-            Vector3 activityStation =
+            Vector3 jukeboxApproach =
                 new Vector3(2.7f, 0.9f, -0.45f);
             var paths = CreatePaths();
-            var furniture = CreateFurniture(normalizedActivity);
+            var furniture = CreateFurniture();
             var npcAnchors = CreateNpcAnchors(stableSeed);
             var lightAnchors = CreateLightAnchors();
-            Vector3 activityTriggerSize =
-                normalizedActivity == BarActivityKind.BeerPong
-                    ? new Vector3(1f, 1.8f, 1f)
-                    : new Vector3(1f, 1.8f, 1.2f);
+            Vector3 jukeboxClearanceSize = new Vector3(1f, 1.8f, 1.2f);
             var audioAnchors = CreateAudioAnchors();
 
             var plan = new BarInteriorLayoutPlan(
                 citySeed,
                 stableSeed,
                 barId,
-                normalizedActivity,
                 new Vector2(RoomWidth, RoomDepth),
                 RoomHeight,
                 WallThickness,
@@ -104,15 +81,14 @@ namespace BarPromenade
                 new Vector3(5.95f, 0.86f, 1f),
                 counterStation,
                 counterStationTriggerSize,
-                activityStation,
-                activityTriggerSize,
+                jukeboxApproach,
+                jukeboxClearanceSize,
                 zones,
                 paths,
                 furniture,
                 npcAnchors,
                 lightAnchors,
                 audioAnchors);
-            plan.AssignDistrict(district);
             BarInteriorLayoutValidator.ValidateOrThrow(plan);
             return plan;
         }
@@ -146,21 +122,6 @@ namespace BarPromenade
             return Avalanche(hash);
         }
 
-        private static BarActivityKind NormalizeActivity(
-            BarActivityKind activity)
-        {
-            switch (activity)
-            {
-                case BarActivityKind.Cocktail:
-                case BarActivityKind.BeerPong:
-                case BarActivityKind.SplitTheG:
-                case BarActivityKind.TinctureMatch:
-                    return activity;
-                default:
-                    return BarActivityKind.Cocktail;
-            }
-        }
-
         private static IReadOnlyList<BarInteriorZone> CreateZones()
         {
             return new[]
@@ -182,8 +143,8 @@ namespace BarPromenade
                     BarInteriorZoneKind.Stage,
                     StageFootprint),
                 new BarInteriorZone(
-                    "activity-bay",
-                    BarInteriorZoneKind.ActivityBay,
+                    "jukebox-bay",
+                    BarInteriorZoneKind.JukeboxBay,
                     new Rect(3.6f, -1.8f, 1.8f, 2.4f)),
                 new BarInteriorZone(
                     "bar-service",
@@ -216,15 +177,15 @@ namespace BarPromenade
                     new Rect(-3.3f, -3.45f, 1.2f, 4.9f),
                     1.2f),
                 new BarInteriorPath(
-                    "activity-access",
-                    BarInteriorPathKind.ActivityAccess,
+                    "jukebox-access",
+                    BarInteriorPathKind.JukeboxAccess,
                     new Rect(2.1f, -1.95f, 1.2f, 2.5f),
                     1.2f)
             };
         }
 
         private static IReadOnlyList<BarInteriorFurnitureFootprint>
-            CreateFurniture(BarActivityKind activity)
+            CreateFurniture()
         {
             var furniture =
                 new List<BarInteriorFurnitureFootprint>
@@ -266,8 +227,6 @@ namespace BarPromenade
                     CreatePubTable("pub-table-left-front", -1.75f, -2.8f),
                     CreatePubTable("pub-table-right-front", 1.75f, -2.8f)
                 };
-            if (activity == BarActivityKind.BeerPong)
-                furniture.Add(CreateBeerPongFixture());
             return furniture.AsReadOnly();
         }
 
@@ -294,17 +253,6 @@ namespace BarPromenade
                 new Rect(x - 0.325f, z - 0.325f, 0.65f, 0.65f),
                 0.82f,
                 true);
-        }
-
-        private static BarInteriorFurnitureFootprint CreateBeerPongFixture()
-        {
-            return new BarInteriorFurnitureFootprint(
-                "activity-fixture",
-                BarInteriorFurnitureKind.ActivityFixture,
-                BeerPongFootprint,
-                1f,
-                true,
-                BarActivityKind.BeerPong);
         }
 
         private static IReadOnlyList<BarNpcAnchor> CreateNpcAnchors(

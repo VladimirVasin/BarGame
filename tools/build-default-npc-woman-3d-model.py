@@ -25,6 +25,7 @@ spec.loader.exec_module(cannery)
 base = cannery.base
 resident = cannery.resident
 import hand_bowl_grip
+import character_tailoring as cuts
 import default_npc_surfaces as surfaces
 
 HEIGHT = 1.63
@@ -79,6 +80,9 @@ def face_atlas(index):
             hollow = math.exp(-((abs(x - 31) - 19) / 7)**2 - ((y - 46) / 8)**2)
             planes = 5 * math.exp(-((x - 26) / 16)**2 - ((y - 17) / 22)**2)
             planes -= (4 + age * .6) * hollow + 6 * math.exp(-((x - 34) / 13)**2 - ((y - 56) / 8)**2)
+            socket = math.exp(-((abs(x-32)-spacing)/7)**2 - ((y-eye_y-2)/4.5)**2)
+            planes -= (7 + age*2.3)*socket
+            planes += 5*math.exp(-((abs(x-32)-spacing-2)/8)**2 - ((y-eye_y-6)/2.8)**2)
             tone = feather * (planes + ((x * 7 + y * 13) % 9 == 0))
             canvas.put(x, y, (*[round(channel + tone + feather * cheeks * warmth)
                                 for channel, warmth in zip(skin, (8, 2, 1))], 255))
@@ -90,6 +94,7 @@ def face_atlas(index):
         y = eye_y + (sign > 0 and index in (1, 3))
         canvas.line(x - sign * width, y - 5, x, y - 7 - brow_lift, brow)
         canvas.line(x, y - 7 - brow_lift, x + sign * (width + 1), y - 6, brow)
+        canvas.line(x-sign*width,y-3,x+sign*(width-2),y-4, (169,136,119,255))
         canvas.ellipse(x, y, width, 2, (201, 188, 168, 255))
         canvas.ellipse(x - sign, y, 2, 2, (*iris, 255))
         canvas.put(x - sign, y, (58, 47, 41, 255))
@@ -100,6 +105,7 @@ def face_atlas(index):
             canvas.line(x - width + 1, y + 4, x + width - 1, y + 4, fold)
         if age > 1:
             canvas.line(x + sign * (width + 2), y + 1, x + sign * (width + 4), y + 3, fold)
+    canvas.ellipse(32,40,nose+1,2,(182,141-age,120,255))
     canvas.line(31, eye_y + 5, 32 - nose // 2, 40, (163, 128, 109, 255))
     canvas.line(34, eye_y + 5, 34 + nose // 2, 39, (192, 162, 140, 255))
     canvas.line(31 - nose // 2, 41, 32, 42, (137, 105, 91, 255))
@@ -143,7 +149,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
             cheek = math.exp(-((abs(x) - .046) / .023)**2 - ((z - 1.573) / .034)**2)
             jaw = math.exp(-(x / .037)**2 - ((z - 1.493) / .028)**2)
             temple = math.exp(-((abs(x) - .066) / .023)**2 - ((z - 1.617) / .027)**2)
-            vertex.co.y += edge * (.0032 * temple - .0075 * cheek - .0035 * jaw)
+            vertex.co.y += edge * (.0045 * temple - .0085 * cheek - .0045 * jaw)
         self.shell("GEO_Scalp", ((1.712, .054, .059, -.014), (1.719, .049, .055, -.014),
                                 (1.735, .019, .022, -.014), (HEAD_CROWN, .003, .004, -.014)),
                    "head", "skin", role="body")
@@ -209,6 +215,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 upper = "CLO_" + label + "." + side
                 sole = "CLO_" + label + "Sole." + side
                 self.shell(sole, ((0., .053, .118, -.059), (.006, .057, .122, -.060),
+                                  (.012, .055, .119, -.060), (.019, .058, .124, -.061),
                                   (.023, .056, .123, -.061), (.028, .053, .117, -.060)),
                            bone, "sole", x=x, sides=14)
                 last = ((.024, .053, .118, -.060), (.043, .055, .118, -.060),
@@ -219,7 +226,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 panel = []
                 for (z, _, ry, cy), half_width in zip(last[2:], (.015, .023, .023)):
                     panel.extend(((x - half_width, cy - ry * .92 - .002, z + .002),
-                                  (x, cy - ry - .004, z + .003),
+                                  (x, cy - ry - .006, z + .006),
                                   (x + half_width, cy - ry * .92 - .002, z + .002)))
                 eyestay = "CLO_" + label + "Eyestay." + side
                 self.add(eyestay, (panel, [(a, a + 1, a + 4, a + 3) for a in (0, 1, 3, 4)]), bone, color)
@@ -236,7 +243,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
         # Resample the tailored shirt's profiles, preserving its shoulder
         # and torso fit while spending fewer faces on the hidden round back.
         source = self.parts[source_name].obj
-        source_sides, sides = 32, 20
+        source_sides, sides = 32, 28
         stations = len(source.data.vertices) // source_sides
         vertices = []
         for row in range(stations):
@@ -307,7 +314,11 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 hip = smoothstep((1.20 - point.z) / .15)
                 y = point.y * (depth + .30 * hip)
                 z = point.z - hem * max(0., min(1., (1.29 - point.z) / .22))
-                return point.x * (width + .30 * hip), y, z
+                p = Vector((point.x * (width + .30 * hip), y, z))
+                # A short jacket breaks at a narrow bound hem. Knit hangs lower.
+                if color == "jacket":
+                    p.x *= 1.-.045*cuts.bell(z,1.021,.018)
+                return cuts.panel(p, .48 if color=="cardigan" else .80)
 
             def sleeve(point):
                 taper = max(0., min(1., (abs(point.x) - .22) / .25))
@@ -429,13 +440,13 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 front = (1 + math.cos(angle)) * .5
                 forehead = {"loose": 1.643, "ponytail": 1.652, "braid": 1.647}[style]
                 edge = 1.523 + (forehead - 1.523) * front**2.4
-                edge += .009 * math.sin(angle * 2 + .7) * front
+                edge += .009 * math.sin(angle * 2 + .7) * front + .003 * math.cos(7*angle + .4)
                 if style == "ponytail":
                     edge += .020 * math.sin(angle)**6
                 z = edge + (HEAD_CROWN - edge) * t
                 rx, ry, cy = self.scalp_at(min(z, HEAD_CROWN))
                 lift = .005 + .007 * math.sin(math.pi * t * .5)
-                lock = .003 * math.sin(angle * 5 + t * 3) * math.sin(t * math.pi)
+                lock = (.004 * math.sin(angle * 5 + t * 3) + .0015 * math.cos(9*angle-t)) * math.sin(t * math.pi)
                 lift += lock if style == "loose" else lock * .43
                 y = cy - (ry + lift) * math.cos(angle)
                 if style == "loose":
@@ -478,7 +489,9 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 across = 2 * i / (len(hairline) - 1) - 1
                 arch = math.sqrt(1 - across**2)
                 hem = 1.202 + .078 * abs(across)**2.6 + .014 * math.sin(7 * across + .8)
-                wave = .005 * math.sin(across * 19 + t * .85) * arch
+                ridge = math.sin(across * 19 + t * .85)
+                hem += .010 * ridge + .006 * math.sin(29 * across - .5)
+                wave = (.007 * ridge + .003 * math.sin(31 * across + t)) * arch
                 target = Vector((-across * width + .010 * t**2,
                                  side_y + (rear_y - side_y) * arch + wave,
                                  origin.z))
@@ -516,7 +529,26 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 length = (top - vertices[index][2]) / (top - bottom)
                 layer.data[loop].uv = surfaces.tile_uv(ITEM_FINISHES["hair.loose"],
                                                        column / CROWN_SEGMENTS, 1. - length)
+        self.hair_motion(hair, .029)
         self.item("hair.loose", (LOOSE_HAIR,))
+
+    @staticmethod
+    def hair_motion(obj, reach):
+        # Blend in addition to the head/neck/chest skin. Keep the crown
+        # pinned and move the free hem away from the coat as it swings.
+        obj.shape_key_add(name="Basis")
+        for channel, sign in (("HairFlowLeft", -1), ("HairFlowRight", 1), ("HairFlowLift", 0)):
+            key = obj.shape_key_add(name=channel, from_mix=False)
+            for vertex in obj.data.vertices:
+                x, _, z = vertex.co + obj.location
+                mask = smoothstep((1.50 - z) / .33)
+                travel = mask * reach * (1. + .1 * math.sin(32 * x + z * 5))
+                delta = (sign * travel, .18 * travel, .12 * travel) if sign else (0, .68 * travel, .42 * travel)
+                key.data[vertex.index].co = vertex.co + Vector(delta)
+            offsets = [(point.co - vertex.co).length for point, vertex in zip(key.data, obj.data.vertices)]
+            if not .012 < max(offsets) < .06 or any(offsets[v.index] > 1e-6 for v in obj.data.vertices
+                                                      if v.co.z + obj.location.z >= 1.50):
+                raise RuntimeError("Unpinned or inert hair motion on " + obj.name)
 
     def ponytail(self):
         points = ((.007, .100, 1.554), (.012, .128, 1.525), (.021, .163, 1.468),
@@ -553,6 +585,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
             # The length hangs from the scalp and follows the back as the
             # head turns. This stays on the existing animated body bones.
             self.weight_height(tails, ((1.23, "chest"), (1.42, "neck"), (1.54, "head")))
+            self.hair_motion(tails, .044 if style == "ponytail" else .033)
             self.item("hair." + style, (crown, length))
         # A turned knit brim sits over the crown. All three lengths and the
         # hairline below the brim stay visible with this optional garment.
@@ -580,10 +613,13 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                     hip = math.exp(-((z - .96) / .27)**2)
                     cuff = max(0., min(1., (.45 - abs(x)) / .24))
                     shape.data[vertex.index].co = vertex.co + Vector((
-                        sign * x * (.100 * torso + .050 * hip) * cuff,
-                        sign * y * (.20 * torso + .11 * hip) * cuff,
+                        sign * x * (.088 * torso + .045 * hip) * cuff,
+                        sign * (y * (.18 * torso + .085 * hip)
+                                - .021*cuts.bell(z,1.087,.116)*cuts.fade(-y/.078)) * cuff,
                         0.,
                     ))
+
+            cuts.frame_shape(obj)
 
     def build(self):
         base.PALETTE.update({name: cannery.hex_to_linear_rgba(value) for name, value in COLORS.items()})
@@ -598,6 +634,7 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
             if part.obj.name not in (cannery.FACE_NAME, LOOSE_HAIR):
                 finish = surfaces.finish_for(part, ITEM_FINISHES, wardrobe.get(part.obj.name))
                 surfaces.assign_chart(part, finish)
+        cuts.head_shapes(result.parts)
         self.body_shapes()
         base.npc_joint_surfaces.correct_continuous(result)
         bpy.context.view_layer.update()
@@ -731,15 +768,17 @@ def validate_arm_clearance(builder, action):
     rig.animation_data.action = action
     minimum = math.inf
 
-    def set_build(build):
+    def set_build(build, broad=False):
         for blocks in shaped:
+            if "BodyShape.Broad" in blocks:
+                blocks["BodyShape.Broad"].value = float(broad)
             for name in BODY_SHAPES:
                 if name in blocks:
                     blocks[name].value = float(name == build)
 
     try:
-        for build in (None, *BODY_SHAPES):
-            set_build(build)
+        for build, broad in itertools.product((None, *BODY_SHAPES), (False,True)):
+            set_build(build,broad)
             for step in range(round(action.frame_end * 2) + 1):
                 frame = step * .5
                 scene.frame_set(step // 2, subframe=frame % 1.)
@@ -827,7 +866,7 @@ def manifest(builder, assets, verify):
         covered = {name for item in worn for name in item["covered_renderers"]}
         visible = permanent | {name for item in worn for name in item["renderers"]}
         maximum = max(maximum, sum(triangles[name] for name in visible - covered))
-    if maximum > 8000:
+    if maximum > 10000:
         raise RuntimeError(f"The maximum equipped body is {maximum} triangles")
     faces = []
     for i in range(4):

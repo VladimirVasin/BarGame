@@ -14,15 +14,9 @@ namespace BarPromenade
     ///
     /// The voice rides the actor's host so the takeoff caw flies with
     /// the bird, and each bird schedules independently: a pair calling
-    /// in lockstep would be one bird recorded twice. The perched
-    /// schedule first shipped sparse — 26 to 70 seconds, in deference
-    /// to the yard's silence — and the playtest verdict was that the
-    /// birds seem mute, so it now runs 16 to 44, a shade denser than
-    /// the dog's 21 to 48: a walker who pauses at the fence hears at
-    /// least one dry call, while two independent clocks still leave
-    /// whole quiet minutes. Missed events are never made up: a due
-    /// moment that passes silenced re-arms from NOW, the village's
-    /// no-catch-up rule.
+    /// in lockstep would sound like one bird recorded twice. An occasional
+    /// quieter second syllable uses the same voice and a different take.
+    /// A skipped beat or a lost perch cancels it without catch-up.
     /// </summary>
     public sealed class CemeteryRavenVoice
     {
@@ -49,10 +43,8 @@ namespace BarPromenade
 
         public const float LowPassFrequencyHz = 2800f;
 
-        /// <summary>See the class doc: retuned from 26–70 after the
-        /// playtest verdict that the birds seem silent.</summary>
-        public const float MinimumCallIntervalSeconds = 16f;
-        public const float MaximumCallIntervalSeconds = 44f;
+        public const float MinimumCallIntervalSeconds = 10f;
+        public const float MaximumCallIntervalSeconds = 28f;
 
         private readonly GameObject voiceObject;
         private readonly AudioSource source;
@@ -68,6 +60,8 @@ namespace BarPromenade
         private readonly int seed;
         private double elapsedSeconds;
         private double nextDueSeconds;
+        private double secondCawAt = double.PositiveInfinity;
+        private int secondVariant;
         private uint scheduledEventOrdinal;
         private uint takeoffEventOrdinal;
 
@@ -232,6 +226,13 @@ namespace BarPromenade
             }
 
             elapsedSeconds += deltaSeconds;
+            if (!canCall) secondCawAt = double.PositiveInfinity;
+            if (elapsedSeconds >= secondCawAt)
+            {
+                if (elapsedSeconds < secondCawAt + .18d && elapsedSeconds < nextDueSeconds)
+                    Play(secondVariant, .66f);
+                secondCawAt = double.PositiveInfinity;
+            }
             if (elapsedSeconds < nextDueSeconds)
             {
                 return;
@@ -239,7 +240,14 @@ namespace BarPromenade
 
             if (canCall)
             {
-                Play(SelectVariant(0x5C41u));
+                int first = SelectVariant(0x5C41u);
+                Play(first);
+                uint phrase = Hash(unchecked((uint)seed ^ 0x9103u ^ scheduledEventOrdinal));
+                if ((phrase & 3u) == 0u && deltaSeconds < .5f)
+                {
+                    secondVariant = (first + 1 + (int)((phrase >> 2) & 1u)) % clips.Length;
+                    secondCawAt = elapsedSeconds + .68d + (phrase >> 8) / 16777215d * .31d;
+                }
             }
 
             nextDueSeconds = elapsedSeconds + NextInterval();
@@ -253,6 +261,7 @@ namespace BarPromenade
         /// </summary>
         public void PlayTakeoffCaw()
         {
+            secondCawAt = double.PositiveInfinity;
             takeoffEventOrdinal++;
             Play(SelectVariant(0x7AFEu));
             nextDueSeconds = elapsedSeconds + NextInterval();
@@ -305,7 +314,7 @@ namespace BarPromenade
             }
         }
 
-        private void Play(int variant)
+        private void Play(int variant, float gain = 1f)
         {
             if (source == null)
             {
@@ -314,6 +323,7 @@ namespace BarPromenade
 
             source.Stop();
             source.clip = clips[variant];
+            source.volume = Volume * gain;
             source.Play();
         }
 

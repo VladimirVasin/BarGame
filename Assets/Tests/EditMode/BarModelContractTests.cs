@@ -58,7 +58,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(
                 importer.materialImportMode,
                 Is.EqualTo(ModelImporterMaterialImportMode.None),
-                "materials from the FBX would break district tinting");
+                "materials from the FBX would break the bar palette");
         }
 
         [Test]
@@ -389,8 +389,8 @@ namespace BarPromenade.Tests.EditMode
                     registry, instance.transform, "counter_station",
                     plan.CounterStationPosition);
                 AssertAnchor(
-                    registry, instance.transform, "activity_station",
-                    plan.ActivityStationPosition);
+                    registry, instance.transform, "jukebox_approach",
+                    plan.JukeboxApproach);
                 AssertAnchor(
                     registry, instance.transform, "entrance",
                     new Vector3(0f, 0f, -plan.RoomSize.y * 0.5f));
@@ -898,10 +898,7 @@ namespace BarPromenade.Tests.EditMode
                     Is.True,
                     "every part needs exactly one bound material");
 
-                //  Exactly two shared materials across the complete part set: lit
-                //  and emissive. That is what makes a district tint a
-                //  property block rather than an asset per district per
-                //  part.
+                // All parts share the lit and emissive materials.
                 Assert.That(
                     registry.Parts
                         .Select(binding => binding.Renderer.sharedMaterial)
@@ -916,50 +913,21 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void BarModel_KeepsBeerPongWithoutConsolesAndRetainsDistrictDressing()
+        public void BarModel_ContainsOnlyTheCityBar()
         {
-            BarManifest manifest = LoadManifest();
-
-            // Only BeerPong keeps physical activity furniture; the three
-            // former consoles and their vessel props were removed.
-            foreach (BarActivityKind activity in
-                     Enum.GetValues(typeof(BarActivityKind))
-                         .Cast<BarActivityKind>())
-            {
-                if (activity == BarActivityKind.None)
-                {
-                    continue;
-                }
-
-                string group = $"activity:{activity}";
-                Assert.That(
-                    manifest.parts.Any(part => part.group == group),
-                    Is.EqualTo(activity == BarActivityKind.BeerPong),
-                    $"the physical activity set is wrong for {activity}");
-            }
-
-            foreach (BarDistrictMood mood in
-                     Enum.GetValues(typeof(BarDistrictMood))
-                         .Cast<BarDistrictMood>())
-            {
-                string group = $"district:{mood}";
-                Assert.That(
-                    manifest.parts.Any(part => part.group == group),
-                    Is.True,
-                    $"the model has no authored dressing for {mood}");
-            }
+            var parts = LoadManifest().parts;
+            Assert.That(parts.Count(part => part.name == "Household Wall Field"), Is.EqualTo(1));
+            Assert.That(parts.Count(part => part.name == "Household Wall Detail"), Is.EqualTo(1));
+            Assert.That(parts.Any(part =>
+                part.group?.StartsWith("activity:", StringComparison.Ordinal) == true ||
+                part.group?.StartsWith("district:", StringComparison.Ordinal) == true), Is.False);
         }
 
         [Test]
-        public void BarModel_DeclaresOnlyTintsTheIdentityCanAnswer()
+        public void BarModel_DeclaresOnlyKnownPaletteTints()
         {
             BarManifest manifest = LoadManifest();
-            BarInteriorLayoutPlan plan = SamplePlan();
 
-            //  A tint naming a field that does not exist throws at
-            //  resolve time - deep inside a room build, on one district
-            //  only. Asking every one of them here turns that into a
-            //  named failure.
             foreach (BarManifestPart part in manifest.parts)
             {
                 Assert.That(part.tint, Is.Not.Null, part.name);
@@ -971,7 +939,7 @@ namespace BarPromenade.Tests.EditMode
                     Color.white,
                     part.tint.lerp_t);
                 Assert.DoesNotThrow(
-                    () => spec.Resolve(plan.DistrictIdentity),
+                    () => spec.Resolve(),
                     $"part '{part.name}' asks for an unknown tint");
             }
         }
@@ -1046,10 +1014,7 @@ namespace BarPromenade.Tests.EditMode
                     towardTable.y = 0f;
                     Assert.That(Vector3.Dot(forward, towardTable.normalized), Is.GreaterThan(.999f));
                 }
-                Assert.That(room.GetComponentsInChildren<Transform>(true).Any(part =>
-                    part.name.StartsWith("Cocktail Console", StringComparison.Ordinal) ||
-                    part.name.StartsWith("SplitTheG Console", StringComparison.Ordinal) ||
-                    part.name.StartsWith("TinctureMatch Console", StringComparison.Ordinal)), Is.False);
+                Assert.That(room.Find("Jukebox Rug"), Is.Not.Null);
                 AssertPlaced(room, "Slow Ceiling Fan",
                     new Vector3(0f, 2.55f, -0.65f));
                 AssertPlaced(room, "HeroSeat",
@@ -1418,40 +1383,6 @@ namespace BarPromenade.Tests.EditMode
                 $"'{name}' stands at {placed.localPosition}, not {expected}");
         }
 
-        [Test]
-        public void BarModel_KeepsTheRoomTheSameShapeInEveryDistrict()
-        {
-            //  One authored pub serves every district, so its envelope may
-            //  not vary with the district - only the tint may. If a district ever
-            //  changed the room, one authored model would be the wrong
-            //  tool and this test is where that surfaces.
-            Vector2 first = default;
-            bool started = false;
-            foreach (CityDistrictKind district in
-                     Enum.GetValues(typeof(CityDistrictKind))
-                         .Cast<CityDistrictKind>())
-            {
-                BarInteriorLayoutPlan plan = BarInteriorLayoutPlanner.Generate(
-                    20260826,
-                    "bar-contract",
-                    BarActivityKind.BeerPong,
-                    district);
-                if (!started)
-                {
-                    first = plan.RoomSize;
-                    started = true;
-                    continue;
-                }
-
-                Assert.That(
-                    plan.RoomSize,
-                    Is.EqualTo(first),
-                    $"district {district} changes the room's size");
-            }
-
-            Assert.That(started, Is.True);
-        }
-
         private static void AssertAnchor(
             BarAssetRegistry registry,
             Transform root,
@@ -1479,9 +1410,7 @@ namespace BarPromenade.Tests.EditMode
         {
             return BarInteriorLayoutPlanner.Generate(
                 20260826,
-                "bar-contract",
-                BarActivityKind.BeerPong,
-                CityDistrictKind.Nightlife);
+                "bar-contract");
         }
 
         private static BarManifest LoadManifest()

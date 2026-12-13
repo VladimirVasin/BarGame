@@ -73,7 +73,7 @@ namespace BarPromenade.Tests.PlayMode
                 GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
                 GraphicsEffectsSettings.AspectRatio43Enabled = false;
                 GameSessionState.BeginNewGame();
-                GameSessionState.EnterBar(BarActivityAssignment.DefaultHomeBarId);
+                GameSessionState.EnterBar(CityBar.DefaultHomeBarId);
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
                 var bar = Object.FindAnyObjectByType<BarInteriorRoot>();
                 bar.ArrivalPresentation?.Skip();
@@ -173,7 +173,7 @@ namespace BarPromenade.Tests.PlayMode
             Camera camera = null;
             RenderTexture reviewTarget = null, previousTarget = null;
             GameSessionState.BeginNewGame("hangover-counter");
-            GameSessionState.EnterBar("hangover-counter", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+            GameSessionState.EnterBar("hangover-counter");
             try
             {
                 Time.captureDeltaTime = 1f / 30f;
@@ -728,7 +728,7 @@ namespace BarPromenade.Tests.PlayMode
             {
                 devices.Setup();
                 GameSessionState.SetCitySeed(7311);
-                GameSessionState.EnterBar(BarActivityAssignment.DefaultHomeBarId);
+                GameSessionState.EnterBar(CityBar.DefaultHomeBarId);
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
                 var bar = Object.FindAnyObjectByType<BarInteriorRoot>();
                 bar.ArrivalPresentation?.Skip();
@@ -1173,7 +1173,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             GameSessionState.BeginNewGame();
             GameSessionState.SetCitySeed(7311);
-            GameSessionState.EnterBar(BarActivityAssignment.DefaultHomeBarId);
+            GameSessionState.EnterBar(CityBar.DefaultHomeBarId);
             GameSessionState.TryStartGameTimeAt(23 * 60 + 58);
             string folder = Path.Combine(Directory.GetCurrentDirectory(), "Captures", "AlcoholBlackout");
             Directory.CreateDirectory(folder);

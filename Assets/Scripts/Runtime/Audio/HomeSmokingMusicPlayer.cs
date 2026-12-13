@@ -312,6 +312,7 @@ namespace BarPromenade
 
         private void OnDestroy()
         {
+            MusicMix.Unregister(Source);
             StopImmediate();
         }
 
@@ -323,7 +324,7 @@ namespace BarPromenade
             Source.dopplerLevel = 0f;
             Source.priority = 64;
             RefreshPlaybackRate();
-            GameAudioMixer.Route(Source, GameAudioGroup.Music);
+            MusicMix.Register(Source);
         }
 
         private void RefreshPlaybackRate()

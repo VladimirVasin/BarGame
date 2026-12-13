@@ -30,6 +30,7 @@ from player_3d_model_common import hex_to_linear_rgba
 from atlas_kit import PixelCanvas, read_generated_png
 import hand_bowl_grip
 import default_npc_body
+import character_tailoring as cuts
 import default_npc_surfaces as surfaces
 
 VERSION = "3.2.0"
@@ -145,9 +146,14 @@ def atlas(path, verify, face_index=0, hair_id="gray"):
             cheek = math.exp(-((abs(x - 64) - 29) / 18)**2 - ((y - 82) / 17)**2)
             temple = math.exp(-((abs(x - 64) - 44) / 15)**2 - ((y - 54) / 23)**2)
             light = 7 * math.exp(-((x - 54) / 37)**2 - ((y - 45) / 38)**2) + 4 * cheek
-            shade = 8 * temple + 8 * math.exp(-((y - 116) / 12)**2)
+            eye = (39,40,42,40,38,39)[face_index]
+            age = (1., .52, .76, 1.3, .83, .67)[face_index]
+            socket = math.exp(-((abs(x-64)-(64-eye))/14)**2-((y-59)/9)**2)
+            hollow = math.exp(-((abs(x-64)-36)/10)**2-((y-89)/14)**2)
+            light += 5 * math.exp(-((abs(x-64)-24)/14)**2-((y-70)/4)**2)
+            shade = 8 * temple + 8 * math.exp(-((y - 116) / 12)**2) + (9+age*6)*socket + age*11*hollow
             grain = ((x * 17 + y * 7) % 23 == 0) - ((x * 3 + y * 13) % 19 == 0)
-            f.put(x, y, tuple(round(v + edge * (light - shade + grain)) for v in skin) + (255,))
+            f.put(x, y, tuple(round(v + edge * (light - shade + grain + warmth*cheek)) for v,warmth in zip(skin,(7,0,-1))) + (255,))
     for y in ((27,32) if face_index != 3 else (24,29,34)):
         f.line(43,y,84,y-1,(158,126,103,255))
     transit=face_index >= 4
@@ -177,12 +183,16 @@ def atlas(path, verify, face_index=0, hair_id="gray"):
             f.line(cx-6,y-4,cx+10,y-3,(107,82,67,255))
             f.line(cx-14,y+6,cx+11,y+7,(141,109,85,255))
             f.line(cx+sx*14,y+2,cx+sx*20,y+5,(148,115,91,255))
-    f.line(59,61,56,78,(151,113,87,255));f.line(69,61,73,78,(183,149,120,255))
-    f.ellipse(64,80,10,5,(170,126,101,255))
-    f.line(54,81,59,83,(105,75,57,255));f.line(69,83,75,81,(105,75,57,255))
-    f.line(59,77,67,77,(193,155,121,255))
+    bridge, width, tip, lip = ((63,10,80,15),(65,8,82,17),(64,11,79,14),
+                               (63,10,80,17),(64,9,83,16),(65,8,79,14))[face_index]
+    f.line(bridge-4,61,bridge-width+2,tip-2,(148,110,86,255))
+    f.line(bridge+4,61,bridge+width-2,tip-2,(184,150,122,255))
+    f.ellipse(bridge,tip,width,5,(172,127,103,255))
+    for sign in (-1,1):
+        f.line(bridge+sign*width,tip+1,bridge+sign*(width-4),tip+3,(108,75,60,255))
+    f.line(bridge-4,tip-3,bridge+3,tip-3,(193,155,121,255))
     f.line(50,84,46,95,(154,118,94,255));f.line(78,84,82,96,(154,118,94,255))
-    f.line(51,100,65,101 if face_index!=1 else 100,(113,76,58,255));f.line(65,101 if face_index!=1 else 100,80,99 if face_index!=3 else 101,(113,76,58,255))
+    f.line(64-lip,100,65,101 if face_index!=1 else 100,(113,76,58,255));f.line(65,101 if face_index!=1 else 100,64+lip,99 if face_index!=3 else 101,(113,76,58,255))
     f.line(55,104,74,104,(170,117,94,255));f.line(57,111,74,110,(154,120,94,255))
     for y in range(99,124):
         for x in range(26,103):
@@ -201,7 +211,7 @@ def atlas(path, verify, face_index=0, hair_id="gray"):
             for x in range(24,105):
                 edge=84+round(19*math.exp(-((x-64)/23)**2))+(x*7)%3
                 if y>=edge and not (49<x<82 and 97<y<105):
-                    n=(x*7+y*11)%17
+                    n=(x*7+y*11)%13 + round(5*math.cos(.88*x+.27*y))
                     hair.put(x,y,(110+n,103+n,87+n,255))
         for x in range(47,82):
             for y in range(91,96):
@@ -300,7 +310,14 @@ class WorkerBuilder(base.PedestrianBuilder):
         t=max(0,min(1,(z-1.10)/.22));return {"spine":1-t,"chest":t}
 
     def trunk(self,name,rows,color,role="clothing",sides=20):
-        obj=self.add(name,base.make_vertical_shell(rows,sides),"chest",color,role)
+        tailored = name.startswith("CLO_") and name.endswith("Body")
+        if tailored:
+            rows=cuts.stations(rows,(.975,1.076,1.102,1.145,1.179,1.265,1.348))
+        geometry=base.make_vertical_shell(rows,sides)
+        if tailored:
+            ease=.72 if "Shirt" in name else 1.14 if "cardigan" in name else 1.
+            geometry=([cuts.panel(Vector(p),ease) for p in geometry[0]],geometry[1])
+        obj=self.add(name,geometry,"chest",color,role)
         self.weights(obj,[self.trunk_weight(v.co.z+obj.location.z) for v in obj.data.vertices])
         return obj
 
@@ -317,9 +334,18 @@ class WorkerBuilder(base.PedestrianBuilder):
         shoulder_fit = .93 if "Outer_work" in name else .98
         radii = (radii[0] * .15, radii[1] * .64, radii[2] * shoulder_fit, *radii[3:6],
                  radii[6] * (1.045 if padded else .99), radii[7] * .95, radii[8] * 1.025)
-        obj=self.add(name,tube(points,radii,sides,.91),upper,color,role)
+        # Extra stations preserve every original elbow weight and shoulder loop.
+        samples=(0,1,2,2.5,3,3.45,3.75,4,4.45,5,6,6.65,7,7.32,7.57,8)
+        centres=[]; profile=[]
+        for row in samples:
+            k=min(7,int(row)); blend=row-k
+            centres.append(points[k].lerp(points[k+1],blend))
+            profile.append(radii[k]*(1-blend)+radii[k+1]*blend)
+        vertices,faces=tube(centres,profile,sides,.91)
+        cuts.sleeve(vertices,sides,7,.7 if "Shirt" in name else 1.13 if padded else 1.)
+        obj=self.add(name,(vertices,faces),upper,color,role)
         assignments=[]
-        for i in range(len(points)):
+        for i in samples:
             lower_weight=max(0,min(1,(i-3)/2))
             chest_weight=.30 if i==0 else .12 if i==1 else 0
             assignments.extend([{upper:(1-lower_weight)*(1-chest_weight),lower:lower_weight,"chest":chest_weight}]*sides)
@@ -337,7 +363,7 @@ class WorkerBuilder(base.PedestrianBuilder):
             target=matrix@(vertex.co+obj.location)
             amount=(1.,.65,.20)[row]
             target.x=target.x*(1-.35*amount)+sign*.192*(.35*amount)
-            target.z-=.036*amount
+            target.z-=.035*amount+.009*cuts.fade((abs(target.x)-.188)/.068)*(.92 if row==1 else .51)
             vertex.co=matrix.inverted()@target-obj.location
         base.reset_pose(rig);bpy.context.view_layer.update()
         return obj
@@ -390,7 +416,7 @@ class WorkerBuilder(base.PedestrianBuilder):
                 size=1+(HAND_SIZE_SCALE-1)*blend
                 depth=1+(HAND_GIRTH_SCALE-1)*blend
                 return a+(direction*along+across*x+normal*z*depth)*size
-            stations=((-.011,.021,.013),(.013,.031,.018),(.043,.033,.019),(.063,.026,.015))
+            stations=((-.011,.021,.013),(.013,.030,.017),(.043,.034,.019),(.063,.027,.015))
             vertices=[];faces=[];n=10
             for along,width,depth in stations:
                 for j in range(n):
@@ -488,8 +514,8 @@ class WorkerBuilder(base.PedestrianBuilder):
                     normals.append(Vector((point.x/max(.005,rx),(point.y-cy)/max(.005,ry),(z-1.602)/.15)).normalized())
                 else:normals.append(vertex.normal.copy())
             obj.data.normals_split_custom_set_from_vertices(normals)
-        self.trunk("GEO_Neck", ((1.387,.079,.068,-.002), (1.417,.073,.063,-.010),
-                  (1.447,.064,.056,-.016), (1.471,.061,.054,-.020),
+        self.trunk("GEO_Neck", ((1.387,.085,.068,-.002), (1.417,.073,.063,-.010),
+                  (1.447,.061,.055,-.016), (1.471,.061,.054,-.020),
                   (1.50,.055,.054,-.022)), "skin", "body", 16)
         neck=bpy.data.objects["GEO_Neck"]
         self.weights(neck,[{"neck":max(0,min(1,(v.co.z+neck.location.z-1.41)/.05)),"chest":1-max(0,min(1,(v.co.z+neck.location.z-1.41)/.05))} for v in neck.data.vertices])
@@ -502,14 +528,21 @@ class WorkerBuilder(base.PedestrianBuilder):
         for r in range(5):
             t=r/4
             for angle in angles:
-                lower=1.565+.052*abs(math.cos(angle));z=lower+(1.727-lower)*t
+                lower=1.564+.052*abs(math.cos(angle))+.005*math.sin(7*angle+.4);z=lower+(1.727-lower)*t
                 lo,hi=next((lo,hi) for lo,hi in zip(rows,rows[1:]) if lo[0]<=z<=hi[0])
                 s=(z-lo[0])/(hi[0]-lo[0]);rx=lo[1]+(hi[1]-lo[1])*s+.004;ry=lo[2]+(hi[2]-lo[2])*s+.004;cy=lo[3]+(hi[3]-lo[3])*s
-                lock = .0019 * math.sin(5 * angle - t * 1.9) * math.sin(math.pi * t)
+                lock = (.003 * math.sin(6 * angle - t * 1.9) + .001*math.cos(9*angle)) * math.sin(math.pi * t)
                 vertices.append(((rx + lock) * math.sin(angle), cy - (ry + lock) * math.cos(angle), z))
         faces=[(r*19+j,r*19+j+1,(r+1)*19+j+1,(r+1)*19+j) for r in range(4) for j in range(18)]
         self.add("HAIR_Sides",(vertices,faces),"head","hair","hair")
-        self.add("HAIR_Crown",base.make_ellipsoid((0,.015,1.704),(.082,.079,.034),16,5),"head","hair","hair")
+        crown = self.add("HAIR_Crown",base.make_ellipsoid((0,.015,1.704),(.082,.079,.034),20,6),"head","hair","hair")
+        for v in crown.data.vertices:
+            x,y,z = v.co+crown.location
+            a = math.atan2(y-.015,x)
+            sweep = math.sin(7*a+30*(z-1.69))*cuts.fade(math.hypot(x,y-.015)/.058)
+            v.co.z += .003*sweep + .034*x
+            v.co.y -= (.006+.003*sweep)*cuts.fade(-y/.05)
+        crown.data.update()
 
     def trousers(self,outfit=None):
         """Joined legs, crotch and waist; separately covered lower cuffs."""
@@ -521,6 +554,7 @@ class WorkerBuilder(base.PedestrianBuilder):
         sides=16;vertices=[];faces=[];assignments=[];tops={}
         stations=((.255,.096,.053,.061),(.35,.094,.060,.068),(.47,.091,.052,.060),(.55,.089,.059,.067),
                   (.65,.09,.075,.082),(.77,.093,.088,.097),(.865,.094,.090,.100))
+        stations=cuts.stations(stations,(.290,.391,.422,.453,.493,.531,.583,.71,.739))
         for side,sign in (("L",1),("R",-1)):
             start=len(vertices);cy=-.005 if side=="L" else .013
             for z,cx,rx,ry in stations:
@@ -529,8 +563,10 @@ class WorkerBuilder(base.PedestrianBuilder):
                     angle=j*math.tau/sides
                     front = max(0., -math.sin(angle))**7
                     fold = crease * front * math.sin((z - .255) / .045)
-                    vertices.append((sign*cx+rx*factor*leg_fit*math.cos(angle),
-                                     cy+ry*factor*math.sin(angle)-fold,z))
+                    slack=cuts.leg(z,angle,sign,factor)*cuts.fade((z-.255)/.048)
+                    if outfit=="work" and .395<z<.572: slack*=1-front**.25
+                    vertices.append((sign*cx+(rx*factor*leg_fit+slack)*math.cos(angle),
+                                     cy+(ry*factor+slack)*math.sin(angle)-fold,z))
                     knee=max(0,min(1,(z-.43)/.12));hip=max(0,min(1,(z-.77)/.17))
                     assignments.append({"shin."+side:1-knee,"thigh."+side:knee*(1-hip),"pelvis":knee*hip})
             for r in range(len(stations)-1):
@@ -557,7 +593,7 @@ class WorkerBuilder(base.PedestrianBuilder):
         self.weights(obj,assignments)
         for side,sign in (("L",1),("R",-1)):
             cy=-.005 if side=="L" else .013
-            rows=((.11,.096,.045,.055),(.18,.096,.05,.058),(.255,.096,.053,.061))
+            rows=((.11,.096,.045,.055),(.166,.096,.048,.057),(.188,.096,.056,.064),(.210,.096,.051,.057),(.231,.096,.055,.063),(.255,.096,.053,.061))
             geo=base.make_vertical_shell(tuple((z,rx*factor,ry*factor,cy) for z,cx,rx,ry in rows),16)
             geo=([(x+sign*.096,y,z) for x,y,z in geo[0]],geo[1])
             self.add(prefix+"Lower."+side,geo,"shin."+side,color,"body" if skin else "clothing")
@@ -568,11 +604,11 @@ class WorkerBuilder(base.PedestrianBuilder):
         if outfit=="everyday":
             for side,sign in (("L",1),("R",-1)):
                 vertices=[];cy=-.005 if side=="L" else .013
-                for z,cx,rx,ry in stations[3:]:
+                for z,cx,rx,ry in (s for s in stations if s[0]>=.55):
                     for offset in (-.0015,.0015):
-                        vertices.append((sign*cx+offset,cy-ry-.001,z))
+                        vertices.append((sign*cx+offset,cy-ry-cuts.leg(z,-math.pi/2,sign)-.001,z))
                 crease=self.add(prefix+"FrontCrease."+side,
-                    (vertices,[(r*2,r*2+1,r*2+3,r*2+2) for r in range(len(stations[3:])-1)]),
+                    (vertices,[(r*2,r*2+1,r*2+3,r*2+2) for r in range(len(vertices)//2-1)]),
                     "thigh."+side,"seam")
         if outfit=="work":
             for side,sign in (("L",1),("R",-1)):
@@ -662,7 +698,9 @@ class WorkerBuilder(base.PedestrianBuilder):
                 "points_blender":[dict(zip(("x","y","z"),map(float,point))) for point in bottom],
                 "band_m":height-bottom[0].z,"loose":False,"corrective_shape":"",
                 "corrective_angle_degrees":0.,"weight_curve":"sewn_foot_to_shin"})
-            sole=([(xx,yy,(z-.006)*.14) for xx,yy,z in vertices],faces)
+            sole=([(x+(xx-x)*inset,cy+(yy-cy)*inset,z)
+                   for z,inset in ((0.,.982),(.006,1.),(.012,.963),(.018,1.012),(.023,.98))
+                   for xx,yy,_ in vertices[8:16]],faces)
             self.add(prefix+"Sole."+side,sole,"foot."+side,"sole")
             if outfit=="work":
                 self.contact("ANCHOR_WorkSole."+side,"foot."+side,
@@ -673,7 +711,7 @@ class WorkerBuilder(base.PedestrianBuilder):
             for station, half_width in zip(rows[2:], (.020, .026, .028)):
                 z, _, front, _ = station
                 panel.extend(((x-half_width, front-.002, z+.003),
-                              (x, front-.004, z+.005),
+                              (x, front-.006, z+.009),
                               (x+half_width, front-.002, z+.003)))
             faces = [(a, a+1, a+4, a+3) for a in (0, 1, 3, 4)]
             self.add(prefix+"Eyestay."+side, cloth_panel((panel, faces), .0018),
@@ -1035,6 +1073,7 @@ class WorkerBuilder(base.PedestrianBuilder):
         self.result=base.BuildResult(root,rig,collection,material)
         base.PALETTE.update({k:hex_to_linear_rgba(v) for k,v in COLORS.items()})
         self.head()
+        cuts.head_shapes(self.result.parts)
         self.hero_body_source=default_npc_body.copy_hero_anatomy(self,HERO_BODY_SOURCE,ROOT)
         self.hands()
         body_names=[p.obj.name for p in self.result.parts]
@@ -1135,7 +1174,7 @@ def validate(builder,data):
         selected=[i for i in combination if i]
         count=sum(triangles[n] for n in visible_names(result,data,selected))
         if count>max_triangles:max_triangles=count;max_items=selected
-    if max_triangles>8000:raise RuntimeError(f"Visible wardrobe budget exceeded: {max_triangles} {max_items}")
+    if max_triangles>10000:raise RuntimeError(f"Visible wardrobe budget exceeded: {max_triangles} {max_items}")
     return {"outfit_triangle_counts":outfit_triangles,"maximum_visible_triangles":max_triangles,
             "maximum_visible_items":max_items,"unchanged_bind_bones":31,"unique_mesh_data":True,
             "normalized_skin_weights":True,"outward_solid_winding":True,"all_combinations_measured":True,

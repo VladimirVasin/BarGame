@@ -107,6 +107,7 @@ namespace BarPromenade
         }
 
         public static NpcSpeechVoice Instance => instance;
+        internal bool HasForegroundSpeech { get; private set; }
         public bool IsInitialized => initialized;
         public int SourceCount =>
             sources != null ? sources.Length : 0;
@@ -464,6 +465,7 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
+            HasForegroundSpeech = false;
             if (!initialized) return;
             for (int lease = 0; lease < lines.Length; lease++)
             {
@@ -474,11 +476,15 @@ namespace BarPromenade
                 if (leased[lease] && (line.LastFrame != Time.frameCount ||
                     GameTimeScaleRuntime.IsPaused || AudioListener.pause))
                     PauseLine(sources[lease], line);
+                if (leased[lease] && line.Started && !line.Paused && sources[lease].volume >= .10f &&
+                    sources[lease].isPlaying)
+                    HasForegroundSpeech = true;
             }
         }
 
         private void OnDisable()
         {
+            HasForegroundSpeech = false;
             if (!initialized || instance != this) return;
             for (int lease = 0; lease < lines.Length; lease++)
             {

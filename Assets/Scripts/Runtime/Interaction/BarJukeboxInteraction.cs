@@ -146,7 +146,7 @@ namespace BarPromenade
             UseCount++;
             flashRemaining = FlashSeconds;
             RetroAudioService.EnsureInstalled()?.TryPlay(
-                RetroSfxId.UiConfirm,
+                RetroSfxId.JukeboxSwitch,
                 transform.position);
             GameLog.Info(
                 "bar",

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// Private PCM masters, read only when constructing or repairing a clip bank.
+    /// Shared PCM masters for scene setup and clip bank construction.
     /// Each mono WAV packs equal-length takes in variant order. The existing
     /// owners still own their runtime clips, never the imported master.
     /// </summary>
@@ -14,16 +14,25 @@ namespace BarPromenade
         internal static float[] Read(string key, int variant = 0, int count = 1,
             int frames = 0, int rate = RetroSfxLibrary.SampleRate)
         {
-            if (key == null || count < 1 || variant < 0 || variant >= count) return null;
-            AudioClip master = Resources.Load<AudioClip>(Folder + key);
-            if (master == null || master.channels != 1 || master.frequency != rate ||
-                master.loadState != AudioDataLoadState.Loaded || master.samples % count != 0)
-                return null;
-
+            if (variant < 0 || variant >= count) return null;
+            AudioClip master = Master(key, frames, rate, count);
+            if (master == null) return null;
             int length = master.samples / count;
-            if (length <= 0 || (frames != 0 && length != frames)) return null;
             var samples = new float[length];
             return master.GetData(samples, variant * length) ? samples : null;
+        }
+
+        // A scene that normally borrows a single imported clip may play it directly.
+        internal static AudioClip Master(string key, int frames = 0,
+            int rate = RetroSfxLibrary.SampleRate, int count = 1)
+        {
+            if (key == null || count < 1) return null;
+            AudioClip master = Resources.Load<AudioClip>(Folder + key);
+            if (master == null || master.channels != 1 || master.frequency != rate ||
+                master.loadState != AudioDataLoadState.Loaded || master.samples <= 0 ||
+                master.samples % count != 0 || (frames != 0 && master.samples / count != frames))
+                return null;
+            return master;
         }
 
         internal static float[] Shared(RetroSfxDefinition cue, int variant)
@@ -31,6 +40,19 @@ namespace BarPromenade
             // Skip resource lookups for deliberately synthesized cues.
             RetroSfxId id = cue.Id;
             if (!RetroSfxLibrary.IsGroundStep(id) && id is not (
+                RetroSfxId.JacketStep or RetroSfxId.BodyDrop or RetroSfxId.GetUp or
+                RetroSfxId.JukeboxSwitch or RetroSfxId.InventoryOpen or RetroSfxId.ItemStow or
+                RetroSfxId.WrappedPurchase or RetroSfxId.Till or RetroSfxId.LiftGrille or
+                RetroSfxId.LiftWeights or RetroSfxId.LiftSpring or RetroSfxId.WingBeat or RetroSfxId.FurBrush or
+                RetroSfxId.UiMove or RetroSfxId.UiConfirm or RetroSfxId.UiCancel or
+                RetroSfxId.PayphoneKey or RetroSfxId.PawnshopWatchTick or
+                RetroSfxId.PieBite or RetroSfxId.PieBurp or RetroSfxId.TeethBrushScrub or
+                RetroSfxId.ToiletFlush or RetroSfxId.Hiccup or RetroSfxId.HangoverHeartbeat or
+                RetroSfxId.Retch or RetroSfxId.VomitGush or RetroSfxId.VomitSplat or
+                RetroSfxId.BalconyLighterIgnite or RetroSfxId.ColdExhale or RetroSfxId.RunBreath or
+                RetroSfxId.SpadeBite or RetroSfxId.SpadeGlance or RetroSfxId.SpadeToss or
+                RetroSfxId.RopeCreak or RetroSfxId.CoffinSettle or RetroSfxId.StoneTamp or
+                RetroSfxId.RainOnCanvas or RetroSfxId.RainOnSheet or RetroSfxId.RainOnStone or
                 RetroSfxId.MapOpen or RetroSfxId.Payment or RetroSfxId.Door or RetroSfxId.DoorCreak or
                 RetroSfxId.Pour or RetroSfxId.Clink or RetroSfxId.Shake or RetroSfxId.ShotSwap or
                 RetroSfxId.DrinkGulp or RetroSfxId.HangoverDrySwallow or RetroSfxId.VomitCough or
@@ -51,10 +73,13 @@ namespace BarPromenade
 
         // Bake the texture into one owned voice, retaining the motor harmonics
         // or the seeded hearth transients without another source or timer.
-        internal static void Blend(float[] samples, string key, float weight, int rate = RetroSfxLibrary.SampleRate)
+        internal static void Blend(float[] samples, string key, float weight,
+            int rate = RetroSfxLibrary.SampleRate, int variant = 0, int count = 1) =>
+            Blend(samples, Read(key, variant, count, samples.Length, rate), weight);
+
+        internal static void Blend(float[] samples, float[] take, float weight)
         {
-            float[] take = Read(key, frames: samples.Length, rate: rate);
-            if (take == null) return;
+            if (take == null || samples.Length != take.Length) return;
             for (int i = 0; i < samples.Length; i++)
                 samples[i] += (take[i] - samples[i]) * weight;
         }

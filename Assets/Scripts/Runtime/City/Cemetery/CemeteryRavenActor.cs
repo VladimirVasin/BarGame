@@ -49,6 +49,7 @@ namespace BarPromenade
         private CemeteryRavenFlightModel flight;
         private double flightElapsedSeconds;
         private bool flightDone;
+        private int wingPhrase;
         private bool perched;
         private bool hasHeadTarget;
         private Vector3 headTargetPoint;
@@ -156,14 +157,32 @@ namespace BarPromenade
             }
 
             flight = flightModel;
+            wingPhrase = -1;
             flightElapsedSeconds = 0d;
             flightDone = false;
             perched = false;
             SetVisible(true);
             if (IsInitialized)
             {
-                ApplyFlightSample(flight.Evaluate(0d));
+                var first = flight.Evaluate(0d);
+                ApplyFlightSample(first);
+                SoundFlight(first);
             }
+        }
+
+        private void SoundFlight(CemeteryRavenFlightSample sample)
+        {
+            // One recording covers four strokes. Use the pose clock so skipped frames
+            // never queue missed beats. The final braking stroke has its own onset.
+            bool landing = sample.Phase is CemeteryRavenFlightPhase.Flare or CemeteryRavenFlightPhase.Settle;
+            if (sample.Done) return;
+            int phrase = landing ? int.MaxValue : Mathf.FloorToInt(sample.FlapPhaseRadians / (8f * Mathf.PI));
+            if (phrase == wingPhrase) return;
+            wingPhrase = phrase;
+            var listener = WorldSoundListener.Active;
+            if (listener == null || (listener.Ear - sample.Position).sqrMagnitude > 16f * 16f) return;
+            float gain = landing ? .84f : sample.Phase == CemeteryRavenFlightPhase.Hop ? 1f : .42f;
+            RetroAudio.PlayAt(RetroSfxId.WingBeat, sample.Position, gain);
         }
 
         /// <summary>Renderer visibility across every binding — the
@@ -216,6 +235,7 @@ namespace BarPromenade
                 CemeteryRavenFlightSample sample =
                     flight.Evaluate(flightElapsedSeconds);
                 ApplyFlightSample(sample);
+                if (deltaTime > 0f) SoundFlight(sample);
                 if (sample.Done && !flightDone)
                 {
                     flightDone = true;

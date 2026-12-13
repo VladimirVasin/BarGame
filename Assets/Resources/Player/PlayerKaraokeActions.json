@@ -1,7 +1,7 @@
 {
   "generator": "player_karaoke_v1",
   "rig": "HeroV2",
-  "bone_count": 43,
+  "bone_count": 67,
   "fps": 24,
   "root_motion": false,
   "animation_events": 0,

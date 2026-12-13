@@ -196,6 +196,33 @@ namespace BarPromenade.Tests.PlayMode
                     actor.GetComponent<NpcWardrobe>().ApplyOutfit("everyday");
                     actor.Apply(VillageResidentAction.Idle, .3f);
                 }
+                foreach (var actor in actors)
+                {
+                    var appearance = actor.GetComponent<DefaultNpcAppearance>();
+                    string savedFace = appearance.CurrentFaceId;
+                    var headParts = actor.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                        .Where(skin => skin.name == "GEO_Head" || skin.name == "GEO_FaceSurface").ToArray();
+                    Assert.That(headParts.Length, Is.EqualTo(2));
+                    var contours = new HashSet<Vector2>();
+                    foreach (var face in appearance.Faces)
+                    {
+                        appearance.ApplyFace(face.Id);
+                        Vector2 Shape(SkinnedMeshRenderer skin)
+                        {
+                            float Weight(string key)
+                            {
+                                int index = CharacterJointDeformation.FindShape(skin.sharedMesh, key);
+                                Assert.That(index, Is.GreaterThanOrEqualTo(0), skin.name + " " + key);
+                                return skin.GetBlendShapeWeight(index);
+                            }
+                            return new Vector2(Weight(DefaultNpcAppearance.AngularShape), Weight(DefaultNpcAppearance.FullShape));
+                        }
+                        Vector2 weights = Shape(headParts[0]);
+                        Assert.That(Shape(headParts[1]), Is.EqualTo(weights));
+                        Assert.That(contours.Add(weights), Is.True, face.Id);
+                    }
+                    appearance.ApplyFace(savedFace);
+                }
                 foreach (Transform part in heroParts) part.gameObject.layer = 31;
                 heroRoot.SetPositionAndRotation(stage.transform.position + Vector3.right * 1.12f, Quaternion.identity);
                 hero.SetMotion(PlayerMotionSample.Stationary);
@@ -206,6 +233,8 @@ namespace BarPromenade.Tests.PlayMode
 
                 yield return AdvanceDefaultNpcSkinningFrame(actors);
                 Frame(stage.transform.position + new Vector3(.35f, .92f, 0f), new Vector3(0f, .18f, 2.9f), 43f, "01-day-hero");
+                Frame(stage.transform.position + new Vector3(.35f, .92f, 0f), new Vector3(.32f, .18f, -2.9f), 43f, "01-back");
+                Frame(heroRoot.position + Vector3.up * 1.21f, new Vector3(.49f, .18f, -1.23f), 43f, "01-canvas");
                 Frame(stage.transform.position + Vector3.up * 1.57f, new Vector3(.16f, .10f, 1.5f), 36f, "02-faces");
                 for (int i = 0; i < actors.Length; i++)
                 {
@@ -226,10 +255,23 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(remaining.Contains(item), Is.False, $"Preview {item.Id} must be visible.");
                     }
                     wardrobe.ApplyOutfit("work");
+                    var body = actor.GetComponent<DefaultNpcBodyShape>();
+                    body.Apply(169, 1f, 1f);
                     actor.gameObject.SetActive(false);
                     actor.gameObject.SetActive(true);
                     actor.Apply(VillageResidentAction.Reach, actor.ClipLength(VillageResidentAction.Reach) * .37f);
                     DefaultNpcAssertVisibleGrips(actor);
+                    int broadened = 0;
+                    foreach (var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        int index = CharacterJointDeformation.FindShape(skin.sharedMesh, DefaultNpcBodyShape.BroadShapeName);
+                        if (index < 0 || !skin.enabled) continue;
+                        Assert.That(skin.GetBlendShapeWeight(index), Is.EqualTo(100f), skin.name);
+                        broadened++;
+                    }
+                    Assert.That(broadened, Is.Positive, prefix);
+                    yield return AdvanceDefaultNpcSkinningFrame(actor);
+                    Frame(actor.transform.position + Vector3.up * .95f, new Vector3(.7f, .2f, 2.5f), 44f, prefix + "-broad");
 
                     IEnumerator Outfit(IReadOnlyList<string> items, string name)
                     {
@@ -243,10 +285,16 @@ namespace BarPromenade.Tests.PlayMode
                         var visible = wardrobe.Items.Where(item => wardrobe.IsEquipped(item.Id))
                             .SelectMany(item => item.Parts).Where(part => part.Renderer.enabled).Select(part => part.Renderer).ToArray();
                         Assert.That(visible.All(renderer => renderer.sharedMaterial.IsKeywordEnabled("_NORMALMAP")), Is.True);
-                        Assert.That(DefaultNpcVisibleTriangles(actor.GetComponentsInChildren<Renderer>(true)), Is.InRange(1, 8000));
+                        Assert.That(DefaultNpcVisibleTriangles(actor.GetComponentsInChildren<Renderer>(true)), Is.InRange(1, 10000));
                         remaining.RemoveWhere(item => item.Parts.Any(part => visible.Contains(part.Renderer)));
                         Frame(actor.transform.position + Vector3.up * .88f, new Vector3(i == 0 ? -.8f : .8f, .2f, 2.5f),
                             44f, prefix + "-" + name);
+                        if (i == 1 && (name == "everyday" || name == "work" || name == "warm"))
+                        {
+                            AssertDefaultNpcHairMotion(actor, visible, name, () =>
+                                Frame(actor.Head.position - Vector3.up * .14f, new Vector3(.45f, .08f, -.85f),
+                                    39f, prefix + "-" + name + "-hair"));
+                        }
                     }
                 }
                 foreach (var actor in actors)
@@ -272,6 +320,7 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 yield return AdvanceDefaultNpcSkinningFrame(actors);
                 Frame(stage.transform.position + Vector3.up * .95f, new Vector3(.12f, .28f, 2.85f), 47f, "03-city-evening");
+                yield return MeasureWardrobeCrowd(camera, stage.transform);
             }
             finally
             {
@@ -294,6 +343,106 @@ namespace BarPromenade.Tests.PlayMode
                 camera.fieldOfView = fov;
                 CaptureCurrentCamera(camera, folder, name);
             }
+        }
+
+        // Repeat the same walk phases and combinations on the actual City camera.
+        // Keep capture, loading, allocations for the sample array and shader warmup out of the interval.
+        private static IEnumerator MeasureWardrobeCrowd(Camera camera, Transform stage)
+        {
+            var cast = new VillageResidentPresentation[18];
+            var assignments = DefaultNpcPopulation.GetAssignments()
+                .Where(person => person.Posture != ResidentPosture.Authored).ToArray();
+            Assert.That(assignments.Select(person => person.Posture).Distinct().Count(), Is.EqualTo(5));
+            string[] presets = { "work", "everyday", "warm" };
+            int triangles = 0;
+            try
+            {
+                for (int i = 0; i < cast.Length; i++)
+                {
+                    var actor = cast[i] = DefaultNpcFactory.Create(stage, DefaultNpcCatalog.AdultModelIds[i % 2]);
+                    var selection = assignments.Where(person => person.ModelId == DefaultNpcCatalog.AdultModelIds[i % 2])
+                        .Skip(i / 2).First();
+                    DefaultNpcPopulation.Apply(actor, selection);
+                    Assert.That(actor.Posture, Is.EqualTo(selection.Posture));
+                    actor.Apply(VillageResidentAction.Idle, .25f);
+                    Quaternion head = actor.Head.rotation;
+                    actor.Apply(VillageResidentAction.Idle, 1.63f);
+                    Assert.That(Quaternion.Angle(actor.Head.rotation, head), Is.GreaterThan(.01f));
+                    actor.Apply(VillageResidentAction.Idle, .25f);
+                    Assert.That(Quaternion.Angle(actor.Head.rotation, head), Is.LessThan(.1f), "Absolute sample drift");
+                    actor.transform.localPosition = new Vector3((i % 6 - 2.5f) * .73f, 0f, 1f + i / 6 * .87f);
+                    float yaw = Vector3.SignedAngle(DefaultNpcFacing(actor), Vector3.forward, Vector3.up);
+                    actor.ModelRoot.rotation = Quaternion.AngleAxis(yaw, Vector3.up) * actor.ModelRoot.rotation;
+                    actor.GetComponent<NpcWardrobe>().ApplyOutfit(presets[i % presets.Length]);
+                    actor.GetComponent<DefaultNpcBodyShape>().Apply(170, i / 6 * .5f, i % 5 * .25f);
+                    triangles += DefaultNpcVisibleTriangles(actor.GetComponentsInChildren<Renderer>());
+                }
+                camera.transform.SetPositionAndRotation(stage.position + new Vector3(0, 1.95f, 6.3f),
+                    Quaternion.LookRotation(new Vector3(0, -.23f, -1f)));
+                camera.fieldOfView = 50f;
+                var times = new double[90];
+                for (int frame = -30; frame < times.Length; frame++)
+                {
+                    double start = Time.realtimeSinceStartupAsDouble;
+                    for (int i = 0; i < cast.Length; i++)
+                        cast[i].Apply(VillageResidentAction.Walk, (frame + 30 + i * 7) % 60 / 60f);
+                    yield return null;
+                    if (frame >= 0) times[frame] = (Time.realtimeSinceStartupAsDouble - start) * 1000;
+                }
+                Array.Sort(times);
+                Debug.Log($"Wardrobe crowd {camera.pixelWidth}x{camera.pixelHeight} {SystemInfo.graphicsDeviceType} " +
+                          $"triangles={triangles} median={times[45]:F2}ms p95={times[85]:F2}ms");
+                CaptureCurrentCamera(camera, "DefaultNpcDetail", "06-crowd");
+            }
+            finally
+            {
+                foreach (var actor in cast)
+                    if (actor != null) NpcFootstepSources.Unregister(actor.transform);
+            }
+        }
+
+        private static void AssertDefaultNpcHairMotion(VillageResidentPresentation actor, Renderer[] visible,
+            string outfit, Action capture)
+        {
+            var hair = actor.GetComponent<DefaultNpcHairMotion>();
+            Assert.That(hair, Is.Not.Null);
+            SkinnedMeshRenderer length = visible.OfType<SkinnedMeshRenderer>()
+                .Single(skin => CharacterJointDeformation.FindShape(skin.sharedMesh, "HairFlowLeft") >= 0);
+            int left = CharacterJointDeformation.FindShape(length.sharedMesh, "HairFlowLeft");
+            int right = CharacterJointDeformation.FindShape(length.sharedMesh, "HairFlowRight");
+            int lift = CharacterJointDeformation.FindShape(length.sharedMesh, "HairFlowLift");
+            float Swing() => length.GetBlendShapeWeight(left) + length.GetBlendShapeWeight(right);
+            void AssertAtRest()
+            {
+                Assert.That(Swing(), Is.Zero);
+                Assert.That(length.GetBlendShapeWeight(lift), Is.Zero);
+            }
+            var gust = new WindSample(90f, 1f);
+            hair.ApplyMotion(1f / 60f, 2f, default);
+            AssertAtRest();
+            for (int frame = 0; frame < 30; frame++) hair.ApplyMotion(1f / 60f, 2f, gust);
+            float near = Swing();
+            Assert.That(near, Is.InRange(30f, 100f), outfit);
+            capture();
+            hair.ApplyMotion(1f / 60f, 14f, gust);
+            Assert.That(Swing(), Is.InRange(1f, near * .5f));
+            hair.ApplyMotion(1f / 60f, 18f, gust);
+            AssertAtRest();
+            hair.ApplyMotion(1f / 60f, 2f, default);
+            Quaternion head = actor.Head.rotation;
+            try
+            {
+                actor.Head.rotation = Quaternion.AngleAxis(20f, Vector3.up) * head;
+                hair.ApplyMotion(1f / 60f, 2f, default);
+                Assert.That(Swing(), Is.GreaterThan(.1f), "Turning in place must move the loose ends.");
+            }
+            finally
+            {
+                actor.Head.rotation = head;
+                hair.enabled = false;
+                hair.enabled = true;
+            }
+            AssertAtRest();
         }
 
         private static void AssertDefaultNpcHeadFit(VillageResidentPresentation actor)
@@ -322,7 +471,7 @@ namespace BarPromenade.Tests.PlayMode
             const string barId = "default-npc-detail";
             GameSessionState.BeginNewGame(barId);
             BarTestTime.StartFullAttendance(barId);
-            GameSessionState.EnterBar(barId, BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+            GameSessionState.EnterBar(barId);
             yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior, LoadSceneMode.Single);
             BarInteriorRoot bar = Object.FindAnyObjectByType<BarInteriorRoot>();
             Assert.That(bar != null && bar.IsInitialized && bar.Bartender != null, Is.True);
@@ -498,7 +647,7 @@ namespace BarPromenade.Tests.PlayMode
             NpcWardrobe wardrobe = null;
             DefaultNpcBodyShape body = null;
             int previousHeight = 0;
-            float previousBuild = .5f;
+            float previousBuild = .5f, previousBreadth = 0f;
             string previousGloves = null;
             SkinnedMeshRenderer[] captureSkins = Array.Empty<SkinnedMeshRenderer>();
             bool[] previousMatrixRecalculation = Array.Empty<bool>();
@@ -526,6 +675,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(body, Is.Not.Null);
                 previousHeight = body.HeightCm;
                 previousBuild = body.Build;
+                previousBreadth = body.Breadth;
                 previousGloves = wardrobe.GetEquippedItem("gloves");
                 NpcHandPose handPose = driver.GetComponent<NpcHandPose>();
                 Assert.That(handPose, Is.Not.Null, "The catalog model owns its authored hand shapes.");
@@ -642,7 +792,7 @@ namespace BarPromenade.Tests.PlayMode
             finally
             {
                 if (wardrobe != null) wardrobe.SetSlot("gloves", previousGloves);
-                if (body != null && previousHeight > 0) body.Apply(previousHeight, previousBuild);
+                if (body != null && previousHeight > 0) body.Apply(previousHeight, previousBuild, previousBreadth);
                 for (int i = 0; i < captureSkins.Length; i++)
                     if (captureSkins[i] != null) captureSkins[i].forceMatrixRecalculationPerRender = previousMatrixRecalculation[i];
                 pause?.Dispose();
@@ -1246,7 +1396,7 @@ namespace BarPromenade.Tests.PlayMode
                 string modelId = string.IsNullOrEmpty(appearance.AppearanceKey) ? DefaultNpcCatalog.OrdinaryWorker :
                     DefaultNpcPopulation.GetAssignment(appearance.AppearanceKey).ModelId;
                 int triangles = DefaultNpcVisibleTriangles(actor.GetComponentsInChildren<Renderer>(true));
-                Assert.That(triangles, Is.InRange(1, 8000), name + " worn triangles");
+                Assert.That(triangles, Is.InRange(1, 10000), name + " worn triangles");
                 report.actors.Add(new DefaultNpcWardrobeSnapshot
                 {
                     frame = name, actor = actor.name, outfit = wardrobe.CurrentOutfitId,

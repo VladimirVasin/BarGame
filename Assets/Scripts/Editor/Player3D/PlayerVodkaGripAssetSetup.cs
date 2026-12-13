@@ -28,8 +28,10 @@ namespace BarPromenade.Editor
                 importer.SaveAndReimport();
             }
             GameObject authored = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Player/Player3DV2.prefab");
-            if (authored == null || prefab == null) throw new InvalidOperationException("Bottle grip requires its original hero and authored hand bank.");
+            // The packaged hand may still use a catalog mesh from the previous
+            // skeleton. Pair the canonical mesh and bone order from the same import.
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(Player3DV2AssetSetup.ModelPath);
+            if (authored == null || model == null) throw new InvalidOperationException("Bottle grip requires its original hero and authored hand bank.");
             var donors = authored.GetComponentsInChildren<SkinnedMeshRenderer>(true).ToDictionary(r => r.name);
             Vector3 centre = Marker(donors, "Centre");
             Vector3 axis = (Marker(donors, "Axis") - centre).normalized;
@@ -37,12 +39,10 @@ namespace BarPromenade.Editor
             Vector3 thumbBase = Marker(donors, "ThumbBase"), thumbTip = Marker(donors, "ThumbTip");
             var entries = new List<PlayerVodkaGripCatalog.Entry>(6);
             if (!AssetDatabase.IsValidFolder(MeshFolder)) AssetDatabase.CreateFolder("Assets/Player3D/V2/Models", "VodkaGrip");
-            foreach (SkinnedMeshRenderer renderer in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            foreach (SkinnedMeshRenderer renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (!donors.TryGetValue(renderer.name, out SkinnedMeshRenderer donor)) continue;
-                // Rebuild an existing extension from its canonical source.
                 Mesh source = renderer.sharedMesh;
-                if (PlayerVodkaGripCatalog.TryGetEntry(source, out PlayerVodkaGripCatalog.Entry previous)) source = previous.Source;
                 Mesh target = UnityEngine.Object.Instantiate(source);
                 target.name = renderer.name;
                 int shape = CharacterJointDeformation.FindShape(donor.sharedMesh, "BottleGrip");
@@ -72,7 +72,18 @@ namespace BarPromenade.Editor
                 string path = MeshFolder + "/" + renderer.name + ".asset";
                 Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
                 if (existing == null) { AssetDatabase.CreateAsset(target, path); existing = target; }
-                else { EditorUtility.CopySerialized(target, existing); UnityEngine.Object.DestroyImmediate(target); EditorUtility.SetDirty(existing); }
+                else
+                {
+                    // CopySerialized alone can leave the previous skinning buffers alive
+                    // when the source palm changed topology during this editor session.
+                    existing.Clear(keepVertexLayout: false);
+                    EditorUtility.CopySerialized(target, existing);
+                    UnityEngine.Object.DestroyImmediate(target);
+                    existing.UploadMeshData(markNoLongerReadable: false);
+                    EditorUtility.SetDirty(existing);
+                }
+                if (existing.vertexCount != source.vertexCount || existing.blendShapeCount != source.blendShapeCount + 1)
+                    throw new InvalidOperationException("Bottle grip mesh lost its source layout or shapes: " + path);
                 if (existing.name != Path.GetFileNameWithoutExtension(path))
                     throw new InvalidOperationException("Bottle grip main asset name must match its filename: " + path);
                 int[] palmPlane = Array.Empty<int>(), thumbBaseRing = Array.Empty<int>(), thumbTipRing = Array.Empty<int>();

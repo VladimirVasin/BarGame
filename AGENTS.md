@@ -68,11 +68,11 @@ required parity/coverage need explicit requests.
   `Assets/Scripts/Runtime/` owns gameplay, `Assets/Scripts/Editor/` owns
   authoring tools, and `Assets/Tests/{EditMode,PlayMode}/` owns verification
   over the shared `Assets/Tests/Infrastructure/` support assembly.
-- Deterministic art and model generators live in `tools/` and are run through
-  Blender/Python, not Unity.
+- Deterministic art/model generators in `tools/` run via Blender/Python, not Unity.
 
 ## Unity rules
 
+- When useful, suggest finding and adding free Unity Asset Store solutions.
 - Scripted cameras time expressive FOV/Dutch/horizon rolls to the action.
   Author and review lens, roll, framing and character contacts together.
 - Do not edit or commit `Library`, `Temp`, `Logs`, `UserSettings`, generated IDE files, or build output.

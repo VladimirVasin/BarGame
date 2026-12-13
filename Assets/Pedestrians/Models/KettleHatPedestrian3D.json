@@ -703,7 +703,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "kettle_hat_walker_v1",
   "display_name": "Kettle Hat Walker",
   "seed": 305521,
@@ -767,7 +767,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "e65c17184b12a640c880b6efb52540bb43af717ebfadf923aea6b28220adb7b0",
+  "build_signature": "aa3e22c471ce0c5847defee191136264a16e314db5830aae02397bce84520814",
   "bones": [
     {
       "name": "root",

@@ -11,7 +11,7 @@
   "anatomical_left_axis": "+X",
   "object_count": 91,
   "mesh_count": 71,
-  "triangle_count": 9784,
+  "triangle_count": 11636,
   "action_count": 55,
   "socket_count": 6,
   "bounds_min": [
@@ -22,7 +22,7 @@
   "bounds_max": [
     0.777429,
     0.156,
-    1.751787
+    1.752681
   ],
   "sprite_parts": [
     "Body",
@@ -60,6 +60,30 @@
     "HairRight.01",
     "HairRight.02",
     "HairRight.Tip",
+    "HairBack.L.00",
+    "HairBack.L.01",
+    "HairBack.L.02",
+    "HairBack.L.Tip",
+    "HairBack.R.00",
+    "HairBack.R.01",
+    "HairBack.R.02",
+    "HairBack.R.Tip",
+    "HairLeft.Rear.00",
+    "HairLeft.Rear.01",
+    "HairLeft.Rear.02",
+    "HairLeft.Rear.Tip",
+    "HairRight.Rear.00",
+    "HairRight.Rear.01",
+    "HairRight.Rear.02",
+    "HairRight.Rear.Tip",
+    "HairLeft.Fore.00",
+    "HairLeft.Fore.01",
+    "HairLeft.Fore.02",
+    "HairLeft.Fore.Tip",
+    "HairRight.Fore.00",
+    "HairRight.Fore.01",
+    "HairRight.Fore.02",
+    "HairRight.Fore.Tip",
     "clavicle.L",
     "upper_arm.L",
     "forearm.L",
@@ -1142,8 +1166,8 @@
       "sprite_part": "LeftLowerLeg",
       "side": "Left",
       "material": "MAT_JeansAtlas",
-      "vertices": 127,
-      "triangles": 246,
+      "vertices": 143,
+      "triangles": 278,
       "default_visible": true,
       "wardrobe_slot": "boots",
       "body_coverage_region": ""
@@ -1155,8 +1179,8 @@
       "sprite_part": "RightLowerLeg",
       "side": "Right",
       "material": "MAT_JeansAtlas",
-      "vertices": 127,
-      "triangles": 246,
+      "vertices": 143,
+      "triangles": 278,
       "default_visible": true,
       "wardrobe_slot": "boots",
       "body_coverage_region": ""
@@ -1168,8 +1192,8 @@
       "sprite_part": "LeftLowerLeg",
       "side": "Left",
       "material": "MAT_BootSole",
-      "vertices": 48,
-      "triangles": 92,
+      "vertices": 96,
+      "triangles": 188,
       "default_visible": true,
       "wardrobe_slot": "boots",
       "body_coverage_region": ""
@@ -1181,8 +1205,8 @@
       "sprite_part": "RightLowerLeg",
       "side": "Right",
       "material": "MAT_BootSole",
-      "vertices": 48,
-      "triangles": 92,
+      "vertices": 96,
+      "triangles": 188,
       "default_visible": true,
       "wardrobe_slot": "boots",
       "body_coverage_region": ""
@@ -1194,8 +1218,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_JacketAtlas",
-      "vertices": 634,
-      "triangles": 1272,
+      "vertices": 934,
+      "triangles": 1872,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1207,8 +1231,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_JacketEdge",
-      "vertices": 52,
-      "triangles": 92,
+      "vertices": 84,
+      "triangles": 156,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1246,8 +1270,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_JacketEdge",
-      "vertices": 12,
-      "triangles": 20,
+      "vertices": 22,
+      "triangles": 36,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1259,8 +1283,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_JacketEdge",
-      "vertices": 12,
-      "triangles": 20,
+      "vertices": 22,
+      "triangles": 36,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1272,8 +1296,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_JacketEdge",
-      "vertices": 12,
-      "triangles": 20,
+      "vertices": 22,
+      "triangles": 36,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1285,8 +1309,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_JacketEdge",
-      "vertices": 12,
-      "triangles": 20,
+      "vertices": 22,
+      "triangles": 36,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1298,8 +1322,8 @@
       "sprite_part": "LeftLowerArm",
       "side": "Left",
       "material": "MAT_JacketAtlas",
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 144,
+      "triangles": 284,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1311,8 +1335,8 @@
       "sprite_part": "RightLowerArm",
       "side": "Right",
       "material": "MAT_JacketAtlas",
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 144,
+      "triangles": 284,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1324,8 +1348,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_JacketDark",
-      "vertices": 52,
-      "triangles": 100,
+      "vertices": 76,
+      "triangles": 148,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1337,8 +1361,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_JacketEdge",
-      "vertices": 52,
-      "triangles": 100,
+      "vertices": 76,
+      "triangles": 148,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1402,8 +1426,8 @@
       "sprite_part": "LeftUpperArm",
       "side": "Left",
       "material": "MAT_JacketAtlas",
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 144,
+      "triangles": 284,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1415,8 +1439,8 @@
       "sprite_part": "RightUpperArm",
       "side": "Right",
       "material": "MAT_JacketAtlas",
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 144,
+      "triangles": 284,
       "default_visible": true,
       "wardrobe_slot": "jacket",
       "body_coverage_region": ""
@@ -1454,8 +1478,8 @@
       "sprite_part": "LeftLowerLeg",
       "side": "Left",
       "material": "MAT_JeansAtlas",
-      "vertices": 72,
-      "triangles": 140,
+      "vertices": 144,
+      "triangles": 284,
       "default_visible": true,
       "wardrobe_slot": "trousers",
       "body_coverage_region": ""
@@ -1467,8 +1491,8 @@
       "sprite_part": "RightLowerLeg",
       "side": "Right",
       "material": "MAT_JeansAtlas",
-      "vertices": 72,
-      "triangles": 140,
+      "vertices": 144,
+      "triangles": 284,
       "default_visible": true,
       "wardrobe_slot": "trousers",
       "body_coverage_region": ""
@@ -1480,8 +1504,8 @@
       "sprite_part": "LeftUpperLeg",
       "side": "Left",
       "material": "MAT_JeansAtlas",
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 144,
+      "triangles": 284,
       "default_visible": true,
       "wardrobe_slot": "trousers",
       "body_coverage_region": ""
@@ -1493,8 +1517,8 @@
       "sprite_part": "RightUpperLeg",
       "side": "Right",
       "material": "MAT_JeansAtlas",
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 144,
+      "triangles": 284,
       "default_visible": true,
       "wardrobe_slot": "trousers",
       "body_coverage_region": ""
@@ -1506,8 +1530,8 @@
       "sprite_part": "Body",
       "side": "Left",
       "material": "MAT_SkinShadow",
-      "vertices": 14,
-      "triangles": 24,
+      "vertices": 34,
+      "triangles": 64,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1519,8 +1543,8 @@
       "sprite_part": "Body",
       "side": "Right",
       "material": "MAT_SkinShadow",
-      "vertices": 14,
-      "triangles": 24,
+      "vertices": 34,
+      "triangles": 64,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1532,8 +1556,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_FaceAtlas",
-      "vertices": 240,
-      "triangles": 420,
+      "vertices": 285,
+      "triangles": 504,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1675,8 +1699,8 @@
       "sprite_part": "LeftLowerArm",
       "side": "Left",
       "material": "MAT_Skin",
-      "vertices": 50,
-      "triangles": 96,
+      "vertices": 30,
+      "triangles": 56,
       "default_visible": false,
       "wardrobe_slot": "",
       "body_coverage_region": "jacket"
@@ -1688,8 +1712,8 @@
       "sprite_part": "RightLowerArm",
       "side": "Right",
       "material": "MAT_Skin",
-      "vertices": 50,
-      "triangles": 96,
+      "vertices": 30,
+      "triangles": 56,
       "default_visible": false,
       "wardrobe_slot": "",
       "body_coverage_region": "jacket"
@@ -1701,8 +1725,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_Hair",
-      "vertices": 32,
-      "triangles": 60,
+      "vertices": 60,
+      "triangles": 104,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1714,8 +1738,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_Hair",
-      "vertices": 140,
-      "triangles": 276,
+      "vertices": 180,
+      "triangles": 336,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1740,8 +1764,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_Hair",
-      "vertices": 72,
-      "triangles": 140,
+      "vertices": 60,
+      "triangles": 112,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1753,8 +1777,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_Hair",
-      "vertices": 72,
-      "triangles": 140,
+      "vertices": 60,
+      "triangles": 112,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1766,8 +1790,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_Hair",
-      "vertices": 182,
-      "triangles": 360,
+      "vertices": 180,
+      "triangles": 336,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1779,8 +1803,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_Hair",
-      "vertices": 250,
-      "triangles": 496,
+      "vertices": 130,
+      "triangles": 256,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -1792,8 +1816,8 @@
       "sprite_part": "Body",
       "side": "Center",
       "material": "MAT_Hair",
-      "vertices": 182,
-      "triangles": 360,
+      "vertices": 180,
+      "triangles": 336,
       "default_visible": true,
       "wardrobe_slot": "",
       "body_coverage_region": ""
@@ -2013,8 +2037,8 @@
       "sprite_part": "LeftUpperArm",
       "side": "Left",
       "material": "MAT_Skin",
-      "vertices": 50,
-      "triangles": 96,
+      "vertices": 30,
+      "triangles": 56,
       "default_visible": false,
       "wardrobe_slot": "",
       "body_coverage_region": "jacket"
@@ -2026,8 +2050,8 @@
       "sprite_part": "RightUpperArm",
       "side": "Right",
       "material": "MAT_Skin",
-      "vertices": 50,
-      "triangles": 96,
+      "vertices": 30,
+      "triangles": 56,
       "default_visible": false,
       "wardrobe_slot": "",
       "body_coverage_region": "jacket"
@@ -2068,7 +2092,7 @@
         ]
       }
     ],
-    "shape_signature": "da903b4a4da9fa91aca61a95697407c66def4b776cd8cd7b09b6a752673e3c1d",
+    "shape_signature": "ded18d2bfc2b34cc160997ca856c5c02983ea60868aefeea3c1296df4101c821",
     "variants": [
       {
         "shape_name": "WineBowlGrip",
@@ -2105,7 +2129,7 @@
             ]
           }
         ],
-        "shape_signature": "e6c4850ec64be4c9c7c4459e4222c776e7ff5cda12d87314fc082167c1c97270"
+        "shape_signature": "af81d6cfbed18363fd84faa328a24c0eb0876fbc37db96488d48ec751cf1aa23"
       },
       {
         "shape_name": "SnifterBowlGrip",
@@ -2142,7 +2166,7 @@
             ]
           }
         ],
-        "shape_signature": "6efa0dda17fae64ec9d5bb400cd8fb54e1771ac6998550ea5e459bb1686ea5bf"
+        "shape_signature": "0acc9abbd9a4ded99e053d90cc211ae2e1dd280ad1d21de48ca5e57544807742"
       }
     ],
     "gestures": {
@@ -2215,12 +2239,12 @@
         95.0,
         70.0
       ],
-      "shape_signature": "0962f5813d014dc3862873236c11ed782191003dede3d895397334117800240d",
+      "shape_signature": "98cf677634fa38746ca1450776590f215b059843ced5817784c40f165d1f97a5",
       "authoring_sha256": "d54e79df56210e919437cfb49d6ab67800ec622760129145c357372bee38375b",
       "validation": {
-        "contact_other_surface_clearance_m": 0.00465339,
+        "contact_other_surface_clearance_m": 0.00421299,
         "limiting_renderer": "GEO_Finger1.R",
-        "index_only_travel_m": 0.02824064,
+        "index_only_travel_m": 0.02821268,
         "maximum_arc_interpolation_error_m": 3.6896e-05,
         "maximum_link_length_error_m": 5.1e-08,
         "minimum_index_contact_plane_clearance_m": 0.0,
@@ -2264,13 +2288,13 @@
         "GEO_Thumb.L": 0.018556,
         "GEO_Finger0.L": 0.004848,
         "GEO_Finger1.L": 0.016489,
-        "GEO_Finger2.L": 0.013044,
-        "GEO_Finger3.L": 0.004723,
+        "GEO_Finger2.L": 0.012896,
+        "GEO_Finger3.L": 0.004706,
         "GEO_Thumb.R": 0.01861,
         "GEO_Finger0.R": 0.004838,
         "GEO_Finger1.R": 0.016354,
-        "GEO_Finger2.R": 0.01295,
-        "GEO_Finger3.R": 0.004712
+        "GEO_Finger2.R": 0.012813,
+        "GEO_Finger3.R": 0.004696
       },
       "bowl_surface_clearances_m": {
         "WineBowlGrip:GEO_Hand.L": 0.001,
@@ -2318,9 +2342,9 @@
       },
       "bowl_maximum_segment_length_error_m": 1e-07,
       "pointing_gesture": {
-        "contact_other_surface_clearance_m": 0.00465339,
+        "contact_other_surface_clearance_m": 0.00421299,
         "limiting_renderer": "GEO_Finger1.R",
-        "index_only_travel_m": 0.02824064,
+        "index_only_travel_m": 0.02821268,
         "maximum_arc_interpolation_error_m": 3.6896e-05,
         "maximum_link_length_error_m": 5.1e-08,
         "minimum_index_contact_plane_clearance_m": 0.0,
@@ -2348,8 +2372,8 @@
         "GEO_Finger0.L": 0.0,
         "GEO_Finger1.L": 0.0,
         "GEO_Finger2.L": 0.0,
-        "GEO_Finger3.L": 0.002004,
-        "GEO_Finger0.R": 0.001478,
+        "GEO_Finger3.L": 0.001601,
+        "GEO_Finger0.R": 0.00016,
         "GEO_Finger1.R": 0.0,
         "GEO_Finger2.R": 0.0,
         "GEO_Finger3.R": 0.002756
@@ -2434,78 +2458,78 @@
       },
       {
         "renderer": "CLO_JacketBody",
-        "vertex_count": 634,
-        "maximum_displacement_m": 0.0532061
+        "vertex_count": 934,
+        "maximum_displacement_m": 0.0453465
       },
       {
         "renderer": "CLO_JacketCollar",
-        "vertex_count": 52,
-        "maximum_displacement_m": 0.0209785
+        "vertex_count": 84,
+        "maximum_displacement_m": 0.0217746
       },
       {
         "renderer": "CLO_JacketFlapChest.L",
-        "vertex_count": 12,
-        "maximum_displacement_m": 0.043028
+        "vertex_count": 22,
+        "maximum_displacement_m": 0.0382487
       },
       {
         "renderer": "CLO_JacketFlapChest.R",
-        "vertex_count": 12,
-        "maximum_displacement_m": 0.043036
+        "vertex_count": 22,
+        "maximum_displacement_m": 0.0385536
       },
       {
         "renderer": "CLO_JacketFlapHip.L",
-        "vertex_count": 12,
-        "maximum_displacement_m": 0.0488282
+        "vertex_count": 22,
+        "maximum_displacement_m": 0.0446571
       },
       {
         "renderer": "CLO_JacketFlapHip.R",
-        "vertex_count": 12,
-        "maximum_displacement_m": 0.0488086
+        "vertex_count": 22,
+        "maximum_displacement_m": 0.0434056
       },
       {
         "renderer": "CLO_JacketPlacket.L",
-        "vertex_count": 52,
-        "maximum_displacement_m": 0.0393677
+        "vertex_count": 76,
+        "maximum_displacement_m": 0.0341654
       },
       {
         "renderer": "CLO_JacketPlacket.R",
-        "vertex_count": 52,
-        "maximum_displacement_m": 0.0402695
+        "vertex_count": 76,
+        "maximum_displacement_m": 0.0348159
       },
       {
         "renderer": "CLO_JacketPocketChest.L",
         "vertex_count": 24,
-        "maximum_displacement_m": 0.0456727
+        "maximum_displacement_m": 0.0383323
       },
       {
         "renderer": "CLO_JacketPocketChest.R",
         "vertex_count": 24,
-        "maximum_displacement_m": 0.0456667
+        "maximum_displacement_m": 0.0364997
       },
       {
         "renderer": "CLO_JacketPocketHip.L",
         "vertex_count": 18,
-        "maximum_displacement_m": 0.049632
+        "maximum_displacement_m": 0.040795
       },
       {
         "renderer": "CLO_JacketPocketHip.R",
         "vertex_count": 18,
-        "maximum_displacement_m": 0.0496318
+        "maximum_displacement_m": 0.0385807
       },
       {
         "renderer": "CLO_JacketSleeve.L",
-        "vertex_count": 84,
+        "vertex_count": 144,
         "maximum_displacement_m": 0.0416937
       },
       {
         "renderer": "CLO_JacketSleeve.R",
-        "vertex_count": 84,
+        "vertex_count": 144,
         "maximum_displacement_m": 0.0416937
       },
       {
         "renderer": "CLO_ShirtBody",
         "vertex_count": 142,
-        "maximum_displacement_m": 0.0427342
+        "maximum_displacement_m": 0.0427333
       },
       {
         "renderer": "CLO_TrousersPelvis",
@@ -2514,68 +2538,68 @@
       },
       {
         "renderer": "CLO_TrousersThigh.L",
-        "vertex_count": 84,
+        "vertex_count": 144,
         "maximum_displacement_m": 0.0256303
       },
       {
         "renderer": "CLO_TrousersThigh.R",
-        "vertex_count": 84,
+        "vertex_count": 144,
         "maximum_displacement_m": 0.0258653
       },
       {
         "renderer": "GEO_Ear.L",
-        "vertex_count": 14,
-        "maximum_displacement_m": 0.0238397
+        "vertex_count": 34,
+        "maximum_displacement_m": 0.0226739
       },
       {
         "renderer": "GEO_Ear.R",
-        "vertex_count": 14,
-        "maximum_displacement_m": 0.0238397
+        "vertex_count": 34,
+        "maximum_displacement_m": 0.0228567
       },
       {
         "renderer": "GEO_FaceSurface",
-        "vertex_count": 240,
+        "vertex_count": 285,
         "maximum_displacement_m": 0.022262
       },
       {
         "renderer": "GEO_HairBack",
-        "vertex_count": 32,
-        "maximum_displacement_m": 0.0109328
+        "vertex_count": 60,
+        "maximum_displacement_m": 0.0021148
       },
       {
         "renderer": "GEO_HairBackLength",
-        "vertex_count": 140,
-        "maximum_displacement_m": 0.0220428
+        "vertex_count": 180,
+        "maximum_displacement_m": 0.0182583
       },
       {
         "renderer": "GEO_HairCap",
         "vertex_count": 62,
-        "maximum_displacement_m": 0.0066632
+        "maximum_displacement_m": 0.0066202
       },
       {
         "renderer": "GEO_HairCurtain.L",
-        "vertex_count": 72,
-        "maximum_displacement_m": 0.0017542
+        "vertex_count": 60,
+        "maximum_displacement_m": 0.0063431
       },
       {
         "renderer": "GEO_HairCurtain.R",
-        "vertex_count": 72,
-        "maximum_displacement_m": 0.0044913
+        "vertex_count": 60,
+        "maximum_displacement_m": 0.0112755
       },
       {
         "renderer": "GEO_HairLeftLength",
-        "vertex_count": 182,
-        "maximum_displacement_m": 0.0293905
+        "vertex_count": 180,
+        "maximum_displacement_m": 0.0289053
       },
       {
         "renderer": "GEO_HairNape",
-        "vertex_count": 250,
-        "maximum_displacement_m": 0.0240404
+        "vertex_count": 130,
+        "maximum_displacement_m": 0.0225382
       },
       {
         "renderer": "GEO_HairRightLength",
-        "vertex_count": 182,
-        "maximum_displacement_m": 0.0294147
+        "vertex_count": 180,
+        "maximum_displacement_m": 0.0283616
       },
       {
         "renderer": "GEO_HairTemple.L",
@@ -2590,12 +2614,12 @@
       {
         "renderer": "GEO_Hand.L",
         "vertex_count": 40,
-        "maximum_displacement_m": 0.006912
+        "maximum_displacement_m": 0.0075413
       },
       {
         "renderer": "GEO_Hand.R",
         "vertex_count": 40,
-        "maximum_displacement_m": 0.006912
+        "maximum_displacement_m": 0.0075413
       },
       {
         "renderer": "GEO_Head",
@@ -2615,40 +2639,40 @@
       {
         "renderer": "GEO_Shoulder.L",
         "vertex_count": 30,
-        "maximum_displacement_m": 0.020984
+        "maximum_displacement_m": 0.0210675
       },
       {
         "renderer": "GEO_Shoulder.R",
         "vertex_count": 30,
-        "maximum_displacement_m": 0.0236637
+        "maximum_displacement_m": 0.0237433
       },
       {
         "renderer": "GEO_Thigh.L",
         "vertex_count": 40,
-        "maximum_displacement_m": 0.0231975
+        "maximum_displacement_m": 0.0232002
       },
       {
         "renderer": "GEO_Thigh.R",
         "vertex_count": 40,
-        "maximum_displacement_m": 0.0236317
+        "maximum_displacement_m": 0.0236289
       },
       {
         "renderer": "GEO_Torso",
         "vertex_count": 314,
-        "maximum_displacement_m": 0.0416524
+        "maximum_displacement_m": 0.0416528
       },
       {
         "renderer": "GEO_UpperArm.L",
-        "vertex_count": 50,
-        "maximum_displacement_m": 0.0215237
+        "vertex_count": 30,
+        "maximum_displacement_m": 0.0221888
       },
       {
         "renderer": "GEO_UpperArm.R",
-        "vertex_count": 50,
-        "maximum_displacement_m": 0.0236637
+        "vertex_count": 30,
+        "maximum_displacement_m": 0.0237433
       }
     ],
-    "geometry_sha256": "3cf8f28347e0a4141b15af3125d258787a9a5dcb2e41f71c8dc23b77c81fa4d3",
+    "geometry_sha256": "20973448a44cd6830c5934903e85f49c843a4eac6da8af678290f0a4e7bea250",
     "hair_lengths": {
       "contract": "hero_hair_length_v1",
       "short_shape": "HeroHairShort",
@@ -2678,11 +2702,11 @@
       "surfaces": [
         {
           "renderer": "GEO_HairBack",
-          "vertex_count": 32
+          "vertex_count": 60
         },
         {
           "renderer": "GEO_HairBackLength",
-          "vertex_count": 140
+          "vertex_count": 180
         },
         {
           "renderer": "GEO_HairCap",
@@ -2690,23 +2714,23 @@
         },
         {
           "renderer": "GEO_HairCurtain.L",
-          "vertex_count": 72
+          "vertex_count": 60
         },
         {
           "renderer": "GEO_HairCurtain.R",
-          "vertex_count": 72
+          "vertex_count": 60
         },
         {
           "renderer": "GEO_HairLeftLength",
-          "vertex_count": 182
+          "vertex_count": 180
         },
         {
           "renderer": "GEO_HairNape",
-          "vertex_count": 250
+          "vertex_count": 130
         },
         {
           "renderer": "GEO_HairRightLength",
-          "vertex_count": 182
+          "vertex_count": 180
         },
         {
           "renderer": "GEO_HairTemple.L",
@@ -2717,7 +2741,7 @@
           "vertex_count": 18
         }
       ],
-      "geometry_sha256": "402810b82eb087080e5961b211f22260ad32e9d61a9cb104b46d339ae7cf43a4"
+      "geometry_sha256": "a21ac01c26be2ccb7dae1970b6a8ff1ac79f8feee39c1a823d4ba65e166afe43"
     },
     "source_derived": true,
     "preserve_expression_soil_alpha": true,
@@ -2726,8 +2750,8 @@
         "kind": "Face",
         "stage": 2,
         "resource": "Player/Corruption/Face2",
-        "source_sha256": "ff256ad900d61e5e275b4280b0d3121bf1159f3375bd450580957f209647a972",
-        "sha256": "a7293dc4096f40e9f9912d3b420684d9a2eee66dda6037767f84ad85721c02ee",
+        "source_sha256": "c898def6e6eeec649721b5d3b2fde890e03d9a2b535c9da5d78d2ff4798a5fd2",
+        "sha256": "6b624e07a693b54651e7859ae67afd52daaa6dc1c86906fe6c3c54e14c738b06",
         "width": 512,
         "height": 256
       },
@@ -2735,8 +2759,8 @@
         "kind": "Face",
         "stage": 3,
         "resource": "Player/Corruption/Face3",
-        "source_sha256": "ff256ad900d61e5e275b4280b0d3121bf1159f3375bd450580957f209647a972",
-        "sha256": "3a6f8f6debe1ffeeaf6679351ee5dd9f0930db07259de1f8369f1ee17aa616eb",
+        "source_sha256": "c898def6e6eeec649721b5d3b2fde890e03d9a2b535c9da5d78d2ff4798a5fd2",
+        "sha256": "ba36d2965da0a20457fae929981a3ff578417f8b01be741013747ce5a6e9cf3a",
         "width": 512,
         "height": 256
       },
@@ -2744,8 +2768,8 @@
         "kind": "Face",
         "stage": 4,
         "resource": "Player/Corruption/Face4",
-        "source_sha256": "ff256ad900d61e5e275b4280b0d3121bf1159f3375bd450580957f209647a972",
-        "sha256": "bb27a2e4dcef7c7defe05d892ec6b5e0643495e863704509a8ad60a5a8e2b54d",
+        "source_sha256": "c898def6e6eeec649721b5d3b2fde890e03d9a2b535c9da5d78d2ff4798a5fd2",
+        "sha256": "6972bf67f67d9e6a446d893ed641e0a11a5fa0c8f177e38a02ff0b8bcad03362",
         "width": 512,
         "height": 256
       },
@@ -2753,8 +2777,8 @@
         "kind": "Face",
         "stage": 5,
         "resource": "Player/Corruption/Face5",
-        "source_sha256": "ff256ad900d61e5e275b4280b0d3121bf1159f3375bd450580957f209647a972",
-        "sha256": "2130f3b2b63724031ed0cfbe597aad1bed00b5b30e6eac36ca9908a037846023",
+        "source_sha256": "c898def6e6eeec649721b5d3b2fde890e03d9a2b535c9da5d78d2ff4798a5fd2",
+        "sha256": "188ce7b224bd278343ef26a6a07f6200c044a2c8586226a334ed177610b0e02c",
         "width": 512,
         "height": 256
       },
@@ -2762,8 +2786,8 @@
         "kind": "Face",
         "stage": 6,
         "resource": "Player/Corruption/Face6",
-        "source_sha256": "ff256ad900d61e5e275b4280b0d3121bf1159f3375bd450580957f209647a972",
-        "sha256": "9ccca4bf6ad79c723b18438cad3cb81a244666316fc14a149febdc56cc1eaac9",
+        "source_sha256": "c898def6e6eeec649721b5d3b2fde890e03d9a2b535c9da5d78d2ff4798a5fd2",
+        "sha256": "a5f9ab9b98d95c25649921d57501ef74302e73e4dfeca653675ea922a6db3922",
         "width": 512,
         "height": 256
       },
@@ -2771,8 +2795,8 @@
         "kind": "Face",
         "stage": 7,
         "resource": "Player/Corruption/Face7",
-        "source_sha256": "ff256ad900d61e5e275b4280b0d3121bf1159f3375bd450580957f209647a972",
-        "sha256": "c47d00db435850d54901f909c14d670583e3ad3422dc354b2bebbf332528d955",
+        "source_sha256": "c898def6e6eeec649721b5d3b2fde890e03d9a2b535c9da5d78d2ff4798a5fd2",
+        "sha256": "5c984a4dcd54e5b29f7679ecd243cc38abb34a1a1a8dc218cb0d67dda1d04809",
         "width": 512,
         "height": 256
       },
@@ -2834,8 +2858,8 @@
         "kind": "Dialogue",
         "stage": 2,
         "resource": "Player/Corruption/Dialogue2",
-        "source_sha256": "072f5230778accd69d7155692d4af09cefea73e179b97e558b0b423beee7dc5b",
-        "sha256": "87ac9ccf2834cd0d68a082da43f39a9fb9ab2e5c44702f4326b16c4948f028c6",
+        "source_sha256": "7b5bd1456befa211e1ea1dd311e894f7f6f5d67d1be076905107feff0d3e3e4c",
+        "sha256": "a66ef1f5fd25b17fbb96229d71b99831d3ced1957ea43630dc193cf4768c8471",
         "width": 512,
         "height": 512
       },
@@ -2843,8 +2867,8 @@
         "kind": "Dialogue",
         "stage": 3,
         "resource": "Player/Corruption/Dialogue3",
-        "source_sha256": "072f5230778accd69d7155692d4af09cefea73e179b97e558b0b423beee7dc5b",
-        "sha256": "f2ca04e9c22dfb21edb1b131bd0293a3c992ac85b952bea69b49321d4112d455",
+        "source_sha256": "7b5bd1456befa211e1ea1dd311e894f7f6f5d67d1be076905107feff0d3e3e4c",
+        "sha256": "2f7a7ea26763f4431b1462768f7bc555a29852b60017f308cdab3cda2e344b64",
         "width": 512,
         "height": 512
       },
@@ -2852,8 +2876,8 @@
         "kind": "Dialogue",
         "stage": 4,
         "resource": "Player/Corruption/Dialogue4",
-        "source_sha256": "072f5230778accd69d7155692d4af09cefea73e179b97e558b0b423beee7dc5b",
-        "sha256": "6b841c5d77849fef655efa5b2377aaa93153a342ea23d1ecc7eda82b3611979b",
+        "source_sha256": "7b5bd1456befa211e1ea1dd311e894f7f6f5d67d1be076905107feff0d3e3e4c",
+        "sha256": "cb32ae33ede499a5961cb0be8a5de4ae31b97a3f5a1272a66fb2c5f9baf4b51f",
         "width": 512,
         "height": 512
       },
@@ -2861,8 +2885,8 @@
         "kind": "Dialogue",
         "stage": 5,
         "resource": "Player/Corruption/Dialogue5",
-        "source_sha256": "072f5230778accd69d7155692d4af09cefea73e179b97e558b0b423beee7dc5b",
-        "sha256": "f6bbb028594bca14de64c82a1085c4a8c40ed969df86c1c4bd78d690d89f9ab9",
+        "source_sha256": "7b5bd1456befa211e1ea1dd311e894f7f6f5d67d1be076905107feff0d3e3e4c",
+        "sha256": "a7faff8f7652d4a5d3929a34faf7147cbb2654c625d038aa4a94fca65197788d",
         "width": 512,
         "height": 512
       },
@@ -2870,8 +2894,8 @@
         "kind": "Dialogue",
         "stage": 6,
         "resource": "Player/Corruption/Dialogue6",
-        "source_sha256": "072f5230778accd69d7155692d4af09cefea73e179b97e558b0b423beee7dc5b",
-        "sha256": "94d8c115092217b9c4a233c8349e1bc90f577b3f3971a9609ddb93b89790d9d0",
+        "source_sha256": "7b5bd1456befa211e1ea1dd311e894f7f6f5d67d1be076905107feff0d3e3e4c",
+        "sha256": "2d5f700a9100f9829dd07daf57f16d614128c9b1ddd59bcd964f45046aeb0a0d",
         "width": 512,
         "height": 512
       },
@@ -2879,8 +2903,8 @@
         "kind": "Dialogue",
         "stage": 7,
         "resource": "Player/Corruption/Dialogue7",
-        "source_sha256": "072f5230778accd69d7155692d4af09cefea73e179b97e558b0b423beee7dc5b",
-        "sha256": "84ce5f51f1014f511bef8bf469b3d3e837c549e9c8eeb4f6b8a0707f0edc2961",
+        "source_sha256": "7b5bd1456befa211e1ea1dd311e894f7f6f5d67d1be076905107feff0d3e3e4c",
+        "sha256": "6b5eb50ae9a3041b770ae8977f9c2a27191cd44893ac0fcca69a433119feb367",
         "width": 512,
         "height": 512
       },
@@ -2888,8 +2912,8 @@
         "kind": "Clothing",
         "stage": 2,
         "resource": "Player/Corruption/Clothing2",
-        "source_sha256": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
-        "sha256": "420a7210ceee359bebe9c8176677c2b9f0bee29cb56a9e3e4bf4498f640e7411",
+        "source_sha256": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
+        "sha256": "68c82672340f3f1b9300540433a5981b87f35c88138cf7e2ffdc50605c7cdbf1",
         "width": 256,
         "height": 256,
         "authoring": "hero_corruption_clothing_v2",
@@ -2902,8 +2926,8 @@
         "kind": "Clothing",
         "stage": 3,
         "resource": "Player/Corruption/Clothing3",
-        "source_sha256": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
-        "sha256": "127220bcbc6bd0a04c60538da5867eacbfb343601c32b9bff5fbd6040f790803",
+        "source_sha256": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
+        "sha256": "79c6277080a7dfcccff215f66b35b60f73ce6918f412a053331335536d66b9ec",
         "width": 256,
         "height": 256,
         "authoring": "hero_corruption_clothing_v2",
@@ -2916,8 +2940,8 @@
         "kind": "Clothing",
         "stage": 4,
         "resource": "Player/Corruption/Clothing4",
-        "source_sha256": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
-        "sha256": "40202259d76ecb3e98ac63a6714aab5934a33c420cff45ec9577f182ec8bc2e4",
+        "source_sha256": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
+        "sha256": "b5fea37f809d4fcbba461359d05b4fee73fcfcc30972e5d5a9e80e553a5eb7ae",
         "width": 256,
         "height": 256,
         "authoring": "hero_corruption_clothing_v2",
@@ -2930,8 +2954,8 @@
         "kind": "Clothing",
         "stage": 5,
         "resource": "Player/Corruption/Clothing5",
-        "source_sha256": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
-        "sha256": "33ff32173d52d2701932530003cbe66daa3a7c28832ebb77b41fb5aaa119ba0f",
+        "source_sha256": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
+        "sha256": "8144e7662b4a9c8df764e2a68e7ae14d16f495ca43631f132937338af27ab217",
         "width": 256,
         "height": 256,
         "authoring": "hero_corruption_clothing_v2",
@@ -2944,8 +2968,8 @@
         "kind": "Clothing",
         "stage": 6,
         "resource": "Player/Corruption/Clothing6",
-        "source_sha256": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
-        "sha256": "998d4c2fad7808ea94ce0d256fe8fb5bc8fc366a672b6405dddcfbd9f6e38973",
+        "source_sha256": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
+        "sha256": "00ff66d8c0ccc66d619f464a99f04f259e00a43c149063f0b781ed990b981a1d",
         "width": 256,
         "height": 256,
         "authoring": "hero_corruption_clothing_v2",
@@ -2958,8 +2982,8 @@
         "kind": "Clothing",
         "stage": 7,
         "resource": "Player/Corruption/Clothing7",
-        "source_sha256": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
-        "sha256": "011601d54eaf3e0050305530f24634b8bea77050d5685b3390ce9dd5770978c9",
+        "source_sha256": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
+        "sha256": "3e23a341b6f02cf2659d619a5347a9158c957026b23c170401758b04339e6353",
         "width": 256,
         "height": 256,
         "authoring": "hero_corruption_clothing_v2",
@@ -2969,7 +2993,7 @@
         "paired_forearm_cuff_only": true
       }
     ],
-    "authoring_sha256": "7eaa0902c7dc3f010dbad519dd5e0a3ecbfe70a770f3c85fd57ada1082ec88c2"
+    "authoring_sha256": "08b2f84888b34b9cb4b61afb08e27cbad3c9a7b81c0390681ff5ba0ed86d417b"
   },
   "face_deformation": [
     "Face.Jaw",
@@ -2978,12 +3002,12 @@
     "Face.Brows",
     "Face.Purse"
   ],
-  "footwear_authoring_sha256": "e8e740072038094edd2363422bcaf5656a335e0bcc1dae960b207e35832b4a97",
-  "joint_surface_authoring_sha256": "2d43005ce21ccc7308459166c42cfb005a758bb0f2fc385c33164b49e317c59a",
+  "footwear_authoring_sha256": "61d36fec6ac84cec6dc99f075c7790676de623a025699fce41498c2d0983a8d5",
+  "joint_surface_authoring_sha256": "66c80b9cd1a6764b6e7019a44f1345b5e67d9889490b062e86261e457da91972",
   "design_version": "HeroV2",
   "cold_authoring_sha256": "c2aaa10763548c7828bf6d2f6d7499818e6480e0d80320c62596aaf2119c8fb5",
-  "detail_authoring_sha256": "f48fe01d156b90057a1be959ed5c7a0731d8bb09a2f3d5a7ebd9c1f3a574f63a",
-  "face_paint_sha256": "5e16e82116b631fe871cc95c93c3cd1973a437e257da1e33c7de9b7127caab38",
+  "detail_authoring_sha256": "22a55b9136c1630fa01dab60cf3462c30cc659ceafeab7a0b8bdf93c4fffb020",
+  "face_paint_sha256": "45b9a4e114b8244016b77e0687a2d472d5f6e29c5c19e636eacdd60538eabcdc",
   "hand_frames_sha256": "0a527fa0da29d22421d0af3d37b2825fc956f0a64f667e939eb9bb8d52b24e82",
   "lineage_reference": "ArtSource/Player/PlayerDirectionalTurntable.png",
   "torso_skin": {
@@ -3013,7 +3037,7 @@
     "action_count": 55,
     "preserves_authored_contacts": true
   },
-  "content_signature_sha256": "d038b463acf7f7e8ba6bccbe812edbad15439047bf572bc3affebcf24c6e6940",
+  "content_signature_sha256": "5de89e68d74aca4fa5861eb917e2a0f6a34d8a2164110ab343f95055bec67185",
   "material_palette": {
     "MAT_FaceAtlas": "FFFFFF",
     "MAT_JacketAtlas": "FFFFFF",
@@ -3037,7 +3061,7 @@
     "cell_size_px": 64,
     "uv_origin": "bottom_left",
     "filter_mode": "Point",
-    "sha256": "ff256ad900d61e5e275b4280b0d3121bf1159f3375bd450580957f209647a972",
+    "sha256": "c898def6e6eeec649721b5d3b2fde890e03d9a2b535c9da5d78d2ff4798a5fd2",
     "cells": [
       {
         "expression": "Neutral",
@@ -3228,7 +3252,7 @@
       "uv_origin": "bottom_left",
       "uv_safe_inset_px": 1,
       "material_tint_hex": "FFFFFF",
-      "sha256": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
+      "sha256": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
       "regions": [
         {
           "name": "JacketBody",
@@ -3423,8 +3447,8 @@
   },
   "body_contract": {
     "canonical_height_m": 1.75,
-    "head_crown_to_chin_m": 0.2336,
-    "heads_tall": 7.4914,
+    "head_crown_to_chin_m": 0.2342,
+    "heads_tall": 7.4722,
     "silhouette": "lean weary adult",
     "shoulder_patch_side": "Right",
     "jacket": "faded slate canvas with turned collar, slanted hand warmers and right shoulder repair",
@@ -3458,9 +3482,9 @@
   },
   "design_metrics": {
     "height_m": 1.75,
-    "head_height_m": 0.2336,
+    "head_height_m": 0.2342,
     "head_width_m": 0.176,
-    "heads_tall": 7.4914,
+    "heads_tall": 7.4722,
     "shoulder_width_m": 0.41814,
     "shoulder_joint_span_m": 0.41814,
     "visible_neck_height_m": 0.031857,
@@ -3486,16 +3510,16 @@
     "relaxed_right_fingertip_z_m": 0.741906,
     "left_foot_length_m": 0.264991,
     "left_foot_width_m": 0.13,
-    "left_upper_thigh_width_m": 0.12882,
-    "left_knee_width_m": 0.095375,
-    "left_calf_width_m": 0.118398,
-    "left_ankle_width_m": 0.072353,
+    "left_upper_thigh_width_m": 0.130848,
+    "left_knee_width_m": 0.095833,
+    "left_calf_width_m": 0.124134,
+    "left_ankle_width_m": 0.071967,
     "right_foot_length_m": 0.268991,
     "right_foot_width_m": 0.13,
-    "right_upper_thigh_width_m": 0.128808,
-    "right_knee_width_m": 0.095368,
-    "right_calf_width_m": 0.118389,
-    "right_ankle_width_m": 0.072348
+    "right_upper_thigh_width_m": 0.130848,
+    "right_knee_width_m": 0.095833,
+    "right_calf_width_m": 0.124134,
+    "right_ankle_width_m": 0.071962
   },
   "footwear": {
     "contract": "hero_footwear_v1",
@@ -3563,7 +3587,7 @@
           },
           {
             "x": 0.11628222465515137,
-            "y": -0.05734621733427048,
+            "y": -0.0583462193608284,
             "z": 0.1120000034570694
           },
           {
@@ -3633,7 +3657,7 @@
           },
           {
             "x": 0.07571777701377869,
-            "y": -0.05734621733427048,
+            "y": -0.0583462193608284,
             "z": 0.1120000034570694
           }
         ]
@@ -3699,7 +3723,7 @@
           },
           {
             "x": -0.07571777701377869,
-            "y": -0.021346217021346092,
+            "y": -0.022346219047904015,
             "z": 0.1120000034570694
           },
           {
@@ -3769,7 +3793,7 @@
           },
           {
             "x": -0.11628222465515137,
-            "y": -0.021346217021346092,
+            "y": -0.022346219047904015,
             "z": 0.1120000034570694
           }
         ]
@@ -3801,16 +3825,16 @@
           29
         ],
         "vertices_b": [
-          0,
           1,
-          2,
           3,
-          4,
           5,
-          6,
-          7,
+          9,
+          13,
+          12,
           8,
-          9
+          4,
+          2,
+          0
         ],
         "bones": [
           "chest",
@@ -3818,54 +3842,54 @@
         ],
         "points_blender": [
           {
-            "x": 0.1893007606267929,
-            "y": 0.008901981636881828,
-            "z": 1.394261360168457
+            "x": 0.18915356695652008,
+            "y": 0.008993728086352348,
+            "z": 1.394049882888794
           },
           {
-            "x": 0.19875913858413696,
-            "y": 0.024746336042881012,
-            "z": 1.4068506956100464
+            "x": 0.19867920875549316,
+            "y": 0.024950752034783363,
+            "z": 1.406728744506836
           },
           {
-            "x": 0.21251113712787628,
-            "y": 0.02961057610809803,
-            "z": 1.4259904623031616
+            "x": 0.2125290036201477,
+            "y": 0.029849577695131302,
+            "z": 1.4260046482086182
           },
           {
-            "x": 0.22530397772789001,
-            "y": 0.021636709570884705,
-            "z": 1.4443700313568115
+            "x": 0.22541280090808868,
+            "y": 0.021819012239575386,
+            "z": 1.4445148706436157
           },
           {
-            "x": 0.23225118219852448,
-            "y": 0.0038704941980540752,
-            "z": 1.454968810081482
+            "x": 0.23240944743156433,
+            "y": 0.0039264606311917305,
+            "z": 1.4551891088485718
           },
           {
-            "x": 0.23069924116134644,
-            "y": -0.016901982948184013,
-            "z": 1.4537386894226074
+            "x": 0.23084643483161926,
+            "y": -0.016993729397654533,
+            "z": 1.4539501667022705
           },
           {
-            "x": 0.22124086320400238,
-            "y": -0.0327463373541832,
-            "z": 1.441149353981018
+            "x": 0.22132080793380737,
+            "y": -0.0329507514834404,
+            "z": 1.4412713050842285
           },
           {
-            "x": 0.20748887956142426,
-            "y": -0.037610575556755066,
-            "z": 1.4220095872879028
+            "x": 0.20747101306915283,
+            "y": -0.037849582731723785,
+            "z": 1.4219954013824463
           },
           {
-            "x": 0.19469600915908813,
-            "y": -0.02963671088218689,
-            "z": 1.403630018234253
+            "x": 0.19458720088005066,
+            "y": -0.02981901541352272,
+            "z": 1.4034851789474487
           },
           {
-            "x": 0.18774881958961487,
-            "y": -0.011870497837662697,
-            "z": 1.3930312395095825
+            "x": 0.187590554356575,
+            "y": -0.01192646287381649,
+            "z": 1.3928109407424927
           }
         ],
         "band_m": 0.06,
@@ -3882,7 +3906,7 @@
           ],
           "section_area_ratios": [
             1.0,
-            0.923879,
+            0.92388,
             0.707107,
             0.382683
           ],
@@ -3897,28 +3921,28 @@
           "GEO_Forearm.L"
         ],
         "vertices_a": [
-          40,
-          41,
-          42,
-          43,
-          44,
-          45,
-          46,
-          47,
-          48,
-          49
+          21,
+          23,
+          25,
+          27,
+          29,
+          28,
+          26,
+          24,
+          22,
+          20
         ],
         "vertices_b": [
-          0,
           1,
-          2,
           3,
-          4,
           5,
-          6,
-          7,
+          10,
+          13,
+          12,
           8,
-          9
+          4,
+          2,
+          0
         ],
         "bones": [
           "upper_arm.L",
@@ -3926,54 +3950,54 @@
         ],
         "points_blender": [
           {
-            "x": 0.4321553409099579,
-            "y": 0.0014223111793398857,
-            "z": 1.2200146913528442
+            "x": 0.4319959282875061,
+            "y": 0.0015160032780840993,
+            "z": 1.2198054790496826
           },
           {
-            "x": 0.4425746500492096,
-            "y": 0.017905661836266518,
-            "z": 1.2326574325561523
+            "x": 0.4424878656864166,
+            "y": 0.018114419654011726,
+            "z": 1.2325363159179688
           },
           {
-            "x": 0.457739919424057,
-            "y": 0.022966070100665092,
-            "z": 1.2519242763519287
+            "x": 0.4577590823173523,
+            "y": 0.023210151121020317,
+            "z": 1.251937747001648
           },
           {
-            "x": 0.4718587398529053,
-            "y": 0.014670622535049915,
-            "z": 1.270456314086914
+            "x": 0.47197645902633667,
+            "y": 0.014856795780360699,
+            "z": 1.270599126815796
           },
           {
-            "x": 0.47953808307647705,
-            "y": -0.003812092589214444,
-            "z": 1.281174659729004
+            "x": 0.47970935702323914,
+            "y": -0.0037549359258264303,
+            "z": 1.281392216682434
           },
           {
-            "x": 0.4778446853160858,
-            "y": -0.025422312319278717,
-            "z": 1.2799853086471558
+            "x": 0.4780040979385376,
+            "y": -0.025516005232930183,
+            "z": 1.2801945209503174
           },
           {
-            "x": 0.4674253761768341,
-            "y": -0.041905663907527924,
-            "z": 1.2673425674438477
+            "x": 0.4675121605396271,
+            "y": -0.04211442172527313,
+            "z": 1.2674636840820312
           },
           {
-            "x": 0.4522601068019867,
-            "y": -0.0469660684466362,
-            "z": 1.2480757236480713
+            "x": 0.4522409439086914,
+            "y": -0.047210149466991425,
+            "z": 1.248062252998352
           },
           {
-            "x": 0.4381412863731384,
-            "y": -0.0386706218123436,
-            "z": 1.229543685913086
+            "x": 0.43802356719970703,
+            "y": -0.03885679692029953,
+            "z": 1.229400873184204
           },
           {
-            "x": 0.43046194314956665,
-            "y": -0.02018790692090988,
-            "z": 1.218825340270996
+            "x": 0.43029066920280457,
+            "y": -0.020245064049959183,
+            "z": 1.218607783317566
           }
         ],
         "band_m": 0.055,
@@ -3991,7 +4015,7 @@
           "section_area_ratios": [
             1.0,
             1.0,
-            1.0,
+            1.000001,
             1.0
           ],
           "seam_tolerance_m": 2e-06
@@ -4005,18 +4029,18 @@
           "CLO_JacketForearm.L"
         ],
         "vertices_a": [
-          72,
-          73,
-          74,
-          75,
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143
         ],
         "vertices_b": [
           0,
@@ -4152,44 +4176,44 @@
         ],
         "points_blender": [
           {
-            "x": 0.040326349437236786,
-            "y": 0.0025899712927639484,
-            "z": 0.4836817979812622
+            "x": 0.04009059816598892,
+            "y": 0.002672011498361826,
+            "z": 0.4836752712726593
           },
           {
-            "x": 0.06826687604188919,
-            "y": 0.026051735505461693,
-            "z": 0.4837736487388611
+            "x": 0.06816929578781128,
+            "y": 0.02624979428946972,
+            "z": 0.4837675988674164
           },
           {
-            "x": 0.10776680707931519,
-            "y": 0.026051735505461693,
-            "z": 0.48458391427993774
+            "x": 0.10786455869674683,
+            "y": 0.02624979428946972,
+            "z": 0.484581857919693
           },
           {
-            "x": 0.13568760454654694,
-            "y": 0.002589971059933305,
-            "z": 0.485637903213501
+            "x": 0.13592343032360077,
+            "y": 0.0026720112655311823,
+            "z": 0.4856410622596741
           },
           {
-            "x": 0.1356736570596695,
-            "y": -0.03058997355401516,
-            "z": 0.4863182306289673
+            "x": 0.13543790578842163,
+            "y": -0.03050793521106243,
+            "z": 0.48631173372268677
           },
           {
-            "x": 0.10773312300443649,
-            "y": -0.05405174195766449,
-            "z": 0.4862263798713684
+            "x": 0.10763554275035858,
+            "y": -0.053853683173656464,
+            "z": 0.4862203001976013
           },
           {
-            "x": 0.0682331919670105,
-            "y": -0.05405174195766449,
-            "z": 0.48541611433029175
+            "x": 0.06833093613386154,
+            "y": -0.053853683173656464,
+            "z": 0.485414057970047
           },
           {
-            "x": 0.04031239077448845,
-            "y": -0.03058997355401516,
-            "z": 0.4843621253967285
+            "x": 0.040548209100961685,
+            "y": -0.03050793521106243,
+            "z": 0.4843652546405792
           }
         ],
         "band_m": 0.07,
@@ -4208,7 +4232,7 @@
             1.0,
             0.999998,
             0.999994,
-            0.99999
+            0.999989
           ],
           "seam_tolerance_m": 2e-06
         }
@@ -4221,18 +4245,18 @@
           "CLO_TrousersShin.L"
         ],
         "vertices_a": [
-          72,
-          73,
-          74,
-          75,
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143
         ],
         "vertices_b": [
           0,
@@ -4343,16 +4367,16 @@
           "GEO_Hand.L"
         ],
         "vertices_a": [
-          40,
-          41,
-          42,
-          43,
-          44,
-          45,
-          46,
-          47,
-          48,
-          49
+          21,
+          23,
+          25,
+          27,
+          29,
+          28,
+          26,
+          24,
+          22,
+          20
         ],
         "vertices_b": [
           1,
@@ -4397,29 +4421,29 @@
             "z": 1.0846444368362427
           },
           {
-            "x": 0.6856707334518433,
-            "y": -0.026175081729888916,
-            "z": 1.0849074125289917
+            "x": 0.6856706738471985,
+            "y": -0.026176437735557556,
+            "z": 1.0849075317382812
           },
           {
-            "x": 0.683068037033081,
-            "y": -0.03616657108068466,
+            "x": 0.6830678582191467,
+            "y": -0.03617012873291969,
             "z": 1.0813863277435303
           },
           {
-            "x": 0.6792933940887451,
-            "y": -0.039982978254556656,
-            "z": 1.0754257440567017
+            "x": 0.6792932748794556,
+            "y": -0.03998737782239914,
+            "z": 1.0754258632659912
           },
           {
-            "x": 0.6757887005805969,
-            "y": -0.03616657480597496,
+            "x": 0.6757885217666626,
+            "y": -0.03617012873291969,
             "z": 1.0693026781082153
           },
           {
-            "x": 0.6738925576210022,
-            "y": -0.026175081729888916,
-            "z": 1.065355658531189
+            "x": 0.6738924980163574,
+            "y": -0.026176437735557556,
+            "z": 1.0653557777404785
           }
         ],
         "band_m": 0.025,
@@ -4435,10 +4459,10 @@
             135.0
           ],
           "section_area_ratios": [
-            1.000002,
-            0.999996,
-            0.999997,
-            0.999999
+            1.000004,
+            0.999995,
+            0.999999,
+            1.000001
           ],
           "seam_tolerance_m": 2e-06
         }
@@ -4477,44 +4501,44 @@
         ],
         "points_blender": [
           {
-            "x": 0.047631844878196716,
-            "y": 0.028956295922398567,
-            "z": 0.9074771404266357
+            "x": 0.04764692485332489,
+            "y": 0.028950873762369156,
+            "z": 0.9074773788452148
           },
           {
-            "x": 0.07360227406024933,
-            "y": 0.0515219122171402,
-            "z": 0.9058347344398499
+            "x": 0.07360853254795074,
+            "y": 0.051508814096450806,
+            "z": 0.9058355093002319
           },
           {
-            "x": 0.11034984141588211,
-            "y": 0.0515219047665596,
-            "z": 0.9054607152938843
+            "x": 0.11034360527992249,
+            "y": 0.051508814096450806,
+            "z": 0.9054616093635559
           },
           {
-            "x": 0.13634832203388214,
-            "y": 0.028956297785043716,
-            "z": 0.9065741896629333
+            "x": 0.13633325695991516,
+            "y": 0.028950875625014305,
+            "z": 0.9065746068954468
           },
           {
-            "x": 0.13636815547943115,
-            "y": -0.0029562972486019135,
-            "z": 0.9085228443145752
+            "x": 0.13638323545455933,
+            "y": -0.002961721271276474,
+            "z": 0.9085230231285095
           },
           {
-            "x": 0.11039772629737854,
-            "y": -0.025521909818053246,
-            "z": 0.9101652503013611
+            "x": 0.11040397733449936,
+            "y": -0.02553500048816204,
+            "z": 0.9101659655570984
           },
           {
-            "x": 0.07365015894174576,
-            "y": -0.025521909818053246,
-            "z": 0.9105392694473267
+            "x": 0.07364392280578613,
+            "y": -0.025535007938742638,
+            "z": 0.9105401635169983
           },
           {
-            "x": 0.047651682049036026,
-            "y": -0.0029562972486019135,
-            "z": 0.9094257950782776
+            "x": 0.04763660579919815,
+            "y": -0.0029617231339216232,
+            "z": 0.9094263315200806
           }
         ],
         "band_m": 0.115,
@@ -4681,16 +4705,16 @@
           29
         ],
         "vertices_b": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
+          17,
+          21,
+          25,
+          27,
+          29,
+          28,
+          26,
+          24,
+          20,
+          16
         ],
         "bones": [
           "chest",
@@ -4698,54 +4722,54 @@
         ],
         "points_blender": [
           {
-            "x": -0.2294340282678604,
-            "y": 0.017894495278596878,
-            "z": 1.4472167491912842
+            "x": -0.22958645224571228,
+            "y": 0.01798618771135807,
+            "z": 1.4474244117736816
           },
           {
-            "x": -0.22087809443473816,
-            "y": 0.03372965008020401,
-            "z": 1.4339864253997803
+            "x": -0.22096969187259674,
+            "y": 0.03393394872546196,
+            "z": 1.4341001510620117
           },
           {
-            "x": -0.20740313827991486,
-            "y": 0.03859106823801994,
-            "z": 1.4146498441696167
+            "x": -0.2073989361524582,
+            "y": 0.03882993012666702,
+            "z": 1.414626121520996
           },
           {
-            "x": -0.1941561996936798,
-            "y": 0.030621828511357307,
-            "z": 1.3965929746627808
+            "x": -0.19405774772167206,
+            "y": 0.030804023146629333,
+            "z": 1.3964407444000244
           },
           {
-            "x": -0.18619704246520996,
-            "y": 0.012865928933024406,
-            "z": 1.386712670326233
+            "x": -0.1860419511795044,
+            "y": 0.012921866029500961,
+            "z": 1.3864902257919312
           },
           {
-            "x": -0.18656589090824127,
-            "y": -0.007894490845501423,
-            "z": 1.3887830972671509
+            "x": -0.1864134669303894,
+            "y": -0.00798618234694004,
+            "z": 1.3885754346847534
           },
           {
-            "x": -0.19512182474136353,
-            "y": -0.023729650303721428,
-            "z": 1.4020134210586548
+            "x": -0.19503027200698853,
+            "y": -0.02393394708633423,
+            "z": 1.4018996953964233
           },
           {
-            "x": -0.20859679579734802,
-            "y": -0.02859106846153736,
-            "z": 1.4213500022888184
+            "x": -0.20860104262828827,
+            "y": -0.02882993593811989,
+            "z": 1.4213738441467285
           },
           {
-            "x": -0.22184380888938904,
-            "y": -0.020621826872229576,
-            "z": 1.4394069910049438
+            "x": -0.2219422459602356,
+            "y": -0.02080402709543705,
+            "z": 1.4395592212677002
           },
           {
-            "x": -0.2298029512166977,
-            "y": -0.002865925431251526,
-            "z": 1.4492871761322021
+            "x": -0.2299579679965973,
+            "y": -0.002921860199421644,
+            "z": 1.449509620666504
           }
         ],
         "band_m": 0.06,
@@ -4763,7 +4787,7 @@
           "section_area_ratios": [
             1.0,
             0.92388,
-            0.707107,
+            0.707106,
             0.382683
           ],
           "seam_tolerance_m": 2e-06
@@ -4777,28 +4801,28 @@
           "GEO_Forearm.R"
         ],
         "vertices_a": [
-          40,
-          41,
-          42,
-          43,
-          44,
-          45,
-          46,
-          47,
-          48,
-          49
+          1,
+          3,
+          5,
+          7,
+          9,
+          8,
+          6,
+          4,
+          2,
+          0
         ],
         "vertices_b": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9
+          17,
+          21,
+          25,
+          27,
+          29,
+          28,
+          26,
+          24,
+          20,
+          16
         ],
         "bones": [
           "upper_arm.R",
@@ -4806,54 +4830,54 @@
         ],
         "points_blender": [
           {
-            "x": -0.4764394164085388,
-            "y": 0.005422311369329691,
-            "z": 1.2735227346420288
+            "x": -0.47660303115844727,
+            "y": 0.005516004282981157,
+            "z": 1.273728847503662
           },
           {
-            "x": -0.46675050258636475,
-            "y": 0.02190565876662731,
-            "z": 1.2603120803833008
+            "x": -0.4668464958667755,
+            "y": 0.02211441844701767,
+            "z": 1.2604259252548218
           },
           {
-            "x": -0.4518093168735504,
-            "y": 0.026966068893671036,
-            "z": 1.2408705949783325
+            "x": -0.45180103182792664,
+            "y": 0.02721014991402626,
+            "z": 1.2408487796783447
           },
           {
-            "x": -0.43732303380966187,
-            "y": 0.018670616671442986,
-            "z": 1.222624659538269
+            "x": -0.43721356987953186,
+            "y": 0.018856791779398918,
+            "z": 1.2224754095077515
           },
           {
-            "x": -0.428824782371521,
-            "y": 0.00018790451576933265,
-            "z": 1.212543249130249
+            "x": -0.42865604162216187,
+            "y": 0.0002450610336381942,
+            "z": 1.2123236656188965
           },
           {
-            "x": -0.4295606017112732,
-            "y": -0.021422311663627625,
-            "z": 1.2144771814346313
+            "x": -0.42939698696136475,
+            "y": -0.02151600643992424,
+            "z": 1.214271068572998
           },
           {
-            "x": -0.43924951553344727,
-            "y": -0.03790566325187683,
-            "z": 1.2276878356933594
+            "x": -0.4391535222530365,
+            "y": -0.03811441734433174,
+            "z": 1.2275739908218384
           },
           {
-            "x": -0.4541907012462616,
-            "y": -0.042966071516275406,
-            "z": 1.2471293210983276
+            "x": -0.4541989862918854,
+            "y": -0.04321015253663063,
+            "z": 1.2471511363983154
           },
           {
-            "x": -0.46867698431015015,
-            "y": -0.034670621156692505,
-            "z": 1.2653752565383911
+            "x": -0.46878644824028015,
+            "y": -0.034856799989938736,
+            "z": 1.2655245065689087
           },
           {
-            "x": -0.477175235748291,
-            "y": -0.01618790440261364,
-            "z": 1.2754566669464111
+            "x": -0.47734397649765015,
+            "y": -0.01624506153166294,
+            "z": 1.2756762504577637
           }
         ],
         "band_m": 0.055,
@@ -4870,8 +4894,8 @@
           ],
           "section_area_ratios": [
             1.0,
-            1.0,
-            1.0,
+            0.999999,
+            1.000001,
             1.0
           ],
           "seam_tolerance_m": 2e-06
@@ -4885,18 +4909,18 @@
           "CLO_JacketForearm.R"
         ],
         "vertices_a": [
-          72,
-          73,
-          74,
-          75,
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143
         ],
         "vertices_b": [
           0,
@@ -5032,44 +5056,44 @@
         ],
         "points_blender": [
           {
-            "x": -0.13567714393138885,
-            "y": 0.026592586189508438,
-            "z": 0.4861481785774231
+            "x": -0.1359129101037979,
+            "y": 0.02667463943362236,
+            "z": 0.48615387082099915
           },
           {
-            "x": -0.10774154216051102,
-            "y": 0.05005805939435959,
-            "z": 0.4858158230781555
+            "x": -0.10783916711807251,
+            "y": 0.05025614798069,
+            "z": 0.48581984639167786
           },
           {
-            "x": -0.06824161112308502,
-            "y": 0.05005805939435959,
-            "z": 0.48500555753707886
+            "x": -0.06814390420913696,
+            "y": 0.05025614798069,
+            "z": 0.48500558733940125
           },
           {
-            "x": -0.04031588137149811,
-            "y": 0.026592586189508438,
-            "z": 0.4841920733451843
+            "x": -0.040080077946186066,
+            "y": 0.02667463943362236,
+            "z": 0.484188050031662
           },
           {
-            "x": -0.04032285884022713,
-            "y": -0.006592586636543274,
-            "z": 0.4838518500328064
+            "x": -0.040558621287345886,
+            "y": -0.00651053711771965,
+            "z": 0.48385751247406006
           },
           {
-            "x": -0.06825845688581467,
-            "y": -0.03005805052816868,
-            "z": 0.484184205532074
+            "x": -0.06835608184337616,
+            "y": -0.029859961941838264,
+            "z": 0.4841882288455963
           },
           {
-            "x": -0.10775838792324066,
-            "y": -0.03005805052816868,
-            "z": 0.48499447107315063
+            "x": -0.1076606810092926,
+            "y": -0.029859961941838264,
+            "z": 0.484994500875473
           },
           {
-            "x": -0.13568411767482758,
-            "y": -0.006592586636543274,
-            "z": 0.48580795526504517
+            "x": -0.13544832170009613,
+            "y": -0.00651053711771965,
+            "z": 0.4858039617538452
           }
         ],
         "band_m": 0.07,
@@ -5101,18 +5125,18 @@
           "CLO_TrousersShin.R"
         ],
         "vertices_a": [
-          72,
-          73,
-          74,
-          75,
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143
         ],
         "vertices_b": [
           0,
@@ -5223,16 +5247,16 @@
           "GEO_Hand.R"
         ],
         "vertices_a": [
-          40,
-          41,
-          42,
-          43,
-          44,
-          45,
-          46,
-          47,
-          48,
-          49
+          1,
+          3,
+          5,
+          7,
+          9,
+          8,
+          6,
+          4,
+          2,
+          0
         ],
         "vertices_b": [
           30,
@@ -5278,27 +5302,27 @@
           },
           {
             "x": -0.671892523765564,
-            "y": -0.022175084799528122,
+            "y": -0.022176438942551613,
             "z": 1.0593557357788086
           },
           {
-            "x": -0.6737886667251587,
-            "y": -0.03216657415032387,
+            "x": -0.6737885475158691,
+            "y": -0.0321701280772686,
             "z": 1.0633026361465454
           },
           {
-            "x": -0.6772933602333069,
-            "y": -0.03598298132419586,
-            "z": 1.0694257020950317
+            "x": -0.6772932410240173,
+            "y": -0.03598737716674805,
+            "z": 1.0694258213043213
           },
           {
-            "x": -0.6810680031776428,
-            "y": -0.03216657042503357,
+            "x": -0.6810678243637085,
+            "y": -0.0321701280772686,
             "z": 1.0753862857818604
           },
           {
-            "x": -0.683670699596405,
-            "y": -0.022175082936882973,
+            "x": -0.6836706399917603,
+            "y": -0.022176440805196762,
             "z": 1.0789074897766113
           }
         ],
@@ -5316,8 +5340,8 @@
           ],
           "section_area_ratios": [
             1.0,
-            0.999993,
             0.999996,
+            0.999998,
             1.000002
           ],
           "seam_tolerance_m": 2e-06
@@ -5357,44 +5381,44 @@
         ],
         "points_blender": [
           {
-            "x": -0.13636404275894165,
-            "y": 0.02897588536143303,
-            "z": 0.9081175327301025
+            "x": -0.13634894788265228,
+            "y": 0.02897045388817787,
+            "z": 0.9081174731254578
           },
           {
-            "x": -0.11038776487112045,
-            "y": 0.05156920105218887,
-            "z": 0.9091867804527283
+            "x": -0.11038151383399963,
+            "y": 0.051556091755628586,
+            "z": 0.9091863632202148
           },
           {
-            "x": -0.07364019751548767,
-            "y": 0.05156920105218887,
-            "z": 0.9095609188079834
+            "x": -0.0736464411020279,
+            "y": 0.051556091755628586,
+            "z": 0.9095603227615356
           },
           {
-            "x": -0.04764755442738533,
-            "y": 0.02897588536143303,
-            "z": 0.9090205430984497
+            "x": -0.047662630677223206,
+            "y": 0.02897045388817787,
+            "z": 0.909020185470581
           },
           {
-            "x": -0.04763597249984741,
-            "y": -0.0029758866876363754,
+            "x": -0.04762088879942894,
+            "y": -0.0029813144356012344,
             "z": 0.9078824520111084
           },
           {
-            "x": -0.07361223548650742,
-            "y": -0.02556920051574707,
-            "z": 0.9068132042884827
+            "x": -0.0736059844493866,
+            "y": -0.02558230608701706,
+            "z": 0.9068127870559692
           },
           {
-            "x": -0.1103598028421402,
-            "y": -0.02556920424103737,
-            "z": 0.9064390659332275
+            "x": -0.11036603897809982,
+            "y": -0.02558230608701706,
+            "z": 0.9064385890960693
           },
           {
-            "x": -0.13635244965553284,
-            "y": -0.0029758866876363754,
-            "z": 0.9069794416427612
+            "x": -0.136367529630661,
+            "y": -0.0029813144356012344,
+            "z": 0.9069790840148926
           }
         ],
         "band_m": 0.115,
@@ -5412,7 +5436,7 @@
           "section_area_ratios": [
             1.0,
             1.000361,
-            1.010279,
+            1.01028,
             1.04867
           ],
           "seam_tolerance_m": 2e-06
@@ -5755,18 +5779,18 @@
           "CLO_JacketSleeve.L"
         ],
         "vertices_a": [
-          206,
-          207,
-          230,
-          251,
-          274,
-          273,
-          272,
-          271,
-          250,
-          229,
-          204,
-          205
+          356,
+          357,
+          380,
+          401,
+          424,
+          423,
+          422,
+          421,
+          400,
+          379,
+          354,
+          355
         ],
         "vertices_b": [
           0,
@@ -5786,62 +5810,62 @@
           {
             "x": 0.20551139116287231,
             "y": 0.023456156253814697,
-            "z": 1.3224999904632568
+            "z": 1.322499394416809
           },
           {
             "x": 0.19359911978244781,
-            "y": 0.05565589293837547,
-            "z": 1.3224999904632568
+            "y": 0.05567510426044464,
+            "z": 1.3224995136260986
           },
           {
             "x": 0.19640490412712097,
             "y": 0.052628934383392334,
-            "z": 1.3600000143051147
+            "z": 1.3599448204040527
           },
           {
             "x": 0.19109508395195007,
-            "y": 0.04388464614748955,
-            "z": 1.406000018119812
+            "y": 0.04388478025794029,
+            "z": 1.4041210412979126
           },
           {
             "x": 0.18565571308135986,
-            "y": 0.03671566769480705,
-            "z": 1.4520000219345093
+            "y": 0.03671617433428764,
+            "z": 1.4455336332321167
           },
           {
             "x": 0.19998881220817566,
             "y": 0.012507729232311249,
-            "z": 1.4520000219345093
+            "z": 1.4444966316223145
           },
           {
             "x": 0.2039078325033188,
             "y": -0.015508720651268959,
-            "z": 1.4520000219345093
+            "z": 1.4441996812820435
           },
           {
             "x": 0.19720867276191711,
             "y": -0.039009422063827515,
-            "z": 1.4520000219345093
+            "z": 1.4447038173675537
           },
           {
             "x": 0.1970585733652115,
             "y": -0.048602089285850525,
-            "z": 1.406000018119812
+            "z": 1.4040019512176514
           },
           {
             "x": 0.19627083837985992,
             "y": -0.059431493282318115,
-            "z": 1.3600000143051147
+            "z": 1.3599449396133423
           },
           {
             "x": 0.19346696138381958,
             "y": -0.05824414640665054,
-            "z": 1.3224999904632568
+            "z": 1.3224995136260986
           },
           {
             "x": 0.20546646416187286,
             "y": -0.029733318835496902,
-            "z": 1.3224999904632568
+            "z": 1.322499394416809
           }
         ],
         "bones": [
@@ -5862,9 +5886,9 @@
           ],
           "section_area_ratios": [
             1.0,
-            0.941996,
-            0.729115,
-            0.405452
+            0.942949,
+            0.729883,
+            0.405055
           ],
           "seam_tolerance_m": 2e-06
         }
@@ -5877,18 +5901,18 @@
           "CLO_JacketSleeve.R"
         ],
         "vertices_a": [
-          285,
-          284,
-          261,
-          240,
-          217,
-          218,
-          219,
-          220,
-          241,
-          262,
-          287,
-          286
+          435,
+          434,
+          411,
+          390,
+          367,
+          368,
+          369,
+          370,
+          391,
+          412,
+          437,
+          436
         ],
         "vertices_b": [
           0,
@@ -5908,62 +5932,62 @@
           {
             "x": -0.19998881220817566,
             "y": 0.012507729232311249,
-            "z": 1.4520000219345093
+            "z": 1.4444966316223145
           },
           {
             "x": -0.18565571308135986,
-            "y": 0.03671566769480705,
-            "z": 1.4520000219345093
+            "y": 0.036715734750032425,
+            "z": 1.4455336332321167
           },
           {
             "x": -0.19109508395195007,
-            "y": 0.04388464614748955,
-            "z": 1.406000018119812
+            "y": 0.04388466849923134,
+            "z": 1.4041210412979126
           },
           {
             "x": -0.19640490412712097,
             "y": 0.052628934383392334,
-            "z": 1.3600000143051147
+            "z": 1.3599448204040527
           },
           {
             "x": -0.19359911978244781,
-            "y": 0.05565589293837547,
-            "z": 1.3224999904632568
+            "y": 0.05566893145442009,
+            "z": 1.3224995136260986
           },
           {
             "x": -0.20551139116287231,
             "y": 0.023456156253814697,
-            "z": 1.3224999904632568
+            "z": 1.322499394416809
           },
           {
             "x": -0.20546646416187286,
             "y": -0.029733318835496902,
-            "z": 1.3224999904632568
+            "z": 1.322499394416809
           },
           {
             "x": -0.19346696138381958,
             "y": -0.05824414640665054,
-            "z": 1.3224999904632568
+            "z": 1.3224995136260986
           },
           {
             "x": -0.19627083837985992,
             "y": -0.059431493282318115,
-            "z": 1.3600000143051147
+            "z": 1.3599449396133423
           },
           {
             "x": -0.1970585733652115,
             "y": -0.048602089285850525,
-            "z": 1.406000018119812
+            "z": 1.4040019512176514
           },
           {
             "x": -0.19720867276191711,
             "y": -0.039009422063827515,
-            "z": 1.4520000219345093
+            "z": 1.4447038173675537
           },
           {
             "x": -0.2039078325033188,
             "y": -0.015508720651268959,
-            "z": 1.4520000219345093
+            "z": 1.4441996812820435
           }
         ],
         "bones": [
@@ -5984,9 +6008,9 @@
           ],
           "section_area_ratios": [
             1.0,
-            0.945255,
-            0.735765,
-            0.414261
+            0.946303,
+            0.736687,
+            0.413937
           ],
           "seam_tolerance_m": 2e-06
         }
@@ -6267,7 +6291,8 @@
         "band_m": 0.053,
         "endpoint": "end"
       }
-    ]
+    ],
+    "preserved_action_bank": true
   },
   "wardrobe": {
     "contract": "hero_outfit_v1",
@@ -6359,9 +6384,9 @@
     ]
   },
   "body_bone_count": 31,
-  "hair_bone_count": 12,
+  "hair_bone_count": 36,
   "hair": {
-    "contract": "hero_collar_hair_v1",
+    "contract": "hero_locks_v2",
     "chains": [
       {
         "name": "HairBack",
@@ -6373,24 +6398,24 @@
         ],
         "points_blender": [
           [
-            0,
-            0.071,
-            1.65
+            0.0,
+            0.065,
+            1.678
           ],
           [
-            0,
-            0.074,
-            1.609
+            0.0014136366239330255,
+            0.08415298139706108,
+            1.6276666666666666
           ],
           [
-            0.002,
-            0.073,
-            1.565
+            0.002090971114044464,
+            0.08886752431244804,
+            1.5773333333333333
           ],
           [
-            0.004,
-            0.069,
-            1.522
+            -0.0019276407524751813,
+            0.086980644929743,
+            1.527
           ]
         ],
         "renderers": [
@@ -6408,24 +6433,24 @@
         ],
         "points_blender": [
           [
-            0.088,
-            -0.008,
-            1.668
+            0.0809904439288013,
+            -0.004172373866701065,
+            1.6825420560747664
           ],
           [
-            0.095,
-            -0.006,
-            1.618
+            0.09892513684126034,
+            0.00028107958841870455,
+            1.634208722741433
           ],
           [
-            0.099,
-            0.004,
-            1.566
+            0.09996277303214386,
+            0.008454302525078849,
+            1.5858753894080997
           ],
           [
-            0.096,
-            0.014,
-            1.52
+            0.0899933617181455,
+            0.024424464792529257,
+            1.5375420560747664
           ]
         ],
         "renderers": [
@@ -6443,24 +6468,234 @@
         ],
         "points_blender": [
           [
-            -0.088,
-            -0.005,
-            1.666
+            -0.0809904439288013,
+            -0.004172373866701065,
+            1.6825420560747664
           ],
           [
-            -0.095,
-            -0.003,
-            1.618
+            -0.09842803985958146,
+            0.003041110284656026,
+            1.6352087227414331
           ],
           [
-            -0.099,
-            0.007,
-            1.568
+            -0.09899314387431309,
+            0.012487554649159256,
+            1.5878753894080997
           ],
           [
-            -0.096,
-            0.017,
-            1.522
+            -0.09125315481999512,
+            0.02081378431863362,
+            1.5405420560747665
+          ]
+        ],
+        "renderers": [
+          "GEO_HairRightLength"
+        ],
+        "contact_radius_m": 0.012
+      },
+      {
+        "name": "HairBack.L",
+        "bones": [
+          "HairBack.L.00",
+          "HairBack.L.01",
+          "HairBack.L.02",
+          "HairBack.L.Tip"
+        ],
+        "points_blender": [
+          [
+            0.03722722097864284,
+            0.05606253498344617,
+            1.6795140186915887
+          ],
+          [
+            0.0447647865641276,
+            0.07361625650245446,
+            1.625847352024922
+          ],
+          [
+            0.04123909114875792,
+            0.0802115669607801,
+            1.5721806853582554
+          ],
+          [
+            0.035893455324053455,
+            0.08003740711015894,
+            1.5185140186915886
+          ]
+        ],
+        "renderers": [
+          "GEO_HairBackLength"
+        ],
+        "contact_radius_m": 0.012
+      },
+      {
+        "name": "HairBack.R",
+        "bones": [
+          "HairBack.R.00",
+          "HairBack.R.01",
+          "HairBack.R.02",
+          "HairBack.R.Tip"
+        ],
+        "points_blender": [
+          [
+            -0.03722722097864284,
+            0.05606253498344617,
+            1.6795140186915887
+          ],
+          [
+            -0.045931937448864535,
+            0.07302442465990129,
+            1.6281806853582554
+          ],
+          [
+            -0.043003200013339966,
+            0.0794147818054215,
+            1.576847352024922
+          ],
+          [
+            -0.03423225214849304,
+            0.08068920176276514,
+            1.5255140186915888
+          ]
+        ],
+        "renderers": [
+          "GEO_HairBackLength"
+        ],
+        "contact_radius_m": 0.012
+      },
+      {
+        "name": "HairLeft.Rear",
+        "bones": [
+          "HairLeft.Rear.00",
+          "HairLeft.Rear.01",
+          "HairLeft.Rear.02",
+          "HairLeft.Rear.Tip"
+        ],
+        "points_blender": [
+          [
+            0.0663393935387457,
+            0.031198390687982795,
+            1.6810280373831774
+          ],
+          [
+            0.07955342878010514,
+            0.04493099390108989,
+            1.6280280373831775
+          ],
+          [
+            0.07981895747776961,
+            0.05059495856864681,
+            1.5750280373831773
+          ],
+          [
+            0.07305423553591468,
+            0.053282250041750294,
+            1.5220280373831774
+          ]
+        ],
+        "renderers": [
+          "GEO_HairLeftLength"
+        ],
+        "contact_radius_m": 0.012
+      },
+      {
+        "name": "HairRight.Rear",
+        "bones": [
+          "HairRight.Rear.00",
+          "HairRight.Rear.01",
+          "HairRight.Rear.02",
+          "HairRight.Rear.Tip"
+        ],
+        "points_blender": [
+          [
+            -0.0663393935387457,
+            0.031198390687982795,
+            1.6810280373831774
+          ],
+          [
+            -0.0805267826894992,
+            0.04364107616826811,
+            1.630694704049844
+          ],
+          [
+            -0.0812929032920943,
+            0.048713217878501025,
+            1.5803613707165107
+          ],
+          [
+            -0.07160546569107398,
+            0.05494260929274337,
+            1.5300280373831774
+          ]
+        ],
+        "renderers": [
+          "GEO_HairRightLength"
+        ],
+        "contact_radius_m": 0.012
+      },
+      {
+        "name": "HairLeft.Fore",
+        "bones": [
+          "HairLeft.Fore.00",
+          "HairLeft.Fore.01",
+          "HairLeft.Fore.02",
+          "HairLeft.Fore.Tip"
+        ],
+        "points_blender": [
+          [
+            0.07841698998896891,
+            -0.04097447978726441,
+            1.684
+          ],
+          [
+            0.09661087149219896,
+            -0.042966764603619055,
+            1.6446666666666667
+          ],
+          [
+            0.10099763368461895,
+            -0.029924405039623014,
+            1.6053333333333333
+          ],
+          [
+            0.09598019914985127,
+            -0.010949710531051638,
+            1.5659999999999998
+          ]
+        ],
+        "renderers": [
+          "GEO_HairLeftLength"
+        ],
+        "contact_radius_m": 0.012
+      },
+      {
+        "name": "HairRight.Fore",
+        "bones": [
+          "HairRight.Fore.00",
+          "HairRight.Fore.01",
+          "HairRight.Fore.02",
+          "HairRight.Fore.Tip"
+        ],
+        "points_blender": [
+          [
+            -0.07841698998896891,
+            -0.04097447978726441,
+            1.684
+          ],
+          [
+            -0.09640015784673801,
+            -0.043713578068175496,
+            1.647
+          ],
+          [
+            -0.10080643779494051,
+            -0.031056179458516825,
+            1.6099999999999999
+          ],
+          [
+            -0.09599585883590206,
+            -0.00989167615061011,
+            1.573
           ]
         ],
         "renderers": [
@@ -6498,11 +6733,11 @@
       "surfaces": [
         {
           "renderer": "GEO_HairBack",
-          "vertex_count": 32
+          "vertex_count": 60
         },
         {
           "renderer": "GEO_HairBackLength",
-          "vertex_count": 140
+          "vertex_count": 180
         },
         {
           "renderer": "GEO_HairCap",
@@ -6510,23 +6745,23 @@
         },
         {
           "renderer": "GEO_HairCurtain.L",
-          "vertex_count": 72
+          "vertex_count": 60
         },
         {
           "renderer": "GEO_HairCurtain.R",
-          "vertex_count": 72
+          "vertex_count": 60
         },
         {
           "renderer": "GEO_HairLeftLength",
-          "vertex_count": 182
+          "vertex_count": 180
         },
         {
           "renderer": "GEO_HairNape",
-          "vertex_count": 250
+          "vertex_count": 130
         },
         {
           "renderer": "GEO_HairRightLength",
-          "vertex_count": 182
+          "vertex_count": 180
         },
         {
           "renderer": "GEO_HairTemple.L",
@@ -6537,16 +6772,16 @@
           "vertex_count": 18
         }
       ],
-      "geometry_sha256": "402810b82eb087080e5961b211f22260ad32e9d61a9cb104b46d339ae7cf43a4"
+      "geometry_sha256": "a21ac01c26be2ccb7dae1970b6a8ff1ac79f8feee39c1a823d4ba65e166afe43"
     }
   },
   "quality": {
-    "worn_triangle_count": 7988,
-    "hidden_body_triangle_count": 1796,
-    "complete_triangle_count": 9784,
+    "worn_triangle_count": 10000,
+    "hidden_body_triangle_count": 1636,
+    "complete_triangle_count": 11636,
     "worn_triangle_budget": [
       0,
-      8000
+      10000
     ]
   },
   "fit": {
@@ -6663,79 +6898,99 @@
         {
           "side_z_m": 1.0149999856948853,
           "half_width_m": 0.13699999451637268,
-          "half_depth_m": 0.07633333280682564
+          "half_depth_m": 0.0756503976881504
         },
         {
           "side_z_m": 1.059999942779541,
           "half_width_m": 0.14100000262260437,
-          "half_depth_m": 0.07866666838526726
+          "half_depth_m": 0.07768477499485016
         },
         {
           "side_z_m": 1.1050000190734863,
           "half_width_m": 0.14499999582767487,
-          "half_depth_m": 0.08100000023841858
+          "half_depth_m": 0.07860738039016724
         },
         {
           "side_z_m": 1.153333306312561,
           "half_width_m": 0.15399999916553497,
-          "half_depth_m": 0.08366666734218597
+          "half_depth_m": 0.08096924051642418
         },
         {
           "side_z_m": 1.2016667127609253,
           "half_width_m": 0.16300000250339508,
-          "half_depth_m": 0.08633333444595337
+          "half_depth_m": 0.08447552472352982
         },
         {
           "side_z_m": 1.25,
           "half_width_m": 0.1720000058412552,
-          "half_depth_m": 0.08900000154972076
+          "half_depth_m": 0.08812059834599495
         },
         {
           "side_z_m": 1.2833333015441895,
           "half_width_m": 0.17800000309944153,
-          "half_depth_m": 0.08966666460037231
+          "half_depth_m": 0.08946885168552399
         },
         {
           "side_z_m": 1.3166667222976685,
           "half_width_m": 0.18400000035762787,
-          "half_depth_m": 0.09033333510160446
+          "half_depth_m": 0.09047139808535576
         },
         {
           "side_z_m": 1.350000023841858,
           "half_width_m": 0.1899999976158142,
-          "half_depth_m": 0.09099999815225601
+          "half_depth_m": 0.09102227166295052
         },
         {
-          "side_z_m": 1.3951205015182495,
+          "side_z_m": 1.3897056579589844,
           "half_width_m": 0.1914999932050705,
-          "half_depth_m": 0.08800000324845314
+          "half_depth_m": 0.08779860660433769
         },
         {
-          "side_z_m": 1.4399999380111694,
+          "side_z_m": 1.428999900817871,
           "half_width_m": 0.19300000369548798,
-          "half_depth_m": 0.08500000089406967
+          "half_depth_m": 0.08391468226909637
         }
       ],
       "jacket_stations": [
         {
-          "z_m": 0.8050000071525574,
+          "z_m": 0.8107388615608215,
           "half_width_m": 0.18962645530700684,
           "rear_extent_m": 0.15600000321865082
         },
         {
-          "z_m": 0.8949999809265137,
+          "z_m": 0.8543071150779724,
+          "half_width_m": 0.1881372332572937,
+          "rear_extent_m": 0.15299999713897705
+        },
+        {
+          "z_m": 0.8968208432197571,
           "half_width_m": 0.18664802610874176,
           "rear_extent_m": 0.15000000596046448
         },
         {
-          "z_m": 0.9700000286102295,
+          "z_m": 0.9330731630325317,
+          "half_width_m": 0.18317319452762604,
+          "rear_extent_m": 0.14749999344348907
+        },
+        {
+          "z_m": 0.9701210856437683,
           "half_width_m": 0.17969836294651031,
           "rear_extent_m": 0.14499999582767487
         },
         {
-          "z_m": 1.0183333158493042,
+          "z_m": 1.01834237575531,
           "half_width_m": 0.18201491236686707,
           "rear_extent_m": 0.14133332669734955
+        },
+        {
+          "z_m": 1.0666669607162476,
+          "half_width_m": 0.184331476688385,
+          "rear_extent_m": 0.13766667246818542
+        },
+        {
+          "z_m": 1.0950000286102295,
+          "half_width_m": 0.18568944931030273,
+          "rear_extent_m": 0.13551723957061768
         },
         {
           "z_m": 1.1150000095367432,
@@ -6743,9 +6998,19 @@
           "rear_extent_m": 0.1340000033378601
         },
         {
+          "z_m": 1.1419999599456787,
+          "half_width_m": 0.1891709268093109,
+          "rear_extent_m": 0.13193529844284058
+        },
+        {
           "z_m": 1.1575000286102295,
           "half_width_m": 0.19061926007270813,
           "rear_extent_m": 0.13075000047683716
+        },
+        {
+          "z_m": 1.2000000476837158,
+          "half_width_m": 0.1945904940366745,
+          "rear_extent_m": 0.1274999976158142
         },
         {
           "z_m": 1.2424999475479126,
@@ -6807,22 +7072,22 @@
       },
       {
         "x": 0.18020515143871307,
-        "y": 0.08300840109586716,
+        "y": 0.08299830555915833,
         "z": 0.8050000071525574
       },
       {
         "x": 0.07650209218263626,
-        "y": 0.14768794178962708,
+        "y": 0.14982296526432037,
         "z": 0.8050000667572021
       },
       {
         "x": -0.07650209218263626,
-        "y": 0.14768794178962708,
+        "y": 0.15095506608486176,
         "z": 0.8050000667572021
       },
       {
         "x": -0.18020515143871307,
-        "y": 0.08300840109586716,
+        "y": 0.08299826085567474,
         "z": 0.8050000071525574
       },
       {
@@ -6905,6 +7170,27 @@
     "snow_depth_m": 0.45,
     "runtime_distance_driven": true
   },
+  "stride_authoring_sha256": "d3d285f4b4b23ec205a97811b28a4866fdb0e61e1514b8dea9cce523e9d62186",
+  "ordinary_strides": {
+    "Walk": {
+      "minimum_arm_to_jacket_side_gap_m": 0.03462,
+      "minimum_lower_sole_m": -0.00137,
+      "maximum_lower_sole_m": 0.00104,
+      "maximum_midstance_knee_flex_degrees": 21.52
+    },
+    "WalkBack": {
+      "minimum_arm_to_jacket_side_gap_m": 0.03462,
+      "minimum_lower_sole_m": -0.00137,
+      "maximum_lower_sole_m": 0.00104,
+      "maximum_midstance_knee_flex_degrees": 21.52
+    },
+    "Run": {
+      "minimum_arm_to_jacket_side_gap_m": 0.06133,
+      "minimum_lower_sole_m": -0.00349,
+      "maximum_lower_sole_m": 0.06368,
+      "maximum_midstance_knee_flex_degrees": 24.79
+    }
+  },
   "smoking_grip": {
     "shape_name": "SmokingGrip",
     "side": "R",
@@ -6953,16 +7239,16 @@
     "full_shaft_clearances": {
       "GEO_Hand.R": {
         "paper": {
-          "minimum_axis_distance_m": 0.01052089328947003,
-          "surface_clearance_m": 0.00727089328947003
+          "minimum_axis_distance_m": 0.011054474963356872,
+          "surface_clearance_m": 0.007804474963356872
         },
         "ember": {
-          "minimum_axis_distance_m": 0.013754202343637379,
-          "surface_clearance_m": 0.01025420234363738
+          "minimum_axis_distance_m": 0.013853159896592455,
+          "surface_clearance_m": 0.010353159896592455
         },
         "conservative_full_shaft": {
-          "minimum_axis_distance_m": 0.01052088991467806,
-          "surface_clearance_m": 0.00727088991467806
+          "minimum_axis_distance_m": 0.011054474673469945,
+          "surface_clearance_m": 0.007804474673469945
         }
       },
       "GEO_Thumb.R": {
@@ -7041,7 +7327,7 @@
     "closed_positive_volumes": true,
     "socket_rest_unchanged": true,
     "socket_delta_in_smoking_clips": true,
-    "shape_signature": "d93e202ab708f3b96c510e372ed27436bf19d4a28cebf72e26c03ffd8a7c1002",
+    "shape_signature": "52ff324d2bf54e45ee8945e2804ce741e247886685962f5a9ed3b4b900bb40d2",
     "authoring_sha256": "5d3ba57db00e55fd0e916f43b73acb17bdc29c80e98503938b9f748da4e59c47"
   },
   "counter_seat": {
@@ -7119,22 +7405,22 @@
         },
         {
           "x": 0.180205,
-          "y": 0.083008,
+          "y": 0.082998,
           "z": 0.805
         },
         {
           "x": 0.076502,
-          "y": 0.147688,
+          "y": 0.149823,
           "z": 0.805
         },
         {
           "x": -0.076502,
-          "y": 0.147688,
+          "y": 0.150955,
           "z": 0.805
         },
         {
           "x": -0.180205,
-          "y": 0.083008,
+          "y": 0.082998,
           "z": 0.805
         },
         {
@@ -7310,8 +7596,8 @@
           "height_px": 64
         }
       ],
-      "normal_sha256": "8ab0243b0a3eee0b0b0e370fe0596aaf7c98fd63193110d2e7f784657c5c4df6",
-      "response_sha256": "532c0cd3ddc141e3c7ddae855bb1c0a21579142f3083d3215a6fae1ad245c9ef"
+      "normal_sha256": "75e8fa6ed252ee78a3fb51463cb28153b4772a114fd48a04f3beab4e7aa84056",
+      "response_sha256": "c7c7df3fef55eb388b597fccce1e488bac9b6d950e47ca6ac1753277fd2395ab"
     },
     {
       "recipe": "Skin",
@@ -7566,7 +7852,7 @@
         }
       ],
       "normal_sha256": "bacf0ed93d76e45bb53c522ec99c6770e671b72c7fbaf36044fe4b211a782df5",
-      "response_sha256": "1de2b66fb566b8af73479050fbe10014acfad6665f1f2cc148ca8ef35548659c"
+      "response_sha256": "d606022496bcf2dc80658a6e6a0efbe5017790486ae13c26da551a594373a38c"
     },
     {
       "recipe": "Hair",
@@ -7660,34 +7946,13 @@
           "height_px": 128
         }
       ],
-      "normal_sha256": "cb7f7f0cc69a74b9878ac8238bcd3606b21e91c121133ada779585672bee248c",
-      "response_sha256": "99eac8ea954250423210bcb1e8b3520f2c46e4e68e82205101d9da839a3055e6"
+      "normal_sha256": "5a4e4f347e68b50683549e782176cf6f6ada08f9643bf4d39842eb8d7a181dcb",
+      "response_sha256": "becb8938db8e2c74dd09a4eedb0b7a63dc4e07f52258e436c0dc9bd3fe2bf643"
     }
   ],
   "surface_authoring": {
     "generator": "tools/player_body_hair_surfaces.py",
     "version": "1.1.0",
-    "sha256": "4cf718deeeeafde087e31cef22b74f21c1a2145f6eb5049dbc43201cc7643b8e"
-  },
-  "stride_authoring_sha256": "d3d285f4b4b23ec205a97811b28a4866fdb0e61e1514b8dea9cce523e9d62186",
-  "ordinary_strides": {
-    "Walk": {
-      "minimum_arm_to_jacket_side_gap_m": 0.0346,
-      "minimum_lower_sole_m": -0.00137,
-      "maximum_lower_sole_m": 0.00104,
-      "maximum_midstance_knee_flex_degrees": 21.52
-    },
-    "WalkBack": {
-      "minimum_arm_to_jacket_side_gap_m": 0.0346,
-      "minimum_lower_sole_m": -0.00137,
-      "maximum_lower_sole_m": 0.00104,
-      "maximum_midstance_knee_flex_degrees": 21.52
-    },
-    "Run": {
-      "minimum_arm_to_jacket_side_gap_m": 0.06132,
-      "minimum_lower_sole_m": -0.00349,
-      "maximum_lower_sole_m": 0.06368,
-      "maximum_midstance_knee_flex_degrees": 24.79
-    }
+    "sha256": "e2bdf692b7be4358c01e8380f1112f0f0643353b9c89e84ae03e31e9895272d9"
   }
 }

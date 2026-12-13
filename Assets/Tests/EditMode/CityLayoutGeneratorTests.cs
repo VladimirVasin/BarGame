@@ -83,9 +83,6 @@ namespace BarPromenade.Tests.EditMode
                     Is.EqualTo(expected.IsSupermarket));
                 Assert.That(actual.BarId, Is.EqualTo(expected.BarId));
                 Assert.That(
-                    actual.BarActivity,
-                    Is.EqualTo(expected.BarActivity));
-                Assert.That(
                     actual.FrontageDirection,
                     Is.EqualTo(expected.FrontageDirection));
                 Assert.That(actual.DoorPosition, Is.EqualTo(expected.DoorPosition));
@@ -779,7 +776,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(
                 layout.BuildingLots.Any(lot =>
                     lot.IsBar &&
-                    lot.Cell == BarActivityAssignment.DefaultHomeBarCell),
+                    lot.Cell == CityBar.DefaultHomeBarCell),
                 Is.True);
             Assert.That(layout.DistrictPointsOfInterest, Has.Count.EqualTo(4));
             Assert.That(layout.Districts.Select(district => district.Kind), Is.EquivalentTo(new[] {
@@ -1165,13 +1162,10 @@ namespace BarPromenade.Tests.EditMode
                 Is.EqualTo(CityDistrictKind.Residential));
             Assert.That(
                 bar.Cell,
-                Is.EqualTo(BarActivityAssignment.DefaultHomeBarCell));
+                Is.EqualTo(CityBar.DefaultHomeBarCell));
             Assert.That(
                 bar.BarId,
                 Is.EqualTo("bar-01352777-12-06"));
-            Assert.That(
-                bar.BarActivity,
-                Is.EqualTo(BarActivityAssignment.DefaultHomeBarActivity));
             Assert.That(formerHome.Cell, Is.EqualTo(new Vector2Int(12, 5)));
             Assert.That(formerHome.Center.x, Is.EqualTo(169f).Within(.001f));
             Assert.That(formerHome.Center.z, Is.EqualTo(-13f).Within(.001f));
@@ -1388,7 +1382,7 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void DefaultLegacySettings_CreateOneCocktailBar()
+        public void DefaultLegacySettings_CreateOneBar()
         {
             CityGenerationSettings settings = CityGenerationSettings.Default;
 
@@ -1401,66 +1395,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(
                 layout.BuildingLots.Count(lot => lot.IsBar),
                 Is.EqualTo(1));
-            Assert.That(
-                layout.BuildingLots
-                    .Where(lot => lot.IsBar)
-                    .Select(lot => lot.BarActivity),
-                Is.EquivalentTo(new[] { BarActivityKind.Cocktail }));
-        }
-
-        [Test]
-        public void Generate_AssignsActivitiesByRowMajorOrder()
-        {
-            CityGenerationSettings settings = CityGenerationSettings.Default;
-            settings.BarCount = 5;
-            settings.MinimumBarRouteDistance = 0f;
-
-            CityLayout layout = CityLayoutGenerator.Generate(settings, 91275);
-            BuildingLot[] orderedBars = layout.BuildingLots
-                .Where(lot => lot.IsBar)
-                .OrderBy(lot => lot.Cell.y)
-                .ThenBy(lot => lot.Cell.x)
-                .ToArray();
-
-            Assert.That(orderedBars, Has.Length.EqualTo(settings.BarCount));
-            for (int ordinal = 0; ordinal < orderedBars.Length; ordinal++)
-            {
-                BarActivityKind expected =
-                    BarActivityAssignment.Resolve(ordinal);
-                Assert.That(
-                    orderedBars[ordinal].BarActivity,
-                    Is.EqualTo(expected),
-                    $"Unexpected activity for row-major bar ordinal {ordinal}.");
-            }
-
-            Assert.That(
-                layout.BuildingLots
-                    .Where(lot => !lot.IsBar)
-                    .All(lot => lot.BarActivity == BarActivityKind.None),
-                Is.True);
-            Assert.DoesNotThrow(layout.ValidateOrThrow);
-        }
-
-        [TestCase(0, BarActivityKind.Cocktail)]
-        [TestCase(1, BarActivityKind.BeerPong)]
-        [TestCase(2, BarActivityKind.SplitTheG)]
-        [TestCase(3, BarActivityKind.TinctureMatch)]
-        [TestCase(4, BarActivityKind.Cocktail)]
-        [TestCase(17, BarActivityKind.Cocktail)]
-        public void BarActivityAssignment_ResolvesRowMajorOrdinal(
-            int ordinal,
-            BarActivityKind expected)
-        {
-            Assert.That(
-                BarActivityAssignment.Resolve(ordinal),
-                Is.EqualTo(expected));
-        }
-
-        [Test]
-        public void BarActivityAssignment_RejectsNegativeOrdinal()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(
-                () => BarActivityAssignment.Resolve(-1));
+            Assert.That(layout.BuildingLots.Single(lot => lot.IsBar).BarId, Is.Not.Empty);
         }
 
         [Test]

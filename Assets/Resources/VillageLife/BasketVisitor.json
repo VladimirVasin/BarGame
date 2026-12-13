@@ -636,7 +636,7 @@
     1.7554
   ],
   "atlas_sha256": "ff618e5e7d1ff01d50cdf24c04e48374a379bbc604a8a8c53e3033c0a33e6b76",
-  "geometry_signature": "f68d509db77b4791af72fba9d4a2683b6b311032c4b0682338608dd20639788a",
+  "geometry_signature": "ebd752012dbaa4db0738199f8525c5dca5e00d886e19d8ef3ae91adccb85cbff",
   "parts": [
     {
       "name": "GEO_Head",

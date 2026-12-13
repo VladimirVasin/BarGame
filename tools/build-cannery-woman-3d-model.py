@@ -24,6 +24,7 @@ from mathutils.bvhtree import BVHTree
 ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
+import character_tailoring as cuts
 spec = importlib.util.spec_from_file_location("cannery_resident_base", Path(__file__).with_name("build-village-residents-3d-model.py"))
 resident = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = resident
@@ -379,7 +380,10 @@ class WomanBuilder(base.PedestrianBuilder):
         for row in range(12):
             for j in range(sides):
                 a=row*sides+j;b=row*sides+(j+1)%sides;faces.append((a,b,b+sides,a+sides))
-        faces.append(tuple(12*sides+j for j in range(sides)))
+        # The scalloped tip is convex only in XY. Explicit triangles preserve
+        # the existing ring and hair weights through Unity's FBX importer.
+        start = 12*sides
+        faces.extend((start, start+j, start+j+1) for j in range(1, sides-1))
         # These rings descend; their winding is the inverse of an ascending
         # vertical shell. This is visible only under actual backface culling.
         obj=self.add("HAIR_Long"+prefix.removeprefix("Hair"),(vertices,[tuple(reversed(face)) for face in faces]),"head","hair","hair")
@@ -436,7 +440,15 @@ class WomanBuilder(base.PedestrianBuilder):
             radii=(.026,.040,.050,.053,.058,.049,.036,.043,.047,.045,.041,.032,.030)
             elbow_row=6
         oval=(.62,.70,.75,.78,.78,.76,.80,.77,.74,.71,.68,.65,.64) if sleeve else None
-        obj=self.add(name,self.tube_path(points,radii,sides,(b-a).normalized() if sleeve else None,oval),upper,color)
+        if sleeve:
+            for i in (11,10,6,5):
+                points.insert(i+1,points[i].lerp(points[i+1],.5))
+                radii=(*radii[:i+1],(radii[i]+radii[i+1])*.5,*radii[i+1:])
+                oval=(*oval[:i+1],(oval[i]+oval[i+1])*.5,*oval[i+1:])
+            elbow_row+=1
+        vertices,faces=self.tube_path(points,radii,sides,(b-a).normalized() if sleeve else None,oval)
+        if sleeve: cuts.sleeve(vertices,sides,elbow_row,.74)
+        obj=self.add(name,(vertices,faces),upper,color)
         for vg in list(obj.vertex_groups):obj.vertex_groups.remove(vg)
         ga=obj.vertex_groups.new(name=upper);gb=obj.vertex_groups.new(name=lower)
         gc=obj.vertex_groups.new(name="chest") if sleeve else None
@@ -460,8 +472,8 @@ class WomanBuilder(base.PedestrianBuilder):
                 if row>1:continue
                 weight=1. if row==0 else .35
                 skin=transforms["chest"]*weight+arm*(1-weight)
-                center=Vector((math.copysign(.105 if row==0 else .153,a.x),shoulder_head.y,shoulder_head.z-(.004 if row==0 else .011)))
-                angle=(vertex.index%sides)*math.tau/sides;radius=.025 if row==0 else .033
+                center=Vector((math.copysign(.098 if row==0 else .154,a.x),shoulder_head.y,shoulder_head.z-(.005 if row==0 else .014)))
+                angle=(vertex.index%sides)*math.tau/sides;radius=.023 if row==0 else .036
                 desired=center+orientation@Vector((radius*math.cos(angle),radius*.95*math.sin(angle),0))
                 vertex.co=obj.matrix_world.inverted()@skin.inverted()@desired
             base.reset_pose(rig);bpy.context.view_layer.update()
@@ -480,7 +492,7 @@ class WomanBuilder(base.PedestrianBuilder):
             x=sign*(i-1.5)*.014
             length=(.042,.053,.049,.037)[i]
             pts=[world((x,0,.058)),world((x,-.002,.073)),world((x,-.011,.073+length*.52)),world((x,-.019,.063+length))]
-            self.add("GEO_Finger"+str(i)+"."+side,self.tube_path(pts,tuple(v*scale for v in (.0082,.0081,.007,.0058)),6),bone,"skin","body_detail")
+            self.add("GEO_Finger"+str(i)+"."+side,self.tube_path(pts,tuple(v*scale for v in (.0085,.0081,.0074,.0055)),6),bone,"skin","body_detail")
         thumb=[world((-sign*.025,-.002,.017)),world((-sign*.043,-.008,.032)),world((-sign*.044,-.018,.052)),world((-sign*.035,-.023,.065))]
         self.add("GEO_Thumb."+side,self.tube_path(thumb,tuple(v*scale for v in (.011,.010,.009,.007)),8),bone,"skin","body_detail")
 
@@ -496,12 +508,14 @@ class WomanBuilder(base.PedestrianBuilder):
         stations=((.118,.085,.044,.043),(.235,.084,.050,.051),(.340,.083,.058,.057),
                   (.485,.082,.052,.054),(.575,.086,.067,.066),(.665,.092,.081,.079),
                   (.755,.098,.092,.094),(.820,.104,.098,.105),(.855,.105,.097,.109))
+        stations=cuts.stations(stations,(.164,.193,.266,.392,.424,.451,.518,.551,.717))
         for side,sign in (("L",1),("R",-1)):
             start=len(vertices)
             for z,cx,rx,ry in stations:
                 for j in range(sides):
                     angle=math.tau*j/sides
-                    vertices.append((sign*cx+rx*math.cos(angle),.006+ry*math.sin(angle),z))
+                    slack=cuts.leg(z,angle,sign,.82)
+                    vertices.append((sign*cx+(rx+slack)*math.cos(angle),.006+(ry+slack)*math.sin(angle),z))
                     knee=max(0,min(1,(z-.415)/.14));hip=max(0,min(1,(z-.76)/.15))
                     weights.append({"shin."+side:1-knee,"thigh."+side:knee*(1-hip),"pelvis":knee*hip})
             for row in range(len(stations)-1):
@@ -596,12 +610,12 @@ class WomanBuilder(base.PedestrianBuilder):
                 center=.023*lower_shape*middle
                 blend=max(0.,min(1.,(facing-.10)/.60));blend=blend*blend*(3-2*blend)
                 point.y=point.y*(1-blend)+(-depth+center)*blend
-            vertex.co=jacket.matrix_world.inverted()@point
+            vertex.co=jacket.matrix_world.inverted()@cuts.panel(point,.82)
         # The entire tucked region follows the same pelvis as jeans and belt.
         # A spine-weighted hem otherwise slides out as a visible white flap.
         self.weight_height(jacket,((1.105,"pelvis"),(1.180,"spine"),(1.28,"chest")))
         self.jeans()
-        self.add("CLO_CrewNeckRib",base.make_vertical_shell(((1.435,.063,.051,-.010),(1.445,.059,.049,-.010)),24),"chest","longsleeve")
+        self.add("CLO_CrewNeckRib",base.make_vertical_shell(((1.432,.062,.051,-.010),(1.436,.066,.053,-.010),(1.444,.063,.052,-.010),(1.446,.059,.049,-.010)),24),"chest","longsleeve")
         for side,sign in (("L",1),("R",-1)):
             self.limb("CLO_Sleeve."+side,("upper_arm."+side,"forearm."+side),(.050,.052,.048,.044,.043,.046,.041,.035,.033),"longsleeve",14)
             wrist=Vector(base.BONE_BY_NAME["hand."+side].head);elbow=Vector(base.BONE_BY_NAME["forearm."+side].head)
@@ -834,7 +848,7 @@ def make_actions(result):
 
 def manifest(result,wardrobe_hash,face_hash):
     metrics=resident.measured(result)
-    if not 6000<=metrics["triangle_count"]<=8000:raise RuntimeError("Meaningful character triangle budget 6000..8000: "+str(metrics))
+    if not 6000<=metrics["triangle_count"]<=10000:raise RuntimeError("Meaningful character triangle budget 6000..10000: "+str(metrics))
     if len(result.rig.data.bones)!=43:raise RuntimeError("31 body + twelve physical hair bones required")
     if any(p.bone.startswith("face.") for p in result.parts):raise RuntimeError("Facial features must remain painted sprites")
     closed_parts=[];negative=[];surface_payload=[]
@@ -857,7 +871,7 @@ def manifest(result,wardrobe_hash,face_hash):
     uv=[v.uv for v in face.data.uv_layers.active.data]
     if [min(v[i] for v in uv) for i in range(2)]!=[0,0] or [max(v[i] for v in uv) for i in range(2)]!=[1,1]:raise RuntimeError("Face must retain the complete local UV square")
     payload={"generator":Path(__file__).name,"version":VERSION,"role":"CanneryWoman","anatomy_standard":"NpcHumanV2",
-             "height_scale":1.63/(metrics["bounds_max"][2]-metrics["bounds_min"][2]),"height_m":1.63,"bone_count":43,**metrics,"triangle_budget":[6000,8000],
+             "height_scale":1.63/(metrics["bounds_max"][2]-metrics["bounds_min"][2]),"height_m":1.63,"bone_count":43,**metrics,"triangle_budget":[6000,10000],
              "body_bone_count":31,"hair_chains":[{"name":name,"bones":[name+f".{i:02}" for i in range(3)]+[name+".Tip"],"points_blender":list(path)} for name,path in HAIR_PATHS.items()],
              "hair_envelopes":hair_envelopes(result),
              "closed_mesh_count":len(closed_parts),"surface_signature":hash_json(surface_payload),

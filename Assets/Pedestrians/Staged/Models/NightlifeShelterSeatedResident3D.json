@@ -646,7 +646,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "nightlife_shelter_seated_resident_v2",
   "display_name": "Nightlife Shelter Seated Resident",
   "seed": 1601741,
@@ -705,7 +705,7 @@
   ],
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "0b21e1387f6356715c858142195daceb26e1137676c94b850277b064c2b2f372",
+  "build_signature": "22d4f0fe0cf674c26c646867d3ff430763a36c520d8e0c934e406be85fbb51cb",
   "bones": [
     {
       "name": "root",

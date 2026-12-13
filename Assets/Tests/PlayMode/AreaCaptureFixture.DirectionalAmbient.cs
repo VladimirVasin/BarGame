@@ -25,7 +25,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return WaitFor(() => (city = Object.FindAnyObjectByType<CityGameRoot>()) && city.IsInitialized, "City");
                 yield return CompareAmbientView("city", true);
 
-                GameSessionState.EnterBar("ambient-world", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar("ambient-world");
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
                 BarInteriorRoot bar = null;
                 yield return WaitFor(() => (bar = Object.FindAnyObjectByType<BarInteriorRoot>()) && bar.IsInitialized, "Bar");

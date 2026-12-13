@@ -6,6 +6,8 @@ using UnityEngine.Playables;
 
 namespace BarPromenade
 {
+    public enum ResidentPosture { Authored, Calm, Tired, Confident, Restless, Heavy }
+
     /// <summary>Absolute-time animation only; placement, tasks and prop ownership stay outside.</summary>
     [DisallowMultipleComponent]
     public sealed partial class VillageResidentPresentation : MonoBehaviour
@@ -64,6 +66,47 @@ namespace BarPromenade
         private AvatarMask heldGustMask;
         private AvatarMask doorWalkMask;
         private Transform spine;
+        private NpcHandPose hands;
+        private float breathPhase;
+        public ResidentPosture Posture { get; private set; }
+
+        internal void SelectPosture(ResidentPosture posture, float phase)
+        {
+            Posture = posture;
+            breathPhase = phase;
+        }
+
+        // Called once on freshly sampled bones, before gaze and hand constraints.
+        // Street walkers reuse these references after releasing the village graph.
+        internal void ApplyPosture(float seconds, float walkCycles, float moving, float weight = 1f)
+        {
+            if (Posture == ResidentPosture.Authored || weight <= .001f || !spine ||
+                (hands != null && (hands.LeftGripWeight > 0f || hands.RightGripWeight > 0f))) return;
+            var (pitch, headDrop, sway, swing, frequency) = Posture switch
+            {
+                ResidentPosture.Tired => (3.8f, 4f, 1.05f, -2.4f, 1.52f),
+                ResidentPosture.Confident => (-1.6f, -1.2f, .48f, 2.2f, 1.69f),
+                ResidentPosture.Restless => (1.7f, 1.4f, 1.32f, .85f, 2.46f),
+                ResidentPosture.Heavy => (2.2f, .65f, 1.1f, -3.6f, 1.42f),
+                _ => (.7f, .4f, .68f, -.6f, 1.75f)
+            };
+            float breath = Mathf.Sin(seconds * frequency + breathPhase);
+            float shift = Mathf.Sin(seconds * frequency * .58f + breathPhase);
+            float stride = Mathf.Sin(walkCycles * (Mathf.PI * 2f)) * moving;
+            float lean = Mathf.Lerp(shift, stride, moving);
+            float side = breathPhase > Mathf.PI ? -1f : 1f;
+            Vector3 across = (rightUpperArm.position - leftUpperArm.position).normalized;
+            Vector3 forward = Vector3.Cross(across, Vector3.up).normalized;
+            float fidget = Posture == ResidentPosture.Restless
+                ? 2.2f * Mathf.Sin(seconds * 3.1f + breathPhase) * (1f - moving) : 0f;
+            spine.rotation = Quaternion.AngleAxis(weight * (.38f * side + sway * lean), forward) *
+                Quaternion.AngleAxis(weight * (pitch + .48f * breath), across) * spine.rotation;
+            neck.rotation = Quaternion.AngleAxis(weight * fidget, Vector3.up) *
+                Quaternion.AngleAxis(weight * (headDrop - .18f * breath), across) * neck.rotation;
+            float arm = swing * stride + .48f * shift * (1f - moving);
+            leftUpperArm.rotation = Quaternion.AngleAxis(weight * (arm - .42f * side), across) * leftUpperArm.rotation;
+            rightUpperArm.rotation = Quaternion.AngleAxis(weight * (-arm + .42f * side), across) * rightUpperArm.rotation;
+        }
         private Transform neck;
         private bool gustUsesHeldMask;
         private Transform rightUpperArm, rightForearm, rightHand;
@@ -152,6 +195,7 @@ namespace BarPromenade
             Transform Find(string name) => CityPedestrianHandProps.FindSocket(modelRoot, name)
                 ?? throw new InvalidOperationException("Missing ordinary village joint " + name);
             spine = Find("spine");
+            hands = GetComponent<NpcHandPose>();
             neck = Find("neck");
             rightUpperArm = Find("upper_arm.R"); rightForearm = Find("forearm.R"); rightHand = Find("hand.R");
             leftUpperArm = Find("upper_arm.L"); leftForearm = Find("forearm.L"); leftHand = Find("hand.L");
@@ -182,13 +226,16 @@ namespace BarPromenade
         {
             PrepareAction(action, elapsedSeconds);
             graph.Evaluate(0);
+            if (action == VillageResidentAction.Idle || action == VillageResidentAction.Walk)
+                ApplyPosture(CurrentActionSeconds, CurrentActionSeconds / clips[(int)VillageResidentAction.Walk].length,
+                    action == VillageResidentAction.Walk ? 1f : 0f);
             ApplyLook(lookAt);
         }
 
         private void PrepareAction(VillageResidentAction action, float elapsedSeconds)
         {
             Initialize();
-            GetComponent<NpcHandPose>()?.ResetGrip();
+            hands?.ResetGrip();
             ResetIdleVariants();
             weatherLayers.SetInputWeight(1, 0);
             contactLayers.SetInputWeight(1, 0);
@@ -202,7 +249,7 @@ namespace BarPromenade
         public void ApplyLocomotion(float speed, bool carry, float elapsedSeconds, Vector3? lookAt = null)
         {
             Initialize();
-            GetComponent<NpcHandPose>()?.ResetGrip();
+            hands?.ResetGrip();
             ResetIdleVariants();
             weatherLayers.SetInputWeight(1, 0);
             contactLayers.SetInputWeight(1, 0);
@@ -216,6 +263,7 @@ namespace BarPromenade
             CurrentAction = (VillageResidentAction)(weight > .01f ? walk : idle);
             CurrentActionSeconds = Mathf.Max(0, elapsedSeconds);
             graph.Evaluate(0);
+            if (!carry) ApplyPosture(CurrentActionSeconds, CurrentActionSeconds / clips[walk].length, weight);
             ApplyLook(lookAt);
         }
 
@@ -292,7 +340,7 @@ namespace BarPromenade
         public void ApplyFreeLocomotion(float speed, float gaitCycles, Vector3? lookAt = null)
         {
             Initialize();
-            GetComponent<NpcHandPose>()?.ResetGrip();
+            hands?.ResetGrip();
             ResetIdleVariants();
             if (!freeRunPlayable.IsValid())
                 throw new InvalidOperationException("Free running needs the shared authored run clip.");
@@ -324,6 +372,7 @@ namespace BarPromenade
                 bone.Target.localPosition = Vector3.Lerp(bone.Target.localPosition,
                     bone.TargetRestPosition + bone.Source.localPosition - bone.SourceRestPosition, CurrentRunWeight);
             }
+            ApplyPosture(CurrentActionSeconds, CurrentLocomotionCycle, moving, 1f - CurrentRunWeight);
             ApplyLook(lookAt);
         }
 
@@ -523,6 +572,7 @@ namespace BarPromenade
             if (outsideIdlePlayable.IsValid()) outsideIdlePlayable.SetTime(Mathf.Repeat(seconds, outsideIdleClip.length));
             if (listeningIdlePlayable.IsValid()) listeningIdlePlayable.SetTime(Mathf.Repeat(seconds, listeningIdleClip.length));
             graph.Evaluate(0);
+            ApplyPosture(CurrentActionSeconds, 0f, 0f, 1f - listen);
             ApplyLook(lookAt);
         }
 
@@ -602,7 +652,7 @@ namespace BarPromenade
         }
         private void OnDisable()
         {
-            GetComponent<NpcHandPose>()?.ResetGrip();
+            hands?.ResetGrip();
             ReleaseGraph();
         }
         private void OnDestroy() => ReleaseGraph();

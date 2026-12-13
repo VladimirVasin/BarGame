@@ -28,8 +28,7 @@ namespace BarPromenade.Tests.PlayMode
             Time.captureDeltaTime = 1f / 60f;
             GameSessionState.BeginNewGame("bar-conversation-test");
             BarTestTime.StartFullAttendance("bar-conversation-test");
-            GameSessionState.EnterBar("bar-conversation-test", BarActivityKind.SplitTheG,
-                CityDistrictKind.Residential);
+            GameSessionState.EnterBar("bar-conversation-test");
             yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior, LoadSceneMode.Single);
             float deadline = Time.realtimeSinceStartup + 20f;
             do

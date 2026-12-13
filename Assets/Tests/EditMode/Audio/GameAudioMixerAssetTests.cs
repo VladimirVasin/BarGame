@@ -126,7 +126,9 @@ namespace BarPromenade.Tests.EditMode
                         GameAudioGroup.SfxWorld)));
         }
 
-        [TestCase(-18.3f, MusicMix.CityOutputVolume, "City")]
+        [TestCase(-18.83f, MusicMix.CityOutputVolume, "City")]
+        [TestCase(-11.76f, MusicMix.ChurchOutputVolume, "Church")]
+        [TestCase(-7.68f, MusicMix.WarehouseOutputVolume, "Warehouse")]
         [TestCase(-10.2f, MusicMix.BarOutputVolume, "Bar")]
         [TestCase(-12.5f, MusicMix.HomeOutputVolume, "Home")]
         [TestCase(-14.3f, MusicMix.SmokingOutputVolume, "Smoking")]

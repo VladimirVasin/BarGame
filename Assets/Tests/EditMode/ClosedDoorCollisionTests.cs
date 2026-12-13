@@ -97,7 +97,7 @@ namespace BarPromenade.Tests.EditMode
                 case "Bar":
                 {
                     BarInteriorLayoutPlan plan = BarInteriorLayoutPlanner.Generate(
-                        17, "closed-door-test", BarActivityKind.BeerPong);
+                        17, "closed-door-test");
                     Transform room = BarInteriorWorldBuilder.Build(parent, plan);
                     Vector3 dock = plan.ExitApproachPosition;
                     dock.y = PlayerFactory.GroundedRootOffset;

@@ -203,7 +203,7 @@ def signed_volume(geometry: Geometry) -> float:
 
 
 def ident(field: str, scale: float = 1.0) -> dict:
-    """A tint taken from `BarDistrictIdentity`, optionally amplified."""
+    """A tint taken from `BarPalette`, optionally amplified."""
     return {
         "field": field,
         "rgb": [0.0, 0.0, 0.0],

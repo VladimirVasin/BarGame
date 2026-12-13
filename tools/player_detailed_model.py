@@ -20,11 +20,27 @@ HAND_SIZE_SCALE = 1.20
 HAND_GIRTH_SCALE = .85
 
 
-HAIR_PATHS = {
-    "HairBack": ((0, .071, 1.650), (0, .074, 1.609), (.002, .073, 1.565), (.004, .069, 1.522)),
-    "HairLeft": ((.088, -.008, 1.668), (.095, -.006, 1.618), (.099, .004, 1.566), (.096, .014, 1.520)),
-    "HairRight": ((-.088, -.005, 1.666), (-.095, -.003, 1.618), (-.099, .007, 1.568), (-.096, .017, 1.522)),
+# Nine independent guides, packed into three skinned meshes. The first
+# guide of each group preserves the socket names on older action clips.
+HAIR_GUIDES = {
+    "HairBack": (0, .151), "HairLeft": (81, .145), "HairRight": (-81, .142),
+    "HairBack.L": (27, .161), "HairBack.R": (-27, .154),
+    "HairLeft.Rear": (54, .159), "HairRight.Rear": (-54, .151),
+    "HairLeft.Fore": (107, .118), "HairRight.Fore": (-107, .111),
 }
+
+
+def _guide_point(angle, length, t):
+    # Follow the skull above the ear, then sweep back and taper at the neck.
+    side = abs(angle)/107
+    yaw = math.radians(angle*(1 - .13*t*t) + 2.6*math.sin(t*3.6+angle*.076)*t)
+    radial = .082 + .023*math.sin(min(1., t*1.8)*math.pi*.5) - .009*t**3
+    return (math.sin(yaw)*radial, -.017 + math.cos(yaw)*radial + .008*t*t,
+            1.678 + .006*side - length*t)
+
+
+HAIR_PATHS = {name: tuple(_guide_point(a, length, i/3) for i in range(4))
+              for name, (a, length) in HAIR_GUIDES.items()}
 HAIR_BONES = tuple(prefix + suffix for prefix in HAIR_PATHS for suffix in (".00", ".01", ".02", ".Tip"))
 BODY_COVERAGE = {
     "shirt": ("GEO_Torso",),
@@ -154,6 +170,8 @@ def _m65_details(builder, shell):
         for label, x, z, w, h, depth in (("Chest", .109, 1.255, .097, .100, .014),
                                          ("Hip", .111, .955, .112, .129, .019)):
             x *= sign
+            z += sign * (.003 if label == "Chest" else -.006)
+            depth += (.002 if label == "Hip" and sign > 0 else 0.)
             outline = [(-w/2+.009, -h/2), (w/2-.009, -h/2), (w/2, -h/2+.009)]
             if label == "Chest":
                 outline += [(w/2, h/2-.006), (w/2-.006, h/2), (-w/2+.006, h/2), (-w/2, h/2-.006)]
@@ -164,7 +182,7 @@ def _m65_details(builder, shell):
 
             def front(dx, dz, lift):
                 point = project((x+dx, -.32, z+dz+dx*slope), (0, 1, 0))
-                point.y -= builder.d(lift)
+                point.y -= builder.d(lift + max(0., lift) * .19 * _bell(dx, 0., .022))
                 return point
 
             pocket = _closed_sections([
@@ -183,14 +201,25 @@ def _m65_details(builder, shell):
                 [front(dx, dz, (depth+.005)*(upper-dz)/(upper-lower) + lift) for dx, dz in flap]
                 for lift in (-.0035, .0015)
             ])
+            # Press-stud under a cloth cap, sewn into the flap. Reuse its
+            # material, weights and draw. Follow the flap slope at each point.
+            cap = []
+            for i in range(5):
+                angle = math.tau*i/5.
+                dx, dz = .007*math.sin(angle), lower+.014+.007*math.cos(angle)
+                cap.append(front(dx,dz,(depth+.005)*(upper-dz)/(upper-lower)+.006))
+            vertices, faces = flap_geometry
+            stud, polygons = _solid_outline(cap, builder.d(.008))
+            faces.extend(tuple(i+len(vertices) for i in face) for face in polygons)
+            vertices.extend(stud)
             _jacket_part(builder, f"CLO_JacketFlap{label}.{side}", flap_geometry, "JacketEdge")
 
     # One open wrap with a turned top edge, thick enough to hold the folded
     # hood. It is continuous across the back and stands clear of the throat.
     collar_sections = []
-    for j in range(9):
-        angle = -math.pi/2+.44 + (math.tau-.88)*j/8
-        height = 1.527 + .007*math.sin(angle)
+    for j in range(17):
+        angle = -math.pi/2+.44 + (math.tau-.88)*j/16
+        height = 1.525 + .010*math.sin(angle) + .006*math.cos(angle) + .002*math.cos(3*angle)
         collar_sections.append([builder.v(rx*math.cos(angle), -.014+ry*math.sin(angle), z)
             for rx, ry, z in ((.088, .073, 1.472), (.081, .066, height),
                               (.070, .057, height-.002), (.079, .064, 1.470))])
@@ -204,8 +233,29 @@ def _m65_details(builder, shell):
         vertices += tab[0]
     collar = _jacket_part(builder, "CLO_JacketCollar", (vertices, faces), "JacketEdge")
     # Smooth the outer wrap between stations; retain the edge at the facing.
-    for index in range(1, 33, 4):
+    for index in range(1, 65, 4):
         collar.data.polygons[index].use_smooth = True
+
+
+def _bell(x, centre, width):
+    return math.exp(-((x-centre)/width)**2)
+
+
+def _canvas(x, z):
+    """Depth behind the shoulder blades, inverted pleats and a drawn waist.
+    Keep centre back and neckline on the measured bedding/hair envelopes.
+    """
+    u = abs(x)
+    bias = .005 if x > 0 else -.005
+    panel = character_joint_surfaces._smooth((.195-u)/.045)
+    tension = _bell(z, 1.235 + .62*(u-.10) + bias, .039)
+    pleat = .104 + .026*(z-1.10) + bias
+    tuck = .014*_bell(u, pleat, .027) - .010*_bell(u, pleat-.042, .024)
+    waist = 1.105 + .13*(u-.08) + bias
+    cord = .011*_bell(z,waist+.034,.024) - .009*_bell(z,waist,.019)
+    fall = .010*_bell(u, .067+.14*(1.04-z)+bias, .023) - .006*_bell(u,.135,.021)
+    return panel * character_joint_surfaces._smooth(u/.052) * (
+        tuck*_bell(z,1.245,.155) + .010*tension + cord + fall*_bell(z,.94,.16))
 
 
 def _jacket_y(x,z,rx,ry,cy,back):
@@ -216,12 +266,31 @@ def _jacket_y(x,z,rx,ry,cy,back):
     front_ease=1. if back else 1.-.10*character_joint_surfaces._smooth((z-1.0)/.2)
     # Long gravity folds live near the side panels, away from the throat.
     fold=.0028*math.exp(-((abs(x)-.155)/.017)**2)*(1-shoulder)
+    if back:
+        fold += _canvas(x,z)
+    else:
+        # Keep the edges at the placket, but let the side panel break at the cord.
+        fold += min(1., abs(x)/.115)**3 * _bell(x*x, .014, .016) * (
+            .008*_bell(z, 1.146-.24*abs(x), .031) - .007*_bell(z, 1.077, .024))
     return cy+(1 if back else -1)*(ry*front_ease*section+fold)
+
+
+def _drape(x, z, column=0):
+    # Same cut on the lining and both facings. The neck and the sleeve
+    # aperture keep their station order as the shoulder seam slopes away.
+    drop = .008 * _bell(z, 1.455, .043) * min(1., (abs(x)/.206)**2)
+    hem = (.008*math.sin(22*x+.8) + .003*math.sin(43*x)) * _bell(z, .805, .084)
+    # Keep both samples flanking each of the eight cloth controls pinned.
+    distance = min(abs(column - i*24/7) for i in range(8))
+    return z - drop + (hem if distance >= 1. else 0.)
 
 
 def _open_jacket(builder, api, obj):
     profiles = api.subdivide_torso_profiles(JACKET_PROFILES)
-    profiles=[p for p in profiles if all(abs(p[0]-z)>.00001 for z in (.850,.9325,1.0666666667,1.200))]
+    # Preserve the 25-column shell/lining pairing and the exact armhole indices.
+    for z in (1.095, 1.142):
+        a,b=next((a,b) for a,b in zip(profiles,profiles[1:]) if a[0]<z<b[0])
+        profiles=sorted([*profiles, tuple(v+(w-v)*(z-a[0])/(b[0]-a[0]) for v,w in zip(a,b))])
     sides = 25; rings = len(profiles); vertices = []
     for inner in (False, True):
         for z,rx,ry,cy in profiles:
@@ -230,7 +299,7 @@ def _open_jacket(builder, api, obj):
                 angle = -math.pi/2 + gap + (math.tau - 2*gap) * j/(sides-1)
                 thickness = .004 if inner else 0.
                 x=math.cos(angle)*(rx-thickness)
-                vertices.append(builder.v(x,_jacket_y(x,z,rx-thickness,ry-thickness,cy,math.sin(angle)>0),z))
+                vertices.append(builder.v(x,_jacket_y(x,z,rx-thickness,ry-thickness,cy,math.sin(angle)>0),_drape(x,z,j)))
     faces=[]; layer=rings*sides
     first=next(i for i,p in enumerate(profiles) if abs(p[0]-1.3225)<.00001)
     patches=((first,4),(first,17))
@@ -281,7 +350,7 @@ def _open_jacket(builder, api, obj):
             width = (.026 if side == "R" else .014) * (1.-.4*max(0., (z-1.360)/.117))
             for dx in (-.002, width):
                 px=x+dx
-                points.append(builder.v(sign*px,_jacket_y(px,z,rx,ry,cy,False)-.003,z))
+                points.append(builder.v(sign*px,_jacket_y(px,z,rx,ry,cy,False)-.003,_drape(sign*px,z)))
         count=len(points); points+= [p+builder.v(0,.004,0) for p in points]
         faces=[]
         for row in range(len(profiles)-1):
@@ -318,11 +387,14 @@ def _hands(builder, api, common):
 
         palm= bpy.data.objects[f"GEO_Hand.{side}"]
         vertices=[]; sides=10
-        stations=((-.012,.020,.012),(.012,.030,.017),(.042,.032,.018),(.060,.025,.015))
+        stations=((-.012,.020,.012),(.012,.028,.0155),(.039,.033,.0185),(.060,.027,.014))
         for along,width,thickness in stations:
             for j in range(sides):
                 angle=math.tau*j/sides
-                vertices.append(local(along,math.cos(angle)*width,math.sin(angle)*thickness,thin_palm=True))
+                metacarpal = .0022 * max(0., -math.sin(angle)) * _bell(along, .06, .014)
+                thenar = .002 * max(0., -math.cos(angle)) * _bell(along, .035, .019)
+                vertices.append(local(along,math.cos(angle)*width-thenar,
+                                      math.sin(angle)*thickness-metacarpal,thin_palm=True))
         faces=[tuple(reversed(range(sides)))]
         faces += [(r*sides+j,r*sides+(j+1)%sides,(r+1)*sides+(j+1)%sides,(r+1)*sides+j)
                   for r in range(len(stations)-1) for j in range(sides)]
@@ -339,7 +411,7 @@ def _hands(builder, api, common):
             tip=local(.052+length,offset,.004)
             radius*=HAND_SIZE_SCALE*HAND_GIRTH_SCALE
             obj=builder.add_part(f"GEO_Finger{index}.{side}",api.make_profiled_segment_geometry(start,tip,
-                ((0,builder.d(radius),.85),(.42,builder.d(radius*1.03),.85),(.80,builder.d(radius*.90),.82),(1,builder.d(radius*.67),.80)),sides=7),
+                ((0,builder.d(radius),.85),(.42,builder.d(radius*1.03),.85),(.80,builder.d(radius*.90),.82),(1,builder.d(radius*(.67 if index<2 else .59)),.80)),sides=7),
                 "Skin","core",f"hand.{side}",f"{'Left' if side=='L' else 'Right'}LowerArm","body_detail","Left" if side=="L" else "Right",origin=wrist)
             _smooth(obj)
         thumb=bpy.data.objects[f"GEO_Thumb.{side}"]
@@ -362,38 +434,44 @@ def _hair(builder, api, common):
         p=vertex.co+cap.location
         a=math.atan2(p.y/builder.scale+.020,p.x/builder.scale)
         z=p.z/builder.scale
-        amount=.0026*math.sin(5*a+.8)+.0014*math.sin(3*a-1.1)
+        amount=.0034*math.sin(5*a+.8+14*(z-1.65))+.0017*math.sin(3*a-1.1)
         p.x+=builder.d(math.cos(a)*amount)
         p.y+=builder.d(math.sin(a)*amount)
-        p.z+=builder.d(.002*math.sin(3*a+.5)*max(0.,min(1.,(z-1.65)/.08)))
+        p.z+=builder.d(.003*math.sin(3*a+.5)*max(0.,min(1.,(z-1.65)/.08))
+                       + .009*_bell(z,1.63,.02)*max(0.,-math.sin(a))**3)
         vertex.co=p-cap.location
     cap.data.update()
+    _swept_crown(builder)
     for side,sign in (("L",1.),("R",-1.)):
         path = ((-.035,-.064,1.735),(-.011,-.094,1.724),(.023,-.110,1.711),
                 (.052,-.109,1.695),(.074,-.092,1.678),(.088,-.052,1.654)) if side == "L" else (
                 (-.039,-.060,1.729),(-.053,-.083,1.717),(-.066,-.094,1.700),
                 (-.074,-.080,1.679),(-.085,-.062,1.658),(-.089,-.038,1.639))
-        widths=(.013,.025,.028,.025,.017,.004)
-        depths=(.009,.011,.012,.011,.009,.004)
-        outer_overlap=(0.,.012,.014,.012,.004,0.)
-        vertices=[]; sides=12
-        for row,p in enumerate(path):
-            for j in range(sides):
-                a=j*math.tau/sides
-                vertices.append(builder.v(p[0]+math.cos(a)*widths[row]+
-                                          sign*max(0.,sign*math.cos(a))*outer_overlap[row],
-                                          p[1]+math.sin(a)*depths[row],p[2]))
-        faces=[tuple(range(sides))]
-        faces += [(r*sides+j,(r+1)*sides+j,(r+1)*sides+(j+1)%sides,r*sides+(j+1)%sides)
-                  for r in range(len(path)-1) for j in range(sides)]
-        faces.append(tuple(reversed(tuple((len(path)-1)*sides+j for j in range(sides)))))
+        vertices, faces = [], []
+        for strand in (0, 1):
+            base = len(vertices)
+            for row, point in enumerate(path):
+                t = row/5
+                tangent = (Vector(path[min(5,row+1)])-Vector(path[max(0,row-1)])).normalized()
+                normal = Vector((point[0],point[1]+.018,point[2]-1.643)).normalized()
+                across = normal.cross(tangent).normalized()*sign
+                normal = tangent.cross(across).normalized()*sign
+                centre = Vector(point) + across*(.006 - strand*.017)*math.sin(t*2.6)
+                if strand:
+                    centre += Vector((-sign*.019*t*t, -.012*t, -.021*t*t))
+                width = (.009,.016,.017,.015,.009,.001)[row]*(1-.28*strand)
+                for j in range(5):
+                    a = j*math.tau/5 + .36*t
+                    v = centre + across*(math.cos(a)*width) + normal*(math.sin(a)*width*.59)
+                    vertices.append(builder.v(*v))
+            faces.extend(_lock_faces(vertices, base))
         obj=builder.add_part(f"GEO_HairCurtain.{side}",(vertices,faces),"Hair","details","head","Body","hair")
         _smooth(obj)
     # A closed back/side scalp shell continues down to the natural nape.
-    # Its width overlaps the three free masses; no skin windows or tied tail.
+    # Its width overlaps the nine free guides; no skin windows or tied tail.
     rows=((1.713,.060,.062,-.018),(1.681,.087,.085,-.018),
           (1.640,.092,.085,-.018),(1.610,.091,.079,-.018),(1.575,.081,.070,-.018))
-    sides=25; vertices=[]
+    sides=13; vertices=[]
     for inner in (False,True):
         for z,rx,ry,cy in rows:
             for j in range(sides):
@@ -415,61 +493,96 @@ def _hair(builder, api, common):
     volume=sum(vertices[f[0]].dot(vertices[f[i]].cross(vertices[f[i+1]]))/6 for f in faces for i in range(1,len(f)-1))
     if volume<0: faces=[tuple(reversed(f)) for f in faces]
     nape=builder.add_part("GEO_HairNape",(vertices,faces),"Hair","details","head","Body","hair"); _smooth(nape)
-    for prefix,path in HAIR_PATHS.items():
-        vertices=[]; sides=20 if prefix=="HairBack" else 26
-        # Closely spaced rings distribute bending through each authored link.
-        stations=[]
-        for i in range(3):
-            stations += [(i+t,Vector(path[i]).lerp(Vector(path[i+1]),t)) for t in (0,.5)]
-        stations.append((3.,Vector(path[-1])))
-        for position,p in stations:
-            for j in range(sides):
-                column=j/sides if prefix=="HairBack" else (j if j<13 else 25-j)/12
-                point,_=_hair_surface(prefix,position,column,prefix!="HairBack" and j>=13)
-                vertices.append(builder.v(*point))
-        faces=[tuple(range(sides))]
-        faces += [(r*sides+j,(r+1)*sides+j,(r+1)*sides+(j+1)%sides,r*sides+(j+1)%sides)
-                  for r in range(len(stations)-1) for j in range(sides)]
-        faces.append(tuple(reversed(tuple((len(stations)-1)*sides+j for j in range(sides)))))
-        volume=sum(vertices[f[0]].dot(vertices[f[i]].cross(vertices[f[i+1]]))/6 for f in faces for i in range(1,len(f)-1))
-        if volume<0: faces=[tuple(reversed(f)) for f in faces]
-        obj=builder.add_part("GEO_"+prefix+"Length",(vertices,faces),"Hair","details",prefix+".00","Body","hair")
-        _hair_weights(obj,prefix,[s[0] for s in stations],sides); _smooth(obj)
+    for group in ("HairBack", "HairLeft", "HairRight"):
+        _lock_group(builder, group)
 
 
-def _hair_surface(prefix,position,column,inner=False):
-    path=HAIR_PATHS[prefix]; phase=position/3
-    index=min(2,int(position)); p=Vector(path[index]).lerp(Vector(path[index+1]),position-index)
-    if prefix=="HairBack":
-        a=column*math.tau; width=.071+.014*(1-phase)
-        ridge=.003*(.5+.5*math.cos(10*a+.5*phase))
-        point=Vector((p.x+math.cos(a)*(width+ridge),
-                      p.y+math.sin(a)*(.012+ridge)-.030*abs(math.cos(a))**1.5,p.z))
-        normal=Vector((math.cos(a)*.28,math.sin(a),0)).normalized()
-        point.z+=(.002+.018*(.5+.5*math.cos(10*a+.6))+.004*math.sin(3*a))*phase**5
-        return point,normal
-    # Thin curved curtain with longitudinal ridges and several tapered ends.
-    # Ridges stay connected across the temple/ear instead of forming tentacles.
-    a=math.radians(39+7*phase+(113-9*phase)*column)
-    ridge=(.003+.003*phase)*(.5+.5*math.cos(8*math.pi*column+.65*phase))**2
-    rx=.083+.024*math.sin(math.pi*min(1.,phase*1.25))+.012*phase+ridge
-    ry=.093-.017*phase+ridge
-    inset=.006 if inner else 0.; sign=1. if prefix=="HairLeft" else -1.
-    point=Vector((sign*math.sin(a)*(rx-inset),-.018+.005*phase-math.cos(a)*(ry-inset),p.z))
-    point.z+=.028*(1-phase)**4
-    point.z+=(.001+.022*(.5+.5*math.cos(8*math.pi*column+.4))+.004*math.sin(3*a))*phase**5
-    return point,Vector((sign*math.sin(a),-math.cos(a),0)).normalized()
+def _swept_crown(builder):
+    """Carry the side part into the free locks above the existing scalp shell."""
+    # The old ellipsoid projected past the guide roots. Four overlapping
+    # crests bury their edges in the cap and taper into the nape instead.
+    rows = ((1.738, .039, .038, .009, .004), (1.718, .066, .065, .019, .008),
+            (1.693, .084, .085, .026, .010), (1.668, .090, .090, .022, .009),
+            (1.641, .091, .093, .003, .003))
+    verts, faces = [], []
+    for lock, angle in enumerate((-47., -17., 12., 43.)):
+        base = len(verts)
+        for i, (z, rx, ry, width, rise) in enumerate(rows):
+            t = i / (len(rows) - 1)
+            a = math.radians(angle - 18 * (1-t)**2 + 5 * math.sin(3*t + lock*.74))
+            centre = Vector((rx*math.sin(a), -.018 + ry*math.cos(a), z + .006*math.sin(2*lock+.7)*t))
+            across = Vector((math.cos(a), -math.sin(a), 0.))
+            normal = Vector((math.sin(a), math.cos(a), 1.5*(1-t)**2)).normalized()
+            for side, lift in ((-1., -.65), (.15, 1.), (1., -.55)):
+                verts.append(builder.v(*(centre + across*(side*width) + normal*(lift*rise))))
+        faces.extend(_lock_faces(verts, base, sides=3, rings=len(rows)))
+    back = _replace_mesh(bpy.data.objects["GEO_HairBack"], (verts, faces))
+    _smooth(back)
 
 
-def _hair_weights(obj,prefix,positions,sides):
-    for g in list(obj.vertex_groups): obj.vertex_groups.remove(g)
-    groups=[obj.vertex_groups.new(name=prefix+f".{i:02}") for i in range(3)]
-    for row,position in enumerate(positions):
-        index=min(2,int(position)); t=0. if index==2 else position-index
-        ids=list(range(row*sides,(row+1)*sides))
-        groups[index].add(ids,1-t,"REPLACE")
-        if t>0: groups[index+1].add(ids,t,"REPLACE")
-    obj["bp_secondary_hair"]=True; obj["bp_hair_chain"]=prefix
+def _lock_faces(vertices, base, sides=5, rings=6):
+    """Close a solid lock with consistently outward winding."""
+    last = base + (rings-1)*sides
+    strip = [tuple(range(base, base+sides))]
+    for i in range(base, last, sides):
+        for j in range(sides):
+            k = (j+1)%sides
+            strip.append((i+j, i+sides+j, i+sides+k, i+k))
+    strip.append(tuple(reversed(range(last, last+sides))))
+    volume = sum(vertices[f[0]].dot(vertices[f[i]].cross(vertices[f[i+1]]))
+                 for f in strip for i in range(1,len(f)-1))
+    return [tuple(reversed(f)) for f in strip] if volume < 0 else strip
+
+
+def _lock_group(builder, group):
+    """Two staggered solid locks per guide. Anchor roots to the head."""
+    vertices, faces, weights = [], [], []
+    guides = [name for name in HAIR_PATHS if name.split(".")[0] == group]
+    for guide in guides:
+        angle, length = HAIR_GUIDES[guide]
+        for lane in (-1, 1):
+            base = len(vertices)
+            phase = angle*.137 + lane*1.9
+            edge = abs(angle) > 100
+            extent = .948 + .068*math.sin(phase) - (.078 if edge and angle*lane > 0 else 0.)
+            for row, t in enumerate((0., .17, .355, .565, .803, 1.)):
+                sweep = angle + lane*(6.6 + 1.8*t) + 3.8*math.sin(phase+4*t)*t
+                yaw = math.radians(sweep*(1-.13*t*t))
+                centre = Vector(_guide_point(sweep, length*extent, t))
+                tangent = Vector((math.cos(yaw), -math.sin(yaw), 0))
+                out = Vector((math.sin(yaw), math.cos(yaw), 0))
+                centre += out*(.0026*lane*math.sin(phase) + .004*math.sin(math.pi*t))
+                width = (.0125, .0185, .019, .017, .0125, .0017)[row]
+                depth = (.004, .008, .009, .008, .0058, .0014)[row]
+                if edge:
+                    width *= .86
+                for j in range(5):
+                    a = math.tau*j/5 + .27*math.sin(phase+t*2)
+                    c, d = math.cos(a), math.sin(a)
+                    v = centre + tangent*(width*c) + out*(depth*d - .002*c*c*(1-t))
+                    v.z += lane*.24*width*c
+                    vertices.append(builder.v(*v))
+                    # Asymmetric weights avoid a hinge across the full lock.
+                    u = min(2., max(0., 3*t*extent - .34 + .17*c + .08*lane))
+                    k = int(u)
+                    movable = (0., .48, .92, 1., 1., 1.)[row]
+                    w = {"head": 1-movable, guide+f".{k:02}": movable*(1-u+k)}
+                    if u>k:
+                        w[guide+f".{k+1:02}"] = movable*(u-k)
+                    weights.append(w)
+            faces.extend(_lock_faces(vertices, base))
+    obj = builder.add_part("GEO_"+group+"Length", (vertices, faces), "Hair", "details",
+                           group+".00", "Body", "hair")
+    obj.vertex_groups.clear()
+    groups = {name: obj.vertex_groups.new(name=name) for name in
+              ["head"]+[guide+f".{i:02}" for guide in guides for i in range(3)]}
+    for i, record in enumerate(weights):
+        for name, amount in record.items():
+            if amount>0:
+                groups[name].add([i], amount, "REPLACE")
+    obj["bp_secondary_hair"] = True
+    obj["bp_hair_chain"] = group
+    _smooth(obj)
 
 
 def _boots(builder, api):
@@ -495,6 +608,35 @@ def _boots(builder, api):
         _smooth(boot)
 
 
+def _cloth_loft(builder, api, obj, start, end, profile, uv, region, creases, fullness, phase=0.):
+    """Tailor slanted compression folds without moving end loops or stretching UV charts."""
+    rows = list(zip(profile, uv))
+    for t in creases:
+        i = next(i for i in range(len(profile)-1) if profile[i][0] < t < profile[i+1][0])
+        a, b = profile[i:i+2]
+        mix = (t-a[0])/(b[0]-a[0])
+        rows.append((tuple(x+(y-x)*mix for x,y in zip(a,b)), uv[i]+(uv[i+1]-uv[i])*mix))
+    rows.sort()
+    geometry = api.make_profiled_segment_geometry(start, end,
+        [(t, builder.d(r), depth) for (t,r,depth), _ in rows], sides=12)
+    for row, ((t,_,_),_) in enumerate(rows[1:-1], 1):
+        centre = start.lerp(end,t)
+        for j in range(12):
+            angle = j*math.tau/12 + phase
+            shift = .039*math.sin(angle+.65) + .012*math.cos(angle*2.)
+            depth = sum(strength*_bell(t, station+shift, width)
+                        for station, width, strength in fullness)
+            # Compression turns into a shallow hollow on the opposite side.
+            delta = depth * (.74+.26*math.cos(angle-1.7))
+            p = geometry[0][row*12+j]
+            p += (p-centre).normalized()*builder.d(delta)
+    _replace_mesh(obj, geometry)
+    api.assign_ring_strip_uv(obj,region,12,len(rows))
+    _retain_strip_uv(obj,api,region,12,[v for _,v in rows])
+    _smooth(obj)
+    return [p for p,_ in rows]
+
+
 def _sleeves(builder, api):
     """Refine cloth cross-sections within the existing opposite-hand envelope."""
     for side in ("L","R"):
@@ -507,8 +649,9 @@ def _sleeves(builder, api):
         # the unchanged anatomical shoulders into padded caps.
         profile=((0,.055,.88),(.14,.060,.86),(.30,.055,.87),(.70,.049,.86),
                  (.86,.050,.8493333333),(.94,.050,.844),(1,.050,.84))
-        _replace_mesh(sleeve,api.make_profiled_segment_geometry(start,end,
-            tuple((t,builder.d(radius),depth) for t,radius,depth in profile),sides=12))
+        profile = _cloth_loft(builder,api,sleeve,start,end,profile,
+            (0,.25,.5,.75,.8833333333,.95,1),"JacketSleeve"+anatomical,
+            (.072,.46,.60,.77,.82), ((.38,.145,.004),(.63,.074,.006),(.74,.05,-.003),(.83,.059,.006)))
         jacket=bpy.data.objects["CLO_JacketBody"]
         source=list(jacket["bp_jacket_armhole."+side])
         points=[jacket.data.vertices[i].co+jacket.location for i in source]
@@ -526,18 +669,25 @@ def _sleeves(builder, api):
         for row,(t,_,_) in enumerate(profile[1:-1],1):
             for vertex in sleeve.data.vertices[row*12:(row+1)*12]:
                 vertex.co.y-=builder.d(.005*math.sin(math.pi*t))
+                if t < .31:
+                    # Ease the deltoid into the set-in cap, in the same
+                    # order as the sewn rim. Keep the entire elbow band.
+                    j = vertex.index % 12
+                    a = sleeve.data.vertices[j].co
+                    b = sleeve.data.vertices[4*12+j].co
+                    arc = (vertex.co - start + sleeve.location).normalized()
+                    target = a.lerp(b, t/.30) + arc*builder.d(.009*math.sin(math.pi*t/.30))
+                    vertex.co = vertex.co.lerp(target, .68)
         sleeve.data.update()
-        api.assign_ring_strip_uv(sleeve,"JacketSleeve"+anatomical,12,len(profile)); _smooth(sleeve)
-        _retain_strip_uv(sleeve,api,"JacketSleeve"+anatomical,12,(0,.25,.5,.75,.8833333333,.95,1))
         sleeve["bp_shoulder_overlap_m"]=0.;sleeve["bp_set_in_sleeve"]=True
         forearm=bpy.data.objects[f"CLO_JacketForearm.{side}"]
         profile=((0,.049,.86),(.07,.0484615385,.8587307692),(.15,.0478461538,.8572802198),
                  (.26,.047,(.049*.86+.045*.85)/(.049+.045)),
                  (.52,.045,.85),(.76,.0405,(.045*.85+.036*.83)/(.045+.036)),(1,.036,.83))
-        _replace_mesh(forearm,api.make_profiled_segment_geometry(elbow,wrist,
-            tuple((t,builder.d(radius),depth) for t,radius,depth in profile),sides=12))
-        api.assign_ring_strip_uv(forearm,"JacketForearm"+anatomical,12,len(profile)); _smooth(forearm)
-        _retain_strip_uv(forearm,api,"JacketForearm"+anatomical,12,(0,.07/.26*.25,.15/.26*.25,.25,.5,.75,1))
+        _cloth_loft(builder,api,forearm,elbow,wrist,profile,
+            (0,.07/.26*.25,.15/.26*.25,.25,.5,.75,1),"JacketForearm"+anatomical,
+            (.37,.64,.72,.815,.88), ((.18,.059,.005),(.29,.066,-.002),(.43,.14,.004),
+            (.662,.064,.006),(.745,.05,-.002),(.805,.05,.007)))
 
 
 def _retain_strip_uv(obj,api,region,sides,stations):
@@ -569,8 +719,23 @@ def _torso_and_shoulders(builder, api, common):
             z=point.z/builder.scale
             blend=max(0.,min(1.,(z-1.350)/.065))
             across=abs(point.x)/(builder.d(BODY_TORSO_PROFILES[-1][1]+clearance))
-            centre_lift=.031 if not clearance else .045
-            point.z+=builder.d(blend*(.025+centre_lift*(1-min(1.,across))))
+            centre_lift=.031 if not clearance else .035
+            point.z+=builder.d(blend*(.025+centre_lift*(1-min(1.,across))-.011*min(1.,across)**2))
+            if 1.00 < z < 1.435:
+                x=abs(point.x)/builder.scale
+                if point.y>0:
+                    # Scapular plane either side of the spine, narrowing into the lumbar arch.
+                    relief=.007*_bell(x,.091,.049)*_bell(z,1.32,.075)-.004*_bell(x,0,.023)
+                    relief-=.004*_bell(z,1.105,.081)
+                else:
+                    relief=-.005*_bell(z,1.377+.18*x,.023)*_bell(x,.082,.064)
+                    relief-=.004*_bell(z,1.273,.057)*_bell(x,.082,.054)
+                    relief-=.004*_bell(z,1.055,.066)*_bell(x,0,.082)
+                if clearance and point.y < 0:
+                    # Brown knit gathers just above the belt.
+                    relief -= .006*_bell(z,1.047+.14*point.x,.042)*_bell(x,.06,.085)
+                    relief += .004*_bell(z,1.113-.22*point.x,.035)
+                point.y+=builder.d(relief*(.8 if clearance else 1.))
         _replace_mesh(obj,(vertices,faces));builder.skin_torso(obj);_smooth(obj)
         # Both shapes share the existing bare-torso UV chart, including the
         # unchanged nipple/waist station rows; the shirt remains flat charcoal.
@@ -647,6 +812,11 @@ def _pelvis_and_hips(builder,api):
         for i,p in enumerate(body_points):
             angle=(i%PELVIS_SIDES)*math.tau/PELVIS_SIDES
             points.append(p+builder.v(math.cos(angle)*clearance,math.sin(angle)*clearance,0))
+        for i, point in enumerate(points):
+            # Inguinal line slopes to the centre seam below the belt.
+            x=abs(point.x/builder.scale)
+            if point.y<0 and .786<point.z/builder.scale<.912:
+                point.y += builder.d(.004*_bell(point.z/builder.scale,.805+.52*x,.029))
         if clearance:
             # The anatomical pelvis cap is hidden inside the belly. A garment
             # waistband follows the visible torso, rather than that buried cap.
@@ -776,15 +946,20 @@ def repaint_clothing(canvas, api):
         rect(canvas,x,y,x+w,y+h,color["Jacket"])
         line(canvas,x+2,y+h-4,x+w-3,y+h-4,color["JacketDark"])
         for px,py in ((5,11),(29,25),(14,38)):
-            line(canvas,x+px,y+py,x+px+17,y+py+3,color["JacketDark"])
+            line(canvas,x+px,y+py,x+px+17,y+py+3,softened)
+            line(canvas,x+px+3,y+py,x+px+13,y+py+2,color["JacketDark"])
         for px in range(4,w-4,9):
             for py in range(5,h-12,11):
                 line(canvas,x+px,y+py,x+px+1,y+py,weave)
     for region in ("JeansThighLeft","JeansThighRight","JeansShinLeft","JeansShinRight"):
         x,y,w,h=api.clothing_region(region)
-        for py in (12,23,37):
-            line(canvas,x+6,y+py,x+21,y+py+3,color["JeansEdge"])
-            line(canvas,x+38,y+py+1,x+56,y+py-2,color["JeansEdge"])
+        worn = tuple(round(.67*a+.33*b) for a,b in zip(color["Jeans"],color["JeansEdge"]))
+        offset = 3 if region.endswith("Left") else -2
+        for py, slope in ((11,4),(20,-3),(39,2)):
+            line(canvas,x+6,y+py+offset,x+21,y+py+slope+offset,worn)
+            line(canvas,x+38,y+py+1,x+56,y+py-slope,worn)
+        for py in range(4,h-5,4):
+            line(canvas,x+31,y+py,x+31,y+py+1,worn)
     player_boots.paint(canvas,api)
 
 
@@ -804,16 +979,21 @@ def refine(builder, api, common):
                 profile=((0,.083,.87),(.12,.087,.88),(.30,.086,.89),(.55,.078,.87),(.78,.065,.85),
                          (.90,.0606363636,.8445454545),(1,.057,.84)) if thigh else \
                         ((0,.058,.84),(.06,.060,.85),(.12,.062,.86),(.37,.071,.88),(.78,.042,.78),(1,.041,.78))
-                geometry=api.make_profiled_segment_geometry(start,end,tuple((t,builder.d(r),d) for t,r,d in profile),sides=12)
-                if not thigh:
+                region=('JeansThigh' if thigh else 'JeansShin')+('Left' if side=='L' else 'Right')
+                if thigh:
+                    _cloth_loft(builder,api,garment,start,end,profile,(0,.2,.4,.6,.8,.9090909091,1),
+                        region,(.19,.25,.68,.84,.95),
+                        ((.19,.045,.007),(.27,.045,-.004),(.65,.22,.007),(.80,.05,-.002),(.884,.056,.009)),
+                        .35 if side=="L" else -.23)
+                else:
+                    _cloth_loft(builder,api,garment,start,end,profile,(0,.1,.2,.4,.6,1),region,
+                        (.21,.47,.57,.65,.71,.84),
+                        ((.105,.051,.006),(.20,.058,-.003),(.53,.115,.008),(.62,.045,-.001),
+                         (.687,.061,.011),(.775,.049,.004)), .22 if side=="L" else -.16)
                     # Cloth continues into the boot behind the eyestays. Keep
                     # the original full coverage even with the footwear off.
-                    for point in geometry[0][-24:]:
-                        point.y+=builder.d(.012)
-                _replace_mesh(garment,geometry)
-                region=('JeansThigh' if thigh else 'JeansShin')+('Left' if side=='L' else 'Right')
-                api.assign_ring_strip_uv(garment,region,12,len(profile))
-                _retain_strip_uv(garment,api,region,12,(0,.2,.4,.6,.8,.9090909091,1) if thigh else (0,.1,.2,.4,.6,1))
+                    for v in garment.data.vertices[-36:]:
+                        v.co.y+=builder.d(.012)
         _smooth(garment)
         body=records[name].obj; body.data.materials[0]=builder.result.materials["Skin"]
         body["bp_body_coverage"]=_slot(target); body["bp_default_visible"]=False
@@ -837,7 +1017,12 @@ def refine(builder, api, common):
                 bone=builder.result.rig.data.bones[records[name].bone]
                 direction=(bone.tail_local-bone.head_local).normalized()
                 axis=bone.head_local+direction*(p-bone.head_local).dot(direction)
-                p=axis+(p-axis)*.89
+                t=(axis-bone.head_local).length / bone.length
+                # A calf carries its mass high and to the rear, a thigh forward.
+                rear=1. if p.y>axis.y else -1.
+                profile=(.052*rear*_bell(t,.33,.21) - .030*_bell(t,.81,.14) if "Shin" in name
+                         else -.060*rear*_bell(t,.46,.20) - .045*rear*_bell(t,.94,.086))
+                p=axis+(p-axis)*(.89+profile)
             vertex.co=p-body.location
         body.data.update(); _smooth(body)
         if name=="GEO_Torso":
@@ -863,14 +1048,16 @@ def refine(builder, api, common):
                 along=(point-bone.head_local).dot(direction)
                 t=max(0.,min(1.,along/length))
                 factor=(.82+.12*t) if "UpperArm" in name else (.85+.15*t)
+                factor+=.085*_bell(t,.31 if "Forearm" in name else .43,.19)
+                factor-=.034*_bell(t,.77 if "Forearm" in name else .85,.11)
                 centre=bone.head_local+direction*along
                 vertex.co=centre+(point-centre)*factor-obj.location
             obj.data.update()
     _open_jacket(builder,api,records["CLO_JacketBody"].obj)
     _sleeves(builder,api)
     _replace_mesh(records["GEO_Neck"].obj, api.make_profiled_segment_geometry(builder.v(0,-.008,1.405),
-        builder.v(0,-.020,1.522),((0,builder.d(.074),.84),(.35,builder.d(.069),.85),
-            (.72,builder.d(.058),.87),(1,builder.d(.054),.87)),sides=12))
+        builder.v(0,-.020,1.522),((0,builder.d(.074),.84),(.28,builder.d(.071),.85),
+            (.67,builder.d(.057),.87),(1,builder.d(.054),.87)),sides=12))
     records["GEO_Neck"].obj.data.materials[0]=builder.result.materials["Skin"]
     records["GEO_Neck"].obj["bp_top_width_m"]=.108
     _smooth(records["GEO_Neck"].obj)
@@ -1087,14 +1274,14 @@ def manifest(result):
     return {**player_boots.manifest(result),"joint_surfaces":character_joint_surfaces.manifest(result),
             "wardrobe":{"contract":"hero_outfit_v1","default_outfit_id":"hero_field_workwear","items":items},
             "body_bone_count":31,"hair_bone_count":len(HAIR_BONES),
-            "hair":{"contract":"hero_collar_hair_v1","chains":[{"name":prefix,
+            "hair":{"contract":"hero_locks_v2","chains":[{"name":prefix,
                 "bones":[prefix+suffix for suffix in (".00",".01",".02",".Tip")],
                 "points_blender":[list(p) for p in path],
-                "renderers":[p.obj.name for p in result.parts if p.obj.get("bp_hair_chain")==prefix],
+                "renderers":[p.obj.name for p in result.parts if p.obj.get("bp_hair_chain")==prefix.split(".")[0]],
                 "contact_radius_m":.012} for prefix,path in HAIR_PATHS.items()]},
             "quality":{"worn_triangle_count":sum(c for name,c in counts.items() if name not in hidden),
                 "hidden_body_triangle_count":sum(counts[name] for name in hidden),
-                "complete_triangle_count":sum(counts.values()),"worn_triangle_budget":[0,8000]},
+                "complete_triangle_count":sum(counts.values()),"worn_triangle_budget":[0,10000]},
             "fit":{"torso_contract":"lean_waist_to_shoulder_v1",
                 "body_torso_profiles_blender":[list(p) for p in BODY_TORSO_PROFILES],
                 "shirt_clearance_m":.004,"shoulder_connector":"tapered_shared_upper_arm_ring",
@@ -1297,9 +1484,9 @@ def validate(result, errors):
             if abs(sum(g.weight for g in vertex.groups)-1.)>1e-5:
                 errors.append("Normalized detailed-character weights required: "+p.obj.name); break
     worn=data["quality"]["worn_triangle_count"]
-    if worn>8000: errors.append(f"Worn character exceeds 8000-triangle budget: {worn}")
+    if worn>10000: errors.append(f"Worn character exceeds 10000-triangle budget: {worn}")
     if not rows["CLO_JacketBody"].obj.get("bp_real_front_opening"):
         errors.append("Independent shirt must be revealed through real open jacket geometry")
-    if data["quality"]["complete_triangle_count"]>11000:
-        errors.append("Complete character including independent hidden body exceeds 11000 triangles")
+    if data["quality"]["complete_triangle_count"]>12500:
+        errors.append("Complete character including independent hidden body exceeds 12500 triangles")
     if set(HAIR_BONES)-set(result.rig.data.bones.keys()): errors.append("Missing authored collar-length hair joints")

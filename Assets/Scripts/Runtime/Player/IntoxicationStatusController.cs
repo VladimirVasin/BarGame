@@ -72,6 +72,7 @@ namespace BarPromenade
         private IPlayerRisePresentation risePresentation;
         private Player3DCharacterPresentation heroPresentation;
         private Player3DRagdollController ragdoll;
+        private bool waitingForLanding;
         private PlayerRiseModel riseModel;
         private FootSide riseSide = FootSide.Right;
         private Vector3 riseResidual;
@@ -705,6 +706,16 @@ namespace BarPromenade
         private void AdvanceFallState(float deltaTime)
         {
             balanceStateElapsed += deltaTime;
+            if (waitingForLanding && balanceState is BalanceState.Falling or BalanceState.Down)
+            {
+                // The brace and uneven ground can delay contact beyond the camera ramp.
+                Vector3 contact = motor != null ? motor.transform.position : transform.position;
+                if (IsRagdollActive ? ragdoll.ChestNearGround(out contact) : balanceStateElapsed >= FallDuration)
+                {
+                    waitingForLanding = false;
+                    RetroAudio.PlayAt(RetroSfxId.BodyDrop, contact);
+                }
+            }
             switch (balanceState)
             {
                 case BalanceState.Falling:
@@ -947,6 +958,8 @@ namespace BarPromenade
             ragdoll?.ApplyRecoveryBlend(0f);
             heroPresentation?.SetRecoveryPhysicsBlend(ragdoll, 0f);
             balanceState = BalanceState.Rising;
+            if (heroPresentation != null && heroPresentation.Registry != null)
+                RetroAudio.PlayAt(RetroSfxId.GetUp, heroPresentation.Registry.Anchors.Chest.position);
             balanceStateElapsed = 0f;
             fallAmount = 1f;
             GameLog.Info(
@@ -1179,6 +1192,7 @@ namespace BarPromenade
                     "steps_taken",
                     model != null ? model.StepsTaken : 0));
             balanceState = BalanceState.Falling;
+            waitingForLanding = true;
             balanceStateElapsed = 0f;
             fallAmount = 0f;
             finishFallAfterTerminalRiseFrame = false;

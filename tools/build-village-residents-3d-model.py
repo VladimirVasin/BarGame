@@ -196,7 +196,16 @@ class ResidentBuilder(base.PedestrianBuilder):
                 t=max(0.,min(1.,(z-1.02)/.20)); pair=("spine","chest")
             groups[pair[0]].add([vertex.index],1-t,"REPLACE")
             groups[pair[1]].add([vertex.index],t,"REPLACE")
-        self.build_cafe_face("v_skin", "v_skin", self.female)
+        # Keep the village's 7x7 face and atlas order independent of the retired cafe models.
+        rows = ((1.448,.034,.039), (1.474,.054,.057), (1.508,.076,.072), (1.548,.093,.084),
+                (1.590,.098,.088), (1.630,.090,.082), (1.666,.061,.063))
+        vertices = []
+        for row, (height, radius, depth) in enumerate(rows):
+            for x in (-.92,-.61,-.30,0.,.30,.61,.92):
+                nose = .020*max(0.,1.-abs(x)*1.7) if row == 3 else .010*max(0.,1.-abs(x)*1.8) if row == 4 else 0.
+                vertices.append(Vector((x*radius, -.036-depth*(1.-.34*x*x)-nose-.001, height)))
+        faces = [(i,i+1,i+8,i+7) for i in range(42) if i % 7 != 6]
+        self.add_part("GEO_FaceSurface", (vertices, faces), "head", "facial_atlas", "v_skin")
         face = next(p.obj for p in self.result.parts if p.obj.name == "GEO_FaceSurface")
         for vertex in face.data.vertices:
             vertex.co.y -= .012

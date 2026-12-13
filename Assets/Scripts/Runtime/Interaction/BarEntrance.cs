@@ -7,13 +7,6 @@ namespace BarPromenade
         public const string ClosedFeedbackKey = "interaction.bar_closed";
 
         public string BarId { get; private set; } = string.Empty;
-        public BarActivityKind BarActivity { get; private set; } =
-            BarActivityKind.None;
-
-        /// <summary>The district whose identity this bar carries.</summary>
-        public CityDistrictKind BarDistrict { get; private set; } =
-            BarDistrictIdentityCatalog.FallbackDistrict;
-
         public Vector3 ReturnPosition { get; private set; }
         public string PromptKey => BarBusinessHours.IsOpen(GameSessionState.GameMinuteOfDay)
             ? "interaction.enter_bar"
@@ -22,36 +15,7 @@ namespace BarPromenade
 
         public void Configure(string barId, Vector3 returnPosition)
         {
-            Configure(
-                barId,
-                BarActivityKind.Cocktail,
-                returnPosition);
-        }
-
-        public void Configure(
-            string barId,
-            BarActivityKind barActivity,
-            Vector3 returnPosition)
-        {
-            Configure(
-                barId,
-                barActivity,
-                BarDistrictIdentityCatalog.FallbackDistrict,
-                returnPosition);
-        }
-
-        public void Configure(
-            string barId,
-            BarActivityKind barActivity,
-            CityDistrictKind barDistrict,
-            Vector3 returnPosition)
-        {
             BarId = barId ?? string.Empty;
-            BarActivity = string.IsNullOrEmpty(BarId)
-                ? BarActivityKind.None
-                : barActivity;
-            BarDistrict =
-                BarDistrictIdentityCatalog.Normalize(barDistrict);
             ReturnPosition = returnPosition;
         }
 
@@ -74,9 +38,6 @@ namespace BarPromenade
                 "interaction",
                 "bar_enter_requested",
                 GameLog.Field("bar_id", BarId),
-                GameLog.Field(
-                    "activity",
-                    BarActivity.ToString()),
                 GameLog.Field("player_x", playerPosition.x),
                 GameLog.Field("player_z", playerPosition.z),
                 GameLog.Field("return_x", ReturnPosition.x),
@@ -125,10 +86,7 @@ namespace BarPromenade
                 out string operationId);
             if (accepted)
             {
-                GameSessionState.EnterBar(
-                    BarId,
-                    BarActivity,
-                    BarDistrict);
+                GameSessionState.EnterBar(BarId);
             }
             else
             {
@@ -158,9 +116,6 @@ namespace BarPromenade
                 "interaction",
                 "bar_enter_result",
                 GameLog.Field("bar_id", BarId),
-                GameLog.Field(
-                    "activity",
-                    BarActivity.ToString()),
                 GameLog.Field("accepted", accepted),
                 GameLog.Field("operation_id", operationId),
                 GameLog.Field("reason", reason));

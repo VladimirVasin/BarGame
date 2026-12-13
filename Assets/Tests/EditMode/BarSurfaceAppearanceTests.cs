@@ -338,12 +338,8 @@ namespace BarPromenade.Tests.EditMode
             }
         }
 
-        [TestCase(CityDistrictKind.OldTown)]
-        [TestCase(CityDistrictKind.Residential)]
-        [TestCase(CityDistrictKind.Industrial)]
-        [TestCase(CityDistrictKind.Nightlife)]
-        public void WorldBuilder_TexturesEveryDistrictIdentity(
-            CityDistrictKind district)
+        [Test]
+        public void WorldBuilder_TexturesTheCityBar()
         {
             var parent = new GameObject("Bar Surface Test");
             try
@@ -351,9 +347,7 @@ namespace BarPromenade.Tests.EditMode
                 BarInteriorLayoutPlan plan =
                     BarInteriorLayoutPlanner.Generate(
                         20260816,
-                        $"bar-surface-{district}",
-                        BarActivityKind.Cocktail,
-                        district);
+                        CityBar.DefaultHomeBarId);
                 Transform room =
                     BarInteriorWorldBuilder.Build(
                         parent.transform,
@@ -361,7 +355,7 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(
                     CountTexturedRenderers(room),
                     Is.GreaterThanOrEqualTo(12),
-                    $"The {district} identity must retain authored sheets.");
+                    "The room must retain its authored sheets.");
                 Texture2D roomAtlas = Resources.Load<Texture2D>(BarInteriorSurfaceAppearance.AlbedoResourcePath);
                 Assert.That(roomAtlas, Is.Not.Null);
                 foreach (string furnishing in new[]

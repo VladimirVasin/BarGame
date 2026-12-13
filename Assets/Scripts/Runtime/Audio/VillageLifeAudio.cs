@@ -42,6 +42,7 @@ namespace BarPromenade
                 scrapeSamples[i] = filtered * Mathf.Sin(phase * Mathf.PI) * .65f;
             }
             scrape = AudioClip.Create("Village shovel through snow", scrapeSamples.Length, 1, sampleRate, false);
+            RecordedFoley.Blend(scrapeSamples, "VillageSnow", .76f);
             scrape.SetData(scrapeSamples, 0);
             var clothSamples = new float[6615];
             filtered = 0f;

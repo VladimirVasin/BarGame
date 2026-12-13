@@ -9,10 +9,6 @@
       "Iochi Glaucus",
       "https://opengameart.org/content/fabric-rustling"
     ],
-    "Stove": [
-      "TinyWorlds",
-      "https://opengameart.org/content/boiling-water-loops"
-    ],
     "Nox": [
       "Nox_Sound_Design",
       "https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound"
@@ -40,6 +36,158 @@
     "Dog": [
       "Brandon Morris (HaelDB)",
       "https://opengameart.org/content/dog-barking-mono"
+    ],
+    "Winch": [
+      "bart",
+      "https://opengameart.org/content/chain-winch-sounds"
+    ],
+    "Mechanism": [
+      "Brian MacIntosh (BMacZero)",
+      "https://opengameart.org/content/mechanical-sounds"
+    ],
+    "Sfx2": [
+      "rubberduck",
+      "https://opengameart.org/content/100-cc0-sfx-2"
+    ],
+    "FS495889": [
+      "celesti-whispers",
+      "https://freesound.org/people/celesti-whispers/sounds/495889/"
+    ],
+    "FS271929": [
+      "sturmankin",
+      "https://freesound.org/people/sturmankin/sounds/271929/"
+    ],
+    "FS867611": [
+      "AardsReal",
+      "https://freesound.org/people/AardsReal/sounds/867611/"
+    ],
+    "FS818891": [
+      "Sadiquecat",
+      "https://freesound.org/people/Sadiquecat/sounds/818891/"
+    ],
+    "FS562295": [
+      "colorsCrimsonTears",
+      "https://freesound.org/people/colorsCrimsonTears/sounds/562295/"
+    ],
+    "FS274448": [
+      "lorenzgillner",
+      "https://freesound.org/people/lorenzgillner/sounds/274448/"
+    ],
+    "FS250140": [
+      "Hephaestus",
+      "https://freesound.org/people/Hephaestus/sounds/250140/"
+    ],
+    "FS831630": [
+      "modusmogulus",
+      "https://freesound.org/people/modusmogulus/sounds/831630/"
+    ],
+    "FS700352": [
+      "Rudmer_Rotteveel",
+      "https://freesound.org/people/Rudmer_Rotteveel/sounds/700352/"
+    ],
+    "FS364700": [
+      "alegemaate",
+      "https://freesound.org/people/alegemaate/sounds/364700/"
+    ],
+    "FS353907": [
+      "dr19",
+      "https://freesound.org/people/dr19/sounds/353907/"
+    ],
+    "FS664929": [
+      "vestibule-door",
+      "https://freesound.org/people/vestibule-door/sounds/664929/"
+    ],
+    "FS851476": [
+      "kkenny101",
+      "https://freesound.org/people/kkenny101/sounds/851476/"
+    ],
+    "FS431349": [
+      "cynical2207",
+      "https://freesound.org/people/cynical2207/sounds/431349/"
+    ],
+    "FS556711": [
+      "NachtmahrTV",
+      "https://freesound.org/people/NachtmahrTV/sounds/556711/"
+    ],
+    "FS132340": [
+      "PlayPauseAndRewind",
+      "https://freesound.org/people/PlayPauseAndRewind/sounds/132340/"
+    ],
+    "FS740089": [
+      "FOSSarts",
+      "https://freesound.org/people/FOSSarts/sounds/740089/"
+    ],
+    "FS212177": [
+      "OwlStorm",
+      "https://freesound.org/people/OwlStorm/sounds/212177/"
+    ],
+    "FS650588": [
+      "TheRandomSoundByte2637",
+      "https://freesound.org/people/TheRandomSoundByte2637/sounds/650588/"
+    ],
+    "FS262407": [
+      "ruidostudios",
+      "https://freesound.org/people/ruidostudios/sounds/262407/"
+    ],
+    "FS740088": [
+      "FOSSarts",
+      "https://freesound.org/people/FOSSarts/sounds/740088/"
+    ],
+    "FS627650": [
+      "KaleidacousticsAudio",
+      "https://freesound.org/people/KaleidacousticsAudio/sounds/627650/"
+    ],
+    "FS813115": [
+      "qubodup",
+      "https://freesound.org/people/qubodup/sounds/813115/"
+    ],
+    "FS361470": [
+      "Jofae",
+      "https://freesound.org/people/Jofae/sounds/361470/"
+    ],
+    "FS813114": [
+      "qubodup",
+      "https://freesound.org/people/qubodup/sounds/813114/"
+    ],
+    "FS649390": [
+      "5ro4",
+      "https://freesound.org/people/5ro4/sounds/649390/"
+    ],
+    "FS689998": [
+      "Kinoton",
+      "https://freesound.org/people/Kinoton/sounds/689998/"
+    ],
+    "FS465314": [
+      "Fission9",
+      "https://freesound.org/people/Fission9/sounds/465314/"
+    ],
+    "FS505999": [
+      "DBlover",
+      "https://freesound.org/people/DBlover/sounds/505999/"
+    ],
+    "FS672389": [
+      "Melloja",
+      "https://freesound.org/people/Melloja/sounds/672389/"
+    ],
+    "FS458401": [
+      "Breviceps",
+      "https://freesound.org/people/Breviceps/sounds/458401/"
+    ],
+    "FS275443": [
+      "Sandermotions",
+      "https://freesound.org/people/Sandermotions/sounds/275443/"
+    ],
+    "FS520753": [
+      "am7",
+      "https://freesound.org/people/am7/sounds/520753/"
+    ],
+    "FS839185": [
+      "LuukasR",
+      "https://freesound.org/people/LuukasR/sounds/839185/"
+    ],
+    "FS827433": [
+      "qubodup",
+      "https://freesound.org/people/qubodup/sounds/827433/"
     ]
   },
   "format": "Mono PCM16. Each WAV contains equal-length variants in playback order. Names after / are filenames in the source pack. Recordings edited for contact, pitch, tone, level and loop seams.",
@@ -65,9 +213,9 @@
       "Nox/Footsteps_Tile_Walk_03.wav"
     ],
     "FootstepCarpet": [
-      "Nox/Footsteps_Tile_Walk_04.wav",
-      "Nox/Footsteps_Tile_Walk_05.wav",
-      "Nox/Footsteps_Tile_Walk_06.wav"
+      "FS271929/carpet_14a_lightshoes_walk.wav",
+      "FS271929/carpet_14a_lightshoes_walk.wav",
+      "FS271929/carpet_14a_lightshoes_walk.wav"
     ],
     "FootstepWood": [
       "Nox/Footsteps_Wood_Walk_01.wav",
@@ -305,24 +453,24 @@
       "Nox/Ambiance_Sea_Loop_Stereo.wav"
     ],
     "Wind": [
-      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav"
+      "FS505999/Howling winter storm ambient sounds"
     ],
     "Shower": [
-      "Nox/Ambiance_Rain_Strong_Loop_Stereo.wav"
+      "FS650588/Shower Water Running.wav"
     ],
     "Sink": [
-      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav"
+      "FS212177/Tap Water 1"
     ],
     "Boiler": [
-      "Stove/cooking_with_cover_01.ogg"
+      "FS627650/Coffee Machine_Espresso.wav"
     ],
     "Leaves": [
       "Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
     ],
     "Laundry": [
-      "Fabric/rustling.ogg",
-      "Fabric/rustling.ogg",
-      "Fabric/rustling.ogg"
+      "Fabric/rustling.ogg + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav",
+      "Fabric/rustling.ogg + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav",
+      "Fabric/rustling.ogg + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
     ],
     "Hearth": [
       "Nox/Ambiance_Firecamp_Small_Loop_Mono.wav"
@@ -374,10 +522,10 @@
       "Materials/wood_slam_02.ogg"
     ],
     "BusOpen": [
-      "Nox/Vehicle_Truck_Door_Opening_Exterior_Mono_01.wav"
+      "Nox/Vehicle_Truck_Sliding_Door_Opening_Mono_01.wav + FS275443/Pneumatic door close 1.WAV"
     ],
     "BusClose": [
-      "Nox/Vehicle_Truck_Door_Closing_Exterior_Mono_02.wav"
+      "FS520753/Bus Closing Door + FS275443/Pneumatic door close 1.WAV"
     ],
     "Basket": [
       "Materials/wood_hit_08.ogg"
@@ -387,6 +535,298 @@
     ],
     "Hinge": [
       "Materials/wood_squeak_01.ogg"
+    ],
+    "UiMove": [
+      "Nox/Vehicle_Car_Button_Mono_02.wav"
+    ],
+    "UiConfirm": [
+      "Nox/Vehicle_Car_Button_Mono_01.wav + Nox/Vehicle_Car_Button_Mono_03.wav"
+    ],
+    "UiCancel": [
+      "Nox/Vehicle_Car_Button_Mono_04.wav + Nox/Vehicle_Car_Button_Mono_02.wav"
+    ],
+    "PayphoneKey": [
+      "Nox/Vehicle_Car_Button_Mono_03.wav",
+      "Nox/Vehicle_Car_Button_Mono_04.wav"
+    ],
+    "PawnshopWatchTick": [
+      "FS495889/wristwatch,mechanical,clock,ticking,contact mic,loop,denoised.wav"
+    ],
+    "PieBite": [
+      "FS867611/Biting Food",
+      "FS867611/Biting Food",
+      "FS867611/Biting Food"
+    ],
+    "PieBurp": [
+      "FS818891/Surfer dude - Short burp"
+    ],
+    "TeethBrushScrub": [
+      "FS562295/Brushing Teeth"
+    ],
+    "ToiletFlush": [
+      "FS274448/Toilet Flushing"
+    ],
+    "Hiccup": [
+      "FS250140/Adult Male Hiccup"
+    ],
+    "HangoverHeartbeat": [
+      "FS831630/Real Heartbeat (DIY Stethoscope recording)"
+    ],
+    "Retch": [
+      "Nox/Voice_Male_V1_Effort_Mono_01.wav + Nox/Voice_Male_V1_Breath_Mouth_Fast_Sequence_Mono_01.wav"
+    ],
+    "VomitGush": [
+      "FS700352/Water pouring into glass bowl 01 + Nox/Footsteps_WaterV2_Walk_01.wav"
+    ],
+    "VomitSplat": [
+      "FS364700/Water Splash"
+    ],
+    "BalconyLighterIgnite": [
+      "Nox/Ambiance_Firecamp_Medium_Loop_Mono.wav + Sfx2/sfx100v2_air_01.ogg"
+    ],
+    "SpadeBite": [
+      "FS353907/Shovel_dirt.wav"
+    ],
+    "SpadeGlance": [
+      "FS353907/Shovel_dirt.wav + Materials/metal_hit_03.ogg"
+    ],
+    "SpadeToss": [
+      "FS353907/Shovel_dirt.wav + Nox/Footsteps_Gravel_Walk_01.wav"
+    ],
+    "RopeCreak": [
+      "FS664929/rope leathery creaking.wav"
+    ],
+    "CoffinSettle": [
+      "Materials/wood_slam_01.ogg + Nox/Footsteps_Mud_Walk_01.wav"
+    ],
+    "StoneTamp": [
+      "Sfx2/sfx100v2_stones_01.ogg + Nox/Footsteps_Iceland_Jump_Land_Gravel_Wet_Mono_01.wav"
+    ],
+    "RainOnSheet": [
+      "FS851476/Rain falling on tin shed, rhythmic drips + FS364700/Water Splash",
+      "FS851476/Rain falling on tin shed, rhythmic drips + FS364700/Water Splash",
+      "FS851476/Rain falling on tin shed, rhythmic drips + FS364700/Water Splash"
+    ],
+    "RainOnStone": [
+      "FS431349/Raindrops on roof after the rain + FS364700/Water Splash",
+      "FS431349/Raindrops on roof after the rain + FS364700/Water Splash",
+      "FS431349/Raindrops on roof after the rain + FS364700/Water Splash"
+    ],
+    "RainOnCanvas": [
+      "FS556711/Rustling fabric + FS364700/Water Splash",
+      "FS556711/Rustling fabric + FS364700/Water Splash",
+      "FS556711/Rustling fabric + FS364700/Water Splash"
+    ],
+    "AlarmRing": [
+      "FS132340/Old alarm clock (ticking and ringing)"
+    ],
+    "FridgeMotor": [
+      "FS740089/Fridge hum 2"
+    ],
+    "LaundryDrum": [
+      "FS262407/loop lavadora centrifugando washer machine spin dry.wav"
+    ],
+    "CafeMotor": [
+      "FS740088/Fridge hum 1"
+    ],
+    "Ballast": [
+      "Nox/Electromagnetic_Neon_Light_Loop_Mono_Elektrousi_01.wav"
+    ],
+    "StairPower": [
+      "Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav"
+    ],
+    "RavenCall": [
+      "FS813115/Crow Caw",
+      "FS361470/Crow Caw",
+      "FS813114/Crow Call"
+    ],
+    "LoftCoo": [
+      "FS649390/pigeon territorial coo.wav"
+    ],
+    "LoftWings": [
+      "FS689998/Pigeon, Flies Away, Flapping Wings"
+    ],
+    "Thunder": [
+      "FS465314/Thunder"
+    ],
+    "ColdExhale": [
+      "Nox/Voice_Male_V1_Breath_Frozen_Mono_01.wav",
+      "Nox/Voice_Male_V1_Breath_Frozen_Mono_01.wav",
+      "Nox/Voice_Male_V1_Breath_Frozen_Mono_01.wav"
+    ],
+    "RunBreath": [
+      "Nox/Voice_Male_V1_Breath_Mouth_Fast_Sequence_Mono_01.wav",
+      "Nox/Voice_Male_V1_Breath_Mouth_Fast_Sequence_Mono_01.wav",
+      "Nox/Voice_Male_V1_Breath_Mouth_Fast_Sequence_Mono_01.wav"
+    ],
+    "Waterworks": [
+      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Engine_Pool_Loop_Mono_Elektrousi.wav + Sfx2/sfx100v2_loop_machine_01.ogg + Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav + Winch/winch - Marker #8.wav",
+      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Engine_Pool_Loop_Mono_Elektrousi.wav + Sfx2/sfx100v2_loop_machine_02.ogg + Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav + Winch/winch - Marker #9.wav",
+      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Engine_Pool_Loop_Mono_Elektrousi.wav + Sfx2/sfx100v2_loop_machine_04.ogg + Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav"
+    ],
+    "YardRope": [
+      "FS664929/rope leathery creaking.wav",
+      "FS664929/rope leathery creaking.wav",
+      "FS664929/rope leathery creaking.wav",
+      "FS664929/rope leathery creaking.wav"
+    ],
+    "Weighbridge": [
+      "Sfx2/sfx100v2_loop_machine_01.ogg",
+      "Sfx2/sfx100v2_loop_machine_02.ogg",
+      "Sfx2/sfx100v2_loop_machine_04.ogg"
+    ],
+    "Relay": [
+      "Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_01.wav",
+      "Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav",
+      "Nox/Electromagnetic_Phone_Pole_Loop_Mono_Elektrousi_01.wav"
+    ],
+    "Swing": [
+      "FS672389/Old metal squeaking.m4a",
+      "FS672389/Old metal squeaking.m4a",
+      "FS672389/Old metal squeaking.m4a",
+      "FS672389/Old metal squeaking.m4a"
+    ],
+    "CableMetal": [
+      "Winch/winch - Marker #8.wav",
+      "Winch/winch - Marker #9.wav",
+      "Sfx2/sfx100v2_loop_machine_04.ogg"
+    ],
+    "Wire": [
+      "Nox/Electromagnetic_Phone_Pole_Loop_Mono_Elektrousi_01.wav",
+      "Nox/Electromagnetic_Phone_Pole_Loop_Mono_Elektrousi_01.wav",
+      "Nox/Electromagnetic_Phone_Pole_Loop_Mono_Elektrousi_01.wav"
+    ],
+    "SourceWater": [
+      "FS458401/Faucet + sink + drain gurgling",
+      "FS458401/Faucet + sink + drain gurgling",
+      "FS458401/Faucet + sink + drain gurgling"
+    ],
+    "SpringCatch": [
+      "Sfx2/sfx100v2_loop_water_01.ogg",
+      "Sfx2/sfx100v2_loop_water_02.ogg",
+      "Sfx2/sfx100v2_loop_water_03.ogg"
+    ],
+    "RoadFriction": [
+      "FS839185/car26"
+    ],
+    "GateKey": [
+      "Objects/keyhole-lockbox-turn-01.wav"
+    ],
+    "GateLock": [
+      "Objects/keyhole-lockbox-unlock-02.wav"
+    ],
+    "GateChain": [
+      "Winch/winch - Marker #8.wav + Winch/winch - Marker #7.wav"
+    ],
+    "ChainContact0": [
+      "Winch/winch - Marker #2.wav"
+    ],
+    "ChainContact1": [
+      "Winch/winch - Marker #5.wav"
+    ],
+    "ChainContact2": [
+      "Winch/winch - Marker #7.wav"
+    ],
+    "GateValve": [
+      "Winch/winch - Marker #9.wav"
+    ],
+    "GateLatch": [
+      "Mechanism/clank1.wav + Winch/winch - Marker #6.wav"
+    ],
+    "LampBurst": [
+      "Sfx2/sfx100v2_glass_03.ogg + Sfx2/sfx100v2_glass_01.ogg"
+    ],
+    "WetImpact": [
+      "FS364700/Water Splash + Nox/Footsteps_WaterV2_Walk_01.wav"
+    ],
+    "WetKey": [
+      "FS700352/Water pouring into glass bowl 01 + Objects/keys-rattle-01.wav"
+    ],
+    "JacketStep": [
+      "Fabric/rustling.ogg + Home/Cloth_02.wav",
+      "Fabric/rustling.ogg",
+      "Fabric/rustling.ogg + Home/Cloth_02.wav"
+    ],
+    "BodyDrop": [
+      "Home/Cloth_01.wav + Nox/Footsteps_DirtyGround_Walk_01.wav + Home/Cloth_02.wav + Materials/wood_hit_08.ogg",
+      "Home/Cloth_07.wav + Nox/Footsteps_DirtyGround_Walk_02.wav + Fabric/rustling.ogg + Materials/wood_hit_08.ogg"
+    ],
+    "GetUp": [
+      "Home/Cloth_02.wav + Nox/Footsteps_DirtyGround_Walk_02.wav + Fabric/rustling.ogg + Nox/Voice_Male_V1_Breath_Nose_Single_Mono_01.wav",
+      "Fabric/rustling.ogg + Nox/Footsteps_DirtyGround_Walk_03.wav + Nox/Voice_Male_V1_Breath_Frozen_Mono_01.wav"
+    ],
+    "JukeboxSwitch": [
+      "Nox/Vehicle_Car_Button_Mono_03.wav + Objects/keyhole-lockbox-turn-01.wav + Materials/metal_hit_05.ogg + Materials/metal_close_01.ogg",
+      "Nox/Vehicle_Car_Button_Mono_04.wav + Objects/keyhole-lockbox-turn-01.wav + Materials/metal_hit_05.ogg + Materials/metal_close_01.ogg"
+    ],
+    "InventoryOpen": [
+      "Home/Cloth_02.wav + Objects/keyhole-lockbox-turn-01.wav + Fabric/rustling.ogg",
+      "Fabric/rustling.ogg + Objects/keyhole-lockbox-turn-01.wav"
+    ],
+    "ItemStow": [
+      "Fabric/rustling.ogg + FS271929/carpet_14a_lightshoes_walk.wav + Home/Cloth_02.wav",
+      "Fabric/rustling.ogg + FS271929/carpet_14a_lightshoes_walk.wav"
+    ],
+    "WrappedPurchase": [
+      "Objects/coins-shake-02.wav + Home/Stationery_05.wav + Fabric/rustling.ogg",
+      "Objects/coins-shake-02.wav + Home/Stationery_06.wav + Fabric/rustling.ogg"
+    ],
+    "Till": [
+      "Nox/Vehicle_Car_Button_Mono_03.wav + Objects/keyhole-lockbox-unlock-02.wav + Objects/coins-shake-02.wav + Home/Stationery_05.wav",
+      "Nox/Vehicle_Car_Button_Mono_04.wav + Objects/keyhole-lockbox-unlock-02.wav + Objects/coins-shake-02.wav + Home/Stationery_06.wav"
+    ],
+    "LiftGrille": [
+      "Winch/winch - Marker #8.wav + Winch/winch - Marker #7.wav + Materials/metal_sheet_03.ogg + Materials/metal_close_01.ogg"
+    ],
+    "LiftWeights": [
+      "Winch/winch - Marker #8.wav + Winch/winch - Marker #7.wav + Winch/winch - Marker #5.wav + Materials/metal_sheet_04.ogg + Materials/metal_hit_05.ogg"
+    ],
+    "LiftSpring": [
+      "Materials/metal_spring_01.ogg + Home/Cloth_07.wav + Materials/metal_sheet_01.ogg"
+    ],
+    "WingBeat": [
+      "FS689998/Pigeon, Flies Away, Flapping Wings + Fabric/rustling.ogg",
+      "FS689998/Pigeon, Flies Away, Flapping Wings + Fabric/rustling.ogg"
+    ],
+    "FurBrush": [
+      "Fabric/rustling.ogg + Home/Cloth_02.wav",
+      "Fabric/rustling.ogg"
+    ],
+    "Paws": [
+      "Nox/Footsteps_DirtyGround_Walk_02.wav + Nox/Footsteps_Walk_Grass_Mono_01.wav"
+    ],
+    "DogPant": [
+      "FS827433/Dog Panting Loop"
+    ],
+    "FrostWood": [
+      "Foley/floor-creak-01.wav + Materials/wood_hit_08.ogg"
+    ],
+    "VillageSnow": [
+      "Nox/Footsteps_Snow_Walk_01.wav + Nox/Footsteps_Snow_Walk_03.wav + Nox/Footsteps_Snow_Walk_04.wav + FS353907/Shovel_dirt.wav"
+    ],
+    "CableDrive": [
+      "Sfx2/sfx100v2_loop_machine_04.ogg + Winch/winch - Marker #9.wav + Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav"
+    ],
+    "FanCoast": [
+      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav + Winch/winch - Marker #8.wav + Materials/metal_sheet_04.ogg"
+    ],
+    "AirHomes": [
+      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav + FS505999/Howling winter storm ambient sounds + Fabric/rustling.ogg"
+    ],
+    "AirWorks": [
+      "Sfx2/sfx100v2_loop_machine_02.ogg + Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav + Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav"
+    ],
+    "AirPark": [
+      "Nox/Ambiance_Wind_Forest_Loop_Stereo.wav + FS505999/Howling winter storm ambient sounds"
+    ],
+    "AirCoast": [
+      "FS505999/Howling winter storm ambient sounds + Nox/Ambiance_Sea_Loop_Stereo.wav"
+    ],
+    "AirCourt": [
+      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav + FS505999/Howling winter storm ambient sounds + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
+    ],
+    "AirStill": [
+      "FS505999/Howling winter storm ambient sounds + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
     ]
   }
 }

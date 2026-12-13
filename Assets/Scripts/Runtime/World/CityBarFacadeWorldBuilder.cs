@@ -239,7 +239,7 @@ namespace BarPromenade
                 return;
             }
 
-            Color tint = binding.Tint.Resolve(default);
+            Color tint = binding.Tint.Resolve();
             if (role == "exterior_window_upper_dark")
             {
                 ApplyFlat(renderer, tint, 0.18f, 0f);

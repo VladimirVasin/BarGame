@@ -16,8 +16,6 @@ namespace BarPromenade
             internal readonly int CitySeed;
             internal readonly string CityBlueprintId;
             internal readonly string ActiveBarId;
-            internal readonly BarActivityKind ActiveBarActivity;
-            internal readonly CityDistrictKind ActiveBarDistrict;
             internal readonly CityReturnKind ReturnKind;
             internal readonly StairwellArrivalKind StairwellArrival;
             internal readonly HomeArrivalKind HomeArrival;
@@ -69,8 +67,6 @@ namespace BarPromenade
                 CitySeed = GameSessionState.CitySeed;
                 CityBlueprintId = GameSessionState.CityBlueprintId;
                 ActiveBarId = GameSessionState.ActiveBarId;
-                ActiveBarActivity = GameSessionState.ActiveBarActivity;
-                ActiveBarDistrict = GameSessionState.ActiveBarDistrict;
                 ReturnKind = GameSessionState.ReturnKind;
                 StairwellArrival = GameSessionState.StairwellArrival;
                 HomeArrival = GameSessionState.HomeArrival;
@@ -147,8 +143,6 @@ namespace BarPromenade
             CitySeed = saved.CitySeed;
             CityBlueprintId = saved.CityBlueprintId;
             ActiveBarId = saved.ActiveBarId;
-            ActiveBarActivity = saved.ActiveBarActivity;
-            ActiveBarDistrict = saved.ActiveBarDistrict;
             ReturnKind = saved.ReturnKind;
             StairwellArrival = saved.StairwellArrival;
             HomeArrival = saved.HomeArrival;

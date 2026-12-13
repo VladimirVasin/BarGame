@@ -429,7 +429,7 @@ MonoBehaviour:
   sourceTriangleCount: 1780
   sourceGeneratorVersion: 2.2.0
   designId: watcher_cashier_v1
-  buildSignature: 84b0a723ed2469a32042f5f18b0d6fca897e38bbd6edd6c706832be243ea76da
+  buildSignature: b2c6288a7e7e98cd6670c10b47b6c8b0d28792f347afc1cfac8c3a014b3d0bf0
 --- !u!114 &8673557201639496548
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -452,7 +452,7 @@ MonoBehaviour:
   - Renderer: {fileID: 1027408472833145680}
     Bone: {fileID: 3214633564639355136}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 7662019440763078969}
@@ -488,7 +488,7 @@ MonoBehaviour:
   - Renderer: {fileID: 4435184419313685691}
     Bone: {fileID: 3214633564639355136}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
 --- !u!1001 &203724676946339267

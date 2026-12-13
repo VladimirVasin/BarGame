@@ -17,8 +17,8 @@ namespace BarPromenade
             float detune = variant == 0 ? 1f : .957f;
             float outputFilter = 1f - Mathf.Exp(-2f * Mathf.PI * definition.LowPassFrequency / sampleRate);
             bool inhale = definition.Id == RetroSfxId.HomeBedInhale;
-            bool exhale = definition.Id == RetroSfxId.HomeBedExhale;
-            bool gasp = definition.Id == RetroSfxId.HomeBedGasp;
+            bool exhale = definition.Id is RetroSfxId.HomeBedExhale or RetroSfxId.ColdExhale;
+            bool gasp = definition.Id is RetroSfxId.HomeBedGasp or RetroSfxId.RunBreath;
             for (int i = 0; i < samples.Length; i++)
             {
                 float t = i / (float)sampleRate;

@@ -2,6 +2,11 @@
 
 ## Current facts
 
+- **Accepted 2026-12-13, user.** Humans ≤10k worn. Hero ≤12.5k total.
+  Default adult shoulder breadth, free posture and breath phase follow ID.
+  Face and cranium share contour weights. Street and resident samplers
+  add upper-body variation before gaze. Contact poses keep priority.
+
 - **Accepted exception — 2026-12-10, alcohol blackout.** 120 at the bar: lids shut seated. Walks 18–22/32–38/46–54s, tempo 88→75%. Cuts advance clock/needs/recovery nearby. Lean/lens/stereo, gaze focus, HUD off. 2026-12-11: red City/eclipse, 27s poppies, arms down/bloom. Street first. Unequip, +1 look (≤7), keep dose. Failed rise, head close, palms at temples, elbows low. E stands. Shower clears both soil contacts and mouth. Repeat quest. Sprint drains, rest refills. Blink by gauge, steady in pack. F9 starts it. Pulse ducks highs. Spasm: world −36 dB for 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Averted chin; shoulder, lid, knees, hand. Busy arms win. Sip fades. Saved. Story §6/art §16.
 
 - **Accepted exception — 2026-12-10, potato pie.** Eat is always available for an owned pie.
@@ -73,7 +78,7 @@
 
 - **Accepted 2026-11-12, user — ordinary women.** City 48/192 by fixed street IDs.
   Cannery rest rig/body, distinct faces/clothes and long loose hair, ponytail, braid.
-  Loose hair uses one skinned surface with continuous strand UVs from crown to ends.
+  Loose hair has continuous UVs. Visible lengths sway with head motion and gusts, fading to skinning at 10–16 m.
   `155–178 cm`, shared shape/coverage/allocator, reserved male looks.
   Own walking clip with hip lead and shared sole roll. Measured bench/bus/rail contacts.
   Street walkers hold gaze on the hero or a nearby resident or ambient walker.
@@ -742,7 +747,7 @@
   fronts≤15.5m/wings10×6m/full padded fit; setback1.25–1.55m. Four domestic2.4m
   recesses:balcony/basket off pavement. Court gaps2.4m/passages3.6m/overhead
   collision; continuous safe grades to nav. Expanded oblique OldTown pilot
-  removed; bar at (12,7) retains its ID and SplitTheG.
+  removed; bar at (12,7) retains its ID.
   Route01 coverage loop:real turns/both-door stops/factory-shop truck access kept.
   Streets8m/asphalt6m/pavements2m; shared road-ground contours/Home triangle planes.
   Graded home/bar/shop forecourts/embedded skirts/fixture tops keep door datums;
@@ -930,12 +935,10 @@
   pool restore/shared assets/bounds;contact invalidation.
   Hero/bespoke/combat kept;stations:anatomical hands/planted feet;bench fits stature.
 - **Accepted 2026-10-21, bar music pocket — user:**
-  No Cocktail/SplitTheG/TinctureMatch console/vessels in any layout.
   Jukebox `(5,0,-.65)`, yaw180/front `-X`; grille audio/collision/pulses follow.
   Karaoke faces exit `-X`; no coat rack/hooks/collision. Walkable podium .12m:
   centre `(4.1,0,-2.7)`, Rect `(3.05,-3.525,2.1,1.65)`, mic `(3.75,1.6,-2.7)`.
   Hero `(4.2,.16,-2.7)`; speakers/curtains/valance/StageKey retained.
-  BeerPong Rect(3.85,-1.75,.76,1.83); IDs/assignments/effects kept.
 - **Accepted exception 2026-10-21, compact bar rebuild — explicit user decision:**
   Hall11.4x7.8x3(shell/door) in facade;Blender/Unity plans.
   CounterX-2.1(left-.9)…3.85;return/backbar/3taps;5stools/3free;
@@ -1452,8 +1455,7 @@
   Skin/hair gain UVs; atlas palettes, direct specular only. UV-less parts flat.
   `build-player-{clothing,body-hair}-surfaces.py`; player art spec.
   `2026-11-18`: both defaults share a padded 512px normal/response pair, one Lit
-  material, distinct garment charts and painted faces. Existing rig/IDs, 8k
-  worn cap, posed elbow/knee correctives. Story §16/art9.
+  material, garment charts and painted faces. Fixed rig/IDs, posed elbow/knee correctives. Story §16/art9.
 
 - **Accepted — 2026-09-29, exterior ground layers:**
   User approved City/MountainRoad/AlpineVillage ground and retaining surfaces.
@@ -1647,7 +1649,7 @@
 
 - **Accepted — 2026-09-15, modular default worker:**
   Same prefab/GUID/31bones/actions;Hero/NPChands:+20% reach-width/slimdepth,
-  wristsfixed.4faces/3haircolors/12atlases;8000worntris.
+  Fixed wrists, 6 faces, 3 hair colours, 18 atlases.
   `NpcHandPose`:bare/gloved cylinder/reset;truck-facingaxis/opposedpalms;
   armIK elbows rig-down/out.
 
@@ -1711,13 +1713,13 @@
 
 - **Accepted — 2026-09-13, modular hero rig and clothing:**
   Lean `1.75 m`/31 bones/six sockets/actions;0insignia-bio-speech-activity.
-  `player_detailed_model.py`:independent anatomy and clothes/≤`8,000` dressed triangles.
+  `player_detailed_model.py` keeps anatomy and clothing independent.
   `PlayerJacketCloth`/`hero_jacket_cloth_v1`:gameplay rig-only per 2026-10-22;
   owned buffers/immutable sources-materials;folds/copies follow joint contract.
   `PlayerWardrobe`:coverage/replacements/outfit/shared materials/bathing-toilet
   leases/edit lock/head ownership. Arms-mirror copy;shower bare anatomy;
   seated fabric-skin from sources/bathroom exceptions bounded.
-  Hair follows twelve auxiliary bones.
+  Nine guides share three meshes. Each stage reuses reference rotations at its own length and resolves contacts.
   `PlayerHair` follows body/scarf with bounded motion and cached garment/scarf/
   strand contacts. Pause/transitions freeze, discontinuities reset, mirror copies;
   arms never simulate hair. Contact parameters remain in `player-art-spec.md`.
@@ -2810,8 +2812,7 @@
   Room-specific constants stay in each generator; others import the kit unedited.
 - **Accepted:** A Blender-authored interior gets NO material assets. Every
   renderer shares `RuntimePrimitiveLit` with sheet/tint/smoothness/metallic MPBs,
-  as `BarSurfaceAppearance.Apply` does. Bar district `_BaseColor` varies through
-  MPBs; FBX/per-slot assets would multiply materials by district and part.
+  as `BarSurfaceAppearance.ApplyAuthored` does.
   Church keeps its separate per-slot material assets.
 - **Accepted:** Model UVs are baked in Blender at each sheet's measured
   metres-per-tile, so `_BaseMap_ST` stays the identity. `SurfaceAppearance`
@@ -3436,9 +3437,10 @@
   with this: the AlpineVillage warmth grade quiets only the soundscape's own
   six local voices, so the village roost voices sit outside that grade's
   contract — the grade is pinned at `0` until the prologue exists, and the
-  exception is recorded rather than wired. §16's sound test also holds by
-  measure: the same synthesized caw now sounds in three areas, but its
-  `14 m` audible radius on a `16-44 s` schedule keeps its contribution to
+  exception is recorded rather than wired. Perched ravens call every
+  10–28 s within 14 m. Grave work or flight
+  cancels the occasional softer second caw. Wing sounds track flight phases
+  including quiet relocation. Local reach keeps their contribution to
   district distinctness negligible. The cemetery pair keeps its own §6 row,
   its own trigger and its uniqueness: у первой закрытой могилы всегда ровно
   две птицы.
@@ -3822,7 +3824,7 @@
   inset `.35 m` west for canopy clearance. Draft turns clear the protected
   Bar/shop/church corners. The old `(12,6)` site is ordinary;
   its west yard keeps tree/light/wheelchair owners and refits to actual walls.
-  Stable `bar-01352777-12-06` / `SplitTheG`; retired bars remain ordinary.
+  Stable ID `bar-01352777-12-06`. Retired bars remain ordinary.
   Custom multiple bars retain weighted street/park-path separation.
 - **Accepted 2026-11-04 — Player home on the summit street:** The compact city's
   one Home entrance opens onto Ridge Street west of its upper bridge, near 03-04.
@@ -4826,7 +4828,7 @@
   consumes the request once; timeout consumes it and logs final lock/transition/
   attempt state, preventing later-load leakage. Fresh seed/cash/needs/starter
   inventory, legacy Wake/Quit and Home -> Stairwell -> City stay.
-- **Accepted — Persistent transition context:** `GameSessionState`:seed,bar/district,
+- **Accepted — Persistent transition context:** `GameSessionState` keeps the seed, bar ID,
   City return,Home/stairwell arrival,debug-map request,calendar survive loads;
   `BeginNewGame` resets all,wallet/drinking/balance.
 - **Accepted — Wake-started scaled session clock:** `GameTimeState` resets to
@@ -6232,7 +6234,7 @@
   Optional slots fail silent. `SceneMusicPlayer` waits for clip data and owns
   looping Music-bus playback/unscaled gain. Ordinary themes: non-spatial/12 kHz.
   Bar exception: visible jukebox grille, linear 3D falloff, 120 Hz–5.6 kHz band/
-  light saturation. Six EBU-R128 masters span ~8 LUFS; source trims target
+  light saturation. Eight measured masters span ~11 LUFS. Source trims target
   -36.5 LUFS after Music/Master. New/replacement masters require measurement.
   Home's Balcony shot fades/pauses at the same sample; indoor return resumes
   through the shared envelope.
@@ -6246,7 +6248,9 @@
   alone writes shared emission MPBs: amber panel/two pink tubes, slow phase-shifted
   pulses follow `BarMusicPlayer.NormalizedGain`; interaction flash composes over
   panel pulse. No material instances, realtime `Light` or room strobe.
-- **Accepted — One mixing rule for every music change:** `MusicMix`:
+- **Accepted — One mixing rule for every music change:** `MusicMix`
+  registers tracks before playback. The saved `audio.music` switch defaults
+  on and changes only their mute flags, including active fades and radio.
   `FadeOutSeconds=4`/`FadeInSeconds=1`. `BeginFadeInThroughRule`
   waits/retries each frame while `MusicMix.IsFadeOutActive`; no crossfade.
   Ferryman's physical radio power switch alone stops immediately.
@@ -6280,7 +6284,10 @@
   The only slot today is the cemetery, whose grounds come from
   `CityCemeteryPlan.Grounds`; a seed without a cemetery contributes no slot.
 - **Accepted — Retro SFX:** `RecordedFoley` slices mono CC0 takes by variant
-  into owned clips. Missing takes use synthesis. Sources in `ArtSource/RecordedFoley.json`.
+  into owned clips or blends them with synthesized audio at construction.
+  Pigeons and panting dogs borrow masters. Speech softens scene music by
+  up to a quarter without changing fade position or vocalizer samples.
+  Sources in `ArtSource/RecordedFoley.json`.
   `RetroAudioService` bounds dry UI, World and Gameplay pools and cooldowns.
   Config changes invalidate native banks. Lazy repair checks samples/length
   and bounds retries without replaying interrupted sounds.
@@ -6327,10 +6334,11 @@
   owns a hard nine-source pool (five loop, three scheduled, one action), lazy
   deterministic `22050 Hz` mono clips, a global detail-silence interval and
   coarse line-of-sight attenuation through authored building masses. The
-  carpet cue subscribes to the exact authored strike frame. The park swing remains
-  silent until its motion has a first-class registry rather than a hierarchy
-  search. The old City bed now contains diffuse air only and is kept at
-  `0.025`; rain remains non-spatial because it surrounds the listener. Surf is
+  carpet cue follows its strike frame. Each swing creaks only on motion.
+  Diffuse air follows land use at the hero. Two alternating bed sources
+  share 0.025 gain across a reversible 1.2 s fade. Imported loops stay
+  borrowed. The generated city bed covers unassigned land and missing
+  takes. Rain remains non-spatial because it surrounds the listener. Surf is
   one source at the nearest point of the finite real waterline, reuses the same
   quarter-second building-mass attenuation and avoids duplicated-loop phase
   seams, while thunder is placed at its deterministic lightning azimuth. This
@@ -6340,12 +6348,10 @@
   add amber windows, a framed canopy and one collider-free pixel mug sign.
   Active signs share one generated sprite and use the existing upright
   billboard behavior, so recognition does not depend on color alone. Inside,
-  the validated shared layout and all circulation remain fixed while one
-  `BarDistrictIdentity` recolours shell, floor, counter, upholstery, glass,
-  signs and practicals. The shipped default uses the Residential worn-surface
-  and curtain profile; Old Town ledger/portraits, Industrial safety band/pipes
-  and Nightlife cyan/magenta neon remain authored compatibility variants for
-  explicit layouts, all over one geometry contract.
+  the city bar has one layout. User decision 2026-12-13 preserves «Огонёк»
+  at (12,7) with its worn surfaces, fabric wall panel, lamps and `BarPalette`.
+  All entrances and direct loads use it. Only the bar ID travels with the
+  player for the return trip. The jukebox aisle stays clear.
 - **Accepted — Both spade acts are a choice, not a swing:** Digging and
   filling ask the hero to pick one of six squares and press `E`; there is no
   timing bar in either. There was one, with five kinds of ground behind it
@@ -6385,11 +6391,8 @@
   starts from a new design. These are that new design, they live in the city
   rather than the bar, and they reuse the surviving modal lock rather than
   reviving `BarMinigameCatalog`/`IBarMinigame`.
-- **Accepted — Sprite era ends, minigames cut:** All four bar minigames
-  (cocktails, beer pong, Split the G, Tinctures in a Row), domains/presentations/
-  atlases/localization and sprite crowd/cashier are removed. `BarActivityKind`
-  and its pure ordinal resolver retain assignment/layout flavour (beer-pong
-  table, stage), without controllers/`BarActivityStation`. `BarMinigameModalLock`
+- **Accepted — Sprite era ends, minigames cut:** Bar minigames,
+  related assets and the sprite crowd/cashier are removed. `BarMinigameModalLock`
   remains the generic maps/shops/inspectors lock.
 - **Superseded in production 2026-09-03 — random 3D bar patrons from the city
   pool:** the first pass sampled the general pedestrian order, seated every

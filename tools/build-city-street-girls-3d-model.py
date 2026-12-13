@@ -54,6 +54,7 @@ def scalp(style):
                 hairline = 1.088 + .143 * front**4 + .011 * side * front - .012 * rear
             else:
                 hairline = 1.186 + .055 * front - .075 * rear + .012 * side * front
+            hairline += .0035 * math.sin(8 * angle + .3)
             y = hairline + (child.HEIGHT - hairline) * height
             # Below the temple the bob follows the haircut, keeping its edge outside the cheeks.
             sample = min(1.292, max(y, 1.147 if style == "BobJacket" else 1.105))
@@ -62,7 +63,7 @@ def scalp(style):
             blend = (sample - low[0]) / (high[0] - low[0])
             width, length, offset = [a + (b-a) * blend for a, b in zip(low[1:], high[1:])]
             lift = .003 + .006 * math.sin(math.pi * height)
-            lift += .0015 * math.cos(7 * angle + height) * (1 - height)
+            lift += .0022 * math.cos(7 * angle + height*1.6) * (1 - height)
             vertices.append(((width + lift) * side, y, offset + (length + lift) * depth))
     faces = [tuple(range(sides)), tuple(reversed(range(10*sides, 11*sides)))]
     for row in range(10):
@@ -70,6 +71,20 @@ def scalp(style):
             a = row * sides + index
             b = row * sides + (index + 1) % sides
             faces.append((b, a, a + sides, b + sides))
+    return vertices, faces
+
+
+def braid_link(center, link):
+    """Keep the eight-sided outer contour, collapse each buried end to a pole."""
+    x, y, z = center
+    rx, rz = (.024-.001*link)*.46, (.029-.002*link)*.46
+    vertices = [(x+rx*math.cos(i*math.tau/8), y+h, z+rz*math.sin(i*math.tau/8))
+                for h in (-.0055, .0055) for i in range(8)]
+    vertices.extend(((x, y-.014, z), (x, y+.014, z)))
+    faces = []
+    for i in range(8):
+        j = (i+1)%8
+        faces.extend(((16,i,j), (j,i,i+8,j+8), (17,j+8,i+8)))
     return vertices, faces
 
 
@@ -82,7 +97,7 @@ def make_hair(part, outfit):
                 x = sign * (.087 + .004 * link)
                 for side in (-1, 1):
                     center = (x + side*.007, y + side*.004*(-1)**link, -.050-.005*link)
-                    strand = child.fair.ellipsoid(center, (.024-.001*link, .028, .029-.002*link), 8, 6)
+                    strand = braid_link(center, link)
                     part.add(child.bp.u_rotated_about(strand, (0, 0, side*30), center), "head", 6)
             part.ball((sign*.108, 1.070, -.074), (.025, .010, .023), "head", 1, 10, 5)
     elif outfit == "BibOveralls":
@@ -130,7 +145,7 @@ def make_outfit(outfit, pattern):
                    (1.015,.090,.047,0), (1.029,.047,.034,0)]
     long_coat = outfit == "BraidedCoat"
     binding = "raincoat" if long_coat else "torso"
-    part("Body").add(child.loft(profile, 24), binding)
+    part("Body").add(child.outerwear(profile), binding)
     collar = part("Collar")
     collar.add(child.torus_y((0, 1.031, .003), .038, .007, 16, 6, (1.17, 1.3, 1)), "neckblend", 1)
     trim = part("Trim")

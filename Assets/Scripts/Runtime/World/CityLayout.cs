@@ -784,12 +784,6 @@ namespace BarPromenade
 
                 if (!lot.IsBar)
                 {
-                    if (lot.BarActivity != BarActivityKind.None)
-                    {
-                        throw new InvalidOperationException(
-                            $"Non-bar lot {lot.Cell} cannot define a bar activity.");
-                    }
-
                     if (lot.IsSupermarket)
                     {
                         if (lot.IsPlayerHome ||
@@ -889,15 +883,6 @@ namespace BarPromenade
                         $"Bar {lot.BarId} cannot occupy park land.");
                 }
 
-                if (lot.BarActivity != BarActivityKind.Cocktail &&
-                    lot.BarActivity != BarActivityKind.BeerPong &&
-                    lot.BarActivity != BarActivityKind.SplitTheG &&
-                    lot.BarActivity != BarActivityKind.TinctureMatch)
-                {
-                    throw new InvalidOperationException(
-                        $"Bar {lot.BarId} must define a supported activity.");
-                }
-
                 if (string.IsNullOrEmpty(lot.BarId) || !barIds.Add(lot.BarId))
                 {
                     throw new InvalidOperationException(
@@ -983,7 +968,7 @@ namespace BarPromenade
                 }
 
                 float maximumHomeBarDistance = bars.Count == 1 &&
-                    BarActivityAssignment.IsDefaultHomeBar(BlueprintId, Seed, bars[0].Cell)
+                    CityBar.IsDefaultHomeBar(BlueprintId, Seed, bars[0].Cell)
                     ? CityLayoutGenerator.MaximumCanonicalHomeBarRouteDistance
                     : CityLayoutGenerator.MaximumHomeBarRouteDistance;
                 if (nearestBarDistance > maximumHomeBarDistance + 0.001f)
@@ -1000,20 +985,6 @@ namespace BarPromenade
                 StringComparer.Ordinal);
             for (int ordinal = 0; ordinal < bars.Count; ordinal++)
             {
-                BarActivityKind expected =
-                    BarActivityAssignment.Resolve(
-                        Blueprint.Id,
-                        Seed,
-                        bars[ordinal].Cell,
-                        ordinal);
-                if (bars[ordinal].BarActivity != expected)
-                {
-                    throw new InvalidOperationException(
-                        $"Bar {bars[ordinal].BarId} has activity " +
-                        $"{bars[ordinal].BarActivity}, but row-major ordinal " +
-                        $"{ordinal} requires {expected}.");
-                }
-
                 // Compact layouts of up to four bars keep every stop in a
                 // distinct area. With more bars the generator may legally
                 // double up an area, so the check stands down rather than

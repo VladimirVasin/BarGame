@@ -38,7 +38,7 @@ namespace BarPromenade.Tests.PlayMode
             lastDoorFraction = 0f;
             GameSessionState.BeginNewGame("bar-washroom-visit-test");
             BarTestTime.StartFullAttendance("washroom-visits");
-            GameSessionState.EnterBar("washroom-visits", BarActivityKind.Cocktail);
+            GameSessionState.EnterBar("washroom-visits");
         }
 
         [UnityTearDown]

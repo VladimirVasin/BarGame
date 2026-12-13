@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace BarPromenade
 {
-    /// <summary>One registered unique room painting, with the original district pigment tint.</summary>
+    /// <summary>One registered unique room painting, with the city bar palette.</summary>
     internal static class BarInteriorSurfaceAppearance
     {
         private const string ContractResourcePath = "Bar/Textures/BarInteriorTextures";

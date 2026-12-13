@@ -610,6 +610,12 @@ namespace BarPromenade
             return true;
         }
 
+        internal bool ChestNearGround(out Vector3 contact)
+        {
+            Vector3 chest = ChestBody.position;
+            return RecoveryGround(chest, out contact, out _) && Mathf.Abs(chest.y - contact.y) < .31f;
+        }
+
         private bool RecoveryGround(Vector3 point, out Vector3 contact, out Vector3 normal)
         {
             contact = point;
@@ -617,9 +623,13 @@ namespace BarPromenade
             float closest = float.PositiveInfinity;
             int count = Physics.RaycastNonAlloc(point + Vector3.up * 0.6f, Vector3.down,
                 RecoveryGroundHits, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            var hits = count < RecoveryGroundHits.Length ? RecoveryGroundHits :
+                Physics.RaycastAll(point + Vector3.up * .6f, Vector3.down, 2f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (hits != RecoveryGroundHits) count = hits.Length;
             for (int i = 0; i < count; i++)
             {
-                RaycastHit hit = RecoveryGroundHits[i];
+                RaycastHit hit = hits[i];
                 if (hit.collider == null || hit.collider.transform.IsChildOf(gameplayRoot) ||
                     hit.normal.y < 0.45f || hit.distance >= closest) continue;
                 closest = hit.distance;

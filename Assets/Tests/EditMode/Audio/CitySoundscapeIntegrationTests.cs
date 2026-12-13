@@ -362,7 +362,6 @@ namespace BarPromenade.Tests.EditMode
                 false,
                 false,
                 string.Empty,
-                BarActivityKind.None,
                 Vector2Int.right,
                 Vector3.zero,
                 Vector3.zero,

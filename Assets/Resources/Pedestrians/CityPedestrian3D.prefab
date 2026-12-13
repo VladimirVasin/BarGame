@@ -448,7 +448,7 @@ MonoBehaviour:
   sourceTriangleCount: 1352
   sourceGeneratorVersion: 4.5.2
   designId: lampshade_walker_v1
-  buildSignature: 1dfa53d0f75ffe61cdcd6b7b8179e3cdd7a69a5d3d774ded372670f7300bb705
+  buildSignature: f359868b524385e995fb3b4b13dd70c4cba4803032a705b8912f37ba733dbfe7
   paletteVariant: 0
   headLamp: {fileID: 0}
   preservesAirborneMotion: 0
@@ -481,7 +481,7 @@ MonoBehaviour:
   - Renderer: {fileID: 4411376950472006027}
     Bone: {fileID: 2298772424506246107}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 6426279811598707682}
@@ -517,7 +517,7 @@ MonoBehaviour:
   - Renderer: {fileID: 1078257921240004192}
     Bone: {fileID: 2298772424506246107}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
 --- !u!1001 &3578545196332664600

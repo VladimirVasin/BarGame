@@ -39,8 +39,7 @@ namespace BarPromenade.Tests.PlayMode
             BarInteriorLayoutPlan layout =
                 BarInteriorLayoutPlanner.Generate(
                     27183,
-                    "drink-service-integration",
-                    BarActivityKind.Cocktail);
+                    "drink-service-integration");
             BarDrinkServicePlan servicePlan =
                 BarDrinkServicePlan.FromLayout(layout);
             BarDrinkServiceView serviceView =

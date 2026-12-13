@@ -197,7 +197,6 @@ namespace BarPromenade.Tests.EditMode
                 true,
                 false,
                 string.Empty,
-                BarActivityKind.None,
                 frontage,
                 new Vector3(
                     frontageX * sizeX * 0.5f,

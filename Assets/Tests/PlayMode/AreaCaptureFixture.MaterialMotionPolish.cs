@@ -41,7 +41,7 @@ namespace BarPromenade.Tests.PlayMode
                 GraphicsEffectsSettings.AspectRatio43Enabled = false;
 
                 BarInteriorRoot bar = null;
-                GameSessionState.EnterBar("Test bar materials", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar("Test bar materials");
                 yield return Capture(SceneIds.BarInterior, () =>
                 {
                     bar = Object.FindAnyObjectByType<BarInteriorRoot>();

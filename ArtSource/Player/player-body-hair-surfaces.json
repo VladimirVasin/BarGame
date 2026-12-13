@@ -2,10 +2,10 @@
   "generator": "tools/build-player-body-hair-surfaces.py",
   "version": "1.1.0",
   "source_model": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.json",
-  "surface_bindings_sha256": "0adcad7b80211ea7b089c691cc31eb242439c15b62e0904f140c2465a73872c4",
+  "surface_bindings_sha256": "2c8a80b67acb068179c8fd2c4d11679d0a1cf53fdf73cabb57126f0f4f1bb677",
   "source_albedos_sha256": {
-    "Assets/Player3D/V2/Textures/PlayerFaceAtlas.png": "ff256ad900d61e5e275b4280b0d3121bf1159f3375bd450580957f209647a972",
-    "Assets/Player3D/V2/Textures/PlayerClothingAtlas.png": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
+    "Assets/Player3D/V2/Textures/PlayerFaceAtlas.png": "c898def6e6eeec649721b5d3b2fde890e03d9a2b535c9da5d78d2ff4798a5fd2",
+    "Assets/Player3D/V2/Textures/PlayerClothingAtlas.png": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
     "Assets/Resources/Player/PlayerBareSkinAtlas.png": "b5d2f977d580a3a80296842a8b81917b9a39acdcc7373a7c1bf403f4b06ebb0d"
   },
   "uv_channel": 0,
@@ -32,7 +32,7 @@
             128
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -44,7 +44,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -56,7 +56,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -68,7 +68,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -80,7 +80,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -92,7 +92,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -104,7 +104,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -116,7 +116,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -128,7 +128,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -139,8 +139,8 @@
             64,
             64
           ],
-          "smoothness_u8_min": 101,
-          "smoothness_u8_max": 113,
+          "smoothness_u8_min": 100,
+          "smoothness_u8_max": 114,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -152,7 +152,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -163,8 +163,8 @@
             64,
             64
           ],
-          "smoothness_u8_min": 101,
-          "smoothness_u8_max": 113,
+          "smoothness_u8_min": 100,
+          "smoothness_u8_max": 114,
           "normal_xy_u8_max_deviation": 6
         },
         {
@@ -176,7 +176,7 @@
             64
           ],
           "smoothness_u8_min": 85,
-          "smoothness_u8_max": 98,
+          "smoothness_u8_max": 99,
           "normal_xy_u8_max_deviation": 6
         }
       ]
@@ -193,9 +193,9 @@
             128,
             128
           ],
-          "smoothness_u8_min": 111,
-          "smoothness_u8_max": 139,
-          "normal_xy_u8_max_deviation": 24
+          "smoothness_u8_min": 77,
+          "smoothness_u8_max": 103,
+          "normal_xy_u8_max_deviation": 38
         },
         {
           "name": "HairLength",
@@ -205,9 +205,9 @@
             128,
             128
           ],
-          "smoothness_u8_min": 111,
-          "smoothness_u8_max": 139,
-          "normal_xy_u8_max_deviation": 24
+          "smoothness_u8_min": 77,
+          "smoothness_u8_max": 103,
+          "normal_xy_u8_max_deviation": 38
         },
         {
           "name": "HairCrown",
@@ -217,9 +217,9 @@
             128,
             128
           ],
-          "smoothness_u8_min": 111,
-          "smoothness_u8_max": 139,
-          "normal_xy_u8_max_deviation": 24
+          "smoothness_u8_min": 77,
+          "smoothness_u8_max": 103,
+          "normal_xy_u8_max_deviation": 38
         },
         {
           "name": "HairCurtain",
@@ -229,17 +229,17 @@
             128,
             128
           ],
-          "smoothness_u8_min": 111,
-          "smoothness_u8_max": 139,
-          "normal_xy_u8_max_deviation": 24
+          "smoothness_u8_min": 77,
+          "smoothness_u8_max": 103,
+          "normal_xy_u8_max_deviation": 38
         }
       ]
     }
   ],
   "outputs": {
     "Assets/Player3D/V2/Textures/PlayerSkinNormal.png": "bacf0ed93d76e45bb53c522ec99c6770e671b72c7fbaf36044fe4b211a782df5",
-    "Assets/Player3D/V2/Textures/PlayerSkinResponse.png": "1de2b66fb566b8af73479050fbe10014acfad6665f1f2cc148ca8ef35548659c",
-    "Assets/Player3D/V2/Textures/PlayerHairNormal.png": "cb7f7f0cc69a74b9878ac8238bcd3606b21e91c121133ada779585672bee248c",
-    "Assets/Player3D/V2/Textures/PlayerHairResponse.png": "99eac8ea954250423210bcb1e8b3520f2c46e4e68e82205101d9da839a3055e6"
+    "Assets/Player3D/V2/Textures/PlayerSkinResponse.png": "d606022496bcf2dc80658a6e6a0efbe5017790486ae13c26da551a594373a38c",
+    "Assets/Player3D/V2/Textures/PlayerHairNormal.png": "5a4e4f347e68b50683549e782176cf6f6ada08f9643bf4d39842eb8d7a181dcb",
+    "Assets/Player3D/V2/Textures/PlayerHairResponse.png": "becb8938db8e2c74dd09a4eedb0b7a63dc4e07f52258e436c0dc9bd3fe2bf643"
   }
 }

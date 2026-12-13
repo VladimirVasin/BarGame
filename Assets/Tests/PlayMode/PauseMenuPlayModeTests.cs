@@ -344,6 +344,69 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator OptionsPage_MusicSwitchPersistsAndOnlyMutesTracks()
+        {
+            const string key = "audio.music";
+            bool hadKey = PlayerPrefs.HasKey(key);
+            int previous = PlayerPrefs.GetInt(key, 1);
+            var room = new GameObject("Music setting test");
+            T Player<T>() where T : Component
+            {
+                var child = new GameObject(typeof(T).Name);
+                child.transform.SetParent(room.transform);
+                return child.AddComponent<T>();
+            }
+
+            try
+            {
+                MusicMix.Enabled = true;
+                var jukebox = Player<BarMusicPlayer>();
+                var smoking = Player<HomeSmokingMusicPlayer>();
+                var radio = Player<LastRouteRadioMusicPlayer>();
+                var speech = NpcSpeechVoice.EnsureInstalled().GetComponentInChildren<AudioSource>();
+                var effect = RetroAudioService.EnsureInstalled().GetComponentInChildren<AudioSource>();
+                yield return null;
+                Assert.That(jukebox.Source.mute, Is.False);
+                Assert.That(menu.Open(), Is.True);
+                menu.MoveSelection(1);
+                menu.ConfirmSelection();
+                Assert.That(menu.SelectedOptionsRow, Is.EqualTo(PauseMenuOptionsRow.Music));
+                Assert.That(LocalizationService.Get("options.music"), Is.EqualTo("МУЗЫКА"));
+                var clip = jukebox.ActiveClip;
+                float gain = jukebox.NormalizedGain;
+                Assert.That(menu.ConfirmSelection(), Is.True);
+                Assert.That(menu.Page, Is.EqualTo(PauseMenuPage.Options));
+                Assert.That(PlayerPrefs.GetInt(key, -1), Is.Zero);
+                Assert.That(MusicMix.Enabled, Is.False);
+                Assert.That(jukebox.ActiveClip, Is.SameAs(clip));
+                Assert.That(jukebox.NormalizedGain, Is.EqualTo(gain));
+                Assert.That(jukebox.Source.mute && radio.Source.mute && smoking.Source.mute, Is.True);
+                Assert.That(jukebox.CabinetSource.mute || speech.mute || effect.mute, Is.False);
+                Assert.That(AudioListener.pause, Is.True);
+                var title = Player<MainMenuMusicPlayer>();
+                Assert.That(title.Source.mute, Is.True, "A later theme starts muted.");
+                if (System.Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_MUSIC_OPTION") == "1")
+                    yield return CaptureMenuUi("music-off", "MusicOption");
+                Assert.That(menu.Cancel(), Is.True);
+                Assert.That(menu.ConfirmSelection(), Is.True);
+                Assert.That(menu.SelectedOptionsRow, Is.EqualTo(PauseMenuOptionsRow.Music));
+                Assert.That(menu.ConfirmSelection(), Is.True);
+                Assert.That(PlayerPrefs.GetInt(key, -1), Is.EqualTo(1));
+                Assert.That(title.Source.mute || jukebox.Source.mute || radio.Source.mute || smoking.Source.mute, Is.False);
+                if (System.Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_MUSIC_OPTION") == "1")
+                    yield return CaptureMenuUi("music-on", "MusicOption");
+            }
+            finally
+            {
+                Destroy(room);
+                MusicMix.Enabled = previous != 0;
+                if (hadKey) PlayerPrefs.SetInt(key, previous);
+                else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator OptionsPage_TogglesAndPersistsGraphicsFlag()
         {
             var effects = new (PauseMenuOptionsRow Row, string Key, System.Func<bool> Read)[]
@@ -381,7 +444,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(menu.SelectedOption, Is.EqualTo(PauseMenuOption.Options));
                 menu.ConfirmSelection();
                 Assert.That(menu.Page, Is.EqualTo(PauseMenuPage.Options));
-                Assert.That(menu.SelectedOptionsRow, Is.EqualTo(PauseMenuOptionsRow.CleanAntialiasing));
+                Assert.That(menu.SelectedOptionsRow, Is.EqualTo(PauseMenuOptionsRow.Music));
                 foreach (var effect in effects)
                 {
                     SelectOptionsRow(effect.Row);
@@ -528,7 +591,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(menu.Page, Is.EqualTo(PauseMenuPage.Cutscenes),
                     "A level may expose its catalog before any authored cutscenes exist.");
                 Assert.That(menu.TryStartCutscene("missing"), Is.False);
-                yield return CaptureCutsceneUi("empty-list");
+                yield return CaptureMenuUi("empty-list");
 
                 controller.Catalog.Register(new CutsceneDefinition(
                     cutsceneId,
@@ -578,7 +641,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(playbacks[playbacks.Count - 1].LastSample,
                     Is.EqualTo(controller.ElapsedSeconds));
                 Assert.That(controller.CurrentTimecode, Is.EqualTo("00:12.350"));
-                yield return CaptureCutsceneUi("playback");
+                yield return CaptureMenuUi("playback");
                 controller.TogglePause();
                 Assert.That(controller.IsPlaybackPaused, Is.True);
                 Assert.That(playbacks[playbacks.Count - 1].IsPaused, Is.True);
@@ -728,7 +791,7 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        private static IEnumerator CaptureCutsceneUi(string name)
+        private static IEnumerator CaptureMenuUi(string name, string folder = "CutsceneFoundation")
         {
             // The Game view includes IMGUI; Camera.Render cannot prove the overlay.
             System.IDisposable gameView = null;
@@ -748,7 +811,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(frame, Is.Not.Null,
                     "The cutscene UI capture requires a rendered framebuffer.");
                 string path = System.IO.Path.GetFullPath(System.IO.Path.Combine(
-                    Application.dataPath, "..", "Captures", "CutsceneFoundation", name + ".png"));
+                    Application.dataPath, "..", "Captures", folder, name + ".png"));
                 System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
                 System.IO.File.WriteAllBytes(path, frame.EncodeToPNG());
             }

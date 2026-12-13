@@ -48,7 +48,6 @@ namespace BarPromenade
             get;
             private set;
         }
-        public BarActivityKind ActiveActivity { get; private set; }
         public BarCounterStation CounterStation { get; private set; }
         public IReadOnlyList<BarCounterStation> CounterStations
         {
@@ -101,9 +100,6 @@ namespace BarPromenade
                 GameLog.Field(
                     "bar_id",
                     GameSessionState.ActiveBarId),
-                GameLog.Field(
-                    "requested_activity",
-                    GameSessionState.ActiveBarActivity.ToString()),
                 GameLog.Field("seed", GameSessionState.CitySeed),
                 GameLog.Field(
                     "intoxication",
@@ -124,31 +120,12 @@ namespace BarPromenade
 
             phaseTimer.Restart();
             activeBarId = GameSessionState.ActiveBarId;
-            BarActivityKind requestedActivity =
-                GameSessionState.ActiveBarActivity;
-            ActiveActivity = ResolveActivity(
-                requestedActivity);
-            if (requestedActivity != ActiveActivity)
-            {
-                GameLog.Warning(
-                    "bar",
-                    "activity_normalized",
-                    GameLog.Field(
-                        "requested_activity",
-                        requestedActivity.ToString()),
-                    GameLog.Field(
-                        "resolved_activity",
-                        ActiveActivity.ToString()));
-            }
-
             string layoutBarId = string.IsNullOrWhiteSpace(activeBarId)
                 ? "bar-interior"
                 : activeBarId;
             Layout = BarInteriorLayoutPlanner.Generate(
                 GameSessionState.CitySeed,
-                layoutBarId,
-                ActiveActivity,
-                GameSessionState.ActiveBarDistrict);
+                layoutBarId);
             GameLogPhases.Report("bar", "layout_generation", phaseTimer);
             ReportLayout(Layout);
 
@@ -245,15 +222,12 @@ namespace BarPromenade
                        !GameInput.WasPressed(GameInputAction.Cancel, GameInputContext.Gameplay)));
             Closing = gameObject.AddComponent<BarClosingController>();
             Closing.Initialize(this, barExit);
-            GameLogPhases.Report("bar", "activity_and_crowd", phaseTimer);
+            GameLogPhases.Report("bar", "crowd", phaseTimer);
             totalTimer.Stop();
             GameLog.Info(
                 "bar",
                 "initialize_completed",
                 GameLog.Field("bar_id", activeBarId),
-                GameLog.Field(
-                    "activity",
-                    ActiveActivity.ToString()),
                 GameLog.Field(
                     "stable_seed",
                     (long)Layout.StableSeed),
@@ -287,10 +261,6 @@ namespace BarPromenade
             Atmosphere =
                 atmosphereObject.AddComponent<BarInteriorAtmosphere>();
 
-            // The district identity owns how the counter pendants
-            // burn: tired Old Town amber, cheap Residential bulbs,
-            // pale Industrial work light or Nightlife cyan.
-            BarDistrictIdentity identity = Layout.DistrictIdentity;
             var lights = new List<BarPracticalLightSpec>(
                 Layout.LightAnchors.Count);
             for (int index = 0;
@@ -303,11 +273,11 @@ namespace BarPromenade
                     anchor.Kind ==
                     BarInteriorLightKind.CounterPendant;
                 Color color = pendant
-                    ? identity.PendantColor
+                    ? BarPalette.PendantColor
                     : anchor.Color;
                 float intensity = pendant
                     ? anchor.Intensity *
-                      identity.PendantIntensityScale
+                      BarPalette.PendantIntensityScale
                     : anchor.Intensity;
                 lights.Add(new BarPracticalLightSpec(
                     anchor.Id,
@@ -722,19 +692,6 @@ namespace BarPromenade
                 GameLog.Field("part", partName));
         }
 
-        private static BarActivityKind ResolveActivity(
-            BarActivityKind activity)
-        {
-            // The minigames are gone: the activity survives only as
-            // the interior layout flavour of this bar.
-            return System.Enum.IsDefined(
-                       typeof(BarActivityKind),
-                       activity) &&
-                   activity != BarActivityKind.None
-                ? activity
-                : BarActivityKind.Cocktail;
-        }
-
         private static void ReportLayout(
             BarInteriorLayoutPlan layout)
         {
@@ -742,9 +699,6 @@ namespace BarPromenade
                 "bar",
                 "layout_generated",
                 GameLog.Field("bar_id", layout.BarId),
-                GameLog.Field(
-                    "activity",
-                    layout.Activity.ToString()),
                 GameLog.Field(
                     "stable_seed",
                     (long)layout.StableSeed),

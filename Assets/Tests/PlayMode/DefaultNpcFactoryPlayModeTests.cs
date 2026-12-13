@@ -411,15 +411,16 @@ namespace BarPromenade.Tests.PlayMode
             var sharedMaterials = skins.Select(skin => skin.sharedMaterials).ToArray();
             Vector3 modelScale = actor.ModelRoot.localScale;
             int originalHeight = body.HeightCm;
-            float originalBuild = body.Build;
+            float originalBuild = body.Build, originalBreadth = body.Breadth;
 
             foreach (int height in new[] { DefaultNpcBodyShape.MinimumHeightCm, DefaultNpcBodyShape.MaximumHeightCm })
             foreach (float build in new[] { 0f, 1f })
             {
-                body.Apply(height, build);
+                float breadth = height == DefaultNpcBodyShape.MaximumHeightCm ? 1f : .3f;
+                body.Apply(height, build, breadth);
                 Vector3 expectedScale = body.ReferenceScale * (height * .01f / body.ReferenceHeightMetres);
                 Assert.That(Vector3.Distance(actor.transform.localScale, expectedScale), Is.LessThan(.00001f));
-                body.Apply(height, build);
+                body.Apply(height, build, breadth);
                 Assert.That(Vector3.Distance(actor.transform.localScale, expectedScale), Is.LessThan(.00001f),
                     "Applying an identity again cannot compound its stature.");
                 foreach (VillageResidentAction action in new[] { VillageResidentAction.Idle, VillageResidentAction.Walk,
@@ -428,7 +429,7 @@ namespace BarPromenade.Tests.PlayMode
                     actor.Apply(action, actor.ClipLength(action) * .37f);
                     Assert.That(Vector3.Distance(actor.transform.localScale, expectedScale), Is.LessThan(.00001f),
                         action + " sampling must preserve stature.");
-                    AssertBodyShapeWeights(shaped, build);
+                    AssertBodyShapeWeights(shaped, build, breadth);
                 }
                 actor.gameObject.SetActive(false);
                 yield return null;
@@ -438,7 +439,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(body.Build, Is.EqualTo(build));
                 Assert.That(Vector3.Distance(actor.transform.localScale, expectedScale), Is.LessThan(.00001f));
                 Assert.That(actor.ModelRoot.localScale, Is.EqualTo(modelScale));
-                AssertBodyShapeWeights(shaped, build);
+                AssertBodyShapeWeights(shaped, build, breadth);
                 Assert.That(DefaultNpcBareStature(actor), Is.EqualTo(height * .01f).Within(.02f),
                     "The actual bare crown/feet must match the selected stature after the idle pose settles.");
                 for (int i = 0; i < skins.Length; i++)
@@ -450,16 +451,20 @@ namespace BarPromenade.Tests.PlayMode
             Assert.Throws<ArgumentOutOfRangeException>(() => body.Apply(DefaultNpcBodyShape.MinimumHeightCm - 1, .5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => body.Apply(DefaultNpcBodyShape.MaximumHeightCm + 1, .5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => body.Apply(175, float.NaN));
-            body.Apply(originalHeight, originalBuild);
+            Assert.Throws<ArgumentOutOfRangeException>(() => body.Apply(175, .5f, float.NaN));
+            body.Apply(originalHeight, originalBuild, originalBreadth);
             actor.Apply(VillageResidentAction.Idle, .3f);
         }
 
-        private static void AssertBodyShapeWeights(SkinnedMeshRenderer[] renderers, float build)
+        private static void AssertBodyShapeWeights(SkinnedMeshRenderer[] renderers, float build, float breadth)
         {
             foreach (SkinnedMeshRenderer skin in renderers)
             {
                 int slim = CharacterJointDeformation.FindShape(skin.sharedMesh, DefaultNpcBodyShape.SlimShapeName);
                 int chubby = CharacterJointDeformation.FindShape(skin.sharedMesh, DefaultNpcBodyShape.ChubbyShapeName);
+                int broad = CharacterJointDeformation.FindShape(skin.sharedMesh, DefaultNpcBodyShape.BroadShapeName);
+                if (broad >= 0)
+                    Assert.That(skin.GetBlendShapeWeight(broad), Is.EqualTo(breadth * 100f).Within(.0001f), skin.name);
                 Assert.That(chubby, Is.GreaterThanOrEqualTo(0), skin.name + " needs both authored body endpoints.");
                 Assert.That(skin.GetBlendShapeWeight(slim), Is.EqualTo(Mathf.Max(0f, 1f - 2f * build) * 100f).Within(.0001f), skin.name);
                 Assert.That(skin.GetBlendShapeWeight(chubby), Is.EqualTo(Mathf.Max(0f, 2f * build - 1f) * 100f).Within(.0001f), skin.name);
@@ -548,6 +553,7 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(assignment.Build, Is.InRange(0f, 1f));
                         Assert.That(body.HeightCm, Is.EqualTo(assignment.HeightCm));
                         Assert.That(body.Build, Is.EqualTo(assignment.Build));
+                        Assert.That(body.Breadth, Is.EqualTo(assignment.Breadth));
                         heights.Add(assignment.HeightCm); builds.Add(assignment.Build);
                     }
                     else
@@ -556,7 +562,7 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(body.Build, Is.EqualTo(.5f));
                     }
                     string full = assignment.ModelId + "|" + appearance.CurrentFaceId + "|" + appearance.CurrentHairColorId + "|" +
-                        string.Join("|", wardrobe.EquippedItemIds.OrderBy(item => item)) + "|" + assignment.HeightCm + "|" + assignment.Build;
+                        string.Join("|", wardrobe.EquippedItemIds.OrderBy(item => item)) + "|" + assignment.HeightCm + "|" + assignment.Build + "|" + assignment.Breadth;
                     if (remembered.TryGetValue(id, out string previous))
                         Assert.That(full, Is.EqualTo(previous), "Recreation in reverse order keeps the assigned model, face and clothes: " + id);
                     else
@@ -610,7 +616,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             int triangles = actor.GetComponentsInChildren<Renderer>().Where(r => r.enabled)
                 .Select(SharedMesh).Where(mesh => mesh != null).Sum(mesh => mesh.triangles.Length / 3);
-            Assert.That(triangles, Is.InRange(1, 8000), "The budget applies to the worn set, not the stored wardrobe.");
+            Assert.That(triangles, Is.InRange(1, 10000), "The budget applies to the worn set, not the stored wardrobe.");
         }
 
         private static void SampleAndCompare(VillageResidentPresentation existing, VillageResidentPresentation shared)

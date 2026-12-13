@@ -173,6 +173,7 @@ namespace BarPromenade
             if (fanGrind == null)
             {
                 float[] samples = CreateFanGrindSamples();
+                RecordedFoley.Blend(samples, "FanCoast", .39f);
                 fanGrind = AudioClip.Create("Warehouse fan metal grinding", samples.Length, 1,
                     StairwellSoundscapeSynthesis.SampleRate, false);
                 fanGrind.SetData(samples, 0);

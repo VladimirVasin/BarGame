@@ -232,6 +232,7 @@ namespace BarPromenade
                 return;
             }
 
+            bool brush = false;
             Grin.Advance(deltaTime);
             if (IsFeeding)
             {
@@ -239,7 +240,10 @@ namespace BarPromenade
             }
             else
             {
+                int previous = idleModel.CurrentFrame;
                 idleModel.Advance(deltaTime);
+                brush = idleModel.CurrentKind == StairwellCatIdleKind.Groom &&
+                    idleModel.CurrentFrame is 3 or 5 && idleModel.CurrentFrame != previous;
                 bool tracking =
                     idleModel.CurrentKind !=
                     StairwellCatIdleKind.Groom;
@@ -252,6 +256,9 @@ namespace BarPromenade
             }
 
             ApplyCurrentPose();
+            if (brush && Grin.HeadTurnWeight <= 0f && player != null &&
+                (player.position - anchors.HeadPivot.position).sqrMagnitude < 25f)
+                RetroAudio.PlayAt(RetroSfxId.FurBrush, anchors.HeadPivot.position);
         }
 
         /// <summary>

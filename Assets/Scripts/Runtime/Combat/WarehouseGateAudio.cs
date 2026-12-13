@@ -343,6 +343,17 @@ namespace BarPromenade
                 }
                 samples[index] = Mathf.Clamp(sample, -.88f, .88f);
             }
+            string recording = kind switch
+            {
+                0 => "GateKey",
+                1 => "GateLock",
+                2 => "GateChain",
+                3 => "ChainContact" + variant,
+                4 => "GateValve",
+                5 => "GateLatch",
+                _ => null
+            };
+            RecordedFoley.Blend(samples, recording, kind == 4 ? .33f : .58f, SampleRate);
             if (kind == 4) samples[samples.Length - 1] = samples[0];
             AudioClip clip = AudioClip.Create(name, samples.Length, 1, SampleRate, false);
             clip.hideFlags = HideFlags.DontSave;

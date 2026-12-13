@@ -83,7 +83,7 @@ namespace BarPromenade
                 CitySourceSoundPlayback.Loop,
                 LoopDuration,
                 3,
-                0.20f,
+                0.24f,
                 0.9f,
                 14f,
                 3300f),
@@ -164,7 +164,7 @@ namespace BarPromenade
                 CitySourceSoundPlayback.Loop,
                 LoopDuration,
                 3,
-                0.18f,
+                0.10f,
                 1f,
                 15f,
                 5900f),
@@ -253,6 +253,11 @@ namespace BarPromenade
         {
             string recording = id switch
             {
+                CitySourceSoundId.WaterworksPipeLoop => "Waterworks",
+                CitySourceSoundId.DryingYardRopeCreak => "YardRope",
+                CitySourceSoundId.IndustrialWeighbridgeMechanismLoop => "Weighbridge",
+                CitySourceSoundId.LastRouteRelayLoop => "Relay",
+                CitySourceSoundId.ParkSwingCreak => "Swing",
                 CitySourceSoundId.ParkFountainLoop => "Fountain",
                 CitySourceSoundId.WaterworksDrip => "Drip",
                 CitySourceSoundId.IndustrialMetalStress => "MetalStrain",

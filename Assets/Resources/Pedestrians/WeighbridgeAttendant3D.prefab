@@ -498,7 +498,7 @@ MonoBehaviour:
   sourceTriangleCount: 2160
   sourceGeneratorVersion: 4.5.2
   designId: weigh_attendant_v1
-  buildSignature: 68f54993220713fdce1c10e691735743726dd4132fccc94b494eecc1c7cf86ea
+  buildSignature: 70d7502c29b63571db73a6ef2ceadab846ec9615280892198b457738850e3f4c
   paletteVariant: 0
   headLamp: {fileID: 0}
   preservesAirborneMotion: 0
@@ -543,7 +543,7 @@ MonoBehaviour:
   - Renderer: {fileID: 4042963173917798278}
     Bone: {fileID: 1649223987640433534}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 4897929977693346709}
@@ -555,7 +555,7 @@ MonoBehaviour:
   - Renderer: {fileID: 2711382267069367236}
     Bone: {fileID: 1649223987640433534}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 4959876052259442179}

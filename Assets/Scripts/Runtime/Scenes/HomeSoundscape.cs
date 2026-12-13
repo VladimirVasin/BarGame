@@ -749,20 +749,23 @@ namespace BarPromenade
 
         private void EnsureRuntimeClips()
         {
-            if (refrigeratorClip == null)
+            if (refrigeratorClip == null || openRefrigeratorClip == null)
             {
-                refrigeratorClip = CreateClip(
-                    "HomeSoundscape_RefrigeratorClosed",
-                    HomeSoundscapeSynthesis
-                        .GenerateClosedRefrigeratorLoopSamples());
-            }
-
-            if (openRefrigeratorClip == null)
-            {
-                openRefrigeratorClip = CreateClip(
-                    "HomeSoundscape_RefrigeratorOpen",
-                    HomeSoundscapeSynthesis
-                        .GenerateOpenRefrigeratorLoopSamples());
+                // Both sides of the door crossfade share the same motor phase.
+                float[] motor = RecordedFoley.Read("FridgeMotor", frames: Mathf.RoundToInt(
+                    HomeSoundscapeSynthesis.SampleRate * HomeSoundscapeSynthesis.LoopDuration));
+                if (refrigeratorClip == null)
+                {
+                    float[] closed = HomeSoundscapeSynthesis.GenerateClosedRefrigeratorLoopSamples();
+                    RecordedFoley.Blend(closed, motor, .38f);
+                    refrigeratorClip = CreateClip("HomeSoundscape_RefrigeratorClosed", closed);
+                }
+                if (openRefrigeratorClip == null)
+                {
+                    float[] open = HomeSoundscapeSynthesis.GenerateOpenRefrigeratorLoopSamples();
+                    RecordedFoley.Blend(open, motor, .54f);
+                    openRefrigeratorClip = CreateClip("HomeSoundscape_RefrigeratorOpen", open);
+                }
             }
 
             if (balconyClip == null)

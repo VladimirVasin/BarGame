@@ -825,7 +825,7 @@
   "rigidbodies": false,
   "animation_count": 0,
   "animations": [],
-  "build_signature": "00c3854fc5b68f7dff4177a0e633c5cf5c87bd75bd5e01ef94da3f6af7e34262",
+  "build_signature": "162dda9902eeb59100e8fe0d617a01619a98ffc6bf7c01814312200363581859",
   "neck_design": "fixed_human_v1",
   "neck_segment_count": 0,
   "neck_rest_length_m": 0.127883,

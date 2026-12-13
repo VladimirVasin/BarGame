@@ -210,6 +210,7 @@ namespace BarPromenade
                 float join = Mathf.Min(1f, Mathf.Min(i, length - 1 - i) / 240f);
                 samples[i] = (upper - low) * .72f * join;
             }
+            RecordedFoley.Blend(samples, "RoadFriction", .28f, SampleRate);
             return Clip("City Road Brake Friction", samples);
         }
 

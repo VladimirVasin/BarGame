@@ -15,32 +15,32 @@ MonoBehaviour:
   entries:
   - Source: {fileID: 5896537241196182935, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: 1f8bf251e4dae42b79c37a696f7ee0d2, type: 2}
-    PalmPlane:
-    ThumbBaseRing:
-    ThumbTipRing:
+    PalmPlane: 
+    ThumbBaseRing: 
+    ThumbTipRing: 
   - Source: {fileID: 7116938033654778257, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: 6f345908e1f824ae3a37a621c847690a, type: 2}
-    PalmPlane:
-    ThumbBaseRing:
-    ThumbTipRing:
+    PalmPlane: 
+    ThumbBaseRing: 
+    ThumbTipRing: 
   - Source: {fileID: 753631431316952164, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: ad2e5e21c8c7343a8a44d14011aefd0a, type: 2}
-    PalmPlane:
-    ThumbBaseRing:
-    ThumbTipRing:
+    PalmPlane: 
+    ThumbBaseRing: 
+    ThumbTipRing: 
   - Source: {fileID: 6139442972436102719, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: 544566aaadaf8480b992c8f58c120e79, type: 2}
-    PalmPlane:
-    ThumbBaseRing:
-    ThumbTipRing:
+    PalmPlane: 
+    ThumbBaseRing: 
+    ThumbTipRing: 
   - Source: {fileID: -5217224882991408245, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: bc940a55324724e3fade887ab10bfef6, type: 2}
-    PalmPlane: 210000002400000025000000i
-    ThumbBaseRing:
-    ThumbTipRing:
+    PalmPlane: 320000003600000037000000i
+    ThumbBaseRing: 
+    ThumbTipRing: 
   - Source: {fileID: 1885554773338887479, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: 1814af01695f343dcbafe7418b07f86e, type: 2}
-    PalmPlane:
+    PalmPlane: 
     ThumbBaseRing: 000000000100000002000000030000000400000005000000060000000700000008000000090000000a0000000b0000000c0000000d0000001400000017000000180000001b0000001c0000001f00000020000000230000002400000027000000280000002b0000002c0000002f000000i
     ThumbTipRing: 0e0000000f0000001000000011000000120000001300000031000000320000003500000036000000390000003a0000003d0000003e00000041000000420000004500000046000000490000004a0000004c0000004d0000004e0000004f00000050000000i
   centre: {x: 0.015366764, y: 0.03500019, z: 0.025508763}

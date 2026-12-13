@@ -62,7 +62,7 @@ namespace BarPromenade.Tests.PlayMode
                 PlayerJacketCloth jacket = rig.GetComponent<PlayerJacketCloth>();
                 CharacterJointDeformation joints = rig.GetComponent<CharacterJointDeformation>();
                 Assert.That(hair.HasAuthoredBindings && jacket.HasAuthoredBindings && joints.HasBindings, Is.True);
-                Assert.That(hair.JointCount, Is.EqualTo(12));
+                Assert.That(hair.JointCount, Is.EqualTo(PlayerHair.PointCount));
                 AssertProvenance(report);
                 camera = new CaptureCamera(rig);
                 var physicalCpu = new List<double>();

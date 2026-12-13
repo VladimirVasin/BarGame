@@ -119,7 +119,10 @@ def profile(kind, x, y):
         return .54 * locks + .21 * math.cos(x * 2.03 + v * 5) + .15 * ripple
     if kind == "knit" or kind == "rib":
         rib = math.cos(x * .91 + (.4 * math.sin(y * .92) if kind == "knit" else 0.))
-        return .57 * rib + .29 * math.cos(y * 1.94) * rib + .14 * ripple
+        return .48 * rib + .32 * math.cos(y * 1.94) * rib + .20 * ripple
+    if kind == "canvas":
+        warp = math.cos(x*1.52)*math.cos(y*.77)
+        return .29*warp + .23*thread + .38*ripple + .10*grain
     if kind == "quilt":
         channel = math.cos(y * .57)
         return .65 * channel + .19 * thread + .16 * ripple
@@ -127,7 +130,8 @@ def profile(kind, x, y):
         diagonal = math.sin(x * 1.57 + y * .89)
         return .38 * diagonal + .22 * thread + .27 * ripple + .13 * grain
     if kind == "leather":
-        return .32 * grain + .23 * math.sin(x * 2.1 + math.cos(y * 1.7)) + .45 * ripple
+        crease = math.exp(-((y-39-3*math.cos(x*.09))/2.3)**2)
+        return .18*grain + .18*math.sin(x*2.1+math.cos(y*1.7)) + .44*ripple - .47*crease
     if kind == "rubber":
         return .43 * math.cos(x * 1.05) + .28 * math.cos(y * 1.18) + .29 * grain
     if kind == "binding":
@@ -160,7 +164,7 @@ def painted_fields():
         if kind == "hair":
             # The pigment atlas keeps its painted identity. Only the normal and
             # polish follow these wide, continuous locks along chart V.
-            relief_field = [[math.cos(x * math.tau / 16 + .50 * math.sin(y / 14))
+            relief_field = [[math.cos(x * math.tau / 16 + .76 * math.sin(y / 14 + x / 19))
                              for x in range(TILE)] for y in range(TILE)]
         for y in range(TILE):
             sy = min(TILE - GUTTER - 1, max(GUTTER, y))
@@ -170,7 +174,22 @@ def painted_fields():
                 fade = math.exp(-((sx - 44) / 15)**2 - ((sy - 46) / 14)**2)
                 height = heights[sy][sx]
                 pigment = 251 if kind == "skin" else 242
+                # Keep base pigment unchanged by lighting. Weave affects normal
+                # and polish. Body and face colour are shared across hair variants.
                 tone = round(pigment + 6 * height + wear * (16 * edge - 28 * fade))
+                # Wide, low-contrast turn-under along the sewn edge and
+                # uneven exposure at the hem. Leave skin and metal clean.
+                if kind in ("plain","canvas","quilt","knit","twill","brushed","binding","rib"):
+                    border = min(sx, TILE-1-sx, sy, TILE-1-sy) - GUTTER
+                    recess = math.exp(-(border/2.45)**2)
+                    scuff = math.exp(-((sy-47+3*math.sin(sx*.24))/7)**2)
+                    tone -= round(13*recess + 24*wear*scuff*(1.+.3*height))
+                    if kind == "binding" and border == 2 and sy%6 < 4:
+                        tone += 12
+                elif kind == "hair":
+                    tone += round(11*relief_field[sy][sx])
+                elif kind == "hardware":
+                    tone -= round(18*fade)
                 tone = min(tone, 255)
                 # The PNG runs downward; tangent V runs upward.
                 dx = (relief_field[sy][sx - 1] - relief_field[sy][sx + 1]) * relief * .30
@@ -179,10 +198,12 @@ def painted_fields():
                 vector = tuple(round(127.5 + 127.5 * axis / length) for axis in (dx, dy, 1.))
                 polish = smooth + .035 * height + wear * (.21 * edge - .12 * fade)
                 if kind == "hair":
-                    polish = smooth + .045 * relief_field[sy][sx]
+                    root = 1. - sy / (TILE - 1)
+                    polish = smooth - .062 - .085 * root**3 + .040 * relief_field[sy][sx]
                 elif finish in ("shortJacket", "workJacket", "oilcloth", "quilt"):
                     polish += .060 * edge
-                base.put(ox + x, oy + y, (tone, tone, tone, 255))
+                warmth = round(4*fade) if kind == "skin" else 0
+                base.put(ox + x, oy + y, (tone, tone-warmth, tone-warmth, 255))
                 normal.put(ox + x, oy + y, (*vector, 255))
                 response.put(ox + x, oy + y, (0, round(edge * wear * 255),
                                               round(fade * wear * 255), round(polish * 255)))

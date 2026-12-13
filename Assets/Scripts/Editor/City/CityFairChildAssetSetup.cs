@@ -114,7 +114,7 @@ namespace BarPromenade.Editor
                 string name = CityFairChildAssetProvider.OutfitNames[i];
                 Outfit outfit = manifest.outfits.SingleOrDefault(entry => entry.name == name);
                 Require(outfit != null && outfit.visible_parts != null && outfit.visible_triangles > 0 &&
-                    outfit.visible_triangles <= 12000, "Invalid equipped child outfit: " + name);
+                    outfit.visible_triangles <= 10000, "Invalid equipped child outfit: " + name);
                 GameObject actor = CityFairChildAssetProvider.Create(i, null);
                 var baked = new Mesh();
                 try
@@ -180,8 +180,8 @@ namespace BarPromenade.Editor
                         high = Vector3.Max(high, partHigh);
                     }
                     Require(visible.SetEquals(outfit.visible_parts), "Equipped child parts differ: " + name);
-                    Require(triangles == outfit.visible_triangles && triangles <= 12000,
-                        $"Equipped child {name}: {triangles} visible triangles, expected {outfit.visible_triangles} with a 12000 ceiling.");
+                    Require(triangles == outfit.visible_triangles && triangles <= 10000,
+                        $"Equipped child {name}: {triangles} visible triangles, expected {outfit.visible_triangles} with a 10000 ceiling.");
                     Near(low, outfit.bounds_min, name + " equipped minimum");
                     Near(high, outfit.bounds_max, name + " equipped maximum");
                     ValidateTrouserContinuity(name, actualParts, partBounds, baked);

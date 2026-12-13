@@ -132,7 +132,7 @@ namespace BarPromenade
                     float height = CityBuildingAssetProvider.GetExpectedEnvelope(CityDistrictKind.OldTown, 0).y;
                     rear = new BuildingLot(lot.Cell, center, new Vector2(13.5f, 14f), height,
                         lot.Color, lot.AreaId, lot.District, CityLandUseKind.Building,
-                        false, false, false, string.Empty, lot.BarActivity, Vector2Int.right,
+                        false, false, false, string.Empty, Vector2Int.right,
                         door, lot.ReturnPosition, lot.SidewalkArrivalPosition, 0, Vector3.right);
                     bodies.AddRange(rear.CreateCollisionPolygons());
                     passage = new Vector3(door.x + PassageWidth * .5f,
@@ -293,7 +293,7 @@ namespace BarPromenade
                 ? new Vector2(envelope.z, envelope.x) : new Vector2(envelope.x, envelope.z);
             wing = new BuildingLot(primary.Cell, center, size, envelope.y,
                 primary.Color, primary.AreaId, primary.District, CityLandUseKind.Building,
-                false, false, false, string.Empty, primary.BarActivity, primary.FrontageDirection,
+                false, false, false, string.Empty, primary.FrontageDirection,
                 door, primary.ReturnPosition, primary.SidewalkArrivalPosition, WingVariant, forward);
             return true;
         }
@@ -361,7 +361,7 @@ namespace BarPromenade
             Vector3 rearDoor = rearCenter + facing * (compact.z * .5f);
             var rear = new BuildingLot(primary.Cell, rearCenter, new Vector2(compact.z, compact.x), compact.y,
                 primary.Color, primary.AreaId, primary.District, CityLandUseKind.Building,
-                false, false, false, string.Empty, primary.BarActivity, primary.FrontageDirection,
+                false, false, false, string.Empty, primary.FrontageDirection,
                 rearDoor, primary.ReturnPosition, primary.SidewalkArrivalPosition, 0, facing);
             var bodies = new List<Vector2[]>(primary.CreateCollisionPolygons());
             bodies.AddRange(rear.CreateCollisionPolygons());

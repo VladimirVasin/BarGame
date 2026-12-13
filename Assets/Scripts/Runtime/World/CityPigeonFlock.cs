@@ -186,8 +186,8 @@ namespace BarPromenade
                 sites[bathSite] = new Site(bathPerch, SiteKind.Bath, transform, bathDrink);
             }
             GameObject template = Required<GameObject>("LoftPigeon");
-            coo = Required<AudioClip>("PigeonCoo");
-            wing = Required<AudioClip>("PigeonWing");
+            coo = RecordedFoley.Master("LoftCoo") ?? Required<AudioClip>("PigeonCoo");
+            wing = RecordedFoley.Master("LoftWings") ?? Required<AudioClip>("PigeonWing");
             Shader lit = Resources.Load<Shader>("Shaders/Lit");
             if (!lit) throw new InvalidOperationException("Missing shared Lit shader for pigeon plumage.");
             plumage = new Material(lit) { hideFlags = HideFlags.HideAndDontSave, name = "Domestic pigeon plumages", enableInstancing = true };

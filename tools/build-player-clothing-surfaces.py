@@ -87,20 +87,31 @@ def make_cell(region: dict, colors: list[list[tuple]]) -> tuple[list, list]:
             if kind in ("jacket", "denim"):
                 weave = math.sin(x * math.tau / 4) * math.sin(y * math.tau / 4)
                 diagonal = math.sin((x + y) * math.tau / 9)
-                value = .050 * weave + .020 * diagonal + .022 * seam
+                # Broad wear follows construction. Keep the high frequency weave below
+                # the silhouette folds at the normal third-person distance.
+                if kind == "jacket":
+                    value = .026 * weave + .009 * diagonal + .039 * seam
+                else:
+                    twill = math.sin((2*x + y)*math.tau/7)
+                    value = .017 * weave + .024 * twill + .033 * seam
                 if kind == "jacket":
                     # Sleeves and forearms terminate at the shoulder/elbow.
                     # A broad polished patch survives the weave's lower mips.
                     u, v = (x + .5) / width, (y + .5) / height
                     contact = math.exp(-((v - .79) / .23)**2) * math.sin(math.pi * u)**2
+                    welt = math.exp(-((u-.51)/.025)**2)
+                    value += .046 * welt * (.68 + .32*math.sin(1.55*y)) - .034 * contact
                     smoothness = .27 + .11 * contact + .04 * worn + .012 * diagonal
                 else:
-                    smoothness = .15 + .045 * worn + .012 * diagonal
+                    knee = math.exp(-((y / height - (.16 if "Thigh" in name else .84))/.16)**2)
+                    value += .031 * math.sin(.42*y + .8*math.sin(x*.16)) * knee
+                    smoothness = .15 + .035 * worn + .012 * diagonal + .022 * knee
             elif kind == "leather":
                 grain = (math.sin(x * 1.73 + math.sin(y * .71)) +
                          math.sin(y * 1.29 + math.sin(x * .59))) * .5
-                value = .041 * grain + .028 * seam
-                smoothness = .36 - .075 * worn + .012 * grain
+                vamp = math.exp(-((y - 18 - 1.7*math.cos(x*.25))/2.1)**2)
+                value = .032 * grain + .047 * seam - .085 * vamp
+                smoothness = .375 - .065 * worn + .012 * grain - .033 * vamp
             else:
                 value, smoothness, worn = 0.0, .06, 0.0
             row.append(value)

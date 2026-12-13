@@ -260,7 +260,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(exit.CanInteract(bar.Player.Interactor), Is.True, "The exit remains available after daily closing.");
             // Reuse the production door target: only its entrance adapter is temporary.
             BarEntrance entrance = exit.gameObject.AddComponent<BarEntrance>();
-            entrance.Configure("closed-entrance-test", BarActivityKind.Cocktail, CityDistrictKind.Residential, Vector3.zero);
+            entrance.Configure("closed-entrance-test", Vector3.zero);
             string activeBar = GameSessionState.ActiveBarId;
             bool inputBefore = bar.Player.Motor.InputEnabled;
             Assert.That(entrance.CanInteract(bar.Player.Interactor), Is.True);
@@ -286,7 +286,7 @@ namespace BarPromenade.Tests.PlayMode
                 "This focused closing scenario reviews the actual Game view.");
             FocusGameView();
             Assert.That(GameSessionState.TryStartGameTimeAt(60), Is.True);
-            GameSessionState.EnterBar("last-guest-closing", BarActivityKind.Cocktail);
+            GameSessionState.EnterBar("last-guest-closing");
             yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior, LoadSceneMode.Single);
             float deadline = Time.realtimeSinceStartup + 20f;
             do

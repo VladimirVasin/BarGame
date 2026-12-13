@@ -23,18 +23,19 @@ namespace BarPromenade
 
     public enum PauseMenuOptionsRow
     {
-        CleanAntialiasing = 0,
-        DepthOfField = 1,
-        IntoxicationFx = 2,
-        AspectRatio43 = 3,
-        CleanReflections = 4,
-        CleanVolume = 5,
-        CleanHalation = 6,
-        CleanDirectionalHighlights = 7,
-        CleanBounce = 8,
-        DirectionalAmbient = 9,
-        Back = 10,
-        Count = 11
+        Music = 0,
+        CleanAntialiasing,
+        DepthOfField,
+        IntoxicationFx,
+        AspectRatio43,
+        CleanReflections,
+        CleanVolume,
+        CleanHalation,
+        CleanDirectionalHighlights,
+        CleanBounce,
+        DirectionalAmbient,
+        Back,
+        Count
     }
 
     public enum PauseMenuAction
@@ -43,7 +44,7 @@ namespace BarPromenade
         Resume = 1,
         Restart = 2,
         Quit = 3,
-        ToggleGraphicsOption = 4,
+        ToggleOption = 4,
         StartCutscene = 5,
         ReturnToCheckpoint = 6,
     }
@@ -89,7 +90,7 @@ namespace BarPromenade
             SelectedOption = PauseMenuOption.Resume;
             ConfirmationTarget = PauseMenuOption.Resume;
             ConfirmationYesSelected = false;
-            SelectedOptionsRow = PauseMenuOptionsRow.CleanAntialiasing;
+            SelectedOptionsRow = PauseMenuOptionsRow.Music;
             SelectedCutsceneIndex = 0;
         }
 
@@ -207,7 +208,7 @@ namespace BarPromenade
         public bool SelectOptionsRow(PauseMenuOptionsRow row)
         {
             if (Page != PauseMenuPage.Options ||
-                row < PauseMenuOptionsRow.CleanAntialiasing ||
+                row < PauseMenuOptionsRow.Music ||
                 row >= PauseMenuOptionsRow.Count ||
                 SelectedOptionsRow == row)
             {
@@ -290,7 +291,7 @@ namespace BarPromenade
                     return PauseMenuAction.None;
                 }
 
-                return PauseMenuAction.ToggleGraphicsOption;
+                return PauseMenuAction.ToggleOption;
             }
 
             switch (SelectedOption)
@@ -300,7 +301,7 @@ namespace BarPromenade
                 case PauseMenuOption.Options:
                     Page = PauseMenuPage.Options;
                     SelectedOptionsRow =
-                        PauseMenuOptionsRow.CleanAntialiasing;
+                        PauseMenuOptionsRow.Music;
                     return PauseMenuAction.None;
                 case PauseMenuOption.Cutscenes:
                     Page = PauseMenuPage.Cutscenes;

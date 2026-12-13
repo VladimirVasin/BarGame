@@ -73,7 +73,7 @@ namespace BarPromenade
             Lot = new BuildingLot(cell, centre, footprint, envelope.y,
                 bank == CityTerraceTransportBank.West ? new Color(.51f, .455f, .40f) : new Color(.46f, .50f, .49f),
                 "hillside-residential", residential, CityLandUseKind.Building, false, playerHome, false,
-                string.Empty, BarActivityKind.None, playerHome ? Vector2Int.up : Vector2Int.zero, ThresholdWorld,
+                string.Empty, playerHome ? Vector2Int.up : Vector2Int.zero, ThresholdWorld,
                 playerHome ? new Vector3(StreetContactWorld.x, floor - PavementRise, streetZ) : StreetContactWorld,
                 StreetContactWorld, variant, forward);
             MapFootprints = Lot.CreateCollisionFootprints();

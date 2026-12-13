@@ -2009,8 +2009,6 @@ namespace BarPromenade
             BarEntrance entrance = entranceObject.AddComponent<BarEntrance>();
             entrance.Configure(
                 lot.BarId,
-                lot.BarActivity,
-                lot.District,
                 lot.SidewalkArrivalPosition +
                 (Vector3.up *
                  (CityStreetSurfacePlanner.SidewalkTop +

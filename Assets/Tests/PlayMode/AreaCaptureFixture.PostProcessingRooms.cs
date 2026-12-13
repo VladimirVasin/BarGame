@@ -25,7 +25,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(StairwellInteriorAtmosphere.VignetteIntensity, Is.EqualTo(.23f));
                 GraphicsEffectsSettings.IntoxicationLensFxEnabled = false;
                 IntoxicationRenderState.Clear();
-                GameSessionState.EnterBar("Test bar post processing", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar("Test bar post processing");
                 yield return Capture(SceneIds.BarInterior, () =>
                 {
                     bar = Object.FindAnyObjectByType<BarInteriorRoot>();

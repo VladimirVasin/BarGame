@@ -1,7 +1,7 @@
 {
   "generator": "player_bar_repeat_v2",
   "rig": "HeroV2",
-  "bone_count": 43,
+  "bone_count": 67,
   "fps": 24,
   "root_motion": false,
   "animation_events": 0,
@@ -51,7 +51,7 @@
     ]
   ],
   "source_path": "ArtSource/PlayerV2/Blender/PlayerCharacter3DV2.blend",
-  "source_sha256": "3fae9e5374cf9531c07fea999090868b07add2f5a537bd720378b865bb13dea8",
+  "source_sha256": "4b8a97f75214b90917ef818d807b60b5beb27828d5269a9b0aca6f92fcadb383",
   "parent_pose_authoring_sha256": "f84d253aa6072cd034550e48419c19b3fb2c19047ad0f7b8e3da487f109275c5",
   "entry_parent_clip": "CounterSeatLoop",
   "entry_parent_progress": 0.0,
@@ -88,7 +88,7 @@
       "loop": false
     }
   ],
-  "signature": "a4def5ec2f9464f60f965c2cd44d547323d045da1c12081ef91cda740710236f",
+  "signature": "7be51ee5c471c22d835a5f44c3aaf29e2b78c6b9f1870b5041a607cc5bc855d6",
   "maximum_lower_body_error": 5.960464477539063e-08,
   "maximum_endpoint_error": 3.5762786865234375e-07,
   "hand_lift_m": 0.14999985694885254,

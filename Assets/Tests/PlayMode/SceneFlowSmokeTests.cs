@@ -149,7 +149,7 @@ namespace BarPromenade.Tests.PlayMode
                 Is.EquivalentTo(new[] { CityDistrictKind.Residential }));
             Assert.That(
                 barLots[0].Cell,
-                Is.EqualTo(BarActivityAssignment.DefaultHomeBarCell));
+                Is.EqualTo(CityBar.DefaultHomeBarCell));
             Assert.That(
                 cityRoot.Layout.PlayerHome.Cell,
                 Is.EqualTo(cityRoot.Layout.SummitHome.Lot.Cell));
@@ -170,9 +170,6 @@ namespace BarPromenade.Tests.PlayMode
                     playerSpawn,
                     playerController.radius),
                 Is.True);
-            Assert.That(
-                cityRoot.World.Bars[0].BarActivity,
-                Is.EqualTo(BarActivityAssignment.DefaultHomeBarActivity));
             Assert.That(cityRoot.Map, Is.Not.Null);
             Assert.That(cityRoot.Map.IsInitialized, Is.True);
             Assert.That(
@@ -963,9 +960,6 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 interiorRoot.GetComponentsInChildren<BarExit>(true),
                 Has.Length.EqualTo(1));
-            Assert.That(
-                interiorRoot.ActiveActivity,
-                Is.EqualTo(BarActivityKind.Cocktail));
             Assert.That(interiorRoot.DebugWindow, Is.Not.Null);
             Assert.That(
                 interiorRoot.DebugWindow.IsInitialized,
@@ -1014,7 +1008,7 @@ namespace BarPromenade.Tests.PlayMode
                 part.name.StartsWith("Social Pub Table ", StringComparison.Ordinal) &&
                 !part.name.EndsWith(" Leg", StringComparison.Ordinal) &&
                 part.GetComponent<Renderer>() != null), Is.EqualTo(2));
-            Assert.That(interiorRoot.Room.Find("Activity Bay Rug"), Is.Not.Null);
+            Assert.That(interiorRoot.Room.Find("Jukebox Rug"), Is.Not.Null);
             Collider stageCollider = interiorRoot.Room
                 .Find("Small Stage Collision")
                 .GetComponent<Collider>();
@@ -1479,13 +1473,11 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BarInterior_KeepsActivityFlavouredLayoutsWithoutMinigames()
+        public IEnumerator BarInterior_KeepsJukeboxAisleClear()
         {
-            const string barId = "bar-beer-pong-smoke-test";
+            const string barId = CityBar.DefaultHomeBarId;
             BarTestTime.StartFullAttendance(barId);
-            GameSessionState.EnterBar(
-                barId,
-                BarActivityKind.BeerPong);
+            GameSessionState.EnterBar(barId);
 
             BarInteriorRoot interiorRoot = null;
             yield return LoadSceneAndWaitForRoot<BarInteriorRoot>(
@@ -1494,32 +1486,22 @@ namespace BarPromenade.Tests.PlayMode
                 root => interiorRoot = root);
             yield return WaitUntil(
                 () => interiorRoot.IsInitialized,
-                "Beer-pong flavoured interior did not initialize.");
+                "Bar interior did not initialize.");
 
-            // BeerPong retains its table after the three other activity
-            // consoles make room for the relocated jukebox.
-            Assert.That(
-                interiorRoot.ActiveActivity,
-                Is.EqualTo(BarActivityKind.BeerPong));
-            Assert.That(
-                interiorRoot.transform.Find(
-                    $"Interior {barId}/Beer Pong Table"),
-                Is.Not.Null,
-                "The beer pong table survives as dressing.");
+            Assert.That(interiorRoot.Room.Find("Household Wall Field"), Is.Not.Null);
+            Assert.That(interiorRoot.Room.Find("Household Wall Detail"), Is.Not.Null);
+            Assert.That(interiorRoot.Room.Find("Jukebox Rug"), Is.Not.Null);
             Transform jukebox = interiorRoot.Room.Find("Bar Jukebox");
             Assert.That(jukebox, Is.Not.Null);
             Assert.That(Vector3.Distance(jukebox.localPosition, new Vector3(5f, 0f, -.65f)),
                 Is.LessThan(.001f));
-            Bounds beerPong = interiorRoot.Room.Find("Beer Pong Table").GetComponent<Renderer>().bounds;
-            Assert.That(beerPong.center.x, Is.EqualTo(4.23f).Within(.001f));
-            Assert.That(beerPong.center.z, Is.EqualTo(-.835f).Within(.001f));
-            Assert.That(beerPong.max.x, Is.LessThanOrEqualTo(jukebox.GetComponent<BoxCollider>().bounds.min.x - .079f));
+            var aisle = new Bounds(interiorRoot.Room.TransformPoint(4.05f, .82f, -.835f),
+                new Vector3(1.1f, 1.4f, 1.8f));
+            foreach (Collider obstacle in interiorRoot.Room.GetComponentsInChildren<Collider>())
+                if (obstacle.enabled && !obstacle.isTrigger)
+                    Assert.That(obstacle.bounds.Intersects(aisle), Is.False, obstacle.name);
             Assert.That(Vector3.Dot(jukebox.TransformDirection(Vector3.right), Vector3.left),
                 Is.GreaterThan(.999f));
-            Assert.That(interiorRoot.Room.GetComponentsInChildren<Transform>(true).Any(part =>
-                part.name.StartsWith("Cocktail Console", StringComparison.Ordinal) ||
-                part.name.StartsWith("SplitTheG Console", StringComparison.Ordinal) ||
-                part.name.StartsWith("TinctureMatch Console", StringComparison.Ordinal)), Is.False);
             Assert.That(
                 interiorRoot.GetComponentsInChildren<BarCounterStation>(true),
                 Has.Length.EqualTo(5));
@@ -1556,7 +1538,6 @@ namespace BarPromenade.Tests.PlayMode
 
             BarEntrance entrance = firstCity.World.Bars[0];
             string expectedBarId = entrance.BarId;
-            BarActivityKind expectedBarActivity = entrance.BarActivity;
             BuildingLot barLot = firstCity.Layout.BuildingLots.Single(lot => lot.IsBar && lot.BarId == expectedBarId);
             Assert.That(Vector3.Distance(barLot.DoorPosition, entrance.InteractionPosition),
                 Is.LessThan(1.5f), "The entry interaction belongs to the bar's facade.");
@@ -1622,9 +1603,6 @@ namespace BarPromenade.Tests.PlayMode
                 Is.False,
                 "A second request must not interrupt the door sequence.");
             Assert.That(GameSessionState.ActiveBarId, Is.EqualTo(expectedBarId));
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(expectedBarActivity));
 
             BarInteriorRoot interior = null;
             yield return WaitForLoadedRoot<BarInteriorRoot>(
@@ -1654,9 +1632,6 @@ namespace BarPromenade.Tests.PlayMode
                 interior.Music.ActiveClip.name,
                 Is.EqualTo(BarMusicPlayer.TrackName));
             Assert.That(GameSessionState.ActiveBarId, Is.EqualTo(expectedBarId));
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(expectedBarActivity));
 
             BarExit exit = interior.GetComponentInChildren<BarExit>(true);
             Assert.That(exit, Is.Not.Null);
@@ -1705,9 +1680,6 @@ namespace BarPromenade.Tests.PlayMode
                 returnedCity.World.TryGetBar(expectedBarId, out BarEntrance returnedBar),
                 Is.True);
             Assert.That(returnedBar.ReturnPosition, Is.EqualTo(expectedReturn));
-            Assert.That(
-                returnedBar.BarActivity,
-                Is.EqualTo(expectedBarActivity));
 
             Vector2 actualPosition = new Vector2(
                 returnedCity.Player.GameObject.transform.position.x,

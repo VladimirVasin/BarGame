@@ -188,12 +188,12 @@
     "sources": [
         {
             "path": "Assets/Player3D/V2/Animations/PlayerCharacter3DV2Animations.fbx",
-            "hash": "63d1a18c25fbddcf99660acd115c30d8",
+            "hash": "c14ac17f70f2fc41d25fb3c0b2b56ba2",
             "raw": false
         },
         {
             "path": "Assets/Resources/Combat/CombatActions.fbx",
-            "hash": "d9f5d9c69b3fdfbb0d4e279b19708f36",
+            "hash": "a77e4635b37e7533f7e82f8315f74cc4",
             "raw": false
         },
         {
@@ -253,7 +253,7 @@
         },
         {
             "path": "Assets/Resources/Player/Player3DV2.prefab",
-            "hash": "99476eab77ae8ec8ad70e2026fb6028b",
+            "hash": "aa09831e1528952efe5b2e88baed0f22",
             "raw": false
         },
         {
@@ -313,7 +313,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Cold.cs",
-            "hash": "9A587D472AD2CC632F5358FC268FFD3FAE893EB9036AA9669DF010378C852219",
+            "hash": "6115B5A088EFDA67D60641F30BE90762FA775CB329202FA2BA58C11D2E81D5E7",
             "raw": true
         },
         {
@@ -388,7 +388,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.cs",
-            "hash": "3CA5CC235EF762CD0A3F7711329CAAC6593D8DC013DDE9E0F96A8FA63CA94C20",
+            "hash": "4642BC24D51ADB9E14EE7626713DE0F021CE0026DDE2B1A3BFEB3470B8244568",
             "raw": true
         },
         {
@@ -443,7 +443,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DRagdollController.cs",
-            "hash": "354036DF37364E4959E7B84D3E1F6427783CC726DB59974B604A006AF401251D",
+            "hash": "D591ABF7BC69DBB050F14AA0C7248B8B18EC6465C1DFB938ECB0AAB35234D069",
             "raw": true
         },
         {
@@ -523,17 +523,17 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerHair.cs",
-            "hash": "5BDC264861790664C446BF96EFB5FE8557FF552891662F0F7752FBB4AA9C84B5",
+            "hash": "7F99F61FF469235205AC673AC56DEB9DA1335E933704F573AC107AF9CF6C8D59",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerHairContactJob.cs",
-            "hash": "E0B456AF06DA43DCAA0D44B4773A82EEE3C53D2BA8AF8DB657F8F7E6E0D44248",
+            "hash": "12E3F3A836C697705DA7DC1A361B9F3FD7D10C6494003743CF0987F20E13D89A",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerHairContacts.cs",
-            "hash": "5F859697FEC84C85A08925A33038F045534F443FF657F91B291AE79F8FCC0DE0",
+            "hash": "EBCBF8E775582BCF3DBC0136DA3E58E68E1948B72126D041E71E9B6D2AF2558A",
             "raw": true
         },
         {

@@ -2,9 +2,9 @@
   "generator": "tools/build-player-clothing-surfaces.py",
   "version": "1.1.0",
   "source_model": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.json",
-  "source_clothing_binding_sha256": "6d25554abebd0933c1cc8fda4834504c2785547c2903459575c894f5531f1dd1",
+  "source_clothing_binding_sha256": "6c2004792f2ac70eaa51260695d5c697eb466f6bdd9e8a57785c7e20f1cd989e",
   "source_albedo": "Assets/Player3D/V2/Textures/PlayerClothingAtlas.png",
-  "source_albedo_sha256": "25791052c222caa2a1c3962c31fd08a74365f89deaa7068ca4a983953cbc5ccf",
+  "source_albedo_sha256": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
   "size_px": [
     256,
     256
@@ -45,7 +45,7 @@
       "height_px": 128,
       "smoothness_u8_min": 66,
       "smoothness_u8_max": 102,
-      "normal_xy_u8_max_deviation": 30
+      "normal_xy_u8_max_deviation": 21
     },
     {
       "name": "JacketSleeveLeft",
@@ -56,7 +56,7 @@
       "height_px": 64,
       "smoothness_u8_min": 66,
       "smoothness_u8_max": 101,
-      "normal_xy_u8_max_deviation": 28
+      "normal_xy_u8_max_deviation": 20
     },
     {
       "name": "JacketSleeveRight",
@@ -67,7 +67,7 @@
       "height_px": 64,
       "smoothness_u8_min": 66,
       "smoothness_u8_max": 101,
-      "normal_xy_u8_max_deviation": 35
+      "normal_xy_u8_max_deviation": 28
     },
     {
       "name": "JacketForearmLeft",
@@ -78,7 +78,7 @@
       "height_px": 64,
       "smoothness_u8_min": 66,
       "smoothness_u8_max": 100,
-      "normal_xy_u8_max_deviation": 31
+      "normal_xy_u8_max_deviation": 22
     },
     {
       "name": "JeansPelvis",
@@ -88,8 +88,8 @@
       "width_px": 64,
       "height_px": 64,
       "smoothness_u8_min": 35,
-      "smoothness_u8_max": 46,
-      "normal_xy_u8_max_deviation": 30
+      "smoothness_u8_max": 50,
+      "normal_xy_u8_max_deviation": 21
     },
     {
       "name": "JeansThighLeft",
@@ -99,8 +99,8 @@
       "width_px": 64,
       "height_px": 64,
       "smoothness_u8_min": 35,
-      "smoothness_u8_max": 46,
-      "normal_xy_u8_max_deviation": 30
+      "smoothness_u8_max": 50,
+      "normal_xy_u8_max_deviation": 21
     },
     {
       "name": "JeansThighRight",
@@ -110,8 +110,8 @@
       "width_px": 64,
       "height_px": 64,
       "smoothness_u8_min": 35,
-      "smoothness_u8_max": 46,
-      "normal_xy_u8_max_deviation": 30
+      "smoothness_u8_max": 50,
+      "normal_xy_u8_max_deviation": 21
     },
     {
       "name": "JeansShinLeft",
@@ -121,8 +121,8 @@
       "width_px": 64,
       "height_px": 64,
       "smoothness_u8_min": 35,
-      "smoothness_u8_max": 46,
-      "normal_xy_u8_max_deviation": 30
+      "smoothness_u8_max": 50,
+      "normal_xy_u8_max_deviation": 21
     },
     {
       "name": "JeansShinRight",
@@ -132,8 +132,8 @@
       "width_px": 64,
       "height_px": 64,
       "smoothness_u8_min": 35,
-      "smoothness_u8_max": 46,
-      "normal_xy_u8_max_deviation": 30
+      "smoothness_u8_max": 50,
+      "normal_xy_u8_max_deviation": 21
     },
     {
       "name": "BootLeft",
@@ -143,8 +143,8 @@
       "width_px": 64,
       "height_px": 64,
       "smoothness_u8_min": 15,
-      "smoothness_u8_max": 95,
-      "normal_xy_u8_max_deviation": 19
+      "smoothness_u8_max": 99,
+      "normal_xy_u8_max_deviation": 29
     },
     {
       "name": "BootRight",
@@ -154,8 +154,8 @@
       "width_px": 64,
       "height_px": 64,
       "smoothness_u8_min": 15,
-      "smoothness_u8_max": 95,
-      "normal_xy_u8_max_deviation": 19
+      "smoothness_u8_max": 99,
+      "normal_xy_u8_max_deviation": 29
     },
     {
       "name": "JacketForearmRight",
@@ -166,11 +166,11 @@
       "height_px": 64,
       "smoothness_u8_min": 66,
       "smoothness_u8_max": 100,
-      "normal_xy_u8_max_deviation": 31
+      "normal_xy_u8_max_deviation": 22
     }
   ],
   "outputs": {
-    "Assets/Player3D/V2/Textures/PlayerClothingNormal.png": "8ab0243b0a3eee0b0b0e370fe0596aaf7c98fd63193110d2e7f784657c5c4df6",
-    "Assets/Player3D/V2/Textures/PlayerClothingResponse.png": "532c0cd3ddc141e3c7ddae855bb1c0a21579142f3083d3215a6fae1ad245c9ef"
+    "Assets/Player3D/V2/Textures/PlayerClothingNormal.png": "75e8fa6ed252ee78a3fb51463cb28153b4772a114fd48a04f3beab4e7aa84056",
+    "Assets/Player3D/V2/Textures/PlayerClothingResponse.png": "c7c7df3fef55eb388b597fccce1e488bac9b6d950e47ca6ac1753277fd2395ab"
   }
 }

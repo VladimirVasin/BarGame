@@ -182,41 +182,49 @@ MonoBehaviour:
     RestRotation: {x: -0.020317057, y: -0.015963241, z: -0.015225763, w: 0.9995502}
     LongitudinalAxis: {x: 0.00000001528265, y: 1, z: -0.0000004686679}
     Shape: 0
+    ShapeName: JointVolume.Knee.L
   - Renderer: {fileID: 7104332179723913118}
     Bone: {fileID: 8508171861555668944}
-    RestRotation: {x: 0.012595064, y: 0.014988454, z: 0.0154044945, w: 0.9996897}
-    LongitudinalAxis: {x: -0.000000005095015, y: 1, z: -0.000000012737538}
+    RestRotation: {x: 0.012595064, y: 0.014988453, z: 0.0154044945, w: 0.99968964}
+    LongitudinalAxis: {x: -0.000000005095015, y: 1, z: -0.000000007642523}
     Shape: 0
+    ShapeName: JointVolume.Knee.R
   - Renderer: {fileID: 6010846300802758076}
     Bone: {fileID: 6523907163373795224}
     RestRotation: {x: 0.017877687, y: 0.02233826, z: 0.01239254, w: 0.9995138}
     LongitudinalAxis: {x: -0.00000035199216, y: 1, z: -0.00000058549193}
     Shape: 0
+    ShapeName: JointVolume.Elbow.L
   - Renderer: {fileID: 4564820370102237518}
     Bone: {fileID: 743082968799089825}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
     LongitudinalAxis: {x: 0.00000018819387, y: 1, z: -0.00000025092515}
     Shape: 0
+    ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 4813910083737803512}
     Bone: {fileID: 6523907163373795224}
     RestRotation: {x: 0.017877687, y: 0.02233826, z: 0.01239254, w: 0.9995138}
     LongitudinalAxis: {x: -0.00000035199216, y: 1, z: -0.00000058549193}
     Shape: 0
+    ShapeName: JointVolume.Elbow.L
   - Renderer: {fileID: 860813857183097224}
     Bone: {fileID: 743082968799089825}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
     LongitudinalAxis: {x: 0.00000018819387, y: 1, z: -0.00000025092515}
     Shape: 0
+    ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 9185976957342929466}
     Bone: {fileID: 6057452429099670038}
     RestRotation: {x: -0.020317057, y: -0.015963241, z: -0.015225763, w: 0.9995502}
     LongitudinalAxis: {x: 0.00000001528265, y: 1, z: -0.0000004686679}
     Shape: 0
+    ShapeName: JointVolume.Knee.L
   - Renderer: {fileID: 8756724583253919979}
     Bone: {fileID: 8508171861555668944}
-    RestRotation: {x: 0.012595064, y: 0.014988454, z: 0.0154044945, w: 0.9996897}
-    LongitudinalAxis: {x: -0.000000005095015, y: 1, z: -0.000000012737538}
+    RestRotation: {x: 0.012595064, y: 0.014988453, z: 0.0154044945, w: 0.99968964}
+    LongitudinalAxis: {x: -0.000000005095015, y: 1, z: -0.000000007642523}
     Shape: 0
+    ShapeName: JointVolume.Knee.R
 --- !u!1001 &3673614113495371395
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -233,10 +241,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 061295ebafe2b8d44a0f09e69404f2ae, type: 2}
-    - target: {fileID: -8240967870060038195, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
-      propertyPath: m_BlendShapeWeights.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: -6360221801936954311, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -261,10 +265,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 061295ebafe2b8d44a0f09e69404f2ae, type: 2}
-    - target: {fileID: -5113427022887964917, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
-      propertyPath: m_BlendShapeWeights.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: -4410115209824220532, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -321,10 +321,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 061295ebafe2b8d44a0f09e69404f2ae, type: 2}
-    - target: {fileID: -3783747098801404312, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
-      propertyPath: m_BlendShapeWeights.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: -3638792169632195399, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -333,10 +329,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 061295ebafe2b8d44a0f09e69404f2ae, type: 2}
-    - target: {fileID: -3638792169632195399, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
-      propertyPath: m_BlendShapeWeights.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: -3256560775109965619, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -353,10 +345,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 061295ebafe2b8d44a0f09e69404f2ae, type: 2}
-    - target: {fileID: -3242701592081541955, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
-      propertyPath: m_BlendShapeWeights.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: -2696797210433164467, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -513,10 +501,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 061295ebafe2b8d44a0f09e69404f2ae, type: 2}
-    - target: {fileID: 5795258508657215773, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
-      propertyPath: m_BlendShapeWeights.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 6313962632992965189, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -557,10 +541,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 061295ebafe2b8d44a0f09e69404f2ae, type: 2}
-    - target: {fileID: 7030572358734805823, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
-      propertyPath: m_BlendShapeWeights.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 8085435938846282875, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -569,10 +549,6 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 061295ebafe2b8d44a0f09e69404f2ae, type: 2}
-    - target: {fileID: 8085435938846282875, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
-      propertyPath: m_BlendShapeWeights.Array.size
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 8263101218715750887, guid: f31ca976d1e44f6d568b0383b433301e, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1

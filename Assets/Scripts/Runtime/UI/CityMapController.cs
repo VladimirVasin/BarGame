@@ -220,12 +220,10 @@ namespace BarPromenade
         private readonly List<CityMapAreaTarget> mapAreaTargets =
             new List<CityMapAreaTarget>();
 
-        // Labels never change once the layout is bound (bars use authored
-        // district identities, precincts and lots are stamped with fixed
-        // cells), while the map asks for them on every IMGUI event - so they
-        // are built once.
+        // IMGUI asks for the same labels on every event. All bar markers
+        // share the city bar name, regardless of their return IDs.
         private string[] mapObjectLabelCache;
-        private string[] barLabelCache;
+        private string barLabel;
         private string[] busStopLabelCache;
         private int[] barMapObjectIndexCache;
 
@@ -370,7 +368,7 @@ namespace BarPromenade
             currentAreaGround = null;
             ResetTeleportLattice();
             mapObjectLabelCache = null;
-            barLabelCache = null;
+            barLabel = null;
             busStopLabelCache = null;
             barMapObjectIndexCache = null;
 
@@ -597,16 +595,7 @@ namespace BarPromenade
                 return string.Empty;
             }
 
-            if (barLabelCache == null ||
-                barLabelCache.Length != bars.Count)
-            {
-                barLabelCache = new string[bars.Count];
-            }
-
-            return barLabelCache[barIndex] ??=
-                LocalizationService.Get(
-                    BarDistrictIdentityCatalog.Get(
-                        bars[barIndex].District).DisplayNameKey);
+            return barLabel ??= LocalizationService.Get(CityBar.DisplayNameKey);
         }
 
         /// <summary>

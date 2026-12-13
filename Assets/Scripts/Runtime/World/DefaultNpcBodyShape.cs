@@ -10,6 +10,9 @@ namespace BarPromenade
     {
         public const string SlimShapeName = "BodyShape.Slim";
         public const string ChubbyShapeName = "BodyShape.Chubby";
+        public const string BroadShapeName = "BodyShape.Broad";
+        private static readonly string[] ContactShapes = { SlimShapeName, ChubbyShapeName, BroadShapeName,
+            DefaultNpcAppearance.AngularShape, DefaultNpcAppearance.FullShape };
         public const int MinimumHeightCm = 160;
         public const int MaximumHeightCm = 185;
 
@@ -18,6 +21,8 @@ namespace BarPromenade
         {
             public SkinnedMeshRenderer Renderer;
             public int Slim, Chubby;
+            // Zero also represents an unbound optional shape on older prefabs.
+            public int BroadPlusOne;
             public Bounds Bounds;
         }
 
@@ -28,6 +33,7 @@ namespace BarPromenade
         [SerializeField] private Vector3 referenceScale = Vector3.one;
         [SerializeField] private int heightCm;
         [SerializeField] private float build = .5f;
+        [SerializeField] private float breadth;
         [SerializeField] private bool hasSelection;
         [SerializeField] private bool usesAuthoredAnatomy;
         private int selectionVersion;
@@ -40,6 +46,7 @@ namespace BarPromenade
         public Vector3 ReferenceScale => referenceScale;
         public int HeightCm => heightCm;
         public float Build => build;
+        public float Breadth => breadth;
         public bool HasSelection => hasSelection;
         public bool UsesAuthoredAnatomy => usesAuthoredAnatomy;
         public int SelectionVersion => selectionVersion;
@@ -64,11 +71,12 @@ namespace BarPromenade
                 Mesh mesh = renderer.sharedMesh;
                 int slim = CharacterJointDeformation.FindShape(mesh, SlimShapeName);
                 int chubby = CharacterJointDeformation.FindShape(mesh, ChubbyShapeName);
-                if (slim < 0 && chubby < 0) continue;
+                int broad = CharacterJointDeformation.FindShape(mesh, BroadShapeName);
+                if (slim < 0 && chubby < 0 && broad < 0) continue;
                 if (slim < 0 || chubby < 0)
                     throw new InvalidOperationException("An affected body/garment requires both authored body shapes: " + renderer.name);
                 authored.Add(new Binding { Renderer = renderer, Slim = slim, Chubby = chubby,
-                    Bounds = CalculateBounds(renderer, mesh, slim, chubby) });
+                    BroadPlusOne = broad + 1, Bounds = CalculateBounds(renderer, mesh, slim, chubby, broad) });
             }
             if (authored.Count == 0)
                 throw new InvalidOperationException("A default NPC requires authored body and garment shapes.");
@@ -78,7 +86,7 @@ namespace BarPromenade
             maximumHeightCm = maxHeightCm;
             referenceScale = transform.localScale;
             heightCm = referenceHeightCm;
-            build = .5f; hasSelection = false; usesAuthoredAnatomy = false;
+            build = .5f; breadth = 0f; hasSelection = false; usesAuthoredAnatomy = false;
             RestoreShapes();
         }
 
@@ -105,21 +113,24 @@ namespace BarPromenade
                 if (mesh == null || !binding.Renderer.transform.IsChildOf(transform) ||
                     binding.Slim != CharacterJointDeformation.FindShape(mesh, SlimShapeName) ||
                     binding.Chubby != CharacterJointDeformation.FindShape(mesh, ChubbyShapeName) ||
+                    binding.BroadPlusOne != CharacterJointDeformation.FindShape(mesh, BroadShapeName) + 1 ||
                     binding.Slim < 0 || binding.Chubby < 0 || !Finite(binding.Bounds.center) || !Finite(binding.Bounds.size))
                     throw new InvalidOperationException("A default NPC body-shape binding no longer matches its mesh.");
             }
         }
 
-        public void Apply(int heightCm, float build)
+        public void Apply(int heightCm, float build, float breadth = 0f)
         {
             if (!IsConfigured) throw new InvalidOperationException("Configure the default NPC body before assigning its proportions.");
             if (heightCm < MinHeightCm || heightCm > MaxHeightCm)
                 throw new ArgumentOutOfRangeException(nameof(heightCm));
             if (!float.IsFinite(build) || build < 0f || build > 1f)
                 throw new ArgumentOutOfRangeException(nameof(build));
-            if (!hasSelection || this.heightCm != heightCm || this.build != build || usesAuthoredAnatomy)
+            if (!float.IsFinite(breadth) || breadth < 0f || breadth > 1f)
+                throw new ArgumentOutOfRangeException(nameof(breadth));
+            if (!hasSelection || this.heightCm != heightCm || this.build != build || this.breadth != breadth || usesAuthoredAnatomy)
                 selectionVersion = unchecked(selectionVersion + 1);
-            this.heightCm = heightCm; this.build = build;
+            this.heightCm = heightCm; this.build = build; this.breadth = breadth;
             hasSelection = true; usesAuthoredAnatomy = false;
             // Scale from the captured reference, never from a previously selected stature.
             transform.localScale = referenceScale * HeightRatio;
@@ -130,7 +141,7 @@ namespace BarPromenade
         public void PreserveAuthoredAnatomy()
         {
             if (!IsConfigured) throw new InvalidOperationException("Configure the default NPC body first.");
-            heightCm = Mathf.RoundToInt(referenceHeightMetres * 100f); build = .5f;
+            heightCm = Mathf.RoundToInt(referenceHeightMetres * 100f); build = .5f; breadth = 0f;
             hasSelection = false; usesAuthoredAnatomy = false;
             transform.localScale = referenceScale;
             RestoreShapes();
@@ -145,7 +156,7 @@ namespace BarPromenade
                 throw new ArgumentException("A contact snapshot requires the renderer's complete vertex buffer.");
             Mesh mesh = renderer.sharedMesh;
             Vector3[] delta = null;
-            foreach (string name in new[] { SlimShapeName, ChubbyShapeName })
+            foreach (string name in ContactShapes)
             {
                 int shape = CharacterJointDeformation.FindShape(mesh, name);
                 if (shape < 0) continue;
@@ -167,24 +178,28 @@ namespace BarPromenade
                 if (binding.Renderer == null) continue;
                 binding.Renderer.SetBlendShapeWeight(binding.Slim, slim);
                 binding.Renderer.SetBlendShapeWeight(binding.Chubby, chubby);
+                if (binding.BroadPlusOne > 0)
+                    binding.Renderer.SetBlendShapeWeight(binding.BroadPlusOne - 1, breadth * 100f);
                 binding.Renderer.localBounds = binding.Bounds;
             }
         }
 
-        private static Bounds CalculateBounds(SkinnedMeshRenderer renderer, Mesh mesh, int slim, int chubby)
+        private static Bounds CalculateBounds(SkinnedMeshRenderer renderer, Mesh mesh, int slim, int chubby, int broad)
         {
             Bounds bounds = renderer.localBounds;
             var delta = new Vector3[mesh.vertexCount];
-            Vector3 expansion = Vector3.zero;
-            foreach (int shape in new[] { slim, chubby })
+            Vector3 Extent(int shape)
             {
+                Vector3 expansion = Vector3.zero;
                 mesh.GetBlendShapeFrameVertices(shape, mesh.GetBlendShapeFrameCount(shape) - 1, delta, null, null);
                 for (int i = 0; i < delta.Length; i++)
                     expansion = Vector3.Max(expansion, new Vector3(Mathf.Abs(delta[i].x), Mathf.Abs(delta[i].y), Mathf.Abs(delta[i].z)));
+                return expansion;
             }
-            // Retain the importer's animated envelope, including joint corrections,
-            // then add the largest mutually exclusive girth displacement on each axis.
-            bounds.Expand(expansion * 2f);
+            // Slim and chubby are exclusive. Shoulder breadth can add to either.
+            Vector3 envelope = Vector3.Max(Extent(slim), Extent(chubby));
+            if (broad >= 0) envelope += Extent(broad);
+            bounds.Expand(envelope * 2f);
             return bounds;
         }
 

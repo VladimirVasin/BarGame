@@ -7,11 +7,7 @@ namespace BarPromenade
     /// <summary>
     /// How a model part gets its colour.
     ///
-    /// The bar's appearance varies by district and nothing else, so the
-    /// generator declares WHERE each tint comes from and the runtime
-    /// resolves it. The alternative - a sixty-case switch in C# keyed on
-    /// part name - would be the same table written twice, and the two
-    /// copies would drift the first time a part was renamed.
+    /// The generator names each tint from the shared bar palette.
     /// </summary>
     [Serializable]
     public struct BarTintSpec
@@ -42,14 +38,14 @@ namespace BarPromenade
         public string Field => field;
         public string LerpField => lerpField;
 
-        public Color Resolve(BarDistrictIdentity identity)
+        public Color Resolve()
         {
-            Color color = Sample(field, rgb, identity) * scale;
+            Color color = Sample(field, rgb) * scale;
             if (!string.IsNullOrEmpty(lerpField) || lerpT > 0f)
             {
                 color = Color.Lerp(
                     color,
-                    Sample(lerpField, lerpRgb, identity),
+                    Sample(lerpField, lerpRgb),
                     lerpT);
             }
 
@@ -59,8 +55,7 @@ namespace BarPromenade
 
         private static Color Sample(
             string name,
-            Color fallback,
-            BarDistrictIdentity identity)
+            Color fallback)
         {
             if (string.IsNullOrEmpty(name))
             {
@@ -69,22 +64,22 @@ namespace BarPromenade
 
             switch (name)
             {
-                case "CounterWoodTint": return identity.CounterWoodTint;
-                case "WallTint": return identity.WallTint;
-                case "PendantColor": return identity.PendantColor;
-                case "SignAccentColor": return identity.SignAccentColor;
-                case "SignGlowColor": return identity.SignGlowColor;
-                case "FloorTint": return identity.FloorTint;
-                case "CeilingTint": return identity.CeilingTint;
-                case "WallPanelTint": return identity.WallPanelTint;
-                case "DarkWoodTint": return identity.DarkWoodTint;
-                case "WoodTint": return identity.WoodTint;
-                case "UpholsteryTint": return identity.UpholsteryTint;
-                case "MetalTint": return identity.MetalTint;
-                case "GlassTint": return identity.GlassTint;
+                case "CounterWoodTint": return BarPalette.CounterWoodTint;
+                case "WallTint": return BarPalette.WallTint;
+                case "PendantColor": return BarPalette.PendantColor;
+                case "SignAccentColor": return BarPalette.SignAccentColor;
+                case "SignGlowColor": return BarPalette.SignGlowColor;
+                case "FloorTint": return BarPalette.FloorTint;
+                case "CeilingTint": return BarPalette.CeilingTint;
+                case "WallPanelTint": return BarPalette.WallPanelTint;
+                case "DarkWoodTint": return BarPalette.DarkWoodTint;
+                case "WoodTint": return BarPalette.WoodTint;
+                case "UpholsteryTint": return BarPalette.UpholsteryTint;
+                case "MetalTint": return BarPalette.MetalTint;
+                case "GlassTint": return BarPalette.GlassTint;
                 default:
                     throw new InvalidOperationException(
-                        $"The bar model asks for an unknown district tint " +
+                        $"The bar model asks for an unknown tint " +
                         $"'{name}'.");
             }
         }
@@ -223,8 +218,7 @@ namespace BarPromenade
     /// Parts are a flat LIST here rather than one field apiece, unlike
     /// `ChurchAssetRegistry`. The church has a closed set of five
     /// anchors; this room groups structural parts, movable assemblies,
-    /// reusable templates, the optional BeerPong table and mutually
-    /// exclusive district dressing.
+    /// reusable templates and fixed furnishings.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BarAssetRegistry : MonoBehaviour
@@ -236,8 +230,6 @@ namespace BarPromenade
         public const string FacadePrefabResourcePath =
             "Bar/BarFacade3D";
 
-        public const string DistrictGroupPrefix = "district:";
-        public const string ActivityGroupPrefix = "activity:";
         public const string PivotGroupPrefix = "pivot:";
         public const string PrefabGroupPrefix = "prefab:";
 

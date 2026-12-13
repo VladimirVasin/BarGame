@@ -21,7 +21,7 @@ namespace BarPromenade
         protected override string TrackResourcePath => ResourcePath;
         protected override bool InitiallySuppressed => true;
         protected override float SuppressionFadeOutSeconds => 0f;
-        protected override float OutputVolume => base.OutputVolume * tapeGain;
+        protected override float OutputVolume => MusicMix.WarehouseOutputVolume * tapeGain;
         protected override float AuthoredPlaybackPitch => mechanicalPitch;
 
         protected override void PrepareForPlayback() => ApplyTapeProperties();

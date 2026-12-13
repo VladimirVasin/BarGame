@@ -2,7 +2,7 @@
   "generator": "tools/build-city-fair-child-3d-model.py",
   "generator_version": "2.0.0",
   "blender_version": "5.2.3 LTS",
-  "build_signature": "fda20fb38d83e78fd7aafb9319cd44379e597074ddc5f790321170a2293b72dc",
+  "build_signature": "33b6756a49300d29399b43c01705059b068f2a6ebf7b9eab4ecebddde9cfee6e",
   "height_m": 1.3,
   "bone_count": 47,
   "forward": "Unity +Z / Blender +Y",
@@ -731,7 +731,7 @@
       "bounds_max": [
         0.095,
         1.292,
-        0.089
+        0.08903
       ]
     },
     {
@@ -945,14 +945,14 @@
       "visible_body": false,
       "triangles": 524,
       "bounds_min": [
-        -0.098943,
+        -0.098764,
         1.178,
-        -0.105249
+        -0.101991
       ],
       "bounds_max": [
-        0.099658,
+        0.099837,
         1.3,
-        0.076857
+        0.081857
       ]
     },
     {
@@ -964,7 +964,7 @@
       "bounds_min": [
         -0.148,
         0.565,
-        -0.087
+        -0.088972
       ],
       "bounds_max": [
         0.148,
@@ -1064,14 +1064,14 @@
       "visible_body": false,
       "triangles": 444,
       "bounds_min": [
-        -0.316651,
-        0.690554,
-        -0.046711
+        -0.316789,
+        0.689808,
+        -0.046714
       ],
       "bounds_max": [
         -0.095715,
         1.019337,
-        0.059416
+        0.060477
       ]
     },
     {
@@ -1116,13 +1116,13 @@
       "triangles": 444,
       "bounds_min": [
         0.095715,
-        0.690554,
+        0.690494,
         -0.046711
       ],
       "bounds_max": [
-        0.316651,
+        0.318898,
         1.019337,
-        0.059416
+        0.060476
       ]
     },
     {
@@ -1185,7 +1185,7 @@
       "bounds_min": [
         -0.147,
         0.695,
-        -0.081
+        -0.081763
       ],
       "bounds_max": [
         0.147,
@@ -1285,14 +1285,14 @@
       "visible_body": false,
       "triangles": 444,
       "bounds_min": [
-        -0.311422,
-        0.692303,
-        -0.044275
+        -0.31156,
+        0.691557,
+        -0.044278
       ],
       "bounds_max": [
         -0.095715,
         1.017841,
-        0.056041
+        0.057102
       ]
     },
     {
@@ -1337,13 +1337,13 @@
       "triangles": 444,
       "bounds_min": [
         0.095715,
-        0.692303,
+        0.692242,
         -0.044275
       ],
       "bounds_max": [
-        0.311422,
+        0.313669,
         1.017841,
-        0.056041
+        0.057101
       ]
     },
     {
@@ -1387,14 +1387,14 @@
       "visible_body": false,
       "triangles": 524,
       "bounds_min": [
-        -0.102804,
+        -0.102493,
         1.164,
-        -0.105587
+        -0.108475
       ],
       "bounds_max": [
-        0.104051,
+        0.104362,
         1.3,
-        0.078302
+        0.078319
       ]
     },
     {
@@ -1406,7 +1406,7 @@
       "bounds_min": [
         -0.136,
         0.695,
-        -0.073
+        -0.075866
       ],
       "bounds_max": [
         0.136,
@@ -1489,14 +1489,14 @@
       "visible_body": false,
       "triangles": 444,
       "bounds_min": [
-        -0.310471,
-        0.692582,
-        -0.044275
+        -0.31061,
+        0.691837,
+        -0.044278
       ],
       "bounds_max": [
         -0.096602,
         1.015129,
-        0.056041
+        0.057102
       ]
     },
     {
@@ -1541,13 +1541,13 @@
       "triangles": 444,
       "bounds_min": [
         0.096602,
-        0.692582,
+        0.692522,
         -0.044275
       ],
       "bounds_max": [
-        0.310471,
+        0.312718,
         1.015129,
-        0.056041
+        0.057101
       ]
     },
     {
@@ -1679,7 +1679,7 @@
       "bounds_min": [
         -0.324581,
         0.0,
-        -0.105587
+        -0.108475
       ],
       "bounds_max": [
         0.324581,
@@ -1799,31 +1799,31 @@
       "name": "ChildSkin",
       "width": 512,
       "height": 512,
-      "sha256": "656194286088e43ac23eb85fb2452982f302980dea9304386e89466eb9bee628"
+      "sha256": "ebe964a573c558c91d856170abfdfe7075ea2fd1bf3360288681714dcd55acd6"
     },
     {
       "name": "ChildFace",
       "width": 512,
       "height": 512,
-      "sha256": "5e9b1693c4452fe0dbe0a09d8c91b20a41c468629cced76e7751b5992157d617"
+      "sha256": "ade91abe32e62dbce626677fb47263f3f855d2d9bfc0c49fac607c29aaa3edf1"
     },
     {
       "name": "RaincoatAtlas",
       "width": 512,
       "height": 512,
-      "sha256": "aeca8c18bfb330b4406e5b49fb0303028a1031f1c685c76ebac5e4a73193ca41"
+      "sha256": "818f817153ea88322e8f5e2c25806b61f589fb0072a02352feebeb79b18ffcf6"
     },
     {
       "name": "QuiltedAtlas",
       "width": 512,
       "height": 512,
-      "sha256": "7fbc0e9a23754538f647ed3cd54da0b5e2304d775912b1baf79536789570a449"
+      "sha256": "12cfff1924b4f2efbcd0bc7b149c2cf53373e6dbc2eee76d441fd997bf39c60e"
     },
     {
       "name": "VestAtlas",
       "width": 512,
       "height": 512,
-      "sha256": "79ad9418966f51b29c495ff885d9048de34da133a39dfc5480156012e1e4a18d"
+      "sha256": "25b9f8629bd45d5eb8c5d7345f8693eaea2d240bd8ba6cb00f6fd950664d784e"
     },
     {
       "name": "ToyWood",

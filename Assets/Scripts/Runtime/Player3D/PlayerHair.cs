@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>Authored parted curtains with bounded inertia and own-body contacts.</summary>
+    /// <summary>Nine independently weighted guides with bounded inertia and own-body contacts.</summary>
     // Final body/scarf pose is ready at 410; the mirror copies this pose at 420.
     [DefaultExecutionOrder(415)]
     [DisallowMultipleComponent]
     public sealed class PlayerHair : MonoBehaviour
     {
-        public const int ChainCount = 3;
+        public const int ChainCount = 9;
         public const int PointsPerChain = 4;
         public const int PointCount = ChainCount * PointsPerChain;
         public const int MaximumFrameSubsteps = 2;
@@ -46,7 +46,6 @@ namespace BarPromenade
         private readonly float[] lengths = new float[PointCount];
         private readonly Vector3[] solvedLocalPositions = new Vector3[PointCount];
         private readonly Quaternion[] solvedLocalRotations = new Quaternion[PointCount];
-        private readonly Vector3[] bakedEntryPositions = new Vector3[PointCount];
         private readonly Quaternion[] bakedEntryRotations = new Quaternion[PointCount];
         private PlayerHairContacts contacts;
         private PlayerScarfPresentation scarf;
@@ -82,7 +81,7 @@ namespace BarPromenade
         public long TotalBakedPoseCalls { get; private set; }
         public long TotalBakedFallbacks { get; private set; }
         public bool LastPoseWasBaked { get; private set; }
-        internal int BakedPoseValueCount => PointCount * 7;
+        internal int BakedPoseValueCount => PointCount * 4;
         internal string BakedPoseSignature => bakedPoseSignature ??= CreateBakedPoseSignature();
         public float MaximumSpeed
         {
@@ -106,20 +105,20 @@ namespace BarPromenade
             if (!HasAuthoredBindings || !initialized || LastPoseWasBaked)
                 throw new InvalidOperationException("A hair bake requires an initialized physical solver pose.");
             if (values == null || values.Length != BakedPoseValueCount)
-                throw new ArgumentException("A hair frame requires twelve local positions and rotations.", nameof(values));
+                throw new ArgumentException("A hair frame requires the complete guide pose.", nameof(values));
             for (int i = 0; i < PointCount; i++)
             {
-                int offset = i * 7;
-                joints[i].GetLocalPositionAndRotation(out Vector3 position, out Quaternion rotation);
-                values[offset] = position.x; values[offset + 1] = position.y; values[offset + 2] = position.z;
-                values[offset + 3] = rotation.x; values[offset + 4] = rotation.y;
-                values[offset + 5] = rotation.z; values[offset + 6] = rotation.w;
+                int offset = i * 4;
+                Quaternion rotation = joints[i].localRotation;
+                values[offset] = rotation.x; values[offset + 1] = rotation.y;
+                values[offset + 2] = rotation.z; values[offset + 3] = rotation.w;
             }
         }
 
         internal IDisposable BeginBakeCapture()
         {
             if (!HasAuthoredBindings) throw new InvalidOperationException("A hair bake requires the production hair bindings.");
+            if (lengthScale != 1f) throw new InvalidOperationException("Record the authored guide length before applying a stage.");
             if (bakeCaptureDepth++ == 0)
             {
                 scarf = registry.GetComponent<PlayerScarfPresentation>();
@@ -157,10 +156,11 @@ namespace BarPromenade
                 AddVector(headLocalRest[i]); AddVector(hangingOffsets[i]);
             }
             AddQuaternion(headBindRotation);
-            // Medium-length recordings remain valid only for their original
-            // rest geometry. Every changed length has its own bounded cache key.
-            if (lengthScale != 1f) AddFloat(lengthScale);
-            return registry.BuildSignature + ":hair-bones-v1:" + hash.ToString("x16", CultureInfo.InvariantCulture);
+            // This version stores reference motion. Retarget only the angular
+            // offsets, reconstructing each link at its actual stage length.
+            AddFloat(shortestLengthScale);
+            AddFloat(longestLengthScale);
+            return registry.BuildSignature + ":hair-guides-v2:" + hash.ToString("x16", CultureInfo.InvariantCulture);
 
             void Add(uint value) { unchecked { hash = (hash ^ value) * 1099511628211UL; } }
             void AddFloat(float value) => Add(unchecked((uint)BitConverter.SingleToInt32Bits(value)));
@@ -180,13 +180,13 @@ namespace BarPromenade
                 out managedContacts, out nativeContacts, out executedInBurst);
         }
 
-        /// <summary>Editor binds ordered Back/Left/Right .00/.01/.02/.Tip chains in the imported rest pose.</summary>
+        /// <summary>Editor binds the ordered scalp guides as .00/.01/.02/.Tip chains in the imported rest pose.</summary>
         public void Configure(Player3DAssetRegistry owner, Transform[] orderedJoints,
             float configuredShortestScale = .55f, float configuredLongestScale = 1.8f)
         {
             if (owner == null) throw new ArgumentNullException(nameof(owner));
             if (orderedJoints == null || orderedJoints.Length != PointCount)
-                throw new ArgumentException("Hero hair requires three four-point chains.", nameof(orderedJoints));
+                throw new ArgumentException("Hero hair requires nine four-point chains.", nameof(orderedJoints));
             registry = owner;
             if (configuredShortestScale <= 0f || configuredShortestScale >= 1f ||
                 configuredLongestScale <= 1f || configuredLongestScale > 3f)
@@ -224,7 +224,6 @@ namespace BarPromenade
                 (longestLengthScale - 1f) * HeroCorruptionRules.LongHairWeight(level);
             if (Mathf.Abs(next - lengthScale) < .00001f) return;
             lengthScale = next;
-            bakedPoseSignature = null;
             bakedPlaybackActive = bakedEntryActive = false;
             RequestReset();
             if (HasAuthoredBindings) RestoreBindPose();
@@ -346,6 +345,9 @@ namespace BarPromenade
                 LastSimulationSteps = steps;
                 TotalSimulationSteps += steps;
                 float dt = steps > 0 ? (float)simulated / steps : 0f;
+                float growth = Mathf.InverseLerp(shortestLengthScale, longestLengthScale, lengthScale);
+                float stiffness = Mathf.Lerp(1.9f, .82f, growth);
+                float damping = Mathf.Lerp(8.8f, 5.3f, growth);
                 Vector3 air = outside ? wind.Velocity(1.25f) : Vector3.zero;
                 for (int step = 0; step < steps; step++)
                 {
@@ -355,9 +357,14 @@ namespace BarPromenade
                         beforeStep[i] = points[i];
                         if (i % PointsPerChain == 0) continue;
                         float freedom = i % PointsPerChain / 3f;
+                        // Vary the response slightly across the crown. Rootward
+                        // segments and the cropped profile resist gusts most.
+                        int guide = i / PointsPerChain;
+                        float spring = stiffness * (.92f + (guide * 7 % 9) * .022f);
+                        float drag = Mathf.Lerp(.52f, 2.3f, freedom) * (.5f + growth);
                         Vector3 rest = Vector3.Lerp(previousTargets[i], targets[i], alpha);
-                        Vector3 acceleration = (rest - points[i]) * Mathf.Lerp(94f, 48f, freedom) +
-                            Physics.gravity * .3f + (air - velocities[i]) * 2.4f - velocities[i] * 5f;
+                        Vector3 acceleration = (rest - points[i]) * (Mathf.Lerp(120f, 50f, freedom) * spring) +
+                            Physics.gravity * (.12f + .18f * freedom) + air * drag - velocities[i] * damping;
                         velocities[i] = Vector3.ClampMagnitude(velocities[i] + acceleration * dt, 2f);
                         points[i] += velocities[i] * dt;
                     }
@@ -383,7 +390,7 @@ namespace BarPromenade
                 if (!IsFinite(sample.From[i]) || !IsFinite(sample.To[i])) return false;
             for (int i = 0; i < PointCount; i++)
             {
-                Quaternion from = ReadRotation(sample.From, i * 7), to = ReadRotation(sample.To, i * 7);
+                Quaternion from = ReadRotation(sample.From, i * 4), to = ReadRotation(sample.To, i * 4);
                 float fromLength = Quaternion.Dot(from, from), toLength = Quaternion.Dot(to, to);
                 if (!IsFinite(fromLength) || !IsFinite(toLength) || fromLength < .000001f || toLength < .000001f) return false;
             }
@@ -392,7 +399,6 @@ namespace BarPromenade
                 (previousHead - head.position).sqrMagnitude > .3025f || Quaternion.Angle(previousHeadRotation, head.rotation) > 100f);
             if (!bakedPlaybackActive && initialized && !resetPending && !discontinuity)
             {
-                Array.Copy(solvedLocalPositions, bakedEntryPositions, PointCount);
                 Array.Copy(solvedLocalRotations, bakedEntryRotations, PointCount);
                 bakedEntrySeconds = seconds;
                 bakedEntryActive = true;
@@ -410,24 +416,39 @@ namespace BarPromenade
                     lengths[i] = i % PointsPerChain == 0 ? 0f : Vector3.Distance(joints[i - 1].position, joints[i].position);
             }
             float alpha = Mathf.Clamp01(sample.Alpha);
+            float gain = Mathf.Lerp(.35f, 1f, Mathf.InverseLerp(shortestLengthScale, 1f, lengthScale));
             float entry = bakedEntryActive ? Mathf.Clamp01((float)((seconds - bakedEntrySeconds) / .12d)) : 1f;
             using (BonesMarker.Auto())
             {
                 for (int i = 0; i < PointCount; i++)
                 {
-                    int offset = i * 7;
-                    Vector3 position = Vector3.Lerp(ReadPosition(sample.From, offset), ReadPosition(sample.To, offset), alpha);
+                    int offset = i * 4;
+                    Vector3 position = bindPositions[i] * (i % PointsPerChain == 0 ? 1f : lengthScale);
                     Quaternion rotation = Quaternion.Slerp(ReadRotation(sample.From, offset).normalized,
                         ReadRotation(sample.To, offset).normalized, alpha);
+                    if (gain < 1f) rotation = Quaternion.Slerp(bindRotations[i], rotation, gain);
                     if (entry < 1f)
                     {
-                        position = Vector3.Lerp(bakedEntryPositions[i], position, entry);
                         rotation = Quaternion.Slerp(bakedEntryRotations[i], rotation, entry);
                     }
                     joints[i].SetLocalPositionAndRotation(position, rotation);
                     solvedLocalPositions[i] = position;
                     solvedLocalRotations[i] = rotation;
                 }
+            }
+            LastContactCount = 0;
+            if (lengthScale != 1f)
+            {
+                // A safe reference swing can hit the collar at another length.
+                // Project the retargeted pose on today's actual head and clothes
+                // without advancing the live integrator or accumulating history.
+                contacts ??= new PlayerHairContacts(registry, scarf);
+                contacts.UpdatePose();
+                for (int i = 0; i < PointCount; i++) points[i] = joints[i].position;
+                LastContactCount = contacts.Resolve(points);
+                ApplyBones();
+                for (int i = 0; i < PointCount; i++)
+                    joints[i].GetLocalPositionAndRotation(out solvedLocalPositions[i], out solvedLocalRotations[i]);
             }
             MaximumDisplacement = MaximumLengthError = 0f;
             for (int i = 0; i < PointCount; i++)
@@ -443,15 +464,13 @@ namespace BarPromenade
             initialized = bakedPlaybackActive = LastPoseWasBaked = true;
             resetPending = false;
             LastStepSeconds = 0f;
-            LastContactCount = 0;
             previousSeconds = seconds;
             previousHead = head.position;
             previousHeadRotation = head.rotation;
             TotalBakedPoseCalls++;
             return true;
 
-            static Vector3 ReadPosition(float[] values, int offset) => new Vector3(values[offset], values[offset + 1], values[offset + 2]);
-            static Quaternion ReadRotation(float[] values, int offset) => new Quaternion(values[offset + 3], values[offset + 4], values[offset + 5], values[offset + 6]);
+            static Quaternion ReadRotation(float[] values, int offset) => new Quaternion(values[offset], values[offset + 1], values[offset + 2], values[offset + 3]);
         }
 
         private void BuildTargets()
@@ -546,10 +565,12 @@ namespace BarPromenade
             return Vector3.Angle(reference, joints[i + 1].position - joints[i].position);
         }
 
-        private static Vector3 ClampBend(Vector3 direction, Vector3 reference, int segment)
+        private Vector3 ClampBend(Vector3 direction, Vector3 reference, int segment)
         {
             if (reference.sqrMagnitude < .000001f) return Vector3.down;
             float limit = segment == 0 ? RootBendLimitDegrees : segment == 1 ? MiddleBendLimitDegrees : TipBendLimitDegrees;
+            if (lengthScale < 1f)
+                limit *= Mathf.Lerp(.42f, 1f, Mathf.InverseLerp(shortestLengthScale, 1f, lengthScale));
             Vector3 unit = direction.sqrMagnitude > .000001f ? direction.normalized : reference.normalized;
             return Vector3.RotateTowards(reference.normalized, unit, limit * Mathf.Deg2Rad, 0f).normalized;
         }

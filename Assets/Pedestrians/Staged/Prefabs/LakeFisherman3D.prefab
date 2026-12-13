@@ -513,12 +513,12 @@ MonoBehaviour:
   personalSpaceGuardClip: {fileID: 0}
   personalSpaceShoveClip: {fileID: 0}
   localBounds:
-    m_Center: {x: -0.01600629, y: 0.875, z: 0.045993745}
-    m_Extent: {x: 0.78216815, y: 0.875, z: 0.30909497}
+    m_Center: {x: -0.01600629, y: 0.875, z: 0.04550779}
+    m_Extent: {x: 0.78216815, y: 0.875, z: 0.308609}
   sourceTriangleCount: 7760
   sourceGeneratorVersion: 4.5.2
   designId: lake_fisherman_v1
-  buildSignature: 82296a665239a1cc07cc15eb0cc4118e45684718319ab51e458366a97a7ef5f7
+  buildSignature: 251a0e441674ae535af358e08df05ae8029c53d905fe76a9f48802f5b1e89a5b
   paletteVariant: 0
   headLamp: {fileID: 0}
   preservesAirborneMotion: 0
@@ -583,7 +583,7 @@ MonoBehaviour:
   - Renderer: {fileID: 8492429773056657366}
     Bone: {fileID: 8274900342792879612}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 5530782810209542554}
@@ -595,7 +595,7 @@ MonoBehaviour:
   - Renderer: {fileID: 6642281583404001540}
     Bone: {fileID: 8274900342792879612}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 4664755594541835890}
@@ -634,7 +634,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5085600375507885633}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.00000006149797, y: 0.74666625, z: -0.6651989, w: -0.0000000037540384}
+  m_LocalRotation: {x: 0.000000005776471, y: 0.74666625, z: -0.6651989, w: -0.000000106259556}
   m_LocalPosition: {x: 0.000033663975, y: 0.00131498, z: -0.0007341255}
   m_LocalScale: {x: 0.72, y: 0.72, z: 0.72}
   m_ConstrainProportionsScale: 0

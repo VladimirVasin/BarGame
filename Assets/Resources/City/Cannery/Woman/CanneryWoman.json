@@ -7,20 +7,20 @@
   "height_m": 1.63,
   "bone_count": 43,
   "mesh_count": 55,
-  "triangle_count": 8000,
+  "triangle_count": 9184,
   "bounds_min": [
-    -0.716296,
+    -0.716133,
     -0.204,
     0.0
   ],
   "bounds_max": [
-    0.718142,
+    0.717979,
     0.193883,
     1.755
   ],
   "triangle_budget": [
     6000,
-    8000
+    10000
   ],
   "body_bone_count": 31,
   "hair_chains": [
@@ -901,7 +901,7 @@
     }
   ],
   "closed_mesh_count": 52,
-  "surface_signature": "3365726bc28ab95efced8ea2a86132f58a81cf75e5a898ca86aff397ec2ab2d4",
+  "surface_signature": "f60541e0156fc27d8157c3612e0227b4f17a8dd3f24206ef2a5099ac22fe8589",
   "atlas_sha256": "1e530d6b801456107f72f9112009a6ec413ad2bb24e00c1f33f8ac6b3765cc4d",
   "face_atlas_sha256": "ddf2e89542daea1c06d74553c4b5c8ba9a9a1317fc59d77049468171646c6eef",
   "face": {
@@ -1161,7 +1161,7 @@
         1.0
       ],
       "role": "clothing",
-      "triangles": 1316
+      "triangles": 2180
     },
     {
       "name": "CLO_LeatherBelt",
@@ -1293,7 +1293,7 @@
         1.0
       ],
       "role": "clothing",
-      "triangles": 92
+      "triangles": 188
     },
     {
       "name": "CLO_Sleeve.L",
@@ -1304,7 +1304,7 @@
         1.0
       ],
       "role": "clothing",
-      "triangles": 360
+      "triangles": 472
     },
     {
       "name": "CLO_Cuff.L",
@@ -1397,7 +1397,7 @@
     {
       "name": "GEO_ShoeWelt.L",
       "color": [
-        0.022173884793387385,
+        0.02217388479338738,
         0.02315336617811041,
         0.0202885630566524,
         1.0
@@ -1408,7 +1408,7 @@
     {
       "name": "GEO_ShoeHeel.L",
       "color": [
-        0.022173884793387385,
+        0.02217388479338738,
         0.02315336617811041,
         0.0202885630566524,
         1.0
@@ -1425,7 +1425,7 @@
         1.0
       ],
       "role": "clothing",
-      "triangles": 360
+      "triangles": 472
     },
     {
       "name": "CLO_Cuff.R",
@@ -1518,7 +1518,7 @@
     {
       "name": "GEO_ShoeWelt.R",
       "color": [
-        0.022173884793387385,
+        0.02217388479338738,
         0.02315336617811041,
         0.0202885630566524,
         1.0
@@ -1529,7 +1529,7 @@
     {
       "name": "GEO_ShoeHeel.R",
       "color": [
-        0.022173884793387385,
+        0.02217388479338738,
         0.02315336617811041,
         0.0202885630566524,
         1.0
@@ -1538,7 +1538,7 @@
       "triangles": 44
     }
   ],
-  "geometry_signature": "777d15b4ad8019fed1bcc080ad4468d269079bb7bfbdcf66d79648249fc8a8a3",
+  "geometry_signature": "ed6ba2cffe309f55c6afdff6d6cbb54abf557cf5f6bfa3a9797e67790a986113",
   "outfit": {
     "id": "cannery_workwear",
     "atlas": "CanneryWomanAtlas.png",
@@ -1630,5 +1630,5 @@
       }
     ]
   },
-  "signature": "cfe93e80f11247f7768b5fa02fb4acea5a88798578a64390c3f91c73b12e1480"
+  "signature": "c01402ae1c17cb132748c460a677f74eb42b325686b2cf216d2489e1f83bd9d3"
 }

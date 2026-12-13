@@ -134,8 +134,9 @@ def make_maps(binding: dict) -> tuple[bytes, bytes, list]:
                     # U crosses the locks; V follows their authored root-to-tip
                     # direction. Broad ribbons, not individual photoreal fibres.
                     broad = math.sin(x * math.tau / 27 + .48 * math.sin(y * math.tau / 89))
-                    value = .23 * broad + .024 * broad**3
-                    smoothness = .49 + .055 * broad
+                    strand = math.cos(x * math.tau / 12 + .85 * broad + y * .017)
+                    value = .25 * broad + .046 * strand
+                    smoothness = .328 + .050 * math.sin(math.pi*y/height) + .021 * broad + .006 * strand
                 else:
                     # Restrained skin microrelief only: no albedo/painted hair,
                     # anatomy, scars or freckles are interpreted as displacement.
@@ -144,7 +145,7 @@ def make_maps(binding: dict) -> tuple[bytes, bytes, list]:
                     broad = math.sin(x * .19 + y * .13)
                     value = .014 * grain + .008 * broad
                     base = .42 if r["name"] in ("SkinHead", "SkinHand") else .36
-                    smoothness = base + .019 * broad + .006 * grain
+                    smoothness = base + .016 * broad + .006 * grain + .007 * math.sin(.09*y)
                 row.append(value)
                 a = encoded(smoothness)
                 alphas.append(a)
@@ -167,7 +168,7 @@ def make_maps(binding: dict) -> tuple[bytes, bytes, list]:
                          encoded(.5 / length + .5), 255)
                 max_deviation = max(max_deviation, abs(pixel[0] - 128), abs(pixel[1] - 128))
                 normal.put(x0 + x, SIZE - 1 - y0 - y, pixel)
-        low, high = ((.43, .55) if hair else (.33, .45))
+        low, high = ((.30, .48) if hair else (.33, .45))
         if not encoded(low) <= min(alphas) <= max(alphas) <= encoded(high):
             raise ValueError("Surface response exceeded its restrained recipe range")
         metrics.append(dict(name=r["name"], rect_px=list(rect), smoothness_u8_min=min(alphas),
@@ -247,7 +248,10 @@ def ring_uv(obj, rect: tuple, sides: int, poles: bool = False, root_to_tip: bool
     body_vertices = len(mesh.vertices) - (2 if poles else 0)
     if body_vertices % sides:
         raise ValueError("Unexpected ring topology: " + obj.name)
-    rings = body_vertices // sides
+    locks = obj.get("bp_secondary_hair", False) or obj.name.startswith("GEO_HairCurtain")
+    rings = 5 if obj.name == "GEO_HairBack" else 6 if locks else body_vertices // sides
+    if body_vertices % (rings * sides):
+        raise ValueError("Incomplete surface strip: " + obj.name)
     x, y, width, height = rect
     for face in mesh.polygons:
         band = [i for i in face.vertices if i < body_vertices]
@@ -267,7 +271,7 @@ def ring_uv(obj, rect: tuple, sides: int, poles: bool = False, root_to_tip: bool
                     u, v = mean_u, float(vi > body_vertices)
                 else:
                     u = around[vi]
-                    v = (vi // sides + (1 if poles else 0)) / max(1, rings + (1 if poles else -1))
+                    v = ((vi // sides) % rings + (1 if poles else 0)) / max(1, rings + (1 if poles else -1))
                 if root_to_tip:
                     v = 1 - v
                 pu, pv = 1 + u * (width - 2), 1 + v * (height - 2)
@@ -276,25 +280,27 @@ def ring_uv(obj, rect: tuple, sides: int, poles: bool = False, root_to_tip: bool
 
 
 def nape_uv(obj, rect: tuple) -> None:
-    """The existing nape shell is two 25x5 grids, already ordered root to tip."""
+    """The existing nape shell is two 13x5 grids, already ordered root to tip."""
     mesh = obj.data
-    if len(mesh.vertices) != 250:
+    columns = 13
+    layer = columns * 5
+    if len(mesh.vertices) != 2 * layer:
         raise ValueError("Nape surface grid changed")
     if mesh.uv_layers.get("UVMap") is not None:
         mesh.uv_layers.remove(mesh.uv_layers["UVMap"])
     uv = mesh.uv_layers.new(name="UVMap")
     x, y, width, height = rect
     for face in mesh.polygons:
-        indices = [i % 125 for i in face.vertices]
+        indices = [i % layer for i in face.vertices]
         # Rim closure faces use the neutral corner instead of collapsed UVs.
         rim = len(set(indices)) < len(indices)
         for n, li in enumerate(face.loop_indices):
-            i = mesh.loops[li].vertex_index % 125
+            i = mesh.loops[li].vertex_index % layer
             if rim:
                 a = n * math.tau / len(face.loop_indices)
                 u, v = 6 + math.cos(a) * 3, 6 + math.sin(a) * 3
             else:
-                u, v = 1 + (i % 25) / 24 * (width - 2), 1 + (i // 25) / 4 * (height - 2)
+                u, v = 1 + (i % columns) / (columns - 1) * (width - 2), 1 + (i // columns) / 4 * (height - 2)
             uv.data[li].uv = ((x + u) / SIZE, (y + v) / SIZE)
     uv.active_render = True
 
@@ -311,7 +317,7 @@ def author(result, bare_regions: list[dict]) -> list[str]:
             key = extra_skin_region(name)
             rect = EXTRA_SKIN_RECTS[key]
             if name.startswith("GEO_Ear."):
-                sides, poles = 6, True
+                sides, poles = 8, True
             elif name.startswith("GEO_Shoulder."):
                 sides, poles = (10, False) if obj.get("bp_shoulder_connector") else (12, True)
             elif name == "GEO_Head":
@@ -335,16 +341,12 @@ def author(result, bare_regions: list[dict]) -> list[str]:
             else:
                 if "Strand" in name:
                     sides, poles, reverse = 4, False, False
-                elif name.startswith("GEO_HairCurtain"):
-                    sides, poles, reverse = 12, False, False
-                elif name == "GEO_HairBackLength":
-                    sides, poles, reverse = 20, False, False
-                elif name.endswith("Length"):
-                    sides, poles, reverse = 26, False, False
+                elif name.startswith("GEO_HairCurtain") or name.endswith("Length"):
+                    sides, poles, reverse = 5, False, False
                 elif name == "GEO_HairCap":
                     sides, poles, reverse = 12, True, True
                 elif name == "GEO_HairBack":
-                    sides, poles, reverse = 10, True, True
+                    sides, poles, reverse = 3, False, False
                 elif name.startswith("GEO_HairTemple."):
                     sides, poles, reverse = 8, True, True
                 else:
@@ -385,7 +387,7 @@ def refresh(module, config) -> None:
              for p in original["parts"]]
     ordered = [n for item in original["wardrobe"]["items"] for n in item["renderers"]]
     ordered += [n for chain in original["hair"]["chains"] for n in chain["renderers"]]
-    order = {name: i for i, name in enumerate(ordered)}
+    order = {name: i for i, name in enumerate(dict.fromkeys(ordered))}
     parts.sort(key=lambda part: order.get(part.obj.name, len(order)))
     actions = {p["name"]: module.common.ActionRecord(bpy.data.actions[p["name"]], p["category"],
         p["duration_seconds"], p["loop"], p["source_frame_count"], p["source_fps"]) for p in original["actions"]}

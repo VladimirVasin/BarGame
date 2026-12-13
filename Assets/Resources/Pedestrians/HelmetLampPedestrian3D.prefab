@@ -438,7 +438,7 @@ MonoBehaviour:
   sourceTriangleCount: 1276
   sourceGeneratorVersion: 4.5.2
   designId: helmet_lamp_hopper_v1
-  buildSignature: 91ef5837510820064f9510e0ca2b4de55ff36fb36d13f54bbc7bcc5dc1f3ed20
+  buildSignature: 2f1909c1c6de73fec1175f7ecbc5c4842d33dca1c3112c8aa3d48494c264aab4
   paletteVariant: 0
   headLamp: {fileID: 2885974950837579249}
   preservesAirborneMotion: 1
@@ -471,7 +471,7 @@ MonoBehaviour:
   - Renderer: {fileID: 303645723525869865}
     Bone: {fileID: 2803629910772493177}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 6926576545145504576}
@@ -507,7 +507,7 @@ MonoBehaviour:
   - Renderer: {fileID: 4033010876895944386}
     Bone: {fileID: 2803629910772493177}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
 --- !u!1 &1897193864476602828

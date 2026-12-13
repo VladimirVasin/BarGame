@@ -432,12 +432,7 @@ BAR_SHEET_SPECS: tuple[home.HomeSheetSpec, ...] = (
         meters_per_tile=0.42,
         smoothness=0.42,
         metallic=0.72,
-        tints=(
-            ("BarDistrictIdentity.Memory.Metal", (0.62, 0.34, 0.13)),
-            ("BarDistrictIdentity.Household.Metal", (0.86, 0.46, 0.14)),
-            ("BarDistrictIdentity.AfterShift.Metal", (0.32, 0.40, 0.38)),
-            ("BarDistrictIdentity.Escape.Metal", (0.52, 0.18, 0.44)),
-        ),
+        tints=(("BarPalette.MetalTint", (0.86, 0.46, 0.14)),),
         contrast_floor=26,
     ),
     home.HomeSheetSpec(

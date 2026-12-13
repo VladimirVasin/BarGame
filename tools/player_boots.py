@@ -127,7 +127,7 @@ def _upper_uv(obj,api,side,ankle,scale,upper_vertex_count):
     front=min(p.y for p in points);back=max(p.y for p in points)
     # Only the bottom rim samples the welt row. The leather toe and crown stay
     # above those pixels; eyelets begin where the crown meets the instep.
-    stations=(.065,.14,.20,.26,.61,.80,.985)
+    stations=(.065,.14,.20,.26,.61,.80,.93,.985)
     for face in obj.data.polygons:
         if face.vertices[0] >= upper_vertex_count:
             for loop in face.loop_indices:
@@ -196,10 +196,14 @@ def author(builder, api):
                (0,a+.071,.104),(-.025,a+.068,.104),(-.047,a+.051,.105),(-.052,a+.021,.105),
                (-.054,a-.026,.096),(-.054,t+.079,.079),(-.041,t+.044,.076),(-.023,t+.029,.082))
         rings.append([Vector((ankle.x+x*scale,y*scale,z*scale)) for x,y,z in crown])
-        for z,rx,ry,cy in ((.112,.053,.048,.012),(.142,.050,.043,.014),(.170,.052,.044,.016)):
+        for z,rx,ry,cy in ((.112,.053,.048,.012),(.142,.050,.043,.014),(.163,.054,.046,.016),(.170,.052,.044,.016)):
             rings.append([Vector((ankle.x+rx*scale*math.sin(j*math.tau/16),
                                  ankle.y+cy*scale-ry*scale*math.cos(j*math.tau/16),z*scale)) for j in range(16)])
-        for station, relief in enumerate((.003,.0045,.004),4):
+        for j in (0,1,15):
+            # The padded tongue rises above the eyestays, with a turned top lip.
+            rings[-1][j].z += (.008 if j==0 else .003)*scale
+            rings[-2][j].z += (.006 if j==0 else .002)*scale
+        for station, relief in enumerate((.004,.006,.005,.004),4):
             # The lacing beds into the tongue between raised leather edges.
             rings[station][0].y+=.002*scale
             for edge in (1,15): rings[station][edge].y-=relief*scale
@@ -215,14 +219,14 @@ def author(builder, api):
         _upper_uv(upper,api,side,ankle,scale,upper_count)
         _ankle_keys(upper,side,ankle,scale)
         sole_rings=[]
-        for level,inset in ((0,1),(1,.927),(2,.975)):
+        for height,inset in ((0,1),(.32,.993),(.46,.935),(.76,.927),(.89,.985),(1,.975)):
             ring=[]
             for point in outline:
                 p=point.copy(); p.x=ankle.x+(p.x-ankle.x)*inset
                 p.y=centre.y+(p.y-centre.y)*inset
                 bottom=_sole_under(point,ankle,scale)
                 top=_heel_height(point,ankle,scale)+.029*scale
-                p.z=bottom if level==0 else (bottom+(top-bottom)*.60 if level==1 else top)
+                p.z=bottom+(top-bottom)*height
                 ring.append(p)
             sole_rings.append(ring)
         sole=rows["CLO_BootSole."+side]; _replace(sole,_closed_rings(sole_rings))
@@ -299,6 +303,10 @@ def paint(canvas,api):
         for u,v,length in ((7,23,18),(13,27,11)):
             line(canvas,front+u,y+v,front+u+length,y+v+2,quarter)
             line(canvas,front+u+3,y+v-1,front+u+length-2,y+v+1,(106,51,53,255))
+        for u in range(6,26):
+            crease = 19 - int((u-16)**2/40)
+            if (u+3)%7:
+                rect(canvas,front+u,y+crease,front+u+1,y+crease+1,(83,36,41,255))
         line(canvas,front+8,y+33,front+23,y+33,LACE)
         for index in range(8):
             yy=y+33+index*4
@@ -309,6 +317,7 @@ def paint(canvas,api):
             for xx in (front+8,front+23):
                 rect(canvas,xx-1,yy-1,xx+2,yy+2,EYELET)
                 rect(canvas,xx,yy,xx+1,yy+1,LACE)
+                rect(canvas,xx-1,yy+1,xx,yy+2,(113,84,64,255))
 
 
 def patch_png(source,output,api):

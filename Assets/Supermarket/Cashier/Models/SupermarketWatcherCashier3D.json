@@ -650,7 +650,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "watcher_cashier_v1",
   "display_name": "Watcher Cashier",
   "seed": 731209,
@@ -695,7 +695,7 @@
   "rigidbodies": false,
   "animation_count": 0,
   "animations": [],
-  "build_signature": "84b0a723ed2469a32042f5f18b0d6fca897e38bbd6edd6c706832be243ea76da",
+  "build_signature": "b2c6288a7e7e98cd6670c10b47b6c8b0d28792f347afc1cfac8c3a014b3d0bf0",
   "neck_design": "segmented_periscope_v1",
   "neck_segment_count": 5,
   "neck_rest_length_m": 0.55,

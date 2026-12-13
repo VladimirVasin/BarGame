@@ -46,6 +46,7 @@ namespace BarPromenade
         private static readonly (PauseMenuOptionsRow Row, string Key)[]
             OptionsRows =
             {
+                (PauseMenuOptionsRow.Music, "options.music"),
                 (PauseMenuOptionsRow.CleanAntialiasing, "options.clean_aa"),
                 (PauseMenuOptionsRow.DepthOfField, "options.dof"),
                 (PauseMenuOptionsRow.IntoxicationFx,
@@ -314,8 +315,8 @@ namespace BarPromenade
                 case PauseMenuAction.Quit:
                     QuitGame();
                     return;
-                case PauseMenuAction.ToggleGraphicsOption:
-                    ToggleGraphicsOption(model.SelectedOptionsRow);
+                case PauseMenuAction.ToggleOption:
+                    ToggleOption(model.SelectedOptionsRow);
                     return;
                 case PauseMenuAction.StartCutscene:
                     if (cutscenes != null && cutscenes.Catalog != null &&
@@ -869,7 +870,7 @@ namespace BarPromenade
                         rect.y + 5f,
                         18f,
                         18f),
-                    IsGraphicsOptionEnabled(row),
+                    IsOptionEnabled(row),
                     selected);
             }
         }
@@ -898,11 +899,14 @@ namespace BarPromenade
             }
         }
 
-        private static void ToggleGraphicsOption(
+        private static void ToggleOption(
             PauseMenuOptionsRow row)
         {
             switch (row)
             {
+                case PauseMenuOptionsRow.Music:
+                    MusicMix.Enabled = !MusicMix.Enabled;
+                    return;
                 case PauseMenuOptionsRow.CleanAntialiasing:
                     GraphicsEffectsSettings.CleanAntialiasingEnabled =
                         !GraphicsEffectsSettings.CleanAntialiasingEnabled;
@@ -953,11 +957,13 @@ namespace BarPromenade
             }
         }
 
-        private static bool IsGraphicsOptionEnabled(
+        private static bool IsOptionEnabled(
             PauseMenuOptionsRow row)
         {
             switch (row)
             {
+                case PauseMenuOptionsRow.Music:
+                    return MusicMix.Enabled;
                 case PauseMenuOptionsRow.CleanAntialiasing:
                     return GraphicsEffectsSettings.CleanAntialiasingEnabled;
                 case PauseMenuOptionsRow.CleanReflections:

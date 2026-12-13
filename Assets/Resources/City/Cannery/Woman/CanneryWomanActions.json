@@ -45,17 +45,17 @@
   },
   "validation": {
     "max_ground_error_m": 1e-07,
-    "max_grip_error_m": 4e-07,
+    "max_grip_error_m": 5e-07,
     "max_loop_endpoint_error": 0.0,
     "layer_clearance_min_m": {
-      "hem_inside_jeans_m": 0.0036066,
-      "sleeve_root_inside_top_m": 0.0052211,
+      "hem_inside_jeans_m": 0.0038164,
+      "sleeve_root_inside_top_m": 0.0127698,
       "kerchief_outer_to_crown_m": 0.0025955,
       "free_hair_between_layers_m": 0.0173881,
-      "free_hair_to_clothing_m": 0.0057189,
+      "free_hair_to_clothing_m": 0.0028615,
       "nape_scalp_to_skull_m": 0.0011467,
       "nape_scalp_to_body_m": 0.0177072
     },
-    "curve_signature": "ccd59e8d123334dd85169bb5db149a0095bb85441f6f61e20eaabaf5f5a3e798"
+    "curve_signature": "495dbe5d6fb657ca0318fb1098b8fa8389d8c947e84d2dec04f0853487e25cf7"
   }
 }

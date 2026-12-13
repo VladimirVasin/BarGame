@@ -222,7 +222,7 @@ namespace BarPromenade
             inputUnlockFrame = Time.frameCount + 1;
             IsOpen = true;
             View.RefreshPreview();
-            RetroAudio.Play(RetroSfxId.MapOpen);
+            RetroAudio.Play(RetroSfxId.InventoryOpen);
             GameLog.Info(
                 "inventory",
                 "opened",

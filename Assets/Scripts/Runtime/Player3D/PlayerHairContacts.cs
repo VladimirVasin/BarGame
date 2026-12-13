@@ -266,7 +266,7 @@ namespace BarPromenade
             return point;
         }
 
-        private static float Radius(int point) => point == 1 ? .014f : point == 2 ? .010f : .005f;
+        private static float Radius(int point) => point == 1 ? .016f : point == 2 ? .014f : .007f;
 
         private Vector3 ResolveTail(Vector3 point, float radius)
         {

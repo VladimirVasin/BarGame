@@ -74,6 +74,16 @@ namespace BarPromenade
             }
 
             float[] samples = GenerateSamples(kind, seed);
+            string texture = kind switch
+            {
+                MountainRoadSoundAnchorKind.CulvertWater => "Waterworks",
+                MountainRoadSoundAnchorKind.LooseGuardRail or MountainRoadSoundAnchorKind.SnowPole => "CableMetal",
+                MountainRoadSoundAnchorKind.UtilityCable => "Wire",
+                MountainRoadSoundAnchorKind.WindsockHalyard or MountainRoadSoundAnchorKind.LoadTarp => "Laundry",
+                _ => null
+            };
+            if (texture != null)
+                RecordedFoley.Blend(samples, texture, .34f, variant: (int)((uint)seed % 3u), count: 3);
             AudioClip clip = AudioClip.Create(
                 "MountainRoad_" + kind,
                 samples.Length,

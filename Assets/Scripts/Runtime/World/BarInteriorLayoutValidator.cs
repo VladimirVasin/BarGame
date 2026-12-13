@@ -23,14 +23,6 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(plan));
             }
 
-            if (BarDistrictIdentityCatalog.Normalize(plan.District) !=
-                plan.District)
-            {
-                throw new InvalidOperationException(
-                    "A bar interior must wear one of the four bar " +
-                    $"district identities, got {plan.District}.");
-            }
-
             ValidateRoom(plan);
             ValidateExteriorContainment(plan);
             ValidateWashroom(plan);
@@ -93,13 +85,12 @@ namespace BarPromenade
                     "Walkable bounds must stay inside the room.");
             }
 
-            RequireSupportedActivity(plan.Activity);
             RequireFinite(plan.PlayerSpawn, "Player spawn");
             RequireFinite(plan.ExitPosition, "Exit position");
             RequireFinite(plan.ExitApproachPosition, "Exit approach");
             RequireFinite(
-                plan.ActivityStationPosition,
-                "Activity station");
+                plan.JukeboxApproach,
+                "Jukebox approach");
             RequireFinite(
                 plan.CounterStationPosition,
                 "Counter station");
@@ -107,8 +98,8 @@ namespace BarPromenade
                 plan.ExitTriggerSize,
                 "Exit trigger size");
             RequirePositiveFinite(
-                plan.ActivityStationTriggerSize,
-                "Activity station trigger size");
+                plan.JukeboxClearanceSize,
+                "Jukebox clearance");
             RequirePositiveFinite(
                 plan.CounterStationTriggerSize,
                 "Counter station trigger size");
@@ -126,9 +117,9 @@ namespace BarPromenade
                 "Exit approach");
             RequireInsideWithRadius(
                 plan.WalkableBounds,
-                plan.ActivityStationPosition,
+                plan.JukeboxApproach,
                 PlayerRadius,
-                "Activity station");
+                "Jukebox approach");
             RequireInsideWithRadius(
                 plan.WalkableBounds,
                 plan.CounterStationPosition,
@@ -281,8 +272,8 @@ namespace BarPromenade
                 "Exit approach");
             RequirePointOnPath(
                 plan.Paths,
-                plan.ActivityStationPosition,
-                "Activity station");
+                plan.JukeboxApproach,
+                "Jukebox approach");
             RequirePointOnPath(
                 plan.Paths,
                 plan.CounterStationPosition,
@@ -330,7 +321,6 @@ namespace BarPromenade
             var ids = new HashSet<string>(StringComparer.Ordinal);
             int counterCount = 0;
             int stageCount = 0;
-            int activityFixtureCount = 0;
             int jukeboxCount = 0;
             BarInteriorFurnitureFootprint counter = default;
             for (int index = 0;
@@ -369,17 +359,6 @@ namespace BarPromenade
                 {
                     jukeboxCount++;
                 }
-                else if (footprint.Kind ==
-                         BarInteriorFurnitureKind.ActivityFixture)
-                {
-                    activityFixtureCount++;
-                    if (footprint.Activity != plan.Activity)
-                    {
-                        throw new InvalidOperationException(
-                            "The activity fixture does not match the plan.");
-                    }
-                }
-
                 if (!footprint.BlocksMovement)
                 {
                     continue;
@@ -399,12 +378,10 @@ namespace BarPromenade
                 }
             }
 
-            int expectedActivityFixtures = plan.Activity == BarActivityKind.BeerPong ? 1 : 0;
-            if (counterCount != 1 || stageCount != 1 || jukeboxCount != 1 ||
-                activityFixtureCount != expectedActivityFixtures)
+            if (counterCount != 1 || stageCount != 1 || jukeboxCount != 1)
             {
                 throw new InvalidOperationException(
-                    "The plan requires one counter, stage and jukebox; only BeerPong has activity furniture.");
+                    "The plan requires one counter, stage and jukebox.");
             }
 
             ValidateCounterContract(plan, counter);
@@ -477,13 +454,13 @@ namespace BarPromenade
                 }
             }
 
-            Rect activityBounds = CreatePlanarBounds(
-                plan.ActivityStationPosition,
-                plan.ActivityStationTriggerSize);
+            Rect jukeboxApproachBounds = CreatePlanarBounds(
+                plan.JukeboxApproach,
+                plan.JukeboxClearanceSize);
             Rect exitBounds = CreatePlanarBounds(
                 plan.ExitPosition,
                 plan.ExitTriggerSize);
-            if (stationBounds.Overlaps(activityBounds) ||
+            if (stationBounds.Overlaps(jukeboxApproachBounds) ||
                 stationBounds.Overlaps(exitBounds))
             {
                 throw new InvalidOperationException(
@@ -719,19 +696,6 @@ namespace BarPromenade
                     throw new InvalidOperationException(
                         $"Audio '{anchor.Id}' has invalid gain.");
                 }
-            }
-        }
-
-        private static void RequireSupportedActivity(
-            BarActivityKind activity)
-        {
-            if (activity != BarActivityKind.Cocktail &&
-                activity != BarActivityKind.BeerPong &&
-                activity != BarActivityKind.SplitTheG &&
-                activity != BarActivityKind.TinctureMatch)
-            {
-                throw new InvalidOperationException(
-                    $"Unsupported bar activity '{activity}'.");
             }
         }
 

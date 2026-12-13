@@ -10,7 +10,7 @@ namespace BarPromenade
         MainHall = 1,
         BoothLounge = 2,
         Stage = 3,
-        ActivityBay = 4,
+        JukeboxBay = 4,
         BarService = 5,
         DanceFloor = 6
     }
@@ -20,7 +20,7 @@ namespace BarPromenade
         Main = 0,
         CrossAisle = 1,
         LoungeAccess = 2,
-        ActivityAccess = 3
+        JukeboxAccess = 3
     }
 
     public enum BarInteriorFurnitureKind
@@ -30,7 +30,6 @@ namespace BarPromenade
         Booth = 2,
         HighTopTable = 3,
         Stage = 4,
-        ActivityFixture = 5,
         CoatRack = 6,
         CounterReturn = 7,
         PubTable = 8,
@@ -63,8 +62,7 @@ namespace BarPromenade
         Music = 0,
         CrowdBed = 1,
         Stage = 2,
-        BarService = 3,
-        Activity = 4
+        BarService = 3
     }
 
     public readonly struct BarInteriorZone
@@ -112,15 +110,13 @@ namespace BarPromenade
             BarInteriorFurnitureKind kind,
             Rect bounds,
             float height,
-            bool blocksMovement,
-            BarActivityKind activity = BarActivityKind.None)
+            bool blocksMovement)
         {
             Id = id;
             Kind = kind;
             Bounds = bounds;
             Height = height;
             BlocksMovement = blocksMovement;
-            Activity = activity;
         }
 
         public string Id { get; }
@@ -128,7 +124,6 @@ namespace BarPromenade
         public Rect Bounds { get; }
         public float Height { get; }
         public bool BlocksMovement { get; }
-        public BarActivityKind Activity { get; }
         public Vector3 Center =>
             new Vector3(Bounds.center.x, Height * 0.5f, Bounds.center.y);
         public Vector3 Size =>
@@ -227,7 +222,6 @@ namespace BarPromenade
             int citySeed,
             uint stableSeed,
             string barId,
-            BarActivityKind activity,
             Vector2 roomSize,
             float roomHeight,
             float wallThickness,
@@ -240,8 +234,8 @@ namespace BarPromenade
             Vector3 counterSize,
             Vector3 counterStationPosition,
             Vector3 counterStationTriggerSize,
-            Vector3 activityStationPosition,
-            Vector3 activityStationTriggerSize,
+            Vector3 jukeboxApproach,
+            Vector3 jukeboxClearanceSize,
             IReadOnlyList<BarInteriorZone> zones,
             IReadOnlyList<BarInteriorPath> paths,
             IReadOnlyList<BarInteriorFurnitureFootprint> furnitureFootprints,
@@ -252,7 +246,6 @@ namespace BarPromenade
             CitySeed = citySeed;
             StableSeed = stableSeed;
             BarId = barId ?? string.Empty;
-            Activity = activity;
             RoomSize = roomSize;
             RoomHeight = roomHeight;
             WallThickness = wallThickness;
@@ -270,8 +263,8 @@ namespace BarPromenade
             CounterSize = counterSize;
             CounterStationPosition = counterStationPosition;
             CounterStationTriggerSize = counterStationTriggerSize;
-            ActivityStationPosition = activityStationPosition;
-            ActivityStationTriggerSize = activityStationTriggerSize;
+            JukeboxApproach = jukeboxApproach;
+            JukeboxClearanceSize = jukeboxClearanceSize;
             Zones = Copy(zones, nameof(zones));
             Paths = Copy(paths, nameof(paths));
             FurnitureFootprints = Copy(
@@ -285,24 +278,6 @@ namespace BarPromenade
         public int CitySeed { get; }
         public uint StableSeed { get; }
         public string BarId { get; }
-        public BarActivityKind Activity { get; }
-
-        /// <summary>
-        /// The district whose identity this interior wears. Assigned
-        /// after construction by the planner (the ctor predates the
-        /// district split); always normalized to a bar district.
-        /// </summary>
-        public CityDistrictKind District { get; private set; } =
-            BarDistrictIdentityCatalog.FallbackDistrict;
-
-        /// <summary>The resolved per-district character sheet.</summary>
-        public BarDistrictIdentity DistrictIdentity =>
-            BarDistrictIdentityCatalog.Get(District);
-
-        internal void AssignDistrict(CityDistrictKind district)
-        {
-            District = BarDistrictIdentityCatalog.Normalize(district);
-        }
         public Vector2 RoomSize { get; }
         public float RoomHeight { get; }
         public float WallThickness { get; }
@@ -318,8 +293,8 @@ namespace BarPromenade
         public Vector3 CounterSize { get; }
         public Vector3 CounterStationPosition { get; }
         public Vector3 CounterStationTriggerSize { get; }
-        public Vector3 ActivityStationPosition { get; }
-        public Vector3 ActivityStationTriggerSize { get; }
+        public Vector3 JukeboxApproach { get; }
+        public Vector3 JukeboxClearanceSize { get; }
         public IReadOnlyList<BarInteriorZone> Zones { get; }
         public IReadOnlyList<BarInteriorPath> Paths { get; }
         public IReadOnlyList<BarInteriorFurnitureFootprint>

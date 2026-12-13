@@ -418,7 +418,7 @@ MonoBehaviour:
   sourceTriangleCount: 1236
   sourceGeneratorVersion: 4.5.2
   designId: long_arm_walker_v1
-  buildSignature: 0e0871b1cb414d32a090a80d9588fad738b88201e3c44e2bfad2be4fba95905d
+  buildSignature: 02439e950b346cbebc3537cccfa0db56869dadb405828876f329406229f150e7
   paletteVariant: 0
   headLamp: {fileID: 0}
   preservesAirborneMotion: 0
@@ -451,7 +451,7 @@ MonoBehaviour:
   - Renderer: {fileID: 2572443147014633561}
     Bone: {fileID: 102911850422968841}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
   - Renderer: {fileID: 5162752380316535344}
@@ -487,7 +487,7 @@ MonoBehaviour:
   - Renderer: {fileID: 1188318369033082802}
     Bone: {fileID: 102911850422968841}
     RestRotation: {x: 0.0129169, y: -0.022518253, z: -0.019055707, w: 0.9994814}
-    LongitudinalAxis: {x: 0.00000017309854, y: 1, z: -0.00000032496803}
+    LongitudinalAxis: {x: 0.00000017636458, y: 1, z: -0.00000032333506}
     Shape: 0
     ShapeName: JointVolume.Elbow.R
 --- !u!1001 &3396549172375971530

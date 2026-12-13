@@ -56,7 +56,7 @@ namespace BarPromenade.Editor
         private const string SnowAuthoringPath = "tools/player_snow_actions.py";
         private const string CounterSeatAuthoringPath = "tools/player_counter_seat_actions.py";
         private const float ExpectedHeight = 1.75f;
-        private const int MaximumTriangleCount = 11000;
+        private const int MaximumTriangleCount = 12500;
         // Eight columns: the expressions on the left, their soiled twins four
         // columns to the right, so the atlas imports at 512x256.
         private const int ExpectedAtlasColumns = 8;

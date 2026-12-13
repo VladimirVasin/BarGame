@@ -125,6 +125,14 @@ def author(result, scale: float = 1.) -> list[str]:
                 target.append(inverse @ (point - radial * (.18 * envelope)))
         else:
             target = [inverse @ (field((world @ v.co) / scale) * scale) for v in vertices]
+        if obj.name.startswith(("CLO_JacketBody","CLO_JacketPlacket","CLO_JacketFlap","CLO_JacketPocket")):
+            # The canvas keeps its cut as the trunk shrinks. Ease fades out before
+            # the armholes, belt line and hips. Pocket, flap and facing share it.
+            for vertex, dest in zip(vertices, target):
+                point = world @ vertex.co
+                z = point.z / scale
+                slack = smooth(.94,1.12,z)*(1.-smooth(1.265,1.315,z))
+                dest += (vertex.co-dest)*(.57*slack)
         maximum = max(((target[i] - v.co).length for i, v in enumerate(vertices)), default=0.)
         if maximum < .000001 * scale:
             continue

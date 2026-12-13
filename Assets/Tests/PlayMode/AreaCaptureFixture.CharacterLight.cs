@@ -26,7 +26,7 @@ namespace BarPromenade.Tests.PlayMode
                 Vector3 street = city.Player.GameObject.transform.position;
                 CompareCharacterFinishes(city.Player, street, Vector3.forward, "street");
 
-                GameSessionState.EnterBar(barId, BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar(barId);
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
                 BarInteriorRoot bar = null;
                 yield return WaitFor(() => (bar = Object.FindAnyObjectByType<BarInteriorRoot>()) && bar.IsInitialized, "Bar");

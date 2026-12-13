@@ -732,7 +732,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "lake_fisherman_v1",
   "display_name": "Lake Fisherman",
   "seed": 1023877,
@@ -791,7 +791,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "82296a665239a1cc07cc15eb0cc4118e45684718319ab51e458366a97a7ef5f7",
+  "build_signature": "251a0e441674ae535af358e08df05ae8029c53d905fe76a9f48802f5b1e89a5b",
   "bones": [
     {
       "name": "root",

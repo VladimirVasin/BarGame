@@ -196,9 +196,9 @@ namespace BarPromenade.Editor
         private static Manifest ReadManifest()
         {
             Manifest manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(Folder + "CanneryWoman.json"));
-            if (manifest == null || manifest.triangle_count < 6000 || manifest.triangle_count > 8000 ||
+            if (manifest == null || manifest.triangle_count < 6000 || manifest.triangle_count > 10000 ||
                 manifest.height_scale <= 0f || manifest.parts == null)
-                throw new InvalidOperationException("Cannery woman source violates the revised 6–8 thousand triangle contract.");
+                throw new InvalidOperationException("Cannery woman source violates the 6,000–10,000 triangle budget.");
             if (manifest.outfit == null || manifest.outfit.id != CanneryWomanWardrobe.WorkwearId ||
                 string.IsNullOrEmpty(manifest.outfit.atlas) || manifest.outfit.parts == null || manifest.outfit.parts.Length == 0)
                 throw new InvalidOperationException("Cannery woman source needs its one explicit outfit contract.");

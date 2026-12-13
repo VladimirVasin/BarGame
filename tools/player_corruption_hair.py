@@ -1,6 +1,6 @@
-"""Short-to-shoulder hair on the same three original weighted chains.
+"""Short-to-shoulder hair on nine weighted guides.
 
-The medium Basis and its twelve bone bind matrices are immutable. Length keys
+The medium Basis and its bind matrices are immutable. Length keys
 compensate the uniformly changed chain-rest translations used by PlayerHair;
 the rendered target therefore changes once rather than stretching twice.
 """
@@ -15,7 +15,24 @@ SHORT_SCALE = .55
 LONG_SCALE = 1.8
 SHORT_WEIGHTS = (100., 65., 25., 0., 0., 0., 0.)
 LONG_WEIGHTS = (0., 0., 0., 20., 45., 70., 100.)
-CHAINS = ("HairBack", "HairLeft", "HairRight")
+LOCK_SIDES, LOCK_RINGS = 5, 6
+LOCK_VERTICES = LOCK_SIDES * LOCK_RINGS
+GUIDE_VERTICES = 2 * LOCK_VERTICES
+
+
+def validate_locks(obj, guides):
+    if not guides or len(obj.data.vertices) != len(guides) * GUIDE_VERTICES:
+        raise ValueError("Expected two closed locks per guide on " + obj.name)
+    for vertex in obj.data.vertices:
+        guide = guides[vertex.index // GUIDE_VERTICES]
+        row = vertex.index % LOCK_VERTICES // LOCK_SIDES
+        bones = {obj.vertex_groups[g.group].name for g in vertex.groups if g.weight > 0}
+        if row == 0 and bones != {"head"}:
+            raise ValueError("Unpinned lock root on " + guide)
+        if row == LOCK_RINGS - 1 and guide + ".02" not in bones:
+            raise ValueError("Unweighted lock tip on " + guide)
+        if any(name != "head" and name.rsplit(".", 1)[0] != guide for name in bones):
+            raise ValueError("Lock crosses guide weights on " + guide)
 
 
 def smooth(a, b, value):
@@ -42,13 +59,14 @@ def desired(point, root, length_scale, chain):
         root_z=1.675
         freedom=smooth(.002,.040,root_z-point.z)
         front=point.y<-.055 and abs(point.x)<.072
-        factor=.30 if front and length_scale>1. else 1.
+        factor=.30 if front else .55
         out.z+=(point.z-root_z)*(length_scale-1.)*freedom*factor
     return out
 
 
 def author(result, scale=1.):
     from mathutils import Vector
+    from player_detailed_model import HAIR_PATHS
     rig=result.rig
     for part in result.parts:
         if getattr(part,"role",None)!="hair":continue
@@ -57,18 +75,28 @@ def author(result, scale=1.):
         keys=obj.data.shape_keys
         basis=keys.key_blocks[0].data if keys else obj.data.vertices
         chain=obj.get("bp_hair_chain","")
-        root=(rig.matrix_world@rig.data.bones[chain+".00"].head_local)/scale if chain else Vector((0.,0.,1.675))
+        guides = [g for g in HAIR_PATHS if g.split(".")[0]==chain]
+        if chain:
+            validate_locks(obj, guides)
         if keys is None:obj.shape_key_add(name="Basis",from_mix=False)
         for name,length_scale in ((SHORT_SHAPE,SHORT_SCALE),(LONG_SHAPE,LONG_SCALE)):
             key=obj.data.shape_keys.key_blocks.get(name) or obj.shape_key_add(name=name,from_mix=False)
             for i,vertex in enumerate(basis):
                 point=(world@vertex.co)/scale
-                destination=desired(point,root,length_scale,chain)
+                guide = guides[i // GUIDE_VERTICES] if guides else ""
+                root = Vector(HAIR_PATHS[guide][0]) if guide else Vector((0.,0.,1.675))
+                destination=desired(point,root,length_scale,guide)
+                if guide:
+                    # Ends fan into separate, increasingly unkempt clumps.
+                    u = (i % LOCK_VERTICES // LOCK_SIDES) / (LOCK_RINGS - 1)
+                    flow = (1 if (i // LOCK_VERTICES) % 2 else -1) * u * u
+                    destination.x += .005*flow*(length_scale-1.)
+                    destination.y += .008*u*u*(length_scale-1.)
                 skin_shift=Vector((0.,0.,0.))
                 if chain:
                     for assignment in obj.data.vertices[i].groups:
                         bone_name=obj.vertex_groups[assignment.group].name
-                        if bone_name.startswith(chain+"."):
+                        if bone_name.rsplit(".",1)[0] == guide:
                             bone_point=(rig.matrix_world@rig.data.bones[bone_name].head_local)/scale
                             skin_shift+=(bone_point-root)*(length_scale-1.)*assignment.weight
                 key.data[i].co=inverse@((destination-skin_shift)*scale)
@@ -99,7 +127,8 @@ def apply_preview_pose(result, stage):
     """The source renderer uses exactly the runtime's changed link rest lengths."""
     from mathutils import Matrix
     length_scale=1.+(SHORT_SCALE-1.)*SHORT_WEIGHTS[stage-1]/100.+(LONG_SCALE-1.)*LONG_WEIGHTS[stage-1]/100.
-    for chain in CHAINS:
+    from player_detailed_model import HAIR_PATHS
+    for chain in HAIR_PATHS:
         for point,suffix in enumerate((".00",".01",".02",".Tip")):
             bone=result.rig.pose.bones[chain+suffix]
             if point==0:

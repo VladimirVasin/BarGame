@@ -324,8 +324,9 @@ namespace BarPromenade
                 0.9f);
         }
 
-        private void OnDestroy()
+        protected override void OnDestroy()
         {
+            base.OnDestroy();
             if (cabinetSource != null)
             {
                 cabinetSource.Stop();

@@ -1096,7 +1096,6 @@ namespace BarPromenade
                 preservedStreets);
 
             var lots = new List<BuildingLot>(lotCount);
-            int barOrdinal = 0;
             for (int z = 0; z < settings.BlocksZ; z++)
             {
                 for (int x = 0; x < settings.BlocksX; x++)
@@ -1114,18 +1113,6 @@ namespace BarPromenade
                         lotIndex == supermarketLotIndex;
                     bool isDistrictPointOfInterest =
                         districtPointLotIndices.Contains(lotIndex);
-                    BarActivityKind barActivity = BarActivityKind.None;
-                    if (isBar)
-                    {
-                        barActivity =
-                            BarActivityAssignment.Resolve(
-                                settings.Blueprint?.Id,
-                                seed,
-                                cell,
-                                barOrdinal);
-                        barOrdinal++;
-                    }
-
                     if (lotIndex == cafeLotIndex)
                     {
                         lots.Add(CityCafePlan.CreateLot(settings, origin, cell));
@@ -1141,7 +1128,6 @@ namespace BarPromenade
                         isPlayerHome,
                         isSupermarket,
                         isDistrictPointOfInterest,
-                        barActivity,
                         IsReservedLandmarkCell(primaryLandmarkCells, cell),
                         pathKinds.TryGetValue(RoadEdge.ForCellFrontage(cell, Vector2Int.right),
                             out CityPathKind eastKind) && eastKind == CityPathKind.Street,
@@ -1694,7 +1680,7 @@ namespace BarPromenade
             out Vector2Int homeCell,
             out Vector2Int barFrontage)
         {
-            barCell = BarActivityAssignment.DefaultHomeBarCell;
+            barCell = CityBar.DefaultHomeBarCell;
             homeCell = new Vector2Int(12, 5);
             barFrontage = Vector2Int.right;
             return seed == GameSessionState.DefaultCitySeed &&
@@ -1994,7 +1980,6 @@ namespace BarPromenade
             bool isPlayerHome,
             bool isSupermarket,
             bool isDistrictPointOfInterest,
-            BarActivityKind barActivity,
             bool isPrimaryLandmark,
             bool hasEastStreet,
             bool hasWestStreet,
@@ -2070,7 +2055,7 @@ namespace BarPromenade
                     ref random);
             // Lot coordinates no longer own the production pub's dimensions
             // or identity. Keep its imported fixed-metre body when moving it.
-            bool authoredBar = isBar && BarActivityAssignment.IsDefaultHomeBar(
+            bool authoredBar = isBar && CityBar.IsDefaultHomeBar(
                 settings.Blueprint?.Id, seed, cell);
             if (authoredBar)
             {
@@ -2183,7 +2168,7 @@ namespace BarPromenade
                 isPlayerHome,
                 isSupermarket,
                 district);
-            string barId = authoredBar ? BarActivityAssignment.DefaultHomeBarId
+            string barId = authoredBar ? CityBar.DefaultHomeBarId
                 : isBar ? $"bar-{unchecked((uint)seed):x8}-{cell.x:D2}-{cell.y:D2}"
                 : string.Empty;
 
@@ -2200,7 +2185,6 @@ namespace BarPromenade
                 isPlayerHome,
                 isSupermarket,
                 barId,
-                barActivity,
                 frontage,
                 doorPosition,
                 returnPosition,

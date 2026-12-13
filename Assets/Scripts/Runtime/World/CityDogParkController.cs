@@ -15,6 +15,7 @@ namespace BarPromenade
             public AudioSource Voice, Feet;
             public float Radius, Distance, Speed;
             public int LastStep;
+            public float RunMetres;
         }
         public CityDogParkPlan Plan { get; private set; }
         public IReadOnlyList<Transform> Dogs { get; private set; }
@@ -33,7 +34,8 @@ namespace BarPromenade
         private Transform pelvis;
         private Vector3 standingAnchor, seatedAnchor;
         private Renderer[] dynamicRenderers;
-        private AudioClip pawClip;
+        private AudioClip pawClip, pant;
+        private double nextPant;
         private bool initialized, audioPaused;
         private double lastPoseSeconds = double.NegativeInfinity, lastBarkSlot;
 
@@ -46,6 +48,7 @@ namespace BarPromenade
             seatedAnchor = plan.InverseWorld(CityDogParkAssetProvider.FindPart(model, "ANCHOR_OwnerSeated").position);
             var dogTransforms = new Transform[3]; var ownerTransforms = new Transform[2];
             pawClip = CreatePawClip();
+            pant = RecordedFoley.Master("DogPant");
             for (int i = 0; i < 3; i++)
             {
                 Transform host = new GameObject(i == 0 ? "Small Dog" : i == 1 ? "Shaggy Dog" : "Large Dog").transform;
@@ -118,7 +121,9 @@ namespace BarPromenade
                 dogs[i].Host.SetPositionAndRotation(Plan.World(new Vector3(sample.X, 0f, sample.Z)),
                     Plan.Rotation * Quaternion.Euler(0f, sample.HeadingDegrees, 0f));
                 dogs[i].Distance = sample.Distance; dogs[i].Speed = sample.Speed;
+                dogs[i].RunMetres = 0f;
             }
+            nextPant = seconds;
             lastBarkSlot = Math.Floor(seconds / 17d); lastPoseSeconds = double.NegativeInfinity;
             Pose(seconds);
         }
@@ -172,6 +177,7 @@ namespace BarPromenade
                 float moved = step.magnitude;
                 dog.Speed = delta > 0 ? moved / delta : 0;
                 dog.Distance += moved;
+                if (dog.Speed > 1.1f) dog.RunMetres += moved;
                 Quaternion facing = moved > .001f ? Quaternion.LookRotation(step, Vector3.up) :
                     Plan.Rotation * Quaternion.Euler(0, sample.HeadingDegrees, 0);
                 dog.Host.rotation = Quaternion.RotateTowards(dog.Host.rotation, facing, delta * 200f);
@@ -231,7 +237,7 @@ namespace BarPromenade
             double slot = Math.Floor(ElapsedSeconds / 17d);
             if (!audible)
             {
-                foreach (Dog dog in dogs) { dog.Voice.Stop(); dog.Feet.Stop(); }
+                foreach (Dog dog in dogs) { dog.Voice.Stop(); dog.Feet.Stop(); dog.RunMetres = 0f; }
                 lastBarkSlot = slot; return;
             }
             if (slot > lastBarkSlot)
@@ -244,6 +250,16 @@ namespace BarPromenade
                 int step = (int)(dog.Distance / (dog.Radius * .65f));
                 if (step != dog.LastStep && dog.Speed > .15f && !dog.Feet.isPlaying) dog.Feet.Play();
                 dog.LastStep = step;
+                if (dog.Speed >= .8f) continue;
+                // Only after a real run, between barks and within a few steps of this dog.
+                if (dog.RunMetres >= 2.4f && pant != null && ElapsedSeconds >= nextPant &&
+                    (slot + 1) * 17d - ElapsedSeconds > 2d && !dog.Voice.isPlaying &&
+                    PresentationObserver != null && (dog.Host.position - PresentationObserver.position).sqrMagnitude < 64f)
+                {
+                    dog.Voice.PlayOneShot(pant, .32f);
+                    nextPant = ElapsedSeconds + 9d;
+                }
+                dog.RunMetres = 0f;
             }
         }
 
@@ -256,12 +272,13 @@ namespace BarPromenade
                 float t = i / (float)rate;
                 samples[i] = ((state & 65535) / 32767.5f - 1) * Mathf.Exp(-t * 65) * .18f * Mathf.Min(1, t * 1500);
             }
+            RecordedFoley.Blend(samples, "Paws", .78f);
             AudioClip clip = AudioClip.Create("Soft paws on earth", samples.Length, 1, rate, false); clip.SetData(samples, 0); return clip;
         }
         private void OnDisable()
         {
             if (!initialized) return;
-            foreach (Dog dog in dogs) { dog.Voice.Stop(); dog.Feet.Stop(); }
+            foreach (Dog dog in dogs) { dog.Voice.Stop(); dog.Feet.Stop(); dog.RunMetres = 0f; }
             foreach (VillageResidentPresentation owner in owners) owner.ReleaseAnimation();
             audioPaused = false;
         }

@@ -8,7 +8,7 @@
   "bone_count": 31,
   "body_bone_count": 31,
   "mesh_count": 69,
-  "triangle_count": 8196,
+  "triangle_count": 9060,
   "bounds_min": [
     -0.904031,
     -0.22984,
@@ -21,7 +21,7 @@
   ],
   "triangle_budget": [
     7500,
-    11000
+    10000
   ],
   "closed_mesh_count": 66,
   "profile": {
@@ -32,8 +32,8 @@
   },
   "atlas_sha256": "812010cdac0865ba7d05239464383fe34debfa180df47a9108994e07d0d2ca04",
   "face_atlas_sha256": "38ef293acd5e152e3e1a88a5429b8780a3940f7c3f429d63f8a5018df6bcbff2",
-  "surface_signature": "df2ff8568fcdedb2213f0dfa7f4eb1e5f9831bb7bb5cdd81b2d43c734129f7cd",
-  "geometry_signature": "d30a5a910045349e1f82b232cbcfbd9863d5656d6d96fe546ef0b602770a684d",
+  "surface_signature": "fe8d514afe1f11207f0f0454a1cb6f600ac8a7ee828126dd149e466665925f90",
+  "geometry_signature": "5d8e1fb74a62d3dd3923e1e3cc484c30a42df88fb3ef08dacf03db05fa6a8fe2",
   "outfit": {
     "id": "east_guard_senior_duty",
     "atlas": "EastGuardSeniorAtlas.png",
@@ -290,7 +290,7 @@
         0.05780543019106723,
         1.0
       ],
-      "triangles": 1156
+      "triangles": 2020
     },
     {
       "name": "CLO_LeatherBelt",
@@ -942,5 +942,5 @@
       "triangles": 28
     }
   ],
-  "signature": "505520e1769677bdd34436931ca109f51f654975eb5b05cdb853933a4b9ea019"
+  "signature": "d80d82aa687c91a361e660f69303b5bd55c101ca532a44faff45535698fcc70b"
 }

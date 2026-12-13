@@ -31,7 +31,6 @@ namespace BarPromenade
             bool isPlayerHome,
             bool isSupermarket,
             string barId,
-            BarActivityKind barActivity,
             Vector2Int frontageDirection,
             Vector3 doorPosition,
             Vector3 returnPosition,
@@ -51,7 +50,6 @@ namespace BarPromenade
             IsPlayerHome = isPlayerHome;
             IsSupermarket = isSupermarket;
             BarId = barId ?? string.Empty;
-            BarActivity = barActivity;
             FrontageDirection = frontageDirection;
             DoorPosition = doorPosition;
             ReturnPosition = returnPosition;
@@ -73,7 +71,7 @@ namespace BarPromenade
             Vector3 envelope = CityBuildingAssetProvider.GetExpectedEnvelope(CityDistrictKind.Residential, 0);
             var size = FrontageDirection.x == 0 ? new Vector2(envelope.x, envelope.z) : new Vector2(envelope.z, envelope.x);
             return new BuildingLot(Cell, Center, size, envelope.y, Color, AreaId, District,
-                LandUse, false, false, false, string.Empty, BarActivityKind.None, FrontageDirection,
+                LandUse, false, false, false, string.Empty, FrontageDirection,
                 Center + FacadeForward * (envelope.z * .5f), ReturnPosition, SidewalkArrivalPosition, 0, FacadeForward);
         }
 
@@ -110,7 +108,6 @@ namespace BarPromenade
             !IsPlayerHome &&
             !IsSupermarket;
         public string BarId { get; }
-        public BarActivityKind BarActivity { get; }
         public Vector2Int FrontageDirection { get; }
         // Graph frontage remains cardinal. All authored geometry and attached
         // anchors use this one rigid world pose instead.

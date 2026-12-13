@@ -380,7 +380,7 @@ namespace BarPromenade.Tests.PlayMode
             BarEntrance entrance = city.World.Bars[0];
             yield return WalkIntoInterior(city, cityCamera, SceneIds.City, SceneIds.BarInterior,
                 DoorTransitionDirection.EnterBar,
-                () => GameSessionState.EnterBar(entrance.BarId, entrance.BarActivity, entrance.BarDistrict), label);
+                () => GameSessionState.EnterBar(entrance.BarId), label);
             BarInteriorRoot bar = Object.FindAnyObjectByType<BarInteriorRoot>();
             Assert.That(bar != null && bar.IsInitialized, Is.True, $"{label}: no bar root.");
             onEnter?.Invoke(bar);

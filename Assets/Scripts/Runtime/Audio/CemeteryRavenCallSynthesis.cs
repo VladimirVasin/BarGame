@@ -4,9 +4,9 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// Asset-free, mono, quantized raven caws for the cemetery pair.
+    /// Recorded calls for the cemetery pair with a deterministic mono fallback.
     ///
-    /// The one-shot contract here restates the ALPINE VILLAGE
+    /// The fallback one-shot contract here restates the ALPINE VILLAGE
     /// family's — <see cref="AlpineVillageSoundSynthesis"/>: 22 050 Hz
     /// mono, edge fade min(1, n*160) * min(1, (1-n)*80), amplitude
     /// capped at 0.72 and quantized to 127 steps, first and last
@@ -121,7 +121,8 @@ namespace BarPromenade
         /// </summary>
         public static AudioClip CreateRuntimeClip(int variant)
         {
-            float[] samples = GenerateCaw(variant);
+            float[] samples = RecordedFoley.Read("RavenCall", variant, VariantCount,
+                Mathf.RoundToInt(SampleRate * DurationSeconds)) ?? GenerateCaw(variant);
             AudioClip clip = AudioClip.Create(
                 "CemeteryRavenCaw_" + variant,
                 samples.Length,

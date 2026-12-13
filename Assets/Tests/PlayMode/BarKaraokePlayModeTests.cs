@@ -40,7 +40,7 @@ namespace BarPromenade.Tests.PlayMode
             GameInput.HandleApplicationFocus(true);
             GameSessionState.BeginNewGame("karaoke-test");
             BarTestTime.StartFullAttendance("karaoke-test");
-            GameSessionState.EnterBar("karaoke-test", BarActivityKind.Cocktail);
+            GameSessionState.EnterBar("karaoke-test");
             yield return null;
         }
 

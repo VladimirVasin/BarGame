@@ -160,7 +160,11 @@ namespace BarPromenade
             coldArmWeight = protective ? 0f : Mathf.MoveTowards(coldArmWeight, 1f, step);
             // Running retains the warming gesture. The leg/pelvis channels
             // remain unmasked locomotion, while protective reaches still win.
+            bool wasExhaling = coldModel.ExhaleEnvelope01 > 0f;
             coldModel.Step(deltaTime, !protective);
+            if (!protective && !wasExhaling && coldModel.ExhaleEnvelope01 > 0f &&
+                !GameSessionState.Hangover.Present && !SceneTransitionService.IsTransitioning)
+                RetroAudio.PlayAt(RetroSfxId.ColdExhale, registry.Anchors.Mouth.position);
             if (coldModel.IsRubbing)
                 coldRubTime = coldModel.RubNormalizedTime;
             // Keep the last stroke sample through a protective release instead

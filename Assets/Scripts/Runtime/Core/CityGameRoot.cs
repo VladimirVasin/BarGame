@@ -532,6 +532,7 @@ namespace BarPromenade
                         arrivalForward.normalized,
                         Vector3.up);
             }
+            Ambience.Bind(Layout, Player.GameObject.transform, districtPlan);
             LocationMusic = CityLocationMusicDirector.Create(
                 transform,
                 Player.GameObject.transform,
@@ -1577,9 +1578,6 @@ namespace BarPromenade
                     "bar_placed",
                     GameLog.Field("index", bars.Count - 1),
                     GameLog.Field("bar_id", lot.BarId),
-                    GameLog.Field(
-                        "activity",
-                        lot.BarActivity.ToString()),
                     GameLog.Field(
                         "district",
                         lot.District.ToString()),

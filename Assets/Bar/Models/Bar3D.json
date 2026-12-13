@@ -21,18 +21,6 @@
   "lights": false,
   "cameras": false,
   "animation_count": 0,
-  "activity_kinds": [
-    "BeerPong",
-    "Cocktail",
-    "SplitTheG",
-    "TinctureMatch"
-  ],
-  "district_moods": [
-    "Memory",
-    "Household",
-    "AfterShift",
-    "Escape"
-  ],
   "bounds_min": [
     -5.85,
     -4.05,
@@ -43,33 +31,9 @@
     7.33,
     3.2
   ],
-  "mesh_count": 191,
-  "triangle_count": 39516,
+  "mesh_count": 181,
+  "triangle_count": 38704,
   "anchors": [
-    {
-      "name": "ActivityStation",
-      "role": "activity_station",
-      "local_position": [
-        2.7,
-        -0.45,
-        0.9
-      ],
-      "unity_right": [
-        1.0,
-        0.0,
-        0.0
-      ],
-      "unity_up": [
-        0.0,
-        1.0,
-        0.0
-      ],
-      "unity_forward": [
-        0.0,
-        0.0,
-        1.0
-      ]
-    },
     {
       "name": "BartenderPlatformTop",
       "role": "bartender_platform_top",
@@ -461,6 +425,30 @@
         5.0,
         -0.65,
         0.0
+      ],
+      "unity_right": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "unity_up": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "unity_forward": [
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "JukeboxApproach",
+      "role": "jukebox_approach",
+      "local_position": [
+        2.7,
+        -0.45,
+        0.9
       ],
       "unity_right": [
         1.0,
@@ -3941,7 +3929,7 @@
       "triangles": 560
     },
     {
-      "name": "Activity Bay Rug",
+      "name": "Jukebox Rug",
       "role": "bay_rug",
       "group": "fixed",
       "sheet": "PubCarpet",
@@ -3968,7 +3956,7 @@
       "triangles": 28
     },
     {
-      "name": "Activity Bay Border",
+      "name": "Jukebox Border",
       "role": "bay_border",
       "group": "fixed",
       "sheet": "AgedBrass",
@@ -4479,63 +4467,9 @@
       "triangles": 28
     },
     {
-      "name": "Memory Wall Field",
-      "role": "district_field",
-      "group": "district:Memory",
-      "sheet": "Wallpaper",
-      "emissive": false,
-      "shadows": false,
-      "tint": {
-        "field": "SignAccentColor",
-        "rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 16,
-      "triangles": 28
-    },
-    {
-      "name": "Memory Wall Detail",
-      "role": "district_cards",
-      "group": "district:Memory",
-      "sheet": "DarkWood",
-      "emissive": false,
-      "shadows": false,
-      "tint": {
-        "field": "WallPanelTint",
-        "rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 80,
-      "triangles": 140
-    },
-    {
       "name": "Household Wall Field",
-      "role": "district_field",
-      "group": "district:Household",
+      "role": "wall_field",
+      "group": "fixed",
       "sheet": "WornFabric",
       "emissive": false,
       "shadows": false,
@@ -4561,8 +4495,8 @@
     },
     {
       "name": "Household Wall Detail",
-      "role": "district_cards",
-      "group": "district:Household",
+      "role": "wall_detail",
+      "group": "fixed",
       "sheet": "DarkWood",
       "emissive": false,
       "shadows": false,
@@ -4585,235 +4519,6 @@
       "colliders": [],
       "vertices": 80,
       "triangles": 140
-    },
-    {
-      "name": "AfterShift Wall Field",
-      "role": "district_field",
-      "group": "district:AfterShift",
-      "sheet": "Wallpaper",
-      "emissive": false,
-      "shadows": false,
-      "tint": {
-        "field": "MetalTint",
-        "rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 16,
-      "triangles": 28
-    },
-    {
-      "name": "AfterShift Wall Detail",
-      "role": "district_cards",
-      "group": "district:AfterShift",
-      "sheet": "DarkWood",
-      "emissive": false,
-      "shadows": false,
-      "tint": {
-        "field": "WallPanelTint",
-        "rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 80,
-      "triangles": 140
-    },
-    {
-      "name": "Escape Wall Field",
-      "role": "district_field",
-      "group": "district:Escape",
-      "sheet": "Wallpaper",
-      "emissive": false,
-      "shadows": false,
-      "tint": {
-        "field": "PendantColor",
-        "rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 16,
-      "triangles": 28
-    },
-    {
-      "name": "Escape Wall Detail",
-      "role": "district_cards",
-      "group": "district:Escape",
-      "sheet": "DarkWood",
-      "emissive": false,
-      "shadows": false,
-      "tint": {
-        "field": "WallPanelTint",
-        "rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 80,
-      "triangles": 140
-    },
-    {
-      "name": "Beer Pong Table",
-      "role": "activity_console_top",
-      "group": "activity:BeerPong",
-      "sheet": "PolishedWood",
-      "emissive": false,
-      "shadows": true,
-      "tint": {
-        "field": "",
-        "rgb": [
-          0.1,
-          0.24,
-          0.22
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [
-        {
-          "center": [
-            4.23,
-            0.96,
-            -0.835
-          ],
-          "size": [
-            0.76,
-            0.08,
-            1.83
-          ]
-        }
-      ],
-      "vertices": 16,
-      "triangles": 28
-    },
-    {
-      "name": "Beer Pong Table Legs",
-      "role": "activity_console",
-      "group": "activity:BeerPong",
-      "sheet": "PaintedMetal",
-      "emissive": false,
-      "shadows": true,
-      "tint": {
-        "field": "MetalTint",
-        "rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 64,
-      "triangles": 112
-    },
-    {
-      "name": "Beer Pong Cups -1",
-      "role": "activity_prop",
-      "group": "activity:BeerPong",
-      "sheet": "PaintedMetal",
-      "emissive": false,
-      "shadows": true,
-      "tint": {
-        "field": "",
-        "rgb": [
-          0.6,
-          0.12,
-          0.08
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 48,
-      "triangles": 84
-    },
-    {
-      "name": "Beer Pong Cups 1",
-      "role": "activity_prop",
-      "group": "activity:BeerPong",
-      "sheet": "PaintedMetal",
-      "emissive": false,
-      "shadows": true,
-      "tint": {
-        "field": "",
-        "rgb": [
-          0.6,
-          0.12,
-          0.08
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "colliders": [],
-      "vertices": 48,
-      "triangles": 84
     },
     {
       "name": "Bar Washroom Floor",
@@ -6713,15 +6418,15 @@
       "triangles": 28
     }
   ],
-  "build_signature": "4f3c5b27732decf1e7d72ec48c6c7ef60fa7b3e1251de9bb198f394c617be9ba",
+  "build_signature": "f0d92d15c315592294b82ab37dd5ef2c10a012dadda1a6f83878de39f7680898",
   "interior_surface_contract": {
     "design_id": "compact_bar_unique_surfaces_v1",
     "albedo": "Bar/Textures/BarInteriorAlbedo",
     "response": "Bar/Textures/BarInteriorResponse",
     "albedo_size": 4096,
     "response_size": 2048,
-    "unique_part_count": 169,
-    "uv_signature": "ce41ac6f3b5c6c740fdd1be57e916d85f772c6ff03a21feda6e7c899155e76b8"
+    "unique_part_count": 159,
+    "uv_signature": "1aabfbdebad75177bb97399199ad1cfc09f40921216d424455738f6f97ea753b"
   },
   "containment_contract": {
     "exterior_door_m": [

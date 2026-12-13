@@ -646,7 +646,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "nightlife_shelter_sleeping_resident_v2",
   "display_name": "Nightlife Shelter Sleeping Resident",
   "seed": 1662863,
@@ -705,7 +705,7 @@
     0.6
   ],
   "lying_support_plane_offset_m": -0.0225,
-  "build_signature": "ed4ff505baa089ed4838d30ec681010cdf2e1a31715815d6274d8cb51ba64aa8",
+  "build_signature": "0d3b6c5643b85cee87b9fd208b8ad56c120da080b7ae6b74e2e4f0577eeb14b5",
   "bones": [
     {
       "name": "root",

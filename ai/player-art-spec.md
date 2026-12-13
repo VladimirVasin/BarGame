@@ -3,15 +3,15 @@
 ## Current production lock
 
 - Silhouette: a weary lean adult man, hollow cheeks under a firm brow,
-  dry frame, low shoulders and heavy work boots. Short dark side part grows
+  stubble, low shoulders and heavy boots. The short dark side part grows
   out through the seven forms. Hand reach, wrist joints and grip sockets
   retain their measured geometry.
-- Clothing: faded olive M-65 with four shaped bellows and overlapping flaps,
+- Clothing: faded olive M-65 with four bellows pockets and studded flaps,
   standing collar, shoulder and cuff tabs, open storm placket and a sewn right
   sleeve repair. Brown knit and peat trousers tuck into oxblood 1460-style
   boots. Raised eyestays, heel loops, yellow welt stitches and a recessed sole
   profile. Separate webbing belt with a dull buckle.
-  Separate skin, canvas, knit, leather and metal finishes. Left wrist: LCD watch.
+  Distinct skin, canvas, knit, leather and metal finishes. Left wrist: LCD watch.
 - Accepted `2026-09-09`: optional separate yellow scarf:
   neck/nape wrap, lower face covered when raised, back knot and a hanging cloth
   tail. Decision `2026-09-19`: the shared left-hand pull lowers it outside Alpine
@@ -70,8 +70,8 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
 - Geometry: construction; the `256 x 256` Point clothing atlas retains
   seams, weave and wear. Accepted `2026-09-29`: UV0 normal/response companions
   add subtle cloth/leather, skin and directional hair relief/smoothness;
-  base pixels/palette/face stay. Dressed budget: `8,000` triangles; manifest counts
-  hidden anatomy/accessories apart.
+  M-65 back pleats, elbow and knee folds, leather welts. Up to 10,000 triangles
+  dressed, 12,500 including hidden anatomy and accessories.
 - `PlayerWardrobe`: `shirt/jacket/trousers/boots/belt` in `hero_field_workwear`;
   item renderers/body coverage, shared rig/materials, validated replacements.
   Belt covers no anatomy and lowers with the waistband. Appearance/body leases
@@ -81,9 +81,9 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
 - The source Basis has a swept part and a tucked nape. Accepted `2026-10-29`:
   `HeroHairShort/Long` progress from cropped to long/unkempt, without a ponytail;
   link rest lengths share the authored `.55–1.8` scale and compensated shapes.
-  A fixed cap and three weighted regions
-  each use three joints and a terminal point. `PlayerHair` replays physical bones;
-  pose/gear mismatch→live inertia/gravity/wind/bends after final body pose.
+  Four ridges overlap 18 tapered locks on nine guides in three meshes.
+  `PlayerHair` retargets recorded rotations to stage lengths and contacts.
+  Wind, falls and pose/gear mismatches use live inertia and bends.
   Hair:≤`17` posed skin/clothing envelopes;scarf ellipsoids.
   Torso:jacket→shirt→skin;limbs:worn sleeves/trousers/boots. Camera hiding keeps
   worn envelopes;undressing uses bare anatomy;no body bake. Thin collar boxes
@@ -174,7 +174,7 @@ This opt-in applies only during the interaction handoff without an active clip.
   imports a Generic rig, preserves the hierarchy, disables root motion and
   keeps the Animator free of gameplay-owned transitions and events.
 - The generated asset keeps a 31-bone core, including six non-deforming sockets,
-  and adds 12 auxiliary hair bones. At minimum, these 16
+  and adds 36 hair bones (three links and a tip per guide). At minimum, these 16
   anatomical parts remain
   independently addressable through `Player3DAssetRegistry`:
   `Head`, `Neck`, `Torso`, `Pelvis`, left/right upper arm, forearm, hand,

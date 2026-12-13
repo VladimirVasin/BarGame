@@ -142,20 +142,6 @@ namespace BarPromenade
         public static string CityBlueprintId { get; private set; } =
             DefaultCityBlueprintId;
         public static string ActiveBarId { get; private set; } = string.Empty;
-        public static BarActivityKind ActiveBarActivity { get; private set; } =
-            BarActivityKind.None;
-
-        /// <summary>
-        /// Which district's bar the hero is in (or entering) — the
-        /// key the interior reads its district identity by. Falls
-        /// back to the Residential pub for direct scene loads, the character
-        /// the shared bar has always effectively worn.
-        /// </summary>
-        public static CityDistrictKind ActiveBarDistrict
-        {
-            get;
-            private set;
-        } = BarDistrictIdentityCatalog.FallbackDistrict;
         public static CityReturnKind ReturnKind { get; private set; }
         public static bool IsReturningToCity =>
             ReturnKind != CityReturnKind.None;
@@ -672,9 +658,6 @@ namespace BarPromenade
             DebugWeatherOverride = null;
             CityBlueprintId = DefaultCityBlueprintId;
             ActiveBarId = string.Empty;
-            ActiveBarActivity = BarActivityKind.None;
-            ActiveBarDistrict =
-                BarDistrictIdentityCatalog.FallbackDistrict;
             ReturnKind = CityReturnKind.None;
             StairwellArrival = StairwellArrivalKind.StreetDoor;
             HomeArrival = HomeArrivalKind.Normal;
@@ -1541,56 +1524,22 @@ namespace BarPromenade
 
         public static void EnterBar(string barId)
         {
-            EnterBar(barId, BarActivityKind.Cocktail);
-        }
-
-        public static void EnterBar(
-            string barId,
-            BarActivityKind barActivity)
-        {
-            EnterBar(
-                barId,
-                barActivity,
-                BarDistrictIdentityCatalog.FallbackDistrict);
-        }
-
-        public static void EnterBar(
-            string barId,
-            BarActivityKind barActivity,
-            CityDistrictKind barDistrict)
-        {
             string nextBarId = barId ?? string.Empty;
-            BarActivityKind nextActivity =
-                string.IsNullOrEmpty(nextBarId)
-                ? BarActivityKind.None
-                : NormalizeBarActivity(barActivity);
-            CityDistrictKind nextDistrict =
-                BarDistrictIdentityCatalog.Normalize(barDistrict);
             if (string.Equals(
                     ActiveBarId,
                     nextBarId,
                     StringComparison.Ordinal) &&
-                ActiveBarActivity == nextActivity &&
-                ActiveBarDistrict == nextDistrict &&
                 ReturnKind == CityReturnKind.None)
             {
                 return;
             }
 
             ActiveBarId = nextBarId;
-            ActiveBarActivity = nextActivity;
-            ActiveBarDistrict = nextDistrict;
             ReturnKind = CityReturnKind.None;
             GameLog.Info(
                 "session",
                 "bar_entered",
-                GameLog.Field("bar_id", ActiveBarId),
-                GameLog.Field(
-                    "activity",
-                    ActiveBarActivity.ToString()),
-                GameLog.Field(
-                    "district",
-                    ActiveBarDistrict.ToString()));
+                GameLog.Field("bar_id", ActiveBarId));
         }
 
         public static void PrepareCityReturn()
@@ -1610,9 +1559,6 @@ namespace BarPromenade
                 "city_return_prepared",
                 GameLog.Field("bar_id", ActiveBarId),
                 GameLog.Field(
-                    "activity",
-                    ActiveBarActivity.ToString()),
-                GameLog.Field(
                     "return_kind",
                     ReturnKind.ToString()),
                 GameLog.Field(
@@ -1623,9 +1569,6 @@ namespace BarPromenade
         public static void EnterHome()
         {
             ActiveBarId = string.Empty;
-            ActiveBarActivity = BarActivityKind.None;
-            ActiveBarDistrict =
-                BarDistrictIdentityCatalog.FallbackDistrict;
             ReturnKind = CityReturnKind.None;
             GameLog.Info(
                 "session",
@@ -1635,9 +1578,6 @@ namespace BarPromenade
         public static void EnterSupermarket()
         {
             ActiveBarId = string.Empty;
-            ActiveBarActivity = BarActivityKind.None;
-            ActiveBarDistrict =
-                BarDistrictIdentityCatalog.FallbackDistrict;
             ReturnKind = CityReturnKind.None;
             GameLog.Info(
                 "session",
@@ -1650,8 +1590,6 @@ namespace BarPromenade
         private static void EnterCityInterior(string eventName)
         {
             ActiveBarId = string.Empty;
-            ActiveBarActivity = BarActivityKind.None;
-            ActiveBarDistrict = BarDistrictIdentityCatalog.FallbackDistrict;
             ReturnKind = CityReturnKind.None;
             GameLog.Info("session", eventName);
         }
@@ -1659,9 +1597,6 @@ namespace BarPromenade
         public static void EnterChurch()
         {
             ActiveBarId = string.Empty;
-            ActiveBarActivity = BarActivityKind.None;
-            ActiveBarDistrict =
-                BarDistrictIdentityCatalog.FallbackDistrict;
             ReturnKind = CityReturnKind.None;
             GameLog.Info(
                 "session",
@@ -1888,9 +1823,6 @@ namespace BarPromenade
                 "session",
                 "city_return_completed",
                 GameLog.Field("bar_id", ActiveBarId),
-                GameLog.Field(
-                    "activity",
-                    ActiveBarActivity.ToString()),
                 GameLog.Field(
                     "return_kind",
                     completedKind.ToString()));
@@ -2365,20 +2297,6 @@ namespace BarPromenade
                 "economy_reset",
                 GameLog.Field("previous_cash", previousCash),
                 GameLog.Field("cash_balance", CashBalance));
-        }
-
-        private static BarActivityKind NormalizeBarActivity(
-            BarActivityKind barActivity)
-        {
-            // The minigames are gone; the activity only flavours the
-            // interior layout now, so anything undefined falls back to
-            // the ordinary cocktail-bar composition.
-            return System.Enum.IsDefined(
-                       typeof(BarActivityKind),
-                       barActivity) &&
-                   barActivity != BarActivityKind.None
-                ? barActivity
-                : BarActivityKind.Cocktail;
         }
 
         private static InventoryItemUseResult CreateInventoryItemUseResult(

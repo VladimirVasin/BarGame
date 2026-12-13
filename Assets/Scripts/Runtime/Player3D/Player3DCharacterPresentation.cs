@@ -2321,6 +2321,15 @@ namespace BarPromenade
             PlayerDrunkGaitPose gait = balancePose.Gait;
             // Only the unweighted boot swings out to catch him. The solver keeps a
             // planted boot and any model-owned corrective step on their live support.
+            // Share the existing exhale phase with the cold breath effect.
+            // Retain exact upper-body contacts during protected poses.
+            float rest = combatGripOwner != null || leftReach.Active || rightReach.Active || balancePose.WallReach.Active ||
+                handToMouth > 0f || !nauseaPose.IsNone || !vomitPose.IsNone ? 0f :
+                freeBody * (1f - runBlend) * (1f - Mathf.Clamp01(blackout.Buckle + hangover));
+            float tired = Mathf.InverseLerp(35f, PlayerNeedsRules.MaximumLevel, GameSessionState.FatigueLevel);
+            float exhaling = coldBodyWeight * coldModel.ExhaleEnvelope01;
+            float strainPitch = rest * (2.6f * tired + 1.2f * coldBodyWeight + .65f * exhaling +
+                (.32f + .22f * decay) * Mathf.Lerp(Mathf.Sin(statusSwayPhase * 1.26f), 0f, coldBodyWeight));
             Vector2 catchStep = new Vector2(.16f, -.09f) * blackout.Catch;
             Vector2 leftCatch = blackout.Lean < 0f ? new Vector2(-catchStep.x, catchStep.y) * (1f - footPlantLeft) : Vector2.zero;
             Vector2 rightCatch = blackout.Lean > 0f ? catchStep * (1f - footPlantRight) : Vector2.zero;
@@ -2347,7 +2356,7 @@ namespace BarPromenade
                     // pitch on top of the hip strategy's own. The bout
                     // folds it FORWARD: doubled over, and jerked further
                     // with every heave and every push of the pump.
-                    torsoPitch + travelPitch + transitionPitch + decayPose * 24f -
+                    torsoPitch + travelPitch + transitionPitch + strainPitch + decayPose * 24f -
                     nauseaPose.HiccupAmount *
                     PlayerNauseaRules.HiccupChestPitchDegrees +
                     vomitPose.TorsoPitchDegrees,
@@ -2362,6 +2371,7 @@ namespace BarPromenade
                     handToMouth,
                     gaitElbowFlexDegrees: 13f * transitionArms,
                     gaitHeadLiftDegrees: .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
+                        rest * (1.6f * tired + 1.2f * decay + .75f * exhaling) -
                         13f * migraine - 8f * brace -
                         14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
                     turnLagDegrees: blackout.TurnLag * 14f, templeWeight: handAtTemple, browWeight: browWeight,

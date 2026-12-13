@@ -420,7 +420,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   `CityTerraceDistrictPlan` X83..125/Z31..73,5.743→13.423m,entry7.992%.
   Two raised houses/two OpenGround,144 IDs. House11,8 sits3.84m below street,
   roof12.883 below upper eye15.073. Sheltered3m alley under4.8×2.4m bridge,
-  east exit3×2.4m atX126.4. City Hall: southern upper court, two armed guards at grilles, west clock on session minutes, door to vestibule and back. Hero/NPC/map use distinct floors.
+  east exit3×2.4m atX126.4. City Hall: southern upper court, two armed guards at grilles, west clock on session minutes, door to vestibule and back. The entrance strip hums at its fixture. Hero/NPC/map use distinct floors.
   Twin 7-tier climbs: tiled outer bends, coast/Court/homes.
   Shielded stair/court lamps, bevelled curbs, ridge zebras stream with roads. Home bench→truss/ravine/roofs. Bins recessed. Workshop deck has side ramps.
   E:3s/fixed view hides hero/dock per day/30% pawnshop. Esc leaves it. Last sip: Finish.
@@ -649,8 +649,11 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   open, then six seconds. Menus/inspectors/maps omit persistent guides/footers;
   commands once. Full prompt hitboxes share guarded keyboard/gamepad action.
   Loading keeps framing/progress and accepted painterly illustration;
-- localized pause:Esc/Start/input-time-audio;Resume/Checkpoint/Options/restart/quit;
-  confirmations default-No. One RAM checkpoint at each ready gameplay entry,
+- localized pause with Esc/Start freezes input, time and audio.
+  Resume/Checkpoint/Options/restart/quit. Options opens on Music, enabled
+  by default. The saved switch mutes tracks including title, radio and jukebox
+  while preserving speech, ambience, sound effects and track position.
+  Confirmations default to No. One RAM checkpoint at each ready gameplay entry,
   including resident returns; no transition scenes. Full progress/world rollback,
   entry pose/mode and firearms restored after old-scene unload; no repeated capture.
   New Game/exit clears it; disk saves deferred. `SessionCheckpointService` owns it.
@@ -938,7 +941,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Suppressed before playback; normal scene exits.
   User gain `1.00`; LUFS uncalibrated.
   `MusicMix`: unscaled `4 s` out→silence→`1 s` in; no overlap, waits for clip data.
-  Six measured masters span ~`8 LUFS` raw;
+  Eight measured masters span about `11 LUFS` before trims.
   source trims/Music `-11.5 dB` target `-36.5 LUFS` after Master `-6 dB`.
   Ordinary themes: `12 kHz` low-pass; action transients kept.
   The bar is diegetic: `bar_theme` sits on the visible jukebox grille with
@@ -1019,8 +1022,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   an empty scale and unbound swing are silent.
   Surf is one fully spatial voice following the nearest point of the finite
   waterline and reuses the same building-mass attenuation; thunder is placed
-  at the lightning azimuth. Roofs soften diffuse rain. Two pooled drops hit exposed
-  stone, sheet or canvas, and a real crown rustles with the wind. Home
+  at the lightning azimuth. Roofs soften diffuse rain. Two pooled drops follow wind onto exposed
+  stone, metal, glass or canvas, and a real crown rustles with the wind. Home
   combines a calm room bed, synchronized co-located closed
   and open refrigerator loops, balcony night air and sparse soft wood,
   radiator, radio and bathroom details, plus a dedicated fluorescent crackle
@@ -1508,7 +1511,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   one Residential bar at `(12,7)` facing east, an ordinary home at `(12,5)` and
   the supermarket at `(12,4)`. The player's home faces the highest street west
   of its bridge, near platform 03-04. The lower bar keeps stable ID
-  `bar-01352777-12-06` and `SplitTheG` activity assignment. Four semantic
+  `bar-01352777-12-06`. Four semantic
   rooftop/facade landmarks survive independently of the two districts. Custom
   generated layouts may still request multiple graph-separated bars;
 - Home `8.8 m` body/upper gallery/open balcony/left lit window. City/Home share
@@ -2012,11 +2015,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Worn tile/plaster;bin/litter/brush/paper/dispenser;text-free rude art.
   Door1.1x2.2m/WC:0↔-90 both sides;wing/3%outward roof match.
   Toilet hint≤.65m/facing approach;counter≤1.2m/dock.
-  Jukebox replaces the right-side activity console/three vessels:
+  The right-side jukebox has a clear aisle. Its
   pivot `(5,0,-.65)`, yaw180, grille toward `-X` into the hall. Its audio, collision
-  and emissive pulses follow. Cocktail/SplitTheG/TinctureMatch build no console
-  or vessels in any layout; activity IDs/assignments remain. Coat rack/hooks/
-  collision are gone. Karaoke faces exit `-X`: podium centre `(4.1,0,-2.7)`,
+  and emissive pulses follow. Karaoke faces the exit `-X`: podium centre `(4.1,0,-2.7)`,
   Rect `(3.05,-3.525,2.1,1.65)`. Solid `.12 m` floor is below the hero's `.28 m`
   step, without a logical movement block. Mic `(3.75,1.6,-2.7)`, stand `(4.2,.16,-2.7)`;
   approach `(2.6,.04,-2.15)` via side entry `(4.2,.16,-2.15)`.
@@ -2035,14 +2036,11 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Shared FOV/roll/DOF; HUD every frame incl.WC, music waits. E exits/Esc pauses.
   Pause/focus freeze drift, end performance/hold view; resume base/fresh click.
   Closing/exit/cancel/disable/unload restore owners. No score/lyrics/judgement.
-  BeerPong table at
-  `(3.85,-1.75,.76,1.83)`. Effect providers/bounds follow.
   Five turned stools share the cafe seat envelope. Two are occupied, three have safe approach/exit and
   menu/drink docks. Counter top `1.02 m`, stool tops `0.8175 m`; the rightmost
   stool is at `x = 1.95, z = 0.91`. Mitred top, tap grate, bracketed shelves and welted booths share UV0 colour/response and metre UV1/
-  source wear. Shelf and carried bottles share moulded flasks and printed paper. Residential
-  identity, `SplitTheG`, menu and gameplay stay. Direct bar loads also select
-  Residential; explicit legacy district layouts retain their own profiles;
+  source wear. Shelf and carried bottles share moulded flasks and printed paper.
+  All loads use the same worn «Огонёк» interior and pendant lights.
 - 8lights:6hall+WCspot+soft WCsign;3shadowspots.
   Hall2counter+1doorbounce/256HDRcube;WC bounded bounce/256cube ceramic/metal.
   Door excluded;hall air scoped;Neutral/dust/DOF keep warm dry pub.
@@ -2621,9 +2619,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   bus or global reverb. The same jukebox owns three
   slow, gain-linked emissive channels for its panel and side tubes; the
   interaction flash is composed by that single presentation writer;
-- one exit and five permanent counter adapters expose three to five actually free stools; the
-  activity fixture (beer-pong table, stage) survives purely as layout
-  dressing. There is no bar-visited mechanic and no planned bar route on
+- one exit and five permanent counter adapters expose three to five actually free stools. There is no bar-visited mechanic and no planned bar route on
   the map: bars are numbered markers with names, nothing more;
 - global `F4` free flight: mouse/WASD, Q down/E up, Shift ×4.
   Busy actions/modal ownership and defeat permit entry; timelines stay live.

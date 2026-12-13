@@ -648,7 +648,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "helmet_lamp_hopper_v1",
   "display_name": "Helmet Lamp Hopper",
   "seed": 527194,
@@ -708,7 +708,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "91ef5837510820064f9510e0ca2b4de55ff36fb36d13f54bbc7bcc5dc1f3ed20",
+  "build_signature": "2f1909c1c6de73fec1175f7ecbc5c4842d33dca1c3112c8aa3d48494c264aab4",
   "bones": [
     {
       "name": "root",

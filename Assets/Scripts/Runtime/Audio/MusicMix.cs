@@ -41,28 +41,53 @@ namespace BarPromenade
         public const float FadeInSeconds = 1f;
         public const float SilentVolumeThreshold = 0.0001f;
 
-        // Calibrated against the current imported masters. Their raw
-        // integrated loudness spans roughly eight LUFS; these source trims
-        // place all six present themes near -36.5 LUFS after Music and Master
-        // bus gains, before scene acoustics. Music remains a location colour,
-        // while actions and short details keep the foreground.
+        // Integrated levels of the eight measured masters span about 11 LUFS.
+        // Trims target the same background level after Music and Master gain,
+        // before scene acoustics, distance, speaker colour and tape speed.
         public const float CalibratedIntegratedTargetLufs = -36.5f;
         public const float ToneCutoffFrequency = 12000f;
         public const float DefaultOutputVolume = 0.40f;
-        public const float CityOutputVolume = 0.92f;
+        public const float CityOutputVolume = 0.98f;
         public const float BarOutputVolume = 0.36f;
         public const float HomeOutputVolume = 0.47f;
         public const float SmokingOutputVolume = 0.58f;
         public const float StairwellOutputVolume = 0.38f;
         public const float SupermarketOutputVolume = 0.52f;
 
-        // The two themes whose masters do not exist yet keep the default
-        // trim. There is nothing to measure against the calibration above
-        // until a file lands, and guessing a number would only look like
-        // it had been measured. Re-trim each one the day its track
-        // arrives.
+        public const float ChurchOutputVolume = 0.43f;
+        public const float WarehouseOutputVolume = 0.27f;
+
+        // Optional and currently empty. Measure the master when it arrives.
         public const float CemeteryOutputVolume = DefaultOutputVolume;
-        public const float ChurchOutputVolume = DefaultOutputVolume;
+
+        private const string MusicPreference = "audio.music";
+        private static readonly HashSet<AudioSource> Tracks = new HashSet<AudioSource>();
+        private static bool? enabled;
+
+        // The switch controls output only. Even a dormant room or a detached
+        // fade keeps its own playhead, gain, radio station and pause state.
+        public static bool Enabled
+        {
+            get => enabled ??= PlayerPrefs.GetInt(MusicPreference, 1) != 0;
+            set
+            {
+                if (Enabled == value) return;
+                enabled = value;
+                foreach (var source in Tracks)
+                    if (source != null) source.mute = !value;
+                PlayerPrefs.SetInt(MusicPreference, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        internal static void Register(AudioSource source)
+        {
+            source.mute = !Enabled;
+            GameAudioMixer.Route(source, GameAudioGroup.Music);
+            Tracks.Add(source);
+        }
+
+        internal static void Unregister(AudioSource source) => Tracks.Remove(source);
 
         private static readonly List<AudioSource> FadingOut =
             new List<AudioSource>();
@@ -86,6 +111,8 @@ namespace BarPromenade
             RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            enabled = null;
+            Tracks.Clear();
             FadingOut.Clear();
         }
 

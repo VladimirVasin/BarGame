@@ -1023,7 +1023,6 @@ namespace BarPromenade.Tests.EditMode
                 isPlayerHome,
                 isSupermarket,
                 isBar ? "bar-test" : string.Empty,
-                isBar ? BarActivityKind.Cocktail : BarActivityKind.None,
                 frontage,
                 Vector3.zero,
                 Vector3.zero,

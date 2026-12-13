@@ -160,7 +160,7 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(mesh, Is.SameAs(commonHead), "Outfits must share the authored child, not separately rebuilt bodies.");
                     }
                 }
-                Assert.That(triangles, Is.InRange(1, 12000), wardrobe.CurrentOutfitId + " actually visible triangles");
+                Assert.That(triangles, Is.InRange(1, 10000), wardrobe.CurrentOutfitId + " actually visible triangles");
                 report.child_visible_triangles[i] = triangles;
                 Assert.That(Vector3.Distance(actor.transform.lossyScale, Vector3.one), Is.LessThan(.00001f), "Child dimensions belong to its own model.");
                 Assert.That(children.Route(i).All(fair.Plan.Contains), Is.True);

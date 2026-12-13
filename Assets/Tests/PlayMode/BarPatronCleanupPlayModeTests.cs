@@ -45,7 +45,7 @@ namespace BarPromenade.Tests.PlayMode
             Time.captureDeltaTime = 1f / 60f;
             GameSessionState.BeginNewGame("bar-patron-cleanup-test");
             BarTestTime.StartFullAttendance("patron-cleanup");
-            GameSessionState.EnterBar("patron-cleanup", BarActivityKind.Cocktail);
+            GameSessionState.EnterBar("patron-cleanup");
         }
 
         [UnityTearDown]

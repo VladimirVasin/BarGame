@@ -135,7 +135,7 @@ namespace BarPromenade
             return a + ab * (float)((double)vb / denominator) + ac * (float)((double)vc / denominator);
         }
 
-        private static float Radius(int point) => point == 1 ? .014f : point == 2 ? .010f : .005f;
+        private static float Radius(int point) => point == 1 ? .016f : point == 2 ? .014f : .007f;
         private static float Dot(Vector3 a, Vector3 b) => (float)(((double)a.x * b.x + (double)a.y * b.y) + (double)a.z * b.z);
         private static float Square(Vector3 v) => Dot(v, v);
         private static float Magnitude(Vector3 v) => (float)Math.Sqrt(((double)v.x * v.x + (double)v.y * v.y) + (double)v.z * v.z);

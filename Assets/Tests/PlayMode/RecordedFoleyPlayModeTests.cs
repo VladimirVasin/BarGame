@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -34,8 +35,30 @@ namespace BarPromenade.Tests.PlayMode
             }
 
             for (int i = 1; i < (int)RetroSfxId.Count; i++)
-                if (RetroSfxLibrary.IsGroundStep((RetroSfxId)i))
-                    Assert.That(checkedCues, Does.Contain((RetroSfxId)i));
+            {
+                var id = (RetroSfxId)i;
+                Assert.That(RetroSfxLibrary.GetDefinition(id).Id, Is.EqualTo(id));
+                if (RetroSfxLibrary.IsGroundStep(id) || id is >= RetroSfxId.JacketStep and <= RetroSfxId.FurBrush)
+                    Assert.That(checkedCues, Does.Contain(id));
+            }
+            Assert.That(checkedCues, Does.Contain(RetroSfxId.UiConfirm));
+            Assert.That(checkedCues, Does.Contain(RetroSfxId.ColdExhale));
+            Assert.That(checkedCues, Does.Contain(RetroSfxId.RunBreath));
+            Assert.That(checkedCues, Does.Contain(RetroSfxId.ToiletFlush));
+            Assert.That(checkedCues, Does.Contain(RetroSfxId.RainOnSheet));
+            var pane = CityWeatherSoundscape.Contact(CityRainSurfaceKind.Glass);
+            var metal = CityWeatherSoundscape.Contact(CityRainSurfaceKind.Metal);
+            Assert.That(pane, Is.EqualTo(RetroSfxId.RainOnGlass));
+            Assert.That(metal, Is.EqualTo(RetroSfxId.RainOnSheet));
+            for (int take = 0; take < 3; take++)
+            {
+                var drop = service.GetClip(pane, take);
+                Assert.That(drop, Is.Not.Null);
+                Assert.That(drop, Is.Not.SameAs(service.GetClip(metal, take)));
+                var samples = new float[drop.samples];
+                Assert.That(drop.GetData(samples, 0), Is.True);
+                Assert.That(System.Array.Exists(samples, x => Mathf.Abs(x) > .01f), Is.True);
+            }
             Assert.That(checkedCues, Does.Contain(RetroSfxId.Pour));
             Assert.That(checkedCues, Does.Contain(RetroSfxId.DrinkGulp));
             Assert.That(checkedCues, Does.Contain(RetroSfxId.Door));
@@ -67,6 +90,36 @@ namespace BarPromenade.Tests.PlayMode
                 Check(AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.CascadeFall, 1), "Cascade", 1, 2);
                 Check(AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.DogBehindFence, 2), "Dog", 2, 3);
 
+                Check(CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.WaterworksPipeLoop, 2), "Waterworks", 2, 3);
+                Check(CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.DryingYardRopeCreak, 3), "YardRope", 3, 4);
+                Check(CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 2), "Weighbridge", 2, 3);
+                Check(CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.LastRouteRelayLoop, 1), "Relay", 1, 3);
+                Check(CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.ParkSwingCreak, 3), "Swing", 3, 4);
+                Check(AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.StationCableMetal, 2), "CableMetal", 2, 3);
+                Check(AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.SpringCatchWater, 1), "SpringCatch", 1, 3);
+                Check(AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.SourceWater, 1), "SourceWater", 1, 3);
+                Check(AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.GarlandWire, 1), "Wire", 1, 3);
+                for (int variant = 0; variant < CemeteryRavenCallSynthesis.VariantCount; variant++)
+                    Check(CemeteryRavenCallSynthesis.CreateRuntimeClip(variant), "RavenCall", variant, 3);
+
+                Assert.That(RecordedFoley.Master("LoftCoo"), Is.Not.Null);
+                Assert.That(RecordedFoley.Master("LoftWings"), Is.Not.Null);
+                foreach (var (key, length) in new[] { ("Paws", 1837), ("DogPant", 26460),
+                    ("VillageSnow", 14332), ("FanCoast", 110250), ("FrostWood", 15876), ("CableDrive", 44100) })
+                    Assert.That(RecordedFoley.Master(key, length), Is.Not.Null, key);
+                var motor = MountainCablewaySoundSynthesis.CreateMotorRuntimeClip();
+                owned.Add(motor);
+                var drive = new float[motor.samples];
+                Assert.That(motor.GetData(drive, 0), Is.True);
+                Assert.That(MaxDifference(drive, MountainCablewaySoundSynthesis.GenerateMotorSamples()),
+                    Is.GreaterThan(.01f));
+                Assert.That(drive[0], Is.EqualTo(drive[^1]).Within(.005f));
+                var thunder = CityThunderSynthesis.CreateRuntimeClip();
+                owned.Add(thunder);
+                var storm = new float[thunder.samples];
+                Assert.That(thunder.GetData(storm, 0), Is.True);
+                Assert.That(MaxDifference(storm, CityThunderSynthesis.GenerateSamples()), Is.GreaterThan(.01f));
+
                 var engine = LastRouteCarSoundSynthesis.CreateLoopClip(LastRouteCarLoopKind.Engine);
                 owned.Add(engine);
                 var data = new float[engine.samples];
@@ -83,6 +136,87 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
             foreach (AudioClip clip in owned) Assert.That(clip == null, Is.True);
             Assert.That(RecordedFoley.Read("Rain"), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator DistrictAir_FollowsTheHeroAndReversesWithoutRestarting()
+        {
+            CityLayout layout = CityLayoutGenerator.Generate(CityBlueprintCatalog.Default,
+                CityGenerationSettings.Default, GameSessionState.DefaultCitySeed);
+            var host = new GameObject("District air");
+            var hero = new GameObject("Listener");
+            var air = host.AddComponent<CityAmbiencePlayer>();
+            Vector3 Centre(CityDistrictKind kind)
+            {
+                // Open land and shore cells need not have a building lot.
+                var area = layout.Blueprint.Areas.First(a => a.Definition.Archetype == kind);
+                Vector2 centre = layout.GetCellWorldBounds(area.Cells[0]).center;
+                return new Vector3(centre.x, 1.5f, centre.y);
+            }
+            try
+            {
+                hero.transform.position = Centre(CityDistrictKind.Residential);
+                air.Bind(layout, hero.transform);
+                var home = air.Source;
+                Assert.That(home.clip.name, Is.EqualTo("AirHomes"));
+                hero.transform.position = Centre(CityDistrictKind.Industrial);
+                air.AdvanceMix(.6f);
+                var voices = host.GetComponents<AudioSource>();
+                Assert.That(voices, Has.Length.EqualTo(2));
+                Assert.That(voices[0].volume + voices[1].volume, Is.EqualTo(.025f).Within(.00001f));
+                Assert.That(home.volume, Is.EqualTo(.0125f).Within(.00001f));
+                hero.transform.position = Centre(CityDistrictKind.Residential);
+                air.AdvanceMix(.7f);
+                Assert.That(air.Source, Is.SameAs(home));
+                Assert.That(home.volume, Is.EqualTo(.025f).Within(.00001f));
+                hero.transform.position = Centre(CityDistrictKind.Industrial);
+                air.AdvanceMix(1.3f);
+                Assert.That(air.ActiveClip.name, Is.EqualTo("AirWorks"));
+                Assert.That(home.clip, Is.Null);
+                hero.transform.position = Centre(CityDistrictKind.CentralPark);
+                air.AdvanceMix(.4f);
+                host.SetActive(false);
+                host.SetActive(true);
+                Assert.That(air.ActiveClip.name, Is.EqualTo("AirPark"));
+                foreach (string key in new[] { "AirPark", "AirWorks", "AirHomes", "AirCoast", "AirStill", "AirCourt" })
+                {
+                    var data = RecordedFoley.Read(key, frames: 8 * 22050);
+                    Assert.That(data, Is.Not.Null, key);
+                    Assert.That(data[0], Is.EqualTo(data[^1]).Within(.0001f), key);
+                }
+                yield return AreaCaptureFixture.CaptureDistrictAudio(layout, air, hero, Centre);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Object.Destroy(hero);
+            }
+            yield return null;
+            Assert.That(RecordedFoley.Master("AirPark"), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator PerchedRavens_SecondCawIsSofterAndCancelledByWorkOrFlight()
+        {
+            var host = new GameObject("Perch");
+            foreach (var mode in new[] { "perched", "work", "flight" })
+            {
+                var bird = CemeteryRavenVoice.Create(host.transform, 7);
+                try
+                {
+                    // The first phrase of seed 7 is a double call just after twelve seconds.
+                    for (int i = 0; i < 121; i++) bird.Advance(.1f, true);
+                    var first = bird.Source.clip;
+                    if (mode == "flight") bird.PlayTakeoffCaw();
+                    for (int i = 0; i < 9; i++) bird.Advance(.1f, mode != "work" || i > 0);
+                    float expected = mode == "perched" ? .66f : 1f;
+                    Assert.That(bird.Source.volume, Is.EqualTo(CemeteryRavenVoice.Volume * expected).Within(.001f), mode);
+                    if (mode == "perched") Assert.That(bird.Source.clip, Is.Not.SameAs(first));
+                }
+                finally { bird.Dispose(); }
+            }
+            Object.Destroy(host);
+            yield return null;
         }
 
         private static void AssertTake(AudioClip clip, AudioClip master, int variant, int count)

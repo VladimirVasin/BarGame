@@ -23,13 +23,10 @@ namespace BarPromenade.Tests.EditMode
             const string barId = "bar-contract-test";
 
             GameSessionState.SetCitySeed(seed);
-            GameSessionState.EnterBar(barId, BarActivityKind.BeerPong);
+            GameSessionState.EnterBar(barId);
 
             Assert.That(GameSessionState.CitySeed, Is.EqualTo(seed));
             Assert.That(GameSessionState.ActiveBarId, Is.EqualTo(barId));
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(BarActivityKind.BeerPong));
             Assert.That(GameSessionState.IsReturningToCity, Is.False);
             Assert.That(
                 GameSessionState.TryGetReturnBarId(out _),
@@ -48,28 +45,19 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(GameSessionState.IsReturningToCity, Is.False);
             Assert.That(GameSessionState.TryGetReturnBarId(out _), Is.False);
             Assert.That(GameSessionState.ActiveBarId, Is.EqualTo(barId));
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(BarActivityKind.BeerPong));
             Assert.That(GameSessionState.CitySeed, Is.EqualTo(seed));
         }
 
         [Test]
         public void EnteringAnotherBar_CancelsAnEarlierPendingReturn()
         {
-            GameSessionState.EnterBar(
-                "bar-first",
-                BarActivityKind.BeerPong);
+            GameSessionState.EnterBar("bar-first");
             GameSessionState.PrepareCityReturn();
             Assert.That(GameSessionState.IsReturningToCity, Is.True);
 
             GameSessionState.EnterBar("bar-second");
 
             Assert.That(GameSessionState.ActiveBarId, Is.EqualTo("bar-second"));
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(BarActivityKind.Cocktail),
-                "The legacy overload must safely preserve cocktail behavior.");
             Assert.That(GameSessionState.IsReturningToCity, Is.False);
             Assert.That(GameSessionState.TryGetReturnBarId(out _), Is.False);
         }
@@ -77,9 +65,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void HomeReturn_PreservesRunStateAndUsesHomeDestination()
         {
-            GameSessionState.EnterBar(
-                "bar-before-home",
-                BarActivityKind.BeerPong);
+            GameSessionState.EnterBar("bar-before-home");
             GameSessionState.UpdateDrinkingProgress(
                 37,
                 DrinkId.RedWine,
@@ -88,9 +74,6 @@ namespace BarPromenade.Tests.EditMode
             GameSessionState.EnterHome();
 
             Assert.That(GameSessionState.ActiveBarId, Is.Empty);
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(BarActivityKind.None));
             Assert.That(GameSessionState.IsReturningToCity, Is.False);
             Assert.That(
                 GameSessionState.IntoxicationLevel,
@@ -224,9 +207,7 @@ namespace BarPromenade.Tests.EditMode
             GameSessionState.SetCitySeed(-7001);
             GameSessionState.SetCityBlueprint(
                 CityBlueprintCatalog.LegacyBlueprintId);
-            GameSessionState.EnterBar(
-                "bar-active",
-                BarActivityKind.BeerPong);
+            GameSessionState.EnterBar("bar-active");
             GameSessionState.PrepareCityReturn();
             GameSessionState.PrepareStairwellArrival(
                 StairwellArrivalKind.ApartmentDoor);
@@ -271,9 +252,6 @@ namespace BarPromenade.Tests.EditMode
                 Is.EqualTo(
                     GameSessionState.DefaultCityBlueprintId));
             Assert.That(GameSessionState.ActiveBarId, Is.Empty);
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(BarActivityKind.None));
             Assert.That(
                 GameSessionState.ReturnKind,
                 Is.EqualTo(CityReturnKind.None));
@@ -461,25 +439,9 @@ namespace BarPromenade.Tests.EditMode
             GameSessionState.PrepareCityReturn();
 
             Assert.That(GameSessionState.ActiveBarId, Is.Empty);
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(BarActivityKind.None));
             Assert.That(GameSessionState.IsReturningToCity, Is.False);
             Assert.That(GameSessionState.TryGetReturnBarId(out string returnedBarId), Is.False);
             Assert.That(returnedBarId, Is.Empty);
-        }
-
-        [TestCase(BarActivityKind.None)]
-        [TestCase((BarActivityKind)999)]
-        public void EnterBar_UnsupportedActivityFallsBackToCocktail(
-            BarActivityKind activity)
-        {
-            GameSessionState.EnterBar("bar-fallback", activity);
-
-            Assert.That(GameSessionState.ActiveBarId, Is.EqualTo("bar-fallback"));
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(BarActivityKind.Cocktail));
         }
 
         [TestCase(-25, 0, -4, 0)]
@@ -1022,9 +984,6 @@ namespace BarPromenade.Tests.EditMode
                 Is.EqualTo(cashBeforeReset));
             Assert.That(GameSessionState.CitySeed, Is.EqualTo(9876));
             Assert.That(GameSessionState.ActiveBarId, Is.EqualTo("bar-reset-contract"));
-            Assert.That(
-                GameSessionState.ActiveBarActivity,
-                Is.EqualTo(BarActivityKind.Cocktail));
         }
 
         [Test]
@@ -1526,9 +1485,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void SetCityBlueprint_KeepsThePendingReturnAndRejectsUnknownIds()
         {
-            GameSessionState.EnterBar(
-                "bar-pending-return",
-                BarActivityKind.BeerPong);
+            GameSessionState.EnterBar("bar-pending-return");
             GameSessionState.PrepareCityReturn();
             GameSessionState.SetCityBlueprint(
                 CityBlueprintCatalog.LegacyBlueprintId);

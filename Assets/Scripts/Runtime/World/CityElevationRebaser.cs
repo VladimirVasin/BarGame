@@ -57,7 +57,6 @@ namespace BarPromenade
                     lot.IsPlayerHome,
                     lot.IsSupermarket,
                     lot.BarId,
-                    lot.BarActivity,
                     lot.FrontageDirection,
                     door,
                     roadAnchor,

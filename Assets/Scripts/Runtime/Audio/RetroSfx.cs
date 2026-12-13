@@ -26,10 +26,6 @@ namespace BarPromenade
         Shake,
         Good,
         Bad,
-        BeerPongThrow,
-        BeerPongBounce,
-        BeerPongRim,
-        BeerPongSink,
         DrinkGulp,
         ShotSwap,
         ShotMatch,
@@ -120,6 +116,22 @@ namespace BarPromenade
         BalconyLighterIgnite,
         HangoverDrySwallow,
         HangoverHeartbeat,
+        ColdExhale,
+        RunBreath,
+        JacketStep,
+        BodyDrop,
+        GetUp,
+        JukeboxSwitch,
+        InventoryOpen,
+        ItemStow,
+        WrappedPurchase,
+        Till,
+        LiftGrille,
+        LiftWeights,
+        LiftSpring,
+        WingBeat,
+        FurBrush,
+        RainOnGlass,
         Count
     }
 
@@ -362,58 +374,6 @@ namespace BarPromenade
                 6200f,
                 0f,
                 38),
-            new RetroSfxDefinition(
-                RetroSfxId.BeerPongThrow,
-                RetroSfxCategory.Bar,
-                0.22f,
-                0.38f,
-                0f,
-                2,
-                0.05f,
-                2,
-                1024,
-                6500f,
-                0.04f,
-                70),
-            new RetroSfxDefinition(
-                RetroSfxId.BeerPongBounce,
-                RetroSfxCategory.Bar,
-                0.12f,
-                0.32f,
-                0f,
-                3,
-                0.025f,
-                2,
-                1024,
-                5200f,
-                0.05f,
-                72),
-            new RetroSfxDefinition(
-                RetroSfxId.BeerPongRim,
-                RetroSfxCategory.Bar,
-                0.18f,
-                0.45f,
-                0f,
-                3,
-                0.035f,
-                1,
-                2048,
-                8800f,
-                0.04f,
-                52),
-            new RetroSfxDefinition(
-                RetroSfxId.BeerPongSink,
-                RetroSfxCategory.Bar,
-                0.42f,
-                0.48f,
-                0f,
-                2,
-                0.12f,
-                2,
-                2048,
-                7600f,
-                0.02f,
-                42),
             new RetroSfxDefinition(
                 RetroSfxId.DrinkGulp,
                 RetroSfxCategory.Bar,
@@ -1010,7 +970,39 @@ namespace BarPromenade
             new RetroSfxDefinition(RetroSfxId.HangoverDrySwallow, RetroSfxCategory.World,
                 .52f, .39f, 1f, 1, .5f, 1, 4096, 3500f, .025f, 83),
             new RetroSfxDefinition(RetroSfxId.HangoverHeartbeat, RetroSfxCategory.Bar,
-                .34f, .68f, 0f, 1, 0f, 1, 4096, 240f, 0f, 72)
+                .34f, .68f, 0f, 1, 0f, 1, 4096, 240f, 0f, 72),
+            new RetroSfxDefinition(RetroSfxId.ColdExhale, RetroSfxCategory.Bar,
+                .78f, .15f, .66f, 1, 9f, 1, 4096, 4100f, .03f, 57, 3),
+            new RetroSfxDefinition(RetroSfxId.RunBreath, RetroSfxCategory.Bar,
+                1f, .18f, .66f, 1, 6f, 1, 4096, 4200f, .03f, 58, 3),
+            new RetroSfxDefinition(RetroSfxId.JacketStep, RetroSfxCategory.Bar,
+                0.27f, 0.072f, 0.68f, 1, 0.5f, 1, 4096, 5200f, .035f, 112, 3),
+            new RetroSfxDefinition(RetroSfxId.BodyDrop, RetroSfxCategory.Bar,
+                0.46f, 0.44f, 0.84f, 1, 0.38f, 1, 4096, 5200f, .035f, 68, 2),
+            new RetroSfxDefinition(RetroSfxId.GetUp, RetroSfxCategory.Bar,
+                0.58f, 0.23f, 0.75f, 1, 0.48f, 1, 4096, 5200f, .035f, 80, 2),
+            new RetroSfxDefinition(RetroSfxId.JukeboxSwitch, RetroSfxCategory.World,
+                0.46f, 0.42f, 1f, 1, 0.16f, 1, 4096, 5200f, .035f, 77, 2),
+            new RetroSfxDefinition(RetroSfxId.InventoryOpen, RetroSfxCategory.Ui,
+                0.3f, 0.23f, 0f, 1, 0.08f, 1, 4096, 5200f, .035f, 85, 2),
+            new RetroSfxDefinition(RetroSfxId.ItemStow, RetroSfxCategory.Ui,
+                0.33f, 0.24f, 0f, 1, 0.08f, 1, 4096, 5200f, .035f, 80, 2),
+            new RetroSfxDefinition(RetroSfxId.WrappedPurchase, RetroSfxCategory.Ui,
+                0.48f, 0.29f, 0f, 1, 0.14f, 1, 4096, 5200f, .035f, 78, 2),
+            new RetroSfxDefinition(RetroSfxId.Till, RetroSfxCategory.Ui,
+                0.52f, 0.3f, 0f, 1, 0.14f, 1, 4096, 5200f, .035f, 78, 2),
+            new RetroSfxDefinition(RetroSfxId.LiftGrille, RetroSfxCategory.World,
+                0.58f, 0.4f, 1f, 1, 0.2f, 1, 4096, 5200f, .035f, 80, 1),
+            new RetroSfxDefinition(RetroSfxId.LiftWeights, RetroSfxCategory.World,
+                0.86f, 0.4f, 1f, 1, 0.23f, 1, 4096, 5200f, .035f, 80, 1),
+            new RetroSfxDefinition(RetroSfxId.LiftSpring, RetroSfxCategory.World,
+                0.64f, 0.36f, 1f, 1, 0.26f, 1, 4096, 5200f, .035f, 80, 1),
+            new RetroSfxDefinition(RetroSfxId.WingBeat, RetroSfxCategory.World,
+                0.68f, 0.24f, 1f, 3, 0f, 1, 4096, 5200f, .035f, 97, 2),
+            new RetroSfxDefinition(RetroSfxId.FurBrush, RetroSfxCategory.World,
+                .22f, .092f, 1f, 1, .35f, 1, 4096, 3700f, .04f, 105, 2),
+            new RetroSfxDefinition(RetroSfxId.RainOnGlass, RetroSfxCategory.World,
+                .11f, .24f, 1f, 2, .04f, 1, 4096, 5500f, .10f, 160, 3)
         };
 
         public static int Count => definitions.Length - 1;
@@ -1123,7 +1115,7 @@ namespace BarPromenade
                 throw new ArgumentOutOfRangeException(nameof(variant));
             }
 
-            if (HomeBedSoundSynthesis.IsBedCue(id))
+            if (HomeBedSoundSynthesis.IsBedCue(id) || id is RetroSfxId.ColdExhale or RetroSfxId.RunBreath)
                 return HomeBedSoundSynthesis.GenerateSamples(definition, variant, SampleRate);
             if (id == RetroSfxId.HawthornHealingSwell)
                 return HawthornHealingSoundSynthesis.GenerateSamples(SampleRate);
@@ -1289,12 +1281,15 @@ namespace BarPromenade
                     return GenerateUiMove(time, duration);
                 case RetroSfxId.UiConfirm:
                     return GenerateUiConfirm(time, duration);
+                case RetroSfxId.WrappedPurchase:
+                case RetroSfxId.Till:
                 case RetroSfxId.Payment:
                     return GeneratePayment(time, ref noiseState);
                 case RetroSfxId.HomeSleepStartle:
                     return GenerateHomeSleepStartle(time, duration, ref noiseState);
                 case RetroSfxId.UiCancel:
                     return GenerateUiCancel(time, duration);
+                case RetroSfxId.InventoryOpen:
                 case RetroSfxId.MapOpen:
                     return GenerateMapOpen(time, duration);
                 case RetroSfxId.Footstep:
@@ -1440,6 +1435,7 @@ namespace BarPromenade
                 case RetroSfxId.AwlInLeather:
                 case RetroSfxId.RainOnCanvas:
                 case RetroSfxId.RainOnSheet:
+                case RetroSfxId.RainOnGlass:
                 case RetroSfxId.RainOnStone:
                 case RetroSfxId.PawnshopWatchTick:
                 case RetroSfxId.BinPaperRustle:
@@ -1464,11 +1460,23 @@ namespace BarPromenade
                         time,
                         duration,
                         ref noiseState);
+                case RetroSfxId.JacketStep:
+                case RetroSfxId.GetUp:
+                case RetroSfxId.ItemStow:
+                case RetroSfxId.FurBrush:
+                case RetroSfxId.WingBeat:
+                    return StreetUtilityContact(RetroSfxId.BinPaperRustle, time, duration, ref noiseState, detune);
+                case RetroSfxId.JukeboxSwitch:
+                case RetroSfxId.LiftGrille:
+                    return StreetUtilityContact(RetroSfxId.BoothLatch, time, duration, ref noiseState, detune);
+                case RetroSfxId.LiftWeights:
+                case RetroSfxId.LiftSpring:
                 case RetroSfxId.RefrigeratorHinge:
                     return GenerateRefrigeratorHinge(
                         time,
                         duration,
                         ref noiseState);
+                case RetroSfxId.BodyDrop:
                 case RetroSfxId.RefrigeratorThunk:
                     return GenerateRefrigeratorThunk(
                         time,
@@ -1540,20 +1548,6 @@ namespace BarPromenade
                     return GenerateGood(time, duration);
                 case RetroSfxId.Bad:
                     return GenerateBad(time, duration);
-                case RetroSfxId.BeerPongThrow:
-                    return GenerateBeerPongThrow(
-                        time,
-                        duration,
-                        ref noiseState);
-                case RetroSfxId.BeerPongBounce:
-                    return GenerateBeerPongBounce(time, duration);
-                case RetroSfxId.BeerPongRim:
-                    return GenerateBeerPongRim(time, duration);
-                case RetroSfxId.BeerPongSink:
-                    return GenerateBeerPongSink(
-                        time,
-                        duration,
-                        ref noiseState);
                 case RetroSfxId.HangoverHeartbeat:
                     // One muffled beat with a softer closure. The upper partial keeps
                     // the low impact audible on speakers with little bass extension.
@@ -1758,6 +1752,9 @@ namespace BarPromenade
                     return .67f * Strike(0f, 243f, 77f, .46f);
                 case RetroSfxId.RainOnSheet:
                     return .52f * Strike(0f, 1270f, 42f, .63f) + .21f * Strike(.002f, 2154f, 62f, .28f);
+                case RetroSfxId.RainOnGlass:
+                    // A wet tap and the brief, higher resonance of a pane.
+                    return .36f * Strike(0f, 852f, 138f, .82f) + .21f * Strike(.001f, 2480f, 72f, .14f);
                 case RetroSfxId.RainOnStone:
                     return .48f * Strike(0f, 713f, 110f, .87f);
                 case RetroSfxId.PawnshopWatchTick:
@@ -2520,61 +2517,6 @@ namespace BarPromenade
                 278f,
                 116f);
             return (first * 0.46f + second * 0.34f) * envelope;
-        }
-
-        private static float GenerateBeerPongThrow(
-            float time,
-            float duration,
-            ref uint noiseState)
-        {
-            float envelope = Envelope(time, duration, 0.003f, 2.2f);
-            float sweep = GlideSine(time, duration, 360f, 105f);
-            float air = NextNoise(ref noiseState) * 0.18f;
-            return (sweep * 0.52f + air) * envelope;
-        }
-
-        private static float GenerateBeerPongBounce(
-            float time,
-            float duration)
-        {
-            float envelope = Envelope(time, duration, 0.001f, 3.6f);
-            float body = GlideSine(time, duration, 235f, 86f);
-            float tick = Mathf.Sin(2f * Mathf.PI * 1180f * time);
-            return (body * 0.62f + tick * 0.18f) * envelope;
-        }
-
-        private static float GenerateBeerPongRim(
-            float time,
-            float duration)
-        {
-            float envelope = Envelope(time, duration, 0.001f, 4.4f);
-            return (
-                       Mathf.Sin(2f * Mathf.PI * 1820f * time) * 0.48f +
-                       Mathf.Sin(2f * Mathf.PI * 2690f * time) * 0.31f +
-                       Mathf.Sin(2f * Mathf.PI * 910f * time) * 0.14f) *
-                   envelope;
-        }
-
-        private static float GenerateBeerPongSink(
-            float time,
-            float duration,
-            ref uint noiseState)
-        {
-            float normalized = Mathf.Clamp01(time / duration);
-            float envelope = Envelope(time, duration, 0.005f, 1.45f);
-            float splash =
-                NextNoise(ref noiseState) *
-                Mathf.Max(0f, 1f - normalized * 2.2f) *
-                0.36f;
-            float tone = normalized < 0.34f
-                ? 392f
-                : normalized < 0.67f
-                    ? 523.25f
-                    : 659.25f;
-            float chime =
-                Mathf.Sin(2f * Mathf.PI * tone * time) * 0.52f +
-                Triangle(tone * 0.5f, time) * 0.11f;
-            return (splash + chime) * envelope;
         }
 
         private static float GenerateDrinkGulp(

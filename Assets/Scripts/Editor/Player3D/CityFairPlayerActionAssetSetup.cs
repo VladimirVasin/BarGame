@@ -32,7 +32,7 @@ namespace BarPromenade.Editor
             ProductionRigManifest production = JsonUtility.FromJson<ProductionRigManifest>(File.ReadAllText(productionManifestPath));
             if (production?.bones == null || production.bones.Length != production.body_bone_count + production.hair_bone_count)
                 throw new InvalidOperationException("Production hero manifest must enumerate its body and optional hair bones: " + productionManifestPath);
-            // The current rig adds twelve secondary hair bones to the unchanged
+            // The current rig adds the secondary hair guides to the unchanged
             // thirty-one body bones. Compare against the actual production list,
             // then require every listed bone in both imported bank and prefab.
             var errors = new List<string>();

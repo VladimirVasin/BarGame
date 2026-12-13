@@ -136,8 +136,13 @@ namespace BarPromenade
             {
                 float angle = Unit() * Mathf.PI * 2f;
                 float radius = .8f + 4.6f * Unit();
-                Vector3 above = ear + new Vector3(Mathf.Cos(angle) * radius, 25f, Mathf.Sin(angle) * radius);
-                if (field.Contacts == null || !field.Contacts.ProbeSoundSurface(new Ray(above, Vector3.down), 34f, out var hit)) return;
+                Vector3 target = ear + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                // Aim through the ear plane at the mean drift and fall speed of
+                // the visible rain. A vertical ray alone misses upright panes.
+                Vector2 drift = field.AppliedWindDrift * .8f;
+                Vector3 fall = new Vector3(drift.x, -14.5f, drift.y).normalized;
+                var ray = new Ray(target - fall * (25f / -fall.y), fall);
+                if (field.Contacts == null || !field.Contacts.ProbeSoundSurface(ray, 34f / -fall.y, out var hit)) return;
                 point = hit.Point;
                 cue = Contact(hit.Kind);
             }
@@ -155,10 +160,11 @@ namespace BarPromenade
             LastContact = cue;
         }
 
-        private static RetroSfxId Contact(CityRainSurfaceKind kind) => kind switch
+        internal static RetroSfxId Contact(CityRainSurfaceKind kind) => kind switch
         {
             CityRainSurfaceKind.Fabric => RetroSfxId.RainOnCanvas,
-            CityRainSurfaceKind.Metal or CityRainSurfaceKind.Glass => RetroSfxId.RainOnSheet,
+            CityRainSurfaceKind.Metal => RetroSfxId.RainOnSheet,
+            CityRainSurfaceKind.Glass => RetroSfxId.RainOnGlass,
             CityRainSurfaceKind.Stone or CityRainSurfaceKind.Puddle or CityRainSurfaceKind.Water => RetroSfxId.RainOnStone,
             _ => RetroSfxId.None
         };

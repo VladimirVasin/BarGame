@@ -676,7 +676,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "chair_carrier_v1",
   "display_name": "Chair Carrier",
   "seed": 241109,
@@ -739,7 +739,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "4ef6e838366b0ba8d01951742c303db94017417638bd3978672dab9b7719f8cc",
+  "build_signature": "257a8860c6e2e852ffb4f2058b5bf3183ca9193def68aeb45e4603c220f3ad01",
   "bones": [
     {
       "name": "root",

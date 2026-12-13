@@ -620,7 +620,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "cemetery_watchman_v1",
   "display_name": "Cemetery Watchman",
   "seed": 963201,
@@ -683,7 +683,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "6d31b6199579ba71735ddefcfa5ece5d0096e31c238ac896f9643f4c21256125",
+  "build_signature": "238908d370ee2a18faa0fcd0ff02f0b439fafd31392c27ad2e1c0f922496d04e",
   "bones": [
     {
       "name": "root",

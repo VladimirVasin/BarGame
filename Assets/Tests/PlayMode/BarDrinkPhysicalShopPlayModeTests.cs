@@ -45,8 +45,7 @@ namespace BarPromenade.Tests.PlayMode
             BarInteriorLayoutPlan layout =
                 BarInteriorLayoutPlanner.Generate(
                     20260731,
-                    "physical-drink-shop-test",
-                    BarActivityKind.Cocktail);
+                    "physical-drink-shop-test");
             servicePlan = BarDrinkServicePlan.FromLayout(layout);
             serviceView = BarDrinkServiceWorldBuilder.Build(
                 worldObject.transform,
@@ -240,7 +239,7 @@ namespace BarPromenade.Tests.PlayMode
             // This isolated service fixture omits the room. Supply the real
             // planner's countertop footprint/height for its physical hand contact.
             BarInteriorLayoutPlan layout = BarInteriorLayoutPlanner.Generate(
-                20260731, "physical-drink-shop-test", BarActivityKind.Cocktail);
+                20260731, "physical-drink-shop-test");
             var countertop = GameObject.CreatePrimitive(PrimitiveType.Cube);
             countertop.name = "Test menu order counter surface";
             countertop.transform.SetParent(worldObject.transform, false);

@@ -18,7 +18,7 @@ namespace BarPromenade.Tests.PlayMode
             float previousStep = Time.captureDeltaTime;
             GameSessionState.BeginNewGame("pub-furniture");
             BarTestTime.StartFullAttendance("pub-furniture");
-            GameSessionState.EnterBar("pub-furniture", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+            GameSessionState.EnterBar("pub-furniture");
             try
             {
                 Time.captureDeltaTime = 1f / 30f;

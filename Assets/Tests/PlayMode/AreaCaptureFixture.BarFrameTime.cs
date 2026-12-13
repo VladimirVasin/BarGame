@@ -34,7 +34,7 @@ namespace BarPromenade.Tests.PlayMode
                 GameSessionState.BeginNewGame("pub-timing");
                 UnityEngine.Random.InitState(71921);
                 BarTestTime.StartFullAttendance("pub-timing");
-                GameSessionState.EnterBar("pub-timing", BarActivityKind.SplitTheG, CityDistrictKind.Residential);
+                GameSessionState.EnterBar("pub-timing");
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior, LoadSceneMode.Single);
                 var bar = Object.FindAnyObjectByType<BarInteriorRoot>();
                 for (int f = 0; f < 600 && (bar == null || !bar.IsInitialized); f++) yield return null;

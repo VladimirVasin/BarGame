@@ -173,10 +173,7 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(
                     controller.GetBarLabel(0),
                     Is.EqualTo(
-                        LocalizationService.Get(
-                            BarDistrictIdentityCatalog.Get(
-                                    controller.Bars[0].District)
-                                .DisplayNameKey)));
+                        LocalizationService.Get("bar.name")));
                 var markersById =
                     new Dictionary<string, CityMapPointOfInterest>();
                 for (int index = 0;

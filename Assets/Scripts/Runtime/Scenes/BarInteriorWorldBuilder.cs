@@ -13,7 +13,7 @@ namespace BarPromenade
     /// boxes and cylinders. It is now a placer: the geometry is one
     /// authored model built by `tools/build-bar-3d-model.py`, and what
     /// remains here is everything a passive model cannot carry - the
-    /// district tint, the collision, the interactive jukebox, the turning
+    /// bar tint, the collision, the interactive jukebox, the turning
     /// fan, and one pendant instanced per light anchor.
     ///
     /// Two placement properties are deliberate, because interaction and
@@ -28,7 +28,6 @@ namespace BarPromenade
     /// </summary>
     public static class BarInteriorWorldBuilder
     {
-        private const string DistrictDressName = "District Identity";
         private const string CeilingFanName = "Slow Ceiling Fan";
         private const string JukeboxName = "Bar Jukebox";
         public const string WashroomDoorName = "Bar Washroom Door";
@@ -106,9 +105,9 @@ namespace BarPromenade
                 BarInteriorLayoutPlanner.JukeboxPosition);
 
             PreserveAuthoredAnchors(room, registry);
-            ApplySurfaces(registry, plan);
+            ApplySurfaces(registry);
             BuildPracticals(room, registry, plan);
-            Organise(room, registry, plan, fanPivot, jukeboxPivot);
+            Organise(room, registry, fanPivot, jukeboxPivot);
             RepositionLegacyRightmostStool(room);
 
             //  After `Organise`, so the sets it destroyed leave no
@@ -213,19 +212,16 @@ namespace BarPromenade
         // -------------------------------------------------- surfaces --
 
         /// <summary>
-        /// Gives every part its district tint and authored surface sheet.
+        /// Gives every part its bar tint and authored surface sheet.
         ///
         /// The same property-block path `BarSurfaceAppearance.ApplyAuthored`
-        /// takes for a primitive, so a district tint is still a
+        /// takes for a primitive, so a bar tint is still a
         /// `_BaseColor` and not something baked into an asset. That is
         /// the whole reason the model imports with
         /// `materialImportMode = None`.
         /// </summary>
-        private static void ApplySurfaces(
-            BarAssetRegistry registry,
-            BarInteriorLayoutPlan plan)
+        private static void ApplySurfaces(BarAssetRegistry registry)
         {
-            BarDistrictIdentity identity = plan.DistrictIdentity;
             var properties = new MaterialPropertyBlock();
 
             foreach (BarPartBinding binding in registry.Parts)
@@ -242,7 +238,7 @@ namespace BarPromenade
                 ApplyTint(
                     renderer,
                     properties,
-                    binding.Tint.Resolve(identity),
+                    binding.Tint.Resolve(),
                     binding.Sheet,
                     !binding.Emissive,
                     binding.Role.StartsWith("shelf_bottle_", StringComparison.Ordinal));
@@ -334,7 +330,7 @@ namespace BarPromenade
 
         private const string FloorPartName = "Floor";
         private const string CarpetFieldsPartName = "Pub Carpet Fields";
-        private const string BayRugPartName = "Activity Bay Rug";
+        private const string BayRugPartName = "Jukebox Rug";
         private const float CarpetDriftTolerance = 0.05f;
 
         /// <summary>
@@ -522,10 +518,7 @@ namespace BarPromenade
         /// parent at runtime is the room's business, not the model's.
         ///
         /// Five things happen. Semantic anchors have already been copied
-        /// directly under the room. Unselected activity sets and district
-        /// dressings are destroyed. The surviving dressing is gathered
-        /// under "District Identity", the name the room has always
-        /// published it under. The fan and the jukebox are gathered under
+        /// directly under the room. The fan and the jukebox are gathered under
         /// their pivots, which is what lets one turn and the other be
         /// interacted with. Everything else becomes a direct child of the
         /// room under its authored name, because interactions, audio, the
@@ -535,18 +528,9 @@ namespace BarPromenade
         private static void Organise(
             Transform room,
             BarAssetRegistry registry,
-            BarInteriorLayoutPlan plan,
             Vector3 fanPivot,
             Vector3 jukeboxPivot)
         {
-            string keepActivity =
-                BarAssetRegistry.ActivityGroupPrefix +
-                NormalizeActivity(plan.Activity);
-            string keepDistrict =
-                BarAssetRegistry.DistrictGroupPrefix +
-                plan.DistrictIdentity.Mood;
-
-            Transform dress = null;
             Transform fan = null;
             Transform jukebox = null;
             Transform washroomDoor = null;
@@ -568,37 +552,6 @@ namespace BarPromenade
                 {
                     //  A template, already cloned per light anchor.
                     Object.DestroyImmediate(part.gameObject);
-                    continue;
-                }
-
-                if (group.StartsWith(
-                        BarAssetRegistry.ActivityGroupPrefix,
-                        StringComparison.Ordinal))
-                {
-                    if (!string.Equals(
-                            group, keepActivity, StringComparison.Ordinal))
-                    {
-                        Object.DestroyImmediate(part.gameObject);
-                        continue;
-                    }
-
-                    part.SetParent(room, KeepWorld);
-                    continue;
-                }
-
-                if (group.StartsWith(
-                        BarAssetRegistry.DistrictGroupPrefix,
-                        StringComparison.Ordinal))
-                {
-                    if (!string.Equals(
-                            group, keepDistrict, StringComparison.Ordinal))
-                    {
-                        Object.DestroyImmediate(part.gameObject);
-                        continue;
-                    }
-
-                    dress = dress ?? NewContainer(room, DistrictDressName);
-                    part.SetParent(dress, KeepWorld);
                     continue;
                 }
 
@@ -661,15 +614,6 @@ namespace BarPromenade
             var container = new GameObject(name);
             container.transform.SetParent(room, false);
             return container.transform;
-        }
-
-        private static string NormalizeActivity(BarActivityKind activity)
-        {
-            //  `None` is not an authored set; the room falls back to the
-            //  cocktail cart, exactly as the builder's switch did.
-            return activity == BarActivityKind.None
-                ? nameof(BarActivityKind.Cocktail)
-                : activity.ToString();
         }
 
         // ------------------------------------------------ practicals --
@@ -736,7 +680,6 @@ namespace BarPromenade
             //  of longer.
             Vector3 localUp = cable.InverseTransformDirection(Vector3.up);
 
-            BarDistrictIdentity identity = plan.DistrictIdentity;
             var properties = new MaterialPropertyBlock();
             for (int index = 0; index < plan.LightAnchors.Count; index++)
             {
@@ -747,7 +690,7 @@ namespace BarPromenade
                 bool counterPendant =
                     anchor.Kind == BarInteriorLightKind.CounterPendant;
                 Color bulbColor = counterPendant
-                    ? identity.PendantColor
+                    ? BarPalette.PendantColor
                     : anchor.Color;
                 float cableHeight =
                     Mathf.Max(0.2f, plan.RoomHeight - anchor.Position.y);
@@ -759,7 +702,7 @@ namespace BarPromenade
                 ApplyTint(
                     placedCable.GetComponent<Renderer>(),
                     properties,
-                    identity.DarkWoodTint,
+                    BarPalette.DarkWoodTint,
                     "PaintedMetal",
                     true);
 
@@ -771,8 +714,8 @@ namespace BarPromenade
                     placedShade.GetComponent<Renderer>(),
                     properties,
                     index % 2 == 0
-                        ? identity.MetalTint
-                        : identity.DarkWoodTint,
+                        ? BarPalette.MetalTint
+                        : BarPalette.DarkWoodTint,
                     "PaintedMetal",
                     true);
 

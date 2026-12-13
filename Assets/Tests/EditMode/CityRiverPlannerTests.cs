@@ -48,7 +48,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(layout.SummitHome.Lot, Is.SameAs(layout.PlayerHome));
             Assert.That(
                 layout.BuildingLots.Any(lot =>
-                    lot.IsBar && lot.Cell == BarActivityAssignment.DefaultHomeBarCell),
+                    lot.IsBar && lot.Cell == CityBar.DefaultHomeBarCell),
                 Is.True);
         }
 

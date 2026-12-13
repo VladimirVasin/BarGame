@@ -676,7 +676,7 @@
       }
     ]
   },
-  "blender_version": "5.0.1",
+  "blender_version": "5.2.3 LTS",
   "design_id": "lampshade_walker_v1",
   "display_name": "Lampshade Walker",
   "seed": 190417,
@@ -740,7 +740,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "1dfa53d0f75ffe61cdcd6b7b8179e3cdd7a69a5d3d774ded372670f7300bb705",
+  "build_signature": "f359868b524385e995fb3b4b13dd70c4cba4803032a705b8912f37ba733dbfe7",
   "bones": [
     {
       "name": "root",

@@ -17,6 +17,7 @@ from mathutils.geometry import barycentric_transform
 
 import character_joint_surfaces as joints
 import npc_detail_geometry as detail
+import character_tailoring as cuts
 
 
 def _world_points(obj):
@@ -143,12 +144,50 @@ def _find_part(parts, names):
     return next((parts[name] for name in names if name in parts), None)
 
 
+def _contour(obj, rings, distal):
+    """Model eased fabric or muscle along the existing section centres, pin both ends."""
+    if len(rings) < 3 or obj.name.startswith("CLO_Boot"):
+        return
+    points = _world_points(obj)
+    inverse = obj.matrix_world.inverted()
+    cloth = obj.name.startswith("CLO_")
+    for row, ring in enumerate(rings[1:-1], 1):
+        centre = sum((points[i] for i in ring), Vector()) / len(ring)
+        t = row / (len(rings)-1)
+        for i in ring:
+            radial = points[i]-centre
+            normal = radial.normalized()
+            size = .005 * cuts.bell(t, .32 if distal else .49, .28)
+            if not cloth:
+                # The bulk of a calf sits behind the shin. A forearm tapers
+                # before the carpal joint and keeps its exact terminal loop.
+                size *= 1. + (.38 if distal else -.23)*normal.y
+                size -= .002*cuts.bell(t,.79,.15)
+            if cloth:
+                # Offset the break across the limb, gathering the lower cuff.
+                u = t + .081*normal.x - .052*normal.y + .018*math.sin(centre.x*7)
+                size += .006*cuts.bell(u, .23 if distal else .79, .13)
+                size -= .002*cuts.bell(u, .43 if distal else .64, .08)
+                if distal:
+                    size += .006*cuts.bell(u, .84, .12)
+            obj.data.vertices[i].co = inverse @ (points[i]+normal*min(size,radial.length*.12))
+    obj.data.update()
+
+
 def apply(result, triangle_budget=None):
     """Migrate ordinary anatomical motion without touching signature rigs."""
     if getattr(result, "joint_surfaces", None):
         return result.joint_surfaces
     bpy.context.view_layer.update()
     parts = {part.obj.name: part for part in result.parts}
+    for name in ("GEO_Torso", "CLO_Cardigan", "CLO_Coat", "CLO_Jacket", "CLO_Shirt", "CLO_Vest", "CLO_WinterCoat"):
+        if name not in parts:
+            continue
+        obj = parts[name].obj
+        inverse = obj.matrix_world.inverted()
+        for vertex in obj.data.vertices:
+            vertex.co = inverse @ cuts.panel(obj.matrix_world @ vertex.co, .45 if name == "GEO_Torso" else .85)
+        obj.data.update()
     # Place extra stations symmetrically when a mechanism already occupies
     # most of the established art budget; exact seams still cover every hinge.
     current_triangles = sum(len(p.vertices) - 2 for part in result.parts for p in part.obj.data.polygons)
@@ -181,6 +220,8 @@ def apply(result, triangle_budget=None):
             _replace_loft(upper.obj, sides, transition_endpoint="end" if not sparse_bands or (label == "elbow" and sparse_stations) else None, band_m=band)
             _replace_loft(lower.obj, sides, transition_endpoint=None if sparse_bands else "start", band_m=band)
             upper_rings, lower_rings = _loft_rings(upper.obj), _loft_rings(lower.obj)
+            _contour(upper.obj, upper_rings, False)
+            _contour(lower.obj, lower_rings, True)
             joints.join_ring_seam(result, upper.obj, upper_rings[-1], lower.obj, lower_rings[0],
                                   upper_bone + "." + side, lower_bone + "." + side,
                                   name=label + "." + side, band_m=band,

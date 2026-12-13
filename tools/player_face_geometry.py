@@ -11,7 +11,7 @@ from mathutils import Vector
 
 SHAPES = ("Face.Jaw", "Face.Lids", "Face.WideEyes", "Face.Brows", "Face.Purse")
 COLUMNS = (0, 6, 12, 17, 21, 25, 28, 32, 36, 39, 43, 47, 52, 58, 64)
-ROWS = (0, 5, 11, 17, 22, 25, 28, 32, 36, 40, 44, 47, 50, 54, 58, 64)
+ROWS = (0, 5, 11, 17, 22, 25, 27, 28, 30, 32, 36, 38, 40, 44, 47, 50, 54, 58, 64)
 # The original row positions keep the lips, chin, eyes and scalp aligned with
 # existing props and expression tiles. Relief is sculpted in between them.
 PROFILES = (
@@ -44,7 +44,18 @@ def _point(x, y):
             + .0075 * _bell(x, y, eye, 34.7 + offset, 8., 3.3)
             - .006 * _bell(x, y, eye, 41.8 + offset, 6.5, 6.)
         )
-    return Vector((side * width * .92, -.033 - depth * (1 - .34 * side * side) - edge * relief, z))
+    # The lower lid turns in under the eyeball. Carry the zygomatic plane
+    # out toward the temple, leaving the perimeter and the lip socket fixed.
+    for eye, offset in ((21, -.6), (43, .3)):
+        relief += (.0026 * _bell(x, y, eye, 30.3 + offset, 5.8, 1.6)
+                   - .0019 * _bell(x, y, eye, 32.1 + offset, 6., 1.3)
+                   + .0032 * _bell(x, y, eye + (3 if eye > 32 else -3), 35, 7., 4.)
+                   + .0021 * _bell(x, y, eye, 21 + offset, 8., 3.))
+    relief += .003 * _bell(x, y, 33, 56, 9., 3.5)
+    cheek = _bell(abs(x-32), y, 19., 36., 8., 5.)
+    hollow = _bell(abs(x-32), y, 19., 44., 7., 5.)
+    dx = edge * (side * (.004 * cheek - .003 * hollow) + .0015 * _bell(x, y, 32, 55, 10, 4))
+    return Vector((side * width * .92 + dx, -.033 - depth * (1 - .34 * side * side) - edge * relief, z))
 
 
 def _face_delta(name, x, y):

@@ -73,8 +73,7 @@ namespace BarPromenade.Tests.PlayMode
             Time.captureDeltaTime = 1f / 60f;
             GameSessionState.BeginNewGame("bar-spawn-test");
             BarTestTime.StartFullAttendance("bar-spawn-test");
-            GameSessionState.EnterBar("bar-spawn-test", BarActivityKind.SplitTheG,
-                CityDistrictKind.Residential);
+            GameSessionState.EnterBar("bar-spawn-test");
             yield return null;
         }
 

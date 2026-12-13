@@ -90,6 +90,7 @@ namespace BarPromenade
                 }
                 samples[i] = Mathf.Clamp(sample * Mathf.Clamp01((duration - time) / .007f), -.93f, .93f);
             }
+            if (pop) RecordedFoley.Blend(samples, "LampBurst", .52f, SampleRate);
             AudioClip clip = AudioClip.Create(pop ? "Warehouse bulb glass burst" : "Warehouse filament rising overload",
                 samples.Length, 1, SampleRate, false);
             clip.SetData(samples, 0); return clip;
