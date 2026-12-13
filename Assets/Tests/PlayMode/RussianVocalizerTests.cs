@@ -65,6 +65,36 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [Test]
+        public void ShortPrepositions_ShareVoicingAndStressOnlyAcrossPlainSpaces()
+        {
+            IReadOnlyList<RussianSpeechPhone> bar = RussianSpeechPhonetics.Plan("В баре");
+            AssertSounds(bar, RussianSpeechSound.V, RussianSpeechSound.B, RussianSpeechSound.A,
+                RussianSpeechSound.R, RussianSpeechSound.I);
+            Assert.That(bar[1].TextStart, Is.EqualTo(2));
+            Assert.That(bar[1].WordIndex, Is.EqualTo(1));
+            Assert.That(RussianSpeechPhonetics.Plan("В поле")[0].Sound, Is.EqualTo(RussianSpeechSound.F));
+            Assert.That(RussianSpeechPhonetics.Plan("С братом")[0].Sound, Is.EqualTo(RussianSpeechSound.Z));
+            Assert.That(RussianSpeechPhonetics.Plan("В, баре")[1].Sound, Is.EqualTo(RussianSpeechSound.Pause));
+            Assert.That(StressedSounds("У окна ещё сухо? Садись сюда."), Is.EqualTo(new[]
+                { RussianSpeechSound.A, RussianSpeechSound.O, RussianSpeechSound.U,
+                  RussianSpeechSound.I, RussianSpeechSound.A }));
+            Assert.That(StressedSounds("У\u0301 окна"), Is.EqualTo(new[] { RussianSpeechSound.U, RussianSpeechSound.A }));
+        }
+
+        [Test]
+        public void SilentLetters_StayOnThePrecedingSoundInTheReveal()
+        {
+            AssertSounds(RussianSpeechPhonetics.Plan("Сейчас"), RussianSpeechSound.S,
+                RussianSpeechSound.I, RussianSpeechSound.Ch, RussianSpeechSound.A, RussianSpeechSound.S);
+            const string phrase = "Здравствуй. Пожа\u0301луйста.";
+            RussianVocalizerPlan plan = RussianVocalizerSynthesis.Prepare(phrase, RussianVocalizerSynthesis.LabVoiceAt(0));
+            int silent = phrase.LastIndexOf('й');
+            Assert.That(plan.CharacterTimeSeconds(4), Is.EqualTo(plan.CharacterTimeSeconds(3)));
+            Assert.That(plan.CharacterTimeSeconds(silent), Is.EqualTo(plan.CharacterTimeSeconds(silent - 1)));
+            Assert.That(plan.CharacterTimeSeconds(silent + 1), Is.GreaterThan(plan.CharacterTimeSeconds(silent)));
+        }
+
+        [Test]
         public void ExplicitAcuteStress_ResolvesAmbiguousUnknownWords()
         {
             Assert.That(StressedSounds("за\u0301мок"), Is.EqualTo(new[] { RussianSpeechSound.A }));
@@ -102,6 +132,62 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(pauses[1], Is.GreaterThan(pauses[0]));
             Assert.That(line[0].Sound, Is.Not.EqualTo(RussianSpeechSound.Pause));
             Assert.That(line[line.Count - 1].Sound, Is.Not.EqualTo(RussianSpeechSound.Pause));
+        }
+
+        [Test]
+        public void Punctuation_TurnsThePitchWithinEachClauseWithoutMovingTheTimeline()
+        {
+            RussianVocalizerVoice voice = RussianVocalizerSynthesis.LabVoiceAt(7);
+            RussianVocalizerPlan first = RussianVocalizerSynthesis.Prepare("Да? Да.", voice);
+            RussianVocalizerPlan second = RussianVocalizerSynthesis.Prepare("Да. Да?", voice);
+            Assert.That(first.SampleCount, Is.EqualTo(second.SampleCount));
+            for (int i = 0; i < first.TextLength; i++)
+                Assert.That(first.CharacterTimeSeconds(i), Is.EqualTo(second.CharacterTimeSeconds(i)));
+            float[] a = RussianVocalizerSynthesis.Render(first);
+            float[] b = RussianVocalizerSynthesis.Render(second);
+            int pause = (int)Math.Round(first.CharacterTimeSeconds(2) * RussianVocalizerSynthesis.SampleRate);
+            Assert.That(EndPitch(a, pause), Is.GreaterThan(EndPitch(b, pause) * 1.15));
+            Assert.That(EndPitch(b, b.Length), Is.GreaterThan(EndPitch(a, a.Length) * 1.15));
+            CollectionAssert.AreEqual(a, RussianVocalizerSynthesis.Generate("Да?! Да.", voice));
+
+            // Peak autocorrelation in the preset's pitch range, just before release.
+            static double EndPitch(float[] pcm, int end)
+            {
+                double best = double.NegativeInfinity;
+                int period = 0;
+                for (int lag = 88; lag <= 176; lag++)
+                {
+                    double correlation = 0;
+                    for (int i = end - 1250; i < end - 250; i++) correlation += pcm[i] * pcm[i - lag];
+                    if (correlation > best) { best = correlation; period = lag; }
+                }
+                return RussianVocalizerSynthesis.SampleRate / (double)period;
+            }
+        }
+
+        [Test]
+        public void Resonances_SeparateOpenAndRoundedVowelsAndOrderTheSibilants()
+        {
+            double rounded = HighFrequencyWeight("У");
+            Assert.That(HighFrequencyWeight("А"), Is.GreaterThan(Math.Max(.055, rounded * 1.5)));
+            Assert.That(HighFrequencyWeight("И"), Is.GreaterThan(rounded * 1.5));
+            double middle = HighFrequencyWeight("Ща");
+            Assert.That(HighFrequencyWeight("Са"), Is.GreaterThan(middle * 1.2));
+            Assert.That(middle, Is.GreaterThan(HighFrequencyWeight("Ша") * 1.2));
+
+            // Normalized first-difference energy over the first phone alone.
+            static double HighFrequencyWeight(string syllable)
+            {
+                float[] pcm = RussianVocalizerSynthesis.Generate(syllable, 7);
+                double energy = 0, difference = 0;
+                for (int i = 1; i < 1800; i++)
+                {
+                    double delta = pcm[i] - pcm[i - 1];
+                    difference += delta * delta;
+                    energy += pcm[i] * pcm[i];
+                }
+                return difference / energy;
+            }
         }
 
         [Test]

@@ -3,7 +3,13 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-13
+
+The Russian vocalizer drives vowel resonances with glottal pulses and shapes consonant noise separately. Punctuation turns pitch on the final stress even without a following pause. Short prepositions share voicing with the next word. Silent letters retain text offsets. Compared dry renders of the bartender and motel lines. `RussianVocalizerTests` checked audible contrast, clause pitch, stress, reveal, fitting and continuous singing. Unity Package Manager logged EPIPE on shutdown after the tests passed.
+
 ## 2026-12-12
+
+`RecordedFoleyPlayModeTests` checked CC0 takes in owned clips, pool bounds and cleanup.
 
 Lower City stages the church grade and seam, eastern road, ridges, river, port, yards, diner, fair, wind, grass, trees and ground contacts. Both banks share the district deadline. Bindings take the staged world explicitly. Rain prepares surfaces before publication. Drip edges follow each district. Runoff allocates impact state near the viewer. Validated sound plans merge in ID order. Menu cleanup runs under loading. The truck route is primed alongside baked plans. Workers and audio precede equipment and supply handoff. The bank planner checks current travel before filling scenery.
 

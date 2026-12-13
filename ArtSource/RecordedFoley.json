@@ -1,0 +1,392 @@
+{
+  "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sources": {
+    "Home": [
+      "OwlishMedia",
+      "https://opengameart.org/content/202-more-sound-effects"
+    ],
+    "Fabric": [
+      "Iochi Glaucus",
+      "https://opengameart.org/content/fabric-rustling"
+    ],
+    "Stove": [
+      "TinyWorlds",
+      "https://opengameart.org/content/boiling-water-loops"
+    ],
+    "Nox": [
+      "Nox_Sound_Design",
+      "https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound"
+    ],
+    "Objects": [
+      "Jan Schupke (Vehicle)",
+      "https://opengameart.org/content/fantasy-accessory-sfx-library"
+    ],
+    "Foley": [
+      "Jan Schupke (Vehicle)",
+      "https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx"
+    ],
+    "Materials": [
+      "rubberduck",
+      "https://opengameart.org/content/100-cc0-metal-and-wood-sfx"
+    ],
+    "Door": [
+      "Iwan Gabovitch (qubodup)",
+      "https://opengameart.org/content/door-open-door-close"
+    ],
+    "Drink": [
+      "qubodup",
+      "https://opengameart.org/content/liquid-bottle-drink-set"
+    ],
+    "Dog": [
+      "Brandon Morris (HaelDB)",
+      "https://opengameart.org/content/dog-barking-mono"
+    ]
+  },
+  "format": "Mono PCM16. Each WAV contains equal-length variants in playback order. Names after / are filenames in the source pack. Recordings edited for contact, pitch, tone, level and loop seams.",
+  "banks": {
+    "Footstep": [
+      "Nox/Footsteps_DirtyGround_Walk_04.wav",
+      "Nox/Footsteps_DirtyGround_Walk_05.wav",
+      "Nox/Footsteps_DirtyGround_Walk_06.wav"
+    ],
+    "FootstepConcrete": [
+      "Nox/Footsteps_Rock_Walk_04.wav",
+      "Nox/Footsteps_Rock_Walk_05.wav",
+      "Nox/Footsteps_Rock_Walk_06.wav"
+    ],
+    "FootstepStone": [
+      "Nox/Footsteps_Rock_Walk_01.wav",
+      "Nox/Footsteps_Rock_Walk_02.wav",
+      "Nox/Footsteps_Rock_Walk_03.wav"
+    ],
+    "FootstepTile": [
+      "Nox/Footsteps_Tile_Walk_01.wav",
+      "Nox/Footsteps_Tile_Walk_02.wav",
+      "Nox/Footsteps_Tile_Walk_03.wav"
+    ],
+    "FootstepCarpet": [
+      "Nox/Footsteps_Tile_Walk_04.wav",
+      "Nox/Footsteps_Tile_Walk_05.wav",
+      "Nox/Footsteps_Tile_Walk_06.wav"
+    ],
+    "FootstepWood": [
+      "Nox/Footsteps_Wood_Walk_01.wav",
+      "Nox/Footsteps_Wood_Walk_02.wav",
+      "Nox/Footsteps_Wood_Walk_03.wav"
+    ],
+    "FootstepGrass": [
+      "Nox/Footsteps_Walk_Grass_Mono_01.wav",
+      "Nox/Footsteps_Walk_Grass_Mono_02.wav",
+      "Nox/Footsteps_Walk_Grass_Mono_03.wav"
+    ],
+    "FootstepSoil": [
+      "Nox/Footsteps_DirtyGround_Walk_01.wav",
+      "Nox/Footsteps_DirtyGround_Walk_02.wav",
+      "Nox/Footsteps_DirtyGround_Walk_03.wav"
+    ],
+    "FootstepMetal": [
+      "Nox/Footsteps_MetalV1_Walk_01.wav",
+      "Nox/Footsteps_MetalV2_Walk_01.wav",
+      "Nox/Footsteps_MetalV1_Walk_02.wav"
+    ],
+    "FootstepSand": [
+      "Nox/Footsteps_Sand_Walk_01.wav",
+      "Nox/Footsteps_Sand_Walk_02.wav",
+      "Nox/Footsteps_Sand_Walk_04.wav"
+    ],
+    "FootstepSnow": [
+      "Nox/Footsteps_Snow_Walk_01.wav",
+      "Nox/Footsteps_Snow_Walk_03.wav",
+      "Nox/Footsteps_Snow_Walk_04.wav"
+    ],
+    "FootstepPuddle": [
+      "Nox/Footsteps_WaterV1_Walk_01.wav",
+      "Nox/Footsteps_WaterV1_Walk_03.wav",
+      "Nox/Footsteps_WaterV1_Walk_04.wav"
+    ],
+    "MapOpen": [
+      "Home/Stationery_05.wav"
+    ],
+    "Door": [
+      "Door/door-03.flac"
+    ],
+    "DoorCreak": [
+      "Materials/wood_squeak_01.ogg"
+    ],
+    "RefrigeratorSeal": [
+      "Home/Kitchen_16.wav"
+    ],
+    "RefrigeratorHinge": [
+      "Materials/wood_squeak_02.ogg"
+    ],
+    "RefrigeratorThunk": [
+      "Home/Kitchen_17.wav"
+    ],
+    "Payment": [
+      "Objects/coins-shake-02.wav"
+    ],
+    "Pour": [
+      "Foley/water-pour-01.wav"
+    ],
+    "Clink": [
+      "Home/Kitchen_09.wav"
+    ],
+    "Shake": [
+      "Drink/bottle-shake-08.flac"
+    ],
+    "DrinkGulp": [
+      "Home/Drink_01.wav",
+      "Home/Drink_02.wav",
+      "Home/Drink_03.wav",
+      "Home/Drink_04.wav"
+    ],
+    "HangoverDrySwallow": [
+      "Drink/swallow-04.flac"
+    ],
+    "ShotSwap": [
+      "Objects/vials-glass-rattle-03.wav"
+    ],
+    "HandsetLift": [
+      "Home/Money_01.wav"
+    ],
+    "HandsetSeat": [
+      "Home/Money_02.wav"
+    ],
+    "BoardPiecePlace": [
+      "Objects/wood-bowl-hit-wood-spoon-01.wav"
+    ],
+    "BoardPieceTake": [
+      "Materials/wood_hit_02.ogg"
+    ],
+    "VomitCough": [
+      "Nox/Voice_Male_V1_Cough_Multiple_Mono_01.wav"
+    ],
+    "HomeBedCloth": [
+      "Home/Cloth_02.wav",
+      "Fabric/rustling.ogg"
+    ],
+    "HomeBedSettle": [
+      "Home/Cloth_01.wav",
+      "Home/Cloth_07.wav"
+    ],
+    "HomeBedCreak": [
+      "Materials/wood_squeak_02.ogg",
+      "Foley/floor-creak-01.wav"
+    ],
+    "HomeBedInhale": [
+      "Nox/Voice_Male_V1_Breath_Nose_Single_Mono_01.wav",
+      "Nox/Voice_Male_V1_Breath_Frozen_Mono_01.wav"
+    ],
+    "HomeBedExhale": [
+      "Nox/Voice_Male_V1_Breath_Nose_Single_Mono_01.wav",
+      "Nox/Voice_Male_V1_Breath_Frozen_Mono_01.wav"
+    ],
+    "HomeBedGasp": [
+      "Nox/Voice_Male_V1_Breath_Gasp_Mono_01.wav"
+    ],
+    "BinLidLift": [
+      "Materials/metal_open_01.ogg"
+    ],
+    "BinLidShut": [
+      "Materials/metal_slam_01.ogg"
+    ],
+    "BoothUnlatch": [
+      "Materials/door_open_01.ogg"
+    ],
+    "BoothLatch": [
+      "Materials/metal_close_01.ogg"
+    ],
+    "BinPaperRustle": [
+      "Home/Stationery_05.wav",
+      "Home/Stationery_06.wav",
+      "Foley/book-page-02.wav"
+    ],
+    "BinFoundGlass": [
+      "Objects/vials-glass-rattle-02.wav"
+    ],
+    "BinFoundMetal": [
+      "Materials/metal_hit_03.ogg"
+    ],
+    "BinLastSipSlosh": [
+      "Drink/bottle-shake-02.flac"
+    ],
+    "BottleOnWood": [
+      "Materials/wood_hit_04.ogg + Objects/vial-glass-small-drop-02.wav"
+    ],
+    "BottleInTray": [
+      "Objects/vials-glass-rattle-01.wav"
+    ],
+    "AwlInLeather": [
+      "Foley/quiver-leather-squeeze-01.wav",
+      "Foley/quiver-leather-squeeze-02.wav"
+    ],
+    "BalconyPackDraw": [
+      "Home/Stationery_05.wav"
+    ],
+    "BalconyCigaretteDraw": [
+      "Foley/book-page-02.wav"
+    ],
+    "BalconyLighterStrike": [
+      "Materials/tools_03.ogg"
+    ],
+    "BarClink": [
+      "Home/Kitchen_12.wav"
+    ],
+    "MetalStrain": [
+      "Materials/metal_sheet_01.ogg",
+      "Materials/metal_sheet_03.ogg",
+      "Materials/metal_sheet_04.ogg",
+      "Materials/metal_sheet_05.ogg"
+    ],
+    "CarpetBeating": [
+      "Home/Cloth_01.wav",
+      "Home/Cloth_04.wav",
+      "Home/Cloth_05.wav",
+      "Home/Cloth_07.wav"
+    ],
+    "BarChair": [
+      "Foley/floor-creak-01.wav"
+    ],
+    "BarBottle": [
+      "Materials/wood_hit_04.ogg + Objects/vial-glass-small-drop-02.wav"
+    ],
+    "HomeWood": [
+      "Foley/floor-creak-01.wav"
+    ],
+    "HomeTick": [
+      "Materials/metal_hit_02.ogg"
+    ],
+    "HomeDrop": [
+      "Foley/water-drop-02.wav"
+    ],
+    "StairPipe": [
+      "Materials/metal_sheet_02.ogg"
+    ],
+    "StairMetal": [
+      "Materials/metal_spring_01.ogg"
+    ],
+    "StairWater": [
+      "Foley/water-vial-fill-01.wav"
+    ],
+    "StairDoor": [
+      "Door/door-06.flac"
+    ],
+    "CarLatch": [
+      "Nox/Vehicle_Car_Door_Closing_Exterior_Mono_02.wav"
+    ],
+    "CarGlovebox": [
+      "Nox/Vehicle_Car_Glove_Box_Interior_Mono_01.wav"
+    ],
+    "CarHorn": [
+      "Nox/Vehicle_Car_Horn_Exterior_Mono.wav"
+    ],
+    "CarStarter": [
+      "Nox/Vehicle_Car_Start_Engine_Exterior_Mono.wav"
+    ],
+    "CarShutdown": [
+      "Nox/Vehicle_Car_Stop_Engine_Exterior_Mono.wav"
+    ],
+    "CarEngine": [
+      "Nox/Vehicle_Car_Engine_Idle_Exterior_Loop_Mono_02.wav"
+    ],
+    "CarTyres": [
+      "Nox/Vehicle_Car_Drive_Exterior_Loop_Mono.wav"
+    ],
+    "BusDiesel": [
+      "Nox/Vehicle_Truck_Idle_Exterior_Front_Loop_Stereo_01.wav"
+    ],
+    "BusCabin": [
+      "Nox/Vehicle_Truck_Drive_Interior_Loop_Stereo_01.wav"
+    ],
+    "Rain": [
+      "Nox/Ambiance_Rain_Calm_Loop_Stereo.wav"
+    ],
+    "Surf": [
+      "Nox/Ambiance_Sea_Loop_Stereo.wav"
+    ],
+    "Wind": [
+      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav"
+    ],
+    "Shower": [
+      "Nox/Ambiance_Rain_Strong_Loop_Stereo.wav"
+    ],
+    "Sink": [
+      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav"
+    ],
+    "Boiler": [
+      "Stove/cooking_with_cover_01.ogg"
+    ],
+    "Leaves": [
+      "Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
+    ],
+    "Laundry": [
+      "Fabric/rustling.ogg",
+      "Fabric/rustling.ogg",
+      "Fabric/rustling.ogg"
+    ],
+    "Hearth": [
+      "Nox/Ambiance_Firecamp_Small_Loop_Mono.wav"
+    ],
+    "Fan": [
+      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav"
+    ],
+    "Fountain": [
+      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav",
+      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav",
+      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav"
+    ],
+    "Brook": [
+      "Nox/Ambiance_River_Moderate_Loop_Stereo.wav",
+      "Nox/Ambiance_River_Moderate_Loop_Stereo.wav",
+      "Nox/Ambiance_River_Moderate_Loop_Stereo.wav"
+    ],
+    "Cascade": [
+      "Nox/Ambiance_Waterfall_Calm_Loop_Stereo.wav",
+      "Nox/Ambiance_Waterfall_Calm_Loop_Stereo.wav"
+    ],
+    "Drip": [
+      "Foley/water-drop-01.wav",
+      "Foley/water-drop-02.wav",
+      "Foley/water-drop-03.wav",
+      "Foley/water-drop-02.wav"
+    ],
+    "Dog": [
+      "Dog/dog_barking_mono.wav",
+      "Dog/dog_barking_mono.wav",
+      "Dog/dog_barking_mono.wav"
+    ],
+    "Roller": [
+      "Materials/metal_hit_05.ogg"
+    ],
+    "Cargo": [
+      "Materials/wood_slam_01.ogg + Materials/metal_sheet_06.ogg"
+    ],
+    "MarineDiesel": [
+      "Nox/Vehicle_Truck_Idle_Exterior_Front_Loop_Stereo_01.wav"
+    ],
+    "Tin": [
+      "Home/Kitchen_02.wav"
+    ],
+    "Retort": [
+      "Materials/metal_close_01.ogg"
+    ],
+    "Crate": [
+      "Materials/wood_slam_02.ogg"
+    ],
+    "BusOpen": [
+      "Nox/Vehicle_Truck_Door_Opening_Exterior_Mono_01.wav"
+    ],
+    "BusClose": [
+      "Nox/Vehicle_Truck_Door_Closing_Exterior_Mono_02.wav"
+    ],
+    "Basket": [
+      "Materials/wood_hit_08.ogg"
+    ],
+    "Fold": [
+      "Fabric/rustling.ogg"
+    ],
+    "Hinge": [
+      "Materials/wood_squeak_01.ogg"
+    ]
+  }
+}

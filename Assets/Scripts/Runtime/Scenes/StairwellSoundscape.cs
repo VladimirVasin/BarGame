@@ -559,8 +559,7 @@ namespace BarPromenade
             {
                 ventilationClip = CreateClip(
                     "StairwellSoundscape_Ventilation",
-                    StairwellSoundscapeSynthesis
-                        .GenerateVentilationLoopSamples());
+                    RecordedFoley.Ventilation());
             }
 
             if (electricalClip == null)
@@ -607,10 +606,16 @@ namespace BarPromenade
             StairwellSoundscapeCueKind kind,
             string clipName)
         {
-            return CreateClip(
-                clipName,
-                StairwellSoundscapeSynthesis
-                    .GenerateCueSamples(kind));
+            string recording = kind switch
+            {
+                StairwellSoundscapeCueKind.PipeKnock => "StairPipe",
+                StairwellSoundscapeCueKind.MetalStress => "StairMetal",
+                StairwellSoundscapeCueKind.DistantWater => "StairWater",
+                StairwellSoundscapeCueKind.DistantMovement => "StairDoor",
+                _ => null
+            };
+            return CreateClip(clipName, RecordedFoley.Read(recording) ??
+                StairwellSoundscapeSynthesis.GenerateCueSamples(kind));
         }
 
         private static AudioClip CreateClip(

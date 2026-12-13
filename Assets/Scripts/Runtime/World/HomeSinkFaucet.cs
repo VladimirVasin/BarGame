@@ -105,7 +105,7 @@ namespace BarPromenade
             if (waterSource.isPlaying) return;
             if (waterClip == null)
             {
-                float[] samples = HomeSoundscapeSynthesis.GenerateShowerWaterLoopSamples();
+                float[] samples = RecordedFoley.Read("Sink") ?? HomeSoundscapeSynthesis.GenerateShowerWaterLoopSamples();
                 waterClip = AudioClip.Create("Home Sink Running Water", samples.Length, 1,
                     HomeSoundscapeSynthesis.SampleRate, false);
                 waterClip.SetData(samples, 0);

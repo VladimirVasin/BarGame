@@ -104,8 +104,9 @@ namespace BarPromenade
 
         internal static AudioClip CreateEngineClip(int seed, int variant)
         {
-            return CreateClip("Offshore Fishing Boat Engine " + variant,
-                GenerateEngineSamples(seed, variant));
+            float[] samples = GenerateEngineSamples(seed, variant);
+            RecordedFoley.Blend(samples, "MarineDiesel", .32f);
+            return CreateClip("Offshore Fishing Boat Engine " + variant, samples);
         }
 
         internal static AudioClip CreateHornClip(int seed, int variant)

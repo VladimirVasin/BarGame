@@ -872,14 +872,14 @@
   to twelve male/female styles, A/B comparison and free/window modes.
   The non-fiction audition tool owns only its menu input and playback; gameplay
   speech belongs to the shared owners and the accepted 2026-10-24 decision above.
-  `RussianSpeechPhonetics` plans bounded pronunciation: small stress lexicon,
-  explicit combining acute override, approximate fallback, softness and reduction.
-  The bounded canonical cache retains unreduced vowels and original text offsets;
-  per-style pronunciation never mutates it. `RussianVocalizerSynthesis` renders
-  deterministic mono source/filter PCM with independent excitation/resonance,
-  melodic range, stress, articulation, reduction, r variants and rhythm. Active
-  speech energy is normalized with a peak cap; synthetic timbre is intentional. Limit:
-  240 input characters, 40 seconds; no model, recording, network or sentence cache.
+  `RussianSpeechPhonetics` links short function words. A combining acute overrides
+  lexical or guessed stress. Its bounded cache keeps canonical vowels, text offsets
+  and punctuation on the last phone. `RussianVocalizerSynthesis` shapes pitch at
+  the last stressed vowel of each fitted clause. Styles vary rhythm, softness,
+  reduction, r and stress. `RussianVocalizerDsp` drives tuned bands with glottal
+  pulses and consonant noise. Mono PCM is deterministic, synthetic, normalized
+  and peak limited. Caps are 240 characters and 40 seconds. No model, recording,
+  network or sentence cache.
   `RussianVocalizerLab` runs one cancellable worker and retains only the latest
   replacement; Unity clips/source stay on the main thread and route to dry UI.
   Stop, voice change, back, disable and destruction cancel/release owned work.
@@ -2958,8 +2958,8 @@
   owns sound and effect, so nothing doubles; else `HeroFootstepGround` asks
   the render-only overlays by footprint (rugs, tiles, paving, puddles), then
   the `FootstepGround` stamped on the walkable collider's root; unstamped
-  ground keeps the plain step. Three seeded variants per cue, never one
-  twice. NPC rigs register roots and `NpcFootstepDirector` on the hero steps
+  ground keeps the plain step. Three seeded takes per surface, no
+  repeat in a row. NPC rigs register roots and `NpcFootstepDirector` on the hero steps
   those in earshot by the same stride and ground, quieter; a bus, car or
   cabin floor is unstamped, so a rider is silent.
 - **Accepted — a dock is an interaction pose, never an arrival:** a chart
@@ -3331,7 +3331,7 @@
   wind floor, both capped at `1`, while preserving the one deterministic city
   slot, its bearing and short gust rhythm. A village-only `Blizzard` profile
   drives dense diagonal flakes; a second terrain-sampled field carries low
-  spindrift and the same normalized wind drives a continuous synthesized bed.
+  spindrift and the same normalized wind drives a continuous recorded wind bed.
   The ridge remains the visual and physical closure but is not a wind shelter;
   the station canopy is a local dry core and the moving cabin is dry. **What is
   lifted is clear weather, not the village's meaning:** there is no lightning,
@@ -6279,12 +6279,11 @@
   performs no handover: whatever the hero is standing in simply owns the mix.
   The only slot today is the cemetery, whose grounds come from
   `CityCemeteryPlan.Grounds`; a seed without a cemetery contributes no slot.
-- **Accepted — Generated retro SFX:** `RetroSfx` deterministically synthesizes
-  the mono `22050 Hz` UI, footstep, door latch and sustained hinge creak
-  clips in memory.
-  `RetroAudioService`: persistent UI/world/bar pools; dry UI/world/Gameplay SFX,
-  bounded voices/cooldowns. Config invalidates native banks; lazy regeneration
-  validates samples/length/retry bounds; interrupted one-shots stay stopped.
+- **Accepted — Retro SFX:** `RecordedFoley` slices mono CC0 takes by variant
+  into owned clips. Missing takes use synthesis. Sources in `ArtSource/RecordedFoley.json`.
+  `RetroAudioService` bounds dry UI, World and Gameplay pools and cooldowns.
+  Config changes invalidate native banks. Lazy repair checks samples/length
+  and bounds retries without replaying interrupted sounds.
 - **Accepted — Diegetic opening alarm:** Home builds one validated nightstand/
   collider-free clock. Prepared startup reads actual05:00 through the opening dream; legacy only: Reusable four-digit/28-segment
   display flickers05:59 across the silent five-second menu boundary; Wake Up

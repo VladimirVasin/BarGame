@@ -59,9 +59,8 @@ namespace BarPromenade
                 dog.Voice = Source(host, "Dog voice", .17f, 23f);
                 dog.Feet = Source(host, "Soft paws on earth", .045f, 9f);
                 dog.Feet.clip = pawClip;
-                float[] samples = AlpineVillageSoundSynthesis.GenerateSamples(AlpineVillageSoundKind.DogBehindFence, i);
-                barks[i] = AudioClip.Create("Residential dog bark " + i, samples.Length, 1, AlpineVillageSoundSynthesis.SampleRate, false);
-                barks[i].SetData(samples, 0); dog.Voice.clip = barks[i];
+                barks[i] = AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.DogBehindFence, i);
+                dog.Voice.clip = barks[i];
                 dog.Voice.pitch = i == 0 ? 1.38f : i == 1 ? 1.05f : .77f;
                 dogs[i] = dog; dogTransforms[i] = host;
             }

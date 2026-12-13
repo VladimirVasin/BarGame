@@ -71,7 +71,8 @@ namespace BarPromenade
 
         internal static AudioClip CreateRuntimeClip()
         {
-            float[] samples = GenerateSamples();
+            float[] samples = RecordedFoley.Read("Wind", frames: Mathf.RoundToInt(SampleRate * Duration))
+                ?? GenerateSamples();
             AudioClip clip = AudioClip.Create(
                 "MountainRoadWindAmbience",
                 samples.Length,

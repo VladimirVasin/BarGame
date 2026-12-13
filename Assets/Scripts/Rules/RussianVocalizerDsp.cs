@@ -9,8 +9,8 @@ namespace BarPromenade
         private readonly RussianVocalizerVoice voice;
         private readonly RussianVocalizerStyle style;
         private readonly int sampleRate;
-        private readonly double gainAlpha, dcPole, darkAlpha;
-        private Resonator first, second, third, nasal;
+        private readonly double gainAlpha, dcPole, darkAlpha, openFraction, closureSeconds;
+        private Resonator first, second, third, nasal, consonant;
         private Shape shape;
         private RussianSpeechSound sound;
         private bool stressed, stop, affricate, pause;
@@ -26,9 +26,10 @@ namespace BarPromenade
             this.voice = voice;
             style = voice.Style;
             this.sampleRate = sampleRate;
-            // Exactly retain the existing finite-render arithmetic at its authored rate.
+            openFraction = .77 - .30 * style.Pressed;
+            closureSeconds = Math.Max(3.0 / sampleRate, .00031 - .00014 * style.Pressed);
             double rateScale = RussianVocalizerSynthesis.SampleRate / (double)sampleRate;
-            gainAlpha = sampleRate == RussianVocalizerSynthesis.SampleRate ? .045 : 1 - Math.Pow(1 - .045, rateScale);
+            gainAlpha = 1 - Math.Exp(-1 / (.0025 * sampleRate));
             dcPole = sampleRate == RussianVocalizerSynthesis.SampleRate ? .987 : Math.Pow(.987, rateScale);
             double darkness = Math.Max(0, -style.Brightness);
             double authoredDarkAlpha = .82 - .64 * darkness;
@@ -50,6 +51,12 @@ namespace BarPromenade
             pause = sound == RussianSpeechSound.Pause;
             highAlpha = 1 - Math.Exp(-Tau * Math.Min(sampleRate * .46, shape.NoiseHigh * voice.TractScale) / sampleRate);
             lowAlpha = 1 - Math.Exp(-Tau * shape.NoiseLow * voice.TractScale / sampleRate);
+            if (shape.Noise > 0)
+            {
+                double center = Math.Sqrt(shape.NoiseLow * shape.NoiseHigh) * voice.TractScale;
+                consonant.Clear();
+                consonant.Tune(Math.Min(sampleRate * .44, center), (shape.NoiseHigh - shape.NoiseLow) * .32, sampleRate);
+            }
         }
 
         internal void Tune(double f1, double f2, double f3)
@@ -66,7 +73,7 @@ namespace BarPromenade
             phase = noiseLow = noiseHigh = dark = voicedGain = dcInput = dcOutput = cycleJitter = 0;
             stressGain = cycleGain = 1;
             pulse = 0;
-            first.Clear(); second.Clear(); third.Clear(); nasal.Clear();
+            first.Clear(); second.Clear(); third.Clear(); nasal.Clear(); consonant.Clear();
         }
 
         internal double Process(double frequencyHz, double progress, double time,
@@ -76,44 +83,59 @@ namespace BarPromenade
             noiseHigh += highAlpha * (noise - noiseHigh);
             noiseLow += lowAlpha * (noiseHigh - noiseLow);
             double hiss = noiseHigh - noiseLow;
-            phase += frequencyHz * (1 + cycleJitter * .055 * style.Roughness) / sampleRate;
+            phase += frequencyHz * (1 + cycleJitter * (.005 + .05 * style.Roughness)) / sampleRate;
             if (phase >= 1)
             {
                 phase -= Math.Floor(phase); pulse++;
                 cycleJitter = Noise(ref cycleRandom);
-                cycleGain = 1 + .35 * style.Roughness * Noise(ref cycleRandom);
+                cycleGain = 1 + (.055 + .30 * style.Roughness) * Noise(ref cycleRandom);
             }
-            double duty = .77 - .30 * style.Pressed;
-            double periodic = phase < duty ? Math.Sin(Tau * phase / duty) : 0;
-            periodic += .14 * style.Pressed * Math.Sin(Tau * phase * 2);
-            periodic *= cycleGain * ((pulse & 1) != 0 ? 1 - .78 * style.Creak : 1);
-            double source = periodic * (1 - .84 * style.Airiness) + noise *
-                (voice.Breath + .34 * style.Airiness + .035 * style.Roughness);
+            // Derivative of a glottal pulse. A slow opening and a short, equal-area
+            // closure excite the upper formants even at a low fundamental.
+            double closure = frequencyHz * closureSeconds;
+            double periodic = 0;
+            if (phase < openFraction)
+                periodic = Math.Sin(Math.PI * phase / openFraction);
+            else if (phase < openFraction + closure)
+                periodic = -Math.Sin(Math.PI * (phase - openFraction) / closure) * openFraction / closure;
+            double pulseGain = cycleGain * ((pulse & 1) != 0 ? 1 - .78 * style.Creak : 1);
+            periodic *= pulseGain;
+            double source = periodic * (.30 - .27 * style.Airiness) + noise *
+                (.095 + 2 * voice.Breath + .78 * style.Airiness + .13 * style.Roughness);
             double voiceAmount = shape.Voice;
             double noiseGain = shape.Noise * (1 + .22 * style.Brightness);
+            if (noiseGain > 0) hiss = .16 * hiss + 1.05 * consonant.Step(noise);
             double gain = 1;
             if (stop)
             {
-                voiceAmount *= progress < .70 ? .09 : .40;
-                noiseGain *= progress < .70 ? 0 : Math.Exp(-(progress - .70) * 11);
+                voiceAmount *= progress < .64 ? .32 : .68;
+                noiseGain *= progress < .64 ? 0 : 1.55 * Math.Exp(-(progress - .64) * 8);
             }
             else if (affricate) noiseGain *= progress < .30 ? 0 : Math.Min(1, (progress - .30) * 18);
             else if (sound == RussianSpeechSound.R)
             {
                 if (style.RVariant == RussianSpeechRVariant.Tap)
-                    gain *= Math.Abs(progress - .45) < .09 ? .18 : .9;
+                    gain *= Math.Abs(progress - .45) < .15 ? 0 : .94;
                 else if (style.RVariant == RussianSpeechRVariant.Guttural)
                 {
                     gain *= .5 + .5 * Math.Max(0, Math.Sin(Tau * 43 * time));
                     noiseGain += .16; hiss += noise * .18;
                 }
-                else gain *= .34 + .66 * Math.Max(0, Math.Sin(Tau * 26 * time));
+                else gain *= .06 + .94 * Math.Max(0, Math.Cos(Tau * 2 * progress));
             }
-            double oral = first.Step(source) * (shape.Nasal ? 1.15 : .9)
-                + second.Step(source) * (shape.Nasal ? .16 : .55) * (1 + .35 * style.Brightness)
-                + third.Step(source) * .24 * (1 + .8 * style.Brightness);
+            else if (shape.Vowel) gain *= .76 + .24 * 4 * progress * (1 - progress);
+            else noiseGain *= .58 + .42 * 4 * progress * (1 - progress);
+            double oral = first.Step(source)
+                - second.Step(source) * .65 * (1 + .35 * style.Brightness)
+                + third.Step(source) * .36 * (1 + .8 * style.Brightness);
             double nasalSignal = nasal.Step(source);
-            double vowel = Lerp(oral, nasalSignal * 1.6 + oral * .35, style.Nasality * .8);
+            double vowel = Lerp(oral, nasalSignal * 1.15 + oral * .5, style.Nasality * .8);
+            // Keep a low voiced murmur through a constriction without masking
+            // the burst or the frication which identifies the consonant.
+            if (shape.Nasal) vowel = .76 * nasalSignal + (sound == RussianSpeechSound.M ? .08 : .22) * vowel;
+            else if (stop || shape.Noise > 0) vowel = .65 * nasalSignal + .35 * vowel;
+            // Preserve the pitch below F1, especially on open vowels.
+            vowel += pulseGain * (.10 - .075 * style.Airiness) * Math.Sin(Tau * phase);
             voicedGain += gainAlpha * (voiceAmount * gain - voicedGain);
             stressGain += gainAlpha * ((stressed ? 1.04 + .18 * style.Stress : .94) - stressGain);
             double value = (vowel * voicedGain + hiss * noiseGain * noiseEdge) * attack * release * stressGain;
@@ -124,7 +146,7 @@ namespace BarPromenade
             double dcRemoved = value - dcInput + dcPole * dcOutput;
             dcInput = value; dcOutput = dcRemoved;
             if (pause) dcRemoved = 0;
-            return dcRemoved / (1 + Math.Abs(dcRemoved) * 1.5);
+            return dcRemoved / (1 + Math.Abs(dcRemoved) * .65);
         }
 
         private static double Lerp(double a, double b, double t) => a + (b - a) * t;
@@ -139,21 +161,24 @@ namespace BarPromenade
 
         private struct Resonator
         {
-            private double one, two, gain, y1, y2;
+            private double one, two, gain, x1, x2, y1, y2;
 
             public void Tune(double frequency, double bandwidth, int sampleRate)
             {
                 double radius = Math.Exp(-Math.PI * bandwidth / sampleRate);
                 one = 2.0 * radius * Math.Cos(Tau * frequency / sampleRate);
                 two = radius * radius;
-                gain = 1.0 - radius;
+                gain = .5 * (1 - two);
             }
 
-            public void Clear() { y1 = y2 = 0; }
+            public void Clear() { x1 = x2 = y1 = y2 = 0; }
 
             public double Step(double input)
             {
-                double value = gain * input + one * y1 - two * y2;
+                // A band-pass numerator gives comparable gain at each resonance.
+                double value = gain * (input - x2) + one * y1 - two * y2;
+                x2 = x1;
+                x1 = input;
                 y2 = y1;
                 y1 = value;
                 return value;
@@ -189,22 +214,22 @@ namespace BarPromenade
                     case RussianSpeechSound.L: value = new Shape(400, 1100, 2800, 0.85); break;
                     case RussianSpeechSound.R: value = new Shape(460, 1350, 2500, 0.8); break;
                     case RussianSpeechSound.J: value = new Shape(280, 2250, 3100, 0.75); break;
-                    case RussianSpeechSound.P: value = new Shape(320, 800, 2300, 0, 0.5, 500, 6000); break;
-                    case RussianSpeechSound.B: value = new Shape(320, 800, 2300, 0.7, 0.4, 500, 6000); break;
+                    case RussianSpeechSound.P: value = new Shape(320, 750, 2300, 0, 0.54, 280, 4000); break;
+                    case RussianSpeechSound.B: value = new Shape(320, 750, 2300, 0.7, 0.29, 280, 4000); break;
                     case RussianSpeechSound.T: value = new Shape(400, 1700, 3000, 0, 0.65, 3800, 8500); break;
                     case RussianSpeechSound.D: value = new Shape(400, 1700, 3000, 0.65, 0.5, 3800, 8500); break;
-                    case RussianSpeechSound.K: value = new Shape(400, 1800, 2600, 0, 0.6, 1600, 6200); break;
-                    case RussianSpeechSound.G: value = new Shape(400, 1800, 2600, 0.65, 0.45, 1600, 6200); break;
+                    case RussianSpeechSound.K: value = new Shape(300, 2100, 2400, 0, 0.8, 1050, 4050); break;
+                    case RussianSpeechSound.G: value = new Shape(300, 2100, 2400, 0.65, 0.45, 1050, 4050); break;
                     case RussianSpeechSound.S: value = new Shape(350, 1800, 3000, 0, 0.40, 4200, 9000); break;
-                    case RussianSpeechSound.Z: value = new Shape(350, 1800, 3000, 0.55, 0.27, 4200, 9000); break;
-                    case RussianSpeechSound.Sh: value = new Shape(400, 1400, 2500, 0, 0.42, 1700, 5400); break;
-                    case RussianSpeechSound.Zh: value = new Shape(400, 1400, 2500, 0.55, 0.28, 1700, 5400); break;
+                    case RussianSpeechSound.Z: value = new Shape(350, 1800, 3000, 0.55, 0.35, 4200, 9000); break;
+                    case RussianSpeechSound.Sh: value = new Shape(400, 1400, 2500, 0, 0.42, 1220, 4400); break;
+                    case RussianSpeechSound.Zh: value = new Shape(400, 1400, 2500, 0.48, 0.40, 1220, 4400); break;
                     case RussianSpeechSound.Sch: value = new Shape(350, 2100, 3100, 0, 0.40, 2600, 6800); break;
                     case RussianSpeechSound.Ch: value = new Shape(350, 2100, 3100, 0, 0.48, 2400, 6800); break;
                     case RussianSpeechSound.Ts: value = new Shape(350, 1800, 3000, 0, 0.48, 4000, 9000); break;
                     case RussianSpeechSound.F: value = new Shape(350, 1250, 2600, 0, 0.20, 700, 7000); break;
                     case RussianSpeechSound.V: value = new Shape(350, 1250, 2600, 0.55, 0.14, 700, 7000); break;
-                    case RussianSpeechSound.H: value = new Shape(500, 1500, 2600, 0, 0.25, 800, 4300); break;
+                    case RussianSpeechSound.H: value = new Shape(500, 1500, 2600, 0, 0.22, 500, 3500); break;
                     default: value = new Shape(400, 1400, 2600, 0); break;
                 }
                 if (soft && !value.Vowel)

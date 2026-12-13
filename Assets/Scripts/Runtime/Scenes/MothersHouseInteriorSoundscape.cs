@@ -99,8 +99,9 @@ namespace BarPromenade
 
         internal static AudioClip CreateHearthRuntimeClip(int seed, bool enclosedStove = false)
         {
-            return CreateRuntimeClip(enclosedStove ? "LodgeStoveWarmWoodFire" : "MothersHouseWarmWoodFire",
-                GenerateHearthSamples(seed, enclosedStove));
+            float[] samples = GenerateHearthSamples(seed, enclosedStove);
+            RecordedFoley.Blend(samples, "Hearth", enclosedStove ? .30f : .56f);
+            return CreateRuntimeClip(enclosedStove ? "LodgeStoveWarmWoodFire" : "MothersHouseWarmWoodFire", samples);
         }
 
         public static float[] GenerateHearthSamples(int seed, bool enclosedStove = false)

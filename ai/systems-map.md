@@ -63,7 +63,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Body destruction | Enemies:sever/crawl;warehouse:hold/decay/tail;hero wounds;passable remains/rig feet. | `CombatBodyDestruction`,`CombatCorpseTraversal`,`WarehouseCorpseDecay` | Current |
 | New Game/Debug | Loading bar through staged Home/first frame; wake at 05:00. Debug starts/tools. | `StartMenu{Root,Model}`, `NewGameStartService`, `SceneTransitionService`, `AreaLoadingRoot` | Current |
 | Bar hours and crowd | Daily12-02/3-8; warning/grace/safe exit; accepted service and physical cleanup finish. | `BarBusinessHours`, `BarCrowdController`, `BarClosingController` | Current |
-| Russian vocalizer | Twelve M/F styles; menu A/B/free/window; shared phonetic text/face timing, bounded workers/PCM. | `RussianVocalizer{Lab,Synthesis,Voice,Plan}`, `RussianSpeechPhonetics` | Current |
+| Russian vocalizer | 12 M/F styles, A/B free/window, clause pitch, shared text/face timing, bounded workers/PCM. | `RussianVocalizer{Lab,Synthesis,Voice,Plan,Dsp}`, `RussianSpeechPhonetics` | Current |
 | Free karaoke | LMB/mouse, drunk DSP drift; silent hall gaze, dynamic hero/guest shots, rare WC; cleanup. | `BarKaraoke*`, `KaraokeVoice{,Output}`, `RussianVocalizerSustainOutput` | Current |
 | Opening nightmare | Cage exit title/score, red valley, free fall to bedside. Wake 05:00. | `OpeningNightmareStage`, `OpeningNightmareFoldPass`, `HomeSleepController` | Current |
 | Session clock and day/night rules | Persistent 96-minute day at ×1; four real seconds per game minute. Intoxication preserves its rate. | `GameTimeState`, `GameTimeRuntime` | Current |
@@ -163,7 +163,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Common audio mix | Enhanced stereo/48 kHz, 3D clicks/whispers .8/LP2800/World, dry UI, intoxication. | `GameAudioMixer`,`CombatWarehouseAmbiencePlayer` | Current |
 | Local work audio | Walls filter active machinery and contacts. Arrival horn has a longer tail. | `CityWorkAudio`, `CityPortSound`, `CityCanneryController.{Sound,ProcessSound}`, `CityLaundryController` | Current |
 | Intoxication sound perception | Separate eased audio persists across scenes; speech/music→0.25× over VHS, caption scatter. Sober restores. | `IntoxicationPerceptionRules`, `NpcSpeechVoice`, `SceneMusicPlayer`, `IntoxicationAudioDriver` | Current |
-| Retro SFX and ambience | Cues/ambience share routing/cleanup; config invalidates native banks for bounded lazy recovery. | `RetroSfx`, `RetroAudioService` | Current |
+| Retro SFX and ambience | CC0 takes share pools and bounded recovery with synthesis. | `RecordedFoley`, `RetroSfx`, `RetroAudioService` | Current |
 | Footsteps | Gait, stamped soles and nearby walls shape hero/NPC steps. | `HeroFootstepGround`, `NpcFootstepDirector`, `WorldSoundListener` | Current |
 | City soundscape | Districts share one pool. Structures filter sound. Roofs and crowns voice weather. | `CitySoundscapeDirector`, `CityWeatherSoundscape`, `CitySoundOcclusion` | Current |
 | Home alarm clock | Prepared05:00/legacy05:59→06:00; final7 impossible readouts; actual time stays. | `HomeAlarmClock{Plan,Builder,Synthesis}`, `HomeAlarmClock` | Current |

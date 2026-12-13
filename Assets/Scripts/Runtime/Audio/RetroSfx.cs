@@ -273,7 +273,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.Footstep,
                 RetroSfxCategory.World,
-                0.12f,
+                0.19f,
                 0.23f,
                 1f,
                 3,
@@ -658,7 +658,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepSnow,
                 RetroSfxCategory.World,
-                0.13f,
+                0.23f,
                 0.19f,
                 1f,
                 3,
@@ -676,7 +676,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepSoil,
                 RetroSfxCategory.World,
-                0.11f,
+                0.18f,
                 0.22f,
                 1f,
                 3,
@@ -786,7 +786,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepConcrete,
                 RetroSfxCategory.World,
-                0.09f,
+                0.18f,
                 0.21f,
                 1f,
                 3,
@@ -800,7 +800,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepStone,
                 RetroSfxCategory.World,
-                0.10f,
+                0.20f,
                 0.22f,
                 1f,
                 3,
@@ -814,7 +814,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepGrass,
                 RetroSfxCategory.World,
-                0.16f,
+                0.22f,
                 0.17f,
                 1f,
                 3,
@@ -828,7 +828,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepSand,
                 RetroSfxCategory.World,
-                0.15f,
+                0.23f,
                 0.20f,
                 1f,
                 3,
@@ -842,7 +842,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepWood,
                 RetroSfxCategory.World,
-                0.13f,
+                0.20f,
                 0.22f,
                 1f,
                 3,
@@ -856,7 +856,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepCarpet,
                 RetroSfxCategory.World,
-                0.12f,
+                0.17f,
                 0.15f,
                 1f,
                 3,
@@ -870,7 +870,7 @@ namespace BarPromenade
             new RetroSfxDefinition(
                 RetroSfxId.FootstepTile,
                 RetroSfxCategory.World,
-                0.08f,
+                0.17f,
                 0.20f,
                 1f,
                 3,
@@ -1186,7 +1186,7 @@ namespace BarPromenade
 
         internal static AudioClip CreateRuntimeClip(RetroSfxId id, int variant)
         {
-            float[] samples = GenerateSamples(id, variant);
+            float[] samples = RecordedFoley.Shared(GetDefinition(id), variant) ?? GenerateSamples(id, variant);
             AudioClip clip = AudioClip.Create(
                 variant == 0
                     ? "RetroSfx_" + id

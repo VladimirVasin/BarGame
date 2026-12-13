@@ -30,7 +30,7 @@ namespace BarPromenade
                     noise * 0.22f * Mathf.Exp(-t * 65f)) * attack * 127f) / 127f;
             }
             wood = AudioClip.Create("Village basket wood contact", samples.Length, 1, sampleRate, false);
-            wood.SetData(samples, 0);
+            wood.SetData(RecordedFoley.Read("Basket", frames: samples.Length) ?? samples, 0);
             var scrapeSamples = new float[14332];
             float filtered = 0f;
             for (int i = 0; i < scrapeSamples.Length; i++)
@@ -53,7 +53,7 @@ namespace BarPromenade
                 clothSamples[i] = filtered * Mathf.Sin(Mathf.PI * i / clothSamples.Length) * .42f;
             }
             cloth = AudioClip.Create("Village folded cloth", clothSamples.Length, 1, sampleRate, false);
-            cloth.SetData(clothSamples, 0);
+            cloth.SetData(RecordedFoley.Read("Fold", frames: clothSamples.Length) ?? clothSamples, 0);
             var hingeSamples = new float[11025];
             float hingePhase = 0f;
             for (int i = 0; i < hingeSamples.Length; i++)
@@ -64,7 +64,7 @@ namespace BarPromenade
                 hingeSamples[i] = grain * Mathf.Sin(t * Mathf.PI) * (0.65f + .35f * Mathf.Sin(t * 41f));
             }
             hinge = AudioClip.Create("Village working hinge", hingeSamples.Length, 1, sampleRate, false);
-            hinge.SetData(hingeSamples, 0);
+            hinge.SetData(RecordedFoley.Read("Hinge", frames: hingeSamples.Length) ?? hingeSamples, 0);
             sources = new AudioSource[2];
             filters = new AudioLowPassFilter[2];
             for (int i = 0; i < sources.Length; i++)

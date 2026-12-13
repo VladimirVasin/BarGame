@@ -91,9 +91,9 @@ namespace BarPromenade
 
         internal static AudioClip CreateClackRuntimeClip()
         {
-            return CreateClip(
-                "Cableway Cabin Roller Crossing",
-                GenerateClackSamples());
+            float[] samples = GenerateClackSamples();
+            RecordedFoley.Blend(samples, "Roller", .63f);
+            return CreateClip("Cableway Cabin Roller Crossing", samples);
         }
 
         private static AudioClip CreateClip(string name, float[] samples)

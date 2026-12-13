@@ -486,21 +486,21 @@ namespace BarPromenade
             {
                 glassClinkClip = CreateClip(
                     "BarSoundscape_GlassClink",
-                    GenerateGlassClinkSamples());
+                    RecordedFoley.Read("BarClink") ?? GenerateGlassClinkSamples());
             }
 
             if (chairScrapeClip == null)
             {
                 chairScrapeClip = CreateClip(
                     "BarSoundscape_ChairScrape",
-                    GenerateChairScrapeSamples());
+                    RecordedFoley.Read("BarChair") ?? GenerateChairScrapeSamples());
             }
 
             if (bottleSetDownClip == null)
             {
                 bottleSetDownClip = CreateClip(
                     "BarSoundscape_BottleSetDown",
-                    GenerateBottleSetDownSamples());
+                    RecordedFoley.Read("BarBottle") ?? GenerateBottleSetDownSamples());
             }
 
             if (crowdReactionClip == null)

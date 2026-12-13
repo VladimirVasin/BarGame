@@ -50,9 +50,8 @@ namespace BarPromenade
     }
 
     /// <summary>
-    /// Asset-free, mono, quantized village audio. It follows the same runtime
-    /// synthesis contract as RetroSfx and the City causal source library: no
-    /// imported recordings, no copyrighted melody and no spoken line.
+    /// Mono village audio. Water and barks use recorded takes when available.
+    /// The wordless hum and mechanical sounds remain procedural.
     /// </summary>
     public static class AlpineVillageSoundSynthesis
     {
@@ -210,7 +209,16 @@ namespace BarPromenade
             AlpineVillageSoundKind kind,
             int variant)
         {
-            float[] samples = GenerateSamples(kind, variant);
+            string recording = kind switch
+            {
+                AlpineVillageSoundKind.BrookRiffle => "Brook",
+                AlpineVillageSoundKind.CascadeFall => "Cascade",
+                AlpineVillageSoundKind.DogBehindFence => "Dog",
+                _ => null
+            };
+            var definition = GetDefinition(kind);
+            float[] samples = RecordedFoley.Read(recording, variant, definition.VariantCount,
+                Mathf.RoundToInt(SampleRate * definition.Duration)) ?? GenerateSamples(kind, variant);
             AudioClip clip = AudioClip.Create(
                 "AlpineVillage_" + kind + "_" + variant,
                 samples.Length,

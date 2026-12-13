@@ -219,6 +219,7 @@ namespace BarPromenade
             var dsp = new RussianVocalizerDsp(voice, SampleRate);
             double peak = 0, energy = 0;
             int activeSamples = 0, cursor = 0;
+            Melody melody = default;
             for (int phoneIndex = 0; phoneIndex < plan.PhoneCount; phoneIndex++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -229,6 +230,10 @@ namespace BarPromenade
                 int length = plan.LengthAt(phoneIndex);
                 dsp.SetPhone(shape, phone.Sound, phone.Stressed);
                 bool pause = phone.Sound == RussianSpeechSound.Pause;
+                if (!pause && cursor >= melody.End) melody = new Melody(plan, phoneIndex);
+                bool onset = phoneIndex == 0 || plan.PhoneAt(phoneIndex - 1).Sound == RussianSpeechSound.Pause;
+                bool offset = phoneIndex == plan.PhoneCount - 1 || plan.PhoneAt(phoneIndex + 1).Sound == RussianSpeechSound.Pause;
+                double transition = Math.Min(.46, (.024 + .030 * (1 - style.Articulation)) * SampleRate / length);
                 for (int sample = 0; sample < length; sample++, cursor++)
                 {
                     if ((sample & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -237,33 +242,29 @@ namespace BarPromenade
                     if (sample % 44 == 0)
                     {
                         double f1 = shape.F1, f2 = shape.F2, f3 = shape.F3;
-                        double transition = Math.Min(.45, (.012 + .040 * (1 - style.Articulation)) * SampleRate / length);
-                        double amount = .22 + .30 * (1 - style.Articulation);
-                        if (progress < transition && previousShape.Voice > 0)
+                        // Voiceless consonants still shape the vowel on either side.
+                        // Meet at the same tract shape at the join.
+                        if (progress < transition && !onset)
                         {
-                            double blend = amount * (1 - progress / transition);
+                            double blend = .5 * Smooth(1 - progress / transition);
                             f1 = Lerp(f1, previousShape.F1, blend); f2 = Lerp(f2, previousShape.F2, blend); f3 = Lerp(f3, previousShape.F3, blend);
                         }
-                        if (progress > 1 - transition && nextShape.Voice > 0)
+                        if (progress > 1 - transition && !offset)
                         {
-                            double blend = amount * (progress - 1 + transition) / transition;
+                            double blend = .5 * Smooth((progress - 1 + transition) / transition);
                             f1 = Lerp(f1, nextShape.F1, blend); f2 = Lerp(f2, nextShape.F2, blend); f3 = Lerp(f3, nextShape.F3, blend);
                         }
                         if (shape.Vowel && phone.Soft)
                             f2 = Lerp(f2, 2250, .35 * style.Softness * Math.Max(0, 1 - progress * 2.5));
                         dsp.Tune(f1, f2, f3);
                     }
-                    double phrase = cursor / (double)Math.Max(1, plan.SampleCount - 1);
-                    double contour = 1 + style.Melody * (.12 * Math.Sin(Math.PI * 1.35 * phrase) - .14 * phrase);
-                    double stressPitch = phone.Stressed ? 1 + .025 + .13 * style.Stress : 1;
+                    double contour = pause ? 1 : melody.Pitch(cursor, progress, phone.Stressed);
                     double flutter = 1 + (.001 + .022 * style.Flutter) * Math.Sin(Tau * 4.7 * time)
                         + .008 * style.Flutter * Math.Sin(Tau * 11.3 * time);
-                    double attack = phoneIndex == 0 || plan.PhoneAt(phoneIndex - 1).Sound == RussianSpeechSound.Pause
-                        ? Math.Min(1, sample / (SampleRate * .008)) : 1;
-                    double release = phoneIndex == plan.PhoneCount - 1 || plan.PhoneAt(phoneIndex + 1).Sound == RussianSpeechSound.Pause
-                        ? Math.Min(1, (length - 1 - sample) / (SampleRate * .012)) : 1;
+                    double attack = onset ? Math.Min(1, sample / (SampleRate * .008)) : 1;
+                    double release = offset ? Math.Min(1, (length - 1 - sample) / (SampleRate * .012)) : 1;
                     double noiseEdge = Math.Min(1, sample / (SampleRate * .003)) * Math.Min(1, (length - 1 - sample) / (SampleRate * .004));
-                    double dcRemoved = dsp.Process(voice.FundamentalHz * stressPitch * contour * flutter,
+                    double dcRemoved = dsp.Process(voice.FundamentalHz * contour * flutter,
                         progress, time, attack, release, noiseEdge);
                     output[cursor] = (float)dcRemoved;
                     peak = Math.Max(peak, Math.Abs(dcRemoved));
@@ -281,6 +282,57 @@ namespace BarPromenade
             return output;
         }
 
+        // Each clause is scanned once. Anchor its turn to the last stressed vowel
+        // in the fitted timeline, so a final consonant or silence cannot hide it.
+        private readonly struct Melody
+        {
+            public readonly int End;
+            private readonly int start, turn;
+            private readonly double rate, turnRate, range, accent, finish, emphasis;
+
+            public Melody(RussianVocalizerPlan plan, int first)
+            {
+                int last = first, nucleus = first;
+                while (true)
+                {
+                    RussianSpeechPhone phone = plan.PhoneAt(last);
+                    if (phone.Stressed) nucleus = last;
+                    if (phone.Ending != RussianCadence.None || last + 1 == plan.PhoneCount) break;
+                    last++;
+                }
+                start = plan.StartAt(first);
+                End = plan.StartAt(last) + plan.LengthAt(last);
+                turn = plan.StartAt(nucleus);
+                rate = 1.0 / (End - start);
+                turnRate = 1.0 / plan.LengthAt(nucleus);
+                RussianVocalizerStyle style = plan.Voice.Style;
+                range = .38 + .62 * style.Melody;
+                accent = .025 + .115 * style.Stress;
+                RussianCadence ending = plan.PhoneAt(last).Ending;
+                emphasis = ending == RussianCadence.Exclamation ? .20 : 0;
+                finish = ending == RussianCadence.Question ? .43 :
+                    ending == RussianCadence.Continuation ? .14 :
+                    ending == RussianCadence.Exclamation ? -.20 : -.12;
+            }
+
+            public double Pitch(int sample, double progress, bool stressed)
+            {
+                double position = (sample - start) * rate;
+                double pitch = .055 + .26 * position * (1 - position) - .15 * position;
+                if (stressed) pitch += accent * 4 * progress * (1 - progress);
+                if (sample >= turn)
+                {
+                    double vowel = (sample - turn) * turnRate;
+                    pitch += finish * Smooth(Math.Min(1, vowel * 1.12));
+                    if (vowel < 1) pitch += emphasis * 4 * vowel * (1 - vowel);
+                    else if (finish > 0) pitch -= finish * Smooth(Math.Min(1, (vowel - 1) * .65));
+                }
+                return 1 + pitch * range;
+            }
+        }
+
+        private static double Smooth(double t) => t * t * (3 - 2 * t);
+
         private static bool IsVowel(RussianSpeechSound sound) =>
             (int)sound >= (int)RussianSpeechSound.A && (int)sound <= (int)RussianSpeechSound.E;
         private static Shape PhoneShape(in RussianSpeechPhone phone, in RussianVocalizerStyle style)
@@ -291,6 +343,15 @@ namespace BarPromenade
             reduced.F1 = Lerp(full.F1, reduced.F1, style.VowelReduction);
             reduced.F2 = Lerp(full.F2, reduced.F2, style.VowelReduction);
             reduced.F3 = Lerp(full.F3, reduced.F3, style.VowelReduction);
+            if (!phone.Stressed)
+            {
+                // Move unstressed vowels towards the neutral tract, retaining
+                // the full vowel for the profiles with a deliberately clear accent.
+                double central = .34 * style.VowelReduction;
+                reduced.F1 = Lerp(reduced.F1, 470, central);
+                reduced.F2 = Lerp(reduced.F2, 1500, central);
+                reduced.Voice *= 1 - .22 * style.VowelReduction;
+            }
             return reduced;
         }
 

@@ -731,9 +731,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 ### Streets, transport and sound
 
 - All speech/`E` uses shared head bubbles; bottom descriptions/choices/pages stay
-  silent. Russian spoken lines use whole-line procedural vocalization in their
-  existing speaker profiles and captured windows: tempo fits without pitch shifts,
-  text/faces follow voiced duration, and the remaining tail adapts. Preparation
+  silent. Russian speech links short prepositions and follows punctuation at
+  the last stress. Speaker profiles persist. Tempo fits captured windows without
+  shifting pitch. Text/faces follow audio and the remaining tail adapts. Preparation
   holds reveal; overdue/unready results cancel without replay. English retains
   `24` chars/s, `.13 s` writing clicks and the default `2.5 s` tail;
 - eleven RU/EN role labels: Foreman, Watchman, Fisherman, Ferryman, Chess player,
@@ -894,7 +894,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Right turns connect lane tangents with a checked 4.5 m arc. Buses wait
   outside a shared turn until the other bus clears it.
   Suspension, wheel/steering articulation, button travel, driver hands/look, the
-  door timeline, a synthesized engine loop and night-scaled head, tail and cabin
+  door timeline, a layered engine loop and night-scaled head, tail and cabin
   emission reset with the pool. Two shadowless Spots use the sedan's City
   dipped profile; two cabin Spots follow the fixture floor. All pool off.
   Distant driver poses sample at 10 Hz. At either fully open
@@ -999,8 +999,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Stairwell, Home and DoorTransition retain reverb/echo returns. Wet tails
   blend over `.25 s`, except DoorTransition's immediate blackout. Detail/world
   sends compensate dry boosts, preserving room energy;
-- deterministic mono22050Hz retro SFX: ground-step variants3 for hero/NPC,
-  latch/hinge; bounded category pools/cooldowns/voice caps/canonical mixer.
+- CC0 mono takes with synthesis fallback. Hero/NPC share three takes per surface.
+  One mixer, bounded pools and cooldowns.
   `RetroAudioService` marks native banks stale on audio config changes; lazy
   affected-bank regeneration validates samples/length, retries boundedly and
   never replays interrupted one-shots;
@@ -1109,7 +1109,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   east — with a timber footbridge over the mouth, full-width quay thresholds
   adopting both river promenades' north ends while short transverse rails
   visibly close only their non-walkable waterside lips, a coast pedestrian lane in the walker
-  graph, seacoast texture sheets, map landmarks and a synthesized surf
+  graph, seacoast texture sheets, map landmarks and a recorded surf
   ambience bed. Offshore, at the edge of visibility in the fog, stands
   the abandoned lighthouse island (`CityLighthouseIslandPlanner`): a
   fixed presentation-only rock mound with ruined fishermen's shacks, a

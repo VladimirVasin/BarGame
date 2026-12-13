@@ -215,7 +215,13 @@ namespace BarPromenade
 
         private static AudioClip CreateHornClip(bool bus)
         {
-            var samples = new float[Mathf.RoundToInt(SampleRate * CityHornTimeline.PressDuration)];
+            int frames = Mathf.RoundToInt(SampleRate * CityHornTimeline.PressDuration);
+            if (!bus)
+            {
+                float[] horn = RecordedFoley.Read("CarHorn", frames: frames, rate: SampleRate);
+                if (horn != null) return Clip("City Sedan Horn", horn);
+            }
+            var samples = new float[frames];
             float low = bus ? 264f : 406f;
             float high = bus ? 335f : 507f;
             for (int i = 0; i < samples.Length; i++)

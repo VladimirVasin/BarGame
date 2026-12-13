@@ -25,7 +25,7 @@ namespace BarPromenade
         {
             for (int i = 0; i < processVoices.Length; i++)
                 processClips[i] = CreateProcessContactClip(i, seed);
-            float[] fan = StairwellSoundscapeSynthesis.GenerateVentilationLoopSamples();
+            float[] fan = RecordedFoley.Ventilation();
             processClips[4] = AudioClip.Create("Cannery refrigeration", fan.Length, 1,
                 StairwellSoundscapeSynthesis.SampleRate, false);
             processClips[4].SetData(fan, 0);
@@ -170,6 +170,8 @@ namespace BarPromenade
                 }
                 samples[i] = Mathf.Clamp(signal * fade, -.85f, .85f);
             }
+            if (kind != 3)
+                RecordedFoley.Blend(samples, kind == 0 ? "Tin" : kind == 1 ? "Retort" : "Crate", .58f, rate);
             AudioClip clip = AudioClip.Create("Cannery physical contact " + kind, samples.Length, 1, rate, false);
             clip.SetData(samples, 0);
             return clip;

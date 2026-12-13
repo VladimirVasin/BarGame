@@ -186,6 +186,7 @@ namespace BarPromenade
             }
             for (int i = 0; i < overlap; i++) samples[i] = Mathf.Lerp(samples[count+i], samples[i], i / (float)overlap);
             System.Array.Resize(ref samples, count);
+            RecordedFoley.Blend(samples, "Leaves", .63f);
             var clip = AudioClip.Create("Wind through leaves", count, 1, rate, false);
             clip.SetData(samples, 0);
             return clip;

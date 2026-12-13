@@ -60,9 +60,8 @@ namespace BarPromenade
     }
 
     /// <summary>
-    /// Deterministic, asset-free mono clips for visible City mechanisms.
-    /// Every loop completes whole oscillator cycles and duplicates its first
-    /// endpoint; every transient fades to silence at both buffer edges.
+    /// Deterministic mono clips for visible City mechanisms. The runtime
+    /// selects a recorded take where available and retains procedural fallback.
     /// </summary>
     public static class CitySourceSoundSynthesis
     {
@@ -252,7 +251,18 @@ namespace BarPromenade
             CitySourceSoundId id,
             int variant = 0)
         {
-            float[] samples = GenerateSamples(id, variant);
+            string recording = id switch
+            {
+                CitySourceSoundId.ParkFountainLoop => "Fountain",
+                CitySourceSoundId.WaterworksDrip => "Drip",
+                CitySourceSoundId.IndustrialMetalStress => "MetalStrain",
+                CitySourceSoundId.DryingYardClothLoop => "Laundry",
+                CitySourceSoundId.DryingYardCarpetStrike => "CarpetBeating",
+                _ => null
+            };
+            var definition = GetDefinition(id);
+            float[] samples = RecordedFoley.Read(recording, variant, definition.VariantCount,
+                Mathf.RoundToInt(SampleRate * definition.Duration)) ?? GenerateSamples(id, variant);
             AudioClip clip = AudioClip.Create(
                 "CitySource_" + id + "_" + variant,
                 samples.Length,

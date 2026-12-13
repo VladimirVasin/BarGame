@@ -21,7 +21,7 @@ namespace BarPromenade
             voice.transform.position = equipment.position;
             source = voice.AddComponent<AudioSource>(); source.loop = true; source.playOnAwake = false;
             CityWorkAudio.Configure(source,true,1400f,32f,false); source.volume = .13f; source.pitch = .7f;
-            float[] samples = StairwellSoundscapeSynthesis.GenerateVentilationLoopSamples();
+            float[] samples = RecordedFoley.Ventilation();
             clip = AudioClip.Create("Warehouse ventilation",samples.Length,1,StairwellSoundscapeSynthesis.SampleRate,false);
             clip.SetData(samples,0); source.clip = clip;
             SetPower(powerFactor);

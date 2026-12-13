@@ -813,8 +813,7 @@ namespace BarPromenade
             {
                 showerWaterClip = CreateClip(
                     "HomeSoundscape_ShowerWater",
-                    HomeSoundscapeSynthesis
-                        .GenerateShowerWaterLoopSamples());
+                    RecordedFoley.Read("Shower") ?? HomeSoundscapeSynthesis.GenerateShowerWaterLoopSamples());
             }
 
             refrigeratorSource.clip = refrigeratorClip;
@@ -848,10 +847,15 @@ namespace BarPromenade
             HomeSoundscapeCueKind kind,
             string clipName)
         {
-            return CreateClip(
-                clipName,
-                HomeSoundscapeSynthesis
-                    .GenerateCueSamples(kind));
+            string recording = kind switch
+            {
+                HomeSoundscapeCueKind.SoftWood => "HomeWood",
+                HomeSoundscapeCueKind.RadiatorTick => "HomeTick",
+                HomeSoundscapeCueKind.BathroomDetail => "HomeDrop",
+                _ => null
+            };
+            return CreateClip(clipName, RecordedFoley.Read(recording) ??
+                HomeSoundscapeSynthesis.GenerateCueSamples(kind));
         }
 
         private static AudioClip CreateClip(

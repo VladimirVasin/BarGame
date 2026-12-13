@@ -71,9 +71,12 @@ namespace BarPromenade
             yield return new CompositionStep("seacoast_port_clip", .65f);
             sound.clips[2] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.IndustrialWeighbridgeMechanismLoop, 2);
             yield return new CompositionStep("seacoast_port_clip", .65f);
-            sound.clips[3] = CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.DryingYardCarpetStrike, 1);
+            float[] landing = RecordedFoley.Read("Cargo") ??
+                CitySourceSoundSynthesis.GenerateSamples(CitySourceSoundId.DryingYardCarpetStrike, 1);
+            sound.clips[3] = AudioClip.Create("Cargo landing", landing.Length, 1, CitySourceSoundSynthesis.SampleRate, false);
+            sound.clips[3].SetData(landing, 0);
             yield return new CompositionStep("seacoast_port_clip", .65f);
-            float[] fanSamples = StairwellSoundscapeSynthesis.GenerateVentilationLoopSamples();
+            float[] fanSamples = RecordedFoley.Ventilation();
             sound.clips[4] = AudioClip.Create("Port cold-store ventilation", fanSamples.Length, 1,
                 StairwellSoundscapeSynthesis.SampleRate, false);
             sound.clips[4].SetData(fanSamples, 0);

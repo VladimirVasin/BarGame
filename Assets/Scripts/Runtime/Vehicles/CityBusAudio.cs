@@ -512,6 +512,7 @@ namespace BarPromenade
                     0.92f);
             }
 
+            RecordedFoley.Blend(samples, "BusDiesel", .48f);
             exteriorEngineClip = CreateClip(
                 ExteriorEngineClipName,
                 samples,
@@ -545,6 +546,7 @@ namespace BarPromenade
                     0.86f);
             }
 
+            RecordedFoley.Blend(samples, "BusCabin", .48f);
             interiorEngineClip = CreateClip(
                 InteriorEngineClipName,
                 samples,
@@ -620,6 +622,8 @@ namespace BarPromenade
                     0.78f);
             }
 
+            // The catch lands after the valve stroke, at the original terminal time.
+            RecordedFoley.Blend(samples, opening ? "BusOpen" : "BusClose", .34f, DoorSampleRate);
             return CreateClip(
                 opening ? DoorOpeningClipName : DoorClosingClipName,
                 samples,

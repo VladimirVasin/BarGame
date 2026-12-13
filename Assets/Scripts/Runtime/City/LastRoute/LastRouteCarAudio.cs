@@ -376,16 +376,23 @@ namespace BarPromenade
 
         internal static AudioClip CreateLoopClip(LastRouteCarLoopKind kind)
         {
-            return CreateClip(
-                "LastRouteCar_" + kind,
-                GenerateLoop(kind));
+            float[] samples = GenerateLoop(kind);
+            if (kind == LastRouteCarLoopKind.Engine) RecordedFoley.Blend(samples, "CarEngine", .47f);
+            if (kind == LastRouteCarLoopKind.Tyres) RecordedFoley.Blend(samples, "CarTyres", .62f);
+            return CreateClip("LastRouteCar_" + kind, samples);
         }
 
         internal static AudioClip CreateCueClip(LastRouteCarCueKind kind)
         {
-            return CreateClip(
-                "LastRouteCar_" + kind,
-                GenerateCue(kind));
+            string recording = kind switch
+            {
+                LastRouteCarCueKind.DoorLatch => "CarLatch",
+                LastRouteCarCueKind.GloveboxLatch => "CarGlovebox",
+                LastRouteCarCueKind.Starter => "CarStarter",
+                LastRouteCarCueKind.Shutdown => "CarShutdown",
+                _ => null
+            };
+            return CreateClip("LastRouteCar_" + kind, RecordedFoley.Read(recording) ?? GenerateCue(kind));
         }
 
         private static float EngineLoop(

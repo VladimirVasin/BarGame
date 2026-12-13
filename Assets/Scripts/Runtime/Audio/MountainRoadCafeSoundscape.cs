@@ -67,6 +67,8 @@ namespace BarPromenade
             int seed)
         {
             float[] samples = GenerateSamples(kind, seed);
+            if (kind == MountainRoadCafeSoundKind.CoffeeBoiler)
+                RecordedFoley.Blend(samples, "Boiler", .56f);
             AudioClip clip = AudioClip.Create(
                 "MountainRoadCafe_" + kind,
                 samples.Length,

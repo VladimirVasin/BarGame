@@ -245,7 +245,7 @@ namespace BarPromenade
             source.transform.SetParent(World.Root, false);
             source.transform.localPosition = new Vector3(-1.6f, 2.1f, 4.10f);
             ventilation = source.AddComponent<AudioSource>();
-            float[] samples = StairwellSoundscapeSynthesis.GenerateVentilationLoopSamples();
+            float[] samples = RecordedFoley.Ventilation();
             ventilationClip = AudioClip.Create("Pawnshop Ventilation", samples.Length, 1,
                 StairwellSoundscapeSynthesis.SampleRate, false);
             ventilationClip.hideFlags = HideFlags.DontSave;
