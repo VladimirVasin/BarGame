@@ -41,6 +41,7 @@ namespace BarPromenade
             "MountainRoad/Cafe/Textures/MountainRoadCafeGlassDetail";
 
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
+        private static readonly int PaneDetailId = Shader.PropertyToID("_PaneDetail");
         private static readonly int BaseMapTransformId =
             Shader.PropertyToID("_BaseMap_ST");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -168,6 +169,11 @@ namespace BarPromenade
                     $"'{binding.Sheet}'.");
             }
 
+            if (kind == MountainRoadCafeSurfaceKind.GlassDetail)
+            {
+                ApplyGlass(binding.Renderer, binding.Role is "glass" or "door_glass");
+                return;
+            }
             Apply(binding.Renderer, kind);
         }
 
@@ -300,13 +306,14 @@ namespace BarPromenade
             renderer.SetPropertyBlock(properties);
         }
 
-        private static void ApplyGlass(Renderer renderer)
+        private static void ApplyGlass(Renderer renderer, bool pane = false)
         {
             renderer.sharedMaterial = HomeBalconyResources.GlassMaterial;
             var properties = new MaterialPropertyBlock();
             renderer.GetPropertyBlock(properties);
             Texture2D texture = GetGlass();
             properties.SetTexture(BaseMapId, texture);
+            properties.SetFloat(PaneDetailId, pane ? 1f : 0f);
             properties.SetVector(
                 BaseMapTransformId,
                 new Vector4(1f, 1f, 0f, 0f));

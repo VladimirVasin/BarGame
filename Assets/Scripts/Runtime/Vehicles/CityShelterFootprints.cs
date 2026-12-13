@@ -39,6 +39,16 @@ namespace BarPromenade
         private int nextMark;
         private float pending;
         private bool tracking;
+        private bool entry;
+
+        internal static CityShelterFootprints CreateEntry()
+        {
+            var host = new GameObject("Entrance wet footprints");
+            var field = host.AddComponent<CityShelterFootprints>();
+            field.ink = new MaterialPropertyBlock();
+            field.entry = true;
+            return field;
+        }
 
         internal static void Create(CityGameRoot city, Func<Vector3, bool> districtReady)
         {
@@ -56,12 +66,13 @@ namespace BarPromenade
 
         internal void Advance(float elapsed)
         {
-            if (!city || !city.IsInitialized || city.IsDormant || elapsed <= 0f) return;
+            if (elapsed <= 0f || !entry && (!city || !city.IsInitialized || city.IsDormant)) return;
             pending += elapsed;
             if (pending < .12f) return;
             float dt = pending;
             pending = 0f;
             AdvanceMarks(dt);
+            if (entry) return;
             var hero = city.Player.GameObject.transform.position;
             nearby.Clear();
             foreach (var stop in stops)
@@ -166,7 +177,7 @@ namespace BarPromenade
             return print;
         }
 
-        private void Stamp(Vector3 point, Vector3 normal, Vector3 facing, bool left, float water)
+        internal void Stamp(Vector3 point, Vector3 normal, Vector3 facing, bool left, float water)
         {
             ref Mark mark = ref marks[nextMark];
             nextMark = (nextMark + 1) % Capacity;

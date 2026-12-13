@@ -354,7 +354,18 @@ def industrial_prototype(variant: int, *, inspection_bay: bool = False) -> Proto
     # A distinct emitter on the fixture underside remains visible from ground
     # level. Its top seats 2 mm inside the housing; its front edge stays inset.
     lens = box((lamp_x, lamp_y + .053, lamp_z - .069), (.46, .13, .012))
-    frame, glass = window_geometry(slots)
+    if variant in (2, 6, 7):
+        # Folded parapet at the flat roof only. Clear the flue and fans.
+        roof_z = body_top + {2: .40, 6: .30, 7: .38}[variant]
+        metal.append(trim_box((0., hd - .124, roof_z + .059),
+                              (width - .09, .17, .18), .016))
+        for x in (-hw + .132, hw - .132):
+            metal.append(trim_box((x, -.130, roof_z + .032),
+                                  (.15, depth - .39, .12), .013))
+    for x in (-hw + .14, hw - .14):
+        for z in (1.04, body_top - .83):
+            metal.append(trim_box((x, hd - .013, z), (.127, .15, .075), .009))
+    frame, glass = window_geometry(slots, profiled=True)
     role_geometry = {"FacadePrimary": merge(primary), "FacadeSecondary": merge(secondary),
                      "Plinth": plinth, "Roof": roof, "Metal": merge(metal),
                      "WindowFrame": frame, "WindowGlass": glass}

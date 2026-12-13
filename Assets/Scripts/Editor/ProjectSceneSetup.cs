@@ -114,7 +114,25 @@ namespace BarPromenade.Editor
                 "Build/Windows/BarPromenade.exe", "Windows");
         }
 
-        public static void BuildMacOS()
+        // Capture timings only in the requested measurement player. Leave
+        // ordinary builds and the checkout on their original settings.
+        public static void BuildMacOSPerformance()
+        {
+            bool previous = PlayerSettings.enableFrameTimingStats;
+            try
+            {
+                PlayerSettings.enableFrameTimingStats = true;
+                BuildMacOSPlayer(true);
+            }
+            finally
+            {
+                PlayerSettings.enableFrameTimingStats = previous;
+            }
+        }
+
+        public static void BuildMacOS() => BuildMacOSPlayer(false);
+
+        private static void BuildMacOSPlayer(bool performance)
         {
             if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone) !=
                 ScriptingImplementation.Mono2x)
@@ -133,7 +151,8 @@ namespace BarPromenade.Editor
             {
                 EditorUserBuildSettings.SetPlatformSettings(platform, setting, "x64arm64");
                 BuildPlayer(BuildTarget.StandaloneOSX,
-                    "Build/macOS/BarPromenade.app", "macOS");
+                    performance ? "Build/Performance/BarPromenade.app" : "Build/macOS/BarPromenade.app",
+                    "macOS", performance);
             }
             finally
             {
@@ -141,7 +160,7 @@ namespace BarPromenade.Editor
             }
         }
 
-        private static void BuildPlayer(BuildTarget target, string location, string platform)
+        private static void BuildPlayer(BuildTarget target, string location, string platform, bool performance = false)
         {
             PrepareAnimationDependencies();
             EnsureMountainRoadScene();
@@ -165,6 +184,7 @@ namespace BarPromenade.Editor
                 target = target,
                 options = BuildOptions.None
             };
+            if (performance) options.extraScriptingDefines = new[] { "BP_GRAPHICS_BENCH" };
             BuildReport report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded)
             {

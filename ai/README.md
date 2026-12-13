@@ -1,11 +1,12 @@
 # AI memory index
 
-[`AI.md`](../AI.md) owns source order. See overview, systems and relevant details.
-[`tools/docs-budget.json`](../tools/docs-budget.json) defines types and budgets;
+[`AI.md`](../AI.md) owns source order.
+[`tools/docs-budget.json`](../tools/docs-budget.json) defines budgets;
 `python tools/check-docs.py` checks them and this table.
 
 | File | Type | Budget | Purpose |
 | --- | --- | --- | --- |
+| `graphics-tasks.md` | note | 13000 | Graphics queue |
 | `windows-build-optimization-plan.md` | note | 16000 | Desktop build/cache/package workflow |
 | `player-collision-audit.md` | note | 24000 | Player mesh/collision contracts |
 | `prompt-templates.md` | entry | 6000 | Canonical FAST-default, FEATURE, RELEASE, PLAN, BUGFIX, and REFACTOR workflows |
@@ -37,7 +38,7 @@
 | `work-log.md` | ledger | 563000 | Implementation ledger, one entry per date |
 | `tutorial-scenario.md` | state | 5000 | Vertical-slice walkthrough; covers three of the nine gameplay roots |
 | `release-notes.md` | ledger | 211000 | Player-visible milestone notes, one entry per date |
-| `archive/` | — | — | Retired logs and explicitly superseded document snapshots, retained verbatim. Not budgeted and not checked |
+| `archive/` | — | — | Retired snapshots, outside budget checks |
 
 ## Status terms
 

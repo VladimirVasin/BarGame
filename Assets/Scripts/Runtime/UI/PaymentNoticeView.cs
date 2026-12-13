@@ -65,7 +65,7 @@ namespace BarPromenade
             if (paidStyle == null)
             {
                 paidStyle = RetroUiTheme.CreateLabelStyle(9, TextAnchor.MiddleLeft, RetroUiTheme.AccentPale, true);
-                balanceStyle = RetroUiTheme.CreateLabelStyle(8, TextAnchor.MiddleLeft, RetroUiTheme.Text, true);
+                balanceStyle = RetroUiTheme.CreateLabelStyle(9, TextAnchor.MiddleLeft, RetroUiTheme.Text, false);
             }
             GUI.depth = -71;
             RetroUiCanvas canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
@@ -74,8 +74,8 @@ namespace BarPromenade
             {
                 Rect panel = ResolvePanelRect();
                 RetroUiTheme.DrawPanel(panel, RetroUiTheme.Panel, RetroUiTheme.BorderMuted, false, 0f, 1f);
-                GUI.Label(new Rect(panel.x + 6f, panel.y + 3f, panel.width - 12f, 13f), PaidText, paidStyle);
-                GUI.Label(new Rect(panel.x + 6f, panel.y + 18f, panel.width - 12f, 12f), BalanceText, balanceStyle);
+                GUI.Label(new Rect(panel.x + 8f, panel.y + 4f, panel.width - 16f, 13f), PaidText, paidStyle);
+                GUI.Label(new Rect(panel.x + 8f, panel.y + 18f, panel.width - 16f, 13f), BalanceText, balanceStyle);
             }
             finally { RetroUiTheme.EndCanvas(previous); }
         }

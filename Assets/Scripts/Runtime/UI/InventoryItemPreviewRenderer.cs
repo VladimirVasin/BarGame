@@ -167,13 +167,13 @@ namespace BarPromenade
 
             BuildPreviewLight(
                 "Inventory 3D Preview Key Light",
-                new Vector3(-1.25f, 1.45f, -1.35f),
-                new Color(1f, 0.88f, 0.70f),
+                new Vector3(-1.32f, 1.52f, -1.28f),
+                new Color(1f, .92f, .81f),
                 2.6f);
             BuildPreviewLight(
                 "Inventory 3D Preview Fill Light",
-                new Vector3(1.25f, 0.55f, -0.60f),
-                new Color(0.48f, 0.72f, 0.74f),
+                new Vector3(1.34f, .73f, -.26f),
+                new Color(.63f, .77f, .79f),
                 1.15f);
             SetLayerRecursively(previewStage, PreviewLayer);
             previewStage.gameObject.SetActive(false);

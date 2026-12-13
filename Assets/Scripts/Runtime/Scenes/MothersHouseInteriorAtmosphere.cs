@@ -511,7 +511,8 @@ namespace BarPromenade
             ColorAdjustments color =
                 RuntimeProfile.Add<ColorAdjustments>(true);
             color.postExposure.Override(0.15f);
-            color.contrast.Override(0f);
+            color.contrast.Override(-2f);
+            bloom.clamp.Override(4.9f);
             color.saturation.Override(-2f);
             color.colorFilter.Override(
                 new Color(1f, 0.98f, 0.93f, 1f));

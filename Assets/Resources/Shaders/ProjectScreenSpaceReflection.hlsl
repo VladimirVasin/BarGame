@@ -27,7 +27,10 @@ half4 GetScreenSpaceReflection(float2 uv, float3 world, float roughness)
         half4 sample = ProjectNativeGetScreenSpaceReflection(uv, world, roughness);
         // RGB is straight native radiance. Only confidence blends the BRDF's
         // environment; multiplying RGB here would darken it a second time.
-        sample.a *= weight;
+        // Blend back to the registered cube before a screen-edge sample
+        // disappears. The confidence query below uses this same envelope.
+        float2 edge = min(uv, 1.0 - uv);
+        sample.a *= weight * smoothstep(.002, .045, min(edge.x, edge.y));
         return sample;
     }
 #endif

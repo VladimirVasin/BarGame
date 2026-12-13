@@ -141,6 +141,10 @@ void ApplyCitySidewalk(float2 metres, float4 edges, float footprint, half wetnes
     float2 jointDistance = (.5 - abs(frac(cell) - .5)) * float2(.75, .50);
     float seam = PavingJoint(min(jointDistance.x, jointDistance.y), .005, aa);
     float cast = GroundHash(floor(cell));
+    float corner = max(jointDistance.x, jointDistance.y);
+    float spall = saturate((cast - .61) * 5) * (1 - smoothstep(.014, .038 + aa, corner))
+        * (1 - smoothstep(.01, .05, footprint));
+    seam = max(seam, spall * .75);
     float tone = lerp(.87, 1.12, cast);
     float polish = lerp(.88, 1.12, cast);
     if (edges.z < -.5)
@@ -199,7 +203,10 @@ void ApplyGroundAsphalt(float2 plane, half upward, float4 road, float roadFootpr
         float side = abs(road.x) / max(0.1, road.z);
         float grit = smoothstep(0.72, 1.0,
             side + (GroundNoise(plane * 2.1) - 0.5) * 0.11);
-        float wheels = 1.0 - smoothstep(0.08, 0.27, abs(side - 0.47));
+        float track = abs(abs(abs(road.x) - road.z * .5) - .74);
+        float wheels = (1.0 - smoothstep(.074, .245 + roadFootprint, track))
+            * (1.0 - smoothstep(.10, .42, roadFootprint));
+        smoothness += wheels * (.024h + .069h * saturate(_GroundWetness));
         float span = 14.0;
         float block = floor((road.y + road.w * span) / span);
         float selector = GroundHash(float2(block, floor(road.w * 83.0)));

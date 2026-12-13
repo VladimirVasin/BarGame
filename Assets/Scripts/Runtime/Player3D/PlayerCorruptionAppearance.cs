@@ -82,6 +82,22 @@ namespace BarPromenade
                 bool bare = originalBare != null && properties.GetTexture(BaseMapId) == originalBare;
                 bool clothingAtlas = binding.PaletteMaterialName == "MAT_JacketAtlas" ||
                     binding.PaletteMaterialName == "MAT_JeansAtlas";
+                // Opt only this hero's surfaces into the rain film, leaving
+                // palette, expression UV, street soil and wardrobe maps intact.
+                float finish = binding.PaletteMaterialName switch
+                {
+                    "MAT_Hair" => -13f,
+                    "MAT_FaceAtlas" => -14f,
+                    "MAT_Skin" or "MAT_SkinShadow" => -15f,
+                    _ when binding.MeshName.StartsWith("CLO_Boot", StringComparison.Ordinal) => -12f,
+                    _ when clothingAtlas || binding.Role == "clothing" => -11f,
+                    _ => 0f
+                };
+                if (finish != 0f)
+                {
+                    properties.SetFloat("_DetailNormalMapScale", finish);
+                    renderer.SetPropertyBlock(properties);
+                }
                 if (clothingAtlas && originalClothing == null)
                     originalClothing = renderer.sharedMaterial != null ? renderer.sharedMaterial.mainTexture as Texture2D : null;
                 surfaces.Add(new Surface

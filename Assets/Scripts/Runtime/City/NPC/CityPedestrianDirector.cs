@@ -414,6 +414,9 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.Pedestrians);
+#endif
             if (!AutomaticUpdatesSuspended) Advance(Time.deltaTime);
         }
 

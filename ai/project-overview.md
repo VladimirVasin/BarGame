@@ -2,15 +2,15 @@
 
 ## Baseline
 
-- Windows x64/macOS Universal; runtime-composed city/road/village/interiors.
+- Windows x64/macOS Universal (Metal Split Jobs). Runtime-built city/road/village/interiors.
   [World](current-world.md).
 - Unity `6000.7.0f1` LTS, URP `17.7.0`, Input System `6.7.0`, Navigation `2.0.17`:
   `ProjectSettings/ProjectVersion.txt`, `Packages/manifest.json`.
   Editor Play reloads domain+scene (`m_EnterPlayModeOptions=0`).
 - 16:9/native/SMAA/GTAO/savedFX/no4:3;City/balcony Soft,bar/church Neutral.
-  GPU occlusion; Stairwell SCGI.
+  GPU occlusion. Stairwell SCGI. HeroRain.
   4096px local shadow cap; City/Home/bar UV0+1;house air/bar WC mirror.
-  City/Ridge soil grows trees. Home shares wind, shoes disturb leaves. RoadRGB/pistol/fountain pilots.
+  City/Ridge trees, Home wind, shoe/leaf contacts. RoadRGB/pistol/fountain pilots.
 - Scenes in `ProjectSettings/EditorBuildSettings.asset`:
 
 | Index | Scene | Role |

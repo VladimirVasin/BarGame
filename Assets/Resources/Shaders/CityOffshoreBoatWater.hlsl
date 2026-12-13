@@ -22,7 +22,8 @@ half3 OffshoreBoatWater(float3 positionWS, half3 normalWS, float3 viewDir,
     float cone = smoothstep(0.980, 0.996, alignment);
     float reach = 1 - smoothstep(beam.w * 0.72, beam.w, lengthToLamp);
     float3 halfway = normalize(-fromLamp / max(lengthToLamp, 0.01) + viewDir);
-    float glimmer = 0.24 + 0.76 * pow(saturate(dot(normalWS, halfway)), 10);
+    float glimmer = .17 + .83 * pow(saturate(dot(normalWS, halfway)), 14);
+    glimmer *= .88 + .22 * saturate(1 - abs(dot(normalWS, viewDir)));
     result += half3(0.46h, 0.30h, 0.12h) * cone * reach * glimmer *
         (0.55 + 0.45 * breakup) * lamp.w * 0.34;
     // Already hazed presentation light, like the visible cone overhead. It has

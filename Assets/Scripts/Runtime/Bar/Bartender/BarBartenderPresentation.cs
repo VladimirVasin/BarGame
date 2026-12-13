@@ -20,6 +20,7 @@ namespace BarPromenade
         public const float CounterHandSupportClearance = 0.002f;
         internal const float MaximumClavicleReachDegrees = 15f;
         private const float ClavicleReachThresholdMeters = 0.002f;
+        internal BarCounterFilm CounterFilm { get; set; }
         private BarBartenderAssetRegistry registry;
         private NpcHandPose handPose;
         private Transform[] chainShoulders;
@@ -701,6 +702,8 @@ namespace BarPromenade
             {
                 Bounds stroke = registry.WipeStrokeWorldBounds;
                 Bounds cloth = registry.TowelWipeWorldBounds;
+                if (CounterFilm && IsTowelWipeReady && registry.TowelWipeContactError <= .003f)
+                    CounterFilm.Wipe(cloth);
                 Vector3 axis = transform.right;
                 Vector3 absoluteAxis = new Vector3(Mathf.Abs(axis.x), Mathf.Abs(axis.y), Mathf.Abs(axis.z));
                 float halfTravel = Mathf.Max(.001f,

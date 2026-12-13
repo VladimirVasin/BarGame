@@ -19,8 +19,8 @@ namespace BarPromenade
         public const float MaximumFacadeRange = 1.75f;
         private const float BuildingRefreshSeconds = .35f;
         private const float BaseIntensity = 7f;
-        private const float FacadeIntensity = .2f;
-        private const float FacadeSourceOffset = .45f;
+        private const float FacadeIntensity = .32f;
+        private const float FacadeSourceOffset = .53f;
         private const float SourceInset = .2f;
 
         private readonly struct Source

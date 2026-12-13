@@ -166,6 +166,7 @@ namespace BarPromenade
             volume.profile = runtimeProfile;
             runtimeProfile.Add<Tonemapping>(true).mode.Override(TonemappingMode.Neutral);
             var grade = runtimeProfile.Add<ColorAdjustments>(true);
+            WorldTonalGrade.Configure(runtimeProfile, 1.04f, 1.07f, .90f);
             grade.saturation.Override(-12f); grade.contrast.Override(6f);
             var bloom = runtimeProfile.Add<Bloom>(true);
             bloom.threshold.Override(1.2f); bloom.intensity.Override(.16f); bloom.scatter.Override(.45f);

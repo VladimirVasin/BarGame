@@ -47,10 +47,10 @@ namespace BarPromenade
         [Header("Motion")]
         [SerializeField, Min(0f)] private float yawSmoothTime = 0.2f;
         [SerializeField, Min(0f)] private float pitchSmoothTime = 0.18f;
-        [SerializeField, Min(0f)] private float focusSmoothTime = 0.18f;
+        [SerializeField, Min(0f)] private float focusSmoothTime = .155f;
         [SerializeField, Min(0f)] private float maximumFocusLag = 0.45f;
         [SerializeField, Min(0f)] private float teleportSnapDistance = 1.75f;
-        [SerializeField, Min(0f)] private float distanceRecoverySmoothTime = 0.32f;
+        [SerializeField, Min(0f)] private float distanceRecoverySmoothTime = .39f;
         [SerializeField, Min(0f)] private float aimTransitionDuration = 0.25f;
         [SerializeField, Range(-40f, 0f)] private float minimumOrbitPitch = -20f;
         [SerializeField, Range(0f, 75f)] private float maximumOrbitPitch = 55f;
@@ -65,7 +65,7 @@ namespace BarPromenade
         [SerializeField, Range(0f, 1f)] private float cinematicMotionAmount = 1f;
         [SerializeField, Min(0f)] private float cinematicBlendTime = 0.3f;
         [SerializeField, Min(0.1f)] private float fullMovementSpeed = 5.2f;
-        [SerializeField, Min(0f)] private float movementSpeedSmoothTime = 0.18f;
+        [SerializeField, Min(0f)] private float movementSpeedSmoothTime = .215f;
         [SerializeField, Min(0f)] private float walkCyclesPerSecond = 1.65f;
         [SerializeField, Min(0f)] private float idleVerticalAmplitude = 0.004f;
         [SerializeField, Min(0f)] private float idleLateralAmplitude = 0.002f;

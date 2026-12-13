@@ -393,7 +393,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DFaceAtlasPresenter.cs",
-            "hash": "BCB859D8EE212E75402D14FC1EA9D00EED94FD86EA6F8C388A963AD5A3B46ED6",
+            "hash": "63E80FFCB924668CB99541F2EF5C36A8567AA2D4D4FEFF0C2ADDCC0D488A18A1",
             "raw": true
         },
         {
@@ -513,7 +513,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerCorruptionAppearance.cs",
-            "hash": "734888BB051D372A653F04A227D394C12E175B5DDD716A7395B9EEAD404CB002",
+            "hash": "AAE8D9576864C9844BCEF0F641C153C94CB572A7F5AE5CE2CCC81390C95B0206",
             "raw": true
         },
         {

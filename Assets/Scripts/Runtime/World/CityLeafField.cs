@@ -159,6 +159,9 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.Leaves);
+#endif
             if (patches == null || GameTimeScaleRuntime.IsPaused || Time.deltaTime <= 0f) return;
             if (!observer || !observer.isActiveAndEnabled) observer = Camera.main;
             if (!observer) return;
@@ -392,13 +395,13 @@ namespace BarPromenade
                 float flutter = Mathf.Sin(leaf.Phase);
                 Vector3 cross = Vector3.Cross(Vector3.up, gust);
                 Vector3 drift = gust * (patch.Site.Habitat == CityLeafHabitat.Fence ? 4.1f : 2.7f) +
-                    cross * (.85f * flutter);
+                    cross * ((.98f - .45f * wet) * flutter);
                 float damping = 1f - Mathf.Exp(-dt * 1.6f);
                 leaf.Velocity.x = Mathf.Lerp(leaf.Velocity.x, drift.x, damping);
                 leaf.Velocity.z = Mathf.Lerp(leaf.Velocity.z, drift.z, damping);
                 leaf.Velocity.y = Mathf.Max(-(.78f + wet * .65f + leaf.Mass * .35f),
                     leaf.Velocity.y - (2.8f + 1.4f * flutter) * dt);
-                leaf.Roll = Mathf.MoveTowards(leaf.Roll, 67f * flutter, dt * 195f);
+                leaf.Roll = Mathf.MoveTowards(leaf.Roll, (67f - 23f * wet) * flutter, dt * 195f);
                 leaf.Yaw += dt * (37f + 69f * Mathf.Cos(leaf.Phase * .63f));
             }
             else

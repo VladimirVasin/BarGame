@@ -25,7 +25,7 @@ namespace BarPromenade
         public const float PreviewWidthFraction = 0.42f;
         public const float MinimumPreviewScale = 0.55f;
         public const float MaximumPreviewScale = 5.5f;
-        public const float InspectionAperture = 8f;
+        public const float InspectionAperture = 9f;
         public const float InspectionFocalLength = 35f;
         // Bit 4 belongs to the seated toilet episode. This pair lights only
         // the borrowed inspection model, without lifting the surrounding world.

@@ -1,5 +1,44 @@
 #ifndef BAR_HERO_STREET_SOIL_INCLUDED
 #define BAR_HERO_STREET_SOIL_INCLUDED
+float4 _HeroRainFilm;
+
+// Negative normal detail scales are reserved by the actor property blocks.
+// Face highlights remain light-dependent and follow the authored expressions.
+void ApplyCharacterFinish(float2 uv, half3 normal, inout SurfaceData surface)
+{
+    half tag = -_DetailNormalMapScale;
+    [branch] if (tag < 10.5h || tag > 16.5h) return;
+    half facingUp = smoothstep(-.38h, .87h, normal.y);
+    half under = 1 - smoothstep(-.68h, -.08h, normal.y);
+    if (tag >= 13.5h)
+    {
+        half water = tag > 15.5h ? 0 : _HeroRainFilm.y;
+        half cheek = .065h * facingUp + .13h * water;
+        if (tag < 14.5h)
+        {
+            // The open-eye patches match the 64 px face painter. The blink
+            // tiles use the ordinary skin response and cannot retain a glint.
+            float2 face = (uv - _BaseMap_ST.zw) / max(_BaseMap_ST.xy, .001);
+            float2 eye = float2(face.x, 1 - face.y) * 64 - (face.x < .5 ? float2(21,28) : float2(43,29));
+            cheek += .21h * (1 - smoothstep(.64, 1.16, length(eye / float2(5.2,2.25))));
+        }
+        surface.albedo *= 1.0h - .11h * under - .035h * water;
+        surface.smoothness = min(.63h, surface.smoothness + cheek);
+        surface.occlusion *= 1.0h - .18h * under;
+        return;
+    }
+    half wet = tag < 11.5h ? _HeroRainFilm.x : tag < 12.5h ? _HeroRainFilm.z : _HeroRainFilm.y;
+    [branch] if (wet <= .001h) return;
+    half film = wet * lerp(.48h, 1.0h, facingUp);
+    if (tag < 11.5h)
+    {
+        float weave = sin(uv.y * 426 + sin(uv.x * 63) * .9);
+        film *= 1 - .072h * weave * (1 - smoothstep(.001, .008, fwidth(uv.y)));
+    }
+    surface.albedo *= 1.0h - (tag < 11.5h ? .32h : .19h) * film;
+    surface.smoothness = lerp(surface.smoothness, tag < 11.5h ? .39h : tag < 12.5h ? .59h : .51h, film);
+}
+
 // Hero property blocks use the dormant detail slots of ordinary Lit. A negative
 // scale opts in, outside the 0..2 material slider, preserving the URP SRP layout.
 void ApplyStreetContact(float2 p, float2 scale, float centreY, float side, float coverage, float vein, float silt,

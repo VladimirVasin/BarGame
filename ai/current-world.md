@@ -612,18 +612,18 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   scene and lightning Directionals count separately. City streets and the Home balcony share Exp2 `.030`, a radial 96 m cutoff and a 16–56 m Gaussian band. Night dims sky, haze,
   ambient and directional fill, leaving pools of light and their wet reflections visible.
   Home overlooks shoring, ruins and debris. Three flats share the last and jacket lining. Bed mirror sees bridge.
-  Saturation `-24` day→`-30` night follows
-  clock; authored grade/Home interior unchanged. The
+  City/balcony saturation -24→-30 follows
+  clock. Rain softens contrast. The
   Windows player retains the runtime-only Exp2 shader variant;
 
 ### Weather, sky and presentation
 
-- City/Home wet fast and dry slowly to drizzle by game time. New Game resets
-  the film. MPBs keep pigment/relief. The soft-rim puddle sheet uses local
-  City reflections. Near rain gives material splashes, water rings,
-  glass beads and eave drips. Downpipes throw water along their own axes;
-  shallow pools ripple toward open grates. Bus beads follow the wiper mask.
-  Home runs contacts only in the balcony shot.
+- City/Home film wets fast and dries to drizzle by game time. MPBs preserve
+  pigment/relief. Soft puddles reflect local City. Rain gives material hits,
+  rings, tyre spray, beads, wiper gaps, eave drips and lingering runoff into
+  grates. Home contacts only on balcony. HeroRain carries wet hair, clothes,
+  boots and sole prints into the stairwell, shop and bar. Checkpoints restore
+  water. New Game clears it. BarCounterFilm follows vessel and towel contact.
 - Gameplay ambient follows surface direction outdoors and indoors. Pause can select the flat fill.
 - 16:9;4:3 unsupported.SMAA High/on:3passes after native/intoxication;
   crop/UI last;previews/probes off.Flags:`SceneLightingPresentation` (4 owners).
@@ -2741,11 +2741,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 ## Deferred
 
 - Infinite streaming world and floating origin.
-- Weather beyond the implemented deterministic
-  clear/light-rain/heavy-rain/thunderstorm schedule with its rain field, rain
-  bed, lightning flashes, thunder, wet street film and puddles:
-  weather-driven ambient lighting, grading, other wind-driven debris and
-  volumetric light shafts.
+- Weather beyond the clear/light/heavy/storm cycle, weather-driven ambient
+  intensity and loose debris beyond cloth and leaves.
 - Driving, parking/overtaking, skating, fares, destination selection and live
   traffic map remain deferred. City buses carry ambient riders and the hero.
 - Multiple bespoke bar interiors.

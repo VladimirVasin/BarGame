@@ -59,6 +59,7 @@ Shader "Bar Promenade/City Building Window Slots"
 
             float _CityWindowFixtureFactor;
             float _CityBuildingWindowStates[64];
+            float4 _CityWind;
             #define CITY_WINDOW_SLOT_DIVISOR 256.0
 
             struct Attributes
@@ -78,6 +79,7 @@ Shader "Bar Promenade/City Building Window Slots"
                 half fogFactor : TEXCOORD2;
                 float2 paneUv : TEXCOORD3;
                 nointerpolation float encodedState : TEXCOORD4;
+                nointerpolation float draft : TEXCOORD5;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -107,6 +109,9 @@ Shader "Bar Promenade/City Building Window Slots"
                 output.fogFactor = ComputeFogFactor(
                     positionInputs.positionCS.z);
                 output.paneUv = input.paneUv;
+                // Door slot is immediately followed by its own kitchen pane.
+                output.draft = _OpenBalconyPane > 0 && slot == (int)_OpenBalconyPane ?
+                    _CityWind.z * sin(_CityWind.w * 3.2 + slot) : 0;
                 output.encodedState = _BalconyLeafState >= 0 ? _BalconyLeafState : _CityBuildingWindowStates[slot];
                 return output;
             }
@@ -139,7 +144,18 @@ Shader "Bar Promenade/City Building Window Slots"
                     _BaseMap,
                     sampler_BaseMap,
                     atlasUv).rgb;
-                glass *= panePattern;
+                half2 edge = min(input.paneUv, 1.0h - input.paneUv);
+                half bevel = 1.0h - smoothstep(.046h, .132h, min(edge.x, edge.y));
+                half film = saturate(.14h * variant + .45h * bevel);
+                // Parallax is confined to a second layer behind the fixed sash.
+                float3 eye = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                float3 across = cross(float3(0,1,0), input.normalWS);
+                float2 room = input.paneUv + float2(dot(eye, across), eye.y) * (.06 + .027 * variant);
+                room.x += input.draft * .052 * (1 - saturate(input.paneUv.y));
+                half drape = 1.0h - smoothstep(.06h, .23h + .055h * variant,
+                    (variant & 1) == 0 ? room.x : 1.0 - room.x);
+                half recess = 1.0h - .21h * bevel - .19h * drape;
+                glass *= panePattern * recess * lerp(1.0h, 1.09h, film);
                 // The atlas contains painted sash and curtain shadows, but
                 // the whole authored glass pane is luminous. Actual separate
                 // frame geometry stays dark and still occludes the room light.
@@ -168,11 +184,11 @@ Shader "Bar Promenade/City Building Window Slots"
                 surface.albedo = glass;
                 surface.specular = half3(0.28h, 0.28h, 0.28h);
                 surface.metallic = 0.05h;
-                surface.smoothness = 0.62h;
+                surface.smoothness = .69h - .23h * film;
                 surface.normalTS = half3(0.0h, 0.0h, 1.0h);
                 surface.emission = family == 0
                     ? half3(0.0h, 0.0h, 0.0h)
-                    : litColor * paneEmission * variantFactor *
+                    : litColor * paneEmission * variantFactor * recess *
                       (fixture * _EmissionStrength);
                 surface.occlusion = 1.0h;
                 surface.alpha = 1.0h;

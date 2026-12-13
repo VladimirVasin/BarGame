@@ -27,13 +27,14 @@ namespace BarPromenade
         {
             if (initialized) throw new InvalidOperationException("City metal appearance is already initialized.");
             if (root == null) throw new ArgumentNullException(nameof(root));
+            var materials = new List<Material>(8);
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
-                Material[] materials = renderer.sharedMaterials;
-                for (int slot = 0; slot < materials.Length; slot++)
+                renderer.GetSharedMaterials(materials);
+                for (int slot = 0; slot < materials.Count; slot++)
                 {
                     Material material = materials[slot];
-                    int index = CitySurfaceLibrary.PropertyIndex(renderer, materials.Length, slot, properties);
+                    int index = CitySurfaceLibrary.PropertyIndex(renderer, materials.Count, slot, properties);
                     if (!TryGetResponse(renderer, material, properties, index, out Vector2 response)) continue;
                     if (entries.Count >= MaximumMetalReceivers)
                         throw new InvalidOperationException("City metal receivers exceed their bounded budget.");
@@ -83,11 +84,11 @@ namespace BarPromenade
         {
             response = default;
             if (renderer == null) return false;
-            if (TryGetCafeResponse(renderer.name, out response))
+            string name = renderer.name;
+            if (TryGetCafeResponse(name, out response))
                 return material != null && material.shader != null &&
                     (CitySurfaceLibrary.SupportsOpaque(material) || material.shader.name == MountainRoadSurfaceLibrary.ShaderName);
             if (!CitySurfaceLibrary.SupportsOpaque(material)) return false;
-            string name = renderer.name;
             // Authored surface-role suffixes, shared by the building, misc, port and cannery catalogs.
             bool bare = name.EndsWith("__SteelLight", StringComparison.Ordinal) ||
                 name.EndsWith("__Chrome", StringComparison.Ordinal) || name.EndsWith("__Stainless", StringComparison.Ordinal);
@@ -118,8 +119,9 @@ namespace BarPromenade
                 Texture texture = scratch.GetTexture(BaseMapId) ?? material.GetTexture(BaseMapId);
                 if (texture != null)
                 {
-                    painted = texture.name.IndexOf("PaintedMetal", StringComparison.Ordinal) >= 0;
-                    bare = texture.name.IndexOf("Stainless", StringComparison.Ordinal) >= 0;
+                    string textureName = texture.name;
+                    painted = textureName.IndexOf("PaintedMetal", StringComparison.Ordinal) >= 0;
+                    bare = textureName.IndexOf("Stainless", StringComparison.Ordinal) >= 0;
                 }
             }
             if (!bare && !painted) return false;

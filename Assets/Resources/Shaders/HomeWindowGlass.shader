@@ -4,6 +4,8 @@ Shader "Bar Promenade/Home Window Glass"
     {
         _BaseColor("Glass Tint", Color) =
             (0.34, 0.48, 0.56, 0.20)
+        [NoScaleOffset] _BaseMap("Pane Detail (A)", 2D) = "white" {}
+        [HideInInspector] _PaneDetail("Authored Pane", Float) = 0
     }
 
     SubShader
@@ -35,8 +37,11 @@ Shader "Bar Promenade/Home Window Glass"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            TEXTURE2D(_BaseMap);
+            SAMPLER(sampler_BaseMap);
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half _PaneDetail;
             CBUFFER_END
 
             struct Attributes
@@ -96,6 +101,15 @@ Shader "Bar Promenade/Home Window Glass"
                 half3 color =
                     _BaseColor.rgb *
                     lerp(0.82h, 1.18h, edgeHighlight);
+                // The cafe sheet encodes the wiped centre at 48/255 and
+                // deposits in alpha. Keep the people behind the glass visible.
+                [branch] if (_PaneDetail > 0.5h)
+                {
+                    half coating = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
+                    half deposit = saturate((coating - 48.0h / 255.0h) * 2.6h);
+                    grime = deposit * 3.2h;
+                    color *= 1.0h + deposit * (0.11h + 0.07h * edgeHighlight);
+                }
                 color = MixFog(color, input.fogFactor);
                 half alpha =
                     saturate(

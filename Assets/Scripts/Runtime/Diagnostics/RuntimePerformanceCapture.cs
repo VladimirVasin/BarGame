@@ -191,6 +191,9 @@ namespace BarPromenade
                 footCalls = reflectionCalls = 0;
                 SnapshotCounterBaselines();
                 report.secondaryMotionAtStart = CaptureSecondaryMotion();
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+                GraphicCosts.Begin();
+#endif
                 if (frameTimingEnabled) FrameTimingManager.CaptureFrameTimings();
                 return;
             }
@@ -540,6 +543,9 @@ namespace BarPromenade
             if (samples != null)
             {
                 report.measuredSeconds = Time.realtimeSinceStartupAsDouble - captureStarted;
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+                GraphicCosts.Report(options.Label);
+#endif
                 report.frameIntervalMs = samples.Summarize(PerformanceCaptureSamples.FrameInterval);
                 report.mainThreadMs = samples.Summarize(PerformanceCaptureSamples.MainThread);
                 report.renderThreadMs = samples.Summarize(PerformanceCaptureSamples.RenderThread);

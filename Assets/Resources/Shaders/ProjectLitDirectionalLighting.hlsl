@@ -32,6 +32,9 @@ URP_LIGHT_ACCUM4 ProjectLitFragmentPBR(InputData inputData, SurfaceData surfaceD
     bool isSpecularSetup, bool useSpecularHighlights, bool useAlphaPremultiply, bool useClearCoat,
     bool receiveShadows, bool isSurfaceTypeTransparent, bool useEnvironmentReflections)
 {
+#if defined(BAR_HERO_STREET_SOIL_INCLUDED)
+    ApplyCharacterFinish(projectLitSurfaceUv, inputData.normalWS, surfaceData);
+#endif
     directionalMetalAmount = clamp(_ClearCoatMask, 0, .3h) * _WarehouseCleanEffects.y;
 #if defined(_NORMALMAP)
     // Character hair uses a negative mask and UV-V follows the large locks.

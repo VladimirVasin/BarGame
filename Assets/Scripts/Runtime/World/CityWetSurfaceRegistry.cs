@@ -216,6 +216,9 @@ namespace BarPromenade
         internal static bool TryReadRegistration(Renderer source, int materialIndex,
             out CityWetSurfaceKind kind, out Color dryTint)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.WetLookup);
+#endif
             kind = default;
             dryTint = Color.white;
             if (source == null) return false;
@@ -240,6 +243,9 @@ namespace BarPromenade
 
         internal static void Unregister(Renderer renderer)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.WetRemove);
+#endif
             for (int index = Entries.Count - 1; index >= 0; index--)
                 if (Entries[index].Renderer == null || Entries[index].Renderer == renderer)
                     Entries.RemoveAt(index);
@@ -251,6 +257,9 @@ namespace BarPromenade
             Color? authoredDryTint,
             int materialIndex)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.WetRegistration);
+#endif
             if (renderer == null)
             {
                 return;

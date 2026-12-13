@@ -1,5 +1,5 @@
 #ifndef BAR_PROMENADE_CITY_WIND_SURFACE_INCLUDED
-#define BARPROMENADE_CITY_WIND_SURFACE_INCLUDED
+#define BAR_PROMENADE_CITY_WIND_SURFACE_INCLUDED
 
 #include "CityWindField.hlsl"
 
@@ -15,20 +15,22 @@ float3 CityWindSurfaceOffset(float3 position, float3 root, float3 lateral, float
         // The mesh carries the surveyed lateral vector with its pinned-end envelope.
         float2 axis = lateral.xz / max(length(lateral.xz), 1e-5);
         float force = dot(wind.xy, axis);
-        force += .12 * sin(wind.w * 3.8 + cable.y);
+        force += .095 * sin(wind.w * 3.8 + cable.y) + .025 * sin(wind.w * 6.1 - cable.y);
         float load = 1.75 * wind.z * force;
         return lateral * (load / sqrt(1 + load * load));
     }
 
     float3 city = CityWindCoordinates(root);
     float phase = CityWindPhase(city.xz);
+    float2 branch = position.xz - root.xz;
     bool shrub = _CityWindGeometry > 2.5;
     float reference = shrub ? .90 : 5.5;
     float height = max(0, position.y - root.y - (shrub ? .08 : 1.45));
     float lever = saturate(height / reference);
     float2 crosswind = float2(-wind.y, wind.x);
     float2 force = wind.xy +
-        crosswind * (.23 * sin(wind.w * 2.3 + phase * 1.3));
+        crosswind * (.19 * sin(wind.w * 2.3 + phase * 1.3)
+            + .04 * lever * sin(wind.w * 3.7 + phase + dot(branch, float2(1.3,.86))));
     float travel = shrub ? .18 : .72;
     force *= travel * wind.z * 1.48;
     force *= min(1, travel / max(.001, length(force)));

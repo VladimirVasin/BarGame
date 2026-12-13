@@ -115,8 +115,23 @@ Shader "Bar Promenade/Bar Drink Glass"
                 half3 color = _BaseColor.rgb * surface *
                     lerp(0.72h, 1.42h, edge) *
                     lerp(0.94h, 1.04h, facet);
+                // Drop positions follow the vessel UV, including a tilted glass.
+                float2 cell = input.uv * float2(38, 29);
+                float3 noise = frac(floor(cell.xyx) * float3(.1031, .1030, .0973));
+                noise += dot(noise, noise.yzx + 33.33);
+                float3 randomCell = frac((noise.xxy + noise.yxx) * noise.zyx);
+                float2 q = frac(cell) - .18 - .64 * randomCell.xy;
+                q.y *= lerp(.68, 1., randomCell.x);
+                float radius = lerp(.038, .122, randomCell.y * randomCell.y);
+                float pixel = max(.008, length(fwidth(cell)) * .5);
+                half cap = smoothstep(.72h, .99h, abs(input.normalWS.y));
+                half drop = (1 - smoothstep(radius - pixel, radius + pixel, length(q))) *
+                    smoothstep(.52, .91, randomCell.z) * (1 - smoothstep(.065, .23, pixel)) * (1 - cap);
+                half rim = cap * (.12h + .65h * edge);
+                half glint = drop * smoothstep(-radius, radius, q.y - q.x);
+                color += half3(.89h,.83h,.71h) * (rim * .26h + glint * .31h - drop * .045h);
                 color = MixFog(color, input.fogFactor);
-                half alpha = saturate(_BaseColor.a + edge * 0.20h);
+                half alpha = saturate(_BaseColor.a * (1 - .45h * cap) + edge * .18h + rim * .11h + drop * .08h);
                 return half4(color, alpha);
             }
             ENDHLSL

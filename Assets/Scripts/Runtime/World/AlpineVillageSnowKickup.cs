@@ -135,8 +135,15 @@ namespace BarPromenade
                     continue;
                 }
 
-                velocities[index] += Vector3.down * (3.4f * Time.deltaTime);
-                mote.position += velocities[index] * Time.deltaTime;
+                float dt = Time.deltaTime;
+                velocities[index] += Vector3.down * ((activeLifeSeconds == LifeSeconds ? 5.8f : 3.4f) * dt);
+                Vector3 next = mote.position + velocities[index] * dt;
+                if (next.y < transform.position.y)
+                {
+                    next.y = transform.position.y;
+                    velocities[index] = Vector3.zero;
+                }
+                mote.position = next;
                 // Shrinking rather than fading: the shared snow material is
                 // opaque, and a per-instance alpha would need a material of
                 // its own for five cubes that live a third of a second.

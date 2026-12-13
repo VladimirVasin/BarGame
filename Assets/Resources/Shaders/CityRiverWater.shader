@@ -680,6 +680,11 @@ Shader "Bar Promenade/City River Water"
                 {
                     absorption = max(absorption, 0.20 * swashCoverage);
                 }
+                // Preserve the shallow bed at the stone edge, then build
+                // density progressively in the river and more steeply offshore.
+                if (_ParkBasin < .5)
+                    absorption = lerp(absorption, smoothstep(0, 1, absorption),
+                        _ShoreSwashParams.w > .5 ? .32 : .54);
                 half3 body = lerp(
                     _BaseColor.rgb,
                     _DeepColor.rgb,
@@ -888,6 +893,9 @@ Shader "Bar Promenade/City River Water"
                 float2 foamUV = (input.positionWS.xz - downstream * time *
                                  0.72 * foamFlowing) /
                                 max(0.05, _FoamTiling);
+                float shallows = 1 - smoothstep(.0, .57, waterDepth);
+                float eddy = sin(dot(input.positionWS.xz, downstream) * 4.7 - time * 2.3);
+                foamUV += float2(-downstream.y, downstream.x) * (.083 * shallows * foamFlowing * eddy);
                 half foamMask = SAMPLE_TEXTURE2D(
                     _FoamMap, sampler_FoamMap, foamUV).r;
                 if (_ShoreSwashParams.w > 0.5)
@@ -902,7 +910,8 @@ Shader "Bar Promenade/City River Water"
                     foamEdge *
                     (foamMask * 1.5h + 0.25h) *
                     (0.85h + 0.35h * _RainIntensity) * _EdgeFoamStrength);
-                foam = floor(foam * steps) / steps;
+                half bandedFoam = floor(foam * steps) / steps;
+                foam = lerp(bandedFoam, foam, smoothstep(9., 24., surfaceEyeDepth) * .75h);
                 half foamTone = lerp(1.0h, 0.55h, _NightFactor) * CitySkyFill();
                 color = lerp(
                     color,

@@ -15,6 +15,7 @@ namespace BarPromenade
         private (bool Left, bool Right, bool Lantern) shelter;
         private (float Wetness, bool HasWeather, double LastMinutes) wetness;
         private HomeUrineResidue.CheckpointSnapshot deposits;
+        private UnityEngine.Vector4 heroRain;
         private double coldExposure;
         private CityResidentTransitSession.Snapshot residentTransit;
         private (CityPedestrianInsultWalk Walk, int Salt, bool Salted) streetSpeech;
@@ -32,6 +33,7 @@ namespace BarPromenade
             stove = LodgeStoveSessionState.CaptureCheckpoint(),
             shelter = LodgeShelterSessionState.CaptureCheckpoint(),
             wetness = CityWetSurfaceRegistry.CaptureCheckpoint(),
+            heroRain = HeroRain.State,
             deposits = HomeUrineResidue.CaptureCheckpoint(),
             coldExposure = AlpineColdExposure.CaptureCheckpoint(),
             residentTransit = CityResidentTransitSession.CaptureCheckpoint(),
@@ -49,6 +51,7 @@ namespace BarPromenade
             LodgeStoveSessionState.RestoreCheckpoint(stove);
             LodgeShelterSessionState.RestoreCheckpoint(shelter);
             CityWetSurfaceRegistry.RestoreCheckpoint(wetness);
+            HeroRain.Set(heroRain);
             HomeUrineResidue.RestoreCheckpoint(deposits);
             AlpineColdExposure.RestoreCheckpoint(coldExposure);
             CityResidentTransitSession.RestoreCheckpoint(residentTransit);

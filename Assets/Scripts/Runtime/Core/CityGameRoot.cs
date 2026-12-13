@@ -668,6 +668,7 @@ namespace BarPromenade
                     (World.Cafe != null && World.Cafe.ContainsInterior(camera.transform.position)),
                 new CityEternalRainShaper(),
                 Night.FogField);
+            Player.Motor.BindStreetRain(Rain);
             Player.GameObject.GetComponent<PlayerCoordinatesHud>().BindWeather(Weather);
             rainSoundObject.AddComponent<CityWeatherSoundscape>().Initialize(Rain, RainSound, Weather, Layout.Seed);
             GameLogPhases.Report("city", "soundscape_and_weather", stepTimer);

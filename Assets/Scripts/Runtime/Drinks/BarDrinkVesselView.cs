@@ -508,8 +508,35 @@ namespace BarPromenade
             }
         }
 
+        internal BarCounterFilm CounterFilm { get; set; }
+        private bool seated;
+        private float seatTime;
+
+        private void LateUpdate()
+        {
+            if (!CounterFilm || !initialized || !glassRenderer) return;
+            Bounds shell = glassRenderer.bounds;
+            Vector3 contact = transform.position;
+            // Service plan anchors the base 15 mm above the slab. Mesh.bounds
+            // may include a handle or an enlarged selection hull.
+            contact.y -= .015f;
+            if (Mathf.Abs(contact.y - CounterFilm.Height) > .021f ||
+                Vector3.Dot(OpeningDirection, Vector3.up) < .985f)
+            {
+                seatTime = 0;
+                seated = false;
+                return;
+            }
+            if (seated || FillProgress < .05f) return;
+            seatTime += Time.deltaTime;
+            if (seatTime >= .16f)
+                seated = CounterFilm.Deposit(contact, Mathf.Min(shell.extents.x, shell.extents.z) * .81f);
+        }
+
         private void OnDisable()
         {
+            seated = false;
+            seatTime = 0;
             ResetExact();
         }
     }

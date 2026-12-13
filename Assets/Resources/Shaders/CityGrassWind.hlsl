@@ -15,7 +15,8 @@ int _CityGrassContactCount;
 float3 CityGrassTravel(float3 root, float height, float4 wind, bool previous)
 {
     float3 city = CityWindCoordinates(root);
-    float ripple = .90 + .10 * sin(wind.w * 4.1 + dot(city.xz, float2(1.3, .93)));
+    float tuft = sin(dot(city.xz, float2(.78,1.17)));
+    float ripple = .84 + .06 * tuft + .10 * sin(wind.w * 4.1 + dot(city.xz, float2(1.3, .93)));
     float flex = lerp(.68, .41, saturate(height)) * 1.62;
     float2 travel = wind.xy * (height * flex * wind.z * ripple);
     float pressure = 0;

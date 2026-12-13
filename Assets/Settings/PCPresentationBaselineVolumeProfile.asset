@@ -248,13 +248,13 @@ MonoBehaviour:
     m_Value: 3
   m_Intensity:
     m_OverrideState: 1
-    m_Value: 0.4
+    m_Value: 0.46
   m_Radius:
     m_OverrideState: 1
-    m_Value: 0.3
+    m_Value: 0.26
   m_DirectLightingStrength:
     m_OverrideState: 1
-    m_Value: 0.25
+    m_Value: 0.22
   m_FalloffDistance:
     m_OverrideState: 1
     m_Value: 100

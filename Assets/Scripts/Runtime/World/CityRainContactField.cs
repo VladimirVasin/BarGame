@@ -16,7 +16,7 @@ namespace BarPromenade
         private const int MaximumGrassContacts = 12;
         internal const float DetailRadius = 12f;
         private const int MaximumSpawnsPerFrame = 8;
-        private const int MaximumQuads = 3 * MaximumDrops + RunoffQuadBudget;
+        private const int MaximumQuads = 3 * MaximumDrops + RunoffQuadBudget + SprayQuadBudget;
         private const float MaximumViewDistance = 26f;
         private static readonly int WaterHitsId = Shader.PropertyToID("_CityRainWaterHits");
         private static readonly int WaterCountId = Shader.PropertyToID("_CityRainWaterHitCount");
@@ -97,6 +97,9 @@ namespace BarPromenade
 
         private void PrepareSurfaces()
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.RainSurfaces);
+#endif
             if (dirty) RebuildGeometry();
             for (int i = 0; i < bankGeometry.Length; i++)
                 surfaces.BindBank(i, bankGeometry[i], bankRevisions[i], bankSectors[i]);
@@ -202,6 +205,9 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.Rain);
+#endif
             if (rain == null || !rain.isActiveAndEnabled || rain.RainRenderer == null ||
                 !rain.RainRenderer.enabled || rain.FollowTarget == null || view == null ||
                 !view.isActiveAndEnabled || rain.Intensity <= .005f)
@@ -266,7 +272,7 @@ namespace BarPromenade
             }
             if (nextDrip <= 0f)
             {
-                nextDrip = Mathf.Lerp(1.9f, .26f, intensity) * Mathf.Lerp(.7f, 1.3f, Unit());
+                nextDrip = Mathf.Lerp(1.75f, .21f, Mathf.Max(intensity, deliveredRain)) * Mathf.Lerp(.7f, 1.3f, Unit());
                 SpawnDrip(intensity);
             }
         }
@@ -439,6 +445,7 @@ namespace BarPromenade
                 DrawHit(drop, point, age / Lifetime(drop.Hit.Kind), eye, fade);
             }
             DrawRunoff(eye);
+            DrawTyreSpray(eye);
 
             if (quads == 0) return;
             const MeshUpdateFlags flags = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
@@ -477,7 +484,7 @@ namespace BarPromenade
             }
             if (kind == CityRainSurfaceKind.Glass)
             {
-                float run = Mathf.InverseLerp(.45f, .9f, rain.Intensity);
+                float run = Mathf.InverseLerp(.29f, .89f, rain.Intensity) * (.62f + .38f * drop.Variation);
                 float length = .012f + run * age * .033f;
                 point += down * (run * age * age * .085f);
                 if ((point - drop.Hit.Renderer.bounds.ClosestPoint(point)).sqrMagnitude < .00022f)
@@ -495,7 +502,8 @@ namespace BarPromenade
 
             Color32 tint = kind == CityRainSurfaceKind.Metal ? MetalTint : kind == CityRainSurfaceKind.Timber
                 ? TimberTint : kind == CityRainSurfaceKind.Leaves ? LeafTint : StoneTint;
-            float reach = kind == CityRainSurfaceKind.Metal ? .073f : kind == CityRainSurfaceKind.Leaves ? .038f : .054f;
+            float reach = kind == CityRainSurfaceKind.Metal ? .081f : kind == CityRainSurfaceKind.Leaves ? .038f : .054f;
+            if (kind == CityRainSurfaceKind.Leaves) point += down * (.026f * age * age);
             int count = kind == CityRainSurfaceKind.Leaves || kind == CityRainSurfaceKind.Timber ? 2 : 3;
             for (int i = 0; i < count; i++)
             {

@@ -325,6 +325,7 @@ namespace BarPromenade
             bloom.threshold.Override(.9f); bloom.intensity.Override(.24f); bloom.scatter.Override(.45f);
             bloom.highQualityFiltering.Override(false);
             ColorAdjustments grade = RuntimeProfile.Add<ColorAdjustments>(true);
+            Rendering.WorldTonalGrade.Configure(RuntimeProfile, .98f, .97f, .85f);
             grade.postExposure.Override(.28f); grade.contrast.Override(-3f); grade.saturation.Override(-3f);
             grade.colorFilter.Override(new Color(1f, .985f, .96f));
             Vignette vignette = RuntimeProfile.Add<Vignette>(true);

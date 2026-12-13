@@ -250,6 +250,8 @@ namespace BarPromenade
         {
             renderer.GetPropertyBlock(properties);
             properties.SetTexture("_BaseMap", texture); properties.SetTexture("_MainTex", texture);
+            if (renderer == separateFaceRenderer || renderer == blinkSurface)
+                properties.SetFloat("_DetailNormalMapScale", -16f);
             if (tile.HasValue)
                 properties.SetVector(BaseMapTransform, tile.Value);
             renderer.SetPropertyBlock(properties); properties.Clear();

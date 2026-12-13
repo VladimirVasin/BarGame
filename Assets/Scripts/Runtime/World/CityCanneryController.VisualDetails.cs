@@ -168,7 +168,10 @@ namespace BarPromenade
                     Quaternion.AngleAxis(75*unlocked,Vector3.forward)*lockRest[i]);
             RetortPressureFactor=Production.Stage==CityCanneryProductionStage.Heat?Ease(seconds/5):
                 Production.Stage==CityCanneryProductionStage.Cool?1-Ease(seconds/2):0;
-            pressureNeedle.rotation=Plan.Rotation*Quaternion.AngleAxis(-115*RetortPressureFactor,Vector3.right)*pressureRest;
+            // Sub-degree gauge response only while pressure builds or vents.
+            // The authoritative reading and both stops remain unchanged.
+            float pulse = 3.2f * RetortPressureFactor * (1f - RetortPressureFactor) * Mathf.Sin(seconds * 13f);
+            pressureNeedle.rotation=Plan.Rotation*Quaternion.AngleAxis(-115*RetortPressureFactor + pulse,Vector3.right)*pressureRest;
             float conveyor=(Production.Stage<CityCanneryProductionStage.LoadRetort?0:Production.Stage==CityCanneryProductionStage.LoadRetort?Mathf.Min(seconds,10):10)*310;
             conveyor+=(Production.Stage<CityCanneryProductionStage.Pack?0:isPacking?Mathf.Min(seconds,8):8)*310;
             conveyor+=(float)((Snapshot.Batch*Cycle.ProductionLotCount+Production.LotIndex)*18d*310d%360d);

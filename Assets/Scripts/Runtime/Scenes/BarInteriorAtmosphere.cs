@@ -198,7 +198,8 @@ namespace BarPromenade
             Bloom bloom = runtimeProfile.Add<Bloom>(true);
             bloom.intensity.Override(0.22f);
             bloom.threshold.Override(1.05f);
-            bloom.scatter.Override(0.56f);
+            bloom.scatter.Override(.49f);
+            bloom.clamp.Override(6.2f);
 
             // The Home lesson again: negative exposure over heavy
             // contrast crushed the hall floor to black. The grade now

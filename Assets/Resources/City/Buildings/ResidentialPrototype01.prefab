@@ -794,7 +794,7 @@ MonoBehaviour:
     metersPerTile: 0
     renderer: {fileID: 466187404374314802}
   localBounds:
-    m_Center: {x: -0.0149998665, y: 6.699999, z: -0.014999151}
+    m_Center: {x: -0.0149998665, y: 6.699999, z: -0.014998913}
     m_Extent: {x: 5.816, y: 6.7, z: 5.816}
   roofAttachmentBounds:
     m_Center: {x: 0, y: 12.799999, z: -0.5999999}
@@ -1239,7 +1239,7 @@ MonoBehaviour:
   depth: 11.602
   height: 13.4
   unitFactor: 1
-  sourceTriangleCount: 2298
+  sourceTriangleCount: 2526
   sourceGeneratorVersion: 4.3.0
   designId: city_buildings_coastal_v4
-  buildSignature: 2ad30a4ea426d65e80b10be2c3dc9e68c3b83a86295392d0f27b189e7f49eebd
+  buildSignature: 4a8a10b86eaa0089f9fd81054b28fda42e8ea7f22d4eb496a6ba9e0d8a62b76b

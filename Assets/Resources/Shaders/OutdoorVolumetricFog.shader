@@ -55,7 +55,11 @@ Shader "Hidden/BarPromenade/Outdoor Volumetric Fog"
                 float nearFade = smoothstep(clearRadius, fullRadius, min(along, distance(world, observer)));
                 float farFade = 1 - smoothstep(farLimit * .63, farLimit, along);
                 float heightFade = 1 - smoothstep(10, 34, world.y - observer.y);
-                float density = lerp(.10, 1.1, OutdoorFogDensity(world));
+                // Retain the full distant veil, opening a little separation between
+                // the nearest facades and the next row. No change to the clear radius.
+                float middle = smoothstep(fullRadius, fullRadius + 5, along) *
+                    (1 - smoothstep(fullRadius + 5, fullRadius + 16, along));
+                float density = lerp(.10, 1.1, OutdoorFogDensity(world)) * (1 - .18 * middle);
                 opticalDepth += segment * density * nearFade * farFade * heightFade;
             }
             return opticalDepth * .023 * surfaceWeight * _OutdoorFogObserver.w;

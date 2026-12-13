@@ -306,6 +306,7 @@ namespace BarPromenade
             runtimeProfile = RuntimeSceneSetup
                 .CreateCityNoirRuntimeProfile();
             runtimeProfile.name = "Runtime Mountain Road Grade";
+            Rendering.WorldTonalGrade.Configure(runtimeProfile, 1.08f, 1.06f, .91f);
             if (runtimeProfile.TryGet(out ColorAdjustments color))
             {
                 color.postExposure.Override(0.38f);

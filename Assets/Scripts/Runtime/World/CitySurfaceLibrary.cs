@@ -106,6 +106,7 @@ namespace BarPromenade
             if (root == null) throw new ArgumentNullException(nameof(root));
             _ = Manifest;
             int bound = 0, processed = 0;
+            var slots = new List<Material>(8);
             foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
                 if (incremental && ++processed % 128 == 0)
@@ -113,7 +114,7 @@ namespace BarPromenade
                 if (renderer is not MeshRenderer || renderer.GetComponentInParent<Animator>(true) != null ||
                     renderer.GetComponentInParent<VillageResidentPresentation>(true) != null ||
                     renderer.GetComponentInParent<PlayerMotor>(true) != null) continue;
-                bound += ApplyRenderer(renderer);
+                bound += ApplyRenderer(renderer, slots);
                 if (bound > MaximumSceneBindings) throw new InvalidOperationException("City surface binding budget exceeded.");
             }
             completed?.Invoke(bound);
@@ -122,11 +123,17 @@ namespace BarPromenade
         internal static int ApplyRenderer(Renderer renderer)
         {
             if (renderer == null) return 0;
+            using var pooled = UnityEngine.Pool.ListPool<Material>.Get(out var slots);
+            return ApplyRenderer(renderer, slots);
+        }
+
+        private static int ApplyRenderer(Renderer renderer, List<Material> slots)
+        {
             _ = Manifest;
             int bound = 0;
-            Material[] slots = renderer.sharedMaterials;
+            renderer.GetSharedMaterials(slots);
             bool changedMaterials = false;
-            for (int slot = 0; slot < slots.Length; slot++)
+            for (int slot = 0; slot < slots.Count; slot++)
             {
                 Material original = slots[slot];
                 if (!CanBind(original, out bool ground, out bool foliage)) continue;
@@ -138,7 +145,7 @@ namespace BarPromenade
                 if (!TryResolve(texture, out CitySurfaceSheet sheet) || !IsSourceScope(renderer, original, sheet)) continue;
                 if (ground && string.IsNullOrEmpty(sheet.ground_response))
                     throw new InvalidOperationException("Missing packed ground response for City source: " + sheet.source);
-                int materialIndex = slots.Length == 1 && !hasIndex ? -1 : slot;
+                int materialIndex = slots.Count == 1 && !hasIndex ? -1 : slot;
                 if (hasIndex) renderer.GetPropertyBlock(properties, slot);
                 // An indexed block has precedence over the renderer block. A new indexed block starts with
                 // the complete existing renderer block, retaining tint, wetness, wind and road-mask values.
@@ -147,7 +154,7 @@ namespace BarPromenade
                 if (!ground) { slots[slot] = GetShared(original, foliage); changedMaterials = true; }
                 bound++;
             }
-            if (changedMaterials) renderer.sharedMaterials = slots;
+            if (changedMaterials) renderer.SetSharedMaterials(slots);
             return bound;
         }
 
@@ -293,8 +300,13 @@ namespace BarPromenade
 
         internal static bool SupportsOpaque(Renderer renderer) => renderer != null && renderer.sharedMaterial != null &&
             SupportsOpaque(renderer.sharedMaterial);
-        internal static bool SupportsOpaque(Material material) => material != null && material.shader != null &&
-            (material.shader.name == "Bar Promenade/Lit" || material.shader.name == ShaderName);
+        internal static bool SupportsOpaque(Material material)
+        {
+            Shader shader = material != null ? material.shader : null;
+            if (shader == null) return false;
+            string name = shader.name;
+            return name == "Bar Promenade/Lit" || name == ShaderName;
+        }
 
         internal static int PropertyIndex(Renderer renderer, int slotCount, int slot, MaterialPropertyBlock scratch)
         {

@@ -138,7 +138,7 @@ namespace BarPromenade
             if (runoffCells.Count == 0) return;
             if (deliveredRain < 0f) deliveredRain = intensity;
             // A roof keeps delivering the rain already in its gutter as the shower passes.
-            float response = intensity >= deliveredRain ? 1.25f : .40f;
+            float response = intensity >= deliveredRain ? 1.25f : .21f;
             deliveredRain = Mathf.Lerp(deliveredRain, intensity, 1f - Mathf.Exp(-response * deltaTime));
             runoffTime = Mathf.Repeat(runoffTime + deltaTime, 600f);
             nextRunoffSearch -= deltaTime;

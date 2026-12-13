@@ -113,7 +113,12 @@ namespace BarPromenade
                         }
                         continue;
                     }
-                    if (part.StartsWith("KitchenTiles__", StringComparison.Ordinal))
+                    if (part.StartsWith("CastStairTreads__", StringComparison.Ordinal) ||
+                        part.StartsWith("HalfLandings__", StringComparison.Ordinal))
+                        InteriorFinish(renderer, HomeSurfaceKind.Concrete, new Color(.76f, .755f, .70f));
+                    else if (part.StartsWith("StairHandrails__", StringComparison.Ordinal))
+                        InteriorFinish(renderer, HomeSurfaceKind.DarkWood, new Color(.68f, .56f, .43f));
+                    else if (part.StartsWith("KitchenTiles__", StringComparison.Ordinal))
                         InteriorFinish(renderer, HomeSurfaceKind.BathroomTile, new Color(.56f,.65f,.58f));
                     else if (part.StartsWith("FadedWallpaper__", StringComparison.Ordinal))
                         InteriorFinish(renderer, HomeSurfaceKind.Wallpaper, new Color(.66f,.586f,.46f));

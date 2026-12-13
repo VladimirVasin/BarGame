@@ -754,7 +754,8 @@ namespace BarPromenade
             Bloom bloom = runtimeProfile.Add<Bloom>(true);
             bloom.intensity.Override(corrupted ? .28f : .18f);
             bloom.threshold.Override(1.05f);
-            bloom.scatter.Override(0.48f);
+            bloom.scatter.Override(.42f);
+            bloom.clamp.Override(corrupted ? 7f : 5.4f);
 
             ColorAdjustments color =
                 runtimeProfile.Add<ColorAdjustments>(true);

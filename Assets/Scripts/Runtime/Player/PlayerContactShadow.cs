@@ -143,7 +143,7 @@ namespace BarPromenade
             float plant = metrics.FootPlantAmount;
             float width = BaseWidth * Mathf.Lerp(0.94f, 1f, plant);
             float depth = BaseDepth * Mathf.Lerp(0.9f, 1f, plant);
-            float alpha = Mathf.Lerp(0.36f, 0.46f, plant);
+            float alpha = Mathf.Lerp(.33f, .47f, Mathf.SmoothStep(0f, 1f, plant));
             float fall = metrics.FallAmount;
             width = Mathf.Lerp(width, 1.35f, fall);
             depth = Mathf.Lerp(depth, 0.42f, fall);

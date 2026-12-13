@@ -74,6 +74,8 @@ namespace BarPromenade
             Texture2D texture = textureOverride != null ? textureOverride : binding.Texture;
             properties.SetTexture(BaseMapId, texture);
             properties.SetVector(BaseMapTransformId, textureTransform);
+            properties.SetFloat("_DetailNormalMapScale",
+                expression is PlayerFacialExpression.ClosedBlink or PlayerFacialExpression.HalfBlink ? -15f : -14f);
             properties.SetTexture(LegacyMapId, texture);
             properties.SetVector(LegacyMapTransformId, textureTransform);
             binding.Renderer.SetPropertyBlock(properties);

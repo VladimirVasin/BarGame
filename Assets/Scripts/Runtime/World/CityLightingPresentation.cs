@@ -44,6 +44,14 @@ namespace BarPromenade
         {
             internal readonly Light Light;
             internal readonly SourceZoneBinding ZoneBinding;
+            internal readonly Transform Anchor;
+            internal readonly bool PortBound;
+            internal Vector3 ZonePosition;
+            internal Vector3 BoundsPosition;
+            internal Quaternion BoundsRotation;
+            internal LightType BoundsType;
+            internal float BoundsRange, BoundsAngle;
+            internal bool HasBounds;
             internal Zone Zone;
             internal bool Moving, FixtureBound, AllowVolume, AllowBounce, SupportValid, CafeInterior;
             internal CityBusStopLighting BusStop;
@@ -59,6 +67,10 @@ namespace BarPromenade
             {
                 Light = light;
                 ZoneBinding = new SourceZoneBinding(registeredName);
+                Anchor = light.transform;
+                ZonePosition = Anchor.position;
+                PortBound = registeredName.StartsWith("Port ", StringComparison.Ordinal) &&
+                    registeredName != "Port Vessel Searchlight";
             }
         }
 
@@ -75,6 +87,7 @@ namespace BarPromenade
         internal struct Patch
         {
             internal Light Light;
+            internal bool ExteriorPaving;
             internal Vector3 Center, Normal, SourcePosition;
             internal Bounds Bounds;
             internal Color Albedo;
@@ -231,9 +244,10 @@ namespace BarPromenade
                 // A combined sign/garland pivot is not a luminous source. Keep
                 // its existing glow; only compact physical geometry gets a mask.
                 Bounds bounds = renderer.bounds;
-                if (bounds.size.sqrMagnitude > 16f || bounds.size.sqrMagnitude < .00001f ||
-                    renderer.name.Contains("Spill") || renderer.name.Contains("Halo") ||
-                    renderer.name.Contains("Flame") || renderer.name.Contains("Ember")) continue;
+                if (bounds.size.sqrMagnitude > 16f || bounds.size.sqrMagnitude < .00001f) continue;
+                string emitterName = renderer.name;
+                if (emitterName.Contains("Spill") || emitterName.Contains("Halo") ||
+                    emitterName.Contains("Flame") || emitterName.Contains("Ember")) continue;
                 bool moving = renderer.GetComponentInParent<CityBusPresentation>(true) != null ||
                     renderer.GetComponentInParent<CityPortController>(true) != null ||
                     Root?.Cannery?.Truck != null && renderer.transform.IsChildOf(Root.Cannery.Truck);
@@ -430,6 +444,9 @@ namespace BarPromenade
 
         public override void PrepareForCamera(Camera camera)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.Light);
+#endif
             bool eligible = IsForCamera(camera);
             Reflection?.Prepare(camera, eligible && GraphicsEffectsSettings.CleanReflectionsEnabled);
             metal?.Prepare(eligible && GraphicsEffectsSettings.CleanDirectionalHighlightsEnabled);
@@ -464,6 +481,7 @@ namespace BarPromenade
                 emitter.Light != null && (!emitter.Light.isActiveAndEnabled || emitter.Light.intensity <= .001f)) return;
             Vector3 position = emitter.Anchor.TransformPoint(emitter.LocalPosition);
             float distance = (position - cameraPosition).sqrMagnitude;
+            if (halationSourceCount == MaximumHalationSources && distance >= haloDistances[MaximumHalationSources - 1]) return;
             if (distance > 48f * 48f || !GeometryUtility.TestPlanesAABB(frustum, new Bounds(position, Vector3.one * emitter.Radius))) return;
             // Fade the screen-space glow before the spatial query drops this emitter.
             float fade = Mathf.InverseLerp(48f, 36f, Mathf.Sqrt(distance));
@@ -490,15 +508,30 @@ namespace BarPromenade
 
         private void SelectVolumes(Camera camera)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var measured = new GraphicCosts.Scope(GraphicCosts.Work.Volume);
+#endif
             int candidateCount = 0;
+            Vector3 eye = camera.transform.position;
             foreach (Practical entry in practicals)
             {
                 Light light = entry.Light;
                 if (!AllowsVolume(entry) || !IsLit(light)) continue;
-                entry.Zone = ResolveZone(entry); ConfigureBounds(entry);
+                Vector3 position = entry.Anchor.position;
+                if (!position.Equals(entry.ZonePosition))
+                {
+                    entry.ZonePosition = position;
+                    entry.Zone = ResolveSourceZone(entry.ZoneBinding, position, fixtureZones, layout);
+                }
+                // A 7 m reach plus a 4 m cone is a conservative box even
+                // after rotation. Site-clipped and moving sources use their
+                // own live bounds. Keep the exact frustum test and tie order.
+                if (!entry.Moving && !entry.PortBound && !entry.CafeInterior &&
+                    ReferenceEquals(entry.BusStop, null) &&
+                    !GeometryUtility.TestPlanesAABB(frustum, new Bounds(position, Vector3.one * 22f))) continue;
+                ConfigureBounds(entry, position);
                 if (!GeometryUtility.TestPlanesAABB(frustum, entry.Bounds)) continue;
-                float distance = entry.Bounds.SqrDistance(camera.transform.position) +
-                    (light.transform.position - camera.transform.position).sqrMagnitude * .08f;
+                float distance = entry.Bounds.SqrDistance(eye) + (position - eye).sqrMagnitude * .08f;
                 if (entry.Entrance) distance *= .7f;
                 int slot = candidateCount;
                 while (slot > 0 && distance < volumeDistances[slot - 1]) slot--;
@@ -521,6 +554,8 @@ namespace BarPromenade
                 if (!entry.SupportValid) continue;
                 float gain = entry.BusStop != null ? .16f : entry.Entrance ? .25f : entry.CafeInterior ? .30f : entry.Zone == Zone.Industrial ? .18f : entry.Zone == Zone.Park ? .12f :
                     entry.Zone == Zone.ChurchCemetery ? .16f : entry.Zone == Zone.CoastPort ? .30f : .34f;
+                if (!entry.CafeInterior && entry.BusStop == null)
+                    gain *= Mathf.Lerp(.91f, 1.06f, CityWetSurfaceRegistry.CurrentWetness);
                 selected[valid++] = new SceneLocalLightSource(entry.Light, entry.Bounds, Vector4.zero, gain,
                     entry.Light.type == LightType.Spot && entry.Light.shadows != LightShadows.None, entry.Planes, entry.Blockers);
                 if (entry.Entrance) entrances++;
@@ -528,12 +563,30 @@ namespace BarPromenade
             VolumeSourceCount = valid;
         }
 
-        private void ConfigureBounds(Practical entry)
+        private void ConfigureBounds(Practical entry, Vector3 position)
         {
             if (entry.CafeInterior) { entry.Bounds = cafeBounds; return; }
-            Light light = entry.Light; Vector3 position = light.transform.position;
-            float reach = Mathf.Min(light.range, entry.Moving && !entry.FixtureBound ? 16f : 7f);
-            if (entry.Entrance && light.type == LightType.Point)
+            Light light = entry.Light;
+            LightType type = light.type;
+            float range = light.range;
+            float angle = type == LightType.Point ? 0f : light.spotAngle;
+            Quaternion rotation = type == LightType.Spot ? entry.Anchor.rotation : Quaternion.identity;
+            // Reuse only the shape. Occluders, light power and colour still
+            // follow the original live support and rendering clocks.
+            if (!entry.Moving && !entry.PortBound && ReferenceEquals(entry.BusStop, null))
+            {
+                if (entry.HasBounds && entry.BoundsPosition.Equals(position) &&
+                    entry.BoundsRotation.Equals(rotation) && entry.BoundsType == type &&
+                    entry.BoundsRange == range && entry.BoundsAngle == angle) return;
+                entry.HasBounds = true;
+                entry.BoundsPosition = position;
+                entry.BoundsRotation = rotation;
+                entry.BoundsType = type;
+                entry.BoundsRange = range;
+                entry.BoundsAngle = angle;
+            }
+            float reach = Mathf.Min(range, entry.Moving && !entry.FixtureBound ? 16f : 7f);
+            if (entry.Entrance && type == LightType.Point)
             {
                 // A doorway bulb has finite support above and beside its lens,
                 // including a real balcony soffit. Existing structure/depth
@@ -541,10 +594,10 @@ namespace BarPromenade
                 entry.Bounds = new Bounds(position, Vector3.one * (reach * 2f));
                 return;
             }
-            Vector3 end = light.type == LightType.Spot ? position + light.transform.forward * reach : position;
+            Vector3 end = type == LightType.Spot ? position + rotation * Vector3.forward * reach : position;
             entry.Bounds = new Bounds(position, Vector3.zero); entry.Bounds.Encapsulate(end);
-            float width = light.type == LightType.Point ? Mathf.Min(3f, light.range * .5f) :
-                Mathf.Min(4f, Mathf.Tan(Mathf.Min(75f, light.spotAngle * .5f) * Mathf.Deg2Rad) * reach);
+            float width = type == LightType.Point ? Mathf.Min(3f, range * .5f) :
+                Mathf.Min(4f, Mathf.Tan(Mathf.Min(75f, angle * .5f) * Mathf.Deg2Rad) * reach);
             entry.Bounds.Expand(new Vector3(width * 2f, 1f, width * 2f));
             Vector3 min = entry.Bounds.min, max = entry.Bounds.max;
             max.y = Mathf.Min(max.y, position.y + .4f);
@@ -559,8 +612,7 @@ namespace BarPromenade
             }
             // The working harbour and its ship retain their own finite side of
             // the shore; source scattering cannot turn the boat approaches into a destination.
-            if (Root?.World.PortPlan != null && light.name.StartsWith("Port ", StringComparison.Ordinal) &&
-                light.name != "Port Vessel Searchlight")
+            if (entry.PortBound && Root?.World.PortPlan != null)
             {
                 Rect site = Root.World.PortPlan.LandBounds;
                 min.x = Mathf.Max(min.x, site.xMin); max.x = Mathf.Min(max.x, site.xMax);
@@ -606,8 +658,9 @@ namespace BarPromenade
                 Collider collider = overlaps[i]; overlaps[i] = null;
                 if (collider == null || !structure.Contains(collider) || !collider.enabled) continue;
                 Bounds bounds = collider.bounds;
-                if (bounds.size.y < .45f || bounds.max.y < entry.Bounds.min.y ||
-                    collider.name.Contains("Terrain") || collider.name.Contains("Ground") || collider.name.Contains("Road")) continue;
+                if (bounds.size.y < .45f || bounds.max.y < entry.Bounds.min.y) continue;
+                string label = collider.name;
+                if (label.Contains("Terrain") || label.Contains("Ground") || label.Contains("Road")) continue;
                 if (bounds.Contains(entry.SupportPosition)) continue;
                 // More structural solids than the shader can represent is a
                 // closed support, never silently truncated light through walls.
@@ -686,7 +739,9 @@ namespace BarPromenade
                 if (continuous) break;
                 radius *= .6f; if (pass == 2) return;
             }
-            float receiverReach = radius * 2.1f;
+            bool paving = !entry.CafeInterior && (entry.Zone == Zone.Residential ||
+                entry.Zone == Zone.Industrial || entry.Zone == Zone.OldTown || entry.Zone == Zone.Nightlife);
+            float receiverReach = radius * (paving ? 2.55f : 2.1f);
             Bounds bounds = new Bounds(center + Vector3.up * .85f, new Vector3(receiverReach * 2f, 1.8f, receiverReach * 2f));
             for (int side = 0; side < 4; side++)
             {
@@ -705,7 +760,7 @@ namespace BarPromenade
             }
             Color tint = ReadBounceTint(hit);
             int index = BounceRegionCount++;
-            patches[index] = new Patch { Light = light, Center = center, Normal = hit.normal, Bounds = bounds,
+            patches[index] = new Patch { Light = light, ExteriorPaving = paving, Center = center, Normal = hit.normal, Bounds = bounds,
                 Radius = radius, SourcePosition = position, Albedo = tint.linear, Visibility = 1f };
             centers[index] = new Vector4(center.x, center.y, center.z, receiverReach);
             minima[index] = bounds.min; maxima[index] = bounds.max; normals[index] = hit.normal;
@@ -747,6 +802,9 @@ namespace BarPromenade
                 Vector3 delta = light != null ? patch.Center - light.transform.position : Vector3.zero;
                 float energy = appliedBounce && IsLit(light) ? Mathf.Min(.11f, light.intensity * .16f *
                     Mathf.Max(0f, Vector3.Dot(patch.Normal, -delta.normalized)) / (1f + delta.sqrMagnitude)) * patch.Visibility : 0f;
+                // Scatter the existing pool upwards. Only a real horizontal hit is eligible.
+                if (patch.ExteriorPaving) energy = Mathf.Min(.11f, energy *
+                    Mathf.Lerp(1.12f, 1.48f, CityWetSurfaceRegistry.CurrentWetness));
                 Color color = light != null ? light.color.linear * patch.Albedo * energy : Color.black;
                 colors[i] = new Vector4(color.r, color.g, color.b, 0f);
             }

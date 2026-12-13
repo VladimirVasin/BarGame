@@ -267,6 +267,8 @@ namespace BarPromenade
             bloom.intensity.Override(0.25f);
             bloom.scatter.Override(0.5f);
             bloom.highQualityFiltering.Override(true);
+            bloom.clamp.Override(4.4f);
+            Rendering.WorldTonalGrade.Configure(RuntimeProfile, 1.02f, 1.04f, .88f);
 
             Vignette vignette = RuntimeProfile.Add<Vignette>(true);
             vignette.intensity.Override(0.2f);

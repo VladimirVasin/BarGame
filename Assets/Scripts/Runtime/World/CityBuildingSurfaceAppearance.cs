@@ -402,7 +402,8 @@ namespace BarPromenade
             CityDistrictKind district,
             CityBuildingSurfaceKind surface,
             Color sourceTint,
-            CityIndustrialPurpose purpose = CityIndustrialPurpose.None)
+            CityIndustrialPurpose purpose = CityIndustrialPurpose.None,
+            Vector4 facadeFinish = default)
         {
             if (renderer == null)
             {
@@ -430,6 +431,7 @@ namespace BarPromenade
             properties.SetColor(ColorId, displayTint);
             properties.SetFloat(SmoothnessId, recipe.Smoothness);
             properties.SetFloat(MetallicId, recipe.Metallic);
+            properties.SetVector("_FacadeFinish", facadeFinish);
             renderer.SetPropertyBlock(properties);
         }
 

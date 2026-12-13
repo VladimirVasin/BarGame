@@ -646,6 +646,7 @@ namespace BarPromenade
             vehicleActivity.Reset();
             villageHousehold.Reset();
             CityWetSurfaceRegistry.ResetForNewSession();
+            HeroRain.Set(default);
             ChurchGardenPotSessionState.ResetForNewSession();
             LodgeStoveSessionState.ResetForNewSession();
             LodgeShelterSessionState.ResetForNewSession();

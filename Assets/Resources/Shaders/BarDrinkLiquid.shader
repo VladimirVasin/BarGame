@@ -49,6 +49,7 @@ Shader "Bar Promenade/Bar Drink Liquid"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
             TEXTURE2D(_BaseMap);
             SAMPLER(sampler_BaseMap);
 
@@ -111,6 +112,13 @@ Shader "Bar Promenade/Bar Drink Liquid"
                 half3 texturedTint = _BaseColor.rgb * surface;
                 half3 color = texturedTint * sideShade;
                 color += top * texturedTint * 0.16h;
+                half3 view = GetWorldSpaceNormalizeViewDir(input.positionWS);
+                half grazing = 1 - saturate(abs(dot(view, normal)));
+                float2 screen = GetNormalizedScreenSpaceUV(input.positionCS);
+                float2 offset = TransformWorldToViewDir(normal).xy * .0038 / max(.75, input.positionCS.w);
+                half3 through = SampleSceneColor(clamp(screen - offset, .002, .998));
+                color = lerp(color, through * texturedTint, .17h * (1 - grazing));
+                color += half3(.31h,.26h,.19h) * grazing * grazing * top;
                 color = MixFog(color, input.fogFactor);
                 return half4(color, _BaseColor.a);
             }

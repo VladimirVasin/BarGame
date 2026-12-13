@@ -168,7 +168,7 @@ namespace BarPromenade
                 IsCloseUpShot ? 11f : 5.6f, 45f,
                 cutObjectTransitions ? 0f : authoredShot ? authoredEntrySeconds : objectShot ? InspectionEntrySeconds : CinematicDepthOfField.BlendInSeconds,
                 authoredShot ? authoredExitSeconds : objectShot ? InspectionExitSeconds : CinematicDepthOfField.BlendOutSeconds,
-                objectShot || authoredShot && authoredSmoothTransitions))
+                !authoredShot || authoredSmoothTransitions))
             { ClearReferences(); return false; }
             activeOwner = this;
             previousFixed = follow.FixedPoseActive;
@@ -737,9 +737,8 @@ namespace BarPromenade
         // URP focuses a plane at eye depth. The note sits above the optical
         // centre to leave room for the reading panel; radial distance would
         // place that plane behind the paper and blur its small lettering.
-        private float FocusDistance => IsCloseUpShot
-            ? Vector3.Dot(FocusPoint - camera.transform.position, camera.transform.forward)
-            : Vector3.Distance(camera.transform.position, FocusPoint);
+        private float FocusDistance =>
+            Vector3.Dot(FocusPoint - camera.transform.position, camera.transform.forward);
 
         private Transform ActiveHead => CurrentSpeakerIsHero ? heroHead :
             groupSpeaker == DialogueSpeaker.SecondNpc ? secondNpcHead : npcHead;

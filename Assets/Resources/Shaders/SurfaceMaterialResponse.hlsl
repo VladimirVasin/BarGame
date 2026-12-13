@@ -15,12 +15,17 @@ void ApplySceneMaterialResponse(float2 uv, inout SurfaceData surface)
     half strength = saturate(_SceneResponseStrength);
     surface.smoothness = lerp(surface.smoothness, 1.0h - response.b, strength);
     surface.occlusion *= lerp(1.0h, response.a, strength);
+    // The baked cavity travels with each part's own finish, including
+    // reveals, rough end grain, mortar, tread nosings and the rail foot.
+    half hollow = saturate(1.0h - response.a) * strength;
+    surface.albedo *= 1.0h - .125h * hollow;
+    surface.smoothness *= 1.0h - .18h * hollow;
 }
 
 void ApplySceneMaterialNormal(float3 world, float2 uv, half2 slope, inout half3 normal)
 {
     [branch] if (_SceneNormalStrength <= 0.0h) return;
-    half nearFade = 1.0h - smoothstep(3.0, 9.0, distance(world, GetCameraPositionWS()));
+    half nearFade = 1.0h - smoothstep(3.5, 10.5, distance(world, GetCameraPositionWS()));
     slope *= _SceneNormalStrength * nearFade;
     // Derivatives retain each part's live orientation, including the rocking
     // chair. Unique charts use equal metre scale along U/V, not repeating detail.

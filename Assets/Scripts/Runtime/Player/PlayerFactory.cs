@@ -121,6 +121,7 @@ namespace BarPromenade
 
             PlayerMotor motor = player.AddComponent<PlayerMotor>();
             motor.Initialize(walkableArea, visual);
+            motor.BindEntryFloor(player.scene.name);
 
             // The steps of everyone else, heard from where he stands: on
             // the hero because he is the one object every scene builds.

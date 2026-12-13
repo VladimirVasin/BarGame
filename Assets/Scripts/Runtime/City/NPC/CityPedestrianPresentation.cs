@@ -1001,7 +1001,9 @@ namespace BarPromenade
             if (streetBlink != null)
             {
                 streetBlinkPhase = Mathf.Repeat(streetBlinkPhase + deltaTime, StreetBlinkPeriod);
-                streetBlink.SetEyesClosed(streetBlinkPhase >= StreetBlinkPeriod - .13f);
+                // Keep the atlas switch discrete. Wet lashes linger slightly longer.
+                float lidTime = .116f + .039f * CityWetSurfaceRegistry.CurrentWetness;
+                streetBlink.SetEyesClosed(streetBlinkPhase >= StreetBlinkPeriod - lidTime);
             }
             if (preserveAuthoredContacts) return;
             if (IsStandingInBus)

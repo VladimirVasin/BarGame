@@ -40,7 +40,7 @@ Shader "Hidden/BarPromenade/CleanHalation"
                     float shape = saturate(1 - distanceSq / source.w);
                     float4 fixture = _CleanLightSourceStrengths[i];
                     if (distanceSq <= fixture.z && abs(source.z - depth) <= fixture.y) glass = 1;
-                    coverage = max(coverage, shape * step(source.z - .22, depth) * fixture.x);
+                    coverage = max(coverage, smoothstep(0.0, 1.0, shape) * step(source.z - .22, depth) * fixture.x);
                 }
                 half3 colour = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, uv, 0).rgb;
                 half peak = max(colour.r, max(colour.g, colour.b));
@@ -82,7 +82,7 @@ Shader "Hidden/BarPromenade/CleanHalation"
                 half4 image = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, input.texcoord, 0);
                 half3 glow = SAMPLE_TEXTURE2D_X_LOD(_CleanHalationTexture, sampler_LinearClamp, input.texcoord, 0).rgb;
                 // Headroom limits the diffusion at the bright core and retains black elsewhere.
-                image.rgb += min(glow * .45h, .16h) * saturate(1 - image.rgb);
+                image.rgb += min(glow * .42h, .145h) * (1.0h - smoothstep(.18h, .96h, image.rgb));
                 return image;
             }
             ENDHLSL

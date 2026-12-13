@@ -251,6 +251,7 @@ namespace BarPromenade
         private void BuildRoom()
         {
             Room = BarInteriorWorldBuilder.Build(transform, Layout);
+            Room.Find("Counter Top").gameObject.AddComponent<BarCounterFilm>();
         }
 
         private void BuildAtmosphere()
@@ -429,6 +430,7 @@ namespace BarPromenade
                 Layout,
                 Player.GameObject.transform,
                 Room.Find("Counter Top").GetComponent<Renderer>());
+            if (Bartender) Bartender.CounterFilm = Room.Find("Counter Top").GetComponent<BarCounterFilm>();
             if (Bartender != null && DrinkShop != null)
             {
                 if (DrinkShop.HasPhysicalMenuPresentation)

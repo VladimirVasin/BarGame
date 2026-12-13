@@ -52,7 +52,8 @@ namespace BarPromenade
             float push = sample.Strength01 * ClothAccelerationAtFullStrength;
             Vector3 steady = sample.HorizontalDirection * push;
             // Let the common gust move the hem. Leave only a small random solver input.
-            acceleration = city ? steady * 5.2f + Vector3.up * (3.2f * sample.Strength01) : steady;
+            float loading = city ? 1f - .18f * CityWetSurfaceRegistry.CurrentWetness : 1f;
+            acceleration = city ? (steady * 5.2f + Vector3.up * (3.2f * sample.Strength01)) * loading : steady;
             flutter = steady * (city ? .13f : RandomAccelerationFraction) + Vector3.up * (push * RandomLiftFraction);
             for (int index = entries.Count - 1; index >= 0; index--)
             {

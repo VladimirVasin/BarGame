@@ -242,7 +242,7 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
         float3 detail = clamp(source.rgb - .25 * (west + east + south + north), -.09, .09);
         float unsharpened = dot(source.rgb, luma);
         nightShadow = _HangoverNight * (1.0 - smoothstep(.075, .36, unsharpened));
-        float3 sharpen = detail * smoothstep(.018, .13, edgeStrength)
+        float3 sharpen = detail * smoothstep(.026, .155, edgeStrength)
             * (.28 * _HangoverLens.x + 1.85 * beat + 1.2 * spasm);
         // Limit the dark edge of the sharpener beside a bright practical.
         source.rgb += max(sharpen, -source.rgb * (1.0 - .80 * nightShadow));
@@ -283,7 +283,7 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
             smoothstep(.48, .91, dot(source.rgb, luma)));
         source.rgb = lerp(source.rgb, tailTint, .76 * gain * tail * (1.0 - lens.r));
     }
-    source.rgb *= (1.0 - arc * (.46 * beat + .12 * spasm) * (1.0 - .38 * nightShadow))
+    source.rgb *= (1.0 - arc * (.46 * beat + .12 * spasm) * (1.0 - .46 * nightShadow))
         * (1.0 - lid * (.80 - .34 * nightShadow));
 
     float loss = applySwallowGrade ? _BlackoutFocusEye.w : 0.0;
@@ -383,7 +383,7 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
             + frac(tick * float2(.75487767, .56984029));
         float grain = SAMPLE_TEXTURE2D_LOD(_HangoverGrain, sampler_LinearRepeat, grainUv, 0).a * 2.0 - 1.0;
         float light = dot(source.rgb, float3(.2126, .7152, .0722));
-        float response = min(1.50, .55 * rsqrt(max(.001, light))) * (1.0 - smoothstep(.45, .98, light));
+        float response = min(1.32, .52 * rsqrt(max(.001, light))) * (1.0 - smoothstep(.45, .98, light));
         source.rgb *= max(.10, 1.0 + grain * response * _HangoverLens.x * (.84 + .08 * beat + .08 * spasm));
     }
     source.rgb *= 1.0 - vignette;

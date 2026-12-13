@@ -562,6 +562,18 @@ namespace BarPromenade
         {
             ApplyCityExteriorSaturation(color, nightFactor);
             Rendering.WorldTonalGrade.SetStreetNight(tones, nightFactor);
+            if (color == null) return;
+            // Only the City exterior clone (also used by the balcony). Keep saturation,
+            // exposure and the weather-independent haze anchored to time of day.
+            float rain = CityEternalRainShaper.FloorIntensity(GameWeatherRules.EvaluateCurrent().RainIntensity);
+            float contrast = RainContrast(rain, nightFactor);
+            if (!Mathf.Approximately(color.contrast.value, contrast)) color.contrast.value = contrast;
+        }
+
+        internal static float RainContrast(float rain, float nightFactor)
+        {
+            float shower = Mathf.InverseLerp(CityEternalRainShaper.DrizzleIntensity, 1f, rain);
+            return -10f - Mathf.SmoothStep(0f, 2.4f, shower) * Mathf.Lerp(1f, .6f, nightFactor);
         }
 
         public static VolumeProfile CreateCityNoirRuntimeProfile()

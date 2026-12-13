@@ -374,6 +374,7 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed class NpcHeroAttentionLook : MonoBehaviour
     {
+        private float gazeTime;
         private readonly NpcAttentionHeadLayer attention =
             new NpcAttentionHeadLayer();
         private readonly NpcAttentionNotice notice =
@@ -485,8 +486,21 @@ namespace BarPromenade
                 notice.Reset();
                 attention.SetFocus(overrideAttending ? focusOverrideTarget.position : (Vector3?)null);
             }
-            else attention.SetFocus(notice.Resolve(transform.position, transform.eulerAngles.y,
-                free && hero != null ? hero.Resolve() : (Vector3?)null));
+            else
+            {
+                Vector3? target = notice.Resolve(transform.position, transform.eulerAngles.y,
+                    free && hero != null ? hero.Resolve() : (Vector3?)null);
+                if (target.HasValue && (target.Value - transform.position).sqrMagnitude < 16f)
+                {
+                    gazeTime += step;
+                    // Shift fixation by a fraction of an eye separation while
+                    // listening. Scripted subjects and busy hands retain priority.
+                    float glance = Mathf.SmoothStep(-.014f, .014f, .5f + .9f * Mathf.Sin(gazeTime * 2.1f));
+                    target += transform.right * glance + Vector3.up * (.008f * Mathf.Sin(gazeTime * 1.45f));
+                }
+                else gazeTime = 0;
+                attention.SetFocus(target);
+            }
             attention.Apply(step);
         }
 

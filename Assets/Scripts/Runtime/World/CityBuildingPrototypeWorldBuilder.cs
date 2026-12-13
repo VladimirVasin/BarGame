@@ -230,6 +230,13 @@ namespace BarPromenade
         {
             Color facade = CityExteriorAppearance
                 .CreateNightFacadeColor(lot);
+            Vector4 finish = default;
+            if (lot.District is CityDistrictKind.Residential or CityDistrictKind.Industrial)
+            {
+                var plan = CityDistrictPresentationPlanner.Create(citySeed, lot.Cell.x, lot.Cell.y, lot.District);
+                finish = new Vector4(registry.FrontageWidth * .5f, (plan.Wear.VariationKey % 4093) / 4093f,
+                    (plan.Frontage.VariationKey % 4093) / 4093f, 0f);
+            }
             if (ResidentialAddress.Applies(lot)) facade = new ResidentialAddress(lot, citySeed).Tint(facade);
             for (int index = 0; index < registry.Parts.Count; index++)
             {
@@ -266,12 +273,25 @@ namespace BarPromenade
                         $"unsupported surface '{binding.SurfaceKind}'.");
                 }
 
+                if (finish.x > 0f)
+                {
+                    float kind = binding.Role switch
+                    {
+                        CityBuildingMeshRole.FacadePrimary => 1,
+                        CityBuildingMeshRole.Plinth => 2,
+                        CityBuildingMeshRole.WindowFrame => 3,
+                        CityBuildingMeshRole.EquipmentSteel or CityBuildingMeshRole.Metal => 4,
+                        CityBuildingMeshRole.FacadeSecondary => 5,
+                        _ => 0
+                    };
+                    finish.w = lot.District == CityDistrictKind.Industrial ? -kind : kind;
+                }
                 CityBuildingSurfaceAppearance.Apply(
                     binding.Renderer,
                     lot.District,
                     surface,
                     ResolveSurfaceTint(surface, facade),
-                    lot.IndustrialPurpose);
+                    lot.IndustrialPurpose, finish);
             }
 
             CityBuildingWindowSlotAppearance.Apply(

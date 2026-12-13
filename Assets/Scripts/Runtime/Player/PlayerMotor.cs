@@ -655,6 +655,7 @@ namespace BarPromenade
 
         private void Update()
         {
+            UpdateRain();
             HangoverRunRequested = false;
             // A manually clocked contextual approach may already have moved
             // this frame before the ordinary motor's Update. Keep that motion
@@ -1152,7 +1153,7 @@ namespace BarPromenade
             }
 
             footstepDistance %= stride;
-            if (CityLeafField.HasContactListeners && presentation is Player3DCharacterPresentation rig && rig.Registry)
+            if ((CityLeafField.HasContactListeners || CarriesWater) && presentation is Player3DCharacterPresentation rig && rig.Registry)
             {
                 bool left = rig.LeftFootPlant == rig.RightFootPlant
                     ? rig.Metrics.LeftFootWorldPosition.y <= rig.Metrics.RightFootWorldPosition.y
@@ -1163,7 +1164,8 @@ namespace BarPromenade
                     var sample = left ? rig.LeftFootGround : rig.RightFootGround;
                     Vector3 sole = foot.position;
                     sole.y = sample.HasSurface ? sample.HeelY : transform.position.y - PlayerFactory.GroundedRootOffset;
-                    CityLeafField.Footfall(foot, sole, PlanarVelocity);
+                    if (CityLeafField.HasContactListeners) CityLeafField.Footfall(foot, sole, PlanarVelocity);
+                    LeavePrint(sole, left);
                 }
             }
             Vector3 contact = transform.position;

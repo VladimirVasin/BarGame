@@ -395,7 +395,7 @@ def facade_panel(
 
 
 def window_geometry(
-    slots: Sequence[WindowSlot],
+    slots: Sequence[WindowSlot], *, profiled: bool = False,
 ) -> tuple[Geometry, Geometry]:
     frame_parts: list[Geometry] = []
     glass_parts: list[Geometry] = []
@@ -405,6 +405,22 @@ def window_geometry(
         glass_parts.append(facade_panel(
             slot.side, slot.center_source, width - bar * 1.35,
             height - bar * 1.35, 0.018, slot.slot_id))
+        depth = .030
+        if profiled and slot.side == "Front" and slot.opening_kind == "Window":
+            # Keep original glass and operable leaves. Flare the exterior lip
+            # into the wall and turn the inner bevel back onto the glazing.
+            depth = .049 + .010 * ((slot.floor + slot.bay * 2) % 3)
+            for inner in (False, True):
+                inset = bar if inner else 0.
+                back = inset + (.014 if inner else -.014)
+                lip = facade_panel(slot.side, slot.center_source, width - 2*inset,
+                                   height - 2*inset, depth, slot.slot_id)
+                seat = facade_panel(slot.side, slot.center_source, width - 2*back,
+                                    height - 2*back, .018 if inner else .0, slot.slot_id)
+                quads = tuple((i, i+4, (i+1)%4+4, (i+1)%4) for i in range(4))
+                if inner:
+                    quads = tuple(q[::-1] for q in quads)
+                frame_parts.append(Geometry(lip.vertices + seat.vertices, quads, (slot.slot_id,)*4))
         horizontal_width = width
         vertical_height = max(0.05, height - bar * 2.0)
         if slot.side in {"Front", "Rear"}:
@@ -413,24 +429,24 @@ def window_geometry(
                              width * 0.5 - bar * 0.5):
                 frame_parts.append(facade_panel(
                     slot.side, (cx + offset_x, cy, cz), bar,
-                    vertical_height, 0.030, slot.slot_id))
+                    vertical_height, depth, slot.slot_id))
             for offset_z in (-height * 0.5 + bar * 0.5,
                              height * 0.5 - bar * 0.5):
                 frame_parts.append(facade_panel(
                     slot.side, (cx, cy, cz + offset_z),
-                    horizontal_width, bar, 0.030, slot.slot_id))
+                    horizontal_width, bar, depth, slot.slot_id))
         else:
             cx, cy, cz = slot.center_source
             for offset_y in (-width * 0.5 + bar * 0.5,
                              width * 0.5 - bar * 0.5):
                 frame_parts.append(facade_panel(
                     slot.side, (cx, cy + offset_y, cz), bar,
-                    vertical_height, 0.030, slot.slot_id))
+                    vertical_height, depth, slot.slot_id))
             for offset_z in (-height * 0.5 + bar * 0.5,
                              height * 0.5 - bar * 0.5):
                 frame_parts.append(facade_panel(
                     slot.side, (cx, cy, cz + offset_z),
-                    horizontal_width, bar, 0.030, slot.slot_id))
+                    horizontal_width, bar, depth, slot.slot_id))
     return merge(frame_parts), merge(glass_parts)
 
 
@@ -902,7 +918,10 @@ def coastal_prototype(district: str, variant: int) -> PrototypeSpec:
         side_floors = (body_top - 1.0,)
     slots.extend(slots_for_grid(len(slots) + 1, "Left", -half_w,
         (-half_d * 0.55, front_y * 0.55), side_floors, (0.8, 1.55)))
-    frame, glass = window_geometry(slots)
+    if district == "Residential":
+        secondary.append(trim_box((0., front_y + .015, body_top - .134),
+                                  (width - .10, .14, .17), .017))
+    frame, glass = window_geometry(slots, profiled=district == "Residential")
     attachments = list(facade_bounds(width, depth, height))
     if corner:
         attachments[1] = FacadeAttachmentBounds("Rear",

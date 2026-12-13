@@ -24,7 +24,14 @@ def outputs():
             'Shader "Bar Promenade/Mothers House Surface"', 'Shader "Bar Promenade/City Surface"')
         if name == "CitySurfaceInput.hlsl":
             value = source.once(value, "CBUFFER_START(UnityPerMaterial)",
-                                "CBUFFER_START(UnityPerMaterial)\nfloat _CityWindGeometry;")
+                                "CBUFFER_START(UnityPerMaterial)\nfloat _CityWindGeometry;\nfloat4 _FacadeFinish;")
+        if name == "CitySurfaceLit.shader":
+            value = source.once(value, '    Properties\n    {', '    Properties\n    {\n        [HideInInspector] _CityWindGeometry("City wind geometry", Float) = 0\n        [HideInInspector] _FacadeFinish("Facade finish", Vector) = (0,0,0,0)')
+        if name == "CitySurfaceForwardPass.hlsl":
+            value = source.once(value, '#include "CitySurfaceInput.hlsl"',
+                                '#include "CitySurfaceInput.hlsl"\n#include "CityFacadeFinish.hlsl"')
+            normal = "    ApplySceneMaterialNormal(input.positionWS, input.uv, sceneMaterialHeightSlope, inputData.normalWS);"
+            value = source.once(value, normal, normal + "\n    ApplyCityFinish(input.positionWS, inputData.normalWS, surfaceData);")
         result[SHADERS/name] = header+value
     foliage = (SHADERS/"LitFoliage.shader").read_text(encoding="utf8")
     foliage = foliage[foliage.index('Shader "'):]
@@ -32,6 +39,7 @@ def outputs():
                           'Shader "Bar Promenade/City Surface Foliage"')
     foliage = source.once(foliage,'    Properties\n    {','''    Properties
     {
+        [HideInInspector] _FacadeFinish("Facade finish", Vector) = (0,0,0,0)
         [HideInInspector] _CityWindGeometry("City wind geometry", Float) = 0
         [NoScaleOffset] _SceneMaterialResponse("Physical slopes / roughness / cavity", 2D) = "gray" {}
         _SceneResponseStrength("Physical material response", Range(0,1)) = 0

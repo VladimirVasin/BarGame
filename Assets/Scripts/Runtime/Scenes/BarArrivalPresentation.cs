@@ -101,12 +101,12 @@ namespace BarPromenade
                 establishingPosition,
                 followPosition,
                 0.55f);
-            pathControlPosition.x = followPosition.x;
+            pathControlPosition.x = Mathf.Lerp(establishingPosition.x, followPosition.x, .87f);
             pathControlPosition.y =
                 Mathf.Max(
                     establishingPosition.y,
                     followPosition.y) +
-                0.15f;
+                .105f;
             duration = BarArrivalTimeline.ClampDuration(
                 shotDuration);
             elapsedTime = 0f;
@@ -214,9 +214,8 @@ namespace BarPromenade
                 followFieldOfView,
                 blend);
             CinematicDepthOfField.SetFocusDistance(
-                Vector3.Distance(
-                    controlledCamera.transform.position,
-                    focusPosition));
+                Vector3.Dot(focusPosition - controlledCamera.transform.position,
+                    controlledCamera.transform.forward));
         }
 
         private void RestoreCapturedState()

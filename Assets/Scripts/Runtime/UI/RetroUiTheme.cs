@@ -84,15 +84,15 @@ namespace BarPromenade
         public static readonly Color Accent =
             new Color32(166, 164, 150, 255);
         public static readonly Color AccentPale =
-            new Color32(220, 216, 197, 255);
+            new Color32(231, 226, 205, 255);
         public static readonly Color Text =
-            new Color32(205, 202, 187, 255);
+            new Color32(213, 210, 194, 255);
         public static readonly Color Muted =
-            new Color32(132, 133, 126, 255);
+            new Color32(148, 149, 139, 255);
         public static readonly Color Good =
-            new Color32(160, 164, 148, 255);
+            new Color32(169, 178, 154, 255);
         public static readonly Color Bad =
-            new Color32(148, 113, 108, 255);
+            new Color32(172, 131, 121, 255);
         public static readonly Color Cyan =
             new Color32(124, 143, 145, 255);
         public static readonly Color MapGround =
@@ -107,7 +107,7 @@ namespace BarPromenade
         public static readonly Color FrameOuter =
             new Color32(132, 133, 126, 255);
         public static readonly Color FrameInner =
-            new Color32(54, 56, 54, 255);
+            new Color32(45, 48, 46, 255);
         public static readonly Color Paper =
             new Color32(184, 181, 168, 255);
         public static readonly Color SelectionFill =

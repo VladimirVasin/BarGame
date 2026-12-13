@@ -272,17 +272,17 @@ Shader "Hidden/BarPromenade/SceneComposite"
                     {
                         float t = (i + .5) * .1;
                         float2 at = uv + sweep * t;
-                        float2 wing = crosswise * lerp(2.8, 1.3, t);
+                        float2 wing = crosswise * lerp(2.75, 1.15, smoothstep(0., 1., t));
                         float light = .38 * History(at).r + .25 * (History(at + wing).r + History(at - wing).r)
                             + .06 * (History(at + 2 * wing).r + History(at - 2 * wing).r);
-                        sum += light * lerp(.40, 1.0, t);
+                        sum += light * lerp(.32, 1.0, smoothstep(0., 1., t));
                     }
                     float2 gaze = (uv - .5) * float2(_HangoverTrailStep.y / _HangoverTrailStep.x, 1);
                     float attention = lerp(1.0, .24, smoothstep(.15, .52, length(gaze)));
                     float deposited = .115 * sum * smoothstep(.045, .50, speed) * attention;
                     tail = max(tail, deposited);
                 }
-                return half4(seed, tail < .002 ? 0 : tail, 0, 1);
+                return half4(seed, tail * smoothstep(.001, .006, tail), 0, 1);
             }
             ENDHLSL
         }

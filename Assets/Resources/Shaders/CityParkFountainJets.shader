@@ -83,7 +83,7 @@ Shader "Bar Promenade/City Park Fountain Jets"
                     (1.0h - _NightFactor * .78h) * CitySkyFill() + light * (.34h + glint);
                 half fog = ComputeFogFactorZ0ToFar(max(-TransformWorldToView(input.positionWS).z - _ProjectionParams.y,0));
                 color = MixFog(color, CityValleyFogFactor(fog, input.positionWS.y));
-                return half4(color, saturate(.39h + .48h * glint + .05h * _RainIntensity));
+                return half4(color, saturate(.34h + .51h * glint + .06h * _RainIntensity + .07h * abs(n.y)));
             }
             ENDHLSL
         }

@@ -676,6 +676,8 @@ namespace BarPromenade
             {
                 CounterSurfaceWorldHeight = surface.bounds.max.y;
                 CounterSurfaceWorldBounds = surface.bounds;
+                if (surface.TryGetComponent(out BarCounterFilm film))
+                    foreach (var vessel in vessels) if (vessel) vessel.CounterFilm = film;
             }
         }
 

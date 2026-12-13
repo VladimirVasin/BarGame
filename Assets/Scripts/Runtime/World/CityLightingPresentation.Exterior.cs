@@ -193,7 +193,7 @@ namespace BarPromenade
                 if (continuous) break;
                 radius *= .6f; if (pass == 2) return;
             }
-            float reach = radius * 2.1f;
+            float reach = radius * 2.55f;
             Bounds receivers = new Bounds(center + Vector3.up * .85f, new Vector3(reach * 2f, 1.8f, reach * 2f));
             Vector3 min = receivers.min, max = receivers.max;
             for (int side = 0; side < 4; side++)
@@ -219,7 +219,7 @@ namespace BarPromenade
             if (max.x <= min.x || max.z <= min.z) return;
             receivers.SetMinMax(min, max);
             int index = BounceRegionCount++;
-            patches[index] = new Patch { Light = light, Center = center, Normal = ground.Normal, Bounds = receivers,
+            patches[index] = new Patch { Light = light, ExteriorPaving = true, Center = center, Normal = ground.Normal, Bounds = receivers,
                 Radius = radius, SourcePosition = source, Albedo = ground.Albedo, Visibility = 1f };
             centers[index] = new Vector4(center.x, center.y, center.z, reach);
             minima[index] = min; maxima[index] = max; normals[index] = ground.Normal;
