@@ -157,7 +157,7 @@ namespace BarPromenade.Tests.PlayMode
                 var sound = CitySoundscapeDirector.Create(root.transform, plan, hero.transform, layout,
                     Array.Empty<DryingYardBabushkaPresentation>(), null, Array.Empty<CityPlaygroundSwing>(), () => 0f);
                 sound.enabled = false;
-                var sources = air.GetComponents<AudioSource>().Concat(sound.GetLoopSources())
+                var sources = air.GetComponentsInChildren<AudioSource>().Concat(sound.GetLoopSources())
                     .Concat(sound.GetDetailSources()).ToArray();
                 Assert.That(GameAudioMixer.ApplyProfile(GameAudioProfile.City), Is.True);
                 started = AudioRenderer.Start();

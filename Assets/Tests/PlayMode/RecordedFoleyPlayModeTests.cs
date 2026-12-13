@@ -143,7 +143,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             CityLayout layout = CityLayoutGenerator.Generate(CityBlueprintCatalog.Default,
                 CityGenerationSettings.Default, GameSessionState.DefaultCitySeed);
-            var host = new GameObject("District air");
+            var host = new GameObject("City Ambience");
             var hero = new GameObject("Listener");
             var air = host.AddComponent<CityAmbiencePlayer>();
             Vector3 Centre(CityDistrictKind kind)
@@ -156,13 +156,35 @@ namespace BarPromenade.Tests.PlayMode
             try
             {
                 hero.transform.position = Centre(CityDistrictKind.Residential);
-                air.Bind(layout, hero.transform);
+                string playbackWarning = null;
+                void CheckPlayback(string message, string trace, LogType type)
+                {
+                    if (message.Contains("Only custom filters can be played"))
+                        playbackWarning = message;
+                }
+                Application.logMessageReceived += CheckPlayback;
+                try
+                {
+                    air.Bind(layout, hero.transform);
+                    yield return null;
+                }
+                finally { Application.logMessageReceived -= CheckPlayback; }
+                Assert.That(playbackWarning, Is.Null);
                 var home = air.Source;
                 Assert.That(home.clip.name, Is.EqualTo("AirHomes"));
+                var voices = host.GetComponentsInChildren<AudioSource>();
+                Assert.That(voices, Has.Length.EqualTo(2));
+                var standby = voices.Single(voice => voice != home);
+                Assert.That(standby.playOnAwake, Is.False);
+                Assert.That(standby.isPlaying, Is.False);
+                Assert.That(standby.clip, Is.Null);
+                Assert.That(standby.outputAudioMixerGroup, Is.SameAs(home.outputAudioMixerGroup));
+                var tone = standby.GetComponent<AudioLowPassFilter>();
+                Assert.That(tone, Is.Not.Null);
+                Assert.That(tone.cutoffFrequency, Is.EqualTo(air.ToneFilter.cutoffFrequency).Within(.01f));
+                Assert.That(tone.lowpassResonanceQ, Is.EqualTo(air.ToneFilter.lowpassResonanceQ).Within(.01f));
                 hero.transform.position = Centre(CityDistrictKind.Industrial);
                 air.AdvanceMix(.6f);
-                var voices = host.GetComponents<AudioSource>();
-                Assert.That(voices, Has.Length.EqualTo(2));
                 Assert.That(voices[0].volume + voices[1].volume, Is.EqualTo(.025f).Within(.00001f));
                 Assert.That(home.volume, Is.EqualTo(.0125f).Within(.00001f));
                 hero.transform.position = Centre(CityDistrictKind.Residential);
@@ -178,6 +200,10 @@ namespace BarPromenade.Tests.PlayMode
                 host.SetActive(false);
                 host.SetActive(true);
                 Assert.That(air.ActiveClip.name, Is.EqualTo("AirPark"));
+                Assert.That(air.Source, Is.SameAs(home));
+                Assert.That(standby.clip, Is.Null);
+                Assert.That(standby.isPlaying, Is.False);
+                Assert.That(host.GetComponentsInChildren<AudioSource>(), Has.Length.EqualTo(2));
                 foreach (string key in new[] { "AirPark", "AirWorks", "AirHomes", "AirCoast", "AirStill", "AirCourt" })
                 {
                     var data = RecordedFoley.Read(key, frames: 8 * 22050);

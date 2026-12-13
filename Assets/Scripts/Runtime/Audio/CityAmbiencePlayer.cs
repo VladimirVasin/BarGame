@@ -28,15 +28,22 @@ namespace BarPromenade
                 coast = Air("AirCoast");
                 court = Air("AirCourt");
                 still = Air("AirStill");
-                // Both sources share the object's low pass. Only a crossing
-                // needs a second playing source.
-                other = gameObject.AddComponent<AudioSource>();
+                // Adding a source to the live filtered bed can trigger playback
+                // before AddComponent returns. Arm the idle channel while inactive.
+                var channel = new GameObject("District Air Crossfade");
+                channel.SetActive(false);
+                channel.transform.SetParent(transform, false);
+                other = channel.AddComponent<AudioSource>();
                 other.playOnAwake = false;
                 other.loop = true;
                 other.dopplerLevel = 0f;
                 other.spatialBlend = 0f;
                 other.priority = Source.priority;
                 other.outputAudioMixerGroup = Source.outputAudioMixerGroup;
+                var filter = channel.AddComponent<AudioLowPassFilter>();
+                filter.cutoffFrequency = ToneFilter.cutoffFrequency;
+                filter.lowpassResonanceQ = ToneFilter.lowpassResonanceQ;
+                channel.SetActive(true);
             }
             StartAtHero();
         }
@@ -63,6 +70,9 @@ namespace BarPromenade
 
         private void StartAtHero()
         {
+            // On reactivation the child may not be enabled yet. Always restart
+            // on the parent's channel, even after an odd number of handovers.
+            if (Source.gameObject != gameObject) (Source, other) = (other, Source);
             Source.Stop();
             other.Stop();
             other.clip = null;
