@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace BarPromenade.Tests.PlayMode
 {
@@ -235,6 +237,317 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(sawLeftSupport && sawRightSupport, Is.True, "Sample the middle of both support phases.");
             Assert.That(greatestSupportFlex, Is.LessThanOrEqualTo(32f),
                 "The support knee should extend as the hero passes over the boot.");
+        }
+
+        [UnityTest, Explicit("Measure free walking on the actual controller and inspect both jacket contacts.")]
+        public IEnumerator StreetWalk_EasesToSpeedAndFreesPocketsForRunning()
+        {
+            var fixture = new InputTestFixture();
+            bool focused = GameInput.MovementFocused;
+            var camera = cameraObject.GetComponent<Camera>();
+            var oldAmbient = RenderSettings.ambientMode;
+            var oldLight = RenderSettings.ambientLight;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = Color.gray;
+            var key = new GameObject("Street walk key").AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.transform.rotation = Quaternion.Euler(40f, 153f, 0f);
+            key.intensity = 1.8f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.gray;
+            camera.fieldOfView = 38f;
+            groundObject.transform.localScale = new Vector3(12f, .2f, 48f);
+            Physics.SyncTransforms();
+            var motor = player.Motor;
+            var panels = new Dictionary<SkinnedMeshRenderer, Mesh>();
+            foreach (var part in registry.MeshBindings)
+                if ((part.MeshName.StartsWith("CLO_JacketPocketHip.") || part.MeshName.StartsWith("CLO_JacketFlapHip.")) &&
+                    part.Renderer is SkinnedMeshRenderer skin)
+                    panels.Add(skin, skin.sharedMesh);
+            fixture.Setup();
+            try
+            {
+                var keys = InputSystem.AddDevice<Keyboard>();
+                GameInput.HandleApplicationFocus(true);
+                GameInput.ReadMovement();
+                motor.enabled = true;
+                for (int i = 0; i < 6; i++) yield return null;
+                Assert.That(motor.IsGrounded, Is.True);
+                Assert.That(panels.Count, Is.EqualTo(4));
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W));
+                float previous = 0f;
+                for (int frame = 1; frame <= 86; frame++)
+                {
+                    yield return null;
+                    float speed = motor.PlanarVelocity.magnitude;
+                    Assert.That(speed, Is.GreaterThanOrEqualTo(previous - .01f));
+                    previous = speed;
+                    if (frame % 12 == 0)
+                    {
+                        Debug.Log($"Street start {frame}: {speed:F3} m/s, gait {presentation.LocomotionBlend:F2}, pockets {presentation.PocketWeight:F2}.");
+                        if (frame == 12) Assert.That(speed, Is.InRange(.32f, .66f));
+                        if (frame == 24) Assert.That(speed, Is.InRange(1.1f, 1.55f));
+                        if (frame == 36) Assert.That(speed, Is.InRange(1.96f, 2.37f));
+                        if (frame == 60) Assert.That(speed, Is.EqualTo(2.6f).Within(.02f));
+                    }
+                    if (frame == 12 || frame == 27 || frame == 42 || frame == 72)
+                        Shot("walk-" + frame, new Vector3(1.55f, .18f, 2.77f));
+                    if (frame == 47) Shot("entry", new Vector3(.64f, .19f, .91f));
+                    if (frame == 74) Shot("side", new Vector3(-1.11f, .12f, .55f));
+                    if (frame == 75) Shot("right", new Vector3(1.12f, .11f, .55f));
+                    if (frame == 76) Shot("back", new Vector3(.69f, .32f, -2.84f));
+                }
+                AssertTucked();
+                float atRelease = playerObject.transform.position.z;
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                for (int frame = 1; frame <= 42; ++frame)
+                {
+                    yield return null;
+                    float speed = motor.PlanarVelocity.magnitude;
+                    Assert.That(speed, Is.LessThanOrEqualTo(previous + .01f));
+                    previous = speed;
+                    if (frame == 12) Assert.That(speed, Is.InRange(.62f, 1.22f));
+                }
+                Assert.That(motor.PlanarVelocity.magnitude, Is.LessThan(.01f));
+                float coast = playerObject.transform.position.z - atRelease;
+                Debug.Log($"Street release {coast:F3} m.");
+                Assert.That(coast, Is.InRange(.32f, .49f));
+                Shot("pause", new Vector3(-.16f, .13f, 1.05f));
+                foreach (var panel in panels)
+                {
+                    var active = panel.Key.sharedMesh;
+                    Assert.That(active, Is.Not.SameAs(panel.Value), panel.Key.name);
+                    Vector3[] relaxed = panel.Value.vertices, tucked = active.vertices;
+                    Assert.That(tucked.Length, Is.EqualTo(relaxed.Length));
+                    var bones = panel.Key.bones;
+                    Matrix4x4 pose = bones[0].localToWorldMatrix * active.bindposes[0];
+                    float extension = 0f;
+                    int pinned = 0;
+                    for (int i = 0; i < tucked.Length; i++)
+                    {
+                        if (tucked[i] == relaxed[i]) ++pinned;
+                        extension = Mathf.Max(extension, Vector3.Dot(playerObject.transform.forward,
+                            pose.MultiplyVector(tucked[i] - relaxed[i])));
+                    }
+                    Debug.Log($"Loaded panel {panel.Key.name}: {extension:F3} m.");
+                    Assert.That(extension, Is.InRange(.04f, .079f));
+                    if (panel.Key.name.StartsWith("CLO_JacketPocketHip."))
+                        Assert.That(pinned, Is.GreaterThanOrEqualTo(6),
+                            "The sewn rear edge must stay attached to the jacket.");
+                }
+                AssertTucked();
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W, Key.LeftShift));
+                for (int frame = 1; frame <= 78; ++frame)
+                {
+                    yield return null;
+                    if (frame == 9)
+                    {
+                        Assert.That(presentation.PocketWeight, Is.InRange(.1f, .88f));
+                        Shot("withdraw", new Vector3(.43f, .16f, 2.36f));
+                    }
+                    if (frame == 21) Assert.That(presentation.PocketWeight, Is.Zero);
+                }
+                Assert.That(motor.PlanarVelocity.magnitude, Is.EqualTo(4.2f).Within(.03f));
+                Shot("sprint", new Vector3(1.26f, .14f, 2.97f));
+                foreach (var panel in panels)
+                    Assert.That(panel.Key.sharedMesh, Is.SameAs(panel.Value), panel.Key.name + " must relax.");
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W));
+                for (int frame = 0; frame < 105; ++frame) yield return null;
+                AssertTucked();
+                presentation.SetInteractionHandoffLocked(true);
+                Assert.That(presentation.PocketWeight, Is.Zero);
+                presentation.SetInteractionHandoffLocked(false);
+                motor.SetInputEnabled(false);
+                Assert.That(motor.PlanarVelocity, Is.EqualTo(Vector3.zero));
+            }
+            finally
+            {
+                motor.enabled = false;
+                Object.Destroy(key.gameObject);
+                RenderSettings.ambientMode = oldAmbient;
+                RenderSettings.ambientLight = oldLight;
+                fixture.TearDown();
+                GameInput.HandleApplicationFocus(focused);
+            }
+
+            void Shot(string name, Vector3 offset)
+            {
+                presentation.ReapplyLatePresentationPose();
+                var centre = registry.Anchors.Pelvis.position + Vector3.up * .18f;
+                camera.transform.SetPositionAndRotation(centre + offset, Quaternion.LookRotation(-offset));
+                AreaCaptureFixture.CaptureCurrentCamera(camera, "StreetWalk", name, 720, 560);
+            }
+        }
+
+        private void AssertTucked()
+        {
+            presentation.ReapplyLatePresentationPose();
+            Assert.That(presentation.PocketWeight, Is.EqualTo(1f).Within(.001f));
+            foreach (bool left in new[] { true, false })
+            {
+                Assert.That(registry.TryGetPart(left ? Player3DAnatomicalPart.LeftHand :
+                    Player3DAnatomicalPart.RightHand, out var hand), Is.True);
+                Vector3 at = playerObject.transform.InverseTransformDirection(
+                    hand.Bone.position - registry.Anchors.Pelvis.position);
+                Debug.Log($"Street wrist left={left}: {at:F3}.");
+                Assert.That(at.x * (left ? -1f : 1f), Is.InRange(.097f, .148f));
+                Assert.That(at.y, Is.InRange(.125f, .194f));
+                Assert.That(at.z, Is.InRange(.053f, .13f));
+            }
+        }
+
+        [UnityTest, Explicit("Compare the walking silhouette in dry air, rain and shelter.")]
+        public IEnumerator PocketGait_FollowsRainAndRelaxesUnderCover()
+        {
+            var fixture = new InputTestFixture();
+            var motor = player.Motor;
+            var camera = cameraObject.GetComponent<Camera>();
+            var priorFilm = HeroRain.State;
+            bool focused = GameInput.MovementFocused;
+            var weather = new GameObject("Pocket walk weather");
+            var field = weather.AddComponent<CityRainField>();
+            var key = weather.AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.transform.rotation = Quaternion.Euler(38f, 133f, 0f);
+            key.intensity = 2f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = Color.gray;
+            camera.fieldOfView = 38f;
+            groundObject.transform.localScale = new Vector3(12f, .2f, 72f);
+            Physics.SyncTransforms();
+            fixture.Setup();
+            try
+            {
+                field.Initialize(playerObject.transform, RuntimePrimitiveFactory.DefaultMaterial, GameSessionState.CitySeed);
+                field.RainRenderer.enabled = false; // Compare silhouettes without streaks over the face.
+                motor.BindStreetRain(field);
+                var keys = InputSystem.AddDevice<Keyboard>();
+                GameInput.HandleApplicationFocus(true);
+                GameInput.ReadMovement();
+                motor.enabled = true;
+                for (int i = 0; i < 6; ++i) yield return null;
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W));
+                for (int i = 0; i < 85; ++i) yield return null;
+
+                var names = new[] { "dry", "drizzle", "rain", "downpour", "shelter" };
+                var levels = new[] { 0f, CityEternalRainShaper.DrizzleIntensity, GameWeatherRules.LightRainIntensity,
+                    GameWeatherRules.HeavyRainIntensity, GameWeatherRules.HeavyRainIntensity };
+                var reach = new float[levels.Length];
+                for (int i = 0; i < levels.Length; ++i)
+                {
+                    field.SetIntensity(levels[i]);
+                    field.SetSheltered(i == levels.Length - 1);
+                    // Compare complete strides after the weather response has settled.
+                    for (int frame = 0; frame < 98; ++frame)
+                    {
+                        yield return null;
+                        if (frame < 49) continue;
+                        presentation.ReapplyLatePresentationPose();
+                        reach[i] += Vector3.Dot(registry.Anchors.Head.position - registry.Anchors.Pelvis.position,
+                            playerObject.transform.forward) / 49f;
+                    }
+                    AssertTucked();
+                    Debug.Log($"Pocket gait {names[i]}: head forward {reach[i]:F3} m.");
+                    Profile(names[i], new Vector3(-2.05f, .08f, .51f));
+                    if (i == 3)
+                    {
+                        Profile("collar", new Vector3(-1.16f, .06f, 1.22f));
+                        Profile("opposite", new Vector3(1.57f, .09f, .58f));
+                    }
+                }
+                Assert.That(reach[1], Is.GreaterThan(reach[0] + .003f));
+                Assert.That(reach[2], Is.GreaterThan(reach[1] + .006f));
+                Assert.That(reach[3], Is.GreaterThan(reach[2] + .018f));
+                Assert.That(reach[4], Is.EqualTo(reach[0]).Within(.012f), "A roof relieves the hunch even in a wet coat.");
+                field.SetSheltered(false);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W, Key.LeftShift));
+                for (int frame = 0; frame < 36; ++frame) yield return null;
+                Assert.That(presentation.PocketWeight, Is.Zero);
+                Profile("running", new Vector3(-2.05f, .08f, .51f));
+            }
+            finally
+            {
+                motor.enabled = false;
+                motor.BindStreetRain(null);
+                HeroRain.Set(priorFilm);
+                Object.Destroy(weather);
+                fixture.TearDown();
+                GameInput.HandleApplicationFocus(focused);
+            }
+
+            void Profile(string name, Vector3 offset)
+            {
+                presentation.ReapplyLatePresentationPose();
+                var centre = registry.Anchors.Pelvis.position + Vector3.up * .34f;
+                camera.transform.SetPositionAndRotation(centre + offset, Quaternion.LookRotation(-offset));
+                AreaCaptureFixture.CaptureCurrentCamera(camera, "PocketGait", name, 720, 560);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TravellingRig_HoldsMidstanceAndReleasesForRest()
+        {
+            const float speed = Player3DCharacterPresentation.FullWalkSpeed;
+            groundObject.transform.localScale = new Vector3(12f, .2f, 32f);
+            Physics.SyncTransforms();
+            Vector3 advance = Vector3.forward * (speed * PinnedFrameSeconds);
+            presentation.SetMotion(new PlayerMotionSample(Vector3.forward * speed, speed, 0f));
+            int contacts = 0, frames = 0;
+            bool? lastLeft = null;
+            float worstSlide = 0f;
+            int previousSupport = -1;
+            Vector3 planted = default;
+            presentation.OrdinaryFootContact += CheckPlant;
+            try
+            {
+                for (int frame = 0; frame < 125; frame++)
+                {
+                    playerObject.transform.position += advance;
+                    yield return null;
+                    presentation.ReapplyLatePresentationPose();
+                    float phase = presentation.ForwardGaitCycle;
+                    float legPhase = Mathf.Repeat(phase, .5f);
+                    if (frame < 32 || legPhase < .16f || legPhase > .32f)
+                    {
+                        previousSupport = -1;
+                        continue;
+                    }
+                    int support = phase < .5f ? 0 : 1;
+                    Transform foot = support == 0 ? registry.Anchors.LeftFoot : registry.Anchors.RightFoot;
+                    Vector3 ankle = Vector3.ProjectOnPlane(foot.position, Vector3.up);
+                    if (support != previousSupport) planted = ankle;
+                    else
+                    {
+                        frames++;
+                        worstSlide = Mathf.Max(worstSlide, Vector3.Distance(ankle, planted));
+                    }
+                    previousSupport = support;
+                }
+                Debug.Log($"Ordinary travel: {contacts} contacts, worst support displacement {worstSlide:F4}m.");
+                Assert.That(frames, Is.GreaterThan(12));
+                Assert.That(contacts, Is.InRange(5, 7));
+                Assert.That(worstSlide, Is.LessThan(.045f));
+                presentation.SetMotion(PlayerMotionSample.Stationary);
+                yield return null;
+                int atRest = contacts;
+                for (int i = 0; i < 25; ++i) yield return null;
+                Assert.That(contacts, Is.EqualTo(atRest));
+                presentation.Land(8f);
+                presentation.SettleLatePresentationPose(.12f);
+                Vector3 pelvis = registry.Anchors.Pelvis.position;
+                presentation.ReapplyLatePresentationPose();
+                Assert.That(Vector3.Distance(pelvis, registry.Anchors.Pelvis.position), Is.LessThan(.002f));
+                presentation.SettleLatePresentationPose(.48f);
+                Assert.That(registry.Anchors.Pelvis.position.y - pelvis.y, Is.GreaterThan(.035f));
+            }
+            finally { presentation.OrdinaryFootContact -= CheckPlant; }
+
+            void CheckPlant(bool left)
+            {
+                Assert.That(left, Is.Not.EqualTo(lastLeft));
+                lastLeft = left;
+                contacts++;
+            }
         }
 
         [UnityTest]

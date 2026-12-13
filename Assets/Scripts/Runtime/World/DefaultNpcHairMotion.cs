@@ -30,7 +30,7 @@ namespace BarPromenade
         private MountainRoadRoot road;
         private int active = -1;
         private Vector3 lastAnchor;
-        private Vector2 motion, speed;
+        private Vector2 motion, speed, trailing;
         private float nextCheck;
 
         public void Configure(Transform joint, Transform left, Transform right, params SkinnedMeshRenderer[] skins)
@@ -69,7 +69,7 @@ namespace BarPromenade
         {
             if (active >= 0 && lengths[active].Skin) lengths[active].Set(Vector2.zero);
             active = -1;
-            motion = speed = Vector2.zero;
+            motion = speed = trailing = Vector2.zero;
         }
 
         private void OnDisable() => Clear();
@@ -132,7 +132,8 @@ namespace BarPromenade
                 Mathf.Max(0f, .32f * Vector3.Dot(air, back) - .2f * Vector3.Dot(air, up)));
             target = Vector2.ClampMagnitude(target, 1f);
             motion = Vector2.SmoothDamp(motion, target, ref speed, .14f, 8f, dt);
-            lengths[index].Set(motion * Mathf.InverseLerp(16f, 10f, distance));
+            trailing = Vector2.Lerp(trailing, motion, 1f - Mathf.Exp(-16f * dt));
+            lengths[index].Set(Vector2.Lerp(motion, trailing, .42f) * Mathf.InverseLerp(16f, 10f, distance));
         }
     }
 }

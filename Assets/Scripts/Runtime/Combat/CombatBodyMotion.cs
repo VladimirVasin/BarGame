@@ -123,8 +123,9 @@ namespace BarPromenade
             pitch.Advance(Mathf.Clamp(forward * 3.5f + local.z * .6f, -6f, 6f), seconds);
             roll.Advance(Mathf.Clamp(-sideways * 4f - local.x * .7f, -6f, 6f), seconds);
             turn.Advance(-yaw * .022f, seconds);
-            headPitch.Advance(-pitch.Value * .45f, seconds);
-            headRoll.Advance(-roll.Value * .45f, seconds);
+            // Let the head find the new line while the ribcage is still settling.
+            headPitch.Advance(-pitch.Value * .45f - Mathf.Clamp(forward * .36f, -.8f, .8f), seconds);
+            headRoll.Advance(-roll.Value * .45f - Mathf.Clamp(sideways * .31f, -.7f, .7f), seconds);
             AdvanceEmotion(seconds);
         }
 

@@ -273,6 +273,7 @@ namespace BarPromenade
             public NpcHandGripKind Kind { get; private set; }
             private readonly int[] shapes;
             private readonly bool[] thumbParts;
+            private readonly float[] curlBias;
             private readonly string shapeName;
             private readonly Mesh[] meshes;
             private readonly int[] shapeCounts;
@@ -320,6 +321,7 @@ namespace BarPromenade
                     throw new ArgumentException("An authored grip needs its existing hand renderers.");
                 shapes = new int[binding.Renderers.Count];
                 thumbParts = new bool[shapes.Length];
+                curlBias = new float[shapes.Length];
                 meshes = new Mesh[shapes.Length];
                 shapeCounts = new int[shapes.Length];
                 for (int part = 0; part < shapes.Length; part++)
@@ -328,7 +330,14 @@ namespace BarPromenade
                     if (renderer == null || !renderer.transform.IsChildOf(owner) || !owned.Add(renderer) || renderer.sharedMesh == null)
                         throw new ArgumentException("Grip renderers must be unique parts of this NPC.");
                     Mesh mesh = renderer.sharedMesh;
-                    thumbParts[part] = renderer.name.Contains("Thumb.", StringComparison.Ordinal);
+                    string partName = renderer.name;
+                    thumbParts[part] = partName.Contains("Thumb.", StringComparison.Ordinal);
+                    // Little and ring fingers settle before the index and thumb.
+                    // The endpoints and every authored socket remain exact.
+                    curlBias[part] = thumbParts[part] ? -.34f :
+                        partName.Contains("Finger3.", StringComparison.Ordinal) ? .38f :
+                        partName.Contains("Finger2.", StringComparison.Ordinal) ? .22f :
+                        partName.Contains("Finger0.", StringComparison.Ordinal) ? -.17f : 0f;
                     meshes[part] = mesh;
                     shapeCounts[part] = mesh.blendShapeCount;
                     shapes[part] = -1;
@@ -408,7 +417,9 @@ namespace BarPromenade
                     SkinnedMeshRenderer renderer = Binding.Renderers[i];
                     Mesh mesh = renderer != null ? renderer.sharedMesh : null;
                     int index = indices[i];
-                    float meshWeight = (thumbParts[i] ? thumbWeight ?? weight : weight) * 100f;
+                    float curl = thumbParts[i] && thumbWeight.HasValue ? thumbWeight.Value :
+                        weight + curlBias[i] * weight * (1f - weight);
+                    float meshWeight = curl * 100f;
                     if (mesh != null && index >= 0 && index < mesh.blendShapeCount &&
                         renderer.GetBlendShapeWeight(index) != meshWeight)
                         renderer.SetBlendShapeWeight(index, meshWeight);

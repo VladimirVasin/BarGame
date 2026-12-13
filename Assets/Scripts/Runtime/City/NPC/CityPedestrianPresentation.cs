@@ -92,7 +92,29 @@ namespace BarPromenade
         private float walkCycleMetres;
         private float pendingWalkSeconds;
         private DefaultNpcAppearance streetBlink;
-        private float streetBlinkPhase;
+        private float streetBlinkPhase, blinkPeriod = StreetBlinkPeriod;
+        private float detail = 1f, detailTarget = 1f, approachLean, previousWalk;
+        private bool streetChild;
+        private float bodyPhase;
+
+        internal void SetStreetDetail(float distanceSquared, bool active, bool hidden = false)
+        {
+            // AdvanceTravelled accumulates all skipped distance. Authored seats,
+            // aisle steps and owned actions still sample every simulation tick.
+            active |= IsInBus || IsRestingAtRail || IsScolding || RespondingToGust ||
+                GreetingPartner || busArrivalTarget || authoredActionWeight > 0f || StreetShoulderTurn != 0f;
+            MinimumEvaluationInterval = active ? 0f : hidden || distanceSquared >= 900f ? .125f
+                : distanceSquared >= 225f ? 1f / 15f : 0f;
+            detailTarget = active ? 1f : hidden ? 0f :
+                1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(25f, 225f, distanceSquared));
+        }
+
+        private void ResetStreetMotion()
+        {
+            legLayer.ResetSupport();
+            detail = detailTarget = 1f;
+            previousWalk = approachLean = 0f;
+        }
         private const float StreetBlinkPeriod = 4.1f;
         private float groundedFootHeightOffset;
         private bool groundedFootHeightOffsetCaptured;
@@ -220,7 +242,14 @@ namespace BarPromenade
             var model = registry.ModelRoot;
             if (model == null || model == transform) return;
             Quaternion basis = model.parent.rotation * modelBaseLocalRotation;
-            model.rotation = Quaternion.AngleAxis(68f * weight, Vector3.Cross(Vector3.up, direction)) * basis;
+            Vector3 axis = Vector3.Cross(Vector3.up, direction).normalized;
+            float catchWeight = Mathf.Sin(Mathf.PI * weight) * plantWeight;
+            float side = Vector3.Dot(transform.right, direction);
+            model.rotation = Quaternion.AngleAxis(-9f * side * catchWeight, Vector3.up) *
+                Quaternion.AngleAxis(68f * weight - 4f * catchWeight, axis) * basis;
+            if (registry.HeadAnchor && catchWeight > .001f)
+                registry.HeadAnchor.rotation = Quaternion.AngleAxis(-8f * catchWeight, axis) *
+                    registry.HeadAnchor.rotation;
             if (registry.Pelvis != null)
             {
                 float height = registry.Pelvis.position.y - transform.position.y;
@@ -316,7 +345,9 @@ namespace BarPromenade
             PrefersShove = (CityPedestrianStableHash.String(person) & 0x40000000u) != 0;
             defaultBodyShape = defaultBody != null && defaultBody.Character != null
                 ? defaultBody.Character.GetComponent<DefaultNpcBodyShape>() : null;
-            if (registry.DesignId == DefaultNpcCatalog.StreetGirl && defaultBody != null)
+            streetChild = DefaultNpcCatalog.IsStreetChild(registry.DesignId);
+            bodyPhase = (CityPedestrianStableHash.String(person) % 1024u) * (6.283185f / 1024f);
+            if (resident != null)
                 streetBlink = defaultBody.Character.GetComponent<DefaultNpcAppearance>();
             walkCycleMetres = DefaultNpcCatalog.IsStreetChild(registry.DesignId)
                 ? CityFairChildActions.StreetCycleMetres
@@ -417,7 +448,9 @@ namespace BarPromenade
             float phase = IsFinite(phase01)
                 ? Mathf.Repeat(phase01, 1f)
                 : 0f;
-            streetBlinkPhase = phase * StreetBlinkPeriod;
+            ResetStreetMotion();
+            blinkPeriod = StreetBlinkPeriod + .65f * Mathf.Sin(bodyPhase);
+            streetBlinkPhase = phase * blinkPeriod;
             pendingEvaluationTime = 0f;
             pendingWalkSeconds = 0f;
             MinimumEvaluationInterval = 0f;
@@ -827,6 +860,7 @@ namespace BarPromenade
 
         public void Shutdown()
         {
+            ResetStreetMotion();
             if (!IsInitialized && !graph.IsValid())
             {
                 return;
@@ -1000,11 +1034,18 @@ namespace BarPromenade
             graph.Evaluate(deltaTime);
             if (streetBlink != null)
             {
-                streetBlinkPhase = Mathf.Repeat(streetBlinkPhase + deltaTime, StreetBlinkPeriod);
+                streetBlinkPhase += deltaTime;
+                if (streetBlinkPhase >= blinkPeriod)
+                {
+                    streetBlinkPhase = Mathf.Repeat(streetBlinkPhase, blinkPeriod);
+                    blinkPeriod = StreetBlinkPeriod + .84f * Mathf.Sin((float)idlePlayable.GetTime() * .83f + bodyPhase);
+                }
                 // Keep the atlas switch discrete. Wet lashes linger slightly longer.
                 float lidTime = .116f + .039f * CityWetSurfaceRegistry.CurrentWetness;
-                streetBlink.SetEyesClosed(streetBlinkPhase >= StreetBlinkPeriod - lidTime);
+                streetBlink.SetEyesClosed(streetBlinkPhase >= blinkPeriod - lidTime);
             }
+            if (preserveAuthoredContacts || IsInBus || UseAuthoredFloor || authoredActionWeight > 0f)
+                legLayer.ResetSupport();
             if (preserveAuthoredContacts) return;
             if (IsStandingInBus)
             {
@@ -1029,8 +1070,28 @@ namespace BarPromenade
                 return;
             }
 
-            if (resident != null && authoredActionWeight <= 0f && !IsRestingAtRail && !IsScolding)
-                resident.ApplyPosture((float)idlePlayable.GetTime(), WalkCycle, WalkWeight);
+            bool free = resident != null && authoredActionWeight <= 0f && !IsRestingAtRail && !IsScolding;
+            if (free)
+            {
+                detail = Mathf.MoveTowards(detail, detailTarget, deltaTime * 4f);
+                float seconds = (float)idlePlayable.GetTime();
+                bool gesture = !RespondingToGust && !GreetingPartner && !busArrivalTarget &&
+                    StreetShoulderTurn == 0f && WalkWeight < 1f;
+                if (streetChild) ApplyChildRhythm(seconds);
+                else resident.ApplyPosture(seconds, WalkCycle, WalkWeight, 1f, detail, gesture);
+                if (deltaTime > 0f)
+                {
+                    float change = Mathf.Clamp((WalkWeight - previousWalk) / deltaTime, -6f, 6f);
+                    approachLean = Mathf.Lerp(approachLean, .63f * change, 1f - Mathf.Exp(-11f * deltaTime));
+                    previousWalk = WalkWeight;
+                }
+                if (Mathf.Abs(approachLean) > .01f)
+                {
+                    if (!shoulderSpine) shoulderSpine = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "spine");
+                    if (shoulderSpine) shoulderSpine.rotation = Quaternion.AngleAxis(approachLean, transform.right) *
+                        shoulderSpine.rotation;
+                }
+            }
 
             if (legLayerBound && !registry.PreservesAirborneMotion)
             {
@@ -1170,6 +1231,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            ResetStreetMotion();
             RoadContact.Clear();
             if (streetBlink != null) streetBlink.SetEyesClosed(false);
             railRest?.Release();
@@ -1285,14 +1347,20 @@ namespace BarPromenade
                 registry != null ? registry.Animator : null);
         }
 
+        private void ApplyChildRhythm(float seconds)
+        {
+            Transform head = registry.HeadAnchor;
+            if (!head || detail <= 0f) return;
+            float turn = (1f - WalkWeight) * Mathf.Sin(seconds * 1.7f + bodyPhase) * 6f;
+            float spring = WalkWeight * Mathf.Sin(WalkCycle * 12.56637f - .45f) * 2f;
+            head.rotation = Quaternion.AngleAxis(turn * detail, transform.up) *
+                Quaternion.AngleAxis(spring * detail, transform.right) * head.rotation;
+        }
+
         private void ApplyLegLayer(float deltaTime)
         {
-            // Walkers do not share the hero's left-first contact order for
-            // certain, so both boots take the same plant: fully down when
-            // standing, the walk's own cosine when moving. The layer keeps
-            // each boot's authored lift relative to the other, so the swing
-            // still clears the ground.
-            float plant = 1f;
+            bool measured = resident != null && !streetChild && !IsScolding && authoredActionWeight <= 0f;
+            float plant = 1f, leftPlant = 1f, rightPlant = 1f;
             if (WalkWeight > 0.0001f &&
                 walkPlayable.IsValid() &&
                 activeWalkClip != null &&
@@ -1308,8 +1376,12 @@ namespace BarPromenade
                     1f,
                     PlayerFootPlacementRules.CombinedPlant(left, right),
                     WalkWeight);
+                leftPlant = measured ? Mathf.Lerp(1f, left, WalkWeight) : plant;
+                rightPlant = measured ? Mathf.Lerp(1f, right, WalkWeight) : plant;
             }
 
+            legLayer.TrackSupport(Player3DLocomotionState.Walk, Mathf.Repeat(WalkCycle, 1f), 0f,
+                measured ? WalkWeight : 0f, deltaTime);
             legLayer.Apply(
                 new Player3DProceduralLayerInput(
                     true,
@@ -1321,8 +1393,8 @@ namespace BarPromenade
                     0f,
                     0f,
                     0f,
-                    plant,
-                    plant,
+                    leftPlant,
+                    rightPlant,
                     0f,
                     false,
                     WalkWeight > 0.5f),

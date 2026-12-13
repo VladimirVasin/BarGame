@@ -56,9 +56,13 @@ namespace BarPromenade
 
         private void BindSnowFootContacts(IPlayerMotionPresentation visual)
         {
-            if (snowFootPresentation != null) snowFootPresentation.SnowFootContact -= OnSnowFootContact;
+            UnbindFootContacts();
             snowFootPresentation = visual as Player3DCharacterPresentation;
-            if (snowFootPresentation != null) snowFootPresentation.SnowFootContact += OnSnowFootContact;
+            if (snowFootPresentation != null)
+            {
+                snowFootPresentation.SnowFootContact += OnSnowFootContact;
+                snowFootPresentation.OrdinaryFootContact += OnOrdinaryFootContact;
+            }
         }
 
         private void OnSnowFootContact(bool left)
@@ -73,9 +77,13 @@ namespace BarPromenade
             EmitFootstep(at, 0f);
         }
 
-        private void OnDestroy()
+        private void OnDestroy() => UnbindFootContacts();
+
+        private void UnbindFootContacts()
         {
-            if (snowFootPresentation != null) snowFootPresentation.SnowFootContact -= OnSnowFootContact;
+            if (snowFootPresentation == null) return;
+            snowFootPresentation.SnowFootContact -= OnSnowFootContact;
+            snowFootPresentation.OrdinaryFootContact -= OnOrdinaryFootContact;
         }
     }
 }

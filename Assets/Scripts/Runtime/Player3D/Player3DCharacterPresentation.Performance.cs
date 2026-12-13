@@ -15,6 +15,7 @@ namespace BarPromenade
         private SecondOrderFilter gaitTransitionArms = new SecondOrderFilter(15f, 1f);
         private float travelPitch, travelRoll;
 
+        private SavedRotation leftClavicleBase, rightClavicleBase;
         private SavedRotation chestBeforeAction, leftShoulderBeforeAction, rightShoulderBeforeAction;
         private SavedRotation leftElbowBeforeAction, rightElbowBeforeAction;
         private SavedRotation leftWristBeforeAction, rightWristBeforeAction, headBeforeAction;
@@ -154,6 +155,8 @@ namespace BarPromenade
             leftWristBeforeAction = new SavedRotation(leftHandBone);
             rightWristBeforeAction = new SavedRotation(rightHandBone);
             actionWeightApplied = true;
+            AlignShoulder(leftUpperArmBone, leftHandTarget, forward, weight * pulse, out leftClavicleBase);
+            AlignShoulder(rightUpperArmBone, rightHandTarget, forward, weight * pulse, out rightClavicleBase);
 
             chestBone.rotation = Quaternion.AngleAxis(pitch * weight, right) *
                                  Quaternion.AngleAxis(yaw * weight, actorFacingTransform.up) * chestBone.rotation;
@@ -168,6 +171,20 @@ namespace BarPromenade
                 RestoreActionWeight();
         }
 
+        private void AlignShoulder(Transform arm, Vector3 wrist, Vector3 forward, float weight,
+            out SavedRotation saved)
+        {
+            saved = default;
+            Transform clavicle = arm.parent;
+            if (!clavicle || clavicle == chestBone || !clavicle.parent) return;
+            Vector3 axis = arm.position - clavicle.position;
+            float reach = Mathf.InverseLerp(.12f, .53f, Vector3.Dot(wrist - arm.position, forward));
+            if (axis.sqrMagnitude < .00001f || reach <= 0f) return;
+            saved = new SavedRotation(clavicle);
+            Quaternion follow = Quaternion.FromToRotation(axis, axis + forward * (.012f * weight * reach));
+            clavicle.rotation = follow * clavicle.rotation;
+        }
+
         private static float ReachMargin(Transform shoulder, Transform elbow, Transform wrist) =>
             LimbTwoBoneIk.ChainLength(shoulder, elbow, wrist) - Vector3.Distance(shoulder.position, wrist.position);
 
@@ -176,6 +193,8 @@ namespace BarPromenade
             if (!actionWeightApplied) return;
             actionWeightApplied = false;
             chestBeforeAction.Restore();
+            leftClavicleBase.Restore();
+            rightClavicleBase.Restore();
             if (neckBone != null) neckBone.localPosition = neckPositionBeforeAction;
             headBeforeAction.Restore();
             leftShoulderBeforeAction.Restore();

@@ -655,7 +655,7 @@ namespace BarPromenade
 
         private void Update()
         {
-            UpdateRain();
+            float rainExposure = UpdateRain();
             HangoverRunRequested = false;
             // A manually clocked contextual approach may already have moved
             // this frame before the ordinary motor's Update. Keep that motion
@@ -789,10 +789,14 @@ namespace BarPromenade
                 ? (desiredPlanarVelocity.sqrMagnitude > FacingThresholdSquared ? AirAcceleration * ownedMoveScale : 0f)
                 : GetVelocityChangeRate(steeredPlanarVelocity, desiredPlanarVelocity);
             if (recoveringFromImpulse && !airborne) velocityChangeRate = Mathf.Min(velocityChangeRate, ImpulseGroundBraking);
-            Vector3 inertialPlanarVelocity = Vector3.MoveTowards(
-                steeredPlanarVelocity,
-                desiredPlanarVelocity,
-                velocityChangeRate * Time.deltaTime);
+            // The ordinary gait has its own weight transfer. Combat, snow,
+            // traffic, external pushes and flight keep their existing limits.
+            bool streetTravel = !airborne && !recoveringFromImpulse && !ScriptedPushActive &&
+                !directionalMovement && movementConstraintOwner == null && SnowBlend <= 0f &&
+                InputEnabled && !isTransitioning;
+            Vector3 inertialPlanarVelocity = streetTravel
+                ? AdvanceStreetVelocity(steeredPlanarVelocity, desiredPlanarVelocity, Time.deltaTime)
+                : Vector3.MoveTowards(steeredPlanarVelocity, desiredPlanarVelocity, velocityChangeRate * Time.deltaTime);
             Vector3 current = transform.position;
             Vector3 desired =
                 current + LimitOwnedApproach(current, inertialPlanarVelocity * Time.deltaTime);
@@ -816,6 +820,8 @@ namespace BarPromenade
                 controller.Move(planarDelta + (Vector3.up * verticalSpeed * Time.deltaTime));
                 flags = controller.collisionFlags;
                 groundedAfterMainMove = controller.isGrounded;
+                if (airborne && groundedAfterMainMove && snowFootPresentation != null)
+                    snowFootPresentation.Land(-verticalSpeed);
             }
 
             float inverseDelta = Time.deltaTime > 0.0001f ? 1f / Time.deltaTime : 0f;
@@ -882,7 +888,11 @@ namespace BarPromenade
                 turnInput,
                 runBlend,
                 directionalMovement ? Vector3.Dot(PlanarVelocity, transform.right) : 0f,
-                directionalMovement, SnowBlend));
+                directionalMovement, SnowBlend,
+                !streetTravel || !IsGrounded || !GameInput.CanRead(GameInputContext.Movement) ? FreeTravelIntent.None :
+                sprintRequested && input.y > 0f ? FreeTravelIntent.Sprint :
+                Mathf.Abs(input.y) > .01f ? FreeTravelIntent.Walk : FreeTravelIntent.Rest,
+                rainExposure));
             HangoverRunRequested = sprintRequested && input.y > .01f && IsGrounded &&
                 momentumDisplacement.sqrMagnitude > .000001f && !RoadContactClearing && !ownedFirearmWalking;
             UpdateRunBreath(runBlend, Time.deltaTime);
@@ -990,6 +1000,42 @@ namespace BarPromenade
             requested.y = 0f;
             if (Vector3.Dot(actual, requested) <= 0f) return Vector3.zero;
             return Vector3.ClampMagnitude(actual, requested.magnitude);
+        }
+
+        // Parameterise the curve by achieved speed. A wall, a reversal or
+        // a short key tap cannot leave a charged acceleration timer behind.
+        private static Vector3 AdvanceStreetVelocity(Vector3 current, Vector3 target, float seconds)
+        {
+            if (seconds <= 0f) return current;
+            if (current == target) return target;
+            float goal = target.magnitude;
+            // Midpoint sampling keeps the same take-off on long frames. The
+            // substeps advance velocity only, never the controller or input.
+            int steps = Mathf.Clamp(Mathf.CeilToInt(seconds * 60f), 1, 12);
+            float dt = seconds / steps;
+            for (int i = 0; i < steps; ++i)
+            {
+                float speed = current.magnitude;
+                bool reversing = Vector3.Dot(current, target) < 0f;
+                bool braking = reversing || speed > goal;
+                float rate = Rate(speed, braking);
+                float halfway = speed + (braking ? -.5f : .5f) * dt * rate;
+                current = Vector3.MoveTowards(current, reversing ? Vector3.zero : target,
+                    Rate(halfway, braking) * dt);
+                if (current == target) break;
+            }
+            return current;
+
+            float Rate(float speed, bool braking)
+            {
+                if (braking)
+                    return Mathf.Lerp(3.6f, Deceleration, Mathf.SmoothStep(0f, 1f, speed / MoveSpeed));
+                float fraction = Mathf.Clamp01(speed / Mathf.Max(goal, .1f));
+                // Give the first foot time to take the load, then lengthen
+                // the step and ease into cruising speed without a hard cut.
+                float peak = Mathf.Lerp(4.65f, Acceleration, Mathf.InverseLerp(MoveSpeed, RunSpeed, goal));
+                return Mathf.Lerp(1.55f, peak, 4f * fraction * (1f - fraction));
+            }
         }
 
         private static float GetVelocityChangeRate(
@@ -1153,34 +1199,32 @@ namespace BarPromenade
             }
 
             footstepDistance %= stride;
-            if ((CityLeafField.HasContactListeners || CarriesWater) && presentation is Player3DCharacterPresentation rig && rig.Registry)
-            {
-                bool left = rig.LeftFootPlant == rig.RightFootPlant
-                    ? rig.Metrics.LeftFootWorldPosition.y <= rig.Metrics.RightFootWorldPosition.y
-                    : rig.LeftFootPlant > rig.RightFootPlant;
-                Transform foot = left ? rig.Registry.Anchors.LeftFoot : rig.Registry.Anchors.RightFoot;
-                if (foot)
-                {
-                    var sample = left ? rig.LeftFootGround : rig.RightFootGround;
-                    Vector3 sole = foot.position;
-                    sole.y = sample.HasSurface ? sample.HeelY : transform.position.y - PlayerFactory.GroundedRootOffset;
-                    if (CityLeafField.HasContactListeners) CityLeafField.Footfall(foot, sole, PlanarVelocity);
-                    LeavePrint(sole, left);
-                }
-            }
-            Vector3 contact = transform.position;
+            // The hangover is a gameplay clock. Keep its distance budget independent
+            // of animation cadence, missed frames and the presentation being enabled.
             if (!allowWhenInputDisabled && GameSessionState.PlantHangoverFoot() &&
-                presentation is Player3DCharacterPresentation body && body.Registry != null)
-            {
-                var anchors = body.Registry.Anchors;
-                contact = body.LeftFootPlant >= body.RightFootPlant ? anchors.LeftFoot.position : anchors.RightFoot.position;
-                RetroAudio.PlayAt(RetroSfxId.HomeBedGasp, anchors.Mouth.position, .56f);
-            }
-            EmitFootstep(contact, runBlend);
-            if (!allowWhenInputDisabled && presentation is Player3DCharacterPresentation walker &&
-                walker.Registry != null)
-                RetroAudio.PlayAt(RetroSfxId.JacketStep, walker.Registry.Anchors.Chest.position,
-                    Mathf.Lerp(.55f, 1f, runBlend));
+                snowFootPresentation != null && snowFootPresentation.Registry)
+                RetroAudio.PlayAt(RetroSfxId.HomeBedGasp, snowFootPresentation.Registry.Anchors.Mouth.position, .56f);
+            if (snowFootPresentation == null || !snowFootPresentation.isActiveAndEnabled ||
+                snowFootPresentation.IsClipActive)
+                EmitFootstep(transform.position, runBlend);
+        }
+
+        private void OnOrdinaryFootContact(bool left)
+        {
+            var rig = snowFootPresentation;
+            if (!isActiveAndEnabled || !IsGrounded || SnowBlend > .5f || GameTimeScaleRuntime.IsPaused ||
+                (!InputEnabled && !interactionPoseMoveActive) || SceneTransitionService.IsTransitioning ||
+                PlanarVelocity.sqrMagnitude < .01f || rig == null || !rig.Registry || rig.IsClipActive) return;
+            Transform foot = left ? rig.Registry.Anchors.LeftFoot : rig.Registry.Anchors.RightFoot;
+            Vector3 sole = foot.position;
+            var sample = left ? rig.LeftFootGround : rig.RightFootGround;
+            sole.y = sample.HasSurface ? sample.HeelY : transform.position.y - PlayerFactory.GroundedRootOffset;
+            if (CityLeafField.HasContactListeners) CityLeafField.Footfall(foot, sole, PlanarVelocity);
+            if (CarriesWater) LeavePrint(sole, left);
+            EmitFootstep(sole, rig.RunBlend);
+            if (InputEnabled)
+                RetroAudio.PlayAt(RetroSfxId.JacketStep, rig.Registry.Anchors.Chest.position,
+                    Mathf.Lerp(.55f, 1f, rig.RunBlend));
         }
 
         private void EmitFootstep(Vector3 at, float runBlend)

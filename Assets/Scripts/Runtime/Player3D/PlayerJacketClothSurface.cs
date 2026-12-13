@@ -66,6 +66,7 @@ namespace BarPromenade
         private readonly PlayerJacketCloth.SurfaceBinding binding;
         private readonly Vector3[] bindActorPoints;
         private readonly Transform actor;
+        private readonly PocketPanel pocket;
         private int weaponAccessVertex = -1;
         private bool acceptedHemCandidate;
         private bool rigPoseActive;
@@ -219,6 +220,7 @@ namespace BarPromenade
             {
                 bindActorPoints = new Vector3[world.Length];
                 for (int i = 0; i < world.Length; i++) bindActorPoints[i] = actor.InverseTransformPoint(world[i]);
+                pocket = PocketPanel.Bind(this);
             }
             if (source.Region == 0 && actor != null)
                 panelShape = new PanelShape(world, original, source.Renderer.localToWorldMatrix, actor,
@@ -737,12 +739,105 @@ namespace BarPromenade
             weaponAccessVertex = -1;
         }
 
+        // The four lower panels already have private deformation buffers.
+        // Cache their full, folded-out bellows in bind space once. The skin
+        // then carries the fabric with the hips, also in a reflected pose.
+        private sealed class PocketPanel
+        {
+            private readonly Player3DCharacterPresentation hero;
+            private readonly bool left;
+            private readonly Vector3[] travel;
+            private float lastFill;
+            private uint lastVersion;
+
+            public static PocketPanel Bind(PlayerJacketClothSurface panel)
+            {
+                if (!panel.actor.TryGetComponent(out Player3DCharacterPresentation owner) || !owner.Registry)
+                    return null;
+                foreach (var part in owner.Registry.MeshBindings)
+                {
+                    if (part == null || part.Renderer != panel.Renderer) continue;
+                    return part.MeshName switch
+                    {
+                        "CLO_JacketPocketHip.L" => new PocketPanel(panel, owner, true, false),
+                        "CLO_JacketPocketHip.R" => new PocketPanel(panel, owner, false, false),
+                        "CLO_JacketFlapHip.L" => new PocketPanel(panel, owner, true, true),
+                        "CLO_JacketFlapHip.R" => new PocketPanel(panel, owner, false, true),
+                        _ => null
+                    };
+                }
+                return null;
+            }
+
+            private PocketPanel(PlayerJacketClothSurface panel, Player3DCharacterPresentation owner,
+                bool isLeft, bool flap)
+            {
+                hero = owner;
+                left = isLeft;
+                var points = panel.bindActorPoints;
+                travel = new Vector3[points.Length];
+                Bounds box = new Bounds(points[0], Vector3.zero);
+                foreach (Vector3 point in points) box.Encapsulate(point);
+                float sign = left ? -1f : 1f;
+                for (int i = 0; i < points.Length; ++i)
+                {
+                    Vector3 point = points[i];
+                    float outer = Mathf.InverseLerp(-box.extents.x, box.extents.x, sign * (point.x - box.center.x));
+                    float height = Mathf.InverseLerp(box.min.y, box.max.y, point.y);
+                    // The back ring is sewn into the coat. Its next ring has
+                    // the same XY in the source and projects toward the viewer.
+                    if (!flap && IsBacking(points, i)) continue;
+                    float load = flap ? 1f : Mathf.Lerp(.35f, 1f, height);
+                    float width = outer * .023f * load;
+                    float forward = (.017f + .045f * outer) * load;
+                    float rise = -.012f * height * outer;
+                    if (flap)
+                    {
+                        // Roll the lower edge and its stud over the knuckles.
+                        // Keep the upper seam against the opening.
+                        float lip = 1f - height;
+                        forward += .010f * lip - .006f * height;
+                        rise += .002f * lip;
+                    }
+                    Vector3 offset = new Vector3(sign * width, rise, forward);
+                    travel[i] = panel.inverseSkins[panel.vertexSkins[i]].MultiplyVector(
+                        panel.actor.TransformVector(offset));
+                }
+            }
+
+            private static bool IsBacking(Vector3[] points, int vertex)
+            {
+                for (int j = 0; j < points.Length; ++j)
+                {
+                    Vector3 delta = points[j] - points[vertex];
+                    if (delta.z > .010f && delta.x * delta.x + delta.y * delta.y < .004f * .004f)
+                        return true;
+                }
+                return false;
+            }
+
+            public bool Apply(PlayerJacketClothSurface panel)
+            {
+                float fill = hero && hero.isActiveAndEnabled && panel.Renderer.enabled ? hero.PocketFill(left) : 0f;
+                if (fill <= 0f) return false;
+                if (lastFill == fill && lastVersion == panel.GeometryVersion &&
+                    !panel.rigPoseActive && panel.Renderer.sharedMesh == panel.Mesh) return true;
+                lastFill = fill;
+                for (int i = 0; i < travel.Length; ++i)
+                    panel.output[i] = panel.original[i] + travel[i] * fill;
+                panel.Write();
+                lastVersion = panel.GeometryVersion;
+                return true;
+            }
+        }
+
         internal void ApplyRigAppearance(Transform grip, float amount, bool useSharedSnapshot)
         {
             LastDeformGeometryWrites = 0;
             LastHemCandidateReused = false;
             if (grip == null || amount <= 0f || bindActorPoints == null)
             {
+                if (pocket != null && pocket.Apply(this)) return;
                 RestoreRigPose();
                 return;
             }

@@ -39,10 +39,11 @@ namespace BarPromenade
             Vector3 face = Vector3.ProjectOnPlane(partner - head.position, root.up).normalized;
             face = Vector3.RotateTowards(root.forward, face, 65f * Mathf.Deg2Rad, 0f);
             float swing = Mathf.Sin((seconds - .27f) * 14f);
+            float wristBeat = Mathf.Sin((seconds - .34f) * 14f);
             float reach = LimbTwoBoneIk.ChainLength(shoulder, elbow, wrist);
             Vector3 centre = head.position + reach * (root.right * (.57f + .10f * swing) +
                 root.up * .29f + root.forward * .35f);
-            Vector3 fingers = Quaternion.AngleAxis(16f * swing, face) * root.up;
+            Vector3 fingers = Quaternion.AngleAxis(19f * wristBeat, face) * root.up;
             float weight = Mathf.SmoothStep(0f, 1f, Mathf.Min(seconds / .27f, (WaveDuration - seconds) / .30f));
             PlacePalm(centre, face, fingers, reach, weight);
         }

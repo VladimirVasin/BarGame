@@ -249,8 +249,7 @@ namespace BarPromenade
                     contacts[index] = default;
                     continue;
                 }
-                body.MinimumEvaluationInterval = hidden ? 1f / 8f :
-                    distanceSquared < 15f * 15f ? 0f : 1f / 15f;
+                body.SetStreetDetail(distanceSquared, atPlayground, hidden);
                 if (body.RoadContact.Advance(step, CityAmbientWalking.Radius, body))
                 {
                     contacts[index] = new CityAmbientWalking.Contact(walker.Encounter, body.transform.position, CityAmbientWalking.Radius);

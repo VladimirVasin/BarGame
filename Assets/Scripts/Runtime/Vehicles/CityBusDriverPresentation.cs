@@ -360,6 +360,10 @@ namespace BarPromenade
         private void ApplyBreathing()
         {
             float amount = Mathf.Sin(breathingPhase) * BreathingDegrees;
+            float reach = RightHandButtonBlend * (1f - PlayerFocusWeight);
+            registry.Spine.rotation = Quaternion.AngleAxis(1.8f * reach, registry.transform.up) *
+                Quaternion.AngleAxis(1.3f * reach, registry.transform.right) * registry.Spine.rotation;
+            amount += .24f * Mathf.Sin(breathingPhase * 2f - .5f);
             registry.Chest.rotation = Quaternion.AngleAxis(
                     amount,
                     registry.transform.right) *

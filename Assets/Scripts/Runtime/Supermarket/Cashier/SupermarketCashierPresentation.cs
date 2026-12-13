@@ -759,7 +759,7 @@ namespace BarPromenade
         {
             float scanYaw = command.ScanFrozen || command.HasFocus
                 ? 0f
-                : Mathf.Sin(scanElapsed * ScanYawHertz * 2f * Mathf.PI);
+                : Mathf.Sin((scanElapsed + .12f) * ScanYawHertz * 2f * Mathf.PI);
             Vector3 dart =
                 registry.Head.right * (scanYaw * PupilDartMeters);
             float pupilScale = Mathf.Lerp(
@@ -958,11 +958,11 @@ namespace BarPromenade
             Transform root = registry.transform;
             Vector3 right = root.right;
             registry.Spine.rotation = Quaternion.AngleAxis(
-                    SpineHunchDegrees,
+                    SpineHunchDegrees + .58f * Mathf.Sin(scanElapsed * 1.68f),
                     right) *
                 registry.Spine.rotation;
             registry.Chest.rotation = Quaternion.AngleAxis(
-                    ChestHunchDegrees,
+                    ChestHunchDegrees + .42f * Mathf.Sin(scanElapsed * 1.68f - .43f),
                     right) *
                 registry.Chest.rotation;
 

@@ -169,8 +169,7 @@ namespace BarPromenade
                 bool ordinaryWalk = (actor.MotionState == CityPedestrianMotionState.Walking ||
                     actor.MotionState == CityPedestrianMotionState.WaitingAtDestination) && !actor.IsPersonalSpaceReacting &&
                     !actor.IsYieldingToVehicle;
-                actor.Presentation.MinimumEvaluationInterval = !ordinaryWalk || squaredDistance < 24f * 24f
-                    ? 0f : squaredDistance < 48f * 48f ? 1f / 15f : 1f / 8f;
+                actor.Presentation.SetStreetDetail(squaredDistance, !ordinaryWalk);
                 bool holdsKioskPosition = visitingKiosk && actor.IsAtResidentDestination;
                 if (!holdsKioskPosition) SetEncounterMovement(actor, i);
                 actor.Advance(deltaTime, attentionCandidate: heroHead, vehicleTraffic: vehicleTraffic,

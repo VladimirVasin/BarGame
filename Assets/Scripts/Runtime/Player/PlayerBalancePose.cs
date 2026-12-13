@@ -198,7 +198,8 @@ namespace BarPromenade
             float weight,
             float elbowDropMetres = 0.3f,
             float elbowBackMetres = 0.2f,
-            Vector3? elbowHintWorld = null)
+            Vector3? elbowHintWorld = null,
+            Vector3? fingerDirectionWorld = null)
         {
             Active = active;
             RightHand = rightHand;
@@ -208,6 +209,7 @@ namespace BarPromenade
             ElbowDropMetres = elbowDropMetres;
             ElbowBackMetres = elbowBackMetres;
             ElbowHintWorld = elbowHintWorld;
+            FingerDirectionWorld = fingerDirectionWorld;
         }
 
         public static PlayerArmReachPose None => default;
@@ -233,6 +235,9 @@ namespace BarPromenade
         /// elbow into the ribs. Null keeps the wall and brace rule.
         /// </summary>
         public Vector3? ElbowHintWorld { get; }
+
+        /// <summary>For measured palm contacts, the axis toward the fingertips.</summary>
+        public Vector3? FingerDirectionWorld { get; }
     }
 
     /// <summary>A presentation that can draw the balance model's pose.</summary>

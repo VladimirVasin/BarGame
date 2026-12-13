@@ -37,7 +37,8 @@ namespace BarPromenade
             float mouthReachWeight = 0f,
             float gaitElbowFlexDegrees = 0f,
             float gaitHeadLiftDegrees = 0f, float turnLagDegrees = 0f, float templeWeight = 0f,
-            float browWeight = 0f, float shoulderBrace = 0f, float glareSide = 0f)
+            float browWeight = 0f, float shoulderBrace = 0f, float glareSide = 0f,
+            float shoulderLift = 0f, float wristFollow = 0f, float neckRoll = 0f, float eyeLead = 0f)
         {
             Enabled = enabled;
             MouthReachWeight = Mathf.Clamp01(mouthReachWeight);
@@ -71,6 +72,10 @@ namespace BarPromenade
             BrowWeight = Mathf.Clamp01(browWeight);
             GlareSide = Mathf.Clamp(glareSide, -1f, 1f);
             ShoulderBrace = Mathf.Clamp01(shoulderBrace);
+            ShoulderLift = shoulderLift;
+            WristFollow = wristFollow;
+            NeckRoll = neckRoll;
+            EyeLead = eyeLead;
         }
 
         /// <summary>A hand reaching for a wall, if any.</summary>
@@ -110,6 +115,10 @@ namespace BarPromenade
         public float BrowWeight { get; }
         public float GlareSide { get; }
         public float ShoulderBrace { get; }
+        public float ShoulderLift { get; }
+        public float WristFollow { get; }
+        public float NeckRoll { get; }
+        public float EyeLead { get; }
 
         /// <summary>
         /// Each arm's swing in the ACTOR's frame, degrees: out to the
@@ -336,6 +345,16 @@ namespace BarPromenade
                 false,
                 false);
 
+        private StrideSupport stride;
+        internal void ResetSupport() => stride = default;
+
+        internal void TrackSupport(Player3DLocomotionState state, float phase, float run, float weight, float delta)
+        {
+            if (stepActive || legs[0].Locked || legs[1].Locked) ResetSupport();
+            else stride.Advance(actorRoot, legs[0].Foot, legs[1].Foot, state, phase, run, weight, delta,
+                registry != null && state == Player3DLocomotionState.Walk);
+        }
+
         private readonly Leg[] legs = { new Leg(), new Leg() };
         private readonly Arm[] arms = { new Arm(), new Arm() };
         private readonly BoneLocalPose[] basePoses = new BoneLocalPose[19];
@@ -437,6 +456,7 @@ namespace BarPromenade
             Player3DFootGroundProbe groundProbe)
         {
             Restore();
+            ResetSupport();
             probe?.Dispose();
             registry = assetRegistry;
             handAnatomy = assetRegistry != null ? assetRegistry.GetComponent<NpcHandPose>() : null;
@@ -548,6 +568,7 @@ namespace BarPromenade
         /// <summary>Forgets the blend-in so the legs fade back in gently.</summary>
         public void ResetBlend()
         {
+            ResetSupport();
             ikBlend = 0f;
             for (int index = 0; index < legs.Length; index++)
                 legs[index].ResetHingeRoll();
@@ -762,6 +783,20 @@ namespace BarPromenade
             Vector3 normal = reach.WorldNormal.sqrMagnitude > 0.0001f
                 ? reach.WorldNormal.normalized
                 : Vector3.forward;
+            if (reach.FingerDirectionWorld.HasValue && handAnatomy && reach.ElbowHintWorld.HasValue)
+            {
+                var frame = handAnatomy.GetAnatomicalFrame(!rightArm);
+                Vector3 fingers = reach.FingerDirectionWorld.Value.normalized;
+                Quaternion contact = frame.ResolveHandRotation(-normal, fingers);
+                float weight = reach.Weight * ikBlend;
+                Vector3 wrist = frame.ResolveHandPosition(reach.WorldPosition, contact);
+                LimbTwoBoneIk.Solve(arm.Upper, arm.Forearm, arm.Hand, wrist, Quaternion.identity,
+                    reach.ElbowHintWorld.Value, weight, .98f, false);
+                Vector3 along = (arm.Hand.position - arm.Forearm.position).normalized;
+                Vector3 distal = Vector3.RotateTowards(along, fingers, 38f * Mathf.Deg2Rad, 0f);
+                TurnPalm(arm, frame, along, frame.ResolveHandRotation(-normal, distal), weight);
+                return;
+            }
             Vector3 palmNow = arm.PalmDirection();
             Quaternion handRotation = arm.Hand.rotation;
             if (palmNow.sqrMagnitude > 0.0001f)
@@ -877,6 +912,7 @@ namespace BarPromenade
             Restore();
             if (!input.Enabled || !IsBound)
             {
+                ResetSupport();
                 ikBlend = 0f;
                 lastPelvisDrop = 0f;
                 return;
@@ -906,6 +942,7 @@ namespace BarPromenade
         /// </summary>
         public void ApplyRise(in Player3DRiseLayerInput input, float deltaTime)
         {
+            ResetSupport();
             Restore();
             if (!input.Enabled || !IsBound)
             {
@@ -1050,7 +1087,48 @@ namespace BarPromenade
             Vector3 tangent = Vector3.ProjectOnPlane(rising, normal).normalized;
             Vector3 distal = Vector3.RotateTowards(alongArm, tangent,
                 Mathf.Lerp(32f, 38f, templeShare) * Mathf.Deg2Rad, 0f);
-            Quaternion wrist = anatomy.ResolveHandRotation(normal, distal);
+            TurnPalm(arm, anatomy, alongArm, anatomy.ResolveHandRotation(normal, distal), weight);
+        }
+
+        internal void ApplyPocketPosture(float amount, float rain)
+        {
+            float weight = amount * ikBlend;
+            if (!baseCaptured || weight <= .0001f) return;
+
+            // Curve mostly through the upper back. Keep the planted pelvis
+            // upright and let the eyes see past the raised collar.
+            float bend = (8f + 11f * rain) * weight;
+            RotateBone(spine, Vector3.right, -.25f * bend);
+            RotateBone(chest, Vector3.right, -.75f * bend);
+            RotateBone(neck, Vector3.right, -(2f + 3f * rain) * weight);
+            RotateBone(head, Vector3.right, (6f + 4f * rain) * weight);
+            if (!leftClavicle || !rightClavicle) return;
+
+            Vector3 forward = PlanarForward();
+            float lift = (2f + 7f * rain) * weight;
+            float round = (5f + 7f * rain) * weight;
+            leftClavicle.rotation = Quaternion.AngleAxis(-lift, forward) *
+                Quaternion.AngleAxis(round, Vector3.up) * leftClavicle.rotation;
+            rightClavicle.rotation = Quaternion.AngleAxis(lift, forward) *
+                Quaternion.AngleAxis(-round, Vector3.up) * rightClavicle.rotation;
+        }
+
+        internal void PlacePocketHand(bool left, Vector3 wrist, Vector3 elbow, Vector3 fingers,
+            Vector3 normal, float amount)
+        {
+            Arm arm = arms[left ? 0 : 1];
+            float weight = amount * ikBlend;
+            if (!baseCaptured || !handAnatomy || !arm.IsComplete || weight <= .0001f) return;
+            var anatomy = handAnatomy.GetAnatomicalFrame(left);
+            LimbTwoBoneIk.Solve(arm.Upper, arm.Forearm, arm.Hand, wrist, Quaternion.identity,
+                elbow, weight, .985f, false);
+            Vector3 along = (arm.Hand.position - arm.Forearm.position).normalized;
+            Vector3 distal = Vector3.RotateTowards(along, fingers.normalized, 51f * Mathf.Deg2Rad, 0f);
+            TurnPalm(arm, anatomy, along, anatomy.ResolveHandRotation(normal, distal), weight);
+        }
+
+        private static void TurnPalm(Arm arm, AnatomicalHandFrame anatomy, Vector3 alongArm, Quaternion wrist, float weight)
+        {
             Vector3 fromPalm = Vector3.ProjectOnPlane(arm.Hand.rotation * anatomy.PalmNormalInHand, alongArm);
             Vector3 toPalm = Vector3.ProjectOnPlane(wrist * anatomy.PalmNormalInHand, alongArm);
             float twist = Vector3.SignedAngle(fromPalm, toPalm, alongArm) * weight;
@@ -1391,6 +1469,21 @@ namespace BarPromenade
             // out on the first frame after a clip hands the body back.
             Vector3 forward = PlanarForward();
             Vector3 right = Vector3.Cross(Vector3.up, forward);
+            if (Mathf.Abs(input.ShoulderLift) > .001f && leftClavicle && rightClavicle)
+            {
+                Quaternion raise = Quaternion.AngleAxis(input.ShoulderLift * ikBlend, forward);
+                leftClavicle.rotation = Quaternion.Inverse(raise) * leftClavicle.rotation;
+                rightClavicle.rotation = raise * rightClavicle.rotation;
+            }
+            if (Mathf.Abs(input.WristFollow) > .001f && arms[0].Hand && arms[1].Hand)
+            {
+                Quaternion follow = Quaternion.AngleAxis(input.WristFollow * ikBlend, right);
+                arms[0].Hand.rotation = follow * arms[0].Hand.rotation;
+                arms[1].Hand.rotation = Quaternion.Inverse(follow) * arms[1].Hand.rotation;
+            }
+            if (head && (input.NeckRoll != 0f || input.EyeLead != 0f))
+                head.rotation = Quaternion.AngleAxis(input.NeckRoll * ikBlend, forward) *
+                    Quaternion.AngleAxis(input.EyeLead * ikBlend, Vector3.up) * head.rotation;
             float shield = input.BrowWeight * (1f - input.TempleWeight) * ikBlend;
             if (shield > 0f && head != null)
             {
@@ -1526,7 +1619,7 @@ namespace BarPromenade
                 }
 
                 Vector3 contact = stepActive && stepSide == (FootSide)index ? stepWorldPosition :
-                    leg.Locked ? leg.LockPosition : leg.Foot.position;
+                    leg.Locked ? leg.LockPosition : leg.Foot.position + stride.Offset(index);
                 samples[index] = probe.Probe(contact, leg.FootForward(), rootY);
                 if (leg.Locked && !samples[index].HasSurface) leg.Release(registry != null);
             }
@@ -1742,6 +1835,12 @@ namespace BarPromenade
                     footPosition.x,
                     leg.TargetBoneY,
                     footPosition.z);
+                Vector3 planted = stride.Offset(index);
+                if (planted.sqrMagnitude > .0000001f && samples[index].HasSurface)
+                {
+                    target += planted;
+                    weight = ikBlend;
+                }
                 float gaitYaw = 0f;
                 if (stepping)
                 {
@@ -1774,7 +1873,7 @@ namespace BarPromenade
                 if (!stepping &&
                     !leg.Locked &&
                     !leg.Releasing &&
-                    !disordered &&
+                    !disordered && planted.sqrMagnitude < .0000001f &&
                     Mathf.Abs(target.y - footPosition.y) < 0.001f)
                 {
                     // The clip already has this boot where the ground is:
@@ -1971,18 +2070,16 @@ namespace BarPromenade
                         plants[index],
                         lowestPlant,
                         highestPlant);
-                if (weight <= 0.0001f)
-                {
-                    continue;
-                }
+                if (weight <= 0.0001f && stride.Offset(index).sqrMagnitude < .0000001f) continue;
 
-                Vector3 offsetWorld = Vector3.zero;
+                Vector3 offsetWorld = samples[index].HasSurface ? stride.Offset(index) : Vector3.zero;
+                if (offsetWorld.sqrMagnitude > .0000001f) weight = 1f;
                 if (disordered)
                 {
                     Vector2 offsetLocal = index == 0
                         ? input.LeftFootOffsetLocal
                         : input.RightFootOffsetLocal;
-                    offsetWorld = right * offsetLocal.x +
+                    offsetWorld += right * offsetLocal.x +
                                   actorForward * offsetLocal.y;
                 }
 

@@ -65,6 +65,14 @@ namespace BarPromenade
                 pose.Mouth == SpeechMouthPose.Round ? 80f : 0f);
         }
 
+        public void ApplyBreathing(float breath, float glance)
+        {
+            if (!renderer) return;
+            SetWeight(jaw, Mathf.Clamp01(breath) * 13f);
+            SetWeight(brows, glance * 16f);
+            SetWeight(wideEyes, glance * 24f);
+        }
+
         public void CopyTo(Player3DFaceDeformation target)
         {
             if (renderer == null || target.renderer == null || renderer.sharedMesh != target.renderer.sharedMesh)

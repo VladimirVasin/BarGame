@@ -172,6 +172,10 @@ namespace BarPromenade
             Vector3 point = seller.transform.TransformPoint(new Vector3(0f, .94f, .36f));
             if (carryingCrate)
             {
+                float step = seller.CurrentActionSeconds * 6.283185f;
+                float moving = Mathf.Clamp01(seller.CurrentLocomotionSpeed / .75f);
+                point += moving * (Vector3.up * (.009f * Mathf.Sin(step * 2f - .62f)) +
+                    seller.transform.right * (.013f * Mathf.Sin(step - .72f)));
                 carryingCrate.SetPositionAndRotation(point, seller.transform.rotation);
                 seller.ApplyHandContacts(point + seller.transform.right * .18f + Vector3.up * .14f,
                     point - seller.transform.right * .18f + Vector3.up * .14f);

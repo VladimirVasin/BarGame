@@ -24,7 +24,8 @@ namespace BarPromenade
         private readonly DefaultNpcBodyShape bodyShape;
         private int shapeVersion;
         private const float MeasurementInterval = 1f / 15f;
-        private float untilMeasurement;
+        private float untilMeasurement, restTime;
+        private readonly float restPhase;
         private Transform seat;
         private Quaternion localBasis;
         private float floorBelowSeat;
@@ -38,6 +39,8 @@ namespace BarPromenade
         internal CityPedestrianSeatedPose(CityPedestrianAssetRegistry registry, CityPedestrianShoeContacts shoes)
         {
             this.registry = registry;
+            var person = registry.GetComponent<CityPedestrianDefaultNpcBody>();
+            restPhase = person != null && person.Character != null ? person.Character.BreathOffset : 0f;
             this.shoes = shoes;
             cushion = new CitySeatedCushionContact(registry);
             fingers = registry.GetComponentInChildren<NpcHandPose>(true);
@@ -98,6 +101,7 @@ namespace BarPromenade
             }
             cushion.Bind();
             seat = anchor;
+            restTime = 0f;
             Correction = 0f;
             untilMeasurement = 0f;
             return true;
@@ -112,7 +116,13 @@ namespace BarPromenade
             if (spine != null)
             {
                 beforeSpine = spine.localRotation;
-                spine.rotation = Quaternion.AngleAxis(17f, right) * spine.rotation;
+                restTime += Mathf.Max(0f, elapsed);
+                float phase = restTime + restPhase;
+                float breath = Mathf.Sin(phase * 1.7f) * .7f;
+                float settle = Mathf.SmoothStep(0f, 1f, restTime / 2f);
+                float rock = Mathf.Sin(phase * .56f) * settle;
+                spine.rotation = Quaternion.AngleAxis(17f + breath + 2.2f * rock, right) *
+                    Quaternion.AngleAxis(1.45f * rock, forward) * spine.rotation;
             }
             untilMeasurement -= Mathf.Max(0f, elapsed);
             bool garmentChanged = cushion.Bind();
@@ -222,7 +232,8 @@ namespace BarPromenade
                 // seat lets a short thigh slope down to the knee beyond the edge.
                 float kneeHeight = Mathf.Min(hipHeight + .025f * femur, floorAnkle + .985f * tibia);
                 float kneeDrop = Mathf.Clamp(kneeHeight - hipHeight, -.65f * femur, .25f * femur);
-                float spread = .055f * femur;
+                float shift = Mathf.Sin((restTime + restPhase) * .56f) * Mathf.SmoothStep(0f, 1f, restTime / 2f);
+                float spread = (.055f + outward * .016f * shift) * femur;
                 float run = Mathf.Sqrt(Mathf.Max(0f, femur * femur - kneeDrop * kneeDrop - spread * spread));
                 Vector3 knee = thigh.position + forward * run + up * kneeDrop + right * (outward * spread);
                 thigh.rotation = Quaternion.FromToRotation(shin.position - thigh.position, knee - thigh.position) * thigh.rotation;

@@ -486,6 +486,8 @@ namespace BarPromenade
             planarVelocity.y = 0f;
             planarSpeed = planarVelocity.magnitude;
             forwardTravelSpeed = motion.SignedForwardSpeed;
+            freeTravelIntent = motion.FreeTravel;
+            rainExposure = motion.RainExposure;
             turnIntent = motion.TurnInput;
             sideStepSpeed = motion.TargetRelative ? Mathf.Abs(motion.SignedSideSpeed) : 0f;
 
@@ -525,6 +527,10 @@ namespace BarPromenade
                 {
                     float forwardBlend = Mathf.Clamp01(
                         motion.SignedForwardSpeed / FullWalkSpeed);
+                    // A short first stride already transfers weight, even while
+                    // the controller is still gathering speed.
+                    if (motion.FreeTravel != FreeTravelIntent.None)
+                        forwardBlend += .68f * forwardBlend * (1f - forwardBlend);
                     float requestedRunBlend = Mathf.Clamp01(
                         motion.RunBlend);
                     float visibleRunTarget =
@@ -567,6 +573,8 @@ namespace BarPromenade
             }
 
             interactionHandoffLocked = true;
+            ResetLifeMotion();
+            ResetSupportPhase();
             CancelRecoveryPoseTransition();
             ResetTorsoLook();
             releaseInteractionHandoffAfterLateUpdate = false;
@@ -1023,6 +1031,8 @@ namespace BarPromenade
 
         private void ReleaseIdleGrip()
         {
+            if (leftIdleGrip && hangoverHand) hangoverHand.ReleaseGrip(this, true);
+            leftIdleGrip = false;
             if (!idleGripCaptured) return;
             if (hangoverHand != null) hangoverHand.ReleaseGrip(this, false);
             idleGripCaptured = false;
@@ -1118,6 +1128,11 @@ namespace BarPromenade
                 CompleteCombatFirearmPresentation();
                 CompleteFootwearPresentation();
                 EmitSnowFootContacts();
+                if (contactReady && deltaTime > 0f)
+                {
+                    contactReady = false;
+                    OrdinaryFootContact?.Invoke(contactPhase < .5f);
+                }
             }
 
             RememberRecoveryPose(deltaTime);
@@ -1296,6 +1311,7 @@ namespace BarPromenade
             ReleaseColdForProtectivePose();
             if (risePose.Active)
             {
+                ResetSupportPhase();
                 ApplyRisePose(deltaTime);
             }
             else
@@ -1603,8 +1619,14 @@ namespace BarPromenade
             float visibleRunRatio = forwardWeight > 0.0001f
                 ? forwardRunShare
                 : 0f;
-            float walkPlaybackSpeed = 1.12f * Mathf.Clamp01(
-                Mathf.Max(0f, forwardTravelSpeed) / (FullWalkSpeed * Mathf.Max(.45f, forwardWeight)));
+            // Shorten the particularly depleted man's stride without changing his
+            // capsule speed. Feet keep a common phase through the run transition.
+            float wear = corruptionAppearance != null ? corruptionAppearance.Severity : 0f;
+            // Ease the first stride in with actual travel. Dividing by a tiny
+            // mixer weight used to bring the boots to full cadence mid-start.
+            float strideScale = Mathf.Lerp(.54f, 1f, Mathf.Clamp01(forwardWeight));
+            float walkPlaybackSpeed = (1.22f + .09f * wear) * Mathf.Clamp01(
+                Mathf.Max(0f, forwardTravelSpeed) / (FullWalkSpeed * strideScale));
             float walkCyclesPerSecond = walkPlaybackSpeed /
                                         Mathf.Max(
                                             0.0001f,
@@ -1959,11 +1981,12 @@ namespace BarPromenade
             vomitPitch *= AttentionPitchSign;
             roll *= DrunkHeadRollSign;
             CaptureAttentionPoseBase();
+            float leadShare = allowed ? .18f * (1f - attentionWeight) : 0f;
             if (neckBone != null)
             {
                 neckBone.localRotation *= Quaternion.Euler(
                     pitch * AttentionNeckShare + vomitPitch * VomitNeckShare,
-                    yaw * AttentionNeckShare,
+                    yaw * (AttentionNeckShare - leadShare),
                     roll * AttentionNeckShare);
             }
 
@@ -1971,7 +1994,7 @@ namespace BarPromenade
             {
                 headBone.localRotation *= Quaternion.Euler(
                     pitch * AttentionHeadShare + vomitPitch * (1f - VomitNeckShare),
-                    yaw * AttentionHeadShare,
+                    yaw * (AttentionHeadShare + leadShare),
                     roll * AttentionHeadShare);
             }
         }
@@ -2058,6 +2081,7 @@ namespace BarPromenade
                 return;
             }
 
+            SampleSupport(deltaTime);
             AdvanceTravelWeight(deltaTime);
             AdvanceGaitTransition(deltaTime);
             UpdateBalanceStep();
@@ -2327,6 +2351,18 @@ namespace BarPromenade
                 handToMouth > 0f || !nauseaPose.IsNone || !vomitPose.IsNone ? 0f :
                 freeBody * (1f - runBlend) * (1f - Mathf.Clamp01(blackout.Buckle + hangover));
             float tired = Mathf.InverseLerp(35f, PlayerNeedsRules.MaximumLevel, GameSessionState.FatigueLevel);
+            float motionFreedom = rest * freeArms * (1f - coldBodyWeight) * (1f - Mathf.Clamp01(ache + migraine));
+            AdvanceLifeMotion(deltaTime, motionFreedom, tired, decay);
+            if (!balancePose.WallReach.Active && !StreetHangover.Present)
+                PlaceRestHands(ref leftReach, ref rightReach);
+            float impact = freeBody * landingPulse;
+            crouch += .115f * impact;
+            modelPitch += 5f * impact;
+            torsoPitch += 8f * impact + motionFreedom * (gradePitch + 3.3f * recoveryBreath);
+            float pendulum = Mathf.Cos(contactPhase * (2f * Mathf.PI)) * locomotionBlend *
+                (tired * 3f + decay * 5f) * freeArms;
+            leftArmForward += pendulum + 9f * impact * freeArms;
+            rightArmForward += -pendulum + 9f * impact * freeArms;
             float exhaling = coldBodyWeight * coldModel.ExhaleEnvelope01;
             float strainPitch = rest * (2.6f * tired + 1.2f * coldBodyWeight + .65f * exhaling +
                 (.32f + .22f * decay) * Mathf.Lerp(Mathf.Sin(statusSwayPhase * 1.26f), 0f, coldBodyWeight));
@@ -2336,10 +2372,10 @@ namespace BarPromenade
             layer.Apply(
                 new Player3DProceduralLayerInput(
                     true,
-                    lean + sway + modelRoll + gait.PelvisRollDegrees * modelWeight,
+                    lean + sway + modelRoll + gait.PelvisRollDegrees * modelWeight + restShift,
                     (lean * -0.42f) + (sway * 0.55f) +
                     (modelRoll * BalanceChestCounterRoll) +
-                    torsoRoll + travelRoll + decayPose * 2f + decayTremor * .22f,
+                    torsoRoll + travelRoll - restShift * .65f + decayPose * 2f + decayTremor * .22f,
                     modelPitch,
                     leftArmOutward,
                     leftArmForward,
@@ -2374,10 +2410,13 @@ namespace BarPromenade
                         rest * (1.6f * tired + 1.2f * decay + .75f * exhaling) -
                         13f * migraine - 8f * brace -
                         14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
-                    turnLagDegrees: blackout.TurnLag * 14f, templeWeight: handAtTemple, browWeight: browWeight,
+                    turnLagDegrees: blackout.TurnLag * 14f + pivotLag * motionFreedom, templeWeight: handAtTemple, browWeight: browWeight,
                     shoulderBrace: Mathf.Max(.2f * ache, Mathf.Max(brace, .54f * migraine)),
-                    glareSide: HangoverGlareSide),
+                    glareSide: HangoverGlareSide, shoulderLift: shoulderLift, wristFollow: wristFollow,
+                    neckRoll: neckRoll, eyeLead: eyeLead),
                 deltaTime);
+            // Follow the final planted pelvis, including the drop on a stair.
+            ApplyPocketWalk(deltaTime, freeArms, leftReach.Active || rightReach.Active, decayPose);
         }
 
         /// <summary>
@@ -2955,6 +2994,9 @@ namespace BarPromenade
         /// </summary>
         private void ResetPoseFilters()
         {
+            ResetSupportPhase();
+            landingStrength = 0f;
+            ResetLifeMotion();
             ResetTravelWeight();
             ResetGaitTransition();
             leftArmOutwardFilter.Reset();
@@ -3053,6 +3095,7 @@ namespace BarPromenade
 
         private void CaptureStatusBones()
         {
+            hangoverHand = registry.GetComponent<NpcHandPose>();
             pelvisBone = registry.Anchors.Pelvis;
             chestBone = registry.Anchors.Chest;
             headBone = registry.Anchors.Head;
@@ -3274,6 +3317,13 @@ namespace BarPromenade
                     ? PlayerFacialExpression.Tense : PlayerFacialExpression.Watchful;
             }
 
+            bool freeFace = !HasContextualFacialExpression && !HasSpeechFace && !IsClipActive &&
+                !interactionHandoffLocked && !ragdollPoseActive && !risePose.Active &&
+                expression == PlayerFacialExpression.Neutral;
+            // Watchful moves the painted pupils. Start the glance before the neck
+            // has accumulated enough weight to carry the full head turn.
+            bool glance = freeFace && attentionFocus.HasValue && attentionWeight < .56f;
+            if (glance) expression = PlayerFacialExpression.Watchful;
             visibleFacialExpression = expression;
             // The soiled twin rides every atlas face the same way; the
             // binding falls back to the clean cell where an atlas has no
@@ -3281,6 +3331,9 @@ namespace BarPromenade
             // Clip expression keys cannot overwrite a dialogue's mouth/brow frame.
             if (HasSpeechFace && ApplySpeechFacePose()) return;
             faceDeformation?.Apply(expression);
+            if (freeFace && !glance)
+                faceDeformation?.ApplyBreathing(recoveryBreath * (.6f + .4f * Mathf.Sin(statusSwayPhase * 2.73f)),
+                    Mathf.Clamp01(Mathf.Abs(eyeLead) * .23f));
             if (faceAtlasPresenter.Apply(expression, IsMouthSoiledVisible, corruptionAppearance?.FaceTexture))
             {
                 return;

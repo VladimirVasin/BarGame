@@ -315,13 +315,14 @@ namespace BarPromenade
             baseCaptured = true;
             if (neckBone != null)
             {
+                float lead = .2f * (1f - weight);
                 neckBone.localRotation *= Quaternion.Euler(
                     bonePitch * Player3DCharacterPresentation.AttentionNeckShare,
-                    boneYaw * Player3DCharacterPresentation.AttentionNeckShare,
+                    boneYaw * (Player3DCharacterPresentation.AttentionNeckShare - lead),
                     0f);
                 headBone.localRotation *= Quaternion.Euler(
                     bonePitch * Player3DCharacterPresentation.AttentionHeadShare,
-                    boneYaw * Player3DCharacterPresentation.AttentionHeadShare,
+                    boneYaw * (Player3DCharacterPresentation.AttentionHeadShare + lead),
                     0f);
             }
             else

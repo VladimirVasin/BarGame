@@ -3,9 +3,9 @@
 ## Current facts
 
 - **Accepted 2026-12-13, user.** Humans ≤10k worn. Hero ≤12.5k total.
-  Default adult shoulder breadth, free posture and breath phase follow ID.
-  Face and cranium share contour weights. Street and resident samplers
-  add upper-body variation before gaze. Contact poses keep priority.
+  Adult breadth, posture, breath and gait follow ID. Face and cranium
+  share contours. Free motion precedes gaze and yields to contacts.
+  Street and hero stances share planar anchors. Snow keeps its own contacts.
 
 - **Accepted exception — 2026-12-10, alcohol blackout.** 120 at the bar: lids shut seated. Walks 18–22/32–38/46–54s, tempo 88→75%. Cuts advance clock/needs/recovery nearby. Lean/lens/stereo, gaze focus, HUD off. 2026-12-11: red City/eclipse, 27s poppies, arms down/bloom. Street first. Unequip, +1 look (≤7), keep dose. Failed rise, head close, palms at temples, elbows low. E stands. Shower clears both soil contacts and mouth. Repeat quest. Sprint drains, rest refills. Blink by gauge, steady in pack. F9 starts it. Pulse ducks highs. Spasm: world −36 dB for 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Averted chin; shoulder, lid, knees, hand. Busy arms win. Sip fades. Saved. Story §6/art §16.
 
@@ -5923,15 +5923,16 @@
   actor:facing;`WalkPlanarStep`:travel-facing. `PlayerMotionSample`:planar velocity/
   signed forward speed/turn→`Walk`/`Run`/`WalkBack`/`TurnLeft`/`TurnRight`,six-input mixer.
 - **Accepted — Bounded inertial walk/run locomotion:** Forward walk/run
-  `2.6/4.2 m/s`,back `1.4`;ground accel/brake `6.5/11 m/s²`;release coasts.
-  Achieved travel feeds velocity/`RunBlend`, capped to the intended step.
-  Opposing boundary recovery adds no momentum. Obstructions stop the gait. Modal/transition/input
-  disable/teleport stop. Intoxication scales targets/turn;fatigue0;approaches walk.
+  `2.6/4.2 m/s`, back `1.4`. Ease by achieved speed. Walk ramps in ~0.8s.
+  Hands fill hip pockets until sprint/action. Direct rain deepens the hunch.
+  Release coasts. `RunBlend` follows travel capped to intent. No boundary boost.
+  Walls, modals, transitions, disabled input and warps stop travel.
+  Drink scales pace/yaw. Fatigue keeps pace. Approaches walk.
 - **Accepted — Run is one production-only authored gait:** Hero V2 appends one
   bone-only, in-place `Run` Action (`0.75 s`, `18` frames at `24 fps`) to reach
   `38` production Actions at that decision; the later three-part seated drink
   brought the total to `41`. Walk, WalkBack and Run use periodic curves with
-  boot roll fitted to the soles. The arms swing alongside the jacket.
+  boot roll fitted to soles. Free arms swing by the jacket.
   Run leans forward and rises over the supporting boot into toe-off. A short
   flight separates heel contacts.
   Walk and Run share phase and forward weight. Achieved pace drives their mix

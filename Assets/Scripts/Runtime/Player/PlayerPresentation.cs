@@ -75,7 +75,9 @@ namespace BarPromenade
             float runBlend = 0f,
             float signedSideSpeed = 0f,
             bool targetRelative = false,
-            float snowBlend = 0f)
+            float snowBlend = 0f,
+            FreeTravelIntent freeTravel = FreeTravelIntent.None,
+            float rainExposure = 0f)
         {
             PlanarVelocity = planarVelocity;
             SignedForwardSpeed = signedForwardSpeed;
@@ -84,6 +86,8 @@ namespace BarPromenade
             SignedSideSpeed = signedSideSpeed;
             TargetRelative = targetRelative;
             SnowBlend = Mathf.Clamp01(snowBlend);
+            FreeTravel = freeTravel;
+            RainExposure = Mathf.Clamp01(rainExposure);
         }
 
         /// <summary>Measured planar velocity in metres per second.</summary>
@@ -112,9 +116,15 @@ namespace BarPromenade
         /// <summary>Deep-snow gait weight, independent of intoxication and executed speed.</summary>
         public float SnowBlend { get; }
 
+        /// <summary>Voluntary ground travel only. Scripted movement never borrows the hands.</summary>
+        public FreeTravelIntent FreeTravel { get; }
+        public float RainExposure { get; }
+
         public static PlayerMotionSample Stationary =>
             new PlayerMotionSample(Vector3.zero, 0f, 0f);
     }
+
+    public enum FreeTravelIntent { None, Rest, Walk, Sprint }
 
     public interface IPlayerMotionPresentation
     {

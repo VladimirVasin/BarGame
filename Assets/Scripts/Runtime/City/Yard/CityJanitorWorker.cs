@@ -110,7 +110,10 @@ namespace BarPromenade
             Vector3 look = recovering ? Leaves.LooseLeaf.position : target;
             Body.ApplyLocomotion(0f, false, time, Vector3.Lerp(Feet + Body.transform.forward * 4f, look, work));
             Quaternion upright = spine.rotation;
-            spine.rotation = Quaternion.AngleAxis(7f + 20f * work, Body.transform.right) * upright;
+            float push = work * Mathf.Sin(wave * 2f * Mathf.PI);
+            spine.rotation = Quaternion.AngleAxis(-3.2f * work * stroke, Body.transform.forward) *
+                Quaternion.AngleAxis(4f * push, Vector3.up) *
+                Quaternion.AngleAxis(7f + 20f * work - 2f * lift * work, Body.transform.right) * upright;
             Vector3 shoulders = (rightShoulder.position + leftShoulder.position) * .5f;
             Vector3 gripLine = shoulders + Body.transform.forward * .19f - Vector3.up * .25f;
             Vector3 shaft = (gripLine - target).normalized;

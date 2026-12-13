@@ -107,6 +107,16 @@ namespace BarPromenade
             // the mouth shut, particularly on the hero's very short existing replies.
             while (cue < current && !char.IsLetterOrDigit(sample.Text[cue])) cue++;
             char value = char.ToLowerInvariant(sample.Text[cue]);
+            // Coarticulation within a voiced word only. Lip closures, punctuation
+            // and the actual vowel still land on the shared phonetic timeline.
+            if (sample.HasPhoneticTiming && cue + 1 < sample.Text.Length)
+            {
+                char next = char.ToLowerInvariant(sample.Text[cue + 1]);
+                if ((value == 'ш' || value == 'ж' || value == 'ч' || value == 'щ') &&
+                    (next == 'у' || next == 'ю' || next == 'о' || next == 'ё'))
+                    return SpeechMouthPose.Round;
+                if (value == 'й' && (next == 'и' || next == 'е')) return SpeechMouthPose.Wide;
+            }
             switch (value)
             {
                 case 'м': case 'б': case 'п': case 'm': case 'b': case 'p':
@@ -117,7 +127,7 @@ namespace BarPromenade
                     return SpeechMouthPose.Open;
                 case 'е': case 'э': case 'и': case 'ы': case 'e': case 'i': case 'y':
                     return SpeechMouthPose.Wide;
-                case 'ф': case 'в': case 'с': case 'з': case 'ц': case 'ч': case 'ш': case 'щ':
+                case 'ж': case 'ф': case 'в': case 'с': case 'з': case 'ц': case 'ч': case 'ш': case 'щ':
                 case 'f': case 'v': case 's': case 'z': case 'j': case 'x':
                     return SpeechMouthPose.Teeth;
                 default:
@@ -170,7 +180,9 @@ namespace BarPromenade
 
         private static SpeechFaceExpression ResolveBlink(SpeechFaceProfile profile, double seconds)
         {
-            double phase = Phase(seconds + (profile == SpeechFaceProfile.EastGuardSenior ? 1.91d :
+            // Offset the later cycles without adding mutable per-speaker clocks.
+            double offset = seconds > 6d ? .38d * Math.Sin((seconds - 6d) * .71d) : 0d;
+            double phase = Phase(seconds + offset + (profile == SpeechFaceProfile.EastGuardSenior ? 1.91d :
                 profile == SpeechFaceProfile.EastGuardJunior ? .73d : profile == SpeechFaceProfile.Hero ? .43d : 1.27d),
                 profile == SpeechFaceProfile.EastGuardSenior ? 5.6d : profile == SpeechFaceProfile.EastGuardJunior ? 4.35d :
                 profile == SpeechFaceProfile.CanneryWoman ? 4.65d : profile == SpeechFaceProfile.CanneryReceiver ? 5.2d :

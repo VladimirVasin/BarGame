@@ -330,9 +330,14 @@ namespace BarPromenade
             float gather, float weight, bool seated)
         {
             // The first leg draws in before the other releases its landing spot.
-            float start = side == risePose.KneeSide ? 0f : .18f;
+            float start = side == risePose.KneeSide ? 0f :
+                .18f + .08f * (corruptionAppearance != null ? corruptionAppearance.Severity : 0f);
             float t = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, 1f, gather));
             Vector3 target = Vector3.Lerp(landing, foot.position, t);
+            // The gathering heel clears the ground. The trailing foot stays
+            // planted until the body transfers its load, including after a hitch.
+            if (!seated && side == risePose.KneeSide)
+                target.y += .046f * Mathf.Sin(t * Mathf.PI);
             float floor = ProbeRiseFloor(target, out _);
             // The trailing toe bears weight until the knees have come under
             // the body. The leading boot may lift as its knee folds.

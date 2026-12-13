@@ -31,7 +31,11 @@ namespace BarPromenade
                 Vector3 toward = Vector3.ProjectOnPlane(busArrivalTarget.position - transform.position, Vector3.up);
                 axis = Vector3.Cross(Vector3.up, (transform.forward + toward.normalized).normalized);
             }
-            busArrivalSpine.rotation = Quaternion.AngleAxis(busArrivalLean, axis) * busArrivalSpine.rotation;
+            float anticipation = Mathf.Clamp(busArrivalLean * .58f, -5f, 5f);
+            float side = busArrivalTarget ? Mathf.Sign(Vector3.Dot(transform.right,
+                busArrivalTarget.position - transform.position)) : 0f;
+            busArrivalSpine.rotation = Quaternion.AngleAxis(busArrivalLean, axis) *
+                Quaternion.AngleAxis(anticipation * side, transform.up) * busArrivalSpine.rotation;
         }
 
         private void RestoreBusArrivalPose()

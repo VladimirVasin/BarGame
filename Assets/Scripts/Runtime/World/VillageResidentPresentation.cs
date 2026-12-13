@@ -70,15 +70,19 @@ namespace BarPromenade
         private float breathPhase;
         public ResidentPosture Posture { get; private set; }
 
-        internal void SelectPosture(ResidentPosture posture, float phase)
+        internal void SelectPosture(ResidentPosture posture, float phase, ResidentGait gait,
+            int height, float build, float breadth)
         {
             Posture = posture;
             breathPhase = phase;
+            Gait = gait;
+            sleeveClearance = .65f + 2.1f * build + .95f * breadth;
+            stature = Mathf.Clamp(height / 172f, .88f, 1.1f);
         }
 
         // Called once on freshly sampled bones, before gaze and hand constraints.
         // Street walkers reuse these references after releasing the village graph.
-        internal void ApplyPosture(float seconds, float walkCycles, float moving, float weight = 1f)
+        internal void ApplyPosture(float seconds, float walkCycles, float moving, float weight = 1f, float detail = 1f, bool street = false)
         {
             if (Posture == ResidentPosture.Authored || weight <= .001f || !spine ||
                 (hands != null && (hands.LeftGripWeight > 0f || hands.RightGripWeight > 0f))) return;
@@ -106,6 +110,7 @@ namespace BarPromenade
             float arm = swing * stride + .48f * shift * (1f - moving);
             leftUpperArm.rotation = Quaternion.AngleAxis(weight * (arm - .42f * side), across) * leftUpperArm.rotation;
             rightUpperArm.rotation = Quaternion.AngleAxis(weight * (-arm + .42f * side), across) * rightUpperArm.rotation;
+            ApplyGait(seconds, walkCycles, moving, weight, across, forward, detail, street);
         }
         private Transform neck;
         private bool gustUsesHeldMask;
@@ -264,6 +269,7 @@ namespace BarPromenade
             CurrentActionSeconds = Mathf.Max(0, elapsedSeconds);
             graph.Evaluate(0);
             if (!carry) ApplyPosture(CurrentActionSeconds, CurrentActionSeconds / clips[walk].length, weight);
+            else ApplyCarryWeight(CurrentActionSeconds, weight, clips[walk].length);
             ApplyLook(lookAt);
         }
 
@@ -573,6 +579,13 @@ namespace BarPromenade
             if (listeningIdlePlayable.IsValid()) listeningIdlePlayable.SetTime(Mathf.Repeat(seconds, listeningIdleClip.length));
             graph.Evaluate(0);
             ApplyPosture(CurrentActionSeconds, 0f, 0f, 1f - listen);
+            if (listen > 0f)
+            {
+                float nod = Mathf.Max(0f, Mathf.Sin(seconds * 1.13f + breathPhase));
+                nod = nod * nod * nod * nod;
+                neck.rotation = Quaternion.AngleAxis(3f * listen * nod * Mathf.Sin(seconds * 5.1f),
+                    (rightUpperArm.position - leftUpperArm.position).normalized) * neck.rotation;
+            }
             ApplyLook(lookAt);
         }
 

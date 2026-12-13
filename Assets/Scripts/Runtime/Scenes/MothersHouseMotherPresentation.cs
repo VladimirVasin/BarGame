@@ -49,6 +49,9 @@ namespace BarPromenade
         private PlayableGraph graph;
         private AnimationClipPlayable playable;
         private Vector3 modelBasePosition;
+        private Transform spine, wrist;
+        private Quaternion spineBase, wristBase;
+        private bool restApplied;
         private bool initialized;
 
         public bool IsInitialized => initialized;
@@ -87,6 +90,8 @@ namespace BarPromenade
             }
 
             modelBasePosition = registry.ModelRoot.localPosition;
+            spine = NpcAttentionHeadLayer.FindBone(registry.ModelRoot, "spine");
+            wrist = NpcAttentionHeadLayer.FindBone(registry.ModelRoot, "hand.L");
             BuildGraph(phaseOffsetSeconds);
 
             facePresenter = new Player3DFaceAtlasPresenter();
@@ -146,8 +151,26 @@ namespace BarPromenade
             // vertical offset accumulates: the graph writes the clip's own
             // model position back each evaluation.
             registry.ModelRoot.localPosition = modelBasePosition;
+            if (restApplied)
+            {
+                if (spine) spine.localRotation = spineBase;
+                if (wrist) wrist.localRotation = wristBase;
+            }
             graph.Evaluate(deltaTime);
             AlignHipsToCushion();
+            float t = (float)playable.GetTime();
+            if (spine)
+            {
+                spineBase = spine.localRotation;
+                spine.rotation = Quaternion.AngleAxis(.61f * Mathf.Sin(1.28f * t), transform.right) * spine.rotation;
+            }
+            if (wrist)
+            {
+                wristBase = wrist.localRotation;
+                float settle = Mathf.SmoothStep(0f, 1f, (Mathf.Sin(.64f * t) - .5f) * 2f);
+                wrist.rotation = Quaternion.AngleAxis(3.5f * settle, transform.forward) * wrist.rotation;
+            }
+            restApplied = true;
         }
 
         /// <summary>

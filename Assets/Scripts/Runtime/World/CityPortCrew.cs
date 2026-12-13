@@ -477,6 +477,9 @@ namespace BarPromenade
             // contacts. The spine cannot move pelvis, knees or planted feet.
             var actor = workers[index];
             float roll = (float)Math.Sin(seconds * .63d + index * 1.7d) * rollDegrees;
+            float effort = Mathf.Clamp01(leanDegrees / 8f);
+            leanDegrees += effort * (.62f * (float)Math.Sin(seconds * 2.12d + index) +
+                .36f * (float)Math.Sin(seconds * 4.24d));
             spines[index].rotation = Quaternion.AngleAxis(roll, actor.transform.forward) *
                 Quaternion.AngleAxis(leanDegrees, actor.transform.right) * spines[index].rotation;
         }

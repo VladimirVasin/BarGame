@@ -19,7 +19,7 @@ namespace BarPromenade
         private float clock;
         private readonly float[] freedom;
         private readonly float backSign;
-        private Vector3 previousMotionPosition, filteredMotion, bend;
+        private Vector3 previousMotionPosition, filteredMotion, bend, lastForward;
         private float liftAngle, flutterStrength;
         private readonly bool detailedContacts;
         public Vector3[] RestVertices { get; }
@@ -95,7 +95,7 @@ namespace BarPromenade
                 if (nativeVelocity.IsCreated) nativeVelocity[i] = Vector3.zero;
             }
             previousMotionPosition = MotionPosition(frame);
-            filteredMotion = bend = Vector3.zero;
+            filteredMotion = bend = lastForward = Vector3.zero;
             liftAngle = flutterStrength = 0f;
             initialized = resetPending = true;
         }
@@ -128,6 +128,9 @@ namespace BarPromenade
                 float running = Mathf.SmoothStep(0f, 1f,
                     Mathf.InverseLerp(1.4f, Player3DCharacterPresentation.FullRunSpeed, filteredMotion.magnitude));
                 float wind = Mathf.Clamp01(ExternalAcceleration.magnitude / 7.5f);
+                float turn = lastForward == Vector3.zero || dt > .12f ? 0f :
+                    Mathf.Clamp(Vector3.SignedAngle(lastForward, frame.forward, frame.up) / dt, -180f, 180f);
+                lastForward = frame.forward;
                 // A curved 45 cm ribbon lifts about 20 cm at running speed.
                 // Ambient wind bends it too, but cannot cancel running lift.
                 float targetAngle = running * 1.85f + Mathf.Max(0f, localWind.z * backSign) * .018f;
@@ -135,7 +138,7 @@ namespace BarPromenade
                 liftAngle = Mathf.Lerp(liftAngle, Mathf.Min(targetAngle, 2f), liftFollow);
                 flutterStrength = Mathf.Lerp(flutterStrength, running + wind * .25f, follow);
                 Vector3 target = new Vector3(
-                    Mathf.Clamp(localWind.x * .007f - localMotion.x * .03f, -.06f, .06f),
+                    Mathf.Clamp(localWind.x * .007f - localMotion.x * .03f - turn * .00018f * backSign, -.06f, .06f),
                     0f, Mathf.Clamp(localWind.z * .004f, -.012f, .03f));
                 bend = Vector3.Lerp(bend, target, follow);
             }

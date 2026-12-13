@@ -668,9 +668,12 @@ namespace BarPromenade
                 }
             }
             ApplyCounterHandSupport();
-            handPose?.SetGrip(true, chainWeights[OrdinaryVesselHandIndex] * (menuHandActive ? .25f : 1f),
+            // Leave the fingers open on approach. The handle has to enter the palm
+            // before the last part of the reach closes the grip.
+            static float Closure(float reach) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.18f, 1f, reach));
+            handPose?.SetGrip(true, Closure(chainWeights[OrdinaryVesselHandIndex]) * (menuHandActive ? .25f : 1f),
                 chainGripKinds[OrdinaryVesselHandIndex]);
-            handPose?.SetGrip(false, chainWeights[OrdinaryBottleHandIndex] * (1f - counterSupportWeight),
+            handPose?.SetGrip(false, Closure(chainWeights[OrdinaryBottleHandIndex]) * (1f - counterSupportWeight),
                 chainGripKinds[OrdinaryBottleHandIndex]);
             TowelPresentation.Advance(deltaTime, new Pose(registry.LeftHand.position, registry.LeftHand.rotation));
         }

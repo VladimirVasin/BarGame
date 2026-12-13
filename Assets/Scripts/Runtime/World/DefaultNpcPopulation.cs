@@ -186,6 +186,7 @@ namespace BarPromenade
             public float Build { get; }
             public float Breadth { get; }
             public ResidentPosture Posture { get; }
+            public ResidentGait Gait { get; }
             internal float BreathPhase { get; }
             public bool UsesRandomBody { get; }
             internal Assignment(CharacterDefinition character, string modelId, string face, string hairColor, string[] items,
@@ -202,6 +203,7 @@ namespace BarPromenade
                 if (adult)
                 {
                     Posture = (ResidentPosture)(1 + DefaultNpcAppearanceSelection.Index(character.Id, "posture", 5));
+                    Gait = (ResidentGait)(1 + DefaultNpcAppearanceSelection.Index(character.Id, "gait", 8));
                     BreathPhase = DefaultNpcAppearanceSelection.Index(character.Id, "breathing", 1024) * (2f * Mathf.PI / 1024f);
                 }
                 Breadth = adult
@@ -925,7 +927,8 @@ namespace BarPromenade
                 CityJanitorFirst or CityJanitorSecond => JanitorDyes, _ => null
             });
             appearance.ApplySelection(assignment.CharacterId, assignment.FaceId, assignment.HairColorId, assignment.ItemIds);
-            actor.SelectPosture(assignment.Posture, assignment.BreathPhase);
+            actor.SelectPosture(assignment.Posture, assignment.BreathPhase, assignment.Gait,
+                assignment.HeightCm, assignment.Build, assignment.Breadth);
             if (assignment.UsesRandomBody) bodyShape.Apply(assignment.HeightCm, assignment.Build, assignment.Breadth);
             else bodyShape.PreserveAuthoredAnatomy();
         }

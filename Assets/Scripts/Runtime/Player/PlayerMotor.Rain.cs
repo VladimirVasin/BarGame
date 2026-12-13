@@ -52,10 +52,12 @@ namespace BarPromenade
                 or SceneIds.StairwellInterior;
         }
 
-        private void UpdateRain()
+        // The coat stays wet under a roof. Posture follows the rain hitting
+        // the actor now, using the same shelter and overhead checks.
+        private float UpdateRain()
         {
             if ((!streetRain && HeroRain.State == Vector4.zero) || Time.deltaTime <= 0 ||
-                GameTimeScaleRuntime.IsPaused || gameObject.scene != SceneManager.GetActiveScene()) return;
+                GameTimeScaleRuntime.IsPaused || gameObject.scene != SceneManager.GetActiveScene()) return 0f;
             float rain = 0;
             if (streetRain && !streetRain.IsSheltered)
             {
@@ -69,6 +71,7 @@ namespace BarPromenade
                 if (!covered) rain = streetRain.Intensity;
             }
             HeroRain.Advance(rain, Mathf.Min(Time.deltaTime, .1f));
+            return rain;
         }
 
         private bool CarriesWater => receivesEntryPrints && HeroRain.State.w > .052f &&

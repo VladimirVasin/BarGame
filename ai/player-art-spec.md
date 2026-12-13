@@ -372,15 +372,15 @@ This opt-in applies only during the interaction handoff without an active clip.
   the other boot, run flight released with the Run weight).
 - Runtime blends Idle, Walk and Run from actual constrained planar speed with
   damped `0.14 s` start and `0.20 s` stop envelopes. Forward weight and the Run
-  share blend independently. The torso reacts to pace changes first while the
-  arms finish their swing on the shared stride phase. The Run blend begins above
-  the `2.6 m/s` walk ceiling and reaches full weight at `4.2 m/s`; collision,
-  walkable-area clamping and intoxication therefore affect the visible gait
-  before it is sampled. During the short flight phase ordinary grounding
-  progressively releases its downward correction with Run weight; at full Run
-  it may lift penetrated soles but must not pull both raised boots to the floor.
-  Walk cadence follows executed travel through the visible stride, so releasing Shift cannot
-  abruptly slow a still-visible gait.
+  share blend independently. The torso leads, arms finish on the stride phase.
+  Run blends from `2.6 m/s` to `4.2 m/s`. Clamps, collision and intoxication
+  affect cadence through actual travel. Releasing Shift preserves phase.
+  During flight release downward correction with Run weight. At full Run
+  only lift penetrated soles. On ordinary ground hold the supporting boot
+  in world XZ within reach, then ease it out before swing. Contacts cue steps.
+  Ease to 1.22 cycles/s. Illness shortens steps. Knees absorb landings.
+  Wrists track the pelvis, filling hip pockets and lifting flaps in turn.
+  Rain deepens the hunch. Sprint, props and gestures free hands.
 
 - `player_motion_authoring.py` fits ordinary boot paths and phases the lower
   spine, ribs and head through locomotion. The

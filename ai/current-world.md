@@ -1169,7 +1169,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   BodyNpc torso metadata retains triangle-corner multiplicity after FBX welding;
   imported frames keep the strict affine check.
   Hero/NPC hands:+20%,slim,fixed wrists;`NpcHandPose`:bare/gloved grip.
-  `DefaultNpcPopulation`/`CreateForCharacter`:stable IDs/looks by role,no repeats.
+  `DefaultNpcPopulation`/`CreateForCharacter` keep unique looks by role.
+  Adult gait and posture follow ID. Ordinary street poses sample at most
+  15 Hz past 15 m, 8 Hz past 30 m, preserving travelled distance.
   Four wait at bench. Snapshot-owned `DriverRest`/`DriverLunch`:
   cart→bench/bread→stow/stand→load; shared seat/food/pause/seek/range/debug/custody.
   `LifeSeconds` pauses; work time owns walks.
@@ -1556,15 +1558,17 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
   `PlayerWardrobe`:shirt-jacket-trousers-boots-belt/coverage/atomic slots/leases.
   `hero_field_workwear` only; outfits/UI/save Deferred. Swept hair/12 bones;
-  Jacket:gameplay rig-only;elbow folds/hand-opening;0live/baked cloth.
+  Rigged elbow folds, pocket bulge, rain hunch. No live or baked cloth.
   Editor authoring/scarf-sling policy stay;garment folds/joint volume.
   Hair:bounded motion/contacts/pause-reset/mirrors;arms copy jacket;hair→scarf.
   Lean `40/60`; `ai/player-art-spec.md`;
 - one manual PlayableGraph presentation that damp-blends the in-place
   `Idle` (4 s), `Walk` (1 s), `Run` (.75 s/18 frames) and snow clips from
   achieved speed within the requested step. Capsule recovery away from a wall
-  adds no walking momentum. Idle breathes/shifts weight; Walk articulates
-  contact/down/passing/up, elbows/knees/ankles. Heavy Run loads forward, swings
+  adds no walking momentum. Idle breathes, shifts weight and yields its
+  eight gestures to interactions. Walk articulates contact/down/passing/up,
+  elbows/knees/ankles. Ordinary support holds world XZ within reach.
+  Foot contacts cue sound, leaves and wet prints. Knees absorb landings. Heavy Run loads forward, swings
   arms, lifts knees and briefly flies. `SnowWalk`/`SnowWalkBackward` (2 s)
   extract bent legs high with long support, short steps and weight transfer;
   phase persists, cadence follows `1.10 m` per cycle, cold torso blends to 25%.
@@ -1599,7 +1603,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 - road-constrained tank motion: `W`→hero-forward `2.6 m/s`;
   Shift/L3+forward→`4.2 m/s`; `S`: backpedal `1.4 m/s`;
   `A`/`D`: step-turn clips/arcs, yaw in place `150°/s`.
-  Ground accel/brake `6.5/11 m/s²`;coasts;modal/transition/teleport stop;
+  Walk eases in ~0.8 s, coasts to rest. Hands tuck into the jacket until
+  sprint or action. Modal, transitions and warps stop travel.
   Blocked motion0. Air:world-space inertia/no release brake/limited
   steering/gravity24. Camera-plane only in CombatTest aim.
   Intoxication scales walk/run. Fatigue has no debuff. Scripted approaches walk. After blackout, sprint drains breath; rest refills. HUD blinks below gauge, pack under head. F9 starts it. Edges pulse and sharpen to muted thuds. Spasms accent the beat; he folds, palm at temple. First sip clears status.

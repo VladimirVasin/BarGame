@@ -108,12 +108,14 @@ namespace BarPromenade
                     RestHeadBlendSeconds);
                 float weight = Mathf.Min(blendIn, blendOut);
                 float primary = phaseElapsed + restHeadPhase;
+                float glance = SmoothStep01((Mathf.Sin(primary * .82f) - .5f) * 2f);
+                float settle = Mathf.Sin(primary * 3.2f - .36f) * glance;
                 float yaw =
-                    (Mathf.Sin(primary * 1.07f) * 2.15f +
+                    (Mathf.Sin(primary * 1.07f) * (1.9f + .6f * glance) +
                      Mathf.Sin(primary * 0.43f + 1.2f) * 0.65f) *
                     weight;
                 float pitch =
-                    (Mathf.Sin(primary * 0.71f + 0.5f) * 1.05f +
+                    (Mathf.Sin(primary * 0.71f + 0.5f) * .91f + .59f * settle +
                      Mathf.Sin(primary * 0.31f + 2.1f) * 0.35f) *
                     weight;
                 return new Vector2(
