@@ -1097,10 +1097,6 @@ namespace BarPromenade.Editor
                         Descriptors[index].ModelPath,
                         ImportAssetOptions.ForceUpdate |
                         ImportAssetOptions.ForceSynchronousImport);
-                    AssetDatabase.ImportAsset(
-                        Descriptors[index].ManifestPath,
-                        ImportAssetOptions.ForceUpdate |
-                        ImportAssetOptions.ForceSynchronousImport);
                 }
 
                 // The generator writes each atlas into a folder the asset
@@ -1126,10 +1122,6 @@ namespace BarPromenade.Editor
                         ImportAssetOptions.ForceSynchronousImport);
                 }
 
-                AssetDatabase.ImportAsset(
-                    AnimationManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
                     AnimationPath,
                     ImportAssetOptions.ForceUpdate |
@@ -1223,14 +1215,6 @@ namespace BarPromenade.Editor
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
-                    descriptor.ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    AnimationManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
                     AnimationPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
@@ -1290,14 +1274,6 @@ namespace BarPromenade.Editor
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
                     descriptor.ModelPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    descriptor.ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    AnimationManifestPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
@@ -1364,14 +1340,6 @@ namespace BarPromenade.Editor
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
-                    descriptor.ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    AnimationManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
                     AnimationPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
@@ -1432,14 +1400,6 @@ namespace BarPromenade.Editor
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
                     descriptor.ModelPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    descriptor.ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    AnimationManifestPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
@@ -1506,14 +1466,6 @@ namespace BarPromenade.Editor
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
-                    descriptor.ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    AnimationManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
                     AnimationPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
@@ -1575,14 +1527,6 @@ namespace BarPromenade.Editor
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
                     descriptor.ModelPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    descriptor.ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    AnimationManifestPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
@@ -2299,22 +2243,13 @@ namespace BarPromenade.Editor
             PedestrianDescriptor descriptor)
         {
             ValidateDescriptorScope(descriptor);
-            TextAsset source =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(
-                    descriptor.ManifestPath);
-            if (source == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not import manifest " +
-                    $"'{descriptor.ManifestPath}'.");
-            }
-
+            string json = File.ReadAllText(descriptor.ManifestPath);
             CityPedestrianManifest manifest =
-                JsonUtility.FromJson<CityPedestrianManifest>(source.text);
+                JsonUtility.FromJson<CityPedestrianManifest>(json);
             // Inline serializable classes can be materialized as empty objects
             // even when the JSON omits them. Only an absent key means no atlas;
             // an explicitly declared empty/broken atlas still reaches validation.
-            if (manifest != null && !Regex.IsMatch(source.text, @"""face_atlas""\s*:"))
+            if (manifest != null && !Regex.IsMatch(json, @"""face_atlas""\s*:"))
                 manifest.face_atlas = null;
             if (manifest == null ||
                 manifest.parts == null ||
@@ -2788,17 +2723,8 @@ namespace BarPromenade.Editor
         private static CityPedestrianAnimationManifest
             LoadAndValidateAnimationManifest()
         {
-            TextAsset source = AssetDatabase.LoadAssetAtPath<TextAsset>(
-                AnimationManifestPath);
-            if (source == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not import locomotion manifest " +
-                    $"'{AnimationManifestPath}'.");
-            }
-
             CityPedestrianAnimationManifest manifest = JsonUtility.FromJson<
-                CityPedestrianAnimationManifest>(source.text);
+                CityPedestrianAnimationManifest>(File.ReadAllText(AnimationManifestPath));
             if (manifest == null ||
                 manifest.clips == null ||
                 manifest.fps != ExpectedAnimationFps ||

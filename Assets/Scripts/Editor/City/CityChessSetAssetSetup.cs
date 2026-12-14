@@ -124,10 +124,6 @@ namespace BarPromenade.Editor
                     ModelPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
 
                 ChessSetManifest manifest = LoadManifest();
                 Dictionary<string, Mesh> meshes = LoadMeshes();
@@ -360,11 +356,8 @@ namespace BarPromenade.Editor
 
         private static ChessSetManifest LoadManifest()
         {
-            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(
-                ManifestPath);
-            return asset == null
-                ? null
-                : JsonUtility.FromJson<ChessSetManifest>(asset.text);
+            return JsonUtility.FromJson<ChessSetManifest>(
+                File.ReadAllText(ManifestPath));
         }
 
         [Serializable]

@@ -8,6 +8,8 @@ Shader "Bar Promenade/City Building Window Slots"
         _WarmColor("Street Lamp Light", Color) = (1.0, 0.72, 0.42, 1)
         _EmissionStrength("Emission Strength", Range(0, 2)) = 0.48
         [HideInInspector] _OpenBalconyPane("Open balcony pane", Float) = 0
+        [HideInInspector] _OpenChorePane("Second hinged leaf", Float) = 0
+        [HideInInspector] _CityHouseAddress("Apartment sequence", Float) = 0
         [HideInInspector] _BalconyLeafState("Hinged leaf window state", Float) = -1
     }
 
@@ -53,6 +55,8 @@ Shader "Bar Promenade/City Building Window Slots"
                 half4 _WarmColor;
                 half _EmissionStrength;
                 float _OpenBalconyPane;
+                float _OpenChorePane;
+                float _CityHouseAddress;
                 float _BalconyLeafState;
                 float4 _BaseMap_TexelSize;
             CBUFFER_END
@@ -60,6 +64,7 @@ Shader "Bar Promenade/City Building Window Slots"
             float _CityWindowFixtureFactor;
             float _CityBuildingWindowStates[64];
             float4 _CityWind;
+            float4 _CityHouseClock; // local seconds, calendar day, daytime, rain
             #define CITY_WINDOW_SLOT_DIVISOR 256.0
 
             struct Attributes
@@ -80,6 +85,7 @@ Shader "Bar Promenade/City Building Window Slots"
                 float2 paneUv : TEXCOORD3;
                 nointerpolation float encodedState : TEXCOORD4;
                 nointerpolation float draft : TEXCOORD5;
+                nointerpolation float3 roomLife : TEXCOORD6;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -102,7 +108,7 @@ Shader "Bar Promenade/City Building Window Slots"
                     63);
                 // The serialized facade is closed by default. Move only this pane
                 // out of the opening while the resident operates the hinged leaf.
-                output.positionCS = slot + 1 == (int)_OpenBalconyPane
+                output.positionCS = (slot + 1 == (int)_OpenBalconyPane || slot + 1 == (int)_OpenChorePane)
                     ? float4(2, 2, 2, 1) : positionInputs.positionCS;
                 output.positionWS = positionInputs.positionWS;
                 output.normalWS = normalInputs.normalWS;
@@ -110,8 +116,18 @@ Shader "Bar Promenade/City Building Window Slots"
                     positionInputs.positionCS.z);
                 output.paneUv = input.paneUv;
                 // Door slot is immediately followed by its own kitchen pane.
-                output.draft = _OpenBalconyPane > 0 && slot == (int)_OpenBalconyPane ?
-                    _CityWind.z * sin(_CityWind.w * 3.2 + slot) : 0;
+                bool balconyDraft = (_OpenBalconyPane > 0 && slot == (int)_OpenBalconyPane) ||
+                    (_OpenChorePane > 0 && slot == (int)_OpenChorePane);
+                output.draft = 0;
+                if (_CityHouseAddress > 0 && _BalconyLeafState < 0)
+                {
+                    float offset = _CityHouseAddress + 17 * slot + 41 * _CityHouseClock.y;
+                    float t = frac((_CityHouseClock.x + offset) / 79) * 79;
+                    float draft = (balconyDraft ? 1 : .21) * _CityWind.z;
+                    output.draft = draft * sin(_CityWind.w * 3.2 + offset);
+                    float proximity = 1 - smoothstep(18,31,distance(positionInputs.positionWS,_WorldSpaceCameraPos));
+                    output.roomLife = float3(t, proximity * _CityHouseClock.z, frac(offset * .618));
+                }
                 output.encodedState = _BalconyLeafState >= 0 ? _BalconyLeafState : _CityBuildingWindowStates[slot];
                 return output;
             }
@@ -152,9 +168,34 @@ Shader "Bar Promenade/City Building Window Slots"
                 float3 across = cross(float3(0,1,0), input.normalWS);
                 float2 room = input.paneUv + float2(dot(eye, across), eye.y) * (.06 + .027 * variant);
                 room.x += input.draft * .052 * (1 - saturate(input.paneUv.y));
+                // A person crossing a lit room briefly draws one curtain.
+                // Preserve the fixture and its colour. Only the shape behind
+                // the glass, including an occasional wiped arc, is attenuated.
+                float3 activity = input.roomLife;
+                half attenuation = 1;
+                if (activity.y > 0.001 && family != 0 && activity.x < 33)
+                {
+                    float pause = smoothstep(1.5,2.3,activity.x) * (1-smoothstep(6.0,6.9,activity.x));
+                    float walk = smoothstep(0,2.55,activity.x)+smoothstep(6,8.55,activity.x);
+                    float centre = -.52 + walk;
+                    float2 p = float2(activity.z < .5 ? room.x : 1-room.x,room.y);
+                    float2 head = (p - float2(centre,.62 + .012*sin(activity.x*6))) * float2(5.6,10);
+                    float2 body = (p - float2(centre,.25)) * float2(2.5,3.5);
+                    float armX = lerp(.17,.82,smoothstep(2.4,4.6,activity.x));
+                    float arcY = .45 + .12*(1-8*(p.x-.49)*(p.x-.49));
+                    float2 palm = (p-float2(armX,arcY))*float2(10,18);
+                    half shadow = 1-smoothstep(.52,1.75,min(min(dot(body,body),dot(head,head)),
+                        dot(palm,palm)+2*(1-pause)));
+                    room.x += pause * (armX-.33)*.21 * activity.y * (activity.z < .5 ? 1 : -1);
+                    half wipe = smoothstep(.17,.23,p.x)*(1-smoothstep(armX,armX+.046,p.x))*
+                        (1-smoothstep(.027,.065,abs(p.y-arcY))) * (1-smoothstep(7,33,activity.x));
+                    wipe *= activity.y * _CityHouseClock.w;
+                    film *= 1-.68*wipe;
+                    attenuation += .06*wipe - .58*activity.y*shadow;
+                }
                 half drape = 1.0h - smoothstep(.06h, .23h + .055h * variant,
                     (variant & 1) == 0 ? room.x : 1.0 - room.x);
-                half recess = 1.0h - .21h * bevel - .19h * drape;
+                half recess = (1.0h - .21h * bevel - .19h * drape) * attenuation;
                 glass *= panePattern * recess * lerp(1.0h, 1.09h, film);
                 // The atlas contains painted sash and curtain shadows, but
                 // the whole authored glass pane is luminous. Actual separate

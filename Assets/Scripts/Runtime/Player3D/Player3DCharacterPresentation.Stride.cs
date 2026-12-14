@@ -20,6 +20,11 @@ namespace BarPromenade
 
         private void SampleSupport(float deltaTime)
         {
+            if (StreetActive)
+            {
+                SampleStreetSupport(deltaTime);
+                return;
+            }
             var mode = CurrentLocomotionState;
             float phase;
             switch (mode)

@@ -170,6 +170,11 @@ namespace BarPromenade
         private float steeringHandsWeight;
         private LastRouteCarDriver hornDriver;
         private float hornReach;
+        private CityDriverGlance streetGlance;
+        internal float StreetGlanceWeight => streetGlance.Weight;
+
+        internal void LookAtCrossing(float step, Transform car, Vector3 feet, bool crossing) =>
+            streetGlance.Advance(step, crossing, car, rigAnchors.HeadAnchor, feet);
 
         internal void SetHornReach(LastRouteCarDriver driver, float reach)
         {
@@ -833,6 +838,7 @@ namespace BarPromenade
             // After the graph, never before: the graph rewrites every bone
             // on each Evaluate, so an arm posed earlier in this frame would
             // be silently unposed by the very next line.
+            if (hornDriver && IsDriving) streetGlance.Apply(hornDriver.transform, rigAnchors.HeadAnchor);
             AdvanceSteeringHands(step);
             ApplyDoorHand();
         }
@@ -1324,6 +1330,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            streetGlance = default;
             if (rigAnchors != null) rigAnchors.HandPose.ResetGrip();
         }
 

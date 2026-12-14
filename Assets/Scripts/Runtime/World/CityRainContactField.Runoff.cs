@@ -126,8 +126,36 @@ namespace BarPromenade
         private static Vector2Int RunoffCell(Vector3 at) =>
             new(Mathf.FloorToInt(at.x / RunoffRange), Mathf.FloorToInt(at.z / RunoffRange));
 
+        private readonly GameObject[] inletRoots = new GameObject[3];
+        private readonly CityJanitorLeaves[] trapped = new CityJanitorLeaves[3];
+
+        private void UpdateInletLeaves()
+        {
+            int slot = 0;
+            if (hero && deliveredRain > .22f)
+                for (int i = 0; i < nearbyCount && slot < trapped.Length; i++)
+                {
+                    Runoff pool = nearbyRunoffs[i];
+                    if (!pool.Site || !pool.Site.IsInlet || pool.PoolRings == null) continue;
+                    if (!inletRoots[slot])
+                    {
+                        inletRoots[slot] = new GameObject("Grate leaves");
+                        inletRoots[slot].transform.SetParent(transform, false);
+                        trapped[slot] = new CityJanitorLeaves(inletRoots[slot].transform);
+                    }
+                    inletRoots[slot].SetActive(true);
+                    var frame = Quaternion.LookRotation(pool.Direction);
+                    float draw = Mathf.InverseLerp(.22f, .86f, deliveredRain);
+                    trapped[slot++].GatherAt(pool.PoolCentre + pool.Direction * (pool.Site.Depth + .04f),
+                        frame, Mathf.Lerp(1.8f, .78f, draw));
+                }
+            for (; slot < trapped.Length; ++slot)
+                if (inletRoots[slot]) inletRoots[slot].SetActive(false);
+        }
+
         private void ResetRunoff()
         {
+            foreach (var item in inletRoots) if (item) item.SetActive(false);
             nearbyCount = VisibleRunoffQuadCount = VisibleInletQuadCount = 0;
             Array.Clear(nearbyRunoffs, 0, nearbyRunoffs.Length);
             nextRunoffSearch = 0f;
@@ -145,6 +173,7 @@ namespace BarPromenade
             if (nextRunoffSearch <= 0f)
             {
                 FindNearbyRunoff(focus);
+                UpdateInletLeaves();
                 nextRunoffSearch = .13f;
             }
 

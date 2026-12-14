@@ -15,6 +15,7 @@ namespace BarPromenade
             model.name = "Residential Laundry";
             model.transform.SetPositionAndRotation(plan.Position, plan.Rotation);
             model.AddComponent<CityLaundryController>().Initialize(plan, model.transform);
+            CityFacadeLife.Vent(model.transform, new Vector3(-1.25f, 3.65f, 2.39f), true);
             return model;
         }
 
@@ -34,6 +35,7 @@ namespace BarPromenade
             model.transform.localPosition = local;
             model.transform.localRotation = Quaternion.LookRotation(
                 PlayerHomeBalconyGeometry.ToHomeLocalDirection(context.PlayerHome, plan.Forward), Vector3.up);
+            CityFacadeLife.Vent(model.transform, new Vector3(-1.25f, 3.65f, 2.39f), true);
             return model;
         }
     }

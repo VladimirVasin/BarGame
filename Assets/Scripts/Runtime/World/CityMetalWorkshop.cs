@@ -93,6 +93,8 @@ namespace BarPromenade
                 }
             }
 
+            CityFacadeLife.Workshop(registry, model.transform);
+
             void Replace(Renderer original, Renderer replacement)
             {
                 // Keep the catalog registry and its measured bounds valid while this

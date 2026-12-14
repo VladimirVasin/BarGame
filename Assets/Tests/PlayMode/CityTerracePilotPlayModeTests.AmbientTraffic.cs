@@ -618,13 +618,16 @@ namespace BarPromenade.Tests.PlayMode
             city.Player.Motor.Teleport(crossing + Vector3.up * PlayerFactory.GroundedRootOffset);
             Physics.SyncTransforms();
             float initial = car.Driver.Distance;
-            float brakeVolume = 0f;
+            float brakeVolume = 0f, glance = 0f;
             for (int tick = 0; tick < 240; tick++)
             {
                 traffic.Advance(.05f);
                 brakeVolume = Mathf.Max(brakeVolume, car.Feedback.BrakeVolume);
+                glance = Mathf.Max(glance, car.Person.StreetGlanceWeight);
                 if (tick % 4 == 0) yield return null;
             }
+            Assert.That(glance, Is.GreaterThan(.5f), "The first crossing draws the driver's eye.");
+            Assert.That(car.Person.StreetGlanceWeight, Is.Zero, "The driver returns to the road during a long hold.");
             Assert.That(brakeVolume, Is.Positive, "Obstruction braking drives the road friction sound.");
             Assert.That(car.Feedback.BrakeVolume, Is.Zero, "A stationary sedan no longer sounds as if its tyres are moving.");
             Assert.That(car.Driver.Distance - initial, Is.GreaterThan(4f), "Sedan never left its entry: " + car.Position +

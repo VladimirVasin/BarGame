@@ -37,10 +37,37 @@ namespace BarPromenade
         }
 
         private Contact left, right;
+        private PlayerFootContactSolver streetLeft, streetRight;
         private Vector3 previousRoot, previousForward;
         private int gait;
         private float previousPhase;
         public Vector3 Offset(int index) => index == 0 ? left.Correction : right.Correction;
+
+        public Vector3 Residual(int index, Transform ankle, float surface)
+        {
+            if (gait != -1) return Vector3.zero;
+            return index == 0 ? streetLeft.Residual(ankle,surface) : streetRight.Residual(ankle,surface);
+        }
+
+        public bool Street => gait == -1;
+        public float Load(int index) => index == 0 ? streetLeft.Load : streetRight.Load;
+        public float Yaw(int index) => gait != -1 ? 0f : index == 0 ? streetLeft.Yaw : streetRight.Yaw;
+
+        public void AdvanceStreet(Transform root, Transform a, Transform b, Vector3 forwardA, Vector3 forwardB, Vector3 upA, Vector3 upB,
+            float phase, float run, float weight, float dt, bool turning, bool rest)
+        {
+            if (!root || !a || !b || dt <= 0f) return;
+            if (gait != -1 || (root.position - previousRoot).sqrMagnitude > .49f || dt > .2f ||
+                Vector3.Dot(previousForward, root.forward) < .7f)
+                streetLeft = streetRight = default;
+            gait = -1;
+            previousRoot = root.position;
+            previousForward = root.forward;
+            streetLeft.Support(a, forwardA, upA, phase, run, weight, dt, turning, rest);
+            streetRight.Support(b, forwardB, upB, Mathf.Repeat(phase + .5f, 1f), run, weight, dt, turning, rest);
+            left.Correction = streetLeft.Correction;
+            right.Correction = streetRight.Correction;
+        }
 
         public void Advance(Transform root, Transform leftFoot, Transform rightFoot,
             Player3DLocomotionState state, float phase, float run, float weight, float delta, bool longStride)

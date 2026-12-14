@@ -1,0 +1,297 @@
+using UnityEngine;
+
+namespace BarPromenade
+{
+    /// <summary>Authored metre-space actions. A shared load has one pose; both
+    /// carriers solve their hands to it, including during the lift and turn.</summary>
+    internal sealed class CityStreetVisit
+    {
+        private sealed class Actor
+        {
+            internal readonly VillageResidentPresentation Body;
+            private readonly Transform spine, left, right;
+            private readonly NpcHandPose hands;
+
+            internal Actor(Transform root, string id)
+            {
+                Body = DefaultNpcFactory.CreateForCharacter(root, "city.street." + id);
+                CityPortCrew.AlignWorkerModelWithPlacement(Body);
+                hands = Body.GetComponent<NpcHandPose>();
+                Transform Bone(string name) => CityPedestrianHandProps.FindSocket(Body.ModelRoot, name);
+                spine = Bone("spine");
+                left = Bone("foot.L");
+                right = Bone("foot.R");
+            }
+
+            internal void Pose(Vector3 feet, float yaw, float time, float speed, float bend,
+                Vector3? look, Vector3? gripR = null, Vector3? gripL = null, float contact = 1f)
+            {
+                Transform place = Body.transform;
+                Transform root = place.parent;
+                place.localPosition = feet;
+                place.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                if (root.up.y < .99999f)
+                    place.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(place.forward, Vector3.up));
+                Vector3? Point(Vector3? point) => point.HasValue ? root.TransformPoint(point.Value) : null;
+                Body.ApplyLocomotion(speed, gripR.HasValue && gripL.HasValue, time, Point(look));
+                if (bend > 0f)
+                {
+                    // Lower the hips while keeping the two pre-bend foot contacts.
+                    Vector3 a = left.position, b = right.position;
+                    place.position -= (place.up * .42f + place.forward * .16f) * bend;
+                    spine.rotation = Quaternion.AngleAxis(58f * bend, place.right) * spine.rotation;
+                    Plant(left, a);
+                    Plant(right, b);
+                }
+                if (gripR.HasValue || gripL.HasValue)
+                {
+                    Body.ApplyHandContacts(Point(gripR), Point(gripL), contact);
+                    if (gripR.HasValue) hands.SetGrip(false, contact * .78f);
+                    if (gripL.HasValue) hands.SetGrip(true, contact * .78f);
+                }
+
+                void Plant(Transform foot, Vector3 target) =>
+                    LimbTwoBoneIk.Solve(foot.parent.parent, foot.parent, foot, target, foot.rotation,
+                        target + place.forward * .7f + place.up * .36f);
+            }
+        }
+
+        internal readonly Transform Root;
+        internal readonly StreetErrand Kind;
+        private readonly Actor first, second;
+        private readonly Transform item, extra, spare, neck;
+        private readonly Transform[] wheels, lead, tracks;
+        private readonly CityDogPose dog;
+        private readonly Vector3[] wheelCenters;
+
+        internal CityStreetVisit(Transform parent, StreetErrand kind)
+        {
+            Root = new GameObject("Visit " + kind).transform;
+            Root.SetParent(parent, false);
+            Kind = kind;
+            bool pair = kind is StreetErrand.Table or StreetErrand.Chair or StreetErrand.Rug or StreetErrand.Quay;
+            string role = kind.ToString().ToLowerInvariant();
+            first = new Actor(Root, pair ? role + ".0" : role);
+            if (pair) second = new Actor(Root, role + ".1");
+            Transform Part(string name) => CityStreetProps.Create(Root, name);
+            switch (kind)
+            {
+                case StreetErrand.Chair: case StreetErrand.Rug: case StreetErrand.Table:
+                    item = Part(kind.ToString());
+                    break;
+                case StreetErrand.Groceries:
+                    item = Part("Sack"); extra = Part("Tin"); spare = Part("Tin");
+                    break;
+                case StreetErrand.Salvage:
+                    item = Part("Pan"); extra = Part("Tin"); spare = Part("Sack");
+                    break;
+                case StreetErrand.Garage:
+                    item = Part("Wheel"); extra = Part("Rag");
+                    break;
+                case StreetErrand.Coins:
+                    item = Part("Coin"); extra = Part("Coin"); spare = Part("Coin");
+                    break;
+                case StreetErrand.Cart:
+                    item = Part("Cart");
+                    wheels = new Transform[4]; wheelCenters = new Vector3[4];
+                    for (int i = 0; i < 4; i++)
+                    {
+                        wheels[i] = Part("Wheel");
+                        wheels[i].localScale = Vector3.one * .56f;
+                        wheelCenters[i] = new Vector3((i % 2 == 0 ? -.31f : .31f), .101f, i < 2 ? -.302f : .302f);
+                    }
+                    tracks = new[] { Part("Tracks"), Part("Tracks") };
+                    break;
+                case StreetErrand.Dog:
+                    item = new GameObject("Dog on lead").transform;
+                    item.SetParent(Root, false);
+                    var model = CityDogParkAssetProvider.CreateDog(item, 1);
+                    dog = new CityDogPose(item, model.transform);
+                    neck = CityDogParkAssetProvider.FindPart(model.transform, "MOVE_Head");
+                    lead = new[] { Part("Lead"), Part("Lead"), Part("Lead"), Part("Lead") };
+                    break;
+            }
+        }
+
+        private static float Ease(float t, float a, float b) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, t));
+        private static float Hold(float t, float start, float end, float blend = 1f) =>
+            Ease(t, start, start + blend) * (1f - Ease(t, end - blend, end));
+        private static void Place(Transform prop, Vector3 local, float pitch = 0f, float yaw = 0f, float roll = 0f)
+        {
+            prop.localPosition = local;
+            prop.localRotation = Quaternion.Euler(pitch, yaw, roll);
+        }
+
+        internal void Sample(Pose place, float t, float time)
+        {
+            Root.SetPositionAndRotation(place.position, place.rotation);
+            switch (Kind)
+            {
+                case StreetErrand.Chair: case StreetErrand.Table: case StreetErrand.Rug: Carry(t, time); break;
+                case StreetErrand.Dog: WalkDog(t, time); break;
+                case StreetErrand.Groceries: Collect(t, time, false); break;
+                case StreetErrand.Salvage: Collect(t, time, true); break;
+                case StreetErrand.Garage: Inspect(t, time); break;
+                case StreetErrand.Coins: Count(t, time); break;
+                case StreetErrand.Cart: Roll(t, time); break;
+                case StreetErrand.Quay: Watch(t, time); break;
+            }
+        }
+
+        private void Carry(float t, float time)
+        {
+            bool rug = Kind == StreetErrand.Rug, chair = Kind == StreetErrand.Chair;
+            float half = rug ? 1.02f : chair ? .35f : .6f;
+            float travel = rug ? 1.84f : 1.12f;
+            float approach = Ease(t, 4f, 7f);
+            float lift = Hold(t, 9f, 39f, 2.1f);
+            float contact = Hold(t, 8f, 40f, 1f);
+            float walk = Ease(t, 12f, 16f) * .45f + Ease(t, 30f, 34f) * .55f;
+            float turn = chair ? 14f * Hold(t, 16f, 30f, 3f) : 0f;
+            float h = rug ? .128f : 0f;
+            float gripY = rug ? -.035f : chair ? .65f : .704f;
+            float speed = travel * (.18f * Hold(t, 12f, 16f) + .22f * Hold(t, 30f, 34f));
+            float bob = Mathf.Sin(time * 5.4f) * .024f * speed;
+            Vector3 centre = new(0f, Mathf.Lerp(h, 1.01f - gripY + bob, lift), (walk - .5f) * travel);
+            Place(item, centre, 0f, turn, chair ? 7f * Hold(t, 18f, 28f, 3f) : 0f);
+            float release = Ease(t, 41f, 45f);
+            float bend = (rug ? 1f : .5f) * contact * (1f - lift);
+            for (int i = 0; i < 2; ++i)
+            {
+                float side = i == 0 ? -1f : 1f;
+                Vector3 Grip(float hand) => centre + item.localRotation *
+                    new Vector3(-side * hand * (rug ? .095f : chair ? .31f : .242f), gripY,
+                        side * (half - (rug ? .067f : .035f)));
+                Vector3 feet = new Vector3(side * (.12f * (1f - approach) + release * .21f), 0f, centre.z)
+                    + item.localRotation * Vector3.forward * (side * (half + .375f));
+                float yaw = (i == 0 ? 0f : 180f) + turn + side * 78f * release;
+                (i == 0 ? first : second).Pose(feet, yaw, time + i * .27f, speed, bend,
+                    centre + Vector3.up * gripY, Grip(1f), Grip(-1f), contact);
+            }
+        }
+
+        private void Collect(float t, float time, bool salvage)
+        {
+            // Pick up the two cans in order. A found pan is taken away by its handle.
+            float down = Hold(t, 5, 32, 3);
+            float one = Ease(t, 10, 13), two = Ease(t, 20, 23);
+            float take = Ease(t, 29, 32);
+            Vector3 bag = new(-.205f, 0f, .175f);
+            Vector3 can = new(.20f, .061f, .235f), other = new(.087f, .061f, .38f);
+            Vector3 high = bag + new Vector3(.025f, .50f, 0f);
+            Vector3 tin = Vector3.Lerp(can, high, one) - Vector3.up * (.28f * Ease(t, 13, 14));
+            Vector3 tin2 = Vector3.Lerp(other, high, two) - Vector3.up * (.28f * Ease(t, 23, 24));
+            float turn = Ease(t, 33, 37) * -78f;
+            Quaternion facing = Quaternion.Euler(0f, turn, 0f);
+            Vector3 feet = new(-.18f * Ease(t, 37, 39), 0f, -.14f);
+            Vector3 carry = feet + facing * new Vector3(.31f, .84f, .17f);
+            Vector3 handle = bag + new Vector3(.1f, .4f, 0f);
+            if (salvage)
+            {
+                Place(spare, bag);
+                Place(extra, Vector3.Lerp(can, new Vector3(.24f, .062f, .12f), one));
+                handle = other + Vector3.right * .21f;
+                var tilt = facing * Quaternion.AngleAxis(-56f * take, Vector3.forward);
+                item.localRotation = tilt;
+                item.localPosition = Vector3.Lerp(handle, carry, take) - tilt * Vector3.right * .21f;
+            }
+            else
+            {
+                Place(item, Vector3.Lerp(bag, carry - Vector3.up * .4f, take), 0f, turn);
+                Place(extra, tin);
+                Place(spare, tin2);
+                extra.gameObject.SetActive(t < 14);
+                spare.gameObject.SetActive(t < 24);
+            }
+            Vector3 reach = Vector3.Lerp(extra.localPosition, salvage ? handle : tin2, Ease(t, 15, 19));
+            reach = Vector3.Lerp(reach, handle, Ease(t, 24, 28));
+            var target = Vector3.Lerp(reach, carry, take);
+            first.Pose(feet, turn, time, Hold(t, 37, 39) * .15f, down, target,
+                target, down > .3f ? bag + Vector3.up * .38f : null, Ease(t, 6, 9));
+        }
+
+        private void Inspect(float t, float time)
+        {
+            float kneel = Hold(t, 10, 42, 3);
+            float roll = Ease(t, 16, 20) * 73f - Ease(t, 26, 32) * 94f;
+            Vector3 wheel = new(0f, .18f, .225f);
+            Place(item, wheel, roll);
+            float scrub = Mathf.Sin(t * 6f) * .08f;
+            Vector3 touch = wheel + new Vector3(.081f, .16f, scrub * .6f);
+            Vector3 wipe = new(.07f + scrub, 1.03f, .18f);
+            Vector3 hand = Vector3.Lerp(wipe, touch, kneel);
+            first.Pose(new Vector3(0, 0, -.19f), 0f, time, 0f, kneel * .92f,
+                wheel, hand, Vector3.Lerp(wipe - Vector3.right * .10f, wheel + Vector3.up * .17f, kneel));
+            extra.SetPositionAndRotation(first.Body.RightGrip.position, first.Body.RightGrip.rotation);
+        }
+
+        private void Count(float t, float time)
+        {
+            float count = Hold(t, 4, 44, 2);
+            float pinch = .5f + .5f * Mathf.Cos(t * 3.15f);
+            Vector3 palm = new(-.073f, 1.085f, .32f);
+            Vector3 finger = palm + new Vector3(.029f + .138f * pinch, .012f + .058f * pinch, 0f);
+            first.Pose(Vector3.zero, -8f, time, 0f, count * .065f, count > .2f ? palm : Vector3.forward * 2f + Vector3.up,
+                finger, palm, count);
+            var hand = first.Body.LeftGrip;
+            item.position = hand.position + Vector3.up * .018f;
+            extra.position = item.position + Root.right * .032f;
+            spare.position = first.Body.RightGrip.position;
+            bool visible = count > .78f;
+            item.gameObject.SetActive(visible); extra.gameObject.SetActive(visible); spare.gameObject.SetActive(visible);
+        }
+
+        private void Watch(float t, float time)
+        {
+            float away = Ease(t, 28, 30);
+            float walk = Ease(t, 30, 32);
+            first.Pose(new Vector3(-.47f, 0f, 0f), 8f, time, 0f, 0f,
+                Vector3.up * 1.2f + Vector3.forward * 6f + Vector3.right * Mathf.Sin(t * .23f));
+            second.Pose(new Vector3(.42f + .88f * walk, 0f, -.12f * walk),
+                99f * away - 5f, time + .68f, Hold(t, 30, 32, .58f) * .64f, 0f, null);
+        }
+
+        private void Roll(float t, float time)
+        {
+            float travel = Ease(t, 9, 14) * 1.1f + Ease(t, 24, 29) * .94f;
+            float speed = Hold(t, 9, 14, 2f) * .34f + Hold(t, 24, 29, 2f) * .28f;
+            Vector3 centre = new(0f, 0f, travel - .68f);
+            Place(item, centre);
+            for (int i = 0; i < wheels.Length; i++)
+                Place(wheels[i], centre + wheelCenters[i], travel * Mathf.Rad2Deg / .101f);
+            Vector3 handle = centre + new Vector3(0, .96f, -.5f);
+            first.Pose(centre - Vector3.forward * .92f, 0f, time, speed, .08f, centre + Vector3.forward,
+                handle + Vector3.right * .21f, handle - Vector3.right * .21f, Hold(t, 6, 35));
+            for (int i = 0; i < tracks.Length; i++)
+            {
+                float filled = Mathf.Clamp01(travel - i);
+                var track = tracks[i];
+                track.gameObject.SetActive(filled > .04f && CityWetSurfaceRegistry.CurrentWetness > .12f);
+                track.localScale = new Vector3(1f, 1f, filled);
+                Place(track, new Vector3(0, .004f, -.94f + i));
+            }
+        }
+
+        private void WalkDog(float t, float time)
+        {
+            float step = Ease(t, 3, 8) + Ease(t, 25, 30);
+            float speed = .32f * (Hold(t, 3, 8) + Hold(t, 25, 30));
+            float sniff = Hold(t, 10, 23, 2);
+            Vector3 feet = new(-.24f, 0f, step - 1.2f);
+            Vector3 pet = feet + new Vector3(.51f, 0f, .38f + .10f * sniff);
+            Place(item, pet, 0, 37f * sniff);
+            dog.Apply(time, step, speed, new CityDogActivity.Sample(pet.x, pet.z, 0, speed, step, sniff, 0, 0));
+            first.Pose(feet, 12f * sniff, time, speed, 0, pet, feet + new Vector3(.27f, .93f, .23f));
+            Vector3 a = first.Body.RightGrip.position, b = neck.position;
+            Vector3 start = a;
+            for (int i = 0; i < lead.Length; i++)
+            {
+                float u = (i + 1f) / lead.Length;
+                Vector3 end = Vector3.Lerp(a, b, u) - Vector3.up * (.44f * u * (1f-u));
+                lead[i].SetPositionAndRotation(start, Quaternion.LookRotation(end - start));
+                lead[i].localScale = new Vector3(1f, 1f, (end - start).magnitude);
+                start = end;
+            }
+        }
+    }
+}

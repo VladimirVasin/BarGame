@@ -47,6 +47,7 @@ namespace BarPromenade
             ApplyAppearance(registry, lot, citySeed);
             CityResidentialFrontages.Build(registry, lot, citySeed, pose, layout);
             AddFacadeRunoff(registry.transform, lot);
+            CityFacadeLife.Attach(registry, layout, lot);
             CityGroundSurfaceSystem.RegisterFacade(registry, lot, citySeed);
             BuildFoundation(
                 parent,
@@ -115,6 +116,7 @@ namespace BarPromenade
             CityResidentialFrontages.Build(registry, lot, context.Layout.Seed, cityPose, context.Layout);
             AddFacadeRunoff(registry.transform, lot);
             CityGroundSurfaceSystem.RegisterFacade(registry, lot, context.Layout.Seed);
+            CityFacadeLife.Attach(registry, context.Layout, lot);
             CityMetalWorkshop.Build(context.Layout, lot, registry);
             CityFishCannerySign.BuildClock(context.Layout, lot, registry);
             BuildFoundation(

@@ -193,13 +193,13 @@ namespace BarPromenade
                 ReleaseDistrict(opposite);
         }
 
-        private void EnsureDistrictAt(Vector3 position)
+        internal void EnsureDistrictAt(Vector3 position)
         {
-            EnsureDistrict(districtPlan.IsRidge(position));
+            if (districtPlan != null) EnsureDistrict(districtPlan.IsRidge(position));
             PrepareBankArrival(position);
         }
 
-        private void PrepareBankArrival(Vector3 position)
+        internal void PrepareBankArrival(Vector3 position)
         {
             if (lowerDistrict?.Banks != null)
                 RuntimeComposition.RunSynchronously(lowerDistrict.Banks.PrepareArrivalSteps(position, Camera));

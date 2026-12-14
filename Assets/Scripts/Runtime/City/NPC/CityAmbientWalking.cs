@@ -25,9 +25,10 @@ namespace BarPromenade
             public int Link, Direction;
             public float Along, Offset;
             public float DesiredOffset, NextProbe, Stopped;
-            public int YieldTo, Blocker;
+            public int YieldTo, Blocker, HeroSide;
             public bool Backing, InPocket, Aligning, WaitingForRetreat, SurfaceBlocked, TightPassing, Kerb;
             public bool IsChild;
+            public CityWalkerLoad Cargo;
 
             public bool NeedsAlignment => Aligning && Mathf.Abs(Offset - DesiredOffset) > .02f;
 
@@ -68,12 +69,15 @@ namespace BarPromenade
         }
 
         internal bool Advance(ref Route walk, int encounter, Vector3 feet, float speed, float delta,
-            Contact[] contacts, int count, out Vector3 position, out Vector3 facing, float extraHeroRoom = 0f, Vector3? fleeFrom = null)
+            Contact[] contacts, int count, out Vector3 position, out Vector3 facing, float extraHeroRoom = 0f, Vector3? fleeFrom = null,
+            StreetEncounter pass = default, bool heroVisible = true)
         {
             walk.NextProbe -= delta;
-            if (walk.NextProbe <= 0f)
+            if (walk.NextProbe <= 0f || pass.PassingSide != walk.HeroSide)
             {
-                ChooseMotion(ref walk, encounter, feet, contacts, count, extraHeroRoom, fleeFrom.HasValue);
+                walk.HeroSide = pass.PassingSide;
+                ChooseMotion(ref walk, encounter, feet, contacts, count, extraHeroRoom, fleeFrom.HasValue,
+                    heroVisible || walk.IsChild);
                 walk.NextProbe = .16f;
             }
             if (walk.Kerb && traffic != null && traffic.Blocks(feet, Radius))
@@ -99,7 +103,7 @@ namespace BarPromenade
             facing = axis * direction;
             float lateral = Mathf.MoveTowards(walk.Offset, walk.DesiredOffset, delta * (fleeFrom.HasValue ? 1.8f : .9f));
             float stride = speed * delta;
-            float next = Mathf.Clamp(walk.Along + direction * stride, 0f, plan.Length(walk.Link));
+            float next = Mathf.Clamp(walk.Along + direction * stride * (1f - pass.Brake), 0f, plan.Length(walk.Link));
             position = feet;
             bool moving = (!holdProgress && !walk.SurfaceBlocked &&
                     TryStep(ref walk, next, lateral, feet, stride * 1.22f, encounter, contacts, count, out position)) ||
@@ -116,13 +120,13 @@ namespace BarPromenade
             return moving;
         }
 
-        private void ChooseMotion(ref Route walk, int encounter, Vector3 feet, Contact[] contacts, int count, float extraHeroRoom, bool fleeing)
+        private void ChooseMotion(ref Route walk, int encounter, Vector3 feet, Contact[] contacts, int count, float extraHeroRoom, bool fleeing, bool heroVisible)
         {
             Vector3 centre = plan.Sample(walk.Link, walk.Along, out Vector3 axis);
             Vector3 travel = axis * walk.Direction;
             Vector3 right = Vector3.Cross(Vector3.up, axis);
             if (fleeing && ChooseEscapeLane(ref walk, encounter, feet, centre, travel, right, contacts, count)) return;
-            Contact peer = fleeing ? default : FindEncounter(walk, encounter, feet, travel, contacts, count, extraHeroRoom);
+            Contact peer = fleeing ? default : FindEncounter(walk, encounter, feet, travel, contacts, count, extraHeroRoom, heroVisible);
             bool finishAlignment = walk.Aligning && walk.YieldTo == peer.Id;
             walk.Backing = walk.InPocket = walk.Aligning = walk.WaitingForRetreat = false;
             walk.SurfaceBlocked = false;
@@ -261,7 +265,7 @@ namespace BarPromenade
         }
 
         private Contact FindEncounter(Route walk, int encounter, Vector3 feet, Vector3 travel,
-            Contact[] contacts, int count, float extraHeroRoom)
+            Contact[] contacts, int count, float extraHeroRoom, bool heroVisible)
         {
             Contact nearest = default;
             float best = float.PositiveInfinity;
@@ -274,14 +278,15 @@ namespace BarPromenade
                 float gap = Radius + peer.Radius + BodyMargin;
                 if (Mathf.Abs(offset.y) > HeightTolerance) continue;
                 float distance = PlanarSquared(offset);
+                if (peer.Id == -1 && !heroVisible && distance > gap * gap) continue;
                 if (peer.Id == walk.Blocker && walk.Stopped >= .24f && distance < (gap + .1f) * (gap + .1f))
                     return peer;
                 float along = Vector3.Dot(offset, travel);
-                if (along < -gap - .05f ||
+                if (along < -gap - .05f && !(peer.Id == -1 && walk.HeroSide != 0) ||
                     Mathf.Abs(Vector3.Dot(offset, right)) > gap + (walk.Kerb ? 1.1f : PassingOffset))
                     continue;
                 if (peer.Id == walk.YieldTo && distance < 7f * 7f) return peer;
-                float range = peer.Id == -1 && extraHeroRoom > 0f ? 3.6f : EncounterRange;
+                float range = peer.Id == -1 && extraHeroRoom > 0f ? 4.5f : EncounterRange;
                 if (distance >= best || distance >= range * range) continue;
                 if (peer.Id > 0 && !peer.Walk.Backing)
                 {
@@ -303,6 +308,7 @@ namespace BarPromenade
             if (kerb && (traffic == null || streetSupport == null || plan.IsStair(walk.Link))) return false;
             if (Mathf.Abs(offset - blockerSide) >= gap && Fits(walk, feet, offset, lookAhead, peer, margin, kerb)) return true;
             int preferred = blockerSide > walk.Offset ? -1 : blockerSide < walk.Offset ? 1 : walk.Direction;
+            if (peer.Id == -1 && walk.HeroSide != 0) preferred = walk.Direction * walk.HeroSide;
             for (int probe = 0; probe < 7; probe++)
             {
                 float distance = gap + probe * (kerb ? .20f : .12f);
@@ -343,10 +349,24 @@ namespace BarPromenade
             if (PlanarSquared(next - feet) < .0000001f || !TryFooting(next, centre, walk.Kerb,
                 Mathf.Abs(offset) < Mathf.Abs(walk.Offset), out next))
                 return false;
+            bool wheels = walk.Cargo is CityWalkerLoad.Cart or CityWalkerLoad.Cycle;
+            Vector3 ahead = axis * walk.Direction;
+            if (wheels && !FitsWheels(next, ahead, walk.Cargo))
+            {
+                walk.SurfaceBlocked = true;
+                return false;
+            }
+            Vector3 load = walk.Cargo == CityWalkerLoad.Cart ? ahead*.67f :
+                ahead*.35f + Vector3.Cross(Vector3.up, ahead)*.37f;
             for (int i = 0; i < count; i++)
             {
                 Contact peer = contacts[i];
                 if (peer.Id == encounter) continue;
+                if (wheels && !ClearsBody(feet + load, next + load, peer, BodyMargin))
+                {
+                    walk.Blocker = peer.Id;
+                    return false;
+                }
                 float margin = walk.TightPassing && peer.Id == walk.YieldTo ? TightBodyMargin : BodyMargin;
                 if (!ClearsBody(feet, next, peer, margin))
                 {
@@ -391,6 +411,7 @@ namespace BarPromenade
                 int link = neighbours[i];
                 if (link == walk.Link || plan.Length(link) <= 0f ||
                     (walk.IsChild ? !plan.AllowsChild(link) : plan.IsPlaygroundLink(link))) continue;
+                if ((walk.Cargo is CityWalkerLoad.Cart or CityWalkerLoad.Cycle) && plan.IsStair(link)) continue;
                 connected = true;
                 int candidateDirection = plan.DirectionFrom(link, node);
                 float distance = candidateDirection > 0 ? 0f : plan.Length(link);
@@ -414,7 +435,7 @@ namespace BarPromenade
             // A short link can end before the yielding walker has made
             // enough room. Keep the encounter and the intended direction
             // while backing across that join.
-            if (!keepLane) walk = new Route(best, nextDirection, 0f, walk.IsChild);
+            if (!keepLane) walk = new Route(best, nextDirection, 0f, walk.IsChild) { Cargo = walk.Cargo };
             walk.Link = best;
             walk.Direction = walk.Backing ? -nextDirection : nextDirection;
             walk.Along = plan.ProjectDistance(best, feet);
@@ -483,6 +504,14 @@ namespace BarPromenade
             walk.Offset = Vector3.Dot(next - centre, Vector3.Cross(Vector3.up, axis));
             walk.NextProbe = 0f;
             return true;
+        }
+
+        internal bool FitsWheels(Vector3 feet, Vector3 forward, CityWalkerLoad cargo)
+        {
+            if (cargo == CityWalkerLoad.Cart) return HasClearance(feet + forward*.64f) &&
+                HasClearance(feet + forward*.85f);
+            Vector3 axle = feet + Vector3.Cross(Vector3.up,forward)*.37f;
+            return HasClearance(axle - forward*.36f) && HasClearance(axle + forward*.55f);
         }
 
         internal bool HasClearance(Vector3 feet) => TryFooting(feet, default, false, false, out _);

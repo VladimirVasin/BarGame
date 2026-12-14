@@ -1019,6 +1019,7 @@ namespace BarPromenade
         private void RefreshPlayerTravel(float deltaTime)
         {
             Vector3 position = player.position;
+            personalSpace.SetTravel(Vector3.zero);
             if (!hasPreviousPlayerPosition || deltaTime <= 0f)
             {
                 previousPlayerPosition = position;
@@ -1038,6 +1039,10 @@ namespace BarPromenade
                 return;
             }
 
+            // Preserve the slow spawn heading, but respond to a stop or reversal this step.
+            Vector3 measured = Vector3.ClampMagnitude(delta / deltaTime, 8f);
+            personalSpace.SetTravel(measured.sqrMagnitude < .01f || Vector3.Dot(measured, smoothedPlayerVelocity) < 0f
+                ? measured : Vector3.Lerp(smoothedPlayerVelocity, measured, .72f));
             smoothedPlayerVelocity = Vector3.Lerp(
                 smoothedPlayerVelocity,
                 delta / deltaTime,

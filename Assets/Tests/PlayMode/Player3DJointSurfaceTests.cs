@@ -302,7 +302,7 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        private static Vector3[] OriginalSkinPoints(SkinnedMeshRenderer renderer, Mesh source)
+        internal static Vector3[] OriginalSkinPoints(SkinnedMeshRenderer renderer, Mesh source)
         {
             Matrix4x4[] skin = source.bindposes.Select((bind, index) => renderer.bones[index].localToWorldMatrix * bind).ToArray();
             Vector3[] original = source.vertices;

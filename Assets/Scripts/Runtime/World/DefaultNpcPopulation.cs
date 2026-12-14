@@ -582,6 +582,19 @@ namespace BarPromenade
                     new SlotConstraint("outerwear", id == DreamCabinPartner ? null : "outerwear.cardigan"),
                     new SlotConstraint("gloves", new string[] { null }), new SlotConstraint("headwear", new string[] { null }),
                     new SlotConstraint("scarf", new string[] { null })));
+            // Allocate after the established population so a new street role cannot redraw it.
+            foreach (string id in new[] { "city.facade.line.0", "city.facade.line.1", "city.street.groceries",
+                "city.street.table.1", "city.street.dog", "city.street.coins", "city.street.quay.1" })
+                roster.Add(new CharacterDefinition(id, DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes));
+            foreach (string id in new[] { "city.facade.rail.0", "city.facade.rail.1", "parking.residential.driver",
+                "parking.industrial.driver", "city.street.chair.0", "city.street.chair.1", "city.street.table.0",
+                "city.street.rug.0", "city.street.rug.1", "city.street.garage", "city.street.salvage", "city.street.quay.0" })
+                roster.Add(new CharacterDefinition(id, model, WorkerStreetClothes));
+            foreach (string id in new[] { "city.facade.machinist", "city.street.cart" })
+                roster.Add(new CharacterDefinition(id, model,
+                    new SlotConstraint("outerwear", "outerwear.work"),
+                    new SlotConstraint("boots", "boots.work"),
+                    new SlotConstraint("apron", new string[] { null })));
             return roster.ToArray();
 
             void RegisterCafeMan(MountainRoadCafeCastRole role, string coat, string hat, string apron) =>

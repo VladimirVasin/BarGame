@@ -383,6 +383,7 @@ namespace BarPromenade
         public void Teleport(Vector3 position)
         {
             ClearRoadContact();
+            if (presentation is Player3DCharacterPresentation model) model.ResetStreetPose();
             Reposition(position);
         }
 
@@ -494,11 +495,21 @@ namespace BarPromenade
                 return false;
             }
 
+            float alignment = InteractionTurnSpeedDegrees;
+            float rate = guideYaw;
             StopPlanarMotion();
+            if (movementCamera)
+            {
+                float turn = Mathf.DeltaAngle(transform.eulerAngles.y, targetRotation.eulerAngles.y);
+                guideYaw = Mathf.MoveTowards(rate, Mathf.Clamp(turn * 12f, -225f, 225f), 1150f * deltaTime);
+                alignment = Mathf.Max(20f, Mathf.Abs(guideYaw));
+                presentation?.SetMotion(new PlayerMotionSample(Vector3.zero, 0f,
+                    Mathf.Clamp(guideYaw / 150f, -1f, 1f), snowBlend: SnowBlend));
+            }
             transform.rotation = Quaternion.RotateTowards(
                 transform.rotation,
                 targetRotation,
-                InteractionTurnSpeedDegrees * deltaTime);
+                alignment * deltaTime);
             if (Quaternion.Angle(
                     transform.rotation,
                     targetRotation) <=
@@ -601,19 +612,32 @@ namespace BarPromenade
             UpdateSnowMotion(toTarget, deltaTime);
             Quaternion travelRotation = Quaternion.LookRotation(travelFacing.normalized, Vector3.up);
             float turn = Vector3.SignedAngle(transform.forward, travelFacing, Vector3.up);
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, travelRotation,
-                TurnSpeedDegreesPerSecond * deltaTime);
+            float maxTurn = TurnSpeedDegreesPerSecond;
+            if (movementCamera)
+            {
+                guideYaw = Mathf.MoveTowards(guideYaw, Mathf.Clamp(turn * 9f, -180f, 180f), 950f * deltaTime);
+                maxTurn = Mathf.Max(12f, Mathf.Abs(guideYaw));
+            }
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, travelRotation, maxTurn * deltaTime);
             if (Quaternion.Angle(transform.rotation, travelRotation) > 15f)
             {
+                float turningRate = guideYaw;
                 StopPlanarMotion();
-                presentation?.SetMotion(new PlayerMotionSample(Vector3.zero, 0f, Mathf.Sign(turn), snowBlend: SnowBlend));
+                guideYaw = turningRate;
+                presentation?.SetMotion(new PlayerMotionSample(Vector3.zero, 0f,
+                    movementCamera ? Mathf.Clamp(guideYaw / 150f,-1f,1f) : Mathf.Sign(turn), snowBlend: SnowBlend));
                 RecordInteractionPoseProgress(deltaTime);
                 return;
             }
 
-            float step = Mathf.Min(
-                distance,
-                SnowSpeed(walkBackward ? BackwardMoveSpeed : MoveSpeed, walkBackward) * deltaTime);
+            float approachSpeed = SnowSpeed(walkBackward ? BackwardMoveSpeed : MoveSpeed, walkBackward);
+            if (movementCamera)
+            {
+                float cap = Mathf.Min(approachSpeed, Mathf.Sqrt(12f * distance));
+                guideSpeed = Mathf.MoveTowards(guideSpeed, cap, deltaTime * 7.4f);
+                approachSpeed = Mathf.Min(guideSpeed, cap);
+            }
+            float step = Mathf.Min(distance, approachSpeed * deltaTime);
             Vector3 desired =
                 current + (toTarget / distance) * step;
             desired.y = current.y;
@@ -689,15 +713,24 @@ namespace BarPromenade
             if (OwnedMovementFrozen || (MovementTargetActive && inertialTargetMovement &&
                 (movementTargetFrozen || GameTimeScaleRuntime.IsPaused))) return;
 
-            // Ordinary movement retains tank controls. Combat can instead own
-            // a target-facing or free-aim translation basis without A/D yaw.
+            // A gameplay view supplies the ordinary walking basis. Target
+            // locks, owned actions and free aim retain their own authority.
+            if (GameTimeScaleRuntime.IsPaused) return;
             Vector2 input = InputEnabled && !isTransitioning && !RoadContactClearing
                 ? ReadMovement()
                 : Vector2.zero;
             bool targetRelative = MovementTargetActive;
             bool basisRelative = !targetRelative && MovementBasisActive;
             bool directionalMovement = targetRelative || basisRelative;
-            Vector3 snowDirection = transform.forward * input.y;
+            bool previousGait = newGait;
+            newGait = movementCamera && movementCamera.Camera && InputEnabled && !isTransitioning &&
+                !directionalMovement && movementConstraintOwner == null && !RoadContactClearing &&
+                !ScriptedPushActive && !recoveringFromImpulse;
+            if (!newGait && previousGait) ResetSteering();
+            steering = newGait && CameraRelativeWalking && !GameInput.StickOwnsMovement;
+            Vector3 inputHeading = steering ? ViewDirection(input) : Vector3.zero;
+            bool advancing = steering ? input.sqrMagnitude > .0001f : input.y > .01f;
+            Vector3 snowDirection = steering ? inputHeading : transform.forward * input.y;
             if (directionalMovement)
             {
                 Vector3 forward = targetRelative ? MovementTargetForward() : movementBasisForward;
@@ -731,6 +764,13 @@ namespace BarPromenade
                 yawDelta = turnInput = 0f;
                 desiredPlanarVelocity = ResolveDirectionalMovement(input, movementBasisForward, sprintRequested);
             }
+            else if (newGait)
+            {
+                targetYawVelocity = 0f;
+                movementTargetFrozen = false;
+                desiredPlanarVelocity = FreeMovement(input, inputHeading, sprintRequested && advancing,
+                    Time.deltaTime, out yawDelta, out turnInput);
+            }
             else
             {
                 targetYawVelocity = 0f;
@@ -757,7 +797,7 @@ namespace BarPromenade
             // drift moves the capsule in a second, separate move below and
             // is never re-integrated here.
             bool airborne = !IsGrounded;
-            Vector3 steeredPlanarVelocity = recoveringFromImpulse || airborne || basisRelative || targetRelative && inertialTargetMovement
+            Vector3 steeredPlanarVelocity = newGait || recoveringFromImpulse || airborne || basisRelative || targetRelative && inertialTargetMovement
                 ? momentumVelocity
                 : Quaternion.AngleAxis(yawDelta, Vector3.up) * momentumVelocity;
             Vector3 roadWalk = roadTraffic != null ? AdvanceRoadContact(Time.deltaTime) : Vector3.zero;
@@ -794,8 +834,9 @@ namespace BarPromenade
             bool streetTravel = !airborne && !recoveringFromImpulse && !ScriptedPushActive &&
                 !directionalMovement && movementConstraintOwner == null && SnowBlend <= 0f &&
                 InputEnabled && !isTransitioning;
-            Vector3 inertialPlanarVelocity = streetTravel
-                ? AdvanceStreetVelocity(steeredPlanarVelocity, desiredPlanarVelocity, Time.deltaTime)
+            Vector3 inertialPlanarVelocity = streetTravel && newGait
+                ? StepMomentum(steeredPlanarVelocity, desiredPlanarVelocity, Time.deltaTime)
+                : streetTravel ? AdvanceStreetVelocity(steeredPlanarVelocity, desiredPlanarVelocity, Time.deltaTime)
                 : Vector3.MoveTowards(steeredPlanarVelocity, desiredPlanarVelocity, velocityChangeRate * Time.deltaTime);
             Vector3 current = transform.position;
             Vector3 desired =
@@ -835,6 +876,8 @@ namespace BarPromenade
             if (Time.deltaTime > 0f)
             {
                 momentumVelocity = momentumDisplacement * inverseDelta;
+                if (newGait && (airborne || momentumVelocity.sqrMagnitude < inertialPlanarVelocity.sqrMagnitude*.3f))
+                    speedModel = default;
                 if (recoveringFromImpulse && ((momentumVelocity - desiredPlanarVelocity).sqrMagnitude <= .0025f ||
                     momentumVelocity.sqrMagnitude <= .0025f)) recoveringFromImpulse = false;
             }
@@ -890,10 +933,10 @@ namespace BarPromenade
                 directionalMovement ? Vector3.Dot(PlanarVelocity, transform.right) : 0f,
                 directionalMovement, SnowBlend,
                 !streetTravel || !IsGrounded || !GameInput.CanRead(GameInputContext.Movement) ? FreeTravelIntent.None :
-                sprintRequested && input.y > 0f ? FreeTravelIntent.Sprint :
-                Mathf.Abs(input.y) > .01f ? FreeTravelIntent.Walk : FreeTravelIntent.Rest,
+                sprintRequested && advancing ? FreeTravelIntent.Sprint :
+                advancing || Mathf.Abs(input.y) > .01f ? FreeTravelIntent.Walk : FreeTravelIntent.Rest,
                 rainExposure));
-            HangoverRunRequested = sprintRequested && input.y > .01f && IsGrounded &&
+            HangoverRunRequested = sprintRequested && advancing && IsGrounded &&
                 momentumDisplacement.sqrMagnitude > .000001f && !RoadContactClearing && !ownedFirearmWalking;
             UpdateRunBreath(runBlend, Time.deltaTime);
             UpdateFootsteps(planarVelocity, runBlend: runBlend);
@@ -1068,7 +1111,7 @@ namespace BarPromenade
                 return 0f;
             }
 
-            float walkCap = MoveSpeed * speedMultiplier;
+            float walkCap = (newGait ? PlayerLocomotionModel.Walk : MoveSpeed) * speedMultiplier;
             float runCap = RunSpeed * speedMultiplier;
             if (runCap <= walkCap + Mathf.Epsilon)
             {
@@ -1083,6 +1126,7 @@ namespace BarPromenade
 
         private void StopPlanarMotion()
         {
+            ResetSteering();
             ClearExternalPush();
             RequestedPlanarVelocity = BalanceDriftVelocity = Vector3.zero;
             PlanarVelocity = Vector3.zero;
@@ -1159,6 +1203,7 @@ namespace BarPromenade
 
         private void ResetInteractionPoseMove()
         {
+            guideSpeed = guideYaw = 0f;
             interactionPoseMoveActive = false;
             interactionPoseStallSeconds = 0f;
             InteractionPoseMoveStalled = false;

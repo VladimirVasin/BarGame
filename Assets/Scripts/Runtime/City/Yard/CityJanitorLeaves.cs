@@ -73,6 +73,17 @@ namespace BarPromenade
             }
         }
 
+        internal void GatherAt(Vector3 centre, Quaternion frame, float spread = 1f)
+        {
+            for (int i = 0; i < leaves.Length; i++)
+                leaves[i].SetPositionAndRotation(centre + frame * new Vector3((i - 1) * .071f * spread,
+                    .003f + i * .002f, (i == 1 ? .05f : -.034f) * spread),
+                    frame * Quaternion.Euler(0f, i * 83f + 28f, 0f));
+        }
+
+        internal void LeavePile(CityJanitorLeaves destination) =>
+            destination.GatherAt(origin + groundFrame * Pile, groundFrame);
+
         internal static Vector3 RecoveryStroke(float time)
         {
             // Meet both neighbouring authored poses at their real bristle positions.

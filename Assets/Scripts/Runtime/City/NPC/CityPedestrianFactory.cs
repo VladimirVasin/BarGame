@@ -12,6 +12,10 @@ namespace BarPromenade
 
         public static int NonPedestrianMask => ~(1 << LayerIndex);
 
+        internal static bool CanSeeBody(Vector3 eye, Transform target, float height) =>
+            !Physics.Linecast(eye, target.position + Vector3.up * height, out var hit,
+                NonPedestrianMask, QueryTriggerInteraction.Ignore) || hit.transform.IsChildOf(target);
+
         public static void EnsureRuntimePolicy()
         {
             int configuredLayer = LayerMask.NameToLayer(LayerName);

@@ -78,8 +78,11 @@ namespace BarPromenade
             grip = Pressed(mouse?.leftButton) || Pressed(pad?.rightTrigger);
         }
 
+        internal static bool StickOwnsMovement { get; private set; }
+
         public static Vector2 ReadMovement()
         {
+            StickOwnsMovement = false;
             // A key-up can arrive while the window no longer receives input.
             // Require a neutral device state before accepting another walk;
             // CanRead stays independent so physical impulses still move him.
@@ -111,6 +114,7 @@ namespace BarPromenade
                 Vector2 stick = gamepad.leftStick.ReadValue();
                 if (stick.sqrMagnitude > movement.sqrMagnitude)
                 {
+                    StickOwnsMovement = true;
                     movement = stick;
                 }
             }

@@ -134,6 +134,9 @@ namespace BarPromenade
         private Func<bool> keeperFeeding;
         private float clock, nextDecision, nextFarPose, nextCall;
         private bool initialized, audioPaused, shelter, feeding;
+        private bool sampledObserver;
+        private Vector3 lastObserver, walkingVelocity;
+        private float nextStartle;
 
         public static CityPigeonFlock Create(Transform parent, Transform[] perches, Transform feeder,
             Transform water, Func<Transform> player, Func<bool> keeperFeeding,
@@ -265,6 +268,15 @@ namespace BarPromenade
             Transform observer = player();
             float distanceSquared = observer ? (observer.position - sites[feedSite].Feet).sqrMagnitude : float.MaxValue;
             bool nearby = distanceSquared < 36f * 36f;
+            if (nearby)
+            {
+                Vector3 travel = observer.position - lastObserver;
+                travel.y = 0f;
+                walkingVelocity = sampledObserver && travel.sqrMagnitude < 2.25f
+                    ? Vector3.ClampMagnitude(travel / deltaSeconds, 7f) : Vector3.zero;
+                lastObserver = observer.position;
+            }
+            sampledObserver = nearby;
             clock += deltaSeconds;
             for (int i = 0; i < Population; i++)
             {
@@ -281,7 +293,7 @@ namespace BarPromenade
             }
             if (clock >= nextDecision)
             {
-                nextDecision = clock + (nearby ? .22f : 1.1f);
+                nextDecision = clock + (distanceSquared < 64f ? .085f : nearby ? .22f : 1.1f);
                 ReadConditions();
                 routeBudget = 5;
                 for (int n = 0; n < Population; n++)
@@ -306,7 +318,17 @@ namespace BarPromenade
             Bird bird = birds[id];
             if (bird.Destination >= 0) return;
             Site current = sites[bird.Site];
-            bool flee = current.IsGround && observer && (observer.position - current.Feet).sqrMagnitude < 2.25f * 2.25f;
+            bool flee = false;
+            if (current.IsGround && observer && distanceSquared < 36f * 36f)
+            {
+                Vector3 gap = current.Feet - observer.position;
+                float threshold = 1.95f + .10f * ((id * 5) % 7);
+                Vector3 forecast = gap - walkingVelocity * .25f;
+                flee = Mathf.Abs(gap.y) < 1.2f && (gap.sqrMagnitude < threshold * threshold ||
+                    forecast.sqrMagnitude < threshold * threshold) &&
+                    CityPedestrianCollision.CanSeeBody(current.Feet + Vector3.up * .3f, observer, .55f);
+                if (flee && clock < nextStartle) return;
+            }
             if (!shelter && distanceSquared < 14f * 14f && clock >= bird.NextCoo && clock >= nextCall && !flee)
             {
                 Emit(id, coo, .23f);
@@ -343,6 +365,7 @@ namespace BarPromenade
                 current.Occupant = -1;
                 next.Occupant = id;
                 FlyingCount++;
+                if (flee) nextStartle = clock + .09f + .024f * (id % 4);
                 if (distanceSquared < 18f * 18f) Emit(id, wing, .25f);
                 return;
             }
@@ -559,7 +582,8 @@ namespace BarPromenade
         private void OnDisable()
         {
             foreach (AudioSource voice in voices) if (voice) voice.Stop();
-            audioPaused = false;
+            audioPaused = sampledObserver = false;
+            nextStartle = 0f;
         }
 
         private void OnDestroy()

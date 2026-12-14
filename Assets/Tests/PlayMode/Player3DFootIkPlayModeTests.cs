@@ -20,7 +20,7 @@ namespace BarPromenade.Tests.PlayMode
     /// <see cref="PlayerFactory.GroundedRootOffset"/>. The clock is pinned
     /// so every frame count below is a duration.
     /// </summary>
-    public sealed class Player3DFootIkPlayModeTests
+    public sealed partial class Player3DFootIkPlayModeTests
     {
         private const float PinnedFrameSeconds = 1f / 60f;
         private const float GroundTopY = 0f;

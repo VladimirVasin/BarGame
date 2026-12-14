@@ -88,6 +88,11 @@ namespace BarPromenade
                 nearestTravel = normalTravel;
                 nearestFeet = feet;
                 nearestSlot = slot;
+                // A scripted pose, a fall or a modal cannot yield to a bumper.
+                // Keep the normal stopping gap until the hero can move again.
+                if (slot == -1 && city != null && (!city.Player.Motor.InputEnabled ||
+                    city.Player.Motor.InteractionPoseMoveActive || city.Player.Motor.RoadContactClearing))
+                    waited = 0f;
                 waitSide = driver.right * (Vector3.Dot(feet - driver.position, driver.right) < 0f ? -1f : 1f);
             }
             if (!Creeping || city?.Pedestrians?.VehicleTraffic == null) return normalTravel;

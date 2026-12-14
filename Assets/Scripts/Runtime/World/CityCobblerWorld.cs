@@ -32,6 +32,7 @@ namespace BarPromenade
             FitSupports(root, shell, plan);
             LightWorkbench(root, shell);
             LightSign(root, shell);
+            CityFacadeLife.Cobbler(root);
             var shop = root.gameObject.AddComponent<CityCobblerWorld>();
             shop.Plan = plan;
             shop.door = CityCobblerAssetProvider.FindPart(shell, "PIVOT_Door");

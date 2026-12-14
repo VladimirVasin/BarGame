@@ -12,6 +12,13 @@ namespace BarPromenade
     public sealed partial class PlayerCameraFollow : MonoBehaviour
     {
         private int presentationSuspensions;
+        private PlayerMotor walkingMotor;
+        private PlayerLocomotionCamera gaitView;
+        internal float WalkingYaw => currentYaw;
+        private bool WalkingView => walkingMotor && walkingMotor.UsesStreetGait &&
+            walkingMotor.isActiveAndEnabled && !walkingMotor.InteractionPoseMoveActive &&
+            !CombatBodyFocusActive && !aimTransitionActive && FocusOverrideWeight <= .001f &&
+            !fixedPoseActive && !TargetLockActive && !FreeAimActive;
         internal bool PresentationSuspended => presentationSuspensions > 0;
 
         /// <summary>Temporarily yield the camera without cancelling its current aim transition.</summary>
@@ -235,6 +242,8 @@ namespace BarPromenade
             ResetTargetLockState();
             controlledCamera = camera != null ? camera : GetComponent<Camera>();
             followTarget = target;
+            walkingMotor = target ? target.GetComponent<PlayerMotor>() : null;
+            if (walkingMotor) walkingMotor.BindWalkingCamera(this);
             followCombatActor = target != null ? target.GetComponent<CombatActor>() : null;
             isInterior = interior;
             collisionMask =
@@ -705,6 +714,7 @@ namespace BarPromenade
 
         public void Snap()
         {
+            gaitView = default;
             CancelAimTransition();
             if (controlledCamera == null)
             {
@@ -768,7 +778,9 @@ namespace BarPromenade
                 return;
             }
 
-            float deltaTime = Time.unscaledDeltaTime;
+            // The capsule, pose and follow spring must advance on the same clock.
+            // Cinematic and UI cameras keep their independent time domain.
+            float deltaTime = WalkingView ? Time.deltaTime : Time.unscaledDeltaTime;
             if (!GameTimeScaleRuntime.IsPaused && !PauseMenuController.IsAnyPaused)
                 AdvanceFreeAimHitKick(Time.deltaTime);
             if (fixedPoseActive)
@@ -794,7 +806,7 @@ namespace BarPromenade
                 return;
             }
 
-            if (aimTransitionActive &&
+            if ((aimTransitionActive || WalkingView) &&
                 (GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused)) return;
 
             ReadOrbitInput(deltaTime);
@@ -847,6 +859,9 @@ namespace BarPromenade
             Quaternion desiredRotation = GetDesiredRotation(
                 pitchOffset,
                 rollOffset);
+            // Composition is downstream of the movement basis. Turning the
+            // shoulders must never steer the next frame of held input.
+            if (WalkingView) desiredRotation = Quaternion.AngleAxis(gaitView.Yaw, Vector3.up) * desiredRotation;
             Vector3 focusPoint =
                 currentFocusPoint + desiredRotation * localFocusOffset;
             float allowedDistance = GetCollisionAdjustedDistance(
@@ -1068,11 +1083,16 @@ namespace BarPromenade
         {
             Vector3 displacement =
                 followTarget.position - previousTargetPosition;
-            // Carry ordinary locomotion directly with the hero. Damping a
-            // moving root made the anchor trail and pulled the view back
-            // while running; only changes of the authored focus should lag.
+            bool walking = WalkingView;
             if (CombatBodyFocusActive) displacement = Vector3.zero;
+            else if (walking)
+            {
+                // Carry most of the root instantly. The existing focus spring
+                // absorbs the remainder, especially vertical kerb corrections.
+                currentFocusPoint += gaitView.Carry(displacement);
+            }
             else currentFocusPoint += displacement * (1f - FocusOverrideWeight);
+            gaitView.Advance(walking ? walkingMotor : null, deltaTime);
             displacement.y = 0f;
             previousTargetPosition = followTarget.position;
             float observedSpeed = deltaTime > 0.0001f
@@ -1106,12 +1126,12 @@ namespace BarPromenade
                     deltaTime);
 
             Vector3 lag = targetFocusPoint - currentFocusPoint;
-            if (maximumFocusLag > 0f &&
-                lag.sqrMagnitude > maximumFocusLag * maximumFocusLag)
+            float limit = WalkingView ? Mathf.Min(maximumFocusLag, .31f) : maximumFocusLag;
+            if (limit > 0f && lag.sqrMagnitude > limit * limit)
             {
                 currentFocusPoint =
                     targetFocusPoint -
-                    Vector3.ClampMagnitude(lag, maximumFocusLag);
+                    Vector3.ClampMagnitude(lag, limit);
             }
         }
 
@@ -1297,6 +1317,7 @@ namespace BarPromenade
         private void ReadOrbitInput(float deltaTime)
         {
             Vector2 input = SampleOrbitInputDegrees(deltaTime);
+            gaitView.Orbit(input, deltaTime);
             RotateYaw(input.x);
             RotatePitch(input.y);
         }
@@ -1464,6 +1485,9 @@ namespace BarPromenade
         private void ResolveDollyZoom()
         {
             float baseFieldOfView = FollowFieldOfView;
+            if (WalkingView && currentIntoxication <= .001f && targetIntoxication <= .001f &&
+                releaseWeight <= .001f && CinematicMotionEnabled)
+                baseFieldOfView += gaitView.Lens;
             float exponent = Mathf.Clamp(
                 (dollyZoom != null ? dollyZoom.Exponent : 0f) *
                 dollyWeight +

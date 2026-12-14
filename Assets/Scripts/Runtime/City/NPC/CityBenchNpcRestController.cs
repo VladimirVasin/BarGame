@@ -45,6 +45,7 @@ namespace BarPromenade
             public RestPhase Phase;
             public float PhaseSeconds;
             public float SitDuration;
+            public CityBenchWipe Wipe;
         }
 
         private readonly List<Rest> rests = new List<Rest>();
@@ -94,6 +95,25 @@ namespace BarPromenade
                 GameLog.Field("rest_point_count", plan.Points.Count));
         }
 
+        private readonly Transform[] seatPatches = new Transform[MaximumSimultaneousResters];
+        private readonly float[] dryUntil = new float[MaximumSimultaneousResters];
+        private int nextPatch;
+
+        private void LateUpdate()
+        {
+            foreach (var rest in rests) rest.Wipe?.Apply();
+        }
+
+        private void MarkSeat(CityBenchRestPoint point)
+        {
+            int slot = nextPatch++ % seatPatches.Length;
+            if (!seatPatches[slot]) seatPatches[slot] = CityStreetProps.Create(transform, "Seat");
+            Transform patch = seatPatches[slot];
+            patch.SetPositionAndRotation(point.SeatPosition + Vector3.up * .002f, Quaternion.LookRotation(point.SitFacing));
+            patch.gameObject.SetActive(true);
+            dryUntil[slot] = Time.time + Mathf.Lerp(24f, 8f, CityWetSurfaceRegistry.CurrentWetness);
+        }
+
         private void Update()
         {
             if (!IsInitialized)
@@ -101,6 +121,15 @@ namespace BarPromenade
                 return;
             }
 
+            for (int i = 0; i < seatPatches.Length; ++i)
+            {
+                Transform patch = seatPatches[i];
+                if (!patch || !patch.gameObject.activeSelf) continue;
+                float remaining = dryUntil[i] - Time.time;
+                if (remaining <= 0f) patch.gameObject.SetActive(false);
+                else patch.localScale = new Vector3(Mathf.Clamp01(remaining * .28f), 1f, 1f);
+            }
+            foreach (var rest in rests) rest.Wipe?.Restore();
             AdvanceRests(Time.deltaTime);
             // Scaled time, like the rest phases: a paused simulation
             // must not keep claiming benches for frozen walkers on a
@@ -145,6 +174,15 @@ namespace BarPromenade
             CityPedestrianMotionState state = rest.Walker.MotionState;
             if (state == CityPedestrianMotionState.WaitingAtBench)
             {
+                if (rest.Walker.Presentation && rest.Walker.Presentation.StreetCargo == CityWalkerLoad.None &&
+                    !rest.Point.ApproachWaypoint.HasValue &&
+                    CityWetSurfaceRegistry.CurrentWetness > .18f)
+                {
+                    rest.Wipe ??= new CityBenchWipe(rest.Walker.Presentation, rest.Point);
+                    rest.Wipe.Time += Time.deltaTime;
+                    if (rest.Wipe.Time < CityBenchWipe.Duration) return;
+                }
+                rest.Wipe = null;
                 if (!TrySeat(rest))
                 {
                     rest.Walker.CancelBenchActivity();
@@ -184,6 +222,8 @@ namespace BarPromenade
             // bench for the next rester) while the previous sitter is
             // still standing on the seat-front slot.
             rest.Walker.StandUpFromBench(rest.Point.StandSlot);
+            if (!rest.Point.ApproachWaypoint.HasValue && CityWetSurfaceRegistry.CurrentWetness > .18f)
+                MarkSeat(rest.Point);
             rest.Phase = RestPhase.Standing;
             rest.PhaseSeconds = 0f;
         }
@@ -377,6 +417,11 @@ namespace BarPromenade
                     "bench_rest_finished",
                     GameLog.Field("bench_id", rest.Point.BenchId));
             }
+        }
+
+        private void OnDisable()
+        {
+            foreach (var rest in rests) rest.Wipe?.Restore();
         }
 
         private void OnDestroy()

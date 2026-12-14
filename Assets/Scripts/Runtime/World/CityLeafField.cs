@@ -187,9 +187,17 @@ namespace BarPromenade
             foreach (var patch in nearby)
             {
                 ReplenishCrown(patch, seconds, wet);
+                bool besideTraffic = CityStreetWake.Near(patch.Centre);
                 foreach (var leaf in patch.Leaves)
                 {
                     if (!leaf.Placed) continue;
+                    if (besideTraffic && !leaf.InCrown && !leaf.Flying && !leaf.HoldingFoot &&
+                        leaf.Compression == 0f && CityStreetWake.Sample(leaf.Position, out var push, true))
+                    {
+                        leaf.Shelter = leaf.LayerHeight = 0f;
+                        leaf.Flying = true;
+                        leaf.Velocity = push * (3.1f - wet) + Vector3.up * (.9f + .6f * (1f - leaf.Mass));
+                    }
                     if (!leaf.InCrown && !leaf.Flying && !leaf.HoldingFoot && leaf.Compression == 0f &&
                         leaf.Velocity.sqrMagnitude < .0009f && leaf.Wait > seconds)
                     {

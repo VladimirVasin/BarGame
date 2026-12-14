@@ -81,7 +81,11 @@ namespace BarPromenade
             if (!GameTimeScaleRuntime.IsPaused) Wind = ReadWind();
             // Grass reads its own field while both streamed districts are
             // visible. Only the active field publishes the global shader frame.
-            if (active == this) Publish(previous);
+            if (active == this)
+            {
+                Publish(previous);
+                CityFacadeLife.Tick(Wind);
+            }
         }
 
         private void Publish(Vector4 previous)

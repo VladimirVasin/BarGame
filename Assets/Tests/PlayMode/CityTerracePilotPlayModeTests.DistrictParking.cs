@@ -33,6 +33,26 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(teleport.TryClampArrival(arrival, out Vector3 land), Is.True, site.Id);
                 Assert.That(Vector3.Distance(land, arrival), Is.LessThan(.03f), site.Id);
                 city.Player.Motor.Teleport(land);
+                // Verify the live delivery first. The four-bay turning test then needs
+                // a vacant pad for its own sedan, including the bay that just received cargo.
+                var delivery = lot.GetComponentInChildren<CityParkingLife>(true);
+                Assert.That(delivery, Is.Not.Null, site.Id);
+                delivery.AutoAdvance = false;
+                delivery.ApplyAt(26f);
+                Assert.That(Vector3.Distance(delivery.Vehicle.position, site.ParkedPosition(CityParkingLife.Bay)),
+                    Is.LessThan(.02f));
+                Assert.That(delivery.HasCargo, Is.True);
+                Assert.That(Vector3.Distance(delivery.Cargo.position, delivery.Driver.position), Is.LessThan(1.3f));
+                delivery.ApplyAt(43f);
+                Vector3 shelf = delivery.Stand.position + Vector3.up * .753f;
+                Assert.That(Vector3.Distance(delivery.Cargo.position, shelf), Is.LessThan(.01f));
+                delivery.ApplyAt(94f);
+                Assert.That(delivery.Vehicle.gameObject.activeSelf, Is.False);
+                Assert.That(delivery.Cargo.gameObject.activeSelf, Is.True);
+                Assert.That(Vector3.Distance(delivery.Cargo.position, shelf), Is.LessThan(.01f));
+                delivery.ApplyAt(94f, true);
+                Assert.That(delivery.Cargo.gameObject.activeSelf, Is.False);
+                delivery.gameObject.SetActive(false);
                 var registry = LastRouteCarFactory.Create(lot.transform,
                     LastRouteCarPlan.At(site.ParkedPosition(0), site.BayForward),
                     default, null, LastRouteCarLamps.RideOnly, ambient: true);
@@ -50,6 +70,8 @@ namespace BarPromenade.Tests.PlayMode
                 }
 
                 Object.Destroy(driver.gameObject);
+                delivery.AutoAdvance = true;
+                delivery.gameObject.SetActive(true);
                 yield return null;
                 foreach (int minute in new[] { 14 * 60, 23 * 60 })
                 {

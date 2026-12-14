@@ -660,6 +660,10 @@ namespace BarPromenade
             if (!HasRoutePhase) return;
 
             float safeDeltaTime = SanitizeDeltaTime(deltaTime);
+            if (presentation && presentation.DriverPresentation)
+                presentation.DriverPresentation.HeroCrossing = !HasPlayerPassenger &&
+                    MotionState != CityBusMotionState.Dwelling &&
+                    obstacles.Kind is CityBusBlockerKind.Player or CityBusBlockerKind.PlayerPrediction;
             presentation?.SetNightFactor(nightFactor);
             presentation?.AdvanceWipers(rainIntensity, safeDeltaTime);
             if (MotionState == CityBusMotionState.Dwelling)

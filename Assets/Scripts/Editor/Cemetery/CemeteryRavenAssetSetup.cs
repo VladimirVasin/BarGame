@@ -135,10 +135,6 @@ namespace BarPromenade.Editor
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
                 AssetDatabase.ImportAsset(
-                    ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
                     AtlasPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
@@ -390,17 +386,9 @@ namespace BarPromenade.Editor
 
         private static CemeteryRavenManifest LoadAndValidateManifest()
         {
-            TextAsset source =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(ManifestPath);
-            if (source == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not import manifest '{ManifestPath}'.");
-            }
-
             CemeteryRavenManifest manifest =
                 JsonUtility.FromJson<CemeteryRavenManifest>(
-                    source.text);
+                    File.ReadAllText(ManifestPath));
             if (manifest == null ||
                 manifest.parts == null ||
                 manifest.pivot_names == null ||

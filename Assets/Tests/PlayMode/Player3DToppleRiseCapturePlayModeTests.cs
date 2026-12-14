@@ -270,6 +270,7 @@ namespace BarPromenade.Tests.PlayMode
                     ClearSheet();
                     tile = 0;
                     float nextKey = .30f;
+                    float clearance = float.PositiveInfinity;
                     var violations = new List<string>();
                     bool checkedPalms = false;
                     for (int frame = 0; frame < 1200 && status.IsFalling; frame++)
@@ -295,11 +296,15 @@ namespace BarPromenade.Tests.PlayMode
                         if (clip >= nextKey && tile + 1 < Rows * Columns)
                         {
                             CaptureTile(cameraObject.GetComponent<Camera>(), presentation, tile++, .75f, .34f, 1.06f);
-                            CaptureTile(cameraObject.GetComponent<Camera>(), presentation, tile++, 5f * side, .5f, 1.06f);
+                            clearance = Mathf.Min(clearance, SeatGap(presentation));
+                            CaptureTile(cameraObject.GetComponent<Camera>(), presentation, tile++, .52f * side, .68f, .78f,
+                                -playerObject.transform.forward);
                             nextKey += .05f;
                         }
                     }
                     SaveSheet(directory, "rise-" + side, tile);
+                    Debug.Log($"Motion seat rear clearance {clearance * 1000f:F2} mm, lead {side}");
+                    Assert.That(clearance, Is.GreaterThan(0f), "jacket intersects the seat during recovery");
                     Assert.That(status.IsFalling, Is.False);
                     Assert.That(tile, Is.GreaterThanOrEqualTo(26));
                     Assert.That(violations, Is.Empty, string.Join(", ", violations));
@@ -1027,6 +1032,61 @@ namespace BarPromenade.Tests.PlayMode
         /// (<paramref name="side"/> of the actor's right, <paramref name="up"/>
         /// of up, mixed with forward) at the given orthographic size.
         /// </summary>
+        // Cast from the actual skinned seat towards the rear jacket. A
+        // negative signed distance means the denim is visible through it.
+        private static float SeatGap(Player3DCharacterPresentation hero)
+        {
+            SkinnedMeshRenderer jacket = null, trousers = null;
+            foreach (var part in hero.Registry.MeshBindings)
+            {
+                if (part == null) continue;
+                if (part.MeshName == "CLO_JacketBody") jacket = part.Renderer as SkinnedMeshRenderer;
+                if (part.MeshName == "CLO_TrousersPelvis") trousers = part.Renderer as SkinnedMeshRenderer;
+            }
+            Assert.That(jacket && trousers, Is.True);
+            Vector3 origin = hero.Registry.Anchors.Pelvis.position;
+            var garment = hero.Registry.GetComponent<PlayerJacketCloth>();
+            // The rise fixture samples several poses in one player loop.
+            // Refit the skin for the current pose before reading bone matrices.
+            garment.ApplyAt(0d, false, false, default);
+            Vector3 back = garment.RearDirection;
+            var shell = Player3DJointSurfaceTests.OriginalSkinPoints(jacket, jacket.sharedMesh);
+            var denim = Player3DJointSurfaceTests.OriginalSkinPoints(trousers, trousers.sharedMesh);
+            int[] triangles = jacket.sharedMesh.triangles;
+            float minimum = float.PositiveInfinity;
+            int hits = 0;
+            foreach (Vector3 v in denim)
+            {
+                if (Vector3.Dot(v-origin, back)<.105f) continue;
+                float outer = float.NegativeInfinity;
+                for (int i=0;i<triangles.Length;i+=3)
+                {
+                    Vector3 a = shell[triangles[i]], u = shell[triangles[i+1]]-a, w = shell[triangles[i+2]]-a;
+                    Vector3 cross = Vector3.Cross(back,w);
+                    float det = Vector3.Dot(u,cross);
+                    if (Mathf.Abs(det)<1e-9f) continue;
+                    float x = Vector3.Dot(v-a,cross)/det;
+                    if (x<0f || x>1f) continue;
+                    Vector3 normal = Vector3.Cross(v-a,u);
+                    float y = Vector3.Dot(back,normal)/det;
+                    if (y<0f || x+y>1f) continue;
+                    outer = Mathf.Max(outer, Vector3.Dot(w,normal)/det);
+                }
+                // A low thigh can be below the open edge of the coat.
+                if (outer<-.08f) continue;
+                ++hits;
+                minimum = Mathf.Min(minimum,outer);
+            }
+            if (hits <= 2)
+            {
+                float depth = 0f;
+                foreach (var v in denim) depth = Mathf.Max(depth, Vector3.Dot(v-origin,back));
+                Debug.LogWarning($"Seat coverage {hits}, projected depth {depth:F3}, rear {back}, triangles {triangles.Length / 3}");
+                return float.NegativeInfinity;
+            }
+            return minimum;
+        }
+
         private int CaptureTile(
             Camera camera,
             Player3DCharacterPresentation presentation,

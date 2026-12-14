@@ -166,9 +166,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   absolute world heights. Imported crafted profiles replace existing drive,
   cabin and support slots through shared world-owned meshes, keeping their
   envelopes/collision/pivots. Tunnel stone joints and bridge/terminal profiles
-  stay outside the established openings and road. At the normal `2.6 m/s`
-  walk speed the route takes about `238.5 s`, or `3 min 58 s`; continuous
-  `4.2 m/s` run input takes about `148 s`. The Ferryman drives the same route.
+  stay outside the established openings and road. The 620 m route takes about
+  374 s at 1.66 m/s or 148 s at 4.2 m/s. The Ferryman drives the same route.
   On the apron he waits for the passenger to exit, then sits on the bonnet
   until the next boarding. The passenger's exit arms the return leg.
   Layered forest retains physical/mid/far budgets and three crown
@@ -346,8 +345,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   follows the remaining exposure. Pausing and scene/loading transitions freeze
   exposure and its clock; the first ready frame discards the loading delta.
   Re-entry resumes the remaining level. A new game or unrelated gameplay scene
-  resets it. The real-controller walk reaches the door after `93.9022 m`/
-  `36.1163 s` with frost `0.90904`; indoor renders verify full/half/clear layers.
+  resets it. The 93.9022 m path to the door takes about 57 s
+  at walking pace. Frost reaches its cap before arrival.
   This is level-`0` weather, independent of the village's dimming grade; see
   the accepted `2026-09-07` exception and its explicit `2026-09-08`
   refinements in `architecture-notes.md`; it adds no health, damage or meter.
@@ -756,12 +755,13 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Body caps `5/28/22/36/10` at 00/06/10/17/22h, cache 48. Ambient
   `2/8/10/12/4`, cache 18, combined 48, warm≤3. Half-hour ramps,
   arrivals per 12m≤4 combined/2 ambient, hidden handoffs, 60/40 target.
-  Ambient walks use stairs, skip crossings/platforms and pass at kerbs.
-  Two slots, six child looks. Swings, bars, beam and slides rejoin the walk. Grass clears equipment. At the Ridge wall hoop children alternate. A 20% make cues the shooter’s jump.
+  Ambient walks use stairs, skip crossings/platforms and pass at kerbs. Loads include cycles, carts and folding umbrellas. Wakes disturb leaves and spray.
+  Two child slots, six looks. Swings/bars/beam/slides clear grass. Ridge children alternate at the hoop, jumping on a make (20%).
   Adults lean at quays, courts or Ridge rails. House spurs use full pavement.
-  Two uniformed janitors sweep paving/yard earth and retrieve a slipping leaf. Arrivals 14–34 m away, every 18–32 s. Hidden exits after 55–95 s at ≥14 m, or beyond 52 m.
-  Public circuits turn at the sidewalk. Home is private with continuous pavement. Two neighbours share the lower passage court door. The exiting resident holds it with an elbow for the returning one.
-  Walk .82 m/s. Distant poses throttle while time, collision and input stay live. Indexed avoidance and glances toward the hero or peers.
+  Two janitors leave piles on paving/soil. Spawn 14–34 m every 18–32 s. Hide after 55–95 s at ≥14 m or beyond 52 m.
+  Public routes turn at the sidewalk. Home stays private. A neighbour holds the passage door with an elbow.
+  Clocked errands include paired loads, a leashed dog, shopping, quay and garage visits. Window shadows, balcony chores and roof birds. Workshop shift 08–16.
+  Walk .82 m/s. Distant pose LOD keeps time/input/collision. Six ID styles forecast passes. Sight, pace, elbow and planted steps follow local clearance.
   A visible pair waves in turn every 30–60 s if available. A gust draws a hand to cap or collar. Walkers pass on stair shoulders or landings.
   At corners guests skirt parked yielders. Bounded curved-lane probes bypass props and retain goals. Bus/rest keeps identity.
   `CityPedestrianVehicleTraffic` shares buses, Ferryman, truck and ambient sedans.
@@ -771,10 +771,10 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   lane passing within 20 m of the hero. It returns to the pool past 80 m when hidden.
   Fixed drivers, axle pitch, 40m forecasts. Sedans share the bus lane geometry
   with right turns tangent to their lane. Buses/sedans read curvature, brake
-  with local sound and press the horn when blocked. Probes ignore road and paint.
+  with local sound, glance at crossings and signal when blocked. Probes skip road/paint.
   Queues leave room for crossing sweeps. Sedan boarding/island/tunnel/exit absent. Two near beam pairs.
-  Ridge:4 lit bays/silent sedan. Working/Residential:4 empty bays each,
-  through aisles; shared grade/grass/nav/City map.
+  Ridge has 4 lit bays and a silent sedan. Working/Residential lots have 4 bays each,
+  through aisles, shared grade/grass/nav/map and local van/estate deliveries.
   Persistent `city.pedestrian.NN` keeps model/face/hair/clothes as IDs grow. Six library residents stay local.
   Home retains its separate `5` daytime/`2` night slots over the original first
   `8` identities, enabled only during the Balcony shot; it uses the existing
@@ -807,7 +807,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   measured against the reference body's socket in its bind pose. They are
   attached at runtime to a named socket (`SOCKET_Grip.R/L`,
   `SOCKET_Cigarette.R`, `SOCKET_Mouth`) only by the staged roles that need
-  them; pooled walkers and bar patrons attach nothing, and the laid grave
+  them. Walkers use separate loads. Bar patrons carry none. The laid grave
   bouquet is the same prefab placed on the slab. The six prop-bearing
   bodies exclude their skinned prop parts. The accepted `2026-09-29` ordinary
   refinement shapes anatomy, separate fingers, clothes and shoes on four models:
@@ -1600,11 +1600,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   gameplay root, plus one small light-independent analytic contact patch fixed
   to the grounded player root. The patch follows foot plant and expands,
   rotates and offsets for left/right falls without moving the physical root;
-- road-constrained tank motion: `W`→hero-forward `2.6 m/s`;
-  Shift/L3+forward→`4.2 m/s`; `S`: backpedal `1.4 m/s`;
-  `A`/`D`: step-turn clips/arcs, yaw in place `150°/s`.
-  Walk eases in ~0.8 s, coasts to rest. Hands tuck into the jacket until
-  sprint or action. Modal, transitions and warps stop travel.
+- W/S along hero at 1.66/1.4 m/s, Shift/L3 forward 4.2. A/D ease into
+  turns at 120°/s standing, 138 walking, 95 running. Steps keep support.
+  Hands tuck into pockets. Cuffs and hem settle. Modals and warps stop travel.
   Blocked motion0. Air:world-space inertia/no release brake/limited
   steering/gravity24. Camera-plane only in CombatTest aim.
   Intoxication scales walk/run. Fatigue has no debuff. Scripted approaches walk. After blackout, sprint drains breath; rest refills. HUD blinks below gauge, pack under head. F9 starts it. Edges pulse and sharpen to muted thuds. Spasms accent the beat; he folds, palm at temple. First sip clears status.
@@ -1613,7 +1611,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Camera-right `.5 m` matches free aim;aim `1.4 m` back/FOV kept.
   Free/stable gun origin:shoulder+`.4 m`;melee lock+`.2 m`.
   Stable gun lock:same distance/handoff;side/back collision/dolly align.
-  Direct root travel; focus overrides damp/cap `.45 m`.
+  Damped follow lag ≤.31 m, sprint FOV +2.6°.
   Damped yaw/pitch `-20°..55°`;teleport snap/idle-walk motion.
   Collision:immediate contraction/smooth return. Mouse (no button), right
   stick/arrows orbit, including seats; arrows:per-second;
@@ -2748,7 +2746,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 - Infinite streaming world and floating origin.
 - Weather beyond the clear/light/heavy/storm cycle, weather-driven ambient
   intensity and loose debris beyond cloth and leaves.
-- Driving, parking/overtaking, skating, fares, destination selection and live
+- Player driving/parking, overtaking, skating, fares, destination selection and live
   traffic map remain deferred. City buses carry ambient riders and the hero.
 - Multiple bespoke bar interiors.
 - Mobile quality/render-profile parity; the current Windows/PC-targeted project

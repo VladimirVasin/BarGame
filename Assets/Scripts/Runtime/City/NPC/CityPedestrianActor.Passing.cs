@@ -41,6 +41,9 @@ namespace BarPromenade
         private float requestedPassingLane;
         private bool holdPassingProgress, returningToLaneCentre, requestedPassingEdge, requestedKerb, steppingOffKerb;
 
+        internal void LimitPace(float speedScale) =>
+            requestedSpeedScale = Mathf.Min(requestedSpeedScale, Mathf.Clamp01(speedScale));
+
         /// <summary>Metres to the right of this actor's direction along its route.</summary>
         internal void SetPassingLane(float signedMetres, bool holdForward, bool alongEdge = false, bool kerb = false)
         {

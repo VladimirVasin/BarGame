@@ -19,6 +19,7 @@ namespace BarPromenade
         public const float Uv2SlotDivisor =
             CityBuildingAssetRegistry.WindowSlotUv2Divisor;
 
+        private static readonly int AddressId = Shader.PropertyToID("_CityHouseAddress");
         private static readonly int WindowStatesId =
             Shader.PropertyToID("_CityBuildingWindowStates");
         private static readonly int BaseMapId =
@@ -111,6 +112,7 @@ namespace BarPromenade
             var properties = new MaterialPropertyBlock();
             registry.WindowProperties = properties;
             renderer.GetPropertyBlock(properties);
+            properties.SetFloat(AddressId, housing ? (address.Key % 4093u) + 1f : 0f);
             properties.SetFloatArray(WindowStatesId, states);
             renderer.SetPropertyBlock(properties);
             renderer.shadowCastingMode = ShadowCastingMode.Off;

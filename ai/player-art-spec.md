@@ -61,9 +61,8 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
   Pocket welts sit against the shell and the collar turns out below the neck.
   Shoulders, sleeves, cuffs and the rear drape share the posed skin fields.
   Forearm atlas cells are paired. Shirt, trousers and boots remain independent.
-- `PlayerJacketCloth`/`hero_jacket_cloth_v1`: accepted `2026-10-22`,
-  all gameplay uses rig-only jacket, as CombatTest; no live/baked secondary
-  motion, cloth contacts or wind. Bones/elbow folds/hand-opening/mirror-arms stay.
+- `PlayerJacketCloth` uses rig springs on hem, collar and cuffs. Clear
+  the seat on all fours. Keep folds, access and mirror arms.
   Editor authoring retains eight hem/four cuff nodes, pinned shoulders/chest,
   material strain/paired lining, body/gear contacts, recorded vertices/normals
   and bounded live fallback. Sources/materials remain immutable.
@@ -370,15 +369,13 @@ This opt-in applies only during the interaction handoff without an active clip.
   the lower boot only where no such ground is found — and dipped further for a
   boot left out of its leg's reach, the clip's own lift preserved relative to
   the other boot, run flight released with the Run weight).
-- Runtime blends Idle, Walk and Run from actual constrained planar speed with
-  damped `0.14 s` start and `0.20 s` stop envelopes. Forward weight and the Run
-  share blend independently. The torso leads, arms finish on the stride phase.
-  Run blends from `2.6 m/s` to `4.2 m/s`. Clamps, collision and intoxication
-  affect cadence through actual travel. Releasing Shift preserves phase.
-  During flight release downward correction with Run weight. At full Run
-  only lift penetrated soles. On ordinary ground hold the supporting boot
-  in world XZ within reach, then ease it out before swing. Contacts cue steps.
-  Ease to 1.22 cycles/s. Illness shortens steps. Knees absorb landings.
+- Mandatory for every hero action: review continuous movement at normal
+  and half speed. Preserve inertia, bone velocity and credible weight transfer
+  through interruptions. Static poses alone cannot pass.
+  `StreetMotion` matches the actual stride and predicted path. Steady walk
+  1.66 m/s and run 4.2 m/s. Ease angular velocity. Release downward correction
+  in flight. Keep the loaded sole within 15 mm and penetration within 5 mm on
+  flat ground. Preserve support through turns. Contacts cue steps.
   Wrists track the pelvis, filling hip pockets and lifting flaps in turn.
   Rain deepens the hunch. Sprint, props and gestures free hands.
 

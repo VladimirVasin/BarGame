@@ -291,8 +291,7 @@ namespace BarPromenade.Editor
             foreach (string path in new[]
                      {
                          ExteriorModelPath,
-                         InteriorModelPath,
-                         ManifestPath
+                         InteriorModelPath
                      })
             {
                 AssetDatabase.ImportAsset(
@@ -637,16 +636,9 @@ namespace BarPromenade.Editor
 
         private static ChurchManifest LoadAndValidateManifest()
         {
-            TextAsset source =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(ManifestPath);
-            if (source == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not load Church manifest '{ManifestPath}'.");
-            }
-
             ChurchManifest manifest =
-                JsonUtility.FromJson<ChurchManifest>(source.text);
+                JsonUtility.FromJson<ChurchManifest>(
+                    File.ReadAllText(ManifestPath));
             if (manifest == null ||
                 manifest.dimensions_m == null ||
                 manifest.door_opening_m == null ||

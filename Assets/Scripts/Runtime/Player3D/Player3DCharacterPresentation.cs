@@ -26,6 +26,7 @@ namespace BarPromenade
     /// CharacterController owns movement and facing; a manual PlayableGraph
     /// owns bone-only, in-place animation and deterministic clip sampling.
     /// </summary>
+    [DefaultExecutionOrder(10)]
     [DisallowMultipleComponent]
     public sealed partial class Player3DCharacterPresentation :
         MonoBehaviour,
@@ -443,6 +444,7 @@ namespace BarPromenade
             ConfigureWorldRenderers();
             BuildGraph(animator);
             CaptureStatusBones();
+            if (streetMotor) BindStreetMotion(streetMotor);
             torsoLookPose = new PlayerTorsoLookPose(registry.Anchors.Spine, registry.Anchors.Chest, actorFacingTransform);
             CaptureFacialBones();
             facialState.Reset();
@@ -526,7 +528,7 @@ namespace BarPromenade
                 else if (motion.SignedForwardSpeed >= 0f)
                 {
                     float forwardBlend = Mathf.Clamp01(
-                        motion.SignedForwardSpeed / FullWalkSpeed);
+                        motion.SignedForwardSpeed / (streetMotor && streetMotor.UsesStreetGait ? PlayerLocomotionModel.Walk : FullWalkSpeed));
                     // A short first stride already transfers weight, even while
                     // the controller is still gathering speed.
                     if (motion.FreeTravel != FreeTravelIntent.None)
@@ -1083,11 +1085,13 @@ namespace BarPromenade
                 UpdateForwardGaitCadence();
                 UpdateBackwardGaitCadence();
                 UpdateSideStepCadence();
+                AdvanceStreetMotion(deltaTime);
                 EvaluateGraph(deltaTime);
                 UpdateFootPlant();
             }
             else
             {
+                if (StreetActive) ResetStreetPose();
                 EvaluateGraph(0f);
                 float clipPlant = Mathf.Lerp(1f, 0.35f, fallAmount);
                 SetFootPlant(clipPlant, clipPlant, clipPlant, false);
@@ -1512,7 +1516,7 @@ namespace BarPromenade
             graph.Connect(
                 turnRightPlayable, 0, locomotionMixer, TurnRightGait + 1);
             BuildSnowGaits();
-            graph.Connect(locomotionMixer, 0, layerMixer, 0);
+            BuildStreetMotion();
             locomotionMixer.SetInputWeight(0, 1f);
             for (int gait = 0; gait < GaitCount; gait++)
             {
@@ -1544,6 +1548,7 @@ namespace BarPromenade
 
         private void ResetGaitWeights()
         {
+            ResetStreetPose();
             for (int gait = 0; gait < GaitCount; gait++)
             {
                 targetGaitWeights[gait] = 0f;
@@ -1677,6 +1682,7 @@ namespace BarPromenade
         {
             UpdateOrdinaryFootPlant();
             ApplySnowFootPlant();
+            PlantStreetFeet();
         }
 
         private void UpdateOrdinaryFootPlant()
@@ -2402,11 +2408,11 @@ namespace BarPromenade
                     gait.RightFootOffsetLocal * modelWeight + rightCatch,
                     gait.LeftFootYawDegrees * modelWeight,
                     gait.RightFootYawDegrees * modelWeight,
-                    gait.LeftFootLift * modelWeight,
-                    gait.RightFootLift * modelWeight,
+                    gait.LeftFootLift * modelWeight + SwingLift(0f),
+                    gait.RightFootLift * modelWeight + SwingLift(.5f),
                     handToMouth,
                     gaitElbowFlexDegrees: 13f * transitionArms,
-                    gaitHeadLiftDegrees: .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
+                    gaitHeadLiftDegrees: streetWeight * dynamics.HeadPitch + .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
                         rest * (1.6f * tired + 1.2f * decay + .75f * exhaling) -
                         13f * migraine - 8f * brace -
                         14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
@@ -3478,6 +3484,11 @@ namespace BarPromenade
                 SampleCarryPose();
                 SampleEquipmentPose();
                 graph.Evaluate(Mathf.Max(0f, deltaTime));
+                if (StreetActive && !IsClipActive)
+                {
+                    inertia.Apply(streetChange, deltaTime);
+                    streetChange = false;
+                }
                 ApplyActionWeight();
                 PublishSecondaryMotionClock();
             }
@@ -3485,6 +3496,10 @@ namespace BarPromenade
 
         private void DestroyGraph()
         {
+            ResetStreetPose();
+            streetTakes = null;
+            matcher = null;
+            inertia = null;
             RestoreActionWeight();
             ResetTorsoLook();
             torsoLookPose = null;

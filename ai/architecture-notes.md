@@ -2,6 +2,8 @@
 
 ## Current facts
 
+- **2026-12-15, user — City street life.** Clocked visits share one load and solve both grips. Streamed banks own facade work, districts own errands and deliveries. Carriers yield to seated and action contacts. Passing axles feed local spray, leaves and reactions. 24FX keeps City lighting, fog, grading and lens. Local wet marks, steam, glass and wind reuse shared passes. Story §16/21, art §16.
+
 - **Accepted 2026-12-13, user.** Humans ≤10k worn. Hero ≤12.5k total.
   Adult breadth, posture, breath and gait follow ID. Face and cranium
   share contours. Free motion precedes gaze and yields to contacts.
@@ -41,8 +43,8 @@
   24FX: City GI/SSAO/fog/shadows/grade/probes/SSR/wetness/post and bevelled
   finishes retained; no new GI/volume/water/wind/COLOR/decals/particles/rim/
   outline/lens effects. Story16/21/art9.
-  `2026-11-24`: district lots each have four empty bays, two graded mouths,
-  shared materials/lights, safe arrivals and test-only sedan paths.
+  `2026-11-24`: district lots have four bays, two graded mouths,
+  shared materials/lights and safe arrivals. Local van and estate use bay 3.
 
 - **Accepted 2026-11-15 — City traffic.** Four grounded City/Ridge sedans, reserved IDs, two dipped pairs. Exclude island/tunnel/exit. Bodies override 40m forecasts; bus forecasts end at leaders.
   `2026-11-16`: pooled pass-by enters off turns, exits hidden beyond 80m. Driver ID follows buses.
@@ -1351,9 +1353,11 @@
   orbit≤35full→90zero/rootlegs/Llight/actionpriority/pausemodal;
   cleanup-hotalloc0/Advance-repeatApply0timebend.
 - **Accepted exception 2026-10-19, chest fixture:** Lcoat:1hardSpot≤60/16m/60–28°+1shortweak hero-onlyPoint/RLbit6/shadow0;dimcoat-hands-chin/openface mostlydark;wall-floorbounce/smooth/5rays10Hz/cam0;Spot:d²/4m/centre|2side/.045↓.22↑;Glow:warmlens-halo/depth/2sharedparticles/20→80°/exposure-free;fog-sky-amb-exposureΔ0/warehouse GIhero3D3→black12m/shared-Lit bakedGI-only;1hero/out-hide-disable-unload0/pause-resetkeep/RLrestore-clean;MPB-clone-pass-rays+0/input-battery0.
-- **Accepted 2026-10-22, global jacket rig-only — user:**
-  `PlayerJacketCloth`:all gameplay uses CombatTest rig-only;0live/baked cloth,
-  contacts/wind. Rig/elbow folds/hand-opening/mirror-arms stay;Editor authoring stays.
+- **Accepted 2026-12-13 — bounded jacket simulation:** User permits lightweight
+  cloth within the performance budget. `PlayerJacketGaitRig` springs on shared
+  skin joints follow hem, cuffs and collar. Pelvis-relative seat clearance stays
+  on through falls. Retain folds, pocket and hand access. Full surface simulation
+  and cloth baking stay in Editor.
   `PlayerClothPhysicsPolicy`:CombatTest scarf/sling0;else resume;hair unchanged.
 - **Accepted — 2026-10-14, corpse traversal:**
   CombatTest:auto corpsestep/rigcache;livefall≠corpse/world-weapon phys-lifecycle.
@@ -1714,7 +1718,7 @@
 - **Accepted — 2026-09-13, modular hero rig and clothing:**
   Lean `1.75 m`/31 bones/six sockets/actions;0insignia-bio-speech-activity.
   `player_detailed_model.py` keeps anatomy and clothing independent.
-  `PlayerJacketCloth`/`hero_jacket_cloth_v1`:gameplay rig-only per 2026-10-22;
+  `PlayerJacketCloth`/`hero_jacket_cloth_v1`:bounded rig dynamics per 2026-12-13;
   owned buffers/immutable sources-materials;folds/copies follow joint contract.
   `PlayerWardrobe`:coverage/replacements/outfit/shared materials/bathing-toilet
   leases/edit lock/head ownership. Arms-mirror copy;shower bare anatomy;
@@ -2377,8 +2381,8 @@
   clear for `6 s`, full at `43 s` including that delay. Exposure-dependent
   easing gives full/half/light thaw in `8/4/1–2 s`. The four-segment lane from
   `Station.BoardingDockPosition` to `MothersHouse.DoorDockPosition` measures
-  `93.90223694 m`/`36.11631775 s` at `2.6 m/s`, frost `0.90904` at the door
-  (`StationToMotherHouseFrostTiming`). Full frost takes about `19 %` longer.
+  93.9022 m. Guided travel at 2.6 m/s reaches the door with frost 0.90904
+  (`StationToMotherHouseFrostTiming`). A 1.66 m/s walk takes ~57 s and reaches full frost.
   Direct-load `SpawnPosition` is two metres uphill of the cableway start.
   `AlpineColdExposure` and its persistent driver preserve the amount across
   the village/house transition and closed-cabin travel. An open canopy remains
@@ -2730,20 +2734,21 @@
   time, spawn/release and audio obey pause; unload clears water slots and
   owned clips.
 
-- **2026-09-05 — roaming personal-space reactions:** nearby walkers on either side notice the hero through clear space.
-  Per the 2026-12-10 decision a child flees at 61/81, earlier and faster at 81. It checks
-  both paved shoulders against nearby people, including slower walkers ahead. StreetRun cycles
-  over 1.04 m. Play equipment owns its exit. Adults retain district shoulder and clearance cues.
-  The 1 m guard uses the free left palm, contact at 8/24 s. At 81 a stable character ID
-  selects a two-handed shove or a scolding retreat. The latter faces the hero, steps
-  backwards toward 2.55 m clearance and gestures over its gait. Street speech shares one bubble.
-  One shover may close up to 0.72 m from 1.4 m. Its 2.75 s clip loads the legs and drives both palms out in three
-  frames at 24 fps. After contact at 21/24 s, the walker lowers the arms and stands before resuming. Walls block contact. The roots must be within
-  0.79 m or both hands must reach the swaying capsule. Separation and a 3 s cooldown rearm touch.
-  `PlayerMotor.TryApplyStreetImpulse` adds 3.6 m/s to world momentum. Input, ground braking
-  and collisions determine travel. Balance receives 0.65 m/s. Bus/bench states, staged roles,
-  modal actions and falls keep ownership. Only the separately admitted street line
-  accompanies an encounter. Hero muttering and perceptual distortion supply no trigger.
+- **2026-09-05 — roaming personal-space reactions:** nearby walkers notice the hero from any side through clear space.
+  By the 2026-12-10 decision a child flees at 61, earlier and faster at 81. It checks both paved
+  shoulders and slower walkers ahead. StreetRun cycles over 1.04 m. Play equipment owns its exit.
+  At 61 the 1 m guard uses the free left palm at 8/24 s. At 81 a stable ID selects a two-handed
+  shove or retreat facing the hero toward 2.55 m with scolding gestures over gait.
+  One shover closes up to 0.72 m from 1.4 m. The 2.75 s clip loads legs, drives both palms out in three
+  frames at 24 fps, contacts at 21/24 s, lowers arms and stands before resuming. Walls block contact.
+  Roots within 0.79 m or both hands on the swaying capsule. Separation and 3 s rearm touch.
+  `PlayerMotor.TryApplyStreetImpulse` adds 3.6 m/s world momentum, 0.65 m/s to balance.
+  Input, ground braking and collision govern travel. Bus/bench, staged roles, modals and falls retain control.
+  Only the admitted street line uses the shared bubble. No trigger from muttering or perception.
+
+- **2026-12-13** — Per slot and spawn, `StreetEncounter` forecasts closest approach.
+  ID and district tune timing and space. One correction per pass. Terrain selects the shoulder.
+  Drivers glance, keeping their stopping gap while hero control is locked.
 
 - **Accepted by explicit user decision, 2026-09-05 — intoxication changes
   perceived sound and world pace:** `IntoxicationPerceptionRules.Evaluate`
@@ -4875,8 +4880,8 @@
   The continuous `620 m` uphill ribbon fits the `4.83 x 1.80 m` LastRouteCar:
   `4.8 m` wide, ten R`7.5 m` hairpins widened to `6.4 m`. Rise `26.1 m` (3x),
   sampled grade ≤`8%`. Climb ends at `595 m`; final level `25 m` = `20 m` terrace
-  + `5 m` entry into the irregular `42 x 27 m` plateau. Walk `2.6 m/s` takes
-  ~`238.5 s`, run `4.2 m/s` ~`148 s`. The raised pad once buried hairpin `8`
+  + `5 m` entry into the irregular `42 x 27 m` plateau. Walk `1.66 m/s` takes
+  ~`374 s`, run `4.2 m/s` ~`148 s`. The raised pad once buried hairpin `8`
   under `1.5 m` of snow; `MountainRoadValidator` keeps it `4 m` outside each
   climbing ribbon edge. Only `UpperApproach` may touch the road.
   `MountainRoadRoutePlan` owns the ordered samples, all ten typed hairpin
@@ -5915,33 +5920,21 @@
   orbit/cinematic/HUD/audio;world audio freezes. Resume:next frame;disable/destroy/
   restart/quit:immediate. Localized640x360:Resume/checkpoint/Options/Start Over/Quit;
   destructive actions:No. Disk saves deferred.
-- **Accepted — Tank-control player heading (supersedes independent heading):**
-  Ordinary A/D:yaw `150°/s` × intoxication, never velocity-facing.
-  W:own-forward;S:backpedal `1.4 m/s`;W±A/D:walk/run arcs.
-  Shift/L3:Run only with positive forward;alone/back no sprint.
-  Chase:independent orbit/no player yaw;Combat target/held aim lease translation;
-  actor:facing;`WalkPlanarStep`:travel-facing. `PlayerMotionSample`:planar velocity/
-  signed forward speed/turn→`Walk`/`Run`/`WalkBack`/`TurnLeft`/`TurnRight`,six-input mixer.
-- **Accepted — Bounded inertial walk/run locomotion:** Forward walk/run
-  `2.6/4.2 m/s`, back `1.4`. Ease by achieved speed. Walk ramps in ~0.8s.
-  Hands fill hip pockets until sprint/action. Direct rain deepens the hunch.
-  Release coasts. `RunBlend` follows travel capped to intent. No boundary boost.
-  Walls, modals, transitions, disabled input and warps stop travel.
-  Drink scales pace/yaw. Fatigue keeps pace. Approaches walk.
-- **Accepted — Run is one production-only authored gait:** Hero V2 appends one
-  bone-only, in-place `Run` Action (`0.75 s`, `18` frames at `24 fps`) to reach
-  `38` production Actions at that decision; the later three-part seated drink
-  brought the total to `41`. Walk, WalkBack and Run use periodic curves with
-  boot roll fitted to soles. Free arms swing by the jacket.
-  Run leans forward and rises over the supporting boot into toe-off. A short
-  flight separates heel contacts.
-  Walk and Run share phase and forward weight. Achieved pace drives their mix
-  and separate torso and elbow responses during acceleration and braking.
-  Grounding releases with Run weight and preserves flight at full Run.
-  At this decision point the byte-frozen Hero V1 and the independent
-  pedestrian locomotion bank remained at `37` Actions; neither received this
-  production clip. This is an ordinary locomotion decision, not an exception
-  to the contextual-animation standard.
+- **Accepted 2026-12-13 — player movement and continuity:** User chose A.
+  W/S travel along the hero. A/D steer independently of the orbit. Shift/L3
+  needs forward travel. Camera-relative keyboard travel remains opt-in in code.
+  Preserve aim, target, guided motion, snow, falls, stamina and intoxication.
+  The controller owns displacement. With gameplay follow, jerk-limited
+  walk/run/back reach 1.66/4.2/1.4 m/s. Angular velocity carries over releases
+  and reversals. Guided steps ease into the dock. Four predictions through
+  .9 s feed contact, passing and pose choice. A teleport clears all history.
+  `StreetMotion` supplies bone-only Generic actions on Hero V2. Match phase,
+  hip, feet, velocities and future travel. Carry parent-space pose and velocity
+  offsets through interruptions before procedural layers and world support.
+  `PlayerFootContactSolver` rolls the loaded boot off its planted point.
+  Foot contacts cue audio. Interactions, balance and gear keep priority.
+  Accept movement only in continuous normal and slow playback with measured
+  bone velocity, weight transfer, foot contact and camera continuity.
 - **Accepted — Bounded cinematic chase camera:** Profiles:
   FOV53°/57° ext/int;arm/focus/tracking:camera tuning above.
   Mouse/right stick/arrows:yaw/pitch (`-20°..55°`);
@@ -5949,7 +5942,7 @@
   Seated park chess owns arrows. Yaw/pitch/focus damping:
   `.20/.18/.18 s`;teleport snap>`1.75 m`.
   Idle/walk:deterministic focus-pitch-roll;requested yaw kept.
-  FOV stable below balance threshold; above it drunk dolly zoom
+  Sober sprint adds up to 2.6°. During intoxication dolly zoom
   (2026-09-04) owns lens/arm. Collision contracts immediately/restores `.32 s`;
   Fullscreen modals fade cinematics;balance disables orbit input/keeps intoxication-fall motion.
   Home/Stairwell/contextual:fixed;bus:seated bounds.

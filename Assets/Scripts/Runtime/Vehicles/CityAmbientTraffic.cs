@@ -63,7 +63,7 @@ namespace BarPromenade
             internal readonly CityRoadObstacleProbe ObstacleProbe = new CityRoadObstacleProbe();
             internal readonly CityRoadObstacleProbe.SamplePath SampleAhead;
             internal readonly CityRoadVehicleFeedback Feedback;
-            internal bool HasRealBlocker, WaitingInTraffic;
+            internal bool HasRealBlocker, WaitingInTraffic, HeroCrossing;
             internal float ClearTime, PreviousHold = float.PositiveInfinity;
             internal int SnapshotIndex;
             internal float VehicleClearance = float.PositiveInfinity;
@@ -270,6 +270,7 @@ namespace BarPromenade
                     car.Feedback.Advance(step, beforeSpeed, (beforeSpeed - car.Driver.Speed) / step,
                         braking, car.HasRealBlocker && (braking || car.WaitingInTraffic), audible);
                     car.Person.SetHornReach(car.Driver, car.Feedback.HornReach);
+                    car.Person.LookAtCrossing(step, car.Driver.transform, heroTransform.position, car.HeroCrossing);
                     if (car.Driver.Distance >= 2f * car.Plan.Length)
                     {
                         car.Driver.Model.ReleaseHold();
@@ -521,8 +522,13 @@ namespace BarPromenade
             car.Contact.Begin(step, car.Driver.Speed, car.VehicleClearance > .15f &&
                 (walkerHit || hardHold - distance > .15f));
             float peopleTravel = float.PositiveInfinity;
-            AddWalker(heroTransform.position, hero != null ? hero.radius : .35f,
-                hero != null ? hero.velocity : Vector3.zero, -1);
+            float heroTravel = float.PositiveInfinity;
+            if (city.BusRide == null || city.BusRide.State == CityBusRideState.Outside)
+            {
+                AddWalker(heroTransform.position, hero != null ? hero.radius : .35f,
+                    hero != null ? Vector3.ClampMagnitude(hero.velocity, 8f) : Vector3.zero, -1);
+                heroTravel = peopleTravel;
+            }
             var people = city.Pedestrians.Actors;
             for (int i = 0; i < people.Count; i++)
             {
@@ -539,6 +545,8 @@ namespace BarPromenade
             float peopleHold = distance + peopleTravel;
             if (!car.Contact.Creeping) peopleHold = car.Plan.KeepJunctionExitClear(distance, peopleHold);
             float hold = car.Contact.Holding ? distance : Mathf.Min(hardHold, peopleHold);
+            car.HeroCrossing = heroTravel <= 15f && heroTravel <= peopleTravel + .05f &&
+                heroTravel <= car.VehicleClearance + .1f;
             car.HasRealBlocker = !queued && !float.IsPositiveInfinity(actual) && actual <= Mathf.Min(conflict, physical) + SampleSpacing;
             return hold;
 
@@ -560,6 +568,11 @@ namespace BarPromenade
                 if (velocity.sqrMagnitude > .001f)
                 {
                     float predicted = WalkerClearance(own, feet + velocity * .8f, radius, conflict + SampleSpacing);
+                    // A running pedestrian may have cleared the whole lane
+                    // by the far sample while crossing in front of the bumper.
+                    if (slot == -1 && velocity.sqrMagnitude > 1f)
+                        predicted = Mathf.Min(predicted, WalkerClearance(own, feet + velocity * .38f,
+                            radius, Mathf.Min(predicted, conflict + SampleSpacing)));
                     peopleTravel = Mathf.Min(peopleTravel, Mathf.Max(0f, predicted - gap));
                 }
             }

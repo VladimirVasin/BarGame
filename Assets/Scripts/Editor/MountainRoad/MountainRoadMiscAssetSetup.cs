@@ -234,6 +234,11 @@ namespace BarPromenade.Editor
 
         public static void BuildOrThrow()
         {
+            BuildFromSources(importModel: true);
+        }
+
+        private static void BuildFromSources(bool importModel)
+        {
             if (isBuilding)
             {
                 return;
@@ -251,14 +256,14 @@ namespace BarPromenade.Editor
             try
             {
                 EnsureFolderForAsset(ProviderPath);
-                AssetDatabase.ImportAsset(
-                    ModelPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
+                // The queued path runs after Unity has already imported the sources.
+                if (importModel)
+                {
+                    AssetDatabase.ImportAsset(
+                        ModelPath,
+                        ImportAssetOptions.ForceUpdate |
+                        ImportAssetOptions.ForceSynchronousImport);
+                }
 
                 MiscManifest manifest = LoadAndValidateManifest();
                 Dictionary<string, Mesh> meshes = LoadExactMeshes();
@@ -355,17 +360,9 @@ namespace BarPromenade.Editor
 
         private static MiscManifest LoadAndValidateManifest()
         {
-            TextAsset source =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(ManifestPath);
-            if (source == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not import Mountain Road misc manifest " +
-                    $"'{ManifestPath}'.");
-            }
-
             MiscManifest manifest =
-                JsonUtility.FromJson<MiscManifest>(source.text);
+                JsonUtility.FromJson<MiscManifest>(
+                    File.ReadAllText(ManifestPath));
             if (manifest == null ||
                 manifest.source_axes == null ||
                 manifest.unity_axes == null ||
@@ -946,7 +943,7 @@ namespace BarPromenade.Editor
 
             try
             {
-                BuildOrThrow();
+                BuildFromSources(importModel: false);
             }
             catch (Exception exception)
             {

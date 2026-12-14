@@ -32,6 +32,7 @@ namespace BarPromenade
             }
             journeys.SetStreetPresented(id, true);
             body.gameObject.SetActive(true);
+            AmbientStreet?.DressResident(body, null, id);
             return body;
         }
 

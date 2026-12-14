@@ -4,7 +4,7 @@ namespace BarPromenade
 {
     /// <summary>
     /// The one place WASD and the left stick are read. The motor reads
-    /// them as tank controls unless combat owns a target/aim basis.
+    /// forward/back travel and independent yaw. View-relative travel is opt-in.
     /// A body on the floor has no meaningful forward of its own, so
     /// the fall reads the same keys relative to the camera instead.
     /// </summary>

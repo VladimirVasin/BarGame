@@ -6,13 +6,13 @@ namespace BarPromenade
     {
         private FreeTravelIntent freeTravelIntent;
         private float pocketTime, leftPocketFill, rightPocketFill;
-        private float rainExposure, pocketRain;
+        private float rainExposure, pocketRain, pocketReturnDelay;
         internal float PocketFill(bool left) => left ? leftPocketFill : rightPocketFill;
         internal float PocketWeight => Mathf.SmoothStep(0f, 1f, pocketTime);
 
         private void ResetPocketWalk()
         {
-            pocketTime = leftPocketFill = rightPocketFill = pocketRain = 0f;
+            pocketTime = leftPocketFill = rightPocketFill = pocketRain = pocketReturnDelay = 0f;
         }
 
         private void ApplyPocketWalk(float dt, float armFreedom, bool reaching, float decayPose)
@@ -45,9 +45,10 @@ namespace BarPromenade
                 bool needsHands = Gesture == RestGesture.Cuff || Gesture == RestGesture.Hands ||
                     Gesture == RestGesture.Collar || Gesture == RestGesture.Chin || Gesture == RestGesture.Fingers;
                 bool preparing = needsHands && restSeconds + .58f >= RestGestureDelay;
-                bool hold = !sprint && !preparing && (moving || pocketTime > .54f);
+                pocketReturnDelay = StreetActive && (sprint || runBlend > .11f) ? .45f : Mathf.Max(0f, pocketReturnDelay - dt);
+                bool hold = !sprint && !preparing && pocketReturnDelay <= 0f && (moving || pocketTime > .54f);
                 pocketTime = Mathf.MoveTowards(pocketTime, hold ? 1f : 0f,
-                    dt / (hold ? .82f : sprint ? .27f : .55f));
+                    dt / (hold ? .82f : sprint ? (StreetActive ? .36f : .27f) : .55f));
             }
             leftPocketFill = rightPocketFill = 0f;
             if (pocketTime <= 0f) return;

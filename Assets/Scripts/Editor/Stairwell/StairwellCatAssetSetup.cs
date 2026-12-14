@@ -99,6 +99,11 @@ namespace BarPromenade.Editor
 
         public static void BuildOrThrow()
         {
+            BuildFromSources(importModel: true);
+        }
+
+        private static void BuildFromSources(bool importModel)
+        {
             if (isBuilding)
             {
                 return;
@@ -117,14 +122,14 @@ namespace BarPromenade.Editor
             {
                 EnsureFolderForAsset(PrefabPath);
                 EnsureFolderForAsset(ProviderPath);
-                AssetDatabase.ImportAsset(
-                    ModelPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
+                // The queued path runs after Unity has already imported the sources.
+                if (importModel)
+                {
+                    AssetDatabase.ImportAsset(
+                        ModelPath,
+                        ImportAssetOptions.ForceUpdate |
+                        ImportAssetOptions.ForceSynchronousImport);
+                }
 
                 StairwellCatManifest manifest =
                     LoadAndValidateManifest();
@@ -339,7 +344,7 @@ namespace BarPromenade.Editor
 
             try
             {
-                BuildOrThrow();
+                BuildFromSources(importModel: false);
             }
             catch (Exception exception)
             {
@@ -351,17 +356,9 @@ namespace BarPromenade.Editor
 
         private static StairwellCatManifest LoadAndValidateManifest()
         {
-            TextAsset source =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(ManifestPath);
-            if (source == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not import manifest '{ManifestPath}'.");
-            }
-
             StairwellCatManifest manifest =
                 JsonUtility.FromJson<StairwellCatManifest>(
-                    source.text);
+                    File.ReadAllText(ManifestPath));
             if (manifest == null ||
                 manifest.parts == null ||
                 manifest.pivot_names == null ||

@@ -248,8 +248,16 @@ namespace BarPromenade
                     planted = walker.Rig.LeftFoot.position.y <= walker.Rig.RightFoot.position.y
                         ? walker.Rig.LeftFoot : walker.Rig.RightFoot;
                 if (planted) position = planted.position;
+                float volume = walker.Profile != null ? walker.Profile.VolumeScale : VolumeScale;
+                if (continuous && walker.Street && walker.Street.Pass.PassingSide != 0)
+                {
+                    // The same sole and stamped surface, with a firmer transverse
+                    // plant and a softer braking step. No second footstep clock.
+                    float lateral = Mathf.Abs(Vector3.Dot(travel, root.right)) / deltaTime;
+                    volume *= 1f + .55f * Mathf.Clamp01(lateral / .65f) - .32f * walker.Street.Pass.Brake;
+                }
                 TryStep(root, planted ? planted : root, position, continuous ? travel / deltaTime : Vector3.zero,
-                    walker.Profile != null ? walker.Profile.VolumeScale : VolumeScale);
+                    volume);
             }
 
             foreach (KeyValuePair<Transform, Walker> pair in walkers)

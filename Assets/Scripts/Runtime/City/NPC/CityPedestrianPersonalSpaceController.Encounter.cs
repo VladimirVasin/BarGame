@@ -32,6 +32,7 @@ namespace BarPromenade
             public float VoiceRoll;
             public Walker Scolder;
             public float ScoldSeconds;
+            public StreetEncounter Pass;
         }
 
         private CityAmbientPedestrians ambient;
@@ -41,15 +42,16 @@ namespace BarPromenade
         private Walker scoldSpeaker;
         internal Walker SpeakerCandidate => scoldSpeaker.Body != null ? scoldSpeaker : Focus;
         private CityDistrictKind district;
-        private bool hasEncounterMemory;
+        private Walker currentScolder;
         internal float PassingMargin(CityPedestrianPresentation body) => body != null ? body.StreetPassingMargin : 0f;
 
         internal bool IsHolding(CityPedestrianPresentation body) => body != null && (active.Body == body || body.IsScolding);
 
-        internal void BindAmbient(CityAmbientPedestrians street, CityLayout cityLayout)
+        internal void BindAmbient(CityAmbientPedestrians street, CityGameRoot root)
         {
             ambient = street;
-            layout = cityLayout;
+            city = root;
+            layout = root.Layout;
             Array.Resize(ref memory, actors.Count + CityAmbientPedestrians.MaximumActive);
         }
 
@@ -117,8 +119,13 @@ namespace BarPromenade
             bool available = reaction != CityPedestrianPersonalSpaceReaction.None &&
                 !SceneTransitionService.IsTransitioning && player != null;
             bool canRetreat = strong && available && PlayerAvailable(requireGround: false);
-            float bestScore = float.PositiveInfinity, speakerDistance = float.PositiveInfinity;
-            hasEncounterMemory = false;
+            float bestScore = float.PositiveInfinity;
+            Walker retreat = default;
+            float retreatScore = float.PositiveInfinity;
+            bool streetOpen = !SceneTransitionService.IsTransitioning &&
+                (city == null || city.BusRide == null || city.BusRide.State == CityBusRideState.Outside);
+            bool walking = streetOpen && !Fallen && (motor == null || motor.InputEnabled) &&
+                (ragdoll == null || !ragdoll.IsActive);
             for (int i = 0; i < memory.Length; i++)
             {
                 Walker walker = ReadWalker(i);
@@ -130,9 +137,7 @@ namespace BarPromenade
                 }
                 if (walker.Body == null || walker.IsChild) continue;
                 var body = walker.Body;
-                body.StreetPassingMargin = body.StreetShoulderTurn = 0f;
-                if (player == null) { EndScolding(ref state); continue; }
-                Vector3 gap = player.position - walker.Position;
+                Vector3 gap = ObstacleFeet - walker.Position;
                 float height = Mathf.Abs(gap.y);
                 gap.y = 0f;
                 float distance = gap.sqrMagnitude;
@@ -141,12 +146,14 @@ namespace BarPromenade
                     state.Gesture = CityPedestrianPersonalSpaceReaction.None;
                 if (distance > CityPedestrianInsultRules.ReleaseDistance * CityPedestrianInsultRules.ReleaseDistance)
                     state.Spoke = state.Entered = false;
-                hasEncounterMemory |= state.Entered;
                 bool retreating = state.Scolder.Body != null;
-                float outerRadius = retreating ? CityPedestrianInsultRules.ReleaseDistance : 3.6f;
-                if (!available || distance > outerRadius * outerRadius || height > .8f || !Eligible(walker) ||
-                    body.GreetingPartner != null || body.RespondingToGust)
+                bool visible = streetOpen && distance <= 4.5f * 4.5f && height <= .8f &&
+                    Eligible(walker) && ClearContact(walker);
+                body.CanSeeStreetHero = visible;
+                if (!visible || body.GreetingPartner != null || body.RespondingToGust)
                 {
+                    state.Pass = default;
+                    body.SetPass(default);
                     EndScolding(ref state);
                     continue;
                 }
@@ -157,41 +164,42 @@ namespace BarPromenade
                 float radius = areaKind == CityDistrictKind.Nightlife ? 2.1f :
                     areaKind == CityDistrictKind.OldTown || areaKind == CityDistrictKind.CentralPark ? 3.6f : 3.1f;
                 if (!strong) radius -= .45f;
-                if ((!retreating && distance > radius * radius) || !ClearContact(walker))
+                if (active.Body == body || !walking && !Fallen)
+                    state.Pass = default;
+                else
+                    PredictPass(walker, gap, areaKind, delta, ref state.Pass);
+                body.SetPass(state.Pass);
+                if (!available || !walking || !retreating && distance > radius * radius)
                 {
                     EndScolding(ref state);
                     continue;
                 }
                 if (!state.Entered)
                 {
-                    hasEncounterMemory = state.Entered = true;
+                    state.Entered = true;
                     uint key = CityPedestrianStableHash.Combine((uint)i, (uint)walker.Generation);
                     state.VoiceRoll = CityPedestrianStableHash.ToUnitFloat(CityPedestrianStableHash.Combine(
                         key ^ (uint)(layout?.Seed ?? 0), ++state.Visit));
                 }
                 if (strong && !body.PrefersShove)
                 {
-                    if (canRetreat && active.Body != body && distance > .0001f &&
-                        (retreating || walker.Actor == null || walker.Actor.TryBeginPersonalSpaceReaction()))
+                    // A second adult can make room without joining the argument.
+                    float priority = retreating ? -1f : distance;
+                    if (canRetreat && active.Body == null && distance > .0001f && priority < retreatScore)
                     {
-                        state.Scolder = walker;
-                        AdvanceScolding(ref state, gap, delta);
-                        if (!state.Spoke && distance < speakerDistance && CanSpeak(walker))
-                        {
-                            scoldSpeaker = walker;
-                            speakerDistance = distance;
-                        }
+                        retreat = walker;
+                        retreatScore = priority;
                     }
-                    else EndScolding(ref state);
                     continue;
                 }
                 EndScolding(ref state);
                 if (active.Body != body)
                 {
                     float side = Vector3.Dot(gap, walker.Root.right) >= 0f ? -1f : 1f;
-                    body.StreetShoulderTurn = side * (strong ? 26f : 8f);
-                    body.StreetPassingMargin = (strong ? .27f : .09f) +
-                        (areaKind == CityDistrictKind.Industrial || areaKind == CityDistrictKind.CentralPark ? .05f : 0f);
+                    if (Mathf.Abs(body.StreetShoulderTurn) < (strong ? 26f : 8f))
+                        body.StreetShoulderTurn = side * (strong ? 26f : 8f);
+                    body.StreetPassingMargin = Mathf.Max(body.StreetPassingMargin, (strong ? .27f : .09f) +
+                        (areaKind == CityDistrictKind.Industrial || areaKind == CityDistrictKind.CentralPark ? .05f : 0f));
                 }
 
                 float score = distance - (body == previous.Body ? .06f : 0f);
@@ -202,6 +210,56 @@ namespace BarPromenade
                 Focus = walker;
                 district = areaKind;
             }
+
+            if (currentScolder.Body != null && currentScolder.Body != retreat.Body)
+                EndScolding(ref memory[currentScolder.Slot]);
+            currentScolder = default;
+            if (retreat.Body == null) return;
+            if (Focus.Body != null && !memory[retreat.Slot].Scolder.Body &&
+                bestScore < retreatScore && bestScore <= CityPedestrianPersonalSpaceRules.ShoveDistance *
+                    CityPedestrianPersonalSpaceRules.ShoveDistance) return;
+            Focus = default;
+            ref var selected = ref memory[retreat.Slot];
+            if (selected.Scolder.Body == null && retreat.Actor != null && !retreat.Actor.TryBeginPersonalSpaceReaction()) return;
+            currentScolder = selected.Scolder = retreat;
+            retreat.Body.SetPass(default);
+            Vector3 direction = player.position - retreat.Position;
+            direction.y = 0f;
+            AdvanceScolding(ref selected, direction, delta);
+            if (!selected.Spoke && CanSpeak(retreat)) scoldSpeaker = retreat;
+        }
+
+        private void PredictPass(Walker walker, Vector3 gap, CityDistrictKind area, float delta, ref StreetEncounter pass)
+        {
+            // Stay in route space when the torso has already turned to pass.
+            Vector3 forward = walker.Root.forward;
+            if (walker.Actor != null && walker.Actor.TryGetPassingFrame(out _, out var route)) forward = route;
+            forward.y = 0f;
+            forward.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, forward);
+            var velocity = Fallen ? Vector3.zero : streetVelocity;
+            if (!Fallen && motor && motor.UsesStreetGait && !motor.InteractionPoseMoveActive &&
+                !motor.ExternalPushActive && motor.PlanarVelocity.sqrMagnitude > .01f &&
+                Vector3.Dot(velocity, motor.PlanarVelocity) > 0f)
+            {
+                // The measured velocity remains authoritative during contact.
+                // Nearby walkers also see braking before the capsule stops.
+                var predicted = motor.Prediction.Step / .30f;
+                velocity = Vector3.Lerp(velocity, predicted, .46f);
+            }
+            float speed = walker.Actor != null ? walker.Actor.MovementSpeed : .82f;
+            float radius = walker.Actor != null ? walker.Actor.AgentRadius : CityAmbientWalking.Radius;
+            float notice = area switch
+            {
+                CityDistrictKind.Nightlife => -.14f,
+                CityDistrictKind.OldTown or CityDistrictKind.CentralPark => .16f,
+                CityDistrictKind.Industrial => .12f,
+                _ => 0f
+            };
+            float room = area == CityDistrictKind.CentralPark || area == CityDistrictKind.Industrial ? .085f : 0f;
+            pass.Advance(delta, walker.Body.Temperament, walker.Body.PassPhase,
+                Vector3.Dot(gap, forward), Vector3.Dot(gap, right), speed - Vector3.Dot(velocity, forward),
+                Vector3.Dot(velocity, right), ObstacleRadius + radius + .07f, notice, room, Fallen);
         }
 
         private bool TryEncounterStep(Walker walker, Vector3 step)
@@ -247,6 +305,9 @@ namespace BarPromenade
             walker.Body.EndScolding();
             if (walker.Actor != null) walker.Actor.EndPersonalSpaceReaction();
         }
+
+        internal bool ClearToRail(int index) => !SceneTransitionService.IsTransitioning &&
+            ClearContact(ReadWalker(actors.Count + index));
 
         internal bool ChildSeesHero(int index)
         {

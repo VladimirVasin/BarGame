@@ -417,6 +417,7 @@ namespace BarPromenade
         {
             if (!HasResidentLife || !residentIds.TryGetValue(body, out int id)) return;
             actorResidents[slot] = id;
+            AmbientStreet?.DressResident(body, actors[slot], id);
             journeys?.SetStreetPresented(id, true);
             CityResidentLifeSample schedule = residentWorld.Schedule(id, GameSessionState.GameDayIndex, GameSessionState.GameTimeOfDayMinutes);
             actorActivityStarts[slot] = schedule.StartedAt;

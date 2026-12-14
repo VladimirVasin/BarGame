@@ -107,10 +107,6 @@ namespace BarPromenade.Editor
                     ModelPath,
                     ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(
-                    ManifestPath,
-                    ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
 
                 CityBusManifest manifest = LoadAndValidateManifest();
                 GameObject modelAsset =
@@ -210,16 +206,9 @@ namespace BarPromenade.Editor
 
         private static CityBusManifest LoadAndValidateManifest()
         {
-            TextAsset source =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(ManifestPath);
-            if (source == null)
-            {
-                throw new InvalidOperationException(
-                    $"Could not import City bus manifest '{ManifestPath}'.");
-            }
-
             CityBusManifest manifest =
-                JsonUtility.FromJson<CityBusManifest>(source.text);
+                JsonUtility.FromJson<CityBusManifest>(
+                    File.ReadAllText(ManifestPath));
             if (manifest == null ||
                 manifest.dimensions_m == null ||
                 manifest.parts == null ||

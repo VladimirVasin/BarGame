@@ -87,6 +87,9 @@ namespace BarPromenade
             exhale.EnableManualBurstMode();
         }
 
+        internal bool ProtectHand { get; set; }
+        private float withdrawal;
+
         internal void Apply(float delta)
         {
             float previous = time;
@@ -97,6 +100,13 @@ namespace BarPromenade
 
             float lift = Mathf.SmoothStep(0f, 1f, (cycle - 1f) / 1.35f) *
                 (1f - Mathf.SmoothStep(0f, 1f, (cycle - 3.8f) / 1.25f));
+            withdrawal = Mathf.MoveTowards(withdrawal, ProtectHand ? 1f : 0f, delta * 3.5f);
+            if (withdrawal > 0f)
+            {
+                Transform hand = lean.SmokingHand;
+                lean.RaiseSmokingHand(hand.position + body.transform.forward * .12f -
+                    body.transform.right * .09f + Vector3.up * .075f, hand.rotation, withdrawal * (1f - lift));
+            }
             LiftCigarette(lift);
             if (Mathf.FloorToInt((time - 5.2f) / period) > Mathf.FloorToInt((previous - 5.2f) / period))
                 exhale.EmitManualBurst();
@@ -128,6 +138,8 @@ namespace BarPromenade
 
         internal void Release()
         {
+            ProtectHand = false;
+            withdrawal = 0f;
             if (!Bound) return;
             RestoreBones();
             if (Smoking)

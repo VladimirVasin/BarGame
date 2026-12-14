@@ -7,6 +7,8 @@ namespace BarPromenade
     internal sealed class CityBalconyDoor
     {
         private static readonly int OpenPane = Shader.PropertyToID("_OpenBalconyPane");
+        private static readonly int ChorePane = Shader.PropertyToID("_OpenChorePane");
+        private readonly int openingProperty;
         private static readonly int LeafState = Shader.PropertyToID("_BalconyLeafState");
         private readonly MaterialPropertyBlock properties = new();
         private readonly MaterialPropertyBlock leafProperties = new();
@@ -20,8 +22,12 @@ namespace BarPromenade
         internal float Fraction { get; private set; }
 
         internal CityBalconyDoor(Transform visit, Vector3 threshold, CityBalconySmokerDescriptor descriptor)
+            : this(visit, threshold, descriptor.LotCell, descriptor.BalconySlotStableId, false) { }
+
+        internal CityBalconyDoor(Transform visit, Vector3 threshold, Vector2Int cell, string slot, bool domesticVisit)
         {
-            building = CityBuildingAssetRegistry.FindBalcony(descriptor.LotCell, descriptor.BalconySlotStableId, visit.position, out pane);
+            openingProperty = domesticVisit ? ChorePane : OpenPane;
+            building = CityBuildingAssetRegistry.FindBalcony(cell, slot, visit.position, out pane);
             opening = new GameObject("Balcony doorway").transform;
             opening.SetParent(visit, false);
             opening.localPosition = threshold;
@@ -50,7 +56,7 @@ namespace BarPromenade
             {
                 var glass = building.WindowGlassRenderer;
                 glass.GetPropertyBlock(properties);
-                properties.SetFloat(OpenPane, visible ? pane + 1 : 0);
+                properties.SetFloat(openingProperty, visible ? pane + 1 : 0);
                 glass.SetPropertyBlock(properties);
                 paneHidden = visible;
             }

@@ -346,7 +346,40 @@ namespace BarPromenade
                 false);
 
         private StrideSupport stride;
-        internal void ResetSupport() => stride = default;
+        private bool trackStreet, streetTurning, streetRest;
+        private float streetPhase, streetRun, streetSupportWeight, streetDip, dipRate;
+
+        internal void ResetSupport()
+        {
+            stride = default;
+            trackStreet = false;
+            streetDip = dipRate = 0f;
+        }
+
+        internal void TrackStreetSupport(float phase, float run, float weight, bool turning, bool rest)
+        {
+            trackStreet = true;
+            streetPhase = phase;
+            streetRun = run;
+            streetSupportWeight = weight;
+            streetTurning = turning;
+            streetRest = rest;
+        }
+
+        private void CommitStreetSupport(float dt)
+        {
+            if (!trackStreet || dt <= 0f) return;
+#if UNITY_EDITOR
+            using var cost = new PlayerGaitCost(false);
+#endif
+            trackStreet = false;
+            if (stepActive || legs[0].Locked || legs[1].Locked) { ResetSupport(); return; }
+            // Body pitch can displace a boot by centimetres at the end of a
+            // long lever. Anchor the actual post-transfer foot that IK sees.
+            stride.AdvanceStreet(actorRoot, legs[0].Foot, legs[1].Foot, legs[0].FootForward(),
+                legs[1].FootForward(), legs[0].SoleUp(), legs[1].SoleUp(), streetPhase,
+                streetRun, streetSupportWeight, dt, streetTurning, streetRest);
+        }
 
         internal void TrackSupport(Player3DLocomotionState state, float phase, float run, float weight, float delta)
         {
@@ -928,6 +961,7 @@ namespace BarPromenade
             plants[1] = input.PlantRight;
 
             ApplyBodyPose(input);
+            CommitStreetSupport(clampedDelta);
             ApplyLegs(input, clampedDelta);
             ApplyArmReaches(input);
         }
@@ -1790,7 +1824,16 @@ namespace BarPromenade
             // the sole up off the ground.
             if (allowReachDip)
             {
-                pelvisDrop -= ReachShortfall(input, actorForward, reachHipDrop);
+                float dip = ReachShortfall(input, actorForward, reachHipDrop);
+                if (stride.Street)
+                {
+                    // Damp the extra reach alone. Surface changes, step ownership
+                    // and the authored rise and fall of the stride stay separate.
+                    if (deltaTime > 0f)
+                        streetDip = Mathf.SmoothDamp(streetDip, dip, ref dipRate, .062f, 1.1f, deltaTime);
+                    dip = streetDip;
+                }
+                pelvisDrop -= dip;
             }
             lastPelvisDrop = pelvisDrop;
             if (Mathf.Abs(pelvisDrop) > 0.00001f)
@@ -1841,7 +1884,7 @@ namespace BarPromenade
                     target += planted;
                     weight = ikBlend;
                 }
-                float gaitYaw = 0f;
+                float gaitYaw = samples[index].HasSurface ? stride.Yaw(index) : 0f;
                 if (stepping)
                 {
                     // The balance model owns this boot: it goes where the
@@ -1867,13 +1910,13 @@ namespace BarPromenade
                     target.x += offsetWorld.x;
                     target.z += offsetWorld.z;
                     target.y += index == 0 ? input.LeftFootLift : input.RightFootLift;
-                    gaitYaw = index == 0 ? input.LeftFootYawDegrees : input.RightFootYawDegrees;
+                    gaitYaw += index == 0 ? input.LeftFootYawDegrees : input.RightFootYawDegrees;
                 }
 
                 if (!stepping &&
                     !leg.Locked &&
                     !leg.Releasing &&
-                    !disordered && planted.sqrMagnitude < .0000001f &&
+                    !disordered && planted.sqrMagnitude < .0000001f && Mathf.Abs(gaitYaw) < .001f &&
                     Mathf.Abs(target.y - footPosition.y) < 0.001f)
                 {
                     // The clip already has this boot where the ground is:
@@ -1969,7 +2012,41 @@ namespace BarPromenade
                 leg.LastAnklePosition = leg.Foot.position;
                 leg.HasLastAnklePosition = true;
             }
+            if (stride.Street && !stepActive && deltaTime > 0f)
+            {
+#if UNITY_EDITOR
+                using var soleCost = new PlayerGaitCost(false);
+#endif
+                for (int i = 0; i < legs.Length; i++)
+                {
+                    Leg leg = legs[i];
+                    if (!leg.Prepared || !samples[i].HasSurface || leg.Locked || leg.Releasing) continue;
+                    var residual = stride.Residual(i, leg.Foot, samples[i].HeelY);
+                    if (residual.sqrMagnitude > .00000004f) AdjustFootContact(leg, residual);
+                }
+            }
             CloseFootwearSoles();
+        }
+
+        private void AdjustFootContact(Leg leg, Vector3 offset)
+        {
+            Vector3 hip = leg.Thigh.position;
+            Vector3 footPosition = leg.Foot.position;
+            float reach = Mathf.Max(leg.Length * PlayerFootPlacementRules.DefaultReachFraction,
+                Vector3.Distance(hip, footPosition));
+            Vector3 target = ClampToReach(hip, footPosition + offset, reach);
+            Quaternion thighBefore = leg.Thigh.rotation;
+            Vector3 thighAxisBefore = leg.Shin.position - hip;
+            Quaternion shinBefore = leg.Shin.rotation;
+            Vector3 shinAxisBefore = footPosition - leg.Shin.position;
+            LimbTwoBoneIk.Solve(leg.Thigh, leg.Shin, leg.Foot, target,
+                leg.Foot.rotation, KneeHint(leg, hip, target), 1f,
+                float.PositiveInfinity, true);
+            PreserveLegTwist(leg, thighBefore, thighAxisBefore, shinBefore, shinAxisBefore);
+            AlignHingeRoll(leg.Thigh, leg.Shin, leg.Foot, leg.KneeForward(),
+                1f, continuousLeg: leg);
+            leg.LastAnklePosition = leg.Foot.position;
+            leg.HasLastAnklePosition = true;
         }
 
         private void CloseFootwearSoles()
@@ -2005,23 +2082,7 @@ namespace BarPromenade
                     float difference = leg.FootwearSoleY - soleY;
                     if (Mathf.Abs(difference) <= .0001f) continue;
 
-                    Vector3 hip = leg.Thigh.position;
-                    Vector3 footPosition = leg.Foot.position;
-                    float reach = Mathf.Max(leg.Length * PlayerFootPlacementRules.DefaultReachFraction,
-                        Vector3.Distance(hip, footPosition));
-                    Vector3 target = ClampToReach(hip, footPosition + Vector3.up * difference, reach);
-                    Quaternion thighBefore = leg.Thigh.rotation;
-                    Vector3 thighAxisBefore = leg.Shin.position - hip;
-                    Quaternion shinBefore = leg.Shin.rotation;
-                    Vector3 shinAxisBefore = footPosition - leg.Shin.position;
-                    LimbTwoBoneIk.Solve(leg.Thigh, leg.Shin, leg.Foot, target,
-                        leg.Foot.rotation, KneeHint(leg, hip, target), 1f,
-                        float.PositiveInfinity, true);
-                    PreserveLegTwist(leg, thighBefore, thighAxisBefore, shinBefore, shinAxisBefore);
-                    AlignHingeRoll(leg.Thigh, leg.Shin, leg.Foot, leg.KneeForward(),
-                        1f, continuousLeg: leg);
-                    leg.LastAnklePosition = leg.Foot.position;
-                    leg.HasLastAnklePosition = true;
+                    AdjustFootContact(leg, Vector3.up * difference);
                     corrected = true;
                 }
                 if (!corrected) break;
@@ -2070,10 +2131,11 @@ namespace BarPromenade
                         plants[index],
                         lowestPlant,
                         highestPlant);
-                if (weight <= 0.0001f && stride.Offset(index).sqrMagnitude < .0000001f) continue;
+                if (!stride.Street && weight <= 0.0001f && stride.Offset(index).sqrMagnitude < .0000001f) continue;
 
                 Vector3 offsetWorld = samples[index].HasSurface ? stride.Offset(index) : Vector3.zero;
-                if (offsetWorld.sqrMagnitude > .0000001f) weight = 1f;
+                if (stride.Street && !disordered) weight = stride.Load(index);
+                else if (offsetWorld.sqrMagnitude > .0000001f) weight = 1f;
                 if (disordered)
                 {
                     Vector2 offsetLocal = index == 0

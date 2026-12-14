@@ -58,7 +58,7 @@ Sedan/coin/actions: `build-last-route-{car,coin}-3d-model.py`,
 `build-last-route-cabin-actions.py` (`--validate-only`); `LastRouteCabinAssetSetup`.
 Bus: `build-city-bus-textures.py --verify`, `build-city-bus-3d-model.py`, `CityBusAssetSetup`.
 
-Village: `build-village-{outdoor-player-actions,errands}-3d-model.py` via `run-blender.py`.
+`build-village-{outdoor-player-actions,errands}-3d-model.py`.
 Checks: `VillageOutdoorLife` (contacts/carry/reload), `VillageOutdoorPartners` (completion).
 `build-village-expansion-3d-model.py`:houses/yards/lodge/stove/flue/warehouse/bridge;
 `VillageExpansionAssetSetup` imports `Assets/Resources/Village/Expansion/VillageExpansion3D.{fbx,json}`.
@@ -119,7 +119,7 @@ Workroom(close Unity):launcher + `build-village-workroom-3d-model.py`,
 `build-village-residents-3d-model.py --workroom`,
 `build-village-workroom-player-actions.py --preview`.
 Room:kit/house08/two windows; six residents/prior banks/nine clips;
-hero bone bank retained. `AreaCaptureFixture.VillageWorkroom`:imports/journey.
+`AreaCaptureFixture.VillageWorkroom` checks imports.
 
 Frost:ImageGen/prompt/hash/linear import;runtime reveal/tint:
 [alpine-cold-frost-mask.md](alpine-cold-frost-mask.md).
@@ -148,8 +148,8 @@ Both:ABI/DSP;compile-only keeps temporary output.
 `--skip-animation-export --no-previews`;`player_hand_gestures.validate`:FBX.
 `build-player-corruption-portraits.py` `--hair-preview-dir`
 `build-player-bar-repeat-actions.py`:wave/wrist;`validate`.
-`build-player-karaoke-actions-3d-model.py` 67 bones, Enter/Loop/Exit,
-feet/neutral/seam/determinism. `PlayerKaraokeActionAssetSetup`
+`build-player-karaoke-actions-3d-model.py` → `PlayerKaraokeActionAssetSetup`.
+`build-player-locomotion-3d-model.py` → StreetMotion. `check-player-motion.py` reads replay CSVs.
 
 `build-combat-{test,blood,pistol,shotgun,gore,body,skull,zombie,crane}-3d-model.py`:
 test:--{simple-strike,actions,kick,recovery,footwork}-only;

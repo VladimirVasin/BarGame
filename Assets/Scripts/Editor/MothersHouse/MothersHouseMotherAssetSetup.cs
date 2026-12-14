@@ -181,9 +181,7 @@ namespace BarPromenade.Editor
                 Import(PlayerModelPath);
                 Import(FaceAtlasPath);
                 OrdinaryCharacterDetailAtlas.Import();
-                Import(ManifestPath);
                 Import(ModelPath);
-                Import(AnimationManifestPath);
                 Import(AnimationPath);
 
                 Material material = AssetDatabase.LoadAssetAtPath<Material>(
@@ -700,11 +698,8 @@ namespace BarPromenade.Editor
                     $"{DisplayName} is not isolated from the pool.");
             }
 
-            TextAsset source =
-                AssetDatabase.LoadAssetAtPath<TextAsset>(ManifestPath);
-            ModelManifest manifest = source == null
-                ? null
-                : JsonUtility.FromJson<ModelManifest>(source.text);
+            ModelManifest manifest = JsonUtility.FromJson<ModelManifest>(
+                File.ReadAllText(ManifestPath));
             if (manifest == null || manifest.parts == null ||
                 manifest.bones == null || manifest.animations == null ||
                 manifest.shared_clips == null ||
@@ -880,11 +875,8 @@ namespace BarPromenade.Editor
 
         private static AnimationManifest LoadAnimations()
         {
-            TextAsset source = AssetDatabase.LoadAssetAtPath<TextAsset>(
-                AnimationManifestPath);
-            AnimationManifest manifest = source == null
-                ? null
-                : JsonUtility.FromJson<AnimationManifest>(source.text);
+            AnimationManifest manifest = JsonUtility.FromJson<AnimationManifest>(
+                File.ReadAllText(AnimationManifestPath));
             if (manifest == null || manifest.clips == null ||
                 manifest.fps != Fps || manifest.bone_count != BoneCount ||
                 manifest.mesh_count != 0 || manifest.clip_count != 1 ||

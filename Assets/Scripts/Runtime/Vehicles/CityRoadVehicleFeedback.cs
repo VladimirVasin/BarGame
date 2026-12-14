@@ -29,6 +29,51 @@ namespace BarPromenade
         }
     }
 
+    // The driver's eyes follow an actual or predicted crossing for one glance.
+    // Return to the lane even if the walker stays put. A second, shorter check
+    // follows clearance. Angles are relative to the current vehicle heading.
+    internal struct CityDriverGlance
+    {
+        private float age, clear, yaw, pitch;
+        private bool tracking;
+        internal float Weight { get; private set; }
+
+        internal void Advance(float step, bool crossing, Transform vehicle, Transform head, Vector3 feet)
+        {
+            if (step <= 0f) return;
+            Vector3 local = vehicle.InverseTransformDirection(feet + Vector3.up * 1.4f - head.position);
+            crossing &= local.z > .1f && local.sqrMagnitude < 18f * 18f &&
+                Mathf.Abs(local.y) < 2.6f && Mathf.Abs(local.x) < local.z + .8f;
+            if (crossing)
+            {
+                if (!tracking) age = 0f;
+                tracking = true;
+                age += step;
+                clear = 0f;
+            }
+            else if (tracking)
+            {
+                clear += step;
+                if (clear > .36f) tracking = false;
+            }
+            float target = !tracking ? 0f : clear > 0f ? .48f : age < .86f ? 1f : 0f;
+            Weight = Mathf.MoveTowards(Weight, target, step * (target > Weight ? 4.6f : 3.1f));
+            if (crossing)
+            {
+                float next = Mathf.Clamp(Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg, -40f, 40f);
+                yaw = Mathf.MoveTowards(yaw, next, step * 130f);
+                pitch = Mathf.Clamp(-Mathf.Atan2(local.y, local.z) * Mathf.Rad2Deg, -8f, 14f);
+            }
+        }
+
+        internal void Apply(Transform frame, Transform head)
+        {
+            if (Weight <= 0f) return;
+            head.rotation = Quaternion.AngleAxis(yaw * Weight, frame.up) *
+                Quaternion.AngleAxis(pitch * Weight, frame.right) * head.rotation;
+        }
+    }
+
     internal struct CityHornTimeline
     {
         internal const float FirstDelay = .85f;

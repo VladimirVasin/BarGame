@@ -841,6 +841,11 @@ namespace BarPromenade.Tests.PlayMode
         {
             camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(target - eye));
             camera.fieldOfView = 60f;
+            yield return CaptureSkinnedFrame(camera, "PigeonLoft", name);
+        }
+
+        private static IEnumerator CaptureSkinnedFrame(Camera camera, string area, string name)
+        {
             var texture = new RenderTexture(Width, Height, 24);
             var pixels = new Texture2D(Width, Height, TextureFormat.RGB24, false);
             RenderTexture previous = camera.targetTexture;
@@ -856,7 +861,7 @@ namespace BarPromenade.Tests.PlayMode
                 pixels.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
                 pixels.Apply();
                 Assert.That(IsBlank(pixels), Is.False);
-                string folder = Path.Combine(Directory.GetCurrentDirectory(), "Captures", "PigeonLoft");
+                string folder = Path.Combine(Directory.GetCurrentDirectory(), "Captures", area);
                 Directory.CreateDirectory(folder);
                 File.WriteAllBytes(Path.Combine(folder, name + ".png"), pixels.EncodeToPNG());
             }

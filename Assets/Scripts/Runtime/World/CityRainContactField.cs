@@ -16,7 +16,7 @@ namespace BarPromenade
         private const int MaximumGrassContacts = 12;
         internal const float DetailRadius = 12f;
         private const int MaximumSpawnsPerFrame = 8;
-        private const int MaximumQuads = 3 * MaximumDrops + RunoffQuadBudget + SprayQuadBudget;
+        private const int MaximumQuads = 3 * MaximumDrops + RunoffQuadBudget + SprayQuadBudget + WalkerDripBudget;
         private const float MaximumViewDistance = 26f;
         private static readonly int WaterHitsId = Shader.PropertyToID("_CityRainWaterHits");
         private static readonly int WaterCountId = Shader.PropertyToID("_CityRainWaterHitCount");
@@ -174,6 +174,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            CityStreetWake.End(this);
             Fields.Remove(this);
             RenderPipelineManager.beginCameraRendering -= BindSurfaceContacts;
             RenderPipelineManager.endCameraRendering -= UnbindSurfaceContacts;
@@ -446,6 +447,7 @@ namespace BarPromenade
             }
             DrawRunoff(eye);
             DrawTyreSpray(eye);
+            DrawWalkerDrips(eye);
 
             if (quads == 0) return;
             const MeshUpdateFlags flags = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;

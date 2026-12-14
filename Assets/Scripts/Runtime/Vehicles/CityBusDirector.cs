@@ -1048,6 +1048,9 @@ namespace BarPromenade
                 bool creepingAtPlayer = ActualWalker(player.position, playerRadius, CityBusBlockerKind.Player, "player", -1, -1);
                 if (!creepingAtPlayer && playerVelocity.sqrMagnitude > 0.0001f)
                 {
+                    if (playerVelocity.sqrMagnitude > 1f)
+                        CheckWalker(player.position + playerVelocity * (PlayerPredictionSeconds * .5f),
+                            playerRadius, lookAhead, ref obstacle, CityBusBlockerKind.PlayerPrediction, "player");
                     CheckWalker(
                         player.position +
                         (playerVelocity * PlayerPredictionSeconds),
@@ -1341,7 +1344,8 @@ namespace BarPromenade
                     playerVelocity = Vector3.Lerp(
                         playerVelocity,
                         sample,
-                        Mathf.Clamp01(blend));
+                        sample.sqrMagnitude < .01f || Vector3.Dot(sample, playerVelocity) < 0f
+                            ? 1f : Mathf.Clamp01(blend));
                 }
             }
 

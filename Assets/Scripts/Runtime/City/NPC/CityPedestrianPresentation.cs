@@ -135,7 +135,44 @@ namespace BarPromenade
         private CityPedestrianPresentation attentionPeer;
         internal float StreetShoulderTurn { get; set; }
         internal float StreetPassingMargin { get; set; }
-        private float shoulderYaw;
+        internal StreetTemperament Temperament { get; private set; }
+        internal float PassPhase { get; private set; }
+        internal StreetEncounter Pass { get; private set; }
+        internal bool CanSeeStreetHero { get; set; }
+        private float shoulderYaw, passLean, stopping;
+        private bool clothPlayed;
+        private CityStreetArmPose passingLeft, passingRight;
+
+        internal void SetPass(StreetEncounter motion)
+        {
+            Pass = motion;
+            StreetShoulderTurn = motion.Turn;
+            StreetPassingMargin = motion.Margin;
+        }
+
+        // A railing can force the route onto the other shoulder.
+        internal void AlignPass(float separation)
+        {
+            if (Mathf.Abs(separation) > .01f)
+                StreetShoulderTurn = Mathf.Sign(separation) * Mathf.Abs(StreetShoulderTurn);
+        }
+
+        internal void ResetPass()
+        {
+            CanSeeStreetHero = false;
+            SetPass(default);
+            passLean = stopping = 0f;
+            clothPlayed = false;
+            passingLeft?.Restore();
+            passingRight?.Restore();
+            RestoreStreetShoulder();
+            shoulderYaw = 0f;
+        }
+
+        internal void ProtectCigarette(bool close)
+        {
+            if (IsSmokingAtRail) railRest.ProtectHand = close;
+        }
         private Transform shoulderSpine;
         private Quaternion shoulderBase;
         private bool shoulderWritten;
@@ -149,19 +186,29 @@ namespace BarPromenade
         private void ApplyStreetShoulder(float delta)
         {
             shoulderYaw = Mathf.MoveTowards(shoulderYaw, StreetShoulderTurn, 90f * delta);
-            if (Mathf.Abs(shoulderYaw) < .01f || IsInBus || IsSeated || AuthoredActionWeight > 0f) return;
+            float lean = Mathf.Sign(StreetShoulderTurn) * Mathf.Abs(Pass.Lean);
+            passLean = Mathf.MoveTowards(passLean, lean, delta * 4.8f);
+            stopping = Mathf.MoveTowards(stopping, Pass.Brake, delta * 5f);
+            if (Mathf.Abs(passLean) < .04f) clothPlayed = false;
+            if (IsInBus || IsSeated || AuthoredActionWeight > 0f || IsScolding || RespondingToGust ||
+                GreetingPartner || busArrivalTarget || RoadContact.Active ||
+                Mathf.Abs(shoulderYaw) < .01f && Mathf.Abs(passLean) < .01f && stopping < .01f) return;
             if (shoulderSpine == null) shoulderSpine = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "spine");
             if (shoulderSpine == null) return;
             shoulderBase = shoulderSpine.localRotation;
             shoulderWritten = true;
-            shoulderSpine.rotation = Quaternion.AngleAxis(shoulderYaw, transform.up) * shoulderSpine.rotation;
-        }
-
-        private void ClearStreetShoulder()
-        {
-            StreetPassingMargin = 0f;
-            RestoreStreetShoulder();
-            StreetShoulderTurn = shoulderYaw = 0f;
+            shoulderSpine.rotation = Quaternion.AngleAxis(shoulderYaw, transform.up) *
+                Quaternion.AngleAxis(-6f * passLean, transform.forward) *
+                Quaternion.AngleAxis(-7f * stopping, transform.right) * shoulderSpine.rotation;
+            if (Mathf.Abs(passLean) < .01f || resident == null) return;
+            // Fold the exposed elbow in. The opposite hand remains in the walk.
+            if (passLean > 0f) (passingLeft ??= new CityStreetArmPose(registry, true)).Tuck(passLean);
+            else (passingRight ??= new CityStreetArmPose(registry)).Tuck(-passLean);
+            if (!clothPlayed && Mathf.Abs(passLean) > .60f)
+            {
+                clothPlayed = true;
+                if (!AudioListener.pause) RetroAudio.PlayAt(RetroSfxId.JacketStep, shoulderSpine.position, .38f);
+            }
         }
 
         private CityStreetArmPose streetArm, scoldingArm;
@@ -188,6 +235,7 @@ namespace BarPromenade
         }
         internal bool RespondingToGust { get; private set; }
         internal bool CanMakeStreetGesture => isActiveAndEnabled && IsInitialized && IsMoving &&
+            StreetCargo == CityWalkerLoad.None &&
             !IsInBus && !IsRestingAtRail && !IsScolding && AuthoredActionWeight <= 0f && StreetShoulderTurn == 0f;
         internal CityPedestrianPresentation GreetingPartner { get; private set; }
 
@@ -342,7 +390,10 @@ namespace BarPromenade
             var defaultBody = registry.GetComponent<CityPedestrianDefaultNpcBody>();
             resident = defaultBody != null ? defaultBody.Character : null;
             string person = defaultBody != null ? defaultBody.CharacterId : registry.DesignId;
-            PrefersShove = (CityPedestrianStableHash.String(person) & 0x40000000u) != 0;
+            uint identity = CityPedestrianStableHash.String(person);
+            PrefersShove = (identity & 0x40000000u) != 0;
+            Temperament = (StreetTemperament)(identity % 6u);
+            PassPhase = ((identity >> 8) & 1023u) / 1023f;
             defaultBodyShape = defaultBody != null && defaultBody.Character != null
                 ? defaultBody.Character.GetComponent<DefaultNpcBodyShape>() : null;
             streetChild = DefaultNpcCatalog.IsStreetChild(registry.DesignId);
@@ -404,7 +455,20 @@ namespace BarPromenade
                 SetAttentionFocus(GreetingPartner.Registry.HeadAnchor.position);
                 return;
             }
+            if (IsScolding) return;
+            if (street != null && street.HasResidentLife)
+            {
+                if (!CanSeeStreetHero || !Pass.Looking) heroFocus = null;
+            }
             Vector3? focus = heroNotice.Resolve(transform.position, transform.eulerAngles.y, heroFocus);
+            if (!focus.HasValue && Pass.Looking && heroFocus.HasValue)
+            {
+                // A runner draws level from behind. Aim toward that shoulder
+                // rather than twisting the head through the back of the neck.
+                float side = Vector3.Dot(heroFocus.Value - transform.position, transform.right);
+                focus = transform.position + Vector3.up * 1.5f + transform.right *
+                    (Mathf.Abs(side) > .04f ? Mathf.Sign(side) : -Pass.PassingSide);
+            }
             attentionPeer = focus.HasValue ? null : street?.ResolveAttentionPeer(this, attentionPeer);
             if (attentionPeer != null) focus = attentionPeer.Registry.HeadAnchor.position;
             SetAttentionFocus(focus);
@@ -419,7 +483,7 @@ namespace BarPromenade
         public void ClearAttention()
         {
             EndScolding();
-            ClearStreetShoulder();
+            ResetPass();
             ClearBusArrival();
             EndGreeting();
             EndGust();
@@ -519,6 +583,7 @@ namespace BarPromenade
             }
 
             FlushPendingEvaluation();
+            carrier?.Stow();
             standing?.Release();
             seatedPose?.Release();
             if (floorPoint.HasValue && shoes != null)
@@ -544,6 +609,7 @@ namespace BarPromenade
         internal bool TryStandInBus(Transform floor, Transform grip, Vector3 up)
         {
             if (!IsInitialized || floor == null || grip == null || up.sqrMagnitude < .5f) return false;
+            carrier?.Stow();
             ClearSeat();
             ClearAttention();
             SetMoving(false);
@@ -580,6 +646,7 @@ namespace BarPromenade
         {
             ClearSeat();
             walkingThroughBusDoor = true;
+            carrier?.Stow();
             legLayer.UseRouteGroundReference();
             // Sample the upright gait at the handoff itself, even if the next
             // distance-limited animation tick falls after the first step.
@@ -608,6 +675,7 @@ namespace BarPromenade
             }
 
             FlushPendingEvaluation();
+            carrier?.Stow();
             EnsureAuthoredActionPlayable(clip);
             authoredActionPlayable.SetTime(
                 Mathf.Clamp01(normalizedTime) * clip.length);
@@ -854,12 +922,14 @@ namespace BarPromenade
                     scoldingArm.Scold(scoldSeconds);
                 }
             }
+            carrier?.Apply(elapsed);
             LastAdvanceDeltaTime = elapsed;
             Advanced?.Invoke(elapsed);
         }
 
         public void Shutdown()
         {
+            carrier?.Release();
             ResetStreetMotion();
             if (!IsInitialized && !graph.IsValid())
             {
@@ -868,7 +938,7 @@ namespace BarPromenade
 
             EndGreeting();
             EndGust();
-            ClearStreetShoulder();
+            ResetPass();
             ClearBusArrival();
             streetArm = null;
             railRest?.Release();
@@ -1017,9 +1087,12 @@ namespace BarPromenade
                 return;
             }
 
+            carrier?.Restore();
             RestoreModelBasePosition();
             streetArm?.Restore();
             scoldingArm?.Restore();
+            passingLeft?.Restore();
+            passingRight?.Restore();
             standing?.RestoreBones();
             seatedPose?.RestoreBones();
             legLayer.Restore();
@@ -1042,7 +1115,7 @@ namespace BarPromenade
                 }
                 // Keep the atlas switch discrete. Wet lashes linger slightly longer.
                 float lidTime = .116f + .039f * CityWetSurfaceRegistry.CurrentWetness;
-                streetBlink.SetEyesClosed(streetBlinkPhase >= blinkPeriod - lidTime);
+                streetBlink.SetEyesClosed(Pass.Flinching || streetBlinkPhase >= blinkPeriod - lidTime);
             }
             if (preserveAuthoredContacts || IsInBus || UseAuthoredFloor || authoredActionWeight > 0f)
                 legLayer.ResetSupport();
@@ -1075,7 +1148,7 @@ namespace BarPromenade
             {
                 detail = Mathf.MoveTowards(detail, detailTarget, deltaTime * 4f);
                 float seconds = (float)idlePlayable.GetTime();
-                bool gesture = !RespondingToGust && !GreetingPartner && !busArrivalTarget &&
+                bool gesture = StreetCargo == CityWalkerLoad.None && !RespondingToGust && !GreetingPartner && !busArrivalTarget &&
                     StreetShoulderTurn == 0f && WalkWeight < 1f;
                 if (streetChild) ApplyChildRhythm(seconds);
                 else resident.ApplyPosture(seconds, WalkCycle, WalkWeight, 1f, detail, gesture);
@@ -1231,6 +1304,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            carrier?.Release();
             ResetStreetMotion();
             RoadContact.Clear();
             if (streetBlink != null) streetBlink.SetEyesClosed(false);

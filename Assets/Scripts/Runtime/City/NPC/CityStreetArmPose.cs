@@ -12,6 +12,7 @@ namespace BarPromenade
         private readonly AnatomicalHandFrame palm;
         private readonly float elbowSide;
         private readonly NpcWardrobe wardrobe;
+        private readonly NpcHandPose grip;
         private Vector3 hatPoint;
         private bool hasHat, hasCollar, clothingMeasured;
         private Quaternion shoulderBase, elbowBase, wristBase, neckBase;
@@ -24,6 +25,7 @@ namespace BarPromenade
             head = registry.HeadAnchor;
             neck = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "neck");
             var hands = registry.GetComponentInChildren<NpcHandPose>(true);
+            grip = hands;
             wardrobe = hands != null ? hands.GetComponent<NpcWardrobe>() : null;
             palm = hands != null ? hands.GetAnatomicalFrame(left) : default;
             wrist = CityPedestrianHandProps.FindSocket(registry.ModelRoot, left ? "hand.L" : "hand.R");
@@ -46,6 +48,20 @@ namespace BarPromenade
             Vector3 fingers = Quaternion.AngleAxis(19f * wristBeat, face) * root.up;
             float weight = Mathf.SmoothStep(0f, 1f, Mathf.Min(seconds / .27f, (WaveDuration - seconds) / .30f));
             PlacePalm(centre, face, fingers, reach, weight);
+        }
+
+        internal void Tuck(float weight)
+        {
+            Restore();
+            if (grip && (elbowSide < 0f ? grip.LeftGripWeight : grip.RightGripWeight) > .01f) return;
+            Capture();
+            float length = LimbTwoBoneIk.ChainLength(shoulder, elbow, wrist);
+            Vector3 outside = root.right * elbowSide;
+            Vector3 target = shoulder.position + length *
+                (root.forward * .32f - root.up * .64f - outside * .10f);
+            Vector3 pole = shoulder.position + length * (outside * .20f - root.up * .45f - root.forward * .18f);
+            LimbTwoBoneIk.Solve(shoulder, elbow, wrist, target, wrist.rotation,
+                pole, Mathf.SmoothStep(0f, .91f, weight), .97f, true);
         }
 
         internal void Scold(float seconds)

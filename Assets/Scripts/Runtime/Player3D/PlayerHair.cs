@@ -50,6 +50,7 @@ namespace BarPromenade
         private PlayerHairContacts contacts;
         private PlayerScarfPresentation scarf;
         private PlayerSecondaryMotionEnvironment environment;
+        private Player3DCharacterPresentation gaitOwner;
         private Vector3 previousHead;
         private Quaternion previousHeadRotation;
         private double previousSeconds, simulationSeconds;
@@ -234,6 +235,7 @@ namespace BarPromenade
         {
             if (!HasAuthoredBindings) throw new InvalidOperationException("The production hero has no authored hair bindings.");
             environment = new PlayerSecondaryMotionEnvironment(owner);
+            gaitOwner = owner.Visual as Player3DCharacterPresentation;
             scarf = registry.GetComponent<PlayerScarfPresentation>();
             contacts?.Dispose(); contacts = new PlayerHairContacts(registry, scarf);
             driven = true;
@@ -348,6 +350,8 @@ namespace BarPromenade
                 float growth = Mathf.InverseLerp(shortestLengthScale, longestLengthScale, lengthScale);
                 float stiffness = Mathf.Lerp(1.9f, .82f, growth);
                 float damping = Mathf.Lerp(8.8f, 5.3f, growth);
+                Vector3 recoil = gaitOwner ? gaitOwner.MovementDynamics.Acceleration *
+                    (-.22f * gaitOwner.MovementWeight) : Vector3.zero;
                 Vector3 air = outside ? wind.Velocity(1.25f) : Vector3.zero;
                 for (int step = 0; step < steps; step++)
                 {
@@ -364,7 +368,7 @@ namespace BarPromenade
                         float drag = Mathf.Lerp(.52f, 2.3f, freedom) * (.5f + growth);
                         Vector3 rest = Vector3.Lerp(previousTargets[i], targets[i], alpha);
                         Vector3 acceleration = (rest - points[i]) * (Mathf.Lerp(120f, 50f, freedom) * spring) +
-                            Physics.gravity * (.12f + .18f * freedom) + air * drag - velocities[i] * damping;
+                            Physics.gravity * (.12f + .18f * freedom) + air * drag + recoil * freedom - velocities[i] * damping;
                         velocities[i] = Vector3.ClampMagnitude(velocities[i] + acceleration * dt, 2f);
                         points[i] += velocities[i] * dt;
                     }

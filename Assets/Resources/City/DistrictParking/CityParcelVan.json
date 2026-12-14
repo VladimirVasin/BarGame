@@ -1,0 +1,98 @@
+{
+  "unit": "m",
+  "pivots": {
+    "Body": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Door": [
+      -0.845,
+      0.42,
+      0.976
+    ],
+    "Hatch": [
+      0.0,
+      2.053,
+      -1.966
+    ],
+    "Crate": [
+      0.0,
+      0.815,
+      -1.715
+    ],
+    "Stand": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "RainShadow": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "RearLeft": [
+      -0.777,
+      0.326,
+      -1.26
+    ],
+    "FrontLeft": [
+      -0.777,
+      0.326,
+      1.26
+    ],
+    "RearRight": [
+      0.777,
+      0.326,
+      -1.26
+    ],
+    "FrontRight": [
+      0.777,
+      0.326,
+      1.26
+    ]
+  },
+  "triangles": {
+    "Body_Rubber": 112,
+    "Body_Trim": 1820,
+    "Body_Carpet": 28,
+    "Body_Interior": 28,
+    "Body_Body": 1120,
+    "Body_Glass": 84,
+    "Body_Dashboard": 28,
+    "Body_Metal": 308,
+    "Body_Plate": 56,
+    "Body_AccentPaint": 56,
+    "Body_TailLight": 56,
+    "Body_MarkerLens": 112,
+    "Body_Headlight": 56,
+    "Body_Seat": 168,
+    "Body_Chrome": 28,
+    "Door_Body": 56,
+    "Door_Trim": 196,
+    "Door_Glass": 56,
+    "Door_Metal": 28,
+    "Door_Chrome": 28,
+    "Hatch_Body": 112,
+    "Hatch_Trim": 28,
+    "Hatch_Glass": 28,
+    "Crate_Wood": 476,
+    "Stand_Metal": 112,
+    "Stand_Trim": 112,
+    "Stand_Wood": 112,
+    "RainShadow_Asphalt": 28,
+    "RearLeft_Rubber": 68,
+    "RearLeft_Metal": 212,
+    "RearLeft_Trim": 60,
+    "FrontLeft_Rubber": 68,
+    "FrontLeft_Metal": 212,
+    "FrontLeft_Trim": 60,
+    "RearRight_Rubber": 68,
+    "RearRight_Metal": 212,
+    "RearRight_Trim": 60,
+    "FrontRight_Rubber": 68,
+    "FrontRight_Metal": 212,
+    "FrontRight_Trim": 60
+  },
+  "geometry_sha256": "2472f2670b44e32a89b687fbe9c4ee58270a8577faa59a54f417f0b683dc8d8c"
+}

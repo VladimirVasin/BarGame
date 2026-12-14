@@ -39,6 +39,7 @@ namespace BarPromenade
         private Quaternion shelfRotation;
         private double lastCalendarSeconds, phaseDelay, lastPoseSeconds = double.NegativeInfinity;
         private bool initialized;
+        private float protectLoad;
 
         public void Initialize(CityResidentialCourtyardPlan plan, Transform modelRoot)
         {
@@ -62,7 +63,7 @@ namespace BarPromenade
                 DefaultNpcPopulation.CityResidentialCourtyardCarrier);
             Worker.name = "Silent Courtyard Carrier";
             CityPortCrew.AlignWorkerModelWithPlacement(Worker);
-            // This scene adds no independent voice, sound or footstep source.
+            // Only the carried load has a contact sound. No independent step clock.
             NpcFootstepSources.Unregister(Worker.transform);
             spine = CityPedestrianHandProps.FindSocket(Worker.ModelRoot, "spine");
             if (spine == null) throw new InvalidOperationException("Courtyard carrier has no shared spine.");
@@ -96,6 +97,8 @@ namespace BarPromenade
             if (!initialized || double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0d)
                 throw new ArgumentOutOfRangeException(nameof(seconds));
             ElapsedSeconds = seconds;
+            protectLoad = 0f;
+            IsBlocked = false;
             Sample(Evaluate(seconds), seconds, true);
         }
 
@@ -180,19 +183,39 @@ namespace BarPromenade
                 visibilityRefresh = false;
                 if (!present) Worker.ReleaseAnimation();
             }
+            bool loadChanged = false;
             if (!paused && AutoAdvance)
             {
                 // Only an actual obstruction defers this local activity;
                 // distance and frame rate never slow its authoritative clock.
                 double desiredSeconds = Math.Max(0d, calendar - phaseDelay);
                 Frame frame = Evaluate(desiredSeconds);
-                IsBlocked = HasObstruction(frame);
+                // Draw both handles nearer before stopping for a real body.
+                // Keep the route, box and wrist targets on the same sample.
+                bool carrying = frame.Carrying && frame.Contact >= .999f && frame.Speed > .04f;
+                bool near = carrying && PresentationObserver &&
+                    (frame.Basket - PresentationObserver.position - Vector3.up).sqrMagnitude < 1.15f &&
+                    Vector3.Dot(PresentationObserver.position - frame.Actor, frame.Facing * Vector3.forward) > 0f &&
+                    CityPedestrianCollision.CanSeeBody(frame.Actor + Vector3.up * 1.45f, PresentationObserver, 1.45f);
+                float previous = protectLoad;
+                protectLoad = Mathf.MoveTowards(protectLoad, near ? 1f : 0f, (float)delta * 4f);
+                bool blocked = HasObstruction(ProtectBasket(frame));
+                if (blocked) protectLoad = previous;
+                loadChanged = previous != protectLoad || blocked != IsBlocked;
+                if (previous < .5f && protectLoad >= .5f && !AudioListener.pause)
+                    RetroAudio.PlayAt(RetroSfxId.HomeBedCloth, Basket.position, .31f);
+                IsBlocked = blocked;
                 if (IsBlocked) phaseDelay += delta;
                 else ElapsedSeconds = desiredSeconds;
             }
             bool pose = present && (!paused || changed) &&
                 (ForcePresentation || changed || ElapsedSeconds - lastPoseSeconds >= 1d / 30d);
-            if (!paused || changed) Sample(Evaluate(ElapsedSeconds), ElapsedSeconds, pose);
+            if (!paused || changed)
+            {
+                Frame frame = ProtectBasket(Evaluate(ElapsedSeconds));
+                if (IsBlocked) frame.Speed = 0f;
+                Sample(frame, ElapsedSeconds, pose || present && loadChanged);
+            }
         }
 
         private struct Frame
@@ -266,6 +289,13 @@ namespace BarPromenade
             return new Frame { Actor = actor, Facing = facing, Basket = basket,
                 BasketRotation = basketRotation, Speed = speed, Contact = contact,
                 Carrying = outbound || inbound };
+        }
+
+        private Frame ProtectBasket(Frame frame)
+        {
+            if (frame.Carrying && protectLoad > 0f)
+                frame.Basket += frame.Facing * new Vector3(0f, .035f, -.065f) * Smooth(protectLoad);
+            return frame;
         }
 
         private void Sample(Frame frame, double seconds, bool pose)
@@ -402,6 +432,7 @@ namespace BarPromenade
         {
             if (!initialized) return;
             visibilityRefresh = true;
+            protectLoad = 0f;
             lastCalendarSeconds = CalendarSeconds();
             if (AutoAdvance) ElapsedSeconds = Math.Max(0d, lastCalendarSeconds - phaseDelay);
             Sample(Evaluate(ElapsedSeconds), ElapsedSeconds, IsPresentationActive);

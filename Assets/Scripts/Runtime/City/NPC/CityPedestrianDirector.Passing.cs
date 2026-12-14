@@ -35,9 +35,12 @@ namespace BarPromenade
             if (!actor.IsSpawned || actor.IsAttachedToVehicle || actor.IsPassingRetreat ||
                 actor.IsYieldingToVehicle || actor.IsPersonalSpaceReacting) return;
 
-            float heroDistance = PlanarSquaredDistance(actor.Position, player.position);
+            bool fallen = personalSpace.Fallen;
+            Vector3 heroFeet = fallen ? personalSpace.ObstacleFeet : player.position;
+            float heroDistance = PlanarSquaredDistance(actor.Position, heroFeet);
+            var pass = actor.Presentation.Pass;
             float extraRoom = personalSpace.PassingMargin(actor.Presentation);
-            float heroRange = extraRoom > 0f ? 3.6f : PassingLookAhead;
+            float heroRange = extraRoom > 0f ? 4.5f : PassingLookAhead;
             int nearby = pedestrianIndex.Query(actor.Position, PassingLookAhead);
             if (!actor.TryGetPassingFrame(out Vector3 centre, out Vector3 travel)) return;
             Vector3 right = Vector3.Cross(Vector3.up, travel);
@@ -57,28 +60,52 @@ namespace BarPromenade
             }
             var heroBody = GetPlayerController();
             if (heroDistance <= heroRange * heroRange &&
-                VerticalCapsulesOverlap(actor.Position, CityPedestrianActor.CollisionHeight, player,
-                    heroBody, CityPedestrianActor.CollisionHeight, CollisionActivationPadding))
+                (actor.Presentation.CanSeeStreetHero || !HasResidentLife ||
+                 actor.MotionState != CityPedestrianMotionState.Walking || heroDistance < .8f * .8f) &&
+                (fallen ? Mathf.Abs(heroFeet.y - actor.Position.y) <= .8f :
+                    VerticalCapsulesOverlap(actor.Position, CityPedestrianActor.CollisionHeight, player,
+                        heroBody, CityPedestrianActor.CollisionHeight, CollisionActivationPadding)))
             {
-                bool stationary = smoothedPlayerVelocity.sqrMagnitude < .20f * .20f;
+                bool stationary = fallen || smoothedPlayerVelocity.sqrMagnitude < .20f * .20f;
                 float padding = stationary && heroBody != null
                     ? Mathf.Max(BodyMargin, actor.CharacterController.skinWidth + heroBody.skinWidth) : BodyMargin;
-                float clearance = actor.AgentRadius + (heroBody != null ? heroBody.radius : .32f) + padding;
-                Vector3 delta = player.position - actor.Position;
+                float clearance = actor.AgentRadius + (fallen ? personalSpace.ObstacleRadius :
+                    heroBody != null ? heroBody.radius : .32f) + padding;
+                Vector3 delta = heroFeet - actor.Position;
                 float along = Vector3.Dot(delta, travel);
                 // Also yield to the hero catching up from behind. Once abreast,
                 // hold the same shoulder until their bodies have cleared each other.
                 bool catchingUp = Vector3.Dot(smoothedPlayerVelocity, travel) > actor.MovementSpeed;
-                if ((along >= -clearance || catchingUp) && Mathf.Abs(Vector3.Dot(delta, right)) < clearance + FullLane)
+                // A fast lateral crossing calls for braking before a lane
+                // change would carry the walker into the runner's path.
+                if (pass.Brake > 0f) actor.SetAvoidance(1f - pass.Brake, 0f);
+                if ((along >= -clearance || catchingUp || pass.PassingSide != 0) &&
+                    Mathf.Abs(Vector3.Dot(delta, right)) < clearance + FullLane)
                 {
                     GiveWayTo(actor, slot, centre, right, player, along, clearance,
-                        allowRetreat: !stationary, canUseEdge: stationary, extraRoom: extraRoom);
+                        allowRetreat: !stationary, canUseEdge: !fallen && (stationary || pass.PassingSide != 0), extraRoom: extraRoom,
+                        preferredSide: pass.PassingSide, obstacle: heroFeet);
+                    actor.LimitPace(1f - pass.Brake);
+                    // The closest body in the same shoulder still has priority
+                    // when two walkers are both yielding to the hero.
+                    for (int n = 0; n < nearby; n++)
+                    {
+                        var leader = actors[pedestrianIndex.GetActorIndex(n)];
+                        if (leader == actor || Mathf.Abs(leader.Position.y - actor.Position.y) > .65f) continue;
+                        Vector3 offset = leader.Position - actor.Position;
+                        float ahead = Vector3.Dot(offset, travel);
+                        float gap = actor.AgentRadius + leader.AgentRadius + BodyMargin;
+                        if (ahead <= .03f || ahead > gap + .55f || Mathf.Abs(Vector3.Dot(offset, right)) > gap) continue;
+                        float leadPace = Mathf.Max(0f, Vector3.Dot(leader.TrafficVelocity, travel)) /
+                            Mathf.Max(.1f, actor.MovementSpeed);
+                        actor.LimitPace(Mathf.Max(leadPace, Mathf.InverseLerp(gap, gap + .55f, ahead)));
+                    }
                     return;
                 }
             }
 
             int encounter = -1;
-            float nearest = float.PositiveInfinity, pace = 1f;
+            float nearest = float.PositiveInfinity, pace = 1f - pass.Brake;
             // A shoulder step can put the same peer just outside the broad-phase
             // radius. Retain that encounter until the bodies clear, rather than
             // alternating a passing lane with a return to the centre every frame.
@@ -100,7 +127,8 @@ namespace BarPromenade
                 {
                     if (along > 0f && along < PedestrianAvoidanceDistance &&
                         Mathf.Abs(Vector3.Dot(delta, right)) < clearance)
-                        pace = Mathf.Min(pace, other.IsYielding ? 0f : other.MovementSpeed / actor.MovementSpeed);
+                        pace = Mathf.Min(pace, other.IsYielding ? 0f : Mathf.Max(.18f,
+                            Vector3.Dot(other.TrafficVelocity, travel) / Mathf.Max(.1f, actor.MovementSpeed)));
                     continue;
                 }
                 float distance = PlanarSquaredDistance(other.Position, actor.Position);
@@ -154,13 +182,17 @@ namespace BarPromenade
         }
 
         private void GiveWayTo(CityPedestrianActor actor, int slot, Vector3 centre, Vector3 right,
-            Transform priority, float along, float clearance, bool allowRetreat = true, bool canUseEdge = false, float extraRoom = 0f)
+            Transform priority, float along, float clearance, bool allowRetreat = true, bool canUseEdge = false,
+            float extraRoom = 0f, int preferredSide = 0, Vector3? obstacle = null)
         {
             var room = MeasureWidth(actor, slot, centre);
-            float theirSide = Vector3.Dot(priority.position - centre, right);
+            Vector3 target = obstacle ?? priority.position;
+            float theirSide = Vector3.Dot(target - centre, right);
             // Prefer moving away from their track. On a turn one side may end
             // against a railing, so try the other when it leaves a larger gap.
             bool goRight = room.Right + .01f - theirSide >= room.Left + theirSide;
+            if (preferredSide > 0 && room.Right - theirSide >= clearance) goRight = true;
+            if (preferredSide < 0 && room.Left + theirSide >= clearance) goRight = false;
             float offset = goRight ? room.Right : -room.Left;
             if (extraRoom > 0f)
             {
@@ -175,7 +207,8 @@ namespace BarPromenade
             // During a slow pass the capsule itself enforces contact. Start
             // moving forward once the actual lane clears, while still easing
             // toward the wider target requested for the shoulders.
-            float forwardGap = canUseEdge ? clearance - .045f : clearance;
+            bool slowEdge = canUseEdge && (!obstacle.HasValue || !allowRetreat);
+            float forwardGap = slowEdge ? clearance - .045f : clearance;
             bool edge = false;
             bool kerb = false;
             if (separation < clearance && canUseEdge && !actor.IsCrossingRoad)
@@ -198,7 +231,7 @@ namespace BarPromenade
                     edge = kerb = true;
                     actor.SetAvoidance(.72f, 0f);
                 }
-                if (!edge)
+                if (!edge && slowEdge)
                 {
                     side = goRight ? 1 : -1;
                     for (int attempt = 0; attempt < 2; attempt++, side = -side)
@@ -219,7 +252,8 @@ namespace BarPromenade
             // nominal half-lane alone cannot clear a centred hero.
             if (allowRetreat && separation < clearance &&
                 actor.TryBeginPassingRetreat(priority, clearance)) return;
-            bool hold = close && Mathf.Abs(Vector3.Dot(priority.position - actor.Position, right)) < forwardGap;
+            bool hold = close && Mathf.Abs(Vector3.Dot(target - actor.Position, right)) < forwardGap;
+            if (preferredSide != 0) actor.Presentation.AlignPass(offset - theirSide);
             actor.SetPassingLane(offset, hold, edge, kerb);
         }
 

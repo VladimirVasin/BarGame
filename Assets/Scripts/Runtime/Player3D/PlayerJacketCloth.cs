@@ -74,6 +74,8 @@ namespace BarPromenade
         private PlayerScarfBodyContacts contacts;
         private PlayerWardrobe wardrobe;
         private PlayerSecondaryMotionEnvironment environment;
+        private PlayerJacketGaitRig gaitRig;
+        internal Vector3 RearDirection => gaitRig?.Rear ?? -transform.forward;
         private PlayerClothPhysicsPolicy physicsPolicy;
         private bool physicsPolicySubscribed;
         private bool clothPhysicsEnabled = true;
@@ -425,7 +427,12 @@ namespace BarPromenade
             environment = new PlayerSecondaryMotionEnvironment(owner);
             driven = true;
             EnsureSurfaces();
-            if (!clothPhysicsEnabled) ApplyRigAppearance(worn: true);
+            if (!clothPhysicsEnabled && owner.Visual is Player3DCharacterPresentation actor)
+            {
+                gaitRig ??= new PlayerJacketGaitRig(actor, bindings, registry.Anchors.Pelvis, registry.Anchors.Chest,
+                    FindBone(Player3DAnatomicalPart.LeftForearm), FindBone(Player3DAnatomicalPart.RightForearm));
+                ApplyRigAppearance(worn: true);
+            }
             RequestReset();
         }
 
@@ -748,6 +755,7 @@ namespace BarPromenade
 
         private void ApplyRigAppearance(bool worn)
         {
+            gaitRig?.Apply(worn && weaponAccessAmount <= 0f);
             // Ordinary bones and authored elbow folds remain visible. Only the
             // held left panel needs a mesh write; it never enters a contact or
             // secondary-motion solve, including manual ApplyAt calls.
@@ -954,6 +962,7 @@ namespace BarPromenade
         }
         private void OnDisable()
         {
+            gaitRig?.Clear();
             UnsubscribePhysicsPolicy();
             ClearWeaponAccess(weaponAccessOwner);
             RequestReset();
@@ -964,6 +973,7 @@ namespace BarPromenade
         }
         private void OnDestroy()
         {
+            gaitRig?.Dispose();
             UnsubscribePhysicsPolicy();
             DisposeSurfaces();
         }

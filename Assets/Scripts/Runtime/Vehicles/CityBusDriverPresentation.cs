@@ -58,6 +58,10 @@ namespace BarPromenade
         private Quaternion rightIndexFrame;
         private Vector3 rightIndexOffset;
         private Vector3 leftRimContact, rightRimContact;
+        private CityDriverGlance streetGlance;
+        private bool crossing;
+        internal bool HeroCrossing { set => crossing = value; }
+        internal float StreetGlanceWeight => streetGlance.Weight;
         private Transform playerFocusRoot;
         private Transform playerFocusHead;
         private SeatedArmHandAttachment leftHandAttachment;
@@ -216,6 +220,13 @@ namespace BarPromenade
                 FocusStretchDistance = 0f;
                 NeckStretchRatio = 1f;
             }
+            if (DoorLookWeight > 0f || PlayerFocusWeight > 0f || !playerFocusRoot)
+                streetGlance = default;
+            else
+            {
+                streetGlance.Advance(safeDeltaTime, crossing, registry.transform, registry.Head, playerFocusRoot.position);
+                streetGlance.Apply(registry.transform, registry.Head);
+            }
             ApplySteeringHands(RightHandButtonBlend, hornReach);
             RefreshContactDiagnostics();
         }
@@ -227,6 +238,8 @@ namespace BarPromenade
                 return;
             }
 
+            streetGlance = default;
+            crossing = false;
             breathingPhase = 0f;
             blinkPhase = 0f;
             RightHandButtonBlend = 0f;

@@ -71,8 +71,6 @@ namespace BarPromenade.Editor
             {
                 AssetDatabase.ImportAsset(ModelPath, ImportAssetOptions.ForceUpdate |
                     ImportAssetOptions.ForceSynchronousImport);
-                AssetDatabase.ImportAsset(ManifestPath, ImportAssetOptions.ForceUpdate |
-                    ImportAssetOptions.ForceSynchronousImport);
                 foreach (string texturePath in Directory.GetFiles(TextureFolder, "*.png"))
                     AssetDatabase.ImportAsset(texturePath.Replace('\\', '/'), ImportAssetOptions.ForceUpdate |
                         ImportAssetOptions.ForceSynchronousImport);

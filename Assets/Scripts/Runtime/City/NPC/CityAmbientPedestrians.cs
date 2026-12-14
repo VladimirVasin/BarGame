@@ -60,6 +60,8 @@ namespace BarPromenade
         private struct Walker
         {
             public int Encounter, Look;
+            public float ShelterSeconds;
+            public bool WaitedUnderCover;
             public CityWorldResult RailWorld;
             public RidgeBasketballCourt Basketball;
             public bool AtRail => RailWorld != null;
@@ -112,8 +114,29 @@ namespace BarPromenade
                 ambient.GetWalkingAdult, unchecked((int)city.PedestrianPlan.StableSeed ^ 0x57415645));
             ambient.gusts = new CityStreetGusts(streetSlots, ambient.GetWalkingAdult, city.PedestrianPlan.StableSeed);
             city.Pedestrians.AmbientStreet = ambient;
-            city.Pedestrians.PersonalSpace.BindAmbient(ambient, city.Layout);
+            if (city.Rain && city.Rain.Contacts) city.Rain.Contacts.Walkers = ambient;
+            for (int i = 0; i < city.Pedestrians.Count; ++i)
+            {
+                CityPedestrianActor walker = city.Pedestrians.Actors[i];
+                if (walker.IsSpawned) ambient.DressResident(walker.Presentation, walker, city.Pedestrians.ResidentAtSlot(i));
+            }
+            city.Pedestrians.PersonalSpace.BindAmbient(ambient, city);
             return ambient;
+        }
+
+        internal int DripSlots => walkers.Length + city.Pedestrians.Count;
+
+        internal CityPedestrianPresentation DripBody(int slot) => slot < walkers.Length
+            ? GetWalkerBody(slot) : city.Pedestrians.Actors[slot - walkers.Length].Presentation;
+
+        internal void DressResident(CityPedestrianPresentation body, CityPedestrianActor actor, int id)
+        {
+            if (id < 0) return;
+            uint seed = CityWalkerErrands.Seed(city.PedestrianPlan.StableSeed, id);
+            // Kiosk activity owns glasses and the seat. Its visitors keep both hands free.
+            bool kiosk = city.Pedestrians.Residents.KioskPlace(id) >= 0 ||
+                city.Pedestrians.Residents.DistrictKioskVisit(id).Court != null;
+            body.BindStreetLoad(city, actor, kiosk ? CityWalkerLoad.None : CityWalkerErrands.Resident(seed), seed);
         }
 
         internal bool WarmNext()
@@ -269,6 +292,11 @@ namespace BarPromenade
                     continue;
                 if (walker.AtRail)
                 {
+                    if (body.IsSmokingAtRail)
+                        body.ProtectCigarette(distanceSquared < 1.18f * 1.18f &&
+                            Mathf.Abs(heroPosition.y - position.y) < .5f &&
+                            Vector3.Dot(heroPosition - position, body.transform.right) > -.12f &&
+                            city.Pedestrians.PersonalSpace.ClearToRail(index));
                     body.Advance(delta, false);
                     continue;
                 }
@@ -508,6 +536,16 @@ namespace BarPromenade
                 Walk = new CityAmbientWalking.Route(entry.Link, direction, entry.Distance, child),
                 Speed = pace * CityResidentWorld.WalkingSpeed
             };
+            if (!rest.HasValue && !child)
+            {
+                uint loadSeed = CityWalkerErrands.Seed(hash, GameSessionState.GameDayIndex);
+                CityWalkerLoad load = CityWalkerErrands.Ambient(loadSeed, GameSessionState.GameTimeOfDayMinutes);
+                if ((load is CityWalkerLoad.Cycle or CityWalkerLoad.Cart) &&
+                    !movement.FitsWheels(feet, facing, load))
+                    load = CityWalkerLoad.Case;
+                body.BindStreetLoad(city, null, load, loadSeed);
+                walkers[slot].Walk.Cargo = load;
+            }
             if (court != null) court.Join(court.FreeSeat, body);
             ActiveCount++;
             if (child) activeChildren++;
@@ -605,7 +643,10 @@ namespace BarPromenade
             }
 
             int count = walkers.Length;
-            contacts[count++] = new CityAmbientWalking.Contact(-1, hero.position, heroRadius);
+            var space = city.Pedestrians.PersonalSpace;
+            contacts[count++] = space.Fallen
+                ? new CityAmbientWalking.Contact(-1, space.ObstacleFeet, space.ObstacleRadius)
+                : new CityAmbientWalking.Contact(-1, hero.position, heroRadius);
             var actors = city.Pedestrians.Actors;
             for (int i = 0; i < actors.Count; i++)
             {
@@ -623,7 +664,33 @@ namespace BarPromenade
             Vector3 previous = body.transform.position;
             var encounter = city.Pedestrians.PersonalSpace;
             bool fleeing = walker.Flight.Fleeing;
-            float pace = fleeing ? walker.Flight.Pace : 1f;
+            float pace = fleeing ? walker.Flight.Pace : body.StreetPace;
+            // Only stop where both shoulders are free. These routes never use a
+            // platform or crossing. A nearby pedestrian immediately ends the pause.
+            if (!walker.Walk.IsChild && !body.HasStreetWheels && !walker.WaitedUnderCover &&
+                !walker.Walk.Kerb && !walker.Walk.Backing && !plan.IsStair(link) &&
+                body.StreetSheltered && city.Weather && city.Weather.CurrentSample.RainIntensity > .78f &&
+                (walker.Encounter & 1) == 0)
+            {
+                walker.WaitedUnderCover = true;
+                if (movement.HasClearance(previous - body.transform.right * .66f) &&
+                    movement.HasClearance(previous + body.transform.right * .66f))
+                    walker.ShelterSeconds = 3.5f + walker.Look % 4;
+            }
+            if (walker.ShelterSeconds > 0f)
+            {
+                walker.ShelterSeconds -= delta;
+                for (int k = 0; k < contactCount; ++k)
+                    if (contacts[k].Id != 0 && contacts[k].Id != walker.Encounter &&
+                        (previous - contacts[k].Feet).sqrMagnitude < 5.29f)
+                        walker.ShelterSeconds = 0f;
+                if (walker.ShelterSeconds > 0f && body.StreetSheltered)
+                {
+                    body.UpdateStreetAttention(heroHead, city.Pedestrians);
+                    body.Advance(delta, false);
+                    return;
+                }
+            }
             if (fleeing)
             {
                 plan.Sample(link, walker.Walk.Along, out var axis);
@@ -637,7 +704,8 @@ namespace BarPromenade
             }
             Vector3 position = previous, facing = body.transform.forward;
             bool moving = movement.Advance(ref walker.Walk, walker.Encounter, previous, walker.Speed * pace,
-                delta, contacts, contactCount, out position, out facing, fleeing ? .12f : encounter.PassingMargin(body), fleeing ? hero.position : (Vector3?)null);
+                delta, contacts, contactCount, out position, out facing, fleeing ? .12f : encounter.PassingMargin(body), fleeing ? hero.position : (Vector3?)null,
+                body.Pass, body.CanSeeStreetHero);
             if (walker.Walk.Link != link)
             {
                 lanePopulation[link]--;

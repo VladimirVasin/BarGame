@@ -13,6 +13,12 @@ namespace BarPromenade
         {
             var world = district.World;
             Transform owner = district.Root;
+            if (!district.Ridge)
+                foreach (var parking in world.Root.GetComponentsInChildren<DistrictParkingWorld>(true))
+                {
+                    CityParkingLife.Attach(parking, this);
+                    yield return new CompositionStep("district_parking_driver", .841f);
+                }
             CityLaundryController laundry = world.Root.GetComponentInChildren<CityLaundryController>();
             if (laundry != null) laundry.PresentationObserver = Player.GameObject.transform;
             CityDogParkController dogPark = world.Root.GetComponentInChildren<CityDogParkController>();
@@ -46,6 +52,7 @@ namespace BarPromenade
                 Pedestrians.ConfigureDistrictCourt(life, districtCourt.Plan.Residential);
             }
 
+            CityStreetErrands.Install(this, world, !district.Ridge, district.Ridge || districtPlan == null);
             if (!district.Ridge)
             {
                 bool hasTunnelTravel = CityTunnelTravelPlanner.TryCreate(

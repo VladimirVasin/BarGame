@@ -3,17 +3,29 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-15
+
+City clock drives household errands, balcony work, a glazed workshop and local delivery cycles. Shared grips keep carried furniture together. Walking loads yield to transit. Wheel contacts disturb puddles, leaves and passing bodies. Wet seats and gathered leaves retain activity after departure.
+
+Blender validated the facade-life, parking-life, walker and street-scenes packs. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` checked through walks and boarding. `CityStreetDayLife` placed the errands, checked workshop and balcony activity, and verified cargo between parking visits. Roof checks exclude coarse bounds. `CityStreetLoadContacts` verified the open umbrella and plank against the skinned palm and ordinary camera output. A nested render had shown stale arms.
+
 ## 2026-12-13
 
-One «Огонёк» across generator, map, entry and checkpoints. Kept `CityBar` door ID. Rebuilt UVs and prefab minus game table, cups and cues. Reviewed stage and jukebox. `BarInterior_KeepsJukeboxAisleClear`, `WorldBuilder_KeepsTheCityBarFinishesAndLamps`, `DefaultCoastal_PlacesBarOneBlockFartherWithStableIdentity` and `DefaultMapMarkers_MirrorCanonicalLayoutPointsOfInterest` checked collision, lamps and address.
+Direct JSON reads. `RebuildReadsManifestWithoutReimport` checked cat and road rebuilds.
 
-`OptionsPage_MusicSwitchPersistsAndOnlyMutesTracks` checked saved music settings across themes, speech, effects and cabinet motor. Extended CC0 foley for places, weather, wildlife, transit and controls. Matched breath to pose, recovery to runs, impacts to chest drop and cloth to steps. `RecordedFoleyPlayModeTests` checked variants, glass, metal, pools and ownership. Added jukebox, purchase, lift and cableway cues. Speech lowers music. `PerchedRavens_SecondCawIsSofterAndCancelledByWorkOrFlight` checked phrases. Wings sound on relocation. Spare city source starts inactive. `DistrictAir_FollowsTheHeroAndReversesWithoutRestarting` checked startup, fades and resume. Identified shuffled excerpts by ear. Rebalanced fountain and pump. `LocationListeningSamples` led to hall lamp hum, real warehouse and resized sole contact buffers. Reviewed entries at shared gain. `EmptyLocationTrack_LeavesTheSceneThemePlaying` checked cemetery. Trimmed city, church and tape against full masters in `MusicCalibration_CurrentMastersShareBackgroundTarget`.
+Tank turns retain momentum and support. `MovementContinuity_FrameRateTerrainAndInterruptions` checked obstacles and doors, `WalkingFallAndAllFours_KeepMotionAndJointDirection` jacket clearance, `MovementContinuity_RealKeysFourViews` soles and camera in replay.
+
+`StreetEncounter` predicts passes. Reviewed `LiveCity_StreetEncountersRespectSightPaceAndRelease` for hesitation and `LiveCity_AmbientTrafficSharesRoadsAndKeepsEveryBusPlatformAccessible` for drivers and boarding.
+
+One «Огонёк», same `CityBar` door. Revised UVs and furniture. `BarInterior_KeepsJukeboxAisleClear`, `WorldBuilder_KeepsTheCityBarFinishesAndLamps`, `DefaultCoastal_PlacesBarOneBlockFartherWithStableIdentity` and `DefaultMapMarkers_MirrorCanonicalLayoutPointsOfInterest` checked collision, lamps and address.
+
+`OptionsPage_MusicSwitchPersistsAndOnlyMutesTracks` checked music isolation. Matched CC0 foley to sources. `RecordedFoleyPlayModeTests` checked variants, glass, metal and pools. Added venue cues. Speech ducks music. `PerchedRavens_SecondCawIsSofterAndCancelledByWorkOrFlight` checked phrases. Wings sound on relocation. Spare city source starts inactive. `DistrictAir_FollowsTheHeroAndReversesWithoutRestarting` checked fades and resume. Rebalanced fountain and pump. `LocationListeningSamples` led to hall lamp hum, real warehouse and resized sole contact buffers. `EmptyLocationTrack_LeavesTheSceneThemePlaying` checked cemetery. Trimmed masters in `MusicCalibration_CurrentMastersShareBackgroundTarget`.
 
 Hair ridges share rotations with live contacts. Unified grip/bone import. Fixed hem anchors and Metal hand buffers. `build-player-3d-model-v2.py` checked seams, `DefaultNpcWardrobeDetail` faces, crowd, hair, clothes, wind and reuse, `HeroCorruptionAppearance` stage playback, pins, sleeves, mirror and reset.
 
-Russian vowel pulses, consonant noise, punctuation stress, joined prepositions and silent offsets. Compared bartender and motel. `RussianVocalizerTests` checked contrast, pitch, stress, reveal, fitting and singing. Package Manager logged EPIPE on shutdown.
+Revised Russian prosody and pauses at bar and motel. `RussianVocalizerTests` checked contrast, pitch, stress, reveal, fitting and singing. Package Manager logged EPIPE on shutdown.
 
-`build-city-buildings-3d-model.py` verified reveals, cornices and roof edges in existing bounds. `build-city-surface-shader.py` checked wind properties and shared surface hooks. Updated light, rain, actor and surface response, camera and UI. `GraphicsRoute` checked exposure, drying, sole transfer, the seated glass, wipe contact and moving AA on Metal. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` passed. Verified MainMenu. Cafe panes use authored alpha. DXC checked cafe and drink `GlassFragment`.
+`build-city-buildings-3d-model.py` verified reveals, cornices and roof edges in existing bounds. `build-city-surface-shader.py` checked wind properties and shared surface hooks. `GraphicsRoute` checked exposure, drying, sole transfer, the seated glass, wipe contact and moving AA on Metal. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` passed. Verified MainMenu. Cafe panes use authored alpha. DXC checked cafe and drink `GlassFragment`.
 
 Gaits by ID. `TravellingRig_HoldsMidstanceAndReleasesForRest` checked plants, `CharacterMotion_MovingCastAndHandOff` gestures/LOD, `StreetWalk_EasesToSpeedAndFreesPocketsForRunning` inertia and pockets, `PocketGait_FollowsRainAndRelaxesUnderCover` posture.
 

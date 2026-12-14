@@ -8,7 +8,7 @@ namespace BarPromenade
         private void PublishSecondaryMotionClock()
         {
             if (registry == null) return;
-            if (ragdollPoseActive || !graph.IsValid())
+            if (ragdollPoseActive || !graph.IsValid() || StreetActive && !IsClipActive)
             { SecondaryMotionBakeRuntime.SetContext(registry, null, 0d); return; }
             if (activeClipBinding != null && activeClipPlayable.IsValid() && !scopedClipLocomotion)
             {

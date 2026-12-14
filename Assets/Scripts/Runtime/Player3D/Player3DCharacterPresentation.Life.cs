@@ -73,7 +73,7 @@ namespace BarPromenade
             shoulderLift = free * (breath + .6f * shift);
             restShift = free * (shift * .85f + (Gesture == RestGesture.Shift ? gestureWeight * 2.6f : 0f));
             neckRoll = Gesture == RestGesture.Neck ? gestureWeight * 10f * Mathf.Sin(u * 6.28f) : 0f;
-            eyeLead = free * (1f - attentionWeight) * (1.5f * Mathf.Sin(phase * .73f) + pivotLag * .5f);
+            eyeLead = free * (1f - attentionWeight) * (1.5f * Mathf.Sin(phase * .73f) + pivotLag * .5f + streetWeight * dynamics.Lead);
             wristFollow = free * (Mathf.Clamp(travelPitch * .85f, -4f, 4f) +
                 locomotionBlend * Mathf.Sin(6.283185f * contactPhase - .92f) * (2.4f + 2f * runBlend));
             float land = Mathf.Clamp01(landingTime / .38f);

@@ -12,6 +12,12 @@ namespace BarPromenade
         private readonly Transform player;
         private readonly IReadOnlyList<CityPedestrianActor> actors;
         private readonly PlayerMotor motor;
+        private Vector3 streetVelocity;
+        private CityGameRoot city;
+        internal bool Fallen { get; private set; }
+        internal Vector3 ObstacleFeet { get; private set; }
+        internal float ObstacleRadius { get; private set; }
+        internal void SetTravel(Vector3 velocity) => streetVelocity = velocity;
         private readonly CharacterController heroCapsule;
         private Transform leftPalm, rightPalm;
         private readonly PlayerBalanceController balance;
@@ -73,8 +79,16 @@ namespace BarPromenade
 
             cooldown = Mathf.Max(0f, cooldown - deltaTime);
             var requested = CityPedestrianPersonalSpaceRules.ReactionFor(GameSessionState.IntoxicationLevel);
-            if (requested == CityPedestrianPersonalSpaceReaction.None && Focus.Body == null &&
-                active.Body == null && !hasEncounterMemory) return;
+            if (!player) { Reset(); return; }
+            ObstacleFeet = player.position;
+            ObstacleRadius = heroCapsule ? heroCapsule.radius : .32f;
+            Fallen = false;
+            if (city && city.IntoxicationStatus && city.IntoxicationStatus.TryGetFallenRoadHull(out var hull))
+            {
+                Fallen = true;
+                ObstacleFeet = hull.Centre - Vector3.up * hull.LocalBounds.extents.y;
+                ObstacleRadius = new Vector2(hull.LocalBounds.extents.x, hull.LocalBounds.extents.z).magnitude;
+            }
             SelectEncounter(requested, deltaTime);
 
             // Once the arms have thrust, the walker recovers on planted feet even
@@ -180,10 +194,11 @@ namespace BarPromenade
             {
                 EndScolding(ref memory[i]);
                 var body = ReadWalker(i).Body;
-                if (body != null) body.StreetPassingMargin = body.StreetShoulderTurn = 0f;
+                if (body != null) body.ResetPass();
             }
-            Focus = scoldSpeaker = default;
-            hasEncounterMemory = false;
+            Focus = scoldSpeaker = currentScolder = default;
+            streetVelocity = default;
+            Fallen = false;
             System.Array.Clear(memory, 0, memory.Length);
         }
 
@@ -293,7 +308,8 @@ namespace BarPromenade
         private bool ClearContact(Walker actor)
         {
             bool child = actor.IsChild;
-            Vector3 gap = player.position - actor.Position;
+            Vector3 gap = (Fallen ? ObstacleFeet : player.position) - actor.Position;
+            if (Fallen && !child) gap.y -= .95f;
             float distance = gap.magnitude;
             if (distance <= .0001f) return false;
             Vector3 direction = gap / distance;

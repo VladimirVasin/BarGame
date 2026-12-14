@@ -158,7 +158,7 @@ namespace BarPromenade
                 Mathf.Max(a.x, b.x), Mathf.Max(a.z, b.z));
         }
 
-        // The driving paths are used by acceptance tests, not by City traffic.
+        // CityParkingLife uses the in-lot part of these surveyed arcs. Tests include the street mouth.
         internal LastRouteCarDrivePath Manoeuvre(int bay, bool departure)
         {
             float z = BayZ(bay);

@@ -92,7 +92,7 @@ namespace BarPromenade
             float pitch = Mathf.Clamp(acceleration * .36f, -4f, 5f) * free;
             float banking = -turnIntent * Mathf.Clamp01(planarSpeed / FullWalkSpeed) * 4f * free;
             travelPitch = travelPitchFilter.Advance(pitch, deltaTime);
-            travelRoll = travelRollFilter.Advance(banking, deltaTime);
+            travelRoll = travelRollFilter.Advance(Mathf.Lerp(banking, dynamics.Bank * free, streetWeight), deltaTime);
         }
 
         private void ResetTravelWeight()

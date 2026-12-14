@@ -20,6 +20,25 @@ namespace BarPromenade
         private Func<Vector3, bool> available;
         private float spawnIn = 3f, reviewIn;
         private int nextWorker;
+        private readonly CityJanitorLeaves[] piles = new CityJanitorLeaves[6];
+        private readonly GameObject[] pileRoots = new GameObject[6];
+        private readonly double[] expiry = new double[6];
+        private int pileSlot;
+
+        private void LeavePile(CityJanitorWorker worker, double now)
+        {
+            int i = pileSlot;
+            pileSlot = (i + 1) % piles.Length;
+            if (!pileRoots[i])
+            {
+                pileRoots[i] = new GameObject("Swept leaves");
+                pileRoots[i].transform.SetParent(transform, false);
+                piles[i] = new CityJanitorLeaves(pileRoots[i].transform);
+            }
+            worker.Leaves.LeavePile(piles[i]);
+            pileRoots[i].SetActive(true);
+            expiry[i] = now + 90d;
+        }
         internal IReadOnlyList<CityJanitorWorker> Workers => workers;
 
         internal static void Create(CityGameRoot city, Func<Vector3, bool> available)
@@ -40,6 +59,9 @@ namespace BarPromenade
             if (city == null || !city.IsInitialized || city.IsDormant || city.Camera == null ||
                 GameTimeScaleRuntime.IsPaused || delta <= 0f) return;
             Vector3 hero = city.Player.GameObject.transform.position;
+            double now = GameSessionState.GameDayIndex * 1440d + GameSessionState.GameTimeOfDayMinutes;
+            for (int i = 0; i < piles.Length; i++)
+                if (pileRoots[i] && pileRoots[i].activeSelf && now >= expiry[i]) pileRoots[i].SetActive(false);
             spawnIn -= delta;
             reviewIn -= delta;
             bool review = reviewIn <= 0f || spawnIn <= 0f;
@@ -54,7 +76,10 @@ namespace BarPromenade
                 float distance = (worker.Feet - hero).sqrMagnitude;
                 if (review && (!available(worker.Feet) || (distance > ReleaseFar * ReleaseFar ||
                     worker.Age >= worker.Duration && distance > EntryNear * EntryNear) && OutsideView(worker.Feet)))
+                {
+                    if (worker.Age > 5f && available(worker.Feet)) LeavePile(worker, now);
                     worker.Leave();
+                }
                 else worker.Advance(delta, distance);
             }
             if (spawnIn > 0f) return;

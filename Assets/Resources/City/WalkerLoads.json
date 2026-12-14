@@ -1,0 +1,348 @@
+{
+  "unit": "metre",
+  "geometry": {
+    "Umbrella_SteelLight": {
+      "triangles": 24,
+      "span": [
+        0.01744,
+        0.01744,
+        0.86
+      ]
+    },
+    "Umbrella_Handgrip": {
+      "triangles": 120,
+      "span": [
+        0.03199,
+        0.1082,
+        0.2239
+      ]
+    },
+    "Umbrella_SteelDark": {
+      "triangles": 24,
+      "span": [
+        0.03294,
+        0.03294,
+        0.06
+      ]
+    },
+    "Canopy_Fabric": {
+      "triangles": 320,
+      "span": [
+        0.968,
+        0.92062,
+        0.231
+      ]
+    },
+    "Canopy_SteelDark": {
+      "triangles": 824,
+      "span": [
+        0.97631,
+        0.93047,
+        0.26784
+      ]
+    },
+    "Market_Fabric": {
+      "triangles": 28,
+      "span": [
+        0.185,
+        0.33,
+        0.3
+      ]
+    },
+    "Market_Rubber": {
+      "triangles": 168,
+      "span": [
+        0.192,
+        0.2154,
+        0.294
+      ]
+    },
+    "Market_SteelLight": {
+      "triangles": 56,
+      "span": [
+        0.042,
+        0.219,
+        0.027
+      ]
+    },
+    "Market_Handgrip": {
+      "triangles": 120,
+      "span": [
+        0.03189,
+        0.2102,
+        0.1359
+      ]
+    },
+    "Market_Trim": {
+      "triangles": 112,
+      "span": [
+        0.195,
+        0.323,
+        0.06
+      ]
+    },
+    "Case_Fabric": {
+      "triangles": 28,
+      "span": [
+        0.17,
+        0.44,
+        0.27
+      ]
+    },
+    "Case_Rubber": {
+      "triangles": 168,
+      "span": [
+        0.177,
+        0.2792,
+        0.26535
+      ]
+    },
+    "Case_SteelLight": {
+      "triangles": 112,
+      "span": [
+        0.042,
+        0.449,
+        0.265
+      ]
+    },
+    "Case_Handgrip": {
+      "triangles": 120,
+      "span": [
+        0.03189,
+        0.2102,
+        0.1359
+      ]
+    },
+    "Work_Fabric": {
+      "triangles": 56,
+      "span": [
+        0.183,
+        0.36,
+        0.218
+      ]
+    },
+    "Work_Rubber": {
+      "triangles": 168,
+      "span": [
+        0.175,
+        0.2328,
+        0.21569
+      ]
+    },
+    "Work_SteelLight": {
+      "triangles": 84,
+      "span": [
+        0.13,
+        0.219,
+        0.1255
+      ]
+    },
+    "Work_Handgrip": {
+      "triangles": 120,
+      "span": [
+        0.03189,
+        0.2102,
+        0.1359
+      ]
+    },
+    "Paper_Paper": {
+      "triangles": 28,
+      "span": [
+        0.31,
+        0.172,
+        0.27
+      ]
+    },
+    "Paper_Trim": {
+      "triangles": 56,
+      "span": [
+        0.3,
+        0.18585,
+        0.27306
+      ]
+    },
+    "Crate_Timber": {
+      "triangles": 244,
+      "span": [
+        0.445,
+        0.243,
+        0.1779
+      ]
+    },
+    "Crate_SteelDark": {
+      "triangles": 112,
+      "span": [
+        0.454,
+        0.215,
+        0.17
+      ]
+    },
+    "Crate_Glass": {
+      "triangles": 896,
+      "span": [
+        0.336,
+        0.155,
+        0.292
+      ]
+    },
+    "Board_Timber": {
+      "triangles": 28,
+      "span": [
+        0.125,
+        1.28,
+        0.042
+      ]
+    },
+    "Board_SteelDark": {
+      "triangles": 48,
+      "span": [
+        0.01744,
+        1.03744,
+        0.005
+      ]
+    },
+    "CycleWheel_Rubber": {
+      "triangles": 384,
+      "span": [
+        0.04399,
+        0.57287,
+        0.57483
+      ]
+    },
+    "CycleWheel_SteelLight": {
+      "triangles": 152,
+      "span": [
+        0.062,
+        0.532,
+        0.532
+      ]
+    },
+    "CartWheel_Rubber": {
+      "triangles": 384,
+      "span": [
+        0.05199,
+        0.2783,
+        0.28062
+      ]
+    },
+    "CartWheel_SteelLight": {
+      "triangles": 152,
+      "span": [
+        0.062,
+        0.23,
+        0.23
+      ]
+    },
+    "Cart_Steel": {
+      "triangles": 192,
+      "span": [
+        0.42381,
+        0.55357,
+        0.93953
+      ]
+    },
+    "Cart_Handgrip": {
+      "triangles": 24,
+      "span": [
+        0.356,
+        0.031,
+        0.031
+      ]
+    },
+    "Cart_SteelDark": {
+      "triangles": 24,
+      "span": [
+        0.464,
+        0.03488,
+        0.03488
+      ]
+    },
+    "Cart_Fabric": {
+      "triangles": 28,
+      "span": [
+        0.361,
+        0.316,
+        0.54
+      ]
+    },
+    "Cart_Trim": {
+      "triangles": 84,
+      "span": [
+        0.383,
+        0.347,
+        0.523
+      ]
+    },
+    "Cycle_Steel": {
+      "triangles": 240,
+      "span": [
+        0.11487,
+        0.82271,
+        0.53456
+      ]
+    },
+    "Cycle_SteelDark": {
+      "triangles": 196,
+      "span": [
+        0.24185,
+        1.09399,
+        0.45926
+      ]
+    },
+    "Cycle_SteelLight": {
+      "triangles": 376,
+      "span": [
+        0.4,
+        1.54301,
+        0.69136
+      ]
+    },
+    "Cycle_Handgrip": {
+      "triangles": 48,
+      "span": [
+        0.416,
+        0.0318,
+        0.0318
+      ]
+    },
+    "Cycle_Rubber": {
+      "triangles": 84,
+      "span": [
+        0.317,
+        0.257,
+        0.6295
+      ]
+    }
+  },
+  "response": {
+    "Rubber": [
+      0.1242,
+      0.0
+    ],
+    "Handgrip": [
+      0.2863,
+      0.0
+    ],
+    "Steel": [
+      0.264,
+      0.04
+    ],
+    "SteelLight": [
+      0.4625,
+      0.73
+    ],
+    "SteelDark": [
+      0.3,
+      0.04
+    ],
+    "Timber": [
+      0.3351,
+      0.0
+    ]
+  },
+  "wheel_radii": [
+    0.288,
+    0.141
+  ],
+  "mesh_sha256": "a8d9b687afbb587e3de90f5814d60014226ff110a66fbefcf8c77c282b0373d8"
+}

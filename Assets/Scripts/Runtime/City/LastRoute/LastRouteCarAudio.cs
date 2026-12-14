@@ -1359,7 +1359,7 @@ namespace BarPromenade
             return LoopClips[index];
         }
 
-        private static AudioClip GetCueClip(LastRouteCarCueKind kind)
+        internal static AudioClip GetCueClip(LastRouteCarCueKind kind)
         {
             int index = (int)kind;
             if (CueClips[index] == null)
