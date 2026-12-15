@@ -242,6 +242,8 @@ namespace BarPromenade
         public Vector3 WorldPoint(int index) => points[index];
         public Vector3 RestWorldPoint(int index) => targets[index];
         public Mesh SourceMesh(int index) => bindings[index].Source;
+        internal int SourceBoneIndex(SkinnedMeshRenderer renderer, Transform bone) =>
+            gaitRig?.SourceBoneIndex(renderer, bone) ?? -1;
         public Mesh DeformedMesh(int index) => surfaces == null ? null : surfaces[index].Mesh;
         internal uint SurfaceGeometryVersion(int index) => surfaces == null ? 0u : surfaces[index].GeometryVersion;
         internal long NativeSnapshotCaptureCount => nativeSnapshot?.CaptureCount ?? 0;

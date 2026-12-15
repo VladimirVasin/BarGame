@@ -110,6 +110,8 @@ namespace BarPromenade
             Mesh source = renderer.sharedMesh;
             if (source == null || !source.isReadable) return false;
             int index = Array.IndexOf(renderer.bones, forearm);
+            if (index < 0 && !skinOnly && renderer.GetComponentInParent<PlayerJacketCloth>() is { } jacket)
+                index = jacket.SourceBoneIndex(renderer, forearm);
             if (index < 0) return false;
             Matrix4x4 inBindMesh = source.bindposes[index].inverse;
             Vector3 elbow = inBindMesh.MultiplyPoint3x4(Vector3.zero);

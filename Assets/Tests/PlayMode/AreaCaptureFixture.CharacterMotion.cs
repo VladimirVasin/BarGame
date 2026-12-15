@@ -10,7 +10,7 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class AreaCaptureFixture
     {
-        [UnityTest, Explicit("Compare travelling poses, free gestures and contact ownership on the production rigs.")]
+        [UnityTest, Category("HeroGait"), Explicit("Compare travelling poses, free gestures and contact ownership on the production rigs.")]
         public IEnumerator CharacterMotion_MovingCastAndHandOff()
         {
             var stage = new GameObject("Character motion stage");
@@ -64,6 +64,7 @@ namespace BarPromenade.Tests.PlayMode
                         Is.EqualTo(population.Single(a => a.CharacterId == id).Gait));
                 }
                 yield return null;
+                Assert.That(AudioListener.volume, Is.Zero);
                 Frame("rest");
                 hero.SetMotion(new PlayerMotionSample(Vector3.forward * 2.6f, 2.6f, 0f));
                 for (int i = 0; i < 54; ++i)
@@ -83,31 +84,73 @@ namespace BarPromenade.Tests.PlayMode
                 hero.SetMotion(PlayerMotionSample.Stationary);
                 for (int i = 0; i < 30; ++i) yield return null;
                 var hand = hero.Registry.Anchors.RightGrip;
+                var grips = hero.Registry.GetComponent<NpcHandPose>();
+                Assert.That(hero.Registry.TryGetPart(Player3DAnatomicalPart.RightUpperArm, out var upper), Is.True);
+                Assert.That(hero.Registry.TryGetPart(Player3DAnatomicalPart.RightForearm, out var lower), Is.True);
+                Assert.That(hero.Registry.TryGetPart(Player3DAnatomicalPart.RightHand, out var wrist), Is.True);
                 float restHeight = hand.position.y;
+                float maxBend = 0f, maxFold = 0f;
                 int observed = 0;
-                for (int i = 0; i < 1100 && observed != 255; ++i)
+                int all = (1 << System.Enum.GetValues(typeof(RestGesture)).Length) - 1;
+                for (int i = 0; i < 4000 && observed != all; ++i)
                 {
                     hero.SettleLatePresentationPose(.09f);
-                    if (hero.RestGestureWeight < .99f) continue;
                     RestGesture gesture = hero.CurrentRestGesture;
                     int flag = 1 << (int)gesture;
                     if ((observed & flag) != 0) continue;
+                    if (gesture is RestGesture.Chin or RestGesture.RubNose or RestGesture.ScratchNape)
+                    {
+                        if (hero.RestGestureWeight <= .001f) continue;
+                        int frame = 0;
+                        bool touched = false;
+                        while (hero.RestGestureWeight > .001f && frame < 120)
+                        {
+                            yield return null;
+                            hero.ReapplyLatePresentationPose();
+                            Vector3 forearm = wrist.Bone.position - lower.Bone.position;
+                            maxBend = Mathf.Max(maxBend, Vector3.Angle(forearm, grips.AnatomicalFingerDirection(false)));
+                            maxFold = Mathf.Max(maxFold, Vector3.Angle(lower.Bone.position - upper.Bone.position, forearm));
+                            if (hero.RestGestureWeight > .99f && !touched)
+                            {
+                                touched = true;
+                                Assert.That(hand.position.y - restHeight, Is.GreaterThan(.14f), gesture.ToString());
+                                Frame(gesture.ToString(), true);
+                            }
+                            Vector3 centre = hero.Registry.Anchors.Head.position - Vector3.up * .12f;
+                            var offset = new Vector3(.95f, .075f, gesture == RestGesture.ScratchNape ? -.72f : .34f);
+                            camera.transform.SetPositionAndRotation(centre + offset, Quaternion.LookRotation(-offset));
+                            CaptureCurrentCamera(camera, "CharacterMotion", $"{gesture}-{frame++:D3}", 448, 352);
+                        }
+                        Assert.That(touched, Is.True, gesture.ToString());
+                        observed |= flag;
+                        continue;
+                    }
+                    if (hero.RestGestureWeight < .99f) continue;
                     // Skinning can reuse a mesh for every Camera.Render in one
                     // frame. Advance the actual rig and inspect the hand as well.
                     yield return null;
                     hero.ReapplyLatePresentationPose();
                     Assert.That(hero.CurrentRestGesture, Is.EqualTo(gesture));
                     Frame(gesture.ToString(), true);
+                    if (gesture is RestGesture.LookBackLeft or RestGesture.LookBackRight)
+                    {
+                        Assert.That(hero.TryGetSightline(out var gaze), Is.True);
+                        float sign = gesture == RestGesture.LookBackLeft ? -1f : 1f;
+                        Assert.That(gaze.direction.x * sign, Is.GreaterThan(.55f), gesture.ToString());
+                    }
+                    Assert.That(hero.PocketWeight, Is.Zero);
                     if (gesture == RestGesture.Cuff || gesture == RestGesture.Hands ||
-                        gesture == RestGesture.Collar || gesture == RestGesture.Chin)
+                        gesture == RestGesture.Collar)
                         Assert.That(hand.position.y - restHeight, Is.GreaterThan(.14f), gesture.ToString());
                     observed |= flag;
                 }
-                Assert.That(observed, Is.EqualTo(255));
+                Assert.That(observed, Is.EqualTo(all));
+                Debug.Log($"Rest contacts: wrist {maxBend:F1} degrees, elbow {maxFold:F1} degrees.");
+                Assert.That(maxBend, Is.LessThan(40f), "Wrist must follow the forearm through entry and withdrawal");
+                Assert.That(maxFold, Is.LessThan(155f), "Forearm must not fold into the upper arm");
                 hero.SetInteractionHandoffLocked(true);
                 hero.SettleLatePresentationPose(.1f);
                 Assert.That(hero.RestGestureWeight, Is.Zero);
-                var grips = hero.Registry.GetComponent<NpcHandPose>();
                 Assert.That(grips.RightGripWeight, Is.LessThanOrEqualTo(.001f));
                 hero.SetInteractionHandoffLocked(false);
                 foreach (var actor in actors)

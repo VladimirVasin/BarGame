@@ -981,11 +981,11 @@ namespace BarPromenade.Tests.PlayMode
                     centreDirection.sqrMagnitude > .0004f ? centreDirection : Vector3.back);
                 Physics.SyncTransforms();
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.LeftShift));
-                for (int frame = 0; frame < 72; frame++) yield return null;
+                for (int frame = 0; frame < 108; frame++) yield return null;
                 Assert.That(root.Hero.Firearm.AimRequested || root.Player.Motor.MovementBasisActive, Is.False);
-                Assert.That(root.Player.Motor.RequestedPlanarVelocity.magnitude, Is.EqualTo(4.2f).Within(.01f),
+                Assert.That(root.Player.Motor.RequestedPlanarVelocity.magnitude, Is.EqualTo(PlayerLocomotionModel.Run).Within(.01f),
                     "Releasing aim must restore ordinary Shift running.");
-                Assert.That(root.Player.Motor.PlanarVelocity.magnitude, Is.EqualTo(4.2f).Within(.08f),
+                Assert.That(root.Player.Motor.PlanarVelocity.magnitude, Is.EqualTo(PlayerLocomotionModel.Run).Within(.08f),
                     "The released aim sprint must attain the ordinary running cap.");
                 Assert.That(visual.RunBlend, Is.GreaterThan(.95f),
                     "The ordinary run animation must return after aim releases its sprint restriction.");

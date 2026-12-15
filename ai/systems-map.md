@@ -169,11 +169,11 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City soundscape | District air crossfades. One local pool, occlusion and weather. | `CityAmbiencePlayer`, `CitySoundscapeDirector`, `CityWeatherSoundscape` | Current |
 | Home alarm clock | Prepared05:00/legacy05:59→06:00; final7 impossible readouts; actual time stays. | `HomeAlarmClock{Plan,Builder,Synthesis}`, `HomeAlarmClock` | Current |
 | Road, park and ground navigation | Masks follow physical bounds; exclusions retain corner overlap, safe eastern street margins stay open. | `RoadWalkableArea`, `CityGroundTraversalPlan{,ner}`, `CityRoadGroundBoundaryPlanner` | Current |
-| Player motor | Inertial tank gait, phase and contacts. Aim, snow and air. | `PlayerMotor`, `PlayerPoseMatcher`, `PlayerBodyDynamics` | Current |
+| Player motor | Inertial tank gait, sprint launch, pace stops, foot contacts. Aim, snow and air. | `PlayerMotor`, `PlayerPoseMatcher`, `PlayerBodyDynamics` | Current |
 | Third-person chase camera | Orbit/RMB;.5m right/1.9m back/aim1.4;physical body follows;collision/dolly/fixed-modal. | `PlayerCameraFollow`, `IntoxicationDollyZoomModel` | Current |
 | Home camera | Entry/sofa/kitchen zones + bathroom/balcony; pan/hold and contextual ownership. | `HomeFixedCameraController`, `FixedCameraFocus` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
-| Modular 3D hero presentation | Sculpted face, seven forms, cold/fatigue, rain hunch, plants, idle gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
+| Modular 3D hero presentation | Sculpted face, seven forms, cold/fatigue, rain hunch, plants, delayed pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
 | Hero wardrobe | Atomic slot replacement and body coverage; one authored outfit. Gap: extra outfits, UI and persistence. | `PlayerWardrobe`, `Player3DBathingAppearance` | Partial |
 | Hero hair | Nine guides reuse rotations across growth stages. Live wind/falls, pause and mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
 | Hero jacket cloth | Rigged folds, pocket bulge and hand access. Editor authoring only for physics. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |

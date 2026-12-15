@@ -239,7 +239,7 @@ ModelImporter:
       takeName: RIG_Player|BrakeL
       internalID: 5344137460645671081
       firstFrame: 0
-      lastFrame: 21
+      lastFrame: 37
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -268,7 +268,7 @@ ModelImporter:
       takeName: RIG_Player|BrakeR
       internalID: -8807093483014328564
       firstFrame: 0
-      lastFrame: 21
+      lastFrame: 37
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -384,7 +384,7 @@ ModelImporter:
       takeName: RIG_Player|CheckL
       internalID: -609373663262689446
       firstFrame: 0
-      lastFrame: 17
+      lastFrame: 16
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -413,7 +413,7 @@ ModelImporter:
       takeName: RIG_Player|CheckR
       internalID: -1992271622557402690
       firstFrame: 0
-      lastFrame: 17
+      lastFrame: 16
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -500,7 +500,7 @@ ModelImporter:
       takeName: RIG_Player|DigIn
       internalID: 7231305637230071637
       firstFrame: 0
-      lastFrame: 22
+      lastFrame: 18
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -529,7 +529,7 @@ ModelImporter:
       takeName: RIG_Player|DriveL
       internalID: -621069328694677353
       firstFrame: 0
-      lastFrame: 13
+      lastFrame: 19
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -558,7 +558,7 @@ ModelImporter:
       takeName: RIG_Player|DriveR
       internalID: -4490129549704339369
       firstFrame: 0
-      lastFrame: 13
+      lastFrame: 19
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -587,7 +587,7 @@ ModelImporter:
       takeName: RIG_Player|Ease
       internalID: -104805531813288331
       firstFrame: 0
-      lastFrame: 16
+      lastFrame: 22
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -616,7 +616,7 @@ ModelImporter:
       takeName: RIG_Player|GatherL
       internalID: -5610741235300243048
       firstFrame: 0
-      lastFrame: 15
+      lastFrame: 21
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -645,7 +645,7 @@ ModelImporter:
       takeName: RIG_Player|GatherR
       internalID: 5122775918729981719
       firstFrame: 0
-      lastFrame: 15
+      lastFrame: 21
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -993,7 +993,7 @@ ModelImporter:
       takeName: RIG_Player|RunningLoop
       internalID: -6873305018363192524
       firstFrame: 0
-      lastFrame: 17
+      lastFrame: 13
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -1022,7 +1022,7 @@ ModelImporter:
       takeName: RIG_Player|SettleL
       internalID: 4325909718943435935
       firstFrame: 0
-      lastFrame: 15
+      lastFrame: 13
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -1051,7 +1051,7 @@ ModelImporter:
       takeName: RIG_Player|SettleR
       internalID: 8694426954430551015
       firstFrame: 0
-      lastFrame: 15
+      lastFrame: 13
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -1138,7 +1138,7 @@ ModelImporter:
       takeName: RIG_Player|Surge
       internalID: 7680743810884974649
       firstFrame: 0
-      lastFrame: 15
+      lastFrame: 21
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

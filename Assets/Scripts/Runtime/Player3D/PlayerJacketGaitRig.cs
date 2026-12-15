@@ -69,6 +69,16 @@ namespace BarPromenade
             }
         }
 
+        // Followers replace transforms in place. The mesh bind poses still
+        // use the slots of the original anatomical bones.
+        internal int SourceBoneIndex(SkinnedMeshRenderer renderer, Transform bone)
+        {
+            for (int i = 0; i < bindings.Length; ++i)
+                if (bindings[i].Renderer == renderer && saved[i] != null)
+                    return System.Array.IndexOf(saved[i], bone);
+            return -1;
+        }
+
         // The hem below 0.965 m shares the pelvis skin with the trousers.
         // Expand depth about the *front* panel, keeping the pocket opening
         // still. This clearance is geometric and survives a motionless

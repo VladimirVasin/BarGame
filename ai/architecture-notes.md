@@ -4884,7 +4884,7 @@
   `4.8 m` wide, ten R`7.5 m` hairpins widened to `6.4 m`. Rise `26.1 m` (3x),
   sampled grade ≤`8%`. Climb ends at `595 m`; final level `25 m` = `20 m` terrace
   + `5 m` entry into the irregular `42 x 27 m` plateau. Walk `1.66 m/s` takes
-  ~`374 s`, run `4.2 m/s` ~`148 s`. The raised pad once buried hairpin `8`
+  ~`374 s`, run `6.2 m/s` ~`100 s`. The raised pad once buried hairpin `8`
   under `1.5 m` of snow; `MountainRoadValidator` keeps it `4 m` outside each
   climbing ribbon edge. Only `UpperApproach` may touch the road.
   `MountainRoadRoutePlan` owns the ordered samples, all ten typed hairpin
@@ -5929,7 +5929,7 @@
   needs forward travel. Camera-relative keyboard travel remains opt-in in code.
   Preserve aim, target, guided motion, snow, falls, stamina and intoxication.
   The controller owns displacement. With gameplay follow, jerk-limited
-  walk/run/back reach 1.66/4.2/1.4 m/s. Angular velocity carries over releases
+  walk/run/back reach 1.66/6.2/1.4 m/s. Angular velocity carries over releases
   and reversals. Guided steps ease into the dock. Four predictions through
   .9 s feed contact, passing and pose choice. A teleport clears all history.
   `StreetMotion` supplies bone-only Generic actions on Hero V2. Match phase,

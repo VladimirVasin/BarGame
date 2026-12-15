@@ -90,6 +90,16 @@ namespace BarPromenade
             previousTravelSpeed = forwardTravelSpeed;
             float free = (1f - coldBodyWeight) * (1f - Mathf.Clamp01(balancePose.Weight));
             float pitch = Mathf.Clamp(acceleration * .36f, -4f, 5f) * free;
+            if (StreetActive && streetMotor && !streetMotor.InteractionPoseMoveActive)
+            {
+                // Pressing Shift mid-stride has no standing push-off clip.
+                // Feed the real drive into the ribs as soon as the boot loads.
+                float drive = freeTravelIntent == FreeTravelIntent.Sprint
+                    ? Mathf.Clamp01(acceleration / PlayerLocomotionModel.SprintAcceleration) * Mathf.InverseLerp(4f, 2f, forwardTravelSpeed)
+                    : 0f;
+                float check = Mathf.Clamp01(-acceleration / 6f) * Mathf.InverseLerp(1.8f, 4f, forwardTravelSpeed);
+                pitch += streetWeight * free * (6f * drive - 2f * check);
+            }
             float banking = -turnIntent * Mathf.Clamp01(planarSpeed / FullWalkSpeed) * 4f * free;
             travelPitch = travelPitchFilter.Advance(pitch, deltaTime);
             travelRoll = travelRollFilter.Advance(Mathf.Lerp(banking, dynamics.Bank * free, streetWeight), deltaTime);

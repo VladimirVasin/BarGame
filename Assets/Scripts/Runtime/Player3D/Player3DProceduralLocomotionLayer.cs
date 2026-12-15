@@ -38,7 +38,8 @@ namespace BarPromenade
             float gaitElbowFlexDegrees = 0f,
             float gaitHeadLiftDegrees = 0f, float turnLagDegrees = 0f, float templeWeight = 0f,
             float browWeight = 0f, float shoulderBrace = 0f, float glareSide = 0f,
-            float shoulderLift = 0f, float wristFollow = 0f, float neckRoll = 0f, float eyeLead = 0f)
+            float shoulderLift = 0f, float wristFollow = 0f, float neckRoll = 0f, float eyeLead = 0f,
+            float restYaw = 0f)
         {
             Enabled = enabled;
             MouthReachWeight = Mathf.Clamp01(mouthReachWeight);
@@ -76,6 +77,7 @@ namespace BarPromenade
             WristFollow = wristFollow;
             NeckRoll = neckRoll;
             EyeLead = eyeLead;
+            RestYaw = restYaw;
         }
 
         /// <summary>A hand reaching for a wall, if any.</summary>
@@ -119,6 +121,7 @@ namespace BarPromenade
         public float WristFollow { get; }
         public float NeckRoll { get; }
         public float EyeLead { get; }
+        public float RestYaw { get; }
 
         /// <summary>
         /// Each arm's swing in the ACTOR's frame, degrees: out to the
@@ -1124,6 +1127,61 @@ namespace BarPromenade
             TurnPalm(arm, anatomy, alongArm, anatomy.ResolveHandRotation(normal, distal), weight);
         }
 
+        internal void PlaceRestHeadHand(RestGesture gesture, float time, float amount)
+        {
+            Arm arm = arms[1];
+            float weight = amount * ikBlend;
+            if (!baseCaptured || !head || !mouth || !handAnatomy || !arm.IsComplete || weight < .001f) return;
+            var anatomy = handAnatomy.GetAnatomicalFrame(false);
+            Vector3 up = head.TransformDirection(headLocalUp);
+            Vector3 right = head.TransformDirection(headLocalRight);
+            Vector3 forward = Vector3.Cross(right, up);
+            Vector3 front = PlanarForward();
+            Vector3 outside = Vector3.Cross(Vector3.up, front);
+            float brush = Mathf.Sin(18f * time) * weight;
+            bool behind = gesture == RestGesture.ScratchNape;
+            Vector3 palm, inward, fingers;
+            if (behind)
+            {
+                // Reach behind the ear from above, with the elbow out in
+                // front of the shoulder. The wrist must clear the collar.
+                palm = head.position + .088f * right + (.13f + .012f * brush) * up - .048f * forward;
+                inward = forward - .75f * right;
+                fingers = -right - .45f * forward - .48f * up;
+            }
+            else if (gesture == RestGesture.RubNose)
+            {
+                // The bent index brushes the bridge. The palm stays below it.
+                palm = mouth.position + .042f * right + .026f * forward - (.022f - .009f * brush) * up;
+                inward = -forward - .5f * right;
+                fingers = up - .62f * right - .18f * forward;
+            }
+            else
+            {
+                // The socket projects beyond the jaw. Bring the curled pads
+                // under the lip while the heel of the palm stays below it.
+                palm = mouth.position + (.035f + .006f * brush) * right + .003f * forward - .065f * up;
+                inward = -forward - .65f * right + .38f * up;
+                fingers = up - .92f * right - .28f * forward;
+            }
+
+            // Move the wrist through free space. Interpolating two independent
+            // bone rotations would pull the forearm through the coat on entry.
+            Quaternion contact = anatomy.ResolveHandRotation(inward, fingers);
+            Vector3 wrist = anatomy.ResolveHandPosition(palm, contact);
+            Vector3 arc = behind ? .285f * outside + .18f * front : .075f * outside + .268f * front;
+            Vector3 target = Vector3.Lerp(arm.Hand.position, wrist, weight) + arc * Mathf.Sin(Mathf.PI * weight);
+            Vector3 pole = arm.Upper.position + (behind
+                ? .37f * outside + .22f * front + .075f * Vector3.up
+                : .04f * outside + .24f * front - .36f * Vector3.up);
+            LimbTwoBoneIk.Solve(arm.Upper, arm.Forearm, arm.Hand, target, Quaternion.identity,
+                Vector3.Lerp(arm.Forearm.position, pole, weight), 1f, 1f, false);
+            AlignHingeRoll(arm.Upper, arm.Forearm, arm.Hand, arm.ElbowBack(), weight);
+            Vector3 along = (arm.Hand.position - arm.Forearm.position).normalized;
+            Vector3 distal = Vector3.RotateTowards(along, fingers.normalized, 28f * Mathf.Deg2Rad, 0f);
+            TurnPalm(arm, anatomy, along, anatomy.ResolveHandRotation(inward, distal), weight);
+        }
+
         internal void ApplyPocketPosture(float amount, float rain)
         {
             float weight = amount * ikBlend;
@@ -1515,9 +1573,16 @@ namespace BarPromenade
                 arms[0].Hand.rotation = follow * arms[0].Hand.rotation;
                 arms[1].Hand.rotation = Quaternion.Inverse(follow) * arms[1].Hand.rotation;
             }
+            if (chest && input.RestYaw != 0f)
+                chest.rotation = Quaternion.AngleAxis(input.RestYaw * ikBlend, Vector3.up) * chest.rotation;
             if (head && (input.NeckRoll != 0f || input.EyeLead != 0f))
+            {
+                float neckShare = neck && input.RestYaw != 0f ? .38f * input.EyeLead : 0f;
+                if (neckShare != 0f)
+                    neck.rotation = Quaternion.AngleAxis(neckShare * ikBlend, Vector3.up) * neck.rotation;
                 head.rotation = Quaternion.AngleAxis(input.NeckRoll * ikBlend, forward) *
-                    Quaternion.AngleAxis(input.EyeLead * ikBlend, Vector3.up) * head.rotation;
+                    Quaternion.AngleAxis((input.EyeLead - neckShare) * ikBlend, Vector3.up) * head.rotation;
+            }
             float shield = input.BrowWeight * (1f - input.TempleWeight) * ikBlend;
             if (shield > 0f && head != null)
             {
@@ -1879,10 +1944,18 @@ namespace BarPromenade
                     leg.TargetBoneY,
                     footPosition.z);
                 Vector3 planted = stride.Offset(index);
-                if (planted.sqrMagnitude > .0000001f && samples[index].HasSurface)
+                if (samples[index].HasSurface)
                 {
-                    target += planted;
-                    weight = ikBlend;
+                    // The last fraction of a horizontal correction can outlive
+                    // toe-off. Fade the vertical solve with pressure on the
+                    // sole, independently of that residual horizontal offset.
+                    if (stride.Street)
+                        weight = Mathf.Lerp(weight, ikBlend, stride.Load(index));
+                    if (planted.sqrMagnitude > .0000001f)
+                    {
+                        target += planted;
+                        if (!stride.Street) weight = ikBlend;
+                    }
                 }
                 float gaitYaw = samples[index].HasSurface ? stride.Yaw(index) : 0f;
                 if (stepping)

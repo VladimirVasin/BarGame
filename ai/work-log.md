@@ -5,7 +5,9 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-15
 
-`CityArchShelter` checked F9, hush, grip, radio and chain exit. Dropped rigid flap. `BuiltSleeper_TorsoAndHipsRestOnVisibleCardboard`, `Midnight_KeepsApartmentClockAndBalconyUntilReentry`. Mac `toolchain.py`, staged AudioVhs `validate.py`, Metal link passed. MCP read scenes. Pipeline Play muted and restored volume. Profile Analyzer and Memory Profiler read captures. Verified `review-frames.py` cleanup.
+`HeroGait` pockets, gaze, arms. Face preview. `HeroSprint` faster run, longer launch, softer stop, toe load, breath recovery. `CheckWatch_FromPocketsWorksStoppedAndWalking` cuffs.
+
+`CityArchShelter` checked F9, hush, grip, radio and chain exit. Dropped rigid flap. `BuiltSleeper_TorsoAndHipsRestOnVisibleCardboard`, `Midnight_KeepsApartmentClockAndBalconyUntilReentry`. Mac `toolchain.py`, staged AudioVhs `validate.py`, Metal link OK. MCP read scenes. Play mute/restore. Profile Analyzer and Memory Profiler read captures. `review-frames.py` cleanup OK.
 
 `CityLocationIntegrity` found a blocked seat and wheelchair path. Grounded props, dock, tyres and bases. Centred pit, cleared grass and bottle collision. Gates follow pavement. `LocationIntegrityTests`, `LiveCity_GpuOcclusionKeepsCornerRevealsAndStreamedRidgeVisible` frames.
 
@@ -13,17 +15,17 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 East bank matches Home. `build-city-residential-bank-3d-model.py` checked TMP backing. `build-default-npc-woman-3d-model.py` seated ponytail. `LiveCity_ResidentialBankCourtsAndHouseholds` checked soles, tool grip/tip, arms, paths and views.
 
-`build-city-quay-3d-model.py` verified fronts. `CityRiverEmbankments` checked routes, lamps, water, landing audio and wet views. Bridge steps drive sounds. Dark stairs needed lamps on lower treads.
+`build-city-quay-3d-model.py` verified fronts. `CityRiverEmbankments` checked routes, lamps, water, landing audio and wet views. Bridge steps drive sounds. Lit lower treads.
 
-Industrial fronts, tools, pipes and case line share shift time. Hood lamps light hands. `LiveCity_IndustrialBankFollowsWorkplacesAndClock` checked crews, pipes, cold rooms, loads, day and wet night. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` checked walks/boarding. `build-city-industrial-3d-model.py` checked solids and recessed tread plates.
+Fronts, tools, pipes and case line share shifts. Hood lamps light hands. `LiveCity_IndustrialBankFollowsWorkplacesAndClock` checked crews, pipes, cold rooms, loads, day and wet night. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` checked walks/boarding. `build-city-industrial-3d-model.py` checked solids and insets.
 
 Ridge foot/map/routes share survey. West works and café join stairs above tunnel and river. `LiveCity_BothTransferStairsCarryPedestriansBetweenBuses` checked walks, map heights, benches and live/remote riders. Free rider slots. Day/night and edges after `CitySectorBaker.Bake`. `CityMapArtReferenceExport.ExportBakedCity` gave court links. ImageGen limited to paving and kerbs.
 
-Ridge passages share survey, map, routes, weather and Home. Fittings, drains and visits reuse surfaces and grips. Both palms rest on rail caps. Timed creaks spare loop voices. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py` and `CitySectorBaker.Bake` verified geometry and publication. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` checked arrivals, round trips, handoffs, palms, clock views and rain. Camera waits for gallery release. ImageGen limited to stairs and wings.
+Ridge passages share survey, map, routes, weather and Home. Fittings, drains and visits reuse surfaces and grips. Palms on rail caps. Timed creaks spare loop voices. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py`, `CitySectorBaker.Bake` verified geometry/bake. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` checked arrivals, returns, handoffs, palms, clock and rain. Camera waits for gallery release. ImageGen only on stairs and wings.
 
 Timed errands, balcony work and deliveries. Carriers share grips and yield. Wheels scatter water/leaves past walkers. Wet seats and leaves persist.
 
-Blender checked street packs. `CityStreetDayLife` checked errands, workshop, balcony and cargo. Roof checks exclude coarse bounds. `CityStreetLoadContacts` verified umbrella/plank grip in game after nested rendering showed stale arms.
+Blender checked packs. `CityStreetDayLife` checked errands, shop, balcony and loads. Roof excludes coarse bounds. `CityStreetLoadContacts` verified umbrella/plank grips live after stale nested renders.
 
 ## 2026-12-13
 

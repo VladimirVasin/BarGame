@@ -33,12 +33,27 @@ namespace BarPromenade.Tests.PlayMode
             return new KeyboardState(Key.W, Key.LeftShift, Key.D);
         }
 
-        [UnityTest, Timeout(240000)]
+        // Retain the tap, straight walk and plant measurement window. The
+        // terrain matrix separately covers reversals and rapid changes of mind.
+        private static KeyboardState PaceKeys(float t)
+        {
+            if (t < 3.55f) return StreetKeys(t);
+            if (t < 5.4f) return new KeyboardState(Key.W, Key.LeftShift);
+            if (t < 7f) return default;
+            if (t < 10.95f)
+                return t >= 8f && t < 8.4f ? new KeyboardState(Key.W, Key.D) : new KeyboardState(Key.W);
+            if (t < 12.35f) return new KeyboardState(Key.W, Key.LeftShift);
+            if (t < 13.35f) return new KeyboardState(Key.W);
+            return default;
+        }
+
+        [UnityTest, Timeout(240000), Category("HeroGait"), Category("HeroSprint")]
         public IEnumerator MovementContinuity_RealKeysFourViews()
         {
             // When exporting, compare with the retained independent motor and
             // original clip bank at the same final presentation boundary.
-            if (!string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("BARGAME_MOTION_TAKE")))
+            var requested = System.Environment.GetEnvironmentVariable("BARGAME_MOTION_TAKE");
+            if (!string.IsNullOrEmpty(requested) && requested != "current")
             {
                 yield return ReplayMotion(true);
                 yield return TearDown();
@@ -67,7 +82,11 @@ namespace BarPromenade.Tests.PlayMode
             string take = legacy ? "legacy" : System.Environment.GetEnvironmentVariable("BARGAME_MOTION_TAKE");
             bool record = !string.IsNullOrEmpty(take) && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
             string path = Path.Combine("Captures", "HeroContinuity", legacy ? "legacy" : "after");
-            if (record) Directory.CreateDirectory(path);
+            if (record)
+            {
+                Assert.That(AudioListener.volume, Is.Zero);
+                Directory.CreateDirectory(path);
+            }
             const int w = 384, h = 256;
             var rt = record ? new RenderTexture(w, h, 24) : null;
             var strip = record ? new Texture2D(w*2,h*2,TextureFormat.RGB24,false) : null;
@@ -82,9 +101,11 @@ namespace BarPromenade.Tests.PlayMode
                 GameInput.ReadMovement();
                 player.Motor.enabled = true;
                 for (int i=0; i<6; i++) yield return null;
-                OnDemandRendering.renderFrameInterval = 32;
+                // Skinning must see each rendered pose during an exported take.
+                OnDemandRendering.renderFrameInterval = record ? 1 : 32;
                 using var data = record ? new StreamWriter(Path.Combine(path,"frames.csv")) : null;
                 float maxSpeed=0f, maxYawJump=0f, previousYaw=0f;
+                float launchLean = 0f, brakeLean = 0f, shiftLean = 0f;
                 float slip = 0f, penetration = 0f;
                 int slipFrame = 0, soleSamples = 0;
                 int ankleFrame = 0, hipFrame = 0, rollFrame = 0;
@@ -112,7 +133,7 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 for (int n=0; n<14*60; ++n)
                 {
-                    InputSystem.QueueStateEvent(keyboard, StreetKeys(n/60f));
+                    InputSystem.QueueStateEvent(keyboard, PaceKeys(n/60f));
                     yield return null;
                     if (failure != null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
                     frame = n;
@@ -128,6 +149,31 @@ namespace BarPromenade.Tests.PlayMode
                     previousYaw=yaw;
                     previous=playerObject.transform.rotation;
                     float speed=player.Motor.PlanarVelocity.magnitude;
+                    if (!legacy)
+                    {
+                        string action = presentation.StreetAction;
+                        Vector3 trunk = anchors.Head.position - anchors.Pelvis.position;
+                        float lean = Mathf.Atan2(Vector3.Dot(trunk, playerObject.transform.forward), trunk.y) * Mathf.Rad2Deg;
+                        if (i >= 213 && i < 240) launchLean = Mathf.Max(launchLean, lean);
+                        if (i >= 324 && i < 420) brakeLean = Mathf.Min(brakeLean, lean);
+                        if (i >= 657 && i < 686) shiftLean = Mathf.Max(shiftLean, lean);
+                        if (i == 79) Assert.That(action, Does.StartWith("Gather"));
+                        if (i == 96) Assert.That(speed, Is.InRange(.98f, 1.44f));
+                        if (i == 120) Assert.That(speed, Is.EqualTo(1.66f).Within(.04f));
+                        if (i == 181 || i == 811) Assert.That(action, Does.StartWith("Settle"));
+                        if (i == 225 || i == 255) Assert.That(action, Does.StartWith("Drive"));
+                        if (i == 267) Assert.That(speed, Is.InRange(3.3f, 3.6f));
+                        if (i == 293) Assert.That(speed, Is.InRange(5.1f, 5.4f));
+                        if (i == 320 || i == 738) Assert.That(speed, Is.EqualTo(6.2f).Within(.05f));
+                        if (i == 336 || i == 408) Assert.That(action, Does.StartWith("Brake"));
+                        if (i == 408) Assert.That(speed, Is.LessThan(.01f), "Settle without drifting");
+                        if (i == 419) Assert.That(action, Does.StartWith("Rest"));
+                        if (i < 600 || i >= 686) Assert.That(presentation.PocketWeight, Is.Zero, $"frame {i}");
+                        if (i == 624) Assert.That(presentation.PocketWeight, Is.InRange(.25f, .75f));
+                        if (i == 654) Assert.That(presentation.PocketWeight, Is.EqualTo(1f));
+                        if (i == 669) Assert.That(action, Is.EqualTo("Surge"));
+                        if (i == 753) Assert.That(action, Is.EqualTo("Ease"));
+                    }
                     float dy = Mathf.Abs(anchors.Pelvis.position.y - hipY);
                     if (dy>hipJump) { hipJump=dy; hipFrame=i; }
                     hipY = anchors.Pelvis.position.y;
@@ -230,6 +276,10 @@ namespace BarPromenade.Tests.PlayMode
 #endif
                 Assert.That(maxSpeed, Is.GreaterThan(3f));
                 if (legacy) yield break;
+                Debug.Log($"Sprint lean from vertical: launch {launchLean:F1}, braking {brakeLean:F1}, moving start {shiftLean:F1}");
+                Assert.That(launchLean, Is.GreaterThan(18f));
+                Assert.That(brakeLean, Is.InRange(-12f, -5f), "Moderate counter-lean at a full stop");
+                Assert.That(shiftLean, Is.GreaterThan(10f));
                 Assert.That(soleSamples, Is.GreaterThan(3));
                 Assert.That(maxYawJump, Is.LessThan(28f), "Yaw speed must carry across key edges");
                 Assert.That(slip, Is.LessThanOrEqualTo(.015f), $"support slip, frame {slipFrame}");
@@ -277,6 +327,118 @@ namespace BarPromenade.Tests.PlayMode
             }
             Assert.That(count,Is.Positive,foot.name);
             return centre/count;
+        }
+
+        [UnityTest, Timeout(120000), Category("HeroSprint")]
+        public IEnumerator RunBreath_RequiresFiveContinuousSecondsOfRunning()
+        {
+            var input = new InputTestFixture();
+            bool focus = GameInput.MovementFocused;
+            var camera = cameraObject.GetComponent<Camera>();
+            cameraObject.AddComponent<PlayerCameraFollow>().Initialize(camera, playerObject.transform, false);
+            groundObject.transform.localScale = new Vector3(12f, .2f, 160f);
+            Physics.SyncTransforms();
+            input.Setup();
+            try
+            {
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                GameInput.HandleApplicationFocus(true);
+                GameInput.ReadMovement();
+                player.Motor.enabled = true;
+                var audio = RetroAudioService.EnsureInstalled();
+                int initial = audio.GetLastVariant(RetroSfxId.RunBreath);
+                for (int i = 0; i < 6; ++i) yield return null;
+                foreach (bool sustained in new[] { false, true })
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.LeftShift));
+                    int running = 0;
+                    for (int i = 0; i < 380 && running < (sustained ? 321 : 292); ++i)
+                    {
+                        yield return null;
+                        if (player.Motor.PlanarVelocity.magnitude > PlayerLocomotionModel.Walk) ++running;
+                        if (running < 300)
+                        {
+                            Assert.That(player.Motor.SustainedRun, Is.False);
+                            Assert.That(presentation.RecoveryBreath, Is.Zero);
+                        }
+                    }
+                    Assert.That(running, Is.EqualTo(sustained ? 321 : 292));
+                    Assert.That(player.Motor.SustainedRun, Is.EqualTo(sustained));
+                    Assert.That(presentation.RecoveryBreath > 0f, Is.EqualTo(sustained));
+                    Assert.That(audio.GetLastVariant(RetroSfxId.RunBreath), Is.EqualTo(initial));
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    yield return null;
+                    Assert.That(player.Motor.SustainedRun, Is.False);
+                    Assert.That(audio.GetLastVariant(RetroSfxId.RunBreath) != initial, Is.EqualTo(sustained));
+                    if (!sustained)
+                    {
+                        for (int i = 0; i < 78; ++i) yield return null;
+                        Assert.That(presentation.RecoveryBreath, Is.Zero);
+                        continue;
+                    }
+
+                    bool record = System.Environment.GetEnvironmentVariable("BARGAME_MOTION_TAKE") == "current" &&
+                        SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null;
+                    var probe = playerObject.AddComponent<PlayerRecoveryPresentationProbe>();
+                    if (record)
+                    {
+                        Assert.That(AudioListener.volume, Is.Zero);
+                        var light = cameraObject.AddComponent<Light>();
+                        light.type = LightType.Directional;
+                        light.intensity = 1.65f;
+                        camera.clearFlags = CameraClearFlags.SolidColor;
+                        camera.backgroundColor = new Color(.32f, .37f, .41f);
+                    }
+                    float low = float.PositiveInfinity, high = float.NegativeInfinity;
+                    int frame = 0;
+                    // The graph resets the bones in Update. Read the same final
+                    // spine pose the camera receives after the procedural layer.
+                    void ReadBreath()
+                    {
+                        if (record && frame % 2 == 0) CaptureBreath(camera, frame / 2);
+                        if (frame < 90 || frame >= 180) return;
+                        var trunk = registry.Anchors.Head.position - registry.Anchors.Pelvis.position;
+                        float reach = Vector3.Dot(trunk, playerObject.transform.forward);
+                        low = Mathf.Min(low, reach);
+                        high = Mathf.Max(high, reach);
+                    }
+                    for (; frame < 432; ++frame)
+                    {
+                        probe.Sample = ReadBreath;
+                        yield return null;
+                        if (frame == 90) Assert.That(presentation.RecoveryBreath, Is.GreaterThan(.85f));
+                        if (frame == 230) Assert.That(presentation.RecoveryBreath, Is.InRange(.4f, .7f));
+                        if (frame >= 90) Assert.That(player.Motor.PlanarVelocity.magnitude, Is.LessThan(.01f));
+                    }
+                    Debug.Log($"Sprint recovery trunk travel {(high - low) * 1000f:F1} mm");
+                    Assert.That(high - low, Is.GreaterThan(.023f), "Visible breaths after coming to rest");
+                    Assert.That(presentation.RecoveryBreath, Is.Zero);
+                }
+            }
+            finally
+            {
+                input.TearDown();
+                GameInput.HandleApplicationFocus(focus);
+            }
+        }
+
+        private void CaptureBreath(Camera camera, int frame)
+        {
+            var original = new Pose(camera.transform.position, camera.transform.rotation);
+            float fov = camera.fieldOfView;
+            try
+            {
+                var centre = playerObject.transform.position + Vector3.up * 1.22f;
+                var offset = new Vector3(1.8f, .035f, 1.23f);
+                camera.transform.SetPositionAndRotation(centre + offset, Quaternion.LookRotation(-offset));
+                camera.fieldOfView = 38f;
+                AreaCaptureFixture.CaptureCurrentCamera(camera, "SprintBreath", $"breath-{frame:D3}", 416, 320);
+            }
+            finally
+            {
+                camera.fieldOfView = fov;
+                camera.transform.SetPositionAndRotation(original.position, original.rotation);
+            }
         }
 
         // Replay at real InputSystem boundaries. The last pass injects a
@@ -361,7 +523,7 @@ namespace BarPromenade.Tests.PlayMode
                     PlayerJacketGaitRig.Simulate = true;
 #endif
                     Assert.That(acts.Count,Is.GreaterThan(6));
-                    Assert.That(worst, Is.InRange(3.7f,4.35f));
+                    Assert.That(worst, Is.InRange(5.1f, PlayerLocomotionModel.Run + .15f));
                     if(reference<0f) reference=travel;
                     Assert.That(travel, Is.EqualTo(reference).Within(.22f));
                     ResetLane(true);

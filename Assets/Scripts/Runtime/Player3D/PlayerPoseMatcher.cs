@@ -10,7 +10,7 @@ namespace BarPromenade
     {
         private readonly PlayerLocomotionDatabase bank;
         private PlayerGaitPhase clock;
-        private float time, lockTime, lastSpeed, lastRate, peak, still, lastTarget, entryAngle;
+        private float time, lockTime, lastSpeed, lastRate, still, lastTarget, entryAngle;
         private bool wasPushed;
         private float phaseCorrection;
         internal Track Current { get; private set; }
@@ -26,11 +26,11 @@ namespace BarPromenade
             Current=null;
             clock=default;
             phaseCorrection=0f;
-            lastSpeed=lastRate=peak=lastTarget=lockTime=still=time=entryAngle=0f;
+            lastSpeed=lastRate=lastTarget=lockTime=still=time=entryAngle=0f;
             wasPushed=displaced;
         }
 
-        internal bool Advance(PlayerMotor motor,float dt,float forward,float speed,float run,float cadence)
+        internal bool Advance(PlayerMotor motor,float dt,float forward,float speed,float run,float cadence,bool sprint)
         {
             var future=motor.Prediction;
             float rate=motor.GaitYawRate;
@@ -45,6 +45,15 @@ namespace BarPromenade
             lockTime-=dt;
             bool playing=Current!=null && time<.9999f;
             bool pivot=rotation>18f || Mathf.Abs(rate)>35f;
+            // Sample achieved pace across the release edge. Keep that take
+            // until interrupted, even as the capsule rolls to a complete stop.
+            float entrySpeed=Mathf.Max(lastSpeed,speed);
+            bool accelerating=sprint && wanted>2.5f && !motor.InteractionPoseMoveActive;
+            // Adjacent keyboard frames still count as pressing W + Shift
+            // together, but adding Shift mid-stride must never replay Drive.
+            bool gathering=Current?.family==Family.Start && Current.speed>1f && time<.11f;
+            bool launch=accelerating && (lastTarget<.03f || gathering) && lastSpeed<.06f && future.Obstacle>.7f;
+            bool starting=Current?.family==Family.Start || Current?.family==Family.Launch;
             Family family;
             float pace=speed;
             if (wasPushed && speed<.4f) family=Family.Recover;
@@ -56,17 +65,23 @@ namespace BarPromenade
             else if (playing && (Current.family==Family.Stop || Current.family==Family.HardStop ||
                 Current.family==Family.Recover) && braking && !changeOfMind) family=Current.family;
             else if (stopping && Current?.family==Family.Rest && !moving) family=Family.Rest;
-            else if (stopping && peak<.4f && Current?.family==Family.Start) { family=Family.Start; pace=.62f; }
-            else if (stopping) { family=peak>3.6f && future.Obstacle<1.4f ? Family.HardStop : Family.Stop; pace=peak; }
-            else if (playing && Current.family==Family.Start && (moving || Current.speed<1f)) family=Family.Start;
+            else if (stopping && entrySpeed<.4f && starting) { family=Family.Start; pace=.62f; }
+            else if (stopping)
+            {
+                family=entrySpeed>3.6f && future.Obstacle<1.4f ? Family.HardStop : Family.Stop;
+                pace=entrySpeed;
+            }
+            else if (launch) family=Family.Launch;
+            else if (playing && Current.family==Family.Launch && accelerating) family=Family.Launch;
+            else if (playing && Current.family==Family.Start && !accelerating && (moving || Current.speed<1f)) family=Family.Start;
             else if (speed<.035f && !moving) family=Family.Rest;
             else if (moving && (Current==null || Current.family==Family.Rest ||
                 (changeOfMind && lastSpeed<.45f))) { family=Family.Start; pace=wanted; }
             else if (speed<.045f && !moving && !pivot) family=Family.Rest;
-            else if (playing && Current.family==Family.Surge && wanted>2.5f && speed<3.9f) family=Family.Surge;
+            else if (playing && Current.family==Family.Surge && accelerating && speed<PlayerLocomotionModel.Run*.94f) family=Family.Surge;
             else if (playing && Current.family==Family.Ease && wanted<2.5f && speed>1.8f) family=Family.Ease;
-            else if (wanted>2.5f && speed<3.84f && Current?.family!=Family.Run &&
-                (lastTarget<2.5f || speed>1.82f)) family=Family.Surge;
+            else if (accelerating && speed<PlayerLocomotionModel.Run*.91f && Current?.family!=Family.Run &&
+                (lastTarget<2.5f || starting)) family=Family.Surge;
             else if (wanted<2.5f && speed>2.48f && lastSpeed>speed) family=Family.Ease;
             else if (speed>3.05f || run>.69f) family=Family.Run;
             else if (pivot && speed>.62f) family=Family.Arc;
@@ -81,19 +96,17 @@ namespace BarPromenade
                 pace = speed;
             }
             wasPushed=false;
-            if (moving && lastTarget<.03f) peak=0f;
-            if (family==Family.Rest) { still+=dt; peak=0f; }
-            else { still=0f; peak=Mathf.Max(speed,peak); }
+            still=family==Family.Rest ? still+dt : 0f;
             bool newFamily=Current==null || family!=Current.family;
             bool adjust=!newFamily && (family==Family.Travel && (pace*Current.speed<0f ||
                 Mathf.Abs(pace-Current.speed)>.54f) || family==Family.Arc && (Current.yaw*yaw<0f ||
                 Mathf.Abs(yaw-Current.yaw)>36f) || family==Family.Rest && still>3.6f ||
-                family==Family.Start && braking && Current.speed>1f && peak<.4f ||
+                family==Family.Start && braking && Current.speed>1f && entrySpeed<.4f ||
                 Turning && (yaw*entryAngle<0f && rotation>18f || !playing && pivot ||
                     rotation>Mathf.Abs(Current.yaw)+38f && time>.45f));
             bool changed=false;
             if (Current==null || ((newFamily || adjust) && (changeOfMind || lockTime<=0f ||
-                family==Family.Reverse || family==Family.Stop || family==Family.HardStop)))
+                family==Family.Launch || family==Family.Reverse || family==Family.Stop || family==Family.HardStop)))
             {
                 float angle=family==Family.Recover ? (lastRate<0f ? -12f : 12f) : yaw;
                 var track=Select(family,pace,angle,future);
@@ -108,7 +121,7 @@ namespace BarPromenade
                     lockTime=track.loop ? .145f : .09f;
                     if (family==Family.Rest) still=0f;
                     time=track.loop && family!=Family.Rest ? (pace<0f ? Mathf.Repeat(Phase+.5f,1f) : Phase) : 0f;
-                    if (!track.loop && !resting)
+                    if (!track.loop && !resting && family!=Family.Launch && family!=Family.Stop)
                     {
                         // Match into the compatible half step of the take.
                         float best=float.PositiveInfinity;
@@ -149,6 +162,10 @@ namespace BarPromenade
                         Mathf.Abs(Current.yaw)>=75 ? 1f : .5f) :
                         Current.family==Family.Surge || Current.family==Family.Ease ? 1f : .5f;
                     float travel=(time-before)*cycles;
+                    // The second braking step is shorter and slower. Plant the
+                    // feet and cue their sounds at the authored contacts.
+                    if (Current.family==Family.Stop && Current.speed>3f)
+                        travel=Mathf.Repeat(Current.PhaseAt(time)-Current.PhaseAt(before),1f);
                     float offset=Mathf.Clamp(phaseCorrection,-travel*.42f,travel*.42f);
                     phaseCorrection-=offset;
                     clock.Align(Phase+travel+offset);
@@ -162,14 +179,16 @@ namespace BarPromenade
             Track best=null;
             float cost=float.PositiveInfinity;
             int support=Phase<.5f ? 0 : 1;
-            if (Current?.family==Family.Rest && family==Family.Start)
+            bool fromRest=family==Family.Launch || (Current?.family==Family.Rest && family==Family.Start);
+            if (fromRest || family==Family.Stop)
                 support=Phase<.25f || Phase>=.75f ? 0 : 1;
-            float desired=Mathf.Min(4.2f,(forecast.Near.magnitude+forecast.Step.magnitude+
+            float desired=Mathf.Min(PlayerLocomotionModel.Run,(forecast.Near.magnitude+forecast.Step.magnitude+
                 forecast.Next.magnitude+forecast.Far.magnitude)/1.95f);
             foreach(var track in bank.tracks)
             {
                 if(track.family!=family) continue;
-                if (family==Family.Start && Current?.family==Family.Rest && track.foot!=support) continue;
+                if ((fromRest || family==Family.Stop) && track.foot!=support) continue;
+                if (family==Family.Stop && (speed>=3.05f)!=(track.speed>3f)) continue;
                 float price=Mathf.Abs(track.speed-speed)*2.6f+Mathf.Abs(track.yaw-angle)*.041f;
                 if (track.foot>=0 && track.foot!=support && !IsTurn(family)) price+=.75f;
                 if (family==Family.Rest)

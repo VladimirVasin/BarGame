@@ -1843,6 +1843,14 @@ namespace BarPromenade
         /// </summary>
         private void ApplyAttentionPose(float deltaTime)
         {
+            ApplyHeadAttention(deltaTime);
+            // Follow the final gaze, including on zero-time pose reapplication.
+            if (restHeadContact && !risePose.Active && !IsClipActive && !interactionHandoffLocked)
+                layer.PlaceRestHeadHand(Gesture, gestureTime, gestureWeight);
+        }
+
+        private void ApplyHeadAttention(float deltaTime)
+        {
             RestoreAttentionPoseBase();
             bool headFree = registry != null &&
                             headBone != null &&
@@ -2359,12 +2367,21 @@ namespace BarPromenade
             float tired = Mathf.InverseLerp(35f, PlayerNeedsRules.MaximumLevel, GameSessionState.FatigueLevel);
             float motionFreedom = rest * freeArms * (1f - coldBodyWeight) * (1f - Mathf.Clamp01(ache + migraine));
             AdvanceLifeMotion(deltaTime, motionFreedom, tired, decay);
+            restHeadContact = false;
             if (!balancePose.WallReach.Active && !StreetHangover.Present)
                 PlaceRestHands(ref leftReach, ref rightReach);
             float impact = freeBody * landingPulse;
-            crouch += .115f * impact;
-            modelPitch += 5f * impact;
-            torsoPitch += 8f * impact + motionFreedom * (gradePitch + 3.3f * recoveryBreath);
+            crouch += .115f * impact + restDip;
+            modelPitch += 5f * impact + restPitch;
+            float winded = motionFreedom * recoveryBreath * Mathf.InverseLerp(2.7f, .25f, planarSpeed);
+            float breathBend = winded * (12f - 7f * inhale);
+            torsoPitch += 8f * impact + motionFreedom * gradePitch + restBend + breathBend;
+            crouch += winded * (.021f - .011f * inhale);
+            // Keep the relaxed arms hanging as the ribs fold forward.
+            leftArmForward += .8f * breathBend;
+            rightArmForward += .8f * breathBend;
+            leftArmOutward += 4f * winded;
+            rightArmOutward += 4f * winded;
             float pendulum = Mathf.Cos(contactPhase * (2f * Mathf.PI)) * locomotionBlend *
                 (tired * 3f + decay * 5f) * freeArms;
             leftArmForward += pendulum + 9f * impact * freeArms;
@@ -2392,7 +2409,7 @@ namespace BarPromenade
                     footPlantRight,
                     runBlend,
                     hasAuthoredRunClip,
-                    forwardGaitDominant,
+                    forwardGaitDominant || restFootTurn != 0f,
                     balancePose.WallReach,
                     // The hiccup snaps the chest BACK: a negative forward
                     // pitch on top of the hip strategy's own. The bout
@@ -2406,20 +2423,20 @@ namespace BarPromenade
                     rightReach,
                     gait.LeftFootOffsetLocal * modelWeight + leftCatch,
                     gait.RightFootOffsetLocal * modelWeight + rightCatch,
-                    gait.LeftFootYawDegrees * modelWeight,
+                    gait.LeftFootYawDegrees * modelWeight + restFootTurn,
                     gait.RightFootYawDegrees * modelWeight,
                     gait.LeftFootLift * modelWeight + SwingLift(0f),
                     gait.RightFootLift * modelWeight + SwingLift(.5f),
                     handToMouth,
                     gaitElbowFlexDegrees: 13f * transitionArms,
-                    gaitHeadLiftDegrees: streetWeight * dynamics.HeadPitch + .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
+                    gaitHeadLiftDegrees: restNod + 4f * winded + streetWeight * dynamics.HeadPitch + .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
                         rest * (1.6f * tired + 1.2f * decay + .75f * exhaling) -
                         13f * migraine - 8f * brace -
                         14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
                     turnLagDegrees: blackout.TurnLag * 14f + pivotLag * motionFreedom, templeWeight: handAtTemple, browWeight: browWeight,
                     shoulderBrace: Mathf.Max(.2f * ache, Mathf.Max(brace, .54f * migraine)),
                     glareSide: HangoverGlareSide, shoulderLift: shoulderLift, wristFollow: wristFollow,
-                    neckRoll: neckRoll, eyeLead: eyeLead),
+                    neckRoll: neckRoll, eyeLead: eyeLead, restYaw: restYaw),
                 deltaTime);
             // Follow the final planted pelvis, including the drop on a stair.
             ApplyPocketWalk(deltaTime, freeArms, leftReach.Active || rightReach.Active, decayPose);
@@ -3328,7 +3345,7 @@ namespace BarPromenade
                 expression == PlayerFacialExpression.Neutral;
             // Watchful moves the painted pupils. Start the glance before the neck
             // has accumulated enough weight to carry the full head turn.
-            bool glance = freeFace && attentionFocus.HasValue && attentionWeight < .56f;
+            bool glance = freeFace && (glanceLead || attentionFocus.HasValue && attentionWeight < .56f);
             if (glance) expression = PlayerFacialExpression.Watchful;
             visibleFacialExpression = expression;
             // The soiled twin rides every atlas face the same way; the
@@ -3338,7 +3355,7 @@ namespace BarPromenade
             if (HasSpeechFace && ApplySpeechFacePose()) return;
             faceDeformation?.Apply(expression);
             if (freeFace && !glance)
-                faceDeformation?.ApplyBreathing(recoveryBreath * (.6f + .4f * Mathf.Sin(statusSwayPhase * 2.73f)),
+                faceDeformation?.ApplyBreathing(recoveryBreath * (.24f + .76f * inhale),
                     Mathf.Clamp01(Mathf.Abs(eyeLead) * .23f));
             if (faceAtlasPresenter.Apply(expression, IsMouthSoiledVisible, corruptionAppearance?.FaceTexture))
             {

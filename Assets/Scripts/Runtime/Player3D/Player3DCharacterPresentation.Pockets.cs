@@ -6,13 +6,16 @@ namespace BarPromenade
     {
         private FreeTravelIntent freeTravelIntent;
         private float pocketTime, leftPocketFill, rightPocketFill;
-        private float rainExposure, pocketRain, pocketReturnDelay;
+        private const float PocketWalkDelay = 3f;
+        private float rainExposure, pocketRain, walkingSeconds;
+        private bool pocketsSettled;
         internal float PocketFill(bool left) => left ? leftPocketFill : rightPocketFill;
         internal float PocketWeight => Mathf.SmoothStep(0f, 1f, pocketTime);
 
         private void ResetPocketWalk()
         {
-            pocketTime = leftPocketFill = rightPocketFill = pocketRain = pocketReturnDelay = 0f;
+            pocketTime = leftPocketFill = rightPocketFill = pocketRain = walkingSeconds = 0f;
+            pocketsSettled = false;
         }
 
         private void ApplyPocketWalk(float dt, float armFreedom, bool reaching, float decayPose)
@@ -33,8 +36,8 @@ namespace BarPromenade
             }
 
             bool sprint = freeTravelIntent == FreeTravelIntent.Sprint;
-            bool moving = freeTravelIntent == FreeTravelIntent.Walk &&
-                Mathf.Abs(forwardTravelSpeed) > .24f && runBlend < .09f && intoxicationAmount < .35f;
+            bool walking = freeTravelIntent == FreeTravelIntent.Walk &&
+                forwardTravelSpeed > .0001f && runBlend < .09f && intoxicationAmount < .35f;
             if (dt > 0f)
             {
                 // Draw up against the rain faster than we relax under cover.
@@ -42,13 +45,18 @@ namespace BarPromenade
                 pocketRain = Mathf.Lerp(pocketRain, rainExposure, 1f - Mathf.Exp(-rate * dt));
                 // Keep resting hands tucked at a stop or on a turn. Start to
                 // withdraw before an idle action actually takes the wrists.
-                bool needsHands = Gesture == RestGesture.Cuff || Gesture == RestGesture.Hands ||
-                    Gesture == RestGesture.Collar || Gesture == RestGesture.Chin || Gesture == RestGesture.Fingers;
-                bool preparing = needsHands && restSeconds + .58f >= RestGestureDelay;
-                pocketReturnDelay = StreetActive && (sprint || runBlend > .11f) ? .45f : Mathf.Max(0f, pocketReturnDelay - dt);
-                bool hold = !sprint && !preparing && pocketReturnDelay <= 0f && (moving || pocketTime > .54f);
+                bool preparing = RestGestureDelay > 0f && NeedsRestHands(Gesture) && restSeconds + .58f >= RestGestureDelay;
+                if (sprint || preparing || runBlend > .11f || intoxicationAmount >= .35f)
+                    pocketsSettled = false;
+                // Only the part of a long frame *after* three seconds counts
+                // towards insertion. A blocked walk cannot bank this time.
+                float remaining = PocketWalkDelay - walkingSeconds;
+                walkingSeconds = walking && !preparing ? Mathf.Min(PocketWalkDelay, walkingSeconds + dt) : 0f;
+                bool hold = pocketsSettled || walkingSeconds >= PocketWalkDelay;
+                float step = hold && !pocketsSettled ? Mathf.Max(0f, dt - remaining) : dt;
                 pocketTime = Mathf.MoveTowards(pocketTime, hold ? 1f : 0f,
-                    dt / (hold ? .82f : sprint ? (StreetActive ? .36f : .27f) : .55f));
+                    step / (hold ? .82f : sprint ? (StreetActive ? .36f : .27f) : .55f));
+                if (pocketTime >= 1f) pocketsSettled = true;
             }
             leftPocketFill = rightPocketFill = 0f;
             if (pocketTime <= 0f) return;

@@ -17,7 +17,7 @@ namespace BarPromenade
 #if UNITY_EDITOR
             using var cost = new PlayerGaitCost(false);
 #endif
-            float sprint = motor ? Mathf.InverseLerp(2.1f, 4.2f, motor.PlanarVelocity.magnitude) : 0f;
+            float sprint = motor ? Mathf.InverseLerp(2.1f, PlayerLocomotionModel.Run, motor.PlanarVelocity.magnitude) : 0f;
             float lead = motor && manualOrbit <= 0f
                 ? Mathf.Clamp(motor.GaitYawRate * .033f, -4f, 4f) : 0f;
             Yaw = Mathf.Lerp(Yaw, lead, 1f - Mathf.Exp(-dt * 7f));

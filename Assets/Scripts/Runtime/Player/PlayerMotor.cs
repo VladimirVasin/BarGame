@@ -37,7 +37,9 @@ namespace BarPromenade
         private float verticalSpeed;
         private float speedMultiplier = 1f;
         private float footstepDistance;
-        private float runningSeconds;
+        private const double RunBreathDelay = 5d;
+        private double runningSeconds;
+        internal bool SustainedRun => runningSeconds >= RunBreathDelay;
         // The balance model's contribution: a root velocity carried
         // through the same constraint and controller as the player's own
         // motion, but never folded into next frame's momentum, so a wall
@@ -951,13 +953,14 @@ namespace BarPromenade
                 runningSeconds = 0f;
                 return;
             }
-            const float sustainedRun = 4f;
-            if (HangoverRunRequested && runBlend >= .5f)
+            // Count uninterrupted forward sprinting above walking speed.
+            // A held key against a wall or coasting on release earns no time.
+            if (HangoverRunRequested && runBlend > 0f)
             {
-                runningSeconds = Mathf.Min(sustainedRun, runningSeconds + deltaTime);
+                runningSeconds = System.Math.Min(RunBreathDelay, runningSeconds + deltaTime);
                 return;
             }
-            if (runningSeconds >= sustainedRun && presentation is Player3DCharacterPresentation body &&
+            if (SustainedRun && presentation is Player3DCharacterPresentation body &&
                 body.Registry && body.ColdBodyWeight <= 0f && !body.IsClipActive)
                 RetroAudio.PlayAt(RetroSfxId.RunBreath, body.Registry.Anchors.Mouth.position);
             runningSeconds = 0f;
@@ -1112,7 +1115,7 @@ namespace BarPromenade
             }
 
             float walkCap = (newGait ? PlayerLocomotionModel.Walk : MoveSpeed) * speedMultiplier;
-            float runCap = RunSpeed * speedMultiplier;
+            float runCap = (newGait ? PlayerLocomotionModel.Run : RunSpeed) * speedMultiplier;
             if (runCap <= walkCap + Mathf.Epsilon)
             {
                 return 0f;

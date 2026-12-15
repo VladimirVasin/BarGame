@@ -6,6 +6,9 @@ namespace BarPromenade
     // are bounded by the corridor being entered, independent of the camera.
     internal struct PlayerTrajectoryPredictor
     {
+        // Cover the full stopping envelope used by the speed clamp below.
+        internal const float BrakeFactor = 8.8f;
+        internal const float ProbeDistance = PlayerLocomotionModel.Run * PlayerLocomotionModel.Run / BrakeFactor + .1f;
         internal Vector3 Near, Step, Next, Far;
         internal float Obstacle, Lift, Yaw, TargetSpeed;
         private float untilProbe;
@@ -25,7 +28,7 @@ namespace BarPromenade
                 Lift=0f;
                 if (TargetSpeed>.01f || velocity.sqrMagnitude>.04f)
                 {
-                    if (Physics.SphereCast(origin+Vector3.up*.84f,.255f,heading,out var hit,2.15f,
+                    if (Physics.SphereCast(origin+Vector3.up*.84f,.255f,heading,out var hit,ProbeDistance,
                         Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
                         !hit.transform.IsChildOf(root) && hit.normal.y<.55f)
                         Obstacle=Mathf.Max(0f,hit.distance-.065f);
@@ -124,7 +127,7 @@ namespace BarPromenade
                 heldTurn = Mathf.Clamp(heldTurn + keys.x * dt, -1.65f, 1.65f);
             }
             float amplitude=steering ? inputHeading.magnitude : keys.y;
-            float top=sprint ? Mathf.Lerp(PlayerLocomotionModel.Walk,RunSpeed,GameSessionState.Hangover.SprintFraction) :
+            float top=sprint ? Mathf.Lerp(PlayerLocomotionModel.Walk,PlayerLocomotionModel.Run,GameSessionState.Hangover.SprintFraction) :
                 PlayerLocomotionModel.Walk;
             float goal=amplitude*SnowSpeed(amplitude<0f ? BackwardMoveSpeed : top,amplitude<0f)*
                 speedMultiplier*ownedMoveScale;
@@ -137,10 +140,10 @@ namespace BarPromenade
             float turnIntent = steering ? error : Mathf.Sign(keys.x) *
                 Mathf.Min(180f, Mathf.Abs(heldTurn) * 120f + Mathf.Abs(keys.x) * 32f);
             trajectory.Predict(transform,momentumVelocity,target,turnIntent,dt);
-            if (trajectory.Obstacle<2.1f && target.sqrMagnitude>.01f)
+            if (trajectory.Obstacle<PlayerTrajectoryPredictor.ProbeDistance && target.sqrMagnitude>.01f)
             {
                 // Leave the final approach to the capsule. It can still slide along walls.
-                float safe=Mathf.Sqrt(8.8f*trajectory.Obstacle);
+                float safe=Mathf.Sqrt(PlayerTrajectoryPredictor.BrakeFactor*trajectory.Obstacle);
                 target=Vector3.ClampMagnitude(target,Mathf.Max(.2f,safe));
             }
             return target;
@@ -153,12 +156,13 @@ namespace BarPromenade
 #endif
             bool reversing=Vector3.Dot(current,desired)<0f;
             float before=current.magnitude;
-            float next=speedModel.Step(before,reversing ? 0f : desired.magnitude,dt);
+            float next=speedModel.Step(before,reversing ? 0f : desired.magnitude,dt,
+                !steering && Vector3.Dot(desired,transform.forward)<0f);
             if(next<.00005f) return Vector3.zero;
             Vector3 direction=before>.0001f ? current/before : desired.normalized;
             if(!reversing && desired.sqrMagnitude>.001f)
             {
-                float maxYaw=Mathf.Lerp(215f,117f,Mathf.InverseLerp(1.6f,4.2f,before));
+                float maxYaw=Mathf.Lerp(215f,117f,Mathf.InverseLerp(1.6f,PlayerLocomotionModel.Run,before));
                 direction=Vector3.RotateTowards(direction,desired.normalized,maxYaw*Mathf.Deg2Rad*dt,0f);
             }
             return direction*next;

@@ -61,6 +61,7 @@ namespace BarPromenade
         {
             matcher?.Clear();
             inertia?.Clear();
+            ResetLifeMotion();
             streetWeight = 0f;
             dynamics = default;
             streetPushed = streetChange = false;
@@ -106,7 +107,7 @@ namespace BarPromenade
                 streetPushed = false;
             }
             streetChange = matcher.Advance(streetMotor, dt, forwardTravelSpeed, planarSpeed,
-                runBlend, balancePose.Gait.CadenceMultiplier);
+                runBlend, balancePose.Gait.CadenceMultiplier, freeTravelIntent == FreeTravelIntent.Sprint);
             if (streetChange)
             {
                 if (streetMixer.GetInput(1).IsValid()) graph.Disconnect(streetMixer, 1);

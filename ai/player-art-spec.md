@@ -373,11 +373,15 @@ This opt-in applies only during the interaction handoff without an active clip.
   and half speed. Preserve inertia, bone velocity and credible weight transfer
   through interruptions. Static poses alone cannot pass.
   `StreetMotion` matches the actual stride and predicted path. Steady walk
-  1.66 m/s and run 4.2 m/s. Ease angular velocity. Release downward correction
+  1.66 m/s and run 6.2 m/s. Ease angular velocity. Release downward correction
   in flight. Keep the loaded sole within 15 mm and penetration within 5 mm on
   flat ground. Preserve support through turns. Contacts cue steps.
-  Wrists track the pelvis, filling hip pockets and lifting flaps in turn.
-  Rain deepens the hunch. Sprint, props and gestures free hands.
+  After 3 s of continuous forward walking, tuck hands in turn, lifting flaps.
+  Rain deepens the hunch. Sprint, props and gestures free hands. Launch leans
+  forward over one knee. Brake in two steps with a slight backward lean.
+  Shoulders settle after feet stop. After 5 s of running,
+  breathing deepens. Ribs, shoulders and jaw settle over 7 s after release.
+  Idle hands follow the final head pose with forearm pronation and limited wrist bend.
 
 - `player_motion_authoring.py` fits ordinary boot paths and phases the lower
   spine, ribs and head through locomotion. The

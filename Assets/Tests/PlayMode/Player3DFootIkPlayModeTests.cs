@@ -239,6 +239,79 @@ namespace BarPromenade.Tests.PlayMode
                 "The support knee should extend as the hero passes over the boot.");
         }
 
+        [UnityTest]
+        public IEnumerator CheckWatch_FromPocketsWorksStoppedAndWalking()
+        {
+            var input = new InputTestFixture();
+            bool focused = GameInput.MovementFocused;
+            input.Setup();
+            try
+            {
+                var keyboard = InputSystem.AddDevice<Keyboard>();
+                GameInput.HandleApplicationFocus(true);
+                GameInput.ReadMovement();
+                groundObject.transform.localScale = new Vector3(12f, .2f, 48f);
+                Physics.SyncTransforms();
+                var camera = cameraObject.GetComponent<Camera>();
+                var follow = cameraObject.AddComponent<PlayerCameraFollow>();
+                follow.Initialize(camera, playerObject.transform, false);
+                var watch = playerObject.GetComponent<PlayerWatchController>();
+                var capture = playerObject.AddComponent<WatchLateCapture>();
+                player.Motor.enabled = true;
+                for (int i = 0; i < 6; ++i) yield return null;
+
+                foreach (bool walking in new[] { false, true })
+                {
+                    Time.captureDeltaTime = PinnedFrameSeconds;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                    for (int i = 0; i < 260 && presentation.PocketWeight < 1f; ++i) yield return null;
+                    if (!walking)
+                    {
+                        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                        for (int i = 0; i < 40; ++i) yield return null;
+                    }
+                    Assert.That(player.Motor.PlanarVelocity.magnitude > .1f, Is.EqualTo(walking));
+                    Assert.That(presentation.PocketFill(true), Is.EqualTo(1f));
+                    Assert.That(presentation.PocketFill(false), Is.EqualTo(1f));
+                    // The watch uses unscaled time, independent of the pinned gait clock.
+                    Time.captureDeltaTime = 0f;
+                    InputSystem.QueueStateEvent(keyboard, walking
+                        ? new KeyboardState(Key.W, Key.H) : new KeyboardState(Key.H));
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    Assert.That(player.Motor.InputEnabled, Is.False, "One H press should take both hands.");
+                    Assert.That(presentation.PocketWeight, Is.Zero);
+                    double deadline = Time.unscaledTimeAsDouble + PlayerWatchController.TransitionSeconds + 1d;
+                    while (!watch.IsOpen && Time.unscaledTimeAsDouble < deadline) yield return null;
+                    Assert.That(watch.IsOpen, Is.True, $"Walking={walking}, progress={watch.Progress}");
+                    Assert.That(watch.CuffAmount, Is.EqualTo(1f));
+                    Assert.That(watch.DisplayedMinute, Is.EqualTo(GameSessionState.GameMinuteOfDay));
+                    // Update restores the arm. Read the final camera and wrist in LateUpdate.
+                    Vector3 dial = default;
+                    capture.Pending = () => dial = camera.WorldToViewportPoint(watch.Dial.position);
+                    yield return null;
+                    Assert.That(dial.x, Is.InRange(.24f, .55f));
+                    Assert.That(dial.y, Is.InRange(.12f, .43f));
+                    Assert.That(dial.z, Is.GreaterThan(camera.nearClipPlane));
+
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.H));
+                    yield return null;
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    deadline = Time.unscaledTimeAsDouble + PlayerWatchController.TransitionSeconds + 1d;
+                    while (!player.Motor.InputEnabled && Time.unscaledTimeAsDouble < deadline) yield return null;
+                    Assert.That(player.Motor.InputEnabled && player.Interactor.InputEnabled, Is.True);
+                    Assert.That(follow.PresentationSuspended, Is.False);
+                    Assert.That(watch.CuffAmount, Is.Zero);
+                    Assert.That(presentation.PocketWeight, Is.Zero);
+                }
+            }
+            finally
+            {
+                input.TearDown();
+                GameInput.HandleApplicationFocus(focused);
+            }
+        }
+
         [UnityTest, Explicit("Measure free walking on the actual controller and inspect both jacket contacts.")]
         public IEnumerator StreetWalk_EasesToSpeedAndFreesPocketsForRunning()
         {
@@ -276,9 +349,10 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(panels.Count, Is.EqualTo(4));
                 InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W));
                 float previous = 0f;
-                for (int frame = 1; frame <= 86; frame++)
+                for (int frame = 1; frame <= 238; frame++)
                 {
                     yield return null;
+                    if (frame <= 180) Assert.That(presentation.PocketWeight, Is.Zero);
                     float speed = motor.PlanarVelocity.magnitude;
                     Assert.That(speed, Is.GreaterThanOrEqualTo(previous - .01f));
                     previous = speed;
@@ -292,10 +366,10 @@ namespace BarPromenade.Tests.PlayMode
                     }
                     if (frame == 12 || frame == 27 || frame == 42 || frame == 72)
                         Shot("walk-" + frame, new Vector3(1.55f, .18f, 2.77f));
-                    if (frame == 47) Shot("entry", new Vector3(.64f, .19f, .91f));
-                    if (frame == 74) Shot("side", new Vector3(-1.11f, .12f, .55f));
-                    if (frame == 75) Shot("right", new Vector3(1.12f, .11f, .55f));
-                    if (frame == 76) Shot("back", new Vector3(.69f, .32f, -2.84f));
+                    if (frame == 207) Shot("entry", new Vector3(.64f, .19f, .91f));
+                    if (frame == 233) Shot("side", new Vector3(-1.11f, .12f, .55f));
+                    if (frame == 234) Shot("right", new Vector3(1.12f, .11f, .55f));
+                    if (frame == 235) Shot("back", new Vector3(.69f, .32f, -2.84f));
                 }
                 AssertTucked();
                 float atRelease = playerObject.transform.position.z;
@@ -353,6 +427,8 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(panel.Key.sharedMesh, Is.SameAs(panel.Value), panel.Key.name + " must relax.");
                 InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W));
                 for (int frame = 0; frame < 105; ++frame) yield return null;
+                Assert.That(presentation.PocketWeight, Is.Zero);
+                for (int frame = 0; frame < 175; ++frame) yield return null;
                 AssertTucked();
                 presentation.SetInteractionHandoffLocked(true);
                 Assert.That(presentation.PocketWeight, Is.Zero);
@@ -427,7 +503,7 @@ namespace BarPromenade.Tests.PlayMode
                 motor.enabled = true;
                 for (int i = 0; i < 6; ++i) yield return null;
                 InputSystem.QueueStateEvent(keys, new KeyboardState(Key.W));
-                for (int i = 0; i < 85; ++i) yield return null;
+                for (int i = 0; i < 240; ++i) yield return null;
 
                 var names = new[] { "dry", "drizzle", "rain", "downpour", "shelter" };
                 var levels = new[] { 0f, CityEternalRainShaper.DrizzleIntensity, GameWeatherRules.LightRainIntensity,

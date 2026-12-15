@@ -45,12 +45,16 @@ namespace BarPromenade
             float end = turning ? .51f : Mathf.Lerp(.515f, .315f, run);
             float u = phase / end;
             bool loaded = (rest || u < 1f) && weight > .001f;
+            // A sprint has fewer frames of support. Start rolling off the
+            // forefoot earlier so the ankle can accelerate into the swing.
+            float pushOff = turning ? 0f : Mathf.InverseLerp(.45f, 1f, run);
+            float releaseStart = Mathf.Lerp(.72f, .54f, pushOff);
             patchWeight = rest || turning ? 0f : weight * Mathf.SmoothStep(0f,1f,
-                Mathf.InverseLerp(.15f,.24f,u)) * (1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.70f,.94f,u)));
+                Mathf.InverseLerp(.15f,.24f,u)) * (1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(releaseStart-.02f,.94f,u)));
             if (phase < lastPhase || patchWeight <= 0f) hasPatch = false;
             float load = rest ? 1f : Mathf.Max(
                 Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.91f,1f,phase)),
-                1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(.69f,1f,u)));
+                1f-Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(releaseStart-.03f,1f,u)));
             Load = load * weight;
             var flat = Vector3.ProjectOnPlane(forward, Vector3.up).normalized;
             // A released toe may still have an old anchor when the clip
@@ -83,7 +87,7 @@ namespace BarPromenade
             }
             float swivel = Vector3.SignedAngle(flat, heading, Vector3.up);
             float limit = turning ? 26f : 16f;
-            float release = rest ? 1f : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.72f, 1f, u));
+            float release = rest ? 1f : 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(releaseStart, 1f, u));
             float contact = release * weight;
             Yaw = Mathf.MoveTowards(Yaw, Mathf.Clamp(swivel, -limit, limit) * contact, 156f * dt);
             Vector3 sole = Quaternion.AngleAxis(Yaw,Vector3.up) * forward;

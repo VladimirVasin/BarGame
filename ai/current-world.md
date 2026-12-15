@@ -167,7 +167,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   cabin and support slots through shared world-owned meshes, keeping their
   envelopes/collision/pivots. Tunnel stone joints and bridge/terminal profiles
   stay outside the established openings and road. The 620 m route takes about
-  374 s at 1.66 m/s or 148 s at 4.2 m/s. The Ferryman drives the same route.
+  374 s at 1.66 m/s or 100 s at 6.2 m/s. The Ferryman drives the same route.
   On the apron he waits for the passenger to exit, then sits on the bonnet
   until the next boarding. The passenger's exit arms the return leg.
   Layered forest retains physical/mid/far budgets and three crown
@@ -1597,9 +1597,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   gameplay root, plus one small light-independent analytic contact patch fixed
   to the grounded player root. The patch follows foot plant and expands,
   rotates and offsets for left/right falls without moving the physical root;
-- W/S along hero at 1.66/1.4 m/s, Shift/L3 forward 4.2. A/D ease into
-  turns at 120°/s standing, 138 walking, 95 running. Steps keep support.
-  Hands tuck into pockets. Cuffs and hem settle. Modals and warps stop travel.
+- W/S 1.66/1.4 m/s, Shift/L3 6.2. Lean into sprints, ease upright after stops. Winded after 5 s.
+  A/D ease to 120°/s still, 138 walking, 95 running. Planted soles. Pockets
+  after 3 s walking. Idle scans/sway. Cuffs/hem settle. Modals/warps stop travel.
   Blocked motion0. Air:world-space inertia/no release brake/limited
   steering/gravity24. Camera-plane only in CombatTest aim.
   Intoxication scales walk/run. Fatigue has no debuff. Scripted approaches walk. After blackout, sprint drains breath; rest refills. HUD blinks below gauge, pack under head. F9 starts it. Edges pulse and sharpen to muted thuds. Spasms accent the beat; he folds, palm at temple. First sip clears status.

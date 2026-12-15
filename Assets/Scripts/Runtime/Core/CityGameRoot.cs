@@ -515,6 +515,7 @@ namespace BarPromenade
                 camera,
                 PlayerWalkableArea,
                 prompt);
+            if (Player.Visual is Player3DCharacterPresentation hero) hero.IdleCityLayout = Layout;
             GameLogPhases.Report("city", "hero", stepTimer);
             if (exteriorDoorArrival.HasValue)
             {
