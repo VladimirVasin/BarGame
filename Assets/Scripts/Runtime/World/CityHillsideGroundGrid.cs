@@ -142,6 +142,14 @@ namespace BarPromenade
                 }
                 zs.Add(garage.Origin.z + .55f);
             }
+            RidgeFootPlan.AddSeamBreaks(layout, bounds, xs);
+            foreach (var walk in RidgeFootPlan.For(layout))
+                if (walk.Bounds.Overlaps(bounds))
+                    foreach (var section in walk.Sections)
+                    {
+                        xs.Add(section.Center.x);
+                        if (section.Center.z < bounds.yMax) zs.Add(section.Center.z);
+                    }
             CityHillsideGroundPlan.AddPadBreaks(bounds, pads, xs, zs);
             CityHillsideGroundPlan.AddRampBreaks(bounds, ramps, xs, zs);
             kioskCourt?.AddGradeBreaks(bounds, xs, zs);
@@ -161,6 +169,7 @@ namespace BarPromenade
                 float verge = seams.LimitFoundationAtVerge(p, bank, developed);
                 float ground = CityHillsideGroundPlan.ApplyRamps(p,
                     CityHillsideGroundPlan.ApplyPads(p, seams.Apply(p, verge), pads), ramps);
+                ground = RidgeFootPlan.Grade(layout, p, ground);
                 ground = talus.ApplyHeight(p, ground);
                 ground = kioskCourt?.Grade(p, ground) ?? ground;
                 ground = parking?.Grade(p, ground) ?? ground;
@@ -170,6 +179,8 @@ namespace BarPromenade
                 var center = new Vector2((p.x + x[col + 1]) * .5f, (p.y + z[row + 1]) * .5f);
                 surfaces[row * (Columns - 1) + col] = Classify(center);
             }
+
+            RidgeFootPlan.JoinVerges(layout, talus, x, z, heights);
 
             Surface Classify(Vector2 p)
             {

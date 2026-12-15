@@ -693,9 +693,10 @@
   4 m terrain blend. CityStreetProfile3D deforms along the surveyed road.
   Docks, walkers and fair feet use local support. Home copies passive patches.
   Bridges, stairs, church, graves and sand retain their own geometry.
-  Default City/Ridge bake 48 m ground, stair cuts, entrances, courts, bus routing and fixtures
-  via the City sector bake. Rebuild after source edits. Sectors retain weather
-  and footsteps. Exact road contacts and distant silhouettes cover handoff.
+  Rebake default City/Ridge sectors after edits to 48 m terrain, stair cuts, courts,
+  doors, bus routes or fixtures. Weather, footsteps, road contacts and skyline persist.
+  `RidgeFootPlan` sections drive Blender paving, rails, graph and map. Both ground grids
+  sample shared chords at the toe.
 
 - **Accepted 2026-10-27 — river construction details:**
   User approved the park/industrial pass on both riverbanks.

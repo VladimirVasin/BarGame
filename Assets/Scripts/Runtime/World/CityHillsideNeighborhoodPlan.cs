@@ -336,15 +336,22 @@ namespace BarPromenade
             float level = low;
             if (p.y > firstZ)
             {
-                Vector2 seam = new Vector2(p.x, -167.99f);
+                // The east yard ends on a half-open cell. Use its last interior
+                // sample at the boundary and ease up to the outer rock shoulder.
+                float x = RidgeFootPlan.For(layout).Length == 0 ? p.x : Mathf.Min(p.x, 181.99f);
+                Vector2 seam = new Vector2(x, RidgeFootPlan.Seam + .01f);
+                float outer = road.Profile.Stations[0].Height;
                 float north = layout.ElevationPlan.TrySampleSurface(seam, CitySurfaceRole.GroundTop, out float y, out _)
-                    ? y : road.Profile.Stations[0].Height;
-                level = Mathf.Lerp(north, low, Mathf.InverseLerp(-168f, firstZ + 5f, p.y));
+                    ? y : outer;
+                if (x < p.x) north = Mathf.SmoothStep(north, outer, Mathf.InverseLerp(182f, 188f, p.x));
+                level = Mathf.Lerp(north, low, Mathf.InverseLerp(RidgeFootPlan.Seam, firstZ + 5f, p.y));
             }
             else if (lower != upper)
                 level = Mathf.Lerp(low, road.SampleLaneTop(upper, p.x),
                     Mathf.InverseLerp(road.GetLaneZ(lower) - 5f, road.GetLaneZ(upper) + 5f, p.y));
-            return level - .20f;
+            // Only the street edge needs a recessed earth bed. At the lower
+            // joint the yard already supplies a finished ground height.
+            return level - .20f * Mathf.InverseLerp(RidgeFootPlan.Seam, -171f, p.y);
         }
     }
 }

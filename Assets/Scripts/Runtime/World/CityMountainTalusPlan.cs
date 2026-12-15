@@ -142,6 +142,13 @@ namespace BarPromenade
 
         internal float ApplyHeight(Vector2 point, float original)
         {
+            if (point.y == RidgeFootPlan.Seam && RidgeFootPlan.AtScree(point.x))
+            {
+                float x = Mathf.Floor(point.x * 2f) * .5f;
+                Sample(new Vector2(x, point.y), out float left, out _);
+                Sample(new Vector2(x + .5f, point.y), out float right, out _);
+                return original + Mathf.Lerp(left, right, (point.x - x) * 2f);
+            }
             Sample(point, out float rise, out _);
             return original + rise;
         }

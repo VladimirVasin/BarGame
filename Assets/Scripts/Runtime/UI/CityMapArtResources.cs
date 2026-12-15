@@ -391,6 +391,17 @@ namespace BarPromenade
                     CrosswalkStroke(stripe, out var a, out var b, out float width);
                     Point(writer, a); Point(writer, b); Scalar(writer, width);
                 }
+                foreach (var walk in RidgeFootPlan.For(layout))
+                {
+                    writer.Write(walk.Name);
+                    writer.Write(walk.Sections.Length);
+                    foreach (var section in walk.Sections)
+                    {
+                        Point(writer, section.Left);
+                        Point(writer, section.Center);
+                        Point(writer, section.Right);
+                    }
+                }
                 foreach (var wall in CityHillsideAccessPlan.ForLayout(layout).PassageWalls) RectValue(writer, wall);
                 foreach (CityHillsideShortcut stair in CityHillsideAccessPlan.ForLayout(layout).MappedStairs)
                 {

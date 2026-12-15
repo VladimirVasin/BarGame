@@ -1,7 +1,7 @@
 {
   "tool": "built-in image_gen",
-  "intent": "Ridge through house, open gallery and courtyard stairs",
-  "prompt": "imagegen-ridge-passages-prompt.txt",
+  "intent": "Ridge foot transfer walks from west crossings and east café",
+  "prompt": "imagegen-ridge-foot-prompt.txt",
   "references": [
     "CityMapImage.reference.png",
     "map-reference.json",
@@ -9,53 +9,50 @@
   ],
   "geography": "CityMapImage.accepted-geography.json",
   "image": "CityMapImage.generated.png",
-  "image_sha256": "b154ef867b4b2af74d16241085441b2a10b401ca311036dc4024443a648ddd94",
-  "runtime_image_sha256": "8ca7cd5b32720c1f85e0ea09fe3d869bc923ee0147d4ec5a3dd4d66d1d70f79f",
-  "previous_image_sha256": "7671e557ca9c5d3a6f456549172ba291e4a6fa82c2d3fc7d185f99b89bb21d6c",
+  "image_sha256": "0578e6e0c8d5a9641815bd6dc0669bdf49e620994b47cee1e7acda7955e9074b",
+  "runtime_image_sha256": "34247b21ed46bb54c6ea3a2c31bcd567e38d91f588fbf4e0df35bebd4eeaac51",
+  "previous_image_sha256": "8ca7cd5b32720c1f85e0ea09fe3d869bc923ee0147d4ec5a3dd4d66d1d70f79f",
   "registration": {
-    "description": "Two north-up windows on the previous map, enlarged sevenfold for the edit. The survey overlays the new roofs and stair rectangles. Register each panel over the original, clipped to the union of those rectangles.",
+    "description": "North-up crops of the previous atlas enlarged fivefold. Image 2 marks the surveyed walk outlines. Each generated half was reduced into the same window and clipped to the new paving polygons. At the first edge of FoundryReturn:0 the crop continues 1 m south across West:paving:13 and :14 to the drawn kerb.",
     "source_size": [
-      1448,
-      1086
+      1642,
+      958
     ],
     "guide_size": [
-      1344,
-      1008
+      1440,
+      840
     ],
     "panel_regions_xyxy": [
       [
-        361,
-        928,
-        457,
-        1072
+        324,
+        768,
+        468,
+        936
       ],
       [
-        779,
-        928,
-        875,
-        1072
+        762,
+        768,
+        906,
+        936
       ]
     ],
     "source_panel_x": [
       [
         0,
-        724
+        821
       ],
       [
-        724,
-        1448
+        821,
+        1642
       ]
     ],
     "polygon_prefixes": [
-      "hill-building:through-house:",
-      "hill-stair:west-through-house:",
-      "hill-stair:east-open-gallery:",
-      "hill-stair:east-court-steps:"
+      "foothill:"
     ],
-    "bleed_px": 0.4,
+    "bleed_px": 0.46,
     "filter": "CoreGraphics high"
   },
-  "fingerprint": "84b6544ecdb866cba32f86db190dd9a79d766f601fdb20a407cea414fe539d69",
+  "fingerprint": "66e3b04e48c8109b82e33ad87422bbacd53307f90731678d2621fc1e25d9f4ca",
   "schemaVersion": 2,
   "width": 1214,
   "height": 1342,

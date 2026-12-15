@@ -21,6 +21,8 @@ namespace BarPromenade
         private readonly List<Vector2> platforms = new();
         private readonly float entranceZ;
         private readonly float tunnelCeiling;
+        private readonly Rect tunnel;
+        private readonly Rect riverMouth;
         private readonly float lowerBankBoundary;
         private readonly float ridgeBankBoundary;
 
@@ -47,6 +49,17 @@ namespace BarPromenade
                 ridgeStreet.UnionWith(link.SurfacePatches);
             entranceZ = north - layout.RoadWidth * .5f;
             tunnelCeiling = streetY - 2f;
+            var mountain = CityMountainBoundaryPlanner.Create(layout);
+            if (mountain.HasRiverCave) riverMouth = mountain.RiverCave.ApproachBounds;
+            if (mountain.HasTunnel)
+            {
+                var portal = mountain.Tunnel;
+                Rect approach = portal.ApproachBounds;
+                tunnel = Rect.MinMaxRect(approach.xMin, portal.PortalGroundCenter.z - portal.VisualDepth,
+                    approach.xMax, approach.yMax);
+            }
+            foreach (var walk in RidgeFootPlan.For(layout))
+                approaches.Add(RidgeFootPlan.XZ(walk.Entrance));
             lowerBankBoundary = layout.River.Segments.Count == 0
                 ? layout.MapWorldXZBounds.center.x
                 : layout.River.Segments[0].WaterBounds.center.x;
@@ -74,13 +87,20 @@ namespace BarPromenade
 
         // Positive towards the lower city. The separate tunnel floor remains
         // in the lower city even where it passes under the hillside in XZ.
-        internal float SignedDistance(Vector3 point) => point.y < tunnelCeiling
+        private bool UnderMountain(Vector3 point)
+        {
+            if (point.y >= tunnelCeiling) return false;
+            Vector2 foot = new(point.x, point.z);
+            return tunnel.Contains(foot) || riverMouth.Contains(foot);
+        }
+
+        internal float SignedDistance(Vector3 point) => UnderMountain(point)
             ? Mathf.Max(0f, point.z - entranceZ)
             : point.z - entranceZ;
 
         internal bool NeedsAdjacentDetail(Vector3 position, Vector3 ahead, bool passenger)
         {
-            if (position.y < tunnelCeiling) return false;
+            if (UnderMountain(position)) return false;
             if (passenger) return Mathf.Abs(SignedDistance(position)) <= PassengerPreloadDistance ||
                 IsRidge(position) != IsRidge(ahead) || Mathf.Abs(SignedDistance(ahead)) <= PassengerPreloadDistance;
             var foot = new Vector2(position.x, position.z);
@@ -94,6 +114,6 @@ namespace BarPromenade
         internal bool IsRidge(Vector3 point) => SignedDistance(point) < 0f;
         internal bool IsLower(Vector3 point) => !IsRidge(point);
         internal bool AtStreetSeam(Vector3 point) =>
-            point.y >= tunnelCeiling && Mathf.Abs(point.z - entranceZ) <= 4f;
+            !UnderMountain(point) && Mathf.Abs(point.z - entranceZ) <= 4f;
     }
 }

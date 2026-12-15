@@ -29,6 +29,19 @@ namespace BarPromenade
         private static List<Plot> CreatePlots(CityLayout layout)
         {
             var plots = new List<Plot>();
+            if (RidgeFootPlan.For(layout).Length != 0)
+            {
+                // Rough aggregate at the works. The planted bank has breaks where the
+                // path turns uphill, with exposed soil below the coping and at the toes.
+                plots.Add(new Plot(Finish.Gravel, new(-123, -184), new(-113, -184),
+                    new(-106, -178), new(-107, -172), new(-118, -169), new(-124, -174)));
+                plots.Add(new Plot(Finish.Gravel, new(-95, -178), new(-76, -181),
+                    new(-68, -174), new(-75, -169), new(-93, -170)));
+                Verge(54f, 78f, -184.9f, 1f, 11f);
+                Verge(87f, 114f, -184.9f, 1f, 8.9f);
+                Verge(119f, 145f, -184.9f, 1f, 13.4f);
+                Verge(88f, 113f, -168f, -1f, 6.4f);
+            }
             if (RidgeBasketballPlan.ForLayout(layout) is { } court)
                 plots.Add(new Plot(Finish.Asphalt, CityRoadPolygon.Rectangle(court.Asphalt)));
             foreach (var piece in CityGlassReturnSitePlan.PavingForLayout(layout).Asphalt)

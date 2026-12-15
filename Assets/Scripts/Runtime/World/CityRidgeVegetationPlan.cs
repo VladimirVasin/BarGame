@@ -59,6 +59,7 @@ namespace BarPromenade
                 occupied.Add(house.ApproachBounds);
             }
             foreach (var site in CityHillsideSiteDetails.ForLayout(layout)) occupied.Add(site.Bounds);
+            foreach (var walk in RidgeFootPlan.For(layout)) occupied.AddRange(walk.Reservations);
             occupied.AddRange(CityHillsideAccessPlan.ForLayout(layout).PassageWalls);
             foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
                 occupied.AddRange(stair.WalkableBounds);
@@ -104,14 +105,21 @@ namespace BarPromenade
                 }
             }
 
+            if (RidgeFootPlan.For(layout).Length != 0)
+                foreach (var p in new Vector2[] { new(63, -176), new(76, -173), new(91, -181),
+                    new(113, -181), new(128, -176), new(137, -174), new(144, -179) })
+                    if (trunks.Count < MaximumTrees)
+                        TryPlant(CityMiscKind.ParkTree, CityTerraceTransportBank.East, p,
+                            CityGrassPlan.Hash(layout.Seed, (int)p.x, (int)p.y, 531), true);
+
             int treeCount = plants.Count;
-            for (int index = 0; index < treeCount; index++)
+            for (int index = 0; index < treeCount && plants.Count - treeCount < MaximumShrubs; index++)
             {
                 Plant tree = plants[index];
                 Vector2 centre = new(tree.Origin.x, tree.Origin.z);
                 int x = Mathf.RoundToInt(centre.x * 4f), z = Mathf.RoundToInt(centre.y * 4f);
                 float phase = CityGrassPlan.Unit(CityGrassPlan.Hash(layout.Seed, x, z, 733)) * 2f * Mathf.PI;
-                int remaining = 3;
+                int remaining = Mathf.Min(3, MaximumShrubs - (plants.Count - treeCount));
                 for (int attempt = 0; attempt < 14; attempt++)
                 {
                     uint shrub = CityGrassPlan.Hash(layout.Seed, x, z, 517u + (uint)attempt);

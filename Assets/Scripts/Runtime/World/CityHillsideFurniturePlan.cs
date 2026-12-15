@@ -202,6 +202,16 @@ namespace BarPromenade
                 placements.Add(placed);
                 solids.Add(placed.Bounds);
             }
+            if (RidgeFootPlan.For(layout).Length != 0)
+            {
+                Vector3 seat = RidgeFootPlan.Seat;
+                Vector2 p = RidgeFootPlan.XZ(seat);
+                Rect body = RotatedBounds(p, Vector3.forward, new Vector2(1.18f, .40f), Vector2.zero);
+                Rect apron = RotatedBounds(p, Vector3.forward, new Vector2(1.88f, 1.25f), new Vector2(0f, .55f));
+                placements.Add(new CityHillsideFurniturePlacement(RidgeFootPlan.BenchId, CityMiscKind.ParkBench,
+                    seat, Vector3.forward, seat + Vector3.forward * 55f, body, apron, 0));
+                solids.Add(body);
+            }
             FillRoadsideGaps();
             foreach (var placed in placements) Register(placed);
             if (layout.HasSummitHome && !seats.Exists(s => s.Id == HomeBenchId))
@@ -257,6 +267,7 @@ namespace BarPromenade
                     reserved.Add(house.CourtBounds);
                 }
                 foreach (var detail in CityHillsideSiteDetails.ForLayout(layout)) reserved.Add(detail.Bounds);
+                foreach (var walk in RidgeFootPlan.For(layout)) reserved.AddRange(walk.Reservations);
                 reserved.AddRange(CityHillsideAccessPlan.ForLayout(layout).PassageWalls);
                 foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
                     foreach (Rect bounds in stair.WalkableBounds) reserved.Add(Expand(bounds, .55f));
@@ -609,6 +620,7 @@ namespace BarPromenade
                 foreach (var house in housing.AllBuildings)
                 { reserved.Add(Expand(house.FoundationBounds, .65f)); reserved.Add(Expand(house.ApproachBounds, .45f));
                     reserved.Add(Expand(house.CourtBounds, .45f)); }
+                foreach (var walk in RidgeFootPlan.For(layout)) reserved.AddRange(walk.Reservations);
                 reserved.AddRange(CityHillsideAccessPlan.ForLayout(layout).PassageWalls);
                 foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
                     foreach (Rect piece in stair.WalkableBounds) reserved.Add(Expand(piece, .55f));

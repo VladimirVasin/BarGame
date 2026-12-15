@@ -367,6 +367,100 @@ def repairs(part):
                 g.vertices[index] = a, b, h*.017+.004+i*.0005
 
 
+def foothill(part):
+    """Sweep coping, individual slabs, shuttered pours and guards along the survey."""
+    from mathutils import Vector
+    import re
+    port.SURFACE_TILES["Brick"] = 1.5
+    source = (ROOT / "Assets/Scripts/Runtime/World/RidgeFootPlan.cs").read_text()
+    walks = re.findall(r'new\("(\w+)", "transfer-\w+", (?:true|false),(.+?)\)\)', source, re.S)
+    if len(walks) != 3:
+        raise ValueError("Missing Ridge foot survey")
+    for name, body in walks:
+        sections = []
+        for row in re.findall(r'new Section\(([^)]+)\)', body + ')'):
+            x, y, z, dx, dy, dz, *extra = [float(v.strip().rstrip('f')) for v in row.split(",")]
+            center, side = Vector((x, y, z)), Vector((dx, dy, dz))
+            if not sections:
+                pivot = center.copy()
+            left = center - side - Vector((0, 0, sum(extra)))
+            sections.append((left-pivot, center-pivot, center+side-pivot))
+        if len(sections) < 4:
+            raise ValueError("Incomplete promenade " + name)
+        east = name == "GardenWalk"
+        slab, rail, repair = part(name), part(name+"Guard"), part(name+"Repairs")
+        up = Vector((0, 1, 0))
+        for index, (a, b) in enumerate(zip(sections, sections[1:])):
+            run = (b[1]-a[1]).length
+
+            def sweep(g, role, x, y, z, width, depth, length, bevel=.009):
+                start = len(g.vertices)
+                g.box(role, (x, y, z), (width, depth, length), bevel)
+                for i in range(start, len(g.vertices)):
+                    u, v, h = g.vertices[i]
+                    u = (u + 1.) * .5
+                    va, vb = a[0].lerp(a[2], u), b[0].lerp(b[2], u)
+                    g.vertices[i] = port.source(va.lerp(vb, v/run) + up*h)
+
+            # The plinth reaches below the lowest soil even where the street
+            # shoulder falls away behind the bus. Paving is divided at repairs.
+            depth = max(a[1].y, b[1].y) + pivot.y - 3.6
+            sweep(slab, "ConcreteWall", 0, -.14-depth*.5, run*.5, 1.983, depth, run, .021)
+            count = max(1, math.ceil(run/(1.52 if east else 2.32)))
+            pitch = run/count
+            for n in range(count):
+                finish = "RepairMortar" if (n+index*3) % 7 == 3 else "Concrete"
+                sweep(slab, finish, 0, -.08, pitch*(n+.5), 2.033, .16, pitch-.008, .012)
+            for k, sign in ((0, -1), (2, 1)):
+                sweep(slab, "DampMortar", sign*.999, -.227, run*.5, .038, .116, run-.012)
+                start, end = a[k], b[k]
+                bars = math.ceil((end-start).length/(1.95 if east else 1.66))
+                for n in range(bars + int(index == len(sections)-2)):
+                    p = start.lerp(end, n/bars)
+                    rail.bar("SteelDark", p-up*.06, p+up*.94, .032)
+                    rail.box("SteelRust", p+up*.023, (.108, .046, .108))
+                for height in (.38, .93):
+                    rail.bar("Steel" if east else "SteelDark", start+up*height, end+up*height,
+                             .034 if height > .5 else .019)
+                if not east:
+                    for n in range(count):
+                        sweep(repair, "ConcreteWall", sign*1.018, -.79, pitch*(n+.5), .07, 1.14, .139, .015)
+            if not east and index == 2:
+                # Alternating half-bonds under the leaking shutter joint.
+                sign = -1 if name == "FoundryReturn" else 1
+                for row in range(4):
+                    for col in range(6-(row % 2)):
+                        sweep(repair, "Brick", sign*1.005, -.341-row*.084,
+                              run*.5+.265*(col-2.5+.5*(row % 2)), .04, .078, .256, .005)
+                for sign in (-1, 1):
+                    for h in (-.45, -.87):
+                        sweep(repair, "SteelRust", sign*1.078, h, run*.5, .047, .048, run-.095)
+        # Runoff is anchored to this same socket in RidgeAddressDetails.
+        a, b = sections[-2:]
+        p = a[2].lerp(b[2], .5)
+        outward = (b[1]-a[1]).cross(up).normalized() * -1
+        repair.bar("SteelDark", p-up*.19, p-up*.24+outward*.31, .083, 8)
+        repair.bar("SteelRust", p-up*.24+outward*.31, p-up*.42+outward*.31, .087, 8)
+
+    g = part("ScreeWing")
+    # Jointed stone is wedged underneath the end of the old portal wing.
+    for x, y, z, w, h, d, tilt in ((-.84, .19, .03, 1.88, 1.45, 1.02, -.21),
+                                 (.64, .14, -.08, 1.55, 1.12, 1.22, .32),
+                                 (.19, -.04, .66, 1.23, .68, .88, -.15),
+                                 (-.92, -.1, .74, .78, .51, .57, .29)):
+        start = len(g.vertices)
+        g.box("Rock", (x, y, z), (w, h, d), .16)
+        for i in range(start, len(g.vertices)):
+            a, b, c = g.vertices[i]
+            g.vertices[i] = a+tilt*c, b-c*.34, c+tilt*(a-x)
+    g = part("WingDrain")
+    g.box("DampMortar", (0, -.072, 0), (1.34, .149, .44), .025)
+    for z in (-.174, .174):
+        g.box("Concrete", (0, -.025, z), (1.4, .087, .1), .018)
+    for i in range(15):
+        g.box("SteelDark", ((i-7)*.086, .01, 0), (.046, .022, .27), .005)
+
+
 def build():
     root = port.empty(NAME)
     mat = port.base.material(NAME)
@@ -378,14 +472,14 @@ def build():
         pieces[name] = Part()
         return pieces[name]
 
-    for family in (balconies, roof_and_entries, structure, homes_and_workshops, repairs):
+    for family in (balconies, roof_and_entries, structure, homes_and_workshops, repairs, foothill):
         family(part)
     models = []
     for name, g in pieces.items():
         group = edges.kit.emit(g, name, root, mat)
         measured = port.describe(group)
         measured["finishes"] = sorted(set(g.face_roles))
-        if len(measured["finishes"]) > 4 or measured["triangles"] > (5400 if name == "MotelTextiles" else 2050):
+        if len(measured["finishes"]) > 4 or measured["triangles"] > (5400 if name in ("MotelTextiles", "GardenWalkGuard", "GardenWalk", "FoundryWalkRepairs", "FoundryReturnRepairs") else 2050):
             raise ValueError(f"Ridge fitting over budget: {name} {measured}")
         front = measured["bounds_max"][2]
         if name.endswith("Spout") and measured["bounds_max"][1] > -.13:

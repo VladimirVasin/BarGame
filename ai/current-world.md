@@ -879,10 +879,10 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   on the west and east banks. Line 03 climbs the western switchbacks, crosses
   Summit Street Bridge, descends the eastern streets and returns via Works Bridge.
   City/Home share painted steel, jointed panels, timber and enamel codes.
-  Straight platforms share one rain and sound trigger per roof. Both doors and
-  shelters stay accessible from both sides, even on switchbacks. Queues and props
-  clear paths and doors. Zebras span the road. Concrete transfers
-  link01-01↔03-01/02-01↔03-07;hero/residents share routes. Mouth transfer uses bridge.
+  Each roof shares one rain/sound trigger. Queues and props clear both doors and
+  walks from either end, including bends. Full zebras. Hero and residents share
+  01-01↔03-01/02-01↔03-07 stairs, west diagonals and east café walk to the
+  middle landing with a bench. Mouth transfer uses the bridge.
   Map distinguishes physical poles;both faces show line/stop(03-02)/transfer code.
   `CityBusStopLighting`:continuous recessed neutral perimeter strip below roof;
   4quarter-rail Spots→bench/backpanel/waiting;pole Spot→front-door apron.

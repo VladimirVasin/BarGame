@@ -75,6 +75,7 @@ namespace BarPromenade
                 reserved.Add(house.CourtBounds);
                 reserved.Add(house.ApproachBounds);
             }
+            foreach (var walk in RidgeFootPlan.For(layout)) reserved.AddRange(walk.Reservations);
             reserved.AddRange(stairs.PassageWalls);
             foreach (var stair in stairs.AllStairs) reserved.AddRange(stair.WalkableBounds);
             CityBusStopDescriptor crestStop = null;
@@ -101,6 +102,30 @@ namespace BarPromenade
                     // The imported front brick plinth projects 14 cm from the door datum.
                     var repair = house.ThresholdWorld + house.Lot.FacadeRotation * new Vector3(-3.9f, -.08f, .144f);
                     sites.Add(new Site(Kind.PlinthRepair, repair, house.Lot.FacadeRotation));
+                }
+            }
+
+            if (RidgeFootPlan.For(layout).Length != 0)
+            {
+                foreach (float x in new[] { -143f, -117.5f, -90f, -72f, -53f })
+                {
+                    var edge = new Site(Kind.RetainingEnd, Ground(new Vector3(x, 0, -176f)) - Vector3.up * .18f,
+                        Quaternion.identity);
+                    if (Clear(edge)) sites.Add(edge);
+                }
+                foreach (var house in housing.Buildings)
+                {
+                    if (house.StreetContactWorld.z < -222f || house.Lot.IsPlayerHome) continue;
+                    var face = house.Lot.FacadeRotation;
+                    var wall = new Vector3(house.FoundationBounds.center.x, house.ThresholdWorld.y,
+                        house.FoundationBounds.center.y);
+                    Vector3 front = face * Vector3.forward;
+                    bool alongX = Mathf.Abs(front.x) > .5f;
+                    float depth = alongX ? house.FoundationBounds.width : house.FoundationBounds.height;
+                    float span = alongX ? house.FoundationBounds.height : house.FoundationBounds.width;
+                    if (span > 7f)
+                        sites.Add(new Site(Kind.PlinthRepair, wall + front * (depth * .5f + .12f) +
+                            face * new Vector3(span * .32f, -.08f, 0), face));
                 }
             }
 
@@ -410,6 +435,9 @@ namespace BarPromenade
             string role = suffix < 0 ? name.Substring(start) : name.Substring(start, suffix - start);
             switch (role)
             {
+                case "Brick":
+                    BarExteriorSurfaceAppearance.Apply(renderer, BarExteriorSurfaceKind.Brick, new Color(.49f, .34f, .28f));
+                    break;
                 case "Rock":
                     CityMountainSurfaceAppearance.ApplyCombined(renderer, new Color(.41f, .42f, .39f));
                     break;

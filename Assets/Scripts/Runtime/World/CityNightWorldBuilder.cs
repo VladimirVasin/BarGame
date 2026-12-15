@@ -261,6 +261,25 @@ namespace BarPromenade
                 lamps.Add(streetLamp);
 
             AppendHillsideRoadRows(layout, roads, kiosk, lamps);
+            // The upper lamp still serves the crosswalk. Split the pool of light
+            // between the kerb and the first return slab, without an extra source.
+            foreach (var walk in RidgeFootPlan.For(layout))
+            {
+                if (!walk.Upper) continue;
+                float best = 10f;
+                int nearest = -1;
+                for (int i = 0; i < lamps.Count; i++)
+                {
+                    float distance = Vector3.Distance(lamps[i].Position, walk.Entrance);
+                    if (distance >= best) continue;
+                    nearest = i;
+                    best = distance;
+                }
+                if (nearest < 0) continue;
+                var lamp = lamps[nearest];
+                lamps[nearest] = new StreetLampDescriptor(lamp.Edge, lamp.EdgeT, lamp.Side, lamp.Position,
+                    lamp.Forward, Vector3.Lerp(lamp.LightTarget ?? lamp.Position, walk.Entrance, .52f), lamp.Purpose);
+            }
             if (RidgeParkingPlan.ForLayout(layout) is { } parking)
             {
                 lamps.RemoveAll(lamp => parking.Entrance.Contains(new Vector2(lamp.Position.x, lamp.Position.z)));
@@ -288,6 +307,7 @@ namespace BarPromenade
             foreach (var transfer in CityHillsideAccessPlan.ForLayout(layout).Transfers)
                 reserved.Add(Rect.MinMaxRect(transfer.Bounds.xMin - radius, transfer.Bounds.yMin - radius,
                     transfer.Bounds.xMax + radius, transfer.Bounds.yMax + radius));
+            foreach (var walk in RidgeFootPlan.For(layout)) reserved.AddRange(walk.Reservations);
             foreach (var item in furniture.Placements) reserved.Add(item.AccessBounds);
             foreach (var detail in CityHillsideSiteDetails.ForLayout(layout)) reserved.Add(detail.Bounds);
             foreach (var pocket in CityHillsideBenchPocketPlan.ForLayout(layout).Pockets)

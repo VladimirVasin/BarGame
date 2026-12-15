@@ -768,6 +768,11 @@ namespace BarPromenade
                 foreach (Rect piece in gable.WalkableBounds) area.Add(piece);
             foreach (var stair in CityServiceStairPlan.Lowland(layout))
                 foreach (Rect piece in stair.WalkableBounds) area.Add(piece);
+            foreach (var walk in RidgeFootPlan.For(layout))
+            {
+                area.AddPolygons(walk.Paving);
+                area.ExcludePolygons(walk.Rails);
+            }
             foreach (var stair in hillsideAccess.Transfers) area.Add(stair.Bounds);
             if (hillsideAccess.SharedCourt != null)
                 foreach (Rect piece in hillsideAccess.SharedCourt.WalkableBounds) area.Add(piece);

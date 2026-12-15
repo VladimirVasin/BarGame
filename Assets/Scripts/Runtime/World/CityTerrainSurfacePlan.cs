@@ -170,6 +170,20 @@ namespace BarPromenade
             Vector2 worldXZ,
             in SurfaceContext context)
         {
+            if (worldXZ.y == RidgeFootPlan.Seam && RidgeFootPlan.AtVerge(worldXZ.x) &&
+                (surface.AreaId is "yard-south-west" or "yard-south-east") && RidgeFootPlan.For(layout).Length != 0)
+            {
+                float x = Mathf.Floor(worldXZ.x);
+                if (worldXZ.x > x)
+                    return Mathf.Lerp(GradeAt(layout, surface, new Vector2(x, worldXZ.y), in context),
+                        GradeAt(layout, surface, new Vector2(x + 1f, worldXZ.y), in context), worldXZ.x - x);
+            }
+            return GradeAt(layout, surface, worldXZ, in context);
+        }
+
+        private static float GradeAt(CityLayout layout, CitySurfaceDescriptor surface, Vector2 worldXZ,
+            in SurfaceContext context)
+        {
             if (layout == null)
             {
                 throw new ArgumentNullException(nameof(layout));
@@ -201,6 +215,9 @@ namespace BarPromenade
                     ? 0f : CityElevationPlan.GroundTopOffset;
                 datum = context.StreetBoundary.Apply(worldXZ, datum + topOffset) - topOffset;
             }
+            if (surface.AreaId is "yard-south-west" or "yard-south-east")
+                datum = RidgeFootPlan.Grade(layout, worldXZ, datum + CityElevationPlan.GroundTopOffset)
+                    - CityElevationPlan.GroundTopOffset;
             if (surface.AreaId == "yard-east" || surface.AreaId == "yard-north-east")
                 datum = CityEastExitPlanner.Create(layout).ApplyGroundTop(worldXZ,
                     datum + CityElevationPlan.GroundTopOffset) - CityElevationPlan.GroundTopOffset;

@@ -91,6 +91,49 @@ namespace BarPromenade.Editor
             public Place[] places;
         }
 
+        // The sector bake runs with archive reads disabled. Survey after the
+        // published City has actually loaded, including its courtyard links.
+        private const string SurveyRequest = "BarPromenade.ExportBakedCityMap";
+
+        public static void ExportBakedCity()
+        {
+            if (!Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Start the batch survey from Edit Mode.");
+            SessionState.SetBool(SurveyRequest, true);
+            EditorApplication.EnterPlaymode();
+        }
+
+        [InitializeOnLoadMethod]
+        private static void StartSurvey()
+        {
+            EditorApplication.playModeStateChanged += state =>
+            {
+                if (state != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(SurveyRequest, false)) return;
+                SessionState.EraseBool(SurveyRequest);
+                EditorApplication.delayCall += () =>
+                {
+                    GameSessionState.BeginNewGame();
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(SceneIds.City);
+                    double deadline = EditorApplication.timeSinceStartup + 90d;
+                    EditorApplication.update += Survey;
+                    void Survey()
+                    {
+                        var city = UnityEngine.Object.FindAnyObjectByType<CityGameRoot>();
+                        if ((!city || !city.IsInitialized) && EditorApplication.timeSinceStartup < deadline) return;
+                        EditorApplication.update -= Survey;
+                        try
+                        {
+                            if (!city || !city.IsInitialized || !CitySectorArchive.CanRead(city.Layout))
+                                throw new InvalidOperationException("Published City is unavailable for the map survey.");
+                            WriteReference(Collect(city.Map));
+                            EditorApplication.Exit(0);
+                        }
+                        catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+                    }
+                };
+            };
+        }
+
         [MenuItem("Bar Promenade/Map/Export ImageGen Reference")]
         public static void ExportCurrent()
         {
@@ -106,22 +149,26 @@ namespace BarPromenade.Editor
                     playerHost.AddComponent<PlayerInteractor>(), null);
                 CityMapController controller = host.AddComponent<CityMapController>();
                 controller.InitializeNetwork(layout, player, null, null, CityDistrictBusPlanner.Create(layout), mountain, coast);
-                Reference data = Collect(controller);
-                Directory.CreateDirectory(SourceFolder);
-                File.WriteAllText(Path.Combine(SourceFolder, "map-reference.json"), JsonUtility.ToJson(data, true));
-                var raster = new Raster(data.worldBounds, data.imageWidth, data.imageHeight);
-                foreach (Polygon polygon in data.polygons) raster.Polygon(polygon.points, polygon.role);
-                foreach (Stroke stroke in data.strokes) raster.Stroke(stroke.points, stroke.width, stroke.role);
-                foreach (Place place in data.places) raster.Marker(place.position, place.referenceNumber);
-                raster.Save(Path.Combine(SourceFolder, "map-reference.png"));
-                Debug.Log("CITY MAP IMAGEGEN REFERENCE OK: " + data.fingerprint + "; " +
-                    data.imageWidth + "x" + data.imageHeight + "; source " + Path.GetFullPath(SourceFolder));
+                WriteReference(Collect(controller));
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(host);
                 UnityEngine.Object.DestroyImmediate(playerHost);
             }
+        }
+
+        private static void WriteReference(Reference data)
+        {
+            Directory.CreateDirectory(SourceFolder);
+            File.WriteAllText(Path.Combine(SourceFolder, "map-reference.json"), JsonUtility.ToJson(data, true));
+            var raster = new Raster(data.worldBounds, data.imageWidth, data.imageHeight);
+            foreach (Polygon polygon in data.polygons) raster.Polygon(polygon.points, polygon.role);
+            foreach (Stroke stroke in data.strokes) raster.Stroke(stroke.points, stroke.width, stroke.role);
+            foreach (Place place in data.places) raster.Marker(place.position, place.referenceNumber);
+            raster.Save(Path.Combine(SourceFolder, "map-reference.png"));
+            Debug.Log("CITY MAP IMAGEGEN REFERENCE OK: " + data.fingerprint + "; " +
+                data.imageWidth + "x" + data.imageHeight + "; source " + Path.GetFullPath(SourceFolder));
         }
 
         /// <summary>Called once after the generated PNG is copied into the project. No global importer.</summary>
@@ -500,6 +547,9 @@ namespace BarPromenade.Editor
                     Line(id + (x == bridge.WestBearingWorld.x ? ":west-bearing" : ":east-bearing"), "bridge-joint", .22f,
                         new[] { new Vector2(x, deck.yMin), new Vector2(x, deck.yMax) });
             }
+            foreach (var walk in RidgeFootPlan.For(layout))
+                for (int i = 0; i < walk.Paving.Count; i++)
+                    Poly("foothill:" + walk.Name + ":" + i, "terrace-landing", walk.Paving[i]);
             int wing = 0;
             foreach (var wall in CityHillsideAccessPlan.ForLayout(layout).PassageWalls)
                 Box("hill-building:through-house:" + wing++, "building", wall);

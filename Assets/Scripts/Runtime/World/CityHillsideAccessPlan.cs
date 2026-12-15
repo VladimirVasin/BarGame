@@ -12,6 +12,7 @@ namespace BarPromenade
         private const float LandingLength = 1.5f;
         private const float Curb = CityStreetSurfacePlanner.SidewalkTop - CityStreetSurfacePlanner.RoadTop;
         public CityTerraceTransportBank Bank { get; }
+        internal RidgeFootPlan[] FootWalks { get; private set; } = Array.Empty<RidgeFootPlan>();
         public int LowerLane { get; }
         public string Id { get; }
         public Rect Bounds { get; private set; }
@@ -176,6 +177,7 @@ namespace BarPromenade
             var stair = new CityHillsideShortcut(street.Bank, -1, west ? "transfer-west" : "transfer-east",
                 new Vector3(x, bottomY, bottomZ));
             stair.Flat(Vector3.back, flat - upperApron);
+            stair.FootWalks = RidgeFootPlan.For(layout);
             stair.FlightRun(Vector3.back, count, rise / count, LandingLength);
             stair.Flat(Vector3.back, upperApron);
             return stair;

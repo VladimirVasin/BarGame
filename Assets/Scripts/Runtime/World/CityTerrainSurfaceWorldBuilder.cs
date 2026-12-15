@@ -1146,6 +1146,8 @@ namespace BarPromenade
             float halfRoad = layout.ElevationPlan.RoadWidth * 0.5f;
             var xAnchors = new List<float>();
             var zAnchors = new List<float>();
+            if (surface.AreaId is "yard-south-west" or "yard-south-east")
+                RidgeFootPlan.AddSeamBreaks(layout, patch, xAnchors);
             if (!seabedOnly && CityTerrainSurfacePlan.ReceivesMountainTalus(surface))
             {
                 var xs = new SortedSet<float>();

@@ -82,6 +82,7 @@ namespace BarPromenade
                 polygonBuildingObstacles.AddRange(building.Lot.CreateCollisionPolygons());
             if (CityPawnshopPlan.TryCreate(layout, out var pawnshop))
                 polygonBuildingObstacles.Add(pawnshop.Footprint);
+            foreach (var walk in RidgeFootPlan.For(layout)) polygonBuildingObstacles.AddRange(walk.Rails);
             polygonBuildingObstacles.AddRange(CityPawnshopDescentPlan.ForLayout(layout).SolidPolygons);
             polygonBuildingObstacles.AddRange(CityPigeonLoftPlan.ForLayout(layout).SolidPolygons);
             polygonBuildingObstacles.AddRange(CityGlassReturnSitePlan.ForLayout(layout).SolidPolygons);
@@ -264,6 +265,8 @@ namespace BarPromenade
             if (terraces.ContainsFootprint(worldXZ))
                 return terraces.TrySampleStandingTop(worldXZ, 0f, out top);
             foreach (var walk in CityServiceStairPlan.Lowland(layout))
+                if (walk.TrySampleTop(worldXZ, out top)) return true;
+            foreach (var walk in RidgeFootPlan.For(layout))
                 if (walk.TrySampleTop(worldXZ, out top)) return true;
             foreach (CityHillsideShortcut stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
                 if (stair.TrySampleTop(worldXZ, out top)) return true;

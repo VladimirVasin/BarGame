@@ -1966,6 +1966,8 @@ namespace BarPromenade
                     DrawLine(new Vector2(screenX, deck.yMin), new Vector2(screenX, deck.yMax), 1f, MountainHatch);
                 }
             }
+            foreach (var walk in RidgeFootPlan.For(controller.Layout))
+                foreach (var patch in walk.Paving) DrawGroundQuad(patch, PublicPlaceLand);
             foreach (var wall in CityHillsideAccessPlan.ForLayout(controller.Layout).PassageWalls)
                 DrawSolidRect(ProjectWorldRect(projection, wall), GetDistrictColor(CityDistrictKind.Residential));
             foreach (CityHillsideShortcut stair in CityHillsideAccessPlan.ForLayout(controller.Layout).MappedStairs)

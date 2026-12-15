@@ -664,11 +664,245 @@
       "finishes": [
         "Asphalt"
       ]
+    },
+    {
+      "name": "FoundryWalk",
+      "bounds_min": [
+        -14.71,
+        -4.42635,
+        -11.4689
+      ],
+      "bounds_max": [
+        1.0689,
+        0.97214,
+        0.0
+      ],
+      "anchors": [],
+      "triangles": 644,
+      "geometry_signature": "982b6882ba5eeff3efb8dbc2b2ffff0b6be216251d2fd7b7a80709e53791343a",
+      "finishes": [
+        "Concrete",
+        "ConcreteWall",
+        "DampMortar",
+        "RepairMortar"
+      ]
+    },
+    {
+      "name": "FoundryWalkGuard",
+      "bounds_min": [
+        -14.764,
+        -0.117,
+        -11.504
+      ],
+      "bounds_max": [
+        1.104,
+        1.93194,
+        0.054
+      ],
+      "anchors": [],
+      "triangles": 1760,
+      "geometry_signature": "d35abc36ec5460a4013a4fa5de4988e8041abe27698046af28ea6dc348d958bb",
+      "finishes": [
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "FoundryWalkRepairs",
+      "bounds_min": [
+        -14.06159,
+        -1.37036,
+        -11.53186
+      ],
+      "bounds_max": [
+        1.10565,
+        0.82944,
+        -0.53337
+      ],
+      "anchors": [],
+      "triangles": 1400,
+      "geometry_signature": "7b95c3ad82e5032719092a23406ed89c1505afeead55aa854f88013ef9b5c480",
+      "finishes": [
+        "Brick",
+        "ConcreteWall",
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "FoundryReturn",
+      "bounds_min": [
+        -1.0689,
+        -7.2152,
+        0.0
+      ],
+      "bounds_max": [
+        11.03,
+        0.65719,
+        3.38891
+      ],
+      "anchors": [],
+      "triangles": 448,
+      "geometry_signature": "13b5310fe2f4dcf5672b6ec22ce19d1f9382d9a509cd6c653ddc8bdaa31b8065",
+      "finishes": [
+        "Concrete",
+        "ConcreteWall",
+        "DampMortar",
+        "RepairMortar"
+      ]
+    },
+    {
+      "name": "FoundryReturnGuard",
+      "bounds_min": [
+        -1.104,
+        -0.117,
+        -0.054
+      ],
+      "bounds_max": [
+        11.084,
+        1.61722,
+        3.42401
+      ],
+      "anchors": [],
+      "triangles": 1200,
+      "geometry_signature": "0041516ef6c565a9369212b5887c1eb2607f6088558704cc03b5ad029da0e7dc",
+      "finishes": [
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "FoundryReturnRepairs",
+      "bounds_min": [
+        -1.10565,
+        -1.34051,
+        0.31761
+      ],
+      "bounds_max": [
+        10.98348,
+        0.40277,
+        3.47659
+      ],
+      "anchors": [],
+      "triangles": 1176,
+      "geometry_signature": "da1a8f81ea4186e750051131d63060f599c8627852127b1367046a7a43a9b663",
+      "finishes": [
+        "Brick",
+        "ConcreteWall",
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "GardenWalk",
+      "bounds_min": [
+        -39.75,
+        -5.25353,
+        -17.48762
+      ],
+      "bounds_max": [
+        1.1198,
+        1.6395,
+        0.0
+      ],
+      "anchors": [],
+      "triangles": 1792,
+      "geometry_signature": "db915cc308e84c8f9c6557fc2abd67af6ead96d6d93826b9ecb1590912a55d9f",
+      "finishes": [
+        "Concrete",
+        "ConcreteWall",
+        "DampMortar",
+        "RepairMortar"
+      ]
+    },
+    {
+      "name": "GardenWalkGuard",
+      "bounds_min": [
+        -39.804,
+        -0.12,
+        -17.504
+      ],
+      "bounds_max": [
+        1.154,
+        2.59895,
+        0.054
+      ],
+      "anchors": [],
+      "triangles": 3648,
+      "geometry_signature": "a4ea56ca78b3dd6df10b544149cbc87e90feb170b33706fcba213b5e09e484f8",
+      "finishes": [
+        "Steel",
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "GardenWalkRepairs",
+      "bounds_min": [
+        -38.802,
+        1.2195,
+        -13.02321
+      ],
+      "bounds_max": [
+        -38.628,
+        1.53144,
+        -12.61299
+      ],
+      "anchors": [],
+      "triangles": 56,
+      "geometry_signature": "d7f2c815b3c250eacc4d2d80f74665258597a027b4f37ed265f73e9d9604ae51",
+      "finishes": [
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "ScreeWing",
+      "bounds_min": [
+        -1.93855,
+        -0.6988,
+        -0.8736
+      ],
+      "bounds_max": [
+        1.5878,
+        1.0788,
+        1.1748
+      ],
+      "anchors": [],
+      "triangles": 112,
+      "geometry_signature": "492baeada7c21e121b4a054851d13a66eab6d7991254735930b5f3dcec647ed5",
+      "finishes": [
+        "Rock"
+      ]
+    },
+    {
+      "name": "WingDrain",
+      "bounds_min": [
+        -0.7,
+        -0.1465,
+        -0.224
+      ],
+      "bounds_max": [
+        0.7,
+        0.021,
+        0.224
+      ],
+      "anchors": [],
+      "triangles": 504,
+      "geometry_signature": "0044907b73b235a24f73107ded6a04ad1309142629d157387f02e5df72ee5d12",
+      "finishes": [
+        "Concrete",
+        "DampMortar",
+        "SteelDark"
+      ]
     }
   ],
   "semantic_uv_tiles_metres": {
     "Asphalt": 12.0,
     "Bark": 1.2,
+    "Brick": 1.5,
+    "Concrete": 2.0,
+    "ConcreteWall": 2.0,
     "DampMortar": 2.0,
     "Fabric": 1.0,
     "Foliage": 1.6,

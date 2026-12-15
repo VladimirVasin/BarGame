@@ -9,7 +9,7 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class CityTerracePilotPlayModeTests
     {
-        [UnityTest]
+        [UnityTest, Timeout(240000)]
         public IEnumerator LiveCity_BothTransferStairsCarryPedestriansBetweenBuses()
         {
             yield return LoadProductionCity();
@@ -80,18 +80,121 @@ namespace BarPromenade.Tests.PlayMode
                 System.Type.GetType("BarPromenade.Editor.CityMapArtReferenceExport, BarPromenade.Editor", true)
                     .GetMethod("ExportCurrent").Invoke(null, null);
 #endif
+            yield return VerifyRidgeFoot(district);
             Assert.That(issues, Is.Empty, string.Join("\n", issues));
+        }
+
+        private IEnumerator VerifyRidgeFoot(CityTerraceDistrictPlan district)
+        {
+            var layout = city.Layout;
+            var ground = new CityMapCityTeleportGround(layout);
+            var streaming = new CityDistrictStreamingPlan(layout);
+            streaming.AddTransitApproaches(layout, city.BusPlans);
+            var offset = Vector3.up * PlayerFactory.GroundedRootOffset;
+            var motor = city.Player.Motor;
+            motor.SetInputEnabled(false);
+            var stairs = CityHillsideAccessPlan.ForLayout(layout).Transfers;
+            Assert.That(RidgeFootPlan.For(layout).Length, Is.EqualTo(3));
+            foreach (var walk in RidgeFootPlan.For(layout))
+            {
+                var stair = stairs.Single(s => s.Id == walk.Stair);
+                Assert.That(stair.TrySampleTop(RidgeFootPlan.XZ(walk.Junction), out float level), Is.True);
+                Assert.That(level, Is.EqualTo(walk.End.y).Within(.015f), walk.Name);
+                Assert.That(city.PedestrianPlan.Links.Any(link => link.Id.Contains(walk.Name)), Is.True, walk.Name);
+                Vector3 start = walk.Entrance + (walk.Upper ? Vector3.back : Vector3.forward) * .82f;
+                var route = new List<Vector3> { start };
+                foreach (var section in walk.Sections)
+                {
+                    route.Add(section.Center);
+                    Vector2 xz = RidgeFootPlan.XZ(section.Center);
+                    Assert.That(ground.TryResolveStandingPosition(xz, out var arrival), Is.True, walk.Name + " map " + xz);
+                    Assert.That(Vector3.Distance(arrival, section.Center + offset), Is.LessThan(.08f),
+                        $"{walk.Name} arrival {arrival:F3} at {section.Center:F3}");
+                    Assert.That(streaming.NeedsAdjacentDetail(section.Center, walk.Junction, false), Is.True);
+                    Assert.That(streaming.NeedsAdjacentDetail(section.Center, walk.Junction, true), Is.True);
+                }
+                route.Add(walk.Junction);
+                motor.Teleport(start + offset);
+                Physics.SyncTransforms();
+                yield return WalkCityRoute(route, false, walk.Name, district);
+                yield return WalkCityRoute(route, true, walk.Name, district);
+            }
+            var seat = CityHillsideFurniturePlan.ForLayout(layout).Seats.Single(s => s.Id == RidgeFootPlan.BenchId);
+            Assert.That(city.BenchSits.Any(s => s.Plan.Id == RidgeFootPlan.BenchId), Is.True);
+            Assert.That(city.BenchRests.Plan.Points.Any(b => b.BenchId == RidgeFootPlan.BenchId), Is.True);
+            var dock = RidgeFootPlan.Seat + CityBenchSitPlan.GetDockOffset(seat);
+            Assert.That(ground.TryResolveStandingPosition(RidgeFootPlan.XZ(dock), out var landing), Is.True);
+            Assert.That(landing.y, Is.EqualTo(RidgeFootPlan.Seat.y + offset.y).Within(.05f));
+            var mountain = CityMountainBoundaryPlanner.Create(layout);
+            Assert.That(streaming.IsLower(mountain.Tunnel.PortalGroundCenter + Vector3.back * 6f), Is.True);
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null ||
+                System.Environment.GetEnvironmentVariable("BAR_PROMENADE_TRANSFER_SURVEY") != "1") yield break;
+
+            // Exercise both atmospheric states with the real optics and normal fog.
+            Assert.That(GameSessionState.TryStartGameTimeAt(12 * 60), Is.True);
+            var camera = city.Camera;
+            var portal = mountain.Tunnel.PortalGroundCenter;
+            foreach (bool night in new[] { false, true })
+            {
+                double advance = ((night ? 0 : 720) - GameSessionState.GameTimeOfDayMinutes + 1440d) % 1440d;
+                GameSessionState.AdvanceGameTime((float)(advance / GameTimeState.GameMinutesPerRealSecond));
+                GameSessionState.TrySetDebugWeather(night ? WeatherKind.HeavyRain : WeatherKind.Clear);
+                city.DayNight.ApplyCurrentTime(true);
+                Assert.That(city.DayNight.CurrentSample.NightFactor, Is.EqualTo(night ? 1f : 0f).Within(.1f));
+                foreach (var walk in RidgeFootPlan.For(layout))
+                {
+                    var point = walk.Sections[1].Center;
+                    motor.Teleport(walk.Entrance + offset);
+                    Physics.SyncTransforms();
+                    for (int i = 0; i < 5; i++) yield return null;
+                    city.Night.Atmosphere.RefreshImmediate();
+                    Shot(walk.Name, point + Vector3.up * 1.63f, walk.Sections[3].Center + Vector3.up * 1.05f);
+                    if (walk.Name == "GardenWalk")
+                        Shot("bench", new Vector3(112, 10.65f, -174), RidgeFootPlan.Seat + Vector3.up * .59f);
+                }
+                motor.Teleport(portal + Vector3.forward * 3 + offset);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 4; i++) yield return null;
+                Shot("portal", portal + new Vector3(1, 1.68f, 9), portal + Vector3.up * 2.6f);
+                Shot("river", new Vector3(5.4f, mountain.RiverCave.WestCityBankY + 1.65f, -155f),
+                    new Vector3(12f, mountain.RiverCave.WestMouthBankY + 2f, -169f));
+
+                void Shot(string name, Vector3 eye, Vector3 target)
+                {
+                    var original = new Pose(camera.transform.position, camera.transform.rotation);
+                    try
+                    {
+                        camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(target - eye));
+                        AreaCaptureFixture.CaptureCurrentCamera(camera, "BusTransferStairs",
+                            name + (night ? "-rain" : "-day"), 1120, 630);
+                    }
+                    finally { camera.transform.SetPositionAndRotation(original.position, original.rotation); }
+                }
+            }
         }
 
         private void VerifyTransferPassenger(CityBusStopWaitPoint from, CityBusStopWaitPoint to,
             CityHillsideShortcut stair, float walkingDistance)
         {
             var director = city.Pedestrians;
-            int id = Enumerable.Range(0, CityResidentLifeRules.ResidentCount).First(i =>
-                !city.ResidentJourneys.IsStreetPresented(i) && city.ResidentJourneys.GetState(i).Phase == CityResidentJourneyPhase.AtDestination);
-            var walker = director.TrySpawnStopWaiter(city.PedestrianPlan.Nodes[from.PedestrianNodeIndex].Position,
-                from.Facing, from.PedestrianNodeIndex, from.NodeDistances, 41u, id);
-            Assert.That(walker, Is.Not.Null, stair.Id + " walker");
+            // A through walker may occupy the graph node. Try real queue slots
+            // with an available resident whose presentation supports bus travel.
+            CityPedestrianActor walker = null;
+            int id = -1;
+            for (int i = 0; i < CityResidentLifeRules.ResidentCount && walker == null; i++)
+            {
+                if (city.ResidentJourneys.IsStreetPresented(i) ||
+                    city.ResidentJourneys.GetState(i).Phase != CityResidentJourneyPhase.AtDestination) continue;
+                foreach (var origin in from.WaitSlots)
+                {
+                    walker = director.TrySpawnStopWaiter(origin, from.Facing, from.PedestrianNodeIndex,
+                        from.NodeDistances, 41u, i);
+                    if (walker == null) continue;
+                    id = i;
+                    break;
+                }
+            }
+            Assert.That(walker, Is.Not.Null, stair.Id + " no free departure slot at " + from.StopIndex);
             try
             {
                 walker.CancelStopApproach();

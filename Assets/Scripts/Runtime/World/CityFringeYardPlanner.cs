@@ -405,6 +405,10 @@ namespace BarPromenade
                     if (bounds.Overlaps(crossing))
                         parts.RemoveAll(part => part.BlocksMovement && part.Footprint.Overlaps(crossing));
                 }
+                foreach (var walk in RidgeFootPlan.For(layout))
+                    foreach (var area in walk.Reservations)
+                        if (bounds.Overlaps(area))
+                            parts.RemoveAll(part => part.Footprint.Overlaps(area));
                 foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).Transfers)
                     if (bounds.Overlaps(stair.Bounds))
                         parts.RemoveAll(part => part.BlocksMovement && part.Footprint.Overlaps(stair.Bounds));

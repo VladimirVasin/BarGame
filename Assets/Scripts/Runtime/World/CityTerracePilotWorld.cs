@@ -221,6 +221,22 @@ namespace BarPromenade
             GameObject rail = Resources.Load<GameObject>(ResourceFolder + "TerraceRail");
             var banks = CityHillsideGroundGrid.ForSurface(access.Layout);
             var quarter = CityHillsideQuarterGroundGrid.ForLayout(access.Layout);
+            foreach (var walk in RidgeFootPlan.For(access.Layout))
+            {
+                if (retained.HasValue && !retained.Value.Overlaps(walk.Bounds)) continue;
+                var strip = RidgeAddressDetails.FootWalk(parent, walk, !retained.HasValue);
+                bool garden = walk.Stair == "transfer-east";
+                var tint = garden ? new Color(1f, .84f, .66f) : new Color(.85f, .90f, .82f);
+                // Mount on the coping. The bracket looks across the strip so the
+                // rail throws its shadow away from the adjoining landing.
+                for (int i = 2; i < walk.Sections.Length - 1; i += 3)
+                {
+                    var section = walk.Sections[i];
+                    Vector3 inward = Vector3.ProjectOnPlane(section.Center - section.Right, Vector3.up).normalized;
+                    Vector3 target = Vector3.Lerp(section.Center, walk.Sections[i + 1].Center, .34f);
+                    StairLamp(strip, section.Right + inward * .08f, inward, target, tint, garden ? 31f : 36f);
+                }
+            }
             foreach (CityHillsideShortcut stair in access.AllStairs)
             {
                 if (retained.HasValue && !retained.Value.Overlaps(stair.Bounds)) continue;
@@ -261,6 +277,9 @@ namespace BarPromenade
                     if (throughHouse || (house && floor.Id == stair.Floors[1].Id)) continue;
                     BuildFloorRails(root.transform, rail, stair.Floors, stair.Flights, floor, null, stair);
                 }
+                if (stair.Id is "transfer-west" or "transfer-east")
+                    for (int i = 0; i < stair.Flights.Count; i += 2)
+                        LightFlight(root.transform, stair.Flights[i], new Color(.93f, .89f, .73f), 34f);
                 if (house || gallery) RidgePassageWorld.Dress(root.transform, access, stair, !retained.HasValue);
                 if (stair == access.GableCourt) DressGable(root.transform, access.Layout, stair);
                 CitySurfaceLibrary.ApplyHierarchy(root.transform);
@@ -491,6 +510,9 @@ namespace BarPromenade
                 if (stair != null)
                 {
                     AddOpening(stair.RouteWorld[0], CityTerracePilotPlan.LandingSize);
+                    foreach (var walk in stair.FootWalks)
+                        if (stair.Id == walk.Stair)
+                            AddOpening(walk.End, (walk.Sections[^1].Right - walk.Sections[^1].Left).magnitude);
                     AddOpening(stair.RouteWorld[stair.RouteWorld.Count - 1], CityTerracePilotPlan.LandingSize);
                 }
                 if (district != null)

@@ -128,6 +128,9 @@ namespace BarPromenade
 
             CityMountainTalusWorldBuilder.Build(root.transform, layout, plan, include, banks, parent);
 
+            if (!ridgeOnly && RidgeFootPlan.For(layout).Length != 0)
+                RidgeAddressDetails.MountainFoot(root.transform, plan);
+
             if (!ridgeOnly && plan.HasTunnel)
             {
                 BuildTunnel(root.transform, plan.Tunnel, plan);

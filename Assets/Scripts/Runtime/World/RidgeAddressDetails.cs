@@ -52,6 +52,72 @@ namespace BarPromenade
             }
         }
 
+        internal static Transform FootWalk(Transform parent, RidgeFootPlan walk, bool physical)
+        {
+            var root = new GameObject(walk.Name).transform;
+            root.SetParent(parent, false);
+            FootstepGround.Stamp(root.gameObject, FootstepGroundKind.Stone);
+            Place(root, walk.Name, walk.Entrance, Quaternion.identity);
+            if (physical)
+                foreach (var filter in root.GetComponentsInChildren<MeshFilter>())
+                    filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+            Place(root, walk.Name + "Repairs", walk.Entrance, Quaternion.identity);
+            Place(root, walk.Name + "Guard", walk.Entrance, Quaternion.identity);
+            if (!physical) return root;
+
+            var sections = walk.Sections;
+            for (int i = 1; i < sections.Length; i++)
+            {
+                Guard(sections[i - 1].Left, sections[i].Left);
+                Guard(sections[i - 1].Right, sections[i].Right);
+            }
+            Vector3 edge = (sections[^2].Right + sections[^1].Right) * .5f;
+            Vector3 outward = Vector3.Cross(Vector3.up, walk.End - sections[^2].Center).normalized;
+            CityRainRunoffSite.AddOutlet(root, edge + outward * .31f - Vector3.up * .42f, Vector3.down, .078f);
+            return root;
+
+            void Guard(Vector3 start, Vector3 end)
+            {
+                Vector3 axis = end - start;
+                CityTerracePilotWorld.Box(root, "Parapet", (start + end) * .5f + Vector3.up * .46f,
+                    new Vector3(.13f, .98f, axis.magnitude), Quaternion.LookRotation(axis));
+            }
+        }
+
+        internal static void MountainFoot(Transform parent, CityMountainBoundaryPlan mountain)
+        {
+            // Stay on the outside of both wing walls and leave the two towpaths continuous.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                if (mountain.HasTunnel)
+                {
+                    var tunnel = mountain.Tunnel;
+                    var basePoint = tunnel.PortalGroundCenter;
+                    float half = tunnel.OpeningWidth * .5f;
+                    Rock(basePoint + new Vector3(side * (half + 3.8f), -.18f, .87f), side * 14f);
+                    Vector3 grate = basePoint + new Vector3(side * (half - .92f), .004f, 1.65f);
+                    Place(parent, "WingDrain", grate, Quaternion.identity);
+                    CityRainRunoffSite.AddInlet(parent, grate, Vector3.forward, .63f, .13f);
+                }
+                if (mountain.HasRiverCave)
+                {
+                    var cave = mountain.RiverCave;
+                    float x = side < 0 ? cave.ApproachBounds.xMin : cave.ApproachBounds.xMax;
+                    float y = side < 0 ? cave.WestMouthBankY : cave.EastMouthBankY;
+                    Rock(new Vector3(x + side * 2.17f, y - .23f, cave.ApproachBounds.yMin + .74f), -side * 22f);
+                }
+            }
+
+            void Rock(Vector3 basePoint, float turn)
+            {
+                var foot = new GameObject("Portal scree").transform;
+                foot.SetParent(parent, false);
+                Place(foot, "ScreeWing", basePoint, Quaternion.Euler(0, turn, 0));
+                foreach (var mesh in foot.GetComponentsInChildren<MeshFilter>())
+                    mesh.gameObject.AddComponent<MeshCollider>().sharedMesh = mesh.sharedMesh;
+            }
+        }
+
         internal static void House(Transform parent, CityLayout layout, CityHillsideBuilding house, CityBuildingAssetRegistry building)
         {
             var lot = house.Lot;

@@ -175,7 +175,26 @@ namespace BarPromenade
                 }
                 var points = stair.RouteWorld;
                 for (int i = 0; i < points.Count; i++)
+                {
+                    if (i > 0)
+                        foreach (var walk in stair.FootWalks)
+                        {
+                            if (walk.Stair != stair.Id || points[i - 1].z <= walk.End.z || points[i].z >= walk.End.z)
+                                continue;
+                            // Fork only on the flat run. Trips between shelters still have
+                            // the whole original staircase, including the two lower east flights.
+                            string key = id + ":" + walk.Name;
+                            previous = JoinPoint(key + ":junction", previous, walk.Junction, Height, CityPedestrianLinkKind.Stair);
+                            int branch = walk.Upper ? Gate(key + ":curb", upperPavement, walk.Entrance) :
+                                graph.SplitTerraceStreetAt(key + ":curb", XZ(walk.Entrance), StreetHeight);
+                            foreach (var patch in walk.Paving) graph.AddNavigationPolygon(patch);
+                            for (int j = 0; j < walk.Sections.Length; j++)
+                                branch = JoinPoint(key + ":" + j, branch, walk.Sections[j].Center, Deck);
+                            Connect(key + ":landing", branch, previous, CityPedestrianLinkKind.Sidewalk, Deck);
+                            float Deck(Vector2 p) => walk.TrySampleTop(p, out float y) ? y : Height(p);
+                        }
                     previous = JoinPoint(id + ":" + i, previous, points[i], Height, CityPedestrianLinkKind.Stair);
+                }
                 int upper = Gate(id + ":upper", upperPavement, points[points.Count - 1]);
                 Connect(id + ":upper-join", previous, upper, CityPedestrianLinkKind.Stair, Height);
                 float Height(Vector2 p) => stair.TrySampleTop(p, out float y) ? y : StreetHeight(p);
