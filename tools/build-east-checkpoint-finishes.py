@@ -59,6 +59,27 @@ def bake():
             gravel=np.maximum(0,-fine-1.25)
             rgb+=(32*broad-7*gravel)[...,None]
             height-=gravel*.038
+        elif i == kit.REPAIR:
+            # Common casting sheet. Board lifts, joint seepage, tide mark and
+            # exposed aggregate share the same height / pigment boundaries.
+            stream=field(rng,95,4)
+            drip=np.maximum(stream+.45*broad-.07,0)*np.clip(1.4-1.9*y,0,1)
+            splash=np.clip((y-.72+.16*broad+.044*pits)*4,0,1)
+            lime=np.exp(-((y-.86+.13*broad+.028*pits)/.027)**2)
+            aggregate=np.maximum(0,-fine-1.1)
+            seam=np.maximum(0,1-abs(((y+.001*pits)*4)%1-.5)*80)
+            russet=np.maximum(0,field(rng,61,3)+.55*broad-.27)*np.clip(1-1.3*y,0,1)
+            hair=np.exp(-((x-.51-.13*np.sin(y*7)-.049*broad-.007*pits)/.002)**2)
+            cut=hair*np.clip((.62-y)*4,0,1)
+            rgb[:]=[145,147,135]
+            rgb+=(39*broad+13*stream-12*aggregate-29*seam-61*cut+22*lime)[...,None]
+            rgb-=splash[...,None]*[60,53,56]+drip[...,None]*[67,64,51]+russet[...,None]*[5,101,131]
+            height+=.085*pits-.053*aggregate-.13*seam-.20*cut
+            smoothness[:]=.26+.08*splash-.06*aggregate+.035*stream
+            steel[:]=0
+            oxide=x<.095
+            rgb[oxide]=[129,70,39]+(broad[oxide]*49+pits[oxide]*42)[:,None]
+            steel[oxide]=.20
         elif i == kit.GLASS:
             drips=field(rng,115,3)
             rim=np.minimum.reduce([x,1-x,y,1-y])

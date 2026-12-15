@@ -1,8 +1,8 @@
 {
   "generator": "tools/build-city-east-exit-3d-model.py",
-  "version": "1.2.0",
+  "version": "1.6.0",
   "design_id": "city_civilian_east_exit_v1",
-  "signature": "462d7683eda2d35e2a6312cb2ca118831723838072acc938313eb21a9afadb76",
+  "signature": "322f463e3745489a79f1661a9d94b5dc725f222283a38fa0e0bbff4c8122091d",
   "export_settings": {
     "axis_forward": "-Z",
     "axis_up": "Y",
@@ -99,14 +99,14 @@
     {
       "name": "Booth",
       "bounds_min_unity": [
-        -1.73,
+        -2.015,
         0.0,
         -2.165
       ],
       "bounds_max_unity": [
-        1.73,
-        3.094839,
-        1.935
+        1.735,
+        3.59,
+        1.94
       ],
       "parts": [
         {
@@ -160,16 +160,16 @@
         {
           "mesh": "EEX_Booth_Metal",
           "role": "Metal",
-          "vertex_count": 320,
-          "triangle_count": 560,
+          "vertex_count": 384,
+          "triangle_count": 672,
           "bounds_min_unity": [
-            -1.73,
+            -2.015,
             0.084311,
             -1.935
           ],
           "bounds_max_unity": [
             1.73,
-            2.95,
+            3.49,
             1.935
           ]
         },
@@ -192,33 +192,33 @@
         {
           "mesh": "EEX_Booth_Zinc",
           "role": "Zinc",
-          "vertex_count": 128,
-          "triangle_count": 224,
+          "vertex_count": 272,
+          "triangle_count": 476,
           "bounds_min_unity": [
             -1.6835,
             1.1225,
-            -1.015
+            -1.69
           ],
           "bounds_max_unity": [
             1.6835,
-            1.2325,
-            1.015
+            3.3555,
+            1.69
           ]
         },
         {
           "mesh": "EEX_Booth_Roof",
           "role": "Roof",
-          "vertex_count": 80,
-          "triangle_count": 140,
+          "vertex_count": 96,
+          "triangle_count": 168,
           "bounds_min_unity": [
-            -1.72196,
+            -1.735,
             2.79203,
-            -1.92
+            -1.94
           ],
           "bounds_max_unity": [
-            1.72196,
-            3.094839,
-            1.92
+            1.735,
+            3.59,
+            1.94
           ]
         },
         {
@@ -303,8 +303,8 @@
         {
           "mesh": "EEX_Barrier_Metal",
           "role": "Metal",
-          "vertex_count": 480,
-          "triangle_count": 840,
+          "vertex_count": 496,
+          "triangle_count": 868,
           "bounds_min_unity": [
             -0.175,
             0.096,
@@ -337,46 +337,1106 @@
     {
       "name": "Fence",
       "bounds_min_unity": [
-        -0.125,
-        0.0,
-        -2.125
+        -0.255285,
+        -1.1,
+        -1.997
       ],
       "bounds_max_unity": [
-        0.125,
-        1.855,
-        2.125
+        0.260842,
+        4.93939,
+        2.022
       ],
       "parts": [
         {
-          "mesh": "EEX_Fence_Stone",
-          "role": "Stone",
-          "vertex_count": 32,
-          "triangle_count": 56,
+          "mesh": "EEX_Fence_Wall",
+          "role": "Wall",
+          "vertex_count": 16,
+          "triangle_count": 28,
           "bounds_min_unity": [
-            -0.125,
-            0.0,
-            -2.125
+            -0.175,
+            -1.1,
+            -1.984
           ],
           "bounds_max_unity": [
-            0.125,
-            0.22,
-            2.125
+            0.175,
+            3.95,
+            1.984
+          ]
+        },
+        {
+          "mesh": "EEX_Fence_Dark",
+          "role": "Dark",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.132,
+            -0.25,
+            1.934
+          ],
+          "bounds_max_unity": [
+            0.132,
+            3.93,
+            2.022
+          ]
+        },
+        {
+          "mesh": "EEX_Fence_Stone",
+          "role": "Stone",
+          "vertex_count": 60,
+          "triangle_count": 108,
+          "bounds_min_unity": [
+            -0.236,
+            -0.895,
+            -1.997
+          ],
+          "bounds_max_unity": [
+            0.236,
+            4.265083,
+            1.997
           ]
         },
         {
           "mesh": "EEX_Fence_Metal",
           "role": "Metal",
-          "vertex_count": 480,
-          "triangle_count": 840,
+          "vertex_count": 404,
+          "triangle_count": 696,
           "bounds_min_unity": [
-            -0.07,
-            0.1,
-            -2.07
+            -0.255285,
+            4.156,
+            -1.996227
           ],
           "bounds_max_unity": [
-            0.07,
-            1.855,
-            2.07
+            0.260842,
+            4.93939,
+            1.999454
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Patch",
+      "bounds_min_unity": [
+        -0.255285,
+        -1.1,
+        -1.997
+      ],
+      "bounds_max_unity": [
+        0.260842,
+        4.937697,
+        2.022
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Patch_Wall",
+          "role": "Wall",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.175,
+            -1.1,
+            -1.984
+          ],
+          "bounds_max_unity": [
+            0.175,
+            3.95,
+            1.984
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Dark",
+          "role": "Dark",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.132,
+            -0.25,
+            1.934
+          ],
+          "bounds_max_unity": [
+            0.132,
+            3.93,
+            2.022
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Stone",
+          "role": "Stone",
+          "vertex_count": 92,
+          "triangle_count": 164,
+          "bounds_min_unity": [
+            -0.236,
+            -0.895,
+            -1.997
+          ],
+          "bounds_max_unity": [
+            0.236,
+            4.265083,
+            1.997
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Metal",
+          "role": "Metal",
+          "vertex_count": 404,
+          "triangle_count": 696,
+          "bounds_min_unity": [
+            -0.255285,
+            4.156,
+            -1.996227
+          ],
+          "bounds_max_unity": [
+            0.260842,
+            4.937697,
+            1.999598
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Bright",
+          "role": "Bright",
+          "vertex_count": 128,
+          "triangle_count": 224,
+          "bounds_min_unity": [
+            -0.206,
+            0.444,
+            -0.266
+          ],
+          "bounds_max_unity": [
+            0.206,
+            1.606,
+            1.026
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Raincut",
+      "bounds_min_unity": [
+        -0.255285,
+        -1.1,
+        -1.997
+      ],
+      "bounds_max_unity": [
+        0.260842,
+        4.936003,
+        2.022
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Raincut_Wall",
+          "role": "Wall",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.175,
+            -1.1,
+            -1.984
+          ],
+          "bounds_max_unity": [
+            0.175,
+            3.95,
+            1.984
+          ]
+        },
+        {
+          "mesh": "EEX_Raincut_Dark",
+          "role": "Dark",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.132,
+            -0.25,
+            1.934
+          ],
+          "bounds_max_unity": [
+            0.132,
+            3.93,
+            2.022
+          ]
+        },
+        {
+          "mesh": "EEX_Raincut_Stone",
+          "role": "Stone",
+          "vertex_count": 156,
+          "triangle_count": 276,
+          "bounds_min_unity": [
+            -0.236,
+            -0.895,
+            -1.997
+          ],
+          "bounds_max_unity": [
+            0.236,
+            4.265083,
+            1.997
+          ]
+        },
+        {
+          "mesh": "EEX_Raincut_Metal",
+          "role": "Metal",
+          "vertex_count": 404,
+          "triangle_count": 696,
+          "bounds_min_unity": [
+            -0.255285,
+            4.156,
+            -1.996227
+          ],
+          "bounds_max_unity": [
+            0.260842,
+            4.936003,
+            1.999243
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Salt",
+      "bounds_min_unity": [
+        -0.255285,
+        -1.1,
+        -1.997
+      ],
+      "bounds_max_unity": [
+        0.260842,
+        4.93431,
+        2.022
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Salt_Wall",
+          "role": "Wall",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.175,
+            -1.1,
+            -1.984
+          ],
+          "bounds_max_unity": [
+            0.175,
+            3.95,
+            1.984
+          ]
+        },
+        {
+          "mesh": "EEX_Salt_Dark",
+          "role": "Dark",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.132,
+            -0.25,
+            1.934
+          ],
+          "bounds_max_unity": [
+            0.132,
+            3.93,
+            2.022
+          ]
+        },
+        {
+          "mesh": "EEX_Salt_Stone",
+          "role": "Stone",
+          "vertex_count": 60,
+          "triangle_count": 108,
+          "bounds_min_unity": [
+            -0.236,
+            -0.895,
+            -1.997
+          ],
+          "bounds_max_unity": [
+            0.236,
+            4.265083,
+            1.997
+          ]
+        },
+        {
+          "mesh": "EEX_Salt_Metal",
+          "role": "Metal",
+          "vertex_count": 436,
+          "triangle_count": 752,
+          "bounds_min_unity": [
+            -0.255285,
+            0.169659,
+            -1.996227
+          ],
+          "bounds_max_unity": [
+            0.260842,
+            4.93431,
+            1.998462
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Breach",
+      "bounds_min_unity": [
+        -0.45739,
+        -1.255,
+        -2
+      ],
+      "bounds_max_unity": [
+        0.260842,
+        4.913257,
+        2
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Breach_Wall",
+          "role": "Wall",
+          "vertex_count": 60,
+          "triangle_count": 116,
+          "bounds_min_unity": [
+            -0.176,
+            -1.1,
+            -2
+          ],
+          "bounds_max_unity": [
+            0.176,
+            3.97,
+            2
+          ]
+        },
+        {
+          "mesh": "EEX_Breach_Stone",
+          "role": "Stone",
+          "vertex_count": 44,
+          "triangle_count": 80,
+          "bounds_min_unity": [
+            -0.245,
+            -1.255,
+            -2.0
+          ],
+          "bounds_max_unity": [
+            0.245,
+            4.265083,
+            1.99
+          ]
+        },
+        {
+          "mesh": "EEX_Breach_Metal",
+          "role": "Metal",
+          "vertex_count": 295,
+          "triangle_count": 510,
+          "bounds_min_unity": [
+            -0.45739,
+            1.167674,
+            -1.995984
+          ],
+          "bounds_max_unity": [
+            0.260842,
+            4.913257,
+            0.787568
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ruin",
+      "bounds_min_unity": [
+        -0.246543,
+        -1.255,
+        -1.99
+      ],
+      "bounds_max_unity": [
+        0.245,
+        2.85,
+        1.99
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Ruin_Wall",
+          "role": "Wall",
+          "vertex_count": 60,
+          "triangle_count": 116,
+          "bounds_min_unity": [
+            -0.176,
+            -1.1,
+            -1.98
+          ],
+          "bounds_max_unity": [
+            0.176,
+            2.85,
+            1.81
+          ]
+        },
+        {
+          "mesh": "EEX_Ruin_Stone",
+          "role": "Stone",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.245,
+            -1.255,
+            -1.99
+          ],
+          "bounds_max_unity": [
+            0.245,
+            0.215,
+            1.99
+          ]
+        },
+        {
+          "mesh": "EEX_Ruin_Metal",
+          "role": "Metal",
+          "vertex_count": 96,
+          "triangle_count": 168,
+          "bounds_min_unity": [
+            -0.246543,
+            0.108595,
+            -1.098704
+          ],
+          "bounds_max_unity": [
+            0.016481,
+            2.222529,
+            0.747568
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Stump",
+      "bounds_min_unity": [
+        -0.246543,
+        -1.255,
+        -1.99
+      ],
+      "bounds_max_unity": [
+        0.245,
+        2.012529,
+        1.99
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Stump_Wall",
+          "role": "Wall",
+          "vertex_count": 54,
+          "triangle_count": 104,
+          "bounds_min_unity": [
+            -0.176,
+            -1.1,
+            -1.79
+          ],
+          "bounds_max_unity": [
+            0.176,
+            1.91,
+            1.95
+          ]
+        },
+        {
+          "mesh": "EEX_Stump_Stone",
+          "role": "Stone",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.245,
+            -1.255,
+            -1.99
+          ],
+          "bounds_max_unity": [
+            0.245,
+            0.215,
+            1.99
+          ]
+        },
+        {
+          "mesh": "EEX_Stump_Metal",
+          "role": "Metal",
+          "vertex_count": 96,
+          "triangle_count": 168,
+          "bounds_min_unity": [
+            -0.246543,
+            0.227674,
+            -0.838704
+          ],
+          "bounds_max_unity": [
+            0.016481,
+            2.012529,
+            0.877568
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Apron",
+      "bounds_min_unity": [
+        -5.015,
+        0.0305,
+        -2.605
+      ],
+      "bounds_max_unity": [
+        -0.985,
+        0.0495,
+        2.605
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Apron_Stone",
+          "role": "Stone",
+          "vertex_count": 128,
+          "triangle_count": 224,
+          "bounds_min_unity": [
+            -3.54,
+            0.033,
+            -2.58
+          ],
+          "bounds_max_unity": [
+            -3.28,
+            0.041,
+            2.58
+          ]
+        },
+        {
+          "mesh": "EEX_Apron_Dark",
+          "role": "Dark",
+          "vertex_count": 192,
+          "triangle_count": 336,
+          "bounds_min_unity": [
+            -5.015,
+            0.0335,
+            -2.067367
+          ],
+          "bounds_max_unity": [
+            -3.485,
+            0.0385,
+            2.067367
+          ]
+        },
+        {
+          "mesh": "EEX_Apron_Metal",
+          "role": "Metal",
+          "vertex_count": 64,
+          "triangle_count": 112,
+          "bounds_min_unity": [
+            -2.035,
+            0.0305,
+            -2.605
+          ],
+          "bounds_max_unity": [
+            -0.985,
+            0.0495,
+            2.605
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Portal",
+      "bounds_min_unity": [
+        0.015,
+        -0.51,
+        -5.78
+      ],
+      "bounds_max_unity": [
+        3.532,
+        4.8005,
+        4.38
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Portal_Wall",
+          "role": "Wall",
+          "vertex_count": 32,
+          "triangle_count": 56,
+          "bounds_min_unity": [
+            0.09,
+            -0.51,
+            -5.22
+          ],
+          "bounds_max_unity": [
+            0.87,
+            4.35,
+            3.82
+          ]
+        },
+        {
+          "mesh": "EEX_Portal_Stone",
+          "role": "Stone",
+          "vertex_count": 64,
+          "triangle_count": 112,
+          "bounds_min_unity": [
+            0.015,
+            -0.11,
+            -5.3
+          ],
+          "bounds_max_unity": [
+            0.945,
+            4.35,
+            3.9
+          ]
+        },
+        {
+          "mesh": "EEX_Portal_Metal",
+          "role": "Metal",
+          "vertex_count": 208,
+          "triangle_count": 364,
+          "bounds_min_unity": [
+            0.21,
+            0.384,
+            -5.34
+          ],
+          "bounds_max_unity": [
+            3.49,
+            4.635,
+            3.94
+          ]
+        },
+        {
+          "mesh": "EEX_Portal_Zinc",
+          "role": "Zinc",
+          "vertex_count": 256,
+          "triangle_count": 448,
+          "bounds_min_unity": [
+            0.083,
+            -0.1,
+            -5.78
+          ],
+          "bounds_max_unity": [
+            3.532,
+            4.8005,
+            4.38
+          ]
+        },
+        {
+          "mesh": "EEX_Portal_Roof",
+          "role": "Roof",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            0.1,
+            4.6035,
+            -5.765
+          ],
+          "bounds_max_unity": [
+            3.52,
+            4.7765,
+            4.365
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Outbuilding",
+      "bounds_min_unity": [
+        -3.4645,
+        -0.19,
+        -4.004736
+      ],
+      "bounds_max_unity": [
+        2.738,
+        3.232,
+        3.525
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Outbuilding_Stone",
+          "role": "Stone",
+          "vertex_count": 80,
+          "triangle_count": 140,
+          "bounds_min_unity": [
+            -3.1795,
+            -0.19,
+            -3.87
+          ],
+          "bounds_max_unity": [
+            2.545,
+            1.339,
+            3.525
+          ]
+        },
+        {
+          "mesh": "EEX_Outbuilding_Dark",
+          "role": "Dark",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -2.045,
+            1.29,
+            -3.6875
+          ],
+          "bounds_max_unity": [
+            1.325,
+            2.63,
+            -3.5825
+          ]
+        },
+        {
+          "mesh": "EEX_Outbuilding_Zinc",
+          "role": "Zinc",
+          "vertex_count": 80,
+          "triangle_count": 140,
+          "bounds_min_unity": [
+            -3.4645,
+            0.009901,
+            -4.004736
+          ],
+          "bounds_max_unity": [
+            2.738,
+            3.232,
+            1.34
+          ]
+        },
+        {
+          "mesh": "EEX_Outbuilding_Glass",
+          "role": "Glass",
+          "vertex_count": 144,
+          "triangle_count": 252,
+          "bounds_min_unity": [
+            -1.938,
+            1.415,
+            -3.7045
+          ],
+          "bounds_max_unity": [
+            1.222,
+            2.537,
+            -3.6715
+          ]
+        },
+        {
+          "mesh": "EEX_Outbuilding_Metal",
+          "role": "Metal",
+          "vertex_count": 256,
+          "triangle_count": 448,
+          "bounds_min_unity": [
+            -3.345057,
+            -0.008,
+            -3.844
+          ],
+          "bounds_max_unity": [
+            2.297,
+            2.9715,
+            1.2325
+          ]
+        },
+        {
+          "mesh": "EEX_Outbuilding_Wood",
+          "role": "Wood",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            -1.944047,
+            1.320684,
+            -3.79
+          ],
+          "bounds_max_unity": [
+            -0.495953,
+            2.327108,
+            -3.736
+          ]
+        }
+      ]
+    },
+    {
+      "name": "OldWorks",
+      "bounds_min_unity": [
+        -1.3,
+        -0.94,
+        -0.286
+      ],
+      "bounds_max_unity": [
+        10.58,
+        10.3,
+        9.31
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_OldWorks_Stone",
+          "role": "Stone",
+          "vertex_count": 128,
+          "triangle_count": 224,
+          "bounds_min_unity": [
+            -0.085,
+            -0.94,
+            -0.286
+          ],
+          "bounds_max_unity": [
+            10.485,
+            4.98,
+            9.31
+          ]
+        },
+        {
+          "mesh": "EEX_OldWorks_Wall",
+          "role": "Wall",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            0.0,
+            0.27,
+            0.0
+          ],
+          "bounds_max_unity": [
+            10.4,
+            4.81,
+            9.2
+          ]
+        },
+        {
+          "mesh": "EEX_OldWorks_Dark",
+          "role": "Dark",
+          "vertex_count": 112,
+          "triangle_count": 196,
+          "bounds_min_unity": [
+            -0.138,
+            0.005,
+            -0.078
+          ],
+          "bounds_max_unity": [
+            10.35,
+            6.005,
+            6.385
+          ]
+        },
+        {
+          "mesh": "EEX_OldWorks_Metal",
+          "role": "Metal",
+          "vertex_count": 408,
+          "triangle_count": 716,
+          "bounds_min_unity": [
+            -1.146728,
+            0.03,
+            0.123464
+          ],
+          "bounds_max_unity": [
+            10.2655,
+            10.3,
+            8.098087
+          ]
+        },
+        {
+          "mesh": "EEX_OldWorks_Zinc",
+          "role": "Zinc",
+          "vertex_count": 152,
+          "triangle_count": 272,
+          "bounds_min_unity": [
+            -0.364,
+            3.545,
+            0.455
+          ],
+          "bounds_max_unity": [
+            8.857,
+            10.1825,
+            8.156101
+          ]
+        },
+        {
+          "mesh": "EEX_OldWorks_Roof",
+          "role": "Roof",
+          "vertex_count": 64,
+          "triangle_count": 112,
+          "bounds_min_unity": [
+            -1.3,
+            3.795,
+            -0.000443
+          ],
+          "bounds_max_unity": [
+            10.58,
+            6.168956,
+            6.83
+          ]
+        },
+        {
+          "mesh": "EEX_OldWorks_Glass",
+          "role": "Glass",
+          "vertex_count": 168,
+          "triangle_count": 252,
+          "bounds_min_unity": [
+            0.46,
+            2.06,
+            -0.1105
+          ],
+          "bounds_max_unity": [
+            9.91,
+            3.95,
+            -0.0535
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Arcade",
+      "bounds_min_unity": [
+        -0.2,
+        -0.97,
+        -3.965
+      ],
+      "bounds_max_unity": [
+        6.19,
+        5.85,
+        0.105775
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Arcade_Stone",
+          "role": "Stone",
+          "vertex_count": 208,
+          "triangle_count": 364,
+          "bounds_min_unity": [
+            -0.2,
+            -0.97,
+            -3.965
+          ],
+          "bounds_max_unity": [
+            6.19,
+            5.85,
+            0.105775
+          ]
+        },
+        {
+          "mesh": "EEX_Arcade_Wall",
+          "role": "Wall",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            -0.0975,
+            -0.41,
+            -3.87
+          ],
+          "bounds_max_unity": [
+            6.06,
+            5.47,
+            -0.115
+          ]
+        },
+        {
+          "mesh": "EEX_Arcade_Dark",
+          "role": "Dark",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.164,
+            1.2,
+            -2.765
+          ],
+          "bounds_max_unity": [
+            -0.056,
+            2.48,
+            -0.655
+          ]
+        },
+        {
+          "mesh": "EEX_Arcade_Glass",
+          "role": "Glass",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            -0.2,
+            1.285,
+            -2.65
+          ],
+          "bounds_max_unity": [
+            -0.154,
+            2.395,
+            -0.772
+          ]
+        },
+        {
+          "mesh": "EEX_Arcade_Metal",
+          "role": "Metal",
+          "vertex_count": 64,
+          "triangle_count": 112,
+          "bounds_min_unity": [
+            0.113,
+            4.920068,
+            -2.452971
+          ],
+          "bounds_max_unity": [
+            2.807,
+            5.576544,
+            -0.011029
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Annex",
+      "bounds_min_unity": [
+        -0.225,
+        -1.07,
+        -0.2
+      ],
+      "bounds_max_unity": [
+        6.68,
+        10.44,
+        10.76
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Annex_Stone",
+          "role": "Stone",
+          "vertex_count": 144,
+          "triangle_count": 252,
+          "bounds_min_unity": [
+            -0.22,
+            -1.07,
+            -0.2
+          ],
+          "bounds_max_unity": [
+            6.68,
+            10.44,
+            10.76
+          ]
+        },
+        {
+          "mesh": "EEX_Annex_Wall",
+          "role": "Wall",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            0.0,
+            0.005,
+            0.0
+          ],
+          "bounds_max_unity": [
+            6.48,
+            10.29,
+            10.585
+          ]
+        },
+        {
+          "mesh": "EEX_Annex_Dark",
+          "role": "Dark",
+          "vertex_count": 176,
+          "triangle_count": 308,
+          "bounds_min_unity": [
+            -0.145,
+            0.795,
+            -0.0885
+          ],
+          "bounds_max_unity": [
+            6.055,
+            4.175,
+            8.65
+          ]
+        },
+        {
+          "mesh": "EEX_Annex_Glass",
+          "role": "Glass",
+          "vertex_count": 64,
+          "triangle_count": 96,
+          "bounds_min_unity": [
+            -0.175,
+            0.9,
+            0.57
+          ],
+          "bounds_max_unity": [
+            -0.125,
+            4.07,
+            8.54
+          ]
+        },
+        {
+          "mesh": "EEX_Annex_Metal",
+          "role": "Metal",
+          "vertex_count": 96,
+          "triangle_count": 152,
+          "bounds_min_unity": [
+            -0.225,
+            0.83,
+            1.25
+          ],
+          "bounds_max_unity": [
+            5.010463,
+            7.32555,
+            7.86
           ]
         }
       ]
@@ -413,8 +1473,8 @@
         {
           "mesh": "EEX_Gate_Metal",
           "role": "Metal",
-          "vertex_count": 288,
-          "triangle_count": 504,
+          "vertex_count": 304,
+          "triangle_count": 532,
           "bounds_min_unity": [
             -0.089,
             0.1,
@@ -429,11 +1489,11 @@
         {
           "mesh": "EEX_Gate_Zinc",
           "role": "Zinc",
-          "vertex_count": 48,
-          "triangle_count": 84,
+          "vertex_count": 160,
+          "triangle_count": 280,
           "bounds_min_unity": [
             -0.123,
-            0.3315,
+            0.254,
             -0.69
           ],
           "bounds_max_unity": [
@@ -713,5 +1773,5 @@
       ]
     }
   ],
-  "triangle_count": 9284
+  "triangle_count": 20430
 }

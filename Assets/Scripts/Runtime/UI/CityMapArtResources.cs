@@ -437,6 +437,15 @@ namespace BarPromenade
                 {
                     Point(writer, eastExit.ApproachStart); Point(writer, eastExit.CheckpointPosition);
                     Point(writer, eastExit.RoadEnd); RectValue(writer, eastExit.BoothBounds);
+                    Scalar(writer, CityEastExitPlan.FenceThickness);
+                    WriteWall(eastExit.Fences);
+                    WriteWall(eastExit.ShoreWall);
+                    WriteWall(eastExit.SeaWall);
+                    void WriteWall(System.Collections.Generic.IReadOnlyList<CityEastExitFence> runs)
+                    {
+                        writer.Write(runs.Count);
+                        foreach (var bay in runs) { Point(writer, bay.Start); Point(writer, bay.End); }
+                    }
                 }
                 RectValue(writer, layout.Park.WalkableBounds); writer.Write(layout.Park.TreePositions.Count);
                 foreach (Vector3 tree in layout.Park.TreePositions) Point(writer, tree);

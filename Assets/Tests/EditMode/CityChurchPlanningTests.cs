@@ -400,8 +400,25 @@ namespace BarPromenade.Tests.EditMode
                     "The healed northern seam must not acquire a fence.");
             }
 
-            Assert.That(eastLength, Is.EqualTo(church.Grounds.height)
-                .Within(Tolerance), "The east map limit is physically readable.");
+            Assert.That(eastLength, Is.Zero, "No second iron fence behind the concrete.");
+            var exit = CityEastExitPlanner.Create(layout);
+            var cemetery = CityCemeteryPlanner.Create(layout);
+            float line = cemetery.Grounds.xMax;
+            float nextZ = church.Grounds.yMax;
+            float level = exit.CheckpointPosition.y - CityEastExitPlan.RoadSurfaceLift;
+            Assert.That(exit.Fences.Any(b => b.End == new Vector3(line, level, nextZ)), Is.True);
+            foreach (var bay in exit.Fences.Where(b => b.End.z < church.Grounds.yMax))
+            {
+                Assert.That(bay.Start, Is.EqualTo(new Vector3(line, level, nextZ)));
+                Assert.That(bay.End.x, Is.EqualTo(line));
+                Assert.That(bay.End.y, Is.EqualTo(level));
+                Assert.That(bay.End.z, Is.LessThan(nextZ));
+                nextZ = bay.End.z;
+            }
+            Assert.That(nextZ, Is.LessThan(cemetery.Grounds.yMin));
+            Assert.That(cemetery.Parts.Any(p => p.Kind == CityCemeteryPartKind.FenceRail &&
+                p.Center.x > line - .5f), Is.False);
+            Assert.That(walkable.Contains(new Vector3(line + 1f, level, church.Grounds.center.y)), Is.False);
 
             var owner = new GameObject("Church Garden Grade Test");
             try

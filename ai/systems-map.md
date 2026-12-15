@@ -82,7 +82,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City elevation/stairs | Shared heights align stairs, ground and collision. Closed hillside cuts. | `CityElevation*`, `CityTerrainSurfacePlan`, `CityHillsideStairCut` | Current |
 | Terraced City | City Hall, upper bridge, service walks, loft, phones and bins. | `CityHillside*`,`CityTerrace*`,`CityHall*`,`CityPawnshopDescent*`,`CityPigeon*`,`CityCourtDoorCourtesy` | Current |
 | City mountain boundary | Districts own their cliffs and talus. Lower City owns the river cave and south portal. | `CityMountain{Boundary*,Talus*}`, `CityRockface*`, `CityFringeYard*`, `CitySouthTunnelArt` | Current |
-| Eastern mainland view | Closed boom, dry canopy, door wash and wide road optic; shared traffic grade, fading skyline/glow. | `CityEastExit*`, `CityEastRoadProfile`, `CityEastDistance*` | Current |
+| Eastern mainland view | Wall from surf past post and cemetery into ridge. Passive ruins, shared grade. | `CityEastExit*`, `CityEastRoadProfile`, `CityEastDistance*`, `CityCemeteryRavinePlan` | Current |
 | City litter | 36 Blender variants off roads; dense east/no near repeats; solids block; finite shared palette per root. | `CityLitterCatalog`, `CityLitter{Plan,Planner,WorldBuilder,Instancer}`, `CityEastLitter*` | Current |
 | Eastern checkpoint guards | Distinct guards alternate physical patrols; shared pair/E bubbles, passive shoulder rifles, pause/cleanup. | `CityEastGuard{Duty,Plan,Controller}`, `EastGuardActor` | Current |
 | South tunnel travel stub | Walking triggers the authored refusal/return. Gap: no pedestrian transition to Mountain Road. | `CityTunnelTravel{Plan,Planner,Controller,CrossingModel}`, `InteractionPromptView` | Partial |

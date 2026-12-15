@@ -11,6 +11,8 @@ Shader "Bar Promenade/City East Distance"
         _ViewDirection("View Hemisphere", Vector) = (1, 0, 0, 0)
         _Visibility("Area Visibility", Range(0, 1)) = 1
         _CheckpointView("Checkpoint XZ / Full / Hidden Distance", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _YardEdge("City terrain boundary X", Float) = 0
+        [HideInInspector] _WallView("Frontage and inland fade", Vector) = (0,0,0,0)
         _ViewpointEyeY("Viewpoint Eye Height", Float) = 0
         [HideInInspector] _EastHillView("Eastern Hillside", Vector) = (0, 0, 0, 0)
         [HideInInspector] _QuarterView("Joined upper streets", Vector) = (0, 0, 0, 0)
@@ -51,6 +53,8 @@ Shader "Bar Promenade/City East Distance"
                 float _Visibility;
                 float4 _CheckpointView;
                 float _ViewpointEyeY;
+                float _YardEdge;
+                float4 _WallView;
                 float4 _EastHillView;
                 float4 _WestHillView;
                 float4 _QuarterView;
@@ -89,6 +93,11 @@ Shader "Bar Promenade/City East Distance"
                 UNITY_SETUP_INSTANCE_ID(input);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
                 float3 world = TransformObjectToWorld(input.positionOS.xyz);
+                // Keep the distant basin in the cliff view. From the low street,
+                // bring the skyline, windows and their glow forward as one group
+                // so the broken upper floors clear the outer return of the wall.
+                if (_StreetSkyline > .5)
+                    world.x = lerp(_CheckpointView.x, world.x, .44);
                 float4 clipPosition = TransformWorldToHClip(world);
                 // Keep true perspective W. A radial vertex warp also distorted
                 // interpolation across broad terrain faces.
@@ -142,6 +151,17 @@ Shader "Bar Promenade/City East Distance"
                     float horizontal = distance(_WorldSpaceCameraPos.xz, _CheckpointView.xy);
                     cityVisibility = (1 - smoothstep(_CheckpointView.z, _CheckpointView.w, horizontal)) *
                         (1 - smoothstep(3.0, 6.0, abs(_WorldSpaceCameraPos.y - _ViewpointEyeY)));
+                    // Off-axis roofline on the lower street only. Physical wall
+                    // depth removes the lower storeys. The cliff has no frontage.
+                    if (_WallView.w > 0)
+                    {
+                        float z = _WorldSpaceCameraPos.z;
+                        float frontage = smoothstep(_WallView.x, _WallView.x + 10, z)
+                            * (1 - smoothstep(_WallView.y - 46, _WallView.y - 12, z));
+                        float lateral = abs(_WorldSpaceCameraPos.x - _CheckpointView.x);
+                        float shore = 1 - smoothstep(_WallView.z, _WallView.w, lateral);
+                        cityVisibility = max(cityVisibility, 0.68 * frontage * shore);
+                    }
                     clip(cityVisibility - 0.0001h);
                 }
                 half rangeFade = 1.0h;
@@ -208,6 +228,10 @@ Shader "Bar Promenade/City East Distance"
                 }
                 else if (_Role > 5.5 || _Role < 0.5)
                 {
+                    // The valley relief also extends back under the checkpoint.
+                    // In City the textured yard owns that ground up to its return.
+                    // Never clip the asphalt, its shoulders or the cliff profile.
+                    if (_YardEdge > 0) clip(input.world.x - _YardEdge);
                     half slopeLight = 0.62h + 0.62h * saturate(dot(normal,
                         normalize(half3(-0.35h, 0.8h, -0.48h))));
                     float2 rockUv = abs(normal.y) > 0.60h ? input.world.xz / 18.0 :
@@ -225,8 +249,15 @@ Shader "Bar Promenade/City East Distance"
                 else if (_Role > 2.5)
                 {
                     half height = smoothstep(0.02h, 0.95h, saturate(input.uv.y));
-                    visibility = lerp(0.055h, 0.245h, height);
-                    surface *= 0.9h + 0.1h * saturate(normal.y);
+                    half nearRank = 1 - smoothstep(2200, 6500, d / (_StreetSkyline > .5 ? .44 : 1));
+                    visibility = lerp(0.09h, 0.3h, height) + nearRank * 0.23h;
+                    // Foundation haze is continuous across surviving floor slabs.
+                    float2 courses = input.world.zy / float2(11.0, 9.5);
+                    float2 aa = max(fwidth(courses), 0.001);
+                    float2 pane = 1 - smoothstep(0.26 - aa, 0.26 + aa, abs(frac(courses) - .5));
+                    half apertures = pane.x * pane.y * saturate(1.2 - max(aa.x, aa.y)) * abs(normal.x);
+                    surface *= (0.81h + 0.38h * abs(normal.z) + .25h * saturate(normal.y))
+                        * (1 - apertures * 0.72h * nearRank);
                 }
                 else
                 {
@@ -255,6 +286,10 @@ Shader "Bar Promenade/City East Distance"
                         surface = lerp(surface, half3(0.55, 0.54, 0.41), paint);
                     }
                 }
+                // Match the dense foreground fog just above the rear concrete
+                // coping. Keep the roof silhouette above it in clearer air.
+                if (_StreetSkyline > .5)
+                    visibility *= lerp(.08, 1, smoothstep(.008, .127, ray.y / max(d, .001)));
                 // Opaque skyline/window depth remains coherent while their
                 // contrast melts into haze. Alpha/discard would reveal distant
                 // surfaces through buildings or pop them at the outer bound.

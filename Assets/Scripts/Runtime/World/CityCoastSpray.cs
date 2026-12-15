@@ -74,7 +74,9 @@ namespace BarPromenade
             bool east = wreckAxis != Vector3.zero && (here - wreck).sqrMagnitude < 28f * 28f;
             bool harbour = port && port.isActiveAndEnabled && port.ShorePresentationActive;
             bool motor = port && port.isActiveAndEnabled && port.VesselPresentationActive && port.Snapshot.VesselPresent;
-            if (!west && !east && !harbour && !motor) return;
+            Vector3 wall = plan.WallBreaker.GetValueOrDefault();
+            bool cove = plan.WallBreaker.HasValue && (here - wall).sqrMagnitude < 30f * 30f;
+            if (!west && !east && !harbour && !motor && !cove) return;
             var wind = CityWindField.Gust(GameWeatherRules.EvaluateCurrentWind(), Time.time);
             var drift = wind.HorizontalDirection * wind.Strength01;
             float time = Time.timeSinceLevelLoad;
@@ -88,6 +90,11 @@ namespace BarPromenade
             {
                 Break(wreck + wreckAxis * 5.76f, wreckAxis);
                 Break(wreck - wreckAxis * 5.76f, -wreckAxis);
+            }
+            if (cove)
+            {
+                Break(wall + new Vector3(-.24f, 0, 1.3f), Vector3.left);
+                Break(wall + new Vector3(.12f, 0, 7.1f), Vector3.left);
             }
             if (!motor) return;
             Vector3 vent = port.Vessel.TransformPoint(new Vector3(.7f, 5.32f, -8.215f));

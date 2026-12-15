@@ -226,8 +226,11 @@ namespace BarPromenade
             float shelter = coast.Port == null ? 0f :
                 1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(surf.x - coast.Port.Origin.x) / 32f);
             float muffled = Mathf.Max(cove, shelter * .67f);
-            Source.pitch = 1f - .095f * cliff - .054f * muffled;
-            float openness = 1f - .38f * muffled;
+            // The sheltered bay deepens and gains weight where the wash strikes concrete.
+            float impact = coast.WallBreaker is { } wall
+                ? 1f - Mathf.SmoothStep(0f, 1f, (listenerPosition - wall).sqrMagnitude / 144f) : 0f;
+            Source.pitch = 1f - .095f * cliff - .054f * muffled - .074f * impact;
+            float openness = Mathf.Min(1f, 1f - .38f * muffled + .25f * impact);
             if (!Mathf.Approximately(exposure, openness))
             {
                 exposure = openness;

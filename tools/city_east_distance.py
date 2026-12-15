@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 from functools import lru_cache
 
-VERSION = "3.0.0"
+VERSION = "3.1.0"
 ROAD_WIDTH = 6.0
 SHOULDER_WIDTH = 10.0
 GATE_X = -88.0
@@ -280,6 +280,65 @@ def skyline(kit, bp):
                 if abs(z) < 1850:
                     windows.append(kit.box((x - depth / 2 - .3, base + 9 + seed % 7, z - width * .12),
                                             (.24, 9, 28 + seed % 17)))
+    # Two closer, discontinuous ranks. Large cuts must survive fog at street
+    # resolution. Each shell has real voids between columns and floor plates.
+    def mass(dx, y, dz, w, h, d):
+        solid = kit.box((x+dx, base+y+h*.5, z+dz), (d, h, w))
+        if bp.signed_volume(solid) <= 0:
+            raise ValueError("Reversed mainland facade")
+        buildings.append(solid)
+
+    for i in range(33):
+        seed = (i*3571+93) % 1999
+        x, z = 3270+seed%340, (i-16)*83 + 21*math.sin(i)
+        base = surface_height(x,z)-14
+        height = 166+seed%157
+        mass(0,0,0,69,height,74)
+        if i%3:
+            mass(0,height,-16,37,29+seed%63,69)
+            mass(0,height,12,19,12,69)
+        if i%5 == 2:
+            windows.append(kit.box((x-37.3,base+height-25,z-9),(.45,6,16)))
+
+    # Split towers on either side of the road, the nearer one missing
+    # its upper corner. The remaining stair cores break the flat roof line.
+    for i, (x,z,h,w) in enumerate(((1810,-551,202,94),(2030,-398,314,106),
+            (1880,-254,184,124),(1620,-112,368,87),(2180,23,242,67),
+            (1940,142,303,120),(2440,312,257,109),(1870,485,173,141))):
+        base = surface_height(x,z)-17
+        core = h * (.74, .63, .81, .57, .7, .52, .63, .68)[i]
+        side = -1 if i in (0, 1, 4, 5, 7) else 1
+        mass(0,0,0,w,core,79)
+        if i in (0, 2, 6):
+            # Squatter roof remnant with a narrow projecting lift shaft.
+            mass(0, core, .06*w, .78*w, .49*(h-core), 75)
+            mass(0, core+.49*(h-core), -.21*w, .13*w, .51*(h-core), 35)
+            continue
+        mass(0,core,-side*.32*w,.36*w,h-core,79)
+        mass(0,core,side*.008*w,.295*w,(h-core)*.69,79)
+        mass(0,h,-side*.32*w,.21*w,12,57)
+        for j in range(4):
+            floor = core+j*(h-core)*.134
+            mass(0,floor,side*.32*w,.335*w,5,79)
+            if j < 3:
+                for dx in (-34,33):
+                    mass(dx,floor+5,side*.445*w,5,(h-core)*.134-5,6)
+        if i in (1, 3, 4, 5):
+            for j in range(1 + i % 3):
+                windows.append(kit.box((x-40.1, base+core-13-j*12, z+side*(j*9-13)), (.4, 4, 8)))
+
+    # Saw-tooth mill remnants and paired stacks below the tower shoulders.
+    for i in range(10):
+        x,z = 1230+i*17, -372+i*80
+        base = surface_height(x,z)-9
+        mass(0,0,0,72,76+i%3*15,82)
+        if i in (2,6,8):
+            mass(0,76,-18,9,71+i*5,9)
+            mass(0,76,9,8,62+i*4,8)
+        else:
+            for j in range(3):
+                mass(0,76+i%3*15,-24+j*23,21,5+(j+i)%3*5,72)
+
     glow_vertices, glow_faces = [], []
     for i in range(33):
         lateral = -1 + i / 16
@@ -460,7 +519,7 @@ def metadata():
                                               [-105, 3, -8], [-102, 2.5, 20]],
                         "template_roles": ["DistanceTrafficBody", "DistanceTrafficGlass",
                                            "DistanceTrafficHead", "DistanceTrafficTail"]},
-            "relief": {"back_extension": -88, "city_first_rank": 7800,
+            "relief": {"back_extension": -88, "city_first_rank": 1230, "far_city_rank": 7800,
                        "central_valley_half_slope": .30,
                        "ridge_depths": [90, 2100, 5800], "background_crest": 11800,
                        "surface_contract": "one connected field; road and shoulders own a cutout, sharing edge vertices"},
@@ -542,7 +601,7 @@ def validate_skyline_opening(parts, kit):
     for start in range(0, len(vertices), 8):
         low, high = kit.bounds((vertices[start:start + 8], []))
         z = (low[2] + high[2]) * .5
-        if high[0] < 8250 and high[1] - low[1] > 45 and abs(z) <= contract["central_half_width"]:
+        if 7700 < high[0] < 8250 and high[1] - low[1] > 45 and abs(z) <= contract["central_half_width"]:
             witnesses.append((low[0], high[1] - .5, z))
     witnesses.sort(key=lambda point: point[2])
     if len(witnesses) < 12 or witnesses[-1][2] - witnesses[0][2] < contract["minimum_lateral_witness_span"]:

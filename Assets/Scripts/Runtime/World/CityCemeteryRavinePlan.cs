@@ -13,6 +13,7 @@ namespace BarPromenade
         private readonly CityLayout layout;
         private readonly CitySurfaceDescriptor yard;
         private readonly float cemeteryTop, cemeteryWest, cemeteryEast, cemeterySouth;
+        private readonly bool hasInlandWall;
         private readonly float west, east, south;
         private readonly float[] columns;
         private readonly CityHillsideStreetRoute adjoiningHill;
@@ -53,6 +54,7 @@ namespace BarPromenade
             cemeteryWest = cemetery.xMin;
             cemeteryEast = cemetery.xMax;
             cemeterySouth = cemetery.yMin;
+            hasInlandWall = layout.BlueprintId == CityBlueprintCatalog.DefaultBlueprintId;
             foreach (var route in CityHillsideStreetPlan.ForLayout(layout).Routes)
             {
                 if (route.Bank != CityTerraceTransportBank.East) continue;
@@ -68,15 +70,17 @@ namespace BarPromenade
             columns = new float[xs.Count];
             xs.CopyTo(columns);
             var outline = new List<Vector2> { new(columns[0], south), new(east, south) };
-            var channel = new Vector2[columns.Length];
+            var channel = new List<Vector2>(columns.Length);
             for (int i = columns.Length - 1; i >= 0; i--)
             {
                 float x = columns[i];
                 outline.Add(new Vector2(x, NorthZ(x)));
-                channel[i] = new Vector2(x, ChannelZ(x));
             }
+            foreach (float x in columns)
+                if (!hasInlandWall || x <= cemeteryEast - 16f)
+                    channel.Add(new Vector2(x, ChannelZ(x)));
             Outline = outline.AsReadOnly();
-            Channel = System.Array.AsReadOnly(channel);
+            Channel = channel.AsReadOnly();
         }
 
         private float NorthZ(float x) => cemeterySouth + .24f +
@@ -90,7 +94,8 @@ namespace BarPromenade
 
         internal float SiltDistance(Vector2 p) =>
             Mathf.Abs(p.y - ChannelZ(p.x)) - (.32f + .12f * Mathf.Sin((p.x - west) * .42f)) +
-            1.4f * (1f - Mathf.SmoothStep(0f, 1f, (p.x - west) / 3f));
+            1.4f * (1f - Mathf.SmoothStep(0f, 1f, (p.x - west) / 3f)) +
+            (hasInlandWall ? 1.4f * Mathf.SmoothStep(0f, 1f, (p.x - cemeteryEast + 19f) / 5f) : 0f);
 
         internal float CemeterySoilDistance(Vector2 p) =>
             Mathf.Max(cemeterySouth - p.y, Mathf.Max(cemeteryWest - p.x, p.x - cemeteryEast));
@@ -146,6 +151,22 @@ namespace BarPromenade
                 float fit = farBank * Mathf.SmoothStep(0f, 1f, inland / 3f) * bankWeight;
                 height = Mathf.Lerp(height, shoulder, fit);
                 if (outside <= 0f) height = Mathf.Min(height, foot - .18f);
+            }
+            // Raise the channel's eastern head into a spur. Its near lip meets
+            // cemetery soil at grade, then overtakes the level concrete and
+            // wire. Keep the old drainage and distant hill outside the spur.
+            float depth = cemeterySouth - z;
+            if (hasInlandWall && depth > 0f && depth < 78f)
+            {
+                float across = x - cemeteryEast;
+                float crest = 3f * Mathf.Sin(depth * .12f) - 5f;
+                float width = 21f + 6f * Mathf.Sin(depth * .053f);
+                float weight = (1f - Mathf.SmoothStep(0f, 1f,
+                    (Mathf.Abs(across - crest) - 5f) / width)) *
+                    (1f - Mathf.SmoothStep(0f, 1f, (depth - 40f) / 38f));
+                float rise = Mathf.SmoothStep(0f, 1f, depth / 32f);
+                float shoulder = cemeteryTop - .035f + rise * (16f + 1.6f * undulation);
+                height = Mathf.Lerp(height, Mathf.Max(height, shoulder), weight);
             }
             // The lower service strip owns its surveyed east edge. Under the
             // intersection the soil runs just beneath the fixed pavement deck.

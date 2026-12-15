@@ -203,6 +203,9 @@ namespace BarPromenade
                     new Vector2(grounds.xMin + postInset, grounds.yMax));
             }
 
+            // The city wall closes the lawn at the cemetery line. The strip
+            // beyond it keeps its soil but no longer carries a second railing.
+            var boundary = CityEastExitPlanner.Create(layout);
             for (int index = 0; index < layout.Surfaces.Count; index++)
             {
                 CitySurfaceDescriptor surface = layout.Surfaces[index];
@@ -214,6 +217,8 @@ namespace BarPromenade
                 }
 
                 Rect bounds = surface.WorldBounds;
+                if (boundary.IsEnabled && boundary.InlandClosedBounds.Contains(bounds.center))
+                    continue;
                 if (!HasNeighbour(layout, surface.Cell + Vector2Int.right) &&
                     !layout.HasRoad(RoadEdge.ForCellFrontage(
                         surface.Cell, Vector2Int.right)))

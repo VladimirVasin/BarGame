@@ -14,8 +14,8 @@ namespace BarPromenade
         public const string ResourcePath = "City/EastExit/CityEastDistance3D";
         public const string ObjectName = "Distant Mainland Road and City";
         public const float DepthBandMeters = .20f;
-        public const float CheckpointCityFullDistance = 6f;
-        public const float CheckpointCityHiddenDistance = 10f;
+        public const float CheckpointCityFullDistance = 14f;
+        public const float CheckpointCityHiddenDistance = 26f;
 
         private static readonly int CheckpointViewId = Shader.PropertyToID("_CheckpointView");
 
@@ -61,6 +61,7 @@ namespace BarPromenade
             int[] roleCounts = new int[Roles.Length];
             var hillView = new MaterialPropertyBlock();
             var checkpointView = new MaterialPropertyBlock();
+            hillView.SetFloat("_YardEdge", plan.YardBounds.xMax);
             // The checkpoint valley's broad lateral flanks overhang the low beach
             // and the cemetery drainage. Both have their own physical ground.
             float yardEdge = plan.NorthYardBounds.yMax;
@@ -94,6 +95,8 @@ namespace BarPromenade
                 hillView.SetVector(id, zone);
                 checkpointView.SetVector(id, zone);
             }
+            checkpointView.SetVector("_WallView", new Vector4(plan.YardBounds.yMin,
+                plan.NorthYardBounds.yMax, 16f, 28f));
             SetViewpoint(checkpointView, plan.CheckpointPosition, CheckpointCityFullDistance, CheckpointCityHiddenDistance);
             foreach (MeshRenderer renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
             {

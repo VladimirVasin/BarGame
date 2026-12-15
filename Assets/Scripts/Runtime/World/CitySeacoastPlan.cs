@@ -332,6 +332,7 @@ namespace BarPromenade
         private readonly ReadOnlyCollection<CitySeacoastLampDescriptor>
             lamps;
         private readonly int[] variantBoatCounts;
+        internal Vector3? WallBreaker { get; }
 
         internal CitySeacoastPlan(
             IList<CitySeacoastPartDescriptor> partSource,
@@ -364,6 +365,7 @@ namespace BarPromenade
             // is scenery and never attracts sound or starts a passing vessel.
             if (cove is { } tidal)
             {
+                WallBreaker = new Vector3(tidal.WalkableEndX, frame.SeaTopY, tidal.WalkableSouthZ);
                 Vector2[] outline = tidal.WalkableOutline();
                 int last = outline.Length - 1;
                 bend = new Vector2[last];

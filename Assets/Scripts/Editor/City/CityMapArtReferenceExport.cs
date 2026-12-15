@@ -593,6 +593,11 @@ namespace BarPromenade.Editor
                 Line("east-exit", "road", layout.RoadWidth,
                     new[] { XZ(east.ApproachStart), XZ(east.CheckpointPosition), XZ(east.RoadEnd) });
                 Box("east-booth", "building", east.BoothBounds);
+                int bay = 0;
+                foreach (var run in new[] { east.Fences, east.ShoreWall, east.SeaWall })
+                    foreach (var span in run)
+                        Line("east-wall-" + bay++, run == east.SeaWall ? "sea-wall" : "wall",
+                            CityEastExitPlan.FenceThickness, new[] { XZ(span.Start), XZ(span.End) });
             }
             CitySeacoastPlan coast = controller.SeacoastPlan;
             if (coast != null)

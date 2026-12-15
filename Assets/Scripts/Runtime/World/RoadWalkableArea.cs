@@ -699,6 +699,8 @@ namespace BarPromenade
                     eastExit.RoadBounds.yMin, eastExit.RoadBounds.yMax,
                     CityGroundTraversalPlanner.ConnectorReach);
                 area.Exclude(eastExit.ClosedGroundBounds);
+                area.Exclude(eastExit.InlandClosedBounds);
+                if (eastExit.ShoreFootprint.width > 0f) area.Exclude(eastExit.ShoreFootprint);
                 area.Exclude(eastExit.BoothBounds);
             }
             var courtyardCells = new HashSet<Vector2Int>();

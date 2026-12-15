@@ -173,6 +173,7 @@ namespace BarPromenade
             int footing = 0;
             foreach (CityEastExitFence span in exit.Fences)
             {
+                if (span.End.z < exit.YardBounds.yMin) continue;
                 if (footing++ % 3 != 0) continue;
                 Vector3 foot = span.Start;
                 // South bases are embedded on the closed-yard side, never
@@ -396,6 +397,7 @@ namespace BarPromenade
             bool pending = false;
             foreach (CityEastExitFence span in source.Fences)
             {
+                if (span.End.z < source.YardBounds.yMin) continue;
                 var a = new Vector2(span.Start.x, span.Start.z);
                 var b = new Vector2(span.End.x, span.End.z);
                 Vector2 forward = (b - a).normalized;

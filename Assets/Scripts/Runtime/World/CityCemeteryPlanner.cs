@@ -201,7 +201,7 @@ namespace BarPromenade
             List<Rect> alleys = CreateAlleys(frame, churchPassage,
                 layout.SpatialPlan.IsCompactCoastal);
             EmitAlleys(parts, frame, alleys);
-            AddFenceAndGate(parts, frame, access, churchPassage);
+            AddFenceAndGate(parts, frame, access, churchPassage, CityEastExitPlanner.Create(layout));
             // Lamps and benches claim their alley-side spots first so
             // graves and trees are planned around them, never through
             // them.
@@ -789,7 +789,8 @@ namespace BarPromenade
             ICollection<CityCemeteryPartDescriptor> parts,
             Frame frame,
             CityOpenAreaAccessDescriptor access,
-            CityChurchCemeteryPassagePlan churchPassage)
+            CityChurchCemeteryPassagePlan churchPassage,
+            CityEastExitPlan exit)
         {
             Rect bounds = frame.Grounds;
             float groundTopY = frame.GroundTopY;
@@ -821,21 +822,25 @@ namespace BarPromenade
             float postInset = FencePostThickness * 0.5f;
             float cornerInset = CornerPillarThickness * 0.5f;
             float gateInset = GatePillarThickness * 0.5f;
+            // Seat the two stone end pillars against the concrete footing.
+            // Only the back run is replaced. Both cross fences still meet it.
+            float east = exit.IsEnabled ? exit.InlandClosedBounds.xMin : bounds.xMax;
             AddFenceSide(
                 parts, ref id, false, bounds.xMin + postInset,
                 bounds.yMin + postInset, bounds.yMax - postInset,
                 gateOnWest, gateMinimum, gateMaximum, groundTopY);
-            AddFenceSide(
-                parts, ref id, false, bounds.xMax - postInset,
-                bounds.yMin + postInset, bounds.yMax - postInset,
-                gateOnEast, gateMinimum, gateMaximum, groundTopY);
+            if (!exit.IsEnabled)
+                AddFenceSide(
+                    parts, ref id, false, east - postInset,
+                    bounds.yMin + postInset, bounds.yMax - postInset,
+                    gateOnEast, gateMinimum, gateMaximum, groundTopY);
             AddFenceSide(
                 parts, ref id, true, bounds.yMin + postInset,
-                bounds.xMin + postInset, bounds.xMax - postInset,
+                bounds.xMin + postInset, east - postInset,
                 gateOnSouth, gateMinimum, gateMaximum, groundTopY);
             AddFenceSide(
                 parts, ref id, true, bounds.yMax - postInset,
-                bounds.xMin + postInset, bounds.xMax - postInset,
+                bounds.xMin + postInset, east - postInset,
                 gateOnNorth || churchPassage != null,
                 gateOnNorth
                     ? gateMinimum
@@ -851,7 +856,7 @@ namespace BarPromenade
                 groundTopY);
             AddCornerPillar(
                 parts, "b",
-                bounds.xMax - cornerInset, bounds.yMin + cornerInset,
+                east - cornerInset, bounds.yMin + cornerInset,
                 groundTopY);
             AddCornerPillar(
                 parts, "c",
@@ -859,7 +864,7 @@ namespace BarPromenade
                 groundTopY);
             AddCornerPillar(
                 parts, "d",
-                bounds.xMax - cornerInset, bounds.yMax - cornerInset,
+                east - cornerInset, bounds.yMax - cornerInset,
                 groundTopY);
 
             bool gateAlongX = gateOnWest || gateOnEast;

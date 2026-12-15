@@ -196,8 +196,7 @@
   Accepted 2026-11-26, user: City street fog leaves 6.5 m clear around hero and camera,
   rising to full local strength at 11 m. The City street and balcony fallback uses depth-clipped ellipsoids on two R8 scales out to 22 m. Surface depth preserves nearby walls and rock. Full distance haze by 90 m. Returning indoors restores the room camera.
   The four outdoor cameras use a shared depth-clipped fog integral with per-area reach and the existing shelter owner. One capped `320×180` buffer feeds a depth-aware resolve. A completed resolve suppresses the camera's particle fallback and supplies the same moving density to shadowed local-light scattering. Disabling volumetric light restores the particles. Exp2 remains the owner of distance visibility and the local-light pass retains its selected source bounds.
-  The fishing pier alone reveals the island, beams and sea glint. Mainland skyline/windows/glow
-  fade 6–10 m from the checkpoint and 6–12 m from the village cliff. Outside, all vanish.
+  Only the pier reveals island/beams/glint. Mainland fades per §10e and 6–12 m from the village cliff.
   City roads, traffic and mountains retain physical depth. Mountain Road keeps its own valley silhouette and lights. Cached refs/MPBs avoid
   recurring loads/materials. Shared wind/probes/SSR/water/bounce/volumetrics/
   fog/Gaussian focus/SSAO/soft shadows/surfaces/bloom/SMAA/vignette/grain. Art3.3/9,story16/21/art9.
@@ -1669,16 +1668,17 @@
   fixed lights. No trade/speech/lore/reward/cat response/carnival/§6 exception;
   §16/§21/nine checks hold.
 
+- **Accepted architecture exception — 2026-12-15, user, eastern wall:**
+  Story §6 level 0, art §10e/10c. Passive ruins at post and wall, shared
+  cliff profile. Project blocks/windows/glow together. Cove debris, lazy beach
+  levels avoid paving cycle. Only cemetery rear iron replaced. Coping and wire
+  level from post via (234.5, −52) into raised spur. Outer lawn closed.
+
 - **Accepted architecture exception — 2026-09-15, eastern valley:**
-  User: story §6 `0`/art §10e: valley descent/city/halo, near/panorama seam;
-  common road/land/car/lamp datum. First lamp: existing model/fixed light;
-  passive distant fixtures. Blender depth/cars pause/§20.
-  Clip48m/sea/west/south/post/paths/§16/§21/nine art checks hold.
+  §6/10e. Shared grade to basin, fixed first lamp, passive distance, cars pause.
 
 - **Accepted — 2026-09-14, eastern fence relief and trees:**
-  Art §10e: shared terrain relief replaces parallel track; sparse City misc
-  trees, supported roots/trunk collision/map cuts. Road/paths/story §16/nine
-  art checks hold; no exception.
+  §10e. Relief replaces track. Sparse rooted trees block walk/map.
 
 - **Accepted architecture exception — 2026-09-14, eastern verge litter:**
   Passive Blender litter: `12 m` road-to-fence strip. Art §10e/story §6 own
@@ -1712,9 +1712,8 @@
   replay. Closed road/church paths/§16/§21/nine art checks hold.
 
 - **Accepted architecture exception — 2026-09-13, eastern mainland road:**
-  Story§6/art§2.1a/10e:closed post/paths/scrub/road/skyline/lights/exclusions;
-  guards separate. Clip48m/haze;remote collision/Light/shadow/map/navigation0.
-  Imported/placed road/booth metres/axes;§16/21/art9.
+  §6/§2.1a/10e. Closed civilian post. Imported road/booth metres and axes.
+  No distant physics/Light/shadow/map/navigation. §16/21/art9.
 
 - **Accepted — 2026-09-13, modular hero rig and clothing:**
   Lean `1.75 m`/31 bones/six sockets/actions;0insignia-bio-speech-activity.

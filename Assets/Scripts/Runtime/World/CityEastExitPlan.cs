@@ -50,18 +50,64 @@ namespace BarPromenade
             LampPosition = new Vector3(gateX - 4f, gateTop - RoadSurfaceLift, axisZ - 4.4f);
             Swale = new CityEastSwalePlan(this);
             Relief = new CityEastReliefPlan(this);
+            // The back of the cemetery, not the wider church lawn, sets the
+            // alignment. Keep the entire buried course level with the post.
+            Rect cemetery = CityEastExitPlanner.BoundsFor(layout, "cemetery");
+            var turn = new Vector2(cemetery.xMax, yard.yMin);
+            float baseY = CheckpointPosition.y - RoadSurfaceLift;
+            float endZ = cemetery.yMin - MountainEmbedLength;
+            InlandClosedBounds = Rect.MinMaxRect(turn.x - FenceThickness * .5f,
+                endZ, ClosedGroundBounds.xMax, turn.y);
             var fences = new List<CityEastExitFence>();
-            AddFence(fences, new Vector2(gateX, yard.yMin), new Vector2(gateX, axisZ - 4.4f));
+            AddFence(fences, new Vector2(gateX, yard.yMin), new Vector2(gateX, axisZ - 4.4f), baseY);
             AddFence(fences, new Vector2(gateX, axisZ + 3f), new Vector2(gateX, northYard.yMax));
-            AddFence(fences, new Vector2(gateX, yard.yMin), new Vector2(yard.xMax, yard.yMin));
+            AddFence(fences, new Vector2(gateX, yard.yMin), turn, baseY);
+            // Yard landscaping ends at the bend. Keep the new bays in the
+            // shared wall survey, outside the yard's ground sampling domain.
+            AddFence(fences, turn, new Vector2(turn.x, endZ), baseY);
             AddFence(fences, new Vector2(gateX, northYard.yMax), new Vector2(yard.xMax, northYard.yMax));
-            // Close the exposed outer edge too; the church already owns its
-            // eastern iron and the cemetery keeps its original smaller edge.
-            AddFence(fences, new Vector2(yard.xMax - .12f, yard.yMin),
-                new Vector2(yard.xMax - .12f, axisZ - 4.5f));
             AddFence(fences, new Vector2(yard.xMax - .12f, axisZ + 4.5f),
                 new Vector2(yard.xMax - .12f, northYard.yMax));
             Fences = new ReadOnlyCollection<CityEastExitFence>(fences);
+            if (layout.EastCove is { } cove)
+            {
+                // Follow the back of the sand until it actually meets the tide.
+                // Keep the entire public beach on the north side of the wall.
+                float start = northYard.xMax, end = cove.WalkableEndX;
+                float back = cove.WalkableSouthZ;
+                if (Mathf.Abs(back - northYard.yMax) > .01f || Mathf.Abs(start - cove.Bounds.xMin) > .01f)
+                    throw new InvalidOperationException("The east wall must meet the head of the cove.");
+                // Sampling the first 7 m of sand resolves street paving, which
+                // itself requests the exit. Resolve heights after plan publication.
+                beachPanels = new Lazy<IReadOnlyList<CityEastExitFence>>(() =>
+                {
+                    var shore = new List<CityEastExitFence>();
+                    int count = Mathf.CeilToInt((end - start) / 3.8f);
+                    Vector3 point = new Vector3(start, SampleGroundTop(new Vector2(start, back)), back);
+                    for (int i = 1; i <= count; i++)
+                    {
+                        float x = Mathf.Lerp(start, end, i / (float)count);
+                        var next = new Vector3(x, cove.SampleHeight(new Vector2(x, back)), back);
+                        shore.Add(new CityEastExitFence(point, next));
+                        point = next;
+                    }
+                    return shore.AsReadOnly();
+                });
+                ShoreFootprint = Rect.MinMaxRect(start, back - FenceThickness * .5f,
+                    end + FenceThickness * .5f, back + FenceThickness * .5f);
+                // Intact concrete ends at the tip. Outside the sand, fit each
+                // fractured slab to the submerged shelf, including its buried toe.
+                var wreck = new List<CityEastExitFence>();
+                var a = new Vector3(end, cove.SampleHeight(new Vector2(end, back)), back);
+                for (int i = 1; i <= 5; i++)
+                {
+                    float z = back + i * 4f;
+                    var b = new Vector3(end, cove.SampleHeight(new Vector2(end, z)), z);
+                    wreck.Add(new CityEastExitFence(a,b));
+                    a = b;
+                }
+                SeaWall = wreck.AsReadOnly();
+            }
         }
 
         public const float RoadSurfaceLift = .035f;
@@ -70,7 +116,14 @@ namespace BarPromenade
         public const float CheckpointSetback = 12f;
         public const float CheckpointApronLength = 5f;
         public const float StreetGradeBlendLength = 4f;
-        public const float FenceThickness = .20f;
+        public const float FenceThickness = .47f;
+        public const float WallHeight = 4.265f;
+        internal const float MountainEmbedLength = 24f;
+        public Rect InlandClosedBounds { get; }
+        public Rect ShoreFootprint { get; }
+        private readonly Lazy<IReadOnlyList<CityEastExitFence>> beachPanels;
+        public IReadOnlyList<CityEastExitFence> ShoreWall => beachPanels?.Value ?? Array.Empty<CityEastExitFence>();
+        public IReadOnlyList<CityEastExitFence> SeaWall { get; } = Array.Empty<CityEastExitFence>();
         public bool IsEnabled { get; }
         public bool Enabled => IsEnabled;
         internal CityLayout Layout { get; }
@@ -196,15 +249,16 @@ namespace BarPromenade
         public float SampleGroundTop(Vector2 point) => ApplyGroundTop(point,
             CityEastExitPlanner.RawGroundTop(Layout, point));
 
-        private void AddFence(ICollection<CityEastExitFence> fences, Vector2 start, Vector2 end)
+        private void AddFence(ICollection<CityEastExitFence> fences, Vector2 start, Vector2 end,
+            float? level = null)
         {
             int count = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(start, end) / 4f));
             for (int i = 0; i < count; i++)
             {
                 Vector2 a = Vector2.Lerp(start, end, i / (float)count);
                 Vector2 b = Vector2.Lerp(start, end, (i + 1f) / count);
-                fences.Add(new CityEastExitFence(new Vector3(a.x, SampleGroundTop(a), a.y),
-                    new Vector3(b.x, SampleGroundTop(b), b.y)));
+                fences.Add(new CityEastExitFence(new Vector3(a.x, level ?? SampleGroundTop(a), a.y),
+                    new Vector3(b.x, level ?? SampleGroundTop(b), b.y)));
             }
         }
     }

@@ -106,7 +106,8 @@ namespace BarPromenade
                 return false;
             CityEastExitPlan eastExit = CityEastExitPlanner.Create(layout);
             if (eastExit.IsEnabled && (eastExit.ClosedGroundBounds.Contains(worldXZ) ||
-                eastExit.BoothBounds.Contains(worldXZ))) return false;
+                eastExit.InlandClosedBounds.Contains(worldXZ) ||
+                eastExit.ShoreFootprint.Contains(worldXZ) || eastExit.BoothBounds.Contains(worldXZ))) return false;
             float radius = CityGroundTraversalPlanner.MaximumAgentRadius;
             // Closed flats and the passage share a roof. Do not project a click
             // through a party wall onto the public stair or the street behind it.

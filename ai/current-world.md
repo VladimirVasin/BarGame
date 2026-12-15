@@ -506,10 +506,12 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   flood route on a narrow embedded trace — and the fourth runs through the open
   tunnel forecourt. Fringe dressing adds no destination, Light or world bounds;
   the eastern valley is a separate passive panorama;
-- `CityEastExitPlanner`: post `12 m` off street; real road ends `32 m` beyond.
-  Shared datum; flat first `10 m`, `5/4 m` apron/blend. Booth, boom, gate
-  and fences close map/physics. Framed windows, masonry plinth and pivot share
-  a finish atlas. Canopy shelters rain and gravel, with a wet drip edge.
+- `CityEastExitPlanner` puts the post 12 m off street. Road runs 32 m past it,
+  level for 10 m, with 5/4 m apron/blend. Worn stop line, boom, portal, booth
+  and concrete wall share a finish atlas. Dry shelter, wet edge. Wall panels
+  and wire batch in short runs. Coping stays 4.265 m above post datum to the
+  cemetery and into the ridge. Map and physics close frontage, outer lawn and cove.
+  Five panels break up over 20 m of surf.
   `CityEastGroundTransition*`: grass-soil `3–5 m` in `8 m`, shared UVs/edge/footsteps.
   `CityEast{Swale,Relief,Tree}Plan`: graded hollow/level crossings, seeded
   metre relief/fixed edges/pads; shared render/physics/map; sparse `3–5 m`
@@ -525,8 +527,10 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Road optic spans junction to boom; canopy washes door. Canopy/shed Spots: day floor/halos/shadows.
   `CityEastRoadProfile`: shared road/land/car/lamp datum; `RoadGroundCuts` bends.
   First mast keeps a fixed Light; later shells/lenses/halos/pools are passive.
-  The skyline, windows and glow fade 6–10 m from the checkpoint. Ordinary
-  road, traffic, lamps and terrain keep real depth and the street radius.
+  Mill and workshop ruins flank the bend. Soil spans the road cuts.
+  Valley relief starts at the yard edge.
+  Ruined skyline, windows and glow fade 14–26 m from the post and 16–28 m
+  across the inland frontage. Road, traffic, lamps and land keep real depth.
   2 cars: exported lanes/session phase/pause/time guard;
   no gameplay/Light/physics/shadow/audio;
 - `CityEastGuardDuty`: one home, one three-point out-and-back patrol; swap

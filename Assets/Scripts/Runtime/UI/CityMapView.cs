@@ -616,6 +616,23 @@ namespace BarPromenade
                 DrawAreaOutlines(projection);
                 DrawMountainTunnel(projection);
                 DrawSeacoastLandmarks(projection);
+                var exit = CityEastExitPlanner.Create(controller.Layout);
+                if (exit.IsEnabled)
+                {
+                    DrawWall(exit.Fences);
+                    DrawWall(exit.ShoreWall);
+                    DrawWall(exit.SeaWall, .77f);
+                }
+                void DrawWall(IReadOnlyList<CityEastExitFence> spans, float fraction = 1f)
+                {
+                    for (int i = 0; i < spans.Count; i++)
+                    {
+                        var span = spans[i];
+                        DrawLine(projection.WorldToScreen(span.Start),
+                            projection.WorldToScreen(Vector3.Lerp(span.Start, span.End, fraction)),
+                            Mathf.Max(1.25f, pixelsPerMetre * CityEastExitPlan.FenceThickness), MountainToe);
+                    }
+                }
             }
             DrawBusRoute(projection);
             DrawBusStops(projection);

@@ -328,7 +328,7 @@ namespace BarPromenade.Tests.PlayMode
                     Vector4 gate = properties.GetVector("_CheckpointView");
                     if (role >= 3f && role <= 5f)
                         Assert.That(gate, Is.EqualTo(new Vector4(exit.CheckpointPosition.x,
-                            exit.CheckpointPosition.z, 6f, 10f)), renderer.name);
+                            exit.CheckpointPosition.z, 14f, 26f)), renderer.name);
                     else
                         Assert.That(gate, Is.EqualTo(Vector4.zero),
                             "The valley and road retain their ordinary visibility: " + renderer.name);
@@ -353,8 +353,8 @@ namespace BarPromenade.Tests.PlayMode
                     foreach (var view in new[]
                     {
                         (Name: "near", Offset: new Vector2(-6f, 0f)),
-                        (Name: "middle", Offset: new Vector2(-8f, 0f)),
-                        (Name: "side-outside", Offset: new Vector2(-6f, 34f))
+                        (Name: "middle", Offset: new Vector2(-19f, 0f)),
+                        (Name: "side-outside", Offset: new Vector2(-30f, 34f))
                     })
                     {
                         Vector2 ground = new Vector2(exit.CheckpointPosition.x, exit.CheckpointPosition.z) + view.Offset;
@@ -580,16 +580,16 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(land, Is.Not.Null);
             Bounds measured = EastImportedBounds(skyline);
             Bounds terrain = EastImportedBounds(land);
-            Assert.That(measured.min.x - exit.RoadEnd.x, Is.InRange(7000f, 8500f),
-                "The imported city begins near its authored 7800 virtual metres; FBX scale and +X survive placement.");
+            Assert.That(measured.min.x - exit.RoadEnd.x, Is.InRange(1188f, 1190f),
+                "The first mill facade meets the edge of the basin.");
             Assert.That(measured.size.z, Is.GreaterThan(5000f));
-            Assert.That(measured.size.y, Is.InRange(100f, 500f));
+            Assert.That(measured.size.y, Is.InRange(650f, 680f));
             Assert.That(measured.min.y, Is.LessThan(exit.CheckpointPosition.y - 100f),
                 "The skyline is grounded in the lower basin rather than raised on the distant approach.");
             float angularWidth = (Mathf.Atan2(measured.max.z - exit.RoadEnd.z, measured.center.x - exit.RoadEnd.x) -
                 Mathf.Atan2(measured.min.z - exit.RoadEnd.z, measured.center.x - exit.RoadEnd.x)) * Mathf.Rad2Deg;
-            Assert.That(angularWidth, Is.InRange(40f, 60f),
-                "The closer city remains a broad distant silhouette, with its original authored width.");
+            Assert.That(angularWidth, Is.InRange(65f, 70f),
+                "Two intermediate ranks deepen the valley without widening the rear skyline.");
             Assert.That(terrain.size.y, Is.GreaterThan(40f),
                 "The middle distance must contain substantial slopes, not the former nearly flat plain.");
             foreach (string role in new[] { "DistanceLampBody", "DistanceLampLens", "DistanceLampHalo", "DistanceLampPool" })
@@ -607,10 +607,14 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Vector3.Distance(closest, exit.RealRoadEnd), Is.LessThan(.005f),
                 "The actual imported road starts at the same centre and height as the real approach.");
             MeshCollider realRoad = GameObject.Find("EEX_Road_Collision").GetComponent<MeshCollider>();
-            Assert.That(realRoad.bounds.max.x, Is.EqualTo(exit.RealRoadEnd.x).Within(.04f));
+            // Publication disables the source collider and transfers collision
+            // to ground sectors. Measure the imported extent and probe live physics.
+            Assert.That(realRoad.transform.TransformPoint(realRoad.sharedMesh.bounds.max).x,
+                Is.EqualTo(exit.RealRoadEnd.x).Within(.04f));
             Vector3 lastRealSample = exit.SampleRoadCenter(exit.RealRoadEnd.x - .05f);
-            Assert.That(realRoad.Raycast(new Ray(lastRealSample + Vector3.up * 2f, Vector3.down),
-                out RaycastHit roadHit, 4f), Is.True);
+            Physics.SyncTransforms();
+            Assert.That(Physics.Raycast(lastRealSample + Vector3.up * 2f, Vector3.down,
+                out RaycastHit roadHit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), Is.True);
             Assert.That(roadHit.point.y, Is.EqualTo(lastRealSample.y).Within(.015f),
                 "The fitted real asphalt reaches the shared descending profile without a step.");
             foreach (MeshRenderer renderer in panorama.GetComponentsInChildren<MeshRenderer>(true))

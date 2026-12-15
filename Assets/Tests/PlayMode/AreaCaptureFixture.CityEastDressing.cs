@@ -202,7 +202,7 @@ namespace BarPromenade.Tests.PlayMode
             CheckGaps(frontIntervals, exit.CheckpointPosition.z + 15f,
                 exit.NorthYardBounds.yMax - 4f, "accessible front");
             CheckGaps(southIntervals, exit.CheckpointPosition.x + 3f,
-                exit.YardBounds.xMax - 3f, "south return");
+                exit.InlandClosedBounds.xMin - 3f, "south return");
 
             void CheckGaps(List<Vector2> intervals, float start, float end, string name)
             {

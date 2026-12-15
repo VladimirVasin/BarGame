@@ -25,7 +25,7 @@ import east_checkpoint_uv as finish
 import bpy
 from mathutils import Vector
 
-VERSION = "1.2.0"
+VERSION = "1.6.0"
 DRESSING_VERSION = "1.3.0"
 ROAD_LENS = Vector((-.55, 5.82, .55))
 ROAD_BEAM = Vector((-.09, -.85, .53)).normalized()
@@ -498,6 +498,283 @@ def make_dressing():
     return result
 
 
+def wall_wire(add, group, variant, broken=False):
+    """Low-poly silhouette on the rounded coping. The last roll tears away at the tide."""
+    def cord(path, radius):
+        vertices, faces = [], []
+        for i, point in enumerate(path):
+            tangent = (path[min(i+1, len(path)-1)] - path[max(0, i-1)]).normalized()
+            # Transport the section round bends so its facets do not switch sides.
+            if i == 0:
+                axis = Vector((0, 1, 0))
+            cross = tangent.cross(axis).normalized()
+            axis = cross.cross(tangent).normalized()
+            for j in range(3):
+                angle = math.tau * j / 3
+                vertices.append(tuple(point + radius*(axis*math.cos(angle) + cross*math.sin(angle))))
+                if i:
+                    a = (i-1)*3
+                    k = (j+1) % 3
+                    faces.append((a+j, a+k, a+k+3, a+j+3))
+        last = len(vertices)-3
+        faces.extend(((2, 1, 0), (last, last+1, last+2)))
+        add(group, "Metal", (vertices, faces))
+
+    turns = 3 if broken else 6
+    points = []
+    for step in range(turns*12 + 1):
+        f = step / (turns*12)
+        phase = math.tau * step/12
+        wave = math.sin(phase)
+        wear = (.035 + .023*variant)*math.sin(math.pi*f)**2
+        drop = max(0, (f-.43)/.57) if broken else 0
+        x = -.215*wave - .36*drop
+        y = 4.248 + (.338-wear*.55)*(1-math.cos(phase)) - 1.65*drop
+        z = -1.99 + (2.32 if broken else 3.98)*f + .259*wave
+        points.append(Vector((x,y,z)))
+    cord(points, .018)
+    # Short crossed knots read against the sky even on an oblique approach.
+    for step in range(3, len(points)-1, 6):
+        p = points[step]
+        for offset in (Vector((.032,.061,-.052)), Vector((-.024,.043,.071))):
+            cord([p-offset, p+offset], .015)
+    if not broken:
+        for z in (-1.66, 1.66):
+            add(group, "Metal", box((0,4.51,z), (.052,.708,.052), .007))
+        cord([Vector((0,4.77,-1.66)), Vector((0,4.696-.021*variant,0)),
+              Vector((0,4.77,1.66))], .016)
+
+
+def perimeter(add):
+    # Each broken casting is a pair of continuous side faces along a measured
+    # fracture line. Deep skirts sink into the sloping beach and submarine shelf.
+    def shard(profile):
+        vertices, faces = [], []
+        for z, height in profile:
+            i = len(vertices)
+            vertices.extend((x, y, z) for x, y in
+                            ((-.176, -1.1), (.176, -1.1), (.176, height-.052),
+                             (.131, height), (-.126, height-.017), (-.176, height-.08)))
+            if i:
+                for a in range(6):
+                    b = (a+1) % 6
+                    faces.append((i-6+a, i-6+b, i+b, i+a))
+        faces.extend((tuple(reversed(range(6))), tuple(range(len(vertices)-6, len(vertices)))))
+        return vertices, faces
+
+    def crown(group, center, length):
+        add(group, "Stone", move(bp.u_rotated(cylinder((0,0,0), .236, length, 14),
+                                               (90,0,0)), center))
+
+    for i, group in enumerate(("Fence", "Patch", "Raincut", "Salt")):
+        # Continuous inset key behind the two chamfered meeting edges.
+        add(group, "Wall", box((0,1.425,0), (.35,5.05,3.968), .031))
+        add(group, "Dark", box((0,1.84,1.978), (.264,4.18,.088), .014))
+        add(group, "Stone", box((0,-.30,0), (.47,1.19,3.994), .027),
+            box((0,3.91,0), (.392,.13,3.987), .017))
+        crown(group,(0,4.035,0),3.99)
+        wall_wire(add, group, i)
+        if i == 1:
+            for side in (-1,1):
+                add(group,"Stone",box((side*.178,1.02,.38),(.025,1.295,1.32),.011))
+                for z in (-.24, 1):
+                    for y in (.47,1.58):
+                        add(group,"Bright",box((side*.197,y,z),(.018,.052,.052),.005))
+        if i == 2:
+            for z in (-1.25,1.25):
+                for y in (.7,2.1,3.51):
+                    add(group,"Stone",box((-.175,y,z),(.009,.079,.082),.004))
+        if i == 3:
+            add(group,"Metal",beam((-.18,.17,-1.4),(-.19,1.4,-1.37),.028),
+                beam((-.18,.22,-1.09),(-.19,.91,-1.12),.029))
+
+    for group, profile in (
+        ("Breach", [(-2,3.97),(-.84,3.97),(-.69,3.21),(-.34,3.01),(-.17,2.01),
+                    (.33,2.27),(.59,1.72),(1.19,1.58),(1.31,2.14),(2,1.79)]),
+        ("Ruin", [(-1.98,1.51),(-1.67,1.34),(-1.08,1.62),(-.91,.81),(-.18,.66),
+                  (.06,1.12),(.55,1.25),(.92,2.85),(1.44,2.72),(1.81,2.44)]),
+        ("Stump", [(-1.79,.48),(-1.32,1.36),(-.82,1.41),(-.42,1.91),(.14,1.48),
+                   (.28,.91),(.68,.78),(1.09,.41),(1.95,.24)])):
+        add(group, "Wall", shard(profile))
+        add(group, "Stone", box((0,-.52,0),(.49,1.47,3.98),.029))
+        for j in (2,4,6):
+            z, h = profile[j]
+            tip = (-.14+j*.023,h+.29+.09*(j%3),z+.06)
+            add(group, "Metal", beam((-.08,h-.55,z),tip,.038),
+                beam(tip,(-.23,tip[1]+.12,z+.18),.036))
+    crown("Breach",(0,4.035,-1.43),1.14)
+    wall_wire(add, "Breach", 3, broken=True)
+    add("Breach","Metal",beam((-.015,3.32,-.86),(-.11,3.14,.12),.035))
+
+    # Level approach, with worn stop paint lost under the wheel paths.
+    # Keep the crown, existing stripe and cross drain clear of the inlays.
+    for sign in (-1,1):
+        for i,(start,end) in enumerate(((.12,.67),(.71,1.49),(1.53,1.81),(2.09,2.58))):
+            add("Apron","Stone",box((-3.41,.037,sign*(start+end)*.5),
+                (.26-i*.015,.008,end-start),.003))
+        for z in (1.02, 2.02):
+            for i in range(3):
+                add("Apron","Dark",box((-4.77+i*.52,.036,sign*z+.01*math.sin(i)),
+                    (.49,.005,.056+.043*math.sin(i+z)),.001))
+        # Recessed iron frame, mineral build-up and grate keep distinct finishes.
+        for x in (-1.01,-2.01):
+            add("Apron","Metal",box((x,.04,sign*1.37),(.05,.019,2.47),.004))
+    # The piers and folded canopy sit behind the boom. A clear band under
+    # the truss frames the valley even from the side of the booth.
+    for z in (-4.81,3.41):
+        add("Portal","Wall",box((.48,1.92,z),(.78,4.86,.82),.052))
+        add("Portal","Stone",box((.48,.18,z),(.92,.58,.95),.039),
+            box((.48,4.23,z),(.93,.24,.98),.032))
+        add("Portal","Metal",beam((.86,3.17,z),(2.72,4.38,z),.146),
+            box((1.85,4.4,z),(3.28,.18,.25),.021))
+        add("Portal","Zinc",cylinder((.97,2.18,z),.059,4.56),
+            beam((.97,.08,z),(1.21,.036,z),.105))
+        for y in (.41,2.32,3.89):
+            add("Portal","Metal",box((.903,y,z),(.254,.052,.169),.008))
+    for x in (.46,1.75,3.14):
+        add("Portal","Metal",box((x,4.54,-.7),(.22,.19,9.28),.016))
+    add("Portal","Roof",box((1.81,4.69,-.7),(3.42,.173,10.13),.032))
+    for z in range(-5,5):
+        add("Portal","Zinc",box((1.81,4.781,z-.14),(3.39,.035,.043),.009))
+    for x in (.115,3.5):
+        add("Portal","Zinc",box((x,4.633,-.7),(.064,.335,10.16),.012))
+    # Raised clerestory; the lower sash, drain, entrance and canopy keep
+    # their original contacts. A deep street-side louvre shades the glass.
+    add("Booth","Metal",box((0,3.215,0),(3.16,.55,3.54),.024))
+    add("Booth","Roof",box((0,3.532,0),(3.47,.116,3.88),.021))
+    for side in (-1,1):
+        for y in (3.09,3.21,3.33):
+            add("Booth","Zinc",box((side*1.591,y,0),(.071,.051,3.38),.007))
+    add("Booth","Metal",box((-1.74,2.42,0),(.55,.085,2.39),.015))
+    for z in (-1.08,1.08):
+        add("Booth","Metal",beam((-1.52,2.71,z),(-1.95,2.45,z),.044))
+    for y in (1.89,2.01,2.13):
+        add("Booth","Zinc",box((-1.523,y,0),(.101,.031,1.79),.007))
+
+
+def near_district(add):
+    """Low skyline below the distant towers, seen past both sides of the boom."""
+    def part(role, center, size, bevel=.028):
+        solid = box(center, size, bevel) if bevel else kit.box(center, size)
+        add(group, role, solid)
+
+    # Existing shed shell stays in the yard batch. The south face towards the
+    # highway gets a recessed industrial sash, lintel, cracked sill and runoff.
+    group = "Outbuilding"
+    part("Stone", (0, .09, -3.609), (5.09, .56, .145))
+    part("Stone", (-2.607, .08, -2.28), (.15, .54, 2.49))
+    part("Stone", (-2.607, .08, 2.28), (.15, .54, 2.49))
+    part("Dark", (-.36, 1.96, -3.635), (3.37, 1.34, .105))
+    part("Stone", (-.36, 1.265, -3.715), (3.61, .148, .31))
+    part("Zinc", (-.36, 2.695, -3.75), (3.65, .09, .42), .012)
+    for column in range(5):
+        for row in range(2):
+            x, y = -1.65 + column*.646, 1.68 + row*.592
+            if (column, row) != (1, 1):
+                part("Glass", (x, y, -3.688), (.576, .53, .033), .006)
+    for i in range(6):
+        part("Metal", (-1.973+i*.646, 1.98, -3.696), (.047,1.25,.067), .007)
+    for y in (1.36,1.976,2.58):
+        part("Metal", (-.36, y, -3.7), (3.29,.045,.071), .008)
+    for i in range(3):
+        plank = box((0,0,0), (1.43,.23,.054), .012)
+        angle = (-11, -8, 6)[i]
+        add(group, "Wood", move(bp.u_rotated(plank, (0,0,angle)), (-1.22, 1.57+i*.284, -3.763)))
+    part("Zinc", (.008, 3.167, -3.758), (5.46, .13, .15))
+    add(group, "Zinc", cylinder((2.18,1.687,-3.736),.087,2.98),
+        beam((2.18,.24,-3.736), (2.18,.07,-3.96), .16))
+    for y in (.42,1.73,2.93):
+        part("Metal", (2.18,y,-3.704), (.234,.083,.28), .009)
+    for z in (-1.17,1.17):
+        part("Metal", (-2.686,1.147,z), (.196,2.31,.125))
+    part("Zinc", (-2.982,2.36,0), (.965,.107,2.68))
+    for z in (-1.14,1.14):
+        add(group, "Metal", beam((-2.672,1.83,z), (-3.329,2.316,z), .066))
+    part("Stone", (-2.85,.027,0), (.659,.136,2.22))
+
+    # The low mill presents its loading doors west, high windows south.
+    # Its last roof bay has fallen in, leaving the end truss and one pier.
+    group = "OldWorks"
+    part("Stone", (5.2, .02, 4.6), (10.57, 1.92, 9.42), .07)
+    part("Wall", (5.2, 2.54, 4.6), (10.4, 4.54, 9.2), .075)
+    for z in (1.93, 5.02):
+        part("Dark", (-.063, 1.8, z), (.15, 3.59, 2.73))
+        for i in range(6):
+            part("Metal", (-.167, 1.76, z-1.06+i*.426), (.1, 3.46, .399), .016)
+        part("Zinc", (-.214, 3.64, z), (.3, .19, 2.95))
+    part("Roof", (-.56, 3.87, 3.45), (1.48, .15, 6.76))
+    for z in (.39,3.46,6.5):
+        add(group, "Metal", beam((-.1,3.04,z), (-1.12,3.82,z), .10))
+    for i in range(3):
+        x = 1.84 + 3.34*i
+        part("Dark", (x, 2.99, -.033), (2.94, 2.19, .09))
+        part("Stone", (x, 1.87, -.126), (3.05, .16, .32))
+        for column in range(4):
+            for row in (0,1):
+                if (i,column,row) in ((0,1,0),(2,3,1),(2,1,0)):
+                    continue
+                part("Glass", (x-1.06+column*.71, 2.51+.99*row, -.082),
+                     (.64,.9,.057), 0)
+    for i in range(4):
+        part("Stone", (.17+i*3.34, 2.46, -.04), (.29, 5.04, .31))
+    for i in range(2):
+        z = .15 + i*3.04
+        part("Roof", (5.175, 4.86, z+1.46), (10.81,.23,3.21))
+        part("Dark", (5.26, 5.43, z+2.94), (10.18,1.15,.156))
+        for x in (.21, 3.49, 6.87, 10.18):
+            add(group, "Metal", beam((x,4.94,z), (x,6.02,z+3.05), .171))
+        panel = box((0,0,0), (10.64,.163,3.42), .026)
+        if not i:
+            add(group, "Roof", move(bp.u_rotated(panel, (-19.5,0,0)), (5.19,5.53,z+1.48)))
+    for x, height in ((7.03, 10.3), (8.43, 8.9)):
+        add(group, "Metal", cylinder((x, (height+4.6)*.5, 7.75), .366, height-4.6, 10))
+        for y in (5.1, 7.48, height-.18):
+            add(group, "Zinc", cylinder((x, y, 7.75), .427, .125, 10))
+    # Open corner of a two-storey workshop on the opposite side. Leave the
+    # broken joists visible through both facades, right down to the rubble.
+    group = "Arcade"
+    part("Stone", (3, -.18, -1.95), (6.34, 1.58, 4.03), .054)
+    part("Wall", (3, 2.53, -3.59), (6.12, 5.88, .56), .066)
+    part("Wall", (5.66, 2.48, -1.91), (.64,5.78,3.47), .045)
+    for i, height in enumerate((5.85, 4.84, 3.11, 5.19)):
+        part("Stone", (i*1.94, height/2, -.21), (.32, height, .48))
+    part("Stone", (3.02, 2.88, -1.89), (6.34, .25, 3.88))
+    part("Stone", (1.66, 5.413, -2.88), (3.72, .26, 1.9))
+    part("Wall", (.09, 1.43, -1.91), (.375, 2.79, 3.59))
+    part("Dark", (-.11, 1.84, -1.71), (.108, 1.28, 2.11))
+    for i in range(3):
+        part("Glass", (-.177, 1.84, -2.37+i*.659), (.046, 1.11, .56), .007)
+    for x in (.18,1.01,1.89,2.74):
+        add(group, "Metal", beam((x, 5.51, -2.44), (x, 5.398-.151*x, -.024), .134))
+    for i in range(6):
+        debris = box((0,0,0), (.71+.25*(i%2), .34, .78), .065)
+        add(group, "Stone", move(bp.u_rotated(debris, (7+i*4,11*i,27-i*9)),
+                                  (.76+i*.82, 3.13, -1.03-.58*math.sin(i))))
+
+
+    # One stepped frontage beyond the mill. Leave a sky gap through
+    # the exposed upper storey, with a narrow stair core at the far end.
+    group = "Annex"
+    part("Stone", (3.27, -.1, 5.28), (6.82, 1.94, 10.96), .079)
+    part("Wall", (3.24, 2.31, 5.29), (6.48, 4.61, 10.58), .058)
+    part("Wall", (5.72, 5.61, 5.19), (1.1, 3.79, 9.98), .066)
+    part("Stone", (3.23, 4.68, 5.29), (6.68,.32,10.85))
+    part("Stone", (3.23, 7.46, 7.44), (6.68,.32,6.32))
+    part("Wall", (3.17, 7.48, 9.52), (5.5, 5.62, 2.13), .055)
+    part("Stone", (3.17, 10.33, 9.52), (5.83,.22,2.42))
+    for z, top in ((.23,5.94),(2.49,5.42),(4.55,8.11),(6.74,7.4),(8.95,7.42)):
+        part("Stone", (0, top/2, z), (.44, top, .39))
+        for y in (1.42, 3.55):
+            if z < 8.5:
+                part("Dark", (-.065,y,z+1.07), (.16,1.25,1.68), .016)
+                part("Glass", (-.15,y,z+1.07), (.05,1.04,1.46), 0)
+                part("Metal", (-.19,y,z+1.07), (.07,1.18,.1), 0)
+    for x in (1.23, 3.38, 5.3):
+        part("Dark", (x,2.78,-.039), (1.51,2.13,.099))
+    for z in (4.56,6.75):
+        add(group, "Metal", beam((.04,7.25,z), (4.98,5.17,z), .169))
+
+
 def make_assemblies():
     assemblies = {}
     def add(group, role, *geometries):
@@ -601,29 +878,34 @@ def make_assemblies():
     for z in (-2.61,0,2.64):
         add("Barrier","Zinc",box((0,1.19,z),(.176,.214,.043),.004))
 
-    for group, length in (("Fence", 4), ("Gate", 1.4)):
-        for z in (-length / 2, length / 2):
-            add(group, "Stone", box((0, .11, z), (.25, .22, .25), .025))
-            add(group, "Metal", box((0, .96, z), (.11, 1.72, .11), .012),
-                box((0, 1.83, z), (.14, .05, .14), .012))
-        for y in (.19, 1.69):
-            add(group, "Metal", box((0, y, 0), (.065, .07, length), .005))
-        count = round(length / .19)
-        for i in range(1, count):
-            z = -length / 2 + length * i / count
-            add(group, "Metal", box((0, .94, z), (.035, 1.47, .035), .004))
-        for z in (-length/2+.09,length/2-.09):
-            for y in (.25,1.62):
-                add(group,"Metal",box((-.042,y,z),(.042,.09,.18),.008))
-        if group == "Gate":
-            add(group,"Metal",beam((.04,.23,-.58),(.04,1.64,.58),.035))
-            for y in (.37,1.49):
-                add(group,"Zinc",box((-.061,y,-.57),(.043,.077,.24),.007))
-                add(group,"Bright",cylinder((-.081,y,-.65),.027,.158,10))
-            add(group,"Metal",box((-.064,1.00,.49),(.050,.14,.23),.012))
-            add(group,"Bright",box((-.113,1.035,.57),(.067,.042,.26),.008))
-            add(group,"Zinc",box((-.091,1.031,.685),(.064,.125,.047),.008))
-
+    perimeter(add)
+    near_district(add)
+    group, length = "Gate", 1.4
+    for z in (-length / 2, length / 2):
+        add(group, "Stone", box((0, .11, z), (.25, .22, .25), .025))
+        add(group, "Metal", box((0, .96, z), (.11, 1.72, .11), .012),
+            box((0, 1.83, z), (.14, .05, .14), .012))
+    for y in (.19, 1.69):
+        add(group, "Metal", box((0, y, 0), (.065, .07, length), .005))
+    count = round(length / .19)
+    for i in range(1, count):
+        z = -length / 2 + length * i / count
+        add(group, "Metal", box((0, .94, z), (.035, 1.47, .035), .004))
+    for z in (-length/2+.09,length/2-.09):
+        for y in (.25,1.62):
+            add(group,"Metal",box((-.042,y,z),(.042,.09,.18),.008))
+    add(group,"Metal",beam((.04,.23,-.58),(.04,1.64,.58),.035))
+    for y in (.37,1.49):
+        add(group,"Zinc",box((-.061,y,-.57),(.043,.077,.24),.007))
+        add(group,"Bright",cylinder((-.081,y,-.65),.027,.158,10))
+    add(group,"Metal",box((-.064,1.00,.49),(.050,.14,.23),.012))
+    add(group,"Bright",box((-.113,1.035,.57),(.067,.042,.26),.008))
+    add(group,"Zinc",box((-.091,1.031,.685),(.064,.125,.047),.008))
+    # Ribbed lower apron on the pedestrian leaf, solid below eye level.
+    add("Gate","Metal",box((-.029,.665,0),(.037,.91,1.25),.009))
+    for i in range(7):
+        add("Gate","Zinc",box((-.057,.674,-.54+.18*i),(.026,.84,.033),.004))
+    add("Barrier","Metal",box((-.1,.22,0),(.067,.17,6.06),.008))
     add("DrainCover", "Stone", box((0, -.095, 0), (1.2, .19, 8), .015))
     add("DrainCover", "Dark", box((0, .006, 0), (.83, .025, 7.74), .004))
     for i in range(44):
@@ -699,7 +981,7 @@ def manifest_for(assemblies):
 
 
 def validate(assemblies, manifest):
-    if len(assemblies) != 9 or manifest["triangle_count"] > 25000:
+    if len(assemblies) != 21 or manifest["triangle_count"] > 25000:
         raise ValueError("East-exit assembly or geometry budget mismatch")
     if manifest != manifest_for(make_assemblies()):
         raise ValueError("East-exit geometry is not deterministic")
@@ -709,6 +991,11 @@ def validate(assemblies, manifest):
                 raise ValueError(f"Invalid role/handedness: {group}/{role}")
             if not all(math.isfinite(v) for vertex in geometry[0] for v in vertex):
                 raise ValueError(f"Non-finite geometry: {group}/{role}")
+    for name in ("Fence", "Patch", "Raincut", "Salt"):
+        lo, hi = kit.bounds(kit.merge_all(assemblies[name].values()))
+        coping = kit.bounds(assemblies[name]["Stone"])[1][1]
+        if not (4.25 < coping < 4.28 and 4.9 < hi[1] < 5 and lo[1] <= -1 and hi[2]-lo[2] >= 4):
+            raise ValueError(f"Unsupported wall or open joint: {name}")
     road = next(r for r in manifest["assemblies"] if r["name"] == "Road")
     if road["bounds_min_unity"][0] != -5 or road["bounds_max_unity"][2] != 4:
         raise ValueError("Road contract changed")

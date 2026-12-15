@@ -1,7 +1,7 @@
 {
   "tool": "built-in image_gen",
-  "intent": "Ridge foot transfer walks from west crossings and east café",
-  "prompt": "imagegen-ridge-foot-prompt.txt",
+  "intent": "One bend from the checkpoint, cemetery back wall and raised spur",
+  "prompt": "imagegen-inland-wall-prompt.txt",
   "references": [
     "CityMapImage.reference.png",
     "map-reference.json",
@@ -9,50 +9,30 @@
   ],
   "geography": "CityMapImage.accepted-geography.json",
   "image": "CityMapImage.generated.png",
-  "image_sha256": "0578e6e0c8d5a9641815bd6dc0669bdf49e620994b47cee1e7acda7955e9074b",
-  "runtime_image_sha256": "34247b21ed46bb54c6ea3a2c31bcd567e38d91f588fbf4e0df35bebd4eeaac51",
-  "previous_image_sha256": "8ca7cd5b32720c1f85e0ea09fe3d869bc923ee0147d4ec5a3dd4d66d1d70f79f",
+  "image_sha256": "9fd21b43284d7d92a337d7ab1c27a136fe2f172fae90043d77baf0194dfbfeaa",
+  "runtime_image_sha256": "0283ad65f6a65e7012e1c11c11cf0919906b6d2c36169ee65a0593d2ec7fe563",
+  "previous_image_sha256": "c2c560d651e9cadda0f4415d1647c3936413fedef47004def9b1c9faeddd4e0b",
   "registration": {
-    "description": "North-up crops of the previous atlas enlarged fivefold. Image 2 marks the surveyed walk outlines. Each generated half was reduced into the same window and clipped to the new paving polygons. At the first edge of FoundryReturn:0 the crop continues 1 m south across West:paving:13 and :14 to the drawn kerb.",
+    "description": "North-up 4x crop of the atlas with the old return removed. Trace the survey in turquoise from (198, -52) to (234.5, -52), then to the visible burial at (234.5, -168), 3.4 px round. Register to the same crop with a 5.4 px round mask and feather the spur inside the ellipse (1070, 822, 1171, 901). The last submerged-in-rock bays remain in the physical survey.",
     "source_size": [
-      1642,
-      958
+      916,
+      1717
     ],
     "guide_size": [
-      1440,
-      840
+      896,
+      1680
     ],
     "panel_regions_xyxy": [
       [
-        324,
-        768,
-        468,
-        936
-      ],
-      [
-        762,
-        768,
-        906,
-        936
+        990,
+        508,
+        1214,
+        928
       ]
     ],
-    "source_panel_x": [
-      [
-        0,
-        821
-      ],
-      [
-        821,
-        1642
-      ]
-    ],
-    "polygon_prefixes": [
-      "foothill:"
-    ],
-    "bleed_px": 0.46,
     "filter": "CoreGraphics high"
   },
-  "fingerprint": "66e3b04e48c8109b82e33ad87422bbacd53307f90731678d2621fc1e25d9f4ca",
+  "fingerprint": "945b565ab138c6668e2c2897521a318517cbc065b88db65bd73f24e788408752",
   "schemaVersion": 2,
   "width": 1214,
   "height": 1342,

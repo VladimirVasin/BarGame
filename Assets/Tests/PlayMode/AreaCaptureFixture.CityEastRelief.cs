@@ -64,9 +64,14 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(relief.SampleOffset(new Vector2(x, z)), Is.EqualTo(0f).Within(.0001f));
             for (int i = 0; i < exit.Fences.Count; i += 8)
             {
-                Vector3 footing = exit.Fences[i].Start;
-                Assert.That(Ground(new Vector2(footing.x, footing.z)), Is.EqualTo(footing.y).Within(.03f),
-                    "Fence segments must stay planted in their visible ground.");
+                var span = exit.Fences[i];
+                if (span.End.z < exit.YardBounds.yMin) continue; // Beyond this yard and its collider.
+                Vector3 footing = span.Start;
+                float supportY = Ground(new Vector2(footing.x, footing.z));
+                if (footing.z <= exit.CheckpointPosition.z)
+                    Assert.That(supportY, Is.GreaterThan(footing.y - 1.1f), "Buried level wall footing");
+                else
+                    Assert.That(supportY, Is.EqualTo(footing.y).Within(.03f), "Graded yard wall footing");
             }
             foreach (float z in exit.Swale.CrossingZ)
             foreach (float x in new[] { exit.YardBounds.xMin + 2.5f, exit.Swale.CenterX(z) })

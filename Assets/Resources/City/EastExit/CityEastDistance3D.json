@@ -1,6 +1,6 @@
 {
   "generator": "tools/build-city-east-exit-3d-model.py",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "design_id": "city_east_distance_v2",
   "parts": [
     {
@@ -131,16 +131,16 @@
     {
       "mesh": "DistanceCity",
       "role": "DistanceCity",
-      "vertex_count": 1120,
-      "triangle_count": 1680,
+      "vertex_count": 2664,
+      "triangle_count": 3996,
       "bounds_min_unity": [
-        7709.0,
+        1189.0,
         -279.402761,
         -3582.746292
       ],
       "bounds_max_unity": [
         9553.0,
-        68.545326,
+        380.657073,
         3563.841343
       ],
       "uv_min": [
@@ -151,21 +151,21 @@
         1.00912,
         1.0
       ],
-      "uv_signature": "201f56ebc40ca9fa2632eea6ad525b450bff7d93370a15d5240093d26a7e721b"
+      "uv_signature": "c1b62a2ed2a0d88232159fcfe7b59f579abf94534a24746990052062416ca042"
     },
     {
       "mesh": "DistanceWindows",
       "role": "DistanceWindows",
-      "vertex_count": 872,
-      "triangle_count": 1308,
+      "vertex_count": 992,
+      "triangle_count": 1488,
       "bounds_min_unity": [
-        7708.69,
+        1579.7,
         -269.767559,
         -3318.025994
       ],
       "bounds_max_unity": [
         8592.41,
-        -70.382122,
+        285.657073,
         3196.340009
       ],
       "uv_min": [
@@ -176,7 +176,7 @@
         0.95662,
         1.0
       ],
-      "uv_signature": "328eaad3f3df969df607161523aa4d8ef7c95947da41228a72dd9fd489c32a93"
+      "uv_signature": "06fff5e778e6f7f01ff8e487743d0b2e7530247da57c685824615528e71752a0"
     },
     {
       "mesh": "DistanceGlow",
@@ -10207,7 +10207,8 @@
   },
   "relief": {
     "back_extension": -88,
-    "city_first_rank": 7800,
+    "city_first_rank": 1230,
+    "far_city_rank": 7800,
     "central_valley_half_slope": 0.3,
     "ridge_depths": [
       90,
@@ -10252,6 +10253,6 @@
   "colliders": false,
   "lights": false,
   "animation_count": 0,
-  "triangle_count": 15024,
-  "signature": "022ab4a36c4cb923290aa19023f5957a03b12d57619aad9495bb52b3e4544d54"
+  "triangle_count": 17520,
+  "signature": "590b6e4e9bde47a69113bf2195a50629be6ce35c7977f38b7b18df994c162606"
 }
