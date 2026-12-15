@@ -32,7 +32,7 @@ namespace BarPromenade
         public float Lift { get; }
     }
 
-    internal enum SurfaceGesture { None, Brush, Rail, Brace, Catch }
+    internal enum SurfaceGesture { None, Brush, Rail, Brace, Catch, Sleeve }
 
     /// <summary>
     /// A hand reaching for a wall: where the palm goes and how hard it is

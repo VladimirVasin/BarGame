@@ -424,6 +424,7 @@ namespace BarPromenade
             Crowd.Initialize(Room, Layout, unchecked((int)Layout.StableSeed),
                 IsPatronDockAvailable, CanPatronDepart);
             Crowd.ConfigureWashroom(Washroom, AisleTraffic);
+            Player.Motor.Passing.Bar = Crowd;
             Patrons = Crowd.Patrons;
             Bartender = BarBartenderWorldBuilder.TryBuild(
                 transform,

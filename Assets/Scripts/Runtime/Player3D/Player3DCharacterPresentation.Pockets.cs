@@ -28,7 +28,8 @@ namespace BarPromenade
             pocketsSettled = false;
         }
 
-        private void ApplyPocketWalk(float dt, float armFreedom, bool reaching, float decayPose)
+        private void ApplyPocketWalk(float dt, float armFreedom, bool reaching, float decayPose,
+            PlayerPedestrianContact pass)
         {
             // A real contact, fall or equipped item owns the arm immediately.
             // A voluntary change of pace can play the complete withdrawal.
@@ -79,6 +80,12 @@ namespace BarPromenade
             // at the last appearance stage, then solve wrists from the new shoulders.
             float leftOut = balancePose.SurfaceHand(false).Weight;
             float rightOut = balancePose.SurfaceHand(true).Weight;
+            if (pass != null)
+            {
+                float takeOut = Mathf.Max(pass.Tuck, pass.Reach);
+                if (!pass.RightHand || pass.Tight) leftOut = Mathf.Max(leftOut, takeOut);
+                if (pass.RightHand || pass.Tight) rightOut = Mathf.Max(rightOut, takeOut);
+            }
             float tucked = 1f - .5f * (leftOut + rightOut);
             layer.ApplyPocketPosture(tucked * PocketWeight * freedom * (1f - .66f * decayPose), pocketRain);
             // The left hand precedes the right, with the order reversed on exit.

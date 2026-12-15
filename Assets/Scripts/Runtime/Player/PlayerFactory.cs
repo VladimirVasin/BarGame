@@ -150,6 +150,7 @@ namespace BarPromenade
             // until the status controller raises its intoxication.
             PlayerBalanceController balance =
                 player.AddComponent<PlayerBalanceController>();
+            motor.PassingBalance = balance;
             var runtime = new PlayerRuntime(
                 player,
                 motor,

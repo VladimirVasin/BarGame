@@ -134,7 +134,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City world builder | One validated plan feeds shared staged/synchronous construction; temporary scene, input and audio ownership is explicit. | `CityWorldBuilder`, `CityTerrainSurfaceWorldBuilder` | Current |
 | City surfaces | Nine areas/Home, bar UV0+1, road lots, curb/flags, shop brick. | `CitySurfaceLibrary`, `CityGroundSurfaceSystem` | Current |
 | Central Park surfaces | Shared gravel, paths and bridge follow the divided park plan. | `CityParkSurfaceAppearance`, `CityWorldBuilder` | Current |
-| Pedestrian personal space | Six passing styles, gaze, braking. 61 guard, 81 shove/retreat. Children flee. | `StreetEncounter`, `CityPedestrianPersonalSpaceController`, `PlayerMotor` | Current |
+| Pedestrian personal space | Six styles, sidestep, recoil. 61 guard, 81 shove/retreat. Children flee. | `StreetEncounter`, `CityPedestrianPersonalSpaceController`, `PlayerPedestrianContact` | Current |
 | City streets | Waves, gusts, loads, umbrellas, chores. | `CityStreet{Day,Errands,Carrier,Wake,Greetings,Gusts}` | Current |
 | Pedestrian street insults | Same adult at 81–100. District odds, session shuffle. | `CityPedestrianInsult{Rules,Lines,Walk,SessionState,Controller}`, `CityPedestrianPersonalSpaceController` | Current |
 | City/Home pedestrians | 192 commutes. City ≤36 + ≤12 ambient (≤2 children) + ≤2 janitors. Home 5/2. Shared detours. | `City{ResidentJourneyDirector,AmbientPedestrians,Footway*,PlaygroundVisit,JanitorDirector}`, `RidgeBasketballCourt` | Current |

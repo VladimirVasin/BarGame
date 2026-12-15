@@ -142,6 +142,32 @@ namespace BarPromenade
         private float shoulderYaw, passLean, stopping;
         private bool clothPlayed;
         private CityStreetArmPose passingLeft, passingRight;
+        private float brushTime, brushStrength;
+        private Vector3 brushAway;
+        internal Vector3 PassingDisplacement { private get; set; }
+        private Transform passingElbowL, passingElbowR;
+        internal float BrushTime => brushTime;
+
+        internal void BrushShoulder(Vector3 away, float strength)
+        {
+            brushAway = away;
+            brushStrength = strength;
+            brushTime = .72f;
+        }
+
+        // Follow the near sleeve on the actual rig, including a turn at the
+        // waist. Keep the contact below the shoulder and above the elbow.
+        internal Transform PassingElbow(Vector3 from)
+        {
+            if (!passingElbowL || !passingElbowR)
+            {
+                passingElbowL = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "hand.L")?.parent;
+                passingElbowR = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "hand.R")?.parent;
+            }
+            if (!passingElbowL || !passingElbowR) return null;
+            return (passingElbowL.parent.position - from).sqrMagnitude <
+                (passingElbowR.parent.position - from).sqrMagnitude ? passingElbowL : passingElbowR;
+        }
 
         internal void SetPass(StreetEncounter motion)
         {
@@ -161,6 +187,8 @@ namespace BarPromenade
         {
             CanSeeStreetHero = false;
             SetPass(default);
+            brushTime = brushStrength = 0f;
+            PassingDisplacement = default;
             passLean = stopping = 0f;
             clothPlayed = false;
             passingLeft?.Restore();
@@ -185,6 +213,9 @@ namespace BarPromenade
 
         private void ApplyStreetShoulder(float delta)
         {
+            brushTime = Mathf.Max(0f, brushTime - delta);
+            float flinch = brushStrength * Mathf.SmoothStep(0f, 1f,
+                Mathf.Min((.72f - brushTime) / .095f, (brushTime - .19f) / .41f));
             shoulderYaw = Mathf.MoveTowards(shoulderYaw, StreetShoulderTurn, 90f * delta);
             float lean = Mathf.Sign(StreetShoulderTurn) * Mathf.Abs(Pass.Lean);
             passLean = Mathf.MoveTowards(passLean, lean, delta * 4.8f);
@@ -192,12 +223,13 @@ namespace BarPromenade
             if (Mathf.Abs(passLean) < .04f) clothPlayed = false;
             if (IsInBus || IsSeated || AuthoredActionWeight > 0f || IsScolding || RespondingToGust ||
                 GreetingPartner || busArrivalTarget || RoadContact.Active ||
-                Mathf.Abs(shoulderYaw) < .01f && Mathf.Abs(passLean) < .01f && stopping < .01f) return;
+                Mathf.Abs(shoulderYaw) < .01f && Mathf.Abs(passLean) < .01f && stopping < .01f && flinch <= 0f) return;
             if (shoulderSpine == null) shoulderSpine = CityPedestrianHandProps.FindSocket(registry.ModelRoot, "spine");
             if (shoulderSpine == null) return;
             shoulderBase = shoulderSpine.localRotation;
             shoulderWritten = true;
-            shoulderSpine.rotation = Quaternion.AngleAxis(shoulderYaw, transform.up) *
+            shoulderSpine.rotation = Quaternion.AngleAxis(flinch * 17f, Vector3.Cross(transform.up, brushAway)) *
+                Quaternion.AngleAxis(shoulderYaw, transform.up) *
                 Quaternion.AngleAxis(-6f * passLean, transform.forward) *
                 Quaternion.AngleAxis(-7f * stopping, transform.right) * shoulderSpine.rotation;
             if (Mathf.Abs(passLean) < .01f || resident == null) return;
@@ -458,10 +490,10 @@ namespace BarPromenade
             if (IsScolding) return;
             if (street != null && street.HasResidentLife)
             {
-                if (!CanSeeStreetHero || !Pass.Looking) heroFocus = null;
+                if (!CanSeeStreetHero || !Pass.Looking && brushTime <= 0f) heroFocus = null;
             }
             Vector3? focus = heroNotice.Resolve(transform.position, transform.eulerAngles.y, heroFocus);
-            if (!focus.HasValue && Pass.Looking && heroFocus.HasValue)
+            if (!focus.HasValue && (Pass.Looking || brushTime > 0f) && heroFocus.HasValue)
             {
                 // A runner draws level from behind. Aim toward that shoulder
                 // rather than twisting the head through the back of the neck.
@@ -806,7 +838,15 @@ namespace BarPromenade
         }
 
         internal void AdvanceTravelled(float deltaTime, bool moving, Vector3 displacement)
-            => Advance(deltaTime, moving, false, displacement);
+        {
+            if (PassingDisplacement.sqrMagnitude > .0000001f)
+            {
+                displacement += PassingDisplacement;
+                moving = displacement.sqrMagnitude > .0000001f;
+                PassingDisplacement = default;
+            }
+            Advance(deltaTime, moving, false, displacement);
+        }
 
         private void Advance(float deltaTime, bool moving, bool immediately, Vector3? displacement)
         {
@@ -1305,6 +1345,7 @@ namespace BarPromenade
         private void OnDisable()
         {
             carrier?.Release();
+            ResetPass();
             ResetStreetMotion();
             RoadContact.Clear();
             if (streetBlink != null) streetBlink.SetEyesClosed(false);

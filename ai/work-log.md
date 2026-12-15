@@ -5,7 +5,7 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-15
 
-`HeroGait` pockets, face. `HeroSprint` lean, soles, breath. `HeroSurfaceContact` wall catch OK, rail exposed stale grip. `CheckWatch_FromPocketsWorksStoppedAndWalking` cuffs.
+`HeroGait` pose. `HeroSprint` soles, breath. `HeroSurfaceContact` wall, stale rail grip. `CheckWatch_FromPocketsWorksStoppedAndWalking` cuffs. `HeroPassing` step, sleeve, recoil.
 
 `CityArchShelter` checked F9, hush, grip, radio and chain exit. Dropped rigid flap. `BuiltSleeper_TorsoAndHipsRestOnVisibleCardboard`, `Midnight_KeepsApartmentClockAndBalconyUntilReentry`. Mac `toolchain.py`, staged AudioVhs `validate.py`, Metal link OK. MCP read scenes. Play mute/restore. Profile Analyzer and Memory Profiler read captures. `review-frames.py` cleanup OK.
 

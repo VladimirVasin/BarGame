@@ -2748,8 +2748,8 @@
   Only the admitted street line uses the shared bubble. No trigger from muttering or perception.
 
 - **2026-12-13** — Per slot and spawn, `StreetEncounter` forecasts closest approach.
-  ID and district tune timing and space. One correction per pass. Terrain selects the shoulder.
-  Drivers glance, keeping their stopping gap while hero control is locked.
+  ID and district tune timing and space. `PlayerPedestrianContact` sweeps city/bar steps.
+  One side change. Free hands follow sleeves. Drivers glance and hold distance during input locks.
 
 - **Accepted by explicit user decision, 2026-09-05 — intoxication changes
   perceived sound and world pace:** `IntoxicationPerceptionRules.Evaluate`

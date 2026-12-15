@@ -107,7 +107,8 @@ namespace BarPromenade
             ambient.plan = new CityAmbientWalkPlan(city.PedestrianPlan, city.Layout, city.BusPlans, childExclusions,
                 city.World.CourtyardPlayground?.Site.RoutePrefix, city.World.SlidePlayground?.Site.RoutePrefix,
                 city.World.BridgePlayground?.Site.RoutePrefix, city.World.Seesaw?.Site.RoutePrefix);
-            ambient.movement = new CityAmbientWalking(ambient.plan, pavement, CityStreetSupportPlan.ForLayout(city.Layout),
+            var streets = CityStreetSupportPlan.ForLayout(city.Layout);
+            ambient.movement = new CityAmbientWalking(ambient.plan, pavement, streets,
                 city.Pedestrians.VehicleTraffic, city.PlayerWalkableArea);
             foreach (var actor in city.Pedestrians.Actors)
                 actor.ConfigureFootways(ambient.movement);
@@ -123,7 +124,7 @@ namespace BarPromenade
                 CityPedestrianActor walker = city.Pedestrians.Actors[i];
                 if (walker.IsSpawned) ambient.DressResident(walker.Presentation, walker, city.Pedestrians.ResidentAtSlot(i));
             }
-            city.Pedestrians.PersonalSpace.BindAmbient(ambient, city);
+            city.Pedestrians.PersonalSpace.BindAmbient(ambient, city, streets);
             return ambient;
         }
 

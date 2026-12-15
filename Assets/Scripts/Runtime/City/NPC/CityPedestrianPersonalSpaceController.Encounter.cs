@@ -33,10 +33,13 @@ namespace BarPromenade
             public Walker Scolder;
             public float ScoldSeconds;
             public StreetEncounter Pass;
+            public Vector3 Recovery;
+            public float RecoverySeconds;
         }
 
         private CityAmbientPedestrians ambient;
         private CityLayout layout;
+        private CityStreetSupportPlan streets;
         private EncounterMemory[] memory;
         internal Walker Focus { get; private set; }
         private Walker scoldSpeaker;
@@ -47,11 +50,12 @@ namespace BarPromenade
 
         internal bool IsHolding(CityPedestrianPresentation body) => body != null && (active.Body == body || body.IsScolding);
 
-        internal void BindAmbient(CityAmbientPedestrians street, CityGameRoot root)
+        internal void BindAmbient(CityAmbientPedestrians street, CityGameRoot root, CityStreetSupportPlan support)
         {
             ambient = street;
             city = root;
             layout = root.Layout;
+            streets = support;
             Array.Resize(ref memory, actors.Count + CityAmbientPedestrians.MaximumActive);
         }
 
@@ -152,12 +156,15 @@ namespace BarPromenade
                 body.CanSeeStreetHero = visible;
                 if (!visible || body.GreetingPartner != null || body.RespondingToGust)
                 {
+                    state.RecoverySeconds = 0f;
                     state.Pass = default;
                     body.SetPass(default);
                     EndScolding(ref state);
                     continue;
                 }
 
+                if (state.RecoverySeconds > 0f)
+                    RecoverStep(walker, ref state, delta);
                 var areaKind = CityDistrictKind.Residential;
                 if (layout != null && layout.TryGetArea(Vector2Int.FloorToInt(layout.GetWorldGridCoordinate(walker.Position)), out var area))
                     areaKind = area.Archetype;

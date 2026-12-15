@@ -34,6 +34,8 @@ namespace BarPromenade
         private IWalkableArea walkableArea;
         private IPlayerFootstepSurface footstepSurface;
         private IPlayerMotionPresentation presentation;
+        internal readonly PlayerPedestrianContact Passing = new();
+        internal PlayerBalanceController PassingBalance;
         private float verticalSpeed;
         private float speedMultiplier = 1f;
         private float footstepDistance;
@@ -836,13 +838,21 @@ namespace BarPromenade
             bool streetTravel = !airborne && !recoveringFromImpulse && !ScriptedPushActive &&
                 !directionalMovement && movementConstraintOwner == null && SnowBlend <= 0f &&
                 InputEnabled && !isTransitioning;
+            bool passing = streetTravel && !RoadContactClearing && Passing.Bound &&
+                GameInput.CanRead(GameInputContext.Movement) && !BarMinigameModalLock.IsAnyLocked;
+            if (passing)
+                desiredPlanarVelocity = Passing.Guide(controller, walkableArea, desiredPlanarVelocity,
+                    steeredPlanarVelocity, Time.deltaTime);
+            else Passing.Clear();
             Vector3 inertialPlanarVelocity = streetTravel && newGait
                 ? StepMomentum(steeredPlanarVelocity, desiredPlanarVelocity, Time.deltaTime)
                 : streetTravel ? AdvanceStreetVelocity(steeredPlanarVelocity, desiredPlanarVelocity, Time.deltaTime)
                 : Vector3.MoveTowards(steeredPlanarVelocity, desiredPlanarVelocity, velocityChangeRate * Time.deltaTime);
             Vector3 current = transform.position;
-            Vector3 desired =
-                current + LimitOwnedApproach(current, inertialPlanarVelocity * Time.deltaTime);
+            Vector3 requestedStep = LimitOwnedApproach(current, inertialPlanarVelocity * Time.deltaTime);
+            // Slide before the map constraint, then sweep the resolved
+            // displacement against every neighbour before moving the capsule.
+            Vector3 desired = current + (passing ? Passing.Limit(current, requestedStep, true) : requestedStep);
             Vector3 constrained = walkableArea == null
                 ? desired
                 : walkableArea.Constrain(current, desired, controller.radius);
@@ -855,6 +865,7 @@ namespace BarPromenade
             Vector3 before = transform.position;
             Vector3 planarDelta = constrained - current;
             planarDelta.y = 0f;
+            if (passing) planarDelta = Passing.Limit(current, planarDelta);
             CollisionFlags flags = CollisionFlags.None;
             // Move(Vector3.zero) during inventory or pause clears ground
             // contact. Keep the last simulated support for modal handoffs.
@@ -863,6 +874,7 @@ namespace BarPromenade
                 controller.Move(planarDelta + (Vector3.up * verticalSpeed * Time.deltaTime));
                 flags = controller.collisionFlags;
                 groundedAfterMainMove = controller.isGrounded;
+                if (passing) Passing.Finish(transform.position, inertialPlanarVelocity, PassingBalance);
                 if (airborne && groundedAfterMainMove && snowFootPresentation != null)
                     snowFootPresentation.Land(-verticalSpeed);
             }
@@ -981,6 +993,7 @@ namespace BarPromenade
             constraintPush += refused;
             Vector3 constrainedDelta = constrained - start;
             constrainedDelta.y = 0f;
+            constrainedDelta = Passing.Limit(start, constrainedDelta);
             // Each extra planar move retains the main move's ground contact.
             controller.Move(constrainedDelta + Vector3.down * DriftGroundBias);
             flags |= controller.collisionFlags;
@@ -1129,6 +1142,7 @@ namespace BarPromenade
 
         private void StopPlanarMotion()
         {
+            Passing.Clear();
             ResetSteering();
             ClearExternalPush();
             RequestedPlanarVelocity = BalanceDriftVelocity = Vector3.zero;

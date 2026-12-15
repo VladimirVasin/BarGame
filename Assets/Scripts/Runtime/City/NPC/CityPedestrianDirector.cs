@@ -244,6 +244,7 @@ namespace BarPromenade
             passingWidths = new PassingWidth[actors.Count];
             IsInitialized = true;
             personalSpace = new CityPedestrianPersonalSpaceController(player, actors);
+            personalSpace.BindPassing(true);
             InitializeResidentLife(residentPresentationFactory);
         }
 
@@ -370,6 +371,7 @@ namespace BarPromenade
                 return;
             }
 
+            personalSpace?.BindPassing(false);
             personalSpace?.Reset();
             ReleaseAllActors();
             for (int index = 0;
@@ -424,6 +426,7 @@ namespace BarPromenade
         {
             if (IsInitialized)
             {
+                personalSpace?.BindPassing(false);
                 personalSpace?.Reset();
                 ReleaseAllActors();
             }
@@ -433,6 +436,7 @@ namespace BarPromenade
         {
             if (IsInitialized)
             {
+                personalSpace?.BindPassing(true);
                 isNightSpawnMode = nightModeProvider();
                 // The hero may have moved far while this runtime was idle, so
                 // neither the smoothed heading nor the cached approach search

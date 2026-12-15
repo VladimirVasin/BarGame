@@ -39,7 +39,7 @@ namespace BarPromenade.Tests.PlayMode
     }
 
     [PrebuildSetup(typeof(PersonalSpaceAssetPrebuild))]
-    public sealed class CityPedestrianPersonalSpacePlayModeTests
+    public sealed partial class CityPedestrianPersonalSpacePlayModeTests
     {
         private sealed class OpenArea : IWalkableArea
         {
@@ -479,11 +479,13 @@ namespace BarPromenade.Tests.PlayMode
             yield return WaitForPlayerReady();
         }
 
-        private void SpawnWalker(bool atTargetNode = false)
+        private void SpawnWalker(bool atTargetNode = false, CityPedestrianActor walker = null,
+            CityPedestrianPresentation body = null)
         {
-            if (actor.IsSpawned)
+            walker ??= actor;
+            if (walker.IsSpawned)
             {
-                actor.ReleasePresentation(pool);
+                walker.ReleasePresentation(pool);
             }
 
             Vector3 target = atTargetNode ? WalkerStart : GroundOrigin + Vector3.back * 5f;
@@ -498,9 +500,9 @@ namespace BarPromenade.Tests.PlayMode
                 new[] { new CityPedestrianLink("pavement", 0, 1, CityPedestrianLinkKind.Sidewalk) },
                 new[] { anchor },
                 new[] { new Rect(GroundOrigin.x - 10f, GroundOrigin.z - 10f, 20f, 20f) });
-            actor.PrepareSpawn(plan, anchor, 1, 1f, 1f, 0f, 0, 23u);
-            actor.BindPresentation(presentation);
-            actor.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            walker.PrepareSpawn(plan, anchor, 1, 1f, 1f, 0f, 0, 23u);
+            walker.BindPresentation(body ?? presentation);
+            walker.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
             Physics.SyncTransforms();
         }
 

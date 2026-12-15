@@ -13,7 +13,8 @@ namespace BarPromenade
         internal float Obstacle, Lift, Yaw, TargetSpeed;
         private float untilProbe;
         private Vector3 lastHeading, origin;
-        internal void Predict(Transform root, Vector3 velocity, Vector3 desired, float yaw, float dt)
+        internal void Predict(Transform root, Vector3 velocity, Vector3 desired, float yaw, float dt,
+            bool passing = false)
         {
             Yaw = yaw;
             TargetSpeed = desired.magnitude;
@@ -29,7 +30,8 @@ namespace BarPromenade
                 if (TargetSpeed>.01f || velocity.sqrMagnitude>.04f)
                 {
                     if (Physics.SphereCast(origin+Vector3.up*.84f,.255f,heading,out var hit,ProbeDistance,
-                        Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) &&
+                        Physics.DefaultRaycastLayers & (passing ? CityPedestrianCollision.NonPedestrianMask : ~0),
+                        QueryTriggerInteraction.Ignore) &&
                         !hit.transform.IsChildOf(root) && hit.normal.y<.55f)
                         Obstacle=Mathf.Max(0f,hit.distance-.065f);
                     Vector3 ahead=origin+heading*Mathf.Clamp(velocity.magnitude*.23f,.24f,.52f);
@@ -139,7 +141,7 @@ namespace BarPromenade
             var target=heading*goal;
             float turnIntent = steering ? error : Mathf.Sign(keys.x) *
                 Mathf.Min(180f, Mathf.Abs(heldTurn) * 120f + Mathf.Abs(keys.x) * 32f);
-            trajectory.Predict(transform,momentumVelocity,target,turnIntent,dt);
+            trajectory.Predict(transform,momentumVelocity,target,turnIntent,dt,Passing.Street != null);
             if (trajectory.Obstacle<PlayerTrajectoryPredictor.ProbeDistance && target.sqrMagnitude>.01f)
             {
                 // Leave the final approach to the capsule. It can still slide along walls.

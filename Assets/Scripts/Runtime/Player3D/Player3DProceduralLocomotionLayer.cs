@@ -1219,6 +1219,47 @@ namespace BarPromenade
             TurnPalm(arm, anatomy, along, anatomy.ResolveHandRotation(normal, distal), weight);
         }
 
+        internal void PlacePassingHand(bool left, PlayerPedestrianContact pass)
+        {
+            if (!baseCaptured || !handAnatomy || !handAnatomy.FreeForSurface(left)) return;
+            Arm arm = arms[left ? 0 : 1];
+            if (!arm.IsComplete) return;
+            Vector3 forward = PlanarForward();
+            Vector3 side = Vector3.Cross(Vector3.up, forward) * (left ? -1f : 1f);
+            var shoulder = arm.Upper.position;
+            var elbow = pass.Elbow;
+            float reach = 0f;
+            Vector3 point = default, normal = default;
+            if (!pass.Tight && elbow && pass.Partner && pass.Partner.isActiveAndEnabled &&
+                !pass.Partner.IsInBus && !pass.Partner.IsScolding && pass.Partner.AuthoredActionWeight <= 0f)
+            {
+                // Slide down the upper sleeve as the shoulders draw level.
+                Vector3 upper = elbow.parent.position;
+                Vector3 axis = elbow.position - upper;
+                Vector3 centre = upper + axis * Mathf.Lerp(.27f, .56f, pass.Tuck);
+                normal = Vector3.ProjectOnPlane(shoulder - centre, axis).normalized;
+                point = centre + normal * .063f;
+                Vector3 gap = point - shoulder;
+                float armLength = LimbTwoBoneIk.ChainLength(arm.Upper, arm.Forearm, arm.Hand);
+                if (normal.sqrMagnitude > .9f && Mathf.Abs(normal.y) < .83f)
+                    reach = pass.Reach * Mathf.InverseLerp(-.22f, .015f, Vector3.Dot(gap, forward)) *
+                        Mathf.InverseLerp(armLength + 1.25f, armLength + .05f, gap.magnitude);
+            }
+            float tuck = pass.Tuck * (1f - reach) * ikBlend;
+            if (tuck > .001f)
+            {
+                Vector3 wrist = shoulder + forward * .235f - Vector3.up * .32f - side * .04f;
+                Vector3 pole = shoulder + Vector3.down * .35f - forward * .22f + side * .08f;
+                LimbTwoBoneIk.Solve(arm.Upper, arm.Forearm, arm.Hand, wrist, Quaternion.identity,
+                    pole, tuck, .97f, false);
+                var frame = handAnatomy.GetAnatomicalFrame(left);
+                var along = (arm.Hand.position - arm.Forearm.position).normalized;
+                TurnPalm(arm, frame, along, frame.ResolveHandRotation(-side, along), tuck);
+            }
+            if (reach > .001f)
+                PlaceSurfaceHand(new PlayerWallReachPose(!left, point, normal, reach, SurfaceGesture.Sleeve, 0f, 0f));
+        }
+
         // Called after both the leg solve and the coat's wrist path. The
         // anatomical contact is the skin of the palm, not the wrist pivot.
         internal void PlaceSurfaceHand(in PlayerWallReachPose pose)
@@ -1232,26 +1273,31 @@ namespace BarPromenade
             Vector3 forward = PlanarForward();
             Vector3 side = Vector3.Cross(Vector3.up, forward) * (left ? -1f : 1f);
             bool rail = pose.Gesture == SurfaceGesture.Rail;
-            bool front = pose.Gesture == SurfaceGesture.Brace;
+            bool sleeve = pose.Gesture == SurfaceGesture.Sleeve;
+            float front = sleeve ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.2f, .85f, -Vector3.Dot(forward, normal))) :
+                pose.Gesture == SurfaceGesture.Brace ? 1f : 0f;
             float progress = pose.Weight * ikBlend;
             float arc = 4f * progress * (1f - progress);
             var collar = left ? leftClavicle : rightClavicle;
             if (collar)
             {
                 var raise = Quaternion.AngleAxis((left ? -1f : 1f) * (rail ? -5f : 6f) * progress, forward);
-                var lead = Quaternion.AngleAxis((left ? 1f : -1f) * (front ? 14f : 8f) * progress, Vector3.up);
+                var lead = Quaternion.AngleAxis((left ? 1f : -1f) * (8f + 6f * front) * progress, Vector3.up);
                 collar.rotation = lead * raise * collar.rotation;
             }
             Vector3 fingers = rail ? forward + side * .6f :
-                front ? Vector3.up + side * .23f : forward + Vector3.up * .90f;
+                Vector3.Lerp(forward + Vector3.up * .90f, Vector3.up + side * (sleeve ? -.20f : .23f), front);
             fingers = Vector3.ProjectOnPlane(fingers, normal).normalized;
             if (fingers.sqrMagnitude < .5f) fingers = Vector3.ProjectOnPlane(Vector3.up, normal).normalized;
             Quaternion contact = frame.ResolveHandRotation(-normal, fingers);
             var palm = pose.WorldPosition + normal * (handAnatomy.PalmThickness(left) + .0015f);
             Vector3 destination = frame.ResolveHandPosition(palm, contact);
             Vector3 shoulder = arm.Upper.position;
-            Vector3 pole = shoulder + Vector3.down * (rail ? .19f : .36f) -
-                forward * (front ? .08f : .38f) + side * (front ? .32f : .12f);
+            Vector3 pole = shoulder + Vector3.down * (rail ? .19f : sleeve ? .43f : .36f) -
+                forward * (.38f - .30f * front) + side * (.12f + (sleeve ? .11f : .20f) * front);
+            if (sleeve)
+                destination = Vector3.MoveTowards(shoulder, destination,
+                    .969f * LimbTwoBoneIk.ChainLength(arm.Upper, arm.Forearm, arm.Hand));
             // Lift over the lip first. During withdrawal the same clearance
             // keeps the fingertips off the side of the rail and coat.
             Vector3 clearance = rail
@@ -1262,6 +1308,14 @@ namespace BarPromenade
                 pole, Mathf.SmoothStep(0f, 1f, progress * 3f), .978f, false);
             var axis = (arm.Hand.position - arm.Forearm.position).normalized;
             TurnPalm(arm, frame, axis, contact, Mathf.SmoothStep(0f, 1f, progress * 1.15f));
+            if (sleeve)
+            {
+                // As a moving shoulder rolls away, let the fingertips peel
+                // back rather than fold the wrist to preserve a planar seal.
+                Vector3 distal = arm.Hand.rotation * frame.FingerDirectionInHand;
+                Vector3 safe = Vector3.RotateTowards(axis, distal, 73f * Mathf.Deg2Rad, 0f);
+                arm.Hand.rotation = Quaternion.FromToRotation(distal, safe) * arm.Hand.rotation;
+            }
             // Open on approach. Only the fingers beyond a cap curl around it.
             if (rail) handAnatomy.SurfaceCurl(left, pose.Curl * Mathf.SmoothStep(0f, 1f,
                 Mathf.InverseLerp(.77f, 1f, progress)));

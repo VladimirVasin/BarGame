@@ -118,6 +118,24 @@ namespace BarPromenade
         private bool doorPhysicsDirty;
 
         public IReadOnlyList<BarPatron> Patrons => patrons;
+        internal void CollectNeighbours(PlayerPedestrianContact pass)
+        {
+            // Standing patrons keep their assigned table and both drink grips.
+            // Include a guest still arriving before it enters the settled list.
+            if (!IsInitialized) return;
+            foreach (var patron in patrons)
+                if (patron != transit?.Patron && patron != WashroomPatron) Add(patron);
+            Add(transit?.Patron);
+            Add(WashroomPatron);
+
+            void Add(BarPatron patron)
+            {
+                var body = patron?.Presentation;
+                if (!body || !body.isActiveAndEnabled || body.IsSeated || body.IsInBus) return;
+                pass.Consider(new CityPedestrianPersonalSpaceController.Walker(-1, 0, null, body),
+                    .235f, body.IsMoving ? body.transform.forward * .8f : Vector3.zero, false);
+            }
+        }
         public bool IsInitialized { get; private set; }
         public int TargetCount { get; private set; }
         public bool HasGuestInTransit => transit != null || washroomVisit != null;

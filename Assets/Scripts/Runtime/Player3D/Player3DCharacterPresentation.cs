@@ -2391,10 +2391,28 @@ namespace BarPromenade
                 crouch += (front ? .041f : .009f + .04f * low) * effort;
                 if (!front) shoulderLead = side * (rail ? 4f : 8f) * wallReach.Weight;
             }
+            var pass = streetMotor ? streetMotor.Passing : null;
+            if (pass == null || pass.Weight <= 0f || !pass.Partner || !SurfaceContactAllowed ||
+                balancePose.BraceWeight > 0f || wallReach.Gesture is SurfaceGesture.Catch or SurfaceGesture.Brace ||
+                leftReach.Active || rightReach.Active || equipmentPoseOwner != null)
+                pass = null;
+            float stepAside = 0f;
+            if (pass != null)
+            {
+                float near = pass.RightHand ? 1f : -1f;
+                stepAside = pass.Step;
+                // Turn the exposed shoulder away and lean into the outside
+                // step. At contact the other knee catches the forward load.
+                shoulderLead += near * (pass.Reach * 22f - (pass.Tight ? 28f : 17f) * pass.Tuck);
+                torsoRoll += stepAside * (7f + 5f * runBlend) - near * pass.Impact * 7f;
+                torsoPitch += pass.Impact * 12f + pass.Tuck * 3f;
+                crouch += .048f * pass.Impact + .018f * Mathf.Abs(stepAside);
+                rest *= 1f - pass.Weight;
+            }
             float motionFreedom = rest * freeArms * (1f - coldBodyWeight) * (1f - Mathf.Clamp01(ache + migraine));
             AdvanceLifeMotion(deltaTime, motionFreedom, tired, decay);
             restHeadContact = false;
-            if (!balancePose.WallReach.Active && !StreetHangover.Present)
+            if (pass == null && !balancePose.WallReach.Active && !StreetHangover.Present)
                 PlaceRestHands(ref leftReach, ref rightReach);
             float impact = freeBody * landingPulse;
             crouch += .115f * impact + restDip;
@@ -2418,10 +2436,17 @@ namespace BarPromenade
             Vector2 catchStep = new Vector2(.16f, -.09f) * blackout.Catch;
             Vector2 leftCatch = blackout.Lean < 0f ? new Vector2(-catchStep.x, catchStep.y) * (1f - footPlantLeft) : Vector2.zero;
             Vector2 rightCatch = blackout.Lean > 0f ? catchStep * (1f - footPlantRight) : Vector2.zero;
+            if (pass != null)
+            {
+                // Only the swinging boot changes course.
+                Vector2 step = new Vector2(.115f * stepAside, -.055f * pass.Impact);
+                leftCatch += step * (1f - footPlantLeft);
+                rightCatch += step * (1f - footPlantRight);
+            }
             layer.Apply(
                 new Player3DProceduralLayerInput(
                     true,
-                    lean + sway + modelRoll + gait.PelvisRollDegrees * modelWeight + restShift,
+                    lean + sway + modelRoll + gait.PelvisRollDegrees * modelWeight + restShift + 3f * stepAside,
                     (lean * -0.42f) + (sway * 0.55f) +
                     (modelRoll * BalanceChestCounterRoll) +
                     torsoRoll + travelRoll - restShift * .65f + decayPose * 2f + decayTremor * .22f,
@@ -2449,8 +2474,8 @@ namespace BarPromenade
                     rightReach,
                     gait.LeftFootOffsetLocal * modelWeight + leftCatch,
                     gait.RightFootOffsetLocal * modelWeight + rightCatch,
-                    gait.LeftFootYawDegrees * modelWeight + restFootTurn,
-                    gait.RightFootYawDegrees * modelWeight,
+                    gait.LeftFootYawDegrees * modelWeight + restFootTurn + stepAside * 13f * (1f - footPlantLeft),
+                    gait.RightFootYawDegrees * modelWeight + stepAside * 13f * (1f - footPlantRight),
                     gait.LeftFootLift * modelWeight + SwingLift(0f),
                     gait.RightFootLift * modelWeight + SwingLift(.5f),
                     handToMouth,
@@ -2463,10 +2488,17 @@ namespace BarPromenade
                     templeWeight: handAtTemple, browWeight: browWeight,
                     shoulderBrace: Mathf.Max(.2f * ache, Mathf.Max(brace, .54f * migraine)),
                     glareSide: HangoverGlareSide, shoulderLift: shoulderLift, wristFollow: wristFollow,
-                    neckRoll: neckRoll, eyeLead: eyeLead, restYaw: restYaw),
+                    neckRoll: neckRoll, eyeLead: eyeLead + (pass?.Look ?? 0f), restYaw: restYaw),
                 deltaTime);
             // Follow the final planted pelvis, including the drop on a stair.
-            ApplyPocketWalk(deltaTime, freeArms, leftReach.Active || rightReach.Active, decayPose);
+            ApplyPocketWalk(deltaTime, freeArms, leftReach.Active || rightReach.Active, decayPose, pass);
+            if (pass != null)
+            {
+                if ((pass.Tight || !pass.RightHand) && SurfaceHandFree(false) && !balancePose.SurfaceHand(false).Active)
+                    layer.PlacePassingHand(true, pass);
+                if ((pass.Tight || pass.RightHand) && SurfaceHandFree(true) && !balancePose.SurfaceHand(true).Active)
+                    layer.PlacePassingHand(false, pass);
+            }
             if (wallReach.Surface)
             {
                 layer.PlaceSurfaceHand(wallReach);
