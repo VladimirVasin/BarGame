@@ -5,17 +5,19 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-15
 
+`CityLocationIntegrity` found a blocked seat and wheelchair path. Yard props, dock, tyres and shelter bases follow final ground. Centred pit, cleared grass, removed bottle collision. Court gates use pavement height. `LocationIntegrityTests` checked detection. Reviewed `LiveCity_GpuOcclusionKeepsCornerRevealsAndStreamedRidgeVisible` frames.
+
 `City_PublicFootwaysAndTurns` found kerb rises cutting wide turns. `LiveCity_FootwaysAcrossTheBank` checked continuity and turns. `LiveCity_FootwaysLocalObstacle` checked bypasses. Boarding exposed a stalled yielder at a zebra. Restored retreat on deadlock.
 
 East bank addresses match City/Home. `build-city-residential-bank-3d-model.py` verified backing clearance for TMP signs. `build-default-npc-woman-3d-model.py` seats the ponytail in the scalp. `LiveCity_ResidentialBankCourtsAndHouseholds` probes grounded soles, screwdriver grip and tip, arms over linen, access and rendered visits.
 
 `build-city-quay-3d-model.py` verified modular fronts. `CityRiverEmbankments` checked routes, lamps, water, landing audio and wet views. Linked bridge sounds to contacts. Dark stair views led to guard lamps aimed at the lower treads. Checked cone reach and lane clearance.
 
-Ridge foot yard, slopes, stairs, fittings, routes and map share a survey. West works and café join transfer stairs. Tunnel and river stay in lower City. `LiveCity_BothTransferStairsCarryPedestriansBetweenBuses` checked walking, map heights, bench availability and live and remote passengers. Riders start in free slots. Reviewed day/night approaches and compared yard and bank edges after `CitySectorBaker.Bake`. `CityMapArtReferenceExport.ExportBakedCity` supplied the live courtyard links. Checked ImageGen changes stayed on paving and kerbs.
+Ridge foot, routes and map share a survey. West works and café join transfer stairs. Tunnel and river stay below. `LiveCity_BothTransferStairsCarryPedestriansBetweenBuses` checked walks, map heights, benches and live/remote riders. Riders start in free slots. Reviewed day/night and edges after `CitySectorBaker.Bake`. `CityMapArtReferenceExport.ExportBakedCity` gave court links. ImageGen limited to paving and kerbs.
 
-Ridge through house, east gallery and steps share the street survey, map, ambient routes, weather and Home. Address fittings, bridge drainage and resident visits reuse existing surfaces and grips. Rail rests solve both palms against the cap. Scheduled wind creaks spare loop voices. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py` and `CitySectorBaker.Bake` verified geometry and publication. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` checked arrivals, both walking directions, resident handoffs, palm contact, clock views and rain timing. Camera waits for gallery release. Checked ImageGen changes stayed on stairs and wings.
+Ridge passages share survey, map, routes, weather and Home. Fittings, drains and visits reuse surfaces and grips. Both palms rest on rail caps. Timed creaks spare loop voices. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py` and `CitySectorBaker.Bake` verified geometry and publication. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` checked arrivals, round trips, handoffs, palms, clock views and rain. Camera waits for gallery release. ImageGen limited to stairs and wings.
 
-Clock drives errands, balcony work, glazed workshop and deliveries. Shared grips align furniture. Carriers yield to transit. Wheel contacts disturb puddles, leaves and passing bodies. Wet seats and gathered leaves retain activity after departure.
+Timed errands, balcony work, shop and deliveries. Shared furniture grips. Carriers yield to transit. Wheels disturb puddles, leaves and passersby. Wet seats and leaf piles persist.
 
 Blender validated the facade-life, parking-life, walker and street-scenes packs. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` checked through walks and boarding. `CityStreetDayLife` placed the errands, checked workshop and balcony activity, and verified cargo between parking visits. Roof checks exclude coarse bounds. `CityStreetLoadContacts` verified the open umbrella and plank against the skinned palm and ordinary camera output. A nested render had shown stale arms.
 

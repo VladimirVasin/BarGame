@@ -102,7 +102,7 @@ namespace BarPromenade
 
     public sealed class CityResidentialCourtyardDescriptor
     {
-        internal CityResidentialCourtyardDescriptor(CityCourtyardBlock block,
+        internal CityResidentialCourtyardDescriptor(CityLayout layout, CityCourtyardBlock block,
             CityResidentialCourtyardVariant variant, IList<CityResidentialCourtyardPropDescriptor> props,
             IList<CityResidentialCourtyardSurfaceDescriptor> surfaces, IList<Vector3> carryRoute,
             CityResidentialCourtyardPropDescriptor service, Vector3 groupPosition, Vector3 groupForward,
@@ -121,6 +121,14 @@ namespace BarPromenade
             OpenCenterPolygon = new ReadOnlyCollection<Vector2>(openCenter);
             OpenCenterBounds = CityRoadPolygon.Bounds(openCenter);
             ConnectionPath = new ReadOnlyCollection<Vector3>(connection);
+            // The loop starts and ends on the public footway, outside the terrain cell.
+            // Resolve its paved knots even when replaying courtyard data from an older sector.
+            for (int i = 0; i < circulation.Count; i++)
+            {
+                Vector3 p = circulation[i];
+                if (CityStreetSurfacePlanner.TrySamplePublicSidewalkTop(layout, new Vector2(p.x, p.z), out float y))
+                    circulation[i] = new Vector3(p.x, y, p.z);
+            }
             CirculationSpine = new ReadOnlyCollection<Vector3>(circulation);
             var commonGround = new List<Vector2[]>();
             foreach (Vector2[] polygon in block.GroundPolygons) commonGround.Add((Vector2[])polygon.Clone());
@@ -762,7 +770,7 @@ namespace BarPromenade
                     }
                     if (surfaces.Count > MaximumSurfacesPerCourt)
                     { context.Reject(variant, Rejection.Masks); continue; }
-                    result = new CityResidentialCourtyardDescriptor(block, variant, props, surfaces, carry, service,
+                    result = new CityResidentialCourtyardDescriptor(layout, block, variant, props, surfaces, carry, service,
                         origin, rotation * Vector3.forward, CityRoadPolygon.Bounds(apron),
                         new Vector3(wall.A.x, origin.y, wall.A.y), new Vector3(wall.B.x, origin.y, wall.B.y),
                         connection, circulation, commonCenter, openCenter);

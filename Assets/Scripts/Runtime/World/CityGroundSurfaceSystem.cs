@@ -169,7 +169,7 @@ namespace BarPromenade
         internal void FinalizeSurface() => RuntimeComposition.RunSynchronously(FinalizeSurfaceSteps(false));
 
         internal IEnumerator FinalizeSurfaceSteps(bool background, CityBankStreaming banks = null,
-            Camera streamingView = null)
+            Camera streamingView = null, Action<CityGrassSurface> fitToGround = null)
         {
             if (sealedSurface) yield break;
             yield return OpenSectorArchive(banks);
@@ -408,6 +408,7 @@ namespace BarPromenade
                 if (background) yield return new CompositionStep("ground_dynamic_surface", .98f);
             }
             recordingGrass = false;
+            fitToGround?.Invoke(grass);
             yield return ApplyGroundedFacades(surface, localSurfaces, background);
             if (background) yield return new CompositionStep("ground_grass", .98f);
             double beforeJoints = timer.Elapsed.TotalMilliseconds;

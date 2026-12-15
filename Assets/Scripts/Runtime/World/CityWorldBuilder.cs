@@ -234,12 +234,6 @@ namespace BarPromenade
                 CityDistrictPointOfInterestWorldBuilder.Build(
                     world,
                     layout);
-            CityOpenAreaDecorationPlan openAreaDecorationPlan =
-                CityOpenAreaDecorationPlanner.Create(layout);
-            GameObject openAreaDecorationRoot =
-                CityOpenAreaWorldBuilder.Build(
-                    world,
-                    openAreaDecorationPlan);
             ReportBlock("park_and_districts", blockTimer);
             yield return new CompositionStep("park_and_districts", 0.50f);
             blockTimer.Restart();
@@ -613,7 +607,15 @@ namespace BarPromenade
             walkableArea.ExcludePolygons(ridgeVegetation.Trunks);
             groundSurface.SetGrassContext(layout, seacoastPlan, decorations: decorationPlan);
             if (partition != null) yield return new CompositionStep("wind_dressing", .98f);
-            yield return groundSurface.FinalizeSurfaceSteps(partition != null, banks, streamingView);
+            CityOpenAreaDecorationPlan openAreaDecorationPlan = null;
+            GameObject openAreaDecorationRoot = null;
+            yield return groundSurface.FinalizeSurfaceSteps(partition != null, banks, streamingView, grade =>
+            {
+                openAreaDecorationPlan = CityOpenAreaDecorationPlanner.Create(layout, grade);
+                openAreaDecorationRoot = CityOpenAreaWorldBuilder.Build(world, openAreaDecorationPlan, grade);
+                CityResidentialCourtyardWorldBuilder.FitShelterFeet(residentialCourtyardRoot.transform,
+                    residentialCourtyards, grade);
+            });
             if (partition != null) yield return new CompositionStep("ground_complete", .99f);
             yield return groundSurface.BuildSoilTreesAndLeavesSteps(lower: true, ridge: partition == null,
                 cemetery: cemeteryPlan, walkable: walkableArea);

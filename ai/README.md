@@ -9,7 +9,7 @@
 | `graphics-tasks.md` | note | 13000 | Graphics queue |
 | `windows-build-optimization-plan.md` | note | 16000 | Desktop build/cache/package workflow |
 | `player-collision-audit.md` | note | 24000 | Player mesh/collision contracts |
-| `prompt-templates.md` | entry | 6000 | Canonical FAST-default, FEATURE, RELEASE, PLAN, BUGFIX, and REFACTOR workflows |
+| `prompt-templates.md` | entry | 6000 | Workflows, FAST default |
 | `project-overview.md` | entry | 9000 | Concise current baseline, technical owners, capability and scope links |
 | `current-world.md` | state | 208000 | Detailed current gameplay/MVP catalogue and deferred scope |
 | `project-audit-2026-10-28.md` | note | 24000 | Audit findings and focused evidence |
@@ -21,6 +21,7 @@
 | `city-lighting-plan.md` | note | 8000 | Nine City lighting stages and acceptance |
 | `city-texture-plan.md` | note | 8000 | Nine City material stages and acceptance |
 | `world-joint-plan.md` | note | 12000 | Fourteen world joint stages and City inventory |
+| `location-integrity-standard.md` | canon | 9000 | Location acceptance |
 | `bar-dialogue-plan.md` | note | 64000 | Bar speech contract, paired conversations and Russian phrase bank |
 | `karaoke-plan.md` | note | 6000 | Free live voice, hall attention, camera shots, drunken pitch drift and focused acceptance |
 | `systems-map.md` | index | 44000 | System index: guarantee, key files and status |

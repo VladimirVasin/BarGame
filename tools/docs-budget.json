@@ -104,6 +104,7 @@
       "budget": 8000
     },
     "ai/world-joint-plan.md": {"type": "note", "budget": 12000},
+    "ai/location-integrity-standard.md": {"type": "canon", "budget": 9000},
     "ai/bar-dialogue-plan.md": {
       "type": "note",
       "budget": 64000

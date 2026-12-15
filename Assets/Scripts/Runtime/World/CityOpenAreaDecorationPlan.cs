@@ -47,7 +47,9 @@ namespace BarPromenade
         public CityOpenAreaDecorationKind Kind { get; }
         public CityOpenAreaDecorationStyle Style { get; }
         public Bounds Bounds { get; }
+        // The bottle shares the bench finish, not its collision.
         public bool BlocksMovement =>
+            Kind != CityOpenAreaDecorationKind.YardBottle &&
             CityOpenAreaDecorationRules.BlocksMovement(Style);
 
         public bool Equals(CityOpenAreaDecorationDescriptor other)
@@ -94,7 +96,8 @@ namespace BarPromenade
         internal CityOpenAreaDecorationPlan(
             IList<CityOpenAreaDecorationDescriptor> source,
             HomeYardSitePlan? homeYardSite,
-            HomeYardSpotlightDescriptor? yardSpotlight)
+            HomeYardSpotlightDescriptor? yardSpotlight,
+            float? benchDockY = null, float[] circuitGround = null)
         {
             var copy = new List<CityOpenAreaDecorationDescriptor>(source);
             copy.Sort((left, right) => string.Compare(
@@ -105,6 +108,8 @@ namespace BarPromenade
                 CityOpenAreaDecorationDescriptor>(copy);
             HomeYardSite = homeYardSite;
             YardSpotlight = yardSpotlight;
+            BenchDockY = benchDockY;
+            CircuitGround = circuitGround;
         }
 
         public IReadOnlyList<CityOpenAreaDecorationDescriptor>
@@ -112,6 +117,8 @@ namespace BarPromenade
         public int Count => descriptors.Count;
         public HomeYardSitePlan? HomeYardSite { get; }
         public HomeYardSpotlightDescriptor? YardSpotlight { get; }
+        internal float? BenchDockY { get; }
+        internal float[] CircuitGround { get; }
 
         public int GetCount(CityOpenAreaDecorationKind kind)
         {
@@ -168,7 +175,87 @@ namespace BarPromenade
             Vector2Int.up
         };
 
-        public static CityOpenAreaDecorationPlan Create(CityLayout layout)
+        internal static bool TryResolveYardAssemblyOrigin(
+            IReadOnlyList<CityOpenAreaDecorationDescriptor> descriptors,
+            CityOpenAreaDecorationKind kind,
+            out Vector3 origin)
+        {
+            string suffix;
+            Vector3 offset;
+            switch (kind)
+            {
+                case CityOpenAreaDecorationKind.YardDeadTree:
+                    suffix = "-tree-trunk";
+                    offset = Vector3.zero;
+                    break;
+                case CityOpenAreaDecorationKind.YardBench:
+                    suffix = "-bench-seat";
+                    offset = new Vector3(0f, -0.47f, 0f);
+                    break;
+                case CityOpenAreaDecorationKind.YardCarpetFrame:
+                    suffix = "-carpet-frame-header";
+                    offset = new Vector3(0f, -1.62f, 0f);
+                    break;
+                case CityOpenAreaDecorationKind.YardSandpit:
+                    suffix = "-sandpit-edge-a";
+                    offset = Vector3.zero;
+                    break;
+                case CityOpenAreaDecorationKind.YardChildToy:
+                    suffix = "-sandpit-toy";
+                    offset = Vector3.zero;
+                    break;
+                case CityOpenAreaDecorationKind.YardDeadLamp:
+                    suffix = "-dead-lamp-post";
+                    offset = Vector3.zero;
+                    break;
+                case CityOpenAreaDecorationKind.YardBin:
+                    suffix = "-bin-body";
+                    offset = Vector3.zero;
+                    break;
+                case CityOpenAreaDecorationKind.YardBottle:
+                    suffix = "-bench-bottle";
+                    offset = Vector3.zero;
+                    break;
+                default:
+                    origin = default;
+                    return false;
+            }
+
+            for (int index = 0; index < descriptors.Count; index++)
+            {
+                CityOpenAreaDecorationDescriptor descriptor =
+                    descriptors[index];
+                if (descriptor.Kind != kind ||
+                    !descriptor.StableId.EndsWith(
+                        suffix,
+                        StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                Bounds bounds = descriptor.Bounds;
+                origin = new Vector3(
+                    bounds.center.x,
+                    bounds.min.y,
+                    bounds.center.z) + offset;
+                // The bench and frame offsets were stated from their
+                // authored centres; every other anchor is its ground base.
+                if (kind == CityOpenAreaDecorationKind.YardBench ||
+                    kind == CityOpenAreaDecorationKind.YardCarpetFrame)
+                {
+                    origin.y = bounds.center.y + offset.y;
+                }
+
+                return true;
+            }
+
+            origin = default;
+            return false;
+        }
+
+        public static CityOpenAreaDecorationPlan Create(CityLayout layout) => Create(layout, null);
+
+        internal static CityOpenAreaDecorationPlan Create(CityLayout layout, CityGrassSurface grade)
         {
             if (layout == null)
             {
@@ -184,10 +271,41 @@ namespace BarPromenade
                 homeYardSite.HasValue
                     ? HomeYardSpotlightPlanner.Create(homeYardSite.Value)
                     : null;
-            var plan = new CityOpenAreaDecorationPlan(
-                descriptors,
-                homeYardSite,
-                yardSpotlight);
+            float? dock = null;
+            float[] profile = null;
+            if (grade != null && homeYardSite is { } site)
+            {
+                var shifts = new Dictionary<CityOpenAreaDecorationKind, float>();
+                for (int i = 0; i < descriptors.Count; i++)
+                {
+                    var d = descriptors[i];
+                    if (!shifts.TryGetValue(d.Kind, out float dy))
+                    {
+                        if (!TryResolveYardAssemblyOrigin(descriptors, d.Kind, out Vector3 origin)) continue;
+                        if (d.Kind == CityOpenAreaDecorationKind.YardSandpit) origin.z += 1.01f;
+                        dy = grade.SupportY(origin) - origin.y;
+                        shifts.Add(d.Kind, dy);
+                    }
+                    Bounds bounds = d.Bounds;
+                    bounds.center += Vector3.up * dy;
+                    if ((d.Kind == CityOpenAreaDecorationKind.YardCarpetFrame ||
+                         d.Kind == CityOpenAreaDecorationKind.YardBench) && d.Bounds.min.y < site.GroundY + .01f)
+                    {
+                        Vector3 bottom = bounds.min;
+                        bottom.y = grade.SupportY(new Vector3(bounds.center.x, bottom.y, bounds.center.z));
+                        bounds.SetMinMax(bottom, bounds.max);
+                    }
+                    descriptors[i] = new CityOpenAreaDecorationDescriptor(d.StableId, d.Feature, d.Kind, d.Style, bounds);
+                    if (d.StableId == CityBenchSitPlan.HomeYardSeatId)
+                    {
+                        var forward = Vector3.ProjectOnPlane(site.RingCenter - bounds.center, Vector3.up).normalized;
+                        dock = grade.SupportY(bounds.center - Vector3.up * .47f +
+                            forward * (bounds.extents.z + CityBenchSitPlan.EntryEdgeDistance));
+                    }
+                }
+                profile = YardWheelchairPlan.SampleCircuitGround(site, layout, grade);
+            }
+            var plan = new CityOpenAreaDecorationPlan(descriptors, homeYardSite, yardSpotlight, dock, profile);
             ValidateOrThrow(layout, plan);
             return plan;
         }
@@ -775,6 +893,8 @@ namespace BarPromenade
                     reservedGround,
                     out Vector3 sandpitPosition))
             {
+                // The slot is centred on the whole pit. The imported origin is the first rail.
+                sandpitPosition.z -= 1.01f;
                 Bounds sandpitEdge = CreateGroundedBounds(
                     sandpitPosition,
                     new Vector3(2.20f, 0.24f, 0.18f));

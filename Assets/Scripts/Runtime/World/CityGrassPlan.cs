@@ -261,6 +261,19 @@ namespace BarPromenade
                     Reserve(steps);
                     break;
                 }
+            if (HomeYardSitePlanner.Create(city) is { } barYard)
+            {
+                const int segments = 32;
+                const float margin = YardWheelchairMotion.WheelHalfTrack + YardWheelchairMotion.RadiusWander + .12f;
+                Vector2 Point(int index, float offset)
+                {
+                    float angle = index * (Mathf.PI * 2 / segments);
+                    return barYard.GroundBounds.center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) *
+                        (barYard.RingRadius + offset);
+                }
+                for (int i = 0; i < segments; i++)
+                    Reserve(new[] { Point(i, -margin), Point(i, margin), Point(i+1, margin), Point(i+1, -margin) }, exact: true);
+            }
             var fair = CityFairGroundSitePlan.ForLayout(city);
             if (fair.IsEnabled) ReserveRect(fair.Bounds);
             var dogYard = CityDogParkPlan.ForLayout(city);
@@ -539,6 +552,12 @@ namespace BarPromenade
         private static readonly Vector2[] RiverOffsets={new Vector2(2,0),new Vector2(-2,0),new Vector2(0,2),new Vector2(0,-2)};
         private static bool Eligible(FootstepGroundKind k)=> k is FootstepGroundKind.Grass or FootstepGroundKind.Soil or FootstepGroundKind.Sand;
         private static int Bucket(float value)=>Mathf.FloorToInt(value/BucketSize);
+        // Both the archive and live composition index the final triangles in city space.
+        // Stay on the authored storey and leave a missing contact visible to the placement audit.
+        internal float SupportY(Vector3 point) =>
+            Sample(new Vector2(point.x, point.z), out var face, out float top) &&
+            face.Normal.y >= .65f && Mathf.Abs(top - point.y) < 1.25f ? top : point.y;
+
         private bool Sample(Vector2 p,out Face face,out float height)
         {
             Face best = default;

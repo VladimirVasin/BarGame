@@ -118,12 +118,12 @@ namespace BarPromenade
                 site.RingRadius,
                 site.GroundY,
                 true,
-                SampleCircuitGround(site, layout));
+                decorations.CircuitGround ?? SampleCircuitGround(site, layout));
         }
 
-        private static float[] SampleCircuitGround(
+        internal static float[] SampleCircuitGround(
             HomeYardSitePlan site,
-            CityLayout layout)
+            CityLayout layout, CityGrassSurface grade = null)
         {
             if (layout == null)
             {
@@ -140,6 +140,11 @@ namespace BarPromenade
                     Mathf.Cos(angle) * site.RingRadius,
                     site.RingCenter.z +
                     Mathf.Sin(angle) * site.RingRadius);
+                if (grade != null)
+                {
+                    heights[index] = grade.SupportY(new Vector3(probe.x, site.GroundY, probe.y));
+                    continue;
+                }
                 heights[index] = CityTerrainSurfacePlan.TrySampleGroundTop(layout, probe, out float top, out _)
                     ? top
                     : site.GroundY;

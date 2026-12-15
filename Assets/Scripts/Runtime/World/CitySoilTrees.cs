@@ -113,6 +113,7 @@ namespace BarPromenade
             List<CityLeafSite> existing, Survey result)
         {
             int candidates = 0;
+            var homeYard = HomeYardSitePlanner.Create(city);
             var district = new CityDistrictStreamingPlan(city);
             var spans = CityCoastalInfrastructurePlan.ForLayout(city).CableSpans;
             var east = CityWorldPlans.GetOrCreate(city).EastExit;
@@ -163,6 +164,7 @@ namespace BarPromenade
             {
                 if (++candidates % 2048 == 0)
                     yield return new CompositionStep("soil_tree_survey", .99f);
+                if (homeYard.HasValue && homeYard.Value.GroundBounds.Contains(p)) continue;
                 var cell = Cell(p);
                 if (result.Cells.ContainsKey(cell)) continue;
                 if (east != null && east.IsEnabled && (east.YardBounds.Contains(p) || east.NorthYardBounds.Contains(p))) continue;

@@ -775,7 +775,7 @@ namespace BarPromenade
                     seatBounds.center.z),
                 seatBounds.size.x,
                 seatBounds.size.z,
-                seatBounds.min.y - HomeYardSeatLegHeight,
+                decorations.BenchDockY ?? seatBounds.min.y - HomeYardSeatLegHeight,
                 treeCenter - seatBounds.center);
             return true;
         }

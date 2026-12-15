@@ -48,6 +48,40 @@ namespace BarPromenade
             completed(root);
         }
 
+        // Only the four steel bases and the ends of their posts bed into the final slope.
+        // Keep the shared FBX, roof, shelves, interaction anchors and finishes intact.
+        internal static void FitShelterFeet(Transform root, CityResidentialCourtyardPlan plan, CityGrassSurface grade)
+        {
+            foreach (var prop in plan.Props)
+            {
+                if (prop.Kind != CityResidentialCourtyardPropKind.UtilityShelter) continue;
+                Transform model = root.Find(prop.StableId);
+                foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (!filter.name.StartsWith("UtilityBoltedSupports", StringComparison.Ordinal)) continue;
+                    var toWorld = filter.transform.localToWorldMatrix;
+                    var fromWorld = filter.transform.worldToLocalMatrix;
+                    var toModel = model.worldToLocalMatrix * toWorld;
+                    Mesh source = filter.sharedMesh;
+                    Vector3[] vertices = source.vertices;
+                    for (int i = 0; i < vertices.Length; i++)
+                    {
+                        Vector3 local = toModel.MultiplyPoint3x4(vertices[i]);
+                        if (local.y > .055f || Mathf.Abs(local.x) < 1.02f || Mathf.Abs(local.z) < .38f) continue;
+                        Vector3 world = toWorld.MultiplyPoint3x4(vertices[i]);
+                        world.y = grade.SupportY(world) + local.y;
+                        vertices[i] = fromWorld.MultiplyPoint3x4(world);
+                    }
+                    Mesh fitted = UnityEngine.Object.Instantiate(source);
+                    fitted.vertices = vertices;
+                    fitted.RecalculateBounds();
+                    fitted.UploadMeshData(true);
+                    filter.sharedMesh = fitted;
+                    filter.gameObject.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(fitted);
+                }
+            }
+        }
+
         public static GameObject BuildHomeExterior(Transform parent, HomeExteriorContextPlan home)
             => BuildHomeExterior(parent, CityResidentialCourtyardPlan.ForLayout(home.Layout), home);
 

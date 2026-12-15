@@ -2,10 +2,11 @@
 
 ## Before changing the project
 
-Read `AI.md`/relevant `ai/`; verify facts before plans. Assess fit under
-`ai/prompt-templates.md`. Visual changes review all [effects](ai/visual-effects-standard.md).
-Soften all world joints and structural edges. Each part keeps its finish.
-Follow art §4 and the [texture standard](ai/surface-texturing-standard.md).
+Read `AI.md` and relevant `ai/`. Verify facts before plans. Check fit per `ai/prompt-templates.md`.
+All locations follow [integrity](ai/location-integrity-standard.md).
+Review all [effects](ai/visual-effects-standard.md), art §4 and
+[textures](ai/surface-texturing-standard.md). Soften joints and structural
+edges. Keep each finish.
 
 ## World canon
 

@@ -24,7 +24,9 @@ namespace BarPromenade
 
         public static GameObject Build(
             Transform parent,
-            CityOpenAreaDecorationPlan plan)
+            CityOpenAreaDecorationPlan plan) => Build(parent, plan, null);
+
+        internal static GameObject Build(Transform parent, CityOpenAreaDecorationPlan plan, CityGrassSurface grade)
         {
             if (parent == null)
             {
@@ -108,6 +110,24 @@ namespace BarPromenade
             {
                 CityOpenAreaDecorationDescriptor descriptor =
                     plan.Descriptors[index];
+                if (grade != null)
+                {
+                    // A high seat and a low rim both leave room for grass roots below their colliders.
+                    // Reserve the whole footprint on this storey, including the sitter's feet.
+                    var area = descriptor.Bounds;
+                    if (descriptor.StableId == CityBenchSitPlan.HomeYardSeatId)
+                    {
+                        Vector3 approach = Vector3.ProjectOnPlane(plan.HomeYardSite.Value.RingCenter -
+                            area.center, Vector3.up).normalized;
+                        grade.AddObstacle(new Bounds(area.center + approach * .35f,
+                            new Vector3(area.size.x + .48f, 2f, area.size.z + 1.10f)));
+                    }
+                    else if (descriptor.Kind == CityOpenAreaDecorationKind.YardBottle)
+                        grade.AddObstacle(new Bounds(area.center, new Vector3(.44f, 1.2f, .44f)));
+                    else if (descriptor.StableId == "home-yard-sandpit-edge-a")
+                        grade.AddObstacle(new Bounds(area.center + Vector3.forward * 1.01f,
+                            new Vector3(2.46f, 1.2f, 2.46f)));
+                }
                 if (descriptor.BlocksMovement)
                 {
                     collisionBounds.Add(descriptor.Bounds);
@@ -151,12 +171,14 @@ namespace BarPromenade
             for (int index = 0; index < keys.Count; index++)
             {
                 BatchKey key = keys[index];
-                RuntimePrimitiveFactory.CreateCombinedMeshes(
+                var batch = RuntimePrimitiveFactory.CreateCombinedMeshes(
                     $"Imported Open Area Chunk {key.X} {key.Z} " +
                     $"{key.Style}",
                     root,
                     importedBatches[key],
-                    ResolveColor(key.Style));
+                    ResolveColor(key.Style), keepReadable: grade != null);
+                if (grade != null)
+                    FitFeet(batch.GetComponent<MeshFilter>().sharedMesh, importedBatches[key], grade);
             }
 
             if (collisionBounds.Count > 0)
@@ -180,6 +202,29 @@ namespace BarPromenade
             return root.gameObject;
         }
 
+        // Placements are combined in order with their origin at ground level. Conform only
+        // the foot and its lower bevel, leaving seats, crossbars and joints level.
+        private static void FitFeet(Mesh mesh, List<RuntimeMeshPlacement> placements, CityGrassSurface grade)
+        {
+            Vector3[] points = mesh.vertices;
+            int index = 0;
+            foreach (var part in placements)
+            {
+                int end = index + part.Mesh.vertexCount;
+                for (; index < end; index++)
+                {
+                    float above = points[index].y - part.Center.y;
+                    if (above > .0301f) continue;
+                    var basePoint = points[index];
+                    basePoint.y = part.Center.y;
+                    points[index].y = grade.SupportY(basePoint) + above;
+                }
+            }
+            mesh.vertices = points;
+            mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);
+        }
+
         private static void TryAppendYardAssembly(
             IReadOnlyList<CityOpenAreaDecorationDescriptor> descriptors,
             CityOpenAreaDecorationKind decorationKind,
@@ -188,7 +233,7 @@ namespace BarPromenade
             IDictionary<BatchKey, List<RuntimeMeshPlacement>> batches,
             ISet<string> importedIds)
         {
-            if (!TryResolveYardAssemblyOrigin(
+            if (!CityOpenAreaDecorationPlanner.TryResolveYardAssemblyOrigin(
                     descriptors,
                     decorationKind,
                     out Vector3 origin) ||
@@ -233,84 +278,6 @@ namespace BarPromenade
                     importedIds.Add(descriptor.StableId);
                 }
             }
-        }
-
-        private static bool TryResolveYardAssemblyOrigin(
-            IReadOnlyList<CityOpenAreaDecorationDescriptor> descriptors,
-            CityOpenAreaDecorationKind kind,
-            out Vector3 origin)
-        {
-            string suffix;
-            Vector3 offset;
-            switch (kind)
-            {
-                case CityOpenAreaDecorationKind.YardDeadTree:
-                    suffix = "-tree-trunk";
-                    offset = Vector3.zero;
-                    break;
-                case CityOpenAreaDecorationKind.YardBench:
-                    suffix = "-bench-seat";
-                    offset = new Vector3(0f, -0.47f, 0f);
-                    break;
-                case CityOpenAreaDecorationKind.YardCarpetFrame:
-                    suffix = "-carpet-frame-header";
-                    offset = new Vector3(0f, -1.62f, 0f);
-                    break;
-                case CityOpenAreaDecorationKind.YardSandpit:
-                    suffix = "-sandpit-edge-a";
-                    offset = Vector3.zero;
-                    break;
-                case CityOpenAreaDecorationKind.YardChildToy:
-                    suffix = "-sandpit-toy";
-                    offset = Vector3.zero;
-                    break;
-                case CityOpenAreaDecorationKind.YardDeadLamp:
-                    suffix = "-dead-lamp-post";
-                    offset = Vector3.zero;
-                    break;
-                case CityOpenAreaDecorationKind.YardBin:
-                    suffix = "-bin-body";
-                    offset = Vector3.zero;
-                    break;
-                case CityOpenAreaDecorationKind.YardBottle:
-                    suffix = "-bench-bottle";
-                    offset = Vector3.zero;
-                    break;
-                default:
-                    origin = default;
-                    return false;
-            }
-
-            for (int index = 0; index < descriptors.Count; index++)
-            {
-                CityOpenAreaDecorationDescriptor descriptor =
-                    descriptors[index];
-                if (descriptor.Kind != kind ||
-                    !descriptor.StableId.EndsWith(
-                        suffix,
-                        StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                Bounds bounds = descriptor.Bounds;
-                origin = new Vector3(
-                    bounds.center.x,
-                    bounds.min.y,
-                    bounds.center.z) + offset;
-                // The bench and frame offsets were stated from their
-                // authored centres; every other anchor is its ground base.
-                if (kind == CityOpenAreaDecorationKind.YardBench ||
-                    kind == CityOpenAreaDecorationKind.YardCarpetFrame)
-                {
-                    origin.y = bounds.center.y + offset.y;
-                }
-
-                return true;
-            }
-
-            origin = default;
-            return false;
         }
 
         private static CityOpenAreaDecorationStyle ResolveYardStyle(

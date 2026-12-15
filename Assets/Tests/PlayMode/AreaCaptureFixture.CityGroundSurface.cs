@@ -1522,16 +1522,35 @@ namespace BarPromenade.Tests.PlayMode
                         Vector2 p = sample.Position + sample.Right * (lane * sidewalk);
                         if (!support.TrySampleTop(p, out float y, out _)) continue;
                         samples++;
-                        var ray = new Ray(new Vector3(p.x, y + .10f, p.y), Vector3.down);
-                        bool contact = sectors.Any(sector => sector.Bounds.IntersectRay(ray, out float enter) &&
-                            enter <= .20f && sector.Collider.Raycast(ray, out RaycastHit hit, .20f) && hit.normal.y > .6f);
-                        if (!contact && missing.Count < 12) missing.Add(edge + " " + ray.origin.ToString("F2"));
+                        var origin = new Vector3(p.x, y + .10f, p.y);
+                        if (Contact(origin, out _)) continue;
+                        // PhysX can reject a ray exactly on a shared triangle edge. Require support on
+                        // both sides and a continuous floor, including at sector boundaries.
+                        var diagonal = (sample.Tangent + sample.Right).normalized * .002f;
+                        Vector3 offset = new Vector3(diagonal.x, 0, diagonal.y);
+                        if (Contact(origin - offset, out float a) && Contact(origin + offset, out float b) &&
+                            Mathf.Abs(a - b) <= BarPromenade.Tests.Infrastructure.LocationIntegrity.Floor) continue;
+                        if (missing.Count < 12) missing.Add(edge + " " + origin.ToString("F2"));
                     }
                 }
             }
             Assert.That(samples, Is.GreaterThan(500), "The survey must span the public street network.");
             Assert.That(missing, Is.Empty, "Missing final support on public streets: " + string.Join(", ", missing));
             Debug.Log("CITY JOINT STREET SURVEY OK " + samples + " lane and pavement contacts");
+
+            bool Contact(Vector3 origin, out float top)
+            {
+                var ray = new Ray(origin, Vector3.down);
+                foreach (var sector in sectors)
+                {
+                    if (!sector.Bounds.IntersectRay(ray, out float enter) || enter > .20f ||
+                        !sector.Collider.Raycast(ray, out var hit, .20f) || hit.normal.y <= .6f) continue;
+                    top = hit.point.y;
+                    return true;
+                }
+                top = 0f;
+                return false;
+            }
         }
 
         private static IEnumerator WalkCityJointRoutes(CityGameRoot city)

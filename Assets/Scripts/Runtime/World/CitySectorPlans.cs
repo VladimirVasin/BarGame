@@ -152,7 +152,7 @@ namespace BarPromenade
                 for (int j = 0; j < surfaces; j++)
                     covers.Add(new CityResidentialCourtyardSurfaceDescriptor(r.ReadString(),
                         (CityResidentialCourtyardSurfaceKind)r.ReadInt32(), r.ReadArray<Vector2>(), r.ReadBoolean(), r.ReadBoolean()));
-                courts.Add(new CityResidentialCourtyardDescriptor(block, variant, props, covers, r.ReadArray<Vector3>(),
+                courts.Add(new CityResidentialCourtyardDescriptor(layout, block, variant, props, covers, r.ReadArray<Vector3>(),
                     service < 0 ? null : props[service], r.ReadValue<Vector3>(), r.ReadValue<Vector3>(), r.ReadValue<Rect>(),
                     r.ReadValue<Vector3>(), r.ReadValue<Vector3>(), r.ReadArray<Vector3>(), r.ReadArray<Vector3>(),
                     r.ReadValue<Vector3>(), r.ReadArray<Vector2>()));
