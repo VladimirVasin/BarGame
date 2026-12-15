@@ -149,6 +149,7 @@ namespace BarPromenade
             }
             finally
             {
+                if (!pose || !IsWorking || dormant || insideHidden) Customer?.Hide();
                 if (pose && !dormant && !insideHidden) CapturePose();
                 else if (insideHidden) heldPoseValid = false;
                 operatingSeek = false;

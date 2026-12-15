@@ -18,6 +18,7 @@ namespace BarPromenade
         public float CommuteSeconds => CommutePlan.Commute.Length / WalkingSpeed + SitSeconds + LampSwitchSeconds;
         public CityCobblerWorkerPlan CommutePlan { get; private set; }
         public VillageResidentPresentation Worker { get; private set; }
+        internal RidgeParcelVisit Customer { get; private set; }
         public float HandContactError { get; private set; }
         public float SoleContactError { get; private set; }
         public float WorkSeatWeight { get; private set; }
@@ -43,6 +44,7 @@ namespace BarPromenade
             if (Worker || plan == null || !shell) throw new InvalidOperationException("The cobbler requires one surveyed workshop.");
             site = plan;
             CommutePlan = new CityCobblerWorkerPlan(plan, shell);
+            Customer = RidgeParcelVisit.AtBus(transform, CommutePlan);
             Worker = DefaultNpcFactory.CreateForCharacter(transform, DefaultNpcPopulation.CityCobbler);
             Worker.name = "Ridge cobbler";
             Worker.transform.SetPositionAndRotation(CommutePlan.HomeDoor, plan.Rotation);
@@ -155,6 +157,15 @@ namespace BarPromenade
             Worker.transform.SetPositionAndRotation(position, Quaternion.LookRotation(forward, Vector3.up));
             body.height = Mathf.Lerp(1.7f, 1.18f, seat);
             body.center = Vector3.up * (body.height * .5f);
+            float inspect = 0f;
+            Vector3 collar = default;
+            if (IsWorking && !hidden)
+            {
+                float elapsed = (float)(day - opening);
+                inspect = Customer.Shoes(elapsed, out collar);
+                grip *= 1f - inspect;
+            }
+            else Customer.Hide();
             SampleTool(seconds, grip);
             // A pair of withdrawals returns the awl to the welt at .9 and 1.8 s.
             if (!seek && !hidden && grip >= .99f && sqrDistance < 16f &&
@@ -165,8 +176,14 @@ namespace BarPromenade
             if (!hidden)
             {
                 if (walking > 0f) Worker.ApplyLocomotion(walking, false, (float)(seconds % 1200d));
-                else Worker.Apply(VillageResidentAction.Idle, (float)(seconds % 1200d));
+                else Worker.Apply(VillageResidentAction.Idle, (float)(seconds % 1200d), inspect > 0f ? collar : null);
                 ApplyRig(seat, grip);
+                if (inspect > 0f)
+                {
+                    spine.rotation = Quaternion.AngleAxis(26f * inspect, site.Rotation * Vector3.right) * spine.rotation;
+                    Worker.ApplyHandContacts(collar, null, inspect);
+                    fingers.SetGrip(false, .8f * inspect);
+                }
                 if (IsUsingLampSwitch) ApplyLampSwitchPose();
                 CapturePose();
             }
@@ -223,6 +240,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            Customer?.Hide();
             held = false;
             lastAwlSample = double.NaN;
             IsUsingLampSwitch = false;

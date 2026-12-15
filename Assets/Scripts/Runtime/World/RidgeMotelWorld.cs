@@ -63,6 +63,8 @@ namespace BarPromenade
                 return;
             }
             root.gameObject.AddComponent<RidgeMotelCourtLife>().Initialize(shell);
+            foreach (float x in new[] { -12.92f, 5.64f, 14.92f })
+                CityRainRunoffSite.AddLocalOutlet(root, new Vector3(x, .13f, 2.16f), new Vector3(0, -.75f, 1), .037f);
             // Each roof covers a separate walk, including the open top gallery.
             for (int floor = 0; floor < 3; floor++)
             {

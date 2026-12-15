@@ -1966,6 +1966,8 @@ namespace BarPromenade
                     DrawLine(new Vector2(screenX, deck.yMin), new Vector2(screenX, deck.yMax), 1f, MountainHatch);
                 }
             }
+            foreach (var wall in CityHillsideAccessPlan.ForLayout(controller.Layout).PassageWalls)
+                DrawSolidRect(ProjectWorldRect(projection, wall), GetDistrictColor(CityDistrictKind.Residential));
             foreach (CityHillsideShortcut stair in CityHillsideAccessPlan.ForLayout(controller.Layout).MappedStairs)
             {
                 foreach (var patch in stair.WalkableBounds)
@@ -4069,6 +4071,9 @@ namespace BarPromenade
                 case CityMapPointOfInterestKind.UpperSharedCourt:
                 case CityMapPointOfInterestKind.WorkshopWalk:
                 case CityMapPointOfInterestKind.CulvertWalk:
+                case CityMapPointOfInterestKind.ThroughHouse:
+                case CityMapPointOfInterestKind.LaundryGallery:
+                case CityMapPointOfInterestKind.CourtSteps:
                 case CityMapPointOfInterestKind.GableWalk:
                 case CityMapPointOfInterestKind.TerraceCourts:
                 case CityMapPointOfInterestKind.TerraceShortcut:

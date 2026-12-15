@@ -500,6 +500,9 @@ namespace BarPromenade.Editor
                     Line(id + (x == bridge.WestBearingWorld.x ? ":west-bearing" : ":east-bearing"), "bridge-joint", .22f,
                         new[] { new Vector2(x, deck.yMin), new Vector2(x, deck.yMax) });
             }
+            int wing = 0;
+            foreach (var wall in CityHillsideAccessPlan.ForLayout(layout).PassageWalls)
+                Box("hill-building:through-house:" + wing++, "building", wall);
             foreach (CityHillsideShortcut stair in CityHillsideAccessPlan.ForLayout(layout).MappedStairs)
             {
                 string id = "hill-stair:" + stair.Id;

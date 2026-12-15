@@ -23,8 +23,8 @@ launcher/`--validate-only`. Buildings: `Assets/City/Models/CityBuildings3D.{fbx,
 `CityBuildingAssetSetup.BuildOrThrow`. Coast: `Resources/City/CoastalInfrastructure`;
 `CityCoastalInfrastructureAssetSetup.{Build,Validate}OrThrow`.
 `City/StreetProfile`: Blender tops/edges/curbs for `CityStreetSupportPlan`.
-Terraces: `Assets/Resources/CityTerraces`. `build-city-hillside-{house,bridge}-3d-model.py`:
-FBXs/JSON→`Assets/Resources/City/Hillside`;house `--model GlazedStairBay`.
+`CityTerraces`. `build-city-hillside-{house,bridge}-3d-model.py`,
+`build-ridge-{addresses-3d-model,passages}.py`→`City/Hillside`. House `--model GlazedStairBay`.
 
 `build-city-litter-3d-model.py`:36 props;`--validate-only`:geometry/determinism.
 `build-city-laundry-3d-model.py --validate-only`:metres/sign+SHA.

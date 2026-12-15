@@ -93,6 +93,31 @@ namespace BarPromenade
                     if (point.name == "BathDrink") bathDrink = point;
                 }
                 if (!bathPerch || !bathDrink) throw new InvalidOperationException("Courtyard bath requires authored bird contacts.");
+                // Use the two closest west-bank clerestories. Their high steps
+                // have a one-metre rise above the residential roof bed.
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 target = default;
+                    float best = float.PositiveInfinity;
+                    foreach (var house in CityHillsideNeighborhoodPlan.ForLayout(layout).Buildings)
+                    {
+                        if (house.Bank != CityTerraceTransportBank.West || house.Lot.IsPlayerHome) continue;
+                        var lot = house.Lot;
+                        float height = CityBuildingAssetProvider.GetExpectedBodyTop(lot.District, lot.BuildingVariant) + 1.18f;
+                        Vector3 roof = CityBuildingPrototypePlacement.ResolveExpectedCityPose(lot)
+                            .TransformPoint(new Vector3(1.90f, height, .65f));
+                        if (i > 0 && (roof - perches[perches.Count - 1].position).sqrMagnitude < 1f) continue;
+                        float distance = (root.position - roof).sqrMagnitude;
+                        if (distance >= best) continue;
+                        best = distance;
+                        target = roof;
+                    }
+                    if (float.IsInfinity(best)) break;
+                    var landing = new GameObject("Roof " + i).transform;
+                    landing.SetParent(root, false);
+                    landing.SetPositionAndRotation(target, Quaternion.LookRotation(Vector3.ProjectOnPlane(root.position - target, Vector3.up)));
+                    perches.Add(landing);
+                }
                 CityPigeonFlock.Create(root, perches.ToArray(), anchors["FeederPerch"],
                     anchors["WaterPerch"], () => keeper.PresentationObserver, () => keeper.IsFeeding, bathPerch, bathDrink);
             }

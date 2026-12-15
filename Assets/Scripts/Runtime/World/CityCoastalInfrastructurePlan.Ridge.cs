@@ -245,6 +245,8 @@ namespace BarPromenade
                 foreach(var consumer in consumers) if(Expanded(consumer.Bounds,.4f).Overlaps(footprint))return false;
                 foreach(var house in CityHillsideNeighborhoodPlan.ForLayout(layout).AllBuildings)
                     if(Expanded(house.ApproachBounds,.35f).Overlaps(footprint) || house.CourtBounds.Overlaps(footprint))return false;
+                foreach (var wall in CityHillsideAccessPlan.ForLayout(layout).PassageWalls)
+                    if (Expanded(wall, .4f).Overlaps(footprint)) return false;
                 foreach(var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
                     foreach(var area in stair.WalkableBounds) if(Expanded(area,.3f).Overlaps(footprint))return false;
                 if(RidgeKioskSitePlan.TryCreate(layout,out var kiosk) &&

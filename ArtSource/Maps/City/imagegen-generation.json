@@ -1,7 +1,7 @@
 {
   "tool": "built-in image_gen",
-  "intent": "Eastern tidal cove and dry drainage below the cemetery",
-  "prompt": "imagegen-eastern-boundaries-prompt.txt",
+  "intent": "Ridge through house, open gallery and courtyard stairs",
+  "prompt": "imagegen-ridge-passages-prompt.txt",
   "references": [
     "CityMapImage.reference.png",
     "map-reference.json",
@@ -9,155 +9,53 @@
   ],
   "geography": "CityMapImage.accepted-geography.json",
   "image": "CityMapImage.generated.png",
-  "image_sha256": "1768ae54de652cb6d7eb33de1f95d3bd7a664814edf9317c672b613d6a3aa630",
-  "runtime_image_sha256": "7671e557ca9c5d3a6f456549172ba291e4a6fa82c2d3fc7d185f99b89bb21d6c",
-  "previous_image_sha256": "cb3857f874f6a76d10a44af268cbf89d77b1f5905bbb1fdcb6686628fa8cca5c",
+  "image_sha256": "b154ef867b4b2af74d16241085441b2a10b401ca311036dc4024443a648ddd94",
+  "runtime_image_sha256": "8ca7cd5b32720c1f85e0ea09fe3d869bc923ee0147d4ec5a3dd4d66d1d70f79f",
+  "previous_image_sha256": "7671e557ca9c5d3a6f456549172ba291e4a6fa82c2d3fc7d185f99b89bb21d6c",
   "registration": {
-    "description": "Three north-up, overlapping strips of the eastern map edge. Generated pixels are registered to surveyed terrain and the extended margin.",
+    "description": "Two north-up windows on the previous map, enlarged sevenfold for the edit. The survey overlays the new roofs and stair rectangles. Register each panel over the original, clipped to the union of those rectangles.",
     "source_size": [
-      1557,
-      1010
+      1448,
+      1086
     ],
     "guide_size": [
-      1422,
-      922
+      1344,
+      1008
     ],
     "panel_regions_xyxy": [
       [
-        977,
-        0,
-        1214,
-        461
+        361,
+        928,
+        457,
+        1072
       ],
       [
-        977,
-        440,
-        1214,
-        901
-      ],
-      [
-        977,
-        881,
-        1214,
-        1342
+        779,
+        928,
+        875,
+        1072
       ]
     ],
-    "source_panel_x_bounds": [
+    "source_panel_x": [
       [
         0,
-        419
+        724
       ],
       [
-        519,
-        942
-      ],
-      [
-        1040,
-        1547
+        724,
+        1448
       ]
     ],
-    "shoreline_source_txy": [
-      [
-        0,
-        245,
-        156
-      ],
-      [
-        0.13,
-        294,
-        156
-      ],
-      [
-        0.24,
-        327,
-        158
-      ],
-      [
-        0.36,
-        347,
-        170
-      ],
-      [
-        0.48,
-        331,
-        188
-      ],
-      [
-        0.58,
-        325,
-        203
-      ],
-      [
-        0.68,
-        333,
-        225
-      ],
-      [
-        0.8,
-        353,
-        245
-      ],
-      [
-        0.91,
-        382,
-        259
-      ],
-      [
-        1,
-        409,
-        270
-      ]
+    "polygon_prefixes": [
+      "hill-building:through-house:",
+      "hill-stair:west-through-house:",
+      "hill-stair:east-open-gallery:",
+      "hill-stair:east-court-steps:"
     ],
-    "target_atlas_size": [
-      1214,
-      1342
-    ],
-    "clip_polygons": [
-      "cemetery-ravine-ground",
-      "east-cove-sand",
-      "east-cove-water",
-      "mountain-south-east-outer-rim:19",
-      "mountain-south-east-outer-rim:20",
-      "mountain-south-east-outer-rim:21",
-      "mountain-south-east-outer-rim:22",
-      "mountain-south-east-outer-rim:23",
-      "mountain-south-east-outer-rim:24",
-      "mountain-south-east-outer-rim:25",
-      "mountain-south-east-outer-rim:26",
-      "mountain-south-east-outer-rim:27",
-      "mountain-south-east-outer-rim:28",
-      "mountain-south-east-outer-rim:29",
-      "mountain-south-east-outer-rim:30",
-      "mountain-south-east-outer-rim:31",
-      "mountain-south-east-outer-rim:32",
-      "mountain-south-east-outer-rim:33",
-      "mountain-south-east-outer-rim:34"
-    ],
-    "clip_strokes": [
-      "cemetery-ravine-channel"
-    ],
-    "erased_previous_polygons": [
-      "mountain-south-east-outer-rim:19",
-      "mountain-south-east-outer-rim:20",
-      "mountain-south-east-outer-rim:21",
-      "mountain-south-east-outer-rim:22",
-      "mountain-south-east-outer-rim:23",
-      "mountain-south-east-outer-rim:24",
-      "mountain-south-east-outer-rim:25",
-      "mountain-south-east-outer-rim:26",
-      "mountain-south-east-outer-rim:27",
-      "mountain-south-east-outer-rim:28",
-      "mountain-south-east-outer-rim:29",
-      "mountain-south-east-outer-rim:30",
-      "mountain-south-east-outer-rim:31",
-      "mountain-south-east-outer-rim:32",
-      "mountain-south-east-outer-rim:33",
-      "mountain-south-east-outer-rim:34"
-    ],
-    "original_width": 1172,
-    "filter": "Lanczos3"
+    "bleed_px": 0.4,
+    "filter": "CoreGraphics high"
   },
-  "fingerprint": "f17d6c6368ac25c800f5a63f7f1a079876794bae9122044cb8ab35ed67a3cba0",
+  "fingerprint": "84b6544ecdb866cba32f86db190dd9a79d766f601fdb20a407cea414fe539d69",
   "schemaVersion": 2,
   "width": 1214,
   "height": 1342,

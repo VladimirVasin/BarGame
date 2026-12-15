@@ -650,6 +650,13 @@ namespace BarPromenade
             }
 
             foreach (CityBenchSeat seat in CityHillsideFurniturePlan.ForLayout(layout).Seats) Add(plans, seat);
+            foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).Passages)
+                if (stair.Id == RidgePassagePlan.Gallery)
+                {
+                    Vector3 p = RidgePassageWorld.Bench(stair);
+                    Add(plans, new CityBenchSeat("east-gallery-seat", p + Vector3.up * .46f,
+                        1.90f, .56f, p.y, Vector3.forward));
+                }
             return plans;
         }
 

@@ -18,6 +18,7 @@ namespace BarPromenade
             internal double LastPose = -1;
             internal bool Finished;
             internal bool Fitted;
+            internal Transform Hinge;
             internal int SearchFrom;
             internal bool Showing => Visit != null && Visit.Root.gameObject.activeSelf;
         }
@@ -65,9 +66,35 @@ namespace BarPromenade
                 platforms.Add(CityBusPlatformClearance.PavementApproach(stop.Position, stop.Forward, stop.RoadsideForward));
                 platforms.Add(CityBusStopWaitPlanner.QueueApron(line, stop, layout));
             }
-            if (ridge && RidgeGaragePlan.ForLayout(layout) is { } garage)
-                foreach (float x in new[] { -3.8f, 1.5f, -1.4f })
-                    Add(StreetErrand.Garage, garage.Origin + new Vector3(x, 0f, .94f), Vector3.back);
+            if (ridge)
+            {
+                // The open bay already contains a loose wheel and a moped on its
+                // stand. Work at the actual fork, never on a substitute wheel.
+                if (RidgeGaragePlan.ForLayout(layout) is { } garage)
+                {
+                    Transform hinge = null;
+                    foreach (var roof in world.KioskRainShelters)
+                        if (roof && roof.name == "Garage workshop rain shelter")
+                            hinge = roof.transform.parent.Find("Workshop hinge");
+                    sites.Add(new Site { Kind = StreetErrand.Garage, Fitted = true,
+                        Hinge = hinge,
+                        Place = new Pose(garage.Origin + CityStreetVisit.Fork, Quaternion.identity) });
+                }
+                foreach (var house in CityHillsideNeighborhoodPlan.ForLayout(layout).Buildings)
+                {
+                    if (house.Lot.IsPlayerHome || house.OnSummitStreet || house.SideOpeningSegment >= 0) continue;
+                    var direction = house.StreetContactWorld - house.DoorWorld;
+                    if (direction.sqrMagnitude < 1f) continue;
+                    var kind = house.Bank == CityTerraceTransportBank.West ? StreetErrand.WestSteps : StreetErrand.EastSteps;
+                    // Leave the centre of the approach and the through pavement clear.
+                    var side = Vector3.Cross(Vector3.up, direction).normalized;
+                    foreach (var sign in new[] { -1, 1 })
+                    {
+                        Add(kind, house.DoorWorld + direction * .42f + side * (sign * .87f), -direction);
+                        Add(kind, house.DoorWorld + direction * .18f + side * (sign * 1.45f), -direction);
+                    }
+                }
+            }
             if (!lower) return;
             foreach (var court in CityResidentialCourtyardPlan.ForLayout(layout).Courts)
             {
@@ -242,7 +269,7 @@ namespace BarPromenade
                     if (!clock.Present || active >= 3 || builds == 0) continue;
                     if (!Choose(site, eye, 6)) continue;
                     if (!arrival && (eye - site.Place.position).sqrMagnitude < 24f*24f && InView(site)) continue;
-                    if (site.Visit == null) { site.Visit = new CityStreetVisit(transform, site.Kind); builds--; }
+                    if (site.Visit == null) { site.Visit = new CityStreetVisit(transform, site.Kind, site.Hinge); builds--; }
                     site.Finished = false;
                     site.Visit.Root.gameObject.SetActive(true);
                     active++;
@@ -253,6 +280,7 @@ namespace BarPromenade
                 if (survey && (sqr > 54f*54f || (site.Finished && (sqr > 26f*26f || !InView(site)))))
                 {
                     site.Visit.Root.gameObject.SetActive(false);
+                    if (site.Hinge) site.Hinge.localRotation = Quaternion.identity;
                     active--;
                     continue;
                 }

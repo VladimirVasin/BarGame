@@ -5,6 +5,8 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-15
 
+Ridge through house, east gallery and steps share the street survey, map, ambient routes, weather and Home. Address fittings, bridge drainage and resident visits reuse existing surfaces and grips. Rail rests solve both palms against the cap. The gallery rope takes a wind-triggered scheduled voice to keep the loop pool bounded. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py` and `CitySectorBaker.Bake` verified geometry and publication. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` checked arrivals, both walking directions, resident handoffs, palm contact, clock views and rain timing. The camera test waits for the release blend after leaving the gallery. Registered the ImageGen revision to the surveyed stairs and house wings and compared all other map pixels.
+
 City clock drives household errands, balcony work, a glazed workshop and local delivery cycles. Shared grips keep carried furniture together. Walking loads yield to transit. Wheel contacts disturb puddles, leaves and passing bodies. Wet seats and gathered leaves retain activity after departure.
 
 Blender validated the facade-life, parking-life, walker and street-scenes packs. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` checked through walks and boarding. `CityStreetDayLife` placed the errands, checked workshop and balcony activity, and verified cargo between parking visits. Roof checks exclude coarse bounds. `CityStreetLoadContacts` verified the open umbrella and plank against the skinned palm and ordinary camera output. A nested render had shown stale arms.

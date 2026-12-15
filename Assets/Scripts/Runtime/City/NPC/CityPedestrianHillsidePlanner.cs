@@ -36,6 +36,8 @@ namespace BarPromenade
                 Connect(prefix + "summit-crossing", right, left, CityPedestrianLinkKind.Crosswalk, StreetHeight);
                 foreach (var stair in access.Shortcuts)
                     if (stair.Bank == road.Bank) AddStair(stair, prefix + "stair:" + stair.LowerLane, pavement, pavement);
+                foreach (var stair in access.Passages)
+                    if (stair.Bank == road.Bank) AddStair(stair, prefix + stair.Id, pavement, pavement);
                 if (road.Bank == CityTerraceTransportBank.West && RidgeGaragePlan.ForLayout(layout) is { } garage)
                 {
                     var path = garage.Path;
@@ -62,11 +64,12 @@ namespace BarPromenade
                 }
             }
 
-            foreach (var link in CityHillsideQuarterPlan.ForLayout(layout).Links)
+            foreach (var bridge in CityHillsideQuarterPlan.ForLayout(layout).Bridges)
             {
+                var link = bridge.Link;
                 AddPavedShoulders(link.SurfacePatches);
                 string prefix = "hill:quarter:" + link.Id + ":";
-                AddSide(link.NorthSidewalk, "north");
+                AddSide(bridge.NorthFootTraffic(), "north");
                 AddSide(link.SouthSidewalk, "south");
 
                 void AddSide(IReadOnlyList<Vector3> points, string side)

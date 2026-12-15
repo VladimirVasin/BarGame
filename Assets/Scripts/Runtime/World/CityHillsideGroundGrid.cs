@@ -112,6 +112,9 @@ namespace BarPromenade
                 if (stair.Bank == road.Bank) { cuts.Add(stair.Bounds); AddBreaks(stair.Bounds); }
             if (access.GableCourt is { } gable && gable.Bank == road.Bank)
                 foreach (Rect piece in gable.WalkableBounds) { cuts.Add(piece); AddBreaks(piece); }
+            foreach (var stair in access.Passages)
+                if (stair.Bank == road.Bank)
+                    foreach (Rect piece in stair.WalkableBounds) { cuts.Add(piece); AddBreaks(piece); }
             foreach (var stair in access.Transfers)
                 if (stair.Bank == road.Bank)
                 {

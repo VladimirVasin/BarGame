@@ -45,6 +45,8 @@ namespace BarPromenade
             }
             motel = RidgeMotelPlan.ForLayout(layout);
             garage = RidgeGaragePlan.ForLayout(layout);
+            foreach (var wall in CityHillsideAccessPlan.ForLayout(layout).PassageWalls)
+                polygonBuildingObstacles.Add(CityRoadPolygon.Rectangle(wall));
             var courtyardCells = new HashSet<Vector2Int>();
             foreach (CityCourtyardBlock block in layout.CourtyardBlocks)
                 courtyardCells.Add(block.Cell);
@@ -102,6 +104,10 @@ namespace BarPromenade
             if (eastExit.IsEnabled && (eastExit.ClosedGroundBounds.Contains(worldXZ) ||
                 eastExit.BoothBounds.Contains(worldXZ))) return false;
             float radius = CityGroundTraversalPlanner.MaximumAgentRadius;
+            // Closed flats and the passage share a roof. Do not project a click
+            // through a party wall onto the public stair or the street behind it.
+            foreach (var wall in CityHillsideAccessPlan.ForLayout(layout).PassageWalls)
+                if (wall.Contains(worldXZ)) return false;
             // A chart click in the cut must never borrow the height of the
             // buried rock or silently snap to a road on the other bank.
             if (ruin?.ContainsFloor(worldXZ) == true)

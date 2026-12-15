@@ -105,6 +105,8 @@ namespace BarPromenade
                         Add(site.Origin, CityLeafHabitat.Ridge, 3.9f * site.Scale);
                 foreach (var plant in CityRidgeVegetationPlan.ForLayout(city).Plants)
                     if (plant.IsTree) Add(plant.Origin, CityLeafHabitat.Ridge, plant.Form.Value.LeafHeight);
+                foreach (var stair in CityHillsideAccessPlan.ForLayout(city).Passages)
+                    Add(stair.Flights[0].Start + Vector3.forward * .20f, CityLeafHabitat.Paving);
                 foreach (var landing in CityPawnshopDescentPlan.ForLayout(city).Landings)
                     Add(landing.End, CityLeafHabitat.Paving);
                 foreach (var link in CityHillsideQuarterPlan.ForLayout(city).Links)

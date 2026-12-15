@@ -520,6 +520,14 @@ namespace BarPromenade
             if (rest.HasValue)
             {
                 bool smoking = ((railVisits++ + city.PedestrianPlan.StableSeed) & 1) != 0;
+                if (rest.Value.Ridge)
+                {
+                    int minute = GameSessionState.GameMinuteOfDay;
+                    bool evening = minute >= 19 * 60 && minute < 23 * 60;
+                    var weather = GameWeatherRules.EvaluateCurrent().Kind;
+                    smoking = (evening || smoking && minute >= 7 * 60 && minute < 19 * 60)
+                        && weather is not (WeatherKind.HeavyRain or WeatherKind.Thunderstorm);
+                }
                 body.RestAtRail(rest.Value, smoking, phase);
             }
             else

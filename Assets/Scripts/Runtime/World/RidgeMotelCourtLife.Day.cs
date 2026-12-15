@@ -4,7 +4,7 @@ namespace BarPromenade
 {
     internal sealed partial class RidgeMotelCourtLife
     {
-        private Transform cart, bundle, hatch;
+        private Transform cart, bundle, spareLinen, hatch;
         private Quaternion hatchRest;
         private readonly Transform[] luggage = new Transform[2];
         private readonly Pose[] boot = new Pose[2];
@@ -24,6 +24,9 @@ namespace BarPromenade
             for (int i = 0; i < luggage.Length; i++) boot[i] = new Pose(luggage[i].position, luggage[i].rotation);
             cart = model.Find("LinenCart");
             bundle = model.Find("LinenBundle");
+            spareLinen = Instantiate(bundle, model, false);
+            spareLinen.name = "Linen from guest room";
+            spareLinen.localScale = Vector3.Scale(bundle.localScale, new Vector3(.91f, .93f, .96f));
             towelsAtRest = bundle.position;
             towelRotation = bundle.rotation;
             var solid = new GameObject("Linen cart body").AddComponent<BoxCollider>();
@@ -71,7 +74,8 @@ namespace BarPromenade
             for (int i = 0; i < luggage.Length; i++)
             {
                 float t = RealSeconds(minute - LuggageTrips[i]);
-                bool inYard = near && t >= 0 && t < 33f;
+                float wait = i == 0 ? 21f : 12f;
+                bool inYard = near && t >= -wait && t < 33f;
                 luggage[i].gameObject.SetActive(t < 0 || inYard);
                 if (!inYard)
                 {
@@ -87,13 +91,23 @@ namespace BarPromenade
                 Vector3 gate = transform.TransformPoint(new Vector3(-5.4f, 0, 17.05f));
                 Vector3 corner = transform.TransformPoint(new Vector3(2.4f, 0, 14.7f));
                 Vector3 aisle = new(corner.x, tail.y, tail.z);
-                float path = Mathf.Clamp01(t / 13f) * (1f - Mathf.InverseLerp(20f, 33f, t));
+                float path = Mathf.Clamp01((t + wait) / 13f) * (1f - Mathf.InverseLerp(20f, 33f, t));
                 Route(gate, corner, aisle, tail, path, out Vector3 feet, out Vector3 forward);
+                if (t < 13f && path >= 1)
+                {
+                    float glance = Mathf.SmoothStep(0, 1, Mathf.Min(t + wait - 13, 13 - t) / 1.4f);
+                    forward = Vector3.Slerp(forward, transform.forward, glance * .71f);
+                }
                 if (t > 20f) forward = -forward;
                 Vector3 displacement = feet - g.Body.transform.position;
                 g.Body.transform.SetPositionAndRotation(feet, Quaternion.LookRotation(forward));
                 g.Body.AdvanceTravelled(dt, !seek && displacement.sqrMagnitude > .000001f,
                     seek ? Vector3.zero : displacement);
+                if (path >= 1 && t < 13f)
+                {
+                    float check = Mathf.SmoothStep(0, 1, Mathf.Min(t - 8, 13 - t));
+                    g.Hands.ReachFor(tail + transform.right * .41f + Vector3.up * 1.03f, check);
+                }
                 lid = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(13f,14.5f,t)) *
                     (1f - Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(18.5f,20f,t)));
                 float pick = Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(15.6f,17.5f,t));
@@ -112,11 +126,13 @@ namespace BarPromenade
 
         private void SampleDay(double minute, bool near)
         {
+            Vector3 ledge = transform.TransformPoint(new Vector3(-9.98f, 3.06f + .945f, .145f));
             bool working = near && minute >= 8 * 60 && minute < 17 * 60;
             if (!working)
             {
                 if (housekeeper && housekeeper.gameObject.activeSelf) housekeeper.gameObject.SetActive(false);
                 bundle.SetPositionAndRotation(towelsAtRest, towelRotation);
+                spareLinen.SetPositionAndRotation(ledge + transform.right * .25f, towelRotation);
                 return;
             }
             if (!housekeeper)
@@ -125,7 +141,15 @@ namespace BarPromenade
                 CityPortCrew.AlignWorkerModelWithPlacement(housekeeper);
             }
             housekeeper.gameObject.SetActive(true);
-            float phase = RealSeconds(minute - 480d) % 118f;
+            float elapsed = RealSeconds(minute - 480d);
+            float phase = elapsed % 118f;
+            bool alternate = elapsed % 236f >= 118f;
+            float side = alternate ? 1f : -1f;
+            Transform outbound = alternate ? spareLinen : bundle, inbound = alternate ? bundle : spareLinen;
+            bool returning = phase >= 55f;
+            Transform carried = returning ? inbound : outbound, waiting = returning ? outbound : inbound;
+            Vector3 offset = transform.right * (.25f * (returning ? -side : side));
+            waiting.SetPositionAndRotation(ledge - offset, towelRotation);
             float path = Mathf.InverseLerp(11f, 35f, phase) - Mathf.InverseLerp(74f, 98f, phase);
             bool walking = phase > 11f && phase < 35f || phase > 74f && phase < 98f;
             float metres = totalMetres * path;
@@ -141,11 +165,10 @@ namespace BarPromenade
                 Mathf.InverseLerp(71f, 73f, phase) * (1f - Mathf.InverseLerp(99f, 101f, phase));
             if (walking) housekeeper.ApplyLocomotion(totalMetres / 24f, true, phase);
             else housekeeper.Apply(hold > .01f ? VillageResidentAction.Carry : VillageResidentAction.StationWork, phase);
-            Vector3 ledge = transform.TransformPoint(new Vector3(-9.98f, 3.06f + .945f, .045f));
-            Vector3 supported = path > .5f ? ledge : towelsAtRest;
+            Vector3 supported = path > .5f ? ledge + offset : towelsAtRest;
             Vector3 chest = feet + facing * new Vector3(0, 1.19f, .29f);
             Vector3 load = Vector3.Lerp(supported, chest, Mathf.SmoothStep(0f, 1f, hold));
-            bundle.SetPositionAndRotation(load, Quaternion.Slerp(towelRotation, facing, hold));
+            carried.SetPositionAndRotation(load, Quaternion.Slerp(towelRotation, facing, hold));
             float reach = Mathf.Max(hold, .65f * (1f - Mathf.Clamp01(Mathf.Min(Mathf.Abs(phase-8f), Mathf.Abs(phase-71f)))));
             if (reach > 0f)
             {

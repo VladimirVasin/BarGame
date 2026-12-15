@@ -257,6 +257,7 @@ namespace BarPromenade
                     reserved.Add(house.CourtBounds);
                 }
                 foreach (var detail in CityHillsideSiteDetails.ForLayout(layout)) reserved.Add(detail.Bounds);
+                reserved.AddRange(CityHillsideAccessPlan.ForLayout(layout).PassageWalls);
                 foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
                     foreach (Rect bounds in stair.WalkableBounds) reserved.Add(Expand(bounds, .55f));
                 if (RidgeParkingPlan.ForLayout(layout) is { } parking) reserved.Add(parking.SurfaceBounds);
@@ -608,6 +609,7 @@ namespace BarPromenade
                 foreach (var house in housing.AllBuildings)
                 { reserved.Add(Expand(house.FoundationBounds, .65f)); reserved.Add(Expand(house.ApproachBounds, .45f));
                     reserved.Add(Expand(house.CourtBounds, .45f)); }
+                reserved.AddRange(CityHillsideAccessPlan.ForLayout(layout).PassageWalls);
                 foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
                     foreach (Rect piece in stair.WalkableBounds) reserved.Add(Expand(piece, .55f));
                 // Bus placement consumes GroundGrid, so raw pads cannot request the bus plan.

@@ -12,7 +12,7 @@ namespace BarPromenade
         private const int AirCapacity = 2;
         private const string Folder = "City/LoftPigeons/";
 
-        private enum SiteKind { Shelf, Perch, Ground, Feeder, Water, Bath }
+        private enum SiteKind { Shelf, Perch, Ground, Feeder, Water, Bath, Roof }
 
         private sealed class Site
         {
@@ -72,6 +72,7 @@ namespace BarPromenade
         public int BirdCount => initialized ? Population : 0;
         public int FlyingCount { get; private set; }
         public int LandingCount { get; private set; }
+        internal int RoofCount { get; private set; }
         public int BathVisitCount { get; private set; }
         public int BathDrinkingCount
         {
@@ -171,9 +172,11 @@ namespace BarPromenade
             {
                 Transform p = perches[i];
                 if (!p) throw new ArgumentException("Missing loft landing perch " + i);
-                SiteKind kind = p.name.IndexOf("covered", StringComparison.OrdinalIgnoreCase) >= 0 ? SiteKind.Shelf :
+                SiteKind kind = p.name.StartsWith("Roof ", StringComparison.Ordinal) ? SiteKind.Roof :
+                    p.name.IndexOf("covered", StringComparison.OrdinalIgnoreCase) >= 0 ? SiteKind.Shelf :
                     p.name.IndexOf("ground", StringComparison.OrdinalIgnoreCase) >= 0 ? SiteKind.Ground : SiteKind.Perch;
                 sites[i] = new Site(p, kind, transform);
+                if (kind == SiteKind.Roof) RoofCount++;
                 if (kind == SiteKind.Shelf)
                 {
                     if (covered == 0) firstShelf = i;
@@ -345,7 +348,15 @@ namespace BarPromenade
             {
                 int preferredWater = bathSite >= 0 && (id + bird.Ordinal) % 2 == 0 ? bathSite : waterSite;
                 int target = step == 0 ? (feeding ? feedSite : (id + bird.Ordinal) % 3 == 0 ? preferredWater : start) : (start + step - 1) % count;
+                // One familiar pigeon makes the occasional longer circuit.
+                // The flight still reserves only one toe position and passes
+                // the ordinary curved body and wing clearance checks.
+                bool circuit = RoofCount == 2 && id == 3 && !shelter && !feeding && !flee;
+                if (step == 0 && circuit && (current.Kind == SiteKind.Roof && bird.Site == feedSite - 2 ||
+                    current.Kind == SiteKind.Perch && bird.Ordinal % 3 == 0))
+                    target = current.Kind == SiteKind.Roof ? feedSite - 1 : feedSite - 2;
                 Site next = sites[target];
+                if (next.Kind == SiteKind.Roof && (!circuit || step > 0 || current.Kind == SiteKind.Shelf)) continue;
                 if (target == bird.Site || next.Occupant >= 0 || (shelter && next.Kind != SiteKind.Shelf) ||
                     (next.Kind == SiteKind.Feeder && !feeding) ||
                     (flee && (next.IsGround || (observer.position - next.Feet).sqrMagnitude < 2.5f * 2.5f)) ||
@@ -382,6 +393,7 @@ namespace BarPromenade
             // route local; a checked curved turn in this corner clears both faces.
             Vector3 a = Gateway(origin, from), b = Gateway(target, target.Feet);
             Vector3 middle = (a + b) * .5f;
+            bool rooftop = origin.Kind == SiteKind.Roof || target.Kind == SiteKind.Roof;
             Vector3 sideOut = sites[firstShelf].Out, frontOut = sites[feedSite].Out;
             if (origin.Kind == SiteKind.Shelf || target.Kind == SiteKind.Shelf)
                 middle += sideOut * Mathf.Max(0f, 1.05f - Vector3.Dot(middle - sites[firstShelf].Feet, sideOut));
@@ -390,7 +402,7 @@ namespace BarPromenade
             // between this front face and the covered side wall.
             if (Vector3.Dot(origin.Out, frontOut) > .6f || Vector3.Dot(target.Out, frontOut) > .6f)
                 middle += frontOut * Mathf.Max(0f, 1f - Vector3.Dot(middle - sites[feedSite].Feet, frontOut));
-            middle.y = Mathf.Max(a.y, b.y) + .65f + .20f * (id % 3);
+            middle.y = Mathf.Max(a.y, b.y) + (rooftop ? 3.1f : .65f) + .20f * (id % 3);
             var p = bird.Route;
             p[0] = from; p[1] = a; p[2] = middle; p[3] = b; p[4] = target.Feet;
             float length = 0f;
@@ -400,16 +412,18 @@ namespace BarPromenade
                 bird.SegmentEnd[i] = length;
             }
             for (int i = 0; i < 4; i++) bird.SegmentEnd[i] /= length;
-            bird.Duration = Mathf.Clamp(length / 3.3f + .55f, 1.45f, 5.4f);
+            bird.Duration = rooftop ? Mathf.Clamp(length / 7.9f + .8f, 2.4f, 10f)
+                : Mathf.Clamp(length / 3.3f + .55f, 1.45f, 5.4f);
             // Conservative body sweep on the same curve as presentation. Ignore triggers
             // (prompts/weather) and never fly a blocked fallback. Eight-perch work is bounded.
             int sampleIndex = 0;
             Vector3 previous = from + Vector3.up * .135f;
             float previousSpread = 0f;
-            for (int sample = 1; sample <= 16; sample++)
+            int samples = rooftop ? 32 : 16;
+            for (int sample = 1; sample <= samples; sample++)
             {
                 sampleIndex = sample;
-                float t = sample / 16f;
+                float t = sample / (float)samples;
                 Vector3 feet = FlightPoint(bird, t);
                 float spread = WingSpread(bird, feet, t);
                 Vector3 current = feet + Vector3.up * .135f;

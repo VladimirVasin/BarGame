@@ -145,7 +145,14 @@ namespace BarPromenade
                     source.volume *= path.VolumeMultiplier;
                     filters[targetIndex].cutoffFrequency = path.MaximumCutoffFrequency;
                     if (RetroSfxLibrary.IsGroundStep(definition.Id) && !path.IsOccluded)
+                    {
+                        if (RidgeCoveredWalk.Contains(position, indoorsOnly: true))
+                        {
+                            source.volume *= .83f;
+                            filters[targetIndex].cutoffFrequency = Mathf.Min(1850f, path.MaximumCutoffFrequency);
+                        }
                         WorldSoundListener.ReflectStep(clip, position, source.volume, pitch);
+                    }
                 }
                 else if (filters[targetIndex]) filters[targetIndex].cutoffFrequency = 22000f;
                 source.Play();

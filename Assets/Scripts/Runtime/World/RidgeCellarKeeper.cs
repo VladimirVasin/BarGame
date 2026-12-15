@@ -20,6 +20,7 @@ namespace BarPromenade
         private bool initialized, visible;
 
         internal VillageResidentPresentation Worker { get; private set; }
+        internal RidgeParcelVisit Customer { get; private set; }
         internal Transform Produce { get; private set; }
         internal bool IsWorking { get; private set; }
         internal bool HandsOnProduce { get; private set; }
@@ -40,6 +41,7 @@ namespace BarPromenade
             keeper.destination = site.Origin + new Vector3(8.40f, 1.00f, 5.12f);
             keeper.WorkFeet = site.Origin + new Vector3(8.12f, 0f, 5.70f);
             keeper.commute = keeper.MakeCommute(layout, site);
+            keeper.Customer = RidgeParcelVisit.AtCellar(court, site);
             keeper.initialized = true;
             keeper.SampleAt(GameSessionState.GameTimeOfDayMinutes, false);
             return keeper;
@@ -90,6 +92,7 @@ namespace BarPromenade
             nextCheck = Time.unscaledTimeAsDouble + .24d;
             if (minute < StartMinute || minute >= EndMinute)
             {
+                Customer.Hide();
                 IsWorking = false;
                 HandsOnProduce = false;
                 HandContactError = 0f;
@@ -132,6 +135,8 @@ namespace BarPromenade
                 Worker.ModelRoot.gameObject.SetActive(near);
             }
             visible = near;
+            if (near && IsWorking) Customer.Cellar(elapsed - TravelSeconds);
+            else Customer.Hide();
             HandsOnProduce = false;
             HandContactError = 0f;
             if (IsWorking)
@@ -196,6 +201,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            Customer?.Hide();
             if (Worker) Worker.gameObject.SetActive(false);
             if (Produce) Produce.SetPositionAndRotation(source, restRotation);
             IsWorking = false;

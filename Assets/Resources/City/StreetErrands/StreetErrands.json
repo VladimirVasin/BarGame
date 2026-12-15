@@ -193,6 +193,54 @@
       "triangles": 124,
       "mesh": "fbd859e36ff16facbcf2f27fc3c557a06b8c0b837d21870e50e8e4f308802b12"
     },
+    "Produce__Dry": {
+      "bounds": [
+        [
+          -0.2335,
+          0.018,
+          -0.171
+        ],
+        [
+          0.2335,
+          0.233134,
+          0.171
+        ]
+      ],
+      "triangles": 336,
+      "mesh": "432120d415637cd4f6f4648e2d89a57d992baaa8b19731bdf7051d481f9581b4"
+    },
+    "Produce__Paper": {
+      "bounds": [
+        [
+          -0.204002,
+          0.078928,
+          -0.128236
+        ],
+        [
+          0.20372,
+          0.209864,
+          0.133966
+        ]
+      ],
+      "triangles": 224,
+      "mesh": "c128480cc92aafad2f47f0ade73074d54a4264b0b4d45061fd35029578417f54"
+    },
+    "Produce__Wood": {
+      "bounds": [
+        [
+          -0.235,
+          0.0,
+          -0.158
+        ],
+        [
+          0.235,
+          0.226,
+          0.158
+        ]
+      ],
+      "triangles": 392,
+      "mesh": "d52ff520241b1c1bb04c940796226824bfd5770a4b33b6090447869a8c8a3f36"
+    },
     "Rag__Canvas": {
       "bounds": [
         [
@@ -224,6 +272,54 @@
       ],
       "triangles": 28,
       "mesh": "2d810d06e8e7dcb214980b2af78d1811358301d1d76bdc1ffd9f1d0fb0143c29"
+    },
+    "RepairPair__Canvas": {
+      "bounds": [
+        [
+          -0.093569,
+          0.094444,
+          -0.032325
+        ],
+        [
+          0.093486,
+          0.117556,
+          0.025325
+        ]
+      ],
+      "triangles": 432,
+      "mesh": "9762e90d39609d465c0e78972c38d6a98929a4430b1aa44f63bb6a9949a5bd98"
+    },
+    "RepairPair__Leather": {
+      "bounds": [
+        [
+          -0.1135,
+          0.008934,
+          -0.1275
+        ],
+        [
+          0.1135,
+          0.115206,
+          0.128031
+        ]
+      ],
+      "triangles": 168,
+      "mesh": "b355475b952f9f7805d7f07a16a3bb997bdfbb59d4e09d31a4452a78667165eb"
+    },
+    "RepairPair__Rubber": {
+      "bounds": [
+        [
+          -0.115,
+          0.0,
+          -0.131
+        ],
+        [
+          0.115,
+          0.1065,
+          0.131
+        ]
+      ],
+      "triangles": 112,
+      "mesh": "e77903f7c83d6a847da9d826c41c1888b818c1eab5df21049dfdac993c36edcd"
     },
     "Rug__Brick": {
       "bounds": [
@@ -352,6 +448,38 @@
       ],
       "triangles": 84,
       "mesh": "b5dc919873a4e97fdf194eb2849879552033790ff78e2d5e3c8ae2947aa186f1"
+    },
+    "Spanner__Rubber": {
+      "bounds": [
+        [
+          -0.011,
+          -0.008,
+          -0.082526
+        ],
+        [
+          0.011,
+          0.008,
+          -0.063474
+        ]
+      ],
+      "triangles": 44,
+      "mesh": "070468e3ccbff0dd52a3c35cd50854400a94e77b8ac8ba515b056f849756b675"
+    },
+    "Spanner__Steel": {
+      "bounds": [
+        [
+          -0.030739,
+          -0.007,
+          -0.093923
+        ],
+        [
+          0.030739,
+          0.007,
+          0.147377
+        ]
+      ],
+      "triangles": 216,
+      "mesh": "e815dd547ac0873b0c3eddb0207042097f95e7835ef8b34a16d2c8ead44e664b"
     },
     "Table__Paint": {
       "bounds": [

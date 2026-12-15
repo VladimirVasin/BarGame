@@ -907,7 +907,7 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         // Exercise the new district directly instead of replaying the unchanged coast.
-        [UnityTest, Timeout(360000)]
+        [UnityTest, Order(-10), Timeout(360000)]
         public IEnumerator LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt()
         {
             GameSessionState.TryStartGameTimeAt(12 * 60);
@@ -924,6 +924,7 @@ namespace BarPromenade.Tests.PlayMode
             var housing = CityHillsideNeighborhoodPlan.ForLayout(layout);
             var graph = city.PedestrianPlan;
             var ground = new CityMapCityTeleportGround(layout);
+            city.EnsureDistrictAt(layout.SummitHome.ThresholdWorld);
             var missingTreeViews = new List<string>();
             Assert.That(CityPawnshopPlan.TryCreate(layout, out var pawnshop), Is.True);
             Vector3 forecourtCentre = pawnshop.DoorWorld + pawnshop.DoorOutward * 2.1f;
@@ -1010,6 +1011,14 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(Vector3.Distance(marker.WorldPosition, safe), Is.LessThan(.06f));
             }
 
+            // Each check restores the clock or input it borrows. Preserve all independent
+            // failures in the same visit, including when the first contact is off.
+            var ridgeErrors = new List<string>();
+            try { RidgeAddressChecks.Verify(city); }
+            catch (System.Exception e) { Debug.Log("Ridge verification failure " + e); ridgeErrors.Add("Address fittings " + e); }
+            try { RidgeLifeChecks.Verify(city); }
+            catch (System.Exception e) { Debug.Log("Ridge verification failure " + e); ridgeErrors.Add("Resident visits " + e); }
+            yield return VerifyRidgePart(RidgeRailPlayMode.Verify(city), ridgeErrors);
             city.Player.Motor.SetInputEnabled(false);
             city.Player.Interactor.SetInputEnabled(false);
             city.Camera.GetComponent<PlayerCameraFollow>().SetOrbitInputEnabled(false);
@@ -1019,6 +1028,7 @@ namespace BarPromenade.Tests.PlayMode
             {
                 Time.captureDeltaTime = .1f;
                 OnDemandRendering.renderFrameInterval = 24;
+                yield return VerifyRidgePart(WalkRidgePassages(access, ground, area), ridgeErrors);
                 yield return Stand(forecourtCentre + pawnshop.DoorOutward, approachEdge);
                 yield return CaptureSurfaceWeather("upper-quarter-pawnshop-joint-dry", approachEdge, 0f,
                     camera => CapturePavingBaseline(camera, "dry"));
@@ -1121,13 +1131,16 @@ namespace BarPromenade.Tests.PlayMode
                 yield return CapturePlayerView("upper-quarter-bridge-night", centre + new Vector3(4f,-5f,12f));
             }
             finally { OnDemandRendering.renderFrameInterval = interval; }
+            yield return PassageAtHour(access, 22);
+            yield return PassageAtHour(access, 6);
+            Assert.That(ridgeErrors, Is.Empty, string.Join("\n", ridgeErrors));
             AssertPlacedRidgeDetails(layout, quarter, housing);
             Assert.That(missingTreeViews, Is.Empty, "A mid-distance yard tree should be framed from each public approach.");
             // The west side of Home crosses the seam from the saddle onto the bank grid.
             Rect foundation = layout.SummitHome.FoundationBounds;
             Vector3 plinth = new Vector3(foundation.xMin - .7f, layout.SummitHome.ThresholdWorld.y + 8f, foundation.center.y);
-            var bankGround = city.World.RidgeRoot.transform.Find("Stepped Residences/Terraced ground and courts")
-                .GetComponent<MeshCollider>();
+            var bankGround = Object.FindObjectsByType<MeshCollider>(FindObjectsInactive.Include)
+                .Single(c => c.name == "Terraced ground and courts" && c.transform.parent.name == "Stepped Residences");
             Assert.That(bankGround.Raycast(new Ray(plinth, Vector3.down), out var band, 25f), Is.True, plinth.ToString());
             AssertGroundCoating(band, GroundSurfaceKind.Asphalt, FootstepGroundKind.Concrete);
             var upper = quarter.Links.Single(l => l.Id == "summit");
@@ -1181,14 +1194,14 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 finally { Shader.SetGlobalFloat(preview, saved); }
             }
+        }
 
-            IEnumerator Stand(Vector3 floor, Vector3? facing = null)
-            {
-                city.Player.Motor.Teleport(floor + Vector3.up * PlayerFactory.GroundedRootOffset);
-                if (facing.HasValue)
-                    city.Player.Motor.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(facing.Value - floor, Vector3.up));
-                for (int i = 0; i < 4; i++) yield return null;
-            }
+        private IEnumerator Stand(Vector3 floor, Vector3? facing = null)
+        {
+            city.Player.Motor.Teleport(floor + Vector3.up * PlayerFactory.GroundedRootOffset);
+            if (facing.HasValue)
+                city.Player.Motor.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(facing.Value - floor, Vector3.up));
+            for (int i = 0; i < 4; i++) yield return null;
         }
 
         private void AssertPlacedRidgeDetails(CityLayout layout, CityHillsideQuarterPlan quarter,
@@ -1199,6 +1212,7 @@ namespace BarPromenade.Tests.PlayMode
             var kioskCourt = RidgeKioskSitePlan.TryCreate(layout, out var kiosk) ? kiosk.Court : null;
             RidgeParkingPlan parking = RidgeParkingPlan.ForLayout(layout);
             var sites = CityHillsideSiteDetails.ForLayout(layout).Where(site =>
+                RidgeGaragePlan.ForLayout(layout)?.Bounds.Overlaps(site.Bounds) != true &&
                 !CityHillsideSiteDetails.IsClearedForCourt(site, kioskCourt) && (parking == null || !parking.Clears(site))).ToArray();
             Assert.That(placed.Count, Is.EqualTo(sites.Length));
             foreach (var site in sites)

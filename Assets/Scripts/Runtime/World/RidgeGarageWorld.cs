@@ -29,17 +29,30 @@ namespace BarPromenade
                     var solid = part.gameObject.AddComponent<BoxCollider>();
                     solid.size = b.size;
                     solid.center = b.center;
-                    if (rests != null && part.name == "COL_GuardFront")
+                    if (part.name == "COL_GuardFront")
                     {
                         Vector3 railBase = solid.bounds.center;
                         railBase.y = root.TransformPoint(Vector3.up * RidgeGaragePlan.RoofHeight).y;
-                        rests.Add(CityRailRestSpot.OnPublicEdge(railBase, root.forward, solid.bounds.max.y - railBase.y));
+                        float height = solid.bounds.max.y - railBase.y;
+                        rests?.Add(CityRailRestSpot.OnPublicEdge(railBase, root.forward, height));
+                        // Leave the central bay to its resident. Both hands land between posts.
+                        var rest = CityRailRestSpot.OnPublicEdge(railBase + root.right * (solid.bounds.size.x * 2f / 9f),
+                            root.forward, height);
+                        RidgeRailInteraction.Place(root, rest.Feet, rest.Facing, rest.RailTop);
                     }
                 }
                 else part.sharedMaterial = surface;
             }
 
             var anchors = shell.GetComponentsInChildren<Transform>(true);
+            if (interactive)
+            {
+                var pivot = new GameObject("Workshop hinge").transform;
+                pivot.SetParent(root, false);
+                pivot.localPosition = new Vector3(3.72f, 0, -.265f);
+                Anchor("GEO_LeftLeaf").SetParent(pivot, true);
+                Anchor("COL_OpenLeafL").SetParent(pivot, true);
+            }
             CityRainRunoffSite.AddOutlet(root, root.TransformPoint(new Vector3(-6.86f, .10f, .208f)),
                 root.TransformDirection(new Vector3(0f, -1f, .94f)), .043f);
             for (float x = -5.95f; x <= 6f; x += 1.7f)

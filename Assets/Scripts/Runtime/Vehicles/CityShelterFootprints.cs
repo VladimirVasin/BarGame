@@ -38,7 +38,7 @@ namespace BarPromenade
         private ShoeTrail[] trails;
         private int nextMark;
         private float pending;
-        private bool tracking;
+        private bool tracking, nearStairs;
         private bool entry;
 
         internal static CityShelterFootprints CreateEntry()
@@ -78,7 +78,8 @@ namespace BarPromenade
             foreach (var stop in stops)
                 if ((stop.ShelterPosition - hero).sqrMagnitude < 27f * 27f && districtReady(stop.ShelterPosition))
                     nearby.Add(stop);
-            if (nearby.Count == 0)
+            nearStairs = RidgeCoveredWalk.Near(hero, 27f);
+            if (!nearStairs && nearby.Count == 0)
             {
                 if (tracking) { Array.Clear(trails, 0, trails.Length); tracking = false; }
                 return;
@@ -102,7 +103,7 @@ namespace BarPromenade
             if (!body || !body.IsInitialized || body.IsInBus && !seatedAtBench || !body.isActiveAndEnabled)
             { trail = default; return; }
             var feet = body.transform.position;
-            bool close = false;
+            bool close = nearStairs && RidgeCoveredWalk.Near(feet, 5f);
             foreach (var stop in nearby)
                 if ((feet - stop.ShelterPosition).sqrMagnitude < 8f * 8f) { close = true; break; }
             if (!close) { trail = default; return; }
@@ -141,7 +142,7 @@ namespace BarPromenade
             var ankle = left ? body.Registry.LeftFoot : body.Registry.RightFoot;
             if (ankle == null) return;
             Vector3 sole = ankle.position + body.transform.forward * .05f;
-            bool covered = false;
+            bool covered = nearStairs && RidgeCoveredWalk.Contains(sole);
             foreach (var stop in nearby)
                 if (UnderRoof(stop, sole)) { covered = true; break; }
             if (!covered && wetness < .05f && trail.Water < .05f) return;

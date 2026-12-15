@@ -188,6 +188,10 @@ namespace BarPromenade
             {
                 ReplenishCrown(patch, seconds, wet);
                 bool besideTraffic = CityStreetWake.Near(patch.Centre);
+                // Exposure follows the same city altitude in the balcony view. Keep the
+                // common wind direction and maximum excursion, even in the strongest gust.
+                float exposure = Mathf.InverseLerp(18f, 40f, patch.Site.Position.y);
+                Vector3 localGust = Vector3.ClampMagnitude(gust * (1f + .32f * exposure), 1f);
                 foreach (var leaf in patch.Leaves)
                 {
                     if (!leaf.Placed) continue;
@@ -206,7 +210,7 @@ namespace BarPromenade
                     }
                     bool moved = false;
                     for (int i = 0; i < steps; i++)
-                        moved |= Move(patch, leaf, gust, wet, seconds / steps);
+                        moved |= Move(patch, leaf, localGust, wet, seconds / steps);
                     if (moved) Pose(leaf);
                 }
             }

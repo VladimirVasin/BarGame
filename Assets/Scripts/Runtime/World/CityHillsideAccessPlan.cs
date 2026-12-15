@@ -242,6 +242,8 @@ namespace BarPromenade
         private static readonly ConditionalWeakTable<CityLayout, CityHillsideAccessPlan> Plans = new();
         public IReadOnlyList<CityHillsideShortcut> Shortcuts { get; }
         public IReadOnlyList<CityHillsideShortcut> Transfers { get; }
+        internal IReadOnlyList<CityHillsideShortcut> Passages { get; }
+        internal IReadOnlyList<Rect> PassageWalls { get; }
         internal CityHillsideShortcut GableCourt { get; }
         public CityHillsideShortcut SharedCourt { get; }
         public IReadOnlyList<CityHillsideShortcut> AllStairs { get; }
@@ -250,6 +252,8 @@ namespace BarPromenade
         private CityHillsideAccessPlan(CityLayout layout)
         {
             Layout = layout;
+            var passages = new List<CityHillsideShortcut>(3);
+            var walls = new List<Rect>(2);
             var slopes = new List<CityHillsideShortcut>();
             var transfers = new List<CityHillsideShortcut>(2);
             foreach (CityHillsideStreetRoute street in CityHillsideStreetPlan.ForLayout(layout).Routes)
@@ -258,6 +262,16 @@ namespace BarPromenade
                     slopes.Add(CityHillsideShortcut.Create(street, lane));
                 if (street.Bank == CityTerraceTransportBank.East && layout.Seed == GameSessionState.DefaultCitySeed)
                     GableCourt = CityHillsideShortcut.GableWalk(street);
+                if (layout.Seed == GameSessionState.DefaultCitySeed)
+                {
+                    if (street.Bank == CityTerraceTransportBank.West)
+                        passages.Add(CityHillsideShortcut.Passage(street, RidgePassagePlan.House, walls));
+                    else
+                    {
+                        passages.Add(CityHillsideShortcut.Passage(street, RidgePassagePlan.Gallery, walls));
+                        passages.Add(CityHillsideShortcut.Passage(street, RidgePassagePlan.Steps, walls));
+                    }
+                }
                 transfers.Add(CityHillsideShortcut.CreateTransfer(layout, street));
             }
             Shortcuts = slopes.AsReadOnly();
@@ -267,6 +281,9 @@ namespace BarPromenade
             all.AddRange(transfers);
             if (GableCourt != null) all.Add(GableCourt);
             if (SharedCourt != null) all.Add(SharedCourt);
+            Passages = passages.AsReadOnly();
+            PassageWalls = walls.AsReadOnly();
+            all.AddRange(passages);
             AllStairs = all.AsReadOnly();
             var mapped = new List<CityHillsideShortcut>(all);
             mapped.AddRange(CityServiceStairPlan.Lowland(layout));

@@ -319,13 +319,15 @@ def doors(m):
                 m.rod('Doors','iron',(x,y-.073,-.081),(x,y+.073,-.081),.031)
                 m.box('Doors','iron',(x-sign*.115,y,-.088),(.235,.045,.025),.004)
         m.box('Doors','zinc',(center,1.07,-.071),(.23,.052,.034),.005)
-    # Fold both leaves into the open bay, latched against its own reveals.
+    # The left leaf has a little play. Its slab, struts and collision move
+    # together about the street-side hinge when the neighbour steps inside.
     for sign in (-1,1):
         x = 5.2+sign*1.48
-        m.box('Doors','sage',(x,1.224,-1.05),(.074,2.34,1.57),.013)
+        group = 'LeftLeaf' if sign < 0 else 'Doors'
+        m.box(group,'sage',(x,1.224,-1.05),(.074,2.34,1.57),.013)
         for h in (.20,1.20,2.25):
-            m.box('Doors','iron',(x-sign*.054,h,-1.05),(.035,.055,1.53),.006)
-        m.add('Doors','iron',pipe((x-sign*.054,.25,-1.79),(x-sign*.054,2.19,-.33),.020,6))
+            m.box(group,'iron',(x-sign*.054,h,-1.05),(.035,.055,1.53),.006)
+        m.add(group,'iron',pipe((x-sign*.054,.25,-1.79),(x-sign*.054,2.19,-.33),.020,6))
         m.collision('OpenLeaf'+('L' if sign<0 else 'R'), (x,1.224,-1.05),(.114,2.34,1.57))
 
 
@@ -712,7 +714,7 @@ def check_export(path, boxes):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(path),use_anim=False)
     objects = bpy.context.scene.objects
-    expected = {'GEO_Shell','GEO_Doors','GEO_Roof','GEO_Workshop','GEO_Moped','GEO_Lens',
+    expected = {'GEO_Shell','GEO_Doors','GEO_LeftLeaf','GEO_Roof','GEO_Workshop','GEO_Moped','GEO_Lens',
                 'GEO_EntryLens','GEO_InspectionLens','GEO_CeilingLens'}
     assert {o.name for o in objects if o.name.startswith('GEO_')} == expected
     assert {o.name[4:] for o in objects if o.name.startswith('COL_')} == set(boxes)

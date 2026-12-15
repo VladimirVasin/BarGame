@@ -33,6 +33,9 @@
     {"key":"map.poi.ridge_garage","value":"Гаражи на Гребне"},
     {"key":"map.poi.workshop_walk","value":"Площадка металлоцеха"},
     {"key":"map.poi.culvert_walk","value":"Полка у водовыпуска"},
+    {"key":"map.poi.through_house","value":"Сквозной дом"},
+    {"key":"map.poi.laundry_gallery","value":"Восточная галерея"},
+    {"key":"map.poi.court_steps","value":"Дворовые ступени"},
     {"key":"map.poi.gable_walk","value":"Лестница у торца"},
     {"key":"map.poi.ridge_garage_roof","value":"Проход по крыше гаражей"},
     {"key":"map.poi.cobbler","value":"Сапожная мастерская"},
@@ -872,6 +875,14 @@
     {
       "key": "interaction.stand_up",
       "value": "E — встать"
+    },
+    {
+      "key": "interaction.ridge_rail_lean",
+      "value": "E — облокотиться на перила"
+    },
+    {
+      "key": "interaction.ridge_rail_leave",
+      "value": "E — отойти от перил"
     },
     {
       "key": "interaction.enter_phone_booth",

@@ -55,6 +55,7 @@ namespace BarPromenade
                 if (part.name.StartsWith(CityBuildingPrototypeWorldBuilder.FoundationObjectName, System.StringComparison.Ordinal))
                     RuntimePrimitiveFactory.ProfileStructuralBox(part.gameObject, .04f);
             CityHillsideHousePresentation.Build(placed, house, building);
+            RidgeAddressDetails.House(placed, layout, house, building);
         }
 
         internal static float FoundationDepth(CityLayout layout, CityHillsideBuilding house)

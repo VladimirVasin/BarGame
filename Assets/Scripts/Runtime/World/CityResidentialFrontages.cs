@@ -54,7 +54,7 @@ namespace BarPromenade
                 normal * (deck.extents.z - .04f) + right * ((household & (1u << 16)) == 0 ? -.38f : .38f);
         }
 
-        private static bool ClearsLaundry(Vector3 anchor, IReadOnlyList<CityBalconyWashLine> lines)
+        internal static bool ClearsLaundry(Vector3 anchor, IReadOnlyList<CityBalconyWashLine> lines)
         {
             if (lines == null) return true;
             foreach (var line in lines)

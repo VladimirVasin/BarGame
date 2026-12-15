@@ -756,6 +756,14 @@ namespace BarPromenade
                 area.AddPolygons(new[] { CityRoadPolygon.Rectangle(link.Bounds) });
             var hillsideAccess = CityHillsideAccessPlan.ForLayout(layout);
             foreach (var stair in hillsideAccess.Shortcuts) area.Add(stair.Bounds);
+            foreach (var wall in hillsideAccess.PassageWalls) area.Exclude(wall);
+            foreach (var stair in hillsideAccess.Passages)
+            {
+                foreach (Rect piece in stair.WalkableBounds) area.Add(piece);
+                if (stair.Id != RidgePassagePlan.Gallery) continue;
+                var bench = RidgePassageWorld.Bench(stair);
+                area.Exclude(new Rect(bench.x - .95f, bench.z - .35f, 1.9f, .70f));
+            }
             if (hillsideAccess.GableCourt is { } gable)
                 foreach (Rect piece in gable.WalkableBounds) area.Add(piece);
             foreach (var stair in CityServiceStairPlan.Lowland(layout))

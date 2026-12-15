@@ -646,6 +646,8 @@ namespace BarPromenade
         {
             switch (cue)
             {
+                case CitySourceSoundId.WindowTelevision:
+                    return GameSessionState.GameTimeOfDayMinutes is >= 17 * 60 and < 23 * 60;
                 case CitySourceSoundId.DryingYardRopeCreak:
                     return wind.Strength01 >= 0.14f;
                 case CitySourceSoundId.LastRouteIncompleteChime:

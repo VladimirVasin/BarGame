@@ -7,20 +7,23 @@ namespace BarPromenade
     internal readonly struct CityRailRestSpot
     {
         internal readonly Vector3 Feet, Facing, RailTop, RailRight;
+        internal readonly bool Ridge;
 
-        private CityRailRestSpot(Vector3 feet, Vector3 facing, Vector3 top, Vector3 railRight)
+        private CityRailRestSpot(Vector3 feet, Vector3 facing, Vector3 top, Vector3 railRight, bool ridge = false)
         {
             Feet = feet;
             Facing = facing;
             RailTop = top;
             RailRight = railRight;
+            Ridge = ridge;
         }
 
         internal static CityRailRestSpot AtLevelRail(Vector3 feet, Vector3 facing, Vector3 top) =>
             new CityRailRestSpot(feet, facing, top, Vector3.Cross(Vector3.up, facing));
 
         internal static CityRailRestSpot OnPublicEdge(Vector3 railBase, Vector3 facing, float height) =>
-            AtLevelRail(railBase - facing * .53f, facing, railBase + Vector3.up * height);
+            new CityRailRestSpot(railBase - facing * .53f, facing, railBase + Vector3.up * height,
+                Vector3.Cross(Vector3.up, facing), true);
 
         internal static List<CityRailRestSpot> AlongQuays(CityLayout layout)
         {

@@ -40,6 +40,7 @@ namespace BarPromenade
                 }
                 foreach (int side in new[] { -1, 1 })
                 {
+                    RidgeAddressDetails.BridgeSide(root, upper, start, end, grade, width, side);
                     Vector3 girder = mid + Vector3.forward * (side * (width * .5f - 1.3f)) - up * (.16f + slabDepth);
                     Solid("Bearing beam", girder, new Vector3(length, girderDepth, .76f), grade);
                     Vector3 railStart = start + Vector3.forward * (side * (width * .5f - .09f)) +
@@ -48,6 +49,13 @@ namespace BarPromenade
                         new Vector3(length, 1.05f, .16f), grade);
                     if (upper)
                     {
+                        if (side > 0 && !retained.HasValue)
+                        {
+                            // The middle bay faces the open cut, clear of the four parapet heads.
+                            var rest = CityRailRestSpot.OnPublicEdge(railStart + direction * (length * .5f),
+                                Vector3.forward, 1.05f);
+                            RidgeRailInteraction.Place(root, rest.Feet, rest.Facing, rest.RailTop);
+                        }
                         int bays = Mathf.CeilToInt(length / 2.4f);
                         float pitch = length / bays;
                         for (int bay = 0; bay < bays; bay++)
@@ -64,6 +72,14 @@ namespace BarPromenade
                     {
                         // The rolled top chord climbs at the bank ends. Its six
                         // open panels are read from the pavement, above eye level.
+                        if (!retained.HasValue)
+                        {
+                            // The walkway above the open steel truss rings underfoot.
+                            var overlay = root.gameObject.AddComponent<FootstepGroundOverlay>();
+                            Vector3 lane = railStart + direction * (length * .5f) - Vector3.forward * (side * .91f);
+                            overlay.Initialize(FootstepGroundKind.Metal, new[] {
+                                new RuntimeOrientedBox(lane - up * .012f, grade, new Vector3(length, .024f, 1.98f)) });
+                        }
                         bool reverse = side > 0;
                         Fit(truss, "Riveted six-panel side truss", reverse ? railStart + direction * length : railStart,
                             reverse ? grade * Quaternion.Euler(0f, 180f, 0f) : grade, new Vector3(length / 21.5f, 1f, 1f));

@@ -336,6 +336,7 @@ namespace BarPromenade
                     foreach (var part in yard.Parts)
                         if (part.Kind == CityFringeYardPartKind.DrainCover || part.Kind == CityFringeYardPartKind.WheelRut)
                             ReserveRect(part.Footprint);
+            foreach (Rect wall in CityHillsideAccessPlan.ForLayout(city).PassageWalls) ReserveRect(wall);
             foreach (var stair in CityHillsideAccessPlan.ForLayout(city).MappedStairs)
                 foreach (Rect piece in stair.WalkableBounds) ReserveRect(piece);
             foreach (var pocket in CityHillsideBenchPocketPlan.ForLayout(city).Pockets)

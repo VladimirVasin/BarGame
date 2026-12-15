@@ -14,6 +14,7 @@ namespace BarPromenade
         private const float ReturnAt = 7.2f, SetDown = 2.8f;
         public VillageResidentPresentation Worker { get; private set; }
         public Transform Bottle { get; private set; }
+        internal RidgeParcelVisit Customer { get; set; }
         public float HandContactError { get; private set; }
         public bool AutoAdvance { get; set; } = true;
         public Transform PresentationObserver
@@ -154,6 +155,7 @@ namespace BarPromenade
         internal void BeginReceiving()
         {
             receiving = true;
+            Customer?.Hide();
             sortingBottleAtHandoff = Bottle.position;
         }
 
@@ -177,6 +179,22 @@ namespace BarPromenade
         private void PoseAt(double seconds)
         {
             if (receiving) return;
+            if (Customer != null)
+            {
+                float customerTime = (float)SortingElapsed(seconds);
+                float accept = Customer.Returns(customerTime, Bottle, out var glass, out var tin);
+                if (accept > 0f)
+                {
+                    Bottle.position = rest.position;
+                    HandContactError = 0;
+                    Worker.Apply(VillageResidentAction.Idle, customerTime, glass);
+                    spine.rotation = Quaternion.AngleAxis(32f * accept, transform.right) * spine.rotation;
+                    Worker.ApplyHandContacts(tin, glass, accept);
+                    hands.SetGrip(false, .82f * accept);
+                    hands.SetGrip(true, .82f * accept);
+                    return;
+                }
+            }
             float phase = (float)(SortingElapsed(seconds) % SortingCycleSeconds);
             bool back = phase >= ReturnAt;
             float t = back ? phase - ReturnAt : phase;
@@ -227,6 +245,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            Customer?.Hide();
             receiving = false;
             if (clink) clink.Stop();
             if (Bottle) Bottle.SetPositionAndRotation(bottleRest.position, bottleRest.rotation);

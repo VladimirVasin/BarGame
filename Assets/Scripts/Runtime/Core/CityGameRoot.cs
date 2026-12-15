@@ -635,6 +635,7 @@ namespace BarPromenade
                     GameWeatherRules.EvaluateCurrent().RainIntensity));
             Rain.EnableSurfaceContacts(camera, transform, Player.GameObject.transform, vehicles);
             Rain.Contacts?.BindAmbient(AmbientTraffic);
+            Rain.Contacts?.BindRidgeDeck(CityHillsideQuarterPlan.ForLayout(Layout));
             GameObject rainSoundObject =
                 new GameObject("City Rain Sound");
             rainSoundObject.transform.SetParent(transform, false);
@@ -1436,6 +1437,8 @@ namespace BarPromenade
 
         private void BindRidgeInteractions(GameObject region)
         {
+            foreach (var rail in region.GetComponentsInChildren<RidgeRailInteraction>(true))
+                rail.Bind(Player, Camera);
             foreach (var motel in region.GetComponentsInChildren<RidgeMotelCourtLife>(true))
                 motel.Bind(Player.GameObject.transform, Camera);
             foreach (var keeper in region.GetComponentsInChildren<CityPigeonKeeper>(true))

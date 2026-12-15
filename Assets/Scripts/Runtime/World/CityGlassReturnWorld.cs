@@ -73,6 +73,7 @@ namespace BarPromenade
             Box(yard, "Yard foundation", new(0f,-.225f,0f), new(4.2f,.45f,3.8f));
             var worker = shell.gameObject.AddComponent<CityGlassReturnWorker>();
             worker.BindWindowGrille(grille);
+            worker.Customer = RidgeParcelVisit.AtWindow(shell, plan, plan.Layout);
             worker.Initialize(shell);
             workLight.BindWorker(worker);
             var counter = Box(shell, "Container return interaction", new Vector3(0f, 1.04f, 2.11f),

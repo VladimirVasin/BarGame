@@ -420,7 +420,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Two raised houses/two OpenGround,144 IDs. House11,8 sits3.84m below street,
   roof12.883 below upper eye15.073. Sheltered3m alley under4.8×2.4m bridge,
   east exit3×2.4m atX126.4. City Hall: southern upper court, two armed guards at grilles, west clock on session minutes, door to vestibule and back. The entrance strip hums at its fixture. Hero/NPC/map use distinct floors.
-  Twin 7-tier climbs: tiled outer bends, coast/Court/homes.
+  Twin 7-tier climbs, tiled outer bends. West 3–4 through house, east 2–3 laundry gallery and 3–4 steps. E leans on gallery, garage roof and summit bridge.
   Shielded stair/court lamps, bevelled curbs, ridge zebras stream with roads. Home bench→truss/ravine/roofs. Bins recessed. Workshop deck has side ramps.
   E:3s/fixed view hides hero/dock per day/30% pawnshop. Esc leaves it. Last sip: Finish.
   Loft/kiosk booths: finger dial, Esc/Q exits.
@@ -434,8 +434,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Outer+4descent lamps:RidgeBench37.5/r11/soft256/fixed/dayfloor.
   Pigeon/plinth1.98m,rear;side beds;solid/nav clear.
   East return08–23:E $2/glass,$1/can, switch→window/grille, sign/flood fixed. Raised grass-free yard/map outside, spill.12/day≥⅔/Soft/opaque. Graded window/exit asphalt+paved footway.
-  Ridge plinths meet banks/court, rails behind paths. Home soil/wet asphalt/turf/gravel/stone. W drains/E kerbs/scrapers, soffit lamp/timber over deck, E(21,-7) clear.
-  Motel: mapped court/3 bays/locked rooms/2 lit galleries/1 flicker/day linen+boot/2 night beer tables.
+  Ridge fitted plinths, inset rails. Home soil/wet asphalt/turf/gravel/stone. W drains/E kerbs/scrapers, soffit lamp/timber, E(21,-7) clear.
+  Motel, 3 bays, locked rooms, 2 galleries, 1 flicker. Linen, guest, cleanup, 2 beer tables.
   W garage roof/bay arrivals, opal bay/bench/engine/entry on City time. E cellars: sidewalk to parapet, grates, warm crates, neutral steps, lit doors/bend. Home↔table 9–18.
   W `(-23,-7)`: «Хвост и Чешуя», 2 floods. Poles→stairs/bridge walks, covered lamps below, rock/gravel under bearings.
   Kiosk lens/two soft spots→seller/shelves/street; Ridge three canopy spots.

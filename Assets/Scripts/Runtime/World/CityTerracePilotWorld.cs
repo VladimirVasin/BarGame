@@ -174,10 +174,10 @@ namespace BarPromenade
         }
 
         internal static void BuildFlight(Transform root, CityExteriorStairFlightDescriptor flight,
-            GameObject flightModel, GameObject supportModel, float foundationBottom, float riseScale = 1f)
+            GameObject flightModel, GameObject supportModel, float foundationBottom, float riseScale = 1f, bool covered = false)
         {
             Quaternion yaw = Quaternion.LookRotation(flight.Direction);
-            Model(flightModel, root, flight.Id, flight.Start, yaw, new Vector3(1f, riseScale, 1f));
+            Model(flightModel, root, flight.Id, flight.Start, yaw, new Vector3(1f, riseScale, 1f), !covered);
             Vector3 delta = flight.End - flight.Start;
             Quaternion slope = Quaternion.LookRotation(delta.normalized, Vector3.up);
             BoxCollider ramp = Box(root, flight.Id + " continuous ramp",
@@ -236,8 +236,15 @@ namespace BarPromenade
                         if (bank.Road.Bank == stair.Bank)
                             baseY = Mathf.Min(baseY, entryY - bank.FoundationDepth(stair.Bounds, entryY));
                 GameObject module = stair == access.GableCourt ? Template("GableFlight") : flightModel;
+                bool house = stair.Id == RidgePassagePlan.House;
+                bool gallery = stair.Id == RidgePassagePlan.Gallery;
+                float nominal = CityTerracePilotPlan.FlightRise;
+                if (house) { module = RidgePassageWorld.Load("WoodGripRun"); nominal = 3.594f / 2; }
+                if (gallery) { module = RidgePassageWorld.Load("GalleryRun"); nominal = 6.207f / 4; }
+                if (stair.Id == RidgePassagePlan.Steps)
+                { module = RidgePassageWorld.Load("CourtyardRun"); nominal = 2.868f / 2; }
                 foreach (var flight in stair.Flights)
-                    BuildFlight(root.transform, flight, module, support, baseY, flight.StepRise / CityTerracePilotPlan.StepRise);
+                    BuildFlight(root.transform, flight, module, support, baseY, flight.TotalRise / nominal, house);
                 foreach (var floor in stair.Floors)
                 {
                     Vector3 top = floor.Center;
@@ -245,14 +252,16 @@ namespace BarPromenade
                     bool throughHouse = stair == access.SharedCourt && floor.Id == stair.Floors[0].Id;
                     if (throughHouse) BuildPassagePaving(root.transform, access.Layout, floor);
                     else Model(court, root.transform, floor.Id, top, Quaternion.identity,
-                            new Vector3(size.x / CityTerracePilotPlan.CourtSize, 1f, size.y / CityTerracePilotPlan.CourtSize));
+                            new Vector3(size.x / CityTerracePilotPlan.CourtSize, 1f, size.y / CityTerracePilotPlan.CourtSize),
+                            !((house || gallery) && floor.Id == stair.Floors[house ? 1 : 2].Id));
                     Box(root.transform, floor.Id + " paving", top - Vector3.up * .15f,
                         new Vector3(size.x, .30f, size.y), Quaternion.identity);
                     Support(support, root.transform, floor.Id + " foundation", top - Vector3.up * .28f, size, baseY);
                     // The passage through the apartment building is flush with its courtyard.
-                    if (throughHouse) continue;
+                    if (throughHouse || (house && floor.Id == stair.Floors[1].Id)) continue;
                     BuildFloorRails(root.transform, rail, stair.Floors, stair.Flights, floor, null, stair);
                 }
+                if (house || gallery) RidgePassageWorld.Dress(root.transform, access, stair, !retained.HasValue);
                 if (stair == access.GableCourt) DressGable(root.transform, access.Layout, stair);
                 CitySurfaceLibrary.ApplyHierarchy(root.transform);
             }

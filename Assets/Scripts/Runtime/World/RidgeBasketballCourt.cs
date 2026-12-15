@@ -6,7 +6,7 @@ namespace BarPromenade
 {
     internal sealed class RidgeBasketballCourt : MonoBehaviour
     {
-        internal enum Phase { Gathering, Fetch, Pickup, Carry, Throw, Flight, Rebound, Leaving }
+        internal enum Phase { Gathering, Fetch, Pickup, Carry, Throw, Flight, Rebound, Dispute, Leaving }
         private const float Radius = RidgeBasketballPlan.BallRadius;
         private const float ReleaseAt = .75f, FlightTime = .87f, DropTime = .52f, BounceTime = .62f;
         private const float WalkSpeed = 1.40f;
@@ -19,7 +19,14 @@ namespace BarPromenade
         private CityHillsideGroundPlan terrain;
         private CityHillsideStreetRoute street;
         private Transform ball, net;
-        private Vector3 line, wait, basket, resting, release, contact, bounce;
+        private Vector3 line, wait, basket, resting, release, contact, bounce, secondBounce;
+        private CityStreetVisit.Actor watcher;
+        private Vector3 sideline;
+        private float nextWatch;
+        private AudioSource courtSound;
+        private CityWorkSoundPath soundPath;
+        private AudioClip bounceClip;
+        private const float RollTime = 1.28f;
         private System.Random random;
         private bool hasEntrances, leaving;
         private int shooter, outcome;
@@ -55,8 +62,10 @@ namespace BarPromenade
             board.position = root.position + Vector3.up * 2.30f;
             court.basket = board.position + Vector3.back * RimStandoff;
             court.net.position = court.basket;
+            RidgeAddressDetails.Court(root, court.net, board.position, plan, court.Floor);
             court.line = court.Floor(root.position + Vector3.back * 3.49f);
             court.wait = court.Floor(court.line + new Vector3(1.67f, 0, .42f));
+            court.sideline = court.Floor(court.line + new Vector3(-2.02f, 0, -.83f));
             stripe.position = court.Floor(court.line + Vector3.forward * .17f) + Vector3.up * .006f;
             var along = court.Floor(stripe.position + Vector3.right * .51f) - court.Floor(stripe.position - Vector3.right * .51f);
             var across = court.Floor(stripe.position + Vector3.forward * .1f) - court.Floor(stripe.position - Vector3.forward * .1f);
@@ -155,6 +164,7 @@ namespace BarPromenade
             for (int i = 0; i < 2; i++)
                 if (players[i] == body)
                 {
+                    body.EndScolding();
                     var rig = body.Registry;
                     for (int part = 0; part < rig.Renderers.Count; part++)
                         if (rig.Renderers[part] is SkinnedMeshRenderer skin)
@@ -170,12 +180,22 @@ namespace BarPromenade
         private void OnDisable()
         {
             for (int i = 0; i < players.Length; i++) if (players[i]) Remove(players[i]);
+            if (courtSound) courtSound.Stop();
+        }
+
+        private void OnDestroy()
+        {
+            if (!bounceClip) return;
+            if (Application.isPlaying) Destroy(bounceClip);
+            else DestroyImmediate(bounceClip);
         }
 
         private void ResetBall()
         {
             shooter = 0;
             leaving = false;
+            if (watcher != null) watcher.Body.gameObject.SetActive(false);
+            nextWatch = 0;
             resting = Floor(line + Vector3.forward * .29f) + Vector3.up * Radius;
             ball.position = resting;
             net.rotation = Quaternion.identity;
@@ -188,8 +208,9 @@ namespace BarPromenade
         {
             if (!players[0] && !players[1]) return;
             leaving |= !daylight;
+            Observe(dt);
             if (leaving && Current != Phase.Leaving && (Current == Phase.Gathering || Current == Phase.Fetch ||
-                Current == Phase.Carry || !players[0] || !players[1])) BeginLeaving();
+                Current == Phase.Dispute || Current == Phase.Carry || !players[0] || !players[1])) BeginLeaving();
             seconds += dt;
             if (Current == Phase.Leaving)
             {
@@ -209,7 +230,7 @@ namespace BarPromenade
                 return;
             }
 
-            if (Move(next, wait, dt)) Watch(next, ball.position, dt);
+            if (Current != Phase.Dispute && Move(next, wait, dt)) Watch(next, ball.position, dt);
             switch (Current)
             {
                 case Phase.Fetch:
@@ -243,14 +264,57 @@ namespace BarPromenade
                     break;
                 case Phase.Rebound:
                     Rebound(active, dt);
-                    if (seconds >= DropTime+BounceTime+.18f)
+                    if (seconds >= DropTime+BounceTime+(Made ? .18f : RollTime))
                     {
                         active.ClearAuthoredAction();
-                        shooter = 1-shooter;
-                        if (leaving) BeginLeaving(); else Set(Phase.Fetch);
+                        if (!leaving && !Made && (outcome == 3 || Attempts % 3 == 1)) Set(Phase.Dispute);
+                        else NextTurn();
                     }
                     break;
+                case Phase.Dispute:
+                    // Two unequal hand beats from the shooter and a delayed
+                    // reply. Both stay grounded, with a free lane to the ball.
+                    Reply(active, next, seconds, dt);
+                    Reply(next, active, seconds - .82f, dt);
+                    if (seconds >= 2.58f) NextTurn();
+                    break;
             }
+        }
+
+        private void NextTurn()
+        {
+            foreach (var child in players) if (child) child.EndScolding();
+            shooter = 1 - shooter;
+            if (leaving) BeginLeaving(); else Set(Phase.Fetch);
+        }
+
+        private static void Reply(CityPedestrianPresentation child, CityPedestrianPresentation other, float t, float dt)
+        {
+            Vector3 direction = other.transform.position - child.transform.position;
+            Face(child, Quaternion.LookRotation(Vector3.ProjectOnPlane(direction, Vector3.up)), dt);
+            if (t < 0f) child.Advance(dt, false);
+            else child.AdvanceScolding(other.Registry.Head.position, t, dt, Vector3.zero);
+        }
+
+        private void Observe(float dt)
+        {
+            if ((nextWatch -= dt) > 0f) return;
+            nextWatch = .066f;
+            if (leaving || !players[0] || !players[1] ||
+                GameWeatherRules.EvaluateCurrent().Kind is WeatherKind.HeavyRain or WeatherKind.Thunderstorm)
+            {
+                if (watcher != null && watcher.Body.gameObject.activeSelf) watcher.Body.gameObject.SetActive(false);
+                nextWatch = .45f;
+                return;
+            }
+            if (watcher == null && !CityPlaygroundVisit.ClearPoint(sideline)) return;
+            watcher ??= new CityStreetVisit.Actor(transform, "watcher");
+            if (!watcher.Body.gameObject.activeSelf) watcher.Body.gameObject.SetActive(true);
+            var target = Current == Phase.Dispute ? players[shooter].Registry.Head.position : ball.position;
+            Vector3 direction = basket - sideline;
+            watcher.Pose(transform.InverseTransformPoint(sideline), Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg,
+                (float)(GameSessionState.GameTimeOfDayMinutes / GameTimeState.GameMinutesPerRealSecond), 0, 0,
+                transform.InverseTransformPoint(target));
         }
 
         private void ReleaseShot()
@@ -267,7 +331,9 @@ namespace BarPromenade
                 _ => basket + new Vector3(side,.105f,0f)
             };
             bounce = Floor(basket + new Vector3(Made ? 0 : side*1.6f,0,Made ? -.09f : -1.15f)) + Vector3.up*Radius;
-            resting = Floor(bounce + new Vector3(Made ? .31f : side*.7f,0,-.84f)) + Vector3.up*Radius;
+            secondBounce = Floor(bounce + new Vector3(Made ? .31f : side*.7f,0,-.84f)) + Vector3.up*Radius;
+            resting = Made ? secondBounce : Floor(secondBounce + new Vector3(
+                side < 0 ? -.66f : .23f, 0, side < 0 ? -1.18f : -1.44f)) + Vector3.up*Radius;
             Set(Phase.Flight);
         }
 
@@ -286,19 +352,60 @@ namespace BarPromenade
                 ball.position = Vector3.Lerp(contact,bounce,t) + Vector3.up *
                     ((Made ? .42f : .78f)*4f*t*(1f-t));
             }
-            else
+            else if (Made || seconds <= DropTime + BounceTime)
             {
                 float t = Mathf.Clamp01((seconds-DropTime)/BounceTime);
-                ball.position = Vector3.Lerp(bounce,resting,t) + Vector3.up*(1.65f*t*(1f-t));
+                ball.position = Vector3.Lerp(bounce,secondBounce,t) + Vector3.up*(1.65f*t*(1f-t));
             }
-            Spin(dt);
+            else
+            {
+                float t = Mathf.Clamp01((seconds - DropTime - BounceTime) / RollTime);
+                Vector3 roll = resting - secondBounce;
+                Vector3 point = Floor(secondBounce + roll * (t * (2f - t))) + Vector3.up * Radius;
+                var delta = point - ball.position;
+                ball.Rotate(Vector3.Cross(Vector3.up, roll).normalized,
+                    delta.magnitude / Radius * Mathf.Rad2Deg, Space.World);
+                ball.position = point;
+            }
+            if (seconds <= DropTime + BounceTime) Spin(dt);
+            if (seconds >= DropTime && seconds - dt < DropTime) Bounce(bounce, .39f);
+            if (seconds >= DropTime + BounceTime && seconds - dt < DropTime + BounceTime)
+                Bounce(secondBounce, .21f);
+        }
+
+        private void Bounce(Vector3 point, float gain)
+        {
+            if (!courtSound)
+            {
+                courtSound = new GameObject("Ball on asphalt").AddComponent<AudioSource>();
+                courtSound.transform.SetParent(transform, false);
+                courtSound.playOnAwake = false;
+                soundPath = new CityWorkSoundPath(courtSound, CityWorkAudio.Configure(courtSound, false, 5500, 17, false));
+                const int rate = 24000;
+                var pcm = new float[rate / 5];
+                // Short impact and the two decaying modes of a rubber ball.
+                for (int i = 0; i < pcm.Length; i++)
+                {
+                    float age = (float)i / rate;
+                    float a = age * Mathf.PI * 2;
+                    pcm[i] = .58f * Mathf.Sin(a * (162 + 45 * Mathf.Exp(-110 * age))) * Mathf.Exp(-31 * age)
+                        + .24f * Mathf.Sin(a * 313) * Mathf.Exp(-57 * age)
+                        + .12f * Mathf.Sin(a * 1370) * Mathf.Exp(-220 * age);
+                }
+                bounceClip = AudioClip.Create("Ridge ball", pcm.Length, 1, rate, false);
+                bounceClip.SetData(pcm, 0);
+                courtSound.clip = bounceClip;
+            }
+            courtSound.transform.position = point;
+            soundPath.ApplyContact(gain);
+            courtSound.Play();
         }
 
         private void Spin(float dt) => ball.Rotate(Vector3.right, 250f*dt, Space.World);
 
         private void BeginLeaving()
         {
-            foreach (var child in players) if (child) child.ClearAuthoredAction();
+            foreach (var child in players) if (child) { child.EndScolding(); child.ClearAuthoredAction(); }
             resting = Floor(ball.position) + Vector3.up*Radius;
             ball.position = resting;
             net.rotation = Quaternion.identity;

@@ -4,7 +4,8 @@ namespace BarPromenade
 {
     public enum StreetErrand
     {
-        Chair, Table, Rug, Dog, Groceries, Garage, Coins, Salvage, Quay, Cart
+        Chair, Table, Rug, Dog, Groceries, Garage, Coins, Salvage, Quay, Cart,
+        WestSteps, EastSteps
     }
 
     // The resident timetable still owns all commutes. These are short, silent
@@ -37,6 +38,8 @@ namespace BarPromenade
                 StreetErrand.Salvage => (5, 16, 132),
                 StreetErrand.Quay => (15, 23, 117),
                 StreetErrand.Cart => (7, 17, 93),
+                StreetErrand.WestSteps => (8, 19, 142),
+                StreetErrand.EastSteps => (10, 21, 115),
                 _ => throw new ArgumentOutOfRangeException(nameof(kind))
             };
             // A dog walker is out around the shifts. Shop errands and the

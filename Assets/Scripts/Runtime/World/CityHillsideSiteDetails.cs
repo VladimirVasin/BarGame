@@ -75,6 +75,7 @@ namespace BarPromenade
                 reserved.Add(house.CourtBounds);
                 reserved.Add(house.ApproachBounds);
             }
+            reserved.AddRange(stairs.PassageWalls);
             foreach (var stair in stairs.AllStairs) reserved.AddRange(stair.WalkableBounds);
             CityBusStopDescriptor crestStop = null;
             foreach (var stop in CityBusNetworkFurniture.Stops(CityDistrictBusPlanner.CreateRoadRouting(layout)))
@@ -301,6 +302,7 @@ namespace BarPromenade
             var templates = new GameObject[Names.Length];
             var root = new GameObject("Residential terrace edges").transform;
             root.SetParent(parent, false);
+            RidgeAddressDetails.Sites(parent, layout, retained);
             var court = RidgeKioskSitePlan.TryCreate(layout, out var kiosk) ? kiosk.Court : null;
             foreach (var site in sites)
             {
@@ -317,6 +319,7 @@ namespace BarPromenade
                 {
                     frame.localScale = Vector3.one * site.Scale;
                     BuildPlant(frame, CityMiscKind.ParkTree, site.Variant, !retained.HasValue);
+                    RidgeAddressDetails.Tree(frame);
                     continue;
                 }
                 if (site.Part == Kind.YardShelter)
@@ -399,7 +402,7 @@ namespace BarPromenade
             static Vector2 Xz(Vector3 point) => new(point.x, point.z);
         }
 
-        private static void Bind(MeshRenderer renderer)
+        internal static void Bind(MeshRenderer renderer)
         {
             string name = renderer.name;
             int start = name.LastIndexOf("__", StringComparison.Ordinal) + 2;

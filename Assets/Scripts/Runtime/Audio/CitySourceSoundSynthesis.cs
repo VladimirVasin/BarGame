@@ -17,6 +17,7 @@ namespace BarPromenade
         LastRouteIncompleteChime,
         ParkFountainLoop,
         ParkSwingCreak,
+        WindowTelevision,
         Count
     }
 
@@ -176,7 +177,9 @@ namespace BarPromenade
                 0.22f,
                 0.8f,
                 12f,
-                3700f)
+                3700f),
+            new CitySourceSoundDefinition(CitySourceSoundId.WindowTelevision,
+                CitySourceSoundPlayback.OneShot, 3.76f, 3, .14f, .9f, 11f, 1250f)
         };
 
         public static int Count => definitions.Length - 1;
@@ -238,6 +241,8 @@ namespace BarPromenade
                         variant);
                 case CitySourceSoundId.ParkFountainLoop:
                     return GenerateParkFountainLoop(variant);
+                case CitySourceSoundId.WindowTelevision:
+                    return WindowBroadcast(definition.Duration, variant);
                 case CitySourceSoundId.ParkSwingCreak:
                     return GenerateParkSwingCreak(
                         definition.Duration,
@@ -700,6 +705,24 @@ namespace BarPromenade
                             0.055f);
                     return relay + firstNote + secondNote + failedThird;
                 });
+        }
+
+        // Only the changing pitch, envelope and narrow bandwidth reach the street.
+        // No words, samples of dialogue or independent looping voice.
+        private static float[] WindowBroadcast(float duration, int variant)
+        {
+            uint noise = Seed(CitySourceSoundId.WindowTelevision, variant);
+            float hiss = 0f;
+            return GenerateOneShot(duration, (time, t) =>
+            {
+                float line = t < .53f ? 114f + 7f * variant : 171f - 9f * variant;
+                float phase = Mathf.PI * 2 * (line * time + .82f * Mathf.Sin(9f * time + variant));
+                float envelope = Mathf.Clamp01(Mathf.Abs(t - .53f) * 20f - .6f) *
+                    Mathf.Sin(t * Mathf.PI) * (.54f + .46f * Mathf.Sin(time * 27f + Mathf.Sin(time * 12f)));
+                hiss += .12f * (NextNoise(ref noise) - hiss);
+                return envelope * (.16f * Mathf.Sin(phase) + .12f * Mathf.Sin(phase * 2f) +
+                    .08f * Mathf.Sin(phase * 4f) + .26f * hiss);
+            });
         }
 
         private static float[] GenerateParkSwingCreak(

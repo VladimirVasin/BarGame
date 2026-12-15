@@ -109,6 +109,27 @@ namespace BarPromenade
         public Vector3 WestBearingWorld { get; }
         public Vector3 EastBearingWorld { get; }
 
+        // At the summit keep passing residents on the pavement, 0.61 m from
+        // the curb and 0.77 m from the hero standing at the middle rail bay.
+        internal IReadOnlyList<Vector3> NorthFootTraffic()
+        {
+            var walk = Link.NorthSidewalk;
+            if (Id != "summit") return walk;
+            var path = new List<Vector3>(walk.Count + 4);
+            float centre = DeckCenterWorld.x;
+            foreach (var p in walk)
+            {
+                if (path.Count > 0 && path[path.Count - 1].x < centre && p.x > centre)
+                {
+                    foreach (float dx in new[] { -4f, -1.2f, 1.2f, 4f })
+                        path.Add(new Vector3(centre + dx, Link.PavementTopAt(centre + dx),
+                            p.z - (Mathf.Abs(dx) < 2f ? .39f : 0f)));
+                }
+                path.Add(p);
+            }
+            return path;
+        }
+
         internal CityHillsideQuarterBridge(CityHillsideQuarterPlan quarter, CityHillsideQuarterLink link)
         {
             Link = link;

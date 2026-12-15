@@ -198,8 +198,13 @@ namespace BarPromenade.Tests.PlayMode
                 follow.RotatePitch(pitch - previousPitch);
                 follow.Snap();
                 yield return null;
+                // A fixed pose hands its live lens back over several frames.
+                // Snap settles the arm immediately but preserves that blend.
+                for (int frame = 0; frame < 300 && Mathf.Abs(follow.DollyZoomExponent) > .0001f; frame++)
+                    yield return null;
                 AssertCameraClearance(follow);
-                Assert.That(city.Camera.fieldOfView, Is.EqualTo(follow.FollowFieldOfView).Within(.1f));
+                Assert.That(city.Camera.fieldOfView, Is.EqualTo(follow.FollowFieldOfView).Within(.1f),
+                    $"{name} fixed={follow.FixedPoseActive} dolly={follow.DollyZoomExponent:F5} lens={follow.DollyZoomFieldOfView}");
                 AreaCaptureFixture.CaptureCurrentCamera(city.Camera, "CityTerracePilot", name, 1280, 720);
                 check?.Invoke(city.Camera);
             }

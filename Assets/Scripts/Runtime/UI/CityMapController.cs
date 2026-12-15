@@ -48,7 +48,8 @@ namespace BarPromenade
         RidgeGarage = 29,
         RidgeGarageRoof = 30,
         WorkshopWalk = 31, CulvertWalk = 32, GableWalk = 33, RidgeMotel = 34, RavineHouse = 35,
-        RidgeCellars = 36, CityHall = 37
+        RidgeCellars = 36, CityHall = 37,
+        ThroughHouse = 38, LaundryGallery = 39, CourtSteps = 40
     }
 
     public readonly struct CityMapPointOfInterest
@@ -993,6 +994,9 @@ namespace BarPromenade
                     key = "map.poi.ridge_garage"; return true;
                 case CityMapPointOfInterestKind.WorkshopWalk: key = "map.poi.workshop_walk"; return true;
                 case CityMapPointOfInterestKind.CulvertWalk: key = "map.poi.culvert_walk"; return true;
+                case CityMapPointOfInterestKind.ThroughHouse: key = "map.poi.through_house"; return true;
+                case CityMapPointOfInterestKind.LaundryGallery: key = "map.poi.laundry_gallery"; return true;
+                case CityMapPointOfInterestKind.CourtSteps: key = "map.poi.court_steps"; return true;
                 case CityMapPointOfInterestKind.GableWalk: key = "map.poi.gable_walk"; return true;
                 case CityMapPointOfInterestKind.RidgeGarageRoof:
                     key = "map.poi.ridge_garage_roof"; return true;
@@ -1649,6 +1653,18 @@ namespace BarPromenade
                 var landing = hall ? stair.Floors[1] : stair.Floors[0];
                 pointsOfInterest.Add(new CityMapPointOfInterest(stair.Id, hall ? CityMapPointOfInterestKind.WorkshopWalk :
                     CityMapPointOfInterestKind.CulvertWalk, CityDistrictKind.Industrial, landing.Center + Vector3.up * rootOffset));
+            }
+            foreach (var stair in CityHillsideAccessPlan.ForLayout(Layout).Passages)
+            {
+                var kind = stair.Id switch
+                {
+                    RidgePassagePlan.House => CityMapPointOfInterestKind.ThroughHouse,
+                    RidgePassagePlan.Gallery => CityMapPointOfInterestKind.LaundryGallery,
+                    _ => CityMapPointOfInterestKind.CourtSteps
+                };
+                var landing = stair.Floors[stair.Id == RidgePassagePlan.Gallery ? 2 : 0];
+                pointsOfInterest.Add(new CityMapPointOfInterest(stair.Id, kind, CityDistrictKind.Residential,
+                    landing.Center + Vector3.up * rootOffset));
             }
             if (CityHillsideAccessPlan.ForLayout(Layout).GableCourt is { } gable)
                 pointsOfInterest.Add(new CityMapPointOfInterest(gable.Id, CityMapPointOfInterestKind.GableWalk,

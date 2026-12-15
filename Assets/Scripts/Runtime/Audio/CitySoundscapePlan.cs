@@ -111,6 +111,7 @@ namespace BarPromenade
                 "city.sound.residential",
                 CityDistrictKind.Residential,
                 CitySourceSoundId.WaterworksDrip,
+                CitySourceSoundId.WindowTelevision,
                 CitySourceSoundId.DryingYardClothLoop,
                 CitySourceSoundId.DryingYardRopeCreak,
                 CitySourceSoundId.DryingYardCarpetStrike,

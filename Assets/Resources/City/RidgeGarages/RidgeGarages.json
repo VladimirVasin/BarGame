@@ -1,7 +1,7 @@
 {
   "name": "RidgeGarages",
   "coordinates": "Unity metres, +Z street, +Y up",
-  "geometrySHA256": "bdb8da8e58c833056b92056936b876e1c2bb3c10173f509da387afa27d3e037d",
+  "geometrySHA256": "b8f971cb36525c4efe23413fa2f86ae7ca38ab6dbc5efeeaeeefb16cb8efc75f",
   "atlasSHA256": "4675b529b7554326a5f36945f81a20eedf1577b12f4c092d212248b304ebdd74",
   "normalSHA256": "7bec56f5dbfe6d81ecfde867d34b2ac0cb4c6ecb519aff4ae77cbf0aef57dd29",
   "lightAnchors": {

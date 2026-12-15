@@ -6,7 +6,7 @@ namespace BarPromenade
     /// carriers solve their hands to it, including during the lift and turn.</summary>
     internal sealed class CityStreetVisit
     {
-        private sealed class Actor
+        internal sealed class Actor
         {
             internal readonly VillageResidentPresentation Body;
             private readonly Transform spine, left, right;
@@ -64,8 +64,11 @@ namespace BarPromenade
         private readonly CityDogPose dog;
         private readonly Vector3[] wheelCenters;
 
-        internal CityStreetVisit(Transform parent, StreetErrand kind)
+        private readonly Transform hinge;
+
+        internal CityStreetVisit(Transform parent, StreetErrand kind, Transform hinge = null)
         {
+            this.hinge = hinge;
             Root = new GameObject("Visit " + kind).transform;
             Root.SetParent(parent, false);
             Kind = kind;
@@ -86,7 +89,11 @@ namespace BarPromenade
                     item = Part("Pan"); extra = Part("Tin"); spare = Part("Sack");
                     break;
                 case StreetErrand.Garage:
-                    item = Part("Wheel"); extra = Part("Rag");
+                    second = new Actor(Root, "garage.neighbour");
+                    item = Part("Spanner"); extra = Part("Rag");
+                    break;
+                case StreetErrand.WestSteps: case StreetErrand.EastSteps:
+                    item = Part(kind == StreetErrand.WestSteps ? "Sack" : "Produce");
                     break;
                 case StreetErrand.Coins:
                     item = Part("Coin"); extra = Part("Coin"); spare = Part("Coin");
@@ -132,6 +139,7 @@ namespace BarPromenade
                 case StreetErrand.Groceries: Collect(t, time, false); break;
                 case StreetErrand.Salvage: Collect(t, time, true); break;
                 case StreetErrand.Garage: Inspect(t, time); break;
+                case StreetErrand.WestSteps: case StreetErrand.EastSteps: Rest(t, time); break;
                 case StreetErrand.Coins: Count(t, time); break;
                 case StreetErrand.Cart: Roll(t, time); break;
                 case StreetErrand.Quay: Watch(t, time); break;
@@ -210,19 +218,98 @@ namespace BarPromenade
                 target, down > .3f ? bag + Vector3.up * .38f : null, Ease(t, 6, 9));
         }
 
+        // Metres in the imported garage. The left tip is the end of the
+        // exposed fork, transformed by the same -27 degrees as the moped.
+        internal static readonly Vector3 Fork = new(4.87f, 0f, -2.0f);
+        private float previousToolTime = -1f;
+
         private void Inspect(float t, float time)
         {
-            float kneel = Hold(t, 10, 42, 3);
-            float roll = Ease(t, 16, 20) * 73f - Ease(t, 26, 32) * 94f;
-            Vector3 wheel = new(0f, .18f, .225f);
-            Place(item, wheel, roll);
-            float scrub = Mathf.Sin(t * 6f) * .08f;
-            Vector3 touch = wheel + new Vector3(.081f, .16f, scrub * .6f);
-            Vector3 wipe = new(.07f + scrub, 1.03f, .18f);
-            Vector3 hand = Vector3.Lerp(wipe, touch, kneel);
-            first.Pose(new Vector3(0, 0, -.19f), 0f, time, 0f, kneel * .92f,
-                wheel, hand, Vector3.Lerp(wipe - Vector3.right * .10f, wheel + Vector3.up * .17f, kneel));
-            extra.SetPositionAndRotation(first.Body.RightGrip.position, first.Body.RightGrip.rotation);
+            // Start at the detached wheel leaning against the trestle, round
+            // the stand on its east side and return without crossing the frame.
+            Vector3 bench = new Vector3(6.30f, 0, -4.18f) - Fork;
+            Vector3 corner = new Vector3(5.96f, 0, -1.46f) - Fork;
+            Vector3 dock = new Vector3(5.01f, 0, -1.46f) - Fork;
+            float walk = Ease(t, 8, 12) - Ease(t, 44, 48);
+            float step = Ease(t, 12, 14) - Ease(t, 42, 44);
+            Vector3 feet = Vector3.Lerp(Vector3.Lerp(bench, corner, walk), dock, step);
+            float yaw = 180 + 173 * Hold(t, 7, 12.5f, .9f) + 90 * Hold(t, 11.7f, 15, .6f)
+                - 84 * Hold(t, 41, 44.5f, .8f) + 7 * Hold(t, 44, 48, .5f);
+            float lookUp = Hold(t, 13.5f, 18) + Hold(t, 37, 42);
+            yaw += 85 * lookUp;
+            Quaternion facing = Quaternion.Euler(0, yaw, 0);
+            float loose = Hold(t, .6f, 7.7f, 1.4f) + Hold(t, 48, 55.7f, 1.5f);
+            float down = Hold(t, 18, 37, 2.2f);
+            Vector3 stand = new Vector3(4.17f, 0, -1.32f) - Fork;
+            float arrive = Ease(t, 11, 15) - Ease(t, 40, 44);
+            Vector3 helper = stand + Vector3.forward * (2.16f * (1f - arrive));
+            float helperYaw = 180 - 90 * Ease(t, 14, 15) - 90 * Ease(t, 40, 41);
+            Quaternion across = Quaternion.Euler(0, helperYaw, 0);
+            float pass = Hold(t, 14.5f, 18f, 1f) + Hold(t, 37, 40.5f, 1f);
+            float took = Hold(t, 16, 39, .9f);
+            Vector3 meeting = (stand + dock) * .5f + new Vector3(0, 1.08f, -.14f);
+            Vector3 carried = helper + across * new Vector3(-.28f, .84f, .20f);
+            Vector3 palm = feet + facing * new Vector3(.20f, 1.02f, .26f);
+            Vector3 tip = new Vector3(4.706f, .291f, -2.052f) - Fork;
+            float turn = Mathf.Sin(t * 3.2f);
+            Quaternion working = Quaternion.Euler(-22 + 22 * turn, 181, 0);
+            Vector3 key = Vector3.Lerp(Vector3.Lerp(carried, palm, took), meeting, pass);
+            key = Vector3.Lerp(key, tip - working * Vector3.forward * .126f, down);
+            item.SetLocalPositionAndRotation(key, Quaternion.Slerp(Quaternion.Slerp(across, facing, took), working, down));
+            Vector3 wheel = new Vector3(6.42f, .54f, -4.62f) - Fork;
+            Vector3 wipe = Vector3.Lerp(feet + facing * new Vector3(-.22f, .93f, .22f),
+                wheel + Vector3.right * (.067f * turn), loose);
+            wipe = Vector3.Lerp(wipe, new Vector3(4.92f,.50f,-2.06f) - Fork, down);
+            Vector3 hand = Vector3.Lerp(wheel + Vector3.left * .16f, key, Mathf.Max(took, pass));
+            first.Pose(feet, yaw, time, .85f * (Hold(t,8,14,.6f) + Hold(t,42,48,.6f)),
+                loose * .69f + down * .89f, lookUp > .5f ? helper + Vector3.up * 1.52f : down > .1f ? tip : wipe,
+                loose > .1f || took + pass > .05f ? hand : null, wipe);
+            extra.SetPositionAndRotation(first.Body.LeftGrip.position, first.Body.LeftGrip.rotation);
+            bool visiting = t > 10f && t < 45f;
+            if (second.Body.gameObject.activeSelf != visiting) second.Body.gameObject.SetActive(visiting);
+            if (item.gameObject.activeSelf != visiting) item.gameObject.SetActive(visiting);
+            if (visiting)
+            {
+                float take = Mathf.Max(pass, 1f - took);
+                float press = Hold(t, 12.6f, 14.5f, .46f);
+                Vector3 door = new Vector3(3.81f, 1.20f, helper.z + Fork.z - .18f) - Fork;
+                second.Pose(helper, helperYaw, time + .7f, .61f * (Hold(t,11,15) + Hold(t,40,44)),
+                    .06f * pass, down > .3f ? tip : feet + Vector3.up * 1.54f,
+                    press > .01f ? Vector3.Lerp(helper + across * new Vector3(.21f, .88f, .2f), door, press) : null,
+                    key, take);
+            }
+            if (hinge)
+            {
+                hinge.localRotation = Quaternion.Euler(0, -2.5f * Hold(t, 12.7f, 14.9f, .62f), 0);
+                if (previousToolTime < 12.82f && t >= 12.82f && t - previousToolTime < .3f)
+                    RetroAudio.PlayAt(RetroSfxId.DoorCreak, hinge.position + Vector3.up);
+            }
+            if (previousToolTime < 20.2f && t >= 20.2f && t - previousToolTime < .3f)
+                RetroAudio.PlayAt(RetroSfxId.BinFoundMetal, Root.TransformPoint(tip));
+            previousToolTime = t;
+        }
+
+        private void Rest(float t, float time)
+        {
+            bool crate = Kind == StreetErrand.EastSteps;
+            bool rain = GameWeatherRules.EvaluateCurrent().Kind != WeatherKind.Clear;
+            float set = Hold(t, 6, 45, 2.5f);
+            float reach = 1f - Hold(t, 8.5f, 42.5f, 1f);
+            float turn = Hold(t, 12, 40, 2);
+            float yaw = (crate ? 59f : -63f) * turn;
+            Quaternion facing = Quaternion.Euler(0, yaw, 0);
+            Vector3 feet = new(0, 0, -.19f);
+            Vector3 at = new(crate ? 0f : .21f, 0, .19f);
+            Vector3 centre = Vector3.Lerp(new Vector3(at.x, crate ? .84f : .47f, .15f), at, set);
+            Place(item, centre);
+            Vector3 hand = centre + Vector3.up * (crate ? .2f : .4f);
+            Vector3 side = Vector3.right * (crate ? .225f : 0f);
+            float shield = rain ? turn : Hold(t, 20, 25);
+            Vector3 brow = feet + facing * new Vector3(.12f, 1.58f, .20f);
+            first.Pose(feet, yaw, time, 0, set * reach * (crate ? .92f : .70f),
+                set * reach > .1f ? centre : feet + facing * new Vector3(0, 1.48f, 2.7f),
+                shield > 0 ? brow : hand + side, crate && reach > 0 ? hand - side : null,
+                Mathf.Max(reach, shield));
         }
 
         private void Count(float t, float time)

@@ -1,0 +1,687 @@
+{
+  "design_id": "ridge_address_fittings_v1",
+  "models": [
+    {
+      "name": "PineScreen",
+      "bounds_min": [
+        -0.595,
+        -0.085,
+        -0.043
+      ],
+      "bounds_max": [
+        1.015,
+        0.985,
+        0.067
+      ],
+      "anchors": [],
+      "triangles": 364,
+      "geometry_signature": "75ded91173dc5fc04f5585168a638887f47cb266daec4d89a178742839ec864c",
+      "finishes": [
+        "SteelDark",
+        "Timber"
+      ]
+    },
+    {
+      "name": "EnamelScreen",
+      "bounds_min": [
+        -0.595,
+        -0.085,
+        -0.043
+      ],
+      "bounds_max": [
+        1.015,
+        0.985,
+        0.067
+      ],
+      "anchors": [],
+      "triangles": 252,
+      "geometry_signature": "b23049df71dfe1c09757bb0a833035175d147ddfde07c5bb0d6aa56a5853dd37",
+      "finishes": [
+        "Steel",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "RibbedScreen",
+      "bounds_min": [
+        -0.595,
+        -0.085,
+        -0.043
+      ],
+      "bounds_max": [
+        1.015,
+        0.985,
+        0.067
+      ],
+      "anchors": [],
+      "triangles": 392,
+      "geometry_signature": "9f197824f1ef1d09295ee76ffc8a05c836f9b31e8117a30b0659b961d4db4f17",
+      "finishes": [
+        "SteelDark",
+        "SteelLight"
+      ]
+    },
+    {
+      "name": "WindowBox",
+      "bounds_min": [
+        -0.51,
+        0.6485,
+        -0.122
+      ],
+      "bounds_max": [
+        0.51,
+        1.137,
+        0.294
+      ],
+      "anchors": [],
+      "triangles": 288,
+      "geometry_signature": "f91f131058b5fbdb7fabada2774998706404803506b22e9bc912c61c6a5f959d",
+      "finishes": [
+        "Foliage",
+        "Steel",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "ReedBlind",
+      "bounds_min": [
+        -0.66,
+        -0.908,
+        -0.041
+      ],
+      "bounds_max": [
+        0.66,
+        0.005,
+        0.041
+      ],
+      "anchors": [],
+      "triangles": 348,
+      "geometry_signature": "e9c4c515af3b032369bf99296b0b29417d694a35b5e2f59cf13467ff97d53586",
+      "finishes": [
+        "SteelDark",
+        "Timber"
+      ]
+    },
+    {
+      "name": "VentStacks",
+      "bounds_min": [
+        -0.765,
+        -0.004,
+        -0.31
+      ],
+      "bounds_max": [
+        0.765,
+        1.007,
+        0.31
+      ],
+      "anchors": [],
+      "triangles": 580,
+      "geometry_signature": "93c2f493be3e38cfaffd799abd711c8523d532a2b3f3de8e90bf7824a5f54fb5",
+      "finishes": [
+        "Roof",
+        "Steel"
+      ]
+    },
+    {
+      "name": "LouvreHood",
+      "bounds_min": [
+        -0.825,
+        -0.01,
+        -0.36
+      ],
+      "bounds_max": [
+        0.825,
+        0.754,
+        0.36
+      ],
+      "anchors": [],
+      "triangles": 168,
+      "geometry_signature": "4a43f4a70e746d8d087be4ba842d473a7d257a6c69abc31fef08365587c07689",
+      "finishes": [
+        "Roof",
+        "Steel"
+      ]
+    },
+    {
+      "name": "Banding",
+      "bounds_min": [
+        -1.109,
+        0.111,
+        0.017
+      ],
+      "bounds_max": [
+        1.109,
+        2.593,
+        1.106
+      ],
+      "anchors": [],
+      "triangles": 392,
+      "geometry_signature": "0715545cbf92a05dc402dd779374ae9a841b2783e54a18f9d700649647c63ebd",
+      "finishes": [
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "TwinFuses",
+      "bounds_min": [
+        -0.185,
+        0.49,
+        -0.0115
+      ],
+      "bounds_max": [
+        0.185,
+        1.673,
+        0.111
+      ],
+      "anchors": [],
+      "triangles": 328,
+      "geometry_signature": "897eb9aaa8112cd2431ad60f4911fdf9feffe6917387f025ec13a430cd4c2302",
+      "finishes": [
+        "Steel",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "ServiceBox",
+      "bounds_min": [
+        -0.185,
+        0.49,
+        -0.0115
+      ],
+      "bounds_max": [
+        0.185,
+        1.316,
+        0.111
+      ],
+      "anchors": [],
+      "triangles": 188,
+      "geometry_signature": "e3116142505d581960a2c76fd871aaf2eaf7642ac4976106dbff91667be4d4b2",
+      "finishes": [
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "PlinthVent",
+      "bounds_min": [
+        -0.53,
+        0.205,
+        -0.0245
+      ],
+      "bounds_max": [
+        0.53,
+        0.6045,
+        0.1005
+      ],
+      "anchors": [],
+      "triangles": 252,
+      "geometry_signature": "ed2091979d73389d8bf7c428b1aaf3de82e4bfd3f9a2860c88bebef5851ad73d",
+      "finishes": [
+        "Steel",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "PatchedVent",
+      "bounds_min": [
+        -0.601,
+        0.0935,
+        -0.0245
+      ],
+      "bounds_max": [
+        0.53,
+        0.6045,
+        0.1005
+      ],
+      "anchors": [],
+      "triangles": 336,
+      "geometry_signature": "134772dd9e5776790988cfd4ce99ab420a3885ed73e295043f5e76f9852024e1",
+      "finishes": [
+        "RepairMortar",
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "DoorGrate",
+      "bounds_min": [
+        -0.55,
+        -0.021,
+        -0.2335
+      ],
+      "bounds_max": [
+        0.55,
+        0.012,
+        0.2335
+      ],
+      "anchors": [],
+      "triangles": 308,
+      "geometry_signature": "20fb18cd98b90f62d5d995e54218c7fb43096b069b030b2942ee01df3eb2b40c",
+      "finishes": [
+        "DampMortar",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "CastSpout",
+      "bounds_min": [
+        -0.321,
+        -1.59487,
+        -1.015
+      ],
+      "bounds_max": [
+        1.021,
+        -0.182,
+        0.433
+      ],
+      "anchors": [],
+      "triangles": 308,
+      "geometry_signature": "8817b6ddc8caf05675db9dfdf94d3b303ea7c2d2f8164e059188ebf63e4fe12f",
+      "finishes": [
+        "RepairMortar",
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "BracedSpout",
+      "bounds_min": [
+        -0.213,
+        -1.45487,
+        -1.015
+      ],
+      "bounds_max": [
+        0.213,
+        -0.182,
+        0.433
+      ],
+      "anchors": [],
+      "triangles": 388,
+      "geometry_signature": "b94108673342c8f983558621ecfe041ce5e50245abf5317b7ef6ee9aeaa23a32",
+      "finishes": [
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "RockShelf",
+      "bounds_min": [
+        -1.45715,
+        -0.57,
+        -0.57357
+      ],
+      "bounds_max": [
+        1.44323,
+        0.62652,
+        0.51506
+      ],
+      "anchors": [],
+      "triangles": 496,
+      "geometry_signature": "4ddb062745a2f94b7b5e34889665076a6f623f4c927481a87ed66a4de0fc9f21",
+      "finishes": [
+        "Foliage",
+        "Rock"
+      ]
+    },
+    {
+      "name": "TreeRoots",
+      "bounds_min": [
+        -0.45612,
+        -0.19479,
+        -0.45612
+      ],
+      "bounds_max": [
+        0.48678,
+        0.3327,
+        0.4825
+      ],
+      "anchors": [],
+      "triangles": 248,
+      "geometry_signature": "d87a82540c53143e2c266f7bef391b5c4191c6c1f48a4956d6ef70d52cfa0017",
+      "finishes": [
+        "Bark",
+        "Foliage"
+      ]
+    },
+    {
+      "name": "GarageRepairs",
+      "bounds_min": [
+        -6.62129,
+        0.2715,
+        -0.114
+      ],
+      "bounds_max": [
+        1.221,
+        1.946,
+        -0.0135
+      ],
+      "anchors": [],
+      "triangles": 400,
+      "geometry_signature": "8125f21053f54eece727ab5bfd6f0f180753bcb3a4c5d6f4cc21110ad9812f47",
+      "finishes": [
+        "Steel",
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "CellarVents",
+      "bounds_min": [
+        -7.454,
+        1.928,
+        0.032
+      ],
+      "bounds_max": [
+        7.284,
+        2.082,
+        0.55666
+      ],
+      "anchors": [],
+      "triangles": 252,
+      "geometry_signature": "b74648426337816ea797e867305e0b1344c822b59ac6a323c03d5334e5cbade5",
+      "finishes": [
+        "Steel",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "MotelTextiles",
+      "bounds_min": [
+        -12.583,
+        0.0625,
+        0.0185
+      ],
+      "bounds_max": [
+        14.26233,
+        8.266,
+        0.074
+      ],
+      "anchors": [],
+      "triangles": 2100,
+      "geometry_signature": "551c6cd4d7f5ebb4aa2cbb2d63a5de61d873ba429a3faa76504bfd4b1d26e812",
+      "finishes": [
+        "Fabric",
+        "Steel",
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "LoftTools",
+      "bounds_min": [
+        1.47734,
+        0.31579,
+        -1.65
+      ],
+      "bounds_max": [
+        1.913,
+        2.992,
+        1.1425
+      ],
+      "anchors": [],
+      "triangles": 664,
+      "geometry_signature": "4b8928734fb40bd0343ac60c2eedc64b513aca61c8ea88a95b4704530326c8b9",
+      "finishes": [
+        "SteelLight",
+        "SteelRust",
+        "Timber"
+      ]
+    },
+    {
+      "name": "FeedingBoards",
+      "bounds_min": [
+        -0.2935,
+        1.993,
+        -2.013
+      ],
+      "bounds_max": [
+        0.9795,
+        2.02154,
+        -1.31247
+      ],
+      "anchors": [],
+      "triangles": 480,
+      "geometry_signature": "9f437c2670ca0919f91af586c7fee0bd7e09a406c993f0dea2b86f99714d93b3",
+      "finishes": [
+        "Tare",
+        "Timber"
+      ]
+    },
+    {
+      "name": "LeftLuggage",
+      "bounds_min": [
+        -10.0785,
+        0.0,
+        0.019
+      ],
+      "bounds_max": [
+        13.2265,
+        6.76245,
+        0.209
+      ],
+      "anchors": [],
+      "triangles": 960,
+      "geometry_signature": "6ba5cbf8d6b8ef4eb0c2f4bf72f074a3ed6a9e1596e9673d0d26fddeef626c52",
+      "finishes": [
+        "Rubber",
+        "SteelDark",
+        "Timber"
+      ]
+    },
+    {
+      "name": "RavinePipe",
+      "bounds_min": [
+        5.98,
+        0.12093,
+        4.63294
+      ],
+      "bounds_max": [
+        6.23,
+        9.00125,
+        5.09157
+      ],
+      "anchors": [],
+      "triangles": 372,
+      "geometry_signature": "76f680eb2e1112c0bbd5bc6c309cef43ae78375e3496952b065c30154ad47bd9",
+      "finishes": [
+        "SteelDark",
+        "SteelRust"
+      ]
+    },
+    {
+      "name": "PawnshopVents",
+      "bounds_min": [
+        -3.22,
+        3.789,
+        -3.237
+      ],
+      "bounds_max": [
+        -2.01,
+        5.534,
+        -2.475
+      ],
+      "anchors": [],
+      "triangles": 584,
+      "geometry_signature": "81c50519409a7f2c89bd7ecede4de89c13df1ec9b62f1c047c67745d20ef8aac",
+      "finishes": [
+        "Roof",
+        "Steel",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "ParkingWear",
+      "bounds_min": [
+        -6.9065,
+        -0.0235,
+        -10.79205
+      ],
+      "bounds_max": [
+        6.9065,
+        0.0105,
+        -0.28057
+      ],
+      "anchors": [],
+      "triangles": 824,
+      "geometry_signature": "e43203e8c447e5a48728cfeed4279795ff822361c32dd5c04f9088a0efe800b8",
+      "finishes": [
+        "Asphalt",
+        "Steel",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "ApronMend",
+      "bounds_min": [
+        -0.935,
+        -0.0405,
+        -0.2
+      ],
+      "bounds_max": [
+        0.935,
+        0.008,
+        0.2
+      ],
+      "anchors": [],
+      "triangles": 168,
+      "geometry_signature": "66ee1b5a2582ae8128e77d3edc72dd93d5771605bbd99741dca3e1e293381eab",
+      "finishes": [
+        "DampMortar",
+        "RepairMortar"
+      ]
+    },
+    {
+      "name": "BenchNosing",
+      "bounds_min": [
+        -3.97,
+        0.103,
+        -1.8745
+      ],
+      "bounds_max": [
+        3.97,
+        0.971,
+        0.0045
+      ],
+      "anchors": [],
+      "triangles": 816,
+      "geometry_signature": "f6bcd08cf61c33cd839185d3e715aa28d39b6a6e719151595994e805ef4491ea",
+      "finishes": [
+        "Steel",
+        "SteelDark"
+      ]
+    },
+    {
+      "name": "CourtChalk",
+      "bounds_min": [
+        -0.234,
+        -0.0065,
+        -0.02515
+      ],
+      "bounds_max": [
+        0.2375,
+        0.0045,
+        0.02515
+      ],
+      "anchors": [],
+      "triangles": 84,
+      "geometry_signature": "e4bf24bb2fd0916b587b486e264ea4615afa06b1dd48b0abb9b29a1ae59153f2",
+      "finishes": [
+        "RoadMarking"
+      ]
+    },
+    {
+      "name": "CourtScuffs",
+      "bounds_min": [
+        -0.82355,
+        -0.58965,
+        -0.009
+      ],
+      "bounds_max": [
+        0.8989,
+        0.49928,
+        0.005
+      ],
+      "anchors": [],
+      "triangles": 700,
+      "geometry_signature": "31c1bedb654cf257509094a340be5d93d7d713d2e3b7385ba01f6910b37f67b0",
+      "finishes": [
+        "DampMortar"
+      ]
+    },
+    {
+      "name": "CourtTwine",
+      "bounds_min": [
+        -0.08195,
+        -0.37722,
+        -0.23594
+      ],
+      "bounds_max": [
+        0.05957,
+        0.00403,
+        -0.1393
+      ],
+      "anchors": [],
+      "triangles": 120,
+      "geometry_signature": "783ed83caa793dda44611d0423347fe1d6814cb68f978f319fa85b8d4e47ecbc",
+      "finishes": [
+        "Tare"
+      ]
+    },
+    {
+      "name": "WornWalk",
+      "bounds_min": [
+        -0.82472,
+        -0.0045,
+        -0.31967
+      ],
+      "bounds_max": [
+        0.94493,
+        0.00689,
+        0.3047
+      ],
+      "anchors": [],
+      "triangles": 176,
+      "geometry_signature": "16e5268c7c8a01b23aaf0849592d37e6a89530801e687aa1bacc8e744499c310",
+      "finishes": [
+        "DampMortar"
+      ]
+    },
+    {
+      "name": "AsphaltFill",
+      "bounds_min": [
+        -0.82472,
+        -0.0045,
+        -0.31967
+      ],
+      "bounds_max": [
+        0.94493,
+        0.00689,
+        0.3047
+      ],
+      "anchors": [],
+      "triangles": 176,
+      "geometry_signature": "2621905193ac598ebfccb062c57e784d723e6fea196d3704356f6c1316b71e88",
+      "finishes": [
+        "Asphalt"
+      ]
+    }
+  ],
+  "semantic_uv_tiles_metres": {
+    "Asphalt": 12.0,
+    "Bark": 1.2,
+    "DampMortar": 2.0,
+    "Fabric": 1.0,
+    "Foliage": 1.6,
+    "RepairMortar": 2.0,
+    "RoadMarking": 2.0,
+    "Rock": 6.0,
+    "Roof": 2.0,
+    "Rubber": 0.5,
+    "Steel": 1.5,
+    "SteelDark": 1.5,
+    "SteelLight": 1.5,
+    "SteelRust": 1.5,
+    "Tare": 0.75,
+    "Timber": 1.0
+  }
+}

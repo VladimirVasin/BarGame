@@ -165,7 +165,7 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         private IEnumerator CaptureSurfaceWeather(string name, Vector3 target, float intensity,
-            System.Action<Camera> check = null)
+            System.Action<Camera> check = null, bool measure = false)
         {
             bool weatherEnabled = city.Weather.enabled;
             float rain = city.Rain.Intensity, water = CityWaterResources.RainIntensity;
@@ -177,6 +177,14 @@ namespace BarPromenade.Tests.PlayMode
                 CityWaterResources.SetRainIntensity(intensity);
                 CityWetSurfaceRegistry.SetImmediate(intensity);
                 for (int frame = 0; frame < 16; frame++) yield return null;
+                if (measure)
+                {
+                    // Wall-clock samples exclude the warm-up and synchronous screenshot.
+                    double start = Time.realtimeSinceStartupAsDouble;
+                    for (int frame = 0; frame < 24; frame++) yield return null;
+                    double mean = (Time.realtimeSinceStartupAsDouble - start) * 1000 / 24;
+                    Debug.Log($"Ridge rendered frames {name} mean={mean:F2}ms {city.Camera.pixelWidth}x{city.Camera.pixelHeight}");
+                }
                 yield return CapturePlayerView(name, target, check);
             }
             finally

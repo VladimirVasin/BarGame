@@ -74,7 +74,8 @@ namespace BarPromenade
             return rain;
         }
 
-        private bool CarriesWater => receivesEntryPrints && HeroRain.State.w > .052f &&
+        private bool CarriesWater => HeroRain.State.w > .052f &&
+            (receivesEntryPrints || streetRain && RidgeCoveredWalk.Contains(transform.position)) &&
             gameObject.scene == SceneManager.GetActiveScene();
 
         internal void LeavePrint(Vector3 sole, bool left)

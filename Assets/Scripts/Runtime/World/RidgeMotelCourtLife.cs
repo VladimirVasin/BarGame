@@ -9,12 +9,13 @@ namespace BarPromenade
         private static readonly int[] ArrivalMinutes = { 17 * 60 + 35, 17 * 60 + 46, 19 * 60 + 4, 19 * 60 + 23 };
         private static readonly int[] LeavingMinutes = { 22 * 60 + 47, 22 * 60 + 28, 22 * 60 + 8, 21 * 60 + 42 };
         private const float ApproachSeconds = 15f, ClearChairSeconds = 2f;
+        private const float ClearSlot = 6.5f;
         private const float SeatTop = .463f, TableTop = .773f;
         private readonly Guest[] guests = new Guest[4];
         private readonly Vector3[] table = new Vector3[2];
         private readonly AudioSource[] glass = new AudioSource[2];
         private readonly AudioLowPassFilter[] glassTone = new AudioLowPassFilter[2];
-        private Transform observer, bag, opener;
+        private Transform observer, bag, opener, towel;
         private Vector3 bagRest, openerRest;
         private Quaternion bagRotation, openerRotation;
         private double previous = double.NaN, nextFarCheck;
@@ -23,7 +24,7 @@ namespace BarPromenade
 
         internal sealed class Guest
         {
-            internal Transform Chair, Seat;
+            internal Transform Chair, Seat, Spine;
             internal Vector3 HomeChair, BaseOut, Out, Feet, Dock, Top;
             internal Quaternion ChairRotation;
             internal CityPedestrianPresentation Body;
@@ -114,6 +115,12 @@ namespace BarPromenade
             previous = now; lastDay = day; visible = near;
             nextFarCheck = Time.unscaledTimeAsDouble + .4d;
             if (seek) EndExchange();
+            if (towel && towel.gameObject.activeSelf)
+            {
+                float clean = RealSeconds(clock - LeavingMinutes[0]) - ClearChairSeconds;
+                if (!near || clean < 0 || clean >= PartySize(day) * ClearSlot || clean % ClearSlot < 5f)
+                    towel.gameObject.SetActive(false);
+            }
             float delta = seek ? 0f : (float)elapsed;
             int size = PartySize(day);
             for (int i = 0; i < guests.Length; i++)
@@ -177,6 +184,7 @@ namespace BarPromenade
                 throw new InvalidOperationException("Motel visitor lacks a seated clip.");
             g.Ride = archetype.SeatedRide;
             g.Face = new KioskVisitorFace(g.Character);
+            g.Spine = CityPedestrianHandProps.FindSocket(g.Character.ModelRoot, "spine");
             g.Hands = new RidgeKioskVisitorHands(g.Body, g.Body.transform);
         }
 
@@ -197,7 +205,7 @@ namespace BarPromenade
             g.Body.gameObject.SetActive(true);
             float arrival = RealSeconds(minute - ArrivalMinutes[i]);
             float leaving = RealSeconds(minute - LeavingMinutes[i]);
-            float collectedAt = ClearChairSeconds + 5f * PartySize(day) + 4f;
+            float collectedAt = ClearChairSeconds + ClearSlot * PartySize(day) + 4f;
             bool seated = arrival >= ApproachSeconds && leaving < 0;
             if (seated)
             {
@@ -286,19 +294,19 @@ namespace BarPromenade
         {
             float time = leaving - ClearChairSeconds;
             int size = PartySize(lastDay);
-            int index = Mathf.Min(size - 1, (int)(time / 5f));
+            int index = Mathf.Min(size - 1, (int)(time / ClearSlot));
             Guest previousGuest = guests[Mathf.Min(Mathf.Max(index - 1, 0), size - 1)];
             Guest target = guests[Mathf.Min(index, size - 1)];
             Vector3 from = index == 0 ? guests[0].Feet : CollectionDock(previousGuest);
             Vector3 to = CollectionDock(target);
             Vector3 aisle = new(from.x, from.y, transform.position.z + 14.78f);
             Vector3 aisleEnd = new(to.x, to.y, aisle.z);
-            float t = Mathf.Clamp01((time - index * 5f) / 3.8f);
+            float t = Mathf.Clamp01((time - index * ClearSlot) / 3.8f);
             if (t >= 1f) { position = to; facing = Vector3.ProjectOnPlane(target.Dock - to, Vector3.up).normalized; }
             else if (index == 0) { position = Vector3.Lerp(from,to,t); facing = -target.Out; }
             else Route(from, aisle, aisleEnd, to, t, out position, out facing);
-            if (time < size * 5f) return;
-            float back = Mathf.InverseLerp(size * 5f, size * 5f + 4f, time);
+            if (time < size * ClearSlot) return;
+            float back = Mathf.InverseLerp(size * ClearSlot, size * ClearSlot + 4f, time);
             var home = guests[0];
             Route(to, aisleEnd, new Vector3(home.Feet.x, home.Feet.y, aisle.z), home.Feet, back, out position, out facing);
             if (facing.sqrMagnitude < .1f) facing = -home.Out;
@@ -314,12 +322,26 @@ namespace BarPromenade
         private void ReachForEmpties(Guest collector, float leaving)
         {
             float t = leaving - ClearChairSeconds;
-            int slot = Mathf.FloorToInt(t / 5f);
-            if (slot >= PartySize(lastDay) || t % 5f < 3.8f) return;
+            int slot = Mathf.FloorToInt(t / ClearSlot);
+            if (slot >= PartySize(lastDay) || t % ClearSlot < 3.8f) return;
             Guest target = guests[slot];
             if (target.Beer == null) return;
-            float reach = Mathf.InverseLerp(3.8f, 4.32f, t % 5f);
-            float lift = Mathf.InverseLerp(4.32f, 4.94f, t % 5f);
+            float wipe = t % ClearSlot - 5f;
+            if (wipe >= 0f)
+            {
+                if (!towel) towel = CityStreetProps.Create(transform, "Rag");
+                towel.gameObject.SetActive(true);
+                float contact = Mathf.SmoothStep(0, 1, Mathf.Min(wipe, 1.5f - wipe) / .26f);
+                Vector3 across = Vector3.Cross(Vector3.up, target.Out);
+                Vector3 patch = target.Top + target.Out * .29f + across * (.12f * Mathf.Sin(9f * wipe));
+                collector.Spine.rotation = Quaternion.AngleAxis(29 * contact, collector.Body.transform.right)
+                    * collector.Spine.rotation;
+                var palm = collector.Hands.ReachFor(patch + Vector3.up * .042f, contact);
+                towel.SetPositionAndRotation(palm, Quaternion.LookRotation(-target.Out));
+                return;
+            }
+            float reach = Mathf.InverseLerp(3.8f, 4.32f, t % ClearSlot);
+            float lift = Mathf.InverseLerp(4.32f, 4.94f, t % ClearSlot);
             collector.Hands.ReceiveGift(target.Beer, target.Dock, reach, lift, lift > 0f);
         }
 
@@ -328,7 +350,7 @@ namespace BarPromenade
             float arrival = RealSeconds(minute - ArrivalMinutes[0]);
             float leaving = RealSeconds(minute - LeavingMinutes[0]);
             float opening = RealSeconds(minute - ArrivalMinutes[1]) - ApproachSeconds;
-            float collectedAt = ClearChairSeconds + size * 5f + 4f;
+            float collectedAt = ClearChairSeconds + size * ClearSlot + 4f;
             bool party = near && arrival >= 0 && leaving < collectedAt + ApproachSeconds;
             bag.gameObject.SetActive(party);
             if (party)
@@ -342,7 +364,7 @@ namespace BarPromenade
             {
                 Guest g = guests[i];
                 bool brought = party && i < size && (i == 1 || minute >= ArrivalMinutes[i]);
-                bool collected = leaving - ClearChairSeconds >= (i + 1) * 5f;
+                bool collected = leaving - ClearChairSeconds >= i * ClearSlot + 5f;
                 if (!brought || collected)
                 {
                     if (g.Beer != null) g.Beer.Root.gameObject.SetActive(false);
@@ -360,7 +382,7 @@ namespace BarPromenade
                     continue;
                 }
                 if (g.Pose || (i != 1 && minute < LeavingMinutes[i] && g.Body && g.Body.gameObject.activeSelf)) continue;
-                float lift = leaving - ClearChairSeconds - i * 5f - 4.32f;
+                float lift = leaving - ClearChairSeconds - i * ClearSlot - 4.32f;
                 if (lift > 0f && lift < .68f && guests[0].Body)
                 {
                     Vector3 mouthOfBag = bag.position + Vector3.up * .30f;

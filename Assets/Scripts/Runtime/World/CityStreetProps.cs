@@ -16,7 +16,7 @@ namespace BarPromenade
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() { Parts.Clear(); pack = null; block = null; }
 
-        internal static Transform Create(Transform parent, string name)
+        internal static Transform Create(Transform parent, string name, bool emptySack = false)
         {
             if (!pack)
             {
@@ -34,6 +34,7 @@ namespace BarPromenade
             root.SetParent(parent, false);
             foreach (MeshRenderer part in Parts[name])
             {
+                if (emptySack && part.name == "Sack__Paint") continue;
                 var renderer = UnityEngine.Object.Instantiate(part, root, false);
                 renderer.transform.localRotation = part.transform.rotation;
                 renderer.transform.localScale = part.transform.lossyScale;
@@ -47,6 +48,7 @@ namespace BarPromenade
                     "Paint" => new(65, 104, 107, 255), "Rubber" => new(42, 41, 39, 255),
                     "Brick" => new(135, 65, 55, 255), "Paper" => new(167, 134, 94, 255),
                     "Mud" => new(59, 53, 45, 255), "Dry" => new(128, 100, 72, 255),
+                    "Leather" => new(101, 60, 46, 255),
                     _ => throw new InvalidOperationException("Missing street prop finish " + finish)
                 };
                 bool steel = finish is "Steel" or "Brass" or "Paint";

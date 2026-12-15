@@ -18,7 +18,8 @@ namespace BarPromenade
         ParkPlayground = 6,
         HillsideDownpipe = 7,
         HillsideBalconyAirer = 8,
-        Count = 9
+        HillsideWindow = 9,
+        Count = 10
     }
 
     /// <summary>
@@ -241,6 +242,7 @@ namespace BarPromenade
                 case CitySoundPhysicalOwnerKind.OldTownWaterworksCourt:
                     return CityDistrictKind.OldTown;
                 case CitySoundPhysicalOwnerKind.ResidentialDryingYard:
+                case CitySoundPhysicalOwnerKind.HillsideWindow:
                 case CitySoundPhysicalOwnerKind.HillsideDownpipe:
                 case CitySoundPhysicalOwnerKind.HillsideBalconyAirer:
                     return CityDistrictKind.Residential;
@@ -268,8 +270,10 @@ namespace BarPromenade
                            cue == CitySourceSoundId.WaterworksDrip;
                 case CitySoundPhysicalOwnerKind.HillsideDownpipe:
                     return cue == CitySourceSoundId.WaterworksDrip;
+                case CitySoundPhysicalOwnerKind.HillsideWindow:
+                    return cue == CitySourceSoundId.WindowTelevision;
                 case CitySoundPhysicalOwnerKind.HillsideBalconyAirer:
-                    return cue == CitySourceSoundId.DryingYardClothLoop;
+                    return cue is CitySourceSoundId.DryingYardClothLoop or CitySourceSoundId.DryingYardRopeCreak;
                 case CitySoundPhysicalOwnerKind.ResidentialDryingYard:
                     return cue == CitySourceSoundId.DryingYardClothLoop ||
                            cue == CitySourceSoundId.DryingYardRopeCreak ||
@@ -316,6 +320,7 @@ namespace BarPromenade
                 case CitySourceSoundId.WaterworksPipeLoop:
                 case CitySourceSoundId.WaterworksDrip:
                     return CityDistrictKind.OldTown;
+                case CitySourceSoundId.WindowTelevision:
                 case CitySourceSoundId.DryingYardClothLoop:
                 case CitySourceSoundId.DryingYardRopeCreak:
                 case CitySourceSoundId.DryingYardCarpetStrike:

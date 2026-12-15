@@ -39,6 +39,47 @@ def rod(role, start, end, radius, sides=10):
 
 
 def models():
+    # The mechanic passes the key by its open end. Origin at the palm.
+    box('Spanner__Steel', (0, 0, .022), (.025, .012, .207), bevel=.004)
+    for s in (-1, 1):
+        box('Spanner__Steel', (s*.021, 0, .126), (.014, .014, .042), (0, s*9, 0))
+        box('Spanner__Steel', (s*.012, 0, .106), (.028, .014, .024))
+    rod('Spanner__Steel', (0, -.007, -.073), (0, .007, -.073), .022)
+    rod('Spanner__Rubber', (0, -.008, -.073), (0, .008, -.073), .011, 6)
+
+    # The handcart bed leaves a central slat-width gap on each side. Keep
+    # the finger holes open, and use the same pivot on the ground and in arms.
+    for i in range(4):
+        box('Produce__Wood', ((i-1.5)*.112, .011, 0), (.106, .022, .313))
+    for s in (-1, 1):
+        for e in (-1, 1):
+            box('Produce__Wood', (s*.20, .116, e*.139), (.035, .21, .036))
+        for y in (.057, .139, .204):
+            box('Produce__Dry', (0, y, s*.163), (.46, .052, .016))
+        box('Produce__Dry', (s*.225, .058, 0), (.017, .080, .316))
+        box('Produce__Wood', (s*.225, .202, 0), (.017, .048, .316))
+        for z in (-.13, .13):
+            box('Produce__Wood', (s*.226, .14, z), (.018, .094, .052))
+    for i in range(4):
+        for j in range(3):
+            box('Produce__Paper' if (i+j)%3 else 'Produce__Dry',
+                ((i-1.5)*.094, .144+((i*j)%3)*.015, (j-1)*.084),
+                (.086, .095, .073), (-6*i, 8*j, 13*(i-j)), .025)
+
+    # Low shoes stand by their soles. Crossed waxed laces and a recessed
+    # lining distinguish the toes from the heel even in silhouette.
+    for side in (-1, 1):
+        x = side * .062
+        box('RepairPair__Rubber', (x, .011, 0), (.106, .022, .262), bevel=.012)
+        box('RepairPair__Leather', (x, .043, .033), (.103, .051, .188), (6, 0, 0), .017)
+        box('RepairPair__Leather', (x, .059, -.087), (.097, .086, .081), bevel=.019)
+        box('RepairPair__Leather', (x, .078, -.018), (.101, .059, .084), (18, 0, 0), .017)
+        box('RepairPair__Rubber', (x, .101, -.084), (.071, .011, .063), bevel=.01)
+        for i in range(3):
+            z = -.03+i*.019
+            for s in (-1, 1):
+                rod('RepairPair__Canvas', (x-.031*s, .115-.006*i, z),
+                    (x+.031*s, .109-.006*i, z+.015), .0026, 5)
     for sign in (-1, 1):
         # Single sagging cushion, scuffed wood frame, rolled arms.
         x = sign*.32

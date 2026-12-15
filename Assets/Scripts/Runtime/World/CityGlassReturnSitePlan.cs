@@ -25,6 +25,7 @@ namespace BarPromenade
         internal static Rect LandReservation => Rect.MinMaxRect(158.7f, -338.2f, 166f, -328.2f);
 
         public bool IsEnabled { get; }
+        internal CityLayout Layout { get; }
         public Vector3 Origin { get; }
         public Quaternion Rotation => SiteRotation;
         public Vector3 YardOrigin { get; }
@@ -110,6 +111,7 @@ namespace BarPromenade
 
         private CityGlassReturnSitePlan(CityLayout layout)
         {
+            Layout = layout;
             if (!layout.HasSummitHome) return;
             var ground = CityHillsideGroundPlan.ForLayout(layout);
             Origin = Ground(ShellCentre);

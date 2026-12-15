@@ -50,6 +50,25 @@ namespace BarPromenade
 
         private static void AddRidge(CityLayout layout, List<CitySoundSourceDescriptor> sources)
         {
+            foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).Passages)
+            {
+                if (stair.Id == RidgePassagePlan.House)
+                {
+                    Vector3 window = stair.RouteWorld[0] + new Vector3(-2.66f, 4.75f, -1.81f);
+                    sources.Add(new CitySoundSourceDescriptor("ridge.window.tv", CityDistrictKind.Residential,
+                        CitySoundPhysicalOwnerKind.HillsideWindow, CitySourceSoundId.WindowTelevision,
+                        window, new Bounds(window, new Vector3(1.36f, 1.58f, .18f)), 11f,
+                        CitySourceSoundPlayback.OneShot, new CitySoundScheduleInterval(21f, 56f)));
+                }
+                if (stair.Id == RidgePassagePlan.Gallery)
+                {
+                    Vector3 line = stair.Floors[2].Center + new Vector3(0, 2.08f, -2.99f);
+                    sources.Add(new CitySoundSourceDescriptor("ridge.laundry.line", CityDistrictKind.Residential,
+                        CitySoundPhysicalOwnerKind.HillsideBalconyAirer, CitySourceSoundId.DryingYardRopeCreak,
+                        line, new Bounds(line - Vector3.up * .45f, new Vector3(2, 1f, .18f)), 8f,
+                        CitySourceSoundPlayback.OneShot, new CitySoundScheduleInterval(18f, 43f)));
+                }
+            }
             foreach (var house in CityHillsideNeighborhoodPlan.ForLayout(layout).SharedCourtBuildings)
             {
                 if (house.OnSummitStreet && house.HasGlazedBay)

@@ -59,6 +59,7 @@ namespace BarPromenade
                 occupied.Add(house.ApproachBounds);
             }
             foreach (var site in CityHillsideSiteDetails.ForLayout(layout)) occupied.Add(site.Bounds);
+            occupied.AddRange(CityHillsideAccessPlan.ForLayout(layout).PassageWalls);
             foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
                 occupied.AddRange(stair.WalkableBounds);
             foreach (var bridge in quarter.Links) occupied.Add(bridge.Bounds);
