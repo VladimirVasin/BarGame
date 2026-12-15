@@ -5,11 +5,13 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-15
 
+`City_PublicFootwaysAndTurns` found kerb rises cutting wide turns. `LiveCity_FootwaysAcrossTheBank` checked continuity and turns. `LiveCity_FootwaysLocalObstacle` checked bypasses. Boarding exposed a stalled yielder at a zebra. Restored retreat on deadlock.
+
 East bank addresses match City/Home. `build-city-residential-bank-3d-model.py` verified backing clearance for TMP signs. `build-default-npc-woman-3d-model.py` seats the ponytail in the scalp. `LiveCity_ResidentialBankCourtsAndHouseholds` probes grounded soles, screwdriver grip and tip, arms over linen, access and rendered visits.
 
 `build-city-quay-3d-model.py` verified modular fronts. `CityRiverEmbankments` checked routes, lamps, water, landing audio and wet views. Linked bridge sounds to contacts. Dark stair views led to guard lamps aimed at the lower treads. Checked cone reach and lane clearance.
 
-At the Ridge foot the yard and hillside now share surveyed edges. Paths from the west works and café join the transfer stairs. Decks, rails, runoff, bench, lamps, pedestrian routes and map use the same survey. The tunnel and river stay in lower City. `LiveCity_BothTransferStairsCarryPedestriansBetweenBuses` checked walking, map heights, bench availability and live and remote passengers. Its rider starts at a free queue slot because another walker can occupy the through node. Reviewed the approaches by day and at night. Compared yard and bank edges after `CitySectorBaker.Bake`. `CityMapArtReferenceExport.ExportBakedCity` supplied the live courtyard links. Registered the ImageGen paths to that survey and checked unchanged pixels outside the paving and kerb joins.
+Ridge foot yard, slopes, stairs, fittings, routes and map share a survey. West works and café join transfer stairs. Tunnel and river stay in lower City. `LiveCity_BothTransferStairsCarryPedestriansBetweenBuses` checked walking, map heights, bench availability and live and remote passengers. Riders start in free slots. Reviewed day/night approaches and compared yard and bank edges after `CitySectorBaker.Bake`. `CityMapArtReferenceExport.ExportBakedCity` supplied the live courtyard links. Checked ImageGen changes stayed on paving and kerbs.
 
 Ridge through house, east gallery and steps share the street survey, map, ambient routes, weather and Home. Address fittings, bridge drainage and resident visits reuse existing surfaces and grips. Rail rests solve both palms against the cap. Scheduled wind creaks spare loop voices. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py` and `CitySectorBaker.Bake` verified geometry and publication. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` checked arrivals, both walking directions, resident handoffs, palm contact, clock views and rain timing. Camera waits for gallery release. Checked ImageGen changes stayed on stairs and wings.
 

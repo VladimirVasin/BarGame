@@ -49,6 +49,7 @@ namespace BarPromenade
 
         private void SetWalkingLeg(int from, int to, CityPedestrianLinkKind kind)
         {
+            footTrip?.Bypass.Clear();
             previousNodeIndex = from;
             targetNodeIndex = to;
             incomingLinkKind = kind;

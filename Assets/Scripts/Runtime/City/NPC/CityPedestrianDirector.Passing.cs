@@ -82,6 +82,8 @@ namespace BarPromenade
                 if ((along >= -clearance || catchingUp || pass.PassingSide != 0) &&
                     Mathf.Abs(Vector3.Dot(delta, right)) < clearance + FullLane)
                 {
+                    if (!fallen && actor.StalledWhilePassing && heroDistance < (clearance + .15f) * (clearance + .15f) &&
+                        actor.TryBeginPassingRetreat(player, clearance)) return;
                     GiveWayTo(actor, slot, centre, right, player, along, clearance,
                         allowRetreat: !stationary, canUseEdge: !fallen && (stationary || pass.PassingSide != 0), extraRoom: extraRoom,
                         preferredSide: pass.PassingSide, obstacle: heroFeet);

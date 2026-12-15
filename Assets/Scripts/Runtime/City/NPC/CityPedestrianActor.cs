@@ -535,6 +535,10 @@ namespace BarPromenade
                 IsYielding = true;
                 blockedTime = 0f;
             }
+            else if (roaming && !holdResidentDestination && footTrip?.Bypass.Count > 0)
+            {
+                if (!IsYielding) moving = FollowBypass(safeDeltaTime);
+            }
             else if (!holdResidentDestination && (HasPassingRequest || returningToLaneCentre) &&
                      TryAdvancePassingLane(safeDeltaTime, shouldYield, vehicleTraffic, out bool passingMoving))
             {
@@ -551,9 +555,9 @@ namespace BarPromenade
                 blockedTime += safeDeltaTime;
             }
 
-            if (blockedTime >= BlockedEscapeSeconds && roaming)
+            if (blockedTime >= BlockedEscapeSeconds && roaming && !holdResidentDestination)
             {
-                TakeDetour();
+                if (footways == null || !TryRecoverFootway()) TakeDetour();
             }
 
             approachTarget = null;
@@ -1381,6 +1385,17 @@ namespace BarPromenade
 
         private int SelectDestinationLink(int reachedNode, IReadOnlyList<float> distances)
         {
+            if (footTrip?.Next >= 0 && footTrip.Goal == FootwayGoal)
+            {
+                int next = footTrip.Next;
+                var link = plan.Links[next];
+                if (link.FirstNodeIndex == reachedNode || link.SecondNodeIndex == reachedNode)
+                {
+                    footTrip.Enter(-1, next, 0);
+                    return next;
+                }
+                footTrip.Clear();
+            }
             int selected = -1;
             float bestDistance = float.PositiveInfinity;
             IReadOnlyList<int> links = plan.GetLinkIndices(reachedNode);
@@ -1446,12 +1461,8 @@ namespace BarPromenade
             }
         }
 
-        /// <summary>
-        /// Turns back along the current link. On a pavement this narrow there
-        /// is no way past a blocked lane, so the only honest resolution is to
-        /// go the other way; the node behind then offers its other branches,
-        /// because <see cref="ReachTargetNode"/> refuses to backtrack.
-        /// </summary>
+        // Backtrack only after trying a local bypass. A scheduled actor can
+        // already have an alternative path queued from the previous junction.
         private void TakeDetour()
         {
             float blockedSeconds = blockedTime;
@@ -1636,6 +1647,7 @@ namespace BarPromenade
 
         private void ResetSpawnState()
         {
+            footTrip?.Reset(null);
             SetPassingLane(0f, false);
             returningToLaneCentre = steppingOffKerb = false;
             ResetPassingRetreat();

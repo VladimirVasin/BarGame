@@ -743,8 +743,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Moving actor/head: `6→4 m`, `.25–.5 m` gap, shared `10 px`/charcoal. Depth/actor-ID
   mask rejects colliderless occlusion; no edge clamp. Speech/pause/modal/transition
   suppress; overlap priority is active interaction→nearest;
-- Radius-safe graph covers sidewalks, crossings and courts with .35 m knots.
-  Midblock zebras join isolated walks.
+- Footways join corners, parks and courts. East junction crossings supplement zebras.
   Seed assigns all `192` residents (`48` women) to fixed industrial jobs.
   Each shift starts at 07, 08 or 09 and lasts eight hours. Departure includes
   the walk or bus estimate, full headway and transfer time. Residents
@@ -754,7 +753,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Body caps `5/28/22/36/10` at 00/06/10/17/22h, cache 48. Ambient
   `2/8/10/12/4`, cache 18, combined 48, warm≤3. Half-hour ramps,
   arrivals per 12m≤4 combined/2 ambient, hidden handoffs, 60/40 target.
-  Ambient walks use stairs, skip crossings/platforms and pass at kerbs. Loads include cycles, carts and folding umbrellas. Wakes disturb leaves and spray.
+  Walkers pass platforms. Adults wait for traffic. Children stay off roads. Carts/cycles skip steps. Umbrellas fold. Wakes stir leaves and spray.
   Two child slots, six looks. Swings/bars/beam/slides clear grass. Ridge children alternate at the hoop, jumping on a make (20%).
   Adults lean at quays, courts or Ridge rails. House spurs use full pavement.
   Two janitors leave piles on paving/soil. Spawn 14–34 m every 18–32 s. Hide after 55–95 s at ≥14 m or beyond 52 m.
@@ -763,7 +762,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Lower east homes share address finishes and numbered entrances with Home. North, terraces, market and foot differ by hood and paving. One local voice follows the nearest window or drain.
   Walk .82 m/s. Distant pose LOD keeps time/input/collision. Six ID styles forecast passes. Sight, pace, elbow and planted steps follow local clearance.
   A visible pair waves in turn every 30–60 s if available. A gust draws a hand to cap or collar. Walkers pass on stair shoulders or landings.
-  At corners guests skirt parked yielders. Bounded curved-lane probes bypass props and retain goals. Bus/rest keeps identity.
+  Shared routes remember turns. Blocked walkers try local ground, then replan. Bus/rest keeps identity.
   `CityPedestrianVehicleTraffic` shares buses, Ferryman, truck and ambient sedans.
   Exits are reserved. After 7 s, a bus/sedan creeps. Heroes and NPCs fall at the bumper or step away from its corner. Drivers wait for clearance. NPCs rejoin after traffic.
   `CityAmbientTraffic`: four circulating City/Ridge sedans and one pooled pass-by.

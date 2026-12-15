@@ -4,14 +4,16 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>Short background walks reuse the street graph and its authored pavement heights.</summary>
+    /// <summary>Background journeys reuse the street graph and its authored pavement heights.</summary>
     internal sealed class CityAmbientWalkPlan
     {
         private const float CellSize = 16f;
         private const float EntrySpacing = 3.5f;
         private const float PlatformClearance = 2.5f;
         private readonly CityPedestrianPlan streets;
+        internal CityPedestrianPlan Graph => streets;
         private readonly float[] lengths;
+        private readonly bool[] steps;
         private readonly bool[] busy;
         private readonly bool[] childLinks;
         private readonly bool[] playgroundLinks;
@@ -38,6 +40,7 @@ namespace BarPromenade
         {
             this.streets = streets;
             lengths = new float[streets.Links.Count];
+            steps = new bool[lengths.Length];
             busy = new bool[lengths.Length];
             childLinks = new bool[lengths.Length];
             playgroundLinks = new bool[lengths.Length];
@@ -61,22 +64,23 @@ namespace BarPromenade
                      slideRoutePrefix != null && link.Id.StartsWith(slideRoutePrefix, StringComparison.Ordinal) ||
                      bridgeRoutePrefix != null && link.Id.StartsWith(bridgeRoutePrefix, StringComparison.Ordinal) ||
                      seesawRoutePrefix != null && link.Id.StartsWith(seesawRoutePrefix, StringComparison.Ordinal));
-                if (!stair && !playground && link.Kind != CityPedestrianLinkKind.Sidewalk && link.Kind != CityPedestrianLinkKind.Turn)
-                    continue;
+                if (!IsPublic(link)) continue;
 
                 Vector3 first = streets.Nodes[link.FirstNodeIndex].Position;
                 Vector3 last = streets.Nodes[link.SecondNodeIndex].Position;
                 float length = link.Path?.Length ?? Vector2.Distance(Xz(first), Xz(last));
-                if (length < .015f || !stair && (Mathf.Abs(first.y - last.y) / length > .22f ||
-                    !playground && NearPlatform(link, first, last, platforms)))
-                    continue;
+                if (length < .0001f) continue;
+                // A curb is a step, not a ramp. Very short surveyed slices must
+                // remain in the topology even if they take less than one stride.
+                float rise = Mathf.Abs(first.y - last.y);
+                steps[index] = stair || rise > .20f && rise > .22f * length;
 
                 lengths[index] = length;
                 playgroundLinks[index] = playground;
-                childLinks[index] = !TouchesChildExclusion(link.Path, first, last, childExclusions);
+                childLinks[index] = link.Kind != CityPedestrianLinkKind.Crosswalk && !TouchesChildExclusion(link.Path, first, last, childExclusions);
                 // Arrivals use open pavements. Stair flights and their landings
                 // are connected travel, including the final join to the sidewalk.
-                if (stair) continue;
+                if (steps[index] || link.Kind == CityPedestrianLinkKind.Crosswalk) continue;
                 Vector3 middle = Sample(index, length * .5f, out _);
                 busy[index] = link.Id.StartsWith("coast", StringComparison.Ordinal) ||
                     link.Id.StartsWith("river-promenade:", StringComparison.Ordinal) ||
@@ -91,6 +95,9 @@ namespace BarPromenade
                 {
                     float distance = length * (i + .5f) / count;
                     Vector3 position = Sample(index, distance, out _);
+                    // Reserve only the arrival zone. A bus platform never cuts
+                    // the through lane in half.
+                    if (NearPlatform(position, platforms)) continue;
                     Vector2Int cell = CellAt(position);
                     if (!cells.TryGetValue(cell, out List<Entry> entries))
                         cells.Add(cell, entries = new List<Entry>());
@@ -101,7 +108,29 @@ namespace BarPromenade
 
         public float Length(int link) => lengths[link];
         public string LinkId(int link) => streets.Links[link].Id;
-        public bool IsStair(int link) => streets.Links[link].Kind == CityPedestrianLinkKind.Stair;
+        internal static bool IsPublic(CityPedestrianLink link) => !link.IsPrivateEntrance &&
+            !link.Id.StartsWith("ridge-kiosk-court:", StringComparison.Ordinal);
+
+        public bool IsStair(int link) => steps[link];
+        internal bool Crossing(int link) => streets.Links[link].Kind == CityPedestrianLinkKind.Crosswalk;
+        internal bool Allows(int link, bool child, CityWalkerLoad cargo) =>
+            lengths[link] > 0f && (!child || childLinks[link]) &&
+            (!steps[link] || cargo is not (CityWalkerLoad.Cart or CityWalkerLoad.Cycle));
+
+        internal int CrossingExit(int linkIndex, int node)
+        {
+            for (int depth = 0; depth < 4; depth++)
+            {
+                node = streets.Links[linkIndex].Other(node);
+                if (streets.Nodes[node].IsCrosswalkEntry) break;
+                int next = -1;
+                foreach (int link in streets.GetLinkIndices(node))
+                    if (link != linkIndex && Crossing(link)) { next = link; break; }
+                if (next < 0) break;
+                linkIndex = next;
+            }
+            return node;
+        }
         public bool AllowsChild(int link) => childLinks[link];
         internal bool IsPlaygroundLink(int link) => playgroundLinks[link];
         public bool IsBusy(int link) => busy[link];
@@ -153,21 +182,11 @@ namespace BarPromenade
                 ? link.PathHeightSampler(sample.Position) : Mathf.Lerp(first.y, last.y, fraction), sample.Position.y);
         }
 
-        private static bool NearPlatform(CityPedestrianLink link, Vector3 first, Vector3 last,
-            List<Vector3> platforms)
+        private static bool NearPlatform(Vector3 position, List<Vector3> platforms)
         {
-            Vector2 start = Xz(first);
-            Vector2 delta = Xz(last) - start;
             foreach (Vector3 platform in platforms)
-            {
-                if (platform.y < Mathf.Min(first.y, last.y) - 1.6f ||
-                    platform.y > Mathf.Max(first.y, last.y) + 1.6f)
-                    continue;
-                Vector2 point = Xz(platform);
-                float distanceSquared = link.Path != null ? link.Path.Project(point).DistanceSquared :
-                    (point - (start + delta * Mathf.Clamp01(Vector2.Dot(point - start, delta) / delta.sqrMagnitude))).sqrMagnitude;
-                if (distanceSquared < PlatformClearance * PlatformClearance) return true;
-            }
+                if (Mathf.Abs(platform.y - position.y) < 1.6f &&
+                    (Xz(position) - Xz(platform)).sqrMagnitude < PlatformClearance * PlatformClearance) return true;
             return false;
         }
 

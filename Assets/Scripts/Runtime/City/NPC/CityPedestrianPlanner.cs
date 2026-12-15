@@ -108,6 +108,7 @@ namespace BarPromenade
                     edge,
                     graph,
                     endpointsByNode,
+                    busIntersections,
                     crosswalksByEdge,
                     crosswalkLaneNodes);
             }
@@ -128,6 +129,8 @@ namespace BarPromenade
                     graph);
             }
 
+            if (layout.SpatialPlan.IsCompactCoastal)
+                graph.ConnectParkPaths(layout, streetSurfacePlan, sortedEdges, connections);
             BuildRiverPaths(
                 layout,
                 endpointsByNode,
@@ -145,13 +148,56 @@ namespace BarPromenade
             BuildHillsidePaths(layout, streetSurfacePlan, graph);
             if (supportsCrosswalkNavigation) BuildPlatformCrossings(layout, streetSurfacePlan, graph);
             if (layout.HasIndustrialShifts)
+            {
+                if (supportsCrosswalkNavigation) BuildResidentialCrossings(layout, streetSurfacePlan, graph);
                 BuildWorkplacePaths(layout, streetSurfacePlan, graph);
+            }
             BuildDistrictKioskPaths(layout, graph);
             return graph.CreatePlan(
                 layout.Seed,
                 populationSeed,
                 stableSeed,
                 terrace.IsEnabled ? layout : null);
+        }
+
+        // Four otherwise closed blocks on the eastern bank. These are explicit
+        // unmarked junction crossings, with the same kerb/traffic protocol as zebras.
+        // Local obstacle avoidance never grants permission to cross a road.
+        private static void BuildResidentialCrossings(CityLayout layout, CityStreetSurfacePlan streets, GraphBuilder graph)
+        {
+            Across(7, 10, Vector2Int.right);
+            Across(10, 10, Vector2Int.up);
+            Across(11, 9, Vector2Int.up);
+            Across(13, 10, Vector2Int.up);
+
+            void Across(int x, int z, Vector2Int direction)
+            {
+                var node = new Vector2Int(x, z);
+                var edge = new RoadEdge(node, node + direction);
+                string id = "junction-crossing:" + EdgeId(edge);
+                Vector2 center = XZ(layout.GetNodeWorldPosition(node)) + (Vector2)direction *
+                    (layout.RoadWidth * .5f + CityStreetSurfacePlanner.CrosswalkDepth * .5f);
+                Vector2 normal = new Vector2(-direction.y, direction.x);
+                float lane = GetSidewalkCenterOffset(layout);
+                float road = streets.CarriagewayWidth * .5f - AgentRadius;
+                Vector3 OnSurface(Vector2 p, FootstepGroundKind kind)
+                {
+                    if (!streets.SupportPlan.TrySampleTop(p, out float y, out var actual) || actual != kind)
+                        throw new InvalidOperationException($"Missing {kind} at {id} {p}");
+                    return new Vector3(p.x, y, p.y);
+                }
+                int End(int side)
+                {
+                    Vector3 contact = OnSurface(center + normal * (side * lane), FootstepGroundKind.Stone);
+                    int gate = graph.SplitSidewalkAt(id + ":entry:" + side, edge, XZ(contact), _ => contact.y);
+                    graph.MarkCrosswalkEntry(gate);
+                    Vector3 asphalt = OnSurface(center + normal * (side * road), FootstepGroundKind.Concrete);
+                    int kerb = graph.AddNode(id + ":road:" + side, asphalt, false);
+                    graph.AddLink(id + ":kerb:" + side, gate, kerb, CityPedestrianLinkKind.Crosswalk, false);
+                    return kerb;
+                }
+                graph.AddLink(id + ":carriageway", End(-1), End(1), CityPedestrianLinkKind.Crosswalk, false);
+            }
         }
 
         private static void BuildDistrictKioskPaths(CityLayout layout, GraphBuilder graph)
@@ -569,6 +615,7 @@ namespace BarPromenade
             RoadEdge edge,
             GraphBuilder graph,
             IDictionary<Vector2Int, List<LaneEndpoint>> endpointsByNode,
+            ISet<Vector2Int> busIntersections,
             IReadOnlyDictionary<RoadEdge, List<int>> crosswalksByEdge,
             IDictionary<CrosswalkLaneKey, int> crosswalkLaneNodes)
         {
@@ -600,6 +647,13 @@ namespace BarPromenade
             float safeEnd = length - (layout.RoadGeometry.TryGetJunction(edge.B, out _)
                 ? layout.RoadGeometry.GetEndpointInset(edge, edge.B)
                 : ResolveSurfaceInset(connections[edge.B], halfRoad)) - AgentRadius;
+            // The widened corner sits 4.5 m from the node. Ending the approach
+            // at 4.35 m created a backwards 15 cm leg up the kerb on every turn.
+            float corner = CityBusIntersectionSelector.GetCornerCenterOffset(layout);
+            if (busIntersections.Contains(edge.A) && !layout.RoadGeometry.TryGetJunction(edge.A, out _))
+                safeStart = Mathf.Max(safeStart, corner);
+            if (busIntersections.Contains(edge.B) && !layout.RoadGeometry.TryGetJunction(edge.B, out _))
+                safeEnd = Mathf.Min(safeEnd, length - corner);
             if (safeEnd - safeStart <= GeometryTolerance)
             {
                 return;
@@ -1058,16 +1112,13 @@ namespace BarPromenade
             string idPrefix =
                 $"turn:{gridNode.x}:{gridNode.y}:" +
                 $"{EdgeId(endpoint.Edge)}:{endpointIndex}";
-            int accessNode = graph.AddNode(
-                idPrefix + ":wide-access",
-                accessPosition,
-                false);
-            graph.AddLink(
-                idPrefix + ":wide-entry",
-                endpoint.NodeIndex,
-                accessNode,
-                CityPedestrianLinkKind.Turn,
-                false);
+            int accessNode = endpoint.NodeIndex;
+            if ((XZ(accessPosition) - XZ(endpoint.Position)).sqrMagnitude > GeometryTolerance * GeometryTolerance)
+            {
+                accessNode = graph.AddNode(idPrefix + ":wide-access", accessPosition, false);
+                graph.AddLink(idPrefix + ":wide-entry", endpoint.NodeIndex, accessNode,
+                    CityPedestrianLinkKind.Turn, false);
+            }
             graph.AddLink(
                 idPrefix + ":wide-corner",
                 accessNode,
@@ -1515,6 +1566,46 @@ namespace BarPromenade
 
             public IReadOnlyList<CityPedestrianNode> Nodes => nodes;
             public void RetainEntranceTerminal(int node) => entranceTerminals.Add(node);
+
+            // Join the existing park paving to the pavement facing each mouth.
+            // Never project a path over a street, across water or onto an elevated deck.
+            public void ConnectParkPaths(CityLayout layout, CityStreetSurfacePlan streets,
+                List<RoadEdge> edges, Dictionary<Vector2Int, ConnectionInfo> connections)
+            {
+                foreach (var edge in edges)
+                {
+                    if (layout.GetPathKind(edge) != CityPathKind.ParkPath || layout.TryGetBridge(edge, out _) ||
+                        layout.RoadGeometry.IsCurved(edge)) continue;
+                    int a = End(edge.A, edge.B - edge.A), b = End(edge.B, edge.A - edge.B);
+                    if (a < 0 || b < 0) continue;
+                    Vector2 from = XZ(nodes[a].Position), to = XZ(nodes[b].Position);
+                    int samples = Mathf.CeilToInt(Vector2.Distance(from, to) / .4f);
+                    bool continuous = true;
+                    float previous = nodes[a].Position.y;
+                    for (int i = 1; i <= samples; ++i)
+                    {
+                        Vector2 p = Vector2.Lerp(from, to, i / (float)samples);
+                        if (!streets.SupportPlan.TrySampleTop(p, out float top, out var kind) ||
+                            kind == FootstepGroundKind.Concrete || Mathf.Abs(top - previous) > .2f)
+                        { continuous = false; break; }
+                        previous = top;
+                    }
+                    if (continuous)
+                        AddLink("park:" + EdgeId(edge), a, b, CityPedestrianLinkKind.Sidewalk,
+                            false, new CityRoadPath(new[] { from, to }), Height);
+                }
+
+                int End(Vector2Int node, Vector2Int direction)
+                {
+                    if (connections[node].StreetCount > 0)
+                        return nodeIndices.TryGetValue($"junction:{node.x}:{node.y}:mouth:{direction.x}:{direction.y}",
+                            out int mouth) ? mouth : -1;
+                    Vector2 p = XZ(layout.GetNodeWorldPosition(node));
+                    return AddNode($"park:{node.x}:{node.y}", new Vector3(p.x, Height(p), p.y), false);
+                }
+
+                float Height(Vector2 point) => streets.SupportPlan.TrySampleTop(point, out float y, out _) ? y : 0f;
+            }
 
             public void MarkCrosswalkEntry(int i)
             {

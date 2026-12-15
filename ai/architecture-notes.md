@@ -4617,16 +4617,14 @@
   it now owns a narrow deterministic bar list rather than inheriting the
   roaming order. This does not narrow the street catalog; it only prevents an
   incompatible body or prop from being forced into bar furniture.
-- **Accepted — Local player-relative street pedestrians:** City layout and session
-  seed produce one immutable radius-safe sidewalk/junction/zebra graph; 2-core
-  pruning removes dead-end branches. Home retains its independent `5` daytime/
-  `2` night slots and `8` default bodies, only during the Balcony shot. Its
-  randomized, distance-owned activation uses the existing fog-hidden anchors,
-  unique obstacle-safe clearance, lane dispersion and `88 m` recycling. Camera
-  direction/frustum never determine presence. Legacy explicit-prefab fixtures
-  retain their own roaming/cadence and declared archetype validation. City now
-  uses the accepted resident schedules above; library availability never puts
-  a staged body on the pavement.
+- **Accepted — Local player-relative street pedestrians:** City uses a single immutable
+  graph with dead ends pruned except at destinations. Wide turns meet flush aprons once. Adults
+  reserve exits at zebras and designated east junctions. Children stay off roads.
+  Platforms restrict spawns. Routes remember recent links. For a blockage,
+  try verified local ground, then reroute. Stalled pairs can retreat to a bay. No road shortcuts. Home balcony keeps
+  independent 5/2 slots, 8 bodies, fog-hidden, dispersed safe anchors and 88 m
+  distance recycling independent of camera direction. Legacy prefab fixtures
+  keep cadence and archetype checks. City schedules exclude staged bodies.
 - **Accepted — Declared pedestrian exceptions over blanket bans:** a walker
   may leave the pavement or wear one working light, but only by declaring it.
   An airborne archetype declares an apex band; its clips receive a single

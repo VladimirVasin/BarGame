@@ -15,6 +15,10 @@ namespace BarPromenade
         private const float HeightTolerance = 1.1f;
 
         private readonly CityAmbientWalkPlan plan;
+        internal int NodeCount => plan.Graph.Nodes.Count;
+        internal readonly CityFootwayRouter Router;
+        internal readonly CityFootwayDetours Detours;
+        private readonly System.Collections.Generic.List<CityAmbientWalkPlan.Entry> nearby = new();
         private readonly RoadWalkableArea pavement;
         private readonly CityStreetSupportPlan streetSupport;
         private readonly CityPedestrianVehicleTraffic traffic;
@@ -27,6 +31,9 @@ namespace BarPromenade
             public float DesiredOffset, NextProbe, Stopped;
             public int YieldTo, Blocker, HeroSide;
             public bool Backing, InPocket, Aligning, WaitingForRetreat, SurfaceBlocked, TightPassing, Kerb;
+            internal CityFootwayTrip Trip;
+            internal bool WaitingForTraffic;
+            internal float CrossingWait;
             public bool IsChild;
             public CityWalkerLoad Cargo;
 
@@ -60,19 +67,41 @@ namespace BarPromenade
         }
 
         internal CityAmbientWalking(CityAmbientWalkPlan plan, RoadWalkableArea pavement,
-            CityStreetSupportPlan streetSupport = null, CityPedestrianVehicleTraffic traffic = null)
+            CityStreetSupportPlan streetSupport = null, CityPedestrianVehicleTraffic traffic = null,
+            IWalkableArea ground = null)
         {
             this.plan = plan;
             this.pavement = pavement;
             this.streetSupport = streetSupport;
             this.traffic = traffic;
+            Router = new CityFootwayRouter(plan);
+            Detours = new CityFootwayDetours(pavement, streetSupport, traffic, ground);
         }
 
         internal bool Advance(ref Route walk, int encounter, Vector3 feet, float speed, float delta,
             Contact[] contacts, int count, out Vector3 position, out Vector3 facing, float extraHeroRoom = 0f, Vector3? fleeFrom = null,
             StreetEncounter pass = default, bool heroVisible = true)
         {
+            if (walk.Trip != null && walk.Trip.Bypass.Count > 0)
+            {
+                if (!fleeFrom.HasValue)
+                    return AdvanceBypass(ref walk, encounter, feet, speed * delta, delta, contacts, count, out position, out facing);
+                walk.Trip.Bypass.Clear();
+            }
             walk.NextProbe -= delta;
+            if (walk.WaitingForTraffic)
+            {
+                walk.CrossingWait += delta;
+                // Two walkers at opposite kerbs can occupy each other's exit.
+                // Leave by a different legal route without entering the road.
+                if (walk.CrossingWait >= 6f && walk.Trip?.Next >= 0 && plan.Crossing(walk.Trip.Next))
+                {
+                    walk.Trip.Avoid(walk.Trip.Next);
+                    walk.NextProbe = 0f;
+                }
+                if (walk.NextProbe <= 0f) walk.WaitingForTraffic = false;
+            }
+            else walk.CrossingWait = 0f;
             if (walk.NextProbe <= 0f || pass.PassingSide != walk.HeroSide)
             {
                 walk.HeroSide = pass.PassingSide;
@@ -91,10 +120,25 @@ namespace BarPromenade
             float end = direction > 0 ? plan.Length(walk.Link) : 0f;
             if (!holdProgress && Mathf.Abs(end - walk.Along) < .02f)
             {
-                if (Continue(ref walk, encounter, direction, feet, out bool connected, fleeFrom))
+                if (walk.WaitingForTraffic && walk.NextProbe > 0f && walk.SurfaceBlocked)
+                {
+                    position = feet;
+                    plan.Sample(walk.Link, walk.Along, out var heading);
+                    facing = direction * heading;
+                    return false;
+                }
+                if (Continue(ref walk, encounter, direction, feet, out bool connected, fleeFrom, speed))
                     direction = walk.Backing ? -walk.Direction : walk.Direction;
                 else if (!connected && !walk.Backing && !fleeFrom.HasValue)
-                    walk.Direction = direction = -direction;
+                {
+                    if (walk.Trip != null && !plan.Crossing(walk.Link) && !plan.IsStair(walk.Link))
+                    {
+                        if (FindBypass(ref walk, feet, true)) walk.SurfaceBlocked = true;
+                        else TurnAround(ref walk);
+                    }
+                    else walk.Direction = -direction;
+                    direction = walk.Direction;
+                }
                 else
                     walk.SurfaceBlocked = true;
             }
@@ -110,14 +154,121 @@ namespace BarPromenade
                 TryStep(ref walk, walk.Along, lateral, feet, stride, encounter, contacts, count, out position);
             if (moving) facing = CityPedestrianPassingGround.PassingFacing(facing, position - feet);
             walk.Stopped = moving ? 0f : walk.Stopped + delta;
-            if (!fleeFrom.HasValue && walk.SurfaceBlocked && walk.Blocker == 0 && walk.Stopped > 2.5f)
+            bool noProgress = walk.Trip != null && walk.Trip.Stuck(direction > 0 ? walk.Along : plan.Length(walk.Link) - walk.Along,
+                delta, holdProgress || walk.Backing || walk.Blocker != 0 || walk.WaitingForTraffic ||
+                plan.Crossing(walk.Link) || pass.Brake > .5f || fleeFrom.HasValue);
+            if (noProgress) walk.Stopped = Mathf.Max(walk.Stopped, walk.Trip.TriedBypass ? 2.6f : .7f);
+            if (!fleeFrom.HasValue && !walk.WaitingForTraffic && !walk.Backing && !walk.InPocket &&
+                !walk.WaitingForRetreat && walk.Blocker == 0 && !plan.Crossing(walk.Link) && pass.Brake < .9f &&
+                walk.Stopped > .65f && (walk.Trip == null || walk.Trip.Bypass.Count == 0))
             {
-                // A genuine scenery obstruction can send a short walk back.
-                // A person retains priority until the encounter is clear.
-                walk.Direction = -walk.Direction;
-                walk.NextProbe = walk.Stopped = 0f;
+                if (walk.Trip != null && !plan.IsStair(walk.Link) && Detours.Available &&
+                    !walk.Trip.TriedBypass)
+                {
+                    walk.Trip.TriedBypass = true;
+                    FindBypass(ref walk, feet, false);
+                }
+                if (walk.Stopped > 2.5f && (walk.Trip == null || walk.Trip.Bypass.Count == 0))
+                    TurnAround(ref walk);
             }
+            else if (moving && walk.Trip != null) walk.Trip.TriedBypass = false;
             return moving;
+        }
+
+        internal void ReleaseCrossing(Transform owner) => traffic?.ReleaseExit(owner, crossing: true);
+
+        private bool Touches(int index, int node)
+        {
+            var link = plan.Graph.Links[index];
+            return link.FirstNodeIndex == node || link.SecondNodeIndex == node;
+        }
+
+        private static void TurnAround(ref Route walk)
+        {
+            walk.Trip?.Avoid(walk.Link);
+            walk.Direction = -walk.Direction;
+            walk.NextProbe = walk.Stopped = 0;
+            walk.SurfaceBlocked = false;
+        }
+
+        private bool FindBypass(ref Route walk, Vector3 feet, bool deadEnd)
+        {
+            if (!Detours.Available || walk.Cargo is CityWalkerLoad.Cycle or CityWalkerLoad.Cart) return false;
+            var path = walk.Trip.Bypass;
+            int link = walk.Link;
+            int direction = walk.Direction;
+            float along = Mathf.Clamp(walk.Along + direction * 3f, 0, plan.Length(link));
+            if (deadEnd)
+            {
+                // Only bridge a real gap to a nearby forward public pavement.
+                // Never use this to bypass a forbidden branch or a traffic hold.
+                if (walk.IsChild) return false;
+                plan.CollectEntries(feet, 6f, nearby);
+                Vector3 forward = plan.Sample(link, walk.Along, out var tangent);
+                float best = 36;
+                int selected = -1;
+                foreach (var entry in nearby)
+                {
+                    Vector3 delta = entry.Position - feet;
+                    if (entry.Link == link || entry.Link == walk.Trip.Ban || plan.IsPlaygroundLink(entry.Link) ||
+                        Mathf.Abs(delta.y) > .45f || Vector3.Dot(entry.Position - forward, tangent * direction) <= .2f ||
+                        delta.sqrMagnitude >= best) continue;
+                    best = delta.sqrMagnitude;
+                    selected = entry.Link;
+                    along = entry.Distance;
+                }
+                if (selected < 0) return false;
+                link = selected;
+                plan.Sample(link, along, out var next);
+                if (Vector3.Dot(next, tangent) < 0) direction *= -1;
+            }
+            else if (Mathf.Abs(walk.Along - along) < .9f && walk.Trip.Next >= 0)
+            {
+                int next = walk.Trip.Next;
+                plan.GetContinuations(link, direction, out int node);
+                if (!Touches(next, node) || plan.Crossing(next) || plan.IsStair(next)) return false;
+                link = next;
+                direction = plan.DirectionFrom(link, node);
+                along = direction > 0 ? Mathf.Min(2f, plan.Length(link)) : Mathf.Max(0, plan.Length(link) - 2f);
+            }
+            path.Rejoin = link;
+            path.Direction = direction;
+            return Detours.Find(path, feet, plan.Sample(link, along, out _), Radius, !walk.IsChild);
+        }
+
+        private bool AdvanceBypass(ref Route walk, int encounter, Vector3 feet, float stride, float delta,
+            Contact[] contacts, int count, out Vector3 position, out Vector3 facing)
+        {
+            var path = walk.Trip.Bypass;
+            Vector3 target = path.Target;
+            Vector3 step = Vector3.MoveTowards(feet, target, stride);
+            plan.Sample(walk.Link, walk.Along, out var axis);
+            facing = axis * walk.Direction;
+            position = feet;
+            if (!ClearsContacts(feet, step, encounter, contacts, count) ||
+                !Detours.Step(feet, step, Radius, !walk.IsChild, out position))
+            {
+                position = feet;
+                if ((path.Stalled += delta) > 1f)
+                {
+                    path.Clear();
+                    walk.NextProbe = 0;
+                    walk.Along = plan.ProjectDistance(walk.Link, feet);
+                    Vector3 centre = plan.Sample(walk.Link, walk.Along, out var tangent);
+                    walk.Offset = Vector3.Dot(feet - centre, Vector3.Cross(Vector3.up, tangent));
+                }
+                return false;
+            }
+            path.Stalled = 0;
+            Vector3 move = Vector3.ProjectOnPlane(position - feet, Vector3.up);
+            if (move.sqrMagnitude > 1e-8f) facing = move.normalized;
+            if (PlanarSquared(position - target) < .0004f && --path.Count == 0)
+            {
+                if (walk.Link != path.Rejoin) walk.Trip.Enter(walk.Link, path.Rejoin, plan.Length(walk.Link));
+                walk = new Route(path.Rejoin, path.Direction, plan.ProjectDistance(path.Rejoin, position), walk.IsChild)
+                    { Trip = walk.Trip, Cargo = walk.Cargo };
+            }
+            return move.sqrMagnitude > 1e-8f;
         }
 
         private void ChooseMotion(ref Route walk, int encounter, Vector3 feet, Contact[] contacts, int count, float extraHeroRoom, bool fleeing, bool heroVisible)
@@ -305,7 +456,8 @@ namespace BarPromenade
             // Keep a working shoulder and probe intermediate widths on both
             // sides. A kerb or a post can rule out the nominal offset alone.
             offset = walk.DesiredOffset;
-            if (kerb && (traffic == null || streetSupport == null || plan.IsStair(walk.Link))) return false;
+            if (kerb && (traffic == null || streetSupport == null || plan.IsStair(walk.Link) ||
+                plan.Crossing(walk.Link))) return false;
             if (Mathf.Abs(offset - blockerSide) >= gap && Fits(walk, feet, offset, lookAhead, peer, margin, kerb)) return true;
             int preferred = blockerSide > walk.Offset ? -1 : blockerSide < walk.Offset ? 1 : walk.Direction;
             if (peer.Id == -1 && walk.HeroSide != 0) preferred = walk.Direction * walk.HeroSide;
@@ -396,7 +548,7 @@ namespace BarPromenade
             return PlanarSquared(offset + step * closest) >= gap * gap;
         }
 
-        private bool Continue(ref Route walk, int encounter, int direction, Vector3 feet, out bool connected, Vector3? fleeFrom)
+        private bool Continue(ref Route walk, int encounter, int direction, Vector3 feet, out bool connected, Vector3? fleeFrom, float speed)
         {
             plan.Sample(walk.Link, walk.Along, out Vector3 incoming);
             incoming *= direction;
@@ -406,12 +558,28 @@ namespace BarPromenade
             connected = false;
             bool keepLane = walk.YieldTo != 0 || walk.Kerb;
             var neighbours = plan.GetContinuations(walk.Link, direction, out int node);
+            CityFootwayTrip trip = walk.Trip;
+            int preferred = -1;
+            if (trip != null && !walk.Backing && !fleeFrom.HasValue)
+            {
+                if (trip.Next >= 0 && !Touches(trip.Next, node)) trip.Clear();
+                if (trip.Next < 0 && (!plan.Crossing(walk.Link) || plan.Graph.Nodes[node].IsCrosswalkEntry))
+                {
+                    uint seed = CityPedestrianStableHash.Combine((uint)encounter, (uint)++trip.Serial);
+                    if (trip.Goal < 0 || trip.Goal == node ||
+                        !Router.Find(trip, node, walk.Link, walk.IsChild, walk.Cargo, seed, trip.Goal))
+                        Router.Find(trip, node, walk.Link, walk.IsChild, walk.Cargo, seed);
+                }
+                preferred = trip.Next;
+            }
+            walk.WaitingForTraffic = false;
             for (int i = 0; i < neighbours.Count; i++)
             {
                 int link = neighbours[i];
-                if (link == walk.Link || plan.Length(link) <= 0f ||
-                    (walk.IsChild ? !plan.AllowsChild(link) : plan.IsPlaygroundLink(link))) continue;
-                if ((walk.Cargo is CityWalkerLoad.Cart or CityWalkerLoad.Cycle) && plan.IsStair(link)) continue;
+                if (link == walk.Link || !plan.Allows(link, walk.IsChild, walk.Cargo) ||
+                    trip != null && link == trip.Ban && !walk.Backing ||
+                    plan.Crossing(link) && !plan.Crossing(walk.Link) && (preferred != link || walk.Backing))
+                    continue;
                 connected = true;
                 int candidateDirection = plan.DirectionFrom(link, node);
                 float distance = candidateDirection > 0 ? 0f : plan.Length(link);
@@ -423,6 +591,7 @@ namespace BarPromenade
                     score += 2.1f;
                 uint choice = CityPedestrianStableHash.Combine((uint)encounter, (uint)node);
                 if (!walk.Backing && (choice & 3u) == 0 && plan.IsStair(link) && !plan.IsStair(walk.Link)) score += 1.15f;
+                if (link == preferred) score += 8f;
                 if (score <= bestScore || !TryJoin(link, distance + candidateDirection * .32f, feet, keepLane, walk.Kerb,
                     out float offset, out bool kerb)) continue;
                 best = link;
@@ -432,11 +601,27 @@ namespace BarPromenade
                 nextDirection = candidateDirection;
             }
             if (best < 0) return false;
+            if (trip != null && plan.Crossing(best) && !plan.Crossing(walk.Link) && traffic != null)
+            {
+                int exit = plan.CrossingExit(best, node);
+                Vector3 target = plan.Graph.Nodes[exit].Position;
+                if (traffic.BlocksCrossing(feet, target, Radius, speed) ||
+                    !traffic.ExitAvailable(trip.Owner, target, Radius) || !HasClearance(target))
+                {
+                    walk.WaitingForTraffic = true;
+                    return false;
+                }
+                traffic.ReserveExit(trip.Owner, target, Radius, crossing: true);
+            }
+            if (trip != null && plan.Crossing(walk.Link) && !plan.Crossing(best))
+                traffic?.ReleaseExit(trip.Owner, crossing: true);
+            trip?.Enter(walk.Link, best, plan.Length(walk.Link));
             // A short link can end before the yielding walker has made
             // enough room. Keep the encounter and the intended direction
             // while backing across that join.
-            if (!keepLane) walk = new Route(best, nextDirection, 0f, walk.IsChild) { Cargo = walk.Cargo };
+            if (!keepLane) walk = new Route(best, nextDirection, 0f, walk.IsChild) { Cargo = walk.Cargo, Trip = trip };
             walk.Link = best;
+            walk.CrossingWait = 0f;
             walk.Direction = walk.Backing ? -nextDirection : nextDirection;
             walk.Along = plan.ProjectDistance(best, feet);
             Vector3 centre = plan.Sample(best, walk.Along, out Vector3 tangent);

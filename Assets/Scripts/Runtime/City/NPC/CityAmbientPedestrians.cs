@@ -33,6 +33,7 @@ namespace BarPromenade
         private CityGameRoot city;
         private CityAmbientWalkPlan plan;
         private CityAmbientWalking movement;
+        private readonly CityFootwayTrip[] trips = new CityFootwayTrip[MaximumActive];
         private CityPedestrianAssetRegistry streetClipDonor;
         private Player3DFootGroundProbe.SoleBuffer soleBuffer;
         private Transform hero;
@@ -107,7 +108,9 @@ namespace BarPromenade
                 city.World.CourtyardPlayground?.Site.RoutePrefix, city.World.SlidePlayground?.Site.RoutePrefix,
                 city.World.BridgePlayground?.Site.RoutePrefix, city.World.Seesaw?.Site.RoutePrefix);
             ambient.movement = new CityAmbientWalking(ambient.plan, pavement, CityStreetSupportPlan.ForLayout(city.Layout),
-                city.Pedestrians.VehicleTraffic);
+                city.Pedestrians.VehicleTraffic, city.PlayerWalkableArea);
+            foreach (var actor in city.Pedestrians.Actors)
+                actor.ConfigureFootways(ambient.movement);
             ambient.lanePopulation = new int[city.PedestrianPlan.Links.Count];
             int streetSlots = city.Pedestrians.Count + MaximumActive;
             ambient.greetings = new CityStreetGreetings(streetSlots,
@@ -537,11 +540,13 @@ namespace BarPromenade
             }
             looks[look].Leased = true;
             looks[look].LastUse = encounter;
+            var trip = trips[slot] ??= new CityFootwayTrip(plan.Graph.Nodes.Count);
+            trip.Reset(body.transform);
             walkers[slot] = new Walker
             {
                 Encounter = encounter, Look = look, RailWorld = rest.HasValue ? city.World : null,
                 Basketball = court,
-                Walk = new CityAmbientWalking.Route(entry.Link, direction, entry.Distance, child),
+                Walk = new CityAmbientWalking.Route(entry.Link, direction, entry.Distance, child) { Trip = trip },
                 Speed = pace * CityResidentWorld.WalkingSpeed
             };
             if (!rest.HasValue && !child)
@@ -553,6 +558,11 @@ namespace BarPromenade
                     load = CityWalkerLoad.Case;
                 body.BindStreetLoad(city, null, load, loadSeed);
                 walkers[slot].Walk.Cargo = load;
+            }
+            if (!rest.HasValue && court == null)
+            {
+                plan.GetContinuations(entry.Link, direction, out int start);
+                movement.Router.Find(trip, start, entry.Link, child, walkers[slot].Walk.Cargo, hash);
             }
             if (court != null) court.Join(court.FreeSeat, body);
             ActiveCount++;
@@ -673,10 +683,10 @@ namespace BarPromenade
             var encounter = city.Pedestrians.PersonalSpace;
             bool fleeing = walker.Flight.Fleeing;
             float pace = fleeing ? walker.Flight.Pace : body.StreetPace;
-            // Only stop where both shoulders are free. These routes never use a
-            // platform or crossing. A nearby pedestrian immediately ends the pause.
+            // A nearby pedestrian immediately ends the pause.
             if (!walker.Walk.IsChild && !body.HasStreetWheels && !walker.WaitedUnderCover &&
                 !walker.Walk.Kerb && !walker.Walk.Backing && !plan.IsStair(link) &&
+                !plan.Crossing(link) && !walker.Walk.WaitingForTraffic && walker.Walk.Trip.Bypass.Count == 0 &&
                 body.StreetSheltered && city.Weather && city.Weather.CurrentSample.RainIntensity > .78f &&
                 (walker.Encounter & 1) == 0)
             {
@@ -777,6 +787,7 @@ namespace BarPromenade
             if (walker.Basketball != null) walker.Basketball.Remove(body);
             walker.Playground.Cancel(body, walker.Encounter);
             body.EndScolding();
+            movement.ReleaseCrossing(body.transform);
             if (!walker.AtRail) lanePopulation[walker.Walk.Link]--;
             if (walker.Walk.IsChild) body.SetChildRunning(false);
             body.gameObject.SetActive(false);
