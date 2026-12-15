@@ -757,6 +757,13 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(lookBeforeWake, Is.LessThan(HeroCorruptionRules.LastLevel - 1));
                 float last = Time.timeScale;
                 int cuts = 0;
+                int groundedStarts = 0;
+                Transform streetRoot = null;
+                Vector3 landing = default;
+                float previousTurn = 0f;
+                bool inverted = false;
+                float seatedAge = 0f;
+                GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
                 bool pausedOnce = false;
                 bool recovered = false;
                 bool requestedStand = false;
@@ -780,6 +787,21 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(rate, Is.InRange(.7499f, 1.0001f));
                     Assert.That(Time.fixedDeltaTime, Is.EqualTo(basePhysicsStep * rate).Within(.00001f));
                     int now = AlcoholBlackout.CompletedCuts;
+                    float turn = AlcoholBlackout.HalfTurnFor(Camera.main);
+                    if (now == 1 || now == 2)
+                    {
+                        Assert.That(turn, Is.InRange(previousTurn - .00001f, previousTurn + .025f));
+                        previousTurn = turn;
+                        if (!inverted && turn >= .9999f && AlcoholBlackout.EyesOpenForWalking)
+                        {
+                            inverted = true;
+                            if (graphics) SaveBlackoutFrame(frames, "inverted.png");
+                            GraphicsEffectsSettings.IntoxicationLensFxEnabled = false;
+                            Assert.That(AlcoholBlackout.HalfTurnFor(Camera.main), Is.Zero);
+                            GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
+                        }
+                    }
+                    else Assert.That(turn, Is.Zero);
                     if (cuts < 3)
                     {
                         Assert.That(rate, Is.LessThanOrEqualTo(last + .0001f), "A jump in the calendar sped up the world.");
@@ -830,19 +852,56 @@ namespace BarPromenade.Tests.PlayMode
                     {
                         cuts = now;
                         Assert.That(rate, Is.EqualTo(Mathf.Lerp(.88f, .75f, cuts / 3f)).Within(.0002f));
+                        var city = Object.FindAnyObjectByType<CityGameRoot>();
+                        hangover = city.IntoxicationStatus;
+                        rig = city.Player.GameObject.GetComponentInChildren<Player3DCharacterPresentation>();
+                        streetRoot = city.Player.Motor.transform;
+                        landing = streetRoot.position;
                         if (cuts == 3)
                         {
-                            var city = Object.FindAnyObjectByType<CityGameRoot>();
-                            hangover = city.IntoxicationStatus;
-                            rig = city.Player.GameObject.GetComponentInChildren<Player3DCharacterPresentation>();
                             GameCursor.SetApplicationFocused(true);
                             keyboard.MakeCurrent();
                             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E, Key.W));
                         }
                     }
                     var rise = hangover != null ? hangover.Rise : null;
-                    if (rise != null && rise.Stage == PlayerRiseStage.Seated && rise.StageElapsed > 4f && !requestedStand)
+                    if (cuts > groundedStarts && AlcoholBlackout.FieldCamera == null && AlcoholBlackout.EyeClosure < .05f)
                     {
+                        Assert.That(rise, Is.Not.Null, "No street cut may reveal a standing hero.");
+                        Assert.That(AlcoholBlackout.EyesOpenForWalking, Is.False);
+                        Assert.That(GameSessionState.IsHungover, Is.EqualTo(cuts == 3));
+                        if (cuts == 2)
+                        {
+                            Assert.That(rise.Stage, Is.EqualTo(PlayerRiseStage.Crawling));
+                            Assert.That(rise.CrawlPhase, Is.Positive);
+                            Assert.That(turn, Is.InRange(.25f, .4f));
+                            Assert.That(Vector3.Distance(landing, streetRoot.position), Is.GreaterThan(.05f));
+                            var anchors = rig.Registry.Anchors;
+                            Vector3 torso = Vector3.Lerp(anchors.Pelvis.position, anchors.Chest.position, .55f);
+                            Vector3 centre = Camera.main.WorldToViewportPoint(torso);
+                            Assert.That(centre.z, Is.Positive);
+                            Assert.That(centre.x, Is.InRange(.35f, .65f));
+                            Assert.That(centre.y, Is.InRange(.35f, .65f));
+                        }
+                        else
+                        {
+                            Assert.That(rise.Route, Is.EqualTo(PlayerRiseRoute.Seated));
+                            Assert.That(rise.Output.ClipTime, Is.EqualTo(PlayerRiseRules.DownKey));
+                        }
+                        if (cuts == 3)
+                        {
+                            Assert.That(Rendering.IntoxicationRenderState.HangoverFor(Camera.main).x, Is.EqualTo(1f));
+                            Assert.That(GameSessionState.Hangover.Age, Is.Positive);
+                        }
+                        if (graphics) SaveBlackoutFrame(frames, $"street-{cuts}.png");
+                        groundedStarts++;
+                    }
+                    if (cuts == 3 && rise != null && rise.Stage == PlayerRiseStage.Seated && rise.StageElapsed > 4f && !requestedStand)
+                    {
+                        seatedAge = GameSessionState.Hangover.Age;
+                        Assert.That(seatedAge, Is.GreaterThan(4f));
+                        Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.False);
+                        Assert.That(Rendering.IntoxicationRenderState.HangoverFor(Camera.main).x, Is.EqualTo(1f));
                         Assert.That(rise.Output.HeadHold, Is.EqualTo(1f), "Holding E before waking cannot stand him up.");
                         // The coroutine resumes after Update sampled the base clip.
                         // Measure the same final IK pass that the player actually sees.
@@ -908,6 +967,9 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 Assert.That(GameSessionState.BlackoutPending, Is.False);
                 Assert.That(cuts, Is.EqualTo(3));
+                Assert.That(groundedStarts, Is.EqualTo(3));
+                Assert.That(inverted, Is.True);
+                Assert.That(GameSessionState.Hangover.Age, Is.GreaterThan(seatedAge), "Standing must not restart the heartbeat.");
                 Assert.That(peakSeen && dreamShots == 3, Is.True);
                 Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(lookBeforeWake + 1));
                 Assert.That(GameSessionState.HeroCorruptionDose, Is.EqualTo(doseBeforeWake));
@@ -1303,7 +1365,9 @@ namespace BarPromenade.Tests.PlayMode
                         if (recovery != null && recovery.Stage == PlayerRiseStage.Seated &&
                             recovery.StageElapsed > 2f && !keyboard.eKey.isPressed)
                             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
-                        if (bodyRig.RagdollPoseActive && lid < .1f) awakeOnGround += Time.captureDeltaTime;
+                        if (recovery?.Route == PlayerRiseRoute.Seated &&
+                            recovery.Output.ClipTime == PlayerRiseRules.DownKey && lid < .1f)
+                            awakeOnGround += Time.captureDeltaTime;
                         if (!failedRise && recovery != null && recovery.Output.SlumpActive && lid > .16f)
                         {
                             Assert.That(recovery.Output.LeftHandWeight + recovery.Output.RightHandWeight, Is.GreaterThan(1f));

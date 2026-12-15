@@ -270,7 +270,7 @@ namespace BarPromenade
         /// clocks. Repeated time pauses; a hitch seeks forward instead of replaying
         /// missed syllables. A reading tail can never restart a finished clip.</summary>
         public static float SyncLine(int lease, float elapsedSeconds, Vector3 worldPosition,
-            float distanceGain, in NpcEarshotProfile earshot, float extraJitterCents = 0f)
+            float distanceGain, in NpcEarshotProfile earshot, float extraJitterCents = 0f, CitySoundOcclusionSample? barrier = null)
         {
             NpcSpeechVoice service = instance;
             if (service == null || !service.ValidLease(lease) || !float.IsFinite(elapsedSeconds)) return 0f;
@@ -280,7 +280,7 @@ namespace BarPromenade
             if (!line.Ready || line.Clip == null) return 0f;
             float terminalSeconds = ResolvePcmDuration(line);
             service.ConfigureSource(lease, line.VoiceOrdinal, worldPosition, distanceGain, earshot,
-                VocalizerLowPassFrequencyHz);
+                VocalizerLowPassFrequencyHz, barrier: barrier);
             if (line.Finished)
             {
                 line.PlayedSeconds = terminalSeconds;
@@ -348,8 +348,13 @@ namespace BarPromenade
 
         private void ConfigureSource(int lease, int ordinal, Vector3 position,
             float distanceGain, in NpcEarshotProfile earshot, float lowPassFrequencyHz,
-            float basePitch = 1f)
+            float basePitch = 1f, CitySoundOcclusionSample? barrier = null)
         {
+            if (barrier.HasValue)
+            {
+                distanceGain *= barrier.Value.VolumeMultiplier;
+                lowPassFrequencyHz = Mathf.Min(lowPassFrequencyHz, barrier.Value.MaximumCutoffFrequency);
+            }
             AudioSource source = sources[lease];
             source.transform.position = position;
             source.minDistance = Mathf.Max(MinimumDistanceMeters, earshot.SolidRadiusMeters);
@@ -516,7 +521,7 @@ namespace BarPromenade
             Vector3 worldPosition,
             float distanceGain,
             in NpcEarshotProfile earshot,
-            float extraJitterCents = 0f)
+            float extraJitterCents = 0f, CitySoundOcclusionSample? barrier = null)
         {
             NpcSpeechVoice service = instance;
             if (service == null ||
@@ -545,7 +550,7 @@ namespace BarPromenade
 
             service.ConfigureSource(lease, voiceOrdinal, worldPosition, distanceGain, earshot,
                 LowPassFrequencyHz, NpcVoiceCatalog.ResolveBlipPitch(
-                    voice, character, ordinal, extraJitterCents));
+                    voice, character, ordinal, extraJitterCents), barrier);
             source.clip = clip;
             source.Play();
             return true;

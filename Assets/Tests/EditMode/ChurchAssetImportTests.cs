@@ -195,6 +195,21 @@ namespace BarPromenade.Tests.EditMode
                 }
                 else
                 {
+                    Assert.That(registry.RendererBindings.Single(binding => binding.SourceName == "INT_RibbedVault")
+                        .MaterialSlot, Is.EqualTo(ChurchMaterialSlot.Plaster));
+                    ChurchRendererBinding curtain = registry.RendererBindings.Single(
+                        binding => binding.SourceName == "INT_ConfessionCurtain");
+                    Assert.That(curtain.MaterialSlot, Is.EqualTo(ChurchMaterialSlot.Textile));
+                    Transform drape = curtain.Renderer.transform;
+                    Vector3 pivot = instance.transform.InverseTransformPoint(drape.position);
+                    Assert.That(Vector3.Distance(pivot, new Vector3(4.20f, 0f, -6.14f)),
+                        Is.LessThan(.003f), "The curtain must gather at the outer stile.");
+                    Vector3 closedScale = drape.localScale;
+                    Assert.That(curtain.Renderer.bounds.size.z, Is.EqualTo(1.26f).Within(.003f));
+                    drape.localScale = Vector3.Scale(closedScale, new Vector3(1f, 1f, .085f));
+                    Assert.That(curtain.Renderer.bounds.min.z, Is.GreaterThan(-6.26f),
+                        "The open curtain must clear the entrance.");
+                    drape.localScale = closedScale;
                     Assert.That(registry.SpawnAnchor, Is.Not.Null);
                     Assert.That(registry.ExitAnchor, Is.Not.Null);
                     Assert.That(registry.NarthexLightAnchor, Is.Not.Null);
@@ -203,7 +218,7 @@ namespace BarPromenade.Tests.EditMode
                     Assert.That(
                         registry.RendererBindings.Any(
                             binding => binding.Role ==
-                                "twelve_human_size_pew_halves"),
+                                "ten_human_size_pew_halves"),
                         Is.True);
                     Assert.That(
                         registry.RendererBindings.Any(

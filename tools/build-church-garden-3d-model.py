@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Deterministic fixed-metre church garden sculpture and small forms.
 
 Blender 5: --background --factory-startup --python-exit-code 1 --python tools/build-church-garden-3d-model.py
@@ -15,27 +14,32 @@ import argparse
 import hashlib
 import json
 import math
-from pathlib import Path
 import random
 import sys
+from pathlib import Path
 
-import bpy
 import bmesh
+import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import interior_kit as kit
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 DESIGN_ID = "church_garden_v1"
 ROOT = Path(__file__).resolve().parents[1]
 ASSET = ROOT / "Assets/ChurchGarden/Models"
 SOURCE = ROOT / "ArtSource/ChurchGarden/Blender"
 TEXTURES = ROOT / "Assets/ChurchGarden/Textures"
-KINDS = ("FountainStone", "FountainWater", "FountainStream", "MaryStatue",
+CORE_KINDS = ("FountainStone", "FountainWater", "FountainStream", "MaryStatue",
          "PotSmall", "PotMedium", "PotLarge", "StonePottingLedge",
          "HedgeSegment", "GardenUplight", "Bench")
+KINDS = CORE_KINDS + ("GatePier", "ServiceBoard", "WateringRack", "PerennialBed",
+                      "WallSedge", "DrainChannel", "DrainShoe")
 COLORS = {"Stone": (0.49, 0.515, 0.49, 1),
+          "Paper": (.78, .73, .60, 1),
+          "Sedge": (.54, .55, .32, 1),
+          "Bloom": (.60, .58, .60, 1),
           "Statue": (0.66, 0.665, 0.605, 1),
           "Water": (0.145, 0.19, 0.18, 1),
           "Stream": (0.365, 0.405, 0.38, 1),
@@ -429,6 +433,150 @@ def uplight():
     return mesh
 
 
+def gate_pier():
+    mesh = Mesh()
+    mesh.dressed_slab(.62, .62, 0, .185, .025)
+    mesh.dressed_slab(.55, .55, .182, .259, .013)
+    for course in range(4):
+        base = .258 + course * .291
+        mesh.dressed_slab(.49, .49, base, base + .291, .009)
+    mesh.dressed_slab(.54, .54, 1.422, 1.502, .016)
+    mesh.dressed_slab(.62, .62, 1.502, 1.595, .019)
+    # Weather cap pitches back into four short hips.
+    mesh.rings([[(x * r, y * r, z) for x, y in ((-1,-1), (1,-1), (1,1), (-1,1))]
+                for r, z in ((.285,1.592),(.088,1.705),(.073,1.708))])
+    return mesh
+
+
+def service_board():
+    mesh = Mesh()
+    for x in (-.393, .393):
+        mesh.chamfered_box((x, 0, .93), (.091, .102, 1.86))
+        mesh.active_material = 1
+        mesh.chamfered_box((x, 0, .144), (.107, .119, .288))
+        mesh.chamfered_box((x, 0, .273), (.121, .135, .027), .004)
+        mesh.active_material = 0
+    mesh.chamfered_box((0, .068, 1.42), (.93, .06, .697))
+    for y in (1.097, 1.743):
+        mesh.chamfered_box((0, .113, y), (.962, .068, .065))
+    for x in (-.428, .428):
+        mesh.chamfered_box((x, .111, 1.42), (.064, .061, .58))
+    mesh.active_material = 1
+    mesh.link((0,-.113,1.904), (0,.242,1.818), 1.05, .037)
+    mesh.chamfered_box((0, .24, 1.811), (1.047, .022, .048), .005)
+    # A single physical sheet pinned to the backing. Unity owns the letters.
+    mesh.active_material = 2
+    mesh.chamfered_box((0, .099, 1.42), (.747, .005, .514), .001)
+    mesh.active_material = 1
+    for x in (-.348,.348):
+        for z in (1.19,1.65):
+            mesh.tube([(x,.099,z), (x,.112,z)], [.012,.009], 7)
+    return mesh
+
+
+def watering_rack():
+    mesh = Mesh()
+    # Repaired oak caddy and a short rake propped in the left bay.
+    for x in (-.41, .41):
+        mesh.chamfered_box((x,0,.055), (.089,.46,.11))
+        mesh.chamfered_box((x,-.17,.432), (.073,.08,.744))
+    for y in (-.16, 0, .16):
+        mesh.chamfered_box((0,y,.134), (.94,.151,.065))
+    for z in (.32, .704):
+        mesh.chamfered_box((0,-.12,z), (.903,.047,.096))
+    mesh.tube([(-.335,.125,.205),(-.286,-.123,1.402)], [.018,.017], 8)
+    mesh.active_material = 1
+    mesh.chamfered_box((-.336,.13,.218), (.257,.055,.039), .005)
+    for i in range(8):
+        x = -.45 + i * .033
+        mesh.tube([(x,.14,.221), (x,.222,.165)], [.008,.005], 5)
+    # Open galvanised watering can with folded rim, seam, handle and rose.
+    mesh.lathe([(.143,0),(.157,.014),(.154,.036),(.15,.269),(.115,.298),
+                (.109,.313),(.099,.313),(.099,.292),(.139,.256),(.14,.02)],
+               15, (.018,.066,.166))
+    mesh.torus((.018,.066,.215), .153, .005, 15, 4)
+    mesh.tube([(-.102,.066,.438),(-.102,.066,.547),(-.05,.066,.601),
+               (.09,.066,.601),(.137,.066,.548),(.137,.066,.435)], [.012]*6, 7)
+    mesh.tube([(.149,.066,.239),(.247,.066,.296),(.409,.066,.483),
+               (.463,.066,.541)], [.04,.024,.017,.055], 9)
+    return mesh
+
+
+def leaf(mesh, foot, tip, radius):
+    # Closed folded spear with a high ridge. No transparent cards or backfaces.
+    start, end = Vector(foot), Vector(tip)
+    right = (end-start).cross(Vector((0,0,1))).normalized() * radius
+    ridge = (end-start).cross(right).normalized() * (.34 * radius)
+    middle = start.lerp(end, .43)
+    mesh.part([start,middle-right,middle+ridge,middle+right,middle-ridge,end],
+              [(0,2,1),(0,3,2),(0,4,3),(0,1,4),(5,1,2),(5,2,3),(5,3,4),(5,4,1)])
+
+
+def perennial_bed():
+    mesh = Mesh()
+    rng = random.Random(453)
+    for sign in (-1,1):
+        for i in range(5):
+            mesh.chamfered_box(((i-2)*.64, sign*.531, .091), (.638,.118,.182), .009)
+        mesh.chamfered_box((sign*1.539, 0, .091), (.12,.942,.182), .009)
+    mesh.active_material = 1
+    mesh.chamfered_box((0,0,.087), (2.966,.96,.141))
+    # A slower, uneven cadence of pale flower heads between sword leaves.
+    for i in range(9):
+        x, y = (i-4)*.317, rng.uniform(.04,.18) * (1 if i%2 else -1)
+        base = (x, y, .144)
+        mesh.active_material = 2
+        mesh.ellipsoid((x,y,.253), (.19,.22,.151), 6, 3)
+        for j in range(8):
+            angle = math.tau*j/8 + rng.random()*.45
+            reach = rng.uniform(.16,.32)
+            leaf(mesh, base, (x+math.cos(angle)*reach, y+math.sin(angle)*reach,
+                              rng.uniform(.32,.59)), rng.uniform(.041,.078))
+        head = (x+rng.uniform(-.058,.058), y, rng.uniform(.474,.68))
+        mesh.tube([base,head], [.013,.009], 5)
+        mesh.active_material = 3
+        for j in range(3):
+            angle = j*math.tau/3 + i
+            r = rng.uniform(.052,.083)
+            mesh.ellipsoid((head[0]+.05*math.cos(angle), y+.05*math.sin(angle),
+                            head[2]+j*.017), (r,r,r*.85), 5, 3)
+    return mesh
+
+
+def wall_sedge():
+    mesh = Mesh()
+    rng = random.Random(783120)
+    for i in range(8):
+        x, y = (i-3.5)*.281, rng.uniform(-.19,.19)
+        for j in range(6):
+            angle = math.tau*j/6 + rng.random()
+            reach = rng.uniform(.11,.39)
+            leaf(mesh, (x,y,-.105), (x+reach*math.cos(angle),y+reach*math.sin(angle),
+                                    rng.uniform(.13,.55)), rng.uniform(.035,.067))
+    return mesh
+
+
+def drain_channel():
+    mesh = Mesh()
+    for side in (-1, 1):
+        for i in range(6):
+            mesh.chamfered_box(((i-2.5)*1.30, side*.156, .01), (1.297,.133,.073), .012)
+    mesh.active_material = 1
+    mesh.chamfered_box((0,0,-.006), (7.8,.182,.047), .005)
+    return mesh
+
+
+def drain_shoe():
+    mesh = Mesh()
+    for i in range(11):
+        mesh.chamfered_box(((i-5)*.067,0,.03), (.036,.194,.026), .004)
+    # Collar catches the end of the facade pipe at 100 mm above grade.
+    mesh.tube([(0,-.272,.128),(0,-.272,.103),(0,-.213,.092),(0,-.051,.083)],
+              [.041,.033,.029,.026], 9)
+    mesh.tube([(0,-.055,.083),(0,-.037,.082)], [.032,.032], 9)
+    return mesh
+
+
 BUILDERS={"FountainStone":(fountain,("Stone","Metal")),"FountainWater":(water,"Water"),
           "FountainStream":(stream,"Stream"),"MaryStatue":(mary,"Statue"),
           "PotSmall":(lambda:pot(.23,.12,True),"Terracotta"),
@@ -437,7 +585,14 @@ BUILDERS={"FountainStone":(fountain,("Stone","Metal")),"FountainWater":(water,"W
           "StonePottingLedge":(ledge,"Stone"),
           "HedgeSegment":(hedge,"Foliage"),
           "GardenUplight":(uplight,("Metal","Lens")),
-          "Bench":(bench,("Timber","Metal"))}
+          "Bench":(bench,("Timber","Metal")),
+          "GatePier":(gate_pier,"Stone"),
+          "ServiceBoard":(service_board,("Timber","Metal","Paper")),
+          "WateringRack":(watering_rack,("Timber","Metal")),
+          "PerennialBed":(perennial_bed,("Stone","Terracotta","Foliage","Bloom")),
+          "WallSedge":(wall_sedge,"Sedge"),
+          "DrainChannel":(drain_channel,("Stone","Metal")),
+          "DrainShoe":(drain_shoe,"Metal")}
 
 
 def build_textures():
@@ -577,8 +732,8 @@ def material(role):
     if role=="Lens":
         shader.inputs["Emission Color"].default_value=COLORS[role]
         shader.inputs["Emission Strength"].default_value=.22
-    if role in ("Stone","Statue","Terracotta","Foliage","Timber"):
-        filename=("GardenFoliageAlbedo.png" if role=="Foliage" else
+    if role in ("Stone","Statue","Terracotta","Foliage","Timber","Paper","Bloom","Sedge"):
+        filename=("GardenFoliageAlbedo.png" if role in ("Foliage","Sedge") else
                   "GardenTimberAlbedo.png" if role=="Timber" else
                   "GardenTerracottaAlbedo.png" if role=="Terracotta" else "GardenStoneAlbedo.png")
         path=TEXTURES/filename
@@ -665,12 +820,20 @@ def validate(objects):
     expected={"FountainStone":(1.6,.73),"MaryStatue":(.58,1.65),
               "PotSmall":(.24,.23),"PotMedium":(.34,.32),"PotLarge":(.48,.44),
               "StonePottingLedge":(1.15,.65),"HedgeSegment":(2.0,.8),
-              "Bench":(1.72,.995)}
-    total=0
+              "Bench":(1.72,.995),"GatePier":(.62,1.708)}
+    total=core=0
     for kind,obj in zip(KINDS,objects):
         lo,hi=bounds(obj)
         triangles=sum(len(f.vertices)-2 for f in obj.data.polygons)
         total+=triangles
+        if kind in CORE_KINDS: core+=triangles
+        if kind=="ServiceBoard":
+            assert abs(hi[0]-lo[0]-1.05)<.001 and hi[1]<1.94 and abs(lo[1])<.001
+            assert sum(1 for v in obj.data.vertices if abs(v.co.y-.1015)<.0001)>=4
+        if kind=="DrainChannel":
+            assert hi[1]<.05 and lo[1]<0 and abs(hi[0]-lo[0]-7.8)<.001
+        if kind=="PerennialBed":
+            assert abs(hi[0]-lo[0]-3.198)<.001 and hi[1]<.8 and abs(lo[1])<.001
         if obj.name in CONTACT_MESH_SIGNATURES:
             assert geometry_signature(obj)==CONTACT_MESH_SIGNATURES[obj.name],(kind,"contact geometry changed")
         if kind=="HedgeSegment":
@@ -707,7 +870,8 @@ def validate(objects):
                     volume+=a.dot(verts[j].co.cross(verts[j+1].co))/6
             assert volume>1e-10,(kind,"inward solid",volume)
         bm.free()
-    assert total<16000,total
+    assert core<16000,core
+    assert total-core<8000,total-core
     # Linear response must contain material variation, not a flat placeholder.
     for role in ("Stone","Terracotta","Timber"):
         response=bpy.data.images.get("Garden"+role+"Response")
@@ -824,6 +988,10 @@ def main():
     if not args.no_preview:
         preview(objects,SOURCE/"ChurchGarden3DContactSheet.png")
         preview(objects,SOURCE/"ChurchGardenHedgeUplightContactSheet.png",True)
+    # The source must remain portable when run-blender publishes from staging.
+    for image in bpy.data.images:
+        if image.filepath and image.name.startswith("Garden"):
+            image.pack()
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/"ChurchGarden3D.blend"),check_existing=False)
     _,repeated=build(); validate(repeated)
     assert signature(repeated)==sig,"Garden generation is not deterministic"

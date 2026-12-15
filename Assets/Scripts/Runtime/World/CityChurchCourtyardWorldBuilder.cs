@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 namespace BarPromenade
@@ -230,12 +231,22 @@ namespace BarPromenade
                         kind = ChurchGardenAssetKind.HedgeSegment; break;
                     case CityChurchCourtyardFixtureKind.Uplight:
                         kind = ChurchGardenAssetKind.GardenUplight; break;
+                    case CityChurchCourtyardFixtureKind.GatePier:
+                        kind = ChurchGardenAssetKind.GatePier; break;
+                    case CityChurchCourtyardFixtureKind.ServiceBoard:
+                        kind = ChurchGardenAssetKind.ServiceBoard; break;
+                    case CityChurchCourtyardFixtureKind.WateringRack:
+                        kind = ChurchGardenAssetKind.WateringRack; break;
+                    case CityChurchCourtyardFixtureKind.PerennialBed:
+                        kind = ChurchGardenAssetKind.PerennialBed; break;
                     default: throw new ArgumentOutOfRangeException();
                 }
                 GameObject model = provider.Instantiate(kind, root,
                     fixture.GroundPosition, fixture.Rotation.eulerAngles.y);
                 model.name = fixture.Id;
                 model.transform.localScale = Vector3.Scale(model.transform.localScale, fixture.Scale);
+                if (fixture.Kind == CityChurchCourtyardFixtureKind.ServiceBoard)
+                    MountServiceNotice(model.transform);
                 if (fixture.Kind == CityChurchCourtyardFixtureKind.Uplight)
                     model.AddComponent<ChurchGardenUplight>().Initialize(fixture.Variant == 1);
                 if (fixture.Kind != CityChurchCourtyardFixtureKind.Fountain) continue;
@@ -245,6 +256,46 @@ namespace BarPromenade
                     ChurchGardenAssetKind.FountainStream, model.transform, Vector3.zero);
                 model.AddComponent<ChurchGardenFountain>().Initialize(water, stream);
             }
+
+            // Six measured pipe shoes under the facade outlets. The middle
+            // outlet clears the central buttress towards the altar.
+            Vector3 centre = new Vector3(plan.GardenOrigin.x + CityChurchPlanner.StreetSetback +
+                CityChurchPlanner.ModelLength * .5f, plan.GroundTopY, plan.ForecourtBounds.center.y);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int segment = -1; segment <= 1; segment++)
+                {
+                    Vector3 position = centre + new Vector3(segment * 7.8f, 0f, side * 6.55f);
+                    provider.Instantiate(ChurchGardenAssetKind.DrainChannel, root, position);
+                    if (segment == 0) position.x += .72f;
+                    provider.Instantiate(ChurchGardenAssetKind.DrainShoe, root, position,
+                        side > 0 ? 0f : 180f);
+                }
+            }
+        }
+
+        internal static void MountServiceNotice(Transform board)
+        {
+            // The paper face is at +101.5 mm. TMP's ink faces local -Z.
+            var sheet = new GameObject("Service hours", typeof(RectTransform));
+            sheet.transform.SetParent(board, false);
+            sheet.transform.localPosition = new Vector3(0f, 1.42f, .105f);
+            sheet.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            var label = sheet.AddComponent<TextMeshPro>();
+            label.font = CemeteryPlaqueFont.Get();
+            label.text = string.Format(LocalizationService.Get("church.service_notice"),
+                TimeOfDay(ChurchServiceTime.NoonStart), TimeOfDay(ChurchServiceTime.NoonEnd),
+                TimeOfDay(ChurchServiceTime.EveningStart), TimeOfDay(ChurchServiceTime.EveningEnd));
+            label.color = new Color(.12f, .096f, .064f);
+            label.alignment = TextAlignmentOptions.Center;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.rectTransform.sizeDelta = new Vector2(.666f, .437f);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = .53f;
+            label.fontSizeMax = .95f;
+            label.lineSpacing = 3f;
+
+            static string TimeOfDay(int minute) => $"{minute / 60:00}:{minute % 60:00}";
         }
 
         public static void AppendBenchSeats(
@@ -461,6 +512,14 @@ namespace BarPromenade
                     return 0.8f;
                 case CityChurchCourtyardFixtureKind.Uplight:
                     return 0.22f;
+                case CityChurchCourtyardFixtureKind.GatePier:
+                    return 1.708f;
+                case CityChurchCourtyardFixtureKind.ServiceBoard:
+                    return 1.92f;
+                case CityChurchCourtyardFixtureKind.WateringRack:
+                    return 1.41f;
+                case CityChurchCourtyardFixtureKind.PerennialBed:
+                    return .56f;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind));
             }

@@ -35,7 +35,8 @@ namespace BarPromenade
         BaptismalFont = 8,
         ChoirLoft = 9,
         Organ = 10,
-        ChoirLoftSupport = 11
+        ChoirLoftSupport = 11,
+        Ambo = 12
     }
 
     public readonly struct ChurchInteriorZonePlan

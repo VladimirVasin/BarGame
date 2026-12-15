@@ -24,7 +24,7 @@ namespace BarPromenade
         public const float GlowInsetFromWall = .5f, GlowRange = 4.2f;
         public const int VotiveCandleCount = 16;
         public const float VotiveClusterRadius = .28f, VotiveFlameHeight = 1.28f;
-        public static readonly Vector2[] VotiveStandCentres = { new Vector2(-3.2f, 6.3f), new Vector2(3.2f, 6.3f) };
+        public static readonly Vector2[] VotiveStandCentres = { new Vector2(-2.6f, 6.3f), new Vector2(2.6f, 6.3f) };
         public static readonly Color CandleColor = new Color(1f, .65f, .34f);
         public static readonly Color CandleFlameColor = new Color(1.35f, .68f, .22f);
         public static readonly Color StainedGlassColor = new Color(.56f, .73f, .95f);

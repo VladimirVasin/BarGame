@@ -120,12 +120,13 @@ namespace BarPromenade.Editor
 
     public sealed class ChurchGardenPotActionImporter : AssetPostprocessor
     {
-        private bool IsGardenBank => string.Equals(assetPath,
-            ChurchGardenPotActionAssetSetup.AnimationPath, StringComparison.OrdinalIgnoreCase);
+        private bool IsChurchBank => string.Equals(assetPath,
+            ChurchGardenPotActionAssetSetup.AnimationPath, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(assetPath, "Assets/Resources/Player/ChurchConfession.fbx", StringComparison.OrdinalIgnoreCase);
 
         private void OnPreprocessModel()
         {
-            if (!IsGardenBank || !(assetImporter is ModelImporter importer))
+            if (!IsChurchBank || !(assetImporter is ModelImporter importer))
             {
                 return;
             }
@@ -153,7 +154,7 @@ namespace BarPromenade.Editor
 
         private void OnPreprocessAnimation()
         {
-            if (!IsGardenBank || !(assetImporter is ModelImporter importer))
+            if (!IsChurchBank || !(assetImporter is ModelImporter importer))
             {
                 return;
             }
@@ -166,7 +167,7 @@ namespace BarPromenade.Editor
                 {
                     clip.name = clip.name.Substring(separator + 1);
                 }
-                clip.loopTime = clip.name == "ChurchPotInspectLoop";
+                clip.loopTime = clip.name == "ChurchPotInspectLoop" || clip.name == "ConfessionLoop";
                 clip.loopPose = clip.loopTime;
             }
             importer.clipAnimations = clips;

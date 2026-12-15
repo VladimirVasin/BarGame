@@ -1,9 +1,9 @@
 {
   "generator": "tools/build-church-garden-3d-model.py",
-  "generator_version": "1.2.0",
+  "generator_version": "1.3.0",
   "design_id": "church_garden_v1",
-  "build_signature": "23d90d6a5890bd5d53717e0474a27c0eaeb9b4860778de5c7544cc5efeec9303",
-  "triangle_count": 14632,
+  "build_signature": "717234a3ef914d949e3b23a57a1247894d63575a128889d5c80ecae02a0f9e39",
+  "triangle_count": 20228,
   "coordinate_contract": "Unity x,y,z = Blender x,z,y; fixed metre bare meshes",
   "textures": [
     {
@@ -258,6 +258,153 @@
         0.2065
       ],
       "triangle_count": 1180
+    },
+    {
+      "kind": "GatePier",
+      "mesh": "GEO_GatePier",
+      "material_role": "Stone",
+      "material_roles": [
+        "Stone"
+      ],
+      "geometry_signature": "5d17e0f7dc9115069843c11c11ffa5062c268e042ec0e21d5da5f569e5853d1e",
+      "bounds_min": [
+        -0.31,
+        0.0,
+        -0.31
+      ],
+      "bounds_max": [
+        0.31,
+        1.708,
+        0.31
+      ],
+      "triangle_count": 500
+    },
+    {
+      "kind": "ServiceBoard",
+      "mesh": "GEO_ServiceBoard",
+      "material_role": "Timber",
+      "material_roles": [
+        "Timber",
+        "Metal",
+        "Paper"
+      ],
+      "geometry_signature": "8abbf688cfb0e73a07030e058545d3fa7d568ed2409da0093bad46be8a4e237e",
+      "bounds_min": [
+        -0.525,
+        0.0,
+        -0.116178
+      ],
+      "bounds_max": [
+        0.525,
+        1.920803,
+        0.251
+      ],
+      "triangle_count": 488
+    },
+    {
+      "kind": "WateringRack",
+      "mesh": "GEO_WateringRack",
+      "material_role": "Timber",
+      "material_roles": [
+        "Timber",
+        "Metal"
+      ],
+      "geometry_signature": "56b5772061e0d7d396a7e914d313816bcd5bfe1fd119e1545a0128cef96a983f",
+      "bounds_min": [
+        -0.47,
+        0.0,
+        -0.2355
+      ],
+      "bounds_max": [
+        0.502643,
+        1.405449,
+        0.2355
+      ],
+      "triangle_count": 1000
+    },
+    {
+      "kind": "PerennialBed",
+      "mesh": "GEO_PerennialBed",
+      "material_role": "Stone",
+      "material_roles": [
+        "Stone",
+        "Terracotta",
+        "Foliage",
+        "Bloom"
+      ],
+      "geometry_signature": "1e77bd67cf172ea87a8d093a98e829321dea473e32cc38b5ede7acd32a4e6c32",
+      "bounds_min": [
+        -1.599,
+        0.0,
+        -0.59
+      ],
+      "bounds_max": [
+        1.599,
+        0.757263,
+        0.59
+      ],
+      "triangle_count": 2452
+    },
+    {
+      "kind": "WallSedge",
+      "mesh": "GEO_WallSedge",
+      "material_role": "Sedge",
+      "material_roles": [
+        "Sedge"
+      ],
+      "geometry_signature": "214d41dceee5dc38e249f9dacebd9704587442420deb34b2f8ac2651c64f11e5",
+      "bounds_min": [
+        -1.234564,
+        -0.105,
+        -0.441416
+      ],
+      "bounds_max": [
+        1.200029,
+        0.522917,
+        0.438475
+      ],
+      "triangle_count": 384
+    },
+    {
+      "kind": "DrainChannel",
+      "mesh": "GEO_DrainChannel",
+      "material_role": "Stone",
+      "material_roles": [
+        "Stone",
+        "Metal"
+      ],
+      "geometry_signature": "ee3f99afbccb7e09a57dee8f7fec721675489626f294ee59d87caf446063d969",
+      "bounds_min": [
+        -3.9,
+        -0.0295,
+        -0.2225
+      ],
+      "bounds_max": [
+        3.9,
+        0.0465,
+        0.2225
+      ],
+      "triangle_count": 364
+    },
+    {
+      "kind": "DrainShoe",
+      "mesh": "GEO_DrainShoe",
+      "material_role": "Metal",
+      "material_roles": [
+        "Metal"
+      ],
+      "geometry_signature": "79dbfe4fea7a57e7123d13e433cf8d3a763dfc410924c324e204eb71d1f990d0",
+      "bounds_min": [
+        -0.353,
+        0.017,
+        -0.313
+      ],
+      "bounds_max": [
+        0.353,
+        0.129471,
+        0.097
+      ],
+      "triangle_count": 408
     }
   ],
   "pot_medium": {

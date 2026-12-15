@@ -144,6 +144,7 @@ namespace BarPromenade
                 hideFlags = HideFlags.HideAndDontSave,
                 indexFormat = vertices.Count > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16 };
             mesh.SetVertices(vertices); mesh.SetNormals(normals); mesh.SetUVs(0, uvs);
+            if (surface.TryGetComponent(out ChurchGardenTrail trail)) trail.AssignContour(mesh, vertices);
             mesh.subMeshCount = 2;
             mesh.SetTriangles(ordinary, 0); mesh.SetTriangles(transition, 1);
             mesh.RecalculateBounds(); mesh.UploadMeshData(false);

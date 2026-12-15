@@ -42,6 +42,37 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Parish_WardrobeAndSixFacesRemainSeparateFromTheStreet()
+        {
+            host = new GameObject("Parish catalog regression");
+            var all = DefaultNpcPopulation.GetAssignments();
+            var choirIds = Enumerable.Range(0, DefaultNpcPopulation.ChurchChoirCount)
+                .Select(DefaultNpcPopulation.ChurchChoirId).ToArray();
+            var faces = all.Where(person => choirIds.Contains(person.CharacterId))
+                .Select(person => person.FaceId).ToArray();
+            Assert.That(faces.Distinct().Count(), Is.EqualTo(6));
+            Assert.That(all.Where(person => !choirIds.Contains(person.CharacterId))
+                .Select(person => person.FaceId).Intersect(faces), Is.Empty);
+            foreach (var id in choirIds.Append(DefaultNpcPopulation.ChurchPreacher))
+            {
+                var actor = DefaultNpcFactory.CreateForCharacter(host.transform, id);
+                var wardrobe = actor.GetComponent<NpcWardrobe>();
+                var assigned = all.Single(item => item.CharacterId == id);
+                Assert.That(actor.GetComponent<DefaultNpcAppearance>().CurrentFaceId, Is.EqualTo(assigned.FaceId));
+                string expected = id == DefaultNpcPopulation.ChurchPreacher ? "vestment.chasuble"
+                    : "vestment.choir";
+                Assert.That(wardrobe.GetEquippedItem("vestment"), Is.EqualTo(expected));
+                var baseWardrobe = DefaultNpcCatalog.GetPrefab(assigned.ModelId).GetComponent<NpcWardrobe>();
+                Assert.That(baseWardrobe.Items.Any(item => item.Slot == "vestment"), Is.False);
+                actor.gameObject.SetActive(false);
+                actor.gameObject.SetActive(true);
+                Assert.That(wardrobe.Items.Single(item => item.Id == expected).Parts
+                    .All(part => part.Renderer.enabled && part.MaterialOverride != null), Is.True);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         [PrebuildSetup(typeof(DefaultNpcWardrobeAssetsSetup))]
         public IEnumerator OrdinaryWorker_ContactArmsKeepNaturalElbowsAcrossReachDirections()
         {

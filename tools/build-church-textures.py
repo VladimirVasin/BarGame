@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build deterministic albedo sheets for the generated Gothic church.
 
 The sheets are intentionally modest 512 px authored textures.  Broad surfaces
@@ -21,7 +20,6 @@ import sys
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
-
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUTPUT = ROOT / "Assets" / "Church" / "Textures"
@@ -192,6 +190,16 @@ def floor(rng: random.Random) -> Image.Image:
     image = tinted_noise(rng, (154, 149, 137), 24, 12)
     draw = ImageDraw.Draw(image)
     tile = 64
+    # Old buff and smoke-grey encaustic tiles keep the original grout
+    # spacing. The star insets are flat contrasting stone, not relief.
+    for y in range(0, SIZE, tile):
+        for x in range(0, SIZE, tile):
+            if (x // tile + y // tile) % 2:
+                image.paste(image.crop((x,y,x+tile,y+tile)).point(lambda p: int(p * .81)), (x,y))
+            elif x % 128 == 0:
+                cx, cy = x + 32, y + 32
+                draw.polygon([(cx + r*math.cos(i*math.pi/4), cy + r*math.sin(i*math.pi/4))
+                              for i, r in enumerate([16, 6] * 4)], fill=(109,94,73))
     for index in range(0, SIZE, tile):
         wrapped_line(draw, (index, 0), (index, SIZE), (91, 89, 84), 4)
         wrapped_line(draw, (0, index), (SIZE, index), (91, 89, 84), 4)
@@ -213,14 +221,15 @@ def floor(rng: random.Random) -> Image.Image:
 def textile(rng: random.Random) -> Image.Image:
     image = tinted_noise(rng, (111, 34, 31), 20, 11)
     draw = ImageDraw.Draw(image)
-    gold = (179, 139, 58)
-    for x in range(0, SIZE, 48):
-        wrapped_line(draw, (x, 0), (x, SIZE), gold, 3)
-    for y in range(0, SIZE, 48):
-        wrapped_line(draw, (0, y), (SIZE, y), gold, 3)
-    for x in range(24, SIZE, 48):
-        for y in range(24, SIZE, 48):
-            wrapped_ellipse(draw, (x, y), (6, 6), (191, 151, 66))
+    gold = (180, 127, 59)
+    # Woven lozenges at a physical repeat of 13.75 cm on the velvet.
+    for y in range(0, SIZE, 64):
+        for x in range(y % 128, SIZE, 128):
+            for dx in (-64,64):
+                wrapped_line(draw, (x, y), (x + dx, y + 64), (141, 71, 40), 2)
+            wrapped_ellipse(draw, (x, y), (4, 4), gold)
+            for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):
+                wrapped_line(draw, (x+dx*6,y+dy*6), (x+dx*13,y+dy*13), gold, 3)
     return image.filter(ImageFilter.GaussianBlur(0.25))
 
 
@@ -228,6 +237,7 @@ def sacred_art_atlas(rng: random.Random) -> Image.Image:
     image = Image.new("RGB", (SIZE, SIZE), (92, 58, 34))
     draw = ImageDraw.Draw(image)
     cell = SIZE // 4
+    dark, gold = (56,39,33), (219,177,79)
     robes = ((89, 35, 31), (36, 58, 83), (75, 52, 77), (43, 75, 57))
     for row in range(4):
         for column in range(4):
@@ -241,17 +251,46 @@ def sacred_art_atlas(rng: random.Random) -> Image.Image:
                 width=6,
             )
             cx = left + cell // 2
-            halo_y = top + 43
-            draw.ellipse((cx - 30, halo_y - 30, cx + 30, halo_y + 30), fill=(211, 169, 58))
-            draw.ellipse((cx - 18, halo_y - 20, cx + 18, halo_y + 21), fill=(177, 132, 91))
-            robe = robes[(row + column) % len(robes)]
-            draw.polygon(
-                ((cx, top + 64), (left + 28, top + 116), (left + cell - 28, top + 116)),
-                fill=robe,
-            )
-            draw.line((cx, top + 70, cx, top + 112), fill=(215, 179, 78), width=4)
-            if (row + column) % 2 == 0:
-                draw.line((cx - 13, top + 84, cx + 13, top + 84), fill=(215, 179, 78), width=3)
+            # UV rows start at the bottom. The procession walks from
+            # narthex to choir along the north wall, returning on the south.
+            station = (3-row)*4 + column + 1
+            draw.polygon([(left+14,top+90),(cx,top+68),(left+114,top+84),
+                          (left+114,top+114),(left+14,top+114)], fill=(93,74,54))
+
+            def figure(x, h, colour, halo=False, left=left, top=top):
+                y = top+h
+                x += left
+                if halo:
+                    draw.ellipse((x-15,y-15,x+15,y+15), fill=gold, outline=dark)
+                draw.polygon([(x-7,y+7),(x+6,y+6),(x+16,top+108),
+                              (x-15,top+108)], fill=colour, outline=dark)
+                draw.ellipse((x-7,y-8,x+7,y+7), fill=(183,137,91), outline=dark, width=2)
+                draw.line([(x-4,y+8),(x-7,top+104)], fill=gold,width=2)
+
+            if station in (1,4,5,6,8,10,11,12,13,14):
+                figure(29,54,robes[station%4])
+            if station in (1,8,11,12,13,14):
+                figure(99,52,robes[(station+1)%4])
+            if 2 <= station <= 9:
+                fallen = station in (3,7,9)
+                offset = 14 if fallen else 0
+                draw.line([(left+21,top+29+offset),(left+97,top+86+offset)],fill=dark,width=9)
+                draw.line([(left+26,top+65+offset),(left+61,top+21+offset)],fill=dark,width=8)
+                figure(65,68 if fallen else 47,robes[0],True)
+            elif station in (11,12,13):
+                draw.line([(cx,top+17),(cx,top+108)],fill=dark,width=9)
+                draw.line([(cx-32,top+43),(cx+32,top+43)],fill=dark,width=8)
+                figure(64,40 if station == 12 else 69,robes[0],True)
+                if station == 12:
+                    draw.line([(cx-27,top+43),(cx,top+54),(cx+27,top+43)],fill=robes[0],width=6)
+            elif station == 14:
+                draw.rectangle((cx-37,top+81,cx+37,top+109),fill=dark)
+                draw.polygon([(cx-33,top+81),(cx-18,top+70),(cx+32,top+81)],fill=(203,180,128))
+                draw.ellipse((cx-30,top+63,cx-11,top+81),fill=gold)
+            else:
+                figure(64,42,robes[0],True)
+                if station == 10:
+                    figure(95,55,robes[1])
             # A few stable chips stop the atlas reading as pristine print.
             for _ in range(5):
                 x = rng.randint(left + 12, left + cell - 12)
@@ -289,24 +328,49 @@ def mural_atlas(rng: random.Random) -> Image.Image:
     return image.filter(ImageFilter.GaussianBlur(0.6))
 
 
-def glass_atlas(_: random.Random) -> Image.Image:
-    image = Image.new("RGB", (SIZE, SIZE), (42, 70, 77))
+def glass_atlas(rng: random.Random) -> Image.Image:
+    # Match the regions in assign_atlas_uv. Leaded glass uses a single
+    # non-repeating atlas. No painted glare or lighting gradients.
+    lead = (25,31,33)
+    blue, ochre, wine, jade = (69,110,135),(172,131,61),(126,56,46),(56,99,87)
+    colour = (blue,ochre,wine,jade)
+    image = Image.new("RGB", (SIZE,SIZE), lead)
     draw = ImageDraw.Draw(image)
-    panes = 8
-    pane = SIZE // panes
-    palette = ((66, 102, 109), (106, 63, 54), (108, 92, 48), (51, 82, 73))
-    for y in range(panes):
-        for x in range(panes):
-            inset = 4
-            draw.rectangle(
-                (x * pane + inset, y * pane + inset,
-                 (x + 1) * pane - inset, (y + 1) * pane - inset),
-                fill=palette[(x + y * 3) % len(palette)],
-            )
-    for index in range(panes + 1):
-        draw.line((index * pane, 0, index * pane, SIZE), fill=(24, 29, 28), width=6)
-        draw.line((0, index * pane, SIZE, index * pane), fill=(24, 29, 28), width=6)
-    return image.filter(ImageFilter.GaussianBlur(0.3))
+    for radius, tint in ((124,ochre),(117,blue),(108,jade)):
+        draw.ellipse((128-radius,128-radius,128+radius,128+radius),
+                     fill=tint, outline=lead, width=3)
+
+    def polar(r, spokes):
+        angle = spokes*math.tau/16
+        return 128+r*math.cos(angle),128+r*math.sin(angle)
+
+    for i in range(16):
+        draw.polygon([polar(26,i+.5),polar(72,i),polar(115,i+.5),polar(72,i+1)],
+                     fill=colour[(i*2)%3], outline=lead, width=3)
+        draw.polygon([polar(47,i+.5),polar(78,i+.25),polar(94,i+.5),polar(78,i+.75)],
+                     fill=ochre if i%2 else jade, outline=lead, width=2)
+    draw.ellipse((100,100,156,156),fill=wine,outline=lead,width=4)
+    draw.polygon([polar(r,i) for i,r in enumerate([23,12]*8)],fill=ochre)
+    # Five nave panes and a shorter paired belfry design.
+    for i in range(6):
+        cx = round((i+.5)*SIZE/5) if i < 5 else 314
+        top = 256 if i < 5 else 0
+        draw.rectangle((cx-48,top+4,cx+48,top+251),fill=colour[(i+3)%4],
+                       outline=lead,width=3)
+        draw.rectangle((cx-41,top+11,cx+41,top+244),outline=ochre,width=4)
+        for j in range(3):
+            y = top+58+j*70
+            diamond = [(cx,y-42),(cx+38,y),(cx,y+42),(cx-38,y)]
+            draw.polygon(diamond, fill=colour[(i+j)%4], outline=lead, width=4)
+            draw.ellipse((cx-21,y-21,cx+21,y+21),fill=colour[(i+j+1)%4],
+                         outline=lead,width=3)
+            for x in (-9,9):
+                for dy in (-9,9):
+                    draw.ellipse((cx+x-5,y+dy-5,cx+x+5,y+dy+5),
+                                 fill=ochre if j%2 else blue, outline=lead,width=2)
+    draw.rectangle((382,8,505,248),fill=(184,139,74))
+    grain = wrapping_noise(rng,84,15)
+    return Image.blend(image, grain.convert("RGB"), .08).filter(ImageFilter.GaussianBlur(.36))
 
 
 BUILDERS = {

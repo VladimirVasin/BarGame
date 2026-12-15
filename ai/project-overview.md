@@ -115,7 +115,7 @@ Repair/publication: [../tools/README.md](../tools/README.md).
   production/collision/traffic continue; approach restores without replay.
   Hero observes; shop stock stays. Anchored port/factory voices use local reverb via
   `CityWorkAudio`; the shared Music bus is reduced by `6 dB`.
-- Diner cast/seat/menu/shelter/light;mountain brink/car/cableway;church metric kit/light.
+- Diner cast/seat/menu/shelter/light;mountain brink/car/cableway;church garden/service/confession.
   Shop7/stack9;3 kiosks with four wares and distinct courts/Ridge 3 table talks;shared receipt/subtitles.
 - Pawnshop on the west island. Silent clerk, tray sales, cassette player and chest lamp.
 - Six named village neighbours; household help persists across visits.

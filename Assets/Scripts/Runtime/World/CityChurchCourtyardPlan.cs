@@ -24,7 +24,11 @@ namespace BarPromenade
         PotSmall = 7,
         PotLarge = 8,
         Hedge = 9,
-        Uplight = 10
+        Uplight = 10,
+        GatePier = 11,
+        ServiceBoard = 12,
+        WateringRack = 13,
+        PerennialBed = 14
     }
 
     public readonly struct CityChurchCourtyardSurfaceDescriptor :
@@ -152,13 +156,15 @@ namespace BarPromenade
             CityChurchCemeteryPassagePlan passage,
             IList<CityChurchCourtyardSurfaceDescriptor> surfaces,
             IList<CityChurchCourtyardFixtureDescriptor> fixtures,
-            Vector2 gardenOrigin)
+            Vector2 gardenOrigin,
+            IReadOnlyList<Vector2> wallWalk)
         {
             Grounds = grounds;
             GroundTopY = groundTopY;
             ForecourtBounds = forecourtBounds;
             GardenBounds = gardenBounds;
             GardenOrigin = gardenOrigin;
+            WallWalk = wallWalk;
             Passage = passage;
             Surfaces = new ReadOnlyCollection<
                 CityChurchCourtyardSurfaceDescriptor>(
@@ -173,6 +179,7 @@ namespace BarPromenade
         public Rect ForecourtBounds { get; }
         public Rect GardenBounds { get; }
         public Vector2 GardenOrigin { get; }
+        public IReadOnlyList<Vector2> WallWalk { get; }
         public CityChurchCemeteryPassagePlan Passage { get; }
         public IReadOnlyList<CityChurchCourtyardSurfaceDescriptor> Surfaces
         {
@@ -280,10 +287,22 @@ namespace BarPromenade
             // Pads may contain furniture; route strips must stay clear.
             var surfaces = new List<CityChurchCourtyardSurfaceDescriptor>
             {
+                // Split the broad west apron with flush bands of fine gravel.
+                // First-owner cuts in the builder keep the flags and insets coplanar.
+                Surface("north-inlay", CityChurchCourtyardSurfaceKind.Gravel,
+                    LocalRect(gardenOrigin, .2f, 15.75f, 9.76f, 15.91f)),
+                Surface("south-inlay", CityChurchCourtyardSurfaceKind.Gravel,
+                    LocalRect(gardenOrigin, .2f, 10.09f, 9.76f, 10.25f)),
                 Surface("street-approach", CityChurchCourtyardSurfaceKind.Stone,
                     streetApproach),
                 Surface("forecourt", CityChurchCourtyardSurfaceKind.Stone,
                     forecourt),
+                Surface("notice-pad", CityChurchCourtyardSurfaceKind.Stone,
+                    Rect.MinMaxRect(westPathRight, forecourt.yMax,
+                        west + 9.6f, forecourt.yMax + 2.35f), false),
+                Surface("south-apron", CityChurchCourtyardSurfaceKind.Stone,
+                    Rect.MinMaxRect(westPathRight, forecourt.yMin - 2.35f,
+                        west + 9.6f, forecourt.yMin), false),
                 Surface("south-turn", CityChurchCourtyardSurfaceKind.Gravel,
                     Rect.MinMaxRect(forecourt.xMin, southPathTop,
                         westPathRight, forecourt.yMin)),
@@ -309,6 +328,12 @@ namespace BarPromenade
                     LocalRect(gardenOrigin, 18f, 24.6f, 23f, 29f), false),
                 Surface("potting-pad", CityChurchCourtyardSurfaceKind.Gravel,
                     LocalRect(gardenOrigin, 9f, 24.3f, 12.6f, 29f), false),
+                Surface("fountain-crossing", CityChurchCourtyardSurfaceKind.Gravel,
+                    LocalRect(gardenOrigin, 12.6f, 25f, 18f, 26.8f)),
+                Surface("east-crossing", CityChurchCourtyardSurfaceKind.Gravel,
+                    LocalRect(gardenOrigin, 23f, 25f, 34f, 26.8f)),
+                Surface("statue-approach", CityChurchCourtyardSurfaceKind.Gravel,
+                    LocalRect(gardenOrigin, 27.75f, 26.8f, 29.55f, 29f)),
                 Surface("statue-pad", CityChurchCourtyardSurfaceKind.Stone,
                     LocalRect(gardenOrigin, 31.4f, 31.4f, 33.4f, 33.6f), false)
             };
@@ -317,7 +342,38 @@ namespace BarPromenade
             surfaces.Add(Surface("garden-lawn", CityChurchCourtyardSurfaceKind.Lawn,
                 garden, false));
 
-            var fixtures = new List<CityChurchCourtyardFixtureDescriptor>(17);
+            var fixtures = new List<CityChurchCourtyardFixtureDescriptor>(68);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                AddFixture(fixtures, side > 0 ? "church-gate-north" : "church-gate-south",
+                    CityChurchCourtyardFixtureKind.GatePier, 0,
+                    new Vector2(west + .34f, church.Access.Center.z +
+                        side * (church.Access.Width * .5f + .33f)),
+                    groundY, Quaternion.identity, new Vector2(.62f, .62f));
+            }
+            AddFixture(fixtures, "church-service-board",
+                CityChurchCourtyardFixtureKind.ServiceBoard, 0,
+                gardenOrigin + new Vector2(8.4f, 18.1f), groundY,
+                Quaternion.LookRotation(Vector3.left), new Vector2(.51f, 1.05f));
+            AddFixture(fixtures, "church-watering-rack",
+                CityChurchCourtyardFixtureKind.WateringRack, 0,
+                gardenOrigin + new Vector2(9.5f, 25.9f), groundY,
+                Quaternion.identity, new Vector2(1.01f, .48f));
+            AddBorder("west", 8f, 7.62f, false);
+            AddBorder("fountain", 15.65f, 23.48f, false);
+            AddBorder("apse", 29.1f, 23.48f, false);
+            AddBorder("path", 25.17f, 27.88f, false);
+            AddBorder("south", 14.9f, 4.16f, false);
+            AddBorder("south-east", 29.3f, 4.16f, false);
+            AddBorder("east", 36.3f, 12.95f, true);
+            void AddBorder(string id, float x, float z, bool transverse)
+            {
+                AddFixture(fixtures, "church-perennials-" + id,
+                    CityChurchCourtyardFixtureKind.PerennialBed, 0,
+                    gardenOrigin + new Vector2(x, z), groundY,
+                    transverse ? Quaternion.LookRotation(Vector3.right) : Quaternion.identity,
+                    transverse ? new Vector2(1.18f, 3.2f) : new Vector2(3.2f, 1.18f));
+            }
             AddFlowerBed(fixtures, "church-courtyard-bed-south", 0,
                 new Vector2(west + 9.2f, gardenSouth + 22f), groundY, SmallBedSize);
             AddFlowerBed(fixtures, "church-courtyard-bed-north", 1,
@@ -386,9 +442,33 @@ namespace BarPromenade
                 passage,
                 surfaces,
                 fixtures,
-                gardenOrigin);
+                gardenOrigin,
+                CreateWallWalk(church, gardenOrigin, passage, eastAxis));
             ValidateOrThrow(layout, church, plan);
             return plan;
+        }
+
+        // The less worn outer loop turns back before the east transition
+        // texture, never across the municipal wall or through the checkpoint.
+        private static IReadOnlyList<Vector2> CreateWallWalk(CityChurchPlan church,
+            Vector2 origin, CityChurchCemeteryPassagePlan passage, float apse)
+        {
+            float wall = Mathf.Min(church.Grounds.xMax,
+                passage?.CemeteryGrounds.xMax ?? church.Grounds.xMax) - origin.x;
+            float east = Mathf.Min(45.35f, wall - 2.3f);
+            float north = church.Grounds.yMax - origin.y -
+                CityEastGroundTransitionPlan.HalfDepth - 1.8f;
+            if (north < 41f || east < 44.7f) return Array.Empty<Vector2>();
+            return Array.AsReadOnly(new[]
+            {
+                origin + new Vector2(25.25f, 30.2f), origin + new Vector2(25.25f, 37.95f),
+                origin + new Vector2(22.8f, north - 3.1f), origin + new Vector2(23.35f, north - 1.25f),
+                origin + new Vector2(26.15f, north), origin + new Vector2(32.8f, north - .54f),
+                origin + new Vector2(39.55f, north), origin + new Vector2(43.2f, north - 1.69f),
+                origin + new Vector2(east, north - 4.2f), origin + new Vector2(east - .23f, 35.7f),
+                origin + new Vector2(east, 28.1f), origin + new Vector2(east - .33f, 24f),
+                origin + new Vector2(43.25f, 21.58f), new Vector2(apse, origin.y + 21f)
+            });
         }
 
         public static void ValidateOrThrow(

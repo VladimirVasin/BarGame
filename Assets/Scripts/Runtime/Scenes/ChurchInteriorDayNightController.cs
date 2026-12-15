@@ -22,7 +22,7 @@ namespace BarPromenade
         // Shadowless window fill follows the clock; the sealed model
         // and shadowed directional retain the openings' shape.
         public const float DayGlowIntensity = 3.4f;
-        public const float NightGlowIntensity = 0.22f;
+        public const float NightGlowIntensity = .052f;
 
         /// <summary>
         /// Multiplier on authored glass colour. Night panes stay dark
@@ -39,15 +39,17 @@ namespace BarPromenade
         public static readonly Color GlassTint =
             new Color(0.556f, 0.900f, 1.011f);
 
-        // The candles never go out - this is a church - but by day they
-        // are leftovers against the windows rather than the light.
+        // Retain the pools at the votive stands. The ceiling lights and wall
+        // sconces must recede with the sky instead of relighting the vault.
         public const float DayWarmScale = 2f / 3f;
-        public const float NightWarmScale = 1f;
+        private const float NightVotiveScale = .72f;
+        private const float NightSconceScale = .34f;
+        private const float NightChandelierScale = .115f;
 
         // The solid roof and walls restrict the directional to the
         // authored glazing openings.
         public const float DaySunIntensity = .85f;
-        public const float NightSunIntensity = 0.10f;
+        public const float NightSunIntensity = .032f;
 
         /// <summary>
         /// Keep directional leakage through the opaque shell small.
@@ -68,7 +70,7 @@ namespace BarPromenade
         public static readonly Color DayAmbientColor =
             new Color(.245f, .25f, .26f);
         public static readonly Color NightAmbientColor =
-            new Color(.155f, .15f, .165f);
+            new Color(.099f, .105f, .121f);
         /// <summary>
         /// Average cool transmission through the coloured glazing.
         /// </summary>
@@ -144,9 +146,7 @@ namespace BarPromenade
                     "built interior atmosphere.");
             }
 
-            // The authored intensity of each warm fixture is its night
-            // value; the day scale is applied against it, so a sconce
-            // and an altar candle keep their relative weights.
+            // Keep the authored values independent of the previous time sample.
             warmBaseIntensities =
                 new float[atmosphere.WarmLights.Length];
             for (int index = 0;
@@ -225,10 +225,6 @@ namespace BarPromenade
                 ShadedGlassGain,
                 SunlitGlassGain);
 
-            float warmScale = Mathf.Lerp(
-                NightWarmScale,
-                DayWarmScale,
-                DayFactor);
             // The flame driver owns light.intensity from frame to
             // frame; the schedule only says what it is flickering
             // AROUND. Writing the light here as well would mean two
@@ -244,8 +240,9 @@ namespace BarPromenade
                     continue;
                 }
 
-                flame.BaseIntensity =
-                    warmBaseIntensities[index] * warmScale;
+                float nightScale = flame.FlameCount == 8 ? NightChandelierScale :
+                    flame.FlameCount == ChurchInteriorAtmosphere.VotiveCandleCount ? NightVotiveScale : NightSconceScale;
+                flame.BaseIntensity = warmBaseIntensities[index] * Mathf.Lerp(nightScale, DayWarmScale, DayFactor);
             }
 
             SceneAmbientLight.Apply(Color.Lerp(

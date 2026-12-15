@@ -34,7 +34,7 @@ TEXTURE2D_X(_HawthornSnapshot);
 float4 _HawthornAfterimage;
 float4 _BlackoutLens; // severity, signed body lean, cut index, active time
 float4 _BlackoutFocusEye; // eye in world space, loss of peripheral vision
-float3 _BlackoutFocusDirection;
+float4 _BlackoutFocusDirection; // gaze in world space, fraction of the street half-turn
 TEXTURE2D_X_FLOAT(_BlackoutFocusDepth);
 TEXTURE2D_X(_BlackoutSoftScene);
 TEXTURE2D_X(_BlackoutCoarseScene);
@@ -86,7 +86,7 @@ float BlackoutPeriphery(float2 sourceUv, float2 screenUv, float loss)
         depth = lerp(UNITY_NEAR_CLIP_VALUE, 1.0, depth);
     #endif
     float3 fromEye = ComputeWorldSpacePosition(sourceUv, depth, UNITY_MATRIX_I_VP) - _BlackoutFocusEye.xyz;
-    float alignment = dot(fromEye, _BlackoutFocusDirection) * rsqrt(max(dot(fromEye,fromEye), .000001));
+    float alignment = dot(fromEye, _BlackoutFocusDirection.xyz) * rsqrt(max(dot(fromEye,fromEye), .000001));
     // Inner half-angle contracts from 24 to 6 degrees, the feather from 52 to 21.
     float outside = 1.0 - smoothstep(lerp(.616, .934, loss), lerp(.914, .995, loss), alignment);
     float2 edge = abs(screenUv * 2.0 - 1.0);
@@ -178,16 +178,23 @@ float4 SampleSceneComposite(float2 targetUv, bool applySwallowGrade)
         float breath = sin(_BlackoutLens.w * .91 + _BlackoutLens.z);
         float tilt = .39 * _BlackoutLens.y + .055 * breath * _BlackoutLens.x;
         // Rotate in display units so leaning toward one shoulder never shears the street.
-        float aspect = _ScreenParams.x / max(1.0, _ScreenParams.y);
+        float aspect = max(.01, _SceneAspectFraction * _ScreenParams.x / max(1.0, _ScreenParams.y));
         float2 p = sourceUv - .5;
         float s, c;
         p.x *= aspect;
+        // Wind the edges ahead of the centre. As the eclipse peaks the
+        // difference dies away and even the centre is fully upside down.
+        float turn = _BlackoutFocusDirection.w;
+        float rim = smoothstep(.025, .55, dot(p, p));
+        tilt = lerp(tilt, 3.14159265, turn) + 2.4 * turn * (1.0 - turn) * rim;
         sincos(tilt, s, c);
         p = float2(c * p.x - s * p.y, s * p.x + c * p.y);
         p.x /= aspect;
         float buckle = abs(_BlackoutLens.y);
-        float pull = 1.0 / (1.0 + abs(s) * aspect + .12 * _BlackoutLens.x);
-        p *= 1.0 + dot(p,p) * .22 * _BlackoutLens.x;
+        // Fit the rotated rectangle without exposing stretched corner texels.
+        float fit = abs(c) + abs(s) * max(aspect, 1.0 / aspect);
+        float pull = 1.0 / (fit * (1.0 + .145 * _BlackoutLens.x));
+        p *= 1.0 + radiusSquared * .22 * _BlackoutLens.x;
         sourceUv = .5 + p * pull * float2(1.0, 1.0 - buckle * .14);
     }
     sourceUv.x =

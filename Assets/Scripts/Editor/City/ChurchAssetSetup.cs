@@ -43,7 +43,7 @@ namespace BarPromenade.Editor
         private const int ExteriorMaximumRenderers = 18;
         private const int InteriorMaximumTriangles = DetailedInteriorModelBudget.MaximumTriangles;
         private const int InteriorMaximumRenderers = 24;
-        private const int RequiredInteriorLayoutContractCount = 12;
+        private const int RequiredInteriorLayoutContractCount = 13;
 
         private static readonly Dictionary<
             string,
@@ -62,7 +62,8 @@ namespace BarPromenade.Editor
                     { "baptismal_font", ChurchInteriorFixtureKind.BaptismalFont },
                     { "choir_loft", ChurchInteriorFixtureKind.ChoirLoft },
                     { "choir_loft_supports", ChurchInteriorFixtureKind.ChoirLoftSupport },
-                    { "pipe_organ", ChurchInteriorFixtureKind.Organ }
+                    { "pipe_organ", ChurchInteriorFixtureKind.Organ },
+                    { "ambo", ChurchInteriorFixtureKind.Ambo }
                 };
 
         private static readonly string[] TextureFileNames =

@@ -524,6 +524,17 @@ namespace BarPromenade
         }
 
         public PlayerRiseStage Stage => stage;
+
+        // A cut skips the fall. Start on the actual support key, without
+        // interpolating from a standing body or an unrelated ragdoll.
+        internal void StartOnStreet(PlayerRiseRoute start, FootSide side)
+        {
+            route = start;
+            leadFoot = side;
+            stage = start == PlayerRiseRoute.Seated ? PlayerRiseStage.Stirring : PlayerRiseStage.Crawling;
+            output = BuildOutput();
+        }
+
         public PlayerRiseOutput Output => output;
         public float Elapsed => elapsed;
         public float StageElapsed => stageElapsed;

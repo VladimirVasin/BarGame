@@ -108,8 +108,8 @@ namespace BarPromenade
             {
                 return;
             }
-            var hangover = GameSessionState.Hangover;
-            if (hangover.Present && !GameSessionState.BlackoutPending && !SceneTransitionService.IsTransitioning)
+            var hangover = GameSessionState.PerceivedHangover;
+            if (hangover.Present && !SceneTransitionService.IsTransitioning)
             {
                 float beat = hangover.VisualPressure;
                 float spasm = hangover.MigraineAmount;

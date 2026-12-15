@@ -842,6 +842,39 @@ namespace BarPromenade
                         : 0f));
         }
 
+        internal void PlaceAfterChurchBlackout(System.Random random)
+        {
+            Vector3 door = Player.GameObject.transform.position;
+            // Pick a different street network origin, not just another point
+            // in the church grounds. Prepare one random bank before probing it.
+            var nodes = Layout.Nodes;
+            int start = random.Next(nodes.Count);
+            Vector3 origin = door;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                Vector3 node = Layout.GetNodeWorldPosition(nodes[(start + i) % nodes.Count]);
+                if ((node - door).sqrMagnitude < 115f * 115f) continue;
+                origin = node;
+                break;
+            }
+            PrepareBankArrival(origin);
+            Physics.SyncTransforms();
+            for (int attempt = 0; attempt < 6; attempt++)
+            {
+                // A loaded bank can be all slopes or busy lanes. The last
+                // search batches still have the original district available.
+                Vector3 centre = attempt < 4 ? origin : door;
+                if (!BlackoutStreetGround.TryChoose(arrivalGround, random, centre, door, out Vector3 point) ||
+                    (point - door).sqrMagnitude < 30f * 30f || !PlayerWalkableArea.Contains(point)) continue;
+                EnsureDistrictAt(point);
+                LocationArrival.PlacePlayer(Player, point, Player.GameObject.transform.rotation);
+                Visibility.Refresh(true);
+                Camera.GetComponent<PlayerCameraFollow>().Snap();
+                return;
+            }
+            GameLog.Warning("church", "blackout_no_safe_ground");
+        }
+
         /// <summary>
         /// The door the session says the hero is coming back through,
         /// resolved to its exterior dock: the bar, the home's street door,

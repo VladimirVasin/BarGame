@@ -59,8 +59,8 @@ MonoBehaviour:
   - {fileID: 7997178698173892394}
   - {fileID: 2279272121258259820}
   - {fileID: 2863027539733848160}
+  - {fileID: 5979604997759038850}
   - {fileID: 4774138048726612908}
-  - {fileID: 8432472936182651873}
   - {fileID: 6888029621991880544}
   - {fileID: 5670226042290063931}
   - {fileID: 6497866366579901560}
@@ -82,7 +82,7 @@ MonoBehaviour:
   - {fileID: 6333031069302390277}
   rendererBindings:
   - sourceName: INT_AltarCloth
-    role: altar_frontal
+    role: altar_frontal_and_upholstery
     materialSlot: 7
     renderer: {fileID: 7997178698173892394}
   - sourceName: INT_ChoirAndOrganCase
@@ -93,20 +93,20 @@ MonoBehaviour:
     role: closed_communion_rail_and_center_gate
     materialSlot: 5
     renderer: {fileID: 2863027539733848160}
+  - sourceName: INT_ConfessionCurtain
+    role: sliding_confessional_curtain
+    materialSlot: 7
+    renderer: {fileID: 5979604997759038850}
   - sourceName: INT_Confessionals
-    role: paired_closed_panelled_confessionals
+    role: entrance_confessional_with_seat_and_kneeler
     materialSlot: 2
     renderer: {fileID: 4774138048726612908}
-  - sourceName: INT_Crucifix
-    role: sanctuary_latin_crucifix
-    materialSlot: 2
-    renderer: {fileID: 8432472936182651873}
   - sourceName: INT_Floor
     role: metric_stone_floor_and_sanctuary
     materialSlot: 6
     renderer: {fileID: 6888029621991880544}
   - sourceName: INT_HighAltar
-    role: high_altar_reredos
+    role: sanctuary_reredos_crucifix_and_ambo
     materialSlot: 2
     renderer: {fileID: 5670226042290063931}
   - sourceName: INT_LightingHardware
@@ -118,11 +118,11 @@ MonoBehaviour:
     materialSlot: 0
     renderer: {fileID: 3607717662098212345}
   - sourceName: INT_OrganPipes
-    role: pipe_organ_rank
+    role: split_pipe_organ_ranks
     materialSlot: 4
     renderer: {fileID: 863987026441139358}
   - sourceName: INT_Pews
-    role: twelve_human_size_pew_halves
+    role: ten_human_size_pew_halves
     materialSlot: 2
     renderer: {fileID: 438459749387505437}
   - sourceName: INT_PierCapitals
@@ -134,8 +134,8 @@ MonoBehaviour:
     materialSlot: 0
     renderer: {fileID: 3607314096172870664}
   - sourceName: INT_RibbedVault
-    role: solid_pointed_metric_vault
-    materialSlot: 9
+    role: continuous_pointed_lime_vault
+    materialSlot: 0
     renderer: {fileID: 7043768509689392298}
   - sourceName: INT_StainedGlassNorth
     role: north_aisle_stained_glass
@@ -154,7 +154,7 @@ MonoBehaviour:
     materialSlot: 1
     renderer: {fileID: 3465895928875426890}
   - sourceName: INT_Tabernacle
-    role: gilded_tabernacle
+    role: gilded_tabernacle_and_sanctuary_trim
     materialSlot: 5
     renderer: {fileID: 3047962159318400594}
   - sourceName: INT_VaultRibs
@@ -186,10 +186,10 @@ MonoBehaviour:
     height: 7.55
     doorWidth: 1.8
     doorHeight: 2.6
-  sourceTriangleCount: 17708
-  sourceGeneratorVersion: 2.0.0
+  sourceTriangleCount: 21072
+  sourceGeneratorVersion: 2.1.0
   designId: provincial_catholic_gothic_basilica_v1
-  buildSignature: 55e6a9de6bedd3734994ed2f06287c120a44b8e40f9945816d1191d557015f25
+  buildSignature: 7800b2a51988b1f6045118afb50a44dd3a4f4039dd5cada74ff4479875c2c890
 --- !u!1001 &8416263600627462086
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -241,11 +241,15 @@ PrefabInstance:
     - target: {fileID: -7706524258361588884, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: c5a9b934bf3ef4c3081ac387cdc2fa81, type: 2}
+      objectReference: {fileID: 2100000, guid: 74e79b3020cb04d4ea54a62f1f199d87, type: 2}
     - target: {fileID: -6687879448052313661, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 64e29bd0c712c4f9ebe1ddf7f093188c, type: 2}
+    - target: {fileID: -6469631734058001852, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value:
+      objectReference: {fileID: 2100000, guid: 828267125bad343128a666a5945bd362, type: 2}
     - target: {fileID: -6460969773713278636, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
       propertyPath: m_CastShadows
       value: 0
@@ -295,10 +299,6 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000, guid: aeeb6823be9ea41bd95d355680cdca10, type: 2}
     - target: {fileID: -4541582526273726, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
-      propertyPath: 'm_Materials.Array.data[0]'
-      value: 
-      objectReference: {fileID: 2100000, guid: 3f283b98bed8247d9972ba391608835e, type: 2}
-    - target: {fileID: 129120401089377319, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 3f283b98bed8247d9972ba391608835e, type: 2}
@@ -469,6 +469,11 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -6460969773713278636, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
   m_PrefabInstance: {fileID: 8416263600627462086}
   m_PrefabAsset: {fileID: 0}
+--- !u!23 &5979604997759038850 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -6469631734058001852, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
+  m_PrefabInstance: {fileID: 8416263600627462086}
+  m_PrefabAsset: {fileID: 0}
 --- !u!23 &6333031069302390277 stripped
 MeshRenderer:
   m_CorrespondingSourceObject: {fileID: -6687879448052313661, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
@@ -502,10 +507,5 @@ MeshRenderer:
 --- !u!4 &8306373129669593133 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
-  m_PrefabInstance: {fileID: 8416263600627462086}
-  m_PrefabAsset: {fileID: 0}
---- !u!23 &8432472936182651873 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 129120401089377319, guid: 91777d1447942814ab15d1ff365d5cc4, type: 3}
   m_PrefabInstance: {fileID: 8416263600627462086}
   m_PrefabAsset: {fileID: 0}

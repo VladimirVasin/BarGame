@@ -22,6 +22,8 @@ namespace BarPromenade.Tests.PlayMode
                 .GetMethod("BuildOrThrow", Type.EmptyTypes).Invoke(null, null);
             Type.GetType("BarPromenade.Editor.ChurchGardenAssetSetup, BarPromenade.Editor", true)
                 .GetMethod("BuildOrThrow", Type.EmptyTypes).Invoke(null, null);
+            Type.GetType("BarPromenade.Editor.ChurchCastAssetSetup, BarPromenade.Editor", true)
+                .GetMethod("BuildOrThrow", Type.EmptyTypes).Invoke(null, null);
 #endif
         }
     }
@@ -46,6 +48,7 @@ namespace BarPromenade.Tests.PlayMode
             GameObject grayscaleOwner = null;
             try
             {
+                Assert.That(AudioListener.volume, Is.Zero, "Church capture must be silent.");
                 Time.captureDeltaTime = 1f / 30f;
                 GameSessionState.BeginNewGame();
                 Assert.That(GameSessionState.TryStartGameTimeAt(12 * 60), Is.True);
@@ -108,6 +111,7 @@ namespace BarPromenade.Tests.PlayMode
                 city.Player.Motor.Teleport(city.World.ChurchPlan.ReturnPosition);
                 foreach (Vector3 waypoint in CityChurchCourtyardPlanner.GetLoopWaypoints(city.World.ChurchCourtyardPlan))
                     yield return WalkChurchGardenLeg(city.Player.Motor, waypoint, "remodel-loop");
+                yield return WalkChurchWallGarden(city);
                 GameSessionState.UpdateDrinkingProgress(0, DrinkId.LightBeer, 0);
                 SetChurchRemodelTime(12 * 60);
                 city.Rain.SetIntensity(0f);
@@ -124,6 +128,7 @@ namespace BarPromenade.Tests.PlayMode
                 interior.Player.Motor.SetInputEnabled(false);
                 AssertChurchRemodelMetricContract(interior);
                 yield return WalkChurchRemodelInterior(interior);
+                Assert.That(interior.Service.Schedule.Phase, Is.EqualTo(ChurchPhase.Homily));
                 foreach (Renderer renderer in interior.Player.GameObject.GetComponentsInChildren<Renderer>(true))
                     if (renderer.enabled) { renderer.enabled = false; hiddenInterior.Add(renderer); }
                 foreach (Shot shot in ChurchRemodelInteriorShots())
@@ -133,7 +138,7 @@ namespace BarPromenade.Tests.PlayMode
                 foreach (Shot shot in new[]
                 {
                     Shot.At("church-night-nave", new Vector3(0f, EyeHeight, -8.2f), new Vector3(0f, 2.4f, 8.8f), 68f),
-                    Shot.At("church-night-candles", new Vector3(1f, EyeHeight, 4.9f), new Vector3(3.2f, 1.2f, 6.3f), 58f)
+                    Shot.At("church-night-candles", new Vector3(1f, EyeHeight, 4.9f), new Vector3(2.6f, 1.2f, 6.3f), 58f)
                 }) yield return CaptureChurchRemodelInteriorView(interior, shot, false);
                 yield return CaptureChurchRemodelInteriorView(interior,
                     Shot.At("church-night-grayscale", new Vector3(0f, EyeHeight, -8.2f), new Vector3(0f, 2.4f, 8.8f), 68f), true);
@@ -224,11 +229,56 @@ namespace BarPromenade.Tests.PlayMode
             finally { Object.DestroyImmediate(image); }
         }
 
+        private static IEnumerator WalkChurchWallGarden(CityGameRoot city)
+        {
+            Transform board = city.World.ChurchCourtyardRoot.transform.Find("church-service-board");
+            Assert.That(board, Is.Not.Null);
+            AssertServiceNotice(board);
+            var trail = GameObject.Find(CityChurchGroundWorldBuilder.ObjectName).GetComponent<ChurchGardenTrail>();
+            Assert.That(trail, Is.Not.Null);
+            var path = city.World.ChurchCourtyardPlan.WallWalk;
+            Assert.That(path.Count, Is.GreaterThan(3));
+            var motor = city.Player.Motor;
+            Vector3 start = motor.transform.position;
+            for (int index = 0; index < path.Count; index++)
+            {
+                Vector2 p = path[index];
+                Assert.That(CityTerrainSurfacePlan.TrySampleGroundTop(city.Layout, p, out float y, out _), Is.True);
+                var waypoint = new Vector3(p.x, y + PlayerFactory.GroundedRootOffset, p.y);
+                if (index == 0)
+                {
+                    motor.Teleport(waypoint);
+                    yield return null;
+                }
+                else
+                {
+                    yield return WalkChurchGardenLeg(motor, waypoint, "church-wall-" + index);
+                    if (index < path.Count - 1)
+                        Assert.That(trail.IsActiveAt(motor.transform.position), Is.True, $"Trail contact {index}");
+                }
+            }
+            motor.Teleport(start);
+            yield return null;
+        }
+
+        private static IEnumerable<Shot> ChurchWallGardenShots(CityChurchCourtyardPlan plan)
+        {
+            Vector3 At(float x, float y, float z) =>
+                new Vector3(plan.GardenOrigin.x + x, plan.GroundTopY + y, plan.GardenOrigin.y + z);
+            yield return Shot.At("church-service-board", At(6.68f, EyeHeight, 17.97f), At(8.4f, 1.38f, 18.1f), 48f);
+            yield return Shot.At("church-potting", At(10.58f, EyeHeight, 28.38f), At(10.53f, .66f, 26f), 58f);
+            yield return Shot.At("church-drain", At(23.1f, 1.08f, 21.68f), At(22.83f, .42f, 19.53f), 60f);
+            yield return Shot.At("church-wall-walk", At(25.25f, EyeHeight, 34f), At(24f, .55f, 43f), 64f);
+            yield return Shot.At("church-wall-return", At(45f, EyeHeight, 39f), At(44f, 1.8f, 25f), 72f);
+        }
+
         private static Shot[] ChurchRemodelCourtyardShots(CityGameRoot city, Volume gray)
         {
             var shots = new List<Shot>();
             Shot[] garden = ChurchGardenShots(city);
             foreach (Shot pose in garden) Add("day-" + pose.Name, pose, false);
+            foreach (Shot pose in ChurchWallGardenShots(city.World.ChurchCourtyardPlan))
+                Add("day-" + pose.Name, pose, false);
             Vector3 door = city.World.ChurchPlan.DoorGroundPosition;
             Add("day-church-door-contact", Shot.At("door", door + new Vector3(-2.5f, 1.1f, -2f), door + Vector3.up * 1.2f, 56f), false);
             Add("day-church-upper-windows", Shot.At("upper-windows",
@@ -255,20 +305,593 @@ namespace BarPromenade.Tests.PlayMode
                         GameSessionState.UpdateDrinkingProgress(intoxicated ? 100 : 0, DrinkId.LightBeer, intoxicated ? 1 : 0);
                         MoveCityLightingObserver(city, pose);
                     }
-                    Assert.That(city.Night.Atmosphere.RealtimeLightCount, Is.LessThanOrEqualTo(12));
-                    Assert.That(city.Lighting.BounceRegionCount, Is.LessThanOrEqualTo(4));
+                    Assert.That(city.Night.Atmosphere.RealtimeLightCount,
+                        Is.LessThanOrEqualTo(CityNightAtmosphere.MaximumRealtimeLights));
+                    Assert.That(city.Lighting.BounceRegionCount,
+                        Is.LessThanOrEqualTo(CityLightingPresentation.MaximumBounceRegions));
                     return frames > (intoxicated ? 90 : rain ? 30 : SettleFrames);
                 }));
             }
         }
+
+        private static void AssertServiceNotice(Transform board)
+        {
+            var notice = board.GetComponentInChildren<TMPro.TextMeshPro>();
+            Assert.That(notice, Is.Not.Null);
+            notice.ForceMeshUpdate();
+            Assert.That(notice.text, Does.Contain("ИСПОВЕДЬ").And.Contain("10:00 – 12:00").And.Contain("18:00 – 20:00"));
+            Assert.That(notice.isTextOverflowing, Is.False);
+            Assert.That(Vector3.Dot(-notice.transform.forward, Vector3.left), Is.GreaterThan(.99f));
+        }
+
+        private static IEnumerator CheckChurchReturns(ChurchInteriorRoot room)
+        {
+            var stage = new GameObject("Exterior detail check");
+            try
+            {
+                Vector3 offset = new Vector3(32f,0,0);
+                stage.transform.position = offset;
+                var shell = Object.Instantiate(ChurchResources.LoadExteriorPrefab(), stage.transform, false);
+                shell.transform.localScale = Vector3.one * CityChurchPlanner.ExteriorModelScale;
+                var board = ChurchGardenModelProvider.Load().Instantiate(ChurchGardenAssetKind.ServiceBoard,
+                    stage.transform, new Vector3(0,0,16f), -90f);
+                CityChurchCourtyardWorldBuilder.MountServiceNotice(board.transform);
+                AssertServiceNotice(board.transform);
+                yield return CaptureChurchRemodelInteriorView(room,
+                    Shot.At("church-notice", offset + new Vector3(-1.4f, 1.53f, 16f),
+                        offset + new Vector3(0, 1.42f, 16f), 47f), false);
+                foreach (int sign in new[] {-1,1})
+                    yield return CaptureChurchRemodelInteriorView(room,
+                        Shot.At("church-end-" + sign, offset + new Vector3(sign*5.2f, 1.65f, -14.4f),
+                            offset + new Vector3(sign*5.05f, 2.08f, -9.7f), 66f), false);
+            }
+            finally { Object.DestroyImmediate(stage); }
+        }
+
+        [UnityTest]
+        [Explicit("Service, loft, congregation and the entrance confessional and reverse angles.")]
+        [PrebuildSetup(typeof(ChurchRemodelAssetsSetup))]
+        public IEnumerator ChurchConfessionAndService()
+        {
+            var clocks = new List<GameTimeRuntime>();
+            float previousDelta = Time.captureDeltaTime;
+            try
+            {
+                Assert.That(AudioListener.volume, Is.Zero);
+                Time.captureDeltaTime = 1f / 30f;
+                GameSessionState.BeginNewGame();
+                Assert.That(GameSessionState.TryStartGameTimeAt(658), Is.True);
+                yield return SceneManager.LoadSceneAsync(SceneIds.ChurchInterior, LoadSceneMode.Single);
+                ChurchInteriorRoot room = null;
+                yield return WaitForChurchRemodel(() =>
+                {
+                    room = Object.FindAnyObjectByType<ChurchInteriorRoot>();
+                    return room != null && room.IsInitialized && !SceneTransitionService.IsTransitioning;
+                }, "Church service did not initialize.");
+                PauseChurchRemodelClock(clocks);
+                yield return ListenFromSecondRow(room);
+                yield return VisitEntranceConfessional(room);
+                foreach (Shot shot in ChurchServiceShots())
+                    yield return CaptureChurchRemodelInteriorView(room, shot, false);
+                yield return CheckChurchReturns(room);
+                yield return CheckEveningService(room);
+                yield return InterruptConfession(room);
+                yield return StayUntilBlackout(room);
+                yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+            }
+            finally
+            {
+                foreach (GameTimeRuntime clock in clocks) if (clock != null) clock.enabled = true;
+                Time.captureDeltaTime = previousDelta;
+                GameSessionState.BeginNewGame();
+            }
+        }
+
+        private static IEnumerator ListenFromSecondRow(ChurchInteriorRoot room)
+        {
+            var seat = room.Pew;
+            var reader = room.Player.Interactor;
+            var motor = room.Player.Motor;
+            Assert.That(seat.Plan.ActionHipPosition.x, Is.Negative);
+            Assert.That(seat.Plan.ActionHipPosition.z, Is.EqualTo(-2.3f).Within(.01f));
+            motor.SetInputEnabled(true);
+            Vector3 aisle = seat.Plan.EntryRootPosition;
+            aisle.x = -.45f;
+            motor.Teleport(aisle - Vector3.forward * 1.4f);
+            Physics.SyncTransforms();
+            yield return null;
+            yield return null;
+            Assert.That(reader.ActiveInteractable, Is.Not.SameAs(seat), "Don't offer the seat through a pew.");
+            motor.Teleport(aisle);
+            room.CameraFollow.Snap();
+            Physics.SyncTransforms();
+            yield return null;
+            yield return null;
+            Assert.That(reader.ActiveInteractable, Is.SameAs(seat));
+            reader.ActiveInteractable.Interact(reader);
+            Assert.That(seat.OwnsActiveInteraction, Is.True);
+            yield return WaitForChurchRemodel(() => seat.IsSeated || !seat.OwnsActiveInteraction,
+                "The approach from the central aisle stalled.");
+            Assert.That(seat.IsSeated, Is.True, $"Seat cancelled near {motor.transform.position}");
+            SetChurchRemodelTime(660);
+            yield return new WaitForSeconds(1.3f);
+            var rig = room.Player.GameObject.GetComponentInChildren<Player3DAssetRegistry>();
+            Assert.That(Vector3.Distance(rig.Anchors.Pelvis.position, seat.Plan.ActionHipPosition), Is.LessThan(.07f));
+            Assert.That(room.Service.Sermon.IsShowing(room.Service.Cast.PreacherHead), Is.True);
+            Assert.That(room.Service.Sermon.HideText || room.Confession.Occupied, Is.False);
+            Assert.That(room.CameraFollow.FixedPoseCrop, Is.Zero);
+            Assert.That(room.Music.IsPlaybackSuppressed, Is.True);
+            if (!Application.isBatchMode) CaptureBoothUi("church-listener");
+            yield return null;
+            Assert.That(reader.ActiveInteractable, Is.SameAs(seat));
+            reader.ActiveInteractable.Interact(reader);
+            yield return WaitForChurchRemodel(() => !seat.OwnsActiveInteraction, "Could not leave the pew.");
+            Assert.That(motor.InputEnabled && reader.InputEnabled, Is.True);
+            Assert.That(Vector3.Distance(motor.transform.position, seat.Plan.EntryRootPosition), Is.LessThan(.1f));
+            yield return null;
+        }
+
+        private static IEnumerator VisitEntranceConfessional(ChurchInteriorRoot room)
+        {
+            ChurchService service = room.Service;
+            Assert.That(service.Schedule.Phase, Is.EqualTo(ChurchPhase.Homily));
+            Assert.That(service.Cast.PreacherHead.gameObject.activeInHierarchy, Is.True);
+            Assert.That(service.Cast.ConfessorHead, Is.Not.SameAs(service.Cast.PreacherHead));
+            Assert.That(room.Music.IsPlaybackSuppressed, Is.True);
+            Assert.That(room.Music.NormalizedGain, Is.Zero);
+            PlayerMotor motor = room.Player.Motor;
+            PlayerInteractor reader = room.Player.Interactor;
+            ChurchConfessionInteraction stall = room.Confession;
+            var rig = room.Player.GameObject.GetComponentInChildren<Player3DAssetRegistry>();
+            motor.Teleport(stall.InteractionPosition - Vector3.right * .53f);
+            motor.SetInputEnabled(true);
+            room.CameraFollow.enabled = true;
+            room.CameraFollow.Snap();
+            Physics.SyncTransforms();
+            yield return null;
+            yield return null;
+            Assert.That(reader.ActiveInteractable, Is.SameAs(stall));
+            float started = Time.time;
+            stall.Interact(reader);
+            Assert.That(stall.Occupied, Is.True);
+            bool originalFormat = GraphicsEffectsSettings.AspectRatio43Enabled;
+            Assert.That(Camera.main.GetComponent<AudioReverbFilter>().decayTime, Is.GreaterThan(5f));
+            Assert.That(Camera.main.GetComponent<AudioEchoFilter>().wetMix, Is.GreaterThan(.15f));
+            Renderer curtain = null;
+            foreach (ChurchRendererBinding binding in room.World.Registry.RendererBindings)
+                if (binding.SourceName == "INT_ConfessionCurtain") curtain = binding.Renderer;
+            Assert.That(curtain, Is.Not.Null);
+            float closed = curtain.bounds.size.z;
+            Assert.That(closed, Is.EqualTo(1.26f).Within(.015f));
+            yield return WaitForChurchRemodel(() => curtain.bounds.size.z < closed * .68f,
+                "The curtain must first gather at the hand.");
+            // Sample after LateUpdate has solved the visible contact, not between
+            // the next clip sample and the correction of the wrist.
+            if (!Application.isBatchMode) yield return new WaitForEndOfFrame();
+            CaptureCurrentCamera(Camera.main, SceneIds.ChurchInterior, "church-confession-pull");
+            Assert.That(curtain.bounds.size.y, Is.EqualTo(2.105f).Within(.02f));
+            Assert.That(curtain.bounds.max.z, Is.EqualTo(-6.14f).Within(.02f));
+            if (!Application.isBatchMode)
+                Assert.That(curtain.bounds.SqrDistance(rig.Anchors.LeftGrip.position), Is.LessThan(.06f * .06f),
+                    $"Grip {rig.Anchors.LeftGrip.position}, curtain {curtain.bounds}");
+            yield return WaitForChurchRemodel(() => curtain.bounds.size.z < closed * .17f,
+                "The curtain must open before he crosses the threshold.");
+            if (!Application.isBatchMode) yield return new WaitForEndOfFrame();
+            CaptureCurrentCamera(Camera.main, SceneIds.ChurchInterior, "church-confession-entry");
+            Assert.That(room.Music.IsPlaybackSuppressed, Is.True);
+            Assert.That(curtain.bounds.size.z, Is.GreaterThan(.17f));
+            yield return WaitForChurchRemodel(() => room.Music.IsFadeActive &&
+                room.Music.NormalizedGain > 0f && room.Music.NormalizedGain < 1f,
+                "The theme must fade in only behind the curtain.");
+            Assert.That(room.CameraFollow.FixedPoseCrop, Is.InRange(.001f, .015f));
+            yield return WaitForChurchRemodel(() => service.Answer.IsShowing(service.Cast.ConfessorHead),
+                "The seated confessor never answered.");
+            yield return null;
+            yield return null;
+            Assert.That(service.Sermon.HideText, Is.True);
+            Assert.That(service.Sermon.SoundBarrier.Value.VolumeMultiplier, Is.LessThan(.1f));
+            Assert.That(service.Sermon.SoundBarrier.Value.MaximumCutoffFrequency, Is.LessThan(500f));
+            Assert.That(service.Loft.clip.name, Is.EqualTo("Response"));
+            Assert.That(service.Loft.volume, Is.LessThan(.05f));
+            Assert.That(service.LoftCutoff, Is.LessThan(500f));
+            Assert.That(Camera.main.GetComponent<AudioReverbFilter>().enabled, Is.False);
+            Assert.That(Camera.main.GetComponent<AudioEchoFilter>().enabled, Is.False);
+            Assert.That(room.Music.ActiveClip.name, Is.EqualTo(ChurchMusicPlayer.TrackName));
+            Assert.That(room.CameraFollow.FixedPoseActive, Is.True);
+            Assert.That(curtain.bounds.size.z, Is.EqualTo(closed).Within(.001f));
+            Assert.That(Time.time - started, Is.GreaterThanOrEqualTo(7.9f));
+            Assert.That(room.CameraFollow.FixedPoseCrop, Is.InRange(.015f, .03f));
+            Assert.That(GraphicsEffectsSettings.AspectRatio43Enabled, Is.EqualTo(originalFormat));
+            Assert.That(service.Answer.UseSubtitles, Is.True);
+            CaptureCurrentCamera(Camera.main, SceneIds.ChurchInterior, "church-confessor-at-screen");
+            Assert.That(Vector3.Distance(rig.Anchors.Pelvis.position, new Vector3(4.94f, .488f, -6.78f)),
+                Is.LessThan(.055f), "The hero must kneel inside the screen.");
+            var confessor = service.Cast.ConfessorHead.GetComponentInParent<CanneryReceiverPresentation>();
+            Assert.That(confessor, Is.Not.Null);
+            var lenses = confessor.GlassesRoot.GetComponentInChildren<MeshRenderer>();
+            Assert.That(lenses.enabled, Is.True);
+            Assert.That(lenses.sharedMaterial.shader.name, Is.EqualTo("Bar Promenade/Confessional Lenses"));
+            // Closing time must never strand someone who entered in time.
+            SetChurchRemodelTime(720);
+            yield return WaitForChurchRemodel(() => stall.Choosing, "Missing first reply menu.");
+            yield return null;
+            yield return null;
+            Assert.That(service.Answer.HeldSubtitle, Is.EqualTo(LocalizationService.Get("church.confessor.listen")));
+            Assert.That(room.InteractionPrompt.PromptKey, Is.Empty);
+            Assert.That(stall.ChoiceCount, Is.EqualTo(4));
+            Assert.That(LocalizationService.Get("church.leave"), Is.EqualTo("УЙТИ"));
+            Assert.That(stall.ChoicesRect.xMin, Is.GreaterThan(80f));
+            Assert.That(stall.ChoicesRect.xMax, Is.LessThan(560f));
+            Assert.That(service.Answer.SubtitleBottom, Is.LessThan(stall.ChoicesRect.yMin));
+            Assert.That(stall.ChoicesRect.yMax, Is.LessThan(RetroUiTheme.LogicalHeight));
+            if (!Application.isBatchMode)
+            {
+                Assert.That(service.Answer.HasRenderedLayout, Is.True);
+                Assert.That(room.InteractionPrompt.HasRenderedLayout, Is.False);
+                Assert.That(service.Answer.LastRenderedPanelRect.yMax, Is.LessThan(stall.ChoicesRect.yMin));
+                CaptureBoothUi("church-options-ui");
+                yield return null;
+                yield return null;
+            }
+            Assert.That(ChurchConfessionInteraction.SobInterval(95f),
+                Is.LessThan(ChurchConfessionInteraction.SobInterval(12f) * .5f));
+            Assert.That(ChurchConfessionInteraction.SobInterval(110f), Is.GreaterThan(14f));
+            Time.captureDeltaTime = .2f;
+            yield return WaitForChurchRemodel(() => room.CameraFollow.FixedPoseCrop > .105f,
+                "The frame stopped closing after entry.");
+            Assert.That(stall.WipeTime, Is.Negative);
+            Time.captureDeltaTime = 1f / 30f;
+            Renderer face = rig.FaceAtlas.Renderer;
+            int baseLayers = face.sharedMaterials.Length;
+            var film = new MaterialPropertyBlock();
+            yield return WaitForChurchRemodel(() => stall.WipeTime >= .5f, "No reaction during the silence.");
+            Assert.That(Time.time - started, Is.GreaterThan(31.5f));
+            Assert.That(face.sharedMaterials.Length, Is.EqualTo(baseLayers + 1));
+            face.GetPropertyBlock(film, baseLayers);
+            var bead = film.GetVector("_Tear");
+            Assert.That(bead.y, Is.GreaterThan(.9f));
+            if (!Application.isBatchMode) CaptureBoothUi("church-tear-lid-ui");
+            yield return WaitForChurchRemodel(() => stall.WipeTime >= 1.19f, "The tear never descended.");
+            face.GetPropertyBlock(film, baseLayers);
+            Assert.That(film.GetVector("_Tear").x, Is.GreaterThan(bead.x + .5f));
+            if (!Application.isBatchMode) CaptureBoothUi("church-tear-cheek-ui");
+            yield return WaitForChurchRemodel(() => stall.WipeTime >= 1.65f, "No wipe.");
+            if (!Application.isBatchMode)
+            {
+                yield return new WaitForEndOfFrame();
+                var cheek = rig.Anchors.Head.Find("face.eye.L");
+                var fingers = rig.GetComponent<NpcHandPose>();
+                var palm = fingers.GetAnatomicalFrame(true);
+                Assert.That(rig.TryGetPart(Player3DAnatomicalPart.LeftHand, out var hand), Is.True);
+                Vector3 contact = hand.Bone.position + hand.Bone.rotation * fingers.ExtendedIndexPad(true);
+                Assert.That(Vector3.Distance(contact, cheek.position), Is.LessThan(.032f),
+                    $"Index {contact} and eye {cheek.position}");
+                Vector3 front = rig.Anchors.Mouth.up;
+                Assert.That(Vector3.Dot(hand.Bone.rotation * palm.PalmNormalInHand, -front), Is.GreaterThan(.75f),
+                    "The palm must face the cheek.");
+                CaptureBoothUi("church-wipe-ui");
+                CheckWipingHand(fingers, Camera.main);
+                yield return null;
+                yield return null;
+            }
+            Assert.That(stall.Choose(0), Is.True);
+            Assert.That(stall.WipeTime, Is.Negative);
+            Assert.That(face.sharedMaterials.Length, Is.EqualTo(baseLayers));
+            Assert.That(stall.Choosing, Is.False);
+            yield return WaitForChurchRemodel(() => service.Answer.IsShowing(reader),
+                "The placeholder reply did not start.");
+            var actor = rig.GetComponentInParent<Player3DCharacterPresentation>() ??
+                room.Player.GameObject.GetComponentInChildren<Player3DCharacterPresentation>();
+            for (int frame = 0; frame < 6; ++frame) yield return null;
+            Assert.That(actor.HasSpeechFace, Is.True);
+            Assert.That(actor.HasContextualFacialExpression, Is.False);
+            Assert.That(service.Cast.ConfessorHead.gameObject.activeInHierarchy, Is.True);
+            CaptureCurrentCamera(Camera.main, SceneIds.ChurchInterior, "church-reply-first");
+            if (!Application.isBatchMode)
+            {
+                Assert.That(service.Answer.LastRenderedText, Is.EqualTo(LocalizationService.Get("church.reply.first")));
+                Assert.That(room.InteractionPrompt.HasRenderedLayout, Is.False);
+                Assert.That(service.Answer.LastRenderedPanelRect.yMax, Is.LessThan(RetroUiTheme.LogicalHeight));
+                CaptureBoothUi("church-reply-ui");
+            }
+            Vector3 first = Camera.main.transform.position;
+            for (int frame = 0; frame < 13; ++frame) yield return null;
+            Assert.That(Vector3.Distance(first, Camera.main.transform.position), Is.GreaterThan(.0005f));
+            yield return WaitForChurchRemodel(() => stall.Choosing, "Missing follow-up choice.");
+            yield return null;
+            Assert.That(service.Answer.HeldSubtitle, Is.EqualTo(LocalizationService.Get("church.confessor.begin")));
+            Assert.That(stall.ChoiceCount, Is.EqualTo(4));
+            Assert.That(stall.Choose(1), Is.True);
+            yield return WaitForChurchRemodel(() => Camera.main.transform.position.x > 5.15f,
+                "The closer reverse angle never arrived.");
+            CaptureCurrentCamera(Camera.main, SceneIds.ChurchInterior, "church-reply-last");
+            Assert.That(service.Answer.IsShowing(reader), Is.True);
+            yield return WaitForChurchRemodel(() => !service.Answer.IsShowing(reader) && !actor.HasSpeechFace,
+                "The hero must finish without restarting his replies.");
+            // The accelerated capture clock is independent of the streaming
+            // clip's load and unscaled music clock.
+            yield return WaitForChurchRemodel(() => room.Music.NormalizedGain == 1f,
+                "The streamed theme did not finish fading in.");
+            // A second close-up after the dialogue must not trap him past closing.
+            Time.captureDeltaTime = .2f;
+            yield return WaitForChurchRemodel(() => stall.WipeTime > 2.0f, "No second gesture after the replies.");
+            Time.captureDeltaTime = 1f / 30f;
+            Assert.That(room.CameraFollow.FixedPoseCrop, Is.GreaterThan(.25f));
+            Assert.That(actor.HasContextualFacialExpression, Is.True);
+            Assert.That(face.sharedMaterials.Length, Is.EqualTo(baseLayers), "The finger must clear the tear.");
+            if (!Application.isBatchMode)
+            {
+                CaptureBoothUi("church-waiting-ui");
+                yield return new WaitForEndOfFrame();
+                CheckWipingHand(rig.GetComponent<NpcHandPose>(), Camera.main);
+                yield return null;
+            }
+            Assert.That(stall.ChoiceCount, Is.EqualTo(1));
+            Assert.That(stall.PromptKey, Is.Empty);
+            Assert.That(stall.CanInteract(reader), Is.False);
+            stall.Interact(reader);
+            Assert.That(stall.Choosing, Is.True, "Interact must not bypass the exit choice.");
+            Assert.That(stall.Choose(0), Is.True);
+            Assert.That(room.Music.IsPlaybackSuppressed, Is.True);
+            yield return WaitForChurchRemodel(() => room.Music.IsFadeActive &&
+                room.Music.NormalizedGain < 1f && room.Music.NormalizedGain > 0f,
+                "The theme must fade down as the hero gets up.");
+            yield return WaitForChurchRemodel(() => !stall.Occupied, "The curtain failed to release the hero.");
+            yield return WaitForChurchRemodel(() => room.Music.IsPaused, "The theme did not finish fading out.");
+            Assert.That(room.Music.NormalizedGain, Is.Zero);
+            Assert.That(motor.InputEnabled && reader.InputEnabled, Is.True);
+            Assert.That(room.CameraFollow.FixedPoseActive, Is.False);
+            Assert.That(room.CameraFollow.FixedPoseCrop, Is.Zero);
+            Assert.That(Camera.main.GetComponent<AudioReverbFilter>().enabled, Is.True);
+            Assert.That(Camera.main.GetComponent<AudioEchoFilter>().enabled, Is.True);
+            Assert.That(room.Service.Sermon.SoundBarrier, Is.Null);
+            Assert.That(room.Service.Sermon.HideText, Is.False);
+            Assert.That(room.Service.Loft.GetComponent<AudioLowPassFilter>().enabled, Is.False);
+            Assert.That(lenses.enabled, Is.False);
+            Assert.That(actor.HasContextualFacialExpression, Is.False);
+            Assert.That(stall.WipeTime, Is.Negative);
+            Assert.That(GraphicsEffectsSettings.AspectRatio43Enabled, Is.EqualTo(originalFormat));
+            Assert.That(curtain.bounds.size.z, Is.EqualTo(closed).Within(.001f));
+            Assert.That(service.Answer.IsShowing(service.Cast.ConfessorHead), Is.False);
+            Assert.That(Vector3.Distance(motor.transform.position, stall.InteractionPosition), Is.LessThan(.1f));
+            Assert.That(stall.CanInteract(reader), Is.False, "No new visits at noon.");
+            SetChurchRemodelTime(11 * 60);
+            yield return null;
+            motor.SetInputEnabled(false);
+            room.CameraFollow.enabled = false;
+            motor.Teleport(room.Layout.PlayerSpawn);
+        }
+
+        // The finger meshes are rigidly bound to the wrist. Project the
+        // original bind points plus their live curl, including imported scale.
+        private static void CheckWipingHand(NpcHandPose fingers, Camera view)
+        {
+            float thumb = -1f, index = -1f, pinky = -1f, root = -1f;
+            foreach (var hand in fingers.Hands)
+            {
+                if (!hand.IsLeft) continue;
+                Vector3 along = hand.Hand.rotation * fingers.GetAnatomicalFrame(true).FingerDirectionInHand;
+                foreach (var part in hand.Renderers)
+                {
+                    if (part.name != "GEO_Thumb.L" && part.name != "GEO_Finger0.L" && part.name != "GEO_Finger3.L")
+                        continue;
+                    Mesh mesh = part.sharedMesh;
+                    var toWorld = hand.Hand.localToWorldMatrix * mesh.bindposes[Array.IndexOf(part.bones, hand.Hand)];
+                    var points = mesh.vertices;
+                    int grip = CharacterJointDeformation.FindShape(mesh, fingers.ShapeName);
+                    var curl = new Vector3[points.Length];
+                    mesh.GetBlendShapeFrameVertices(grip, mesh.GetBlendShapeFrameCount(grip) - 1, curl, null, null);
+                    float weight = part.GetBlendShapeWeight(grip) * .01f;
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        Vector3 point = toWorld.MultiplyPoint3x4(points[i] + weight * curl[i]);
+                        float y = view.WorldToViewportPoint(point).y;
+                        if (part.name == "GEO_Finger0.L") index = Mathf.Max(index, y);
+                        else if (part.name == "GEO_Finger3.L") pinky = Mathf.Max(pinky, y);
+                        else if (Vector3.Dot(point - hand.Hand.position, along) < .039f) root = Mathf.Max(root, y);
+                        else thumb = Mathf.Max(thumb, y);
+                    }
+                }
+            }
+            string frame = $"Thumb {root} to {thumb}, index {index}, pinky {pinky}";
+            Assert.That(root, Is.GreaterThan(0f), frame);
+            Assert.That(pinky, Is.GreaterThan(0f), frame);
+            Assert.That(index, Is.GreaterThan(pinky), frame);
+            Assert.That(thumb, Is.GreaterThan(Mathf.Max(root, index)), frame);
+        }
+
+        private static void CaptureBoothUi(string name)
+        {
+            string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures",
+                SceneIds.ChurchInterior, name + ".png"));
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            ScreenCapture.CaptureScreenshot(path);
+        }
+
+        private static IEnumerator InterruptConfession(ChurchInteriorRoot room)
+        {
+            // At closing time the stall is locked. Re-enter the next morning,
+            // then interrupt the visit during the music fade.
+            var stall = room.Confession;
+            room.CameraFollow.enabled = true;
+            room.Player.Motor.Teleport(stall.InteractionPosition);
+            room.Player.Motor.SetInputEnabled(true);
+            Physics.SyncTransforms();
+            yield return null;
+            Assert.That(stall.CanInteract(room.Player.Interactor), Is.False);
+            SetChurchRemodelTime(600);
+            yield return null;
+            stall.Interact(room.Player.Interactor);
+            Assert.That(stall.Occupied, Is.True);
+            yield return WaitForChurchRemodel(() => room.Music.NormalizedGain > .2f,
+                "Second visit could not resume the theme.");
+            SetChurchRemodelTime(660);
+            yield return null;
+            Assert.That(room.Service.Loft.clip.name, Is.EqualTo("Response"));
+            stall.enabled = false;
+            Assert.That(stall.Occupied || room.CameraFollow.FixedPoseActive, Is.False);
+            Assert.That(room.CameraFollow.FixedPoseCrop, Is.Zero);
+            Assert.That(Camera.main.GetComponent<AudioReverbFilter>().enabled, Is.True);
+            Assert.That(Camera.main.GetComponent<AudioEchoFilter>().enabled, Is.True);
+            Assert.That(room.Service.Sermon.SoundBarrier, Is.Null);
+            Assert.That(room.Service.Sermon.HideText, Is.False);
+            Assert.That(room.Service.Loft.GetComponent<AudioLowPassFilter>().enabled, Is.False);
+            Assert.That(room.Music.IsPlaybackSuppressed, Is.True);
+            yield return WaitForChurchRemodel(() => room.Music.IsPaused, "Interrupted music did not fade out.");
+            Assert.That(room.Service.Loft.volume, Is.GreaterThan(.25f),
+                "The fading booth theme must leave the homily audible.");
+            Assert.That(room.Music.NormalizedGain, Is.Zero);
+            Assert.That(room.Player.Motor.InputEnabled && room.Player.Interactor.InputEnabled, Is.True);
+        }
+
+        private static IEnumerator StayUntilBlackout(ChurchInteriorRoot room)
+        {
+            var stall = room.Confession;
+            var follow = room.CameraFollow;
+            bool originalFormat = GraphicsEffectsSettings.AspectRatio43Enabled;
+            stall.enabled = true;
+            room.Player.Motor.Teleport(stall.InteractionPosition);
+            Physics.SyncTransforms();
+            yield return null;
+            yield return null;
+            Assert.That(stall.CanInteract(room.Player.Interactor), Is.True);
+            stall.Interact(room.Player.Interactor);
+            // Check at kneeling. The synthesized line runs on the audio clock,
+            // which does not accelerate with the simulated picture clock.
+            yield return WaitForChurchRemodel(() => room.Service.Answer.IsShowing(room.Service.Cast.ConfessorHead),
+                "No conversation on the return visit.");
+            Assert.That(follow.FixedPoseCrop, Is.InRange(.015f, .03f), "Every visit needs a fresh clock.");
+            yield return WaitForChurchRemodel(() => stall.Choosing, "No choice after the confessor's line.");
+            Time.captureDeltaTime = .2f;
+            float pausedCrop = follow.FixedPoseCrop;
+            using (GameTimeScaleRuntime.AcquirePause())
+            {
+                yield return null;
+                yield return null;
+                Assert.That(follow.FixedPoseCrop, Is.EqualTo(pausedCrop));
+            }
+            Assert.That(ChurchConfessionInteraction.CropAt(52f), Is.EqualTo(.25f).Within(.002f));
+            Assert.That(ChurchConfessionInteraction.CropAt(90f) - ChurchConfessionInteraction.CropAt(60f),
+                Is.GreaterThan(ChurchConfessionInteraction.CropAt(60f) - ChurchConfessionInteraction.CropAt(30f)));
+            yield return WaitForChurchRemodel(() => follow.FixedPoseCrop >= .25f, "Did not reach 4:3.");
+            if (!Application.isBatchMode) CaptureBoothUi("church-crossing");
+            yield return WaitForChurchRemodel(() => follow.FixedPoseCrop >= .68f, "Stuck at 4:3.");
+            if (!Application.isBatchMode) CaptureBoothUi("church-narrow");
+            yield return null;
+            Assert.That(stall.Choose(2), Is.True, "Silence must not restart the shot clock.");
+            yield return null;
+            Assert.That(stall.ChoiceCount, Is.EqualTo(1));
+            yield return WaitForChurchRemodel(() => follow.FixedPoseCrop >= .95f, "The slit never closed.");
+            Assert.That(SceneTransitionService.IsTransitioning, Is.False);
+            if (!Application.isBatchMode) CaptureBoothUi("church-slit");
+            yield return WaitForChurchRemodel(() => follow.FixedPoseCrop >= 1f, "Missing black frame.");
+            Assert.That(stall.Choose(0), Is.False);
+            Time.captureDeltaTime = 1f / 30f;
+            yield return WaitForChurchRemodel(() => SceneTransitionService.IsTransitioning, "No City transfer.");
+            yield return WaitForChurchRemodel(() => !SceneTransitionService.IsTransitioning,
+                "Transition did not release the player.");
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.City));
+            var city = Object.FindAnyObjectByType<CityGameRoot>();
+            Assert.That(city && city.IsInitialized, Is.True);
+            var position = city.Player.GameObject.transform.position;
+            Assert.That(Vector3.Distance(position, city.World.ChurchPlan.ReturnPosition), Is.GreaterThan(25f));
+            Assert.That(city.PlayerWalkableArea.Contains(position), Is.True);
+            Assert.That(SessionCheckpointService.CheckpointScene, Is.EqualTo(SceneIds.City));
+            Assert.That(GameSessionState.IntoxicationLevel, Is.EqualTo(80));
+            Assert.That(GameSessionState.EquippedDrinkItem, Is.EqualTo(InventoryItemId.BeerCan)
+                .Or.EqualTo(InventoryItemId.WineBottle).Or.EqualTo(InventoryItemId.VodkaBottle));
+            var drink = city.Player.GameObject.GetComponent<PlayerVodkaBottleController>();
+            Assert.That(drink.ItemId, Is.EqualTo(GameSessionState.EquippedDrinkItem));
+            Assert.That(drink.Phase, Is.EqualTo(PlayerVodkaBottleController.BottlePhase.Carrying));
+            Assert.That(drink.Bottle != null && !drink.IsBottleConcealed, Is.True);
+            Assert.That(GraphicsEffectsSettings.AspectRatio43Enabled, Is.EqualTo(originalFormat));
+            yield return null;
+            Assert.That(city.Player.Motor.InputEnabled && city.Player.Interactor.InputEnabled, Is.True);
+            Assert.That(Camera.main.GetComponent<PlayerCameraFollow>().FixedPoseCrop, Is.Zero);
+            if (!Application.isBatchMode) CaptureBoothUi("church-city");
+            yield return null;
+            yield return null;
+        }
+
+        private static IEnumerator CheckEveningService(ChurchInteriorRoot room)
+        {
+            ChurchService service = room.Service;
+            foreach ((int minute, ChurchPhase phase) in new[]
+            {
+                (720, ChurchPhase.Dismissal), (735, ChurchPhase.Quiet), (1070, ChurchPhase.Gathering),
+                (1080, ChurchPhase.Organ), (1085, ChurchPhase.OpeningChoir), (1089, ChurchPhase.Reading),
+                (1095, ChurchPhase.Homily), (1096, ChurchPhase.Homily), (1097, ChurchPhase.Homily), (1113, ChurchPhase.Homily),
+                (1118, ChurchPhase.Homily), (1142, ChurchPhase.Homily), (1148, ChurchPhase.Homily), (1170, ChurchPhase.Homily),
+                (1191, ChurchPhase.Homily), (1192, ChurchPhase.Silence), (1194, ChurchPhase.ClosingChoir),
+                (1200, ChurchPhase.Dismissal), (1215, ChurchPhase.Quiet)
+            })
+            {
+                Assert.That(new ChurchServiceTime(minute).Phase, Is.EqualTo(phase));
+                SetChurchRemodelTime(minute);
+                yield return null;
+                Assert.That(service.Schedule.Phase, Is.EqualTo(phase), $"Calendar {GameSessionState.GameTimeOfDayMinutes:R}");
+                Assert.That(room.Music.IsPlaybackSuppressed, Is.True, "Services must never start church_theme.");
+                Assert.That(service.Loft.clip != null, Is.EqualTo(service.Schedule.Playing));
+                Assert.That(service.Cast.ConfessorHead.gameObject.activeInHierarchy, Is.EqualTo(
+                    minute >= 1080 && minute < 1200));
+                if (phase == ChurchPhase.Quiet)
+                    Assert.That(service.Cast.PreacherHead.gameObject.activeInHierarchy, Is.False);
+                Assert.That(service.Sermon.IsShowing(service.Cast.PreacherHead), Is.EqualTo(service.Schedule.Speaking));
+                if (phase == ChurchPhase.Homily)
+                {
+                    Assert.That(service.Schedule.Singing, Is.True);
+                    Assert.That(service.Loft.clip.name, Is.EqualTo("Response"));
+                    int voices = 0;
+                    for (int i = 0; i < DefaultNpcPopulation.ChurchChoirCount; ++i)
+                        if (service.Schedule.Sings(i)) voices++;
+                    Assert.That(voices, Is.Positive);
+                    if (minute == 1095) Assert.That(voices, Is.EqualTo(1));
+                    if (minute == 1096) Assert.That(voices, Is.EqualTo(2));
+                    if (minute == 1097) Assert.That(voices, Is.EqualTo(3));
+                    if (service.Schedule.Response >= 0) Assert.That(voices, Is.EqualTo(6));
+                }
+                if (minute == 1148)
+                {
+                    room.DayNight.RefreshImmediate();
+                    Assert.That(room.Atmosphere.CandleFlames[13].BaseIntensity, Is.LessThan(1.2f));
+                    yield return CaptureChurchRemodelInteriorView(room,
+                        Shot.At("church-evening", new Vector3(.1f, 1.6f, -6.6f), new Vector3(0, 1.55f, 9), 60f), false);
+                }
+                if (minute == 1095) Assert.That(service.Schedule.Line, Is.EqualTo(4));
+                if (minute == 1097) Assert.That(service.Schedule.Line, Is.EqualTo(5));
+                if (minute == 1191) Assert.That(service.Schedule.Line, Is.EqualTo(59));
+                if (minute == 1113 || minute == 1142 || minute == 1170)
+                {
+                    Assert.That(service.Loft.clip.name, Is.EqualTo("Response"));
+                    Assert.That(service.Schedule.Singing && !service.Schedule.Speaking, Is.True);
+                    Assert.That(service.Schedule.SongOffset, Is.EqualTo(minute == 1113 ? 98f :
+                        minute == 1142 ? 214f : 326f).Within(.1f));
+                }
+                if (phase != ChurchPhase.OpeningChoir) continue;
+                Assert.That(service.Schedule.SongOffset, Is.EqualTo(20f).Within(.1f));
+                Assert.That(service.Loft.clip.name, Is.EqualTo("Introit"));
+                room.DayNight.RefreshImmediate();
+                yield return CaptureChurchRemodelInteriorView(room,
+                    Shot.At("church-choir", new Vector3(0f, 4.4f, -6.3f), new Vector3(0f, 4.28f, -10.1f), 62f), false);
+            }
+        }
+
+        private static Shot[] ChurchServiceShots() => new[]
+        {
+            Shot.At("church-day-ambo", new Vector3(-.9f, EyeHeight, 5.6f), new Vector3(-2.1f, 1.24f, 9.1f), 47f),
+            Shot.At("church-day-pews", new Vector3(0f, 1.7f, 5f), new Vector3(.1f, 1.28f, -1f), 66f),
+            Shot.At("church-day-booth", new Vector3(1.8f, EyeHeight, -7.75f), new Vector3(4.94f, 1.25f, -7.2f), 64f),
+            Shot.At("church-vault-up", new Vector3(0, EyeHeight, -5.8f), new Vector3(0, 6.8f, -.5f), 72f),
+            Shot.At("church-day-seat-contact", new Vector3(-.05f, .93f, 2.97f), new Vector3(1.94f, .85f, 2.2f), 59f),
+        };
 
         private static Shot[] ChurchRemodelInteriorShots() => new[]
         {
             Shot.At("church-day-narthex-to-altar", new Vector3(0f, EyeHeight, -10.1f), new Vector3(0f, 2.5f, 8.8f), 68f),
             Shot.At("church-day-nave-vault", new Vector3(0f, EyeHeight, -5.2f), new Vector3(0f, 5.5f, 3f), 72f),
             Shot.At("church-day-north-aisle", new Vector3(-4.6f, EyeHeight, -6.6f), new Vector3(-4.8f, 2f, 6f), 64f),
-            Shot.At("church-day-south-aisle", new Vector3(4.6f, EyeHeight, -6.6f), new Vector3(4.8f, 2f, 6f), 64f),
-            Shot.At("church-day-confessional", new Vector3(2.8f, EyeHeight, 4.8f), new Vector3(4.95f, 1.2f, 6.55f), 60f),
+            Shot.At("church-day-south-aisle", new Vector3(4.6f, EyeHeight, -5.6f), new Vector3(4.8f, 2f, 6f), 64f),
+            Shot.At("church-day-confessional", new Vector3(2.3f, EyeHeight, -8f), new Vector3(4.94f, 1.2f, -7.2f), 60f),
             Shot.At("church-day-altar-rail", new Vector3(0f, EyeHeight, 6.7f), new Vector3(0f, 2.4f, 10f), 64f),
             Shot.At("church-day-organ-and-font", new Vector3(0f, EyeHeight, -6.9f), new Vector3(0f, 3f, -11.2f), 74f),
             Shot.At("church-day-west-rose-and-organ", new Vector3(2f, EyeHeight, -4f), new Vector3(0f, 4.6f, -11.8f), 68f),
@@ -459,6 +1082,9 @@ namespace BarPromenade.Tests.PlayMode
             double delta = minute - GameSessionState.GameTimeOfDayMinutes;
             if (delta < 0) delta += 24 * 60;
             GameSessionState.AdvanceGameTime((float)(delta / GameTimeState.GameMinutesPerRealSecond));
+            // Advancing a double calendar by a single-precision delta can
+            // land microseconds before the requested minute boundary.
+            if (GameSessionState.GameTimeOfDayMinutes < minute) GameSessionState.AdvanceGameTime(.001f);
         }
     }
 }

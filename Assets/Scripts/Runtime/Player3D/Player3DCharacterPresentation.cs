@@ -375,7 +375,8 @@ namespace BarPromenade
         internal HangoverState StreetHangover { get; set; }
         internal bool CanHoldTemple => !IsClipActive && EquipmentPosePhysicsAllowed &&
             !interactionHandoffLocked && !HasCarryPose && combatGripOwner == null &&
-            !balancePose.WallReach.Active && !nauseaPose.Active && !vomitPose.Active &&
+            !balancePose.SurfaceHand(false).Active && balancePose.BraceWeight <= 0f &&
+            balancePose.Phase != BalancePhase.Toppling && !nauseaPose.Active && !vomitPose.Active &&
             (equipmentPoseOwner == null || equipmentRightArmOnly);
         internal float HangoverGlare { get; set; }
         internal float HangoverGlareSide { get; set; }
@@ -2151,11 +2152,16 @@ namespace BarPromenade
             float torsoPitch = torsoPitchFilter.Advance(
                 balancePose.TorsoPitchDegrees * modelWeight,
                 deltaTime);
-            float freeBody = (1f - fallAmount) * (1f - modelWeight) * (1f - vomitPose.BraceWeight);
-            float hangover = StreetHangover.Weight * freeBody;
+            // Even one drink fully enables the balance model. Only a protective
+            // brace or fall should take the body away from the hangover layer.
+            float upright = (1f - fallAmount) * (1f - vomitPose.BraceWeight);
+            float freeBody = upright * (1f - modelWeight);
+            float symptomWeight = balancePose.Phase == BalancePhase.Toppling ? 0f :
+                upright * (1f - balancePose.BraceWeight * modelWeight);
+            float hangover = StreetHangover.Weight * symptomWeight;
             float wince = Mathf.Sin(StreetHangover.StepPulse * Mathf.PI);
             float strain = StreetHangover.Strain;
-            float painWeight = CanHoldTemple ? freeBody : 0f;
+            float painWeight = CanHoldTemple ? symptomWeight : 0f;
             float ache = StreetHangover.VisualPressure * painWeight;
             float brace = StreetHangover.MigraineBrace * painWeight;
             float migraine = StreetHangover.MigraineFold * painWeight;
@@ -2163,7 +2169,7 @@ namespace BarPromenade
             float heavy = 1f - StreetHangover.Age / 60f;
             torsoPitch += hangover * (4f + 4f * heavy + 10f * strain + 6f * wince) + 2.4f * ache;
             torsoRoll += hangover * (2.5f * strain + 3f * wince);
-            float exhale = StreetHangover.ReliefExhale * freeBody;
+            float exhale = StreetHangover.ReliefExhale * symptomWeight;
             torsoPitch += 34f * migraine + 5f * brace - 4f * exhale;
             modelPitch += 12f * migraine;
             torsoRoll -= 12f * migraine;
@@ -2222,20 +2228,19 @@ namespace BarPromenade
             leftArmForward += decayTremor * 1.4f * (1f - coldArmWeight);
             rightArmForward -= decayTremor * 1.1f * (1f - coldArmWeight);
             PlayerWallReachPose wallReach = balancePose.WallReach;
-            if (wallReach.Active && modelWeight > 0f)
+            float leftContact = balancePose.SurfaceHand(false).Weight;
+            float rightContact = balancePose.SurfaceHand(true).Weight;
+            if (!wallReach.Surface && wallReach.Active)
             {
-                float free = 1f - wallReach.Weight * modelWeight;
-                if (wallReach.RightHand)
-                {
-                    rightArmOutward *= free;
-                    rightArmForward *= free;
-                }
-                else
-                {
-                    leftArmOutward *= free;
-                    leftArmForward *= free;
-                }
+                if (wallReach.RightHand) rightContact = wallReach.Weight;
+                else leftContact = wallReach.Weight;
             }
+            float leftSwing = 1f - Mathf.Max(leftContact * modelWeight, handAtTemple);
+            float rightSwing = 1f - rightContact * modelWeight;
+            leftArmOutward *= leftSwing;
+            leftArmForward *= leftSwing;
+            rightArmOutward *= rightSwing;
+            rightArmForward *= rightSwing;
 
             // A hand going out for the ground gives its swing back as the
             // brace takes hold, the wall hand's rule, so the IK blends
@@ -2311,11 +2316,14 @@ namespace BarPromenade
                 rightArmOutward += spread;
             }
 
-            float freeArms = freeBody * (1f - coldArmWeight) * (1f - Mathf.Max(carryWeight, equipmentWeight)) *
+            float armFreedom = (1f - coldArmWeight) * (1f - Mathf.Max(carryWeight, equipmentWeight)) *
                 (1f - handToMouth) * (combatGripOwner == null ? 1f : 0f);
-            float tremor = freeArms * StreetHangover.HandWeight * (0.55f + .45f * heavy) *
+            float freeArms = freeBody * armFreedom;
+            float symptomArms = symptomWeight * armFreedom;
+            float freeRight = symptomArms * (1f - rightContact);
+            float tremor = freeRight * StreetHangover.HandWeight * (0.55f + .45f * heavy) *
                 Mathf.Sin(statusSwayPhase * 28f);
-            if (StreetHangover.NeedsDrink && freeArms > .95f && locomotionBlend < MotionThreshold &&
+            if (StreetHangover.NeedsDrink && rightContact <= 0f && freeRight > .95f && locomotionBlend < MotionThreshold &&
                 GameSessionState.EquippedDrinkItem == InventoryItemId.None && !scopedPresentationFrozen)
             {
                 // Once in a quiet interval the thumb holds the curled fingers still.
@@ -2329,7 +2337,7 @@ namespace BarPromenade
             }
             rightArmForward += tremor * 2.3f;
             rightArmOutward += tremor * .9f;
-            leftArmForward += freeArms * hangover * (strain * 15f + wince * 9f);
+            leftArmForward += symptomArms * leftSwing * hangover * (strain * 15f + wince * 9f);
 
             // Heavy knees come from lowering the pelvis while both boots
             // are held by the leg solve, so they bend anatomically and
@@ -2352,16 +2360,16 @@ namespace BarPromenade
                     ? balancePose.RightBrace
                     : BuildVomitKneeReach(true, vomitBrace);
 
-            float browWeight = !leftReach.Active && !balancePose.WallReach.Active
-                ? Mathf.Max(HangoverGlare, WatchGlare) * freeArms * painWeight * (1f - handAtTemple) : 0f;
-            if (browWeight <= 0f && !leftReach.Active && freeArms > .01f &&
-                strain * hangover > .02f && !balancePose.WallReach.Active)
+            float browWeight = !leftReach.Active && leftContact <= 0f
+                ? Mathf.Max(HangoverGlare * symptomArms, WatchGlare * freeArms) * painWeight * (1f - handAtTemple) : 0f;
+            if (browWeight <= 0f && !leftReach.Active && symptomArms > .01f &&
+                strain * hangover > .02f && leftContact <= 0f && handAtTemple <= 0f)
             {
                 Transform facing = actorFacingTransform != null ? actorFacingTransform : transform;
                 Vector3 ribs = registry.Anchors.Chest.position + facing.forward * .14f -
                     facing.right * .11f - Vector3.up * .12f;
                 leftReach = new PlayerArmReachPose(true, false, ribs, -facing.forward,
-                    strain * hangover * freeArms, .12f, .04f);
+                    strain * hangover * symptomArms, .12f, .04f);
             }
 
             // The drunk walk: the boots land wide, long or short and

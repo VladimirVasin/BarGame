@@ -74,14 +74,24 @@ namespace BarPromenade
             active != null && active.phase == Phase.Waking && active.status != null &&
             active.status.gameObject == view.gameObject && active.status.Rise?.WaitingForStand == true &&
             !GameTimeScaleRuntime.IsPaused && !PauseMenuController.IsAnyPaused;
-        internal static bool HoldsLyingPose => active != null && (active.visibleFall && active.cuts == 2 || active.cuts == 3 && (active.phase == Phase.Opening || active.phase == Phase.Dreaming));
+        internal static bool HoldsLyingPose => active != null && active.visibleFall && active.cuts == 2;
+        internal static bool HoldsStreetStart(IntoxicationStatusController body) =>
+            active != null && active.status == body && (active.phase == Phase.Dreaming ||
+                active.phase == Phase.Opening && (active.cuts != 2 || active.closure >= .999f));
+
+        internal static Vector2? StreetMotion(IntoxicationStatusController body, PlayerRiseModel rise)
+        {
+            if (active == null || active.status != body || active.cuts == 0) return null;
+            // One complete alternating stride, then let the planted hands release.
+            return rise.Stage == PlayerRiseStage.Crawling && rise.CrawlPhase < 2f * Mathf.PI
+                ? Vector2.up : Vector2.zero;
+        }
         internal static bool CrossingScene => active != null && active.phase == Phase.Travelling;
         internal static bool AllowInput(GameInputContext context)
         {
             if (active == null || context == GameInputContext.PauseMenu || PauseMenuController.IsAnyPaused)
                 return true;
-            return context == GameInputContext.Movement && active.cuts < 3 &&
-                (active.phase == Phase.Walking || active.phase == Phase.Opening);
+            return context == GameInputContext.Movement && active.phase == Phase.Walking;
         }
 
         internal static Vector4 Lens(Camera camera)
@@ -89,6 +99,17 @@ namespace BarPromenade
             if (active == null || active.follow == null || active.follow.Camera != camera ||
                 !GraphicsEffectsSettings.IntoxicationLensFxEnabled) return Vector4.zero;
             return new Vector4(active.strength, active.lensLean, active.cuts, active.clock);
+        }
+
+        internal static float HalfTurnFor(Camera camera)
+        {
+            if (active == null || active.cuts is 0 or 3 || active.follow == null ||
+                active.follow.Camera != camera || !GraphicsEffectsSettings.IntoxicationLensFxEnabled) return 0f;
+
+            // Unlike the momentary lean, the eclipse clock holds its progress
+            // across closed lids, grounded starts and pauses in every exterior.
+            float t = Mathf.Clamp01((active.eclipse * 3f - 1f) * .5f);
+            return t * t * (1.6f - .6f * t);
         }
 
         internal static float FocusFor(Camera camera, out Ray gaze)
@@ -184,6 +205,11 @@ namespace BarPromenade
 
         private void BeginWalking()
         {
+            if (ownsShot)
+            {
+                follow.ClearFixedPose();
+                ownsShot = false;
+            }
             float seconds = cuts == 0 ? Range(18f, 22f) : cuts == 1 ? Range(32f, 38f) : Range(46f, 54f);
             catchAt = seconds * Range(.38f, .58f);
             missedStep = scuffPending = false;
@@ -373,15 +399,19 @@ namespace BarPromenade
                         RetroAudio.PlayAt(RetroSfxId.HomeBedCloth, wakeOrigin, .85f);
                     if (t >= 1f)
                     {
-                        if (cuts < 3) BeginWalking();
-                        else
-                        {
+                        if (cuts == 3)
                             RetroAudio.PlayAt(RetroSfxId.HomeBedExhale, motor.transform.position, .78f);
-                            Enter(Phase.Waking, 1f);
-                        }
+                        Enter(Phase.Waking, 1f);
                     }
                     break;
                 case Phase.Waking:
+                    if (cuts < 3)
+                    {
+                        // Start the next walking interval only once both feet
+                        // are under him. Holding movement cannot trap him crawling.
+                        if (status == null || !status.IsFalling) BeginWalking();
+                        break;
+                    }
                     Wake(dt);
                     if (status == null || !status.IsFalling) Finish(true);
                     break;
@@ -482,9 +512,10 @@ namespace BarPromenade
             Physics.SyncTransforms();
             IntoxicationAudioDriver.ForgetPreviousPlace();
             stereo?.ForgetPlace();
+            // Back, hands and knees, back. Only the last rise waits seated for E.
+            status?.BeginStreetRecovery(side, cuts == 2 ? PlayerRiseRoute.AllFours : PlayerRiseRoute.Seated);
             if (cuts == 3)
             {
-                status?.BeginBlackoutFall(side);
                 wakeOrigin = landing;
                 wakeDirection = motor.transform.forward * .63f + motor.transform.right * side * .76f;
             }
@@ -547,12 +578,35 @@ namespace BarPromenade
 
         private int searchBatches;
 
+        private void FrameCrawl(PlayerRiseModel rise)
+        {
+            // The waiting orbit faces the eclipse. Keep the moving torso in
+            // the centre of the narrowing, rotated view until the knees lift.
+            float blend = Smooth(Mathf.InverseLerp(.5f, 1f, rise.Output.Progress));
+            Transform root = motor.transform;
+            Vector3 body = Vector3.Lerp(pelvis.position, hero.Registry.Anchors.Chest.position, .55f);
+            Vector3 offset = root.right * (side * 1.65f) - root.forward * 1.15f + Vector3.up * 1.15f;
+            Pose orbit = follow.ResolveFollowPose(root.position);
+            Vector3 eye = follow.ConstrainContextualCamera(body, Vector3.Lerp(body + offset, orbit.position, blend));
+            Vector3 aim = body - eye;
+            if (aim.sqrMagnitude < .0001f) return;
+            follow.SetFixedPose(eye, Quaternion.Slerp(Quaternion.LookRotation(aim), orbit.rotation, blend),
+                Mathf.Lerp(72f, follow.FollowFieldOfView, blend));
+            ownsShot = true;
+        }
+
         private void LateUpdate()
         {
             if (follow == null || motor == null || phase == Phase.Travelling || phase == Phase.Dreaming || GameTimeScaleRuntime.IsPaused ||
                 PauseMenuController.IsAnyPaused) return;
             if (cuts < 3)
             {
+                if (cuts == 2 && (phase == Phase.Opening || phase == Phase.Waking) &&
+                    pelvis != null && status != null && status.Rise != null)
+                {
+                    FrameCrawl(status.Rise);
+                    return;
+                }
                 float beforeFall = phase == Phase.Walking ? duration - elapsed : 0f;
                 if (cuts == 2 && (visibleFall || phase == Phase.Walking && beforeFall < 2.6f) &&
                     pelvis != null && GraphicsEffectsSettings.IntoxicationLensFxEnabled)
@@ -652,7 +706,7 @@ namespace BarPromenade
             if (barSpill != null) Destroy(barSpill.gameObject);
             bottle?.ReleaseContextualStow(this);
             if (hero != null) hero.BlackoutPose = default;
-            if (!completed && visibleFall && status != null && status.IsFalling) status.PrepareBlackoutCut();
+            if (!completed && (visibleFall || cuts > 0) && status != null && status.IsFalling) status.PrepareBlackoutCut();
             if (generation == GameSessionState.SessionGeneration)
             {
                 if (completed) GameSessionState.CompleteBlackoutRise();

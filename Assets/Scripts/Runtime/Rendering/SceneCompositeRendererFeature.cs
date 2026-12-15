@@ -140,10 +140,15 @@ namespace BarPromenade.Rendering
                 renderer.EnqueuePass(outdoorFogPass);
             int outputWidth = cameraData.cameraTargetDescriptor.width;
             int outputHeight = cameraData.cameraTargetDescriptor.height;
-            float aspectFraction = 1f;
-            int effectiveWidth = outputWidth;
-            if (GraphicsEffectsSettings.AspectRatio43Enabled)
-                aspectFraction = AspectFraction43(outputWidth, outputHeight, out effectiveWidth);
+            // A shot can close even on an already pillarboxed display. Keep
+            // its mask independent of the player's saved presentation ratio.
+            float aspectFraction = GraphicsEffectsSettings.AspectRatio43Enabled
+                ? AspectFraction43(outputWidth, outputHeight, out _) : 1f;
+            if (cameraData.camera.TryGetComponent(out PlayerCameraFollow follow) && follow.FixedPoseActive)
+                // Keep one texel for lens divisions until the transition covers the frame.
+                aspectFraction = Mathf.Max(1f / Mathf.Max(1, outputWidth),
+                    aspectFraction * (1f - Mathf.Clamp01(follow.FixedPoseCrop)));
+            int effectiveWidth = Mathf.Max(1, Mathf.RoundToInt(outputWidth * aspectFraction));
 
             // Lens strengths are authored in a fixed reference pixel space;
             // the picture itself always retains the full camera target resolution.
@@ -442,7 +447,7 @@ namespace BarPromenade.Rendering
             private bool nativeEffectsNeeded, antialiasing, halationEnabled, hasFixtureMask;
             private float currentAspect = 1f, arrivalDarkness;
             private Vector4 focusEye, hangover, waveDirection;
-            private Vector3 focusDirection;
+            private Vector4 focusDirection;
             public bool SmaaApplied { get; private set; }
             public bool HalationApplied { get; private set; }
             private float eyeClosure, watchGlare;
@@ -466,7 +471,7 @@ namespace BarPromenade.Rendering
                 material = composite;
                 antialiasing = cleanAntialiasing && smaa.IsAvailable;
                 SmaaApplied = false;
-                currentAspect = Mathf.Clamp(aspectFraction, 0.01f, 1f);
+                currentAspect = aspectFraction;
                 arrivalDarkness = OpeningNightmareStage.ArrivalDarkness(camera);
                 material.SetFloat(ArrivalDarknessId,arrivalDarkness);
                 Vector4 hawthorn = HawthornHealingPulse.ForCamera(camera);
@@ -480,6 +485,7 @@ namespace BarPromenade.Rendering
                 float focusLoss = AlcoholBlackout.FocusFor(camera, out Ray gaze);
                 focusEye = new Vector4(gaze.origin.x, gaze.origin.y, gaze.origin.z, focusLoss);
                 focusDirection = gaze.direction;
+                focusDirection.w = AlcoholBlackout.HalfTurnFor(camera);
                 hangover = IntoxicationRenderState.HangoverFor(camera);
                 waveDirection = hangover.x > 0f ? IntoxicationRenderState.SurfaceWaveDirection : Vector4.zero;
                 nativeEffectsNeeded = hangover.x > 0f || focusLoss > 0f || blackout.x > 0f || currentAspect < 1f ||
@@ -492,9 +498,7 @@ namespace BarPromenade.Rendering
                     1f / Mathf.Max(1, referenceResolution.x), 1f / Mathf.Max(1, referenceResolution.y),
                     referenceResolution.x, referenceResolution.y);
                 material.SetVector(IntoxicationPixelSizeId, referenceTexelSize);
-                material.SetFloat(
-                    AspectFractionId,
-                    Mathf.Clamp(aspectFraction, 0.01f, 1f));
+                material.SetFloat(AspectFractionId, currentAspect);
                 material.SetFloat(
                     IntoxicationVignetteId,
                     Mathf.Clamp01(

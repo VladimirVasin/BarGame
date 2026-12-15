@@ -58,6 +58,14 @@ namespace BarPromenade
             _ => throw new ArgumentOutOfRangeException(nameof(role))
         };
 
+        public const string ChurchPreacher = "church.preacher";
+        public const string ChurchConfessor = "church.confessor";
+        internal const string ChurchChoirPrefix = "church.choir.";
+        public const int ChurchChoirCount = 6;
+        public const int ParishionerCount = 14;
+        public static string ChurchChoirId(int index) => ChurchChoirPrefix + index;
+        public static string ParishionerId(int index) => "church.parishioner." + index;
+
         public const string BarBartender = "zzz.bar.bartender";
         public const string RidgeKioskSeller = "ridge.kiosk.seller";
         public const string PawnshopClerk = "city.pawnshop.clerk";
@@ -648,7 +656,34 @@ namespace BarPromenade
             RegisterArchGuest(ArchConductor, "everyday", null, null);
             RegisterArchGuest(ArchTailor, "cardigan", null, null);
             RegisterArchGuest(ArchRelief, "work", "scarf.warm", null);
+            RegisterCleric(ChurchPreacher, "vestment.chasuble");
+            string[] choirOutfits = { "vest", "bobjacket", "quilted", "braidedcoat", "raincoat", "biboveralls" };
+            for (int i = 0; i < ChurchChoirCount; ++i)
+                roster.Add(new CharacterDefinition(ChurchChoirId(i),
+                    i % 2 == 0 ? DefaultNpcCatalog.StreetChild : DefaultNpcCatalog.StreetGirl, false,
+                    new SlotConstraint("outfit", "outfit." + choirOutfits[i]),
+                    new SlotConstraint("vestment", "vestment.choir")));
+            for (int i = 0; i < ParishionerCount; ++i)
+                roster.Add(new CharacterDefinition(ParishionerId(i),
+                    i % 3 == 1 || i == 2 || i == 6 || i == 11 ? model : DefaultNpcCatalog.OrdinaryWoman,
+                    new SlotConstraint("outerwear", null, "outerwear.cardigan", "outerwear.everyday"),
+                    new SlotConstraint("headwear", new string[] { null }),
+                    new SlotConstraint("scarf", new string[] { null }),
+                    new SlotConstraint("gloves", new string[] { null }),
+                    new SlotConstraint("apron", new string[] { null })));
             return roster.ToArray();
+
+            void RegisterCleric(string id, string vestment) =>
+                roster.Add(new CharacterDefinition(id, model, false,
+                    new SlotConstraint("vestment", vestment),
+                    new SlotConstraint("shirt", "shirt.everyday"),
+                    new SlotConstraint("trousers", "trousers.everyday"),
+                    new SlotConstraint("boots", "boots.everyday"),
+                    new SlotConstraint("outerwear", new string[] { null }),
+                    new SlotConstraint("headwear", new string[] { null }),
+                    new SlotConstraint("scarf", new string[] { null }),
+                    new SlotConstraint("apron", new string[] { null }),
+                    new SlotConstraint("gloves", new string[] { null })));
 
             void RegisterArchGuest(string id, string coat, string scarf, string gloves) =>
                 roster.Add(new CharacterDefinition(id, model,
@@ -715,7 +750,10 @@ namespace BarPromenade
                 // A free choice ranges over the whole catalog, so every model is
                 // read and every model's authored bindings enter the signature.
                 foreach (string modelId in character.UsesAnyCatalogModel ? DefaultNpcCatalog.AdultModelIds : new[] { character.ModelId })
-                    if (!models.ContainsKey(modelId)) models.Add(modelId, ReadModel(modelId, signature));
+                {
+                    string key = DefaultNpcCatalog.WardrobeKey(modelId, character.Id);
+                    if (!models.ContainsKey(key)) models.Add(key, ReadModel(key, signature));
+                }
                 signature.Append(character.Id).Append(':').Append(character.ModelId ?? "<any>")
                     .Append(character.UsesRandomBody ? ":body;" : ":authored;");
                 foreach (SlotConstraint slot in character.Slots)
@@ -785,16 +823,18 @@ namespace BarPromenade
             string modelId = character.UsesAnyCatalogModel
                 ? DefaultNpcAppearanceSelection.Choose(character.Id, new[] { catalogModels }, choice => choice[0], modelUsage)[0]
                 : character.ModelId;
-            ModelDefinition model = models[modelId];
+            ModelDefinition model = models[DefaultNpcCatalog.WardrobeKey(modelId, character.Id)];
             bool transit = character.Id.StartsWith(BusDriverIdPrefix, StringComparison.Ordinal);
             bool parkPlayer = character.Id == ParkChessPlayer || character.Id == ParkCheckersPlayer;
-            string[] faces = character.Id.StartsWith(AmbientChildPrefix, StringComparison.Ordinal)
+            string[] faces = character.Id.StartsWith(ChurchChoirPrefix, StringComparison.Ordinal)
+                ? new[] { character.Id }
+                : character.Id.StartsWith(AmbientChildPrefix, StringComparison.Ordinal)
                 ? new[] { "street-child-" + character.Id.Substring(AmbientChildPrefix.Length) }
                 : character.Id.StartsWith(AmbientGirlPrefix, StringComparison.Ordinal)
                 ? new[] { "street-girl-" + character.Id.Substring(AmbientGirlPrefix.Length) }
                 : parkPlayer ? new[] { character.Id == ParkChessPlayer ? "face-02" : "face-03" } :
                 transit ? model.TransitFaces : model.Faces;
-            bool gray = parkPlayer || character.Id == Severin || character.Id == Marta ||
+            bool gray = character.Id == ChurchPreacher || parkPlayer || character.Id == Severin || character.Id == Marta ||
                 character.Id.StartsWith(ArchPrefix, StringComparison.Ordinal);
             var dimensions = new List<string[]> { faces, gray ? new[] { "gray" } : model.HairColors };
             int outerwearDimension = -1;
@@ -880,7 +920,7 @@ namespace BarPromenade
 
         private static ModelDefinition ReadModel(string modelId, StringBuilder signature)
         {
-            GameObject prefab = DefaultNpcCatalog.GetPrefab(modelId);
+            GameObject prefab = DefaultNpcCatalog.GetWardrobePrefab(modelId);
             var wardrobe = prefab.GetComponent<NpcWardrobe>();
             var appearance = prefab.GetComponent<DefaultNpcAppearance>();
             var bodyShape = prefab.GetComponent<DefaultNpcBodyShape>();

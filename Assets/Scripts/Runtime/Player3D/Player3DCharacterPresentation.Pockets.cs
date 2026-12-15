@@ -15,11 +15,12 @@ namespace BarPromenade
         internal bool SurfaceContactAllowed => isActiveAndEnabled && hangoverHand && hangoverHand.isActiveAndEnabled &&
             !IsClipActive && !interactionHandoffLocked && !risePose.Active && !ragdollPoseActive &&
             fallAmount <= .001f && !HasCarryPose && combatMotionOwner == null && combatGripOwner == null &&
-            !StreetHangover.Present && nauseaPose.IsNone && vomitPose.IsNone && !HasContextualFacialExpression &&
+            nauseaPose.IsNone && vomitPose.IsNone && !HasContextualFacialExpression &&
             !OwnedAttentionPresentationFrozen && !scopedPresentationFrozen;
 
         internal bool SurfaceHandFree(bool right) =>
             (equipmentPoseOwner == null || !right && equipmentRightArmOnly) &&
+            (right || StreetHangover.TempleHold <= .001f) &&
             hangoverHand.FreeForSurface(!right);
 
         private void ResetPocketWalk()

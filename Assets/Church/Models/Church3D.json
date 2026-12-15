@@ -1,6 +1,6 @@
 {
   "generator": "tools/build-church-3d-model.py",
-  "generator_version": "2.0.0",
+  "generator_version": "2.1.0",
   "blender_version": "5.2.3 LTS",
   "design_id": "provincial_catholic_gothic_basilica_v1",
   "display_name": "Catholic Church of the Northern Cemetery",
@@ -54,16 +54,56 @@
         4.9
       ],
       [
-        -2,
+        -3.88,
+        5.17
+      ],
+      [
+        -3.63,
+        5.46
+      ],
+      [
+        -3.19,
+        5.8
+      ],
+      [
+        -2.56,
         6.2
+      ],
+      [
+        -1.78,
+        6.64
+      ],
+      [
+        -0.9,
+        7.056
       ],
       [
         0,
         7.4
       ],
       [
-        2,
+        0.9,
+        7.056
+      ],
+      [
+        1.78,
+        6.64
+      ],
+      [
+        2.56,
         6.2
+      ],
+      [
+        3.19,
+        5.8
+      ],
+      [
+        3.63,
+        5.46
+      ],
+      [
+        3.88,
+        5.17
       ],
       [
         4,
@@ -119,25 +159,25 @@
     {
       "material_slot": "CandleFlame",
       "asset_path": "Assets/Church/Textures/ChurchGlassAtlasAlbedo.png",
-      "sha256": "967d61f469f2bf25bbe55781ea3a59e7b7f697e7f147deb233fdc3861edae27c",
+      "sha256": "e1c36d8e76a9e7bde008500eb041006dc7141c5061e20b23e5a637bfc9c194ea",
       "base_material_asset": "Assets/Resources/Materials/CityNoirEmission.mat"
     },
     {
       "material_slot": "Floor",
       "asset_path": "Assets/Church/Textures/ChurchFloorAlbedo.png",
-      "sha256": "c503d8957ce7f3b3a13959e8bc2041df2a02f51f0a05ca3871220ff28b0b8815",
+      "sha256": "570ee8eeb6f568ed2a219677b703c82ec23da5d7bb4bbcf84728ba2eb26b62ae",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
       "material_slot": "GlassCold",
       "asset_path": "Assets/Church/Textures/ChurchGlassAtlasAlbedo.png",
-      "sha256": "967d61f469f2bf25bbe55781ea3a59e7b7f697e7f147deb233fdc3861edae27c",
+      "sha256": "e1c36d8e76a9e7bde008500eb041006dc7141c5061e20b23e5a637bfc9c194ea",
       "base_material_asset": "Assets/Resources/Materials/CityNoirEmission.mat"
     },
     {
       "material_slot": "GlassWarm",
       "asset_path": "Assets/Church/Textures/ChurchGlassAtlasAlbedo.png",
-      "sha256": "967d61f469f2bf25bbe55781ea3a59e7b7f697e7f147deb233fdc3861edae27c",
+      "sha256": "e1c36d8e76a9e7bde008500eb041006dc7141c5061e20b23e5a637bfc9c194ea",
       "base_material_asset": "Assets/Resources/Materials/CityNoirEmission.mat"
     },
     {
@@ -173,7 +213,7 @@
     {
       "material_slot": "SacredArt",
       "asset_path": "Assets/Church/Textures/ChurchSacredArtAtlasAlbedo.png",
-      "sha256": "922312a1ca10a69bd7996833cac4c3e44e46b59c293c10be2236875b8825b36d",
+      "sha256": "81b3c4f1bc5e1c78432ad5b087ea94fe6bbe152b3606f9753bd11ff03d5b9277",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
@@ -185,7 +225,7 @@
     {
       "material_slot": "Textile",
       "asset_path": "Assets/Church/Textures/ChurchTextileAlbedo.png",
-      "sha256": "5abe568bc479ea29faed04eaa324b10cb63090b4d1eb3400a56bfaf452d5948c",
+      "sha256": "085d669fd654e21d61529a25719567c430ea9f6b22c29875c0f9915c66eaa3c4",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
@@ -202,7 +242,7 @@
       "runtime_wrapper_yaw_degrees": 180.0,
       "mesh_count": 13,
       "renderer_count": 13,
-      "triangle_count": 8732,
+      "triangle_count": 11972,
       "bounds_min": [
         -11.5,
         -23.722727,
@@ -451,15 +491,15 @@
           "name": "EXT_BasilicaMasses",
           "role": "whitewashed_gothic_basilica_mass",
           "material_slot": "Plaster",
-          "vertices": 1168,
-          "triangles": 1976
+          "vertices": 1200,
+          "triangles": 2024
         },
         {
           "name": "EXT_StoneButtresses",
           "role": "stone_plinth_and_flying_buttresses",
           "material_slot": "Stone",
-          "vertices": 564,
-          "triangles": 948
+          "vertices": 1790,
+          "triangles": 3164
         },
         {
           "name": "EXT_GabledRoofs",
@@ -486,8 +526,8 @@
           "name": "EXT_WestDoors",
           "role": "metric_panelled_west_double_door",
           "material_slot": "Wood",
-          "vertices": 64,
-          "triangles": 112
+          "vertices": 128,
+          "triangles": 224
         },
         {
           "name": "EXT_StainedGlass",
@@ -500,8 +540,8 @@
           "name": "EXT_LancetTracery",
           "role": "pointed_window_stone_tracery",
           "material_slot": "Stone",
-          "vertices": 1184,
-          "triangles": 2120
+          "vertices": 864,
+          "triangles": 1480
         },
         {
           "name": "EXT_RoseGlass",
@@ -528,8 +568,8 @@
           "name": "EXT_CornicesAndRoofSeams",
           "role": "gothic_cornices_pilasters_and_roof_seams",
           "material_slot": "Iron",
-          "vertices": 656,
-          "triangles": 1080
+          "vertices": 1526,
+          "triangles": 2584
         }
       ],
       "dimensions_m": {
@@ -616,7 +656,7 @@
       "runtime_wrapper_yaw_degrees": 0.0,
       "mesh_count": 24,
       "renderer_count": 24,
-      "triangle_count": 17708,
+      "triangle_count": 21072,
       "bounds_min": [
         -6.0525,
         -12.1775,
@@ -744,7 +784,7 @@
           "name": "ANCHOR_Interior.Votive.North",
           "role": "votive_flames",
           "local_position": [
-            -3.2,
+            -2.6,
             6.3,
             1.28
           ],
@@ -758,7 +798,7 @@
           "name": "ANCHOR_Interior.Votive.South",
           "role": "votive_flames",
           "local_position": [
-            3.2,
+            2.6,
             6.3,
             1.28
           ],
@@ -1173,71 +1213,71 @@
           "name": "INT_PlasteredShell",
           "role": "stepped_narthex_aisle_and_polygonal_apse_shell",
           "material_slot": "Plaster",
-          "vertices": 1246,
-          "triangles": 2104
+          "vertices": 1354,
+          "triangles": 2296
         },
         {
           "name": "INT_WestDoor",
           "role": "panelled_west_exit_door",
           "material_slot": "Wood",
-          "vertices": 64,
-          "triangles": 112
+          "vertices": 128,
+          "triangles": 224
         },
         {
           "name": "INT_RibbedVault",
-          "role": "solid_pointed_metric_vault",
-          "material_slot": "Mural",
-          "vertices": 32,
-          "triangles": 48
+          "role": "continuous_pointed_lime_vault",
+          "material_slot": "Plaster",
+          "vertices": 60,
+          "triangles": 116
         },
         {
           "name": "INT_VaultRibs",
           "role": "gothic_vault_ribs_and_relieved_courses",
           "material_slot": "Stone",
-          "vertices": 592,
-          "triangles": 1036
+          "vertices": 1446,
+          "triangles": 2804
         },
         {
           "name": "INT_NavePiers",
           "role": "four_metric_nave_piers",
           "material_slot": "Plaster",
-          "vertices": 384,
-          "triangles": 720
+          "vertices": 656,
+          "triangles": 1232
         },
         {
           "name": "INT_PierCapitals",
           "role": "pier_capitals_and_overhead_vault_bearings",
           "material_slot": "Stone",
-          "vertices": 128,
-          "triangles": 224
+          "vertices": 320,
+          "triangles": 576
         },
         {
           "name": "INT_Pews",
-          "role": "twelve_human_size_pew_halves",
+          "role": "ten_human_size_pew_halves",
           "material_slot": "Wood",
-          "vertices": 1152,
-          "triangles": 2016
+          "vertices": 960,
+          "triangles": 1720
+        },
+        {
+          "name": "INT_ConfessionCurtain",
+          "role": "sliding_confessional_curtain",
+          "material_slot": "Textile",
+          "vertices": 100,
+          "triangles": 196
         },
         {
           "name": "INT_Confessionals",
-          "role": "paired_closed_panelled_confessionals",
+          "role": "entrance_confessional_with_seat_and_kneeler",
           "material_slot": "Wood",
-          "vertices": 192,
-          "triangles": 336
+          "vertices": 288,
+          "triangles": 504
         },
         {
           "name": "INT_StoneFurnishings",
           "role": "baptismal_font_and_altar_table",
           "material_slot": "Stone",
-          "vertices": 152,
-          "triangles": 284
-        },
-        {
-          "name": "INT_AltarCloth",
-          "role": "altar_frontal",
-          "material_slot": "Textile",
-          "vertices": 16,
-          "triangles": 28
+          "vertices": 310,
+          "triangles": 560
         },
         {
           "name": "INT_VotiveStands",
@@ -1250,29 +1290,29 @@
           "name": "INT_CommunionRail",
           "role": "closed_communion_rail_and_center_gate",
           "material_slot": "Gold",
-          "vertices": 416,
-          "triangles": 780
+          "vertices": 324,
+          "triangles": 596
         },
         {
           "name": "INT_HighAltar",
-          "role": "high_altar_reredos",
+          "role": "sanctuary_reredos_crucifix_and_ambo",
           "material_slot": "Wood",
-          "vertices": 160,
-          "triangles": 280
+          "vertices": 1016,
+          "triangles": 1772
         },
         {
           "name": "INT_Tabernacle",
-          "role": "gilded_tabernacle",
+          "role": "gilded_tabernacle_and_sanctuary_trim",
           "material_slot": "Gold",
-          "vertices": 32,
-          "triangles": 56
+          "vertices": 336,
+          "triangles": 600
         },
         {
-          "name": "INT_Crucifix",
-          "role": "sanctuary_latin_crucifix",
-          "material_slot": "Wood",
-          "vertices": 32,
-          "triangles": 56
+          "name": "INT_AltarCloth",
+          "role": "altar_frontal_and_upholstery",
+          "material_slot": "Textile",
+          "vertices": 48,
+          "triangles": 84
         },
         {
           "name": "INT_StationsOfCross",
@@ -1285,15 +1325,15 @@
           "name": "INT_ChoirAndOrganCase",
           "role": "choir_loft_and_pipe_organ_case",
           "material_slot": "Wood",
-          "vertices": 112,
-          "triangles": 196
+          "vertices": 532,
+          "triangles": 904
         },
         {
           "name": "INT_OrganPipes",
-          "role": "pipe_organ_rank",
+          "role": "split_pipe_organ_ranks",
           "material_slot": "Iron",
-          "vertices": 380,
-          "triangles": 684
+          "vertices": 308,
+          "triangles": 528
         },
         {
           "name": "INT_StainedGlassNorth",
@@ -1313,22 +1353,22 @@
           "name": "INT_WindowTracery",
           "role": "interior_lancet_tracery",
           "material_slot": "Stone",
-          "vertices": 1504,
-          "triangles": 2744
+          "vertices": 972,
+          "triangles": 1680
         },
         {
           "name": "INT_LightingHardware",
           "role": "authored_sconces_and_hung_coronas",
           "material_slot": "Iron",
-          "vertices": 1504,
-          "triangles": 2648
+          "vertices": 1180,
+          "triangles": 1964
         },
         {
           "name": "INT_VotiveCandles",
           "role": "wax_at_all_practical_contacts",
           "material_slot": "Plaster",
-          "vertices": 1208,
-          "triangles": 2120
+          "vertices": 888,
+          "triangles": 1480
         }
       ],
       "dimensions_m": {
@@ -1383,23 +1423,15 @@
         },
         {
           "name": "pew_halves",
-          "count": 12,
+          "count": 10,
           "centers_xz": [
             [
               -2.05,
-              -6.1
+              -4.43
             ],
             [
               2.05,
-              -6.1
-            ],
-            [
-              -2.05,
-              -4.7
-            ],
-            [
-              2.05,
-              -4.7
+              -4.43
             ],
             [
               -2.05,
@@ -1444,13 +1476,9 @@
           ],
           "centers_xz_flat": [
             -2.05,
-            -6.1,
+            -4.43,
             2.05,
-            -6.1,
-            -2.05,
-            -4.7,
-            2.05,
-            -4.7,
+            -4.43,
             -2.05,
             -2.3,
             2.05,
@@ -1559,30 +1587,24 @@
         },
         {
           "name": "confessionals",
-          "count": 2,
+          "count": 1,
           "centers_xz": [
             [
-              -4.95,
-              6.55
-            ],
-            [
-              4.95,
-              6.55
+              4.94,
+              -7.2
             ]
           ],
           "footprint_xz_m": [
-            1.4,
-            1.5
+            1.48,
+            2.36
           ],
           "vertical_envelope_m": [
             0,
             2.45
           ],
           "centers_xz_flat": [
-            -4.95,
-            6.55,
-            4.95,
-            6.55
+            4.94,
+            -7.2
           ]
         },
         {
@@ -1590,11 +1612,11 @@
           "count": 2,
           "centers_xz": [
             [
-              -3.2,
+              -2.6,
               6.3
             ],
             [
-              3.2,
+              2.6,
               6.3
             ]
           ],
@@ -1607,9 +1629,9 @@
             1.35
           ],
           "centers_xz_flat": [
-            -3.2,
+            -2.6,
             6.3,
-            3.2,
+            2.6,
             6.3
           ]
         },
@@ -1703,11 +1725,11 @@
           "centers_xz": [
             [
               0,
-              -10.3
+              -11.14
             ]
           ],
           "footprint_xz_m": [
-            4.8,
+            8.35,
             0.9
           ],
           "vertical_envelope_m": [
@@ -1716,7 +1738,29 @@
           ],
           "centers_xz_flat": [
             0,
-            -10.3
+            -11.14
+          ]
+        },
+        {
+          "name": "ambo",
+          "count": 1,
+          "centers_xz": [
+            [
+              -2.18,
+              8.55
+            ]
+          ],
+          "footprint_xz_m": [
+            0.84,
+            0.62
+          ],
+          "vertical_envelope_m": [
+            0,
+            1.14
+          ],
+          "centers_xz_flat": [
+            -2.18,
+            8.55
           ]
         }
       ],
@@ -1746,7 +1790,7 @@
           "vault_contact_xyz": [
             -3.99,
             -3.49,
-            4.913
+            4.935
           ]
         },
         {
@@ -1774,7 +1818,7 @@
           "vault_contact_xyz": [
             3.99,
             -3.49,
-            4.913
+            4.935
           ]
         },
         {
@@ -1802,7 +1846,7 @@
           "vault_contact_xyz": [
             -3.99,
             4.01,
-            4.913
+            4.935
           ]
         },
         {
@@ -1830,11 +1874,11 @@
           "vault_contact_xyz": [
             3.99,
             4.01,
-            4.913
+            4.935
           ]
         }
       ]
     }
   ],
-  "build_signature": "55e6a9de6bedd3734994ed2f06287c120a44b8e40f9945816d1191d557015f25"
+  "build_signature": "7800b2a51988b1f6045118afb50a44dd3a4f4039dd5cada74ff4479875c2c890"
 }

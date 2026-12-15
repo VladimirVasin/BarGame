@@ -17,15 +17,23 @@ namespace BarPromenade
         };
 
         public static bool TryAttach(Player3DAssetRegistry registry)
+            => ChurchActionBank.Attach(registry, ResourcePath, RequiredClipNames,
+                "church_garden", "ChurchPotInspectLoop", 3f, 5f);
+    }
+
+    internal static class ChurchActionBank
+    {
+        internal static bool Attach(Player3DAssetRegistry registry, string resource, string[] names,
+            string category, string loopName, float edgeSeconds, float loopSeconds)
         {
             if (registry == null)
             {
                 return false;
             }
 
-            AnimationClip[] clips = Resources.LoadAll<AnimationClip>(ResourcePath);
+            AnimationClip[] clips = Resources.LoadAll<AnimationClip>(resource);
             var bindings = new List<Player3DAnimationBinding>(registry.Animations);
-            foreach (string name in RequiredClipNames)
+            foreach (string name in names)
             {
                 if (registry.TryGetAnimation(name, out _))
                 {
@@ -33,15 +41,15 @@ namespace BarPromenade
                 }
 
                 AnimationClip clip = clips.FirstOrDefault(candidate => candidate.name == name);
-                bool loop = name == "ChurchPotInspectLoop";
-                float duration = loop ? 5f : 3f;
+                bool loop = name == loopName;
+                float duration = loop ? loopSeconds : edgeSeconds;
                 if (clip == null || clip.isLooping != loop || clip.events.Length != 0 ||
                     Mathf.Abs(clip.length - duration) > 0.003f)
                 {
                     return false;
                 }
 
-                bindings.Add(new Player3DAnimationBinding(name, "church_garden", clip, duration, loop));
+                bindings.Add(new Player3DAnimationBinding(name, category, clip, duration, loop));
             }
 
             registry.Configure(

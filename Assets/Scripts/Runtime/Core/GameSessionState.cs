@@ -200,8 +200,9 @@ namespace BarPromenade
 
         private static HangoverState hangover;
         internal static HangoverState Hangover => hangover;
+        internal static HangoverState PerceivedHangover => blackoutWake == BlackoutWake.BeforeWake ? default : hangover;
         public static bool IsHungover => hangover.NeedsDrink;
-        internal static bool PlantHangoverFoot() => hangover.PlantFoot();
+        internal static bool PlantHangoverFoot() => !BlackoutPending && hangover.PlantFoot();
         internal static HangoverBreath AdvanceHangover(float seconds, bool running, bool canShowMigraine = true) =>
             hangover.Advance(seconds, running, canShowMigraine);
 
@@ -209,7 +210,7 @@ namespace BarPromenade
         {
             if (blackoutWake != BlackoutWake.Awake) return;
             EndBlackout();
-            StartHangover();
+            TryActivateQuest(QuestId.EaseHangover);
         }
 
         internal static void StartHangover()
@@ -226,6 +227,8 @@ namespace BarPromenade
         {
             if (blackoutWake != BlackoutWake.BeforeWake) return false;
             blackoutWake = BlackoutWake.Awake;
+            // The eyes and ears wake before the player regains control.
+            hangover = HangoverState.AfterRise();
             if (HeroCorruptionLevel < HeroCorruptionRules.LastLevel) blackoutAppearanceSteps++;
             inventory.UnequipAll();
             ScarfRestingLowered = false;

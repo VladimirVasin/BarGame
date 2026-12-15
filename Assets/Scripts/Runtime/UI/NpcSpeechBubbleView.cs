@@ -165,7 +165,7 @@ namespace BarPromenade
         private float cachedSharedScatter;
         private GUIStyle subtitleStyle;
         private string measuredSubtitle;
-        private float subtitleHeight;
+        private float subtitleHeight, measuredWidth;
 
         // Reused for measurement: a fresh GUIContent per bubble per
         // IMGUI event is steady garbage for lines that change rarely.
@@ -187,8 +187,13 @@ namespace BarPromenade
         // retain their existing frame clock and shared lifetime.
         public bool UseManualClock { get; set; }
         public bool RenderEnabled { get; set; } = true;
+        // An intervening wall may hide text while speech keeps its clock and
+        // positional voice lease. RenderEnabled suspends both and cannot do that.
+        internal bool HideText { get; set; }
+        internal CitySoundOcclusionSample? SoundBarrier { get; set; }
         internal bool UseSubtitles { get; set; }
         internal string HeldSubtitle { get; set; }
+        internal float SubtitleWidth { get; set; } = 412f;
         internal float SubtitleBottom { get; set; } = RetroUiTheme.LogicalHeight - 18f;
         public float LineDurationSeconds { get; set; } = VisibleSeconds;
 
@@ -400,7 +405,7 @@ namespace BarPromenade
             if (head == null) return false;
             foreach (NpcSpeechBubbleView view in speakingViews)
             {
-                if (view == null || !view.isActiveAndEnabled || !view.RenderEnabled) continue;
+                if (view == null || !view.isActiveAndEnabled || !view.RenderEnabled || view.HideText) continue;
                 foreach (Bubble bubble in view.bubbles)
                 {
                     if (bubble.Speaker < 0 || bubble.IsCulled || bubble.Opacity <= 0f ||
@@ -750,7 +755,7 @@ namespace BarPromenade
                     bubble.SampledElapsedSeconds = NpcSpeechVoice.SyncLine(bubble.VoiceLease,
                         Mathf.Max(0f, unscaledTime - bubble.Line.StartedAt),
                         speaker.ResolvePosition(Vector3.zero), bubble.Opacity, speaker.Earshot,
-                        bubble.ExtraJitterCents);
+                        bubble.ExtraJitterCents, SoundBarrier);
                     bubble.Line.StepElapsed(bubble.SampledElapsedSeconds, out _);
                 }
                 else
@@ -784,7 +789,7 @@ namespace BarPromenade
                 speaker.ResolvePosition(Vector3.zero),
                 bubble.Opacity,
                 speaker.Earshot,
-                bubble.ExtraJitterCents);
+                bubble.ExtraJitterCents, SoundBarrier);
         }
 
         private static void TrackFullText(ref Bubble bubble, float time)
@@ -926,7 +931,7 @@ namespace BarPromenade
             LastRenderedBubbleCount = 0;
             LastRenderedScatteredBubbleCount = 0;
             LastRenderedMaximumScatterRows = 0;
-            if (GameSessionState.BlackoutPending || !RenderEnabled || worldCamera == null)
+            if (GameSessionState.BlackoutPending || !RenderEnabled || HideText || worldCamera == null)
             {
                 return;
             }
@@ -981,9 +986,11 @@ namespace BarPromenade
                 subtitleStyle = RetroUiTheme.CreateLabelStyle(12, TextAnchor.MiddleCenter, RetroUiTheme.Text);
                 subtitleStyle.wordWrap = true;
             }
-            const float width = 412f, inset = 10f;
-            if (measuredSubtitle != text)
+            const float inset = 10f;
+            float width = SubtitleWidth;
+            if (measuredSubtitle != text || measuredWidth != width)
             {
+                measuredWidth = width;
                 measuredSubtitle = text;
                 measureContent.text = text;
                 subtitleHeight = Mathf.Ceil(subtitleStyle.CalcHeight(measureContent, width - 2f * inset)) + 8f;

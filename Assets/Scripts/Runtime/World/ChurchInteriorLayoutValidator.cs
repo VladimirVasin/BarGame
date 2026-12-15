@@ -8,11 +8,11 @@ namespace BarPromenade
     {
         public const int RequiredZoneCount = 4;
         public const int RequiredPathCount = 5;
-        // Six human-sized rows of pews, two halves each. The census below is
+        // Each human-sized row has two halves. The census below is
         // derived from that rather than written out, because the last
         // time the nave was re-seated three separate hardcoded totals
         // had to be found by running into them one at a time.
-        public const int RequiredPewRowCount = 6;
+        public const int RequiredPewRowCount = 5;
         public const int RequiredPewCount = RequiredPewRowCount * 2;
         public const int RequiredPierCount = 4;
         public const int RequiredFixtureCount =
@@ -21,9 +21,9 @@ namespace BarPromenade
             RequiredConfessionalCount +
             RequiredVotiveStandCount +
             RequiredChoirLoftSupportCount +
-            // rail, altar table, high altar, crucifix, font, loft, organ
-            7;
-        public const int RequiredConfessionalCount = 2;
+            // rail, altar table, high altar, crucifix, font, loft, organ, ambo
+            8;
+        public const int RequiredConfessionalCount = 1;
         public const int RequiredVotiveStandCount = 2;
         public const int RequiredChoirLoftSupportCount = 4;
         public const float MinimumRouteClearance = 1.2f;
@@ -197,6 +197,7 @@ namespace BarPromenade
                 counts,
                 ChurchInteriorFixtureKind.Organ,
                 1);
+            RequireCount(counts, ChurchInteriorFixtureKind.Ambo, 1);
         }
 
         private static void ValidatePaths(

@@ -66,21 +66,21 @@ namespace BarPromenade
         private Transform table;
         private IDialogueIntroduction introduction;
         private string currentText;
-        private bool cameraStarted, confirmArmed, preparingTalk, exitingAnimation;
+        private bool cameraStarted, preparingTalk, exitingAnimation;
         private float clock;
-        private int choiceFrame, animationFinishedFrame;
-        private GUIStyle optionStyle, selectedStyle;
+        private int animationFinishedFrame;
+        private readonly DialogueChoicePanel choices = new();
         public DialoguePhase Phase { get; private set; }
         public bool IsActive => Phase != DialoguePhase.Idle;
         public bool IsChoosing => Phase == DialoguePhase.Choosing;
-        public int SelectedChoice { get; private set; }
+        public int SelectedChoice => choices.Selected;
         public DialogueNode CurrentNode => cursor?.Current;
         public NpcSpeechBubbleView Bubbles => bubbles;
         public DialogueCameraDirector CameraDirector => director;
         public DialogueStagingPlan Staging { get; private set; }
         public Transform HeroHead => hero.Head;
         public float SpeechClock => clock;
-        public Rect LastChoicePanelRect { get; private set; }
+        public Rect LastChoicePanelRect => choices.Bounds;
         internal string LastEndReason { get; private set; }
 
         public bool Begin(DialogueGraph graph, DialogueStagingPlan staging, DialogueParticipant participant,
@@ -154,12 +154,12 @@ namespace BarPromenade
         public bool SelectChoice(int index)
         {
             if (!IsChoosing || index < 0 || index >= cursor.Current.Choices.Count) return false;
-            SelectedChoice = index; return true;
+            choices.Selected = index; return true;
         }
 
         public bool Confirm()
         {
-            if (!IsChoosing || Time.frameCount <= choiceFrame || !GameInput.CanRead(GameInputContext.Menu)) return false;
+            if (!IsChoosing || !choices.Ready) return false;
             if (!cursor.Select(SelectedChoice)) return false;
             PrepareNode();
             return true;
@@ -253,10 +253,10 @@ namespace BarPromenade
             {
                 if (!table) director.Focus(true);
                 bubbles.HeldSubtitle = currentText;
-                bubbles.SubtitleBottom = ChoicePanel(node.Choices.Count).yMin - 6f;
+                choices.Open(node);
+                bubbles.SubtitleBottom = choices.Bounds.yMin - 6f;
                 GameCursor.Capture(this, CursorLockMode.None, true);
-                Phase = DialoguePhase.Choosing; SelectedChoice = 0;
-                choiceFrame = Time.frameCount; confirmArmed = false;
+                Phase = DialoguePhase.Choosing;
                 return;
             }
             bubbles.HeldSubtitle = null;
@@ -313,15 +313,7 @@ namespace BarPromenade
 
         private void ReadChoices()
         {
-            if (Time.frameCount <= choiceFrame || !GameInput.CanRead(GameInputContext.Menu)) return;
-            if (!confirmArmed) confirmArmed = !GameInput.IsHeld(GameInputAction.Confirm, GameInputContext.Menu);
-            int delta = GameInput.ReadMenuSelectionDelta(GameInputContext.Menu);
-            if (delta != 0)
-            {
-                int count = cursor.Current.Choices.Count;
-                SelectedChoice = (SelectedChoice + (delta > 0 ? 1 : count - 1)) % count;
-            }
-            if (confirmArmed && GameInput.WasPressed(GameInputAction.Confirm, GameInputContext.Menu)) Confirm();
+            if (choices.ReadConfirm()) Confirm();
         }
 
         private void AdvanceExit()
@@ -421,18 +413,60 @@ namespace BarPromenade
             participant.Face?.ReleaseSpeechFace(this);
         }
 
-        private static Rect ChoicePanel(int count)
-        {
-            float height = Mathf.Min(4, count) * 28f + 16f;
-            return new Rect((RetroUiTheme.LogicalWidth - 328f) * .5f,
-                RetroUiTheme.LogicalHeight - height - 18f, 328f, height);
-        }
-
         private void OnGUI()
         {
-            if (GameSessionState.BlackoutPending) return;
+            if (IsChoosing && choices.Draw()) Confirm();
+        }
+
+        private void OnDisable() => RestoreImmediate();
+        private void OnDestroy() => RestoreImmediate();
+    }
+
+    /// <summary>Shared keyboard, hit targets and layout for staged conversations.</summary>
+    internal sealed class DialogueChoicePanel
+    {
+        private DialogueNode node;
+        private int choiceFrame;
+        private bool confirmArmed;
+        private GUIStyle optionStyle, selectedStyle;
+        internal Rect Bounds { get; private set; }
+        internal int Selected { get; set; }
+        internal bool Ready => Time.frameCount > choiceFrame && GameInput.CanRead(GameInputContext.Menu);
+
+        internal void Open(DialogueNode current, float bottom = 18f, float width = 328f)
+        {
+            node = current;
+            Selected = 0;
+            choiceFrame = Time.frameCount;
+            confirmArmed = false;
+            float height = Mathf.Min(4, node.Choices.Count) * 28f + 16f;
+            Bounds = new Rect((RetroUiTheme.LogicalWidth - width) * .5f,
+                RetroUiTheme.LogicalHeight - height - bottom, width, height);
+        }
+
+        internal void SetWidth(float width)
+        {
+            Bounds = new Rect((RetroUiTheme.LogicalWidth - width) * .5f, Bounds.y, width, Bounds.height);
+        }
+
+        internal bool ReadConfirm()
+        {
+            if (!Ready) return false;
+            if (!confirmArmed) confirmArmed = !GameInput.IsHeld(GameInputAction.Confirm, GameInputContext.Menu);
+            int delta = GameInput.ReadMenuSelectionDelta(GameInputContext.Menu);
+            if (delta != 0)
+            {
+                int count = node.Choices.Count;
+                Selected = (Selected + (delta > 0 ? 1 : count - 1)) % count;
+            }
+            return confirmArmed && GameInput.WasPressed(GameInputAction.Confirm, GameInputContext.Menu);
+        }
+
+        internal bool Draw()
+        {
+            if (GameSessionState.BlackoutPending) return false;
             using var input = RetroUiInput.Begin();
-            if (!IsChoosing || PauseMenuController.IsAnyPaused || GameTimeScaleRuntime.IsPaused) return;
+            if (PauseMenuController.IsAnyPaused || GameTimeScaleRuntime.IsPaused) return false;
             if (optionStyle == null)
             {
                 // A text-only hit target avoids inherited editor skin's scaled button textures.
@@ -442,14 +476,13 @@ namespace BarPromenade
             }
             int previousDepth = GUI.depth; bool enabled = GUI.enabled;
             GUI.depth = -90;
-            GUI.enabled = enabled && Time.frameCount > choiceFrame && GameInput.CanRead(GameInputContext.Menu);
+            GUI.enabled = enabled && Ready;
             Matrix4x4 matrix = RetroUiTheme.BeginCanvas(RetroUiTheme.CalculateCanvas(Screen.width, Screen.height));
             try
             {
-                int count = cursor.Current.Choices.Count, visible = Mathf.Min(4, count);
-                int first = Mathf.Clamp(SelectedChoice - visible + 1, 0, count - visible);
-                Rect panel = ChoicePanel(count);
-                LastChoicePanelRect = panel;
+                int count = node.Choices.Count, visible = Mathf.Min(4, count);
+                int first = Mathf.Clamp(Selected - visible + 1, 0, count - visible);
+                Rect panel = Bounds;
                 RetroUiTheme.DrawPanel(panel, RetroUiTheme.Panel, RetroUiTheme.BorderMuted,
                     false, 0f, 1f, RetroUiTheme.DialoguePanelOpacity);
                 for (int row = 0; row < visible; row++)
@@ -457,18 +490,17 @@ namespace BarPromenade
                     int index = first + row;
                     Rect rect = new Rect(panel.x + 10f, panel.y + 8f + row * 28f, panel.width - 20f, 26f);
                     if (GUI.enabled && RetroUiInput.PointerMoved && rect.Contains(RetroUiInput.MousePosition))
-                        SelectedChoice = index;
-                    bool selected = index == SelectedChoice;
+                        Selected = index;
+                    bool selected = index == Selected;
                     RetroUiTheme.DrawSelection(rect, selected, RetroUiTheme.DialoguePanelOpacity);
                     GUI.Label(new Rect(rect.x + 7f, rect.y, rect.width - 14f, rect.height),
-                        LocalizationService.Get(cursor.Current.Choices[index].TextKey), selected ? selectedStyle : optionStyle);
+                        LocalizationService.Get(node.Choices[index].TextKey), selected ? selectedStyle : optionStyle);
                     if (RetroUiInput.Button(rect, GUIContent.none, GUIStyle.none))
-                    { SelectChoice(index); Confirm(); break; }
+                    { Selected = index; return true; }
                 }
+                return false;
             }
             finally { RetroUiTheme.EndCanvas(matrix); GUI.depth = previousDepth; GUI.enabled = enabled; }
         }
-        private void OnDisable() => RestoreImmediate();
-        private void OnDestroy() => RestoreImmediate();
     }
 }

@@ -9,7 +9,7 @@
   share contours. Free motion precedes gaze and yields to contacts.
   Street and hero stances share planar anchors. Snow keeps its own contacts.
 
-- **Accepted exception — 2026-12-10, alcohol blackout.** 120 at the bar: lids shut seated. Walks 18–22/32–38/46–54s, tempo 88→75%. Cuts advance clock/needs/recovery nearby. Lean/lens/stereo, gaze focus, HUD off. 2026-12-11: red City/eclipse, 27s poppies, arms down/bloom. Street first. Unequip, +1 look (≤7), keep dose. Failed rise, head close, palms at temples, elbows low. E stands. Shower clears both soil contacts and mouth. Repeat quest. Sprint drains, rest refills. Blink by gauge, steady in pack. F9 starts it. Pulse ducks highs. Spasm: world −36 dB for 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Averted chin; shoulder, lid, knees, hand. Busy arms win. Sip fades. Saved. Story §6/art §16.
+- **Accepted exception — 2026-12-10, alcohol blackout.** 120 closes lids seated. Walks 18–22/32–38/46–54s, 88→75%. Cuts advance time/needs/recovery nearby. Lean/lens/stereo, gaze, HUD off. 2026-12-11 red City/eclipse, 27s poppies, arms down/bloom. 2026-12-16 back/crawl/back. Street turns 180° before dream. Pulse, grain and sound on waking. Unequip, +1 look (≤7), keep dose. Failed rise, head close, palms at temples, elbows low. E stands, repeat quest. Shower cleans both sides and mouth. Sprint drains, rest refills. Blink by gauge, steady in pack. F9 starts it. Pulse ducks highs. Spasm: world −36 dB for 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Chin/shoulder/lid/knees. Sway under touch, tremor and temple IK. Busy arms win. Sip fades. Saved. Story §6/art §16.
 
 - **Accepted exception — 2026-12-10, potato pie.** Eat is always available for an owned pie.
   Standing or seated, hand IK meets three bite anchors. First contact spends one pie.
@@ -3166,28 +3166,27 @@
   Cemetery landmarks:deterministic runtime composition. Roads/ground/navigation/
   map consume active cells only;holes/non-rectangular outlines stay real voids.
 - **Accepted 2026-10-27 — metric church/garden remodel, user decision:**
-  Inside/outside correspondence replaces the full-size interior.
-  Church remains `RectInt(13,2,4,2)`, residual Yard `RectInt(13,4,4,4)`, outside
-  pre-MST road repair; one west frontage/east altar and existing cemetery link.
-  Exterior nominal source `23/44/32 m` at `.55` keeps the main-body silhouette.
-  Interior nominal `12.1 x 24.2 x 7.55 m`, measured top7.529/collision7.6:
-  narthex, four piers, two aisles, six paired pew rows and closed sanctuary.
-  `church_metric_geometry.py`/`interior_kit` share metres, wall/opening/anchor
-  contracts with the validated plan; `.3 m` walls and `1.8 x 2.6 m` west door.
-  Both exports share the through-rose; its ceiling pocket fits below the roof.
-  Hero/furniture retain metres; collision/shelter/door use physical bounds.
-  Split FBXs isolate exterior/interior; anchors use world space.
-  Garden:slatted/bolted bench, dressed stone, throwing grooves/shared rain maps.
-  PotMedium/statue/water contacts, composition/populations/loop/passages stay.
-  `ChurchInteriorAtmosphere` owns model-anchored16warm/10glow, shared finite
-  bounce≤4/air≤2/halation≤16 and one filtered256 environment for floor/iron/brass.
-  Physical response/Neutral, soft shadows, clear air and DOF5–13 replace old wash.
-  Daylight comes from existing openings; no new sun/source/weather/sky/story.
-  All24 reviewed; GI/air/material/water/post keep shared scoped owners/settings.
-  SSR stays road-only; no baked GI/APV/SSGI/SCGI/rim/flares/blur rollout.
-  Dither requires banding; wear/particles/BRDF/affordances stay causal.
-  Garden uplights retain shadowless/no-volume/no-bounce limits; fountain no Light.
-  Empty church/no priest/service/bell/ritual/text/reaction; no §6 waiver.
+  Church `RectInt(13,2,4,2)`, Yard `RectInt(13,4,4,4)`, outside pre-MST
+  road repair. West frontage, east altar, one cemetery link. Separate FBXs
+  share world-metre anchors/openings via `church_metric_geometry.py` and
+  `interior_kit`. Main body 23/44/32 × .55, room 12.1/24.2/7.55, collision 7.6,
+  walls .3, door 1.8/2.6. Through-rose fits under roof. Sealed sanctuary.
+  Physical door/return, shelter, pot/water/statue contacts and rain maps stay.
+- **Accepted architecture exception — 2026-12-15, user decision, story §6/7/18,
+  art §10c.1.** Same shell/grade. Gothic portal and tracery, garden to wall.
+  West sign and ChurchServiceTime agree on Mass and confession 10–12, 18–20.
+  Shared vestments/six faces. Ambo bubbles. One score drives changing voices
+  through both homilies. Dim evenings, nave echo. E at right stall. Shadowed
+  CanneryReceiverActor, lens glints. «Я слушаю.» Shared subtitles. Answers,
+  silence or «УЙТИ» past closing, no key hints. No second admission or bell.
+  Muffled service, dry booth, local `church_theme` fades. Off-axis cuts.
+  Tears only here. User 2026-12-16, Hero V2 wipes his wet cheek outward with
+  index pad, palm in, thumb up. Left pew two reserved. Increasing sway and
+  sobs. Crop through 4:3 to black authorizes a jump to a random City street
+  at 80. Open drink already held on arrival, no pickup UI. Checkpoint after.
+  All 24 effects reviewed. Model owns warm16/glow10, bounce≤4/air≤2/halation≤16,
+  cube256, Neutral/DOF5–13. One booth light, no new GI, SSR or weather. Shadowless
+  garden lights excluded from volumes/bounce, fountain unlit.
   Story§16/21/nine art checks bind; local cost unmeasured.
 - **Accepted architecture exception — 2026-08-28, explicit user request — the
   cableway carries the player, and the village above it is a real area:** Four

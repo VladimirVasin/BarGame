@@ -34,6 +34,9 @@ namespace BarPromenade
             private set;
         }
         public ChurchMusicPlayer Music { get; private set; }
+        public ChurchService Service { get; private set; }
+        public ChurchConfessionInteraction Confession { get; private set; }
+        public CityBenchSitInteraction Pew { get; private set; }
         public ChurchExit Exit { get; private set; }
         public InventoryController Inventory { get; private set; }
         public JournalController Journal { get; private set; }
@@ -45,6 +48,7 @@ namespace BarPromenade
             LocationArrival.EnterInterior(Player, Layout.PlayerSpawn, RuntimeSceneSetup.EnsureChurchInterior(),
                 IntoxicationStatus, IntoxicationHud);
             DayNight.RefreshImmediate();
+            Service.Refresh();
         }
 
         private void Awake()
@@ -140,6 +144,14 @@ namespace BarPromenade
                 CameraFollow,
                 IntoxicationHud);
             GameLogPhases.Report("church", "ui_and_exit", phaseTimer);
+            phaseTimer.Restart();
+            Service = Room.gameObject.AddComponent<ChurchService>();
+            Service.Initialize(this);
+            Confession = ChurchConfessionInteraction.Create(this);
+            Pew = CityBenchSitWorldBuilder.Build(Room,
+                new[] { ChurchInteriorLayoutPlanner.ListeningSeat(Layout) }, Player, camera)[0];
+            Player.Interactor.SetInteractionFilter(this, CanReachPew);
+            GameLogPhases.Report("church", "service", phaseTimer);
 
             IsInitialized = true;
             timer.Stop();
@@ -156,6 +168,15 @@ namespace BarPromenade
                 GameLog.Field(
                     "duration_ms",
                     timer.ElapsedMilliseconds));
+        }
+
+        private bool CanReachPew(IInteractable candidate)
+        {
+            // The normal proximity query reaches through an entire row of
+            // pews. Offer this seat only in its own gap or beside its mouth.
+            if (!ReferenceEquals(candidate, Pew) || Pew.OwnsActiveInteraction) return true;
+            Vector3 offset = Player.GameObject.transform.position - Pew.Plan.EntryRootPosition;
+            return Mathf.Abs(offset.z) <= .32f && Mathf.Abs(offset.x) <= PlayerInteractor.InteractionRadius;
         }
 
         private void BuildStatus(GameObject ui, Camera camera)

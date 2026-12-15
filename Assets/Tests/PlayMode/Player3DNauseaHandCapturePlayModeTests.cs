@@ -336,6 +336,46 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Vector3.Distance(Palm(), brow.position), Is.GreaterThan(.42f));
         }
 
+        [UnityTest]
+        public IEnumerator DrunkSwayKeepsSurfaceAndTempleContacts()
+        {
+            var hero = CreateHero();
+            var presentation = (Player3DCharacterPresentation)hero.Visual;
+            var rig = presentation.Registry;
+            var hands = rig.GetComponent<NpcHandPose>();
+            var right = PartBone(rig, Player3DAnatomicalPart.RightHand);
+            var left = PartBone(rig, Player3DAnatomicalPart.LeftHand);
+            var brow = NpcAttentionHeadLayer.FindBone(rig.Anchors.Head, "face.brow.L");
+            var wall = new PlayerWallReachPose(true, new Vector3(.40f, 1.13f, .16f), Vector3.left,
+                1f, SurfaceGesture.Brush, .3f, 0f);
+            presentation.SetIntoxication(.8f);
+            yield return Frames(45);
+            Assert.That(presentation.IntoxicationAmount, Is.Positive);
+            var state = HangoverState.AfterRise();
+            state.Advance(5.8f, false);
+            int contacts = 0;
+            for (int i = 0; i < 72; i++)
+            {
+                yield return null;
+                if (i >= 12)
+                {
+                    state.Advance(1f / 60f, false);
+                    presentation.StreetHangover = state;
+                }
+                presentation.SetBalance(new PlayerBalancePose(1f, 5f * Mathf.Sin(.09f * i), 2f, .3f,
+                    .25f, .01f, default, wall, default, default));
+                presentation.ReapplyLatePresentationPose();
+                Assert.That(presentation.BalancePose.SurfaceHand(true).Active, Is.True);
+                Vector3 palm = right.position + right.rotation * hands.GetAnatomicalFrame(false).PalmCentreInHand;
+                Assert.That(palm.x + hands.PalmThickness(false), Is.EqualTo(wall.WorldPosition.x).Within(.018f));
+                if (state.TempleHold < .99f) continue;
+                Vector3 temple = left.position + left.rotation * hands.GetAnatomicalFrame(true).PalmCentreInHand;
+                Assert.That(Vector3.Distance(temple, brow.position), Is.LessThan(.10f));
+                contacts++;
+            }
+            Assert.That(contacts, Is.GreaterThan(10));
+        }
+
         private static float HandToMouth(Player3DCharacterPresentation presentation)
         {
             Player3DAssetRegistry registry = presentation.Registry;

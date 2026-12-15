@@ -166,6 +166,8 @@ namespace BarPromenade
             : followTarget != null ? followTarget.position + Vector3.up *
                 (isInterior ? interiorFocusHeight : exteriorFocusHeight) : Vector3.zero;
         public bool FixedPoseActive => fixedPoseActive;
+        // Fraction of the current display window masked equally from its sides.
+        internal float FixedPoseCrop { get; set; }
         public int CollisionLayerMask => collisionMask.value;
         public Pose FixedBasePose =>
             new Pose(
@@ -251,6 +253,7 @@ namespace BarPromenade
                 CityPedestrianCollision.NonPedestrianMask &
                 CityBusCollision.NonBusMask;
             fixedPoseActive = false;
+            FixedPoseCrop = 0f;
             ClearFixedFocusState();
             targetYaw = target != null ? target.eulerAngles.y : 0f;
             currentYaw = targetYaw;
@@ -479,6 +482,7 @@ namespace BarPromenade
             }
 
             fixedPoseActive = false;
+            FixedPoseCrop = 0f;
             ClearFixedFocusState();
 
             // An owner that blended back to the very lens it took from the

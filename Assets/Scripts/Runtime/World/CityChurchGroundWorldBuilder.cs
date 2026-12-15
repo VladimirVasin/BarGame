@@ -73,7 +73,44 @@ namespace BarPromenade
                     layout,
                     church,
                     boundaryApertures));
+            BuildWallSedges(ground.transform, layout, church);
             completed(ground);
+        }
+
+        private static void BuildWallSedges(Transform parent, CityLayout layout, CityChurchPlan church)
+        {
+            CityEastExitPlan exit = CityEastExitPlanner.Create(layout);
+            if (!exit.IsEnabled) return;
+            ChurchGardenModelProvider provider = ChurchGardenModelProvider.Load();
+            Rect land = church.Grounds;
+            float east = exit.InlandClosedBounds.xMin;
+            float north = exit.ClosedGroundBounds.yMin;
+            float west = exit.ClosedGroundBounds.xMin;
+            int index = 0;
+            // Broken groups follow the two inner faces of the actual wall.
+            // Keep the public continuation west of the checkpoint open.
+            for (float x = west + 1.8f; x < east - 1.5f; x += 2.04f)
+                if (index++ % 5 != 3) Plant(x, north - .8f, 0f);
+            for (float z = land.yMin + 2.2f; z < north - 1.6f; z += 2.26f)
+                if (index++ % 7 != 2) Plant(east - .86f, z, 90f);
+            foreach (Vector2 offset in new[] { new Vector2(7f, 41f), new Vector2(9f, 41.6f),
+                new Vector2(16f, 44f), new Vector2(18f, 43.45f), new Vector2(30f, 40.1f),
+                new Vector2(32.1f, 40.52f), new Vector2(37f, 41f), new Vector2(39f, 40.48f) })
+            {
+                Vector2 point = CityChurchGroundPlan.GetGardenOrigin(church) + offset;
+                if (point.y < north - 8.5f) Plant(point.x, point.y, ++index * 27f);
+            }
+
+            void Plant(float x, float z, float yaw)
+            {
+                var p = new Vector2(x, z);
+                if (!land.Contains(p) ||
+                    !CityTerrainSurfacePlan.TrySampleGroundTop(layout, p, out float top, out _)) return;
+                var instance = provider.Instantiate(ChurchGardenAssetKind.WallSedge, parent,
+                    new Vector3(x, top, z), yaw + index % 3 * 6f - 6f + index % 2 * 180f);
+                instance.transform.localScale = new Vector3(.84f + .06f * (index % 4),
+                    .68f + .19f * (index % 5), 1f);
+            }
         }
 
         private static void ReplaceGrassUnderPaving(
@@ -92,11 +129,19 @@ namespace BarPromenade
             // The 12 mm paving offset cannot hide a second, differently
             // tessellated surface reliably under screen-space vertex snapping.
             // Keep the full terrain collider and its owner, replacing only skin.
-            Mesh skin = CityTerrainSurfaceWorldBuilder.CreateMesh(
-                ObjectName, layout, CitySurfaceKind.ChurchGround,
+            CityTerrainMeshSource source = CityTerrainSurfaceWorldBuilder.CreateMeshSource(
+                layout, CitySurfaceKind.ChurchGround,
                 CityParkSurfaceAppearance.GetRecipe(CityParkSurfaceKind.Lawn)
-                    .MetersPerTile, cuts, null);
+                    .MetersPerTile, cuts, null, false, CityBeachSandPlan.MeshPitch);
+            ChurchGardenTrail trail = null;
+            if (courtyard.WallWalk.Count > 0)
+            {
+                trail = ground.AddComponent<ChurchGardenTrail>();
+                trail.Configure(layout, courtyard.WallWalk, source, ground.GetComponent<Renderer>());
+            }
+            Mesh skin = source.CreateMesh(ObjectName + " Continuous Terrain Mesh");
             AppendTerrainSkirt(skin, layout, church.Grounds);
+            if (trail != null) trail.AssignContour(skin, skin.vertices);
             ground.GetComponent<MeshFilter>().sharedMesh = skin;
             ground.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(skin);
             skin.UploadMeshData(false);
@@ -228,6 +273,15 @@ namespace BarPromenade
 
                 Vector3 delta = span.Second - span.First;
                 Vector3 horizontal = new Vector3(delta.x, 0f, delta.z);
+                int divisions = Mathf.CeilToInt(horizontal.magnitude / .27f);
+                for (int i = 1; i < divisions; i++)
+                {
+                    float t = (float)i / divisions;
+                    Vector3 foot = Vector3.Lerp(span.First, span.Second, t);
+                    float rise = Mathf.Lerp(span.FirstTopY, span.SecondTopY, t) - foot.y;
+                    placements.Add(new RuntimeMeshPlacement(post, foot + Vector3.up * (.16f * rise),
+                        Quaternion.identity, new Vector3(.21f, rise * .795f / 1.48f, .21f)));
+                }
                 float bottom = Mathf.Min(span.First.y, span.Second.y);
                 float top = Mathf.Max(span.FirstTopY, span.SecondTopY);
                 var collision = new GameObject($"Garden Fence Collision {index:00}");

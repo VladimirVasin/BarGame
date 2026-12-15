@@ -3,19 +3,32 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-16
+
+`BlackoutTempoThroughWake` covers grounded starts, the eclipse half-turn and the pulse before E.
+The street rise owns both arms until standing. `DrunkSwayKeepsSurfaceAndTempleContacts` checks the free hand against the moving head while the other palm stays planted.
+The eclipse orbit missed the crawling body. Projection bounds checked for `FrameCrawl` and the rotated frame margin in `SceneComposite`.
+
+`ChurchConfessionAndService` dusk, loft parts, gradual crop, moving tear, thumb above index in both shots, fingertip contact, replies and «УЙТИ» without hints.
+Reserved left pew, slower entrance and sparser sobs. Continuous crop leads to a random street, held drink and intoxication before the City checkpoint.
+One score drives treble audio and mouths. Booth filters the service and bypasses listener decay.
+FFprobe/astats checked sustained singing and breath.
+
 ## 2026-12-15
 
-Blender post, wire, mills, skyline. Lazy sand, sealed verge. Rebaked sectors, ImageGen map. `CityCheckpointFinishes` gate, speech, light, cove, cemetery wall, buried tip, map.
+`ChurchRemodelAcceptance` garden. Blender sealed ends, unrolled vault. `ChurchConfessionAndService` right booth, hours, pleats, 4:3, lens glints, subtitles, choices, homilies, echo. Choir via FFprobe/astats.
 
-`CityEastWatchLights` covers UVs, wet tints, slow sweeps, face-only glare, palm at brow and transfer. Lamps stop at dawn, guards stay active.
+Post, wire, mills, skyline. Lazy sand, sealed verge. Rebake, ImageGen. `CityCheckpointFinishes` gate, speech, light, cove, cemetery wall, buried tip, map.
 
-Blender port and shore. Swell spray. Grounded piles, same map. `CityCoastCircuit` checked cove, map, cargo, shipping, walk and rain. Restored wood and cliff.
+`CityEastWatchLights` UVs, rain, sweeps, glare, palm, transfer. Dawn stops lamps only.
+
+Blender port, spray, piles. `CityCoastCircuit` cove, cargo, shipping, walk, map, rain. Restored wood/cliff.
 
 `HeroGait` pose. `HeroSprint` soles, breath. `HeroSurfaceContact` wall, stale rail grip. `CheckWatch_FromPocketsWorksStoppedAndWalking` cuffs. `HeroPassing` step, sleeve, recoil.
 
-`CityArchShelter` checked F9, hush, grip, radio and chain exit. Dropped rigid flap. `BuiltSleeper_TorsoAndHipsRestOnVisibleCardboard`, `Midnight_KeepsApartmentClockAndBalconyUntilReentry`. Mac `toolchain.py`, staged AudioVhs `validate.py`, Metal link OK. MCP read scenes. Play mute/restore. Profile Analyzer and Memory Profiler read captures. `review-frames.py` cleanup OK.
+`CityArchShelter` F9, hush, grip, radio, chain. Dropped rigid flap. `BuiltSleeper_TorsoAndHipsRestOnVisibleCardboard`, `Midnight_KeepsApartmentClockAndBalconyUntilReentry`. Mac `toolchain.py`, AudioVhs `validate.py`, Metal, MCP scenes, Play mute/restore, profiler reads, `review-frames.py` cleanup.
 
-`CityLocationIntegrity` freed seat and path. Grounded props, aligned dock, pit and gates. Fixed grass/bottle collision. `LocationIntegrityTests`, `LiveCity_GpuOcclusionKeepsCornerRevealsAndStreamedRidgeVisible` frames.
+`CityLocationIntegrity` freed seat/path. Aligned props, dock, pit, gates, grass/bottle collision. `LocationIntegrityTests`, `LiveCity_GpuOcclusionKeepsCornerRevealsAndStreamedRidgeVisible` frames.
 
 `City_PublicFootwaysAndTurns` caught kerbs cutting turns. `LiveCity_FootwaysAcrossTheBank` checked continuity, `LiveCity_FootwaysLocalObstacle` bypasses. Restored retreat for stalled zebra yielders.
 
@@ -23,9 +36,9 @@ East bank matches Home. `build-city-residential-bank-3d-model.py` checked TMP ba
 
 `build-city-quay-3d-model.py` verified fronts. `CityRiverEmbankments` checked routes, lamps, water, landing audio and wet views. Bridge steps drive sounds. Lit lower treads.
 
-Shift-synced tools, pipes and case line. Lit hands. `LiveCity_IndustrialBankFollowsWorkplacesAndClock` checked crews, pipes, cold rooms, loads, day and wet night. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` checked walks/boarding. `build-city-industrial-3d-model.py` checked solids and insets.
+Shift-synced tools, pipes and case line. Lit hands. `LiveCity_IndustrialBankFollowsWorkplacesAndClock` crews, pipes, cold rooms, loads, wet night. `LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` walks/boarding. `build-city-industrial-3d-model.py` checked solids and insets.
 
-Ridge survey links works/café to tunnel/river stairs. `LiveCity_BothTransferStairsCarryPedestriansBetweenBuses` checked walks, heights, benches and live/remote slots. `CitySectorBaker.Bake` day/night/edges. `CityMapArtReferenceExport.ExportBakedCity` court links. ImageGen kerbs/paving.
+Ridge links works/café to stairs. `LiveCity_BothTransferStairsCarryPedestriansBetweenBuses` walks, heights, benches, slots. `CitySectorBaker.Bake` day/night/edges. `CityMapArtReferenceExport.ExportBakedCity` court links. ImageGen kerbs/paving.
 
 Ridge passages share map/routes/weather/Home/finishes/grips. Timed creaks. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py`, `CitySectorBaker.Bake`. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` trips, handoffs, palms, clock, rain. Camera waits. ImageGen stairs/wings.
 

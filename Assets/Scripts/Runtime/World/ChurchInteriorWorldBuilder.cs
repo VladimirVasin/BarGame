@@ -196,11 +196,22 @@ namespace BarPromenade
                     continue;
                 }
 
+                Vector3 center = fixture.Center;
+                Vector3 size = fixture.Size;
+                // The 68 cm gap takes the 64 cm capsule. Allow its contact
+                // skin on the two facing edges only, leaving the aisle intact.
+                if (fixture.Id == ChurchInteriorLayoutPlanner.ListenerPew ||
+                    fixture.Id == ChurchInteriorLayoutPlanner.PewAhead)
+                {
+                    float skin = PlayerFactory.GroundedRootOffset;
+                    size.z -= skin;
+                    center.z += fixture.Id == ChurchInteriorLayoutPlanner.ListenerPew ? -skin * .5f : skin * .5f;
+                }
                 AddCollider(
                     parent,
                     $"Fixture {fixture.Id}",
-                    fixture.Center,
-                    fixture.Size,
+                    center,
+                    size,
                     colliders);
             }
         }

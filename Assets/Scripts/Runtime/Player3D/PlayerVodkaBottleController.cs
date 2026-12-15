@@ -479,6 +479,19 @@ namespace BarPromenade
                 close ? PlayerVodkaActions.CloseClip : PlayerVodkaActions.StowClip);
         }
 
+        // The missing stretch of time ends with the same drink already in
+        // his hand. Start on the normal carry pose, with no simulated sip.
+        internal void ResumeCarryingOnArrival()
+        {
+            if (!isActiveAndEnabled || Phase != BottlePhase.Hidden || !Equipped ||
+                !visual.CanAcquireClip(this) || PlayerStreetSmokingController.IsHandOccupied(gameObject)) return;
+            equipmentOverlay = false;
+            freshClick = true;
+            if (!Prepare()) { Suspend(); return; }
+            Carry();
+            ReapplyPresentation();
+        }
+
         private bool Prepare()
         {
             if (!PlayerVodkaActions.TryAttach(visual.Registry)) return false;

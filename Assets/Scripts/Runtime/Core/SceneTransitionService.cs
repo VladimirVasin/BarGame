@@ -19,6 +19,7 @@ namespace BarPromenade
         private static long activeStartedTimestamp;
         private static bool activeUsedFallback;
         private static bool activeResident;
+        private static Action activeArrival;
 
         private static bool isSceneTransitioning;
         public static event Action<string> DestinationReady;
@@ -95,7 +96,11 @@ namespace BarPromenade
 
         public static bool RequestLoad(
             string sceneName,
-            out string operationId)
+            out string operationId) => RequestLoad(sceneName, out operationId, null);
+
+        // A direct arrival can depend on live destination geometry. Commit it
+        // under the cover, before capturing the same entry for checkpoint restore.
+        internal static bool RequestLoad(string sceneName, out string operationId, Action onArrival)
         {
             operationId = CreateOperationId();
             if (!TryReserveTransition(
@@ -107,6 +112,7 @@ namespace BarPromenade
                 return false;
             }
 
+            activeArrival = onArrival;
             instance.StartCoroutine(instance.ExecuteSafely(instance.LoadDirect(sceneName)));
             return true;
         }
@@ -768,6 +774,9 @@ namespace BarPromenade
                 return;
             }
 
+            Action arrival = activeArrival;
+            activeArrival = null;
+            if (succeeded) arrival?.Invoke();
             if (succeeded) SessionCheckpointService.DestinationReady(activeTargetScene);
             else SessionCheckpointService.TransitionFailed();
             instance?.ReleasePendingLoad();
@@ -902,6 +911,7 @@ namespace BarPromenade
             activeTargetScene = string.Empty;
             activeMode = string.Empty;
             activeDirection = string.Empty;
+            activeArrival = null;
             activeStartedTimestamp = 0L;
             activeUsedFallback = false;
             activeResident = false;

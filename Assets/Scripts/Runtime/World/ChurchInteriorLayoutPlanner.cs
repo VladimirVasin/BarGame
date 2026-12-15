@@ -13,6 +13,10 @@ namespace BarPromenade
         public const float NarthexHalfWidth = 4.6f;
         public const float AisleHalfWidth = 5.75f;
         public const float NarthexEndZ = -8.55f;
+        public static readonly Vector3 BoothCenter = new Vector3(4.94f, 0f, -7.2f);
+        public const float EntrancePewZ = -4.43f;
+        internal const string ListenerPew = "pew-2-north";
+        internal const string PewAhead = "pew-3-north";
         public const float SanctuaryBoundaryZ = 7.8f;
         public const float DoorPlaneZ = -12.1275f;
         public const float DoorOpeningWidth = 1.8f;
@@ -57,6 +61,30 @@ namespace BarPromenade
             return hash ^ (hash >> 16);
         }
 
+        internal static CityBenchSitPlan ListeningSeat(ChurchInteriorLayoutPlan layout)
+        {
+            Rect pew = default, ahead = default;
+            foreach (var fixture in layout.Fixtures)
+            {
+                if (fixture.Id == ListenerPew) pew = fixture.Bounds;
+                if (fixture.Id == PewAhead) ahead = fixture.Bounds;
+            }
+
+            // Take the aisle end. The carved back is part of the pew's full
+            // footprint. Centre the standing capsule in the gap to the next row.
+            float dockZ = (pew.yMax + ahead.yMin) * .5f;
+            float depth = 2f * (dockZ - pew.center.y - CityBenchSitPlan.EntryEdgeDistance);
+            var top = new Vector3(pew.xMax - .57f, .52f, pew.center.y);
+            var seat = new CityBenchSitPlan(new CityBenchSeat("church-" + ListenerPew,
+                top, .9f, depth, 0f, Vector3.forward,
+                sitPromptKey: "interaction.sit_pew", frontApproachOnly: true));
+            if (!seat.IsPresent || !pew.Contains(new Vector2(top.x, top.z)) ||
+                top.x <= ahead.xMin || top.x >= ahead.xMax || ahead.yMin - pew.yMax < .64f ||
+                !layout.Contains(seat.EntryRootPosition, .32f))
+                throw new System.InvalidOperationException("Church listening seat has no clear approach.");
+            return seat;
+        }
+
         private static List<ChurchInteriorZonePlan> CreateZones() => new List<ChurchInteriorZonePlan>
         {
             new ChurchInteriorZonePlan("narthex", ChurchInteriorZoneKind.Narthex,
@@ -76,9 +104,9 @@ namespace BarPromenade
             new ChurchInteriorPathPlan("north-side-aisle", ChurchInteriorPathKind.NorthSideAisle,
                 new Rect(-5.2f, -8.2f, 1.2f, 13.95f), 1.2f),
             new ChurchInteriorPathPlan("south-side-aisle", ChurchInteriorPathKind.SouthSideAisle,
-                new Rect(4f, -8.2f, 1.2f, 13.95f), 1.2f),
+                new Rect(4f, -6f, 1.2f, 11.75f), 1.2f),
             new ChurchInteriorPathPlan("narthex-crossing", ChurchInteriorPathKind.NarthexCrossing,
-                new Rect(-5.2f, -8.2f, 10.4f, 1.2f), 1.2f),
+                new Rect(-5.2f, -6f, 10.4f, 1.2f), 1.2f),
             new ChurchInteriorPathPlan("transept-choir-crossing", ChurchInteriorPathKind.TranseptChoirCrossing,
                 new Rect(-5.2f, 4.6f, 10.4f, 1.2f), 1.2f)
         };
@@ -100,18 +128,18 @@ namespace BarPromenade
                 0f, 10.45f, 3.3f, 1.15f, 0f, 3.8f));
             fixtures.Add(Fixture("sanctuary-crucifix", ChurchInteriorFixtureKind.Crucifix,
                 0f, 10.53f, 1.75f, .18f, 2.4f, 2.3f, false));
-            float[] rows = { -6.1f, -4.7f, -2.3f, -.9f, .5f, 1.9f };
+            float[] rows = { EntrancePewZ, -2.3f, -.9f, .5f, 1.9f };
             for (int row = 0; row < rows.Length; row++)
                 for (int side = -1; side <= 1; side += 2)
                     fixtures.Add(Fixture($"pew-{row + 1}-{(side < 0 ? "north" : "south")}",
                         ChurchInteriorFixtureKind.Pew, side * 2.05f, rows[row], 2.2f, .72f, 0f, 1.05f));
+            fixtures.Add(Fixture("confessional-south", ChurchInteriorFixtureKind.Confessional,
+                BoothCenter.x, BoothCenter.z, 1.48f, 2.36f, 0f, 2.45f));
             for (int side = -1; side <= 1; side += 2)
             {
                 string suffix = side < 0 ? "north" : "south";
-                fixtures.Add(Fixture($"confessional-{suffix}", ChurchInteriorFixtureKind.Confessional,
-                    side * 4.95f, 6.55f, 1.4f, 1.5f, 0f, 2.45f));
                 fixtures.Add(Fixture($"votive-candle-stand-{suffix}", ChurchInteriorFixtureKind.VotiveCandleStand,
-                    side * 3.2f, 6.3f, .7f, .7f, 0f, 1.35f));
+                    side * 2.6f, 6.3f, .7f, .7f, 0f, 1.35f));
             }
             fixtures.Add(Fixture("baptismal-font", ChurchInteriorFixtureKind.BaptismalFont,
                 -3.5f, -8.8f, 1.1f, 1.1f, 0f, 1.1f));
@@ -122,7 +150,9 @@ namespace BarPromenade
             fixtures.Add(Fixture("choir-loft", ChurchInteriorFixtureKind.ChoirLoft,
                 0f, -10.75f, 8.7f, 2.4f, 3f, .22f));
             fixtures.Add(Fixture("pipe-organ", ChurchInteriorFixtureKind.Organ,
-                0f, -10.3f, 4.8f, .9f, 3.22f, 2.7f));
+                0f, -11.14f, 8.35f, .9f, 3.22f, 2.7f));
+            fixtures.Add(Fixture("ambo", ChurchInteriorFixtureKind.Ambo,
+                -2.18f, 8.55f, .84f, .62f, 0f, 1.14f));
             return fixtures;
         }
 

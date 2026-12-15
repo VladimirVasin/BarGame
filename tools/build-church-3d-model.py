@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Build the provincial Gothic Catholic church from one Blender source.
 
 The source owns two isolated export collections.  The exterior FBX is the
@@ -24,9 +23,9 @@ import json
 import math
 import os
 import sys
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Sequence
 
 try:
     import bpy
@@ -37,9 +36,10 @@ except ImportError as error:  # pragma: no cover - Blender entry point.
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-import interior_kit as kit
 import church_metric_geometry as metric
-GENERATOR_VERSION = "2.0.0"
+import interior_kit as kit
+
+GENERATOR_VERSION = "2.1.0"
 DESIGN_ID = "provincial_catholic_gothic_basilica_v1"
 DISPLAY_NAME = "Catholic Church of the Northern Cemetery"
 WIDTH = 23.0
@@ -619,16 +619,21 @@ def assign_atlas_uv(mesh: bpy.types.Mesh, slot: str) -> None:
                 assign_face_region_uv(
                     mesh, layer, mesh.polygons[polygon_index], region)
         return
-    if slot == "CandleFlame":
-        # Stable warm pane from the shared 8x8 glass atlas.
-        region = (1.0 / 8.0 + .008, .008, 2.0 / 8.0 - .008,
-                  1.0 / 8.0 - .008)
-    else:
-        # Each disconnected lancet/rose geometry receives one complete pane
-        # grid; individual faces are normalized and never world-tiled.
-        region = (0.0, 0.0, 1.0, 1.0)
-    for polygon in mesh.polygons:
-        assign_face_region_uv(mesh, layer, polygon, region)
+    # All panes share one sheet. Rose, separate aisle bays, the paired
+    # tower lancets and the unpatterned lamp diffuser each have full gutters.
+    for index, polygons in enumerate(polygon_components(mesh)):
+        if slot == "CandleFlame" or mesh.name.startswith("EXT_DoorLampWarm"):
+            region = (.78, .58, .90, .70)
+        elif mesh.name.startswith("EXT_RoseGlass") or (
+                mesh.name.startswith("INT_StainedGlassNorth") and index == 5):
+            region = (.008, .508, .492, .992)
+        elif index >= 10:
+            region = (.52, .508, .708, .992)
+        else:
+            u = (index % 5) * .2
+            region = (u + .007, .008, u + .193, .492)
+        for polygon_index in polygons:
+            assign_face_region_uv(mesh, layer, mesh.polygons[polygon_index], region)
 
 
 def assign_material_uv(
@@ -764,7 +769,7 @@ def build_exterior(asset: AssetBuild, materials: dict[str, bpy.types.Material]) 
     add_part(asset, "EXT_BasilicaMasses", merge(
         box((0, 1.4, 5.05), (15.4, 36.6, 9.45)),
         kit.merge(*[
-            kit.translated(kit.rotated_z(kit.wall_run(34.0,6.85,.30/metric.EXTERIOR_SCALE,
+            kit.translated(kit.rotated_z(kit.wall_run(34.0,6.69,.30/metric.EXTERIOR_SCALE,
                 [kit.Opening(depth/metric.EXTERIOR_SCALE-1.0,
                     metric.WINDOW_WIDTH/metric.EXTERIOR_SCALE,
                     metric.WINDOW_HEAD/metric.EXTERIOR_SCALE-.325,
@@ -772,6 +777,11 @@ def build_exterior(asset: AssetBuild, materials: dict[str, bpy.types.Material]) 
                  for depth in metric.WINDOW_DEPTHS],.012,base=.325),90),
                 (side*5.9/metric.EXTERIOR_SCALE,1.0,0))
             for side in (-1,1)]),
+        # Full-depth returns under both lean-tos. Bury the narrow edges
+        # in the nave and aisle masonry, just below the sloping roof skin.
+        *[kit.translated(kit.rotated_z(kit.prism([
+            (7.60,1.50),(10.74,1.50),(10.74,7.00),(7.60,8.02)],.56),angle),
+            (0,y,0)) for angle in (0,180) for y in (-15.69,17.69)],
         # The west wall/rose is shared with the interior. The former
         # solid narthex box made every rose a pane pasted onto plaster.
         kit.scaled(metric.rose_facade_geometry(6.53125), (1/metric.EXTERIOR_SCALE,)*3),
@@ -803,17 +813,62 @@ def build_exterior(asset: AssetBuild, materials: dict[str, bpy.types.Material]) 
             (.20/metric.EXTERIOR_SCALE,.12/metric.EXTERIOR_SCALE,DOOR_HEIGHT+.18/metric.EXTERIOR_SCALE),.012))
     stonework.append(kit.chamfered_box((0,-22.03,DOOR_HEIGHT+.09/metric.EXTERIOR_SCALE),
         (DOOR_WIDTH+.44/metric.EXTERIOR_SCALE,.12/metric.EXTERIOR_SCALE,.18/metric.EXTERIOR_SCALE),.012))
+    dressed = kit.chamfered_box
+    # Three orders of a pointed portal, splayed away from the existing
+    # threshold. The apex ends short of the rose and the lamp mounts
+    # through the tympanum, on the same bracket as before.
+    stonework.append(kit.translated(kit.prism(
+        [(-2.27,4.67),(2.27,4.67),(1.94,5.08),(0,5.99),(-1.94,5.08)],.48),
+        (0,-22.205,0)))
     for side in (-1, 1):
+        for i, radius in enumerate((.103, .142, .17)):
+            x = side * (1.78 + .30*i)
+            y = -22.18 - .132*i
+            spring = 4.79 - .128*i
+            stonework.extend((
+                kit.translated(kit.lathe([
+                    (.176,0), (.176,.64), (radius,.82), (radius,spring-.34),
+                    (.184,spring-.20), (.184,spring)],8), (x,y,0)),
+                between((x,y,spring-.018), (x*.80,y,spring+.34), radius, 7),
+                between((x*.80,y,spring+.34), (0,y,5.76+.152*i), radius, 7),
+            ))
+        stonework.extend((
+            dressed((side*2.13,-22.16,2.04), (.93,.60,4.08),.02),
+            dressed((side*2.13,-22.20,.39), (1.05,.74,.78),.061),
+            dressed((side*2.13,-22.24,4.14), (1.06,.74,.26),.048),
+        ))
+        # Two high blind bays flank the rose. The narrow corner buttresses
+        # also carry the stone hips of the front gable.
+        bay = side*6.32
+        for x, height in ((side*8.45,10.88),(side*4.04,11.60)):
+            stonework.extend((
+                dressed((x,-21.99,height/2), (.67,.85,height),.038),
+                dressed((x,-22.07,1.04), (.95,1.0,2.08),.057),
+                dressed((x,-22.05,height-.15), (.91,.99,.32),.046),
+                cone((x,-22.05,height+.97),.53,.048,1.96,6),
+            ))
+        for flank in (-1,1):
+            x = bay + flank*1.39
+            stonework.extend((
+                between((x,-22.04,2.13), (x,-22.04,8.21), .127, 7),
+                between((x,-22.04,8.10), (bay,-22.04,10.48), .127, 7),
+            ))
+        stonework.append(dressed((bay,-22.06,2.1), (3.12,.37,.24),.03))
+
+        # Vertical setbacks keep the aisle wall carried down to its plinth.
         x = side * 10.9
         for y in (-12.0, -6.0, 0.0, 6.0, 12.0):
             stonework.extend((
-                box((x, y, 2.4), (.62, 1.15, 4.8)),
-                box((x, y, .75), (1.1, 1.65, 1.5)),
-                cone((x, y, 5.05), .42, .08, 1.2, 8),
+                dressed((x,y,2.48), (.74,1.03,4.96),.048),
+                dressed((x,y,.78), (1.10,1.5,1.56),.055),
+                dressed((x,y,4.92), (.81,1.18,.27),.033),
+                cone((x,y,5.59),.426,.07,1.16,6),
             ))
-    for x in (-8.75, 8.75, -4.0, 4.0):
-        stonework.extend((box((x, -21.48, 3.0), (.72, .55, 6.0)),
-                          cone((x, -21.48, 6.45), .48, .05, 1.2, 8)))
+    for z, span, depth in ((16.26,8.48,.24),(19.45,8.78,.45)):
+        stonework.append(dressed((0,-17.8,z),(span,span,depth),.04))
+    for x in (-3.81,3.81):
+        for y in (-21.64,-13.96):
+            stonework.append(dressed((x,y,15.42),(.68,.68,8.18),.04))
     add_part(asset, "EXT_StoneButtresses", merge(*stonework), "stone_plinth_and_flying_buttresses", "Stone", materials, 1.0)
 
     apse_profile = ((7.6, 0), (7.5, .3), (6.8, .9), (5.7, 1.55),
@@ -837,22 +892,33 @@ def build_exterior(asset: AssetBuild, materials: dict[str, bpy.types.Material]) 
     add_part(asset, "EXT_LatinCross", cross_geometry((0, -17.8, 30.6), 2.8, 1.6), "spire_latin_cross", "Gold", materials, .4)
 
     scale = metric.EXTERIOR_SCALE
-    portal = kit.translated(kit.panelled_leaf(DOOR_WIDTH, DOOR_HEIGHT, .13 / scale,
-        panels=3, stile=.10 / scale, chamfer=.009 / scale),
-        (-DOOR_WIDTH / 2, -22.05, 0))
-    add_part(asset, "EXT_WestDoors", portal, "metric_panelled_west_double_door", "Wood", materials, .75 / scale)
-
+    # Forged hinges cross projecting oak panels on each leaf. All
+    # thicknesses here are in exterior authoring units, including handles.
+    portal, trim = [], []
+    for sign in (-1,1):
+        x = sign * DOOR_WIDTH / 4
+        portal.append(dressed((x,-22.05,DOOR_HEIGHT/2),
+                              (DOOR_WIDTH/2-.004,.13/scale,DOOR_HEIGHT),.016))
+        for height, span in ((.72,1.06), (2.30,1.52), (3.94,1.19)):
+            portal.append(dressed((x,-22.18,height), (1.26,.07,span),.021))
+        for height in (1.393,3.21):
+            trim.append(dressed((sign*1.09,-22.19,height), (1.14,.078,.12),.018))
+        trim += [dressed((sign*.28,-22.225,1.84), (.19,.066,.55),.012),
+                 vertical_torus((sign*.28,-22.28,1.82),.126,.038,10,5)]
+        trim.append(cross_geometry((sign*6.32,-22.042,6.20),3.12,1.93))
+    add_part(asset, "EXT_WestDoors", merge(*portal),
+             "metric_panelled_west_double_door", "Wood", materials, .75 / scale)
 
     glass, tracery = [], []
     for side in (-1, 1):
-        x = side * 11.14
+        x = side * 11.01
         for y in (depth / metric.EXTERIOR_SCALE for depth in metric.WINDOW_DEPTHS):
-            glass.append(box((x, y, 4.85), (.08, 1.25, 3.25)))
+            glass.append(box((x, y, 4.85), (.055, 1.25, 3.25)))
             tracery.extend((
-                between((x, y - .72, 3.2), (x, y - .72, 5.9), .09, 10),
-                between((x, y + .72, 3.2), (x, y + .72, 5.9), .09, 10),
-                between((x, y - .72, 5.9), (x, y, 7.05), .09, 10),
-                between((x, y + .72, 5.9), (x, y, 7.05), .09, 10),
+                between((x, y - .72, 3.2), (x, y - .72, 5.9), .09, 6),
+                between((x, y + .72, 3.2), (x, y + .72, 5.9), .09, 6),
+                between((x, y - .72, 5.9), (x, y, 7.05), .09, 6),
+                between((x, y + .72, 5.9), (x, y, 7.05), .09, 6),
                 between((x, y, 3.2), (x, y, 6.8), .07, 8),
             ))
     # The upper pair sits above the whole narthex ridge, not partly
@@ -881,22 +947,34 @@ def build_exterior(asset: AssetBuild, materials: dict[str, bpy.types.Material]) 
     add_part(asset, "EXT_RoseGlass", rose[0], "west_rose_stained_glass", "GlassWarm", materials, .5)
     add_part(asset, "EXT_RoseTracery", merge(*rose[1:], *rose_frame), "west_rose_stone_tracery", "Stone", materials, .45)
 
-    trim = [kit.chamfered_box((side*.28/metric.EXTERIOR_SCALE,-22.15,(1.06-.08)/metric.EXTERIOR_SCALE),
-                (.055/metric.EXTERIOR_SCALE,.035/metric.EXTERIOR_SCALE,.24/metric.EXTERIOR_SCALE),.008)
-            for side in (-1,1)]
-    for y in [value * 1.1 - 15.0 for value in range(29)]:
-        trim.append(box((0, y, 11.8), (.11, .16, 4.2)))
-    for z in (7.2, 9.5, 19.5):
-        trim.append(box((0, -21.55 if z < 19 else -17.8, z),
-                        (18.3 if z < 19 else 8.5, .22, .22)))
-    for x in (-4.05, 4.05):
-        trim.append(box((x, -17.8, 14.8), (.18, 8.3, 9.2)))
-    for index in range(20):
-        angle = math.tau * index / 20
-        trim.append(cone((math.cos(angle) * 7.55,
-                          19.0 + math.sin(angle) * 3.0,
-                          10.0), .10, .04, 2.8, 8))
-    lamp_x, lamp_y, lamp_h = LAMP_POSITION
+    # Standing seams follow the actual roof pitches. Gutters drain to
+    # the three gullies on each side of the garden's stone channel.
+    for side in (-1,1):
+        trim.append(between((side*11.115,-16.15,6.87), (side*11.115,18.15,6.87), .157, 8))
+        for y in (-7.8/scale,.72/scale,7.8/scale):
+            drain_y = .56/scale if 0 < y < 2 else y
+            x = side*11.34
+            trim += [between((side*11.11,drain_y,6.87), (x,drain_y,6.42), .12, 7),
+                     between((x,drain_y,6.53), (x,drain_y,1.21), .122, 8),
+                     between((x,drain_y,1.25), (x,y,.62), .122, 8),
+                     cylinder((x,y,(.66+.02/scale)/2), .122, .66-.02/scale, 8)]
+            for h in (1.78,5.82):
+                trim.append(dressed((side*11.148,drain_y,h),(.668,.26,.13),.016))
+        for y in (-12,-8,-4,0,4,8,12,16):
+            trim += [between((0,y,14.22), (side*8.29,y,9.73),.063,5),
+                     between((side*7.56,y,8.20), (side*11.04,y,7.07), .054,5)]
+    for index in range(8):
+        angle = math.tau * index / 8
+        x, y = math.cos(angle), math.sin(angle)
+        trim.append(between((x*4.08,-17.8+y*4.08,19.7),
+                            (x*.18,-17.8+y*.18,29.2), .062,5))
+    for index in range(1,10):
+        angle = math.pi * index / 10
+        x, y = math.cos(angle), math.sin(angle)*.40
+        for a,b in zip(apse_profile[::2],apse_profile[2::2]):
+            trim.append(between((x*a[0],19+y*a[0],8.55+a[1]),
+                                (x*b[0],19+y*b[0],8.55+b[1]),.059,5))
+    lamp_x, lamp_y, _ = LAMP_POSITION
     scale = metric.EXTERIOR_SCALE
     trim.extend((
         kit.chamfered_box((0,-22.05-.30/scale,(3.12-.08)/scale),
@@ -922,7 +1000,26 @@ def build_interior(asset: AssetBuild, materials: dict[str, bpy.types.Material]) 
         # cells, while wood/stone/plaster keep an explicit physical tile pitch.
         pitch = {"Wood": .75, "Floor": 1.25, "Stone": .75,
                  "Iron": .40, "Gold": .35, "Plaster": 1.7}.get(slot, .55)
-        add_part(asset, name, geometry, role, slot, materials, pitch)
+        obj = add_part(asset, name, geometry, role, slot, materials, pitch)
+        if name == "INT_RibbedVault":
+            # Unroll the intrados by arc length, including the steep
+            # springers where planar projection would change axes.
+            arc = {0: 0.0}
+            for a,b in zip(metric.HALF_ARCH,metric.HALF_ARCH[1:]):
+                arc[b[0]] = arc[a[0]] + math.dist(a,b)
+            layer = obj.data.uv_layers.active
+            for face in obj.data.polygons:
+                if abs(face.normal.y) > .99 or abs(face.normal.z) < .001:
+                    continue
+                for loop in face.loop_indices:
+                    point = obj.data.vertices[obj.data.loops[loop].vertex_index].co
+                    u = math.copysign(arc[round(abs(point.x),2)],point.x)
+                    layer.data[loop].uv = (u/pitch,point.y/pitch)
+        if name == "INT_ConfessionCurtain":
+            # Keep all source contacts in room coordinates, with a local
+            # scale pivot on the gathering stile for runtime animation.
+            obj.location = metric.CURTAIN_PIVOT
+            obj.data.transform(Matrix.Translation(-obj.location))
 
 
 def create_asset(key: str, collection_name: str, root_name: str) -> AssetBuild:
@@ -1176,6 +1273,14 @@ def validate_asset(asset: AssetBuild) -> AssetReport:
         # whose connected solid itself reaches the foundation datum.
         masonry = _shell_part(asset,"EXT_StoneButtresses")
         body = _shell_part(asset,"EXT_BasilicaMasses")
+        # The nave behind a hollow aisle can mask a missing return on
+        # the front view. Probe within the end masonry at both slopes.
+        for sign in (-1,1):
+            for end in (-15.86,17.86):
+                for x in (7.76,8.95,10.41):
+                    for h in (1.61,4.20,7.55+(9.05-x)*.325-.19):
+                        if not point_inside_authored_solid(body.obj,(sign*x,end,h)):
+                            problems.append(f"Open aisle end at {sign*x},{end},{h}")
         bearing_faces=[]
         for component in polygon_components(masonry.obj.data):
             indices={i for index in component for i in masonry.obj.data.polygons[index].vertices}
@@ -1212,6 +1317,7 @@ def validate_asset(asset: AssetBuild) -> AssetReport:
         validate_audited_layout_geometry(asset, problems)
         validate_lancet_apertures(asset, problems)
         validate_interior_is_sealed_above(asset, problems)
+        validate_service_contacts(asset, problems)
         walk_min, walk_max = ((-2.5, -8.7, .05), (2.5, -8.4, 2.2))
         for part in asset.parts:
             blocking_polygon = next((
@@ -1436,11 +1542,11 @@ def validate_upper_lancet_clearances(asset: AssetBuild, problems: list[str]) -> 
             gap=minimum-roof_top
             if hits or gap<.14 or maximum>data['tower_top_height_m']-.25:
                 problems.append(f"upper lancet {centre} {name} clips roof/tower: hits {hits}, roof gap {gap}, top {maximum}")
-            checks.append(dict(detail=f"TowerLancet.{centre:+.2f}.{name}",
-                roof_surface_clearance_m=stable(distance*scale),
-                vertical_gap_above_all_roof_triangles_m=stable(gap),
-                height_min_m=stable(minimum),height_max_m=stable(maximum),
-                roof_edge_intersections=hits))
+            checks.append({"detail": f"TowerLancet.{centre:+.2f}.{name}",
+                "roof_surface_clearance_m": stable(distance*scale),
+                "vertical_gap_above_all_roof_triangles_m": stable(gap),
+                "height_min_m": stable(minimum),"height_max_m": stable(maximum),
+                "roof_edge_intersections": hits})
     # Guard only the actual outer ring, not unrelated facade lancets. Its
     # reduced dressed section keeps the fixed glass diameter and joins both
     # masonry and all existing spoke ends without crossing the front gable.
@@ -1467,8 +1573,8 @@ def validate_upper_lancet_clearances(asset: AssetBuild, problems: list[str]) -> 
             if not point_inside_authored_solid(rose.obj,point,ring) or not point_inside_authored_solid(rose.obj,point,component):
                 problems.append("rose spoke ends do not join the dressed outer rim")
     if len(spokes)!=16: problems.append("rose lost its sixteen connected spokes")
-    checks.append(dict(detail="Rose.OuterRing",roof_surface_clearance_m=stable(distance*scale),
-        height_max_m=stable(ring_top),roof_edge_intersections=hits,attached_spoke_count=len(spokes)))
+    checks.append({"detail": "Rose.OuterRing","roof_surface_clearance_m": stable(distance*scale),
+        "height_max_m": stable(ring_top),"roof_edge_intersections": hits,"attached_spoke_count": len(spokes)})
     asset.clearance_reports=checks
 
 
@@ -1503,6 +1609,39 @@ def point_inside_authored_solid(obj, point, only_polygons=None) -> bool:
     return False
 
 
+def validate_service_contacts(asset: AssetBuild, problems: list[str]) -> None:
+    # Check the actual closed solids, not just their declared footprints.
+    # A few mm each side of the datum distinguish support from penetration.
+    contacts = [
+        ("INT_Confessionals", 4.94, -7.96, .46),
+        ("INT_Confessionals", 4.94, -7.22, .93),
+        ("INT_AltarCloth", 4.94, -6.87, .10),
+        ("INT_HighAltar", -2.45, 8.59, 1.07),
+        ("INT_HighAltar", -1.91, 8.59, 1.07),
+        *(("INT_Pews", x, z, .52) for x in metric.PEW_XS for z in metric.PEW_ROWS),
+        *(("INT_ChoirAndOrganCase", x, -10.11, 3.22)
+          for x in (-2.17,-1.35,-.53,.53,1.35,2.17)),
+    ]
+    for name,x,z,height in contacts:
+        obj = _shell_part(asset,name).obj
+        if (not point_inside_authored_solid(obj,(x,z,height-.003))
+                or point_inside_authored_solid(obj,(x,z,height+.003))):
+            problems.append(f"{name} misses the service contact at {x},{z},{height}")
+    curtain = _shell_part(asset,"INT_ConfessionCurtain").obj
+    if (curtain.location-Vector(metric.CURTAIN_PIVOT)).length > .0001:
+        problems.append("The confessional curtain lost its gathering edge.")
+    clearances = [
+        ("INT_Confessionals", (4.17,-7.07,.12), (5.36,-6.34,1.91)),
+        ("INT_Confessionals", (4.66,-7.53,.98), (5.22,-7.37,1.53)),
+        ("INT_ChoirAndOrganCase", (-3.97,-10.44,3.24), (3.97,-9.78,4.96)),
+        ("INT_OrganPipes", (-3.97,-10.44,3.24), (3.97,-9.78,4.96)),
+    ]
+    for name,low,high in clearances:
+        obj = _shell_part(asset,name).obj
+        if any(polygon_aabb_intersects(obj,face,low,high) for face in obj.data.polygons):
+            problems.append(f"{name} blocks a service opening at {low}..{high}")
+
+
 def validate_interior_is_sealed_above(asset: AssetBuild, problems: list[str]) -> None:
     roof_parts = [_shell_part(asset, n) for n in ("INT_PlasteredShell", "INT_RibbedVault")]
     candidates = [(part.obj, polygon) for part in roof_parts if part is not None
@@ -1517,6 +1656,12 @@ def validate_interior_is_sealed_above(asset: AssetBuild, problems: list[str]) ->
         covers = sum(_polygon_covers_column(obj, poly, x, y) for obj,poly in candidates)
         if covers < 2:
             problems.append(f"metric roof open or single-sided over {x}, {y}: {covers}")
+    shell = _shell_part(asset, "INT_PlasteredShell")
+    for side in (-1,1):
+        for x,y,h in ((4.88,9.55,3.82),(3.95,9.55,4.62),(1.3,9.55,4.89),
+                      (5.11,-8.55,3.83),(4.4,-8.55,5.24)):
+            if not point_inside_authored_solid(shell.obj,(x*side,y,h)):
+                problems.append(f"Open end return below aisle or nave roof at {x*side},{y},{h}")
     # Test actual triangle solids at deliberately interior contact points:
     # cap -> overhead bearing -> spring rib -> closed vault. This catches
     # a pier that passes its fixture bounds while supporting only air.
@@ -1524,6 +1669,19 @@ def validate_interior_is_sealed_above(asset: AssetBuild, problems: list[str]) ->
     capitals=_shell_part(asset,"INT_PierCapitals")
     ribs=_shell_part(asset,"INT_VaultRibs")
     vault=_shell_part(asset,"INT_RibbedVault")
+    if vault.material_slot != "Plaster":
+        problems.append("Vault must have metric plaster instead of a pictorial atlas")
+    for face in vault.obj.data.polygons:
+        if face.normal.z >= -.01:
+            continue
+        loops = list(face.loop_indices)
+        for a,b in zip(loops,loops[1:]+loops[:1]):
+            mesh = vault.obj.data
+            world = (mesh.vertices[mesh.loops[a].vertex_index].co -
+                     mesh.vertices[mesh.loops[b].vertex_index].co).length
+            uv = mesh.uv_layers.active.data
+            if abs((uv[a].uv-uv[b].uv).length*1.7-world) > .001:
+                problems.append(f"Stretched vault plaster at face {face.index}")
     for bearing in metric.OVERHEAD_BEARINGS:
         pairs=((piers,capitals,bearing['cap_contact_xyz']),
                (capitals,ribs,bearing['rib_contact_xyz']),
@@ -1544,7 +1702,7 @@ def validate_interior_is_sealed_above(asset: AssetBuild, problems: list[str]) ->
                 max(p.z for p in vertices))
         if max(abs(a-b) for a,b in zip(centre,contact))>.0001:
             problems.append(f"passive wax wick {centre} differs from shared flame contact {contact}")
-    for name,pos in metric.CORONAS.items():
+    for name in metric.CORONAS:
         top=metric.ANCHORS['ANCHOR_Interior.CoronaChain.'+name][0][2]
         expected_top=3.0 if name=='Narthex' else 7.3
         if abs(top-expected_top)>.00001:
@@ -1739,8 +1897,8 @@ def add_preview_stage(collection: bpy.types.Collection) -> None:
         ("Rim", (24, 18, 32), (0, 0, 9), 4800, (.30, .43, .48), 12),
         ("Warm", (0, -16, 14), (0, 0, 5), 2400, (.95, .54, .25), 8),
         ("FrontFill", (10, -42, 24), (0, -18, 10), 4600, (.72, .77, .72), 10),
-        ("NaveFill", (-3, -5, 9), (0, 5, 3.5), 3000, (.78, .76, .64), 6),
-        ("SanctuaryFill", (3, 11, 9), (0, 15, 3.5), 2600, (.94, .63, .35), 5),
+        ("NaveFill", (-2, -4, 4.05), (0, 5, 1.6), 350, (.78, .76, .64), 6),
+        ("SanctuaryFill", (1.9, 6.4, 4.48), (0, 9.62, 2.05), 520, (.94, .63, .35), 5),
     ):
         data = bpy.data.lights.new(f"LIGHT_Church{name}", "AREA")
         data.energy, data.color, data.shape, data.size = energy, color, "DISK", size
@@ -1819,7 +1977,7 @@ def main() -> int:
         render_preview(config.exterior_preview, result, result.exterior,
                        (-46, -64, 27), (0, -1.0, 11.0), result.interior)
         render_preview(config.interior_preview, result, result.interior,
-                       (0, -14.2, 4.2), (0, 14.0, 4.4), result.exterior)
+                       (.35, -8.48, 1.65), (0, 6.7, 4.85), result.exterior)
     export_fbx(config.exterior_fbx, result.exterior)
     export_fbx(config.interior_fbx, result.interior)
     write_manifest(config.manifest, result, reports, textures, signature)

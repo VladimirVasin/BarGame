@@ -199,6 +199,9 @@ namespace BarPromenade.Editor
                 ["Water"] = Material("GardenWater", stone, null, new Color(.145f, .19f, .18f), .54f),
                 ["Stream"] = Material("GardenStream", stone, null, new Color(.365f, .405f, .38f), .48f),
                 ["Foliage"] = Material("GardenFoliage", stone, foliageTexture, new Color(.42f, .58f, .35f), .04f),
+                ["Sedge"] = Material("GardenSedge", stone, foliageTexture, new Color(.54f, .55f, .32f), .04f),
+                ["Bloom"] = Material("GardenBloom", stone, texture, new Color(.60f, .58f, .60f), .04f),
+                ["Paper"] = Material("GardenPaper", stone, texture, new Color(.78f, .73f, .60f), .06f),
                 ["Metal"] = Material("GardenMetal", stone, null, new Color(.095f, .11f, .105f), .32f),
                 ["Lens"] = Material("GardenLens", emission, null, new Color(.79f, .73f, .59f), .32f)
             };

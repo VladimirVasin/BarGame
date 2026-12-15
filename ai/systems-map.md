@@ -97,7 +97,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Home-yard composition | Original house gap retains tree, wheelchair circuit and fixed cold wall spotlight after Bar relocation. | `CityOpenAreaDecoration{Plan,Planner}`, `CityOpenAreaWorldBuilder` | Current |
 | Cemetery precinct | Deterministic graves, paths, fences and practical lamps dress the separate eastern cemetery. | `CityCemetery{Plan,Planner,WorldBuilder,SurfaceAppearance}`, `CityBenchSitPlan.CreateAll` | Current |
 | Residential street fair | 09:00–22:00. Sellers and visitors walk to separate nearby homes. Shared seats and actions. | `CityFair{Plan,World,HomeRoutes,Adults,Children,Interaction}` | Current |
-| Church precinct and interior | Metric shell/openings match exterior; crafted garden, bounded bounce/air/cube. | `CityChurch*`, `ChurchInterior*`, `ChurchGarden*` | Current |
+| Church precinct and interior | Wall garden, shells, service, pew, confession and blackout. | `CityChurch*`, `ChurchInterior*`, `ChurchService*`, `ChurchCast`, `ChurchConfession*`, `ChurchBlackout` | Current |
 | Residential courtyard pockets | Plan-owned residential courtyards preserve walkable approaches and bounded authored dressing. | `CityCourtyardPocket{Planner,Geometry}`, `CityCourtyardResident{Plan,Factory,Presentation}` | Current |
 | Residential courts | Ground, furniture, repairs and washing. | `CityResidential{Bank,Courtyard*}`, `CityStreetVisit*` | Current |
 | City yards | Only west stone terraces add a mason's cart; other fringe yards retain their existing service-belt infrastructure. | `CityFringeYard*`, `CityFringeYardLifePlanner` | Current |
@@ -207,7 +207,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Door transition presentation | Deterministic1.6s/unscaled door shot:black void,warm entry/cold exit. | `DoorTransition{Root,Timeline,Direction}`, `RuntimeSceneSetup` | Current |
 | Session state / checkpoint | Latest scene-entry RAM snapshot; pause restores progress/world. New Game/exit clears; no disk save. | `GameSessionState`, `SessionCheckpointService`, `CheckpointWorldState` | Current |
 | Bar drink service | Menu/repeat/receipt;beer/wine three portions,full wine;guest FIFO/look/nod. | `BarDrink*`, `BarRepeatGesture`, `BarBartenderServiceQueue` | Current |
-| Intoxication and hangover | HUD/pack, scarlet wave, thud, grain/vignette, night, lamp trail. 120 seated, dream, E, sip. | `AlcoholBlackout`, `HangoverState`, `IntoxicationStatusController` | Current |
+| Intoxication and hangover | Sway, touch, tremor. 120, street roll, dream, pulse at wake, E, sip. | `AlcoholBlackout`, `HangoverState`, `IntoxicationStatusController` | Current |
 | Continuous balance and falling | Wall and rail palms, stair catches, fall inertia, elbow brace, combat caps, seated/all-fours rise. | `PlayerBalance{Model,Controller}`, `PlayerSurfaceContact`, `StairWalkableSurface`, `PlayerRiseModel` | Current |
 | Hero drunk muttering | A seeded stage-dependent clock drives short authored mutters, slurring and an owned speech bubble. | `HeroMutterModel`, `HeroMutterLines` | Current |
 | Hero nausea bouts | High intoxication drives the walking gauge, cancellation gates, vomiting relief and session mouth-soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel` | Current |

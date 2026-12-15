@@ -15,7 +15,14 @@ namespace BarPromenade
         StonePottingLedge = 7,
         HedgeSegment = 8,
         GardenUplight = 9,
-        Bench = 10
+        Bench = 10,
+        GatePier = 11,
+        ServiceBoard = 12,
+        WateringRack = 13,
+        PerennialBed = 14,
+        WallSedge = 15,
+        DrainChannel = 16,
+        DrainShoe = 17
     }
 
     /// <summary>

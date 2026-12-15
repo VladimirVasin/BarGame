@@ -937,7 +937,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   chunks, focused lower-pole collision proxies, fixed shadowless Spots
   and slow out-of-phase amber traffic signals generated from the road graph;
 - scene loops under `Resources/Audio/`: `{City,Bar,Supermarket,Stairwell,Church,Home}Music/`
-  with matching snake-case `_theme` names; optional slots fail silent.
+  with matching snake-case `_theme` names. Optional slots fail silent.
+  `church_theme` only behind the entrance curtain. Crossing in fades up over 1 s,
+  leaving or cancelling fades down over 1.5 s. The loft follows service time.
   `AlpineVillageMusicPlayer` adds `AlpineVillageMusic/alpine_village_theme`,
   user's optional MP3: streaming/background/stereo.
   Lodge/both doors shut: 1 s resume, no restart; open/outside: 4 s fade/pause.
@@ -1250,11 +1252,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   lancets/rose, pitched roofs and Latin crosses. No facade realtime Light.
   `CityChurchCourtyardPlan` retains the full-width stone forecourt, `2.4 m`
   gravel loop, two bench pockets, two small trees, six shrubs and two beds.
-  `ChurchGarden3D` supplies eleven passive donors: slatted/bolted benches,
-  dressed fountain/ledge, Mary statue, hollow pots, hedge and shielded uplight.
-  The fixed kit uses `14,632` triangles; seat datum `.49 m`, ledge `.65 m`.
-  Stone/clay/timber shared response maps read City's rain clock without local
-  drivers; identical albedo pixels retain their original PNG bytes.
+  `ChurchGarden3D` supplies 18 donors, 20,228 triangles. Gate piers and TMP
+  timetable face west. Tools, stone beds, grates and sedges line the wall walk.
+  Timber/stone/clay read City rain. Seat .49 m, ledge .65 m.
   The `1.6 m` fountain retains shared basin/stream water and its quiet `4.5 m`
   voice, no light. The portable empty pot keeps its geometry/hand contacts and
   five Hero V2 actions; two shelf docks persist only within the session.
@@ -1270,22 +1270,22 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   maintained `3 m` link from the cemetery middle cross alley to the south
   church path, with shared safe heights. West cemetery gates remain its sole
   street entrance; the internal link is no new access descriptor.
-  `ChurchInterior` uses a separately loaded kit-authored metric shell:
-  nominal `12.1 x 24.2 x 7.55 m` (measured top `7.529 m`, room collision
-  `7.6 m`), shaped narthex/aisles/nave/apse/vault, four piers, six paired pew
-  rows, two confessionals, font/votives,
-  organ loft, high altar/tabernacle/crucifix behind an impassable rail.
-  `church_metric_geometry.py` and the validated layout share actual openings,
-  `.3 m` walls, `1.8 x 2.6 m` west door and exterior-metre correspondence.
-  The west rose shares a real circular opening; its raised central ceiling
-  pocket stays inside the exterior roof.
-  hero/furniture are authored at ordinary size. `ChurchInteriorAtmosphere`
+  `ChurchInterior` loads a separate 12.1 × 24.2 × 7.55 m shell under the same
+  roof, .3 m walls, shared rose and 1.8 × 2.6 m west door. Piers, vault ribs,
+  font, votives, high altar, tabernacle and crucifix behind a sealed rail.
+  Mass and confession 10–12 and 18–20. Six children on the organ loft, priest
+  at ambo, fourteen listeners. Hero seat on second left pew. Dim evenings.
+  Solo to full choir through both homilies, nave echo. E at right stall.
+  Muffled service, dry dialogue. Arrows/Space or click for replies, silence
+  or «УЙТИ» past closing. Sway and tears. Crop through 4:3 to black in 120s,
+  then a random City street at 80 with a drink in hand.
+  `ChurchInteriorAtmosphere`
   reads model anchors for `16` warm practicals/`10` window glows and shafts.
   Shared effects bound bounce to four regions, air to two sources, halation to
   sixteen emitters and the floor/iron/brass environment to one filtered 256 cube.
   Physical response maps, Neutral/soft shadows, clear air and Gaussian DOF
   `5–13 m` retain quiet warm/cold layers. No church SSR/SSGI/SCGI; City's SSR
-  stays road-only. No service/priest/bell/ritual/text/story reaction was added.
+  stays road-only. No bell or story reaction.
   Shared door actions use the physical opening/exact outside return. Model-owned
   threshold/lamp include hidden sloped support; projected sill/buried foundation
   extend the nominal main body. City/ChurchInterior load only their own payload;
@@ -1601,7 +1601,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Pockets at 3 s walking. Idle gaze/sway. Cuffs/hem settle. Modals/warps stop travel.
   Blocked motion0. Air:world-space inertia/no release brake/limited
   steering/gravity24. Camera-plane only in CombatTest aim.
-  Intoxication scales walk/run. Fatigue has no debuff. Scripted approaches walk. After blackout, sprint drains breath; rest refills. HUD blinks below gauge, pack under head. F9 starts it. Edges pulse and sharpen to muted thuds. Spasms accent the beat; he folds, palm at temple. First sip clears status.
+  Drink scales speed. No fatigue debuff. Scripted approach walks. Back/crawl/back. Street turns 180° before dream. Pulse on wake, E stands. Sprint drains, rest refills. HUD blinks, pack under head. F9 starts it. Sway under touch, tremor and temple hold. Sip clears.
 - City/Bar/Supermarket:third-person chase `1.9 m` ext/int;
   FOV `53°/57°`,focus `1.6/1.5 m`,hero low.
   Camera-right `.5 m` matches free aim;aim `1.4 m` back/FOV kept.

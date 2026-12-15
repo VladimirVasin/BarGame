@@ -101,7 +101,7 @@ namespace BarPromenade.Tests.EditMode
                 "The measured manifest stores the rose centre in Blender XYZ.");
             Assert.That(shell.rose_clear_diameter_m, Is.EqualTo(ChurchInteriorLayoutPlanner.RoseOpeningDiameter));
             LayoutAsset interior = manifest.assets.Single(asset => asset.kind == "Interior");
-            Assert.That(interior.layout_contract, Has.Length.EqualTo(12));
+            Assert.That(interior.layout_contract, Has.Length.EqualTo(13));
             foreach (LayoutContract contract in interior.layout_contract)
             {
                 ChurchInteriorFixtureKind kind = FixtureKind(contract.name);
@@ -126,6 +126,9 @@ namespace BarPromenade.Tests.EditMode
                     Is.GreaterThanOrEqualTo(path.MinimumClearance - .001f), path.Id);
                 AssertGroundRouteClear(plan, path);
             }
+            var booth = SingleFixture(plan, ChurchInteriorFixtureKind.Confessional);
+            Assert.That(booth.Bounds.center, Is.EqualTo(new Vector2(4.94f, -7.2f)));
+            Assert.That(Fixtures(plan, ChurchInteriorFixtureKind.Pew).Length, Is.EqualTo(10));
             ChurchInteriorFixturePlan pew = Fixtures(plan, ChurchInteriorFixtureKind.Pew)[0];
             Assert.That(pew.Bounds.width, Is.GreaterThan(2f), "Furniture retains human metres.");
             Assert.That(pew.Height, Is.InRange(.9f, 1.2f));
@@ -153,6 +156,7 @@ namespace BarPromenade.Tests.EditMode
                 case "choir_loft": return ChurchInteriorFixtureKind.ChoirLoft;
                 case "choir_loft_supports": return ChurchInteriorFixtureKind.ChoirLoftSupport;
                 case "pipe_organ": return ChurchInteriorFixtureKind.Organ;
+                case "ambo": return ChurchInteriorFixtureKind.Ambo;
                 default: throw new InvalidOperationException("Unknown church contract: " + name);
             }
         }

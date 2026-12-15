@@ -37,6 +37,27 @@ namespace BarPromenade
 
         public static bool IsStreetChild(string modelId) => modelId == StreetChild || modelId == StreetGirl;
 
+        // Variants retain the underlying catalog model, rig, anatomy and street
+        // wardrobe. Their extra bindings cannot enter the civilian rotation.
+        public const string ClergyResourcePath = "Church/ParishClergy";
+        public const string ChoirBoyResourcePath = "Church/ParishBoy";
+        public const string ChoirGirlResourcePath = "Church/ParishGirl";
+
+        internal static string WardrobeKey(string modelId, string characterId)
+        {
+            if (characterId == DefaultNpcPopulation.ChurchPreacher)
+                return ClergyResourcePath;
+            if (characterId.StartsWith(DefaultNpcPopulation.ChurchChoirPrefix, StringComparison.Ordinal))
+                return modelId == StreetGirl ? ChoirGirlResourcePath : ChoirBoyResourcePath;
+            return modelId;
+        }
+
+        internal static GameObject GetWardrobePrefab(string key) => key switch
+        {
+            ClergyResourcePath or ChoirBoyResourcePath or ChoirGirlResourcePath => Load(key),
+            _ => GetPrefab(key)
+        };
+
         public static string GetResourcePath(string modelId)
         {
             if (string.IsNullOrEmpty(modelId) || !ResourcePaths.TryGetValue(modelId, out string path))
@@ -46,11 +67,13 @@ namespace BarPromenade
         }
 
         public static GameObject GetPrefab(string modelId = OrdinaryWorker)
+            => Load(GetResourcePath(modelId));
+
+        private static GameObject Load(string path)
         {
-            string path = GetResourcePath(modelId);
             GameObject prefab = Resources.Load<GameObject>(path);
             if (prefab == null)
-                throw new InvalidOperationException("Missing default NPC model " + modelId + " at Resources/" + path + ".");
+                throw new InvalidOperationException("Missing default NPC model at Resources/" + path + ".");
             return prefab;
         }
     }

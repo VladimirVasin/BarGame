@@ -421,8 +421,12 @@ namespace BarPromenade
 
         private void TickHangover()
         {
-            if (heroPresentation != null) heroPresentation.StreetHangover = GameSessionState.BlackoutPending ? default : GameSessionState.Hangover;
-            if (heroPresentation == null || !GameSessionState.Hangover.Present || GameSessionState.BlackoutPending)
+            // The seated rise owns both arms, but the pulse and light sensitivity
+            // already run while he lies on the pavement.
+            bool waking = GameSessionState.BlackoutPending;
+            var perceived = GameSessionState.PerceivedHangover;
+            if (heroPresentation != null) heroPresentation.StreetHangover = waking ? default : perceived;
+            if (heroPresentation == null || !perceived.Present)
             {
                 if (heroPresentation != null) heroPresentation.HangoverGlare = 0f;
                 eyeExposure = glareSide = 0f;
@@ -434,11 +438,11 @@ namespace BarPromenade
             float dt = Time.deltaTime;
             if (dt <= 0f || GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning ||
                 SessionCheckpointService.IsRestoring || motor.gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene()) return;
-            bool canHoldTemple = motor.InputEnabled && !BarMinigameModalLock.IsAnyLocked &&
+            bool canHoldTemple = !waking && motor.InputEnabled && !BarMinigameModalLock.IsAnyLocked &&
                 !InventoryController.IsAnyOpen && !IsFalling && heroPresentation.CanHoldTemple;
-            bool heartbeat = GameSessionState.Hangover.ReachesPulseCrest(dt);
-            HangoverBreath breath = GameSessionState.AdvanceHangover(dt, motor.HangoverRunRequested, canHoldTemple);
-            heroPresentation.StreetHangover = GameSessionState.Hangover;
+            bool heartbeat = perceived.ReachesPulseCrest(dt);
+            HangoverBreath breath = GameSessionState.AdvanceHangover(dt, !waking && motor.HangoverRunRequested, canHoldTemple);
+            if (!waking) heroPresentation.StreetHangover = GameSessionState.Hangover;
             var anchors = heroPresentation.Registry.Anchors;
             if (breath != HangoverBreath.None)
             {
@@ -463,7 +467,7 @@ namespace BarPromenade
             if (lightProbeDelay <= 0f)
             {
                 lightProbeDelay = .16f;
-                eyeExposure = state.NeedsDrink && canHoldTemple ? ProbeEyeExposure(anchors.Head.position) : 0f;
+                eyeExposure = state.NeedsDrink && (waking || canHoldTemple) ? ProbeEyeExposure(anchors.Head.position) : 0f;
             }
             lightAdaptation = Mathf.MoveTowards(lightAdaptation, eyeExposure,
                 dt * (eyeExposure > 0f ? .67f : 2.5f));
@@ -764,7 +768,8 @@ namespace BarPromenade
 
                     if (riseModel != null)
                     {
-                        riseModel.SetDownedInput(ReadDownedInputBodyLocal());
+                        if (AlcoholBlackout.HoldsStreetStart(this)) break;
+                        riseModel.SetDownedInput(AlcoholBlackout.StreetMotion(this, riseModel) ?? ReadDownedInputBodyLocal());
                         riseModel.Advance(deltaTime, BuildRiseInput());
                         ApplyCrawl(deltaTime);
                     }
@@ -1109,6 +1114,32 @@ namespace BarPromenade
             BeginFall(handoff);
         }
 
+        internal void BeginStreetRecovery(int side, PlayerRiseRoute route)
+        {
+            LockForRecovery();
+            fallDirection = side;
+            riseSide = side < 0 ? FootSide.Left : FootSide.Right;
+            riseModel = CreateRiseModel();
+            riseModel.StartOnStreet(route, riseSide);
+            balanceState = BalanceState.Rising;
+            balanceStateElapsed = 0f;
+            fallAmount = 1f - riseModel.Output.Progress;
+            riseResidual = Vector3.zero;
+            waitingForLanding = finishFallAfterTerminalRiseFrame = false;
+            ApplyPresentation();
+        }
+
+        private void LockForRecovery()
+        {
+            fallLock.TryCaptureAndDisable(
+                interactor,
+                cameraFollow,
+                hud,
+                BarMinigameModalLockOptions.BalanceCheck);
+            motor?.SetInputEnabled(false);
+            balance?.SetFrozen(true);
+        }
+
         private void BeginFall(PlayerRagdollHandoff? roadImpact = null)
         {
             PlayerBalanceOutput output = balance != null
@@ -1142,13 +1173,7 @@ namespace BarPromenade
             // the motor from the first frame: no input steers a man who
             // is already going down. The orbit stays the player's — he
             // may look around while he lies there.
-            fallLock.TryCaptureAndDisable(
-                interactor,
-                cameraFollow,
-                hud,
-                BarMinigameModalLockOptions.BalanceCheck);
-            motor?.SetInputEnabled(false);
-            balance?.SetFrozen(true);
+            LockForRecovery();
             GameLog.Info(
                 "balance",
                 "lost",
@@ -1387,7 +1412,7 @@ namespace BarPromenade
                 hasEye ? vertigoTwistRadians : 0f,
                 hasEye ? vertigoCorePixels : Vector2.zero,
                 eye);
-            var hangover = heroPresentation != null ? heroPresentation.StreetHangover : default;
+            var hangover = heroPresentation != null ? GameSessionState.PerceivedHangover : default;
             IntoxicationRenderState.SetHangover(cameraFollow != null ? cameraFollow.Camera : null,
                 hangover, heroPresentation != null ? heroPresentation.HangoverGlare * (1f - .78f * lightAdaptation) : 0f,
                 hangover.Present ? HangoverNightFactor() : 0f, waveOrigin, waveDirection, waveAccent);
