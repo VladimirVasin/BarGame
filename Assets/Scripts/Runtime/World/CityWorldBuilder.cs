@@ -513,6 +513,8 @@ namespace BarPromenade
             }
             CityResidentialCourtyardLife courtyardLife = residentialCourtyardRoot.AddComponent<CityResidentialCourtyardLife>();
             courtyardLife.Initialize(residentialCourtyards, residentialCourtyardRoot.transform);
+            CityResidentialBank.Venues(world, layout, fairPlan, archShelterPlan, laundryPlan,
+                plans.DogPark, residentialCourtyards, terraces);
             ReportBlock("street_courtyards", blockTimer);
             yield return new CompositionStep("street_courtyards", .88f);
             blockTimer.Restart();

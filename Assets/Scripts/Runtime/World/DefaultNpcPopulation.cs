@@ -599,6 +599,8 @@ namespace BarPromenade
                 roster.Add(new CharacterDefinition("city.street." + role, DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes));
             foreach (string role in new[] { "eaststeps", "cellar", "garage.neighbour" })
                 roster.Add(new CharacterDefinition("city.street." + role, model, WorkerStreetClothes));
+            roster.Add(new CharacterDefinition("city.street.stool", model, WorkerStreetClothes));
+            roster.Add(new CharacterDefinition("city.street.linen", DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes));
             return roster.ToArray();
 
             void RegisterCafeMan(MountainRoadCafeCastRole role, string coat, string hat, string apron) =>

@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import bar_parts as bp
 from atlas_kit import PixelCanvas
 from interior_kit import translated
+from world_contact_finishes import response as contact_response, BARE_METAL, PAINTED_STEEL, WOOD
 
 OUT = ROOT / "Assets/Resources/Housing"
 # The same UV chart drives the material and its metallic/smoothness response.
@@ -28,13 +29,19 @@ FINISH = {
     "mat": ((143, 124, 86), "mat"), "dark": ((70, 66, 58), "wood"),
     "soil": ((78, 66, 52), "earth"), "sage": ((111, 131, 86), "leaf"),
     "rose": ((182, 111, 110), "petal"), "ivory": ((218, 210, 184), "petal"), "pollen": ((158, 129, 83), "petal"),
+    "grip": ((160,155,139), "zinc"), "seat": ((142,110,80), "wood"),
+    "enamel_edge": ((97,123,109), "paint"),
 }
 TILE, COLS, ROWS = 64, 8, 4
 
 
-def paint():
+def paint(validate=False):
     colour, response = (PixelCanvas(TILE*COLS, TILE*ROWS) for _ in range(2))
-    for index, (rgb, kind) in enumerate(FINISH.values()):
+    for index, (key, (rgb, kind)) in enumerate(FINISH.items()):
+        rubbed = {"grip": (BARE_METAL,.92,.05), "seat": (WOOD,.74,.12),
+                  "enamel_edge": (PAINTED_STEEL,.5,.29)}.get(key)
+        if rubbed:
+            gloss, base = contact_response(*rubbed)
         for y in range(TILE):
             for x in range(TILE):
                 speck = (((x*1129+y*1301+x*y*7) ^ (y*911)) % 17 - 8)*.52
@@ -55,9 +62,15 @@ def paint():
                 colour.put(px,py,tuple(round(v+value) for v in rgb)+(255,))
                 metal,smooth = {"iron":(122,110),"zinc":(170,132),"enamel":(12,145),
                                 "paint":(4,86),"wood":(0,69)}.get(kind,(0,40))
+                if rubbed:
+                    metal,smooth=round(base*255),round(gloss*255)
                 response.put(px,py,(metal,0,0,round(smooth+speck)))
     for name,img in (("FrontagePigment",colour),("FrontageResponse",response)):
-        (OUT/(name+".png")).write_bytes(img.png_bytes())
+        path=OUT/(name+".png")
+        if validate:
+            assert path.read_bytes()==img.png_bytes(),name
+        else:
+            path.write_bytes(img.png_bytes())
 
 
 class Module:

@@ -28,6 +28,7 @@ namespace BarPromenade
         private readonly Plane[] planes = new Plane[6];
         private CityGameRoot city;
         private CityStreetSupportPlan roads;
+        private CityGroundSurfaceSystem ground;
         private float review;
         private int active;
         private Vector3 lastSurvey;
@@ -41,6 +42,7 @@ namespace BarPromenade
             owner.transform.SetParent(world.Root.transform, false);
             var life = owner.AddComponent<CityStreetErrands>();
             life.city = city;
+            life.ground = world.Root.GetComponentInChildren<CityGroundSurfaceSystem>();
             life.roads = CityStreetSupportPlan.ForLayout(city.Layout);
             life.Survey(world, lower, ridge);
         }
@@ -96,6 +98,29 @@ namespace BarPromenade
                 }
             }
             if (!lower) return;
+            // Carry the stool out from a real vestibule, and use the opposite
+            // service wall for laundry. The full walk is surveyed in Fit().
+            foreach (var lot in layout.BuildingLots)
+            {
+                if (!CityResidentialBank.Applies(layout, lot)) continue;
+                var pose = CityBuildingPrototypePlacement.ResolveExpectedCityPose(lot);
+                var entry = pose.TransformPoint(CityBuildingAssetProvider.GetExpectedEntranceThreshold(lot.BuildingVariant));
+                var across = Vector3.Cross(Vector3.up,lot.FacadeForward);
+                // Start on the solid side of the vestibule. The through
+                // house keeps its entire passage and the strip to its jamb.
+                foreach (int sign in new[] { -1, 1 })
+                {
+                    if (lot.BuildingVariant == 3 && sign > 0) continue;
+                    Add(StreetErrand.Stool, entry + lot.FacadeForward * 1.39f + across * (sign * 1.23f), lot.FacadeForward);
+                }
+                if (lot.BuildingVariant != 0 && lot.BuildingVariant != 1) continue;
+                var shell = CityBuildingAssetProvider.GetExpectedEnvelope(lot.District,lot.BuildingVariant);
+                // Five rear bays. The rack fits between reveals, clear of
+                // both sills and the service grille at the end of the wall.
+                foreach (int sign in new[] { 1, -1 })
+                    Add(StreetErrand.Linen, pose.TransformPoint(new Vector3(sign*shell.x*.1f,0,-shell.z*.5f-1.53f)),
+                        lot.FacadeForward);
+            }
             foreach (var court in CityResidentialCourtyardPlan.ForLayout(layout).Courts)
             {
                 foreach (var prop in court.Props)
@@ -193,6 +218,8 @@ namespace BarPromenade
 
         private static Vector3 Half(StreetErrand kind) => kind switch
         {
+            StreetErrand.Stool => new(.53f, .84f, 1.06f),
+            StreetErrand.Linen => new(.73f, .84f, 1.33f),
             StreetErrand.Rug => new(.47f, .84f, 2.44f),
             StreetErrand.Chair => new(.55f, .84f, 1.54f),
             StreetErrand.Table => new(.51f, .84f, 1.72f),
@@ -211,6 +238,8 @@ namespace BarPromenade
             Vector3 reach = place.rotation * (Vector3.forward * half.z);
             Vector3 across = place.rotation * (Vector3.right * half.x);
             if (!Floor(place.position, out var centre, out var up)) return false;
+            if (kind is StreetErrand.Stool or StreetErrand.Linen && Mathf.Abs(centre.y - place.position.y) > .20f)
+                return false;
             // Compare each foot to the local *plane*, not a horizontal slice
             // through the middle of a sloping walk. Reject steps and kerbs.
             if (up.y < .992f) return false;
@@ -225,6 +254,21 @@ namespace BarPromenade
                 area.yMin = Mathf.Min(area.yMin, corner.z); area.yMax = Mathf.Max(area.yMax, corner.z);
             }
             foreach (var reserved in platforms) if (area.Overlaps(reserved)) return false;
+            if (kind is StreetErrand.Stool or StreetErrand.Linen)
+            {
+                // Check the actual soles and the load in addition to the
+                // bounding corners. A kerb or a tuft can lie between them.
+                float start = kind == StreetErrand.Stool ? -.8f : -.95f;
+                float end = kind == StreetErrand.Stool ? .7f : 1.25f;
+                for (int j=0;j<=5;j++)
+                for (int side=-1;side<=1;side+=2)
+                {
+                    var p = centre + result.rotation * new Vector3(.163f*side,0,Mathf.Lerp(start,end,j*.2f));
+                    if (!Floor(p,out var support,out _) || Mathf.Abs(p.y-support.y) > .019f) return false;
+                    if (kind == StreetErrand.Stool && j >= 3 && ground && ground.CanGrowGrassAt(new Vector2(p.x,p.z)))
+                        return false;
+                }
+            }
             return !Physics.CheckBox(centre + up, half, result.rotation,
                 CityPedestrianCollision.NonPedestrianMask, QueryTriggerInteraction.Ignore);
         }
@@ -267,6 +311,7 @@ namespace BarPromenade
                 if (!site.Showing)
                 {
                     if (!clock.Present || active >= 3 || builds == 0) continue;
+                    if (site.Kind == StreetErrand.Stool && GameWeatherRules.EvaluateCurrent().RainIntensity > .48f) continue;
                     if (!Choose(site, eye, 6)) continue;
                     if (!arrival && (eye - site.Place.position).sqrMagnitude < 24f*24f && InView(site)) continue;
                     if (site.Visit == null) { site.Visit = new CityStreetVisit(transform, site.Kind, site.Hinge); builds--; }

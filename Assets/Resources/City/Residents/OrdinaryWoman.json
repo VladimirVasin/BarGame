@@ -1097,7 +1097,7 @@
     "ponytail": 0.006752,
     "braid": 0.007409
   },
-  "geometry_signature": "b0ed1359236fed375fc5302f45a2772678f38a371212612eed337eb93900a100",
+  "geometry_signature": "749ccf396e92e5ddab7aafd7bd42ee30bb7168d0d0e6e07a159bd4b8c951dd6b",
   "joint_surfaces": {
     "contract": "character_joint_surfaces_v1",
     "source_space": "blender_z_up_minus_y_forward",

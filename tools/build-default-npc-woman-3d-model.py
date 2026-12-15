@@ -551,7 +551,12 @@ class OrdinaryWomanBuilder(cannery.WomanBuilder):
                 raise RuntimeError("Unpinned or inert hair motion on " + obj.name)
 
     def ponytail(self):
-        points = ((.007, .100, 1.554), (.012, .128, 1.525), (.021, .163, 1.468),
+        # Seat the first ring inside the rear scalp. A cap starting
+        # behind it left daylight between the two meshes in profile.
+        root = (.007, .052, 1.572)
+        rx, ry, cy = self.scalp_at(root[2])
+        assert (root[0]/rx)**2 + ((root[1]-cy)/ry)**2 < 1
+        points = (root, (.012, .126, 1.526), (.021, .163, 1.468),
                   (.027, .202, 1.388), (.030, .213, 1.306), (.044, .196, 1.226),
                   (.053, .184, 1.187))
         return self.tube_path(points, (.020, .026, .047, .048, .040, .023, .006), 14,

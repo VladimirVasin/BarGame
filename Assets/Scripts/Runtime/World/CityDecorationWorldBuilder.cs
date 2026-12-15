@@ -356,6 +356,13 @@ namespace BarPromenade
             }
 
             Quaternion rotation = Quaternion.LookRotation(forward, Vector3.up);
+            if (layout.SpatialPlan.IsCompactCoastal)
+            {
+                if (kind == CityMiscKind.ResidentialRooftopGreenhouse)
+                    CityResidentialBank.Place(root,"Glasshouse",origin,rotation,scale);
+                if (kind == CityMiscKind.NightlifeCinema)
+                    CityResidentialBank.Place(root,"RainChain",origin,rotation,scale);
+            }
             Vector3 center = origin - coordinate.Origin;
             int partCount = CityMiscAssetProvider.GetPartCount(kind);
             for (int partIndex = 0; partIndex < partCount; partIndex++)

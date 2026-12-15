@@ -84,7 +84,7 @@ namespace BarPromenade
                 if (!finish || !glazing) throw new InvalidOperationException("Missing housing finishes.");
                 sources = catalog;
             }
-            var source = sources[module];
+            if (!sources.TryGetValue(module, out var source)) source = CityResidentialBank.Source(module);
             var pose = Matrix4x4.TRS(point, Quaternion.LookRotation(outward), scale) * source.transform.localToWorldMatrix;
             if (clip)
             {

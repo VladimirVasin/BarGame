@@ -44,7 +44,7 @@ namespace BarPromenade
                     lot,
                     registry);
             ApplyPose(registry.transform, pose);
-            ApplyAppearance(registry, lot, citySeed);
+            ApplyAppearance(registry, lot, citySeed, layout);
             CityResidentialFrontages.Build(registry, lot, citySeed, pose, layout);
             AddFacadeRunoff(registry.transform, lot);
             CityFacadeLife.Attach(registry, layout, lot);
@@ -112,7 +112,7 @@ namespace BarPromenade
                     context.PlayerHome,
                     cityPose);
             ApplyPose(registry.transform, homePose);
-            ApplyAppearance(registry, lot, context.Layout.Seed);
+            ApplyAppearance(registry, lot, context.Layout.Seed, context.Layout);
             CityResidentialFrontages.Build(registry, lot, context.Layout.Seed, cityPose, context.Layout);
             AddFacadeRunoff(registry.transform, lot);
             CityGroundSurfaceSystem.RegisterFacade(registry, lot, context.Layout.Seed);
@@ -228,7 +228,7 @@ namespace BarPromenade
         internal static void ApplyAppearance(
             CityBuildingAssetRegistry registry,
             BuildingLot lot,
-            int citySeed)
+            int citySeed, CityLayout layout = null)
         {
             Color facade = CityExteriorAppearance
                 .CreateNightFacadeColor(lot);
@@ -239,7 +239,23 @@ namespace BarPromenade
                 finish = new Vector4(registry.FrontageWidth * .5f, (plan.Wear.VariationKey % 4093) / 4093f,
                     (plan.Frontage.VariationKey % 4093) / 4093f, 0f);
             }
-            if (ResidentialAddress.Applies(lot)) facade = new ResidentialAddress(lot, citySeed).Tint(facade);
+            int family = -1;
+            if (ResidentialAddress.Applies(lot))
+            {
+                var address = new ResidentialAddress(lot, citySeed);
+                facade = address.Tint(facade);
+                if (CityResidentialBank.Applies(layout, lot))
+                {
+                    family = address.Family;
+                    facade *= CityResidentialBank.Area(lot.Cell) switch
+                    {
+                        CityResidentialBank.Zone.North => new Color(.91f,1.06f,1.15f),
+                        CityResidentialBank.Zone.Terraces => new Color(1.03f,1.06f,.95f),
+                        CityResidentialBank.Zone.Market => new Color(1.11f,1.025f,.92f),
+                        _ => new Color(.91f,.955f,.95f)
+                    };
+                }
+            }
             for (int index = 0; index < registry.Parts.Count; index++)
             {
                 CityBuildingPartBinding binding = registry.Parts[index];
@@ -287,6 +303,7 @@ namespace BarPromenade
                         _ => 0
                     };
                     finish.w = lot.District == CityDistrictKind.Industrial ? -kind : kind;
+                    if (family >= 0 && kind == 1) finish.w += .1f * (family + 1);
                 }
                 CityBuildingSurfaceAppearance.Apply(
                     binding.Renderer,

@@ -29,13 +29,13 @@ Rules:
   bible §16 acceptance checks.
 - Bible or contextual-animation deviations require an explicit user decision
   recorded as an accepted exception in `ai/architecture-notes.md`.
-- Update the relevant bible when its facts change, exactly as for the documents
-  listed under Quality and documentation.
-- New/revised in-world drawn posters, advertising prints and similar illustrated
-  signs use one primitive low-poly style with angular large forms, a limited
-  muted palette and rough lettering. Photorealism, gloss and rendered detail
-  are forbidden. Approved photos/maps and untouched old images retain
-  their styles. [Art §13](ai/city-zones-art-bible.md#13-данные-и-детерминизм).
+- Update each bible when its facts change.
+- Plain in-world text, including signs and numbers, uses editable TextMeshPro.
+  No modeled glyphs. Check mounting and reading direction in game.
+- New/revised posters, ads and illustrated signs use primitive low-poly art,
+  large angular shapes, few muted colours and rough lettering. No photorealism,
+  gloss or rendered detail. Preserve approved photos/maps and untouched art.
+  [Art §13](ai/city-zones-art-bible.md#13-данные-и-детерминизм).
 
 ## Git
 

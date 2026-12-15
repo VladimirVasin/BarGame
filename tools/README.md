@@ -26,9 +26,9 @@ launcher/`--validate-only`. Buildings: `Assets/City/Models/CityBuildings3D.{fbx,
 `CityTerraces`. `build-city-hillside-{house,bridge}-3d-model.py`,
 `build-ridge-{addresses-3d-model,passages}.py`→`City/Hillside`. House `--model GlazedStairBay`.
 
-`build-city-litter-3d-model.py`:36 props;`--validate-only`:geometry/determinism.
+`build-city-litter-3d-model.py --validate-only`:36 props/seed.
 `build-city-laundry-3d-model.py --validate-only`:metres/sign+SHA.
-`build-city-residential-courtyard-3d-model.py`:6;`--validate-only`.
+`build-city-residential-{bank,courtyard}-3d-model.py --validate-only`.
 
 `build-city-fair-3d-model.py`:10 props;`--verify-fbx`.
 `build-city-fair-child-3d-model.py`: outfits/toys; `--body-only`.

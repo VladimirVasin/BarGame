@@ -74,6 +74,13 @@ namespace BarPromenade
                 frame.SetParent(trees, false);
                 frame.SetPositionAndRotation(surface.FromCity(plant.Root), surface.FromCityRotation * form.Rotation);
                 CityHillsideSiteDetails.BuildPlant(frame, CityMiscKind.ParkTree, form.Variant, !replay, form);
+                if (city.SpatialPlan.IsCompactCoastal && plant.Root.x > 30f && plant.Root.x < 178f &&
+                    Mathf.Abs(plant.Root.z) < 151f && plant.Habitat != CityLeafHabitat.Paving)
+                {
+                    CityResidentialBank.Place(frame, "Roots", Vector3.zero, Quaternion.identity);
+                    if (Mathf.FloorToInt(plant.Root.z) % 3 == 0)
+                        CityResidentialBank.Place(frame, "Lilac", new Vector3(.36f,0f,.18f), Quaternion.identity);
+                }
                 if (plant.Habitat == CityLeafHabitat.Paving)
                 {
                     if (!grate)
@@ -97,6 +104,8 @@ namespace BarPromenade
                 if (!replay && trunks.Count % 12 == 0)
                     yield return new CompositionStep("soil_tree_placement", .99f);
             }
+            if (city.SpatialPlan.IsCompactCoastal && !replay)
+                CityResidentialBank.Ground(trees,city,surface,trunks);
             walkable?.ExcludePolygons(trunks);
         }
 

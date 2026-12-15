@@ -4,13 +4,32 @@ namespace BarPromenade
 {
     /// <summary>Authored metre-space actions. A shared load has one pose; both
     /// carriers solve their hands to it, including during the lift and turn.</summary>
-    internal sealed class CityStreetVisit
+    internal sealed partial class CityStreetVisit
     {
         internal sealed class Actor
         {
             internal readonly VillageResidentPresentation Body;
-            private readonly Transform spine, left, right;
+            private readonly Transform pelvis, spine, left, right, leftWrist, rightWrist;
             private readonly NpcHandPose hands;
+            private readonly Vector3[] leftSole, rightSole;
+
+            // Default footwear is rigidly weighted to one foot. Capture its
+            // actual worn outline once in the bone frame, including any
+            // character-specific scale. No per-frame skin bake or allocation.
+            private static Vector3[] Sole(Transform foot, SkinnedMeshRenderer[] skins, Mesh scratch, string suffix)
+            {
+                foreach (var skin in skins)
+                {
+                    if (!skin.enabled || !skin.name.EndsWith(suffix,System.StringComparison.Ordinal)) continue;
+                    skin.BakeMesh(scratch,true);
+                    Vector3[] points = scratch.vertices;
+                    var inverse = Quaternion.Inverse(foot.rotation);
+                    for (int i=0;i<points.Length;i++)
+                        points[i] = inverse * (skin.transform.TransformPoint(points[i])-foot.position);
+                    return points;
+                }
+                return System.Array.Empty<Vector3>();
+            }
 
             internal Actor(Transform root, string id)
             {
@@ -18,9 +37,40 @@ namespace BarPromenade
                 CityPortCrew.AlignWorkerModelWithPlacement(Body);
                 hands = Body.GetComponent<NpcHandPose>();
                 Transform Bone(string name) => CityPedestrianHandProps.FindSocket(Body.ModelRoot, name);
+                leftWrist = Bone("hand.L");
+                rightWrist = Bone("hand.R");
+                pelvis = Bone("pelvis");
                 spine = Bone("spine");
                 left = Bone("foot.L");
                 right = Bone("foot.R");
+                var skins = Body.GetComponentsInChildren<SkinnedMeshRenderer>();
+                var scratch = new Mesh();
+                try
+                {
+                    leftSole = Sole(left,skins,scratch,"Sole.L");
+                    rightSole = Sole(right,skins,scratch,"Sole.R");
+                }
+                finally { Object.Destroy(scratch); }
+            }
+
+            // Solve from the actual palm pad or finger cylinder, with the
+            // elbow drawn back from the object while the actor bends.
+            internal void Contact(bool isLeft, Vector3 centre, Vector3 normal, Vector3 axis,
+                float weight, bool cylinder)
+            {
+                if (weight <= 0f) return;
+                Transform wrist = isLeft ? leftWrist : rightWrist;
+                var anatomy = hands.GetAnatomicalFrame(isLeft);
+                var rotation = anatomy.ResolveHandRotation(normal,axis);
+                var goal = cylinder ? anatomy.ResolveCylinderPose(centre,axis,normal) :
+                    new Pose(anatomy.ResolveHandPosition(centre,rotation),rotation);
+                Transform shoulder = wrist.parent.parent;
+                var hint = shoulder.position + Body.transform.TransformDirection(
+                    isLeft ? -.32f : .32f,-.31f,-.45f);
+                Quaternion blend = Quaternion.Slerp(wrist.rotation,goal.rotation,weight);
+                LimbTwoBoneIk.Solve(shoulder,wrist.parent,wrist,Vector3.Lerp(wrist.position,goal.position,weight),
+                    blend,hint);
+                hands.SetGrip(isLeft,Mathf.Lerp(.78f,cylinder ? 1f : .09f,weight));
             }
 
             internal void Pose(Vector3 feet, float yaw, float time, float speed, float bend,
@@ -34,25 +84,71 @@ namespace BarPromenade
                     place.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(place.forward, Vector3.up));
                 Vector3? Point(Vector3? point) => point.HasValue ? root.TransformPoint(point.Value) : null;
                 Body.ApplyLocomotion(speed, gripR.HasValue && gripL.HasValue, time, Point(look));
+                // Keep the placement at ground level. The sampled shoe pose
+                // already accounts for this character's height and footwear.
+                var a = new Pose(left.position,left.rotation);
+                var b = new Pose(right.position,right.rotation);
                 if (bend > 0f)
                 {
-                    // Lower the hips while keeping the two pre-bend foot contacts.
-                    Vector3 a = left.position, b = right.position;
-                    place.position -= (place.up * .42f + place.forward * .16f) * bend;
+                    pelvis.position -= (place.up * .42f + place.forward * .16f) * bend;
                     spine.rotation = Quaternion.AngleAxis(58f * bend, place.right) * spine.rotation;
-                    Plant(left, a);
-                    Plant(right, b);
                 }
                 if (gripR.HasValue || gripL.HasValue)
                 {
-                    Body.ApplyHandContacts(Point(gripR), Point(gripL), contact);
+                    var r = Point(gripR);
+                    var l = Point(gripL);
+                    bool reached = Body.ApplyHandContacts(r,l,contact);
+                    if (!reached && bend > .6f && contact >= .999f)
+                    {
+                        // Accommodate short arms at a low handle without
+                        // extending the legs or dragging a shoe sideways.
+                        float extra = Mathf.Max(r.HasValue ? Body.RightGrip.position.y - r.Value.y : 0,
+                            l.HasValue ? Body.LeftGrip.position.y - l.Value.y : 0);
+                        if (extra > .001f)
+                        {
+                            pelvis.position -= place.up * Mathf.Min(.125f,extra) * bend;
+                            Body.ApplyHandContacts(r,l,contact);
+                        }
+                    }
                     if (gripR.HasValue) hands.SetGrip(false, contact * .78f);
                     if (gripL.HasValue) hands.SetGrip(true, contact * .78f);
                 }
+                var incline = Quaternion.FromToRotation(place.up,root.up);
+                Plant(left,a,leftSole);
+                Plant(right,b,rightSole);
 
-                void Plant(Transform foot, Vector3 target) =>
-                    LimbTwoBoneIk.Solve(foot.parent.parent, foot.parent, foot, target, foot.rotation,
+                void Plant(Transform foot, Pose shoe, Vector3[] sole)
+                {
+                    Vector3 target = place.position + incline * (shoe.position - place.position);
+                    Quaternion rotation = incline * shoe.rotation;
+                    if (sole.Length > 0)
+                    {
+                        // The centre of a work site is only a rough plane.
+                        // Resolve heel and toe against the finished paving.
+                        float floor = float.NegativeInfinity;
+                        for (int i=0;i<2;i++)
+                        {
+                            var sample = target + place.forward * (i*.145f);
+                            if (Physics.Raycast(sample+Vector3.up*.18f,Vector3.down,out var hit,.60f,
+                                CityPedestrianCollision.NonPedestrianMask,QueryTriggerInteraction.Ignore) &&
+                                hit.normal.y > .8f && Mathf.Abs(Vector3.Dot(hit.point-place.position,root.up)) < .115f)
+                                floor = Mathf.Max(floor,hit.point.y);
+                        }
+                        if (!float.IsNegativeInfinity(floor))
+                        {
+                            Vector3 up = Quaternion.Inverse(rotation)*Vector3.up;
+                            float lowest = float.PositiveInfinity;
+                            foreach (var vertex in sole) lowest = Mathf.Min(lowest,Vector3.Dot(up,vertex));
+                            float rise = floor+.004f-(target.y+lowest);
+                            // Preserve the swing of a raised foot. Only a
+                            // planted pose can settle down onto a lower slab.
+                            target.y += speed < .001f ? Mathf.Max(-.05f,rise) : Mathf.Max(0,rise);
+                        }
+                    }
+                    if (bend <= 0 && root.up.y >= .99999f && (foot.position-target).sqrMagnitude < .000001f) return;
+                    LimbTwoBoneIk.Solve(foot.parent.parent, foot.parent, foot, target, rotation,
                         target + place.forward * .7f + place.up * .36f);
+                }
             }
         }
 
@@ -77,8 +173,21 @@ namespace BarPromenade
             first = new Actor(Root, pair ? role + ".0" : role);
             if (pair) second = new Actor(Root, role + ".1");
             Transform Part(string name) => CityStreetProps.Create(Root, name);
+            Transform Household(string name) => CityResidentialBank.Place(Root, name, Vector3.zero, Quaternion.identity);
             switch (kind)
             {
+                case StreetErrand.Stool:
+                    item = Household("Stool"); extra = Household("Driver");
+                    break;
+                case StreetErrand.Linen:
+                    item = Household("Basket");
+                    spare = Household("Rack");
+                    extra = new GameObject("Linen folds").transform;
+                    extra.SetParent(Root,false);
+                    folds = new Transform[6];
+                    for (int i=0; i<folds.Length; i++)
+                        folds[i] = CityResidentialBank.Place(extra,"Sheet",Vector3.zero,Quaternion.identity);
+                    break;
                 case StreetErrand.Chair: case StreetErrand.Rug: case StreetErrand.Table:
                     item = Part(kind.ToString());
                     break;
@@ -134,6 +243,8 @@ namespace BarPromenade
             Root.SetPositionAndRotation(place.position, place.rotation);
             switch (Kind)
             {
+                case StreetErrand.Stool: RepairStool(t, time); break;
+                case StreetErrand.Linen: Gather(t, time); break;
                 case StreetErrand.Chair: case StreetErrand.Table: case StreetErrand.Rug: Carry(t, time); break;
                 case StreetErrand.Dog: WalkDog(t, time); break;
                 case StreetErrand.Groceries: Collect(t, time, false); break;

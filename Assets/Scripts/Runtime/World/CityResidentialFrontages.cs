@@ -30,6 +30,7 @@ namespace BarPromenade
                     placed |= 1UL << balcony.DoorSlotId;
             }
             registry.RailFlowerBoxMask = placed;
+            CityResidentialBank.House(registry, layout, lot, address, cityPose);
             BuildVisible(registry, address);
         }
 
@@ -134,6 +135,8 @@ namespace BarPromenade
             }
             if (front != null && (covered & (1UL << front.Uv2SlotId)) == 0) AddWindow(kit, front, (int)(frontRank % 4));
             if (rear != null && (covered & (1UL << rear.Uv2SlotId)) == 0) AddWindow(kit, rear, (int)(rearRank % 4));
+            if (registry.transform.Find(CityResidentialBank.RootName))
+                CityResidentialBank.Rooms(kit, registry, address, rear);
             kit.Finish();
         }
 

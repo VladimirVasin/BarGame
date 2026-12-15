@@ -76,6 +76,34 @@ void ApplyCityFinish(float3 world, half3 normal, inout SurfaceData surface)
         {
             float course = abs(frac((p.y - .12) / 2.8 + .5) - .5) * 2.8;
             tone -= .095 * (1 - smoothstep(.045, .14 + aa, course));
+            // Decimal part encodes the three residential construction families.
+            // Repaired render exposes bond only around a failed patch.
+            if (kind > 1.05 && abs(normal.y) < .5)
+            {
+                half film = water * saturate(.14 + .56 * streak + .36 * soil);
+                if (kind < 1.15)
+                {
+                    float joint = min(size.x*.5 - abs(local.x), course);
+                    half caulk = (1 - smoothstep(.006,.019 + aa,joint)) * saturate(.025/aa);
+                    tone += (age - .5)*.21 - .32*caulk;
+                    surface.smoothness += fade * (.07*caulk + .045*age);
+                }
+                else
+                {
+                    float row = (p.y + .015) / .075;
+                    float2 brick = float2(x / .255 + .5 * fmod(floor(row),2.), row);
+                    float2 edges = (.5 - abs(frac(brick)-.5)) * float2(.255,.075);
+                    half bond = (1-smoothstep(.002,.006 + aa,min(edges.x,edges.y))) * saturate(.012/aa);
+                    half reveal = kind > 1.25 ? 1 : (1-smoothstep(-.14,.04+aa,
+                        max(d.x,d.y) + .07 * sin(13*x + 6*p.y))) * (1-smoothstep(.12,.29,age));
+                    half firing = (FacadeVariation(floor(brick)+seed)-.5) * saturate(.028/aa);
+                    half3 brickTone = lerp(half3(1.13,.89,.78) + firing*.29,half3(.73,.73,.71),bond);
+                    surface.albedo *= lerp(half3(1,1,1),brickTone,fade*reveal);
+                    surface.smoothness -= fade * reveal * (.04 + .07*bond);
+                }
+                tone -= .16 * film;
+                surface.smoothness = saturate(surface.smoothness + .22 * film * fade);
+            }
         }
     }
     else if (kind < 2.5) tone -= .21 * soil + .14 * streak;

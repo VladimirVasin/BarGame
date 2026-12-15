@@ -5,7 +5,7 @@ namespace BarPromenade
     public enum StreetErrand
     {
         Chair, Table, Rug, Dog, Groceries, Garage, Coins, Salvage, Quay, Cart,
-        WestSteps, EastSteps
+        WestSteps, EastSteps, Stool, Linen
     }
 
     // The resident timetable still owns all commutes. These are short, silent
@@ -28,6 +28,8 @@ namespace BarPromenade
         {
             (int start, int end, int period) = kind switch
             {
+                StreetErrand.Stool => (10, 19, 189),
+                StreetErrand.Linen => (8, 18, 172),
                 StreetErrand.Chair => (9, 18, 139),
                 StreetErrand.Table => (11, 19, 125),
                 StreetErrand.Rug => (8, 17, 157),

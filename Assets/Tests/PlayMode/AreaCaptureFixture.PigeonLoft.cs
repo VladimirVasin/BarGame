@@ -844,7 +844,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return CaptureSkinnedFrame(camera, "PigeonLoft", name);
         }
 
-        private static IEnumerator CaptureSkinnedFrame(Camera camera, string area, string name)
+        internal static IEnumerator CaptureSkinnedFrame(Camera camera, string area, string name)
         {
             var texture = new RenderTexture(Width, Height, 24);
             var pixels = new Texture2D(Width, Height, TextureFormat.RGB24, false);

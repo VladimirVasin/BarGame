@@ -759,7 +759,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Adults lean at quays, courts or Ridge rails. House spurs use full pavement.
   Two janitors leave piles on paving/soil. Spawn 14–34 m every 18–32 s. Hide after 55–95 s at ≥14 m or beyond 52 m.
   Public routes turn at the sidewalk. Home stays private. A neighbour holds the passage door with an elbow.
-  Clocked errands include paired loads, a leashed dog, shopping, quay and garage visits. Window shadows, balcony chores and roof birds. Workshop shift 08–16.
+  Clocked errands include paired loads, leashed dog, shopping, quay, garage, stool repair 10–19 and gathering laundry 08–18. Window shadows, balcony chores and roof birds. Workshop shift 08–16.
+  Lower east homes share address finishes and numbered entrances with Home. North, terraces, market and foot differ by hood and paving. One local voice follows the nearest window or drain.
   Walk .82 m/s. Distant pose LOD keeps time/input/collision. Six ID styles forecast passes. Sight, pace, elbow and planted steps follow local clearance.
   A visible pair waves in turn every 30–60 s if available. A gust draws a hand to cap or collar. Walkers pass on stair shoulders or landings.
   At corners guests skirt parked yielders. Bounded curved-lane probes bypass props and retain goals. Bus/rest keeps identity.

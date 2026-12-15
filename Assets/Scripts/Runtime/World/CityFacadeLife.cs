@@ -44,6 +44,7 @@ namespace BarPromenade
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
         {
+            ReleaseRoomAudio();
             Sites.Clear();
             Parts.Clear();
             observer = null;
@@ -68,6 +69,7 @@ namespace BarPromenade
                 site.key = seed;
                 site.cell = lot.Cell;
                 site.building = registry;
+                site.lowerHome = CityResidentialBank.Applies(layout, lot);
                 if (flock) site.flight = path;
                 if (chore)
                     foreach (var balcony in registry.BalconySlots)
@@ -169,6 +171,7 @@ namespace BarPromenade
         private void OnDisable()
         {
             Sites.Remove(this);
+            if (audibleRoom == this) ReleaseRoomAudio();
             // Parent deactivation already disables the resident, doors and
             // presentation rig. Never reactivate children during bank unload.
             if (gameObject.activeInHierarchy && details) Hide();
@@ -185,7 +188,7 @@ namespace BarPromenade
             if (Sites.Count == 0 || lastFrame == Time.frameCount || CompositionDriver.IsComposing) return;
             lastFrame = Time.frameCount;
             if (!observer || !observer.isActiveAndEnabled) observer = Camera.main;
-            if (!observer) return;
+            if (!observer) { SilenceRoom(); return; }
             Vector3 eye = observer.transform.position;
             double minute = GameSessionState.GameTimeOfDayMinutes;
             float seconds = (float)(minute / GameTimeState.GameMinutesPerRealSecond);
@@ -196,6 +199,8 @@ namespace BarPromenade
             bool paused = GameTimeScaleRuntime.IsPaused || !GameSessionState.IsGameTimeRunning;
             Vector3 flow = new Vector3(wind.x, 0, wind.y) * wind.z;
             int roomBudget = 3;
+            CityFacadeLife nearest = null;
+            float radius = 11*11;
             for (int i = 0; i < Sites.Count; ++i)
             {
                 var site = Sites[i];
@@ -207,6 +212,15 @@ namespace BarPromenade
                     continue;
                 }
                 if (!site.IsPresented && distance > range*range) continue;
+                if (!paused && site.lowerHome && site.window != null && distance < 400)
+                {
+                    Vector3 offset = eye - site.transform.TransformPoint(site.window.LocalCenter);
+                    if (offset.sqrMagnitude < radius && Vector3.Dot(offset, site.Outward) > 0)
+                    {
+                        radius = offset.sqrMagnitude;
+                        nearest = site;
+                    }
+                }
                 bool first = !site.IsPresented || site.refresh;
                 if (!first && !paused && now < site.nextFrame) continue;
                 if (!site.details)
@@ -227,6 +241,8 @@ namespace BarPromenade
                 site.nextFrame = now + (distance > 625 ? .1f : distance > 144 ? .04f : 0f);
                 site.Sample(seconds, rain, flow, distance);
             }
+            if (nearest && nearest.transom) nearest.SoundRoom(seconds, rain);
+            else SilenceRoom();
         }
 
         private float lastSeconds, lastRain;
