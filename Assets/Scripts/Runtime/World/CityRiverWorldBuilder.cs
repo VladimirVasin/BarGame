@@ -161,6 +161,7 @@ namespace BarPromenade
                     GameWeatherRules.EvaluateCurrent().RainIntensity));
 
             BuildRiverbed(root, layout.River);
+            CityRiverResources.SetChannel(layout.River, mountainPlan);
             BuildWater(root, layout.River);
             yield return new CompositionStep("river_bed", .38f);
             BuildPromenades(root, layout);
@@ -183,6 +184,7 @@ namespace BarPromenade
             BuildPromenadeLights(root, layout, anchors);
             yield return new CompositionStep("river_lights", .38f);
             CityRiverDressingWorldBuilder.Build(root, layout);
+            foreach (var step in CityQuayArt.Build(root, layout, mountainPlan)) yield return step;
             completed(root.gameObject, anchors);
         }
 
@@ -504,8 +506,7 @@ namespace BarPromenade
                         span.Minimum,
                         span.Maximum,
                         promenade.SampleTop(span.Minimum),
-                        promenade.SampleTop(span.Maximum),
-                        Iron);
+                        promenade.SampleTop(span.Maximum));
                 }
 
                 if (!mountainPlan.HasRiverCave)
@@ -819,8 +820,7 @@ namespace BarPromenade
                 cave.WestBankBounds.yMin,
                 cave.WestBankBounds.yMax,
                 cave.WestMouthBankY,
-                cave.WestCityBankY,
-                Iron);
+                cave.WestCityBankY);
             BuildSlopedRailSpan(
                 rails,
                 "East River Cave Quay Rail",
@@ -829,8 +829,7 @@ namespace BarPromenade
                 cave.EastBankBounds.yMin,
                 cave.EastBankBounds.yMax,
                 cave.EastMouthBankY,
-                cave.EastCityBankY,
-                Iron);
+                cave.EastCityBankY);
         }
 
         private static void BuildBridges(
@@ -1258,6 +1257,8 @@ namespace BarPromenade
             Transform lights = new GameObject(
                 "Embankment Lamps").transform;
             lights.SetParent(parent, false);
+            var upper = new GameObject("Upper lamp anchors").transform;
+            upper.SetParent(lights, false);
             var posts = new List<Bounds>();
             var promenadeBulbs = new List<Bounds>();
             var quayWallBulbs = new List<Bounds>();
@@ -1267,6 +1268,22 @@ namespace BarPromenade
             for (int index = 0; index < positions.Count; index++)
             {
                 Vector3 position = positions[index];
+                bool west = position.x < layout.River.Segments[0].WaterBounds.center.x;
+                var upperAnchor = new GameObject(west ? "Quay shaded mast" : "Quay cast mast").transform;
+                upperAnchor.SetParent(upper, false);
+                Vector3 source = position + new Vector3(west ? -.15f : .15f, 2.39f, 0f);
+                Vector3 aim = new(west ? -.38f : .38f, -1f, west ? .14f : -.14f);
+                foreach (var landing in layout.River.Landings)
+                {
+                    Rect flight = landing.StairBounds;
+                    if (landing.WestBank != west || Mathf.Abs(flight.center.y-position.z) > flight.height*.5f+1.3f)
+                        continue;
+                    // Graze the tread noses from the guard, ending at the foot of the flight.
+                    aim = new Vector3(flight.center.x, landing.LowerY,
+                        flight.center.y + landing.DescentDirection.z * flight.height*.5f) - source;
+                    break;
+                }
+                upperAnchor.SetPositionAndRotation(source, Quaternion.LookRotation(aim));
                 posts.Add(new Bounds(
                     position + Vector3.up * 1.25f,
                     new Vector3(0.16f, 2.5f, 0.16f)));
@@ -1288,7 +1305,7 @@ namespace BarPromenade
             // The wall is not walkable, so none of it carries a
             // collider. These municipal wall fixtures burn around
             // the clock, so their lenses and halos stay separate from
-            // the night-gated upper plafonds.
+            // the upper plafonds.
             IReadOnlyList<Vector3> wallPositions =
                 CreateQuayWallLampPositions(layout);
             float channelCenterX = layout.River.Segments.Count > 0
@@ -1337,9 +1354,9 @@ namespace BarPromenade
                             p.z),
                         Quaternion.LookRotation(
                             new Vector3(
-                                sign * 0.78f,
-                                -0.63f,
-                                0f).normalized,
+                                sign * .76f,
+                                -.63f,
+                                sign * .24f).normalized,
                             Vector3.up));
                     quayLampAnchorSink.Add(anchor);
                 }
@@ -1455,6 +1472,16 @@ namespace BarPromenade
                         x,
                         promenade.SampleTop(z),
                         z));
+                }
+
+                // One fixture on the short guard between deck and cut. The lens is
+                // over the rail and the mast stays outside both through lanes.
+                foreach (var landing in layout.River.Landings)
+                {
+                    if (landing.WestBank != promenade.WestBank) continue;
+                    Rect flight = landing.StairBounds;
+                    float z = flight.center.y - landing.DescentDirection.z * (flight.height*.5f + 1.14f);
+                    result.Add(new Vector3(QuayRailX(layout.River, promenade), promenade.SampleTop(z), z));
                 }
             }
 
@@ -1818,46 +1845,18 @@ namespace BarPromenade
             float zMin,
             float zMax,
             float southY,
-            float northY,
-            Color color)
+            float northY)
         {
             Transform root = new GameObject(name).transform;
             root.SetParent(parent, false);
-            CreateBeamBetween(
-                "Top Rail",
-                root,
-                new Vector3(x, southY + RailHeight, zMin),
-                new Vector3(x, northY + RailHeight, zMax),
-                RailThickness,
-                RailThickness,
-                color,
-                true,
-                CityRiverSurfaceKind.Iron);
-            CreateBeamBetween(
-                "Middle Rail",
-                root,
-                new Vector3(x, southY + 0.55f, zMin),
-                new Vector3(x, northY + 0.55f, zMax),
-                0.11f,
-                0.11f,
-                color,
-                true,
-                CityRiverSurfaceKind.Iron);
-            int postCount = Mathf.Max(1, Mathf.CeilToInt((zMax - zMin) / 2.8f));
-            for (int index = 0; index <= postCount; index++)
-            {
-                float amount = index / (float)postCount;
-                float z = Mathf.Lerp(zMin, zMax, amount);
-                float y = Mathf.Lerp(southY, northY, amount);
-                CreateBox(
-                    $"Rail Post {index + 1}",
-                    root,
-                    new Vector3(x, y + RailHeight * 0.5f, z),
-                    new Vector3(RailThickness, RailHeight, RailThickness),
-                    color,
-                    true,
-                    CityRiverSurfaceKind.Iron);
-            }
+            // The authored panels follow the same pitch. Continuous supports keep
+            // collision independent of the open pattern, including at a joint.
+            Vector3 delta = new(0f, northY - southY, zMax - zMin);
+            root.SetPositionAndRotation(new Vector3(x, (southY + northY) * .5f, (zMin + zMax) * .5f),
+                Quaternion.LookRotation(delta, Vector3.up));
+            var guard = root.gameObject.AddComponent<BoxCollider>();
+            guard.center = Vector3.up * (QuayRailTop * .5f);
+            guard.size = new Vector3(RailThickness, QuayRailTop, delta.magnitude);
         }
 
         private static List<Rect> CreateLandingCuts(

@@ -536,22 +536,21 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   A whole pair precedes one pending E; no input lock, cancel/distance clears it.
   Personal pairs/glances wait beyond `4 m`, hearing `13 m`; E restores
   reserve. Pause freezes, range never replays;
-- one immutable river contract owns a `10 m` channel, two continuous `3 m`
-  promenades, `8 m` Works/Mouth road bridges and a `2.8 m` timber ParkPath
-  bridge between the park's two `2 x 4` halves. Each road bridge has a stair
-  and lower platform on both banks: four reachable landings. Their collidered,
-  box-projected Quay lining closes the landward stair, platform and terminal
-  faces; the railed waterside stays open. Quay fronts project `0.03 m` beyond
-  Paving/Bed faces on main spans, lower frontages and the cave approach,
-  retaining the landward rail seat. River parapets preserve stair openings and
-  bank-road pads; road-edge fences treat decks as support-only. Route 03 crosses Works.
-  The mapped bridge walk connects routes 01 and 02. In `default-coastal`, water and bed continue `104 m` behind the southern mountain. Both walks extend from `Z=-182` to
-  rock stops at `Z=-208`; cave water/space behind them remain outside nav.
-  Low lanterns at `13 m` pitch keep emissive lenses/halos; pooled spill and
-  sparse upper lamps always burn, at least two thirds by day (§20).
-  Works has plate girders on shoes. Mouth has coursed granite and broad pier feet. Low wall lamps on its abutments light the waterline.
-  Both have stone flights and jointed landing slabs. `CityRiverDressingPlan` batches coping under rail feet,
-  repair stones, lamp housings and cast bollards clear of every stair axis;
+- `CityRiverPlan` owns a `10 m` channel, continuous `3 m` walks, `8 m` Works/Mouth
+  roads and a `2.8 m` timber ParkPath between two `2 x 4` park halves. Each road
+  bridge has stairs and a platform on both banks. Collidered Quay linings close
+  the sides and ends. Rails clear stair openings and road pads. Road fences
+  see decks as support only. Route 03 crosses Works. The mapped walk links 01 and 02.
+  In `default-coastal` water and bed run `104 m` behind the mountain. Walks
+  reach the rock stops on both banks. The throat is outside navigation.
+  `CityQuayPlan` follows the walls and grade with jointed slabs, cast diamonds
+  east, braced iron and ducting west, open park rails and broad coastal stone.
+  Planted wells use the soil tree survey. `CityRiverDressingPlan` keeps coping,
+  repairs, lamp housings and bollards clear of stairs. Low lamps at 13 m pitch,
+  abutment lamps and upper masts keep §20 spill. Guard lamps aim down the flights. Steel shoes, timber joints
+  and broad granite pier feet meet sheltered water with northward wakes.
+  `CityRiverSound` brings up the wash near water and softens it at the sea.
+  Passing traffic loads Works. Steps and gusts sound the wooden crossing;
 - one immutable `CityElevationPlan` produced after 2D topology and before any
   lot, surface or access is materialized. The original grid spans
   about `8.1 m` below the two 40m upper streets and gives

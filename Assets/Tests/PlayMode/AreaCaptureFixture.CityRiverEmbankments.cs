@@ -73,6 +73,7 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(city.World.RiverRoot, Is.Not.Null);
                     Transform river = city.World.RiverRoot.transform;
                     AssertRiverConstructionKit(city, river);
+                    AssertQuayFronts(city, river);
                     AssertRiverRoutes(city, river);
                     AssertWorksContacts(city);
                     AssertRiverLanterns(city, river);
@@ -99,6 +100,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return WalkRoadBridgesAndRiverLandings(city);
                 yield return RideWorksBridge(city);
                 yield return CheckWatersideMoorings(city);
+                yield return CheckQuayAudio(city);
                 yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
                 AssertCityLightingGlobalsCleared();
                 Debug.Log("RIVER EMBANKMENTS ACCEPTANCE OK: placed imported details, supported clear banks/bridges/steps, constant lanterns, bounded effects and weather/state views.");
@@ -123,6 +125,53 @@ namespace BarPromenade.Tests.PlayMode
                 Time.captureDeltaTime = previousDelta;
                 GameSessionState.BeginNewGame();
             }
+        }
+
+        private static void AssertQuayFronts(CityGameRoot city, Transform river)
+        {
+            var plan = new CityQuayPlan(city.Layout, city.World.MountainBoundaryPlan);
+            Assert.That(plan.Count, Is.InRange(1, CityQuayPlan.MaximumPieces));
+            var parts = new HashSet<string>(plan.Sections.Values.SelectMany(group => group).Select(p => p.Model));
+            Assert.That(parts, Is.SupersetOf(new[] { "StoneSea", "StoneWorks", "StoneTown", "StoneGarden",
+                "IronMill", "IronCast", "IronPark", "IronLampWest", "IronLampEast", "ConcreteCut" }));
+            Transform fronts = river.Find(CityQuayArt.RootName);
+            Assert.That(fronts.GetComponentsInChildren<Collider>(), Is.Empty);
+            Assert.That(fronts.childCount, Is.GreaterThanOrEqualTo(plan.Sections.Count));
+            foreach (MeshFilter part in fronts.GetComponentsInChildren<MeshFilter>())
+            {
+                Assert.That(part.sharedMesh.vertexCount, Is.InRange(3, CityRainSurfaceIndex.ReadbackVertexLimit),part.name);
+                Assert.That(part.GetComponent<Renderer>().bounds.size.z, Is.LessThan(CityQuayPlan.SectionLength + 10f), part.name);
+            }
+            var channel = city.Layout.River.Segments[0].WaterBounds;
+            var water = CityRiverResources.WaterMaterial;
+            Assert.That(water.shader.isSupported, Is.True);
+            Assert.That(water.GetVector("_ChannelLimits").y, Is.EqualTo(channel.width * .5f));
+            Assert.That(CitySeaResources.WaterMaterial.GetVector("_ChannelLimits").y, Is.Zero);
+            Assert.That(river.Find("Embankment Lamps/Upper lamp anchors").childCount,
+                Is.EqualTo(CityRiverWorldBuilder.CreatePromenadeLampPositions(city.Layout).Count).And.GreaterThan(0));
+            Debug.Log($"River fronts: {plan.Count} placements in {fronts.childCount} local meshes, " +
+                $"tree wells present = {GameObject.Find("Quay tree well") != null}.");
+        }
+
+        private static IEnumerator CheckQuayAudio(CityGameRoot city)
+        {
+            var audio = city.World.RiverRoot.GetComponent<CityRiverSound>();
+            var floor = city.Layout.River.Landings[0];
+            city.Player.Motor.Teleport(new Vector3(floor.PlatformBounds.center.x,
+                floor.LowerY + PlayerFactory.GroundedRootOffset, floor.PlatformBounds.center.y));
+            for (int frame = 0; frame < 20 && (!audio.Audible || audio.LandingGain <= .1f); ++frame) yield return null;
+            Assert.That(audio.Audible, Is.True);
+            Assert.That(audio.LandingGain, Is.GreaterThan(.1f));
+            foreach (string label in new[] { "River current", "Water on masonry" })
+            {
+                AudioSource loop = audio.transform.Find(label).GetComponent<AudioSource>();
+                Assert.That(loop.clip, Is.Not.Null);
+                Assert.That(loop.loop, Is.True);
+                Assert.That(loop.spatialBlend, Is.EqualTo(1f));
+                Assert.That(loop.volume, Is.Positive);
+            }
+            audio.enabled = false;
+            Assert.That(audio.Audible, Is.False);
         }
 
         private static void AssertRiverConstructionKit(CityGameRoot city, Transform river)
@@ -575,7 +624,27 @@ namespace BarPromenade.Tests.PlayMode
             }
             foreach (Shot view in pierViews) Add("day-river-mouth-" + view.Name, view, false);
             Add("day-river-mouth-seaward", seaward, false);
+            var reaches = new List<Shot>();
+            var cave = city.World.MountainBoundaryPlan.RiverCave;
+            foreach (var bank in city.Layout.River.Promenades)
+            {
+                string side = bank.WestBank ? "west" : "east";
+                foreach (int dir in new[] { -1, 1 })
+                {
+                    float z = (span.center.y + (dir < 0 ? worksSpan.center.y : channel.center.y)) * .5f;
+                    Vector3 eye = new(bank.Bounds.center.x, bank.SampleTop(z) + EyeHeight, z);
+                    Shot reach = Shot.At(side + (dir < 0 ? "-south" : "-north"), eye,
+                        new Vector3(span.center.x, bank.SampleTop(z) - .31f, z + dir * 10f), 69f);
+                    Add("day-river-" + reach.Name, reach, false);
+                    if (bank.WestBank == (dir < 0)) reaches.Add(reach);
+                }
+                var rock = bank.WestBank ? cave.WestBankBounds : cave.EastBankBounds;
+                float y = bank.WestBank ? cave.WestMouthBankY : cave.EastMouthBankY;
+                Add("day-river-cave-" + side, Shot.At(side, new Vector3(rock.center.x, y+EyeHeight,rock.yMin+6f),
+                    new Vector3(span.center.x,y-.74f,rock.yMin-3f),70f),false);
+            }
             foreach (Shot bank in banks) Add("night-river-" + bank.Name, bank, true);
+            foreach (Shot reach in reaches) Add("night-river-" + reach.Name, reach, true, rain:true);
             CityRiverBridgeDescriptor works = city.Layout.River.Bridges[0];
             Add("night-river-bridge-structure", Shot.At("bridge-structure",
                 new Vector3(works.SpanBounds.xMin + 1.6f, works.AverageY + .6f, works.DeckBounds.yMin - 3.5f),
@@ -598,7 +667,7 @@ namespace BarPromenade.Tests.PlayMode
             Add("night-river-mouth-seaward", seaward, true, rain: true);
             Add("night-river-grayscale", banks[1], true, gray: true);
             Add("night-river-intoxication", banks[0], true, intoxicated: true);
-            Assert.That(shots.Count, Is.EqualTo(35), "Keep this acceptance bounded to the affected river.");
+            Assert.That(shots.Count, Is.EqualTo(43), "Keep this acceptance bounded to the affected river.");
             return shots.ToArray();
 
             void Add(string name, Shot pose, bool night, bool rain = false, bool gray = false, bool intoxicated = false)

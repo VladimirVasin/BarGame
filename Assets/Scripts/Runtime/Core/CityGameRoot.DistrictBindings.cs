@@ -428,6 +428,12 @@ namespace BarPromenade
             district.DripEdges = owner.GetComponentsInChildren<CityRainDripEdge>(true);
             yield return new CompositionStep("district_stop_models", .95f);
             var lowLampAnchors = new List<Transform>(world.RiverQuayLampAnchors);
+            if (!district.Ridge && world.RiverRoot)
+            {
+                foreach (Transform lamp in world.RiverRoot.transform.Find("Embankment Lamps/Upper lamp anchors"))
+                    lowLampAnchors.Add(lamp);
+                world.RiverRoot.AddComponent<CityRiverSound>().Initialize(this, world.MountainBoundaryPlan);
+            }
             if (world.Fair != null) lowLampAnchors.AddRange(world.Fair.LampAnchors);
             district.Night.ShareFog(cityFog);
             district.Night.BusStopPoles = district.Stops.transform;

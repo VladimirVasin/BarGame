@@ -117,6 +117,7 @@ namespace BarPromenade
         {
             Vector3 point;
             RetroSfxId cue;
+            bool timber = false;
             if (roof && roof.gameObject.activeInHierarchy && (targetCover > .5f || Unit() < .62f))
             {
                 point = roofPoint;
@@ -129,6 +130,7 @@ namespace BarPromenade
                     top.Point.y > point.y + .4f)
                 {
                     point = top.Point;
+                    timber = top.Kind == CityRainSurfaceKind.Timber;
                     cue = Contact(top.Kind);
                 }
             }
@@ -144,6 +146,7 @@ namespace BarPromenade
                 var ray = new Ray(target - fall * (25f / -fall.y), fall);
                 if (field.Contacts == null || !field.Contacts.ProbeSoundSurface(ray, 34f / -fall.y, out var hit)) return;
                 point = hit.Point;
+                timber = hit.Kind == CityRainSurfaceKind.Timber;
                 cue = Contact(hit.Kind);
             }
             if (cue == RetroSfxId.None || (point - ear).sqrMagnitude > 81f) return;
@@ -153,7 +156,7 @@ namespace BarPromenade
             if (!clip) return;
             var path = WorldSoundListener.Sample(point + Vector3.up * .05f, 9f);
             voice.transform.position = point;
-            voice.pitch = .89f + Unit() * .23f;
+            voice.pitch = (timber ? .61f : .89f) + Unit() * .23f;
             voice.volume = (.14f + .17f * intensity) * path.VolumeMultiplier;
             voice.clip = clip;
             voice.Play();
@@ -164,6 +167,7 @@ namespace BarPromenade
         {
             CityRainSurfaceKind.Fabric => RetroSfxId.RainOnCanvas,
             CityRainSurfaceKind.Metal => RetroSfxId.RainOnSheet,
+            CityRainSurfaceKind.Timber => RetroSfxId.RainOnStone,
             CityRainSurfaceKind.Glass => RetroSfxId.RainOnGlass,
             CityRainSurfaceKind.Stone or CityRainSurfaceKind.Puddle or CityRainSurfaceKind.Water => RetroSfxId.RainOnStone,
             _ => RetroSfxId.None

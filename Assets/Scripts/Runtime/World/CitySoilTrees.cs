@@ -63,6 +63,8 @@ namespace BarPromenade
             var trees = new GameObject(RootName).transform;
             trees.SetParent(parent, false);
             var trunks = new List<Vector2[]>(replay ? 0 : survey.Plants.Count);
+            MeshFilter grate = null;
+            Material cast = null;
             foreach (Plant plant in survey.Plants)
             {
                 if (replay && (plant.Root - surface.Home.PlayerHome.DoorPosition).sqrMagnitude >
@@ -72,6 +74,24 @@ namespace BarPromenade
                 frame.SetParent(trees, false);
                 frame.SetPositionAndRotation(surface.FromCity(plant.Root), surface.FromCityRotation * form.Rotation);
                 CityHillsideSiteDetails.BuildPlant(frame, CityMiscKind.ParkTree, form.Variant, !replay, form);
+                if (plant.Habitat == CityLeafHabitat.Paving)
+                {
+                    if (!grate)
+                    {
+                        grate = System.Array.Find(Resources.Load<GameObject>("City/RiverQuays")
+                            .GetComponentsInChildren<MeshFilter>(true), f => f.name == "IronRoot");
+                        cast = Resources.Load<Material>(CityWorksBridgeArt.FinishPath);
+                    }
+                    var plate = new GameObject("Quay tree well").transform;
+                    plate.SetParent(frame, false);
+                    plate.localPosition = Vector3.up * .015f;
+                    plate.localRotation = Quaternion.Inverse(form.Rotation) * grate.transform.rotation;
+                    plate.localScale = grate.transform.lossyScale;
+                    plate.gameObject.AddComponent<MeshFilter>().sharedMesh = grate.sharedMesh;
+                    var metal = plate.gameObject.AddComponent<MeshRenderer>();
+                    metal.sharedMaterial = cast;
+                    CityWetSurfaceRegistry.Register(metal, CityWetSurfaceKind.PaintedSteel, Color.white);
+                }
                 sites.Add(new CityLeafSite(plant.Root, form.LeafHeight, plant.Habitat, city.Seed));
                 if (!replay) trunks.Add(CityHillsideSiteDetails.TrunkFootprint(plant.Root, form.Rotation, form.Wood.x));
                 if (!replay && trunks.Count % 12 == 0)
@@ -87,6 +107,46 @@ namespace BarPromenade
             var district = new CityDistrictStreamingPlan(city);
             var spans = CityCoastalInfrastructurePlan.ForLayout(city).CableSpans;
             var east = CityWorldPlans.GetOrCreate(city).EastExit;
+            // Reserve only the waterside margin. The through lane and the NPC
+            // rail approaches must survive even with the broadest rotated trunk.
+            if (city.River.IsEnabled)
+            {
+                var lamps = CityRiverWorldBuilder.CreatePromenadeLampPositions(city);
+                var rests = CityRailRestSpot.AlongQuays(city);
+                foreach (var bank in city.River.Promenades)
+                foreach (var span in CityRiverWorldBuilder.QuayRailSpans(city.River, bank))
+                {
+                    float rail = CityRiverWorldBuilder.QuayRailX(city.River, bank);
+                    float x = rail + (bank.WestBank ? -.91f : .91f);
+                    if (Mathf.Abs(x-bank.Bounds.center.x) < 1.07f) continue;
+                    float offset = bank.WestBank ? 9.3f : 15.2f;
+                    for (float z=span.Minimum+offset; z<span.Maximum-7f; z+=19.5f)
+                    {
+                        bool park = false;
+                        foreach (var half in city.Park.Regions)
+                            if (z>half.WalkableBounds.yMin && z<half.WalkableBounds.yMax) park = true;
+                        if (!park && bank.WestBank) continue;
+                        Vector3 root = new(x,bank.SampleTop(z)-.017f,z);
+                        Vector2 point = new(x,z);
+                        var cell = Cell(point);
+                        if (result.Cells.ContainsKey(cell)) continue;
+                        var tree = new CityTreeForm(city.Seed, root, park ? 2 : 1);
+                        if (tree.TrunkRadius>.396f || tree.Wood.y<.82f) continue;
+                        bool blocked = false;
+                        foreach (Vector3 lamp in lamps)
+                            if ((lamp-root).sqrMagnitude<16f) blocked = true;
+                        foreach (var rest in rests)
+                            if ((rest.Feet-root).sqrMagnitude<6.25f) blocked = true;
+                        foreach (var spanWire in spans)
+                            if (CityRidgeVegetationPlan.TouchesCable(spanWire, point, root.y+tree.Height,
+                                tree.Radius+CityWindField.MaximumTreeTravel)) { blocked = true; break; }
+                        if (blocked) continue;
+                        var plant = new Plant(root,tree,CityLeafHabitat.Paving);
+                        result.Plants.Add(plant);
+                        result.Cells.Add(cell,plant);
+                    }
+                }
+            }
             // Alternate stations find the broken-up strips of exposed dirt between the pavement
             // and buildings. One accepted tree per cell, with space across neighbouring cells.
             for (uint pass = 0; pass < 8; pass++)

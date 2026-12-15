@@ -35,6 +35,10 @@ Shader "Bar Promenade/City River Water"
         _NightFactor("Night Factor", Range(0, 1)) = 0
         _RainIntensity("Rain Intensity", Range(0, 1)) = 0
         _FlowSpeed("Flow Speed", Range(0, 2)) = 0.55
+        [HideInInspector] _ChannelLimits("Current limits", Vector) = (0,0,0,0)
+        [HideInInspector] _ChannelWorks("Steel span", Vector) = (0,0,0,0)
+        [HideInInspector] _ChannelMouth("Granite span", Vector) = (0,0,0,0)
+        [HideInInspector] _ChannelTimber("Wood span", Vector) = (0,0,0,0)
         _FlowDirection("Flow Direction (XZ)", Vector) = (0, 1, 0, 0)
 
         _RippleMap("Ripple Normal", 2D) = "bump" {}
@@ -201,6 +205,7 @@ Shader "Bar Promenade/City River Water"
                 half _RainIntensity;
                 half _FlowSpeed;
                 float4 _FlowDirection;
+                float4 _ChannelLimits, _ChannelWorks, _ChannelMouth, _ChannelTimber;
                 float _RippleTiling;
                 float _FoamTiling;
                 half _NormalStrength;
@@ -279,6 +284,45 @@ Shader "Bar Promenade/City River Water"
             int _CityRainWaterHitCount;
             float4 _CityRainWaterHits[20];
             float3 _CityRainView;
+
+            float RiverCover(float z, float2 deck)
+            {
+                return 1.0 - smoothstep(-.34, .85, max(deck.x-z, z-deck.y));
+            }
+
+            // Same coordinates on both sides of every sheet boundary. Wave height
+            // stays with the CPU-mirrored displacement. Reshape the short ripples
+            // and existing foam on the downstream side of the actual cutwaters.
+            void RiverCurrent(float2 p, float time, float eyeDepth, inout float3 ripple,
+                              out float shelter, out float froth, out float cave)
+            {
+                float x = p.x - _ChannelLimits.x;
+                float z = p.y;
+                float sea = smoothstep(_ChannelLimits.w-8., _ChannelLimits.w+3., z);
+                float edge = _ChannelLimits.y - abs(x);
+                float bank = (1. - smoothstep(.05, 1.34, edge)) * (1.-sea);
+                cave = 1. - smoothstep(_ChannelLimits.z-5., _ChannelLimits.z+1.2, z);
+                shelter = max(cave, max(RiverCover(z, _ChannelTimber.xy) * .73,
+                    max(RiverCover(z, _ChannelWorks.xy), RiverCover(z, _ChannelMouth.xy))));
+                float4 deck = z > (_ChannelWorks.y+_ChannelMouth.x)*.5 ? _ChannelMouth : _ChannelWorks;
+                float2 train = float2(z*3.4-time*2.65, z*6.7-time*4.35);
+                float2 phase = sin(train + float2(x*.86, edge*9.3));
+                float run = z-deck.y;
+                float dx = abs(x)-deck.z;
+                float wake = smoothstep(-.6,.55,run) * (1.-smoothstep(1.1,7.5,run));
+                float bend = sin(3.8*run-time*3.7+dx);
+                float ridge = 1.-smoothstep(.04,.39,abs(abs(dx+.14*bend)-(.42+.15*run)));
+                wake *= ridge;
+                float landing = 1.-smoothstep(2.2,3.25,abs(z-deck.w));
+                float nearView = 1.-smoothstep(13.,32.,eyeDepth);
+                ripple.xz *= lerp(float2(.76,.62),float2(1.,1.),saturate(sea+bank+_RainIntensity*.67));
+                ripple.xz += (1.-sea) * float2(.026*phase.x,.058*phase.x);
+                ripple.xz += nearView*(bank*float2(sign(x)*phase.y,.49*phase.x)*(.064+.046*landing)
+                             + wake*float2(bend, phase.y)*.11);
+                ripple.xz += sea*float2(.045*phase.y,.078*sin(2.9*z+time*2.2));
+                froth = nearView * (.39*wake + bank*(.09+.15*landing)*saturate(phase.y)
+                                   + .12*sea*saturate(phase.x));
+            }
 
             float3 RainRing(float3 positionWS, float viewZ)
             {
@@ -605,6 +649,9 @@ Shader "Bar Promenade/City River Water"
                 float3 rippleNormal = SampleRipple(input.positionWS.xz, time);
                 float3 contactRing = RainRing(float3(input.positionWS.x, input.meanWaterY, input.positionWS.z), input.viewZ);
                 rippleNormal.xz += contactRing.xy * .23;
+                float cover = 0., wash = 0., throat = 0.;
+                [branch] if (_ChannelLimits.y > 0.)
+                    RiverCurrent(input.positionWS.xz, time, input.viewZ, rippleNormal, cover, wash, throat);
                 float3 waveNormalWS = normalize(input.waveNormalWS);
 
                 // The bed's other lesson: its dent reads because the
@@ -753,6 +800,8 @@ Shader "Bar Promenade/City River Water"
                     color = lerp(color, environment, weight);
                 }
 
+                color *= 1. - .43*cover;
+
                 // Sun and lamp glint. Banded, because everything else in
                 // this city is: a smooth specular falloff on the one
                 // surface with a real highlight would read as a shinier
@@ -766,7 +815,7 @@ Shader "Bar Promenade/City River Water"
                 specular = floor(specular * steps) / steps;
 
                 half3 highlight = _HighlightColor.rgb * mainLight.color;
-                color += highlight * specular * _SpecularStrength *
+                color += (1. - cover) * highlight * specular * _SpecularStrength *
                          lerp(1.0h, 0.45h, _NightFactor);
 
                 // The city's own lamps. Until now this surface read the
@@ -875,7 +924,7 @@ Shader "Bar Promenade/City River Water"
                 color = lerp(
                     color,
                     _HighlightColor.rgb * (lerp(0.85h, 0.30h, _NightFactor) * CitySkyFill()),
-                    fresnel * _FresnelStrength);
+                    fresnel * _FresnelStrength * (1.-.92*cover));
 
 
                 // Foam. The depth threshold puts it exactly where the
@@ -907,7 +956,7 @@ Shader "Bar Promenade/City River Water"
                         (1.0 - swashOffshore);
                 }
                 half foam = saturate(
-                    foamEdge *
+                    (foamEdge + wash) *
                     (foamMask * 1.5h + 0.25h) *
                     (0.85h + 0.35h * _RainIntensity) * _EdgeFoamStrength);
                 half bandedFoam = floor(foam * steps) / steps;
@@ -937,6 +986,8 @@ Shader "Bar Promenade/City River Water"
                     color,
                     _FoamColor.rgb * foamTone,
                     whitecap * 0.85h);
+
+                color *= 1. - .80*throat;
 
                 // Rain chop: the high-frequency break-up the old shader
                 // carried, kept because it is what the weather controller

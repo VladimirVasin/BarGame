@@ -111,6 +111,28 @@ namespace BarPromenade
             }
         }
 
+        // Only the shared current has a survey. The sea, basin and puddles retain
+        // zero width. Derive all reaches from the active layout on each rebuild.
+        internal static void SetChannel(CityRiverPlan river, CityMountainBoundaryPlan mountain)
+        {
+            Rect water = river.Segments[0].WaterBounds;
+            float throat = mountain.HasRiverCave ? mountain.RiverCave.WaterApproachBounds.yMin : water.yMin - 10f;
+            Material material = WaterMaterial;
+            material.SetVector("_ChannelLimits", new Vector4(water.center.x, water.width*.5f,
+                throat, river.Segments[river.Segments.Count-1].WaterBounds.yMax));
+            foreach (var bridge in river.Bridges)
+            {
+                Rect r = bridge.SpanBounds;
+                bool works = bridge.Definition.Style == CityBridgeStyle.Works;
+                string property = works ? "_ChannelWorks" : bridge.Definition.Style == CityBridgeStyle.Mouth
+                    ? "_ChannelMouth" : "_ChannelTimber";
+                float landing = 0f;
+                foreach (var floor in river.Landings)
+                    if (bridge.Definition.Id == floor.BridgeId) { landing = floor.PlatformBounds.center.y; break; }
+                material.SetVector(property, new Vector4(r.yMin, r.yMax, r.width*.30f, landing));
+            }
+        }
+
         private static void ApplySheets(Material material)
         {
             material.SetTexture(

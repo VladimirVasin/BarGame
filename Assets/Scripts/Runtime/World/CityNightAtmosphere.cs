@@ -788,6 +788,12 @@ namespace BarPromenade
                 else if (lampAnchors[index].name.StartsWith(CityFairWorld.GarlandLampPrefix, StringComparison.Ordinal))
                     ApplyPooledLightProfile(index, FairGarlandLightColor, 32f, 8f, 126f, 88f,
                         .10f, .30f, Color.clear, Color.clear);
+                else if (quay && (lampAnchors[index].name is "Quay shaded mast" or "Quay cast mast"))
+                {
+                    bool hood = lampAnchors[index].name == "Quay shaded mast";
+                    ApplyPooledLightProfile(index, hood ? new Color(.98f,.84f,.63f) : new Color(1f,.78f,.54f),
+                        hood ? 25f : 21f, 8f, hood ? 104f : 118f, 64f, .7f, 1.9f, StreetHaloInner, StreetHaloOuter);
+                }
                 else if (quay) ApplyQuayLampProfile(index);
                 else ApplyStreetProfile(index, lampAnchors[index].forward.y < -.05f,
                     lampAnchors[index].name.StartsWith(RidgeParkingPlan.LampAnchorPrefix, StringComparison.Ordinal));

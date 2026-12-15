@@ -24,8 +24,10 @@ namespace BarPromenade
 
         // The FBX root owns the unit conversion and may rotate its mesh axes at import.
         protected RuntimeMeshPlacement Fit(string part, Vector3 centre, Vector3 size, Quaternion rotation)
+            => Fit(parts[part], centre, size, rotation);
+
+        internal static RuntimeMeshPlacement Fit(MeshFilter filter, Vector3 centre, Vector3 size, Quaternion rotation)
         {
-            MeshFilter filter = parts[part];
             Bounds bounds = filter.sharedMesh.bounds;
             Quaternion axes = filter.transform.rotation;
             Vector3 local = Quaternion.Inverse(axes) * size;

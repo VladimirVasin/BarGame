@@ -13,6 +13,7 @@ namespace BarPromenade
     internal sealed class CityRainSurfaceIndex : IDisposable
     {
         internal const string WaterShaderName = "Bar Promenade/City River Water";
+        internal const int ReadbackVertexLimit = 24576;
         private const int MaximumCachedFaces = 196608;
         private const int MaximumCachedMeshes = 144;
         private const int MaximumMovingGroups = 24;
@@ -451,7 +452,7 @@ namespace BarPromenade
             if (faces == 0 || faces > MaximumCachedFaces) return null;
             // GPU-only imported detail gets one bounded readback when it
             // first receives rain. The source stays GPU-only everywhere else.
-            if (!mesh.isReadable && (mesh.vertexCount > 24576 || faces > 32768)) return null;
+            if (!mesh.isReadable && (mesh.vertexCount > ReadbackVertexLimit || faces > 32768)) return null;
             buildsLeft = !mesh.isReadable || faces > 8192 ? 0 : buildsLeft - 1;
             CityRainMesh shape;
             try { shape = new CityRainMesh(mesh, faces); }
@@ -551,6 +552,8 @@ namespace BarPromenade
                 materialSurfaces.Add(material, surface);
             }
             if (surface.Fixed) return surface.Kind;
+            if (!skinned && material.name == "WorksBridge" && (renderer.name.StartsWith("Iron ", StringComparison.Ordinal) || renderer.name == "Quay tree well"))
+                return CityRainSurfaceKind.Metal;
             if (skinned) return CityRainSurfaceKind.Fabric;
 
             // A slot block wins over the renderer block, including when
@@ -606,7 +609,7 @@ namespace BarPromenade
         private static readonly string[] GlassMaterials = { "Glass", "Glazing", "WindowPane", "City Window" };
         private static readonly string[] WindowTextures = { "WindowAtlas", "WindowPane" };
         private static readonly string[] LeafTextures = { "Foliage", "Leaves", "Grass", "Hedge", "Reed" };
-        private static readonly string[] WoodTextures = { "Timber", "Wood", "Bark", "Plank", "Plywood" };
+        private static readonly string[] WoodTextures = { "Timber", "Wood", "Bark", "Plank", "Plywood", "ParkFootbridge" };
         private static readonly string[] SoilTextures = { "Soil", "Sand", "Gravel", "Dirt", "Silt" };
         private static readonly string[] FabricTextures = { "Fabric", "Cloth", "Canvas", "Textile", "Jacket" };
         private static readonly string[] MetalTextures = { "Metal", "Steel", "Iron", "Zinc", "TinRoof", "BusBody" };

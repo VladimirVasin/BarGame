@@ -3601,16 +3601,13 @@
   beams with one `abs(dot)` — `FlashFactorAt`'s `min(Δ, 180°−Δ)` in cosine
   space — and the C# rules class stays the single source of truth for the
   rotation and the 14°.
-- **Accepted — Quay lanterns keep world-anchored light:** Waterside lanterns
-  (13 m pitch, both wall faces, lenses follow water datum) retain one fixed
-  Light, emissive lens and fog halo each. `quayAnchorStartIndex` distinguishes
-  their low wide profile (6 / 10 m / 130° / 70°); authored rotation aims from
-  ~1 m over the receiver rather than the mast's 4.7 m. Day spill follows §20.
-  With lamps at the water the river
-  also turned `_AdditionalSpecular` on (1.2, the fountain's value). Geometry
-  note: the iron brackets remain "Waterside Lantern Brackets" and the lenses
-  now live in their own "Quay Wall Lamp Glow" batch, separate from the
-  night-gated "Promenade Lamp Glow" batch.
+- **Accepted — Quay lanterns keep world-anchored light:** Low lamps at
+  13 m pitch follow the waterline. Lenses and iron brackets stay separate.
+  Fixed spots spill obliquely (6 / 10 m / 130° / 70°). Shaded west and cast
+  east masts aim inland or down the flights. Both levels retain §20 daylight and night response.
+  The river's additional specular is 2.0. Only its material receives channel
+  limits, landing and bridge coordinates. Current, pier wakes and shelter
+  change normals and shading without changing the CPU wave surface.
 - **Accepted — Puddles are the fourth water, and wetness is a material
   uniform:** The gutter puddles left the wet-surface MPB registry and
   became a `CityRiverWater` material. `CityPuddleWaterResources` sets
@@ -3695,10 +3692,11 @@
   exactly the deck and the promenade paving carries the approach — otherwise
   a crossing runs bank node to bank node and lays `8 m` of road or path over
   each embankment and into the junction pad it shares a plane with.
-  Every bridge member is textured as what it is made of: `Iron` for the Works
-  crossing, `Quay` for the Mouth crossing, and the park's own `Timber` sheet
-  for the footbridge, which belongs to the park's family rather than the
-  embankment's three.
+  `CityQuayPlan` follows the same grade and guard openings. Local batches
+  share Works steel/concrete and Mouth stone atlases. Timber retains its own
+  sheet. Collision follows the continuous rail top, independent of infill.
+  Lower City owns current, shore wash and a shared bridge response. Hearing
+  uses the player's ears and occlusion, with no source per bank segment.
   Each road bridge owns one bank-facing stair on both shores; the park bridge
   has no vehicle or lower-landing role. Only the two road bridges enter Route
   01, and bridge-adjacent furniture/spawn exclusions stay derived from the
@@ -3706,8 +3704,8 @@
   bus routing and the City map consume the same validated plan rather than
   rediscovering the corridor from coordinates. `default-coastal` extends that
   contract south of the core: water and bed continue `104 m` behind
-  the mountain, while both `3 m` promenades remain walkable from world
-  `Z=-182` to physical rock stops at `Z=-208`. The player may walk to either
+  the mountain. Both `3 m` promenades extend to surveyed rock stops.
+  The player may walk to either
   stop but cannot enter the cave; it owns no prompt, interaction, scene or
   transition and contributes no walkable area behind the rock.
   The existing `CityMountainRiverNotchDescriptor` type name is retained for

@@ -346,6 +346,14 @@ namespace BarPromenade.Tests.EditMode
                     var properties = new MaterialPropertyBlock();
                     renderer.GetPropertyBlock(properties);
                     Texture texture = properties.GetTexture(BaseMapId);
+                    if (HasAncestor(renderer, CityQuayArt.RootName))
+                    {
+                        bool works = renderer.name.StartsWith("Iron ", StringComparison.Ordinal) ||
+                            renderer.name.StartsWith("Concrete ", StringComparison.Ordinal);
+                        Assert.That(renderer.sharedMaterial, Is.SameAs(Resources.Load<Material>(
+                            works ? CityWorksBridgeArt.FinishPath : CityMouthBridgeArt.FinishPath)), renderer.name);
+                        continue;
+                    }
                     if (HasAncestor(renderer, "works-bridge Road Bridge") ||
                         ((HasAncestor(renderer, "works-bridge-west-landing") || HasAncestor(renderer, "works-bridge-east-landing"))
                          && renderer.name != CityRiverWorldBuilder.LandingCutRetainingWallsName))
