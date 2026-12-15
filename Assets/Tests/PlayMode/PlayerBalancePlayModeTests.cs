@@ -710,7 +710,7 @@ namespace BarPromenade.Tests.PlayMode
             return binding.Bone;
         }
 
-        [UnityTest]
+        [UnityTest, Category("HeroSurfaceContact")]
         public IEnumerator WallOnTheRight_HandReachesItWhenHeTips()
         {
             Vector3 origin = root.position;

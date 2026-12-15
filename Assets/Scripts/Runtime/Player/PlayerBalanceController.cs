@@ -19,12 +19,6 @@ namespace BarPromenade
     {
         public const float SurfaceProbeStartHeight = 0.35f;
         public const float SurfaceProbeDistance = 1f;
-        public const float WallReachDistance = 0.75f;
-        public const float WallReachRadius = 0.12f;
-        public const float WallReachLowHeight = 0.6f;
-        public const float WallReachHighHeight = 1.4f;
-        public const int WallBisectionIterations = 8;
-
         /// <summary>Yaw keeps this much of its rate at full instability.</summary>
         public const float YawScaleAtFullInstability = 0.4f;
 
@@ -50,26 +44,20 @@ namespace BarPromenade
         private IPlayerBalancePresentation balancePresentation;
         private Player3DCharacterPresentation heroPresentation;
         private Player3DRagdollController ragdoll;
-        private IWalkableArea walkableArea;
         private Transform root;
-        private float capsuleRadius = 0.32f;
+        private readonly PlayerSurfaceContact surface = new();
         private PlayerBalanceModel model;
         private float intoxication;
         private bool fallsAllowedByLevel;
         private bool frozenByStatus;
         private bool handHolding;
-        private bool handWantsHold;
-        private float handWeight;
-        private float steadySeconds;
-        private bool handIsRight = true;
-        private PlayerWallReachPose wallReachPose = PlayerWallReachPose.None;
         private PlayerArmReachPose leftBrace = PlayerArmReachPose.None;
         private PlayerArmReachPose rightBrace = PlayerArmReachPose.None;
         private bool initialized;
         private PlayerBalanceOutput lastOutput = PlayerBalanceOutput.Still;
 
         /// <summary>The wall hand as the presentation is drawing it.</summary>
-        public PlayerWallReachPose WallReach => wallReachPose;
+        public PlayerWallReachPose WallReach => surface.Primary;
 
         /// <summary>The bracing hands as the presentation is drawing them.</summary>
         public PlayerArmReachPose LeftBrace => leftBrace;
@@ -113,16 +101,9 @@ namespace BarPromenade
             balancePresentation = player.Visual as IPlayerBalancePresentation;
             heroPresentation = player.Visual as Player3DCharacterPresentation;
             ragdoll = player.Ragdoll;
-            walkableArea = area;
             root = player.GameObject != null
                 ? player.GameObject.transform
                 : transform;
-            CharacterController controller = root.GetComponent<CharacterController>();
-            if (controller != null)
-            {
-                capsuleRadius = controller.radius;
-            }
-
             model = new PlayerBalanceModel(seed);
             gait = new PlayerDrunkGaitModel(seed ^ GaitSeedSalt);
             lastOutput = PlayerBalanceOutput.Still;
@@ -161,10 +142,7 @@ namespace BarPromenade
                 // begins must not leave a frame of drift or lean behind.
                 IsActive = false;
                 FallAllowedNow = false;
-                wallReachPose = PlayerWallReachPose.None;
-                handHolding = false;
-                handWantsHold = false;
-                handWeight = 0f;
+                ClearSurface();
                 leftBrace = PlayerArmReachPose.None;
                 rightBrace = PlayerArmReachPose.None;
                 if (motor != null)
@@ -193,6 +171,7 @@ namespace BarPromenade
 
         public void Reseed(int seed)
         {
+            ClearSurface();
             model = new PlayerBalanceModel(seed);
             gait = new PlayerDrunkGaitModel(seed ^ GaitSeedSalt);
             gaitPose = PlayerDrunkGaitPose.None;
@@ -201,6 +180,7 @@ namespace BarPromenade
 
         public void ResetModel()
         {
+            ClearSurface();
             model?.Reset();
             lastOutput = PlayerBalanceOutput.Still;
             balancePresentation?.SetBalance(PlayerBalancePose.Neutral);
@@ -281,12 +261,7 @@ namespace BarPromenade
                     ResetModel();
                 IsActive = false;
                 FallAllowedNow = false;
-                WallWithinReach = false;
-                handWantsHold = false;
-                handHolding = false;
-                handWeight = 0f;
-                steadySeconds = 0f;
-                wallReachPose = PlayerWallReachPose.None;
+                ClearSurface();
                 leftBrace = PlayerArmReachPose.None;
                 rightBrace = PlayerArmReachPose.None;
                 motor.SetBalanceDrift(Vector3.zero);
@@ -329,8 +304,11 @@ namespace BarPromenade
                 kerbRise = KerbRiseAhead(plantLeft, plantRight);
             }
 
-            UpdateWallReach(right, forward, contact);
-            UpdateWallHand(Time.deltaTime, forward, right, contact);
+            surface.Advance(motor, heroPresentation, forward, right, lastOutput, Time.deltaTime);
+            handHolding = surface.Loaded;
+            WallNormal = surface.SupportNormal;
+            WallWithinReach = WallNormal.sqrMagnitude > .5f && surface.Primary.Pressure > 0f;
+            WallPoint = WallWithinReach ? surface.Primary.WorldPosition : default;
             Vector2 wallNormal = WallWithinReach
                 ? ToLocal(WallNormal, right, forward)
                 : Vector2.zero;
@@ -387,7 +365,7 @@ namespace BarPromenade
                 lastOutput.ArmReaction,
                 lastOutput.CrouchMetres,
                 new PlayerBalanceStepPose(step),
-                wallReachPose,
+                surface.Primary,
                 lastOutput.LeftFoot,
                 lastOutput.RightFoot,
                 lastOutput.TorsoReactionDegrees.x,
@@ -397,7 +375,8 @@ namespace BarPromenade
                 lastOutput.FallAxis,
                 leftBrace,
                 rightBrace,
-                gaitPose);
+                gaitPose,
+                surface.Secondary);
             balancePresentation?.SetBalance(pose);
         }
 
@@ -503,6 +482,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            ClearSurface();
             IsActive = false;
             if (motor != null)
             {
@@ -588,180 +568,11 @@ namespace BarPromenade
             return Mathf.Max(0f, swingSample.ToeY - stanceSample.HeelY);
         }
 
-        private void UpdateWallReach(
-            Vector3 right,
-            Vector3 forward,
-            in PlayerMotorContactSample contact)
+        private void ClearSurface()
         {
-            WallWithinReach = false;
-            if (contact.HasWall)
-            {
-                WallWithinReach = true;
-                WallNormal = contact.Normal;
-                WallPoint = contact.Point.sqrMagnitude > 0f
-                    ? contact.Point
-                    : root.position - contact.Normal * capsuleRadius +
-                      Vector3.up * 1.2f;
-                return;
-            }
-
-            if (lastOutput.Instability <= PlayerBalanceRules.WallCatchInstability)
-            {
-                return;
-            }
-
-            Vector2 capture = lastOutput.CapturePoint;
-            if (capture.sqrMagnitude < 0.0001f)
-            {
-                return;
-            }
-
-            Vector3 direction = (right * capture.x + forward * capture.y).normalized;
-            float bestDistance = float.PositiveInfinity;
-            Vector3 bestNormal = Vector3.zero;
-            Vector3 bestPoint = Vector3.zero;
-
-            Vector3 low = root.position + Vector3.up * WallReachLowHeight;
-            Vector3 high = root.position + Vector3.up * WallReachHighHeight;
-            int count = Physics.CapsuleCastNonAlloc(
-                low,
-                high,
-                WallReachRadius,
-                direction,
-                Hits,
-                WallReachDistance,
-                Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore);
-            for (int index = 0; index < count; index++)
-            {
-                RaycastHit hit = Hits[index];
-                if (hit.collider == null ||
-                    hit.collider.transform.IsChildOf(root) ||
-                    Mathf.Abs(hit.normal.y) >= 0.5f ||
-                    hit.distance >= bestDistance)
-                {
-                    continue;
-                }
-
-                bestDistance = hit.distance;
-                bestNormal = Planar(hit.normal, -direction);
-                bestPoint = hit.point;
-            }
-
-            if (walkableArea != null)
-            {
-                Vector3 far = root.position + direction * WallReachDistance;
-                if (!walkableArea.Contains(far, capsuleRadius))
-                {
-                    float inside = 0f;
-                    float outside = WallReachDistance;
-                    for (int iteration = 0;
-                         iteration < WallBisectionIterations;
-                         iteration++)
-                    {
-                        float middle = (inside + outside) * 0.5f;
-                        if (walkableArea.Contains(
-                                root.position + direction * middle,
-                                capsuleRadius))
-                        {
-                            inside = middle;
-                        }
-                        else
-                        {
-                            outside = middle;
-                        }
-                    }
-
-                    // The area keeps the capsule's centre a radius away
-                    // from the wall line: the wall itself is one radius
-                    // further out.
-                    float wallDistance = outside + capsuleRadius;
-                    if (wallDistance < bestDistance)
-                    {
-                        bestDistance = wallDistance;
-                        bestNormal = -direction;
-                        bestPoint = root.position +
-                                    direction * wallDistance +
-                                    Vector3.up * 1.2f;
-                    }
-                }
-            }
-
-            if (float.IsPositiveInfinity(bestDistance))
-            {
-                return;
-            }
-
-            WallWithinReach = true;
-            WallNormal = bestNormal;
-            WallPoint = bestPoint;
-        }
-
-        /// <summary>
-        /// The hand on the wall: reaches when he tips toward a wall in
-        /// reach (or has just bumped it), holds with hysteresis, and lets
-        /// go once he has been steady for a while. The palm target is the
-        /// wall point at shoulder height, slid a little ahead.
-        /// </summary>
-        private void UpdateWallHand(
-            float deltaTime,
-            Vector3 forward,
-            Vector3 right,
-            in PlayerMotorContactSample contact)
-        {
-            float instability = lastOutput.Instability;
-            steadySeconds = instability < PlayerWallContactRules.ReleaseInstability
-                ? steadySeconds + Mathf.Max(0f, deltaTime)
-                : 0f;
-            float wallDistance = float.PositiveInfinity;
-            float facingDot = 1f;
-            if (WallWithinReach)
-            {
-                Vector3 toWall = WallPoint - root.position;
-                toWall.y = 0f;
-                wallDistance = toWall.magnitude;
-                facingDot = Vector3.Dot(WallNormal, forward);
-            }
-
-            handWantsHold = PlayerWallContactRules.ShouldHold(
-                handWantsHold,
-                WallWithinReach,
-                instability,
-                wallDistance,
-                facingDot,
-                contact.HasWall,
-                steadySeconds);
-            if (handWantsHold &&
-                PlayerWallContactRules.TryChooseHand(
-                    WallNormal,
-                    right,
-                    out bool rightHand))
-            {
-                handIsRight = rightHand;
-            }
-
-            handWeight = PlayerWallContactRules.AdvanceWeight(
-                handWeight,
-                handWantsHold,
-                deltaTime);
-            handHolding = handWeight > 0.5f;
-            if (handWeight <= 0.0001f)
-            {
-                wallReachPose = PlayerWallReachPose.None;
-                return;
-            }
-
-            Vector3 palm = PlayerWallContactRules.PalmTarget(
-                WallPoint,
-                WallNormal,
-                forward,
-                root.position.y + WallReachHighHeight);
-            wallReachPose = new PlayerWallReachPose(
-                true,
-                handIsRight,
-                palm,
-                WallNormal,
-                handWeight);
+            surface.Clear();
+            handHolding = WallWithinReach = false;
+            WallNormal = WallPoint = Vector3.zero;
         }
 
         private static Vector2 ToLocal(

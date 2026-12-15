@@ -12,6 +12,16 @@ namespace BarPromenade
         internal float PocketFill(bool left) => left ? leftPocketFill : rightPocketFill;
         internal float PocketWeight => Mathf.SmoothStep(0f, 1f, pocketTime);
 
+        internal bool SurfaceContactAllowed => isActiveAndEnabled && hangoverHand && hangoverHand.isActiveAndEnabled &&
+            !IsClipActive && !interactionHandoffLocked && !risePose.Active && !ragdollPoseActive &&
+            fallAmount <= .001f && !HasCarryPose && combatMotionOwner == null && combatGripOwner == null &&
+            !StreetHangover.Present && nauseaPose.IsNone && vomitPose.IsNone && !HasContextualFacialExpression &&
+            !OwnedAttentionPresentationFrozen && !scopedPresentationFrozen;
+
+        internal bool SurfaceHandFree(bool right) =>
+            (equipmentPoseOwner == null || !right && equipmentRightArmOnly) &&
+            hangoverHand.FreeForSurface(!right);
+
         private void ResetPocketWalk()
         {
             pocketTime = leftPocketFill = rightPocketFill = pocketRain = walkingSeconds = 0f;
@@ -25,7 +35,7 @@ namespace BarPromenade
             if (reaching || freeTravelIntent == FreeTravelIntent.None || !hangoverHand ||
                 !hangoverHand.isActiveAndEnabled || !pelvisBone || !registry.Anchors.Spine ||
                 HasCarryPose || equipmentPoseOwner != null || combatGripOwner != null ||
-                combatMotionOwner != null || balancePose.WallReach.Active ||
+                combatMotionOwner != null || balancePose.WallReach.Active && !balancePose.WallReach.Surface ||
                 !nauseaPose.IsNone || !vomitPose.IsNone || fallAmount > .001f || risePose.Active ||
                 GameSessionState.EquippedDrinkItem != InventoryItemId.None ||
                 StreetHangover.Present || armFreedom < .68f || HasContextualFacialExpression ||
@@ -67,10 +77,13 @@ namespace BarPromenade
             float freedom = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.68f, .97f, armFreedom));
             // Illness already rounds the spine. Keep some room for rain even
             // at the last appearance stage, then solve wrists from the new shoulders.
-            layer.ApplyPocketPosture(PocketWeight * freedom * (1f - .66f * decayPose), pocketRain);
+            float leftOut = balancePose.SurfaceHand(false).Weight;
+            float rightOut = balancePose.SurfaceHand(true).Weight;
+            float tucked = 1f - .5f * (leftOut + rightOut);
+            layer.ApplyPocketPosture(tucked * PocketWeight * freedom * (1f - .66f * decayPose), pocketRain);
             // The left hand precedes the right, with the order reversed on exit.
-            Place(true, Mathf.Clamp01(pocketTime / .82f));
-            Place(false, Mathf.Clamp01((pocketTime - .18f) / .82f));
+            Place(true, Mathf.Clamp01(pocketTime / .82f) * (1f - Mathf.Clamp01(leftOut * 1.8f)));
+            Place(false, Mathf.Clamp01((pocketTime - .18f) / .82f) * (1f - Mathf.Clamp01(rightOut * 1.8f)));
 
             void Place(bool left, float t)
             {

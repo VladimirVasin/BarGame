@@ -93,6 +93,9 @@ namespace BarPromenade
             => Hand(isLeft).GetVariantFrame(kind);
 
         public NpcHandGripKind GetGripKind(bool isLeft) => Hand(isLeft).Kind;
+        internal bool FreeForSurface(bool isLeft) => Hand(isLeft).FreeForSurface;
+        internal float PalmThickness(bool isLeft) => Hand(isLeft).PalmThickness();
+        internal void SurfaceCurl(bool isLeft, float amount) => Hand(isLeft).SurfaceCurl(amount);
         internal Vector3 ExtendedIndexPad(bool isLeft) => Hand(isLeft).ExtendedIndexPad();
 
         public static NpcHandGripKind GripKindForVessel(BarDrinkVesselKind vessel)
@@ -287,6 +290,33 @@ namespace BarPromenade
             private AnatomicalHandFrame anatomicalFrame;
             private bool hasAnatomicalFrame;
             private Vector3? extendedPad;
+            private float palmThickness;
+            private bool touching;
+            internal bool FreeForSurface => ReferenceEquals(gripOwner, null) && Weight <= .001f;
+
+            // Ambient contact never reserves a grip. A prop or gesture can
+            // take the hand immediately, even earlier in the same frame.
+            internal void SurfaceCurl(float amount)
+            {
+                if (!FreeForSurface || !touching && amount <= 0f) return;
+                WriteWeights(shapes, amount, amount * .45f);
+                touching = amount > 0f;
+            }
+
+            internal float PalmThickness()
+            {
+                if (palmThickness > 0f) return palmThickness;
+                var frame = AnatomicalFrame;
+                foreach (var part in Binding.Renderers)
+                {
+                    if (!part.name.StartsWith("GEO_Hand", StringComparison.Ordinal)) continue;
+                    foreach (var p in NeutralVerticesInHand(part))
+                        palmThickness = Mathf.Max(palmThickness,
+                            Vector3.Dot(p - frame.PalmCentreInHand, frame.PalmNormalInHand));
+                }
+                if (palmThickness <= 0f) palmThickness = .019f;
+                return palmThickness;
+            }
 
             public AnatomicalHandFrame AnatomicalFrame
             {
@@ -396,6 +426,7 @@ namespace BarPromenade
 
             public void SetWeight(float weight, NpcHandGripKind kind = NpcHandGripKind.Cylindrical, float? thumbWeight = null)
             {
+                touching = false;
                 RefreshShapes();
                 GetVariantShapes(kind);
                 foreach (KeyValuePair<NpcHandGripKind, int[]> variant in variantShapes)
@@ -443,6 +474,7 @@ namespace BarPromenade
                     foreach (KeyValuePair<NpcHandGripKind, int[]> variant in variantShapes)
                         variant.Value[part] = CharacterJointDeformation.FindShape(mesh, VariantName(variant.Key));
                     hasAnatomicalFrame = false;
+                    palmThickness = 0f;
                     extendedPad = null;
                     variantFrames.Clear();
                 }

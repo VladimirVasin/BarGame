@@ -1033,6 +1033,11 @@ namespace BarPromenade
 
         private void ReleaseIdleGrip()
         {
+            if (hangoverHand && hangoverHand.isActiveAndEnabled)
+            {
+                hangoverHand.SurfaceCurl(true, 0f);
+                hangoverHand.SurfaceCurl(false, 0f);
+            }
             if (leftIdleGrip && hangoverHand) hangoverHand.ReleaseGrip(this, true);
             leftIdleGrip = false;
             if (!idleGripCaptured) return;
@@ -1312,6 +1317,11 @@ namespace BarPromenade
             RestoreCombatFootwork();
             RestoreCombatDamagePose();
             RestoreCombatBodyMotion();
+            if (balancePose.WallReach.Surface)
+            {
+                bool allow = SurfaceContactAllowed && balancePose.BraceWeight <= 0f;
+                balancePose = balancePose.WithFreeHands(allow && SurfaceHandFree(false), allow && SurfaceHandFree(true));
+            }
             ReleaseColdForProtectivePose();
             if (risePose.Active)
             {
@@ -2365,6 +2375,22 @@ namespace BarPromenade
                 handToMouth > 0f || !nauseaPose.IsNone || !vomitPose.IsNone ? 0f :
                 freeBody * (1f - runBlend) * (1f - Mathf.Clamp01(blackout.Buckle + hangover));
             float tired = Mathf.InverseLerp(35f, PlayerNeedsRules.MaximumLevel, GameSessionState.FatigueLevel);
+            float shoulderLead = 0f;
+            if (wallReach.Surface)
+            {
+                // Weight travels through the near shoulder. A frontal catch
+                // loads both knees, a low rail draws the ribs over one hip.
+                float effort = wallReach.Pressure * (1f + .25f * intoxicationAmount + .18f * tired);
+                bool front = wallReach.Gesture == SurfaceGesture.Brace;
+                bool rail = wallReach.Gesture == SurfaceGesture.Rail;
+                float side = wallReach.RightHand ? 1f : -1f;
+                float low = rail ? Mathf.InverseLerp(1.15f, .72f,
+                    wallReach.WorldPosition.y - actorFacingTransform.position.y) : 0f;
+                torsoRoll += (front ? 0f : side * (7f + 5f * low)) * effort;
+                torsoPitch += (front ? 9f : 3f + 12f * low) * effort;
+                crouch += (front ? .041f : .009f + .04f * low) * effort;
+                if (!front) shoulderLead = side * (rail ? 4f : 8f) * wallReach.Weight;
+            }
             float motionFreedom = rest * freeArms * (1f - coldBodyWeight) * (1f - Mathf.Clamp01(ache + migraine));
             AdvanceLifeMotion(deltaTime, motionFreedom, tired, decay);
             restHeadContact = false;
@@ -2410,7 +2436,7 @@ namespace BarPromenade
                     runBlend,
                     hasAuthoredRunClip,
                     forwardGaitDominant || restFootTurn != 0f,
-                    balancePose.WallReach,
+                    wallReach.Surface ? default : wallReach,
                     // The hiccup snaps the chest BACK: a negative forward
                     // pitch on top of the hip strategy's own. The bout
                     // folds it FORWARD: doubled over, and jerked further
@@ -2433,13 +2459,19 @@ namespace BarPromenade
                         rest * (1.6f * tired + 1.2f * decay + .75f * exhaling) -
                         13f * migraine - 8f * brace -
                         14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
-                    turnLagDegrees: blackout.TurnLag * 14f + pivotLag * motionFreedom, templeWeight: handAtTemple, browWeight: browWeight,
+                    turnLagDegrees: blackout.TurnLag * 14f + pivotLag * motionFreedom + shoulderLead,
+                    templeWeight: handAtTemple, browWeight: browWeight,
                     shoulderBrace: Mathf.Max(.2f * ache, Mathf.Max(brace, .54f * migraine)),
                     glareSide: HangoverGlareSide, shoulderLift: shoulderLift, wristFollow: wristFollow,
                     neckRoll: neckRoll, eyeLead: eyeLead, restYaw: restYaw),
                 deltaTime);
             // Follow the final planted pelvis, including the drop on a stair.
             ApplyPocketWalk(deltaTime, freeArms, leftReach.Active || rightReach.Active, decayPose);
+            if (wallReach.Surface)
+            {
+                layer.PlaceSurfaceHand(wallReach);
+                layer.PlaceSurfaceHand(balancePose.SecondReach);
+            }
         }
 
         /// <summary>

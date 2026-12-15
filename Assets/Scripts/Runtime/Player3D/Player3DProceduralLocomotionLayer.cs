@@ -1219,6 +1219,54 @@ namespace BarPromenade
             TurnPalm(arm, anatomy, along, anatomy.ResolveHandRotation(normal, distal), weight);
         }
 
+        // Called after both the leg solve and the coat's wrist path. The
+        // anatomical contact is the skin of the palm, not the wrist pivot.
+        internal void PlaceSurfaceHand(in PlayerWallReachPose pose)
+        {
+            if (!pose.Surface || !baseCaptured || !handAnatomy || pose.Weight <= .0001f) return;
+            bool left = !pose.RightHand;
+            Arm arm = arms[left ? 0 : 1];
+            if (!arm.IsComplete || !handAnatomy.FreeForSurface(left)) return;
+            var frame = handAnatomy.GetAnatomicalFrame(left);
+            Vector3 normal = pose.WorldNormal;
+            Vector3 forward = PlanarForward();
+            Vector3 side = Vector3.Cross(Vector3.up, forward) * (left ? -1f : 1f);
+            bool rail = pose.Gesture == SurfaceGesture.Rail;
+            bool front = pose.Gesture == SurfaceGesture.Brace;
+            float progress = pose.Weight * ikBlend;
+            float arc = 4f * progress * (1f - progress);
+            var collar = left ? leftClavicle : rightClavicle;
+            if (collar)
+            {
+                var raise = Quaternion.AngleAxis((left ? -1f : 1f) * (rail ? -5f : 6f) * progress, forward);
+                var lead = Quaternion.AngleAxis((left ? 1f : -1f) * (front ? 14f : 8f) * progress, Vector3.up);
+                collar.rotation = lead * raise * collar.rotation;
+            }
+            Vector3 fingers = rail ? forward + side * .6f :
+                front ? Vector3.up + side * .23f : forward + Vector3.up * .90f;
+            fingers = Vector3.ProjectOnPlane(fingers, normal).normalized;
+            if (fingers.sqrMagnitude < .5f) fingers = Vector3.ProjectOnPlane(Vector3.up, normal).normalized;
+            Quaternion contact = frame.ResolveHandRotation(-normal, fingers);
+            var palm = pose.WorldPosition + normal * (handAnatomy.PalmThickness(left) + .0015f);
+            Vector3 destination = frame.ResolveHandPosition(palm, contact);
+            Vector3 shoulder = arm.Upper.position;
+            Vector3 pole = shoulder + Vector3.down * (rail ? .19f : .36f) -
+                forward * (front ? .08f : .38f) + side * (front ? .32f : .12f);
+            // Lift over the lip first. During withdrawal the same clearance
+            // keeps the fingertips off the side of the rail and coat.
+            Vector3 clearance = rail
+                ? normal * .115f + Vector3.up * .035f - side * .04f + forward * .10f
+                : normal * .052f + Vector3.up * .055f;
+            Vector3 wrist = Vector3.Lerp(arm.Hand.position, destination, progress) + arc * clearance;
+            LimbTwoBoneIk.Solve(arm.Upper, arm.Forearm, arm.Hand, wrist, Quaternion.identity,
+                pole, Mathf.SmoothStep(0f, 1f, progress * 3f), .978f, false);
+            var axis = (arm.Hand.position - arm.Forearm.position).normalized;
+            TurnPalm(arm, frame, axis, contact, Mathf.SmoothStep(0f, 1f, progress * 1.15f));
+            // Open on approach. Only the fingers beyond a cap curl around it.
+            if (rail) handAnatomy.SurfaceCurl(left, pose.Curl * Mathf.SmoothStep(0f, 1f,
+                Mathf.InverseLerp(.77f, 1f, progress)));
+        }
+
         private static void TurnPalm(Arm arm, AnatomicalHandFrame anatomy, Vector3 alongArm, Quaternion wrist, float weight)
         {
             Vector3 fromPalm = Vector3.ProjectOnPlane(arm.Hand.rotation * anatomy.PalmNormalInHand, alongArm);

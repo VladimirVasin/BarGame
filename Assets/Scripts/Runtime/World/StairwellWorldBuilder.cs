@@ -611,6 +611,7 @@ namespace BarPromenade
                 StairwellSurfaceProjection.BoxXZ,
                 false);
             StairwellRailFinish.Apply(cap.GetComponent<Renderer>(), true, alongZ);
+            StairwellHandrail.Bind(cap.transform, alongZ);
         }
 
         private static void BuildUnderStairGrille(Transform root)
@@ -820,6 +821,7 @@ namespace BarPromenade
             beam.transform.localRotation =
                 Quaternion.LookRotation(direction.normalized, Vector3.up);
             StairwellRailFinish.Apply(beam.GetComponent<Renderer>(), true, true);
+            StairwellHandrail.Bind(beam.transform, true);
             return beam.transform;
         }
     }

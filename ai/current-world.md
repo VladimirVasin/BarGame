@@ -1597,9 +1597,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   gameplay root, plus one small light-independent analytic contact patch fixed
   to the grounded player root. The patch follows foot plant and expands,
   rotates and offsets for left/right falls without moving the physical root;
-- W/S 1.66/1.4 m/s, Shift/L3 6.2. Lean into sprints, ease upright after stops. Winded after 5 s.
-  A/D ease to 120°/s still, 138 walking, 95 running. Planted soles. Pockets
-  after 3 s walking. Idle scans/sway. Cuffs/hem settle. Modals/warps stop travel.
+- W/S 1.66/1.4 m/s, Shift/L3 6.2. Sprint lean, slow rise, winded at 5 s.
+  A/D ease to 120°/s still, 138 walk, 95 run. Planted soles. Palms on walls/rails.
+  Pockets at 3 s walking. Idle gaze/sway. Cuffs/hem settle. Modals/warps stop travel.
   Blocked motion0. Air:world-space inertia/no release brake/limited
   steering/gravity24. Camera-plane only in CombatTest aim.
   Intoxication scales walk/run. Fatigue has no debuff. Scripted approaches walk. After blackout, sprint drains breath; rest refills. HUD blinks below gauge, pack under head. F9 starts it. Edges pulse and sharpen to muted thuds. Spasms accent the beat; he folds, palm at temple. First sip clears status.

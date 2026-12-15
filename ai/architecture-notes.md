@@ -7709,8 +7709,8 @@
   is the episode counter;session format stays. `Player3DProceduralLocomotionLayer`
   is the shared late writer:restore,lean,heel/toe probes,run-released pelvis,
   analytic law-of-cosines pre-bent `LimbTwoBoneIk` per leg,recovery foot locks
-  and wall hand. The arm solver moved out of `SeatedArmIk`;CCD cannot shorten
-  a near-straight leg. Render-only stair treads over hidden ramps carry trigger
+  and surface hands. `PlayerSurfaceContact` uses physical faces or timber caps.
+  Render-only stair treads over hidden ramps carry trigger
   boxes on `FootProbe` layer10. Physics hides these from hero/ragdoll/NPC/bus;
   obstacle sweeps ignore triggers;foot probes accept only that trigger layer
   through `Physics.DefaultRaycastLayers`. City walkers share the legs-only

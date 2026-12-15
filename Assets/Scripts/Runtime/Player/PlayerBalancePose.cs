@@ -32,6 +32,8 @@ namespace BarPromenade
         public float Lift { get; }
     }
 
+    internal enum SurfaceGesture { None, Brush, Rail, Brace, Catch }
+
     /// <summary>
     /// A hand reaching for a wall: where the palm goes and how hard it is
     /// holding on.
@@ -50,6 +52,9 @@ namespace BarPromenade
             WorldPosition = worldPosition;
             WorldNormal = worldNormal;
             Weight = Mathf.Clamp01(weight);
+            Gesture = SurfaceGesture.None;
+            Pressure = 0f;
+            Curl = 0f;
         }
 
         public static PlayerWallReachPose None =>
@@ -69,6 +74,19 @@ namespace BarPromenade
         /// <summary>The wall's normal, pointing away from it toward the hero.</summary>
         public Vector3 WorldNormal { get; }
         public float Weight { get; }
+        internal SurfaceGesture Gesture { get; }
+        internal float Pressure { get; }
+        internal float Curl { get; }
+        internal bool Surface => Gesture != SurfaceGesture.None;
+
+        internal PlayerWallReachPose(bool right, Vector3 point, Vector3 normal, float weight,
+            SurfaceGesture gesture, float pressure, float curl)
+            : this(true, right, point, normal, weight)
+        {
+            Gesture = gesture;
+            Pressure = pressure;
+            Curl = curl;
+        }
 
         /// <summary>The same reach as the general arm target the layer solves.</summary>
         public PlayerArmReachPose ToArmReach()
@@ -107,7 +125,8 @@ namespace BarPromenade
             Vector2 fallAxisLocal = default,
             PlayerArmReachPose leftBrace = default,
             PlayerArmReachPose rightBrace = default,
-            PlayerDrunkGaitPose gait = default)
+            PlayerDrunkGaitPose gait = default,
+            PlayerWallReachPose secondReach = default)
         {
             Phase = phase;
             Gait = gait;
@@ -123,13 +142,14 @@ namespace BarPromenade
             CrouchMetres = Mathf.Max(0f, crouchMetres);
             Step = step;
             WallReach = wallReach;
+            SecondReach = secondReach;
             LeftFootLocal = leftFootLocal;
             RightFootLocal = rightFootLocal;
             TorsoRollDegrees = torsoRollDegrees;
             TorsoPitchDegrees = torsoPitchDegrees;
         }
 
-        /// <summary>Nothing to show: sober, or the model is frozen.</summary>
+        /// <summary>Neither balance corrections nor surface contact.</summary>
         public static PlayerBalancePose Neutral =>
             new PlayerBalancePose(
                 0f,
@@ -156,6 +176,25 @@ namespace BarPromenade
         public float CrouchMetres { get; }
         public PlayerBalanceStepPose Step { get; }
         public PlayerWallReachPose WallReach { get; }
+        internal PlayerWallReachPose SecondReach { get; }
+        internal PlayerWallReachPose SurfaceHand(bool right)
+        {
+            if (WallReach.Surface && WallReach.RightHand == right) return WallReach;
+            return SecondReach.Surface && SecondReach.RightHand == right ? SecondReach : default;
+        }
+
+        // The watch and contextual actions can claim either hand between
+        // the balance update and the late pose. Preserve the rest of the body.
+        internal PlayerBalancePose WithFreeHands(bool left, bool right)
+        {
+            var primary = (WallReach.RightHand ? right : left) ? WallReach : default;
+            var other = (SecondReach.RightHand ? right : left) ? SecondReach : default;
+            if (primary.Active == WallReach.Active && other.Active == SecondReach.Active) return this;
+            return new PlayerBalancePose(Weight, LeanRollDegrees, LeanPitchDegrees, Instability,
+                ArmReaction, CrouchMetres, Step, primary.Active ? primary : other, LeftFootLocal,
+                RightFootLocal, TorsoRollDegrees, TorsoPitchDegrees, Phase, BraceWeight, FallAxisLocal,
+                LeftBrace, RightBrace, Gait, primary.Active ? other : default);
+        }
 
         /// <summary>Where the model believes each sole is, hero frame.</summary>
         public Vector2 LeftFootLocal { get; }
