@@ -5,7 +5,9 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-15
 
-Blender post, wire, mills, skyline. Deferred beach grade, sealed verge. Rebuilt stale sectors, ImageGen map. `CityCheckpointFinishes` checked gate, speech, light, cove, level wall to cemetery, buried tip and map.
+Blender post, wire, mills, skyline. Lazy sand, sealed verge. Rebaked sectors, ImageGen map. `CityCheckpointFinishes` gate, speech, light, cove, cemetery wall, buried tip, map.
+
+`CityEastWatchLights` covers UVs, wet tints, slow sweeps, face-only glare, palm at brow and transfer. Lamps stop at dawn, guards stay active.
 
 Blender port and shore. Swell spray. Grounded piles, same map. `CityCoastCircuit` checked cove, map, cargo, shipping, walk and rain. Restored wood and cliff.
 
@@ -25,9 +27,9 @@ Shift-synced tools, pipes and case line. Lit hands. `LiveCity_IndustrialBankFoll
 
 Ridge survey links works/café to tunnel/river stairs. `LiveCity_BothTransferStairsCarryPedestriansBetweenBuses` checked walks, heights, benches and live/remote slots. `CitySectorBaker.Bake` day/night/edges. `CityMapArtReferenceExport.ExportBakedCity` court links. ImageGen kerbs/paving.
 
-Ridge passages share map, routes, weather, Home, finishes and grips. Timed creaks. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py`, `CitySectorBaker.Bake` verified geometry/bake. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` checked trips, handoffs, palms, clock and rain. Camera waits for release. ImageGen stairs/wings.
+Ridge passages share map/routes/weather/Home/finishes/grips. Timed creaks. `build-ridge-passages.py`, `build-ridge-addresses-3d-model.py`, `CitySectorBaker.Bake`. `LiveCity_UpperQuarterJoinsBothSlopesThroughTheLitCourt` trips, handoffs, palms, clock, rain. Camera waits. ImageGen stairs/wings.
 
-Blender checked packs. `CityStreetDayLife` covered timed errands, shop, balcony and loads. Carriers yield. Wheels scatter water/leaves. Wet seats and leaves persist. Roof excludes coarse bounds. `CityStreetLoadContacts` verified grips live after stale renders.
+Blender packs. `CityStreetDayLife` errands, shop, balcony, loads. Carriers yield. Wheel spray/leaves. Wet seats/leaves persist. Roof skips coarse bounds. `CityStreetLoadContacts` live grips after stale renders.
 
 ## 2026-12-13
 

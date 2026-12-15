@@ -292,6 +292,13 @@ namespace BarPromenade
                 BindCafe(district);
                 EastGuards = CityEastGuardWorldBuilder.Build(owner, world.EastExitPlan,
                     Player.GameObject.transform, Camera, Layout.Seed);
+                if (world.EastExitPlan.IsEnabled && Layout.SpatialPlan.IsCompactCoastal)
+                {
+                    var watch = new GameObject("East Wall Watch");
+                    watch.transform.SetParent(owner, false);
+                    EastWatch = watch.AddComponent<CityEastWatch>();
+                    yield return EastWatch.Build(this, world.EastExitPlan);
+                }
                 // The two men at the barrel and the sleeper under the arch talk
                 // among themselves over the same shared bubbles; raised here for
                 // the same reason as the guards.

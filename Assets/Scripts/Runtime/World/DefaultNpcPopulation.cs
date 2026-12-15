@@ -75,6 +75,7 @@ namespace BarPromenade
         public const string CourtDoorNeighbour = "zzzzzzzz.city.passage-court.neighbour";
         public const string CityHallGuardLeft = "city.hall.guard.left";
         public const string CityHallGuardRight = "city.hall.guard.right";
+        internal static string EastWatchId(int station) => "city.east.watch." + station;
         public const string CityCobbler = "city.ridge.cobbler";
         public const string CityLaundryWorker = "zzzz.city.laundry.worker";
         public const string CityDogParkStandingOwner = "zzzzz.city.dog-park.standing";
@@ -599,6 +600,13 @@ namespace BarPromenade
                     new SlotConstraint("outerwear", "outerwear.work"),
                     new SlotConstraint("boots", "boots.work"),
                     new SlotConstraint("headwear", "headwear.work", "headwear.everyday"),
+                    new SlotConstraint("scarf", new string[] { null }),
+                    new SlotConstraint("apron", new string[] { null })));
+            for (int i = 0; i < CityEastWatchPlan.Count; i++)
+                roster.Add(new CharacterDefinition(EastWatchId(i), model, false,
+                    new SlotConstraint("outerwear", "outerwear.work"),
+                    new SlotConstraint("boots", "boots.work"),
+                    new SlotConstraint("headwear", "headwear.work"),
                     new SlotConstraint("scarf", new string[] { null }),
                     new SlotConstraint("apron", new string[] { null })));
             // Dream passengers allocate last, after all waking-world identities.

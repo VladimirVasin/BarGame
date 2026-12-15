@@ -379,6 +379,8 @@ namespace BarPromenade
             (equipmentPoseOwner == null || equipmentRightArmOnly);
         internal float HangoverGlare { get; set; }
         internal float HangoverGlareSide { get; set; }
+        internal float WatchGlare { get; set; }
+        internal float WatchGlareSide { get; set; }
         public float PelvisDrop => layer.LastPelvisDrop;
 
         /// <summary>Test seam: the late procedural layer itself, for diagnostics that read its per-foot state.</summary>
@@ -2351,7 +2353,7 @@ namespace BarPromenade
                     : BuildVomitKneeReach(true, vomitBrace);
 
             float browWeight = !leftReach.Active && !balancePose.WallReach.Active
-                ? HangoverGlare * freeArms * painWeight * (1f - handAtTemple) : 0f;
+                ? Mathf.Max(HangoverGlare, WatchGlare) * freeArms * painWeight * (1f - handAtTemple) : 0f;
             if (browWeight <= 0f && !leftReach.Active && freeArms > .01f &&
                 strain * hangover > .02f && !balancePose.WallReach.Active)
             {
@@ -2372,6 +2374,7 @@ namespace BarPromenade
             // Share the existing exhale phase with the cold breath effect.
             // Retain exact upper-body contacts during protected poses.
             float rest = combatGripOwner != null || leftReach.Active || rightReach.Active || balancePose.WallReach.Active ||
+                browWeight > 0f ||
                 handToMouth > 0f || !nauseaPose.IsNone || !vomitPose.IsNone ? 0f :
                 freeBody * (1f - runBlend) * (1f - Mathf.Clamp01(blackout.Buckle + hangover));
             float tired = Mathf.InverseLerp(35f, PlayerNeedsRules.MaximumLevel, GameSessionState.FatigueLevel);
@@ -2412,7 +2415,7 @@ namespace BarPromenade
             float motionFreedom = rest * freeArms * (1f - coldBodyWeight) * (1f - Mathf.Clamp01(ache + migraine));
             AdvanceLifeMotion(deltaTime, motionFreedom, tired, decay);
             restHeadContact = false;
-            if (pass == null && !balancePose.WallReach.Active && !StreetHangover.Present)
+            if (pass == null && !balancePose.WallReach.Active && !StreetHangover.Present && browWeight <= 0f)
                 PlaceRestHands(ref leftReach, ref rightReach);
             float impact = freeBody * landingPulse;
             crouch += .115f * impact + restDip;
@@ -2487,14 +2490,15 @@ namespace BarPromenade
                     turnLagDegrees: blackout.TurnLag * 14f + pivotLag * motionFreedom + shoulderLead,
                     templeWeight: handAtTemple, browWeight: browWeight,
                     shoulderBrace: Mathf.Max(.2f * ache, Mathf.Max(brace, .54f * migraine)),
-                    glareSide: HangoverGlareSide, shoulderLift: shoulderLift, wristFollow: wristFollow,
+                    glareSide: WatchGlare > HangoverGlare ? WatchGlareSide : HangoverGlareSide,
+                    shoulderLift: shoulderLift, wristFollow: wristFollow,
                     neckRoll: neckRoll, eyeLead: eyeLead + (pass?.Look ?? 0f), restYaw: restYaw),
                 deltaTime);
             // Follow the final planted pelvis, including the drop on a stair.
             ApplyPocketWalk(deltaTime, freeArms, leftReach.Active || rightReach.Active, decayPose, pass);
             if (pass != null)
             {
-                if ((pass.Tight || !pass.RightHand) && SurfaceHandFree(false) && !balancePose.SurfaceHand(false).Active)
+                if (browWeight <= 0f && (pass.Tight || !pass.RightHand) && SurfaceHandFree(false) && !balancePose.SurfaceHand(false).Active)
                     layer.PlacePassingHand(true, pass);
                 if ((pass.Tight || pass.RightHand) && SurfaceHandFree(true) && !balancePose.SurfaceHand(true).Active)
                     layer.PlacePassingHand(false, pass);
@@ -3297,11 +3301,12 @@ namespace BarPromenade
 
         private PlayerFacialExpression HangoverExpression(PlayerFacialExpression expression)
         {
-            if (risePose.Active || ragdollPoseActive || vomitPose.Active || !StreetHangover.Present)
+            if (risePose.Active || ragdollPoseActive || vomitPose.Active)
                 return expression;
-            if (CanHoldTemple && StreetHangover.MigraineFold > .48f)
+            if (StreetHangover.Present && CanHoldTemple && StreetHangover.MigraineFold > .48f)
                 return PlayerFacialExpression.Grimace;
-            if (HangoverGlare > .24f || StreetHangover.StepPulse > .32f || StreetHangover.MigraineBrace > .28f)
+            if (WatchGlare > .24f || StreetHangover.Present &&
+                (HangoverGlare > .24f || StreetHangover.StepPulse > .32f || StreetHangover.MigraineBrace > .28f))
                 return PlayerFacialExpression.HalfBlink;
             return expression;
         }

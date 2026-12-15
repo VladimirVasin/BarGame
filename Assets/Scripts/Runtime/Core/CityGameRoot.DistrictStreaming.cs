@@ -384,6 +384,7 @@ namespace BarPromenade
                 CemeteryRavens = null;
                 CityRavenRoosts = null;
                 EastGuards = null;
+                EastWatch = null;
                 SeacoastFisherman = null;
                 ParkChessPlayer = null;
                 ParkCheckersPlayer = null;

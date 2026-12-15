@@ -1668,11 +1668,14 @@
   fixed lights. No trade/speech/lore/reward/cat response/carnival/§6 exception;
   §16/§21/nine checks hold.
 
+- **Accepted exception — 2026-12-15, user, east watch.**
+  Story §6/16.6/20, art §10e. Beyond the wall, seven silent soldiers.
+  Night beams track by proximity. Glare and hand shade only in the face. No loss.
+
 - **Accepted architecture exception — 2026-12-15, user, eastern wall:**
-  Story §6 level 0, art §10e/10c. Passive ruins at post and wall, shared
-  cliff profile. Project blocks/windows/glow together. Cove debris, lazy beach
-  levels avoid paving cycle. Only cemetery rear iron replaced. Coping and wire
-  level from post via (234.5, −52) into raised spur. Outer lawn closed.
+  §6/10e/10c. Ruins/windows/glow share cliff projection. Surf debris.
+  Lazy sand avoids paving cycle. Only east cemetery fence replaced.
+  Level cap/wire via (234.5, −52) into spur. Lawn closed.
 
 - **Accepted architecture exception — 2026-09-15, eastern valley:**
   §6/10e. Shared grade to basin, fixed first lamp, passive distance, cars pause.

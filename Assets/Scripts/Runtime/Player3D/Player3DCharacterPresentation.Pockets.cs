@@ -78,7 +78,8 @@ namespace BarPromenade
             float freedom = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.68f, .97f, armFreedom));
             // Illness already rounds the spine. Keep some room for rain even
             // at the last appearance stage, then solve wrists from the new shoulders.
-            float leftOut = balancePose.SurfaceHand(false).Weight;
+            // Withdraw through the pocket opening before the brow reach settles.
+            float leftOut = Mathf.Max(balancePose.SurfaceHand(false).Weight, WatchGlare);
             float rightOut = balancePose.SurfaceHand(true).Weight;
             if (pass != null)
             {

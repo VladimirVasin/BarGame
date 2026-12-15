@@ -512,6 +512,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   and wire batch in short runs. Coping stays 4.265 m above post datum to the
   cemetery and into the ridge. Map and physics close frontage, outer lawn and cove.
   Five panels break up over 20 m of surf.
+  `CityEastWatch`: seven sentries. Lamps still by day. 19–06 slow sweeps,
+  focus at 6 m, release past 10 m. Face lit → hand shades eyes.
   `CityEastGroundTransition*`: grass-soil `3–5 m` in `8 m`, shared UVs/edge/footsteps.
   `CityEast{Swale,Relief,Tree}Plan`: graded hollow/level crossings, seeded
   metre relief/fixed edges/pads; shared render/physics/map; sparse `3–5 m`
@@ -524,11 +526,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   catalog sparse city-wide: sidewalk edges, lot bands at walls, tide line, ≤6
   by park benches/paths; off roads/crossings/scenes/yards/cemetery/church/bar
   yard; `1.5 m` gaps, same variant ≥`18/45/90 m`; one instancer.
-  Road optic spans junction to boom; canopy washes door. Canopy/shed Spots: day floor/halos/shadows.
-  `CityEastRoadProfile`: shared road/land/car/lamp datum; `RoadGroundCuts` bends.
-  First mast keeps a fixed Light; later shells/lenses/halos/pools are passive.
-  Mill and workshop ruins flank the bend. Soil spans the road cuts.
-  Valley relief starts at the yard edge.
+  Road light to boom. Canopy lights door. Canopy/shed day floor, halos and shadows.
+  `CityEastRoadProfile` grades road/land/cars/masts. Soil joins `RoadGroundCuts`.
+  First mast fixed, rest passive. Mill/workshop ruins at bend. Valley from yard.
   Ruined skyline, windows and glow fade 14–26 m from the post and 16–28 m
   across the inland frontage. Road, traffic, lamps and land keep real depth.
   2 cars: exported lanes/session phase/pause/time guard;

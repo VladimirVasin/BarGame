@@ -445,10 +445,11 @@ namespace BarPromenade.Rendering
             private Vector3 focusDirection;
             public bool SmaaApplied { get; private set; }
             public bool HalationApplied { get; private set; }
-            private float eyeClosure;
+            private float eyeClosure, watchGlare;
+            private static readonly int WatchGlareId = Shader.PropertyToID("_WatchGlare");
             private static readonly int EyeClosureId = Shader.PropertyToID("_EyeClosure");
             private static readonly int BlackoutLensId = Shader.PropertyToID("_BlackoutLens");
-            public bool ShouldRender => nativeEffectsNeeded || antialiasing || halationEnabled || arrivalDarkness > 0f || eyeClosure > 0f;
+            public bool ShouldRender => nativeEffectsNeeded || antialiasing || halationEnabled || arrivalDarkness > 0f || eyeClosure > 0f || watchGlare > 0f;
             public SceneCompositePass() => profilingSampler = new ProfilingSampler("World Composite");
             public void ResetDebugState() { SmaaApplied = false; HalationApplied = false; }
 
@@ -471,6 +472,9 @@ namespace BarPromenade.Rendering
                 Vector4 hawthorn = HawthornHealingPulse.ForCamera(camera);
                 eyeClosure = AlcoholBlackout.ClosureFor(camera);
                 material.SetFloat(EyeClosureId, eyeClosure);
+                watchGlare = lighting is CityLightingPresentation city && city.Root != null &&
+                    city.Root.EastWatch != null ? city.Root.EastWatch.Glare : 0f;
+                material.SetFloat(WatchGlareId, watchGlare);
                 Vector4 blackout = AlcoholBlackout.Lens(camera);
                 material.SetVector(BlackoutLensId, blackout);
                 float focusLoss = AlcoholBlackout.FocusFor(camera, out Ray gaze);
@@ -565,7 +569,7 @@ namespace BarPromenade.Rendering
                     live = smaa.Record(graph, live);
                     SmaaApplied = true;
                 }
-                if (currentAspect < 1f || arrivalDarkness > 0f || eyeClosure > 0f)
+                if (currentAspect < 1f || arrivalDarkness > 0f || eyeClosure > 0f || watchGlare > 0f)
                 {
                     TextureHandle framed = CreateTexture(graph, source, "Clean Frame Mask");
                     graph.AddBlitPass(new RenderGraphUtils.BlitMaterialParameters(

@@ -48,7 +48,7 @@ Shader "Hidden/BarPromenade/SceneComposite"
             #pragma fragment FragNativePresentation
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
-            float _SceneAspectFraction, _ArrivalDarkness, _EyeClosure;
+            float _SceneAspectFraction, _ArrivalDarkness, _EyeClosure, _WatchGlare;
 
             float4 FragNativePresentation(Varyings input) : SV_Target
             {
@@ -58,6 +58,13 @@ Shader "Hidden/BarPromenade/SceneComposite"
                     return float4(0.0, 0.0, 0.0, 1.0);
                 float4 color = SAMPLE_TEXTURE2D_X_LOD(
                     _BlitTexture, sampler_LinearClamp, input.texcoord, 0.0);
+                if (_WatchGlare > 0.0)
+                {
+                    float2 gaze = (input.texcoord - .5) * float2(1.778 / _SceneAspectFraction, 1);
+                    float core = exp2(-13.0 * dot(gaze, gaze));
+                    float veil = _WatchGlare * (.14 + .86 * core);
+                    color.rgb = lerp(color.rgb, float3(1, .984, .895) * (.89 + .11 * core), veil);
+                }
                 if (_EyeClosure > 0.0)
                 {
                     float2 uv = input.texcoord;

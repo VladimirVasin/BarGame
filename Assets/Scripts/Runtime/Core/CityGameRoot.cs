@@ -123,6 +123,7 @@ namespace BarPromenade
         public CityCanneryController Cannery { get; private set; }
         public CityAmbientTraffic AmbientTraffic { get; private set; }
         public CityEastGuardController EastGuards { get; private set; }
+        internal CityEastWatch EastWatch { get; private set; }
         public CityWeighbridgeNeedleController WeighbridgeNeedle
         {
             get;

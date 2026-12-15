@@ -43,6 +43,7 @@ namespace BarPromenade
         private sealed class Practical
         {
             internal readonly Light Light;
+            internal readonly bool Watch;
             internal readonly SourceZoneBinding ZoneBinding;
             internal readonly Transform Anchor;
             internal readonly bool PortBound;
@@ -66,6 +67,7 @@ namespace BarPromenade
             internal Practical(Light light, string registeredName)
             {
                 Light = light;
+                Watch = registeredName == CityEastWatch.LightName;
                 ZoneBinding = new SourceZoneBinding(registeredName);
                 Anchor = light.transform;
                 ZonePosition = Anchor.position;
@@ -248,6 +250,7 @@ namespace BarPromenade
                 string emitterName = renderer.name;
                 if (emitterName.Contains("Spill") || emitterName.Contains("Halo") ||
                     emitterName.Contains("Flame") || emitterName.Contains("Ember")) continue;
+                if (emitterName == "EEX_Drum_Glow") continue; // Moving lens uses the live light below.
                 bool moving = renderer.GetComponentInParent<CityBusPresentation>(true) != null ||
                     renderer.GetComponentInParent<CityPortController>(true) != null ||
                     Root?.Cannery?.Truck != null && renderer.transform.IsChildOf(Root.Cannery.Truck);
@@ -302,7 +305,7 @@ namespace BarPromenade
                 bool garlandLight = fixtureBound && name.Contains(CityFairWorld.GarlandLampPrefix, StringComparison.Ordinal);
                 bool moving = name.StartsWith("Bus ", StringComparison.Ordinal) ||
                     name.StartsWith("Delivery Truck Headlamp ", StringComparison.Ordinal) ||
-                    name == "Port Vessel Searchlight";
+                    name == "Port Vessel Searchlight" || name == CityEastWatch.LightName;
                 bool volume = !courtLight && !garlandLight && name != "Home Yard Spotlight Light" &&
                     name != "Island Mast Floodlight Light" &&
                     name != "Ferryman Car Floodlight Light" &&
@@ -310,7 +313,7 @@ namespace BarPromenade
                 var practical = new Practical(light, name) { Moving = moving, FixtureBound = fixtureBound, AllowVolume = volume,
                     Entrance = entrance, SurfaceOnly = fixtureBound && !entrance && Atmosphere.IsLaundryDiffuser(light),
                     // Keep the court's direct pools and the gaps between them.
-                    AllowBounce = !courtLight && !garlandLight && name != CityArchShelterPresentation.FireLightObjectName &&
+                    AllowBounce = name != CityEastWatch.LightName && !courtLight && !garlandLight && name != CityArchShelterPresentation.FireLightObjectName &&
                         name != "Ground Planting Light" && !name.StartsWith("Bus Cabin Light ", StringComparison.Ordinal) };
                 if (Atmosphere.TryGetBusStopSource(light, out CityBusStopLighting stopFixture, out int stopSource))
                 {
@@ -397,7 +400,7 @@ namespace BarPromenade
 
         private static bool IsExistingPractical(string name)
         {
-            return name.StartsWith(CityNightAtmosphere.FixedLightPrefix, StringComparison.Ordinal) ||
+            return name == CityEastWatch.LightName || name.StartsWith(CityNightAtmosphere.FixedLightPrefix, StringComparison.Ordinal) ||
                 name.StartsWith("Bar Entrance Light ", StringComparison.Ordinal) ||
                 name.StartsWith("Bus Headlight ", StringComparison.Ordinal) || name.StartsWith("Bus Cabin Light ", StringComparison.Ordinal) ||
                 name.StartsWith("Delivery Truck Headlamp ", StringComparison.Ordinal) ||
@@ -532,6 +535,7 @@ namespace BarPromenade
                 ConfigureBounds(entry, position);
                 if (!GeometryUtility.TestPlanesAABB(frustum, entry.Bounds)) continue;
                 float distance = entry.Bounds.SqrDistance(eye) + (position - eye).sqrMagnitude * .08f;
+                if (entry.Watch) distance *= .06f;
                 if (entry.Entrance) distance *= .7f;
                 int slot = candidateCount;
                 while (slot > 0 && distance < volumeDistances[slot - 1]) slot--;
@@ -548,6 +552,15 @@ namespace BarPromenade
                 // Entrance air gets a modest priority, while other working
                 // sources retain at least half of the unchanged shared budget.
                 if (entry.Entrance && entrances >= MaximumVolumeSources / 2) continue;
+                if (entry.Watch)
+                {
+                    // The moving cone has a depth-clipped volume and its own shadow map.
+                    // A 70 m overlap query would include whole blocks of unrelated geometry.
+                    selected[valid++] = new SceneLocalLightSource(entry.Light, entry.Bounds,
+                        Vector4.zero, 1f, entry.Light.shadows != LightShadows.None,
+                        entry.Planes, Array.Empty<Bounds>());
+                    continue;
+                }
                 if (Time.unscaledTime >= entry.SupportAt || !entry.SupportValid ||
                     (entry.SupportPosition - entry.Light.transform.position).sqrMagnitude > .25f ||
                     Quaternion.Angle(entry.SupportRotation, entry.Light.transform.rotation) > 3f) ConfigureSupport(entry);
@@ -571,6 +584,30 @@ namespace BarPromenade
             float range = light.range;
             float angle = type == LightType.Point ? 0f : light.spotAngle;
             Quaternion rotation = type == LightType.Spot ? entry.Anchor.rotation : Quaternion.identity;
+            if (entry.Watch)
+            {
+                Vector3 axis = rotation * Vector3.forward;
+                float radius = range * Mathf.Tan(.5f * angle * Mathf.Deg2Rad);
+                Vector3 extents = new Vector3(Vector3.Cross(axis, Vector3.right).magnitude,
+                    Vector3.Cross(axis, Vector3.up).magnitude, Vector3.Cross(axis, Vector3.forward).magnitude) * radius;
+                entry.Bounds = new Bounds(position + axis * range, extents * 2f);
+                entry.Bounds.Encapsulate(position);
+                // Integrate the same ten samples over a tight, rotating pyramid.
+                // The broad world-space box alone undersamples a diagonal shaft.
+                Vector3 slope = axis * (radius / range);
+                Vector3 right = rotation * Vector3.right, up = rotation * Vector3.up;
+                entry.Planes[0] = Clip(slope + right);
+                entry.Planes[1] = Clip(slope - right);
+                entry.Planes[2] = Clip(slope + up);
+                entry.Planes[3] = Clip(slope - up);
+                return;
+
+                Vector4 Clip(Vector3 normal)
+                {
+                    normal.Normalize();
+                    return new Vector4(normal.x, normal.y, normal.z, .16f - Vector3.Dot(normal, position));
+                }
+            }
             // Reuse only the shape. Occluders, light power and colour still
             // follow the original live support and rendering clocks.
             if (!entry.Moving && !entry.PortBound && ReferenceEquals(entry.BusStop, null))
