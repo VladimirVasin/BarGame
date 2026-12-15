@@ -298,7 +298,7 @@ namespace BarPromenade.Tests.EditMode
                 Is.EqualTo(new Vector3(
                     bedding.Position.x,
                     bedding.Position.y +
-                    CityArchShelterPlanner.BeddingMattressTop,
+                    CityArchShelterPlanner.CardboardTop,
                     bedding.Position.z)));
             Assert.That(
                 Mathf.DeltaAngle(

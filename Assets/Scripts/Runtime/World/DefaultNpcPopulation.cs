@@ -14,6 +14,28 @@ namespace BarPromenade
         public const string VillageStationWorker = "village.station-worker";
         public const string Severin = "village.repair-neighbor";
         public const string Marta = "village.sewing-woman";
+        private static Dictionary<string, Color> MendedCoat(string style, Color cloth, Color repair)
+        {
+            string prefix = "CLO_Outer_" + style;
+            return new Dictionary<string, Color>
+            {
+                [prefix + (style == "everyday" ? "Vest" : "Body")] = cloth,
+                [prefix + "Sleeve.L"] = cloth, [prefix + "Sleeve.R"] = Color.Lerp(cloth, repair, .45f),
+                [prefix + "Pocket.L"] = repair, [prefix + "Pocket.R"] = cloth
+            };
+        }
+
+        private static readonly Dictionary<string, Dictionary<string, Color>> ArchDyes = new()
+        {
+            [ArchHost] = MendedCoat("warm", new Color32(80, 93, 76, 255), new Color32(143, 96, 58, 255)),
+            [ArchProfessor] = MendedCoat("overshirt", new Color32(97, 69, 59, 255), new Color32(135, 122, 91, 255)),
+            [ArchSleeper] = MendedCoat("work", new Color32(59, 75, 96, 255), new Color32(90, 107, 99, 255)),
+            [ArchListener] = MendedCoat("coat", new Color32(114, 87, 57, 255), new Color32(68, 65, 51, 255)),
+            [ArchConductor] = MendedCoat("everyday", new Color32(94, 50, 49, 255), Color.gray),
+            [ArchTailor] = MendedCoat("cardigan", new Color32(69, 91, 89, 255), new Color32(139, 122, 84, 255)),
+            [ArchRelief] = MendedCoat("work", new Color32(120, 94, 52, 255), new Color32(69, 71, 63, 255))
+        };
+
         private static readonly Dictionary<string, Color> CarpenterDyes = new Dictionary<string, Color>
         {
             ["CLO_ApronPanel"] = new Color32(113, 88, 62, 255), ["CLO_ApronPocket"] = new Color32(97, 99, 74, 255),
@@ -72,6 +94,14 @@ namespace BarPromenade
             ["CLO_Hat_workCrown"] = JanitorCanvas, ["CLO_Hat_workFold"] = JanitorTrim
         };
         public const string ParkChessPlayer = "park.chess-player";
+        private const string ArchPrefix = "city.arch.";
+        internal const string ArchHost = ArchPrefix + "host";
+        internal const string ArchProfessor = ArchPrefix + "professor";
+        internal const string ArchSleeper = ArchPrefix + "sleeper";
+        internal const string ArchListener = ArchPrefix + "listener";
+        internal const string ArchConductor = ArchPrefix + "conductor";
+        internal const string ArchTailor = ArchPrefix + "tailor";
+        internal const string ArchRelief = ArchPrefix + "relief";
         public const string ParkCheckersPlayer = "park.checkers-player";
         public const string LastRouteFerryman = "last-route.ferryman";
         public static string AmbientDriverId(int index)
@@ -597,11 +627,29 @@ namespace BarPromenade
                     new SlotConstraint("apron", new string[] { null })));
             foreach (string role in new[] { "weststeps", "returns", "shoes", "watcher" })
                 roster.Add(new CharacterDefinition("city.street." + role, DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes));
-            foreach (string role in new[] { "eaststeps", "cellar", "garage.neighbour" })
+            foreach (string role in new[] { "eaststeps", "cellar", "garage.neighbour",
+                "works.DryWarehouse", "works.ColdStorage", "works.RepairWorkshop", "works.PackagingWorkshop",
+                "works.Return", "works.BoilerHouse", "works.CompressorHouse", "works.RepairGarage" })
                 roster.Add(new CharacterDefinition("city.street." + role, model, WorkerStreetClothes));
             roster.Add(new CharacterDefinition("city.street.stool", model, WorkerStreetClothes));
             roster.Add(new CharacterDefinition("city.street.linen", DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes));
+            RegisterArchGuest(ArchHost, "warm", null, null);
+            RegisterArchGuest(ArchProfessor, "overshirt", "scarf.warm", null);
+            RegisterArchGuest(ArchSleeper, "work", null, "gloves.work");
+            RegisterArchGuest(ArchListener, "coat", "scarf.warm", null);
+            RegisterArchGuest(ArchConductor, "everyday", null, null);
+            RegisterArchGuest(ArchTailor, "cardigan", null, null);
+            RegisterArchGuest(ArchRelief, "work", "scarf.warm", null);
             return roster.ToArray();
+
+            void RegisterArchGuest(string id, string coat, string scarf, string gloves) =>
+                roster.Add(new CharacterDefinition(id, model,
+                    id != ArchHost && id != ArchProfessor && id != ArchSleeper,
+                    new SlotConstraint("outerwear", "outerwear." + coat),
+                    new SlotConstraint("headwear", new string[] { null }),
+                    new SlotConstraint("scarf", new[] { scarf }), new SlotConstraint("apron", new string[] { null }),
+                    new SlotConstraint("boots", "boots.warm", "boots.work"),
+                    new SlotConstraint("gloves", new[] { gloves })));
 
             void RegisterCafeMan(MountainRoadCafeCastRole role, string coat, string hat, string apron) =>
                 roster.Add(new CharacterDefinition(CafeCharacterId(role), model, false,
@@ -738,7 +786,9 @@ namespace BarPromenade
                 ? new[] { "street-girl-" + character.Id.Substring(AmbientGirlPrefix.Length) }
                 : parkPlayer ? new[] { character.Id == ParkChessPlayer ? "face-02" : "face-03" } :
                 transit ? model.TransitFaces : model.Faces;
-            var dimensions = new List<string[]> { faces, (parkPlayer || character.Id == Severin || character.Id == Marta) ? new[] { "gray" } : model.HairColors };
+            bool gray = parkPlayer || character.Id == Severin || character.Id == Marta ||
+                character.Id.StartsWith(ArchPrefix, StringComparison.Ordinal);
+            var dimensions = new List<string[]> { faces, gray ? new[] { "gray" } : model.HairColors };
             int outerwearDimension = -1;
             var addedOuterwear = new List<string>();
             var constraints = new Dictionary<string, SlotConstraint>(StringComparer.Ordinal);
@@ -943,7 +993,8 @@ namespace BarPromenade
             actor.GetComponent<NpcWardrobe>().SetGarmentDyes(assignment.CharacterId switch
             {
                 Severin => CarpenterDyes, Marta => SeamstressDyes,
-                CityJanitorFirst or CityJanitorSecond => JanitorDyes, _ => null
+                CityJanitorFirst or CityJanitorSecond => JanitorDyes,
+                _ => ArchDyes.TryGetValue(assignment.CharacterId, out var dyes) ? dyes : null
             });
             appearance.ApplySelection(assignment.CharacterId, assignment.FaceId, assignment.HairColorId, assignment.ItemIds);
             actor.SelectPosture(assignment.Posture, assignment.BreathPhase, assignment.Gait,

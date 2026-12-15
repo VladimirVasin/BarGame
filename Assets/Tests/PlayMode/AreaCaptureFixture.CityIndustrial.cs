@@ -99,7 +99,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(Vector3.Distance(actual.center, expected.center), Is.LessThan(.035f), registry.StableId);
                 Assert.That(Vector3.Distance(actual.size, expected.size), Is.LessThan(.06f), registry.StableId);
                 Transform taskLight = registry.GetComponentsInChildren<Transform>(true)
-                    .SingleOrDefault(item => item.name.StartsWith("IndustrialTaskLight_", System.StringComparison.Ordinal));
+                    .SingleOrDefault(item => item.name == CityNightAtmosphere.IndustrialTaskLightPrefix + lot.IndustrialPurpose);
                 Assert.That(taskLight, Is.Not.Null, registry.StableId + " needs its authored working light anchor.");
 
                 Vector3 facade = registry.FrontAnchor.position;
@@ -152,7 +152,7 @@ namespace BarPromenade.Tests.PlayMode
                             if (intoxicated) GameSessionState.UpdateDrinkingProgress(100, DrinkId.LightBeer, 1);
                             MoveCityLightingObserver(city, pose);
                         }
-                        Assert.That(city.Night.Atmosphere.RealtimeLightCount, Is.LessThanOrEqualTo(12));
+                        Assert.That(city.Night.Atmosphere.RealtimeLightCount, Is.LessThanOrEqualTo(CityNightAtmosphere.MaximumRealtimeLights));
                         Assert.That(city.Lighting.HalationSourceCount, Is.LessThanOrEqualTo(24));
                         Assert.That(city.Lighting.VolumeSourceCount, Is.LessThanOrEqualTo(4));
                         Assert.That(city.Lighting.BounceRegionCount, Is.LessThanOrEqualTo(4));

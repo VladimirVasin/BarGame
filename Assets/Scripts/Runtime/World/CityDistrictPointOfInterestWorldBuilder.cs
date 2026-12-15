@@ -1166,6 +1166,7 @@ namespace BarPromenade
             recipe.SetParent(site,false);
             recipe.localPosition=origin;
             recipe.localRotation=Quaternion.LookRotation(forward);
+            CityIndustrialLife.Refrigeration(recipe, false);
             Transform authoredBench = null;
             foreach(string part in new[]{"Yard","Hall"})
             {

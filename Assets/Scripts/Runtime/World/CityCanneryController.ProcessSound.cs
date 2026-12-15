@@ -144,7 +144,7 @@ namespace BarPromenade
             ProcessContactsPlayed++;
         }
 
-        private static AudioClip CreateProcessContactClip(int kind, int seed)
+        internal static AudioClip CreateProcessContactClip(int kind, int seed)
         {
             const int rate = 24000;
             float duration = kind == 3 ? 1.9f : kind == 0 ? .18f : .28f;

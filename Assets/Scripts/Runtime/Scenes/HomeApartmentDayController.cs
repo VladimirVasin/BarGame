@@ -5,9 +5,9 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// Applies calendar or committed sleep dressing at a safe interaction
-    /// boundary. Only dedicated visual groups belong here; collision and
-    /// interactive props keep their owners throughout an appearance change.
+    /// The calendar is sampled on entry. Midnight never changes an occupied
+    /// apartment. Only the covered sleep cut and explicit debug selection
+    /// can change the current visit.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class HomeApartmentDayController : MonoBehaviour
@@ -41,9 +41,14 @@ namespace BarPromenade
                 throw new InvalidOperationException("The apartment needs its authored balcony door barrier.");
             balconyBarrier.BindPlayer(home.Player);
             IsInitialized = true;
-            // Construction must start with the right visual state even
-            // when the opening immediately takes the interaction lock.
-            Apply(PendingDayNumber);
+            ApplyOnArrival();
+        }
+
+        // Both cold construction and a resident return happen under cover.
+        // A generic OnEnable (e.g. resuming a hidden UI) is not a new visit.
+        internal void ApplyOnArrival()
+        {
+            if (AppliedDayNumber != PendingDayNumber) Apply(PendingDayNumber);
         }
 
         public void BindDebugWindow(MinigameDebugWindow window)
@@ -87,6 +92,7 @@ namespace BarPromenade
             }
         }
 
+        /// <summary>Explicit preview only, including a return to the current calendar day.</summary>
         public bool RefreshImmediate()
         {
             if (!IsInitialized || AppliedDayNumber == PendingDayNumber ||
@@ -163,11 +169,6 @@ namespace BarPromenade
             return doorAction != null && doorAction.IsPlaying;
         }
 
-        private void Update()
-        {
-            RefreshImmediate();
-        }
-
         private void Apply(int dayNumber)
         {
             for (int index = 0; index < groups.Count; index++)
@@ -177,6 +178,7 @@ namespace BarPromenade
 
             applyDay?.Invoke(dayNumber);
             balconyBarrier.RefreshAppearance(dayNumber);
+            home.AlarmClock.ApplyApartmentDay(dayNumber);
             AppliedDayNumber = dayNumber;
         }
 

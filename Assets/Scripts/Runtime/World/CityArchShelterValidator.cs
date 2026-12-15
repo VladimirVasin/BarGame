@@ -9,9 +9,9 @@ namespace BarPromenade
         private const float GeometryTolerance = 0.01f;
         private const float DirectionTolerance = 0.01f;
         private const int ExpectedClearLaneCount = 1;
-        private const int ExpectedNpcAnchorCount = 3;
-        private const int ExpectedPropCount = 5;
-        private const int ExpectedObstacleCount = 10;
+        private const int ExpectedNpcAnchorCount = HomeApartmentDayRules.LastDayNumber;
+        private const int ExpectedPropCount = 6;
+        private const int ExpectedObstacleCount = 11;
         private const int ExpectedRainOccluderCount = 1;
 
         public static void ValidateOrThrow(
@@ -54,6 +54,22 @@ namespace BarPromenade
             RequireUniqueId(ids, plan.Platform.StableId);
             ValidateClearLanes(plan, ids);
             ValidateProps(plan, ids);
+            foreach (var cover in plan.Covers)
+            {
+                RequireUniqueId(ids, cover.Group);
+                var footprint = ToXZRect(cover.Bounds);
+                if (cover.Day < 1 || cover.Day > ExpectedNpcAnchorCount ||
+                    !IsPositiveFinite(cover.Bounds) || !Approximately(cover.Base.y, plan.Platform.SurfaceY) ||
+                    !Contains(plan.Platform.Footprint, footprint) || OverlapsStrict(plan.UpperLanding.Footprint, footprint))
+                    throw new InvalidOperationException($"Invalid terrace support or clearance for {cover.Group}.");
+                foreach (var other in plan.Covers)
+                    if (other.Group != cover.Group && other.Bounds.Intersects(cover.Bounds))
+                        throw new InvalidOperationException($"{cover.Group} overlaps {other.Group}.");
+                foreach (var prop in plan.Props)
+                    if (prop.Kind != CityArchShelterPropKind.PlatformLitter &&
+                        prop.Bounds.Intersects(cover.Bounds))
+                        throw new InvalidOperationException($"{cover.Group} overlaps {prop.StableId}.");
+            }
             ValidateNpcAnchors(plan, ids);
             ValidateObstacles(plan, ids);
             ValidateRainOccluders(plan, ids);
@@ -405,6 +421,7 @@ namespace BarPromenade
                 CityArchShelterPropDescriptor prop = plan.Props[index];
                 if ((prop.Kind == CityArchShelterPropKind.BurnBarrel ||
                      prop.Kind == CityArchShelterPropKind.Bedding ||
+                     prop.Kind == CityArchShelterPropKind.TeaStand ||
                      prop.Kind == CityArchShelterPropKind.PlatformLitter) &&
                     (!Contains(platform, ToXZRect(prop.Bounds)) ||
                      !Approximately(
@@ -455,8 +472,8 @@ namespace BarPromenade
                 plan.RainOccluders.Count != ExpectedRainOccluderCount)
             {
                 throw new InvalidOperationException(
-                    "The arch shelter requires one clear lower lane, three " +
-                    "staged residents, five authored prop assemblies, seven " +
+                    "The arch shelter requires one clear lower lane, seven " +
+                    "resident slots, six authored prop assemblies, eight " +
                     "tableau/structure blockers, three platform guards and " +
                     "one rain volume.");
             }
@@ -532,7 +549,8 @@ namespace BarPromenade
                     !IsFinite(prop.Rotation) ||
                     !IsPositiveFinite(prop.Bounds) ||
                     !Contains(
-                        plan.Placement.TableauFootprint,
+                        prop.Kind == CityArchShelterPropKind.TeaStand
+                            ? plan.Platform.Footprint : plan.Placement.TableauFootprint,
                         ToXZRect(prop.Bounds)))
                 {
                     throw new InvalidOperationException(
@@ -563,11 +581,11 @@ namespace BarPromenade
                 }
             }
 
-            if (kinds.Count != ExpectedPropCount || blockingCount != 3)
+            if (kinds.Count != ExpectedPropCount || blockingCount != 4)
             {
                 throw new InvalidOperationException(
                     "The shelter prop recipe must contain barrel, flame, " +
-                    "bedding, clutter and platform litter with only the " +
+                    "tea stand, bedding, clutter and platform litter with only the " +
                     "flame and the litter non-blocking.");
             }
 
@@ -618,9 +636,7 @@ namespace BarPromenade
                     Mathf.Abs(anchor.Facing.y) > DirectionTolerance ||
                     Mathf.Abs(anchor.Facing.sqrMagnitude - 1f) >
                     DirectionTolerance ||
-                    !Contains(
-                        plan.Placement.TableauFootprint,
-                        position))
+                    (anchor.HasAuthoredLoop && !Contains(plan.Placement.TableauFootprint, position)))
                 {
                     throw new InvalidOperationException(
                         $"Staged resident '{anchor.StableId}' is invalid.");
@@ -639,13 +655,21 @@ namespace BarPromenade
                     ? bedding.Bounds.max.y
                     : barrel.Position.y;
                 if (!Approximately(anchor.Position.y, expectedY) ||
+                    OverlapsStrict(residentFootprint, plan.UpperLanding.Footprint) ||
                     OverlapsStrict(
                         residentFootprint,
                         plan.Steps.Footprint))
                 {
                     throw new InvalidOperationException(
                         $"Staged resident '{anchor.StableId}' is not on its " +
-                        "declared physical surface or overlaps the steps.");
+                        "declared physical surface or blocks the stairs.");
+                }
+
+                for (int previous = 0; previous < index; previous++)
+                {
+                    Vector3 offset = plan.NpcAnchors[previous].Position - anchor.Position;
+                    if (Mathf.Abs(offset.x) < .64f && Mathf.Abs(offset.z) < .64f)
+                        throw new InvalidOperationException($"Crowded shelter slot '{anchor.StableId}'.");
                 }
 
                 for (int laneIndex = 0;
@@ -670,7 +694,7 @@ namespace BarPromenade
                         plan.Props[propIndex];
                     // The sleeper lies on the bedding, and the litter
                     // envelope wraps that bedding on three sides; the
-                    // authored geometry itself keeps clear of the mattress.
+                    // authored geometry itself keeps clear of the cardboard.
                     if (anchor.Stage ==
                             CityArchShelterNpcStageKind.Sleeper &&
                         (prop.Kind == CityArchShelterPropKind.Bedding ||
@@ -694,8 +718,7 @@ namespace BarPromenade
             if (stages.Count != ExpectedNpcAnchorCount)
             {
                 throw new InvalidOperationException(
-                    "The shelter requires standing, seated and sleeping " +
-                    "resident stages.");
+                    "The shelter requires one resident for each calendar stage.");
             }
         }
 

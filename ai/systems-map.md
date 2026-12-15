@@ -29,7 +29,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | IMGUI | Retained pointer/text; dark Retina buttons; Editor colours/textures preserve authored values. | `RetroUi{Input,TextField,Theme,Texture}` | Current |
 | Performance capture | Frame/GPU/GC, inclusive CPU; requested/actual target, mismatch rejection; missing counters explicit. | `RuntimePerformanceCapture`, `PerformanceCaptureSamples` | Current |
 | Player build asset gate | Read-only validators block stale/missing runtime assets with explicit repair instructions. | `PlayerBuildAssetValidation` | Current |
-| Unity Pipeline | Live Editor commands via Unity CLI. | `Packages/manifest.json` | Current |
+| Unity Pipeline | Live CLI/MCP, Recorder and profiling. | `Packages/manifest.json`, [tools](development-tools.md) | Current |
 | Reproducible asset tooling | Pinned tools, failure propagation, output checks and staged publication preserve existing metas. | `tools/run-blender.py`, `tools/asset_pipeline.py` | Current |
 | Offshore fishing boats | Two hero-local coastal passes avoid the working port; leaving shore releases models, sounds and wakes. | `CityOffshoreBoat*`, `build-city-offshore-boats-3d-model.py` | Current |
 | Mountain Road Blender misc | 8 kinds/102 placements/19 meshes; plan-owned placement/collision/audio. | `MountainRoadMiscAssetProvider`, `MountainRoadWorldBuilder` | Current |
@@ -40,12 +40,12 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City diner cast | Four-role cast: pair dialogue/refills and occasional husband interjection; attendant stays silent. | `MountainRoadCafe*`, `MountainRoadCafeConversation*` | Current |
 | City diner menu | Physical menu selection/rest/reopen works. Gap: no order, payment, food/drink or story consequence. | `MountainRoadCafeMenu{Model,Controller,Presentation,HintView}`, `CounterMenu*` | Partial |
 | City Blender misc catalog | Street, cinema, last-route island, park, river, coast. Plans own placement/collision. | `CityMiscAssetProvider{,.LateCatalog}`, `CityMiscAssetSetup`, `city_cinema_model.py` | Current |
-| Nightlife arch shelter | A traversable fixed shelter: passive residents who talk among themselves, a causal barrel fire, roof-only rain cover. | `CityArchShelter{Plan,Placement,Planner,Validator,WorldBuilder,Presentation,SurfaceAppearance,Resident*,Conversation*}` | Current |
+| Nightlife arch shelter | Days 1–7. Entry chained from day 2. Tea, radio, tent. Solo ignores entry. Group hush and gaze. | `CityArchShelter{Planner,Validator,WorldBuilder,DayController,Actor,Kit,Tea,Presentation,Conversation*}` | Current |
 | City rain drainage | Roof jets arc to ground. Pavement runoff collects at open kerb grates. | `CityDecorationPlanner`, `CityRainRunoffSite`, `CityRainContactField` | Current |
 | City ground | Height-aware joints, sectors and local grave/sand. | `CityGroundSurfaceSystem`, `GroundJointTopology` | Current |
 | Construction joints | Metric edges and thresholds. | `RuntimePrimitiveFactory`, `interior_kit.py` | Current |
 | City street support | Blender topology joins road, pavement and terrain. | `CityStreetSupportPlan`, `CityTerrainStreetBoundaryPlan`, `CityStreetSurfaceWorldBuilder` | Current |
-| City Blender ordinary buildings | Eight industrial types with staff vestibules. Housing lamps, passages and address-specific frontages. | `CityBuilding*`, `CityCoveredPassage*`, `*ResidentialFrontage*` | Current |
+| City Blender ordinary buildings | Shift bays, staff entrances, housing lamps, passages and frontages. | `CityIndustrial*`, `CityBuilding*`, `CityCoveredPassage*`, `*ResidentialFrontage*` | Current |
 | Residential balcony life | Smokers, chores and towels. Home has its own balcony view. | `City/Balcony/CityBalconySmoker*`, `CityPedestrianHandProps` | Current |
 | Residential laundry | Residual L-shell; silent worker folds/carries the same cloth/basket; enamel sign/shared light/hum. | `CityLaundry{Plan,AssetProvider,Controller,WorldBuilder}`, `build-city-laundry-3d-model.py` | Current |
 | Residential dog park | Residual fenced yard; three articulated dogs, two permanent owners; open entry and local voices. | `CityDogPark{Plan,AssetProvider,Controller,WorldBuilder}`, `CityDogPose`, `CityDogActivity` | Current |
@@ -213,7 +213,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Hero nausea bouts | High intoxication drives the walking gauge, cancellation gates, vomiting relief and session mouth-soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel` | Current |
 | Bar interior and exterior | Fitted counter, taps, booths. Worn WC, shared door, exclusive access and broken mirror. | `BarInteriorLayout*`, `BarWashroom*`, `InteriorHingedDoorInteraction` | Current |
 | Player home interior | 12×8×2.9m; fitted sofa, sink, fridge and balcony; locked room/shared sit. | `HomeInteriorModelLibrary`, `HomeDiningSeatPlan` | Current |
-| Apartment calendar appearance | Days1–7 neglect; heavier7/exact debug restore; sleep view7+hero7. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
+| Apartment calendar appearance | Days 1–7 at entry. Sleep forces 7. F9 applies immediately. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
 | Player-home stairwell | Three puzzles/pickup shots/equip;crowbar wakes crowd after return.Safe room3/retry. | `StairwellLabyrinth*`, `StairwellPickup*`, `StairwellEncounter*` | Current |
 | City facade presentation | Ground contact blanks prototype bays. Clipped Home boxes use legacy 4×4. | `CityGroundSurfaceSystem`, `CityBuildingWindowSlotAppearance` | Current |
 | City windows | Street-front primary/timed extra;paired local wall wash. | `CityWindow{Appearance,Lighting}`, `CityBuildingWindowSlotAppearance` | Current |
@@ -241,7 +241,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Interior realtime GI | Stairwell measured in a Metal player. Bar fixture. | `InteriorSurfaceCacheGi{,RendererFeature}`, `SurfaceCacheGiPreflight` | Current |
 | Material/water pilots | Counter/brass roughness, park jets, rim lights and local mirror. | `BarCounterMaterialResponse`, `CityFountainWaterBuilder` | Current |
 | Automated tests | Focused EditMode/PlayMode contracts share infrastructure; complete suites need an explicit regression request. | `Assets/Tests/{EditMode,PlayMode,Infrastructure}` | Current |
-| Automated test audio guard | Silence the global listener for every EditMode and PlayMode run without pausing sources, then restore volume. | `BarPromenade.TestSupport`, `AutomaticTestAudioMute` | Current |
+| Automation audio | Silence tests and automated Play, keep sources running, restore volume. | `ProjectSceneSetup`, `AutomaticTestAudioMute` | Current |
 
 ## Primary intended flow
 

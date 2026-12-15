@@ -177,7 +177,8 @@ namespace BarPromenade.Tests.EditMode
             {
                 Assert.That(
                     Contains(
-                        placement.TableauFootprint,
+                        prop.Kind == CityArchShelterPropKind.TeaStand
+                            ? plan.Platform.Footprint : placement.TableauFootprint,
                         ToXZRect(prop.Bounds)),
                     Is.True,
                     prop.StableId);
@@ -333,14 +334,19 @@ namespace BarPromenade.Tests.EditMode
                 plan,
                 CityArchShelterNpcStageKind.Sleeper);
 
-            Assert.That(plan.NpcAnchors, Has.Count.EqualTo(3));
+            Assert.That(plan.NpcAnchors.Select(anchor => anchor.FirstDayNumber),
+                Is.EquivalentTo(Enumerable.Range(1, 7)));
             Assert.That(
                 plan.NpcAnchors.Select(anchor => anchor.Stage),
                 Is.EquivalentTo(new[]
                 {
                     CityArchShelterNpcStageKind.StandingWarmer,
                     CityArchShelterNpcStageKind.SeatedWarmer,
-                    CityArchShelterNpcStageKind.Sleeper
+                    CityArchShelterNpcStageKind.Sleeper,
+                    CityArchShelterNpcStageKind.Listener,
+                    CityArchShelterNpcStageKind.Conductor,
+                    CityArchShelterNpcStageKind.Tailor,
+                    CityArchShelterNpcStageKind.Relief
                 }));
 
             int tableauSide = SideOfSteps(
@@ -390,7 +396,7 @@ namespace BarPromenade.Tests.EditMode
                     platform.Footprint,
                     ToXZRect(bedding.Bounds)),
                 Is.True,
-                "The mattress footprint must sit on the visible platform.");
+                "The cardboard footprint must sit on the visible platform.");
 
             foreach (CityArchShelterNpcAnchorDescriptor resident in
                      plan.NpcAnchors)
@@ -455,7 +461,7 @@ namespace BarPromenade.Tests.EditMode
                 Is.True,
                 "The non-walkable connector must roof the authored seam.");
 
-            Assert.That(plan.Obstacles, Has.Count.EqualTo(10));
+            Assert.That(plan.Obstacles, Has.Count.EqualTo(11));
             Assert.That(
                 plan.Obstacles.Select(obstacle => obstacle.Kind),
                 Is.EquivalentTo(Enum.GetValues(
@@ -500,6 +506,7 @@ namespace BarPromenade.Tests.EditMode
                 plan,
                 CityArchShelterPropKind.Clutter,
                 CityArchShelterObstacleKind.Clutter);
+            AssertPropObstacleMatches(plan, CityArchShelterPropKind.TeaStand, CityArchShelterObstacleKind.TeaStand);
 
             CityArchShelterObstacleDescriptor northGuard = FindObstacle(
                 plan,
@@ -611,7 +618,8 @@ namespace BarPromenade.Tests.EditMode
                 Rect envelope = ToXZRect(litter.Bounds);
                 var warmers = plan.NpcAnchors
                     .Where(anchor =>
-                        anchor.Stage != CityArchShelterNpcStageKind.Sleeper)
+                        anchor.Stage == CityArchShelterNpcStageKind.StandingWarmer ||
+                        anchor.Stage == CityArchShelterNpcStageKind.SeatedWarmer)
                     .Select(anchor => anchor.Position)
                     .ToArray();
                 Assert.That(warmers, Has.Length.EqualTo(2));
@@ -711,8 +719,8 @@ namespace BarPromenade.Tests.EditMode
                     result.StructureRoot.name,
                     Is.EqualTo(
                         CityArchShelterWorldBuilder.StructureRootName));
-                Assert.That(result.PropRoots, Has.Count.EqualTo(5));
-                Assert.That(result.ResidentRoots, Has.Count.EqualTo(3));
+                Assert.That(result.PropRoots, Has.Count.EqualTo(6));
+                Assert.That(result.ResidentRoots, Has.Count.EqualTo(7));
                 Assert.That(
                     result.PropRoots.Select(root => root.name),
                     Is.EqualTo(plan.Props.Select(prop => prop.StableId)));
@@ -779,6 +787,12 @@ namespace BarPromenade.Tests.EditMode
                     renderedPlatformBounds);
                 for (int index = 0; index < plan.Props.Count; index++)
                 {
+                    if (plan.Props[index].Kind == CityArchShelterPropKind.TeaStand)
+                    {
+                        foreach (string part in new[] { "Stand", "Lid", "Radio" })
+                            Assert.That(result.PropRoots[index].Find(part), Is.Not.Null, part);
+                        continue;
+                    }
                     AssertRendererComponents(
                         result.PropRoots[index],
                         ResolveMiscKind(plan.Props[index].Kind),
@@ -853,31 +867,17 @@ namespace BarPromenade.Tests.EditMode
                     Transform residentRoot = result.ResidentRoots[index];
                     CityArchShelterNpcAnchorDescriptor anchor =
                         plan.NpcAnchors[index];
-                    CityArchShelterResidentRole expectedRole =
-                        ResolveResidentRole(anchor.Stage);
-                    CityArchShelterResidentAssetRegistry registry =
-                        residentRoot.GetComponentInChildren<
-                            CityArchShelterResidentAssetRegistry>(true);
-                    Assert.That(registry, Is.Not.Null, anchor.StableId);
-                    Assert.That(registry.Role, Is.EqualTo(expectedRole));
-
-                    CityArchShelterResidentPresentation residentPresentation =
-                        residentRoot.GetComponentInChildren<
-                            CityArchShelterResidentPresentation>(true);
-                    Assert.That(residentPresentation, Is.Not.Null);
-                    Assert.That(residentPresentation.IsInitialized, Is.True);
-                    Assert.That(
-                        residentPresentation.Role,
-                        Is.EqualTo(expectedRole));
-                    Assert.That(
-                        residentPresentation.ActiveClip,
-                        Is.SameAs(registry.IdleClip));
+                    Assert.That(residentRoot.gameObject.activeSelf,
+                        Is.EqualTo(anchor.FirstDayNumber <= GameSessionState.CalendarAppearanceDayNumber));
+                    Assert.That(residentRoot.GetComponentInChildren<CityArchShelterResidentAssetRegistry>(true), Is.Null);
+                    if (!residentRoot.gameObject.activeSelf && !anchor.HasAuthoredLoop) continue;
+                    var actor = residentRoot.GetComponentsInChildren<VillageResidentPresentation>(true).Single();
+                    Assert.That(actor.Head.Find("Elder" + anchor.Stage), Is.Not.Null, anchor.StableId);
                     Assert.That(
                         residentRoot.GetComponentsInChildren<
                             PlayerAttentionMagnet>(true),
                         Is.Empty,
-                        "Shelter residents never react to or look at the " +
-                        "hero.");
+                        "The shared arch controller owns the gaze, without a second attention layer.");
                 }
 
                 int beddingIndex = Enumerable.Range(0, plan.Props.Count)
@@ -923,7 +923,10 @@ namespace BarPromenade.Tests.EditMode
                     BoxCollider collider = proxy.GetComponent<BoxCollider>();
                     Assert.That(collider, Is.Not.Null, obstacle.StableId);
                     Assert.That(collider.isTrigger, Is.False);
-                    AssertBoundsEqual(obstacle.Bounds, collider.bounds);
+                    bool active = obstacle.Kind != CityArchShelterObstacleKind.TeaStand ||
+                        GameSessionState.CalendarAppearanceDayNumber >= 3;
+                    Assert.That(collider.enabled, Is.EqualTo(active));
+                    if (active) AssertBoundsEqual(obstacle.Bounds, collider.bounds);
                 }
 
                 Collider platformCollider = result.PlatformCollider;
@@ -1087,7 +1090,7 @@ namespace BarPromenade.Tests.EditMode
                     Is.EqualTo(LightShadows.Soft));
                 Assert.That(
                     CityArchShelterPresentation.FireLightBaseIntensity,
-                    Is.InRange(85f, 110f),
+                    Is.InRange(26f, 38f),
                     "The barrel must stay warm and readable without " +
                     "washing the shelter.");
                 Assert.That(
@@ -1275,22 +1278,6 @@ namespace BarPromenade.Tests.EditMode
                         nameof(kind),
                         kind,
                         "Unsupported shelter prop kind.");
-            }
-        }
-
-        private static CityArchShelterResidentRole ResolveResidentRole(
-            CityArchShelterNpcStageKind stage)
-        {
-            switch (stage)
-            {
-                case CityArchShelterNpcStageKind.StandingWarmer:
-                    return CityArchShelterResidentRole.StandingWarmer;
-                case CityArchShelterNpcStageKind.SeatedWarmer:
-                    return CityArchShelterResidentRole.SeatedWarmer;
-                case CityArchShelterNpcStageKind.Sleeper:
-                    return CityArchShelterResidentRole.Sleeper;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(stage));
             }
         }
 

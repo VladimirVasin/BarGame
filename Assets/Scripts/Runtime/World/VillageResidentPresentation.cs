@@ -133,6 +133,13 @@ namespace BarPromenade
         /// <summary>The authored clip behind one action; the street pool reads its own idle/walk pair here.</summary>
         public AnimationClip GetClip(VillageResidentAction action) => clips[(int)action];
 
+        // One instance, one graph. A stationary resident may bring a loop authored on the same rig.
+        internal void SetStationaryIdle(AnimationClip clip)
+        {
+            if (IsInitialized || !clip) throw new InvalidOperationException("Set the idle before graph creation.");
+            clips[(int)VillageResidentAction.Idle] = clip;
+        }
+
         /// <summary>
         /// Hands the Animator to another sampler. The pooled walker adapter calls this
         /// after alignment so one graph, not two, writes this body; disabling releases

@@ -26,6 +26,7 @@ namespace BarPromenade
         private readonly RidgeMotelPlan motel;
         private readonly RidgeGaragePlan garage;
         private readonly List<Rect> obstacleFootprints;
+        private readonly Rect chainedArchPlatform;
         private readonly IReadOnlyList<CityKioskSitePlan> kiosks;
         private readonly List<Vector2[]> polygonBuildingObstacles = new List<Vector2[]>();
         private RoadWalkableArea walkableArea;
@@ -50,7 +51,9 @@ namespace BarPromenade
             var courtyardCells = new HashSet<Vector2Int>();
             foreach (CityCourtyardBlock block in layout.CourtyardBlocks)
                 courtyardCells.Add(block.Cell);
-            obstacleFootprints = CollectObstacleFootprints(layout, courtyardCells);
+            var arch = CityArchShelterPlanner.Create(layout);
+            if (arch.IsEnabled) chainedArchPlatform = arch.ChainedArea;
+            obstacleFootprints = CollectObstacleFootprints(layout, courtyardCells, arch);
             kiosks = CityKioskSites.ForLayout(layout).Sites;
             if (RidgeParkingPlan.ForLayout(layout) is { } parking)
             {
@@ -316,6 +319,8 @@ namespace BarPromenade
 
         private bool IsInsideObstacle(Vector2 worldXZ)
         {
+            if (chainedArchPlatform.Contains(worldXZ) &&
+                GameSessionState.CalendarAppearanceDayNumber >= CityArchShelterPlan.ChainDay) return true;
             float radius = CityGroundTraversalPlanner.MaximumAgentRadius;
             foreach (Vector2[] polygon in polygonBuildingObstacles)
             {
@@ -362,7 +367,7 @@ namespace BarPromenade
         }
 
         private static List<Rect> CollectObstacleFootprints(
-            CityLayout layout, ISet<Vector2Int> courtyardCells)
+            CityLayout layout, ISet<Vector2Int> courtyardCells, CityArchShelterPlan archShelter)
         {
             float radius = CityGroundTraversalPlanner.MaximumAgentRadius;
             var footprints = new List<Rect>(
@@ -429,8 +434,6 @@ namespace BarPromenade
                 foreach (Rect obstacle in fair.Obstacles)
                     footprints.Add(Expand(obstacle, radius));
 
-            CityArchShelterPlan archShelter =
-                CityArchShelterPlanner.Create(layout);
             if (archShelter.IsEnabled)
             {
                 for (int index = 0;
@@ -446,6 +449,10 @@ namespace BarPromenade
                             radius));
                     }
                 }
+
+                // Teleport ground is cached across day changes. Reserve the final furnishings.
+                foreach (var cover in archShelter.Covers)
+                    footprints.Add(Expand(ToXZRect(cover.Bounds), radius));
 
                 // The authored residents are deliberately colliderless, but
                 // a map arrival still must not materialize inside one of

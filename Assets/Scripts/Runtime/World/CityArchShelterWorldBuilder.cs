@@ -176,6 +176,8 @@ namespace BarPromenade
                     CityMiscKind.NightlifeArchBridgeShell,
                     0);
 
+                var kit = new CityArchShelterKit();
+                CityArchShelterTea tea = null;
                 var propRoots = new List<Transform>(plan.Props.Count);
                 for (int index = 0; index < plan.Props.Count; index++)
                 {
@@ -186,11 +188,13 @@ namespace BarPromenade
                         descriptor.StableId,
                         descriptor.Position,
                         descriptor.Rotation);
-                    BuildImportedAssembly(
-                        propRoot,
-                        provider,
-                        ResolveMiscKind(descriptor.Kind),
-                        descriptor.Variant);
+                    if (descriptor.Kind == CityArchShelterPropKind.TeaStand)
+                    {
+                        tea = propRoot.gameObject.AddComponent<CityArchShelterTea>();
+                        tea.Initialize(kit);
+                    }
+                    else
+                        BuildImportedAssembly(propRoot, provider, ResolveMiscKind(descriptor.Kind), descriptor.Variant);
                     propRoots.Add(propRoot);
                 }
 
@@ -222,17 +226,12 @@ namespace BarPromenade
                         anchor.StableId,
                         anchor.Position,
                         rotation);
-                    BuildResident(
-                        residentRoot,
-                        residentProvider,
-                        anchor.Stage,
-                        layout.Seed + index * 104729);
                     residentRoots.Add(residentRoot);
                 }
+                Transform collisionRoot = BuildObstacleColliders(root, plan.Obstacles, out var standCollider);
+                root.gameObject.AddComponent<CityArchShelterDayController>()
+                    .Initialize(plan, residentRoots, kit, tea, standCollider, residentProvider);
 
-                Transform collisionRoot = BuildObstacleColliders(
-                    root,
-                    plan.Obstacles);
                 BuildStepColliders(collisionRoot, plan.Steps);
                 BoxCollider platformCollider = BuildPlatformCollider(
                     collisionRoot,
@@ -305,12 +304,11 @@ namespace BarPromenade
                         ResolveColor(part));
                 if (kind == CityMiscKind.NightlifeShelterBedding &&
                     variant == 0 &&
-                    part.Component == CityArchShelterSurfaceAppearance
-                        .BlanketComponentName)
+                    (part.Component == CityArchShelterSurfaceAppearance.BlanketComponentName ||
+                     part.Component == CityArchShelterSurfaceAppearance.MattressComponentName))
                 {
-                    // The rigged sleeper owns the visible, breathing blanket.
-                    // Keep the legacy component addressable for the surface
-                    // completeness contract, but do not double-render it.
+                    // Keep the shared asset intact. Only the cardboard supports
+                    // the sleeper here, and his quilt moves with the rig.
                     partObject.GetComponent<Renderer>().enabled = false;
                 }
 
@@ -347,100 +345,6 @@ namespace BarPromenade
             }
         }
 
-        private static void BuildResident(
-            Transform parent,
-            CityArchShelterResidentProvider provider,
-            CityArchShelterNpcStageKind stage,
-            int seed)
-        {
-            CityArchShelterResidentRole role = ResolveResidentRole(stage);
-            GameObject prefab = provider.GetPrefab(role);
-            GameObject instance = UnityEngine.Object.Instantiate(
-                prefab,
-                parent,
-                false);
-            instance.name = role.ToString();
-            instance.transform.localPosition = Vector3.zero;
-            instance.transform.localRotation = Quaternion.identity;
-            instance.transform.localScale = Vector3.one;
-
-            CityArchShelterResidentAssetRegistry registry = instance
-                .GetComponentInChildren<
-                    CityArchShelterResidentAssetRegistry>(true);
-            if (registry == null || registry.Role != role)
-            {
-                DestroyResident(instance);
-                throw new InvalidOperationException(
-                    $"The {role} prefab has the wrong resident registry.");
-            }
-
-            // MaterialPropertyBlocks are runtime state and are not serialized
-            // into prefab assets. Reapply the authored atlas/palette after
-            // every instantiation, independently of OnEnable ordering.
-            registry.ApplyAppearance();
-            ValidatePassiveResident(instance, role);
-            var presentation = instance
-                .AddComponent<CityArchShelterResidentPresentation>();
-            try
-            {
-                presentation.Initialize(registry, seed);
-            }
-            catch
-            {
-                DestroyResident(instance);
-                throw;
-            }
-        }
-
-        private static void ValidatePassiveResident(
-            GameObject instance,
-            CityArchShelterResidentRole role)
-        {
-            if (instance.GetComponentInChildren<Collider>(true) != null ||
-                instance.GetComponentInChildren<Collider2D>(true) != null ||
-                instance.GetComponentInChildren<Rigidbody>(true) != null ||
-                instance.GetComponentInChildren<Rigidbody2D>(true) != null ||
-                instance.GetComponentInChildren<AudioSource>(true) != null ||
-                instance.GetComponentInChildren<Light>(true) != null ||
-                instance.GetComponentInChildren<Camera>(true) != null ||
-                instance.GetComponentInChildren<PlayerAttentionMagnet>(
-                    true) != null)
-            {
-                DestroyResident(instance);
-                throw new InvalidOperationException(
-                    $"The {role} shelter resident must remain passive, " +
-                    "colliderless and non-reactive.");
-            }
-
-            MonoBehaviour[] behaviours =
-                instance.GetComponentsInChildren<MonoBehaviour>(true);
-            for (int index = 0; index < behaviours.Length; index++)
-            {
-                if (!(behaviours[index] is
-                        CityArchShelterResidentAssetRegistry) &&
-                    !(behaviours[index] is CharacterJointDeformation) &&
-                    !(role != CityArchShelterResidentRole.Sleeper && behaviours[index] is NpcGlareReaction))
-                {
-                    DestroyResident(instance);
-                    throw new InvalidOperationException(
-                        $"The {role} shelter resident contains an " +
-                        "unexpected runtime behaviour.");
-                }
-            }
-        }
-
-        private static void DestroyResident(GameObject instance)
-        {
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(instance);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(instance);
-            }
-        }
-
         private static void DestroyPartialRoot(GameObject root)
         {
             root.SetActive(false);
@@ -456,8 +360,9 @@ namespace BarPromenade
 
         private static Transform BuildObstacleColliders(
             Transform parent,
-            IReadOnlyList<CityArchShelterObstacleDescriptor> obstacles)
+            IReadOnlyList<CityArchShelterObstacleDescriptor> obstacles, out BoxCollider standCollider)
         {
+            standCollider = null;
             Transform root = new GameObject(CollisionRootName).transform;
             root.SetParent(parent, false);
             for (int index = 0; index < obstacles.Count; index++)
@@ -470,6 +375,7 @@ namespace BarPromenade
                 BoxCollider collider = proxy.AddComponent<BoxCollider>();
                 collider.center = Vector3.zero;
                 collider.size = descriptor.Bounds.size;
+                if (descriptor.Kind == CityArchShelterObstacleKind.TeaStand) standCollider = collider;
             }
 
             return root;
@@ -567,25 +473,6 @@ namespace BarPromenade
                         nameof(kind),
                         kind,
                         "Unsupported arch-shelter prop kind.");
-            }
-        }
-
-        private static CityArchShelterResidentRole ResolveResidentRole(
-            CityArchShelterNpcStageKind stage)
-        {
-            switch (stage)
-            {
-                case CityArchShelterNpcStageKind.StandingWarmer:
-                    return CityArchShelterResidentRole.StandingWarmer;
-                case CityArchShelterNpcStageKind.SeatedWarmer:
-                    return CityArchShelterResidentRole.SeatedWarmer;
-                case CityArchShelterNpcStageKind.Sleeper:
-                    return CityArchShelterResidentRole.Sleeper;
-                default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(stage),
-                        stage,
-                        "Unsupported arch-shelter resident stage.");
             }
         }
 

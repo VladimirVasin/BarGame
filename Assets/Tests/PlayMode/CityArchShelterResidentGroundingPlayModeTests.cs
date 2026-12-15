@@ -29,7 +29,7 @@ namespace BarPromenade.Tests.PlayMode
         };
 
         [UnityTest]
-        public IEnumerator BuiltSleeper_TorsoAndHipsRestOnVisibleMattress()
+        public IEnumerator BuiltSleeper_TorsoAndHipsRestOnVisibleCardboard()
         {
             CityLayout layout = CityLayoutGenerator.Generate(
                 CityBlueprintCatalog.Default,
@@ -39,8 +39,10 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(plan.IsEnabled, Is.True);
 
             var parent = new GameObject("Shelter Grounding Test Parent");
+            var saved = GameSessionState.CaptureCheckpoint();
             try
             {
+                GameSessionState.TrySetDebugGameDay(3);
                 CityArchShelterWorldResult result =
                     CityArchShelterWorldBuilder.Build(
                         parent.transform,
@@ -68,21 +70,13 @@ namespace BarPromenade.Tests.PlayMode
                     .Single(index =>
                         plan.Props[index].Kind ==
                         CityArchShelterPropKind.Bedding);
-                Renderer mattress = result.PropRoots[beddingIndex]
-                    .GetComponentsInChildren<Renderer>(true)
-                    .Single(renderer =>
-                        renderer.name == "Mattress_Residential");
-                Assert.That(mattress.enabled, Is.True);
-                float mattressSupportTop = result.PropRoots[beddingIndex]
-                    .TransformPoint(
-                        Vector3.up *
-                        CityArchShelterPlanner.BeddingMattressSupportTop)
-                    .y;
-                Assert.That(
-                    mattress.bounds.max.y,
-                    Is.GreaterThan(mattressSupportTop),
-                    "The narrow mattress seams should remain above its " +
-                    "broad support surface.");
+                var bedding = result.PropRoots[beddingIndex].GetComponentsInChildren<Renderer>(true);
+                Renderer cardboard = bedding.Single(renderer => renderer.enabled);
+                Assert.That(cardboard.name, Is.EqualTo(CityArchShelterSurfaceAppearance.CardboardComponentName));
+                float cardboardTop = cardboard.bounds.max.y;
+                Assert.That(cardboardTop, Is.EqualTo(plan.NpcAnchors[sleeperIndex].Position.y).Within(.001f));
+                Assert.That(plan.Obstacles.Single(o => o.Kind == CityArchShelterObstacleKind.Bedding)
+                    .Bounds.max.y, Is.EqualTo(cardboardTop).Within(.001f));
 
                 SkinnedMeshRenderer[] visibleSleeperMeshes =
                     result.ResidentRoots[sleeperIndex]
@@ -91,29 +85,33 @@ namespace BarPromenade.Tests.PlayMode
                             renderer.enabled &&
                             renderer.gameObject.activeInHierarchy)
                         .ToArray();
-                Assert.That(visibleSleeperMeshes, Is.Not.Empty);
+                Assert.That(visibleSleeperMeshes.Any(r =>
+                    r.name is "CLO_BlanketFoldChest" or "CLO_BlanketShoulderVolume" ||
+                    r.name.StartsWith("ACC_BlanketMend", StringComparison.Ordinal)), Is.False,
+                    "The rigid flap and its floating patches must stay off the sleeping worker.");
 
                 AssertSupportFamily(
                     visibleSleeperMeshes,
                     TorsoSupportRenderers,
-                    mattressSupportTop,
+                    cardboardTop,
                     "torso");
                 AssertSupportFamily(
                     visibleSleeperMeshes,
                     HipSupportRenderers,
-                    mattressSupportTop,
+                    cardboardTop,
                     "hips");
             }
             finally
             {
                 UnityEngine.Object.DestroyImmediate(parent);
+                GameSessionState.RestoreCheckpoint(saved);
             }
         }
 
         private static void AssertSupportFamily(
             IReadOnlyList<SkinnedMeshRenderer> renderers,
             IReadOnlyCollection<string> expectedNames,
-            float mattressTop,
+            float cardboardTop,
             string label)
         {
             var expected = new HashSet<string>(
@@ -136,12 +134,12 @@ namespace BarPromenade.Tests.PlayMode
             }
 
             Assert.That(float.IsPositiveInfinity(lowest), Is.False, label);
-            float gap = lowest - mattressTop;
+            float gap = lowest - cardboardTop;
             Assert.That(
                 gap,
                 Is.InRange(-MaximumPenetration, MaximumSupportGap),
                 $"The sleeper {label} appears unsupported: its broad " +
-                $"support family is {gap:F4} m above the visible mattress.");
+                $"support family is {gap:F4} m above the visible cardboard.");
         }
 
         private static float FindLowestSkinnedVertex(

@@ -42,7 +42,8 @@ repository evidence. This does not require running every test layer.
   hints or parity checks unless explicitly requested. See AGENTS.md.
 - Maps: AGENTS.md owns styles/rules. Update logic each slice; final-step
   ImageGen redraw only. Stale art→scheme; never retag its SHA.
-- Use the canonical workflow matching the task in `ai/prompt-templates.md`.
+- Use `ai/prompt-templates.md` and [project tools](ai/development-tools.md).
+  Keep automation silent. Verify removal of all task scratch even on failure.
 - Fast targeted verification is the default. Complete suites require an
   explicit release/full-regression request. Create a player build only when it
   is the requested deliverable or release gate; add a smoke only when requested

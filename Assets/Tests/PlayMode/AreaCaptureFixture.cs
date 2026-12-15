@@ -1507,18 +1507,21 @@ namespace BarPromenade.Tests.PlayMode
         [Explicit("Capture, not a test. Run one area at a time.")]
         public IEnumerator CityArchShelter()
         {
+            GameSessionState.BeginNewGame();
+            Assert.That(GameSessionState.TryStartGameTimeAt(9 * 60 + 6), Is.True);
             CityGameRoot cityRoot = null;
             yield return Capture(
                 SceneIds.City,
                 () =>
                 {
                     cityRoot = Object.FindAnyObjectByType<CityGameRoot>();
-                    return cityRoot;
+                    return cityRoot != null && cityRoot.IsInitialized && cityRoot.World != null ? cityRoot : null;
                 },
                 () => CityArchShelterShots(cityRoot));
             CityArchShelterPlan plan = cityRoot.World.ArchShelterPlan;
             Assert.That(plan.IsEnabled, Is.True);
             Assert.That(plan.ClearLanes, Is.Not.Empty);
+            yield return CheckArchDays(cityRoot, plan);
             CityArchShelterClearLaneDescriptor lane = plan.ClearLanes[0];
             PlayerMotor motor = cityRoot.Player.Motor;
             CharacterController body = motor.GetComponent<CharacterController>();
@@ -1540,6 +1543,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return WalkChurchGardenLeg(motor, middle, "arch-north-to-clear-lane");
                 yield return WalkChurchGardenLeg(motor, south, "arch-clear-lane-to-south");
                 Debug.Log("ARCH ACTUAL MOTOR OK: south -> ClearLanes[0] -> north -> ClearLanes[0] -> south.");
+                yield return CheckStairChain();
             }
             finally
             {
@@ -1547,6 +1551,67 @@ namespace BarPromenade.Tests.PlayMode
                 motor.Teleport(savedPosition);
                 motor.transform.rotation = savedRotation;
                 motor.SetInputEnabled(savedInput);
+            }
+
+            IEnumerator CheckStairChain()
+            {
+                var chain = cityRoot.World.ArchShelter.Root.transform.Find("StairChain");
+                var seam = plan.StairChain.Base;
+                var across = plan.Steps.AscentDirection;
+                var top = seam + across * .76f;
+                var onStairs = seam - across * .84f + Vector3.up * PlayerFactory.GroundedRootOffset;
+                var saved = GameSessionState.CaptureCheckpoint();
+                try
+                {
+                    Assert.That(GameSessionState.TrySetDebugGameDay(1), Is.True);
+                    yield return null;
+                    Assert.That(chain.gameObject.activeInHierarchy, Is.False);
+                    motor.Teleport(onStairs);
+                    yield return Cross(1);
+                    Assert.That(motor.transform.position.x, Is.GreaterThan(seam.x + .45f));
+
+                    // Midnight must leave an exit for someone who was already on the terrace.
+                    GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
+                    yield return null;
+                    Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(2));
+                    Assert.That(chain.gameObject.activeInHierarchy, Is.False);
+                    yield return Cross(-1);
+                    Assert.That(motor.transform.position.x, Is.LessThan(seam.x - .48f));
+                    Assert.That(chain.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(landing.TryResolveStandingPosition(new Vector2(top.x, top.z), out _), Is.False);
+                    // A blocked map marker offers a street fallback outside the closed platform.
+                    Assert.That(landing.TryClampArrival(top, out var street), Is.True);
+                    Assert.That(plan.ChainedArea.Contains(new Vector2(street.x, street.z)), Is.False);
+                    Physics.SyncTransforms();
+                    var gate = chain.GetComponent<BoxCollider>();
+                    Assert.That(gate.isTrigger, Is.False);
+                    Assert.That(gate.bounds.size.z, Is.EqualTo(plan.Steps.Footprint.height).Within(.001f));
+                    var links = chain.GetComponentsInChildren<MeshRenderer>().Select(r => r.bounds)
+                        .Aggregate((a, b) => { a.Encapsulate(b); return a; });
+                    foreach (float side in new[] { -1f, 1f })
+                        Assert.That(links.Contains(seam + new Vector3(0, .9f, side * .68f)), Is.True);
+                    foreach (float side in new[] { 0f, -.45f, .45f })
+                    {
+                        motor.Teleport(onStairs + Vector3.forward * side);
+                        yield return Cross(1);
+                        Assert.That(motor.transform.position.x, Is.InRange(seam.x - .56f, seam.x - .24f),
+                            "The chain needs to stop the player at both rails and at the centre.");
+                    }
+                }
+                finally
+                {
+                    GameSessionState.RestoreCheckpoint(saved);
+                }
+
+                IEnumerator Cross(float sign)
+                {
+                    for (int i = 0; i < 20; i++)
+                    {
+                        body.Move(across * (.08f * sign) + Vector3.down * .06f);
+                        if (i % 4 == 3) yield return null;
+                    }
+                    yield return null;
+                }
             }
 
             Vector3 ArchFoot(float z)
@@ -1570,6 +1635,438 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(cityRoot.World.WalkableArea.Contains(foot, body.radius), Is.True);
                 AssertLocalClearColumn(cityRoot, foot, body.radius, "arch clear lane");
                 return foot;
+            }
+        }
+
+        private static IEnumerator CheckArchDays(CityGameRoot city, CityArchShelterPlan plan)
+        {
+            var shelter = city.World.ArchShelter;
+            var roots = shelter.ResidentRoots;
+            var bedding = plan.Props.Single(p => p.Kind == CityArchShelterPropKind.Bedding);
+            Assert.That(plan.Covers.Single(c => c.Group.EndsWith("Tent", StringComparison.Ordinal)).Day,
+                Is.EqualTo(6));
+            Assert.That(plan.Covers.Any(c => c.Bounds.Intersects(bedding.Bounds)), Is.False,
+                "Keep the sleeper on open cardboard, clear of tent walls and their colliders.");
+            var cast = shelter.Root.GetComponent<CityArchShelterDayController>();
+            var tea = shelter.Root.GetComponentInChildren<CityArchShelterTea>(true).transform;
+            var radio = tea.Find("Radio");
+            var standCollider = shelter.Root.transform.Find(CityArchShelterWorldBuilder.CollisionRootName)
+                .Find(plan.Obstacles.Single(o => o.Kind == CityArchShelterObstacleKind.TeaStand).StableId)
+                .GetComponent<BoxCollider>();
+            var debug = city.DebugWindow;
+            var camera = city.Camera;
+            Vector3 barrel = plan.Props.Single(p => p.Kind == CityArchShelterPropKind.BurnBarrel).Position;
+            var saved = GameSessionState.CaptureCheckpoint();
+            var motor = city.Player.Motor;
+            Vector3 originalPosition = motor.transform.position;
+            try
+            {
+                CheckCast(1);
+                yield return CaptureCast(1);
+                var conversation = city.ArchShelterConversations;
+                motor.Teleport(new Vector3(barrel.x, barrel.y + PlayerFactory.GroundedRootOffset,
+                    plan.Placement.PassageFootprint.yMin - .25f));
+                for (int i = 0; i < 120 && conversation.StartedLineCount == 0; i++) conversation.Advance(.1f);
+                Assert.That(conversation.LastLineKey, Is.EqualTo("city.shelter.mutter.01.a"));
+                Assert.That(conversation.Bubbles.IsShowing(conversation.Speaker(0)), Is.True);
+                float soloClock = cast.MotionSeconds;
+                motor.Teleport(barrel + Vector3.right * .38f + Vector3.back * 2.6f + Vector3.up * PlayerFactory.GroundedRootOffset);
+                yield return new WaitForSeconds(.95f);
+                Assert.That(cast.Watching, Is.False);
+                Assert.That(conversation.LastLineKey, Does.StartWith("city.shelter.mutter."));
+                Assert.That(cast.MotionSeconds, Is.GreaterThan(soloClock));
+                motor.Teleport(originalPosition);
+                conversation.Advance(.1f);
+                GameSessionState.CommitHomeSleepAppearance();
+                yield return null;
+                Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+                CheckCast(1);
+                Assert.That(debug.Open(), Is.True);
+                foreach (int day in new[] { 1, 2, 3, 4, 5, 6, 7, 2, 1, 7 })
+                {
+                    Assert.That(debug.TrySetGameDayNumber(day), Is.True);
+                    yield return null;
+                    Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(day));
+                    CheckCast(day);
+                    if (day == 3 || day == 5) yield return CaptureCast(day);
+                    if (day > 1) yield return CheckArgument(day);
+                }
+                // Keep the debug pause while rendering posed stills. Unity updates the skin
+                // at the frame boundary, while the rigid fittings move on the sample itself.
+                cast.Sample(1.13f);
+                yield return null;
+                yield return null;
+                yield return CaptureCast(7);
+                Assert.That(debug.Close(), Is.True);
+                yield return null;
+                for (int sample = 0; sample < 32; sample++)
+                {
+                    cast.Sample(.25f * sample);
+                    CheckWrists();
+                }
+                yield return CheckNightShelter();
+                yield return CheckAttention();
+                GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
+                yield return null;
+                CheckCast(7);
+                Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(8));
+            }
+            finally
+            {
+                motor.Teleport(originalPosition);
+                if (debug.IsOpen) debug.Close();
+                GameSessionState.RestoreCheckpoint(saved);
+            }
+            yield return null;
+            CheckCast(1);
+            GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
+            yield return null;
+            CheckCast(2);
+
+            IEnumerator CheckArgument(int day)
+            {
+                var host = (VillageResidentPresentation)city.ArchShelterConversations.Speaker(0);
+                float time = cast.MotionSeconds + .84f;
+                cast.EndLine();
+                cast.Sample(time);
+                Vector3 restingHand = host.RightGrip.position;
+                cast.StartLine(0, 1, 4.4f);
+                Assert.That(cast.Argument.Heat, Is.EqualTo((day - 2) / 5f).Within(.0001f));
+                cast.Sample(time);
+                Assert.That(Vector3.Distance(host.RightGrip.position, restingHand), Is.GreaterThan(.035f));
+                if (day == 2 || day == 7)
+                {
+                    // Let Unity present the updated skin before requesting another pose.
+                    yield return null;
+                    Vector3 position = camera.transform.position;
+                    Quaternion rotation = camera.transform.rotation;
+                    float fov = camera.fieldOfView;
+                    try
+                    {
+                        camera.fieldOfView = 47;
+                        camera.transform.position = barrel + new Vector3(-2.5f, 1.93f, -.48f);
+                        camera.transform.LookAt(barrel + Vector3.up * 1.25f);
+                        CaptureCurrentCamera(camera, SceneIds.City, "arch-dispute-" + day);
+                    }
+                    finally
+                    {
+                        camera.transform.SetPositionAndRotation(position, rotation);
+                        camera.fieldOfView = fov;
+                    }
+                }
+                cast.EndLine();
+                cast.Sample(cast.MotionSeconds);
+            }
+
+            IEnumerator CheckNightShelter()
+            {
+                var before = GameSessionState.CaptureCheckpoint();
+                var follow = camera.GetComponent<PlayerCameraFollow>();
+                bool following = follow && follow.enabled;
+                var weather = GameSessionState.DebugWeatherOverride;
+                var timer = Object.FindAnyObjectByType<GameTimeRuntime>();
+                bool ticking = timer && timer.enabled;
+                Vector3 position = camera.transform.position;
+                Quaternion rotation = camera.transform.rotation;
+                float fov = camera.fieldOfView;
+                try
+                {
+                    if (follow) follow.enabled = false;
+                    // Reproduce the lower approach, day 7 at 04:28 in heavy rain.
+                    if (timer) timer.enabled = false;
+                    SetChurchRemodelTime(4 * 60 + 28);
+                    GameSessionState.TrySetDebugGameDay(7);
+                    GameSessionState.TrySetDebugWeather(WeatherKind.HeavyRain);
+                    city.DayNight.ApplyCurrentTime(true);
+                    city.Weather.ApplyCurrentWeather(true);
+                    var view = new Vector3(129f, 7.1f, -6.6f);
+                    motor.Teleport(view);
+                    yield return null;
+                    yield return null;
+                    var screen = shelter.Root.transform.Find("NorthCloth");
+                    var cloth = screen.GetComponentInChildren<SkinnedMeshRenderer>();
+                    Assert.That(cloth, Is.Not.Null, "The tied windbreak needs its imported flex shape.");
+                    float bend = cloth.GetBlendShapeWeight(0);
+                    yield return new WaitForSeconds(.44f);
+                    Assert.That(cloth.GetBlendShapeWeight(0), Is.Not.EqualTo(bend));
+                    Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(7));
+                    Assert.That(city.ArchShelterPresentation.FireLight.intensity, Is.InRange(25f, 38f));
+                    var aim = barrel + new Vector3(.55f, 1.1f, 0);
+                    foreach (var shot in new[]
+                    {
+                        Shot.At("arch-rain-approach", view + new Vector3(-.45f, 1.72f, 1.65f), aim, 54f),
+                        Shot.At("arch-rain-court", barrel + new Vector3(-4.6f, 1.78f, -.22f), aim, 58f),
+                        Shot.At("arch-chain", plan.StairChain.Base + new Vector3(-2.18f, 1.24f, -.12f),
+                            plan.StairChain.Base + Vector3.up * .83f, 51f),
+                        Shot.At("arch-rain-stairs", barrel + new Vector3(-1.4f, 1.72f, 4.8f), aim, 59f),
+                        Shot.At("arch-rain-back", barrel + new Vector3(-1.1f, 1.7f, -5.1f), aim, 60f)
+                    })
+                    {
+                        camera.transform.position = shot.Position;
+                        camera.transform.LookAt(shot.Target);
+                        camera.fieldOfView = shot.FieldOfView;
+                        yield return null;
+                        CaptureCurrentCamera(camera, SceneIds.City, shot.Name);
+                    }
+                }
+                finally
+                {
+                    motor.Teleport(originalPosition);
+                    GameSessionState.RestoreCheckpoint(before);
+                    GameSessionState.TrySetDebugWeather(weather);
+                    if (timer) timer.enabled = ticking;
+                    city.DayNight.ApplyCurrentTime(true);
+                    city.Weather.ApplyCurrentWeather(true);
+                    camera.transform.SetPositionAndRotation(position, rotation);
+                    camera.fieldOfView = fov;
+                    if (follow) follow.enabled = following;
+                }
+            }
+
+            IEnumerator CheckAttention()
+            {
+                var channel = city.ArchShelterConversations;
+                var lane = plan.ClearLanes[0].Footprint;
+                var approach = new Vector3(lane.center.x, plan.Steps.LowerSurfaceY + PlayerFactory.GroundedRootOffset,
+                    barrel.z);
+                var host = (VillageResidentPresentation)channel.Speaker(0);
+                var receiver = radio.GetComponent<AudioSource>();
+                var samovar = tea.GetComponent<CityArchShelterTea>();
+                Assert.That(samovar.RadioOff, Is.False);
+                motor.Teleport(approach);
+                yield return null;
+                yield return new WaitForSeconds(.18f);
+                Assert.That(cast.Watching, Is.True);
+                Assert.That(channel.Bubbles.IsShowing(host), Is.False, "Wait for the finger before the warning.");
+                Assert.That(samovar.RadioOff, Is.True);
+                IEnumerator WaitForGesture(float seconds)
+                {
+                    float deadline = Time.realtimeSinceStartup + 6;
+                    while (cast.ReactionSeconds < seconds)
+                    {
+                        Assert.That(Time.realtimeSinceStartup, Is.LessThan(deadline), "Host stopped before " + seconds);
+                        yield return null;
+                    }
+                }
+                yield return WaitForGesture(.84f);
+                yield return null;
+                Assert.That(cast.Watching, Is.True);
+                Assert.That(channel.LastLineKey, Is.EqualTo("city.shelter.hush"));
+                Assert.That(channel.Bubbles.IsShowing(host), Is.True);
+                Assert.That(samovar.RadioOff, Is.True);
+                Assert.That(receiver.isPlaying, Is.False);
+                CheckWrists();
+                var face = host.Head.Find("ElderStandingWarmer");
+                var mouth = CityPedestrianHandProps.FindSocket(host.ModelRoot, CityPedestrianHandProps.MouthSocketName);
+                var fingertip = CityPedestrianHandProps.FindSocket(host.ModelRoot, "ANCHOR_IndexOpenTip.R");
+                Assert.That(Vector3.Distance(fingertip.position, mouth.position), Is.LessThan(.17f));
+                Vector3 initialLook = face.forward;
+                Assert.That(Vector3.Angle(initialLook, approach - face.position), Is.GreaterThan(25));
+                int serial = channel.StartedLineCount;
+                float pose = host.CurrentActionSeconds;
+                float needle = samovar.Tuning;
+                Vector3 position = camera.transform.position;
+                Quaternion rotation = camera.transform.rotation;
+                float fov = camera.fieldOfView;
+                try
+                {
+                    camera.fieldOfView = 54;
+                    camera.transform.position = face.position + face.forward * 1.04f + face.right * .43f;
+                    camera.transform.LookAt(face.position - Vector3.up * .1f);
+                    CaptureCurrentCamera(camera, SceneIds.City, "arch-hush");
+                    yield return WaitForGesture(1.42f);
+                    Assert.That(Vector3.Angle(initialLook, face.forward), Is.GreaterThan(18));
+                    yield return WaitForGesture(1.88f);
+                    Assert.That(fingertip.position.y, Is.LessThan(mouth.position.y - .35f));
+                    yield return WaitForGesture(2.4f);
+                    yield return new WaitForSeconds(.16f);
+                    CheckGaze();
+                    CheckWrists();
+                    Assert.That(fingertip.position.y, Is.LessThan(mouth.position.y - .35f));
+                    camera.transform.position = barrel + new Vector3(-3.95f, 1.8f, .2f);
+                    camera.transform.LookAt(barrel + Vector3.up);
+                    CaptureCurrentCamera(camera, SceneIds.City, "arch-watching");
+                }
+                finally
+                {
+                    camera.transform.SetPositionAndRotation(position, rotation);
+                    camera.fieldOfView = fov;
+                }
+                motor.Teleport(approach + Vector3.forward * 3);
+                yield return new WaitForSeconds(.45f);
+                CheckGaze();
+                Assert.That(host.CurrentActionSeconds, Is.EqualTo(pose));
+                Assert.That(samovar.Tuning, Is.EqualTo(needle));
+                for (int i = 0; i < 200; i++) channel.Advance(.1f);
+                Assert.That(channel.StartedLineCount, Is.EqualTo(serial));
+                Assert.That(channel.Bubbles.IsShowing(host), Is.False);
+                motor.Teleport(new Vector3(approach.x, approach.y, lane.yMin - .4f));
+                yield return new WaitForSeconds(.5f);
+                Assert.That(cast.Watching || samovar.RadioOff, Is.False);
+                Assert.That(host.CurrentActionSeconds, Is.Not.EqualTo(pose));
+                for (int i = 0; i < 150 && channel.StartedLineCount == serial; i++) channel.Advance(.1f);
+                Assert.That(channel.StartedLineCount, Is.GreaterThan(serial));
+                Assert.That(channel.LastLineKey, Does.StartWith("city.shelter.warmers."));
+                Assert.That(cast.Argument.Heat, Is.EqualTo(1));
+                Assert.That(cast.Argument.Speaker, Is.EqualTo(channel.LastSpeakerRole));
+                motor.Teleport(approach);
+                yield return new WaitForSeconds(.17f);
+                motor.Teleport(originalPosition);
+                yield return new WaitForSeconds(.78f);
+                Assert.That(channel.LastLineKey, Is.Not.EqualTo("city.shelter.hush"));
+                Assert.That(cast.Watching, Is.False);
+                motor.Teleport(approach);
+                yield return new WaitForSeconds(1f);
+                Assert.That(channel.LastLineKey, Is.EqualTo("city.shelter.hush"));
+                motor.Teleport(originalPosition);
+                yield return null;
+            }
+
+            void CheckGaze()
+            {
+                for (int i = 0; i < roots.Count; i++)
+                {
+                    var anchor = plan.NpcAnchors[i];
+                    var frame = roots[i].GetComponentInChildren<VillageResidentPresentation>()
+                        .Head.Find("Elder" + anchor.Stage);
+                    var target = motor.transform.position + Vector3.up * 1.55f;
+                    Assert.That(Vector3.Angle(frame.forward, target - frame.position),
+                        Is.LessThan(8f), anchor.StableId);
+                }
+            }
+
+            void CheckWrists()
+            {
+                foreach (var root in roots)
+                {
+                    var hands = root.GetComponentInChildren<NpcHandPose>();
+                    foreach (var binding in hands.Hands)
+                    {
+                        var wrist = binding.Hand;
+                        float bend = Vector3.Angle(wrist.position - wrist.parent.position,
+                            hands.AnatomicalFingerDirection(binding.IsLeft));
+                        Assert.That(bend, Is.LessThan(32f), root.name + " / " + wrist.name);
+                    }
+                }
+            }
+
+            void CheckCast(int day)
+            {
+                var chain = shelter.Root.transform.Find("StairChain");
+                Assert.That(chain.gameObject.activeInHierarchy, Is.EqualTo(day >= 2), "Stair chain day " + day);
+                foreach (var cover in plan.Covers)
+                {
+                    var root = shelter.Root.transform.Find(cover.Group);
+                    Assert.That(root.gameObject.activeInHierarchy, Is.EqualTo(day >= cover.Day), cover.Group);
+                    if (day < cover.Day) continue;
+                    var physical = root.GetComponent<BoxCollider>();
+                    Assert.That(physical.enabled, Is.True);
+                    var visible = root.GetComponentsInChildren<Renderer>().Where(r => r is MeshRenderer)
+                        .Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+                    Assert.That(visible.min.y, Is.EqualTo(plan.Platform.SurfaceY).Within(.006f), cover.Group);
+                    Assert.That(visible.max.y, Is.EqualTo(cover.Bounds.max.y).Within(.055f), cover.Group);
+                }
+                Assert.That(tea.gameObject.activeInHierarchy, Is.EqualTo(day >= 3));
+                Assert.That(standCollider.enabled, Is.EqualTo(day >= 3));
+                Assert.That(radio.gameObject.activeInHierarchy, Is.EqualTo(day >= 5));
+                var sounds = tea.GetComponentsInChildren<AudioSource>(true);
+                Assert.That(sounds.Count(source => source.isActiveAndEnabled),
+                    Is.EqualTo(day < 3 ? 0 : day < 5 ? 1 : 2), "Active stand sources on day " + day);
+                Assert.That(sounds.Any(source => !source.isActiveAndEnabled && source.isPlaying), Is.False);
+                if (day >= 5)
+                {
+                    var listener = roots[Enumerable.Range(0, roots.Count)
+                        .Single(i => plan.NpcAnchors[i].Stage == CityArchShelterNpcStageKind.Listener)];
+                    Assert.That(Vector3.Dot(-radio.right, (listener.position - radio.position).normalized), Is.Positive);
+                }
+                Assert.That(roots.Count(r => r.gameObject.activeInHierarchy), Is.EqualTo(day));
+                for (int i = 0; i < roots.Count; i++)
+                {
+                    var anchor = plan.NpcAnchors[i];
+                    Assert.That(roots[i].gameObject.activeInHierarchy, Is.EqualTo(anchor.FirstDayNumber <= day),
+                        anchor.StableId);
+                    if (anchor.FirstDayNumber > day) continue;
+                    Assert.That(roots[i].GetComponentInChildren<CityArchShelterResidentAssetRegistry>(true), Is.Null);
+                    var actor = roots[i].GetComponentsInChildren<VillageResidentPresentation>().Single();
+                    Assert.That(actor.IsInitialized, Is.True, anchor.StableId);
+                    Assert.That(actor.Head.Find("Elder" + anchor.Stage), Is.Not.Null, anchor.StableId);
+                    string fitting = anchor.Stage switch
+                    {
+                        CityArchShelterNpcStageKind.Conductor => "Spoon",
+                        CityArchShelterNpcStageKind.Tailor => "Mitten",
+                        CityArchShelterNpcStageKind.Relief => "Cup",
+                        _ => null
+                    };
+                    if (fitting != null) Assert.That(roots[i].Find(fitting), Is.Not.Null, fitting);
+                    Assert.That(actor.GetComponentInChildren<DefaultNpcAppearance>().CurrentHairColorId,
+                        Is.EqualTo("gray"), anchor.StableId);
+                }
+            }
+
+            IEnumerator CaptureCast(int day)
+            {
+                Vector3 position = camera.transform.position;
+                Quaternion rotation = camera.transform.rotation;
+                float field = camera.fieldOfView;
+                try
+                {
+                    camera.transform.position = barrel + new Vector3(-3.9f, 1.9f, -.15f);
+                    camera.transform.LookAt(barrel + new Vector3(1f, .84f, 0f));
+                    camera.fieldOfView = 59f;
+                    CaptureCurrentCamera(camera, SceneIds.City, "arch-day-" + day);
+                    if (day != 7) yield break;
+                    camera.transform.position = barrel + new Vector3(.07f, 1.72f, 3.81f);
+                    camera.transform.LookAt(barrel + new Vector3(2.3f, .75f, -.6f));
+                    CaptureCurrentCamera(camera, SceneIds.City, "arch-terrace");
+                    var bed = bedding.Position;
+                    camera.transform.position = bed + new Vector3(.59f, .28f, .97f);
+                    camera.transform.LookAt(bed + new Vector3(.18f, .24f, 0));
+                    camera.fieldOfView = 47;
+                    CaptureCurrentCamera(camera, SceneIds.City, "arch-sleeper");
+                    camera.fieldOfView = 59f;
+                    camera.transform.position = barrel + new Vector3(2.3f, 1.6f, 1.85f);
+                    camera.transform.LookAt(barrel + new Vector3(2.43f, .97f, 4.41f));
+                    CaptureCurrentCamera(camera, SceneIds.City, "arch-windbreak");
+                    camera.fieldOfView = 43;
+                    for (int i = 0; i < roots.Count; i++)
+                    {
+                        var actor = roots[i].GetComponentInChildren<VillageResidentPresentation>();
+                        var mouth = CityPedestrianHandProps.FindSocket(actor.ModelRoot, CityPedestrianHandProps.MouthSocketName);
+                        Vector3 focus = mouth.position - Vector3.up * .09f;
+                        // Keep the barrel out of the portraits.
+                        camera.transform.position = plan.NpcAnchors[i].Stage switch
+                        {
+                            CityArchShelterNpcStageKind.StandingWarmer => focus + new Vector3(-.84f, .18f, .34f),
+                            CityArchShelterNpcStageKind.SeatedWarmer => focus + new Vector3(-.29f, .2f, -.79f),
+                            CityArchShelterNpcStageKind.Sleeper => focus + new Vector3(-.29f, .82f, .54f),
+                            CityArchShelterNpcStageKind.Listener => focus + roots[i].forward * 1.05f +
+                                Vector3.up * .38f - roots[i].right * .4f,
+                            _ => focus + mouth.up * 1.05f + Vector3.up * .23f - roots[i].right * .28f
+                        };
+                        camera.transform.LookAt(focus);
+                        CaptureCurrentCamera(camera, SceneIds.City, "arch-portrait-" + plan.NpcAnchors[i].FirstDayNumber);
+                    }
+                    camera.transform.position = barrel + new Vector3(1.66f, 1.81f, -2.95f);
+                    camera.transform.LookAt(barrel + new Vector3(.22f, 1.29f, -2.22f));
+                    CaptureCurrentCamera(camera, SceneIds.City, "arch-tea");
+                    var tailor = roots[Enumerable.Range(0, roots.Count).Single(i =>
+                        plan.NpcAnchors[i].Stage == CityArchShelterNpcStageKind.Tailor)];
+                    foreach (int phase in new[] { 0, 1 })
+                    {
+                        cast.Sample(phase == 0 ? 2.9f : 1.13f);
+                        yield return null;
+                        yield return null;
+                        camera.fieldOfView = 43;
+                        camera.transform.position = tailor.TransformPoint(-.32f, 1.34f, 1.15f);
+                        camera.transform.LookAt(tailor.TransformPoint(0, 1.01f, .16f));
+                        CaptureCurrentCamera(camera, SceneIds.City, "arch-stitch-" + phase);
+                    }
+                }
+                finally
+                {
+                    camera.transform.SetPositionAndRotation(position, rotation);
+                    camera.fieldOfView = field;
+                }
             }
         }
 

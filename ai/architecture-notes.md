@@ -3057,13 +3057,9 @@
   roughly `7–7.5` heads and `2.3–2.5` head-width shoulders. The Long-Arm figure, kettle head and hopper feet remain
   authored overlays on that substrate; the Watcher's long neck remains
   retained asset history, not an active-world overlay.
-  User decision 2026-08-31: the three arch residents are Hero-Avatar prefabs
-  with separate `256 px` detail atlases and three long bone-only loops in an
-  isolated bank. Its all-frame planar envelopes and Unity import must keep
-  the sleeper on the measured `1.89618 × 0.83633 m` mattress. Resident-local yaw
-  is zero; the bedding root owns `-5°` world yaw. The rigged breathing blanket
-  replaces the static one; static residents/blanket remain compatibility and
-  surface-validation assets only, never rendered.
+  The shelter reuses three bone-only loops and a breathing quilt fitted to
+  the common rig. Support on open cardboard at `0.03 m`, yaw `-5°`.
+  Hide the mattress and static blanket.
   User decision `2026-09-04`: ordinary adults match Hero V2 anatomy.
   `PedestrianBuilder.build_ordinary_adult_body` fits the rounded shell,
   profiled limbs and boots for the staged yard, weighbridge, cemetery and
@@ -3119,6 +3115,16 @@
   same value. The imported meshes, bind poses and `rootBone` assignments stay
   untouched. The bounded active NPC population makes the extra offscreen
   skinning cost preferable to angle-dependent missing limbs or whole figures.
+- **Accepted 2026-12-15, user — arch (§6/18/21).** Day 1–7 sets cast and Home.
+  Home samples on entry. Sleep pins Home to 7 until an F9 day selection.
+  Seven `OrdinaryWorker` IDs. Day 3 adds the samovar, day 5 the radio facing in.
+  User exception (§16.6/18/21). Takeover talk and speaker/listener gestures
+  escalate on days 2–7. Solo ignores entry. In company freeze work and radio.
+  Host signals «ТССССС!» once to the group, lowers hand, then tracks hero until
+  exit. No stale reply, player lock or story effect.
+- **Accepted 2026-12-15, user (§5/6)** One side tent and windbreaks only
+  on the arch terrace. No quarantine. Day 2 closes stairs and map arrivals.
+  Let the visitor leave first.
 - **Accepted — The Nightlife arch reuses measured City surface families:**
   Fifteen imported names map to existing masonry, concrete, paving, metal,
   timber, cloth, paper, enamel and roof albedos. Vault underside is
@@ -3936,10 +3942,10 @@
   service calls by time. Long jumps reconstruct at most a day.
 
 - **Accepted 2026-11-15 — industrial shifts MVP.**
-  Stable seed assigns 192 residents evenly across all workplace masses, rear
-  included. Staged roles stay local. Starts 07/08/09, eight hours. ETA plus
-  margin gives departure. Bus legs allow a full headway. Early arrivals wait
-  inside, late arrivals keep end.
+  CityIndustrialPlan shares seed order and eight-hour starts (07/08/09) with
+  192 residents across all masses incl. rear. Local actors keep permanent IDs.
+  The shuttle uses the common shift. Departure allows ETA plus margin and a bus
+  headway. Early arrivals wait inside, late arrivals keep end.
   Physical steel opening, graded spur and bent concrete floor share Blender
   metres/collision/map. Staff enter and leave past the opaque turn. Show
   bodies only as needed, stagger departures, preserve pause/return/checkpoint.
@@ -5531,8 +5537,9 @@
   south-west bookcase, refrigerator and calendar dressing follow the accepted
   `2026-10-21` plan; sleeping and kitchen approaches stay clear.
   `HomeApartmentDressing` owns visual day groups, and
-  `HomeApartmentDayController` reads `HomeApartmentDayRules` at construction
-  and safe interaction boundaries, including exact reverse debug selection.
+  `HomeApartmentDayController` samples the calendar on build or resident
+  return (user `2026-12-15`). Dressing, balcony and alarm display mode hold
+  through midnight. Only the sleep cut and explicit F9 selection change them inside.
 - **Accepted architecture exception — 2026-09-05, explicit user request —
   the existing locked room is interactable from day one:** the story bible's
   §11 rule withholding its prompt until Act III is lifted only for one ordinary
@@ -6035,14 +6042,10 @@
   coherent moving source rather than unrelated decorative pulses. No second
   realtime light, particle light or zone-wide fog/exposure override is added.
 - **Accepted architecture exception — 2026-08-29, explicit screenshot
-  correction — the [10;5]–[11;5] shelter tableau stands on one visible service
-  platform:** this supersedes the art-bible sentence that put the southern dry
-  zone directly on the native upper datum without a separate platform, and is
-  refined by the user's second screenshot correction that rejected a detached
-  central plinth. One `7.30614 x 8.851 m` slab begins at the highest stair seam,
+  correction — the [10;5]–[11;5] shelter stands on a wall platform.**
+  One `7.30614 x 8.851 m` slab begins at the highest stair seam,
   keys directly into the inner face of the east facade support and reaches the
-  raw south end of the common wall. It carries the barrel, both warmers,
-  bedding and sleeper, and has a massive masonry support descending the full
+  raw south end of the common wall. The masonry support descends the full
   `1.562 m` to the lower datum. The stair landing is a logical clear area inside
   that same platform and shares its one physical collider; it is not a second
   coplanar slab. The west longitudinal `2.2 m` route remains the one full-depth

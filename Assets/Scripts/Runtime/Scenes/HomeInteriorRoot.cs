@@ -171,6 +171,7 @@ namespace BarPromenade
             Arrival = GameSessionState.ConsumeHomeArrival();
             LocationArrival.EnterInterior(Player, Layout.PlayerSpawn, RuntimeSceneSetup.EnsureHomeInterior(),
                 IntoxicationStatus, IntoxicationHud);
+            ApartmentDays.ApplyOnArrival();
             DayNight.RefreshImmediate();
             FixedCamera.RestoreGameplayCamera();
         }

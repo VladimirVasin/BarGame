@@ -256,6 +256,7 @@ namespace BarPromenade
                     };
                 }
             }
+            else if (lot.HasFunctionalIndustrialPurpose) facade = CityIndustrialPlan.Tint(lot, facade);
             for (int index = 0; index < registry.Parts.Count; index++)
             {
                 CityBuildingPartBinding binding = registry.Parts[index];

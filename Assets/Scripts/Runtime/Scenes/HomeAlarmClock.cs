@@ -36,6 +36,7 @@ namespace BarPromenade
         private bool restPoseCaptured;
         private float surrealDisplayElapsed;
         private int surrealDisplayIndex;
+        private bool finalApartment;
         // Finite impossible readings, not a second clock or a story message.
         private static readonly int[] SurrealReadings = { 2579, 8888, 3182 };
 
@@ -465,6 +466,12 @@ namespace BarPromenade
             }
         }
 
+        internal void ApplyApartmentDay(int dayNumber)
+        {
+            finalApartment = dayNumber == HomeApartmentDayRules.LastDayNumber;
+            RefreshDisplayPresentation();
+        }
+
         /// <summary>
         /// Only the final apartment appearance presents impossible digits. The
         /// ordinary clock, opening sequence and alarm retain their real owners;
@@ -474,7 +481,7 @@ namespace BarPromenade
         {
             if (!IsFollowingSessionTime) return;
             SetDisplayVisible(true);
-            if (GameSessionState.HomeAppearanceDayNumber != HomeApartmentDayRules.LastDayNumber)
+            if (!finalApartment)
             {
                 IsSurrealDisplayActive = false;
                 surrealDisplayElapsed = 0f;

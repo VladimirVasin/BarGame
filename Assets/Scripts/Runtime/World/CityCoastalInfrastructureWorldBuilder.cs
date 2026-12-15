@@ -176,6 +176,17 @@ namespace BarPromenade
                 renderer.receiveShadows=role != "TaskLightLens";
                 renderer.lightProbeUsage=LightProbeUsage.BlendProbes;renderer.reflectionProbeUsage=ReflectionProbeUsage.Off;
             }
+            if (assembly is "Substation" or "MunicipalWorkshop" or "PortWorkshop")
+            {
+                CityIndustrialModels.Place(placement, assembly, CityIndustrialPlan.Quarter.Services);
+                var mouth = assembly switch
+                {
+                    "Substation" => new Vector3(-2.16f,.29f,-2.18f),
+                    "MunicipalWorkshop" => new Vector3(-3.36f,.29f,-2.28f),
+                    _ => new Vector3(-2.66f,.29f,-2.38f)
+                };
+                CityRainRunoffSite.AddLocalOutlet(placement, mouth, new Vector3(0,-.13f,-.14f), .062f);
+            }
             // The empty shares the model's measured metre basis. Aim is a
             // logical contract in Unity space, independent of the FBX empty basis.
             foreach (Transform anchor in model.GetComponentsInChildren<Transform>(true))

@@ -43,7 +43,7 @@ namespace BarPromenade
             }
         }
 
-        private void Awake() => AppliedDayNumber = HomeApartmentDayRules.ResolveDay(GameSessionState.GameDayNumber);
+        private void Awake() => AppliedDayNumber = GameSessionState.HomeAppearanceDayNumber;
 
         internal void Register(HomeAuthoredPart part, GameObject root)
         {

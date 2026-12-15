@@ -14,11 +14,12 @@ staged `--model-dir`/`--source-dir`/`--texture-dir`, `--no-preview`.
 `PawnshopAssetSetup.EnsureAssetsReady`:import/bounds/materials.
 Bench:`build-city-bench-{access-stair,pigeon-statue,flowerbed}-3d-model.py`
 
-`build-city-east-{exit,guards}-3d-model.py`: EastExit in Resources/City and ArtSource/City.
+`build-city-arch-tea.py` → ArchTea.
+`build-city-east-{exit,guards}-3d-model.py` → EastExit.
 Exit: `--near-only`, `--distance-only`, `--dressing-only`.
 `build-east-checkpoint-finishes.py --check`: atlas; `build-city-east-ground-texture.py --verify`: verge.
 
-`build-city-{buildings,quay,coastal-infrastructure,street-profile,terrace,misc,playground}-3d-model.py`:
+`build-city-{buildings,industrial,quay,coastal-infrastructure,street-profile,terrace,misc,playground}-3d-model.py`:
 launcher/`--validate-only`. Buildings: `Assets/City/Models/CityBuildings3D.{fbx,json}`;
 `CityBuildingAssetSetup.BuildOrThrow`. Coast: `Resources/City/CoastalInfrastructure`;
 `CityCoastalInfrastructureAssetSetup.{Build,Validate}OrThrow`.
@@ -127,7 +128,7 @@ Frost:ImageGen/prompt/hash/linear import;runtime reveal/tint:
 Art pins:`python tools/toolchain.py --scope all`.
 `python -m pip install Pillow==12.3.0 numpy==2.4.4`.
 `BP_BLENDER`/`--blender`:Blender;Windows:MSVC/SDK.
-Mac:`native.macos`:Python/NumPy/clang/SDK;`python3 tools/toolchain.py --scope native`.
+Mac launcher and AudioVhs use `native.macos`. Run `python tools/toolchain.py --scope native`.
 
 Desktop:[workflow](../ai/windows-build-optimization-plan.md).
 Repo root;`--`:args. Launcher:Python/errors/fresh `--expect`/JSON;

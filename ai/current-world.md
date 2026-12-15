@@ -796,7 +796,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   `Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx`, with a common
   `0.835 m` rest pelvis. The `53`-clip `CityPedestrianLocomotion` bank uses `4.5.2`.
   The four relocated cafe models and their separate `13`-clip bank use
-  `4.5.2`; the shelter trio and dedicated three-loop bank use `4.2.0`.
+  `4.5.2`; the shelter pose sources and loop bank use `4.2.0`.
   Nothing an NPC holds is part of a body model. The nine hand props
   (carpet beater, cigarette, funeral bouquet, chalk, fishing rod, smoking
   pipe, cafe cigarette, service towel, coffee pot) form the separate
@@ -1061,20 +1061,20 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   non-walkable `11.602 m`-deep arch above a `1.562 m` terrain step. Ten north
   steps meet a supported east `7.30614 x 8.851 m` terrace, including its
   `1.50 m` landing; slab/masonry join the facade and south wall end.
-  Barrel, two warmers, bedding/sleeper occupy the terrace; fifteen passive
-  empties (bottles standing and lying, cans) ring the bedding clear of every
-  anchor; sparse clutter stays below. Three detailed Hero-Avatar rigs have
-  `256 px` atlases and separate warming/sleeping loops, no colliders or
-  player response. The three talk among themselves over the shared bubble
-  channel like the port crew: 20 warmer pairs and 4 sleeper answers, no
-  repeat until a pool is spent, within `13 m` of the hero, never about him,
-  frozen by pause, dropped out of earshot.
+  Day 1–7 adds one man daily, then holds. All seven use `OrdinaryWorker` with
+  distinct grey hair, beards and repaired outfits. One warms his hands,
+  another adjusts his glasses and a third sleeps on cardboard. Day 3 adds a steaming samovar. Others conduct, tune
+  the day 5 radio, sew and toast. Day 1 mutters, then increasingly paranoid
+  exchanges. Solo ignores entry. In company, speech, tuning and gestures
+  stop. Host hushes group, lowers hand, then joins the stare until exit.
+  Side cloth moves in gusts from days 2/4. One side tent from day 6. Pause holds cues.
   The sole full-depth route is west/lower, `2.2 m` wide; `1.09 m` guards
-  close `0.41–1.562 m` drops and only the stairs enter.
+  close `0.41–1.562 m` drops. Day 2 chains the stair entrance after visitors
+  leave and blocks map arrivals on the terrace.
   Nineteen named renderers reuse measured City surface families through MPBs.
   Five flame/ember parts, spill/sparks, one warm Point Light and bounded
-  synthesized crackle belong to the barrel. Rain dies under the
-  roof; no local fog;
+  synthesized crackle belong to the barrel. Local diffuse fill on faces
+  and fabric. Tuner goes dark with sound. Rain dies under the arch;
 - fair `[11;3–4]`, 09:00–22:00. Four sellers and all visitors walk to distinct nearby homes at closing and return by opening. Organ/bell, two seats, clutter, five warm garland spots.
   Three silent adults at stall ends use `fair.visitor.0..2` wardrobes, no aprons, grounded collision.
   Three silent children share a child rig/body. Distinct painted faces, 3D hair
@@ -1347,9 +1347,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   compatibility and are not instantiated. Role meshes, not world prefabs;
   plans own placement/terrain/collision/dynamics/interactions/realtime lights/
   halos/cloth/NPCs. Standing/seated/sleeping Nightlife shelter meshes are also
-  compatibility-only, never instantiated. The live trio are staged `NpcHumanV2` adults on the
-  Hero V2 Avatar, with three separate `256 px` detail atlases and an isolated
-  three-loop idle bank. Fifteen shell, terrace, barrel, bedding and clutter
+  compatibility-only, never instantiated. `ArchTea` supplies fittings and furniture. Fifteen shell, terrace, barrel, bedding and clutter
   renderers reuse measured City surface albedos through property blocks.
   Tilted cemetery monuments intentionally retain their legacy visual builder;
 - Four public blocks reserve street access clear of buildings and landmarks.
@@ -1443,11 +1441,11 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   lower/hillside/Ridge/Home builds. Cool fixed Point/finite air lights door/
   facade/balcony underside; `PassageLamp` wall/FBX-ceiling mounts clear
   glazed stair bays. Canopy/Home reuse; glow/day floor; no new action.
-  Eight industrial uses: dry/cold storage, repair/metal/packaging, boiler/
-  compressor and garage. 63 workplace bodies include a rear wing. A graded
-  path, steel jambs and a bent concrete vestibule share exact floor and collision.
-  Loading recesses and the 3.6×4.2 m through passage stay clear. Fixed task
-  lights, day floor and halos. Twenty original IDs plus three Industrial IDs;
+  63 workplaces incl. rear wing. Three fronts per use. Dry/cold, repair/
+  metal/packaging, boiler/compressor and garage. Shift bays, heat spans and
+  returnable cases share City time. Graded staff paths, steel jambs and bent
+  concrete floors match collision. Clear 3.6×4.2 m passage. Fixed task lights
+  keep day floor and halos. Twenty original IDs plus three Industrial IDs;
   fronts≤15.5m, L15×14m, wing10×6m, heights6–8.6m. Blender metres and +Z align to
   `DoorPosition+0.08m`. Unique facade/plinth sides, metre equipment/roof/metal/
   frames and glass. Ground reaching a facade bay leaves solid wall. Home shares the pose;
@@ -2112,8 +2110,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   an owned filter retains seat E/prompt through cleanup.
   Five living sheets preserve bathroom/balcony maps. `HomeWallPainting` adds
   anonymous wall art with silent standing close-up/E-Esc exit, no text/reward;
-- `HomeApartmentDayRules`/`HomeApartmentDayController` select seven calendar
-  appearances; clutter/grime grow to7 then stay. Final7 keeps original micro
+- `HomeApartmentDayRules`/`HomeApartmentDayController` sample days 1–7 on entry.
+  Dressing, alarm mode and balcony hold through midnight. Final7 keeps original micro
   albedos and adds unique whole-wall/object damage: damp/peeling plaster,
   ceiling watermarks, floor abrasion, stained/frayed textiles/furniture grime.
   `SurfaceDamageManifest`/≤2 shared2048 linearRGBA atlases cover Home/Stairwell;
@@ -2123,7 +2121,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   geometry/UV0/lights/contacts/routes stay. Sleep's final opaque
   commit atomically sets apartment7/hero dose floor7 on the held rig before wake.
   Override persists Home/Stairwell; calendar/quests/acts/alcohol stay. New session/
-  Home debug day clears it; debug is exactly reversible. Sobering/visits never clean;
+  F9 day clears it. debug is exactly reversible. Sobering/visits never clean;
 - one visually prominent data-first refrigerator fitted into a split kitchen
   counter, with an independently authored player-width approach; its enamel cabinet contains a
   hollow liner, three stained shelves, a lower drawer, frost, grime and two
@@ -2628,10 +2626,10 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Flight reserves physical commands, never snapshots input flags. F4/Esc returns
   the current scene camera; actual pause/scene/disable clears the overlay;
 - `F9` City/Bar/Road/Home/Village: closes map, modal lock; clicks/Left/Right adjust
-  intoxication `±20` within `0–100`, keep drink context. Days `1–7` keep
-  `HH:MM`/running/needs; days uncapped. City owns teleport flag;
-  Home days reversible; `HomeDebugCityMapShortcut`: City map beside home.
-  Opening/actions/doors/modals block Home debug/delay midnight;
+  intoxication `±20` within `0–100`, keep drink context. «Номер дня» `1–7`
+  keeps `HH:MM`/running/needs. Dates uncapped. Sleep locks Home at 7 until
+  any day selection. Arch follows date. City owns teleport. `HomeDebugCityMapShortcut`: City map beside home.
+  Opening/actions/doors/modals block Home debug.
   Weather presets feed live rain/snow, wind and lightning. Auto reads the
   current slot. The override survives travel and clears on New Game.
   Committed drink protected. Default-on speed flag: `F1/F2/F3`

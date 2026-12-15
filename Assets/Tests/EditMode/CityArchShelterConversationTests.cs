@@ -34,15 +34,20 @@ namespace BarPromenade.Tests.EditMode
             var catalog = JsonUtility.FromJson<SpeechCatalog>(LoadCatalog(language));
             Dictionary<string, string> lines = catalog.entries.ToDictionary(
                 entry => entry.key, entry => entry.value);
+            if (language == "ru")
+                Assert.That(lines[CityArchShelterConversationCatalog.HushKey], Is.EqualTo("ТССССС!"));
             var seen = new HashSet<string>();
             foreach (CityArchShelterConversationKind kind in System.Enum.GetValues(
                          typeof(CityArchShelterConversationKind)))
             {
+                bool mutter = kind == CityArchShelterConversationKind.Mutter;
+                if (mutter && language != "ru") continue;
                 for (int variant = 0; variant < CityArchShelterConversationCatalog.Count(kind); variant++)
                 {
                     CityArchShelterConversationExchange exchange =
                         CityArchShelterConversationCatalog.Get(kind, variant);
-                    Assert.That(exchange.FirstRole, Is.Not.EqualTo(exchange.SecondRole));
+                    Assert.That(exchange.FirstRole == exchange.SecondRole, Is.EqualTo(mutter));
+                    if (mutter) Assert.That(exchange.FirstRole, Is.EqualTo(CityArchShelterConversationCatalog.StandingRole));
                     Assert.That(
                         kind == CityArchShelterConversationKind.Sleeper
                             ? exchange.SecondRole == CityArchShelterConversationCatalog.SleeperRole &&
@@ -109,8 +114,7 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(firstLines[index], Is.Not.EqualTo(firstLines[index - 1]), "No exchange twice in a row.");
             foreach (var pool in new[]
                      {
-                         (".warmers.", CityArchShelterConversationCatalog.WarmerCount),
-                         (".sleeper.", CityArchShelterConversationCatalog.SleeperCount)
+                         (".warmers.", 4), (".sleeper.", 2)
                      })
             {
                 string[] heardFromPool = firstLines.Where(key => key.Contains(pool.Item1)).ToArray();
@@ -124,13 +128,85 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void LoneWarmer_MuttersBothHalvesUntilCompanyArrivesEvenIfPartnerIsOutOfEarshot()
+        {
+            var schedule = new CityArchShelterConversationSchedule(12);
+            var recorder = new Recorder();
+            double life = 0;
+            while (life < 1200 && recorder.Heard.Count < 15)
+            {
+                life += .1;
+                var turn = schedule.Advance(life, 1, true, 3, 3, presentRoles: 1);
+                if (turn.IsSpeaking) Assert.That(turn.SpeakerRole, Is.EqualTo(0));
+                recorder.Record(turn);
+            }
+            Assert.That(recorder.Heard, Has.Count.EqualTo(15));
+            Assert.That(recorder.Heard[0], Is.EqualTo("city.shelter.mutter.01.a"));
+            Assert.That(recorder.Heard[1], Is.EqualTo("city.shelter.mutter.01.b"));
+            Assert.That(recorder.Heard.Take(14).Distinct().Count(), Is.EqualTo(14));
+            for (int i = 0; i < 500; i++)
+            {
+                life += .1;
+                Assert.That(schedule.Advance(life, 1, true, presentRoles: WarmersOnly).HasExchange, Is.False);
+            }
+            for (int i = 0; i < 500 && recorder.Heard.Count == 15; i++)
+            {
+                life += .1;
+                recorder.Record(schedule.Advance(life, WarmersOnly, true, presentRoles: WarmersOnly));
+            }
+            Assert.That(recorder.Heard.Last(), Does.StartWith("city.shelter.warmers."));
+        }
+
+        [Test]
+        public void DayTwo_RecyclesOnlyConversationsThatMakeSenseBeforeTheSleeperArrives()
+        {
+            var schedule = new CityArchShelterConversationSchedule(7);
+            var recorder = new Recorder();
+            for (int step = 0; step < 30000 && recorder.Heard.Count < 80; step++)
+                recorder.Record(schedule.Advance(step * .1d, WarmersOnly, true, 3d, 3d, presentRoles: WarmersOnly));
+            Assert.That(recorder.Heard.Count, Is.EqualTo(80));
+            Assert.That(recorder.Heard, Has.None.Contains(".sleeper."));
+            Assert.That(recorder.Heard, Has.None.Contains(".warmers.13."));
+            Assert.That(recorder.Heard.Take(8).Distinct().Count(), Is.EqualTo(8));
+        }
+
+        [Test]
+        public void Calendar_EscalatesAndCancelsStaleRepliesOnRewind()
+        {
+            var schedule = new CityArchShelterConversationSchedule(42);
+            int[] first = { 0, 0, 0, 4, 7, 10, 13, 16, 20 };
+            double life = 0;
+            foreach (int day in new[] { 2, 3, 4, 5, 6, 7, 2 })
+            {
+                var heard = new HashSet<int>();
+                int roles = day == 2 ? WarmersOnly : AllRoles;
+                for (int i = 0; i < 6000; i++)
+                {
+                    var turn = schedule.Advance(life += .1, roles, true, 3, 3, roles, day);
+                    if (!turn.IsSpeaking) continue;
+                    var pair = turn.Exchange;
+                    if (pair.Kind == CityArchShelterConversationKind.Sleeper)
+                    {
+                        Assert.That(day, Is.GreaterThan(2));
+                        Assert.That(pair.Variant >= 2, Is.EqualTo(day >= 5));
+                        continue;
+                    }
+                    Assert.That(pair.Variant, Is.InRange(first[day], first[day + 1] - 1));
+                    if (turn.LineKey == pair.FirstKey) heard.Add(pair.Variant);
+                    if (heard.Count == first[day + 1] - first[day]) break;
+                }
+                Assert.That(heard.Count, Is.EqualTo(first[day + 1] - first[day]));
+            }
+        }
+
+        [Test]
         public void Schedule_DefersSleeperPairsWhileHeIsUnavailableAndStopsOutOfEarshot()
         {
             var schedule = new CityArchShelterConversationSchedule(7);
             var recorder = new Recorder();
             List<string> heard = recorder.Heard;
             double life = 0d;
-            while (heard.Count < 2 * CityArchShelterConversationCatalog.WarmerCount && life < 20000d)
+            while (heard.Count < 8 && life < 20000d)
             {
                 life += .1d;
                 recorder.Record(schedule.Advance(life, WarmersOnly, true, 3d, 3d));
@@ -138,8 +214,7 @@ namespace BarPromenade.Tests.EditMode
 
             Assert.That(heard, Has.None.Contains(".sleeper."),
                 "An absent partner defers his entries; they never fill the pool.");
-            Assert.That(heard.Where((key, index) => index % 2 == 0).Distinct().Count(),
-                Is.EqualTo(CityArchShelterConversationCatalog.WarmerCount));
+            Assert.That(heard.Where((key, index) => index % 2 == 0).Distinct().Count(), Is.EqualTo(4));
 
             // Walking out of earshot ends the exchange at once; coming back
             // does not replay what was missed.
@@ -199,6 +274,7 @@ namespace BarPromenade.Tests.EditMode
             CityArchShelterPlan plan = CityArchShelterPlanner.Create(layout);
             Assert.That(plan.IsEnabled, Is.True);
             Assert.That(GameSessionState.TryStartGameTimeAt(23 * 60), Is.True);
+            Assert.That(GameSessionState.TrySetDebugGameDay(3), Is.True);
             var parent = new GameObject("Arch Shelter Conversation Test");
             var hero = new GameObject("Hero").transform;
             try
@@ -208,7 +284,7 @@ namespace BarPromenade.Tests.EditMode
                     layout,
                     plan);
                 Vector3 barrel = plan.Props.Single(prop => prop.Kind == CityArchShelterPropKind.BurnBarrel).Position;
-                hero.position = barrel + new Vector3(-3f, 0f, 0f);
+                hero.position = new Vector3(barrel.x, barrel.y, plan.Placement.PassageFootprint.yMin - .4f);
                 CityArchShelterConversationController controller =
                     CityArchShelterConversationController.Create(world, hero, null, layout.Seed);
                 Assert.That(controller, Is.Not.Null);
@@ -246,8 +322,17 @@ namespace BarPromenade.Tests.EditMode
                         "The reply comes from the partner, never the same man.");
                 }
 
-                // The listener walks away: the channel goes quiet at once and
-                // leaves no bubble behind.
+                hero.position = barrel - Vector3.right * 2;
+                controller.Advance(.1f);
+                Assert.That(controller.Bubbles.IsShowing(controller.Speaker(0)), Is.False);
+                for (int frame = 0; frame < 7; frame++) controller.Advance(.1f);
+                Assert.That(controller.LastLineKey, Is.EqualTo("city.shelter.hush"));
+                Assert.That(controller.Bubbles.IsShowing(controller.Speaker(0)), Is.True);
+                int interrupted = controller.StartedLineCount;
+                for (int frame = 0; frame < 600; frame++) controller.Advance(.1f);
+                Assert.That(controller.StartedLineCount, Is.EqualTo(interrupted));
+                Assert.That(controller.Bubbles.IsShowing(controller.Speaker(0)), Is.False);
+                // Leaving the area rearms the one-shot warning.
                 hero.position = barrel + new Vector3(60f, 0f, 0f);
                 for (int frame = 0; frame < 60; frame++) controller.Advance(1f / 30f);
                 for (int role = 0; role < CityArchShelterConversationCatalog.RoleCount; role++)

@@ -93,8 +93,8 @@ namespace BarPromenade
         public const int DefaultHunger = 0;
         public const int DefaultStress = 0;
         public const int DefaultFatigue = 0;
-        public const int FirstDebugGameDayNumber = 1;
-        public const int LastDebugGameDayNumber = 7;
+        public const int FirstDebugGameDayNumber = HomeApartmentDayRules.FirstDayNumber;
+        public const int LastDebugGameDayNumber = HomeApartmentDayRules.LastDayNumber;
         public const string WarehouseFishKeySourceId = "warehouse.fish.key";
 
         private static readonly HashSet<string> collectedWorldItems =
@@ -155,11 +155,13 @@ namespace BarPromenade
             get;
             private set;
         } = HomeArrivalKind.Normal;
+        /// <summary>Shared progression for the apartment and city, including late days.</summary>
+        public static int CalendarAppearanceDayNumber => HomeApartmentDayRules.ResolveDay(GameDayNumber);
         /// <summary>The sleep cut keeps its maximum apartment dressing across travel.</summary>
         public static bool HomeSleepAppearanceActive { get; private set; }
         public static int HomeAppearanceDayNumber => HomeSleepAppearanceActive
             ? HomeApartmentDayRules.LastDayNumber
-            : HomeApartmentDayRules.ResolveDay(GameDayNumber);
+            : CalendarAppearanceDayNumber;
         public static AlpineVillageArrivalKind AlpineVillageArrival
         {
             get;

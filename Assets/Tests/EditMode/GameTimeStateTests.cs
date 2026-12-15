@@ -383,6 +383,34 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void CalendarAppearance_AdvancesWithoutSleepAndOnlyHomeJumpsOnSleep()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeFromWake(), Is.True);
+            for (int day = 1; day <= 8; day++)
+            {
+                if (day > 1) GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
+                Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(day));
+                Assert.That(GameSessionState.CalendarAppearanceDayNumber, Is.EqualTo(System.Math.Min(day, 7)));
+                Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(System.Math.Min(day, 7)));
+            }
+
+            Assert.That(GameSessionState.TrySetDebugGameDay(2), Is.True);
+            GameSessionState.CommitHomeSleepAppearance();
+            var afterSleep = GameSessionState.CaptureCheckpoint();
+            Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(2));
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+            Assert.That(GameSessionState.CalendarAppearanceDayNumber, Is.EqualTo(2));
+            GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+            Assert.That(GameSessionState.CalendarAppearanceDayNumber, Is.EqualTo(3));
+            GameSessionState.RestoreCheckpoint(afterSleep);
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(7));
+            Assert.That(GameSessionState.CalendarAppearanceDayNumber, Is.EqualTo(2));
+            Assert.That(GameSessionState.TrySetDebugGameDay(2), Is.True);
+            Assert.That(GameSessionState.HomeAppearanceDayNumber, Is.EqualTo(2));
+        }
+
+        [Test]
         public void DebugDayChange_IsLimitedAndDoesNotAdvanceNeeds()
         {
             Assert.That(GameSessionState.TrySetDebugGameDay(7), Is.True);

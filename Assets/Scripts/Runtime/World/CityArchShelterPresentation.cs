@@ -30,13 +30,13 @@ namespace BarPromenade
             "Barrel Fire Dynamic Light";
         public const string FireSparkObjectName = "Barrel Fire Sparks";
 
-        public const float FireLightBaseIntensity = 95f;
-        public const float FireLightRange = 7.0f;
-        public const float FireLightMinimumFactor = 0.72f;
+        public const float FireLightBaseIntensity = 32f;
+        public const float FireLightRange = 5.8f;
+        public const float FireLightMinimumFactor = 0.86f;
         public static readonly Color FireLightColor =
-            new Color(1f, 0.31f, 0.075f, 1f);
+            new Color(1f, 0.43f, 0.13f, 1f);
         public static readonly Color FireGutterColor =
-            new Color(1f, 0.23f, 0.045f, 1f);
+            new Color(1f, 0.32f, 0.084f, 1f);
 
         private static readonly string[] FlameComponentNames =
         {
@@ -173,15 +173,15 @@ namespace BarPromenade
             float quick = Mathf.Sin(time * 13.7f + phase);
             float slow = Mathf.Sin(time * 4.9f + phase * 0.61f);
             float texture = FireWave(time * 8.3f + phase * 1.17f);
-            float gutter = 0.14f * Mathf.Pow(
+            float gutter = 0.065f * Mathf.Pow(
                 Mathf.Max(
                     0f,
                     Mathf.Sin(time * 0.41f + phase * 0.73f)),
                 18f);
             AppliedFireFactor = Mathf.Max(
                 FireLightMinimumFactor,
-                1f + quick * 0.10f + slow * 0.055f +
-                texture * 0.03f - gutter);
+                1f + quick * 0.042f + slow * 0.026f +
+                texture * 0.018f - gutter);
 
             for (int index = 0; index < flameRenderers.Length; index++)
             {
@@ -253,13 +253,13 @@ namespace BarPromenade
                 FireLight.color = Color.Lerp(
                     FireLightColor,
                     FireGutterColor,
-                    Mathf.Clamp01(gutter / 0.14f));
+                    Mathf.Clamp01(gutter / 0.065f));
             }
 
             if (FireHalo != null)
             {
                 FireHalo.SetIntensityFactor(Mathf.Clamp01(
-                    0.38f + AppliedFireFactor * 0.24f));
+                    0.22f + AppliedFireFactor * 0.16f));
             }
 
             if (FireSparks != null)
@@ -305,7 +305,7 @@ namespace BarPromenade
                     FlameComponentName,
                     StringComparison.Ordinal))
             {
-                return new Color(4.2f, 1.30f, 0.27f, 1f);
+                return new Color(2.65f, 1.08f, 0.24f, 1f);
             }
 
             if (string.Equals(
@@ -313,7 +313,7 @@ namespace BarPromenade
                     FlameOuterComponentName,
                     StringComparison.Ordinal))
             {
-                return new Color(2.8f, 0.50f, 0.055f, 1f);
+                return new Color(1.63f, 0.35f, 0.046f, 1f);
             }
 
             if (string.Equals(
@@ -321,7 +321,7 @@ namespace BarPromenade
                     FlameLeftComponentName,
                     StringComparison.Ordinal))
             {
-                return new Color(3.5f, 0.82f, 0.10f, 1f);
+                return new Color(2.06f, 0.55f, 0.068f, 1f);
             }
 
             if (string.Equals(
@@ -329,7 +329,7 @@ namespace BarPromenade
                     FlameRightComponentName,
                     StringComparison.Ordinal))
             {
-                return new Color(2.45f, 0.37f, 0.032f, 1f);
+                return new Color(1.46f, 0.24f, 0.032f, 1f);
             }
 
             return new Color(1.55f, 0.14f, 0.018f, 1f);
@@ -364,7 +364,7 @@ namespace BarPromenade
 
             fireLightBasePosition = new Vector3(
                 flameBounds.center.x,
-                Mathf.Lerp(flameBounds.min.y, flameBounds.max.y, 0.40f),
+                Mathf.Lerp(flameBounds.min.y, flameBounds.max.y, 0.24f),
                 flameBounds.center.z);
             var lightObject = new GameObject(FireLightObjectName);
             lightObject.transform.SetParent(transform, false);
@@ -375,7 +375,7 @@ namespace BarPromenade
             FireLight.intensity = FireLightBaseIntensity;
             FireLight.range = FireLightRange;
             FireLight.shadows = LightShadows.Soft;
-            FireLight.shadowStrength = 0.72f;
+            FireLight.shadowStrength = 0.56f;
             FireLight.shadowBias = 0.065f;
             FireLight.shadowNormalBias = 0.34f;
             FireLight.shadowNearPlane = 0.12f;

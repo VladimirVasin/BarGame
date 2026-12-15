@@ -85,6 +85,7 @@ namespace BarPromenade
         private int activePracticalIndex = -1;
         private int quayAnchorStartIndex = int.MaxValue;
         private int industrialAnchorStartIndex = int.MaxValue;
+        private CityIndustrialPlan.Site[] workShifts = Array.Empty<CityIndustrialPlan.Site>();
         private CityIndustrialPurpose[] industrialPurposes = Array.Empty<CityIndustrialPurpose>();
         private bool[] industrialUseShadows = Array.Empty<bool>();
         private float[] industrialIntensityScales = Array.Empty<float>();
@@ -184,6 +185,7 @@ namespace BarPromenade
             lampAnchors = CopyAnchors(streetLampAnchors, quayLampAnchors, taskAnchors);
             quayAnchorStartIndex = streetLampAnchors.Count;
             industrialPurposes = new CityIndustrialPurpose[taskAnchors.Length];
+            workShifts = new CityIndustrialPlan.Site[taskAnchors.Length];
             industrialUseShadows = new bool[taskAnchors.Length];
             industrialIntensityScales = new float[taskAnchors.Length];
             industrialRangeLimits = new float[taskAnchors.Length];
@@ -398,14 +400,26 @@ namespace BarPromenade
                         industrialUseShadows[index] = true;
                         industrialIntensityScales[index] = .01f;
                         industrialRangeLimits[index] = 4f; break;
+                    case CityIndustrialLife.Lamp:
+                        var bay = taskAnchors[index].GetComponentInParent<CityIndustrialLife>(true).Layout;
+                        industrialPurposes[index] = bay.Purpose;
+                        workShifts[index] = bay;
+                        industrialIntensityScales[index] = .66f;
+                        industrialRangeLimits[index] = 3.65f;
+                        industrialSpotAngles[index] = 108f;
+                        industrialInnerSpotAngles[index] = 63f;
+                        break;
                     default:
                         if (!Enum.TryParse(purposeName, out industrialPurposes[index]) || industrialPurposes[index] == CityIndustrialPurpose.None)
                             throw new InvalidOperationException("Unknown functional industrial task light: " + taskAnchors[index].name);
+                        var workshop = taskAnchors[index].GetComponentInParent<CityIndustrialLife>(true);
+                        if (workshop) workShifts[index] = workshop.Layout;
                         break;
                 }
                 PracticalLightProfile profile = GetIndustrialProfile(industrialPurposes[index]);
                 // The court and sign lights use the visible lenses for glow.
-                if (purposeName == CityFishCannerySign.ClockPurpose || purposeName == "RidgeKioskInterior" ||
+                if (purposeName == CityIndustrialLife.Lamp || purposeName == CityFishCannerySign.ClockPurpose ||
+                    purposeName == "RidgeKioskInterior" ||
                     purposeName == "GlassReturnWindow" || purposeName == "PawnshopSignLeft" ||
                     purposeName == "PawnshopSignRight" || purposeName == "GlassReturnSignLeft" ||
                     purposeName == "GlassReturnSignRight" || purposeName == "KioskSign" ||
@@ -602,7 +616,7 @@ namespace BarPromenade
                 if (source != null) source.SetFixtureFactor(fixtureFactor);
             for (int index = 0; index < industrialFixtureHalos.Length; index++)
                 if (industrialFixtureHalos[index] != null && !industrialIsCoveredPassage[index])
-                    industrialFixtureHalos[index].SetIntensityFactor(fixtureFactor);
+                    industrialFixtureHalos[index].SetIntensityFactor(ShiftPower(index, fixtureFactor));
             for (int index = 0; index < barLights.Length; index++)
             {
                 barLights[index].intensity =
@@ -838,6 +852,9 @@ namespace BarPromenade
             {
                 Light light = streetLightPool[index];
                 float factor = GetPooledIntensityFactor(index);
+                int task = index - industrialAnchorStartIndex;
+                if (task >= 0 && task < workShifts.Length && workShifts[task] != null && industrialFixtureHalos[task])
+                    industrialFixtureHalos[task].SetIntensityFactor(factor);
                 bool available = index < lampAnchors.Length ?
                     lampAnchors[index] != null && IsAnchorAvailable(index) :
                     index < plateLightStart ? practicalAnchors[index - practicalLightStart].Anchor != null :
@@ -1124,12 +1141,19 @@ namespace BarPromenade
             }
         }
 
+        // Keep the mandatory day floor and full night beam on the same
+        // authored lens. A staffed apron gets a little extra working light.
+        private float ShiftPower(int task, float floor) =>
+            workShifts[task]?.Working(GameSessionState.GameTimeOfDayMinutes) == true ? Mathf.Min(1f, floor*1.35f) : floor;
+
         private float GetPooledIntensityFactor(int poolIndex)
         {
             if (!IsActivePracticalPoolIndex(poolIndex))
             {
                 float fixtureFactor = GameTimeDayNightRules.FixtureFactor(nightFactor);
                 int task = selectedAnchorIndices[poolIndex] - industrialAnchorStartIndex;
+                if (task >= 0 && task < workShifts.Length && workShifts[task] != null)
+                    return ShiftPower(task, fixtureFactor);
                 if (task >= 0 && task < glassReturnWorkLights.Length && glassReturnWorkLights[task] != null)
                     return fixtureFactor * glassReturnWorkLights[task].PowerMultiplier;
                 if (task >= 0 && task < industrialIsCoveredPassage.Length && industrialIsCoveredPassage[task])

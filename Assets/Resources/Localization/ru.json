@@ -2337,7 +2337,7 @@
     },
     {
       "key": "debug.day",
-      "value": "ДЕНЬ"
+      "value": "Номер дня"
     },
     {
       "key": "debug.weather.title",
@@ -4514,197 +4514,212 @@
       "key": "city.east.guard.pair.06.b",
       "value": "Другой тоже."
     },
+    {"key": "city.shelter.hush", "value": "ТССССС!"},
+    {"key": "city.shelter.mutter.01.a", "value": "Один я мир не захвачу."},
+    {"key": "city.shelter.mutter.01.b", "value": "Придётся почковаться."},
+    {"key": "city.shelter.mutter.02.a", "value": "Слева под мышкой щекотно."},
+    {"key": "city.shelter.mutter.02.b", "value": "Ну, пошёл второй."},
+    {"key": "city.shelter.mutter.03.a", "value": "Так... по деду на каждый мост."},
+    {"key": "city.shelter.mutter.03.b", "value": "А главного меня сюда."},
+    {"key": "city.shelter.mutter.04.a", "value": "Сапоги бы тоже почковались."},
+    {"key": "city.shelter.mutter.04.b", "value": "А то опять одни левые."},
+    {"key": "city.shelter.mutter.05.a", "value": "Второму мне пенсия положена."},
+    {"key": "city.shelter.mutter.05.b", "value": "Стаж-то у нас одинаковый."},
+    {"key": "city.shelter.mutter.06.a", "value": "Захвачу мир, перенесу почту."},
+    {"key": "city.shelter.mutter.06.b", "value": "Вон туда. Чтоб из-под моста видать."},
+    {"key": "city.shelter.mutter.07.a", "value": "На ночь почковаться нельзя."},
+    {"key": "city.shelter.mutter.07.b", "value": "Утром не пойму, кто из нас я."},
     {
       "key": "city.shelter.warmers.01.a",
-      "value": "Дрова к утру кончатся."
+      "value": "Ну, нас уже двое. Мир на двоих как раз."
     },
     {
       "key": "city.shelter.warmers.01.b",
-      "value": "Ящик ещё разломаем."
+      "value": "Мне где потеплее. А ты бери остальное."
     },
     {
       "key": "city.shelter.warmers.02.a",
-      "value": "Дым опять в мою сторону."
+      "value": "С чего начнём захват мира?"
     },
     {
       "key": "city.shelter.warmers.02.b",
-      "value": "Пересядь, я тут не держу."
+      "value": "С почты. У них печать есть."
     },
     {
       "key": "city.shelter.warmers.03.a",
-      "value": "Ветер под аркой злее, чем на улице."
+      "value": "Ты пока будешь заместителем."
     },
     {
       "key": "city.shelter.warmers.03.b",
-      "value": "Зато сверху не капает."
+      "value": "Тогда я себе ещё одного отпочкую."
     },
     {
       "key": "city.shelter.warmers.04.a",
-      "value": "У тебя рукавица прогорела."
+      "value": "Поделил я земной шар пополам."
     },
     {
       "key": "city.shelter.warmers.04.b",
-      "value": "Вторая целая."
+      "value": "А мост зачем пополам? Мы ж оба тут."
     },
     {
       "key": "city.shelter.warmers.05.a",
-      "value": "Бутылки убери, наступишь."
+      "value": "Слышь, он во сне ещё двоих насчитал."
     },
     {
       "key": "city.shelter.warmers.05.b",
-      "value": "Утром соберу."
+      "value": "Из-под одеяла виднее. Записывай."
     },
     {
       "key": "city.shelter.warmers.06.a",
-      "value": "Ноги не чувствую."
+      "value": "В самоваре нас четверо отражается."
     },
     {
       "key": "city.shelter.warmers.06.b",
-      "value": "Сядь ближе, место есть."
+      "value": "Который лишний, тому мир не давай."
     },
     {
       "key": "city.shelter.warmers.07.a",
-      "value": "Картон сырой, не горит."
+      "value": "Пока мы спим, кто мир караулит?"
     },
     {
       "key": "city.shelter.warmers.07.b",
-      "value": "Подсуши на бочке."
+      "value": "Я вчера лёг лицом к стенке. Стенка дышит."
     },
     {
       "key": "city.shelter.warmers.08.a",
-      "value": "Сколько там натикало?"
+      "value": "Ложкой раз стукну, все встанут."
     },
     {
       "key": "city.shelter.warmers.08.b",
-      "value": "Фонари горят. Ночь ещё."
+      "value": "Вчера стукнул, а в доме напротив сели."
     },
     {
       "key": "city.shelter.warmers.09.a",
-      "value": "Спина к утру задеревенеет."
+      "value": "Для захвата мира нужен тихий час."
     },
     {
       "key": "city.shelter.warmers.09.b",
-      "value": "Повернись к огню спиной."
+      "value": "Я уже разослал. Кто не лёг, тех видно."
     },
     {
       "key": "city.shelter.warmers.10.a",
-      "value": "Спичек осталось три."
+      "value": "Ты карту мира где держишь?"
     },
     {
       "key": "city.shelter.warmers.10.b",
-      "value": "От бочки прикуришь."
+      "value": "На изнанке. С той стороны тоже смотрят."
     },
     {
       "key": "city.shelter.warmers.11.a",
-      "value": "Бочка прогорела снизу."
+      "value": "Поймал нашу волну. Там уже совещаются."
     },
     {
       "key": "city.shelter.warmers.11.b",
-      "value": "Ещё зиму выдержит."
+      "value": "Так это ж мы. Только голоса постарше."
     },
     {
       "key": "city.shelter.warmers.12.a",
-      "value": "Дождь стих."
+      "value": "Говорю в кружку, а в приёмнике слышно."
     },
     {
       "key": "city.shelter.warmers.12.b",
-      "value": "К утру снова."
+      "value": "Сахар вынь. Под ним дырочка."
     },
     {
       "key": "city.shelter.warmers.13.a",
-      "value": "Он опять на весь угол храпит."
+      "value": "Спящий храпит, а радио вторит."
     },
     {
       "key": "city.shelter.warmers.13.b",
-      "value": "Пусть. Хоть кто-то спит."
+      "value": "Ты погоди. Радио на вдох раньше."
     },
     {
       "key": "city.shelter.warmers.14.a",
-      "value": "Пальцы не гнутся."
+      "value": "Мы этот мир уже брали. Шов расползся."
     },
     {
       "key": "city.shelter.warmers.14.b",
-      "value": "Разотри. К огню не суй."
+      "value": "Теперь я с изнанки зашью."
     },
     {
       "key": "city.shelter.warmers.15.a",
-      "value": "На той неделе тут чище было."
+      "value": "Убавь звук. Они по паузам считают."
     },
     {
       "key": "city.shelter.warmers.15.b",
-      "value": "Кто-то из нас убирал."
+      "value": "Шестого всё равно по нитке найдут."
     },
     {
       "key": "city.shelter.warmers.16.a",
-      "value": "Сапог каши просит."
+      "value": "Ты шестого сам видел?"
     },
     {
       "key": "city.shelter.warmers.16.b",
-      "value": "Проволокой стяни."
+      "value": "Только варежку. А в ней рука тёплая."
     },
     {
       "key": "city.shelter.warmers.17.a",
-      "value": "Чаю бы горячего."
+      "value": "Весь мир наш. Кто за дверью остался?"
     },
     {
       "key": "city.shelter.warmers.17.b",
-      "value": "Кипяток есть. Чая нет."
+      "value": "Я. Я же с той стороны запирал."
     },
     {
       "key": "city.shelter.warmers.18.a",
-      "value": "К утру мороз ударит."
+      "value": "Семеро нас. А кто тогда отдаёт приказ?"
     },
     {
       "key": "city.shelter.warmers.18.b",
-      "value": "Ночью ещё терпимо."
+      "value": "Он велел считать только до шести."
     },
     {
       "key": "city.shelter.warmers.19.a",
-      "value": "Матрас на твоей стороне отсырел."
+      "value": "Всё, мир взяли. Передай дальше."
     },
     {
       "key": "city.shelter.warmers.19.b",
-      "value": "Переверну днём."
+      "value": "Я передал. Оттуда просят нас убрать."
     },
     {
       "key": "city.shelter.warmers.20.a",
-      "value": "Угли красивые."
+      "value": "Утром пересчитал кружки. Все семь."
     },
     {
       "key": "city.shelter.warmers.20.b",
-      "value": "Смотри, не усни у них."
+      "value": "А восьмую с двух сторон держат."
     },
     {
       "key": "city.shelter.sleeper.01.a",
-      "value": "Ты храпишь на всю арку."
+      "value": "Ты там во сне границу провёл?"
     },
     {
       "key": "city.shelter.sleeper.01.b",
-      "value": "Это не я."
+      "value": "Ага. По шву. Подвинь колено."
     },
     {
       "key": "city.shelter.sleeper.02.a",
-      "value": "Подвинься, ноги в огонь лезут."
+      "value": "Кто у нас во сне за главного?"
     },
     {
       "key": "city.shelter.sleeper.02.b",
-      "value": "Дай поспать."
+      "value": "Я. Только меня туда не пускают."
     },
     {
       "key": "city.shelter.sleeper.03.a",
-      "value": "Одеяло сползло."
+      "value": "Ты им по радио что сказал?"
     },
     {
       "key": "city.shelter.sleeper.03.b",
-      "value": "Мне и так тепло."
+      "value": "Что мы спим. Они и дышать перестали."
     },
     {
       "key": "city.shelter.sleeper.04.a",
-      "value": "Утром разбужу тебя."
+      "value": "Эй, ты нас слышишь?"
     },
     {
       "key": "city.shelter.sleeper.04.b",
-      "value": "Не надо."
+      "value": "Не буди. Я их за веком держу."
     },
     {"key": "combat.warehouse.new", "value": "Новый склад"},
     {"key":"bar.closing.warning","value":"Через полчаса закрываемся."},

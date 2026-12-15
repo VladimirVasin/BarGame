@@ -98,6 +98,53 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Midnight_KeepsApartmentClockAndBalconyUntilReentry()
+        {
+            GameSessionState.BeginNewGame();
+            GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+            Assert.That(GameSessionState.TryStartGameTimeAt(23 * 60), Is.True);
+            Assert.That(GameSessionState.TrySetDebugGameDay(6), Is.True);
+            yield return LoadHome();
+            var dressing = home.Room.GetComponent<HomeApartmentDressing>();
+            CheckAppearance(6);
+
+            GameSessionState.AdvanceGameTime((float)(61d / GameTimeState.GameMinutesPerRealSecond));
+            yield return null;
+            yield return null;
+            Assert.That(GameSessionState.GameDayNumber, Is.EqualTo(7));
+            Assert.That(home.ApartmentDays.PendingDayNumber, Is.EqualTo(7));
+            CheckAppearance(6);
+            Assert.That(home.AlarmClock.DisplayedHour, Is.EqualTo(0));
+            Assert.That(home.DebugWindow.Open(), Is.True);
+            Assert.That(home.DebugWindow.Close(), Is.True);
+            yield return null;
+            CheckAppearance(6);
+
+            // A cached Home resumes under the door transition, with no new Awake.
+            ((IResidentArrival)home).Resume();
+            CheckAppearance(7);
+            Assert.That(home.DebugWindow.Open(), Is.True);
+            Assert.That(home.DebugWindow.TrySetGameDayNumber(1), Is.True);
+            Assert.That(home.DebugWindow.Close(), Is.True);
+            CheckAppearance(1);
+            GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameDay);
+            yield return null;
+            CheckAppearance(1);
+            Assert.That(home.DebugWindow.Open(), Is.True);
+            Assert.That(home.DebugWindow.TrySetGameDayNumber(2), Is.True);
+            Assert.That(home.DebugWindow.Close(), Is.True);
+            CheckAppearance(2);
+
+            void CheckAppearance(int day)
+            {
+                Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(day));
+                Assert.That(dressing.AppliedDayNumber, Is.EqualTo(day));
+                Assert.That(home.ApartmentDays.BalconyBarrier.IsSealed, Is.EqualTo(day == 7));
+                Assert.That(home.AlarmClock.IsSurrealDisplayActive, Is.EqualTo(day == 7));
+            }
+        }
+
+        [UnityTest]
         [PrebuildSetup(typeof(HeroAppearanceAssetsSetup))]
         public IEnumerator
             SleepMvp_AutomaticCutAndCleanup()

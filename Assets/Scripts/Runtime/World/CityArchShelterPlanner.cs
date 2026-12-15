@@ -18,16 +18,12 @@ namespace BarPromenade
             new Vector3(0.68f, 1.45f, 0.68f);
         public const float BeddingMattressLength = 1.89618f;
         public const float BeddingMattressWidth = 0.83633f;
-        // The broad upholstered face carries the sleeper. Three narrow seam
-        // ridges reach BeddingMattressTop and remain part of the prop bounds.
-        public const float BeddingMattressSupportTop = 0.2500f;
-        public const float BeddingMattressTop = 0.2725f;
+        public const float CardboardTop = .03f;
 
-        // Conservative world-axis envelope of the imported 2.079462 x
-        // 0.951008 m cardboard/mattress assembly after its five-degree yaw.
-        // The old values described the footprint with its axes swapped.
+        // Conservative world-axis envelope of the 2.05 x 0.88 m cardboard
+        // including its local offset and the five-degree bedding yaw.
         private static readonly Vector3 BeddingSize =
-            new Vector3(2.193f, BeddingMattressTop, 1.153f);
+            new Vector3(2.193f, CardboardTop, 1.153f);
         private static readonly Vector3 ClutterSize =
             new Vector3(1.35f, 0.90f, 1.10f);
         // Conservative envelope of the measured 3.142 x 0.300 x 2.797 m
@@ -187,6 +183,25 @@ namespace BarPromenade
             };
         }
 
+        internal static CityArchShelterCover[] CreateCovers(CityArchShelterPlacement site,
+            CityArchShelterPlatformDescriptor platform)
+        {
+            // Relative to the barrel, except for the lashings which meet both .12 m guards.
+            var origin = new Vector3(site.SharedBoundaryX + 1.15f, platform.SurfaceY, site.TableauFootprint.center.y);
+            Vector3 Floor(float x, float z) => origin + new Vector3(x, 0, z);
+            Vector3 Rail(float z) => new Vector3(origin.x + 2.48f, platform.SurfaceY, z);
+            var screen = new Vector3(3.37f, 1.90f, .18f);
+            return new[]
+            {
+                new CityArchShelterCover("Bundle", 1, Floor(3.11f, 2.16f), new Vector3(.79f, .39f, .50f)),
+                new CityArchShelterCover("Boxes", 2, Floor(3.14f, 3.12f), new Vector3(1.10f, .42f, .46f)),
+                new CityArchShelterCover("SouthCloth", 2, Rail(platform.Footprint.yMin + .19f), screen),
+                new CityArchShelterCover("NorthCloth", 4, Rail(platform.Footprint.yMax - .19f), screen),
+                new CityArchShelterCover("BrownTent", 6, Floor(3.04f, -2.61f), new Vector3(2.17f, 1.30f, 1.87f)),
+                new CityArchShelterCover("Bedroll", 7, Floor(2.18f, 2.97f), new Vector3(.71f, .48f, .43f))
+            };
+        }
+
         private static List<CityArchShelterPropDescriptor> CreateProps(
             CityArchShelterPlacement placement)
         {
@@ -229,8 +244,11 @@ namespace BarPromenade
                         PlatformLitterSize.x * 0.5f + 0.30f),
                     sheltered.center.y + 0.05f));
 
-            return new List<CityArchShelterPropDescriptor>(5)
+            return new List<CityArchShelterPropDescriptor>(6)
             {
+                CreateProp("tea-stand", CityArchShelterPropKind.TeaStand, 0,
+                    barrelBase + new Vector3(.24f * upperDirection, 0, -2.22f),
+                    Quaternion.Euler(0, 180, 0), new Vector3(.58f, .90f, 1.60f), true),
                 CreateProp(
                     "burn-barrel",
                     CityArchShelterPropKind.BurnBarrel,
@@ -301,25 +319,43 @@ namespace BarPromenade
                     barrel.Position.z + 0.82f));
             Vector3 sleeping = new Vector3(
                 bedding.Position.x,
-                bedding.Position.y + BeddingMattressTop,
+                bedding.Position.y + CardboardTop,
                 bedding.Position.z);
-            return new List<CityArchShelterNpcAnchorDescriptor>(3)
+            // Keep the later arrivals in two loose groups beyond the bedding
+            // and litter, leaving the north stair landing and lower lane open.
+            CityArchShelterNpcAnchorDescriptor Guest(
+                string id, CityArchShelterNpcStageKind stage, float depth, float lateral)
+            {
+                Vector3 position = OnSurface(placement, new Vector2(
+                    barrel.Position.x + upperDirection * depth, barrel.Position.z + lateral));
+                // The receiver faces the inner side of the terrace. Leave the tap end clear.
+                Vector3 focus = stage == CityArchShelterNpcStageKind.Listener
+                    ? barrel.Position + new Vector3(.24f * upperDirection, 0, -1.73f)
+                    : barrel.Position;
+                return CreateNpcAnchor(id, stage, position, focus - position);
+            }
+
+            return new List<CityArchShelterNpcAnchorDescriptor>(7)
             {
                 CreateNpcAnchor(
-                    "npc-standing-warmer",
+                    DefaultNpcPopulation.ArchHost,
                     CityArchShelterNpcStageKind.StandingWarmer,
                     standing,
                     barrel.Position - standing),
                 CreateNpcAnchor(
-                    "npc-seated-warmer",
+                    DefaultNpcPopulation.ArchProfessor,
                     CityArchShelterNpcStageKind.SeatedWarmer,
                     seated,
                     barrel.Position - seated),
                 CreateNpcAnchor(
-                    "npc-sleeper",
+                    DefaultNpcPopulation.ArchSleeper,
                     CityArchShelterNpcStageKind.Sleeper,
                     sleeping,
-                    bedding.Rotation * Vector3.forward)
+                    bedding.Rotation * Vector3.forward),
+                Guest(DefaultNpcPopulation.ArchListener, CityArchShelterNpcStageKind.Listener, .87f, -1.79f),
+                Guest(DefaultNpcPopulation.ArchConductor, CityArchShelterNpcStageKind.Conductor, 1.42f, 1.98f),
+                Guest(DefaultNpcPopulation.ArchTailor, CityArchShelterNpcStageKind.Tailor, 1.12f, 3.34f),
+                Guest(DefaultNpcPopulation.ArchRelief, CityArchShelterNpcStageKind.Relief, .32f, -3.53f)
             };
         }
 
@@ -390,7 +426,7 @@ namespace BarPromenade
                     2f,
                     roofBottom - vaultBottom,
                     vaultDepth));
-            var result = new List<CityArchShelterObstacleDescriptor>(10)
+            var result = new List<CityArchShelterObstacleDescriptor>(11)
             {
                 new CityArchShelterObstacleDescriptor(
                     $"{StableId}-obstacle-west-attachment",
@@ -450,6 +486,8 @@ namespace BarPromenade
                 props,
                 CityArchShelterPropKind.Clutter,
                 CityArchShelterObstacleKind.Clutter);
+            AppendPropObstacle(result, props, CityArchShelterPropKind.TeaStand,
+                CityArchShelterObstacleKind.TeaStand);
             return result;
         }
 
@@ -544,7 +582,7 @@ namespace BarPromenade
         }
 
         private static CityArchShelterNpcAnchorDescriptor CreateNpcAnchor(
-            string suffix,
+            string id,
             CityArchShelterNpcStageKind stage,
             Vector3 position,
             Vector3 facing)
@@ -556,7 +594,7 @@ namespace BarPromenade
             }
 
             return new CityArchShelterNpcAnchorDescriptor(
-                $"{StableId}-{suffix}",
+                id,
                 stage,
                 position,
                 facing.normalized);

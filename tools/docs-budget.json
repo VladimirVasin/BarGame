@@ -29,12 +29,14 @@
     "note": {}
   },
   "documents": {
+    "ai/development-tools.md": {"type": "state", "budget": 6000},
     "ai/graphics-tasks.md": {"type": "note", "budget": 13000},
     "ai/windows-build-optimization-plan.md": {"type": "note", "budget": 16000},
     "ai/player-collision-audit.md": {"type": "note", "budget": 24000},
     "ai/audit-remediation-plan.md": {"type": "note", "budget": 16000},
     "ai/project-audit-2026-10-28.md": {"type": "note", "budget": 24000},
     "ai/world-location-update-plan.md": {"type": "note", "budget": 30000},
+    "ai/city-arch-shelter-plan.md": {"type": "note", "budget": 18000},
     "ai/city-multilevel-plan.md": {"type": "note", "budget": 16000},
     "ai/karaoke-plan.md": {"type": "note", "budget": 6000},
     "AI.md": {

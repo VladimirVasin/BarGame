@@ -202,14 +202,7 @@ namespace BarPromenade
                 string id = plan.Nodes[i].Id;
                 if (plan.IsPrivateWorkNode(i) && id.EndsWith(":inside", StringComparison.Ordinal)) nodes.Add(id, i);
             }
-            var sorted = new List<CityBuildingEntranceDescriptor>(workplaces);
-            sorted.Sort((a, b) =>
-            {
-                uint rankA = CityPedestrianStableHash.Combine(unchecked((uint)seed), CityPedestrianStableHash.String(a.WorkplaceId));
-                uint rankB = CityPedestrianStableHash.Combine(unchecked((uint)seed), CityPedestrianStableHash.String(b.WorkplaceId));
-                int order = rankA.CompareTo(rankB);
-                return order != 0 ? order : string.CompareOrdinal(a.WorkplaceId, b.WorkplaceId);
-            });
+            var sorted = CityIndustrialPlan.ShiftOrder(workplaces, seed);
             var residents = new int[CityResidentLifeRules.ResidentCount];
             for (int id = 0; id < residents.Length; id++) residents[id] = id;
             Array.Sort(residents, (a, b) =>
@@ -246,7 +239,7 @@ namespace BarPromenade
                     workplaceByResident[resident] = site;
                     places[resident, (int)CityResidentActivity.Work] = node;
                     workExitOrder[resident] = exit++;
-                    int shift = 7 * 60 + (index % 3) * 60;
+                    int shift = CityIndustrialPlan.Shift(index);
                     double minutes = DistancesTo(node)[home] / MetresPerGameMinute + HomeApproachMinutes(resident);
                     workdays[resident] = new CityResidentWorkday(shift, workExitOrder[resident], minutes, minutes);
                 }

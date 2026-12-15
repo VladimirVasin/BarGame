@@ -76,6 +76,7 @@ namespace BarPromenade
             Dock = Create("Dock");
             Dock.position = plan.Origin;
             CityPortAssetProvider.ApplyYardWear(Dock);
+            CityIndustrialLife.Refrigeration(Dock, true);
             for (int i = 0; i < 4; i++)
                 CityRainRunoffSite.AddInlet(Dock, Dock.TransformPoint(new Vector3(12.2f + i * 1.63f,
                     CityPortPlan.DeckHeight + .025f, -26.9f)), Dock.forward, .76f, .126f);

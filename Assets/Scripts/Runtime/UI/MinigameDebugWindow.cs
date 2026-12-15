@@ -57,6 +57,8 @@ namespace BarPromenade
             cityMap != null && cityMap.DebugTeleportEnabled;
         public int CurrentGameDayNumber =>
             GameSessionState.GameDayNumber;
+        private bool HasPendingApartmentDay => homeDayController != null &&
+            homeDayController.AppliedDayNumber != homeDayController.PendingDayNumber;
         public int CurrentHeroCorruptionLevel =>
             GameSessionState.HeroCorruptionLevel;
         public bool CanSpawnLoadedCanneryTruck =>
@@ -178,14 +180,20 @@ namespace BarPromenade
 
         public bool TrySetGameDayNumber(int dayNumber)
         {
-            if (!IsOpen ||
-                HomeApartmentDayController.IsHomeBusy(home) ||
-                !GameSessionState.TrySetDebugGameDay(dayNumber))
+            if (!IsOpen || HomeApartmentDayController.IsHomeBusy(home) ||
+                dayNumber < GameSessionState.FirstDebugGameDayNumber ||
+                dayNumber > GameSessionState.LastDebugGameDayNumber)
             {
                 return false;
             }
 
-            homeDayController?.RefreshImmediate();
+            // After midnight the selected date may already be today's date
+            // while the room still has yesterday's appearance.
+            if (GameSessionState.TrySetDebugGameDay(dayNumber))
+                homeDayController?.RefreshImmediate();
+            else if (dayNumber != CurrentGameDayNumber || !HasPendingApartmentDay ||
+                     !homeDayController.RefreshImmediate())
+                return false;
             RetroAudio.Play(RetroSfxId.UiMove);
             return true;
         }
@@ -691,7 +699,8 @@ namespace BarPromenade
                 RetroUiTheme.DrawSelection(button, selected);
 
                 bool previousEnabled = GUI.enabled;
-                GUI.enabled = previousEnabled && !selected;
+                GUI.enabled = previousEnabled && (!selected || GameSessionState.HomeSleepAppearanceActive ||
+                    HasPendingApartmentDay);
                 if (RetroUiInput.Button(
                         button,
                         dayNumber.ToString(),

@@ -63,9 +63,31 @@ namespace BarPromenade.Editor
 
         private static SceneAsset mainMenuStartScene;
 
+        // Pipeline 1.0.1 sets ClientRequested before entering Play, even if the
+        // project already runs in the background. Merely attaching is passive.
+        private const string PipelinePlay = "Unity.Pipeline.RunInBackground.ClientRequested";
+        private const string SavedVolume = "BarPromenade.Automation.PrePlayVolume";
+
+        private static void RestoreAutomationVolume()
+        {
+            float previous = SessionState.GetFloat(SavedVolume, -1f);
+            if (previous < 0f) return;
+            SessionState.EraseFloat(SavedVolume);
+            AudioListener.volume = previous;
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void MuteAutomatedPlayBeforeSceneLoad()
+        {
+            if (SessionState.GetFloat(SavedVolume, -1f) >= 0f)
+                AudioListener.volume = 0f;
+        }
+
         [InitializeOnLoadMethod]
         private static void SchedulePlayModeStartScene()
         {
+            if (!EditorApplication.isPlayingOrWillChangePlaymode)
+                RestoreAutomationVolume();
             EditorApplication.update -=
                 SuppressStartSceneForTestBootstrap;
             EditorApplication.update +=
@@ -261,15 +283,27 @@ namespace BarPromenade.Editor
         {
             if (state == PlayModeStateChange.ExitingEditMode)
             {
+                if (Application.isBatchMode || SessionState.GetBool(PipelinePlay, false) ||
+                    Environment.GetEnvironmentVariable("BP_SILENT_PLAY") == "1")
+                {
+                    // SessionState survives script reloads. Keep DSP clocks, pause,
+                    // and the user's Game view mute preference intact.
+                    SessionState.SetFloat(SavedVolume, AudioListener.volume);
+                    AudioListener.volume = 0f;
+                }
                 if (!TrySuppressStartSceneForTestBootstrap() &&
                     !TrySuppressStartSceneForTerracePilot())
                 {
                     SetMainMenuAsPlayModeStartScene();
                 }
             }
-            else if (state ==
-                     PlayModeStateChange.EnteredEditMode)
+            else if (state == PlayModeStateChange.EnteredPlayMode)
             {
+                MuteAutomatedPlayBeforeSceneLoad();
+            }
+            else if (state == PlayModeStateChange.EnteredEditMode)
+            {
+                RestoreAutomationVolume();
                 SetMainMenuAsPlayModeStartScene();
             }
         }

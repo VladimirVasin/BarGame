@@ -26,6 +26,7 @@ namespace BarPromenade
         private Flight? flight;
         private Vector3 focus, outlet, spout;
         private bool boiler, cobbler, laundry, gutter;
+        private float plantOpen = 1680, plantClose = 4080;
         private Transform details, vent, board, flashing, transom, roomFan;
         private ParticleSystem steam;
         private ParticleSystem.Particle[] puffs;
@@ -86,26 +87,37 @@ namespace BarPromenade
                 }
                 return;
             }
+            if (!lot.HasFunctionalIndustrialPurpose) return;
+            CityIndustrialPlan.Site works = CityIndustrialLife.Attach(registry.transform, layout, lot);
             if (lot.IndustrialPurpose == CityIndustrialPurpose.BoilerHouse)
             {
                 var site = registry.gameObject.AddComponent<CityFacadeLife>();
                 site.key = registry.WindowScheduleSeed;
                 site.boiler = true;
+                site.AssignHours(works);
                 site.spout = site.focus = new Vector3(-5.9f, registry.Height, registry.Depth * .5f - .60f);
             }
             if (lot.IndustrialPurpose is CityIndustrialPurpose.CompressorHouse or CityIndustrialPurpose.ColdStorage)
             {
                 float height = registry.RoofAttachmentBounds.min.y +
                     (lot.IndustrialPurpose == CityIndustrialPurpose.CompressorHouse ? .38f : .40f);
-                Vent(registry.transform, new Vector3(2.3f, height, registry.Depth * .5f - .79f), false);
+                Vent(registry.transform, new Vector3(2.3f, height, registry.Depth * .5f - .79f), false, works);
             }
         }
 
-        internal static void Vent(Transform parent, Vector3 foot, bool atLaundry)
+        private void AssignHours(CityIndustrialPlan.Site site)
+        {
+            if (site == null) return;
+            plantOpen = (float)(site.Opens / GameTimeState.GameMinutesPerRealSecond);
+            plantClose = (float)((site.Opens + CityResidentWorkday.ShiftLength) / GameTimeState.GameMinutesPerRealSecond);
+        }
+
+        internal static void Vent(Transform parent, Vector3 foot, bool atLaundry, CityIndustrialPlan.Site works = null)
         {
             var site = parent.gameObject.AddComponent<CityFacadeLife>();
             site.key = parent.TryGetComponent<CityBuildingAssetRegistry>(out var house) ? house.WindowScheduleSeed : 7u;
             site.laundry = atLaundry;
+            site.AssignHours(works);
             site.IsExtractor = true;
             site.outlet = site.focus = foot + Vector3.up * .651f;
             site.spout = site.outlet + new Vector3(0, .46f, -.34f);
@@ -185,7 +197,7 @@ namespace BarPromenade
 
         internal static void Tick(Vector4 wind)
         {
-            if (Sites.Count == 0 || lastFrame == Time.frameCount || CompositionDriver.IsComposing) return;
+            if (Sites.Count == 0 && !CityIndustrialLife.HasSites || lastFrame == Time.frameCount || CompositionDriver.IsComposing) return;
             lastFrame = Time.frameCount;
             if (!observer || !observer.isActiveAndEnabled) observer = Camera.main;
             if (!observer) { SilenceRoom(); return; }
@@ -198,6 +210,7 @@ namespace BarPromenade
             float now = Time.time;
             bool paused = GameTimeScaleRuntime.IsPaused || !GameSessionState.IsGameTimeRunning;
             Vector3 flow = new Vector3(wind.x, 0, wind.y) * wind.z;
+            CityIndustrialLife.Tick(eye, minute, seconds, flow, now, paused);
             int roomBudget = 3;
             CityFacadeLife nearest = null;
             float radius = 11*11;
@@ -313,7 +326,6 @@ namespace BarPromenade
         private void Sample(float seconds, float rain, Vector3 flow, float distance)
         {
             float t = seconds + key%97;
-            float power = Ramp(1920, 1932, seconds) * Ramp(3840, 3830, seconds);
             if (IsWorkshop) SampleWorkshop(seconds);
             if (transom)
             {
@@ -330,13 +342,13 @@ namespace BarPromenade
             if (board) board.localRotation = Quaternion.Euler(0, 0,
                 (Vector3.Dot(flow, transform.forward)*11f + Mathf.Sin(seconds*3.7f)*flow.magnitude*5f));
             if (flashing) flashing.localRotation = Quaternion.Euler(8f*Mathf.Abs(gust)*(.5f+.5f*Mathf.Sin(t*6.2f)), 0, 0);
-            if (vent) vent.localRotation = Quaternion.Euler(0, 0, RotorAngle(seconds, laundry ? 1440 : 1680,
-                laundry ? 5280 : 4080, 193));
+            if (vent) vent.localRotation = Quaternion.Euler(0, 0, RotorAngle(seconds, laundry ? 1440 : plantOpen,
+                laundry ? 5280 : plantClose, 193));
             if (steam)
             {
                 float pulse = Mathf.Repeat(t, 23f);
                 float active = laundry ? Ramp(1440,1452,seconds)*Ramp(5280,5274,seconds) :
-                    boiler ? Ramp(1680,1688,seconds)*Ramp(4080,4073,seconds) : power;
+                    Ramp(plantOpen,plantOpen+8,seconds)*Ramp(plantClose,plantClose-7,seconds);
                 Plume(t, flow, active * (laundry ? .4f : Ramp(0,1,pulse)*Ramp(7,4,pulse)));
             }
         }

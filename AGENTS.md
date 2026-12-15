@@ -3,6 +3,8 @@
 ## Before changing the project
 
 Read `AI.md` and relevant `ai/`. Verify facts before plans. Check fit per `ai/prompt-templates.md`.
+Use [project tools](ai/development-tools.md) by task. Keep CLI, MCP, tests,
+captures and external Play silent. Preserve manual play and OS volume.
 All locations follow [integrity](ai/location-integrity-standard.md).
 Review all [effects](ai/visual-effects-standard.md), art §4 and
 [textures](ai/surface-texturing-standard.md). Soften joints and structural
@@ -65,10 +67,8 @@ required parity/coverage need explicit requests.
   `CombatTest`, `PawnshopInterior`, `CityRidge`, `CityHallInterior`.
   Twelve gameplay roots exclude MainMenu, DoorTransition, AreaLoading and additive CityRidge; all use
   `Resources/Player/Player3DV2.prefab` through `PlayerFactory`.
-- `Assets/Scripts/Rules/` owns engine-independent rules and contracts;
-  `Assets/Scripts/Runtime/` owns gameplay, `Assets/Scripts/Editor/` owns
-  authoring tools, and `Assets/Tests/{EditMode,PlayMode}/` owns verification
-  over the shared `Assets/Tests/Infrastructure/` support assembly.
+- `Assets/Scripts/` separates pure Rules, Runtime gameplay and Editor tools.
+  `Assets/Tests/{EditMode,PlayMode}/` share `Assets/Tests/Infrastructure/`.
 - Deterministic art/model generators in `tools/` run via Blender/Python, not Unity.
 
 ## Unity rules
@@ -131,9 +131,10 @@ Every ignored path needs a `tools/workspace-budget.json` policy of `never`,
 `retain` days, `idle` cache days, `declared` or `allowed`.
 `python tools/check-workspace.py` checks all worktrees; missing policies fail.
 `--sweep --apply` refuses busy Unity/Blender checkouts, tracked files and live
-document references. Delete temporary `Captures/` (`never`) outputs after review
-at task end, including videos/reports/staging. Record named checks without
-capture links. Fix growing writers or shorten retention; never raise it.
+document references. Use `Captures/` (`never`). Even on failure or
+cancellation, remove and verify removal of task screenshots, video, profiles,
+logs, staging and temp files everywhere. Preserve prior files and requested
+deliverables. Log named checks only. Fix writers or shorten retention, never raise it.
 
 ## Quality and documentation
 
@@ -178,9 +179,8 @@ changes. Risk selects the focused check; it does not authorize broad regression.
 - State fast mode at the start of non-trivial work; the user may override it.
 - Run release verification only on explicit request (full regression, complete
   EditMode/PlayMode suites or release validation).
-- A request to create a player build authorizes that build only. Add a smoke
-  check only when the user asks for it or the task specifically changes packaged
-  startup behavior. It does not imply EditMode or PlayMode suites.
+- A build request covers that build only. Smoke only by request or for
+  packaged startup changes. Suites require explicit requests.
 - Make the change, then run the smallest relevant check. Skip broad reviews,
   suites, builds and smokes by default. Mention omissions briefly in the reply only.
 - Record the editor scene setup before Unity tests. Restore and verify it after

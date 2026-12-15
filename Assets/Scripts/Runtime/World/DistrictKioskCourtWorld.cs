@@ -78,6 +78,7 @@ namespace BarPromenade
             else
             {
                 court.crateStand = Find("CrateStand");
+                CityIndustrialModels.Place(host.transform, "Returns", CityIndustrialPlan.Quarter.Dispatch);
                 court.crate = BindMovable(Find("Crate"), "Bottle crate dock");
                 court.crate.position = court.ActiveCrateDock;
                 if (interactive)

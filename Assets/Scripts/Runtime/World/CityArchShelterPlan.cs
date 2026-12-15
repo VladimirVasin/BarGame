@@ -14,14 +14,19 @@ namespace BarPromenade
         // Empties around the warmers on the upper terrace: passive,
         // non-blocking, authored around the barrel, the bedding and both
         // warmers' feet.
-        PlatformLitter = 4
+        PlatformLitter = 4,
+        TeaStand = 5
     }
 
     public enum CityArchShelterNpcStageKind
     {
         StandingWarmer = 0,
         SeatedWarmer = 1,
-        Sleeper = 2
+        Sleeper = 2,
+        Conductor = 3,
+        Listener = 4,
+        Tailor = 5,
+        Relief = 6
     }
 
     public enum CityArchShelterObstacleKind
@@ -35,7 +40,8 @@ namespace BarPromenade
         PlatformNorthGuardRail = 6,
         PlatformSouthGuardRail = 7,
         PlatformWestGuardRail = 8,
-        VaultCrown = 9
+        VaultCrown = 9,
+        TeaStand = 10
     }
 
     public readonly struct CityArchShelterClearLaneDescriptor
@@ -83,6 +89,9 @@ namespace BarPromenade
 
         public string StableId { get; }
         public CityArchShelterNpcStageKind Stage { get; }
+        // The plan sorts anchors by stable ID. Arrival order belongs to the role.
+        public int FirstDayNumber => (int)Stage + 1;
+        public bool HasAuthoredLoop => Stage <= CityArchShelterNpcStageKind.Sleeper;
         public Vector3 Position { get; }
         public Vector3 Facing { get; }
     }
@@ -301,6 +310,24 @@ namespace BarPromenade
         }
     }
 
+    // Movable terrace furnishings own their colliders, so rewinding the calendar
+    // removes the physical and visual object together. Bounds exclude the rope ties.
+    internal readonly struct CityArchShelterCover
+    {
+        internal readonly string Group;
+        internal readonly int Day;
+        internal readonly Vector3 Base;
+        internal readonly Bounds Bounds;
+
+        internal CityArchShelterCover(string group, int day, Vector3 floor, Vector3 size)
+        {
+            Group = group;
+            Day = day;
+            Base = floor;
+            Bounds = new Bounds(floor + Vector3.up * (size.y * .5f), size);
+        }
+    }
+
     public sealed class CityArchShelterPlan
     {
         internal static readonly CityArchShelterPlan Absent =
@@ -347,6 +374,8 @@ namespace BarPromenade
             clearLanes = CopyAndSort(sourceClearLanes, item => item.StableId);
             npcAnchors = CopyAndSort(sourceNpcAnchors, item => item.StableId);
             props = CopyAndSort(sourceProps, item => item.StableId);
+            Covers = isEnabled ? CityArchShelterPlanner.CreateCovers(placement, platform)
+                : Array.Empty<CityArchShelterCover>();
             obstacles = CopyAndSort(sourceObstacles, item => item.StableId);
             rainOccluders = CopyAndSort(
                 sourceRainOccluders,
@@ -363,6 +392,26 @@ namespace BarPromenade
         public IReadOnlyList<CityArchShelterNpcAnchorDescriptor>
             NpcAnchors => npcAnchors;
         public IReadOnlyList<CityArchShelterPropDescriptor> Props => props;
+        internal IReadOnlyList<CityArchShelterCover> Covers { get; }
+        internal const int ChainDay = 2;
+        internal CityArchShelterCover StairChain => new CityArchShelterCover(
+            "StairChain", ChainDay,
+            new Vector3(Steps.AscentDirection.x > 0f ? Steps.Footprint.xMax : Steps.Footprint.xMin,
+                Steps.UpperSurfaceY, Steps.Footprint.center.y),
+            new Vector3(.16f, .98f, Steps.Footprint.height));
+
+        // Clear the whole capsule before hanging the chain. Map arrivals use the same margin.
+        internal Rect ChainedArea
+        {
+            get
+            {
+                var area = Platform.Footprint;
+                var chain = StairChain.Bounds;
+                const float radius = CityGroundTraversalPlanner.MaximumAgentRadius;
+                return Rect.MinMaxRect(Mathf.Min(area.xMin, chain.min.x) - radius, area.yMin - radius,
+                    Mathf.Max(area.xMax, chain.max.x) + radius, area.yMax + radius);
+            }
+        }
         public IReadOnlyList<CityArchShelterObstacleDescriptor>
             Obstacles => obstacles;
         public IReadOnlyList<CityArchShelterRainOccluderDescriptor>

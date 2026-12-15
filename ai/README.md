@@ -6,15 +6,17 @@
 
 | File | Type | Budget | Purpose |
 | --- | --- | --- | --- |
+| `development-tools.md` | state | 6000 | CLI, silent Play, captures and profiling |
 | `graphics-tasks.md` | note | 13000 | Graphics queue |
 | `windows-build-optimization-plan.md` | note | 16000 | Desktop build/cache/package workflow |
 | `player-collision-audit.md` | note | 24000 | Player mesh/collision contracts |
 | `prompt-templates.md` | entry | 6000 | Workflows, FAST default |
-| `project-overview.md` | entry | 9000 | Concise current baseline, technical owners, capability and scope links |
+| `project-overview.md` | entry | 9000 | Baseline, owners and scope |
 | `current-world.md` | state | 208000 | Detailed current gameplay/MVP catalogue and deferred scope |
 | `project-audit-2026-10-28.md` | note | 24000 | Audit findings and focused evidence |
 | `audit-remediation-plan.md` | note | 16000 | Twelve accepted repair packages and measured outcomes |
 | `world-location-update-plan.md` | note | 30000 | Location audit/update queue and acceptance |
+| `city-arch-shelter-plan.md` | note | 18000 | Seven days under the arch |
 | `city-multilevel-plan.md` | note | 16000 | Four-stage coastal terraces/navigation/map plan |
 | `village-life-plan.md` | state | 12000 | The accepted four-part village household update; all four parts are implemented |
 | `village-narrative-plan.md` | note | 40000 | Place inspections/families, shared camera/text, acceptance |
@@ -106,10 +108,8 @@ rather than raising the number.
 Everything gitignored is declared in
 [`tools/workspace-budget.json`](../tools/workspace-budget.json) and enforced by
 `python tools/check-workspace.py`. A path is `never`, a `retain` window in days,
-an `idle` window for a regenerable cache, `declared`, or `allowed`, and an
-ignored path with no row is an error. What used to be advice here — do not clean
-an active series, check the running processes first — is now the sweep's own
-precondition, and it refuses on it.
+an `idle` window for a regenerable cache, `declared`, or `allowed`. Missing rows
+fail. The sweep checks active processes and refuses busy worktrees.
 
 `Captures/` is temporary (`never`): generate what the current task needs, review
 it, then delete all frames, videos, reports and staging at task completion.
