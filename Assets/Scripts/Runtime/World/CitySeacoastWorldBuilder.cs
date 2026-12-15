@@ -116,7 +116,8 @@ namespace BarPromenade
 
             foreach (var step in BuildSea(root, plan.Frame, layout)) yield return step;
             yield return new CompositionStep("seacoast_sea", .605f);
-            var rental = new CityBoatRentalArt(root);
+            CitySeaResources.ConfigureCoast(plan);
+            var rental = new CityBoatRentalArt(root, layout);
             BuildDressing(root, plan, rental);
             yield return new CompositionStep("seacoast_dressing", .615f);
             BuildLamps(root, plan, rental);
@@ -198,8 +199,12 @@ namespace BarPromenade
                 CitySeacoastSurfaceAppearance.GetRecipe(CitySeacoastSurfaceKind.Sand).MetersPerTile,
                 seabedOnly: true, primedVisual: primedBed);
             if (bed != null)
-                CitySeacoastSurfaceAppearance.ApplyCombined(bed.GetComponent<Renderer>(),
+            {
+                var bedRenderer = bed.GetComponent<Renderer>();
+                CitySeacoastSurfaceAppearance.ApplyCombined(bedRenderer,
                     CitySeacoastSurfaceKind.Sand, CityExteriorAppearance.BeachSand);
+                CitySeacoastSurfaceAppearance.BindSandLine(bedRenderer, frame.SeaTopY);
+            }
         }
 
         // Reuse the water grid with the actual sand height. Only the open
@@ -288,11 +293,7 @@ namespace BarPromenade
                 miscProvider,
                 importedBatches,
                 importedIds);
-            TryAppendImportedBarge(
-                plan,
-                miscProvider,
-                importedBatches,
-                importedIds);
+            rental.Shore(plan, importedIds);
             TryAppendImportedDriftwood(
                 plan.Parts,
                 miscProvider,
@@ -504,58 +505,6 @@ namespace BarPromenade
                 importedIds);
         }
 
-        private static void TryAppendImportedBarge(
-            CitySeacoastPlan plan,
-            CityMiscAssetProvider provider,
-            IDictionary<BatchKey, List<RuntimeMeshPlacement>> batches,
-            ISet<string> importedIds)
-        {
-            var barge = new List<CitySeacoastPartDescriptor>();
-            CitySeacoastPartDescriptor deck = default;
-            bool hasDeck = false;
-            for (int index = 0; index < plan.Parts.Count; index++)
-            {
-                CitySeacoastPartDescriptor part = plan.Parts[index];
-                if (part.Kind != CitySeacoastPartKind.Barge)
-                {
-                    continue;
-                }
-
-                barge.Add(part);
-                if (part.StableId.EndsWith(
-                        "-deck",
-                        StringComparison.Ordinal))
-                {
-                    deck = part;
-                    hasDeck = true;
-                }
-            }
-
-            if (!hasDeck)
-            {
-                return;
-            }
-
-            Quaternion yaw = Quaternion.Euler(
-                0f,
-                deck.Rotation.eulerAngles.y,
-                0f);
-            TryAppendAssembly(
-                provider,
-                CityMiscKind.SeacoastBarge,
-                0,
-                new Vector3(
-                    deck.Center.x,
-                    plan.Frame.SeaTopY,
-                    deck.Center.z),
-                yaw,
-                CitySeacoastStyle.RustIron,
-                barge,
-                Vector3.one,
-                batches,
-                importedIds);
-        }
-
         private static void TryAppendImportedDriftwood(
             IReadOnlyList<CitySeacoastPartDescriptor> parts,
             CityMiscAssetProvider provider,
@@ -649,6 +598,16 @@ namespace BarPromenade
             for (int i = 0; i < descriptors.Count; i++)
             {
                 CitySeacoastPartDescriptor part = descriptors[i];
+                if (CityBoatRentalArt.UsesShoreProfile(part))
+                {
+                    var key = new BatchKey(Mathf.FloorToInt(part.Center.x / SpatialChunkSize),
+                        Mathf.FloorToInt(part.Center.z / SpatialChunkSize), part.Style, boxProjected: true);
+                    if (!batches.TryGetValue(key, out var pieces)) batches.Add(key, pieces = new List<RuntimeMeshPlacement>());
+                    rental.AppendShoreProfile(part, pieces);
+                    importedIds.Add(part.StableId);
+                    if (part.Kind != CitySeacoastPartKind.PierRail) continue;
+                    // The rail post also has a separate iron sleeve below.
+                }
                 if (rental.Append(part, plan.Frame.SeaTopY))
                 {
                     importedIds.Add(part.StableId);

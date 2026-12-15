@@ -7,9 +7,8 @@ namespace BarPromenade
     /// The sea's shared water material: the same shader as the river,
     /// told a long tall swell that rolls onto the beach.
     ///
-    /// A third material rather than a third shader, because nothing
-    /// about the sea needs different code — it needs different
-    /// numbers. `_FlowDirection` points shoreward: there is no current
+    /// A sea-only survey binds the contacts and sheltered water.
+    /// `_FlowDirection` points shoreward: there is no current
     /// to speak of, but swell travels, and a sea whose crests stood
     /// and breathed read as a floor pretending. The trains run at the
     /// shore and die on it — the shore fade takes the amplitude down
@@ -106,8 +105,7 @@ namespace BarPromenade
             new Vector2(0f, -1f);
 
         // Cold and grey-green: the northern sea under a fog that never
-        // lifts. Darker than the river, bluer than the pond — there is
-        // nothing growing in it and no sky worth reflecting over it.
+        // lifts. Darker than the river, bluer than the pond.
         private static readonly Color ShallowColor =
             new Color(0.100f, 0.140f, 0.150f);
         private static readonly Color DeepColor =
@@ -507,13 +505,46 @@ namespace BarPromenade
             }
         }
 
+        // Sea-only parameters. The river, puddles and spring use the same program
+        // but have no coast aperture. There are no per-fragment object lists.
+        internal static void ConfigureCoast(CitySeacoastPlan plan)
+        {
+            var f = plan.Frame;
+            var mouth = new Vector4((f.ChannelXMin + f.ChannelXMax) * .5f,
+                (f.ChannelXMax - f.ChannelXMin) * .5f, f.WaterlineZ, f.BeachRowBounds.xMin);
+            Vector4 pier = Vector4.zero, wreck = Vector4.zero;
+            if (plan.TryGetPart(CitySeacoastPlanner.PierDeckHeadId, out var tip) &&
+                plan.TryGetPart("seacoast-pier-pile-00-0", out var first) &&
+                plan.TryGetPart("seacoast-pier-pile-01-0", out var second))
+                pier = new Vector4(tip.Center.x, first.Center.z, Mathf.Abs(tip.Center.x - first.Center.x),
+                    Mathf.Abs(second.Center.z - first.Center.z));
+            foreach (var p in plan.Parts)
+            {
+                if (p.Kind != CitySeacoastPartKind.Barge || !p.StableId.EndsWith("-deck", StringComparison.Ordinal)) continue;
+                Vector3 across = p.Rotation * Vector3.right;
+                wreck = new Vector4(p.Center.x, p.Center.z, across.x, across.z);
+                break;
+            }
+            Vector4 basin = plan.Port == null ? Vector4.zero :
+                new Vector4(plan.Port.Origin.x, plan.Port.Origin.z, 1f, 0f);
+            Set(WaterMaterial);
+            Set(SwashMaterial);
+            void Set(Material m)
+            {
+                m.SetVector("_SeaMouth", mouth);
+                m.SetVector("_SeaPier", pier);
+                m.SetVector("_SeaWreck", wreck);
+                m.SetVector("_SeaBasin", basin);
+            }
+        }
+
         private static readonly int PortHullId = Shader.PropertyToID("_PortHull");
         private static readonly int PortCourseId = Shader.PropertyToID("_PortCourse");
-        internal static void SetPortWake(Vector3 hull, Vector3 forward, float strength)
+        internal static void SetPortWake(Vector3 hull, Vector3 forward, float strength, bool present = false)
         {
             if (waterMaterial == null) return;
             waterMaterial.SetVector(PortHullId, new Vector4(hull.x, hull.y, hull.z, strength));
-            waterMaterial.SetVector(PortCourseId, new Vector4(forward.x, forward.z, 10f, 3f));
+            waterMaterial.SetVector(PortCourseId, new Vector4(forward.x, forward.z, 10f, present ? 3f : 0f));
         }
 
         private static Vector4 ShoreFadeParams(float southZ)

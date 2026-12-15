@@ -1084,20 +1084,17 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   sampled face orientation, fades with activity; offsets restore before sampling.
   Supports sit on bare soil. Decoration, litter and arrivals stay clear.
   No buying/speech/reward, cat response or story state;
-- one mandatory north-edge waterfront in the default blueprint, dressed as
-  the seacoast precinct (`CitySeacoastPlanner`): its connected beach has a
-  deterministic street approach and remains walkable to the water line,
-  while the northern water row carries an animated sea (a third material of
-  the shared water shader over chunked sheets and a continuous sand slope
-  whose depth hides its far edge) and stays excluded from player navigation and
-  night-fixture placement. Open west/east sand receives uneven swash tongues
+- The default north waterfront (`CitySeacoastPlanner`) connects street to sand.
+  The sea excludes navigation and night fixtures. Its shader adds wind chop,
+  lee water, river silt and contact foam to the common wave field. Spray rises
+  on crests. Surf and passing boats track the same curved shore. Open west/east sand receives uneven swash tongues
   reaching up to `2.8 m`, with a faster advance, slower retreat, broken foam
   and a brief wet-sand tail. The shared transparent swash strips conform to
   the beach, add no collision and exclude the sea wall and port quay.
   Beach sand carries bounded `0.15 m` deterministic relief on a `0.4 m`
   grid and a shallow loose visual skin. The collider uses a `1.0 m` grid on
   gentle sand and shares the `0.4 m` grid with the drawn mesh at the port grade
-  and coastal sidewalk. `CitySandTreading` presses the skin into soft trails.
+  and coastal sidewalk. `CitySandTreading` leaves trails that fade faster on wet sand.
   Confirmed beach contacts use `FootstepSand` and
   small sand grains through the village kickup effect. The loose skin fades across the
   last `4–6 m` toward the surf. The same sand texture, tint and world UVs
@@ -1107,19 +1104,17 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   working fishing port with a quay, a crane and a breakwater
   to the west; a granite esplanade with sparse glow lamps, benches and the
   rental hut, printed «ПРОКАТ ЛОДОК», one hooded bulb, boarded hatch, pier ramp and fisherman, chained slip and four keel-up hulls on timbers; rotten
-  breakwater piles, driftwood, dune grass and a stranded barge on the wild
+  split piles, driftwood, dune grass and an open-ribbed barge on the wild
   east — with a timber footbridge over the mouth, full-width quay thresholds
   adopting both river promenades' north ends while short transverse rails
   visibly close only their non-walkable waterside lips, a coast pedestrian lane in the walker
   graph, seacoast texture sheets, map landmarks and a recorded surf
   ambience bed. Offshore, at the edge of visibility in the fog, stands
-  the abandoned lighthouse island (`CityLighthouseIslandPlanner`): a
-  fixed presentation-only rock mound with ruined fishermen's shacks, a
-  wrecked hull and a ~15 m banded lighthouse whose lantern genuinely
-  rotates day and night. Only the fishing pier reveals the island, its beams
+  the inaccessible lighthouse island. Blender profiles form the rocks,
+  shacks, wreck and tapered banded tower. Its lantern rotates day and night. Only the fishing pier reveals the island, its beams
   and the matching sea glint. The deck footprint also applies in third person.
 - Port (`CityPort*`): west berth, 20 m plated trawler, hinged holds, windlass,
-  worn deck, one crane and dock cart. Daily 07:00 ready, 14:00 unmoor.
+  engine-linked smoke, worn deck, one crane and dock cart. Daily 07:00 ready, 14:00 unmoor.
   One three-load batch per day across scenes.
   Cargo clears baffle; roller leaf/rails move together, outer-jamb bumpers.
   Sway <`9 cm` settles before lowering; empty trolley returns.
@@ -1339,7 +1334,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   bus shelters/poles, the eastern yard, cemetery graves and vegetation,
     the church-yard surfaces and planting plus the modified cemetery
     north-fence posts and rails,
-  esplanade coping, pier sleeves, cemetery hut/gates and the coastal barge/driftwood,
+  esplanade coping, pier sleeves, cemetery hut/gates and coastal driftwood,
   fringe utility dressing, the static shells
   of all four district points of interest and the Nightlife arch-shelter kit,
   including its full-height masonry platform support and worn slab. Its former

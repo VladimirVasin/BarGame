@@ -12,12 +12,16 @@ namespace BarPromenade
         private AudioSource flow, wash, impact;
         private AudioLowPassFilter distant, close;
         private AudioClip water, stones, metal, creak;
+        private Rect pier;
+        private float pierTop;
+        private Vector3 barge;
+        private float nextHullGroan;
         private float south, north, width, centre, nextSample, nextStrike, nextGust;
         private bool inCave, suspended, subscribed, loaded;
         internal float LandingGain { get; private set; }
         internal bool Audible => flow && flow.volume > 0f && !suspended;
 
-        internal void Initialize(CityGameRoot owner, CityMountainBoundaryPlan mountains)
+        internal void Initialize(CityGameRoot owner, CityMountainBoundaryPlan mountains, CitySeacoastPlan coast)
         {
             city = owner;
             river = city.Layout.River;
@@ -34,6 +38,12 @@ namespace BarPromenade
                     case CityBridgeStyle.TimberPark: park = bridge; break;
                     case CityBridgeStyle.Mouth: mouth = bridge; break;
                 }
+            if (coast != null)
+            {
+                pier = CitySeacoastPlanner.PierFootprint(coast.Frame);
+                pierTop = coast.Frame.SeaTopY + CitySeacoastPlanner.PierDeckTopAboveSea;
+                if (coast.TryGetPart("seacoast-barge-deck", out var deck)) barge = deck.Center;
+            }
             hero = city.Player.Visual as Player3DCharacterPresentation;
             water = AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.BrookRiffle, 1);
             stones = AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.SourceWater, 0);
@@ -103,7 +113,10 @@ namespace BarPromenade
             if (suspended || Time.time < nextStrike || GameTimeScaleRuntime.IsPaused || CompositionDriver.IsComposing) return;
             var anchors = hero.Registry.Anchors;
             Vector3 foot = (left ? anchors.LeftFoot : anchors.RightFoot).position;
-            if (park.SpanBounds.Contains(new Vector2(foot.x,foot.z)) && Mathf.Abs(foot.y-park.AverageY)<.55f)
+            if (pier.Contains(new Vector2(foot.x,foot.z)) &&
+                Mathf.Abs(foot.y - pierTop) < .28f)
+                Strike(foot,creak,.074f,left ? .66f : .77f,1.8f);
+            else if (park.SpanBounds.Contains(new Vector2(foot.x,foot.z)) && Mathf.Abs(foot.y-park.AverageY)<.55f)
                 Strike(foot,creak,.105f,left ? .73f : .83f,1.35f);
         }
 
@@ -132,6 +145,16 @@ namespace BarPromenade
             nextSample = Time.time + .10f;
             var listener = WorldSoundListener.Active;
             Vector3 ear = listener ? listener.Ear : city.Camera.transform.position;
+            if (barge != Vector3.zero && Time.time >= nextHullGroan &&
+                (ear-barge).sqrMagnitude < 17f*17f && Time.time >= nextStrike)
+            {
+                float gust = CityWindField.Gust(GameWeatherRules.EvaluateCurrentWind(),Time.time).Strength01;
+                if (gust > .34f)
+                {
+                    Strike(barge,metal,.066f,.58f + .11f*gust,2f);
+                    nextHullGroan = Time.time + 21f + 14f*gust;
+                }
+            }
             float z = Mathf.Clamp(ear.z,south,north);
             if (Mathf.Abs(ear.x-centre) > width+22f || Mathf.Abs(z-ear.z)>22f)
             {

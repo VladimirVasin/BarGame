@@ -37,6 +37,7 @@ namespace BarPromenade
         private Transform walker;
         private float rebuildCountdown;
         private bool dirty;
+        private float waterlineZ;
         private Vector3 lastStamp = new Vector3(float.NaN, 0f, 0f);
 
         public void Initialize(
@@ -76,9 +77,19 @@ namespace BarPromenade
             beaches.Clear();
             foreach (CitySurfaceDescriptor surface in layout.Surfaces)
             {
+                if (surface.Feature == CityAreaFeatureKind.NorthWaterfront && surface.IsWater &&
+                    TryGetComponent<Renderer>(out var beachRenderer))
+                {
+                    CitySeacoastSurfaceAppearance.BindSandLine(beachRenderer, surface.PhysicalTopY);
+                    break;
+                }
+            }
+            foreach (CitySurfaceDescriptor surface in layout.Surfaces)
+            {
                 if (surface.Kind == CitySurfaceKind.Beach)
                 {
                     beaches.Add(surface);
+                    waterlineZ = surface.WorldBounds.yMax;
                 }
             }
 
@@ -189,7 +200,7 @@ namespace BarPromenade
 
         private void Update()
         {
-            if (vertices == null) return;
+            if (vertices == null || Time.deltaTime <= 0f) return;
             if (walker != null)
             {
                 Vector3 at = walker.position;
@@ -204,8 +215,9 @@ namespace BarPromenade
             for (int slot = activeVertices.Count - 1; slot >= 0; slot--)
             {
                 int index = activeVertices[slot];
-                pressed[index] = Mathf.Max(
-                    0f, pressed[index] - InlandRecoveryPerSecond * Time.deltaTime);
+                float damp = Mathf.InverseLerp(8f, 4f, waterlineZ - vertices[index].z);
+                float recovery = Mathf.Lerp(InlandRecoveryPerSecond, .048f, damp * damp);
+                pressed[index] = Mathf.Max(0f, pressed[index] - recovery * Time.deltaTime);
                 vertices[index].y = grounds[index] + depths[index] * (1f - pressed[index]);
                 dirty = true;
                 if (pressed[index] <= 0f)

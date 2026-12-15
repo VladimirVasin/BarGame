@@ -120,10 +120,9 @@ namespace BarPromenade
 
         private AudioClip generatedClip;
         private float appliedIntensity = -1f;
-        private bool hasShoreline;
-        private Rect shoreline;
-        private float waterlineZ;
+        private CitySeacoastPlan coast;
         private float sourceHeight;
+        private float exposure = 1f;
         private float occlusionVolume = 1f;
         private float occlusionCutoff = float.MaxValue;
 
@@ -146,21 +145,19 @@ namespace BarPromenade
 
         public void SetShoreline(CitySeacoastPlan plan)
         {
-            hasShoreline = plan != null;
-            if (!hasShoreline)
+            coast = plan;
+            if (coast == null)
             {
                 StopAll();
                 return;
             }
 
             CitySeacoastFrame frame = plan.Frame;
-            shoreline = frame.BeachRowBounds;
-            waterlineZ = frame.WaterlineZ + 0.35f;
             sourceHeight = frame.SeaTopY + 0.18f;
             Source.transform.position = new Vector3(
-                shoreline.center.x,
+                frame.BeachRowBounds.center.x,
                 sourceHeight,
-                waterlineZ);
+                frame.WaterlineZ + .35f);
         }
 
         public void SetIntensity(float intensity)
@@ -196,14 +193,14 @@ namespace BarPromenade
                 ? 0f
                 : MaximumVolume *
                   Mathf.Pow(intensity, 0.85f) *
-                  occlusionVolume;
+                  occlusionVolume * exposure;
             float directCutoff = Mathf.Lerp(
                 FarCutoffFrequency,
                 ShoreCutoffFrequency,
                 intensity);
             Source.volume = volume;
             ToneFilter.cutoffFrequency = Mathf.Min(
-                directCutoff,
+                directCutoff * exposure,
                 occlusionCutoff);
             if (volume <= 0f && Source.isPlaying)
             {
@@ -213,7 +210,7 @@ namespace BarPromenade
 
         public void SetListenerPosition(Vector3 listenerPosition)
         {
-            if (!hasShoreline)
+            if (coast == null)
             {
                 return;
             }
@@ -221,13 +218,21 @@ namespace BarPromenade
             // One voice follows the nearest point of the finite waterline.
             // It remains visibly explainable as surf, avoids four copies of
             // the same loop and cannot produce phase seams along the beach.
-            Source.transform.position = new Vector3(
-                Mathf.Clamp(
-                    listenerPosition.x,
-                    shoreline.xMin,
-                    shoreline.xMax),
-                sourceHeight,
-                waterlineZ);
+            Vector2 surf = coast.NearestWaterline(listenerPosition);
+            Source.transform.position = new Vector3(surf.x, sourceHeight, surf.y + .35f);
+            var f = coast.Frame;
+            float cove = Mathf.InverseLerp(f.BeachRowBounds.xMax - 5f, f.BeachRowBounds.xMax + 10f, surf.x);
+            float cliff = Mathf.InverseLerp(f.BeachRowBounds.xMin + 22f, f.BeachRowBounds.xMin, surf.x);
+            float shelter = coast.Port == null ? 0f :
+                1f - Mathf.SmoothStep(0f, 1f, Mathf.Abs(surf.x - coast.Port.Origin.x) / 32f);
+            float muffled = Mathf.Max(cove, shelter * .67f);
+            Source.pitch = 1f - .095f * cliff - .054f * muffled;
+            float openness = 1f - .38f * muffled;
+            if (!Mathf.Approximately(exposure, openness))
+            {
+                exposure = openness;
+                ApplyMix();
+            }
             float activeDistance = MaximumDistance + ActivationMargin;
             Vector3 delta = Source.transform.position - listenerPosition;
             delta.y = 0f;

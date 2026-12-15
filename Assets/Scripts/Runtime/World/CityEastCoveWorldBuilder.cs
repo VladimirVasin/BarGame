@@ -14,7 +14,7 @@ namespace BarPromenade
             foreach (float end in new[] { 8f, 24f, 48f, 72f, 104f, cove.Bounds.width })
             {
                 float east = rim + end;
-                BuildBank(sea, cove, west, east, west < cove.WalkableEndX);
+                BuildBank(sea, cove, west, east, west < cove.WalkableEndX, frame.SeaTopY);
                 var water = Rect.MinMaxRect(west, frame.WaterlineZ, east, outerRow);
                 CityWaterSurfaceFactory.CreateSlopedSurface("East Cove Water", sea, water, frame.SeaTopY,
                     frame.SeaTopY, CitySeaResources.WaterMaterial, shoreOffset: cove.ShoreOffset);
@@ -49,7 +49,7 @@ namespace BarPromenade
         }
 
         private static void BuildBank(Transform parent, CityEastCovePlan cove,
-            float west, float east, bool playable)
+            float west, float east, bool playable, float seaY)
         {
             float pitch = playable ? .6f : 1.5f;
             int columns = Mathf.CeilToInt((east - west) / pitch);
@@ -113,10 +113,7 @@ namespace BarPromenade
             MeshRenderer renderer = ground.AddComponent<MeshRenderer>();
             CitySeacoastSurfaceAppearance.ApplyCombined(renderer, CitySeacoastSurfaceKind.Sand,
                 CityExteriorAppearance.BeachSand);
-            var finish = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(finish);
-            finish.SetVector("_GroundCoveSand", new Vector4(1f, cove.Bounds.xMin, 0f, 0f));
-            renderer.SetPropertyBlock(finish);
+            CitySeacoastSurfaceAppearance.BindSandLine(renderer, seaY, cove.Bounds.xMin);
             if (playable)
             {
                 ground.AddComponent<MeshCollider>().sharedMesh = mesh;

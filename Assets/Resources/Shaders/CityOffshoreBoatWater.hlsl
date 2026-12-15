@@ -6,6 +6,7 @@ half3 OffshoreBoatWater(float3 positionWS, half3 normalWS, float3 viewDir,
     if (hull.w <= 0 && lamp.w <= 0) return 0;
     float cameraDistance = distance(_WorldSpaceCameraPos, positionWS);
     float fade = 1 - smoothstep(42.0, 47.4, cameraDistance);
+    if (fade <= 0) return 0;
     float2 delta = positionWS.xz - hull.xz;
     float aft = -dot(delta, course.xy) - course.z;
     float across = abs(dot(delta, float2(-course.y, course.x)));
@@ -14,7 +15,13 @@ half3 OffshoreBoatWater(float3 positionWS, half3 normalWS, float3 viewDir,
         (1 - smoothstep(width * 0.25, width, across));
     float breakup = saturate(0.46 + sin(positionWS.x * 7.2 + positionWS.z * 4.7 - _Time.y * 1.8) * 0.3 +
         sin(positionWS.z * 11.1 - _Time.y * 1.4) * 0.22);
-    half3 result = half3(0.16h, 0.18h, 0.16h) * wash * breakup * hull.w * 0.22h;
+    // The propeller churn stays close to the transom. Two diverging ripples
+    // travel aft and disperse before the vessel disappears into the fog.
+    float side = across - width * .68 - aft * .22;
+    float wake = smoothstep(0., 1.2, aft) * (1. - smoothstep(3., 9., aft)) *
+        (1. - smoothstep(.03, .39, abs(side + .10 * sin(aft * 3. - _Time.y * 2.6))));
+    half3 result = half3(0.16h, 0.18h, 0.16h) * (wash * .29 + wake * .17) * breakup * hull.w;
+    if (lamp.w <= 0) return result * fade;
 
     float3 fromLamp = positionWS - lamp.xyz;
     float lengthToLamp = length(fromLamp);

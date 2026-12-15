@@ -20,7 +20,7 @@ namespace BarPromenade
                 strength = Mathf.Sin(phase.StageProgress * Mathf.PI) * .8f;
             else if (phase.Stage == CityPortCycleStage.Depart)
                 strength = Mathf.SmoothStep(0f, .8f, Mathf.InverseLerp(.5f, .8f, phase.StageProgress));
-            CitySeaResources.SetPortWake(port.Vessel.position, port.Vessel.forward, strength);
+            CitySeaResources.SetPortWake(port.Vessel.position, port.Vessel.forward, strength, phase.VesselPresent);
         }
         private static void Clear() => CitySeaResources.SetPortWake(Vector3.zero, Vector3.forward, 0f);
         private void OnDisable() => Clear();

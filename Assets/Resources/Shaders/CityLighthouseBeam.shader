@@ -112,6 +112,13 @@ Shader "Bar Promenade/City Lighthouse Beam"
                         GetWorldSpaceNormalizeViewDir(input.positionWS))));
                     strength *= .38h * chord * chord;
                 }
+                else if (_Uniform < .5h)
+                {
+                    half chord = abs(dot(normalize(input.shellNormalWS),
+                        GetWorldSpaceNormalizeViewDir(input.positionWS)));
+                    half haze = .93h + .07h * sin(input.positionWS.x * 1.3 + input.positionWS.z * .87 + _Time.y * .38);
+                    strength *= (.28h + .58h * chord) * haze;
+                }
                 return half4(_BeamColor.rgb * strength, 1.0h);
             }
             ENDHLSL

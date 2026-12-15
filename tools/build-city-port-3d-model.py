@@ -591,6 +591,19 @@ def yard_wear_png():
     dirt += .48*stain(-15.15,-8.35,1.27,1.58)
     moisture_edge = fade(z,-.95,-.18) * (1-fade(z,-.12,.24))
     damp += .29*moisture_edge*fade(15.8-abs(x),0,.8)*grain
+    # The joint is flush, with abraded shoulders. Water gathers on its low side.
+    apron = fade(z,-10.2,-9.7) * (1-fade(z,-.16,0)) * fade(16-abs(x),0,.35)
+    grout = np.minimum(abs((x+2)%4-2),abs((z+1.25)%2.5-1.25))
+    dirt += .85 * (1-fade(grout,.012,.078)) * grain * apron
+    damp += .46 * (1-fade(grout,.01,.18)) * apron * grain
+    light += .36 * fade(grout,.03,.09) * (1-fade(grout,.09,.17)) * grain * apron
+    for x0 in (-4.28,-3.72):
+        trail = abs(x-x0-np.clip((-z-7)/4,0,1)*4)
+        light += .57 * (1-fade(trail,.01,.12)) * fade(z,-12,-11) * (1-fade(z,-6,-5.7)) * grain
+    for x0 in (-12,-8,-4,0,4,8,12):
+        dirt += .60 * stain(x0,-.19,.54,.62)
+        damp += .80 * stain(x0,-.07,.86,.8)
+    damp += .78 * stain(.25,-11.96,1.55,1.1)
     pixels = np.rint(np.clip(np.stack((dirt,light,damp),axis=-1),0,1)*255).astype(np.uint8)
     rows = b"".join(b"\0"+row.tobytes() for row in pixels)
 
@@ -808,6 +821,24 @@ def dock(mat):
         chamfer(target,(16,-.95,-28.5),(24,4.9,13),CONCRETE)
         chamfer(target,(23.5,-.95,-21),(9,4.9,2),CONCRETE)
         chamfer(target,(21,-.95,-15),(4,4.9,10),CONCRETE)
+    # Bolted joint covers, tide-stained plinth, scuppers and concrete panels.
+    # Stay behind the rubber at the berth, and below walking height at the lip.
+    for x in range(-14,16,4):
+        chamfer(g,(x,.11,.018),(3.96,.53,.075),METAL,.016)
+        chamfer(g,(x,1.37,.024),(3.97,.19,.075),EDGE,.017)
+        for dx in (-1.77,1.77):
+            chamfer(g,(x+dx,1.36,.066),(.14,.14,.029),RUST,.009)
+            g.rod((x+dx,1.36,.079),(x+dx,1.36,.105),.032,DARK,6)
+        chamfer(g,(x,1.09,.016),(.46,.18,.056),DARK,.012)
+        for i in range(-2,3):
+            g.rod((x+i*.076,1.01,.047),(x+i*.076,1.17,.047),.013,METAL,6)
+    # Wave-facing cladding returns round the dogleg of the mole.
+    for i in range(8):
+        z=2+i*4
+        chamfer(g,(-25.03,.25,z),(.22,2.15,3.96),CONCRETE,.05)
+        chamfer(g,(-20.997,.09,z),(.08,.52,3.97),METAL,.022)
+    for x in (-23,-19,-15,-11,-8):
+        chamfer(g,(x,.08,32.018),(1.97 if x==-8 else 3.96,.54,.085),METAL,.021)
     g.role="Asphalt"
     chamfer(g,(16,1.508,-27.5),(24,.016,15),METAL,.004)
     chamfer(g,(13.5,1.508,-15),(19,.016,10),METAL,.004)
@@ -885,6 +916,15 @@ def dock(mat):
     for side in (-1,1):
         x=-2+side*6.12
         g.rod((x,1.7,-18.8),(x,4.98,-18.8),.06,METAL)
+    # Rebated corner strips on the cold store, split at the goods doorway.
+    for x in (-7.1,-5.86,-4.62,-3.38,-2.14,1.85,3.09):
+        chamfer(g,(x,3.1,-11.849),(.042,3.16,.048),METAL,.009)
+        for y in (1.88,3.05,4.42):
+            g.rod((x,y,-11.829),(x,y,-11.804),.024,EDGE,6)
+    for side in (-1,1):
+        chamfer(g,(side*1.54,3,-11.832),(.11,2.99,.145),METAL,.021)
+        for y in (1.65,2.09,3.82,4.38):
+            chamfer(g,(side*1.54,y,-11.749),(.127,.081,.031),RUST,.007)
     # Rolled insulated door above opening, service cabinet and refrigeration.
     g.rod((-1.5,4.53,-11.76),(1.5,4.53,-11.76),.22,METAL,12)
     for z in (-16,-17.3):
@@ -1117,6 +1157,20 @@ def trawler(mat):
     chamfer(g,(0,2.52,-6.65),(2.1,.24,.5),METAL)
     ring(g,(-.7,2.94,-6.88),.22,.025,DARK,(0,.6,1))
     g.rod((.7,4.35,-8),(.7,5.25,-8.2),.21,METAL,10)
+    # The flue collar carries its cap, stay cables join the mast to the wheelhouse.
+    g.rod((.7,5.20,-8.19),(.7,5.31,-8.213),.242,RUST,12)
+    g.rod((.7,5.31,-8.213),(.7,5.32,-8.215),.172,DARK,12)
+    for side in (-1,1):
+        g.rod((side*1.48,4.34,-8.9),(0,6.30,-7.52),.017,METAL,6)
+        g.rod((side*1.5,4.34,-6.23),(0,5.94,-7.48),.016,METAL,6)
+        for z in (-8.51,-6.02):
+            chamfer(g,(side*1.56,2.86,z),(.06,2.45,.09),PAINT,.012)
+        for y in (2.695,3.84):
+            chamfer(g,(side*1.57,y,-7.25),(.075,.055,1.72),DARK,.01)
+        for z in (-8.11,-7.25,-6.39):
+            chamfer(g,(side*1.57,3.268,z),(.075,1.18,.057),METAL,.01)
+        for j in range(6):
+            chamfer(g,(side*1.58,2.32+j*.068,-8.57),(.06,.038,.61),METAL,.008)
     g.rod((0,4.35,-7.3),(0,7,-7.6),.08,METAL,8,end_radius=.04)
     g.rod((-.8,6.3,-7.48),(.8,6.3,-7.48),.04,METAL)
     g.box((0,6.4,-7.48),(1.7,.16,.2),CABIN)
@@ -1302,6 +1356,16 @@ def crane_base(mat):
         ring(g,(x,.90,-.15),.045,.012,METAL,steps=10)
     for x in (-.78,.78):
         for z in (-.78,.78):g.rod((x,.65,z),(x,.8,z),.07,DARK,6)
+    for y in (.89,2.25,3.58):
+        g.rod((0,y-.06,0),(0,y+.06,0),.423,METAL,12)
+        for side in (-1,1):
+            g.rod((side*.31,y,0),(side*.5,y,0),.05,RUST,8)
+    for x in (-.235,0,.235):
+        g.rod((1.9+x,.78,-.32),(1.9+x,.78,-.343),.048,DARK,10)
+        g.rod((1.9+x,.78,-.343),(1.9+x,.78,-.348),.034,EDGE,10)
+    for x in (-.46,.46):
+        g.rod((x,1.04,-.04),(x,3.6,-.04),.036,DARK,7)
+        g.rod((x,1.04,-.04),(x*.5,.61,-.2),.036,DARK,7)
     obj(g,"CraneBaseVisible",root,mat)
     # The complete head slews with the jib: bearing, counterweight, winch and
     # cheeks are one physical assembly rather than a stationary rear block.
@@ -1347,6 +1411,12 @@ def crane_boom(mat):
     g.rod((-.5,0,0),(.5,0,0),.19,DARK,12)
     g.rod((-.2,0,7.92),(.2,0,7.92),.21,DARK,12)
     g.rod((0,.49,.1),(0,.29,7.88),.026,ROPE)
+    for x in (-.19,.19):
+        g.rod((x-.027,0,7.92),(x+.027,0,7.92),.25,METAL,12)
+        g.rod((x-.055,0,7.92),(x+.055,0,7.92),.084,RUST,8)
+    for i in range(1,8):
+        width=.43-.26*i/8
+        g.rod((-width,.42-.2*i/8,i),(width,.42-.2*i/8,i),.033,METAL,6)
     obj(g,"CraneBoomVisible",root,mat)
     port_floodlight(root, mat, "CraneLoadLamp", (.302,-.20,6.1), (1,0,0),
                     (.66,-.32,6.1), (-.065,-.72,-.69), (.48,.31,.24))

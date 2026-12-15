@@ -172,31 +172,17 @@ namespace BarPromenade
                 float.IsNaN(heroPosition.z) || float.IsInfinity(heroPosition.x) ||
                 float.IsInfinity(heroPosition.z))
                 return 0f;
-            CitySeacoastFrame frame = coast.Frame;
-            // Every deck considered below is waterward of this line. Most
-            // City frames can reject the hero without walking the part list.
-            if (heroPosition.z <= frame.WaterlineZ - MaximumShoreDistance)
+            if (heroPosition.z <= coast.SouthShoreZ - MaximumShoreDistance)
                 return 0f;
-            Rect shoreline = Rect.MinMaxRect(frame.BeachRowBounds.xMin, frame.WaterlineZ,
-                frame.BeachRowBounds.xMax, frame.WaterlineZ);
-            float distanceSquared = DistanceSquared(shoreline, heroPosition);
+            Vector2 closest = coast.NearestWaterline(heroPosition);
+            float distanceSquared = (closest - new Vector2(heroPosition.x, heroPosition.z)).sqrMagnitude;
             if (coast.Port != null)
             {
                 distanceSquared = Mathf.Min(distanceSquared, DistanceSquared(coast.Port.BreakwaterBounds, heroPosition));
                 distanceSquared = Mathf.Min(distanceSquared, DistanceSquared(coast.Port.BreakwaterHeadBounds, heroPosition));
             }
-            for (int index = 0; index < coast.Parts.Count; index++)
-            {
-                CitySeacoastPartDescriptor part = coast.Parts[index];
-                if (part.Kind != CitySeacoastPartKind.PierDeck &&
-                    part.Kind != CitySeacoastPartKind.MolDeck)
-                    continue;
-                Rect deck = ProjectedBounds(part.Center, part.Rotation, part.Size);
-                if (deck.yMax < frame.WaterlineZ)
-                    continue;
-                deck.yMin = Mathf.Max(deck.yMin, frame.WaterlineZ);
+            foreach (Rect deck in coast.SeaDecks)
                 distanceSquared = Mathf.Min(distanceSquared, DistanceSquared(deck, heroPosition));
-            }
             float fade = Mathf.InverseLerp(FullShorePresenceDistance,
                 MaximumShoreDistance, Mathf.Sqrt(distanceSquared));
             return 1f - fade * fade * (3f - 2f * fade);

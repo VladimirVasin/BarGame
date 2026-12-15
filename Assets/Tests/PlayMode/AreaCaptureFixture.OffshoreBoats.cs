@@ -239,7 +239,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(CityOffshoreBoatPlanner.ShorePresence(coast, shore + Vector3.back * 8f), Is.EqualTo(1f));
             Assert.That(CityOffshoreBoatPlanner.ShorePresence(coast, shore + Vector3.back * 18f), Is.EqualTo(0.5f).Within(0.001f));
             Assert.That(CityOffshoreBoatPlanner.ShorePresence(coast, shore + Vector3.back * 28f), Is.Zero);
-            foreach (float edgeX in new[] { coast.Frame.BeachRowBounds.xMin - 29f, coast.Frame.BeachRowBounds.xMax + 29f })
+            foreach (float edgeX in new[] { coast.Frame.BeachRowBounds.xMin - 29f, (city.Layout.EastCove?.WalkableEndX ?? coast.Frame.BeachRowBounds.xMax) + 29f })
                 Assert.That(CityOffshoreBoatPlanner.ShorePresence(coast,
                     new Vector3(edgeX, 0f, shore.z)), Is.Zero, "The shoreline cannot extend infinitely sideways.");
             foreach (string deckId in new[] { CitySeacoastPlanner.PierDeckHeadId })

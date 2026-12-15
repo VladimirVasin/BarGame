@@ -179,6 +179,14 @@ namespace BarPromenade
             }
         }
 
+        internal static void BindSandLine(Renderer renderer, float waterY, float? rimX = null)
+        {
+            var properties = new MaterialPropertyBlock();
+            renderer.GetPropertyBlock(properties);
+            properties.SetVector("_GroundCoveSand", new Vector4(rimX.HasValue ? 1f : 0f, rimX ?? 0f, waterY, 1f));
+            renderer.SetPropertyBlock(properties);
+        }
+
         private static int ValidateKind(CitySeacoastSurfaceKind kind)
         {
             int index = (int)kind;

@@ -135,8 +135,12 @@ Shader "Bar Promenade/City River Water"
         _LanternBeamDir("Lantern Beam (Sin, Cos, CosHalfWidth)", Vector) = (0, 1, 1, 0)
         _OffshoreHull0("Passing hull 0", Vector) = (0, 0, 0, 0)
         _OffshoreHull1("Passing hull 1", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _SeaMouth("Mouth X half-width shore cape", Vector) = (0,0,0,0)
+        [HideInInspector] _SeaPier("Pier centre X, first Z, pile offsets", Vector) = (0,0,0,0)
+        [HideInInspector] _SeaBasin("Quay position", Vector) = (0,0,0,0)
+        [HideInInspector] _SeaWreck("Stranded hull and heading", Vector) = (0,0,0,0)
         _PortHull("Harbour hull", Vector) = (0, 0, 0, 0)
-        _PortCourse("Harbour course", Vector) = (0, 1, 10, 3)
+        _PortCourse("Harbour course", Vector) = (0, 1, 10, 0)
         _OffshoreCourse0("Passing course 0", Vector) = (0, 1, 0, 0)
         _OffshoreCourse1("Passing course 1", Vector) = (0, 1, 0, 0)
         _OffshoreLamp0("Working lamp 0", Vector) = (0, 0, 0, 0)
@@ -242,6 +246,7 @@ Shader "Bar Promenade/City River Water"
                 float4 _LanternBeamDir;
                 float4 _OffshoreHull0;
                 float4 _OffshoreHull1;
+                float4 _SeaMouth, _SeaPier, _SeaBasin, _SeaWreck;
                 float4 _PortHull;
                 float4 _PortCourse;
                 float4 _OffshoreCourse0;
@@ -591,6 +596,8 @@ Shader "Bar Promenade/City River Water"
             // Faster uprush, slower drainage. Alongshore phase and strength
             // vary continuously in world metres, so adjacent mesh strips
             // cannot restart a wave at their seam.
+            #include "CitySeaBreakers.hlsl"
+
             float SwashReach(float x, float seconds)
             {
                 float phase = frac(seconds * 0.12 +
@@ -599,7 +606,9 @@ Shader "Bar Promenade/City River Water"
                     (1.0 - smoothstep(0.30, 1.0, phase));
                 float strength = 0.72 + 0.15 * sin(x * 0.31 + 0.7) +
                     0.10 * sin(seconds * 0.23 + x * 0.07);
-                return _ShoreSwashParams.y * strength * pulse;
+                float wind = .82 + .18 * _CityWind.z;
+                float fringe = .045 * sin(x * 1.71 + seconds * .57 + sin(x * 3.4));
+                return _ShoreSwashParams.y * saturate((strength + fringe) * wind) * pulse;
             }
 
             half4 RiverFragment(Varyings input) : SV_Target
@@ -632,12 +641,14 @@ Shader "Bar Promenade/City River Water"
                     float landward = (_ShoreSwashParams.x + input.filmUv.x) - input.positionWS.z;
                     float reach = SwashReach(input.positionWS.x, _Time.y);
                     float previousReach = SwashReach(input.positionWS.x, _Time.y - 1.25);
+                    float drain = SwashReach(input.positionWS.x, _Time.y - 2.5);
                     float lace = sin(input.positionWS.x * 3.1 +
                         sin(input.positionWS.z * 4.7) + _Time.y * 0.6) * 0.055;
                     float behindFront = reach - landward + lace;
                     swashCoverage = smoothstep(-0.07, 0.16, behindFront);
                     swashWet = smoothstep(-0.14, 0.22,
                         max(reach, previousReach) - landward + lace);
+                    swashWet = max(swashWet, .48 * smoothstep(-.1,.2, drain - landward + lace));
                     swashOffshore = smoothstep(0.0, _ShoreSwashParams.z, -landward);
                     swashFade = 1.0 - smoothstep(_ShoreSwashParams.z * 0.55,
                         _ShoreSwashParams.z, -landward);
@@ -652,6 +663,9 @@ Shader "Bar Promenade/City River Water"
                 float cover = 0., wash = 0., throat = 0.;
                 [branch] if (_ChannelLimits.y > 0.)
                     RiverCurrent(input.positionWS.xz, time, input.viewZ, rippleNormal, cover, wash, throat);
+                float2 coastal = 0;
+                [branch] if (_SeaMouth.y > 0.)
+                    coastal = SeaChop(input.positionWS.xz, input.viewZ, rippleNormal);
                 float3 waveNormalWS = normalize(input.waveNormalWS);
 
                 // The bed's other lesson: its dent reads because the
@@ -927,6 +941,9 @@ Shader "Bar Promenade/City River Water"
                     fresnel * _FresnelStrength * (1.-.92*cover));
 
 
+                [branch] if (_SeaMouth.y > 0.)
+                    SeaContact(input.positionWS, normalWS, viewDirWS, coastal, waterDepth, input.viewZ, color, wash);
+
                 // Foam. The depth threshold puts it exactly where the
                 // water runs out - the foot of the quay walls, the
                 // bridge piers, the stair landings - so nothing has to
@@ -952,8 +969,14 @@ Shader "Bar Promenade/City River Water"
                     // Foam belongs to the advancing front, not every
                     // shallow pixel on the sand. A little broken lace
                     // remains in the draining film behind it.
-                    foamEdge = swashFoam + swashCoverage * 0.12 *
+                    foamEdge = swashFoam * (.72 + .28 * sin(input.positionWS.x * 4.2 + foamMask * 7.))
+                        + swashCoverage * 0.12 *
                         (1.0 - swashOffshore);
+                }
+                else if (_SeaMouth.y > 0.)
+                {
+                    float scour = sin(input.positionWS.x * 2.7 + 4. * foamMask - time * 1.4);
+                    foamEdge *= .73 + .26 * scour;
                 }
                 half foam = saturate(
                     (foamEdge + wash) *
@@ -981,7 +1004,9 @@ Shader "Bar Promenade/City River Water"
                     (foamMask * 1.2h + 0.3h) *
                     _CrestFoamStrength *
                     (0.9h + 0.35h * _RainIntensity));
-                whitecap = floor(whitecap * steps) / steps;
+                if (_SeaMouth.y > 0.)
+                    whitecap *= (.44 + .55 * _CityWind.z) * (1. - .76 * coastal.x);
+                else whitecap = floor(whitecap * steps) / steps;
                 color = lerp(
                     color,
                     _FoamColor.rgb * foamTone,

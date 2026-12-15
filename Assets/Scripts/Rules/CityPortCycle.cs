@@ -73,6 +73,8 @@ namespace BarPromenade
         public int LandedCargo { get; }
         public int StoredCargo { get; }
         public bool VesselPresent => Stage != CityPortCycleStage.Idle;
+        public float EngineLoad => Stage == CityPortCycleStage.Approach ? 1f - StageProgress :
+            Stage == CityPortCycleStage.Depart ? StageProgress : 0f;
     }
 
     /// <summary>

@@ -254,6 +254,20 @@ void ApplyGroundLayers(float2 uv, float3 world, half3 normal,
         surface.albedo = lerp(surface.albedo, meanSand * lerp(.85h, 1.08h, flats), blend);
         response.gb = lerp(response.gb, half2(.50h,.50h), blend);
     }
+    // Height above the water works on both banks, including the curved inlet.
+    // Broken wrack lines stay on the sand as the moving swash recedes.
+    [branch] if (_GroundCoveSand.w > .5)
+    {
+        float height = world.y - _GroundCoveSand.z;
+        half grain = GroundNoise(world.xz * float2(1.6, 3.7));
+        float shelf = height + .26 * (broad - .5) + .078 * (grain - .5);
+        half tidal = 1. - smoothstep(.39, 1.14, shelf);
+        half wrack = (1. - smoothstep(.01, .084, abs(shelf - .82))) * smoothstep(.36h, .68h, grain);
+        half windrows = sin(world.x * 1.12 + world.z * 6.3 + broad * 5.7 + grain * .62);
+        surface.albedo *= lerp(half3(.91,.94,.96), half3(.47,.55,.59), tidal) *
+            (1. - wrack * .39 + .053 * windrows * (1. - tidal));
+        surface.smoothness = lerp(surface.smoothness, .36h, tidal);
+    }
     half turfRelief = 0.5h;
     bool pathContour = _GroundShoulderMix.w > .5;
     [branch] if (_GroundShoulderMix.x > 0.0 && _CityJointPreviewOff < .5 && (pathContour || road.z > .1))

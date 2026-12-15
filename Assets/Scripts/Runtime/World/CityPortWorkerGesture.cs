@@ -224,6 +224,19 @@ namespace BarPromenade
         private void ApplyCoatAdjustment(double time)
         {
             float phase = (float)((time + role * 5.7d) % (19d + role * 1.3d));
+            // A separate, staggered cuff check while both hands are free.
+            // The right palm brushes the left sleeve then drops before the left.
+            if (phase >= 8f && phase < 11.4f)
+            {
+                float s = phase - 8f;
+                float lift = Smooth(s / .72f) * Smooth((3.4f-s) / .82f);
+                float brush = Smooth((s-.35f)/.68f) * Smooth((3.01f-s)/.65f);
+                Vector3 cuff = BodyPoint(-.09f, 1.19f, .36f);
+                SolveGestureArm(true, cuff, lift, -BodyRight - actor.transform.up);
+                SolveGestureArm(false, BodyPoint(.008f, 1.228f + .024f*Mathf.Sin(7f*s), .32f),
+                    brush, BodyRight - actor.transform.up);
+                return;
+            }
             if (phase >= 2.9f) return;
             float weight = Smooth(phase / .7f) * Smooth((2.9f - phase) / .8f);
             Vector3 point = BodyPoint(.07f, 1.05f + .035f * Mathf.Sin(phase * 4f), .20f);

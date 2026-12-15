@@ -12,6 +12,7 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import interior_kit as kit
+from city_shore_parts import shore_parts
 from river_bridge_mesh import Part
 
 OUT = ROOT/'Assets/Resources/City'
@@ -108,6 +109,19 @@ def hut():
     column(p,.784,-.9,[(2.65,.15),(2.70,.15),(2.73,.089),(3.51,.084),(3.54,.114),(3.58,.112)],IRON)
     for x in (-1.18,1.18):
         p.box((x,2.46,2.70),(.07,.20,.39),IRON,.009)
+    # Fascia irons, return gutter, downpipe and two hinge straps.
+    for x in (-1.44,-.67,0,.67,1.44):
+        p.box((x,-2.039,2.534),(.063,.15,.054),IRON,.007)
+    p.box((0,-2.051,2.568),(3.26,.086,.056),IRON,.009)
+    column(p,1.32,-2.05,[(.18,.047),(.26,.047),(.32,.039),(2.56,.039)],IRON,8)
+    for z in (.48,1.54,2.36):
+        p.box((1.32,-1.935,z),(.089,.278,.043),IRON,.006)
+    for z in (.57,1.68):
+        p.box((-.463,1.841,z),(.112,.038,.075),IRON,.007)
+        column(p,-.417,1.862,[(z-.073,.022),(z+.073,.022)],IRON,8)
+    for x in (-1.41,1.41):
+        for z in (.55,1.72):
+            p.box((x,1.69,z),(.045,.19,.061),IRON,.008)
     # The old single bulb is carried outboard of the print on a bent iron stay.
     p.box((.32,2.40,2.47),(.11,.18,.21),IRON,.009)
     p.box((.32,2.78,2.46),(.050,.79,.045),IRON,.008)
@@ -226,7 +240,14 @@ def pier_parts():
     slip=RentalPart('Slipway')
     for i in range(3):
         slip.box(((i-1)*1.333,0,0),(1.328,1.70,.18),SPALL,.017,top=SILL)
-    return [rail,post,wet,slip]
+    tie=RentalPart("Trestle")
+    tie.box((0,0,0),(2.18,.21,.15),TAR,.012)
+    for x in (-.95,.95):
+        tie.box((x,0,-.098),(.331,.31,.059),IRON,.009)
+        tie.box((x,0,-.208),(.291,.291,.057),IRON,.009)
+        for y in (-.117,.117):
+            tie.box((x,y,0),(.17,.037,.128),IRON,.007)
+    return [rail,post,wet,slip,tie]
 
 
 def build():
@@ -239,7 +260,7 @@ def build():
         obj.parent=root
         obj.location=pos
     records=[]
-    for i,p in enumerate([hut(),sign(),bulb(),*(boat(i) for i in range(4)),oar(),deck(),*pier_parts()]):
+    for i,p in enumerate([hut(),sign(),bulb(),*(boat(i) for i in range(4)),oar(),deck(),*pier_parts(),*shore_parts()]):
         records.append(p.emit(root))
         bpy.data.objects[p.name].location=((i%4)*6,-(i//4)*6,0)
     return records
@@ -252,7 +273,10 @@ if __name__=='__main__':
     records=build()
     path=OUT/'BoatRental.json'
     manifest=json.dumps(records,indent=2)+'\n'
-    assert sum(p['triangles'] for p in records)<17000
+    split=next(i for i,p in enumerate(records) if p['name']=='BargePlate')
+    assert sum(p['triangles'] for p in records[:split])<17000
+    triangles=sum(p['triangles'] for p in records[split:])
+    assert triangles<6500, triangles
     if opt.validate_only:
         assert manifest==path.read_text()
     else:

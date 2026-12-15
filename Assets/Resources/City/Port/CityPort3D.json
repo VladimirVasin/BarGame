@@ -13,7 +13,7 @@
       "bounds_max": [
         28.045,
         6.7299,
-        32.0
+        32.0605
       ],
       "anchors": [
         {
@@ -425,8 +425,8 @@
           ]
         }
       ],
-      "triangles": 51984,
-      "geometry_signature": "2be662093eafa51c9cfb351ff0328099a2e083f05a24eb17242ce0acea5ab884"
+      "triangles": 55708,
+      "geometry_signature": "4264bb67b27fa461fd0a9e366f53a4fa150c7f67e6b14fc5b60e8fda01b2a9f4"
     },
     {
       "name": "Trawler",
@@ -610,8 +610,8 @@
           ]
         }
       ],
-      "triangles": 20482,
-      "geometry_signature": "e9f19a0642357405cb1efcc95dfa3e842696a624e5d97c1a0db578c69f3b9d6f"
+      "triangles": 21378,
+      "geometry_signature": "090309ab64487db05ed07f8e71f541f13f8d5d93ebd7afc17a8b6216669853b3"
     },
     {
       "name": "CraneBase",
@@ -771,8 +771,8 @@
           ]
         }
       ],
-      "triangles": 5872,
-      "geometry_signature": "8439d1df50dfc1bb0d59d42de038515d4c135cebd53563fada4f0b56695d2a55"
+      "triangles": 6484,
+      "geometry_signature": "b63134d5a5b7240be596eba2917e76bc8cdda6eec885fd0e9c399dc2c826964f"
     },
     {
       "name": "CraneBoom",
@@ -784,7 +784,7 @@
       "bounds_max": [
         0.95255,
         0.51251,
-        8.13
+        8.17
       ],
       "anchors": [
         {
@@ -844,8 +844,8 @@
           ]
         }
       ],
-      "triangles": 1680,
-      "geometry_signature": "bacffee1ee65cc6e15418d8cdc22005be80662e24e118111a2631d4196aa19fb"
+      "triangles": 1964,
+      "geometry_signature": "92745131c8b40227559bd2d508a11aeff6d97017ee4e8f807738078274c5ed79"
     },
     {
       "name": "Hook",

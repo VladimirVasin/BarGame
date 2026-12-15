@@ -209,6 +209,8 @@ namespace BarPromenade
                 GameObject surfSoundObject =
                     new GameObject("City Surf Sound");
                 surfSoundObject.transform.SetParent(owner, false);
+                if (world.SeacoastPlan != null)
+                    surfSoundObject.AddComponent<CityCoastSpray>().Initialize(world.SeacoastPlan, Camera.transform, port);
                 SurfSound =
                     surfSoundObject.AddComponent<CitySurfSoundPlayer>();
                 surfSoundObject
@@ -432,7 +434,7 @@ namespace BarPromenade
             {
                 foreach (Transform lamp in world.RiverRoot.transform.Find("Embankment Lamps/Upper lamp anchors"))
                     lowLampAnchors.Add(lamp);
-                world.RiverRoot.AddComponent<CityRiverSound>().Initialize(this, world.MountainBoundaryPlan);
+                world.RiverRoot.AddComponent<CityRiverSound>().Initialize(this, world.MountainBoundaryPlan, world.SeacoastPlan);
             }
             if (world.Fair != null) lowLampAnchors.AddRange(world.Fair.LampAnchors);
             district.Night.ShareFog(cityFog);

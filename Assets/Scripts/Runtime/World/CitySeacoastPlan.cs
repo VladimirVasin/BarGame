@@ -337,7 +337,7 @@ namespace BarPromenade
             IList<CitySeacoastPartDescriptor> partSource,
             IList<CitySeacoastLampDescriptor> lampSource,
             Rect grounds,
-            CitySeacoastFrame frame, CityPortPlan port = null)
+            CitySeacoastFrame frame, CityPortPlan port = null, CityEastCovePlan? cove = null)
         {
             var partCopy = new List<CitySeacoastPartDescriptor>(
                 partSource);
@@ -360,6 +360,29 @@ namespace BarPromenade
             Grounds = grounds;
             Frame = frame;
             Port = port ?? CityPortPlan.Create(frame);
+            // Use the exact metre stations of the playable map polygon. The far spit
+            // is scenery and never attracts sound or starts a passing vessel.
+            if (cove is { } tidal)
+            {
+                Vector2[] outline = tidal.WalkableOutline();
+                int last = outline.Length - 1;
+                bend = new Vector2[last];
+                for (int i = 0; i < last; i++)
+                    bend[i] = outline[last - i];
+            }
+            else bend = Array.Empty<Vector2>();
+
+            var decks = new List<Rect>();
+            foreach (var part in parts)
+            {
+                if (part.Kind != CitySeacoastPartKind.PierDeck && part.Kind != CitySeacoastPartKind.MolDeck)
+                    continue;
+                Rect bounds = CityOffshoreBoatPlanner.ProjectedBounds(part.Center, part.Rotation, part.Size);
+                if (bounds.yMax < frame.WaterlineZ) continue;
+                bounds.yMin = Mathf.Max(frame.WaterlineZ, bounds.yMin);
+                decks.Add(bounds);
+            }
+            SeaDecks = decks.ToArray();
 
             variantBoatCounts = new int[4];
             var seenOrdinals = new HashSet<int>();
@@ -390,6 +413,35 @@ namespace BarPromenade
 
         /// <summary>Distinct hauled hulls in the plan.</summary>
         public int BoatCount { get; }
+        private readonly Vector2[] bend;
+        internal Rect[] SeaDecks { get; }
+        internal float SouthShoreZ => bend.Length == 0 ? Frame.WaterlineZ : bend[bend.Length - 1].y;
+
+        internal const int CapeRocks = 19;
+        internal Vector3 CapeRock(int index) => new Vector3(
+            Frame.BeachRowBounds.xMin + Mathf.Sin(index * .83f) * 1.28f + .92f,
+            Frame.SeaTopY, Frame.WaterlineZ + 1.9f + 1.25f * index);
+
+        public Vector2 NearestWaterline(Vector3 position)
+        {
+            Vector2 p = new Vector2(position.x, position.z);
+            Rect beach = Frame.BeachRowBounds;
+            Vector2 best = new Vector2(Mathf.Clamp(p.x, beach.xMin, beach.xMax), Frame.WaterlineZ);
+            float distance = (p - best).sqrMagnitude;
+            float dx = beach.xMax - p.x;
+            if (dx >= 0f && dx * dx >= distance) return best;
+            for (int i = 1; i < bend.Length; i++)
+            {
+                Vector2 a = bend[i - 1], step = bend[i] - a;
+                if (a.x > p.x && (a.x-p.x)*(a.x-p.x) >= distance) break;
+                Vector2 candidate = a + step * Mathf.Clamp01(Vector2.Dot(p - a, step) / Mathf.Max(1e-8f, step.sqrMagnitude));
+                float squared = (p - candidate).sqrMagnitude;
+                if (squared >= distance) continue;
+                distance = squared;
+                best = candidate;
+            }
+            return best;
+        }
 
         public int GetCount(CitySeacoastPartKind kind)
         {

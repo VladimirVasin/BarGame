@@ -189,6 +189,8 @@ namespace BarPromenade
 
             float engine = now.VesselPresent ?
                 now.Stage == CityPortCycleStage.Approach || now.Stage == CityPortCycleStage.Depart ? .60f : .24f : 0f;
+            // The engine eases off into the berth and builds revs after casting off.
+            loops[0].pitch = .90f + .15f * Mathf.SmoothStep(0f, 1f, now.EngineLoad);
             SetLoop(0, engine, delta);
             bool craneMoves = now.CargoStage == CityPortCargoStage.LowerHook ||
                 now.CargoStage == CityPortCargoStage.Hoist || now.CargoStage == CityPortCargoStage.Slew ||
@@ -196,6 +198,7 @@ namespace BarPromenade
                 (now.CargoStage == CityPortCargoStage.Unhook && now.SecondsInCargo >= 26d);
             float movement = Mathf.Sin(Mathf.Clamp01(now.CargoStageProgress) * Mathf.PI);
             float drive = port.CraneWork.DrivesHook ? port.CraneWork.DriveGain : craneMoves ? movement : 0f;
+            loops[1].pitch = .84f + drive * .19f;
             SetLoop(1, drive * .24f, delta);
             bool cartMoves = now.CargoStage == CityPortCargoStage.Trolley || now.CargoStage == CityPortCargoStage.Return;
             SetLoop(2, cartMoves ? .16f * movement : 0f, delta);

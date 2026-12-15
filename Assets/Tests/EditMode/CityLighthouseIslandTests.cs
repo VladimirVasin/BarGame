@@ -429,17 +429,20 @@ namespace BarPromenade.Tests.EditMode
                         plan.Parts,
                         colors);
 
-                // Four vertices per face keep the baked face shades
-                // apart: 24 per box, colours one to one.
-                Assert.That(
-                    mesh.vertexCount,
-                    Is.EqualTo(plan.Parts.Count * 24));
-                Assert.That(
-                    mesh.colors.Length,
-                    Is.EqualTo(mesh.vertexCount));
-                Assert.That(
-                    mesh.triangles.Length,
-                    Is.EqualTo(plan.Parts.Count * 36));
+                var kit = new CityImportedMeshKit("City/BoatRental", "Hut");
+                int vertices = 0, indices = 0;
+                foreach (var p in plan.Parts)
+                {
+                    string piece = p.Kind == CityLighthouseIslandPartKind.TowerShaft ? "TowerCourse" :
+                        p.Kind == CityLighthouseIslandPartKind.Rock && !p.StableId.StartsWith("island-rock-deck")
+                            ? "Ledge" : "Coping";
+                    var imported = kit.Place(piece, Vector3.zero, Quaternion.identity, Vector3.one).Mesh;
+                    vertices += imported.vertexCount;
+                    indices += (int)imported.GetIndexCount(0);
+                }
+                Assert.That(mesh.vertexCount, Is.EqualTo(vertices));
+                Assert.That(mesh.colors.Length, Is.EqualTo(vertices));
+                Assert.That(mesh.triangles.Length, Is.EqualTo(indices));
 
                 // The whole island is in there, lamp room to rocks.
                 Bounds bounds = mesh.bounds;

@@ -251,7 +251,7 @@ namespace BarPromenade
                 AddCoveWrack(parts, cove);
             }
 
-            var plan = new CitySeacoastPlan(parts, lamps, grounds, frame, port);
+            var plan = new CitySeacoastPlan(parts, lamps, grounds, frame, port, layout.EastCove);
             ValidateOrThrow(layout, plan);
             return plan;
         }
@@ -3068,7 +3068,7 @@ namespace BarPromenade
         /// the sand row, so a part hanging just past an edge still
         /// reads the slope it visually sits on.
         /// </summary>
-        private static float SampleSandTop(
+        internal static float SampleSandTop(
             CityLayout layout,
             float x,
             float z)

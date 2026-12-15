@@ -1,12 +1,12 @@
 [
   {
     "name": "Hut",
-    "solids": 73,
-    "triangles": 5068,
+    "solids": 91,
+    "triangles": 6204,
     "bounds": [
       [
         -1.63,
-        -2.0375,
+        -2.1140000000000003,
         0.0
       ],
       [
@@ -15,7 +15,7 @@
         3.58
       ]
     ],
-    "sha256": "fbe7a22d023de9ccce63060dd6ea5e021183ddaa4d0d049f1e2bb4001a6e83a5"
+    "sha256": "4620b1fed4d6df1ebcf73c720f6cab142c158c2e6138a3f43e60eb25f42abc20"
   },
   {
     "name": "Sign",
@@ -232,5 +232,149 @@
       ]
     ],
     "sha256": "dd2eeb06d17f929b579b2c3c673736e6583042e08883bff6b9fa8f3ba77ed7f4"
+  },
+  {
+    "name": "Trestle",
+    "solids": 9,
+    "triangles": 612,
+    "bounds": [
+      [
+        -1.1155,
+        -0.155,
+        -0.2365
+      ],
+      [
+        1.1155,
+        0.155,
+        0.075
+      ]
+    ],
+    "sha256": "02bed573234519e638e7e9ffd3e220c1d6e378565f5854e0f3ff8c8a2554a617"
+  },
+  {
+    "name": "BargePlate",
+    "solids": 32,
+    "triangles": 2176,
+    "bounds": [
+      [
+        -5.795,
+        -1.685,
+        -1.29
+      ],
+      [
+        5.795,
+        1.685,
+        2.55
+      ]
+    ],
+    "sha256": "c9f154cf19b9f408f722609c6cf98c71656f4f13b160afb995adf68a8f886ae0"
+  },
+  {
+    "name": "BargeFrames",
+    "solids": 64,
+    "triangles": 2768,
+    "bounds": [
+      [
+        -5.6716485023498535,
+        -1.692,
+        -0.6399999856948853
+      ],
+      [
+        5.65,
+        1.692,
+        4.146140098571777
+      ]
+    ],
+    "sha256": "c480278821bd1c2dd18def5234bc700c4574ca3587b7fe750a0c97b13079cc62"
+  },
+  {
+    "name": "Ledge",
+    "solids": 1,
+    "triangles": 60,
+    "bounds": [
+      [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      [
+        0.5,
+        0.5,
+        0.46154
+      ]
+    ],
+    "sha256": "e625d019df8a49e1fec5ecf880ef4cd9e46838bcc50fbd7882c64ab015d05e96"
+  },
+  {
+    "name": "TowerCourse",
+    "solids": 1,
+    "triangles": 116,
+    "bounds": [
+      [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      [
+        0.5,
+        0.5,
+        0.5
+      ]
+    ],
+    "sha256": "3842a2dfda9ec104b2341dbed5a8403a9e53c58b3fef5c590bb4d7c7e29273c5"
+  },
+  {
+    "name": "Coping",
+    "solids": 1,
+    "triangles": 68,
+    "bounds": [
+      [
+        -0.5,
+        -0.5,
+        -0.5
+      ],
+      [
+        0.5,
+        0.5,
+        0.5
+      ]
+    ],
+    "sha256": "e776171f41aab01508f5be9ce4441af115c47215a0f5eb310f2cbe827dca00ea"
+  },
+  {
+    "name": "Revetment",
+    "solids": 7,
+    "triangles": 476,
+    "bounds": [
+      [
+        -0.5,
+        -0.5,
+        -0.5000333333333333
+      ],
+      [
+        0.5,
+        0.5,
+        0.5000333333333333
+      ]
+    ],
+    "sha256": "ac700d34fb199a8b613fd84beaf281f12058fcb39fe4bcbd2eec013ee8180350"
+  },
+  {
+    "name": "SplitPile",
+    "solids": 1,
+    "triangles": 44,
+    "bounds": [
+      [
+        -0.49,
+        -0.49,
+        -0.5
+      ],
+      [
+        0.49,
+        0.49,
+        0.5
+      ]
+    ],
+    "sha256": "c162d194a7c42866767dc2233c8796142ca9efd62eabc86ad2fca7f703340938"
   }
 ]

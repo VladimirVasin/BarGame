@@ -83,7 +83,7 @@ namespace BarPromenade
             }
             exhaleEffect = GetComponent<HomeBalconySmokingExhaleEffect>() ??
                 gameObject.AddComponent<HomeBalconySmokingExhaleEffect>();
-            exhaleEffect.Initialize(configuredMouthAnchor, CityBalconySmokerPresentation.CreateAnimationDefinition());
+            exhaleEffect.Initialize(configuredMouthAnchor, CityBalconySmokerPresentation.CreateAnimationDefinition(), directedPlume: true);
             if (!exhaleEffect.EnableManualBurstMode())
                 throw new InvalidOperationException("The fisherman could not initialize the shared smoking effect.");
             previousBreathTime = presentation.BreathTime;
@@ -121,7 +121,10 @@ namespace BarPromenade
             }
             double current = presentation.BreathTime;
             ApplyEmber(presentation.BreathPhase);
-            if (CrossedExhale(previousBreathTime, current)) exhaleEffect.EmitManualBurst();
+            bool puff = CrossedExhale(previousBreathTime, current);
+            if (puff || (current > previousBreathTime && exhaleEffect.Particles.particleCount > 0))
+                exhaleEffect.ApplyBalconyWind(CityWindField.Gust(GameWeatherRules.EvaluateCurrentWind(), Time.time).Velocity(2f));
+            if (puff) exhaleEffect.EmitManualBurst();
             previousBreathTime = current;
         }
 

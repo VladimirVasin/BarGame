@@ -9,47 +9,36 @@ namespace BarPromenade
     /// material. The island cannot use the shared combined-box
     /// factory: that one hard-wires the lit default material, and at
     /// the island's distance the scene's Exp2 fog would erase it —
-    /// so the boxes are baked here with their light already painted
+    /// so the meshes are baked here with their light already painted
     /// in as vertex colour, one fixed key from above and the south,
     /// the way the mountain backdrop paints its ridges.
     /// </summary>
     internal static class CityLighthouseIslandMeshFactory
     {
-        // The baked key light: a face's whole lighting, as one
-        // multiplier. Top-lit, south-facing bright (that is the shore
-        // side), north in its own shadow.
-        private const float TopShade = 1.08f;
-        private const float BottomShade = 0.72f;
-        private const float NorthShade = 0.94f;
-        private const float SouthShade = 1.0f;
-        private const float EastShade = 0.98f;
-        private const float WestShade = 1.03f;
-
-        private static readonly Vector3[] FaceNormals =
+        // Geometry comes from the same Blender survey as the near shore. Read
+        // each imported mesh once, then batch the whole island with its own haze.
+        private sealed class Profile
         {
-            Vector3.up,
-            Vector3.down,
-            Vector3.forward,
-            Vector3.back,
-            Vector3.right,
-            Vector3.left
-        };
+            internal readonly Vector3[] Points;
+            internal readonly int[] Indices;
+            internal readonly float[] Shade;
 
-        private static readonly float[] FaceShades =
-        {
-            TopShade,
-            BottomShade,
-            NorthShade,
-            SouthShade,
-            EastShade,
-            WestShade
-        };
+            internal Profile(CityImportedMeshKit kit, string name)
+            {
+                var p = kit.Place(name, Vector3.zero, Quaternion.identity, Vector3.one);
+                Points = p.Mesh.vertices;
+                Indices = p.Mesh.triangles;
+                var normals = p.Mesh.normals;
+                Shade = new float[Points.Length];
+                for (int i = 0; i < Points.Length; i++)
+                {
+                    Points[i] = p.Rotation * Vector3.Scale(Points[i], p.Scale);
+                    Vector3 n = p.Rotation * normals[i];
+                    Shade[i] = .90f + n.y * .17f - n.z * .12f - n.x * .08f;
+                }
+            }
+        }
 
-        /// <summary>
-        /// One mesh for the whole island: 24 vertices per box (four
-        /// per face, so every face keeps its own baked shade), vertex
-        /// colours carrying kind colour × part shade × face shade.
-        /// </summary>
         public static Mesh CreateIslandMesh(
             string name,
             IReadOnlyList<CityLighthouseIslandPartDescriptor> parts,
@@ -71,14 +60,29 @@ namespace BarPromenade
             var colors = new List<Color>(parts.Count * 24);
             var triangles = new List<int>(parts.Count * 36);
 
-            for (int index = 0; index < parts.Count; index++)
+            var kit = new CityImportedMeshKit("City/BoatRental", "Hut");
+            var rock = new Profile(kit, "Ledge");
+            var course = new Profile(kit, "TowerCourse");
+            var trim = new Profile(kit, "Coping");
+            for (int i = 0; i < parts.Count; i++)
             {
-                AppendBox(
-                    parts[index],
-                    partColors[index],
-                    vertices,
-                    colors,
-                    triangles);
+                var part = parts[i];
+                bool outcrop = part.Kind == CityLighthouseIslandPartKind.Rock &&
+                    !part.StableId.StartsWith("island-rock-deck", StringComparison.Ordinal);
+                var profile = outcrop ? rock :
+                    part.Kind == CityLighthouseIslandPartKind.TowerShaft ? course : trim;
+                int offset = vertices.Count;
+                for (int j = 0; j < profile.Points.Length; j++)
+                {
+                    Vector3 local = profile.Points[j];
+                    vertices.Add(part.Center + part.Rotation * Vector3.Scale(part.Size, local));
+                    float shade = profile.Shade[j] * part.Shade;
+                    if (outcrop) shade *= Mathf.Lerp(.53f, 1f, Mathf.InverseLerp(-.25f,.26f,local.y));
+                    var color = partColors[i] * shade;
+                    color.a = 1;
+                    colors.Add(color);
+                }
+                foreach (int index in profile.Indices) triangles.Add(offset + index);
             }
 
             var mesh = new Mesh
@@ -121,6 +125,7 @@ namespace BarPromenade
 
             int ringVertexCount = segments + 1;
             var vertices = new List<Vector3>(ringVertexCount * 2);
+            var normals = new List<Vector3>(ringVertexCount * 2);
             var uvs = new List<Vector2>(ringVertexCount * 2);
             var triangles = new List<int>(segments * 6);
 
@@ -136,6 +141,8 @@ namespace BarPromenade
                         Mathf.Cos(angle) * radius,
                         Mathf.Sin(angle) * radius,
                         z));
+                    normals.Add(new Vector3(Mathf.Cos(angle), Mathf.Sin(angle),
+                        (startRadius-endRadius)/length).normalized);
                     uvs.Add(new Vector2(
                         ring,
                         step / (float)segments));
@@ -160,81 +167,11 @@ namespace BarPromenade
                 hideFlags = HideFlags.HideAndDontSave
             };
             mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(triangles, 0, true);
             mesh.RecalculateBounds();
             return mesh;
-        }
-
-        private static void AppendBox(
-            in CityLighthouseIslandPartDescriptor part,
-            Color baseColor,
-            ICollection<Vector3> vertices,
-            ICollection<Color> colors,
-            IList<int> triangles)
-        {
-            Vector3 half = part.Size * 0.5f;
-            for (int face = 0; face < FaceNormals.Length; face++)
-            {
-                Vector3 normal = FaceNormals[face];
-                Vector3 tangent = new Vector3(
-                    normal.y,
-                    normal.z,
-                    normal.x);
-                Vector3 bitangent = Vector3.Cross(normal, tangent);
-
-                Vector3 faceCenter = Vector3.Scale(normal, half);
-                Vector3 tangentReach = Vector3.Scale(
-                    tangent,
-                    half);
-                Vector3 bitangentReach = Vector3.Scale(
-                    bitangent,
-                    half);
-
-                float shade = part.Shade * FaceShades[face];
-                var color = new Color(
-                    Mathf.Max(0f, baseColor.r * shade),
-                    Mathf.Max(0f, baseColor.g * shade),
-                    Mathf.Max(0f, baseColor.b * shade),
-                    1f);
-
-                int firstIndex = vertices.Count;
-                AppendCorner(
-                    part, faceCenter - tangentReach - bitangentReach,
-                    color, vertices, colors);
-                AppendCorner(
-                    part, faceCenter + tangentReach - bitangentReach,
-                    color, vertices, colors);
-                AppendCorner(
-                    part, faceCenter + tangentReach + bitangentReach,
-                    color, vertices, colors);
-                AppendCorner(
-                    part, faceCenter - tangentReach + bitangentReach,
-                    color, vertices, colors);
-
-                // The silhouette shader culls back faces, so the
-                // winding must face outward: corners run −t−b, +t−b,
-                // +t+b, −t+b, and Cross(t, b) ∝ the face normal, so
-                // 0-1-2 / 0-2-3 winds front-out.
-                triangles.Add(firstIndex);
-                triangles.Add(firstIndex + 1);
-                triangles.Add(firstIndex + 2);
-                triangles.Add(firstIndex);
-                triangles.Add(firstIndex + 2);
-                triangles.Add(firstIndex + 3);
-            }
-        }
-
-        private static void AppendCorner(
-            in CityLighthouseIslandPartDescriptor part,
-            Vector3 localPosition,
-            Color color,
-            ICollection<Vector3> vertices,
-            ICollection<Color> colors)
-        {
-            vertices.Add(
-                part.Center + part.Rotation * localPosition);
-            colors.Add(color);
         }
     }
 }
