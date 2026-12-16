@@ -842,21 +842,11 @@ namespace BarPromenade
                         : 0f));
         }
 
-        internal void PlaceAfterChurchBlackout(System.Random random)
+        internal void PlaceAfterChurchBlackout(System.Random random, Vector3 origin)
         {
             Vector3 door = Player.GameObject.transform.position;
-            // Pick a different street network origin, not just another point
-            // in the church grounds. Prepare one random bank before probing it.
-            var nodes = Layout.Nodes;
-            int start = random.Next(nodes.Count);
-            Vector3 origin = door;
-            for (int i = 0; i < nodes.Count; i++)
-            {
-                Vector3 node = Layout.GetNodeWorldPosition(nodes[(start + i) % nodes.Count]);
-                if ((node - door).sqrMagnitude < 115f * 115f) continue;
-                origin = node;
-                break;
-            }
+            // Publish the prebuilt sectors and finish any outstanding work.
+            // Only an awake City can check live support and occupancy.
             PrepareBankArrival(origin);
             Physics.SyncTransforms();
             for (int attempt = 0; attempt < 6; attempt++)

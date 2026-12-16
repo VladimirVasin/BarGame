@@ -369,6 +369,7 @@ namespace BarPromenade
         public float FootIkBlend => layer.IkBlend;
 
         /// <summary>The pelvis offset the leg layer applied this frame.</summary>
+        internal BlackoutWakePoppy WakePoppy { get; set; }
         internal BlackoutBodyPose BlackoutPose { get; set; }
         private NpcHandPose hangoverHand;
         private bool idleGripCaptured;
@@ -2648,6 +2649,8 @@ namespace BarPromenade
                     thighSide: risePose.KneeSide,
                     handOnThigh: risePose.HandOnKneeWeight, headHold: risePose.HeadHold),
                 deltaTime);
+            if (WakePoppy != null && WakePoppy.Posing)
+                layer.ApplyWakePoppy(WakePoppy, right, forward);
         }
 
         private float PalmSupportWeight()
@@ -3409,6 +3412,10 @@ namespace BarPromenade
             if (HasContextualFacialExpression)
             {
                 expression = contextualFaceExpression;
+            }
+            else if (WakePoppy != null && WakePoppy.Recoiling)
+            {
+                expression = PlayerFacialExpression.Grimace;
             }
             else if (!IsClipActive && corruptionAppearance != null && corruptionAppearance.AppliedLevel >= 4 &&
                 expression == PlayerFacialExpression.Neutral)

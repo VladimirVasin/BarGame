@@ -229,6 +229,47 @@ namespace BarPromenade.Tests.PlayMode
             finally { arm?.Dispose(); UnityEngine.Object.DestroyImmediate(owner); }
         }
 
+        [Test]
+        public void DeepSideBendsKeepBothSleeveElbowsWithinTheClothProfile()
+        {
+            var owner = new GameObject("Turned sleeve pose");
+            try
+            {
+                var registry = Player3DResources.Instantiate(owner.transform);
+                registry.Animator.enabled = false;
+                foreach (string side in new[] { "L", "R" })
+                {
+                    var elbow = registry.GetComponentsInChildren<Transform>(true).Single(bone => bone.name == "forearm." + side);
+                    SetBend(registry, elbow.name, 135f);
+                    Vector3 incoming = elbow.position - elbow.parent.position;
+                    elbow.rotation = Quaternion.AngleAxis(side == "L" ? 90f : -90f, incoming) * elbow.rotation;
+                }
+                registry.GetComponent<CharacterJointDeformation>().ApplyPose();
+                registry.GetComponent<PlayerJacketCloth>().ApplyAt(0d, false, false, default);
+                AssertSleeveElbows(registry);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(owner); }
+        }
+
+        internal static void AssertSleeveElbows(Player3DAssetRegistry registry)
+        {
+            foreach (string side in new[] { "L", "R" })
+            {
+                var sleeve = (SkinnedMeshRenderer)registry.MeshBindings.Single(b => b.MeshName == "CLO_JacketForearm." + side).Renderer;
+                Assert.That(registry.TryGetPart(side == "L" ? Player3DAnatomicalPart.LeftForearm :
+                    Player3DAnatomicalPart.RightForearm, out var forearm), Is.True);
+                Transform elbow = forearm.Bone;
+                var weights = sleeve.sharedMesh.boneWeights;
+                var pose = new PosedSurface(sleeve);
+                float radius = 0f;
+                for (int i = 0; i < weights.Length; i++)
+                    if (Mathf.Abs(weights[i].weight0 - .5f) < .001f)
+                        radius = Mathf.Max(radius, Vector3.Distance(elbow.position, pose.Points[i]));
+                // The authored seam has a 49 mm radius. Allow loose cloth, not a second elbow.
+                Assert.That(radius, Is.InRange(.032f, .063f), sleeve.name + " posed seam radius");
+            }
+        }
+
         internal static void SetBend(Player3DAssetRegistry registry, string boneName, float angle)
         {
             Transform joint = registry.GetComponentsInChildren<Transform>(true).Single(bone => bone.name == boneName);

@@ -208,6 +208,14 @@ namespace BarPromenade
             BindBankRain();
         }
 
+        internal IEnumerator PreloadBankSteps(Vector3 origin, float searchRadius)
+        {
+            if (lowerDistrict?.Banks != null)
+                yield return lowerDistrict.Banks.PreloadArrivalSteps(origin, Camera, searchRadius);
+            if (ridgeDistrict?.Banks != null)
+                yield return ridgeDistrict.Banks.PreloadArrivalSteps(origin, Camera, searchRadius);
+        }
+
         private void SuspendBanks(bool suspended)
         {
             lowerDistrict?.Banks?.SetSuspended(suspended);

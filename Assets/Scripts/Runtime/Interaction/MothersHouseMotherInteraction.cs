@@ -5,8 +5,7 @@ namespace BarPromenade
     /// <summary>
     /// Talking to his mother.
     ///
-    /// The first talk is the one she asks for the scarf with, and it
-    /// puts <see cref="QuestId.FindTheScarf"/> up. Every talk after it
+    /// She asks for the scarf on their first talk. Every talk after it
     /// draws an ordinary line from her pool — including, while the
     /// scarf is still not worn, the same request again as if she had
     /// never made it. That repeat is the point rather than a bug:
@@ -108,28 +107,20 @@ namespace BarPromenade
                 speaker);
         }
 
-        /// <summary>
-        /// The request on the talk that raises the entry, an ordinary
-        /// line on every talk after. Activation is what decides, not a
-        /// counter: a quest already up cannot be raised twice, so the
-        /// request cannot be said twice as the request.
-        /// </summary>
         private string ResolveNextLineKey()
         {
-            if (GameSessionState.GetQuestStatus(QuestId.FindTheScarf) ==
-                QuestStatus.NotStarted &&
-                GameSessionState.TryActivateQuest(QuestId.FindTheScarf))
+            var speechState = MothersHouseMotherSpeechSession.State;
+            if (!speechState.AskedForScarf)
             {
+                speechState.AskedForScarf = true;
                 return MothersHouseMotherQuips.RequestLineKey;
             }
 
             // Out of the same bag she talks to herself from, so `E`
             // spends what she would otherwise have said on her own and
             // she never says the same thing in both channels.
-            int line = MothersHouseMotherSpeechSession.State
-                .TakeSpokenLine(
-                    GameSessionState.IsInventoryItemEquipped(
-                        InventoryItemId.Scarf));
+            int line = speechState.TakeSpokenLine(
+                GameSessionState.IsInventoryItemEquipped(InventoryItemId.Scarf));
             if (line < 0)
             {
                 return MothersHouseMotherQuips.LineKeys[0];

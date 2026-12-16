@@ -714,6 +714,87 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        [Test]
+        public void HangoverChargesOnlyTempleContactsUntilSwallow()
+        {
+            GameSessionState.BeginNewGame();
+            try
+            {
+                GameSessionState.EnterMothersHouse();
+                Assert.That(GameSessionState.Quests, Is.Empty);
+                GameSessionState.StartHangover();
+                var journal = new JournalMenuModel();
+                journal.Open(GameSessionState.Quests);
+                Assert.That(journal.Count, Is.EqualTo(1));
+                Assert.That(journal.SelectedEntry.Id, Is.EqualTo(QuestId.EaseHangover));
+                Assert.That(GameSessionState.HasUnreadQuests, Is.True);
+                void Step(int frames, bool canMove = true)
+                {
+                    for (int i = 0; i < frames; ++i)
+                        GameSessionState.AdvanceHangover(.05f, false, canMove);
+                }
+
+                Step(400, false);
+                Assert.That(GameSessionState.StreetVitals.Health, Is.EqualTo(100f));
+                Step(160);
+                Assert.That(GameSessionState.StreetVitals.Health, Is.EqualTo(95f));
+                var checkpoint = GameSessionState.CaptureCheckpoint();
+                var next = new MeleeCombatant();
+                GameSessionState.BindStreetVitals(next);
+                Assert.That(next.Health, Is.EqualTo(95f));
+                Step(300);
+                Assert.That(next.Health, Is.EqualTo(90f));
+                GameSessionState.RestoreCheckpoint(checkpoint);
+                Assert.That(GameSessionState.StreetVitals.Health, Is.EqualTo(95f));
+                Step(300);
+                Assert.That(GameSessionState.StreetVitals.Health, Is.EqualTo(90f));
+
+                Assert.That(GameSessionState.TryAddInventoryItem(InventoryItemId.BeerCan), Is.True);
+                Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.BeerCan, true), Is.True);
+                int can = GameSessionState.DrinkContainerId(InventoryItemId.BeerCan);
+                Assert.That(GameSessionState.TryDrinkContainerSip(InventoryItemId.BeerCan, can,
+                    GameSessionState.DrinkRemainingMl(InventoryItemId.BeerCan), out _), Is.True);
+                Step(800);
+                Assert.That(GameSessionState.IsHungover, Is.False);
+                Assert.That(GameSessionState.StreetVitals.Health, Is.EqualTo(90f));
+                GameSessionState.StartHangover();
+                Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
+                Step(8000);
+                Assert.That(GameSessionState.StreetVitals.Health, Is.EqualTo(1f));
+                Assert.That(GameSessionState.StreetVitals.IsDefeated, Is.False);
+            }
+            finally { GameSessionState.BeginNewGame(); }
+        }
+
+        [Test]
+        public void LastSipDiscardsAtVeryDrunk()
+        {
+            try
+            {
+                foreach (var item in new[] { InventoryItemId.VodkaBottle, InventoryItemId.BeerCan, InventoryItemId.WineBottle })
+                {
+                    int dose = 0;
+                    foreach (int target in new[] { 0, 80, 81, 100, 120 })
+                    {
+                        GameSessionState.BeginNewGame();
+                        Assert.That(GameSessionState.TryAddInventoryItem(item), Is.True);
+                        Assert.That(GameSessionState.TrySetInventoryItemEquipped(item, true), Is.True);
+                        int id = GameSessionState.DrinkContainerId(item);
+                        int sips = DrinkContainerCatalog.Get(item).SipCount;
+                        for (int i = 1; i < sips; i++)
+                            Assert.That(GameSessionState.TryDrinkContainerSip(item, id, GameSessionState.DrinkRemainingMl(item), out _), Is.True);
+                        GameSessionState.UpdateDrinkingProgress(target - dose, DrinkId.None, 0);
+                        Assert.That(GameSessionState.TryDrinkContainerSip(item, id, GameSessionState.DrinkRemainingMl(item), out var last), Is.True);
+                        Assert.That(last.Emptied, Is.True);
+                        dose = last.AlcoholDose;
+                        Assert.That(last.StoredEmpty, Is.EqualTo(target <= 80), $"{item} at {target}");
+                        Assert.That(GameSessionState.BlackoutPending, Is.EqualTo(target == 120));
+                    }
+                }
+            }
+            finally { GameSessionState.BeginNewGame(); }
+        }
+
         [UnityTest, Explicit("Measure the actual world and physics rates through three cuts and the street rise.")]
         public IEnumerator BlackoutTempoThroughWake()
         {
@@ -727,6 +808,8 @@ namespace BarPromenade.Tests.PlayMode
             try
             {
                 devices.Setup();
+                Assert.That(GameSessionState.Quests, Is.Empty);
+                Assert.That(GameSessionState.HasUnreadQuests, Is.False);
                 GameSessionState.SetCitySeed(7311);
                 GameSessionState.EnterBar(CityBar.DefaultHomeBarId);
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
@@ -738,15 +821,32 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.ChestFlashlight, true), Is.True);
                 int bottleId = GameSessionState.VodkaBottleId;
                 int bottleMl = GameSessionState.VodkaBottleRemainingMl;
+                Assert.That(GameSessionState.TryAddInventoryItem(InventoryItemId.VodkaBottle), Is.True);
+                GameCursor.SetApplicationFocused(true);
+                GameInput.HandleApplicationFocus(true);
+                var carried = bar.Player.GameObject.GetComponent<PlayerVodkaBottleController>();
+                carried.ResumeCarryingOnArrival();
+                for (int i = 0; i < 120 && carried.Phase != PlayerVodkaBottleController.BottlePhase.Carrying; i++)
+                    yield return null;
+                Assert.That(carried.Phase, Is.EqualTo(PlayerVodkaBottleController.BottlePhase.Carrying));
+                var thresholdBottle = carried.Bottle;
                 GameSessionState.UpdateDrinkingProgress(119, DrinkId.Vodka, 4);
                 GameTimeScaleRuntime.SetIntoxicationLevel(100);
                 Assert.That(Time.timeScale, Is.EqualTo(.88f).Within(.0001f));
                 float basePhysicsStep = Time.fixedDeltaTime / Time.timeScale;
                 var mixer = GameAudioMixer.Mixer;
                 Assert.That(mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float dryCutoff), Is.True);
-                Assert.That(GameSessionState.TryOrderDrink(DrinkId.LightBeer, out var order).Succeeded, Is.True);
-                Assert.That(GameSessionState.TryConsumeOrderedDrinkPortion(order, 1), Is.True);
                 Time.captureDeltaTime = .08f;
+                Assert.That(carried.TrySip(), Is.True);
+                for (int i = 0; i < 180 && !GameSessionState.BlackoutPending; i++) yield return null;
+                Assert.That(GameSessionState.BlackoutPending, Is.True);
+                yield return null; // hand contact and transfer of the very same prop happen in LateUpdate
+                var drop = thresholdBottle.GetComponent<ThrownVodkaBottle>();
+                Assert.That(drop, Is.Not.Null);
+                Assert.That(carried.ThrownBottles, Is.Zero);
+                Assert.That(carried.OccupiesHand, Is.False);
+                Assert.That(thresholdBottle.Remaining, Is.InRange(.90f, .95f));
+                Assert.That(GameSessionState.GetInventoryItemCount(InventoryItemId.VodkaBottle), Is.EqualTo(1));
                 keyboard = InputSystem.AddDevice<Keyboard>();
                 var drinkHud = Object.FindAnyObjectByType<IntoxicationHudView>();
                 Assert.That(drinkHud.ShouldRender, Is.False);
@@ -766,14 +866,30 @@ namespace BarPromenade.Tests.PlayMode
                 GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
                 bool pausedOnce = false;
                 bool recovered = false;
-                bool requestedStand = false;
+                bool requestedStand = false, inspected = false, tossed = false;
+                int visibleFalls = 0;
+                Vector3 inspectEye = default;
+                const string seatedFrames = "Captures/BlackoutSeatedWake";
                 bool peakSeen = false;
                 int dreamShots = 0;
+                Transform dreamChest = null;
+                float lowChest = float.PositiveInfinity, highChest = float.NegativeInfinity;
                 const string frames = "Captures/BlackoutPoppyField";
                 bool graphics = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
                 if (graphics) Directory.CreateDirectory(frames);
                 IntoxicationStatusController hangover = null;
-                Player3DCharacterPresentation rig = null;
+                var rig = bar.Player.GameObject.GetComponentInChildren<Player3DCharacterPresentation>();
+                bool gameView = graphics && !Application.isBatchMode;
+#if UNITY_EDITOR
+                if (gameView)
+                {
+                    var type = typeof(UnityEditor.EditorWindow).Assembly.GetType("UnityEditor.GameView");
+                    var view = UnityEditor.EditorWindow.GetWindow(type);
+                    view.Show();
+                    view.Focus();
+                }
+#endif
+                bool sawTitle = false, sawDust = false;
                 for (int frame = 0; frame < 2850 && GameSessionState.BlackoutPending; ++frame)
                 {
                     yield return null;
@@ -818,15 +934,26 @@ namespace BarPromenade.Tests.PlayMode
                         if (graphics) SaveBlackoutFrame(frames, "eclipse.png");
                         peakSeen = true;
                     }
+                    if (dreamChest && AlcoholBlackout.FieldSeconds >= 9f && AlcoholBlackout.FieldSeconds < 12f)
+                    {
+                        lowChest = Mathf.Min(lowChest, dreamChest.position.y);
+                        highChest = Mathf.Max(highChest, dreamChest.position.y);
+                    }
                     if (dreamShots < 3 && AlcoholBlackout.FieldSeconds >= (dreamShots == 0 ? 5.8f : dreamShots == 1 ? 13f : 22f))
                     {
                         Assert.That(Camera.main, Is.SameAs(AlcoholBlackout.FieldCamera));
                         Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(lookBeforeWake));
                         Assert.That(Camera.main.backgroundColor, Is.EqualTo(Color.black));
                         Assert.That(Camera.main.cullingMask, Is.EqualTo(1 << 27));
-                        Assert.That(GameSessionState.EquippedDrinkItem, Is.EqualTo(InventoryItemId.VodkaBottle));
+                        Assert.That(GameSessionState.EquippedDrinkItem, Is.EqualTo(InventoryItemId.None));
                         var set = Camera.main.transform.parent;
                         var sleeper = set.GetComponentInChildren<Player3DAssetRegistry>();
+                        dreamChest = sleeper.Anchors.Chest;
+                        if (dreamShots == 1)
+                        {
+                            TestContext.WriteLine($"Sternum travel {(highChest - lowChest) * 1000f:F1} mm");
+                            Assert.That(highChest - lowChest, Is.InRange(.019f, .065f));
+                        }
                         CheckRestingArm(sleeper, true, set.position.y);
                         CheckRestingArm(sleeper, false, set.position.y);
                         if (graphics)
@@ -847,6 +974,13 @@ namespace BarPromenade.Tests.PlayMode
                             }
                         }
                         dreamShots++;
+                    }
+                    if (now < 3 && visibleFalls == now && AlcoholBlackout.EyesOpenForWalking &&
+                        AlcoholBlackout.EyeClosure == 0f && rig && rig.RagdollPoseActive &&
+                        rig.Registry.Anchors.Pelvis.position.y < (now == 0 ? bar.Player.Motor.transform : streetRoot).position.y + .56f)
+                    {
+                        visibleFalls++;
+                        if (graphics) SaveBlackoutFrame(frames, $"fall-{now}.png");
                     }
                     if (now > cuts)
                     {
@@ -896,11 +1030,63 @@ namespace BarPromenade.Tests.PlayMode
                         if (graphics) SaveBlackoutFrame(frames, $"street-{cuts}.png");
                         groundedStarts++;
                     }
-                    if (cuts == 3 && rise != null && rise.Stage == PlayerRiseStage.Seated && rise.StageElapsed > 4f && !requestedStand)
+                    if (cuts == 3 && rise != null && rise.Stage == PlayerRiseStage.Seated && !tossed)
                     {
+                        var flower = rig.WakePoppy;
+                        Assert.That(flower, Is.Not.Null);
+                        Assert.That(rise.WaitingForStand, Is.False);
+                        Assert.That(rise.Output.HeadHold, Is.Zero);
+                        if (!inspected && rise.StageElapsed > 1.35f)
+                        {
+                            rig.ReapplyLatePresentationPose();
+                            inspectEye = Camera.main.transform.position;
+                            if (graphics)
+                            {
+                                Directory.CreateDirectory(seatedFrames);
+                                SaveBlackoutFrame(seatedFrames, "poppy-inspect.png");
+                            }
+                            var pinchHand = rig.Registry.GetComponent<NpcHandPose>();
+                            Assert.That(flower.Released, Is.False);
+                            Assert.That(pinchHand.RightGripWeight, Is.GreaterThan(.9f));
+                            CheckPoppyPads(flower, pinchHand);
+                            Assert.That(rig.CurrentFacialExpression, Is.EqualTo(PlayerFacialExpression.Grimace));
+                            Vector3 bloom = Camera.main.WorldToViewportPoint(flower.Bloom);
+                            Assert.That(bloom.z, Is.Positive);
+                            Assert.That(bloom.x, Is.InRange(.06f, .94f));
+                            Assert.That(bloom.y, Is.InRange(.06f, .94f));
+                            inspected = true;
+                        }
+                        if (rise.StageElapsed > BlackoutWakePoppy.Release + .23f)
+                        {
+                            rig.ReapplyLatePresentationPose();
+                            if (graphics) SaveBlackoutFrame(seatedFrames, "poppy-throw.png");
+                            Assert.That(flower.Released, Is.True);
+                            Assert.That(Vector3.Distance(flower.Pinch, rig.Registry.Anchors.RightGrip.position), Is.GreaterThan(.13f));
+                            Assert.That(Vector3.Distance(inspectEye, Camera.main.transform.position), Is.GreaterThan(.07f));
+                            tossed = true;
+                        }
+                    }
+                    if (cuts == 3 && !sawTitle && AlcoholBlackout.WakeTitleAge > .4f)
+                    {
+                        Assert.That(tossed && rise.Output.HeadHold > .85f, Is.True);
+                        Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
+                        Assert.That(hangover.GetComponent<InteractionPromptView>().GetBottomPromptKeyAt(Time.unscaledTime), Is.Empty);
+                        if (gameView) yield return CaptureHangoverUi(seatedFrames, "goal.png");
+                        sawTitle = true;
+                    }
+                    if (sawTitle && !sawDust && AlcoholBlackout.WakeTitleAge > 3.56f)
+                    {
+                        if (gameView) yield return CaptureHangoverUi(seatedFrames, "dust.png");
+                        sawDust = true;
+                    }
+                    if (cuts == 3 && rise != null && rise.Stage == PlayerRiseStage.Seated &&
+                        rise.StageElapsed > 11.5f && !requestedStand)
+                    {
+                        Assert.That(sawTitle && sawDust, Is.True);
+                        Assert.That(GameSessionState.StreetVitals.Health, Is.EqualTo(100f), "No damage during the wake shot.");
                         seatedAge = GameSessionState.Hangover.Age;
                         Assert.That(seatedAge, Is.GreaterThan(4f));
-                        Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.False);
+                        Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
                         Assert.That(Rendering.IntoxicationRenderState.HangoverFor(Camera.main).x, Is.EqualTo(1f));
                         Assert.That(rise.Output.HeadHold, Is.EqualTo(1f), "Holding E before waking cannot stand him up.");
                         // The coroutine resumes after Update sampled the base clip.
@@ -920,12 +1106,11 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(framed.y, Is.InRange(.27f, .73f));
                         if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                         {
-                            const string folder = "Captures/BlackoutSeatedWake";
-                            Directory.CreateDirectory(folder);
-                            SaveBlackoutFrame(folder, "waiting-for-e.png");
+                            SaveBlackoutFrame(seatedFrames, "waiting-for-e.png");
                         }
                         Assert.That(Vector3.Distance(bones.LeftGrip.position, bones.Head.position), Is.LessThan(.28f));
                         Assert.That(Vector3.Distance(bones.RightGrip.position, bones.Head.position), Is.LessThan(.28f));
+                        Player3DJointSurfaceTests.AssertSleeveElbows(rig.Registry);
                         var hands = rig.Registry.GetComponent<NpcHandPose>();
                         foreach (bool right in new[] { false, true })
                         {
@@ -968,6 +1153,10 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.BlackoutPending, Is.False);
                 Assert.That(cuts, Is.EqualTo(3));
                 Assert.That(groundedStarts, Is.EqualTo(3));
+                Assert.That(visibleFalls, Is.EqualTo(3), "Every walk must end on the ground before the shutter.");
+                Assert.That(inspected && tossed, Is.True);
+                Assert.That(rig.WakePoppy, Is.Null);
+                Assert.That(AlcoholBlackout.WakeTitleAge, Is.Negative);
                 Assert.That(inverted, Is.True);
                 Assert.That(GameSessionState.Hangover.Age, Is.GreaterThan(seatedAge), "Standing must not restart the heartbeat.");
                 Assert.That(peakSeen && dreamShots == 3, Is.True);
@@ -985,24 +1174,15 @@ namespace BarPromenade.Tests.PlayMode
                 for (int i = 0; i < 12; i++) yield return null;
                 Assert.That(hand.OccupiesHand, Is.False, "Releasing blackout ownership must leave the bottle stowed.");
                 Assert.That(GameSessionState.HasInventoryItem(InventoryItemId.ChestFlashlight), Is.True);
-                Assert.That(GameSessionState.VodkaBottleId, Is.EqualTo(bottleId));
-                Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.EqualTo(bottleMl));
+                Assert.That(GameSessionState.VodkaBottleId, Is.Zero);
+                Assert.That(GameSessionState.VodkaBottlePreviewRemainingMl, Is.EqualTo(bottleMl));
                 Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
                 Assert.That(GameSessionState.Hangover.NeedsDrink, Is.True);
                 const string street = "Captures/HangoverStreet";
-                bool gameView = graphics && !Application.isBatchMode;
-#if UNITY_EDITOR
-                if (gameView)
-                {
-                    var type = typeof(UnityEditor.EditorWindow).Assembly.GetType("UnityEditor.GameView");
-                    var view = UnityEditor.EditorWindow.GetWindow(type);
-                    view.Show();
-                    view.Focus();
-                }
-#endif
                 var hud = Object.FindAnyObjectByType<IntoxicationHudView>();
                 GameSessionState.RelieveIntoxication(GameSessionState.IntoxicationLevel, "hangover_status_check");
                 Assert.That(hud.ShouldRender && GameSessionState.IsHungover, Is.True);
+                Assert.That(hud.HealthHudOpacity, Is.Zero, "Full health stays hidden at wake.");
                 Assert.That(GameSessionState.IntoxicationLevel, Is.Zero);
                 GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
                 var poseProbe = rig.gameObject.AddComponent<WarehouseRefrigeratorPresentationProbe>();
@@ -1023,6 +1203,7 @@ namespace BarPromenade.Tests.PlayMode
                 {
                     float pulse = GameSessionState.Hangover.MigraineAmount;
                     Assert.That(pulse, Is.GreaterThan(.95f), "A standing hero must experience the attack.");
+                    Assert.That(bag.Health, Is.EqualTo(95f), "Only the real spasm takes five HP.");
                     Assert.That(Rendering.IntoxicationRenderState.HangoverFor(Camera.main).y, Is.EqualTo(pulse).Within(.001f));
                     var anchors = rig.Registry.Anchors;
                     Assert.That(Vector3.Distance(anchors.Head.position, anchors.LeftGrip.position), Is.LessThan(.22f));
@@ -1034,7 +1215,13 @@ namespace BarPromenade.Tests.PlayMode
                 });
                 while (!poseProbe.Completed) yield return null;
                 if (poseProbe.Failure != null) throw poseProbe.Failure;
-                if (gameView) yield return CaptureHangoverUi(street, "migraine-game-view.png");
+                for (int i = 0; i < 30 && hud.HealthHudOpacity < .99f; i++) yield return null;
+                Assert.That(hud.HealthHudOpacity, Is.GreaterThan(.98f));
+                if (gameView)
+                {
+                    yield return new WaitForEndOfFrame();
+                    CaptureHealthMeter(Path.Combine(street, "migraine-game-view.png"), false, .95f);
+                }
                 var streetMotor = hand.GetComponent<PlayerMotor>();
                 yield return RunStreetBurst(streetMotor, keyboard, waitForLimit: true);
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
@@ -1042,6 +1229,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.Hangover.Reserve, Is.EqualTo(1f).Within(.001f));
                 Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
                 Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.VodkaBottle, true), Is.True);
+                Assert.That(GameSessionState.VodkaBottleId, Is.Not.EqualTo(bottleId), "Only the spare should remain.");
                 for (int i = 0; i < 140 && hand.Phase != PlayerVodkaBottleController.BottlePhase.Carrying; i++)
                     yield return null;
                 Assert.That(hand.TrySip(), Is.True);
@@ -1078,7 +1266,10 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.Hangover.HandWeight, Is.Zero);
                 Assert.That(GameSessionState.IsHungover, Is.False);
                 Assert.That(GameSessionState.Hangover.ReliefRemaining, Is.GreaterThan(0f));
+                float hpAfterSip = bag.Health;
                 for (int i = 0; i < 130 && GameSessionState.Hangover.Present; i++) yield return null;
+                Assert.That(bag.Health, Is.EqualTo(hpAfterSip));
+                Assert.That(hud.HealthHudOpacity, Is.GreaterThan(.98f), "Relief stops loss but leaves the existing wound visible.");
                 yield return RunStreetBurst(streetMotor, keyboard, waitForLimit: false);
                 var debug = Object.FindAnyObjectByType<MinigameDebugWindow>();
                 Assert.That(debug.Open(), Is.True);
@@ -1164,6 +1355,44 @@ namespace BarPromenade.Tests.PlayMode
                 motor.transform.rotation = facing;
                 Object.Destroy(lane);
             }
+        }
+
+        private static void CheckPoppyPads(BlackoutWakePoppy flower, NpcHandPose hands)
+        {
+            var right = hands.Hands[0].IsLeft ? hands.Hands[1] : hands.Hands[0];
+            Vector3 axis = flower.StemAxis;
+            Vector3[] normals = new Vector3[2];
+            for (int finger = 0; finger < normals.Length; finger++)
+            {
+                string part = $"GEO_Finger{finger}.R";
+                SkinnedMeshRenderer skin = null;
+                foreach (var candidate in right.Renderers)
+                    if (candidate.name == part) skin = candidate;
+                Assert.That(skin, Is.Not.Null, part);
+                var vertices = BarDrinkServiceWorldBuilderPlayModeTests.ReadVerifiedHandWorldVertices(
+                    skin, right.Hand, "poppy grip");
+                var triangles = skin.sharedMesh.triangles;
+                float gap = float.PositiveInfinity;
+                // Sample both pads along the stem. Test the skinned surface,
+                // since a low-poly finger can touch halfway across a triangle.
+                for (int mm = -24; mm <= 24; mm++)
+                {
+                    Vector3 point = flower.Pinch + axis * (mm * .001f);
+                    for (int i = 0; i < triangles.Length; i += 3)
+                    {
+                        Vector3 surface = ClosestSmokingTrianglePoint(point, vertices[triangles[i]],
+                            vertices[triangles[i + 1]], vertices[triangles[i + 2]]);
+                        float distance = Vector3.Distance(point, surface);
+                        if (distance >= gap) continue;
+                        gap = distance;
+                        normals[finger] = Vector3.ProjectOnPlane(surface - point, axis).normalized;
+                    }
+                }
+                TestContext.WriteLine($"{part} to stem axis {gap * 1000f:F2} mm");
+                Assert.That(gap, Is.InRange(.002f, .006f), part);
+            }
+            Assert.That(Vector3.Dot(normals[0], normals[1]), Is.LessThan(-.4f),
+                "The stem must sit between opposing finger pads.");
         }
 
         private static void CheckRestingArm(Player3DAssetRegistry sleeper, bool left, float soil)
@@ -1362,8 +1591,7 @@ namespace BarPromenade.Tests.PlayMode
                     if (cut == 3 && bodyRig != null)
                     {
                         var recovery = streetStatus.Rise;
-                        if (recovery != null && recovery.Stage == PlayerRiseStage.Seated &&
-                            recovery.StageElapsed > 2f && !keyboard.eKey.isPressed)
+                        if (recovery?.WaitingForStand == true && !keyboard.eKey.isPressed)
                             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
                         if (recovery?.Route == PlayerRiseRoute.Seated &&
                             recovery.Output.ClipTime == PlayerRiseRules.DownKey && lid < .1f)

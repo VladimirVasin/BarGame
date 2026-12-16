@@ -483,6 +483,30 @@ namespace BarPromenade
             SetFillProgress(0f);
         }
 
+        internal void DropFromHand(Transform hero)
+        {
+            // The bartender owns and reuses the service vessel. Only its glass
+            // shell leaves the hand, in the exact last pose the player saw.
+            SetInteractionHighlight(false);
+            Transform shell = glassRenderer.transform;
+            Renderer loose = Instantiate(glassRenderer, shell.position, shell.rotation);
+            loose.transform.localScale = shell.lossyScale;
+            var tint = new MaterialPropertyBlock();
+            glassRenderer.GetPropertyBlock(tint);
+            loose.SetPropertyBlock(tint);
+            var hull = loose.gameObject.AddComponent<BoxCollider>();
+            hull.center = loose.localBounds.center;
+            hull.size = loose.localBounds.size;
+            foreach (Collider part in hero.GetComponentsInChildren<Collider>())
+                Physics.IgnoreCollision(hull, part);
+            var falling = loose.gameObject.AddComponent<Rigidbody>();
+            falling.mass = .22f;
+            falling.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            falling.interpolation = RigidbodyInterpolation.Interpolate;
+            Destroy(loose.gameObject, ThrownVodkaBottle.BrokenLifetime);
+            gameObject.SetActive(false);
+        }
+
         public void ResetExact()
         {
             if (!initialized)

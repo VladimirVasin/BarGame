@@ -146,6 +146,8 @@ namespace BarPromenade
             return currentCount <= definition.MaximumStack - count;
         }
 
+        internal bool SelectFullVodka() => vodkaBottles.SelectOrRefillFullBottle();
+
         internal bool SelectHawthornForUse() => GetCount(InventoryItemId.HawthornTincture) > 0 && hawthornBottles.SelectBottle();
 
         internal void ClearHandEquipment()
@@ -216,6 +218,15 @@ namespace BarPromenade
             if (itemId == InventoryItemId.CigarettePack && count == items[index].Count)
                 openPackRemaining = 0;
             DecreaseStack(index, count);
+            return true;
+        }
+
+        internal bool TryDropHeldDrink(InventoryItemId item, int id)
+        {
+            int index = FindIndex(item);
+            if (index < 0 || Containers(item)?.TryRemoveActive(id) != true) return false;
+            equippedItems.Remove(item);
+            DecreaseStack(index, 1);
             return true;
         }
 

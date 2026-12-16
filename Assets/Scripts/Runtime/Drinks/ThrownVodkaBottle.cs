@@ -40,6 +40,10 @@ namespace BarPromenade
             Vector3 angularVelocity, Transform ignoredHero, Collider ignoredVehicleHull = null)
             => ReleaseCore(bottle, velocity, angularVelocity, ignoredHero, ignoredVehicleHull, null);
 
+        internal static ThrownVodkaBottle Drop(VodkaBottleView bottle, Vector3 inheritedVelocity,
+            Transform hero, Collider hull) =>
+            ReleaseCore(bottle, inheritedVelocity, Vector3.zero, hero, hull, null, keepContents: true);
+
         internal static ThrownVodkaBottle ReleaseAmbient(VodkaBottleView bottle, Vector3 velocity, Vector3 angularVelocity,
             Transform thrower, Collider heroBody, Transform world, bool keepContents = false)
         {
@@ -79,7 +83,7 @@ namespace BarPromenade
             }
             bottle.transform.SetParent(ambientParent, true);
             if (!keepContents) bottle.SetRemaining(0f);
-            bottle.SetOpened(true);
+            if (ambient || !keepContents) bottle.SetOpened(true);
             ThrownVodkaBottle owner = existing != null ? existing : bottle.gameObject.AddComponent<ThrownVodkaBottle>();
             owner.view = bottle;
             owner.ambientParent = ambientParent;

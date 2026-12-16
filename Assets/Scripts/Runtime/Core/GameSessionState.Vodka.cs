@@ -41,6 +41,14 @@ namespace BarPromenade
         private static void ClearHawthornUse()
         { hawthornUseOwner = null; hawthornUseRecipient = null; hawthornUseBottleId = 0; hawthornUseStarted = false; }
 
+        internal static bool EquipChurchReturnVodka()
+        {
+            const InventoryItemId item = InventoryItemId.VodkaBottle;
+            return (HasInventoryItem(item) || TryAddInventoryItem(item)) &&
+                inventory.SelectFullVodka() && SetDrinkOpened(item, VodkaBottleId, true) &&
+                TrySetInventoryItemEquipped(item, true);
+        }
+
         public static int VodkaBottleId => inventory.VodkaBottleId;
         public static int VodkaBottleRemainingMl => inventory.VodkaBottleRemainingMl;
         public static int VodkaBottlePreviewRemainingMl => inventory.VodkaBottlePreviewRemainingMl;
@@ -64,6 +72,15 @@ namespace BarPromenade
                 ? IsHawthornUseOwned(useOwner) && hawthornUseStarted && ReferenceEquals(hawthornUseRecipient, recipient) && recipient.CanHeal
                 : EquippedDrinkItem == item);
 
+        // A full-dose collapse can also arrive while another action owns the
+        // drink. Only surrender the exact container still visible in the hand.
+        internal static void DropBlackoutDrink(InventoryItemId item, int id)
+        {
+            if (!BlackoutPending || !inventory.TryDropHeldDrink(item, id)) return;
+            InventoryEquipmentChanged?.Invoke();
+            WorldItemsChanged?.Invoke();
+        }
+
         internal static bool NeedsRoomForEmptyDrink(InventoryItemId item, int expectedId)
         {
             var empty = EmptyFromLastSip(item, expectedId);
@@ -72,7 +89,7 @@ namespace BarPromenade
 
         private static InventoryItemId EmptyFromLastSip(InventoryItemId item, int id) =>
             inventory.TryPreviewFinalDrinkDose(item, id, out int dose) &&
-            IntoxicationLevel + dose < IntoxicationStageRules.MaximumLevel
+            IntoxicationStageRules.GetStage(IntoxicationLevel + dose) != IntoxicationStage.VeryDrunk
                 ? DrinkContainerCatalog.EmptyItem(item) : InventoryItemId.None;
 
         /// <summary>The item, container and fill identify one swallow, rejecting switched or repeated commits.</summary>
@@ -107,6 +124,7 @@ namespace BarPromenade
                 InventoryConsumableCatalog.Get(item).DrinkId, (int)Math.Min(int.MaxValue, (long)DrinksConsumed + result.Servings),
                 result.StressRelief, result.AlcoholDose);
             if (result.Emptied) InventoryEquipmentChanged?.Invoke();
+            else if (BlackoutPending) DropBlackoutDrink(item, expectedId);
             if (result.StoredEmpty) WorldItemsChanged?.Invoke();
             GameLog.Info("inventory", "drink_container_sip_committed",
                 GameLog.Field("item", item.ToString()), GameLog.Field("bottle_id", result.BottleId),

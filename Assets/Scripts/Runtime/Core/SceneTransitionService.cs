@@ -389,6 +389,15 @@ namespace BarPromenade
 
             if (source == null) yield return LocationResidency.Unload(sourceScene);
             yield return LocationResidency.Trim(sceneName);
+            // A confession started directly in ChurchInterior has no sleeping
+            // City. Use the door's staged district builder under the same black
+            // cover, so the distant ridge need not be built for a street arrival.
+            if (destination == null && activeArrival != null &&
+                sourceScene.name == SceneIds.ChurchInterior && sceneName == SceneIds.City)
+            {
+                yield return ComposeDestination(targetScene, destination, "confession");
+                yield break;
+            }
             if (!TryEnterDestination(targetScene, destination))
             {
                 yield return LoadFallback(sceneName);
@@ -485,8 +494,13 @@ namespace BarPromenade
 
             yield return LocationResidency.Unload(doorScene);
             yield return LocationResidency.Trim(sceneName);
-            doorComposition = new CompositionDriver("door", sceneName,
-                CompositionDriver.DoorFrameBudgetMilliseconds);
+            yield return ComposeDestination(targetScene, destination, "door");
+        }
+
+        private IEnumerator ComposeDestination(Scene targetScene, ResidentLocation destination, string trigger)
+        {
+            string sceneName = targetScene.name;
+            doorComposition = new CompositionDriver(trigger, sceneName, CompositionDriver.DoorFrameBudgetMilliseconds);
             acceptingComposition = true;
             bool installed;
             try

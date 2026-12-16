@@ -37,6 +37,8 @@ namespace BarPromenade
         private const float SubtitleInset = 10f;
         private readonly DialogueChoicePanel choices = new();
         private DialogueCursor conversation;
+        private ChurchBlackout arrival;
+        internal bool StreetPrepared => arrival?.Prepared == true;
         private PlayerCoordinatesHud coordinates;
         private bool restoreCoordinates, restoreStatus;
         internal bool Choosing => conversation?.Current.Kind == DialogueNodeKind.Choice;
@@ -140,6 +142,7 @@ namespace BarPromenade
             if (phase == PlayerAnimatedInteractionPhase.Looping)
             {
                 seatedSeconds = 0f;
+                arrival = new ChurchBlackout();
                 nextSob = FirstSobSeconds;
                 conversation = new DialogueCursor(Conversation);
                 PresentNode();
@@ -188,7 +191,7 @@ namespace BarPromenade
                 church.CameraFollow.FixedPoseCrop >= 1f)
             {
                 if (!GameTimeScaleRuntime.IsPaused && !SceneTransitionService.IsTransitioning &&
-                    !ChurchBlackout.TryStart()) controller.RequestExit();
+                    !arrival.TryStart()) controller.RequestExit();
                 return;
             }
             if (!cameraOwned)
@@ -235,7 +238,10 @@ namespace BarPromenade
                 {
                     AdvanceShot();
                     if (controller.Phase == PlayerAnimatedInteractionPhase.Looping)
+                    {
                         AdvanceReaction(Time.deltaTime);
+                        if (seatedSeconds >= 12f) arrival.Advance();
+                    }
                 }
                 if (shot == Shot.FirstReply || shot == Shot.LastReply)
                 {
@@ -344,6 +350,8 @@ namespace BarPromenade
 
         private void EndConversation()
         {
+            arrival?.Dispose();
+            arrival = null;
             conversation = null;
             shot = Shot.Waiting;
             shotTime = 0;

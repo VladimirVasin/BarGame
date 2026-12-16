@@ -56,7 +56,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Scarf:shared `WorldItemPickup`/receipt commits once;session source stays empty;
   other upstairs furnishings passive. Mother:shared attention/bubble,door greeting,
   ten shuffled domestic lines/35–55s/6m/same floor/E same bag;reload keeps bag.
-  First separate scarf request raises quest;wearing retires it. Empty hands,
+  Scarf request stays in speech. Wearing stops repeats. Empty hands,
   silent hero/no choice;Cat/dinner/news outside MVP.
 - `MainMenu`:0/EditorPlay; gusts, storm, menu theme. New Game/Debug/Quit. Story→
   Home/day1/hero1/home1/open balcony, stopped05:00. Charcoal «Загрузка» bar: scene 20%, Home 80%; covers first draw.
@@ -69,8 +69,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   the stairwell lamp unequipped. Areas use AreaLoading, interiors load directly.
 - Village:lane foot/2m above stationthreshold→mother;Lodge:3m beforeentry→door.
   City/Ridge face the shop/home frontage pipes from their sidewalks. Docks/cannery: clear pedestrian arrivals.
-  City-Bar-lodge arrival1x/laterspawns kept;day1 mother quest-mapmarker;
-  door-map-start inside closes/no village signpost;
+  City-Bar-lodge arrival1x/laterspawns kept. The journal starts empty.
+  The house keeps door and map access without a quest marker.
 - CombatTest:3floors/9rooms/4flights:L3gap/R3only/fanwell/9sets-signs;ground:A*/partial/gate;
   Forms/4K+2Kresp/uniqueUV/wearjoins/clones0;GoalWall solid.
   valve/PusherL;nokeyE2pulls1.2s;keykept→gCOLchainsettle;holdE6s/3turns/leafCOL3.05m/creak;release-pause-Esckeep/maxlatch→heavySFX1@valve/activityexittail/fullstop0.
@@ -1277,8 +1277,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   at ambo, fourteen listeners. Hero seat on second left pew. Dim evenings.
   Solo to full choir through both homilies, nave echo. E at right stall.
   Muffled service, dry dialogue. Arrows/Space or click for replies, silence
-  or «УЙТИ» past closing. Sway and tears. Crop through 4:3 to black in 120s,
-  then a random City street at 80 with a drink in hand.
+  or «УЙТИ» past closing. Sway, tears. Preload a random street during the 120s
+  crop past 4:3. City at 80, full vodka in hand.
   `ChurchInteriorAtmosphere`
   reads model anchors for `16` warm practicals/`10` window glows and shafts.
   Shared effects bound bounce to four regions, air to two sources, halation to
@@ -2206,7 +2206,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Eat always accepts a pie, including with occupied hands. Alcohol relieves stress. Vodka:LMB click1;hold at mouth for successive
   swallows,lowers on release/empty/refusal. Full500ml=15×33/34ml,four servings;
   Vodka+24/serving,nominal96/full bottle before recovery/cap;Home100ml.
-  IDs/fills persist. HUD caps at 100. At 120 eyes shut on the barstool. Steps widen, edges blur. Lids skip minutes, then hours. City reddens under the black sun. Arms rest in poppies; skin and cloth bloom against black. Street sound returns first. Wake clears equipment, keeps the items and adds one decay look (max seven). His first push fails; he sits until E. A shower clears soil. Each dose feeds decay.
+  IDs/fills persist. HUD caps at 100. At 120 drop prop, fall each cut, stool too. Steps widen, edges blur. Skip minutes then hours. Red city, black sun. Grounded arms, breathing chest, cloth and skin bloom on black. Wake quest, stow, look +1 (cap 7). Failed push. Arc, recoil, fling poppy. Ink title at temples, E. Spasms −5 HP to 1 until sip. HP persists. Shared combat bar while wounded. Shower clears dirt. Dose feeds decay.
   Pistol-path draw/stow owns jacket;left front arc opens/closes cap before stow.
   Same rig/grip/scarf;DrinkGulp once/swallow. Equipment layer above gait or
   bench/chair/sofa/game/counter+bus keeps parent root/pelvis/legs/camera;
@@ -2214,8 +2214,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   source import scale once. Inventory/sips:stable loop,no child/modal;
   child waits visible stow,other contexts stow;car/cableway unsupported.
   Draining smoothly raises bottle/neck/head;last≤34ml reaches maximum before commit.
-  Lips/grip/held seams stay aligned. Last sip swaps drink for empty below100
-  (full stack refuses); inspect→two down-shakes→stow, or toss at100.
+  Lips/grip/held seams stay aligned. Last sip through 80 stores empty if room.
+  Inspect, shake twice. Toss from 81. At 120 lose the held drink mid-sip.
   Surface/normal impact decides breakage;bus throw inherits motion,finite cabin/
   door colliders. Finite glass debris pauses/clears. Consumables/equipment only;
   temporarily blocked actions disabled;

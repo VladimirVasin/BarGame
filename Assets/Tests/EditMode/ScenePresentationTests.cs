@@ -11,6 +11,65 @@ namespace BarPromenade.Tests.EditMode
     public sealed class ScenePresentationTests
     {
         [Test]
+        public void WakeInkLeavesTheLettersAndFallsBelowTheLine()
+        {
+            var ink = ChapterTitleOverlay.CreateInk("HangoverInk");
+            const int width = 1100, height = 230;
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture target = null;
+            Texture2D pixels = null;
+            try
+            {
+                Assert.That(ink.mainTexture, Is.Not.Null);
+                Assert.That(ink.FindPass("Wake"), Is.EqualTo(2));
+                if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+                target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
+                pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
+                ink.SetFloat("_Impression", 1f);
+                int Render(float release, out int below)
+                {
+                    RenderTexture.active = target;
+                    GL.Clear(false, true, Color.black);
+                    ink.SetFloat(ChapterTitleOverlay.ReleaseId, release);
+                    Graphics.Blit(ink.mainTexture, target, ink, 2);
+                    RenderTexture.active = target;
+                    pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                    pixels.Apply();
+                    int total = 0;
+                    below = 0;
+                    var image = pixels.GetPixels32();
+                    for (int i = 0; i < image.Length; ++i)
+                    {
+                        if (image[i].r < 30) continue;
+                        total++;
+                        if (i < width * (height / 2 - 2)) below++;
+                    }
+                    if (Environment.GetEnvironmentVariable("BP_CAPTURE_WAKE_INK") == "1")
+                    {
+                        System.IO.Directory.CreateDirectory("Captures");
+                        System.IO.File.WriteAllBytes($"Captures/WakeInk{Mathf.RoundToInt(release * 100)}.png",
+                            pixels.EncodeToPNG());
+                    }
+                    return total;
+                }
+
+                int held = Render(0f, out int initialDust);
+                Assert.That(held, Is.Positive);
+                Assert.That(initialDust, Is.Zero);
+                Assert.That(Render(.43f, out int falling), Is.LessThan(held));
+                Assert.That(falling, Is.Positive);
+                Assert.That(Render(1f, out _), Is.Zero);
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                if (target) RenderTexture.ReleaseTemporary(target);
+                if (pixels) UnityEngine.Object.DestroyImmediate(pixels);
+                UnityEngine.Object.DestroyImmediate(ink);
+            }
+        }
+
+        [Test]
         public void Resources_ContainNativeCompositeMaterial()
         {
             Material material = Resources.Load<Material>("Materials/SceneComposite");

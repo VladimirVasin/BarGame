@@ -7,7 +7,22 @@ namespace BarPromenade
     {
         private GUIStyle labelStyle;
         private GUIStyle stageStyle;
-        private GUIStyle hangoverStyle;
+        private GUIStyle hangoverStyle, healthCaption;
+        private GameplayHudMeter healthHud;
+        private bool CanShowHealth => Visible && !GameSessionState.BlackoutPending &&
+            GameInput.CanRead(GameInputContext.Gameplay);
+        internal float HealthHudOpacity => CanShowHealth ? healthHud.HealthOpacity : 0f;
+
+        private void OnEnable() => healthHud.Reset(GameSessionState.StreetVitals.Health);
+
+        private void LateUpdate()
+        {
+            if (PauseMenuController.IsAnyPaused) return;
+            var body = GameSessionState.StreetVitals;
+            if (CanShowHealth) healthHud.AdvanceHealth(body, Time.unscaledDeltaTime);
+            else healthHud.Reset(body.Health);
+        }
+
         internal const string HangoverLabelKey = "status.hangover";
 
         // The HUD runs during ordinary gameplay whenever intoxication
@@ -36,13 +51,14 @@ namespace BarPromenade
 
         private void OnGUI()
         {
-            if (!ShouldRender)
+            bool showIntoxication = ShouldRender;
+            float healthOpacity = HealthHudOpacity;
+            if (!showIntoxication && healthOpacity <= 0f)
             {
                 return;
             }
 
-            EnsureStyles();
-            GUI.depth = -70;
+            int previousDepth = GUI.depth;
             RetroUiCanvas canvas = RetroUiTheme.CalculateCanvas(
                 Screen.width,
                 Screen.height);
@@ -50,6 +66,16 @@ namespace BarPromenade
                 RetroUiTheme.BeginCanvas(canvas);
             try
             {
+                if (healthOpacity > 0f)
+                {
+                    GUI.depth = -50;
+                    healthCaption ??= GameplayHudMeter.CreateCaption();
+                    var layout = new CombatHudLayout(canvas, false, false);
+                    GameplayHudMeter.DrawHealth(healthCaption, layout.Health, GameSessionState.StreetVitals, healthOpacity);
+                }
+                if (!showIntoxication) return;
+                GUI.depth = -70;
+                EnsureStyles();
                 Rect panel = ResolvePanelRect(canvas);
                 float x = panel.x;
                 float y = panel.y;
@@ -110,6 +136,7 @@ namespace BarPromenade
             }
             finally
             {
+                GUI.depth = previousDepth;
                 RetroUiTheme.EndCanvas(previousMatrix);
             }
         }

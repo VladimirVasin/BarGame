@@ -155,6 +155,7 @@ namespace BarPromenade
         private readonly bool corruptedStairwell;
 
         internal Scene Scene { get; }
+        internal IResidentExteriorRoot Exterior => exterior;
         internal bool CanSleep => exterior?.IsInitialized ?? (arrival != null);
 
         internal ResidentLocation(Scene scene, string barId)

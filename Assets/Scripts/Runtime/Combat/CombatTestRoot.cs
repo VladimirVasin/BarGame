@@ -160,7 +160,11 @@ namespace BarPromenade
             Sparring = true;
             Hero.InitializeHero(Player, selection.Loadout, initiallyStowed: IsStoryContinuation &&
                 !ReadInventoryWeapon().HasValue);
-            if (IsStoryContinuation) GameSessionState.ApplyStoryPistolState(Hero);
+            if (IsStoryContinuation)
+            {
+                GameSessionState.BindStreetVitals(Hero.State);
+                GameSessionState.ApplyStoryPistolState(Hero);
+            }
             SubscribeWeaponInventory();
             if (WarehousePlan != null)
             {

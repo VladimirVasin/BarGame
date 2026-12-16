@@ -139,6 +139,7 @@ namespace BarPromenade
         private bool purchaseCommitted;
         private DrinkOrderToken pendingOrder;
         private bool drinkActionPending;
+        private bool droppedVessel;
         private int playerDrinkStartedFrame = -1;
         private bool clinkPlayed;
         private bool pourPlayed;
@@ -1651,7 +1652,7 @@ namespace BarPromenade
 
         public void AdvancePresentation(float deltaTime)
         {
-            if (!IsOpen || !hasPhysicalPresentation)
+            if (!IsOpen || !hasPhysicalPresentation || droppedVessel)
             {
                 return;
             }
@@ -1781,8 +1782,7 @@ namespace BarPromenade
             if (IsOpen && GameSessionState.BlackoutPending)
             {
                 if (GameTimeScaleRuntime.IsPaused) return;
-                // Keep the seated camera and stool until the covered scene transfer.
-                // A portion committed at the mouth can still be animating its return.
+                // The fall takes the seated pose after the last swallow.
                 if (!HasSeatedPlayer) Close();
                 else if (drinkActionPending) AdvancePresentation(Time.deltaTime);
                 return;
@@ -2185,6 +2185,7 @@ namespace BarPromenade
 
         private void ApplyCurrentPresentation()
         {
+            if (droppedVessel) return;
             if (IsPatronServiceActive || !IsOpen || !hasPhysicalPresentation || timeline == null ||
                 WantsHeroBartenderService && !IsBartenderServiceReady)
             {
@@ -3612,6 +3613,7 @@ namespace BarPromenade
 
         private void RestoreOwnedState()
         {
+            droppedVessel = false;
             closingDepartureRequested = closingSeatExitCompleted = false;
             bool preservePatronService = IsPatronServiceActive;
             if (preservePatronService) ClearPreservedHeroService();
@@ -3763,7 +3765,15 @@ namespace BarPromenade
             if (pendingOrder.CompletedPortionCount >= portion) return;
             if (GameSessionState.Hangover.NeedsDrink ||
                 GameSessionState.AlcoholLoad + pendingOrder.AlcoholDoseThrough(portion) >= GameSessionState.BlackoutThreshold)
-                GameSessionState.TryConsumeOrderedDrinkPortion(pendingOrder, portion);
+            {
+                if (!GameSessionState.TryConsumeOrderedDrinkPortion(pendingOrder, portion) ||
+                    !GameSessionState.BlackoutPending || playerDrinkReach == null ||
+                    !playerDrinkReach.IsAttached || HeroServiceVessel == null) return;
+                droppedVessel = true;
+                HeroServiceVessel.DropFromHand(player.GameObject.transform);
+                playerDrinkReach.ResetPresentation();
+                counterSeatView?.SetActionEyeClearance(0f);
+            }
         }
 
         private void CommitPendingDrink()

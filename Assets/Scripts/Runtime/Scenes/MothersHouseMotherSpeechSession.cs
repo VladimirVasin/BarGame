@@ -23,6 +23,7 @@ namespace BarPromenade
         public const float SilenceMinimumSeconds = 35f;
         public const float SilenceMaximumSeconds = 55f;
 
+        internal bool AskedForScarf { get; set; }
         private readonly int[] bag;
         private int cursor;
         private int lastLine = -1;
@@ -45,6 +46,7 @@ namespace BarPromenade
             var copy = new MothersHouseMotherSpeechState(random)
             {
                 cursor = cursor, lastLine = lastLine, random = random,
+                AskedForScarf = AskedForScarf,
                 IsLineActive = false,
                 SilenceRemaining = IsLineActive ? Mathf.Max(SilenceRemaining, SilenceMinimumSeconds) : SilenceRemaining
             };

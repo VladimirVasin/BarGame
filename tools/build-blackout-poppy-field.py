@@ -134,5 +134,27 @@ emit("FieldSoil")
 
 petal(Vector((0,0,0)),0,1,.12,.66)
 emit("LastPetal")
+
+# The stem pivots between the curled index and middle fingers.
+green = (.058, .152, .034)
+joint = up * .075
+top = up * .151 + axis(.7) * .012
+rod(-up*.083, joint, .0045, green, 7)
+rod(joint, top, .0032, green, 7)
+for i in range(2):
+    angle = .3 + i*2.7
+    base = up * (.041 + .026*i)
+    mid = base + axis(angle)*.026 + up*.022
+    edge = axis(angle+math.pi/2)*.011
+    tip = base + axis(angle)*.060 + up*.047
+    face((base, mid+edge, tip, mid-edge), green)
+for i in range(5):
+    petal(top, i*math.tau/5, .063, .20+.24*math.sin(i), rng.uniform(.65,.91))
+seed = (.027,.015,.012)
+rod(top, top+up*.015, .014, seed, 9)
+for i in range(9):
+    cap = top + up*.015
+    face((cap+up*.003,cap+axis(i*math.tau/9)*.0098,cap+axis((i+1)*math.tau/9)*.0098),seed)
+emit("WakePoppy")
 bpy.ops.export_scene.fbx(filepath=str(OUT), object_types={"MESH"}, axis_forward="-Z", axis_up="Y",
     apply_scale_options="FBX_SCALE_ALL", bake_anim=False, add_leaf_bones=False, mesh_smooth_type="FACE")

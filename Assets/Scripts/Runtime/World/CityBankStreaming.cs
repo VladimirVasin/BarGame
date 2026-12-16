@@ -170,18 +170,27 @@ namespace BarPromenade
 
         private Bank BankAt(Vector3 point) => plan.IsWestBank(point, ridge) ? west : east;
 
+        private enum Preparation { Arrival, Publish, Background }
+
+        private float ArrivalReach(Camera view) =>
+            Mathf.Max(CityDistrictStreamingPlan.PreloadDistance, ViewReach(view) + ViewMargin);
+
         internal IEnumerator PrepareArrivalSteps(Vector3 arrival, Camera view = null) =>
-            PrepareSectors(arrival, arrival,
-                Mathf.Max(CityDistrictStreamingPlan.PreloadDistance, ViewReach(view) + ViewMargin), false);
+            PrepareSectors(arrival, arrival, ArrivalReach(view), Preparation.Arrival);
+
+        // Cover the entire landing search without opening a bank scene or
+        // changing visibility while a different location owns the camera.
+        internal IEnumerator PreloadArrivalSteps(Vector3 origin, Camera view, float searchRadius) =>
+            PrepareSectors(origin, origin, ArrivalReach(view) + searchRadius, Preparation.Background);
 
         // Prepare the same footprint as PublishGeometry, without announcing
         // visibility yet. Publication rechecks the live camera and hero in
         // case they moved while the adjacent district was streaming.
         internal IEnumerator PrepareVisibleSteps(Vector3 arrival, Camera view) =>
             PrepareSectors(arrival, view != null ? view.transform.position : arrival,
-                ViewReach(view) + ViewMargin, true);
+                ViewReach(view) + ViewMargin, Preparation.Publish);
 
-        private IEnumerator PrepareSectors(Vector3 arrival, Vector3 camera, float preload, bool publishing)
+        private IEnumerator PrepareSectors(Vector3 arrival, Vector3 camera, float preload, Preparation mode)
         {
             var banks = new[] { west, east };
             foreach (Bank bank in banks)
@@ -190,12 +199,12 @@ namespace BarPromenade
             foreach (Bank bank in banks)
             {
                 if (bank.DistanceSquared(arrival, camera) > preload * preload) continue;
-                if (geometryPublished && bank.Geometry != null) Open(bank);
+                if (mode != Preparation.Background && geometryPublished && bank.Geometry != null) Open(bank);
                 foreach (Sector sector in bank.Sectors.Values)
                 {
                     if (sector.Distance(arrival, camera) > preload * preload) continue;
                     foreach (var read in sector.Reads) yield return read();
-                    if (publishing)
+                    if (mode == Preparation.Publish)
                     {
                         if (sector.Construction.Count == 0 && sector.Built == sector.Scenery.Count) continue;
                         CompleteSector(bank, sector);
@@ -204,7 +213,7 @@ namespace BarPromenade
                     }
                     while (sector.BuildTerrain()) yield return new CompositionStep("city_ground_sector", .99f);
                     while (BuildScenery(bank, sector)) yield return new CompositionStep("city_bank_scenery", .99f);
-                    sector.SetVisible(true);
+                    if (mode == Preparation.Arrival) sector.SetVisible(true);
                 }
             }
         }

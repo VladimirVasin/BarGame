@@ -4,6 +4,8 @@ namespace BarPromenade
 {
     internal static class BlackoutStreetGround
     {
+        internal const float MaximumRadius = 80f;
+
         // Sample an annulus around the first street position, never around the last jump.
         // The map supplies topology. Live probes reject traffic lanes, occupied ground,
         // ledges and platforms too small for a sideways fall and a supported rise.
@@ -16,11 +18,11 @@ namespace BarPromenade
             float angle = (float)random.NextDouble() * 2f * Mathf.PI;
             for (int i = 0; i < 24; i++, angle += 2.399963f)
             {
-                float radius = Mathf.Lerp(15f, 80f, (float)random.NextDouble());
+                float radius = Mathf.Lerp(15f, MaximumRadius, (float)random.NextDouble());
                 Vector2 probe = new Vector2(origin.x + Mathf.Cos(angle) * radius, origin.z + Mathf.Sin(angle) * radius);
                 if (!ground.TryResolveStandingPosition(probe, out Vector3 point)) continue;
                 Vector2 offset = new Vector2(point.x - origin.x, point.z - origin.z);
-                if (offset.sqrMagnitude < 225f || offset.sqrMagnitude > 6400f ||
+                if (offset.sqrMagnitude < 225f || offset.sqrMagnitude > MaximumRadius * MaximumRadius ||
                     (point - current).sqrMagnitude < 36f || !HasSpace(point)) continue;
                 if (preferredSky.sqrMagnitude > .5f && Physics.Raycast(point + Vector3.up * 1.6f,
                     preferredSky, 120f, layerMask: Physics.DefaultRaycastLayers, queryTriggerInteraction: QueryTriggerInteraction.Ignore))

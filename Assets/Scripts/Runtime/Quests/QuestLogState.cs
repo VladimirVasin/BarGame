@@ -20,13 +20,7 @@ namespace BarPromenade
         internal void RestoreCheckpoint(QuestLogEntry[] saved)
         { entries.Clear(); entries.AddRange(saved); }
 
-        /// <summary>
-        /// Empties the log for a new game. Nothing is put up here: the
-        /// starter quest belongs to the calendar like every other
-        /// dated event, and <c>GameDaySchedule</c> dates it to day one.
-        /// A log that seeded itself as well would be a second place
-        /// quests come from.
-        /// </summary>
+        /// <summary>The journal starts empty. Gameplay and the calendar add entries.</summary>
         public void ResetWithStarterQuests()
         {
             entries.Clear();

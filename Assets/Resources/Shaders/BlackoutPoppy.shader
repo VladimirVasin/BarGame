@@ -25,7 +25,8 @@ Shader "BarPromenade/Blackout Poppies"
             Varyings Vert(Attributes v)
             {
                 float3 world = TransformObjectToWorld(v.positionOS.xyz);
-                float3 local = world - _FieldOrigin.xyz;
+                // The detached flower is held at the pinch, outside the field's wind and vignette.
+                float3 local = (world - _FieldOrigin.xyz) * (1 - _FieldOrigin.w);
                 float sway = sin(dot(local.xz, float2(1.8, 1.3)) + _BreathTime * .8);
                 world.x += .07 * saturate(local.y) * saturate(local.y) * sway;
                 float3 n = normalize(TransformObjectToWorldNormal(v.normalOS));

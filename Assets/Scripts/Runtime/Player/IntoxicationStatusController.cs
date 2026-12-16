@@ -1106,12 +1106,12 @@ namespace BarPromenade
                 ? (left.position.y < right.position.y ? -1 : 1) : fallback;
         }
 
-        internal void BeginBlackoutFall(int side)
+        internal void BeginBlackoutFall(int side, PlayerAnimatedInteractionController interaction)
         {
             Vector3 direction = motor.transform.right * side;
             var handoff = new PlayerRagdollHandoff(direction * .9f,
                 Vector3.Cross(Vector3.up, direction) * 1.6f, direction, motor.transform.position, side);
-            BeginFall(handoff);
+            BeginFall(handoff, interaction);
         }
 
         internal void BeginStreetRecovery(int side, PlayerRiseRoute route)
@@ -1140,7 +1140,8 @@ namespace BarPromenade
             balance?.SetFrozen(true);
         }
 
-        private void BeginFall(PlayerRagdollHandoff? roadImpact = null)
+        private void BeginFall(PlayerRagdollHandoff? roadImpact = null,
+            PlayerAnimatedInteractionController interruptedSeat = null)
         {
             PlayerBalanceOutput output = balance != null
                 ? balance.Output
@@ -1168,6 +1169,10 @@ namespace BarPromenade
                     ragdoll.Begin(handoff);
                 }
             }
+
+            // Capture the seated bones before EndClip restores the standing graph.
+            // Release the seat's input locks before taking the recovery lock.
+            if (interruptedSeat != null && interruptedSeat.IsActive) interruptedSeat.CancelActiveInteraction();
 
             // The fall owns the interactor the way the old check did, and
             // the motor from the first frame: no input steers a man who

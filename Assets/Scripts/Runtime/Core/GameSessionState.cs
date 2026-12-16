@@ -203,14 +203,28 @@ namespace BarPromenade
         internal static HangoverState PerceivedHangover => blackoutWake == BlackoutWake.BeforeWake ? default : hangover;
         public static bool IsHungover => hangover.NeedsDrink;
         internal static bool PlantHangoverFoot() => !BlackoutPending && hangover.PlantFoot();
-        internal static HangoverBreath AdvanceHangover(float seconds, bool running, bool canShowMigraine = true) =>
-            hangover.Advance(seconds, running, canShowMigraine);
+        // The street hero can go several scenes without a combat rig. Transfer
+        // just living HP into each newly created body, never its action state.
+        internal static MeleeCombatant StreetVitals { get; private set; } = new MeleeCombatant();
+
+        internal static void BindStreetVitals(MeleeCombatant body)
+        {
+            if (body == StreetVitals) return;
+            body.RestoreVitals(Math.Max(1f, StreetVitals.Health), body.Stamina);
+            StreetVitals = body;
+        }
+
+        internal static HangoverBreath AdvanceHangover(float seconds, bool running, bool canShowMigraine = true)
+        {
+            var breath = hangover.Advance(seconds, running, canShowMigraine && !BlackoutPending, out bool contact);
+            if (contact) StreetVitals.ApplyHangoverSpasm();
+            return breath;
+        }
 
         internal static void CompleteBlackoutRise()
         {
             if (blackoutWake != BlackoutWake.Awake) return;
             EndBlackout();
-            TryActivateQuest(QuestId.EaseHangover);
         }
 
         internal static void StartHangover()
@@ -227,8 +241,8 @@ namespace BarPromenade
         {
             if (blackoutWake != BlackoutWake.BeforeWake) return false;
             blackoutWake = BlackoutWake.Awake;
-            // The eyes and ears wake before the player regains control.
-            hangover = HangoverState.AfterRise();
+            // The quest and symptoms begin together, before the player stands.
+            StartHangover();
             if (HeroCorruptionLevel < HeroCorruptionRules.LastLevel) blackoutAppearanceSteps++;
             inventory.UnequipAll();
             ScarfRestingLowered = false;
@@ -622,9 +636,6 @@ namespace BarPromenade
         {
             switch (id)
             {
-                case GameDayEventId.MothersHouseOpens:
-                    TryActivateQuest(QuestId.ReachMothersHouse);
-                    return;
                 case GameDayEventId.FeedTheCatOpens:
                     TryActivateQuest(QuestId.FeedTheCat);
                     return;
@@ -673,6 +684,7 @@ namespace BarPromenade
             AlcoholLoad = 0;
             EndBlackout();
             hangover = default;
+            StreetVitals = new MeleeCombatant();
             blackoutAppearanceSteps = 0;
             HeroCorruptionDose = 0;
             // A new game starts with a clean face; assigned directly
@@ -708,9 +720,6 @@ namespace BarPromenade
             InventoryEquipmentChanged?.Invoke();
             questLog.ResetWithStarterQuests();
             firedDayEvents.Clear();
-            // Cleared BEFORE the calendar runs, because the calendar is
-            // what puts day one's quest up: clearing after it would
-            // mark the very first entry as already seen.
             HasUnreadQuests = false;
             HasOpenedJournal = false;
             LastQuestActivatedUnscaledTime = 0f;
@@ -1078,14 +1087,6 @@ namespace BarPromenade
                 if (itemId is InventoryItemId.CombatCrowbar or InventoryItemId.CombatPistol || DrinkContainerCatalog.IsDrink(itemId))
                     ClearHawthornUse();
                 if (itemId == InventoryItemId.Scarf) ScarfRestingLowered = false;
-                // Wearing it is what she asked for, so wearing it is
-                // what closes the entry. Taking it off again does not
-                // reopen a one-shot quest: he did the thing once.
-                if (equipped && itemId == InventoryItemId.Scarf)
-                {
-                    TryCompleteQuest(QuestId.FindTheScarf);
-                }
-
                 InventoryEquipmentChanged?.Invoke();
                 GameLog.Info(
                     "inventory",
@@ -1609,16 +1610,9 @@ namespace BarPromenade
                 "church_entered");
         }
 
-        /// <summary>
-        /// Stepping inside, however he got to the doorstep. Both the
-        /// door and the map's own entry come through here, so the one
-        /// quest the first day carries closes in one place rather than
-        /// twice with two chances to disagree.
-        /// </summary>
         public static void EnterMothersHouse()
         {
             AlpineVillageArrival = AlpineVillageArrivalKind.Default;
-            TryCompleteQuest(QuestId.ReachMothersHouse);
             GameLog.Info(
                 "session",
                 "mothers_house_entered");

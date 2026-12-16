@@ -16,7 +16,7 @@ namespace BarPromenade
     [DefaultExecutionOrder(90)]
     internal sealed class AlcoholBlackout : MonoBehaviour
     {
-        private enum Phase { Walking, Closing, Covered, Travelling, Dreaming, Opening, Waking }
+        private enum Phase { Counter, Walking, Closing, Covered, Travelling, Dreaming, Opening, Waking }
         private static AlcoholBlackout active;
         private PlayerMotor motor;
         private PlayerCameraFollow follow;
@@ -25,6 +25,7 @@ namespace BarPromenade
         private PlayerAnimatedInteractionController interaction;
         private PlayerVodkaBottleController bottle;
         private float lensLean, previousYaw, turnLag, catchAt;
+        private const float FallLead = 1.12f;
         private bool missedStep, scuffPending, visibleFall;
         private IntoxicationStatusController status;
         private ICityMapTeleportGround ground;
@@ -37,6 +38,9 @@ namespace BarPromenade
         private Vector3 sunDirection;
         private Light barSpill;
         private BlackoutPoppyDream dream;
+        private BlackoutWakePoppy flower;
+        private HangoverTitleOverlay wakeTitle;
+        internal static float WakeTitleAge => active?.wakeTitle?.Age ?? -1f;
         internal static Camera FieldCamera => active?.dream?.View;
         internal static float FieldSeconds => active != null && active.phase == Phase.Dreaming ? active.elapsed : -1f;
         internal static Vector3 CitySunDirection => active != null ? active.sunDirection : Vector3.up;
@@ -73,8 +77,9 @@ namespace BarPromenade
         internal static bool ShowsStandPrompt(InteractionPromptView view) =>
             active != null && active.phase == Phase.Waking && active.status != null &&
             active.status.gameObject == view.gameObject && active.status.Rise?.WaitingForStand == true &&
+            (active.wakeTitle == null || active.wakeTitle.Finished) &&
             !GameTimeScaleRuntime.IsPaused && !PauseMenuController.IsAnyPaused;
-        internal static bool HoldsLyingPose => active != null && active.visibleFall && active.cuts == 2;
+        internal static bool HoldsLyingPose => active != null && active.visibleFall;
         internal static bool HoldsStreetStart(IntoxicationStatusController body) =>
             active != null && active.status == body && (active.phase == Phase.Dreaming ||
                 active.phase == Phase.Opening && (active.cuts != 2 || active.closure >= .999f));
@@ -124,6 +129,12 @@ namespace BarPromenade
             }
             if (active.cuts == 3)
                 gaze = new Ray(camera.transform.position, active.WakeFocusPoint() - camera.transform.position);
+            else if (active.visibleFall || active.cuts == 2 && (active.phase == Phase.Opening || active.phase == Phase.Waking))
+            {
+                // A tumbling head can point at the floor. Keep the falling body
+                // readable within the same rotating lens as the street.
+                gaze = new Ray(camera.transform.position, camera.transform.forward);
+            }
             return active.focusLoss;
         }
 
@@ -156,7 +167,7 @@ namespace BarPromenade
             var bar = player.gameObject.scene.name == SceneIds.BarInterior
                 ? FindAnyObjectByType<BarInteriorRoot>() : null;
             if (bar != null && bar.DrinkShop != null && bar.DrinkShop.HasSeatedPlayer)
-                active.BeginClosing();
+                active.Enter(Phase.Counter, .45f + FallLead);
             else
                 active.BeginWalking();
         }
@@ -173,7 +184,10 @@ namespace BarPromenade
             balance = player.GetComponent<PlayerBalanceController>();
             interaction = player.GetComponent<PlayerAnimatedInteractionController>();
             bottle = player.GetComponent<PlayerVodkaBottleController>();
+            bottle?.DropForBlackout();
             bottle?.TryHoldContextualStow(this);
+            if (player.TryGetComponent<PlayerStreetSmokingController>(out var smoking))
+                smoking.DropForBlackout();
             pelvis = hero != null && hero.Registry != null ? hero.Registry.Anchors.Pelvis : null;
             previousYaw = player.transform.eulerAngles.y;
             follow = camera;
@@ -233,7 +247,7 @@ namespace BarPromenade
             float timeToCut = duration - elapsed;
             float sinceCatch = elapsed - catchAt;
             float catchWeight = Smooth(sinceCatch / .48f) * (1f - Smooth((sinceCatch - .60f) / 1.4f));
-            float buckle = cuts == 2 ? Smooth((2.6f - timeToCut) / 1.8f) : 0f;
+            float buckle = Smooth((2.6f - timeToCut) / 1.35f);
             // The three walks share one progression; a closed-eye jump in the calendar
             // can lower the alcohol load, but the world keeps the last walk's tempo.
             float walkProgress = (cuts + Smooth(t)) / 3f;
@@ -277,16 +291,19 @@ namespace BarPromenade
             {
                 float refocus = Smooth((4.1f - timeToCut) / .55f) * (1f - Smooth((3.4f - timeToCut) / .65f));
                 strength *= 1f - .40f * refocus;
-                if (!visibleFall && timeToCut <= .55f)
-                {
-                    visibleFall = true;
-                    TrySoundPlantedBoot();
-                    RetroAudio.PlayAt(RetroSfxId.HomeBedExhale, motor.transform.position);
-                    status?.BeginBlackoutFall(side);
-                }
             }
+            if (timeToCut <= FallLead) Fall();
             SetEar(0f);
             stereo?.SetRepeat(cuts > 0 ? Smooth((.58f - timeToCut) / .22f) * (.46f + .16f * cuts) : 0f);
+        }
+
+        private void Fall()
+        {
+            if (visibleFall) return;
+            visibleFall = true;
+            if (phase != Phase.Counter) TrySoundPlantedBoot();
+            RetroAudio.PlayAt(RetroSfxId.HomeBedExhale, motor.transform.position);
+            status?.BeginBlackoutFall(side, interaction);
         }
 
         private bool TrySoundPlantedBoot()
@@ -347,6 +364,11 @@ namespace BarPromenade
             float t = Mathf.Clamp01(elapsed / duration);
             switch (phase)
             {
+                case Phase.Counter:
+                    // Let the last swallow register, then tip off the stool in view.
+                    if (duration - elapsed <= FallLead) Fall();
+                    if (t >= 1f) BeginClosing();
+                    break;
                 case Phase.Walking:
                     Walk(t, dt);
                     if (t >= 1f) BeginClosing();
@@ -369,6 +391,8 @@ namespace BarPromenade
                     SetEar(Mathf.Lerp(.82f, .38f, Smooth((elapsed - 24f) / 3f)));
                     if (t >= 1f)
                     {
+                        flower = dream.TakePoppy(this, hero, status?.Rise);
+                        if (hero) hero.WakePoppy = flower;
                         dream.Dispose();
                         dream = null;
                         eclipse = .24f;
@@ -389,7 +413,10 @@ namespace BarPromenade
                     if (cuts == 3 && elapsed - dt < 1.6f && elapsed >= 1.6f)
                     {
                         if (GameSessionState.TryCommitBlackoutWake())
+                        {
                             hero?.CorruptionAppearance?.ApplyLevel(GameSessionState.HeroCorruptionLevel);
+                            wakeTitle = new HangoverTitleOverlay();
+                        }
                         int contact = status != null ? status.BlackoutGroundSide(-side) : -side;
                         HeroFootstepGround.TryResolve(wakeOrigin, motor.transform, out FootstepGroundKind surface, out _);
                         bool damp = surface == FootstepGroundKind.Puddle || GameWeatherRules.EvaluateCurrent().HasRain;
@@ -425,9 +452,10 @@ namespace BarPromenade
             var body = rise != null ? rise.Output : PlayerRiseOutput.Lying;
             var standKey = Keyboard.current?.eKey;
             bool down = standKey?.isPressed == true;
-            if (rise?.WaitingForStand == true && standKey != null && GameCursor.ApplicationFocused &&
-                (standKey.wasPressedThisFrame || down && !standKeyWasDown))
-                rise.RequestStand();
+            bool stand = rise?.WaitingForStand == true && standKey != null && GameCursor.ApplicationFocused &&
+                (standKey.wasPressedThisFrame || down && !standKeyWasDown);
+            wakeTitle?.Advance(dt, body.HeadHold >= .76f, stand);
+            if (stand) rise.RequestStand();
             standKeyWasDown = down;
             float progress = body.Progress;
             worldTempoCeiling = Mathf.Max(worldTempoCeiling, Mathf.Lerp(PeakWorldTempo, 1f, Smooth(progress)));
@@ -436,7 +464,8 @@ namespace BarPromenade
             closure = .29f * wakeStrain;
             strength = .50f * (1f - progress) + .29f * wakeStrain;
             lensLean = side * (.11f * (1f - progress) + wakeStrain * .31f);
-            SetEar(.34f * (1f - progress) + wakeStrain * .24f);
+            float toss = flower?.Pan ?? 0f;
+            SetEar(.34f * (1f - progress) + wakeStrain * .24f + toss * .21f);
             if (stage != previousRise)
             {
                 if (stage == PlayerRiseStage.Stirring)
@@ -459,6 +488,8 @@ namespace BarPromenade
         {
             string scene = motor.gameObject.scene.name;
             Enter(Phase.Travelling, 0f);
+            // The outgoing scene owns its camera and fallen rig.
+            visibleFall = ownsShot = false;
             if (!SceneTransitionService.RequestLoad(exterior)) { Finish(false); return; }
             switch (scene)
             {
@@ -498,6 +529,7 @@ namespace BarPromenade
                 ownsShot = false;
             }
             status?.PrepareBlackoutCut();
+            visibleFall = false;
             searchBatches = 0;
             cuts++;
             int minutes = cuts == 3 ? random.Next(120, 241) : random.Next(5, 26);
@@ -588,6 +620,8 @@ namespace BarPromenade
             Vector3 offset = root.right * (side * 1.65f) - root.forward * 1.15f + Vector3.up * 1.15f;
             Pose orbit = follow.ResolveFollowPose(root.position);
             Vector3 eye = follow.ConstrainContextualCamera(body, Vector3.Lerp(body + offset, orbit.position, blend));
+            if ((eye - body).sqrMagnitude < 1f)
+                eye = follow.ConstrainContextualCamera(body, body + Vector3.up * 1.95f - root.forward * .86f);
             Vector3 aim = body - eye;
             if (aim.sqrMagnitude < .0001f) return;
             follow.SetFixedPose(eye, Quaternion.Slerp(Quaternion.LookRotation(aim), orbit.rotation, blend),
@@ -608,13 +642,15 @@ namespace BarPromenade
                     return;
                 }
                 float beforeFall = phase == Phase.Walking ? duration - elapsed : 0f;
-                if (cuts == 2 && (visibleFall || phase == Phase.Walking && beforeFall < 2.6f) &&
-                    pelvis != null && GraphicsEffectsSettings.IntoxicationLensFxEnabled)
+                if ((visibleFall || phase == Phase.Walking && beforeFall < 2.6f) && pelvis != null)
                 {
                     Pose orbit = follow.ResolveFollowPose(motor.transform.position);
-                    float blend = Smooth((2.6f - beforeFall) / 1.4f);
+                    float blend = Smooth((2.6f - beforeFall) / (2.6f - FallLead));
                     Vector3 fallingEye = follow.ConstrainContextualCamera(pelvis.position,
                         orbit.position - Vector3.up * (.22f * blend));
+                    if ((fallingEye - pelvis.position).sqrMagnitude < 1f)
+                        fallingEye = follow.ConstrainContextualCamera(pelvis.position,
+                            pelvis.position + Vector3.up * 1.85f - motor.transform.forward * .96f);
                     Quaternion fallingGaze = Quaternion.LookRotation(pelvis.position + Vector3.up * .18f - fallingEye);
                     follow.SetFixedPose(fallingEye, Quaternion.Slerp(orbit.rotation, fallingGaze, blend),
                         Mathf.Lerp(follow.FollowFieldOfView, 62f, blend));
@@ -622,6 +658,7 @@ namespace BarPromenade
                 }
                 return;
             }
+            flower?.AfterPose(motor.transform);
             Vector3 centre = WakeFocusPoint();
             Vector3 face = hero != null && hero.TryGetSightline(out Ray sight) ? sight.direction : motor.transform.forward;
             // Above an upturned face, beside the skull when it rests face down.
@@ -630,6 +667,15 @@ namespace BarPromenade
             Vector3 desired = horizontal * .78f + wakeDirection * .32f +
                 Vector3.up * (.28f + Mathf.Max(0f, face.y) * .58f);
             desired = desired.normalized * Mathf.Lerp(.83f, 1.12f, status != null && status.Rise != null ? status.Rise.Output.Progress : 0f);
+            float inspect = flower?.Inspect ?? 0f;
+            float pan = flower?.Pan ?? 0f;
+            // Arc across the hand and face. Follow just the start of the throw,
+            // then drift back to the temples even if the player waits to stand.
+            Vector3 threeQuarter = motor.transform.forward * .76f - motor.transform.right * .68f + Vector3.up * .25f;
+            desired = Vector3.Slerp(desired, threeQuarter, inspect);
+            desired = Quaternion.AngleAxis(7f * Mathf.Sin(clock * .71f) + 14f * pan, Vector3.up) * desired;
+            desired += Vector3.up * (.039f * Mathf.Sin(clock * .93f) + .07f * pan);
+            desired *= 1f + .038f * Mathf.Cos(clock * .64f);
             float dt = Mathf.Min(.15f, Time.unscaledDeltaTime);
             wakeCameraOffset = wakeCameraOffset == Vector3.zero ? desired :
                 Vector3.Slerp(wakeCameraOffset, desired, 1f - Mathf.Exp(-3.2f * dt));
@@ -638,8 +684,9 @@ namespace BarPromenade
                 eye = follow.ConstrainContextualCamera(centre, centre + Vector3.up * .75f - wakeDirection * .25f);
             Vector3 aim = centre - eye;
             if (aim.sqrMagnitude < .00001f) return;
-            Quaternion gaze = Quaternion.LookRotation(aim, Vector3.up) * Quaternion.Euler(0f, 0f, side * (4f + wakeStrain * 3f));
-            follow.SetFixedPose(eye, gaze, Mathf.Lerp(40f, 46f, wakeStrain));
+            float roll = side * (4f + wakeStrain * 3f) + Mathf.Sin(clock * .84f) * 1.6f - pan * 5f;
+            Quaternion gaze = Quaternion.LookRotation(aim, Vector3.up) * Quaternion.Euler(0f, 0f, roll);
+            follow.SetFixedPose(eye, gaze, 40f + 6f * wakeStrain - inspect * 4f + pan * 9f);
             ownsShot = true;
         }
 
@@ -649,8 +696,13 @@ namespace BarPromenade
             {
                 var bones = hero.Registry.Anchors;
                 if (bones.Mouth != null && bones.Head != null && bones.Chest != null)
-                    return Vector3.Lerp(bones.Head.position, bones.Mouth.position, .72f) +
+                {
+                    Vector3 face = Vector3.Lerp(bones.Head.position, bones.Mouth.position, .72f) +
                         (bones.Head.position - bones.Chest.position).normalized * .065f;
+                    if (flower == null || !flower.Posing) return face;
+                    return face + Vector3.ClampMagnitude(flower.Bloom - face, .47f) * (.43f * flower.Inspect) +
+                        motor.transform.right * (.10f * flower.Pan);
+                }
                 if (bones.Head != null) return bones.Head.position;
             }
             return pelvis != null ? pelvis.position + Vector3.up * .24f : motor.transform.position + Vector3.up * .5f;
@@ -692,6 +744,7 @@ namespace BarPromenade
             if (PauseMenuController.IsAnyPaused) return;
             if (phase == Phase.Dreaming) TransitionBlackoutOverlay.Draw(dream.Shutter);
             else if (closure >= .999f) TransitionBlackoutOverlay.Draw(1f);
+            else if (phase == Phase.Waking && follow != null) wakeTitle?.Draw(follow.Camera);
         }
 
         internal static float ClosureFor(Camera camera) => active != null && active.follow != null &&
@@ -705,7 +758,15 @@ namespace BarPromenade
             dream = null;
             if (barSpill != null) Destroy(barSpill.gameObject);
             bottle?.ReleaseContextualStow(this);
-            if (hero != null) hero.BlackoutPose = default;
+            if (hero != null)
+            {
+                hero.BlackoutPose = default;
+                hero.WakePoppy = null;
+            }
+            wakeTitle?.Dispose();
+            wakeTitle = null;
+            flower?.Dispose();
+            flower = null;
             if (!completed && (visibleFall || cuts > 0) && status != null && status.IsFalling) status.PrepareBlackoutCut();
             if (generation == GameSessionState.SessionGeneration)
             {

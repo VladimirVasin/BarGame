@@ -744,10 +744,67 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(room.Player.Motor.InputEnabled && room.Player.Interactor.InputEnabled, Is.True);
         }
 
-        private static IEnumerator StayUntilBlackout(ChurchInteriorRoot room)
+        [UnityTest]
+        [Explicit("Stream a sleeping City during confession and check the actual bottle through blackout.")]
+        public IEnumerator ChurchBlackoutPreparesStreetAndFullVodka()
+        {
+            var clocks = new List<GameTimeRuntime>();
+            float previousDelta = Time.captureDeltaTime;
+            try
+            {
+                Assert.That(AudioListener.volume, Is.Zero);
+                Time.captureDeltaTime = 1f / 30f;
+                GameSessionState.BeginNewGame();
+                Assert.That(GameSessionState.TryStartGameTimeAt(658), Is.True);
+                yield return SceneManager.LoadSceneAsync(SceneIds.ChurchInterior, LoadSceneMode.Single);
+                ChurchInteriorRoot room = null;
+                yield return WaitForChurchRemodel(() =>
+                {
+                    room = Object.FindAnyObjectByType<ChurchInteriorRoot>();
+                    return room && room.IsInitialized && !SceneTransitionService.IsTransitioning;
+                }, "Initial church entry.");
+                PauseChurchRemodelClock(clocks);
+                yield return StayUntilBlackout(room, capture: false);
+                var city = Object.FindAnyObjectByType<CityGameRoot>();
+                Assert.That(city && city.LowerDistrictReady && city.World.ChurchPlan != null, Is.True);
+                const InventoryItemId vodka = InventoryItemId.VodkaBottle;
+                int id = GameSessionState.VodkaBottleId;
+                Assert.That(GameSessionState.TryDrinkVodkaSip(id, out _), Is.True);
+                Assert.That(GameSessionState.TrySetInventoryItemEquipped(vodka, false), Is.True);
+                Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.LessThan(VodkaBottleState.FullMl));
+
+                GameSessionState.EnterChurch();
+                Assert.That(SceneTransitionService.RequestLoad(SceneIds.ChurchInterior), Is.True);
+                yield return WaitForChurchRemodel(() => !SceneTransitionService.IsTransitioning, "Church reentry.");
+                room = Object.FindAnyObjectByType<ChurchInteriorRoot>();
+                Assert.That(room && room.IsInitialized && city.IsDormant, Is.True);
+                PauseChurchRemodelClock(clocks);
+                yield return StayUntilBlackout(room, capture: false, sleepingCity: city);
+                Assert.That(city.IsDormant, Is.False);
+                Assert.That(GameSessionState.GetInventoryItemCount(vodka), Is.EqualTo(1));
+                Assert.That(GameSessionState.VodkaBottleId, Is.EqualTo(id));
+                Assert.That(GameSessionState.BlackoutPending, Is.False);
+                for (int i = 0; i < VodkaBottleState.FullBottleSipCount && !GameSessionState.BlackoutPending; i++)
+                    Assert.That(GameSessionState.TryDrinkVodkaSip(id, out _), Is.True);
+                Assert.That(GameSessionState.BlackoutPending, Is.True);
+                Assert.That(GameSessionState.AlcoholLoad, Is.EqualTo(GameSessionState.BlackoutThreshold));
+                GameSessionState.BeginNewGame();
+                yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+            }
+            finally
+            {
+                foreach (GameTimeRuntime clock in clocks) if (clock != null) clock.enabled = true;
+                Time.captureDeltaTime = previousDelta;
+                GameSessionState.BeginNewGame();
+            }
+        }
+
+        private static IEnumerator StayUntilBlackout(ChurchInteriorRoot room, bool capture = true, CityGameRoot sleepingCity = null)
         {
             var stall = room.Confession;
             var follow = room.CameraFollow;
+            int initialMl = GameSessionState.VodkaBottleRemainingMl;
+            capture &= !Application.isBatchMode;
             bool originalFormat = GraphicsEffectsSettings.AspectRatio43Enabled;
             stall.enabled = true;
             room.Player.Motor.Teleport(stall.InteractionPosition);
@@ -774,16 +831,19 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(ChurchConfessionInteraction.CropAt(90f) - ChurchConfessionInteraction.CropAt(60f),
                 Is.GreaterThan(ChurchConfessionInteraction.CropAt(60f) - ChurchConfessionInteraction.CropAt(30f)));
             yield return WaitForChurchRemodel(() => follow.FixedPoseCrop >= .25f, "Did not reach 4:3.");
-            if (!Application.isBatchMode) CaptureBoothUi("church-crossing");
+            if (capture) CaptureBoothUi("church-crossing");
             yield return WaitForChurchRemodel(() => follow.FixedPoseCrop >= .68f, "Stuck at 4:3.");
-            if (!Application.isBatchMode) CaptureBoothUi("church-narrow");
+            if (capture) CaptureBoothUi("church-narrow");
             yield return null;
             Assert.That(stall.Choose(2), Is.True, "Silence must not restart the shot clock.");
             yield return null;
             Assert.That(stall.ChoiceCount, Is.EqualTo(1));
             yield return WaitForChurchRemodel(() => follow.FixedPoseCrop >= .95f, "The slit never closed.");
             Assert.That(SceneTransitionService.IsTransitioning, Is.False);
-            if (!Application.isBatchMode) CaptureBoothUi("church-slit");
+            Assert.That(stall.StreetPrepared, Is.True, "The street should be ready before the frame closes.");
+            Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.EqualTo(initialMl));
+            if (sleepingCity != null) Assert.That(sleepingCity.IsDormant, Is.True);
+            if (capture) CaptureBoothUi("church-slit");
             yield return WaitForChurchRemodel(() => follow.FixedPoseCrop >= 1f, "Missing black frame.");
             Assert.That(stall.Choose(0), Is.False);
             Time.captureDeltaTime = 1f / 30f;
@@ -798,8 +858,9 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(city.PlayerWalkableArea.Contains(position), Is.True);
             Assert.That(SessionCheckpointService.CheckpointScene, Is.EqualTo(SceneIds.City));
             Assert.That(GameSessionState.IntoxicationLevel, Is.EqualTo(80));
-            Assert.That(GameSessionState.EquippedDrinkItem, Is.EqualTo(InventoryItemId.BeerCan)
-                .Or.EqualTo(InventoryItemId.WineBottle).Or.EqualTo(InventoryItemId.VodkaBottle));
+            Assert.That(GameSessionState.EquippedDrinkItem, Is.EqualTo(InventoryItemId.VodkaBottle));
+            Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.EqualTo(VodkaBottleState.FullMl));
+            Assert.That(GameSessionState.DrinkOpened(InventoryItemId.VodkaBottle), Is.True);
             var drink = city.Player.GameObject.GetComponent<PlayerVodkaBottleController>();
             Assert.That(drink.ItemId, Is.EqualTo(GameSessionState.EquippedDrinkItem));
             Assert.That(drink.Phase, Is.EqualTo(PlayerVodkaBottleController.BottlePhase.Carrying));
@@ -808,7 +869,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
             Assert.That(city.Player.Motor.InputEnabled && city.Player.Interactor.InputEnabled, Is.True);
             Assert.That(Camera.main.GetComponent<PlayerCameraFollow>().FixedPoseCrop, Is.Zero);
-            if (!Application.isBatchMode) CaptureBoothUi("church-city");
+            if (capture) CaptureBoothUi("church-city");
             yield return null;
             yield return null;
         }

@@ -94,8 +94,12 @@ namespace BarPromenade
             return true;
         }
 
-        public HangoverBreath Advance(float seconds, bool running, bool canShowMigraine = true)
+        public HangoverBreath Advance(float seconds, bool running, bool canShowMigraine = true) =>
+            Advance(seconds, running, canShowMigraine, out _);
+
+        public HangoverBreath Advance(float seconds, bool running, bool canShowMigraine, out bool templeContact)
         {
+            templeContact = false;
             if (!Present || !(seconds > 0f)) return HangoverBreath.None;
             float untilMigraineOnset = TimeUntilPulsePhase(PulseCrest - MigraineLead);
             pulsePhase = (pulsePhase + seconds) % PulseSeconds;
@@ -113,14 +117,21 @@ namespace BarPromenade
             }
             if (canShowMigraine)
             {
+                float previous = migrainePhase;
                 migrainePhase += seconds;
                 if (migrainePhase >= MigrainePeriod && seconds >= untilMigraineOnset)
                 {
                     // After the rest, start on the next upstroke so the hand reaches
                     // the temple and the louder thud lands on the same visual crest.
                     float sinceOnset = (seconds - untilMigraineOnset) % PulseSeconds;
-                    if (sinceOnset <= migrainePhase - MigrainePeriod) migrainePhase = sinceOnset;
+                    if (sinceOnset <= migrainePhase - MigrainePeriod)
+                    {
+                        migrainePhase = sinceOnset;
+                        previous = 0f;
+                    }
                 }
+                // One edge, even when a long frame crosses the entire crest.
+                templeContact = previous < MigraineLead && migrainePhase >= MigraineLead;
             }
             else if (migrainePhase < MigraineDuration)
                 migrainePhase = MigraineDuration;

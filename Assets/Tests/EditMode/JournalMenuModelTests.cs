@@ -38,6 +38,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void Open_PutsTheCursorOnTheFirstEntry()
         {
+            Assert.That(GameSessionState.TryActivateQuest(QuestId.EaseHangover), Is.True);
             var model = new JournalMenuModel();
 
             model.Open(GameSessionState.Quests);
@@ -53,13 +54,14 @@ namespace BarPromenade.Tests.EditMode
                 Is.True);
             Assert.That(
                 definition.Id,
-                Is.EqualTo(QuestId.ReachMothersHouse));
+                Is.EqualTo(QuestId.EaseHangover));
             Assert.That(completed, Is.False);
         }
 
         [Test]
         public void MoveSelection_WrapsBothWays()
         {
+            Assert.That(GameSessionState.TryActivateQuest(QuestId.EaseHangover), Is.True);
             GameSessionState.TrySetDebugGameDay(
                 GameDaySchedule.GetFirstDayNumber(
                     GameDayEventId.FeedTheCatOpens));
@@ -80,6 +82,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void SelectIndex_RefusesWhatIsNotThere()
         {
+            Assert.That(GameSessionState.TryActivateQuest(QuestId.EaseHangover), Is.True);
             var model = new JournalMenuModel();
             model.Open(GameSessionState.Quests);
 
@@ -95,8 +98,9 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void CompletedQuest_KeepsItsRowAndSwitchesDescription()
         {
+            Assert.That(GameSessionState.TryActivateQuest(QuestId.EaseHangover), Is.True);
             var model = new JournalMenuModel();
-            GameSessionState.EnterMothersHouse();
+            Assert.That(GameSessionState.TryCompleteQuest(QuestId.EaseHangover), Is.True);
 
             model.Open(GameSessionState.Quests);
 
@@ -112,7 +116,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(completed, Is.True);
             Assert.That(
                 definition.CompletedDescriptionLocalizationKey,
-                Is.EqualTo("quest.mothers_house.description.completed"));
+                Is.EqualTo("quest.hangover.completed"));
         }
     }
 

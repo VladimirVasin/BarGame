@@ -5,12 +5,23 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-16
 
-`BlackoutTempoThroughWake` covers grounded starts, the eclipse half-turn and the pulse before E.
+`BlackoutTempoThroughWake` covers falls, grounded starts, roll, wake quest, ink, temple contact and the visible HP fill.
+`HangoverChargesOnlyTempleContactsUntilSwallow` checks an empty journal after house entry, wake selection, HP transfer, restore and relief.
+`DeepSideBendsKeepBothSleeveElbowsWithinTheClothProfile` checks seam width. The old crease expanded across a turned elbow.
+`JacketCopies_KeepJointContinuityForMirrorAndCameraLocalArmPoses` guards volume and continuity.
+Scarf request stays in speech. `WearingAndRemovingScarfLeaveJournalAlone` checked the log.
+`WakeInkLeavesTheLettersAndFallsBelowTheLine` checked the falling dust.
+The dream chest follows breath cues. The stem follows the opposing finger pads until release.
+At the threshold the held drink drops without a throw. Spare bottles stay in the stack.
+`LastSipDiscardsAtVeryDrunk` checks stow, toss and blackout across containers.
+`BlackoutFallsFromOccupiedStoolBeforeClosure` isolates the seated handoff from drink service.
+`CounterRepeatAtFullGaugeBlacksOutOnTheStool` timed out before the first serving. Ruff RUF007 predates the added stem.
 The street rise owns both arms until standing. `DrunkSwayKeepsSurfaceAndTempleContacts` checks the free hand against the moving head while the other palm stays planted.
 The eclipse orbit missed the crawling body. Projection bounds checked for `FrameCrawl` and the rotated frame margin in `SceneComposite`.
 
 `ChurchConfessionAndService` dusk, loft parts, gradual crop, moving tear, thumb above index in both shots, fingertip contact, replies and «УЙТИ» without hints.
-Reserved left pew, slower entrance and sparser sobs. Continuous crop leads to a random street, held drink and intoxication before the City checkpoint.
+Reserved left pew, slower entrance and sparser sobs.
+Warm the street during the crop. Mono `InventoryState.TryDrinkVodkaSip` reached blackout with new, partial, mixed and full stacks. `ChurchBlackoutPreparesStreetAndFullVodka` failed on `PrepareDriverBenchStance` in the cannery.
 One score drives treble audio and mouths. Booth filters the service and bypasses listener decay.
 FFprobe/astats checked sustained singing and breath.
 

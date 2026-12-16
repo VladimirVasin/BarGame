@@ -1069,6 +1069,46 @@ namespace BarPromenade
                 Vector3.Distance(arm.Upper.position, hand.WorldPosition) - arm.Length * 0.92f);
         }
 
+        internal void ApplyWakePoppy(BlackoutWakePoppy flower, Vector3 right, Vector3 forward)
+        {
+            Arm arm = arms[1];
+            if (!baseCaptured || !arm.IsComplete || !handAnatomy || !head || !chest) return;
+            Vector3 up = Vector3.up;
+            float lift = flower.Lift, recoil = flower.Flinch, flick = flower.Fling;
+            float weight = flower.ArmWeight;
+            // Keep the stem above the jacket from the first glimpse of the pavement.
+            // Only the left palm bears weight behind him during the failed sit-up.
+            Vector3 low = Vector3.Lerp(chest.position, pelvis.position, .68f) +
+                right * .26f + up * .13f + forward * .12f;
+            Vector3 raised = arm.Upper.position + forward * (.39f + .07f * recoil) +
+                up * (.065f - .048f * recoil) - right * .052f;
+            Vector3 cast = arm.Upper.position + right * .52f + forward * .27f - up * .086f;
+            Vector3 pinch = Vector3.Lerp(Vector3.Lerp(low, raised, lift), cast, flick);
+            pinch += up * (.07f * Mathf.Sin(Mathf.PI * flick));
+            Vector3 axis = (up - forward * (.14f + .16f * lift) + right * (.32f + flick - .47f * lift)).normalized;
+            Pose contact = flower.Grip.ResolveCylinderPose(pinch, axis, -right - forward * (.25f - 1.25f * flick));
+            Vector3 elbow = arm.Upper.position + right * (.29f + .13f * flick) - up * .35f + forward * .035f;
+            Quaternion rest = arm.Hand.rotation;
+            LimbTwoBoneIk.Solve(arm.Upper, arm.Forearm, arm.Hand,
+                Vector3.Lerp(arm.Hand.position, contact.position, weight), Quaternion.identity,
+                Vector3.Lerp(arm.Forearm.position, elbow, weight), 1f, .98f, false);
+            AlignHingeRoll(arm.Upper, arm.Forearm, arm.Hand, arm.ElbowBack(), weight);
+            arm.Hand.rotation = Quaternion.Slerp(rest, contact.rotation, weight);
+            flower.Attach(forward);
+
+            if (flower.Look > 0f)
+            {
+                Vector3 skullUp = head.TransformDirection(headLocalUp);
+                Vector3 sight = Vector3.Cross(head.TransformDirection(headLocalRight), skullUp);
+                Vector3 eyes = head.position + skullUp * .125f + sight * .10f;
+                Vector3 target = (flower.Bloom - eyes).normalized;
+                head.rotation = Quaternion.Slerp(Quaternion.identity,
+                    Quaternion.FromToRotation(sight, target), flower.Look) * head.rotation;
+            }
+            head.rotation = Quaternion.AngleAxis(-23f * recoil, up) *
+                Quaternion.AngleAxis(-12f * recoil, right) * head.rotation;
+        }
+
         private void ApplyHeadContact(bool right, float weight, float templeShare)
         {
             Arm arm = arms[right ? 1 : 0];

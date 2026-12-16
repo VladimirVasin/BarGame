@@ -146,6 +146,32 @@ namespace BarPromenade
             return true;
         }
 
+        // The missing interval after confession ends with one full bottle.
+        // Prefer an existing full one. If all are partial, refill only the selected
+        // bottle, keeping its identity and the dose already credited for past sips.
+        public bool SelectOrRefillFullBottle()
+        {
+            if (Count == 0) return false;
+            int index = SelectionIndex();
+            if (remaining[index] < fullMl)
+            {
+                for (int i = 0; i < Count; i++)
+                    if (remaining[i] == fullMl) { index = i; break; }
+            }
+            activeId = ids[index];
+            remaining[index] = fullMl;
+            sipPhases[index] = 0;
+            return true;
+        }
+
+        public bool TryRemoveActive(int expectedId)
+        {
+            int index = Find(expectedId);
+            if (index < 0 || activeId != expectedId) return false;
+            RemoveAt(index);
+            return true;
+        }
+
         public bool TryRemove(int count)
         {
             if (count <= 0 || count > Count) return false;

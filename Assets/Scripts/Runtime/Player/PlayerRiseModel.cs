@@ -481,7 +481,11 @@ namespace BarPromenade
 
         private readonly bool hungover;
         private float standRequestedAt = -1f;
-        internal bool WaitingForStand => hungover && stage == PlayerRiseStage.Seated && standRequestedAt < 0f;
+        private const float TempleLift = 1.35f;
+        internal bool HasWakePoppy { get; set; }
+        private float TempleDelay => HasWakePoppy ? BlackoutWakePoppy.FollowThrough : 0f;
+        internal bool WaitingForStand => hungover && stage == PlayerRiseStage.Seated && standRequestedAt < 0f &&
+            (!HasWakePoppy || stageElapsed >= TempleDelay + TempleLift);
 
         internal void RequestStand()
         {
@@ -916,7 +920,7 @@ namespace BarPromenade
                 route,
                 Mathf.Lerp(from.HandOnKneeWeight, target.HandOnKneeWeight, blend),
                 hungover && stage == PlayerRiseStage.Seated
-                    ? Ease(stageElapsed / 1.35f) * (standRequestedAt < 0f ? 1f : 1f - Ease(stageElapsed - standRequestedAt))
+                    ? Ease((stageElapsed - TempleDelay) / TempleLift) * (standRequestedAt < 0f ? 1f : 1f - Ease(stageElapsed - standRequestedAt))
                     : 0f);
         }
 

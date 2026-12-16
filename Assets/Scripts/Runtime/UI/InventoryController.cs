@@ -40,8 +40,9 @@ namespace BarPromenade
             string.Empty;
         public bool UseFeedbackSucceeded { get; private set; }
         public bool HasCombatHealth => healthActor != null;
-        public float Health => HasCombatHealth ? healthActor.State.Health : 100f;
-        public float MaximumHealth => HasCombatHealth ? healthActor.State.Settings.MaxHealth : 100f;
+        private MeleeCombatant Vitals => HasCombatHealth ? healthActor.State : GameSessionState.StreetVitals;
+        public float Health => Vitals.Health;
+        public float MaximumHealth => Vitals.Settings.MaxHealth;
 
         public bool HasSelection =>
             SelectedItemIndex >= 0 &&

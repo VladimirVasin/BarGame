@@ -25,6 +25,7 @@ namespace BarPromenade
             internal readonly UnityEngine.Vector2Int StreetSoiling;
             internal readonly BlackoutWake Wake;
             internal readonly HangoverState Hangover;
+            internal readonly float StreetHealth;
             internal readonly int BlackoutAppearanceSteps;
             internal readonly int HeroCorruptionDose;
             internal readonly bool HeroMouthSoiled;
@@ -76,6 +77,7 @@ namespace BarPromenade
                 StreetSoiling = GameSessionState.StreetSoiling;
                 Wake = blackoutWake;
                 Hangover = hangover;
+                StreetHealth = StreetVitals.Health;
                 BlackoutAppearanceSteps = blackoutAppearanceSteps;
                 HeroCorruptionDose = GameSessionState.HeroCorruptionDose;
                 HeroMouthSoiled = GameSessionState.HeroMouthSoiled;
@@ -152,6 +154,7 @@ namespace BarPromenade
             StreetSoiling = saved.StreetSoiling;
             blackoutWake = saved.Wake;
             hangover = saved.Hangover;
+            StreetVitals.RestoreVitals(Mathf.Max(1f, saved.StreetHealth), StreetVitals.Stamina);
             blackoutAppearanceSteps = saved.BlackoutAppearanceSteps;
             HeroCorruptionDose = saved.HeroCorruptionDose;
             HeroMouthSoiled = saved.HeroMouthSoiled;

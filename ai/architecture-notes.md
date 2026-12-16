@@ -9,7 +9,8 @@
   share contours. Free motion precedes gaze and yields to contacts.
   Street and hero stances share planar anchors. Snow keeps its own contacts.
 
-- **Accepted exception — 2026-12-10, alcohol blackout.** 120 closes lids seated. Walks 18–22/32–38/46–54s, 88→75%. Cuts advance time/needs/recovery nearby. Lean/lens/stereo, gaze, HUD off. 2026-12-11 red City/eclipse, 27s poppies, arms down/bloom. 2026-12-16 back/crawl/back. Street turns 180° before dream. Pulse, grain and sound on waking. Unequip, +1 look (≤7), keep dose. Failed rise, head close, palms at temples, elbows low. E stands, repeat quest. Shower cleans both sides and mouth. Sprint drains, rest refills. Blink by gauge, steady in pack. F9 starts it. Pulse ducks highs. Spasm: world −36 dB for 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Chin/shoulder/lid/knees. Sway under touch, tremor and temple IK. Busy arms win. Sip fades. Saved. Story §6/art §16.
+- **Accepted exception — 2026-12-10, alcohol blackout.** 120 triggers it. Walks 18–22/32–38/46–54s, 88→75%. Nearby skips advance needs/time/recovery. Lean/lens/stereo/gaze, no HUD. 2026-12-11 red City/eclipse, 27s poppies, arms down, breathing chest, bloom. 2026-12-16 user. Drop prop at 120. Fall each cut, stool too. Back/crawl/back, 180° street. Wake pulse/grain/audio. Stow, +1 look (≤7), keep dose. Failed rise. Arc, grimace at poppy between fingers, toss, palms to temples, elbows low. 2026-12-16 user. Wake opens repeat quest. At temples, pulse stamps «ПОХМЕЛИТЬСЯ» in prologue ink, falling dust, then E. Early stand cuts the hold.
+  Each playable spasm takes 5 HP down to 1 until a swallow. HP persists across scenes and checkpoints without gear. The street and combat share the HP bar and fade. Sleeve expansion follows compression along the authored fold axis. Composed cloth redirects the remaining volume across the actual hinge. The rig alone keeps the original skin. Shower clears soil/mouth. Sprint drains, rest refills. HUD blinks, pack steady. F9. Pulse ducks highs. Spasm −36 dB 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Chin/shoulder/lid/knees. Sway under touch, tremor and temple IK. Busy arms win. Sip fades. Saved. Story §6/art §16.
 
 - **Accepted exception — 2026-12-10, potato pie.** Eat is always available for an owned pie.
   Standing or seated, hand IK meets three bite anchors. First contact spends one pie.
@@ -122,7 +123,7 @@
 
 - **Accepted 2026-11-08,user — container return:** Switch→window/grille;
   fixed sign/flood (§6/20). Footway links ledge. `2026-11-27`: batch credits
-  at contact. Last sip stores below100 or refuses full stack; at100 throws.
+  at contact. Store through 80 (stack cap). Throw from 81. Drop at 120.
 
 - **Accepted 2026-11-07,user — illuminated bus platforms:** City/Home share
   recessed neutral perimeter diffuser;4rail Spots→bench/back/waiting,pole→boarding,
@@ -1782,7 +1783,7 @@
   §6/16/21/art§16/legacy waking stay. `NewGameLocationCatalog`/`NewGameStartService`
   consume City/Bar/lodge arrival markers once: City at supermarket, Ridge at home, clear docks/cannery/
   lodge3m before door. Six interiors load directly; Home Normal/Stair StreetDoor,
-  real Bar exit context. Mother's-house start closes its quest.
+  real Bar exit context.
 
 - **Accepted architecture exception — 2026-09-11, cannery shift life:**
   §6/§21/art §8: four/shared speech/no-repeat/free gestures; no hero/job/lore/illness.
@@ -3182,8 +3183,8 @@
   Muffled service, dry booth, local `church_theme` fades. Off-axis cuts.
   Tears only here. User 2026-12-16, Hero V2 wipes his wet cheek outward with
   index pad, palm in, thumb up. Left pew two reserved. Increasing sway and
-  sobs. Crop through 4:3 to black authorizes a jump to a random City street
-  at 80. Open drink already held on arrival, no pickup UI. Checkpoint after.
+  sobs. Preload a random street as 4:3 closes. At black, City at 80 with
+  full open vodka in hand. No pickup UI. Checkpoint after.
   All 24 effects reviewed. Model owns warm16/glow10, bounce≤4/air≤2/halation≤16,
   cube256, Neutral/DOF5–13. One booth light, no new GI, SSR or weather. Shadowless
   garden lights excluded from volumes/bounce, fountain unlit.
@@ -4754,17 +4755,8 @@
   `HomeOpening{Controller,Timeline}` keep05:59 only via explicit
   `MainMenuRoot.RequestLegacyOpening()`. Editor Play pins MainMenu; test
   `InitTestScene{GUID}` suppresses it.
-- **Accepted architecture exception — 2026-09-09, explicit user request — day
-  one carries one quest, and the journal becomes a page:** A §6 registry row
-  lifts story bible §12 «Форма» «ни указателя» for the map schematic only, and
-  §25's reading of the mother's house as a place the game never points at.
-  `QuestId.ReachMothersHouse` is dated to day `1` by a `GameDaySchedule` row,
-  so it is raised by the same calendar that raises everything else and appears
-  inside `BeginNewGame`, including prepared Home and Debug starts. It closes in `GameSessionState.EnterMothersHouse()`, the one
-  choke point both `MothersHouseEntrance` and the map's own door entry already
-  pass through, so the door and the chart cannot disagree. **The village gets
-  no signpost:** the mark is drawn by `CityMapAreaView` on the village chart
-  only, while the quest is active, and the world is untouched.
+- **Accepted journal design, 2026-09-09 and user decision 2026-12-16.** The journal starts empty.
+  The house has no quest frame. Ordinary map access and door entry stay available.
   The journal splits into `JournalController` (lifecycle and input),
   `JournalMenuModel` (the cursor) and `JournalView` (the page), because the
   selection is the only part of a journal that can be wrong and IMGUI cannot
@@ -4778,18 +4770,16 @@
   the nine scene roots, the way the nausea gauge hangs off the intoxication
   controller, so a notice in all nine scenes costs no root a line.
   `GameSessionState.QuestLogChanged`, `HasUnreadQuests`, `HasOpenedJournal`
-  and `LastQuestActivatedUnscaledTime` are cleared BEFORE `SyncDayEvents()` in
-  `ResetToDefaults`: clearing after it would mark day one's own quest as
-  already seen. Completing a quest deliberately does not raise the unread
-  flag — he is standing in the thing he just finished.
+  and `LastQuestActivatedUnscaledTime` reset before calendar dispatch.
+  Completion leaves the unread flag alone.
 - **Accepted architecture exception — 2026-09-09, explicit user request — the
   mother speaks, looks back, and asks for the scarf:** A §6 registry row lifts
   story bible §25's «мать сидит в кресле и молчит, а диалога… нет» and the
   reading of §13's «не удерживает ответы» as a bar on her asking for anything.
   `MothersHouseMotherInteraction` is the fisherman/watchman talk stub: one
   `IInteractable`, one spoken line per `E`, no branching and no player choice.
-  The first talk speaks `mothers_house.mother.request` and raises
-  `QuestId.FindTheScarf`.
+  2026-12-16 user decision. First talk speaks `mothers_house.mother.request`.
+  The speech session remembers it across visits and checkpoints. No scarf entry.
   Beside it, `MothersHouseMotherSpeechController` is the Ferryman's road
   speech in a room: an overhead `NpcSpeechBubbleView` on a manual clock behind
   a shuffled bag (`MothersHouseMotherSpeechState`), held across visits by
@@ -4804,14 +4794,8 @@
   emptied into an empty room while he is upstairs.
   The greeting is outside the bag and fires once per entry, `1.2 s` after the
   door fade clears. It is the same line every time on purpose.
-  **She still holds nothing** — the identical greeting and the re-ask are §13
-  rather than a second quest, and the re-ask is the one pool entry that
-  retires, once the scarf is worn
-  (`MothersHouseMotherQuips.ResolvePoolSize`).
-  The quest closes in `GameSessionState.TrySetInventoryItemEquipped` on the
-  scarf becoming worn, not in the pickup: she asked for a scarf, not for an
-  errand, and the pickup already had its own §6 row as ordinary clothing.
-  Taking it off again does not reopen it.
+  She repeats the greeting. The scarf request may recur in the bag
+  until he wears it (`MothersHouseMotherQuips.ResolvePoolSize`).
   **Her body stays passive.** `MothersHouseMotherFactory.ValidatePassivePresentation`
   still refuses a Collider, Rigidbody, AudioSource, Light or Camera on her, so
   the talk stub stands on its own `Mother Talk Trigger` object parented to the

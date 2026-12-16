@@ -5,6 +5,57 @@ using Object = UnityEngine.Object;
 
 namespace BarPromenade
 {
+    // One screen-space impression at the temples. The street can be dry,
+    // so the loose ink falls in screen space independently of the weather.
+    internal sealed class HangoverTitleOverlay
+    {
+        private const float DissolveSeconds = 1.65f;
+        private static readonly int ImpressionId = Shader.PropertyToID("_Impression");
+        private readonly Material material = ChapterTitleOverlay.CreateInk("HangoverInk");
+        internal float Age { get; private set; } = -1f;
+        internal bool Finished => Age >= ChapterTitleOverlay.HoldSeconds + DissolveSeconds;
+
+        internal void Advance(float seconds, bool atTemples, bool standing)
+        {
+            if (Finished) return;
+            if (Age < 0f)
+            {
+                if (!atTemples) return;
+                float beat = GameSessionState.Hangover.SecondsSinceHeartbeat;
+                if (beat > .15f && !standing) return;
+                Age = 0f;
+            }
+            else
+            {
+                Age += seconds;
+                // An early stand remains responsive and shortens the hold.
+                if (standing) Age = Mathf.Max(Age, ChapterTitleOverlay.HoldSeconds);
+            }
+        }
+
+        internal void Draw(Camera camera)
+        {
+            if (Age < 0f || Finished || Event.current.type != EventType.Repaint) return;
+            float release = Mathf.Clamp01((Age - ChapterTitleOverlay.HoldSeconds) / DissolveSeconds);
+            float beat = GameSessionState.Hangover.LensPulse;
+            float strength = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(Age / .13f));
+            TransitionBlackoutOverlay.Draw(strength * (.36f + .045f * beat) * (1f - release));
+            Rect screen = camera.pixelRect;
+            float width = Mathf.Min(screen.width * .75f, screen.height * 1.45f) * (1f + .008f * beat);
+            Texture ink = material.mainTexture;
+            float height = width * ink.height / ink.width;
+            // Above the hands and eyes. Leave a second line of space below the
+            // type for the falling dust. The text stays sharp over the lens effect.
+            var rect = new Rect(screen.center.x - width * .5f,
+                Screen.height - screen.yMax + screen.height * .145f - height * .5f, width, height * 2f);
+            material.SetFloat(ChapterTitleOverlay.ReleaseId, release);
+            material.SetFloat(ImpressionId, strength);
+            Graphics.DrawTexture(rect, ink, new Rect(0, 0, 1, 1), 0, 0, 0, 0, Color.white, material, 2);
+        }
+
+        internal void Dispose() => Object.Destroy(material);
+    }
+
     // Each piece uses the same four ink coordinates in the screen title and in the valley.
     internal sealed class ChapterTitleOverlay
     {
@@ -22,7 +73,13 @@ namespace BarPromenade
 
         internal const float HoldSeconds = 3f;
         private const float BreakSeconds = 1.85f, FlightSeconds = .85f;
-        private static readonly int ReleaseId = Shader.PropertyToID("_Release");
+        internal static readonly int ReleaseId = Shader.PropertyToID("_Release");
+        internal static Material CreateInk(string title) =>
+            new Material(Resources.Load<Shader>("Shaders/PrologueInk"))
+            {
+                mainTexture = Resources.Load<Texture2D>("Home/" + title),
+                hideFlags = HideFlags.DontSave
+            };
         private readonly Texture2D ink;
         private readonly Material material;
         private readonly Mesh mesh;
@@ -46,9 +103,8 @@ namespace BarPromenade
 
         internal ChapterTitleOverlay(Transform platform, CityRainField field)
         {
-            ink = Resources.Load<Texture2D>("Home/PrologueInk");
-            material = new Material(Resources.Load<Shader>("Shaders/PrologueInk"))
-                { mainTexture = ink, hideFlags = HideFlags.DontSave };
+            material = CreateInk("PrologueInk");
+            ink = (Texture2D)material.mainTexture;
             snow = field.Particles;
             origin = platform.position;
             platform.rotation = Quaternion.identity;

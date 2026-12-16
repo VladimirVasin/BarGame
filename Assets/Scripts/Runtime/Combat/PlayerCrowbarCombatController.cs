@@ -109,6 +109,7 @@ namespace BarPromenade
                 Actor = gameObject.AddComponent<CombatActor>();
                 Actor.InitializeHero(player, hasPistol ? CombatLoadoutSelection.CrowbarAndPistol :
                     CombatLoadoutSelection.CrowbarOnly, initiallyStowed: true);
+                GameSessionState.BindStreetVitals(Actor.State);
                 Actor.SetCombatFocused(false);
                 attackRelease = GameInput.IsHeld(GameInputAction.MeleeAttack, GameInputContext.PauseMenu);
                 parryRelease = GameInput.IsHeld(GameInputAction.MeleeBlock, GameInputContext.PauseMenu);

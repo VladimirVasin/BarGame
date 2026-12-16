@@ -384,17 +384,25 @@ namespace BarPromenade.Tests.PlayMode
         {
             yield return new WaitForEndOfFrame();
             Assert.That(root.HealthHudOpacity, Is.GreaterThan(.95f), "The real health meter must be visible during healing.");
+            string folder = Path.Combine(Directory.GetCurrentDirectory(), "Captures", SceneIds.CombatTest);
+            Directory.CreateDirectory(folder);
+            CaptureHealthMeter(Path.Combine(folder, name + ".png"), root.IsLaboratory, expectedFraction);
+        }
+
+        private static void CaptureHealthMeter(string path, bool laboratory, float expectedFraction)
+        {
             Texture2D frame = ScreenCapture.CaptureScreenshotAsTexture();
             try
             {
                 var canvas = RetroUiTheme.CalculateCanvas(frame.width, frame.height);
-                var layout = new CombatHudLayout(canvas, root.IsLaboratory, false);
+                File.WriteAllBytes(path, frame.EncodeToPNG());
+                var layout = new CombatHudLayout(canvas, laboratory, false);
                 Rect meter = layout.Health;
                 Rect track = canvas.LogicalToScreen(new Rect(meter.x + 4f, meter.yMax - 5f, meter.width - 8f, 3f));
                 int y = Mathf.Clamp(frame.height - 1 - Mathf.RoundToInt(track.center.y), 0, frame.height - 1);
                 float At(float fraction) => frame.GetPixel(Mathf.Clamp(Mathf.RoundToInt(track.x + track.width * fraction),
                     0, frame.width - 1), y).grayscale;
-                float filled = At(.15f), empty = At(.9f);
+                float filled = At(.15f), empty = At(.98f);
                 Assert.That(filled - empty, Is.GreaterThan(.15f), "The drawn bar needs distinct filled and empty segments.");
                 float threshold = (filled + empty) * .5f;
                 int bright = 0;
@@ -402,9 +410,6 @@ namespace BarPromenade.Tests.PlayMode
                     if (At((index + .5f) / 100f) > threshold) bright++;
                 Assert.That(bright / 100f, Is.EqualTo(expectedFraction).Within(.035f),
                     "The captured Game View HP fill must reflect the authoritative health value.");
-                string folder = Path.Combine(Directory.GetCurrentDirectory(), "Captures", SceneIds.CombatTest);
-                Directory.CreateDirectory(folder);
-                File.WriteAllBytes(Path.Combine(folder, name + ".png"), frame.EncodeToPNG());
             }
             finally { Object.Destroy(frame); }
         }

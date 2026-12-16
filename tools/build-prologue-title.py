@@ -1,4 +1,5 @@
 """Bake the localized ink and matching pieces of the prologue title (Pillow)."""
+import argparse
 import json
 import math
 from pathlib import Path
@@ -10,7 +11,13 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 project = Path(__file__).resolve().parents[1]
 resources = project / "Assets/Resources"
 entries = json.loads((resources / "Localization/ru.json").read_text())["entries"]
-word = next(row["value"] for row in entries if row["key"] == "opening.chapter.prologue")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--hangover", action="store_true", help="Bake the street wake title instead.")
+wake = parser.parse_args().hangover
+key = "quest.hangover.title" if wake else "opening.chapter.prologue"
+word = next(row["value"] for row in entries if row["key"] == key)
+if wake:
+    word = word.upper()
 font = ImageFont.truetype(str(project / "ArtSource/Home/Roboto-Black.ttf"), 440)
 left, top, right, bottom = font.getbbox(word)
 width, height = right - left + 12, bottom - top + 12
@@ -50,5 +57,7 @@ for time, corners in pieces:
     uv = [v for x,y in corners for v in (round(x/width*65535),round((1-y/height)*65535))]
     records.extend(struct.pack("<B8H", rank, *uv))
 out = resources / "Home"
-Image.merge("RGB",(ink,rim,order)).save(out/"PrologueInk.png", optimize=True)
-(out/"ProloguePieces.bytes").write_bytes(records)
+name = "HangoverInk.png" if wake else "PrologueInk.png"
+Image.merge("RGB",(ink,rim,order)).save(out/name, optimize=True)
+if not wake:
+    (out/"ProloguePieces.bytes").write_bytes(records)

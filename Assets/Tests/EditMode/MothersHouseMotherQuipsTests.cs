@@ -214,79 +214,16 @@ namespace BarPromenade.Tests.EditMode
             }
         }
 
-        /// <summary>
-        /// The whole chain, without a scene: arriving closes the first
-        /// quest, her request opens the second, and wearing the scarf
-        /// closes it. Picking the scarf up is deliberately not enough.
-        /// </summary>
         [Test]
-        public void TheScarfQuestRunsFromHerRequestToWearingIt()
+        public void WearingAndRemovingScarfLeaveJournalAlone()
         {
-            Assert.That(
-                GameSessionState.GetQuestStatus(QuestId.FindTheScarf),
-                Is.EqualTo(QuestStatus.NotStarted),
-                "Nobody has asked him for anything yet.");
-
-            GameSessionState.EnterMothersHouse();
-            Assert.That(
-                GameSessionState.TryActivateQuest(QuestId.FindTheScarf),
-                Is.True,
-                "Her request is what puts the entry up.");
-
-            Assert.That(
-                GameSessionState.TryCollectWorldItem(
-                    MothersHouseScarfPickupPlan.SourceId,
-                    InventoryItemId.Scarf),
-                Is.True);
-            Assert.That(
-                GameSessionState.GetQuestStatus(QuestId.FindTheScarf),
-                Is.EqualTo(QuestStatus.Active),
-                "Carrying it is not wearing it.");
-
-            Assert.That(
-                GameSessionState.TrySetInventoryItemEquipped(
-                    InventoryItemId.Scarf,
-                    true),
-                Is.True);
-            Assert.That(
-                GameSessionState.GetQuestStatus(QuestId.FindTheScarf),
-                Is.EqualTo(QuestStatus.Completed));
-        }
-
-        [Test]
-        public void TakingTheScarfOffAgain_LeavesTheQuestClosed()
-        {
-            GameSessionState.TryActivateQuest(QuestId.FindTheScarf);
-            GameSessionState.TryCollectWorldItem(
-                MothersHouseScarfPickupPlan.SourceId,
-                InventoryItemId.Scarf);
-            GameSessionState.TrySetInventoryItemEquipped(
-                InventoryItemId.Scarf,
-                true);
-
-            GameSessionState.TrySetInventoryItemEquipped(
-                InventoryItemId.Scarf,
-                false);
-
-            Assert.That(
-                GameSessionState.GetQuestStatus(QuestId.FindTheScarf),
-                Is.EqualTo(QuestStatus.Completed));
-        }
-
-        [Test]
-        public void WearingItBeforeSheAsks_DoesNotOpenOrCloseAnything()
-        {
-            GameSessionState.TryCollectWorldItem(
-                MothersHouseScarfPickupPlan.SourceId,
-                InventoryItemId.Scarf);
-
-            GameSessionState.TrySetInventoryItemEquipped(
-                InventoryItemId.Scarf,
-                true);
-
-            Assert.That(
-                GameSessionState.GetQuestStatus(QuestId.FindTheScarf),
-                Is.EqualTo(QuestStatus.NotStarted));
+            int before = GameSessionState.Quests.Count;
+            Assert.That(QuestCatalog.TryGet((QuestId)4, out _), Is.False);
+            Assert.That(GameSessionState.TryCollectWorldItem(
+                MothersHouseScarfPickupPlan.SourceId, InventoryItemId.Scarf), Is.True);
+            Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.Scarf, true), Is.True);
+            Assert.That(GameSessionState.TrySetInventoryItemEquipped(InventoryItemId.Scarf, false), Is.True);
+            Assert.That(GameSessionState.Quests.Count, Is.EqualTo(before));
         }
 
         [Test]
@@ -315,7 +252,8 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(revealed, Is.Not.Empty);
                 Assert.That(talk.CanInteract(interactor), Is.False);
                 talk.Interact(interactor);
-                Assert.That(GameSessionState.GetQuestStatus(QuestId.FindTheScarf), Is.EqualTo(QuestStatus.NotStarted));
+                int before = GameSessionState.Quests.Count;
+                Assert.That(MothersHouseMotherSpeechSession.State.AskedForScarf, Is.False);
                 Assert.That(talk.LastSpokenKey, Is.Empty);
                 Assert.That(speech.SayOnDemand(MothersHouseMotherQuips.RequestLineKey), Is.False);
                 Assert.That(speech.LineKey, Is.EqualTo(MothersHouseMotherQuips.GreetingLineKey));
@@ -324,7 +262,8 @@ namespace BarPromenade.Tests.EditMode
                 speech.Bubbles.AdvanceTo(speech.Bubbles.LineDurationSeconds + .01f);
                 Assert.That(talk.CanInteract(interactor), Is.True);
                 talk.Interact(interactor);
-                Assert.That(GameSessionState.GetQuestStatus(QuestId.FindTheScarf), Is.EqualTo(QuestStatus.Active));
+                Assert.That(MothersHouseMotherSpeechSession.State.AskedForScarf, Is.True);
+                Assert.That(GameSessionState.Quests.Count, Is.EqualTo(before));
                 Assert.That(talk.LastSpokenKey, Is.EqualTo(MothersHouseMotherQuips.RequestLineKey));
                 Assert.That(speech.LineKey, Is.EqualTo(MothersHouseMotherQuips.RequestLineKey));
                 Assert.That(speech.IsSpeaking, Is.True);

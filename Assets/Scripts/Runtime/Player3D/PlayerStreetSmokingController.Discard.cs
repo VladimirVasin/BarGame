@@ -49,10 +49,17 @@ namespace BarPromenade
                 upper.position + right * .22f - up * .24f, 1f - Ease(.72f, 1f, progress), .995f, true);
             hands.SetOwnedGrip(this, false, 1f - Ease(.44f, ThrowRelease, progress));
             if (!released && allowEvents && progress >= ThrowRelease)
-                ReleaseButt(right, up, forward);
+                ReleaseButt(right * 1.15f + forward * .85f + up * .36f);
         }
 
-        private void ReleaseButt(Vector3 right, Vector3 up, Vector3 forward)
+        internal void DropForBlackout()
+        {
+            if (Phase == SmokingPhase.Idle) return;
+            if (lit && cigarette != null && !released) ReleaseButt(Vector3.zero);
+            Finish();
+        }
+
+        private void ReleaseButt(Vector3 impulse)
         {
             released = true;
             cigarette.SetParent(null, true);
@@ -63,7 +70,7 @@ namespace BarPromenade
             {
                 Prop = cigarette,
                 Ember = emberRenderer,
-                Velocity = player.Motor.PlanarVelocity + right * 1.15f + forward * .85f + up * .36f
+                Velocity = player.Motor.PlanarVelocity + impulse
             };
             nextButt = (nextButt + 1) % butts.Length;
             LastButt = cigarette;

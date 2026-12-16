@@ -15,11 +15,16 @@ namespace BarPromenade
         private readonly Transform set;
         private readonly Camera street;
         private readonly bool streetEnabled;
-        private readonly Material petals, soil;
+        private readonly Material soil;
+        private Material petals;
+        private readonly Transform picked;
         private readonly VolumeProfile profile;
         private readonly DepthOfField focus;
         private readonly Player3DAssetRegistry body;
         private readonly GroundedArm leftArm, rightArm;
+        private readonly Transform spine, chest, head;
+        private readonly Vector3 spineRest, chestRest, headRest;
+        private readonly Quaternion chestRotation, headRotation;
         private readonly CharacterJointDeformation joints;
         private readonly AnimationClip sleep;
         private readonly Transform veil;
@@ -59,6 +64,11 @@ namespace BarPromenade
             foreach (var part in field.GetComponentsInChildren<MeshRenderer>())
             {
                 part.sharedMaterial = part.name == "FieldSoil" ? soil : petals;
+                if (part.name == "WakePoppy")
+                {
+                    picked = part.transform;
+                    picked.gameObject.SetActive(false);
+                }
                 if (part.name == "LastPetal") part.transform.SetParent(veil, true);
             }
 
@@ -78,6 +88,14 @@ namespace BarPromenade
             foreach (var collider in body.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             foreach (var child in set.GetComponentsInChildren<Transform>(true)) child.gameObject.layer = Layer;
             sleep.SampleAnimation(body.Animator.gameObject, 0f);
+            spine = body.Anchors.Spine;
+            chest = body.Anchors.Chest;
+            head = body.Anchors.Head;
+            spineRest = spine.localPosition;
+            chestRest = chest.localPosition;
+            headRest = head.localPosition;
+            chestRotation = chest.localRotation;
+            headRotation = head.localRotation;
             var axis = Vector3.ProjectOnPlane(body.Anchors.Head.position - body.Anchors.Pelvis.position, Vector3.up);
             body.transform.rotation = Quaternion.FromToRotation(axis.normalized, Vector3.forward) * body.transform.rotation;
             body.transform.position += set.position + Vector3.up * PlayerCharacterDimensions.SupinePelvisSupportOffset - body.Anchors.Pelvis.position;
@@ -149,14 +167,40 @@ namespace BarPromenade
 
         private void Pose(float seconds)
         {
+            // Reset channels which the imported loop may leave unkeyed. A seek,
+            // a pause or a second render of the same frame must give the same pose.
+            spine.localPosition = spineRest;
+            chest.SetLocalPositionAndRotation(chestRest, chestRotation);
+            head.SetLocalPositionAndRotation(headRest, headRotation);
             sleep.SampleAnimation(body.Animator.gameObject, Mathf.Repeat(seconds, sleep.length));
+            Vector3 skull = head.position;
+            Quaternion facing = head.rotation;
+            float breath = InhaleWeight(seconds);
+            spine.position += Vector3.up * (.009f * breath);
+            chest.position += Vector3.up * (.023f * breath);
+            chest.rotation = Quaternion.AngleAxis(3.1f * breath, Vector3.right) * chest.rotation;
+            // The sternum rises most. The neck follows, the head stays on the soil.
+            head.SetPositionAndRotation(skull + Vector3.up * (.002f * breath), facing);
             leftArm.RestOnSoil(set.position.y, body.Anchors.Pelvis.position);
             rightArm.RestOnSoil(set.position.y, body.Anchors.Pelvis.position);
             joints?.ApplyPose();
         }
 
-        // The bed loop supplies breathing. Here both elbows and the backs of
-        // the hands rest on bare earth beside the hips for the entire loop.
+        private static float InhaleWeight(float seconds)
+        {
+            // Begin partway through a breath. Follow the same uneven timing as
+            // the sound, with a small pause between expansion and release.
+            float weight = 1f;
+            for (int i = 0; i < BreathTimes.Length && seconds >= BreathTimes[i]; i++)
+            {
+                bool inhale = (i & 1) != 0;
+                float t = Ramp(0f, inhale ? 1.72f : 2.05f, seconds - BreathTimes[i]);
+                weight = inhale ? t : 1f - t;
+            }
+            return weight;
+        }
+
+        // Both elbows and the backs of the hands rest on bare earth beside the hips.
         private readonly struct GroundedArm
         {
             private readonly Transform upper, forearm, wrist;
@@ -257,21 +301,42 @@ namespace BarPromenade
                 veil.localScale = Vector3.one * Mathf.Lerp(.064f,.115f,pass);
             }
             Shutter = Mathf.Max(1f - Ramp(0f,1.25f,seconds), Ramp(26.35f,Seconds,seconds));
-            if (cue < CueTimes.Length && seconds >= CueTimes[cue])
+            if (cue < BreathTimes.Length && seconds >= BreathTimes[cue])
             {
-                var clip = cue == 1 || cue == 5 ? rustle : cue % 2 == 0 ? exhale : inhale;
-                sound.PlayOneShot(clip, clip == rustle ? .22f : .45f);
+                sound.PlayOneShot((cue & 1) == 0 ? exhale : inhale, .45f);
                 cue++;
+            }
+            if (rustleCue < RustleTimes.Length && seconds >= RustleTimes[rustleCue])
+            {
+                sound.PlayOneShot(rustle, .22f);
+                rustleCue++;
             }
         }
 
-        private static readonly float[] CueTimes = { .8f, 3.9f, 6.2f, 9f, 11.8f, 14f, 16.4f, 19f, 22.4f };
+        private int rustleCue;
+        private static readonly float[] BreathTimes = { .8f, 3.45f, 6.2f, 9f, 11.8f, 14f, 16.4f, 19f, 22.4f, 24.75f };
+        private static readonly float[] RustleTimes = { 3.9f, 14f };
         internal void SetPaused(bool value)
         {
             if (value == paused) return;
             paused = value;
             if (value) sound.Pause();
             else sound.UnPause();
+        }
+
+        internal BlackoutWakePoppy TakePoppy(AlcoholBlackout owner, Player3DCharacterPresentation hero, PlayerRiseModel rise)
+        {
+            if (!picked || !hero || !hero.Registry || rise == null) return null;
+            var hands = hero.Registry.GetComponent<NpcHandPose>();
+            if (!hands || !hands.TryCaptureGrip(owner, false, NpcHandGripKind.Cigarette, true)) return null;
+
+            // Transfer the one loose stem and its pigment, never the field or the dream body.
+            picked.SetParent(null, true);
+            picked.gameObject.layer = hero.gameObject.layer;
+            petals.SetVector("_FieldOrigin", new Vector4(0f, 0f, 0f, 1f));
+            var flower = new BlackoutWakePoppy(owner, hands, picked, petals, rise);
+            petals = null;
+            return flower;
         }
 
         internal void Dispose()

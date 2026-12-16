@@ -2564,7 +2564,7 @@
       "key": "debug.vomit.trigger",
       "value": "РВОТА СЕЙЧАС"
     },
-    {"key": "quest.hangover.title", "value": "Нужно похмелиться"},
+    {"key": "quest.hangover.title", "value": "Похмелиться"},
     {"key": "quest.hangover.active", "value": "Хватит глотка."},
     {"key": "quest.hangover.completed", "value": "Пока хватит."},
     {

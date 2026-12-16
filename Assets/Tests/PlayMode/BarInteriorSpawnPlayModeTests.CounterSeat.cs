@@ -78,7 +78,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.TryOrderDrink(DrinkId.LightBeer, out var previousOrder).Succeeded, Is.True);
             Assert.That(GameSessionState.TryConsumeOrderedDrinkPortion(previousOrder, 1), Is.True);
             Assert.That(GameSessionState.TryCommitBlackoutWake(), Is.True);
-            Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.False);
+            Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
             GameSessionState.CompleteBlackoutRise();
             GameSessionState.AdvanceIntoxicationRecovery(100000f);
             Assert.That(GameSessionState.PlantHangoverFoot(), Is.True);
@@ -179,19 +179,41 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.AlcoholLoad, Is.EqualTo(GameSessionState.BlackoutThreshold));
             Assert.That(GameSessionState.HeroCorruptionDose, Is.EqualTo(dose + 2 * perShot));
             Assert.That(GameSessionState.DrinksConsumed, Is.EqualTo(6));
+            yield return VerifyCounterFall(bar);
+        }
+
+        [UnityTest]
+        public IEnumerator BlackoutFallsFromOccupiedStoolBeforeClosure()
+        {
+            BarInteriorRoot bar = null;
+            yield return LoadBar(result => bar = result);
+            Time.captureDeltaTime = 1f / 30f;
+            yield return SitAtRightStool(bar);
+            GameSessionState.UpdateDrinkingProgress(119, DrinkId.Vodka, 4);
+            Assert.That(GameSessionState.TryOrderDrink(DrinkId.LightBeer, out var order).Succeeded, Is.True);
+            Assert.That(GameSessionState.TryConsumeOrderedDrinkPortion(order, 1), Is.True);
+            yield return VerifyCounterFall(bar);
+        }
+
+        private static IEnumerator VerifyCounterFall(BarInteriorRoot bar)
+        {
+            var station = bar.CounterStations[bar.CounterStations.Count - 1];
+            var body = bar.Player.GameObject.GetComponentInChildren<Player3DCharacterPresentation>();
+            bool tipped = false;
             for (int frame = 0; frame < 120 && AlcoholBlackout.EyeClosure < .999f; frame++)
             {
-                Assert.That(shop.IsOpen && seat.IsSeated, Is.True, "Keep the seat through eye closure");
-                Assert.That(station.CanInteract(interactor), Is.False);
+                if (body.RagdollPoseActive && AlcoholBlackout.EyeClosure == 0f) tipped = true;
+                Assert.That(station.CanInteract(bar.Player.Interactor), Is.False);
                 yield return null;
             }
             Assert.That(AlcoholBlackout.EyeClosure, Is.GreaterThanOrEqualTo(.999f));
-            Assert.That(seat.IsSeated, Is.True);
+            Assert.That(tipped, Is.True, "The fall off the stool starts before the lids close.");
+            Assert.That(station.Seat.IsSeated || bar.DrinkShop.IsOpen, Is.False);
             yield return WaitForContactPhase(() => AlcoholBlackout.CompletedCuts == 1, "First street cut");
             Assert.That(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.City));
         }
 
-        private static IEnumerator OrderAtRightStool(BarInteriorRoot bar, DrinkId drink)
+        private static IEnumerator SitAtRightStool(BarInteriorRoot bar)
         {
             bar.ArrivalPresentation.Skip();
             var station = bar.CounterStations[bar.CounterStations.Count - 1];
@@ -201,6 +223,11 @@ namespace BarPromenade.Tests.PlayMode
             Physics.SyncTransforms();
             station.Interact(bar.Player.Interactor);
             yield return WaitForContactPhase(() => station.Seat.IsSeated && bar.DrinkShop.IsBrowsing, "seated menu");
+        }
+
+        private static IEnumerator OrderAtRightStool(BarInteriorRoot bar, DrinkId drink)
+        {
+            yield return SitAtRightStool(bar);
             Assert.That(bar.DrinkShop.Select(FindOfferIndex(bar.DrinkShop, drink)), Is.True);
             Assert.That(bar.DrinkShop.ConfirmSelection(), Is.True);
         }

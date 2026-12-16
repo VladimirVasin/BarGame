@@ -59,6 +59,10 @@ namespace BarPromenade
         private readonly NativeSnapshot nativeSnapshot;
         private readonly Transform shoulder, elbow, wrist;
         private readonly int foldShape;
+        private static readonly float FoldLimit = Mathf.Cos(135f * Mathf.Deg2Rad * .5f);
+        private readonly int upperIndex, lowerIndex;
+        private readonly Vector3 upperFoldAxis, lowerFoldAxis, bindArm;
+        private readonly Vector3[] foldRadii;
         private readonly List<Vector3> normals = new List<Vector3>();
         private readonly List<Vector4> tangents = new List<Vector4>();
         private bool sharedNormalsDirty, sharedTangentsDirty;
@@ -207,6 +211,32 @@ namespace BarPromenade
                 deformSkins[vertexSkins[i]] = true;
             bindposes = source.Source.bindposes;
             bones = source.Renderer.bones;
+            if (foldDelta != null)
+            {
+                // Both sleeve panels share the same half-weighted elbow ring.
+                // Its strongest corrective delta gives the direction the shape expands.
+                Vector3 axis = Vector3.zero;
+                for (int i = 0; i < weights.Length; i++)
+                    if (Mathf.Abs(weights[i].weight0 - .5f) < .001f && foldDelta[i].sqrMagnitude > axis.sqrMagnitude)
+                        axis = foldDelta[i];
+                axis.Normalize();
+                upperIndex = Array.IndexOf(bones, shoulder);
+                lowerIndex = Array.IndexOf(bones, elbow);
+                upperFoldAxis = bindposes[upperIndex].MultiplyVector(axis);
+                lowerFoldAxis = bindposes[lowerIndex].MultiplyVector(axis);
+
+                // For composed meshes keep the authored weight falloff across the seam.
+                Vector3 pivot = bindposes[lowerIndex].inverse.MultiplyPoint3x4(Vector3.zero);
+                bindArm = (pivot - bindposes[upperIndex].inverse.MultiplyPoint3x4(Vector3.zero)).normalized;
+                foldRadii = new Vector3[weights.Length];
+                for (int i = 0; i < weights.Length; i++)
+                {
+                    if (foldDelta[i].sqrMagnitude < 1e-14f) continue;
+                    float overlap = 4f * weights[i].weight0 * weights[i].weight1;
+                    float compressed = Mathf.Sqrt(1f - overlap * (1f - FoldLimit * FoldLimit));
+                    foldRadii[i] = (original[i] - pivot) * (1f / compressed - 1f);
+                }
+            }
             matrices = new Matrix4x4[bindposes.Length];
             Mesh = UnityEngine.Object.Instantiate(source.Source);
             Mesh.name = source.Source.name + " Jacket Motion";
@@ -243,30 +273,50 @@ namespace BarPromenade
                 skins[i] = skin;
             }
             skinPoseInitialized = true;
-            float fold = CurrentFold();
+            float fold = CurrentFold(out float reserve);
+            Vector3 across = Vector3.zero;
+            if (reserve > 0f)
+            {
+                // A simulated panel can put the remaining volume into the actual
+                // compressed direction, perpendicular to the joint's rotation axis.
+                Quaternion turn = (matrices[upperIndex].inverse * matrices[lowerIndex]).rotation;
+                across = Vector3.Cross(new Vector3(turn.x, turn.y, turn.z), bindArm).normalized;
+            }
             for (int i = 0; i < original.Length; i++)
             {
                 posedOriginal[i] = original[i] + (foldDelta == null ? Vector3.zero : foldDelta[i] * fold);
+                if (reserve > 0f)
+                    posedOriginal[i] += across * (Vector3.Dot(foldRadii[i], across) * reserve);
                 world[i] = Skin(i).MultiplyPoint3x4(posedOriginal[i]);
             }
             panelShape?.CapturePose(world);
         }
 
-        private float CurrentFold()
+        private float CurrentFold(out float reserve)
         {
             // The composed vertices already contain this shape; renderer skinning must not add it twice.
             if (foldDelta != null && Renderer.GetBlendShapeWeight(foldShape) != 0f)
                 Renderer.SetBlendShapeWeight(foldShape, 0f);
-            return RigFold();
+            return RigFold(out reserve);
         }
 
-        private float RigFold()
+        private float RigFold(out float reserve)
         {
+            reserve = 0f;
             if (foldDelta == null) return 0f;
             float angle = Vector3.Angle(elbow.position - shoulder.position, wrist.position - elbow.position);
-            float minimumCosine = Mathf.Cos(135f * Mathf.Deg2Rad * .5f);
-            float cosine = Mathf.Max(minimumCosine, Mathf.Cos(angle * Mathf.Deg2Rad * .5f));
-            return Mathf.Clamp01((1f / cosine - 1f) / (1f / minimumCosine - 1f));
+            float cosine = Mathf.Max(FoldLimit, Mathf.Cos(angle * Mathf.Deg2Rad * .5f));
+            // A turned forearm can bend across the authored crease. In that case
+            // the usual inverse cosine would stretch an already full-width elbow.
+            // Cap it by the actual compression of the 50/50 seam along that axis.
+            Vector3 upper = shoulder.TransformVector(upperFoldAxis);
+            Vector3 lower = elbow.TransformVector(lowerFoldAxis);
+            float combinedLength = upper.magnitude + lower.magnitude;
+            float retained = combinedLength > 1e-6f ? (upper + lower).magnitude / combinedLength : 1f;
+            float safeCosine = Mathf.Max(cosine, Mathf.Min(1f, retained));
+            float span = 1f / FoldLimit - 1f;
+            reserve = (1f / cosine - 1f / safeCosine) / span;
+            return (1f / safeCosine - 1f) / span;
         }
 
         public Matrix4x4 Skin(int vertex) => skins[vertexSkins[vertex]];
@@ -873,7 +923,7 @@ namespace BarPromenade
             }
             if (foldShape >= 0)
             {
-                float weight = RigFold() * 100f;
+                float weight = RigFold(out _) * 100f;
                 if (Renderer.GetBlendShapeWeight(foldShape) != weight)
                     Renderer.SetBlendShapeWeight(foldShape, weight);
             }
@@ -1521,7 +1571,7 @@ namespace BarPromenade
             boundsOffset = offset;
             Vector3 maximum = Vector3.Max(ReadVector(from, to, 0f, ref offset),
                 new Vector3(to[boundsOffset], to[boundsOffset + 1], to[boundsOffset + 2]));
-            float fold = CurrentFold();
+            float fold = CurrentFold(out _);
             bool geometryChanged = false, normalsChanged = false, tangentsChanged = false;
             for (int i = 0; i < original.Length; i++)
             {

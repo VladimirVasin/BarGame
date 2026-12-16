@@ -157,6 +157,7 @@ namespace BarPromenade
 
         private void ApplyConcurrentHeroDrinkPose()
         {
+            if (droppedVessel) return;
             if (!IsPlayerDrinkPhase(timeline.Phase)) return;
             BarDrinkVesselView heroVessel = HeroServiceVessel;
             if (heroVessel == null) return;

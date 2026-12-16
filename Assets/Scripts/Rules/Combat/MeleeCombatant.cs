@@ -1223,6 +1223,12 @@ namespace BarPromenade
             CancelAction();
         }
 
+        // A migraine changes only living HP, without a hit reaction or a defeat.
+        public void ApplyHangoverSpasm()
+        {
+            if (!IsDefeated && Health > 1f) Health = Math.Max(1f, Health - 5f);
+        }
+
         public bool CanHeal => !IsDefeated && Health < Settings.MaxHealth;
 
         /// <summary>Restores only living health; action clocks and structural damage remain authoritative.</summary>
