@@ -20,7 +20,7 @@ namespace BarPromenade
         private const float BuildingRefreshSeconds = .35f;
         private const float BaseIntensity = 7f;
         private const float FacadeIntensity = .32f;
-        private const float FacadeSourceOffset = .53f;
+        internal const float FacadeSourceOffset = .53f;
         private const float SourceInset = .2f;
 
         private readonly struct Source
@@ -46,12 +46,30 @@ namespace BarPromenade
 
         private Source[] sources = Array.Empty<Source>();
         private Light[] lights = Array.Empty<Light>();
+        private CityFacadeBake.Pane[] panes = Array.Empty<CityFacadeBake.Pane>();
+        internal bool IsBaked(int i) => panes[i]?.Baked == true;
         private Light[] facadeLights = Array.Empty<Light>();
         private CityBuildingAssetRegistry[] buildings = Array.Empty<CityBuildingAssetRegistry>();
         private Camera viewCamera;
         private Func<bool> exteriorActive;
         private float nextBuildingRefresh, lastFixtureFactor = -1f;
         private bool initialized, renderingActive;
+        internal CityWindowShadowCache ShadowCache { get; private set; }
+        internal IReadOnlyDictionary<Light, CityWindowShadowCache.FixedSource> ShadowFixtures { private get; set; }
+
+        internal void EnqueueShadows(UnityEngine.Rendering.Universal.ScriptableRenderer renderer)
+        {
+            if (!renderingActive || !initialized || ShadowFixtures == null || ShadowFixtures.Count == 0) return;
+            if (ShadowCache == null)
+            {
+                ShadowCache = new CityWindowShadowCache(ShadowFixtures);
+                UnityEngine.Rendering.RenderPipelineManager.endCameraRendering += RestoreShadows;
+            }
+            ShadowCache.Enqueue(renderer);
+        }
+
+        private void RestoreShadows(UnityEngine.Rendering.ScriptableRenderContext context, Camera camera)
+            => ShadowCache?.Restore();
 
         public IReadOnlyList<Light> Lights => lights;
         public IReadOnlyList<Light> FacadeLights => facadeLights;
@@ -95,6 +113,7 @@ namespace BarPromenade
             sources = configuredSources.ToArray();
             lights = new Light[sources.Length];
             facadeLights = new Light[sources.Length];
+            panes = new CityFacadeBake.Pane[sources.Length];
             for (int i = 0; i < sources.Length; i++)
             {
                 Source source = sources[i];
@@ -145,6 +164,7 @@ namespace BarPromenade
                 facadeData.usePipelineSettings = false;
                 facadeData.renderingLayers = 1u;
                 facadeLights[i] = facade;
+                panes[i] = CityFacadeBake.Bind(source.Registry, facade, source.Center, source.Outward);
                 if (incremental && (i + 1) % 16 == 0)
                     yield return new CompositionStep("district_window_lights", .99f);
             }
@@ -214,7 +234,8 @@ namespace BarPromenade
                 bool enabledSource = building != null && building.gameObject.activeInHierarchy &&
                     (building.LitWindowMask & sources[i].PaneMask) != 0;
                 if (light.enabled != enabledSource) light.enabled = enabledSource;
-                if (facadeLights[i].enabled != enabledSource) facadeLights[i].enabled = enabledSource;
+                if (panes[i] != null) panes[i].Present(enabledSource);
+                else if (facadeLights[i].enabled != enabledSource) facadeLights[i].enabled = enabledSource;
             }
             lastFixtureFactor = factor;
             nextBuildingRefresh = Time.unscaledTime + BuildingRefreshSeconds;
@@ -226,7 +247,9 @@ namespace BarPromenade
             for (int i = 0; i < lights.Length; i++)
             {
                 if (lights[i] != null && lights[i].enabled) lights[i].enabled = false;
-                if (facadeLights[i] != null && facadeLights[i].enabled) facadeLights[i].enabled = false;
+                if (facadeLights[i] == null) continue;
+                if (panes[i] != null) panes[i].Present(false);
+                else if (facadeLights[i].enabled) facadeLights[i].enabled = false;
             }
             renderingActive = false;
             nextBuildingRefresh = 0f;
@@ -244,10 +267,18 @@ namespace BarPromenade
             }
         }
 
-        private void OnDisable() => DisableSources();
+        private void OnDisable()
+        {
+            UnityEngine.Rendering.RenderPipelineManager.endCameraRendering -= RestoreShadows;
+            ShadowCache?.Dispose();
+            ShadowCache = null;
+            DisableSources();
+        }
         private void OnDestroy()
         {
             DisableSources();
+            foreach (var registry in buildings) CityFacadeBake.Release(registry);
+            panes = Array.Empty<CityFacadeBake.Pane>();
             for (int i = 0; i < lights.Length; i++)
             {
                 DestroySource(lights[i]);

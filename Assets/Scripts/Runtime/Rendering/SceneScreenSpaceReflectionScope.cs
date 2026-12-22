@@ -23,6 +23,7 @@ namespace BarPromenade.Rendering
         public SceneLightingPresentation Owner { get; private set; }
         public int StockMaterialCount => materials.Count;
         public bool IsApplied => applied;
+        internal CityRoadReflectionPass Road { get; private set; }
 
         public void Initialize(SceneLightingPresentation owner)
         {
@@ -32,6 +33,13 @@ namespace BarPromenade.Rendering
                 return;
             }
             Owner = owner != null ? owner : throw new ArgumentNullException(nameof(owner));
+            // Only the layered ground shader can read the City's history.
+            // No global URP SSR keyword, scene scan or opt-out material copies.
+            if (owner is CityLightingPresentation && (Road = CityRoadReflectionPass.TryCreate()) != null)
+            {
+                initialized = true;
+                return;
+            }
             Transform root = owner is CityLightingPresentation city ? city.SourceRoot : owner.transform;
             Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length > MaximumRenderers)
@@ -80,6 +88,7 @@ namespace BarPromenade.Rendering
         private void Apply(bool value)
         {
             if (applied == value) return;
+            if (!value) Road?.ReleaseHistory();
             foreach (Binding binding in bindings)
             {
                 if (binding.Renderer == null) continue;
@@ -102,6 +111,8 @@ namespace BarPromenade.Rendering
         private void ReleaseCopies()
         {
             Apply(false);
+            Road?.Dispose();
+            Road = null;
             foreach (Material copy in materials.Values) if (copy != null) Destroy(copy);
             materials.Clear(); bindings.Clear(); shared.Clear();
         }

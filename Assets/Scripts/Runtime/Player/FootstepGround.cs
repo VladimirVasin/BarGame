@@ -43,6 +43,7 @@ namespace BarPromenade
         [SerializeField] private FootstepGroundKind[] triangleKinds = Array.Empty<FootstepGroundKind>();
 
         public FootstepGroundKind Kind => kind;
+        internal bool HasTriangleKinds => triangleKinds.Length != 0;
 
         /// <summary>The owning MeshCollider's triangle order; other contacts use the root kind.</summary>
         public FootstepGroundKind ResolveKind(int triangleIndex)

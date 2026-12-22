@@ -179,6 +179,9 @@ namespace BarPromenade
                 else Object.DestroyImmediate(previous.gameObject);
             }
             BuildVisible(registry, new ResidentialAddress(lot, seed));
+            if (registry.TryGetRenderer(CityBuildingMeshRole.WindowFrame, out var frame) &&
+                frame.TryGetComponent<CityStreetDetail>(out _))
+                CityStreetDetail.BindJoinery(registry);
         }
     }
 }

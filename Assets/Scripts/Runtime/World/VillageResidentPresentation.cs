@@ -218,17 +218,16 @@ namespace BarPromenade
             doorWalkPlayable = AnimationClipPlayable.Create(graph, clips[(int)VillageResidentAction.Walk]);
             doorWalkPlayable.SetSpeed(0); doorWalkPlayable.SetApplyFootIK(false);
             graph.Connect(doorWalkPlayable, 0, contactLayers, 1);
-            doorWalkMask = CreateDoorStepMask();
-            contactLayers.SetLayerMaskFromAvatarMask(1, doorWalkMask);
+            // Street walkers briefly sample this graph for alignment. Defer
+            // hierarchy scans until a masked layer actually contributes.
+            contactLayers.SetInputWeight(1, 0f);
             graph.Connect(contactLayers, 0, weatherLayers, 0);
             weatherLayers.SetInputWeight(0, 1f);
             gustPlayable = AnimationClipPlayable.Create(graph, clips[(int)VillageResidentAction.Gust]);
             gustPlayable.SetSpeed(0); gustPlayable.SetApplyFootIK(false);
             graph.Connect(gustPlayable, 0, weatherLayers, 1);
-            gustMask = CreateGustMask();
-            heldGustMask = CreateGustMask(heldOnly: true);
-            gustUsesHeldMask = false;
-            weatherLayers.SetLayerMaskFromAvatarMask(1, gustMask);
+            weatherLayers.SetInputWeight(1, 0f);
+            baseClip = blendedClip = -1;
             AnimationPlayableOutput.Create(graph, "Body", animator).SetSourcePlayable(weatherLayers);
             graph.Play();
             Apply(VillageResidentAction.Idle, 0);
@@ -253,7 +252,7 @@ namespace BarPromenade
             contactLayers.SetInputWeight(1, 0);
             ResetFreeLocomotion();
             CurrentAction = action; CurrentActionSeconds = Mathf.Max(0, elapsedSeconds);
-            for (int i = 0; i < clips.Length; ++i) mixer.SetInputWeight(i, i == (int)action ? 1f : 0f);
+            SetBaseMotion((int)action);
             SampleTime((int)action, elapsedSeconds);
         }
 
@@ -270,7 +269,7 @@ namespace BarPromenade
             int idle = (int)(carry ? VillageResidentAction.Carry : VillageResidentAction.Idle);
             int walk = (int)(carry ? VillageResidentAction.CarryWalk : VillageResidentAction.Walk);
             float weight = Mathf.Clamp01(Mathf.Abs(speed) / .75f);
-            for (int i = 0; i < clips.Length; ++i) mixer.SetInputWeight(i, i == idle ? 1-weight : i == walk ? weight : 0);
+            SetBaseMotion(idle, walk, weight);
             SampleTime(idle, elapsedSeconds); SampleTime(walk, elapsedSeconds);
             CurrentAction = (VillageResidentAction)(weight > .01f ? walk : idle);
             CurrentActionSeconds = Mathf.Max(0, elapsedSeconds);
@@ -364,8 +363,7 @@ namespace BarPromenade
             float moving = Mathf.Clamp01(CurrentLocomotionSpeed / .75f);
             CurrentRunWeight = FreeRunWeight(speed) * moving;
             int idle = (int)VillageResidentAction.Idle, walk = (int)VillageResidentAction.Walk;
-            for (int i = 0; i < clips.Length; ++i)
-                mixer.SetInputWeight(i, i == idle ? 1f - moving : i == walk ? moving : 0f);
+            SetBaseMotion(idle, walk, moving);
             // Both authored gaits start with left contact and share one
             // normalized phase, so the blend cannot swap the planted leg.
             SampleTime(idle, gaitCycles * clips[walk].length);
@@ -413,6 +411,7 @@ namespace BarPromenade
         public void ApplyShovelLocomotion(float elapsedSeconds, float speedMetersPerSecond)
         {
             Apply(VillageResidentAction.ShovelHold, elapsedSeconds);
+            EnsureStepMask();
             contactLayers.SetInputWeight(1, Mathf.Clamp01(Mathf.Abs(speedMetersPerSecond) / .75f));
             doorWalkPlayable.SetTime(Mathf.Repeat(Mathf.Max(0, elapsedSeconds), clips[(int)VillageResidentAction.Walk].length));
             graph.Evaluate(0);
@@ -441,6 +440,7 @@ namespace BarPromenade
             float walkSpeed, float walkTime)
         {
             ApplyDoor(action, elapsedSeconds, worldHandle);
+            EnsureStepMask();
             contactLayers.SetInputWeight(1, Mathf.Clamp01(Mathf.Abs(walkSpeed) / .75f));
             doorWalkPlayable.SetTime(Mathf.Repeat(walkTime, clips[(int)VillageResidentAction.Walk].length));
             graph.Evaluate(0);
@@ -455,8 +455,10 @@ namespace BarPromenade
             Initialize();
             Vector3 right = rightGrip.position, left = leftGrip.position;
             Quaternion rightRotation = rightHand.rotation, leftRotation = leftHand.rotation;
-            if (gustUsesHeldMask != carrying)
+            if (gustUsesHeldMask != carrying || (carrying ? heldGustMask : gustMask) == null)
             {
+                if (carrying) heldGustMask ??= CreateGustMask(heldOnly: true);
+                else gustMask ??= CreateGustMask();
                 weatherLayers.SetLayerMaskFromAvatarMask(1, carrying ? heldGustMask : gustMask);
                 gustUsesHeldMask = carrying;
             }
@@ -529,6 +531,13 @@ namespace BarPromenade
             return Vector3.Distance(grip.position, target) <= .025f;
         }
 
+        private void EnsureStepMask()
+        {
+            if (doorWalkMask != null) return;
+            doorWalkMask = CreateDoorStepMask();
+            contactLayers.SetLayerMaskFromAvatarMask(1, doorWalkMask);
+        }
+
         internal AvatarMask CreateDoorStepMask() => CreateGustMask(lowerOnly: true);
 
         private AvatarMask CreateGustMask(bool lowerOnly = false, bool heldOnly = false)
@@ -564,6 +573,19 @@ namespace BarPromenade
             playable.SetSpeed(0); playable.SetApplyFootIK(false); playable.SetApplyPlayableIK(false);
             graph.Connect(playable, 0, mixer, input);
             return playable;
+        }
+
+        // Base clips occupy at most two slots. Variant idle can override the
+        // idle weight, so always write the current pair even on repeated poses.
+        private int baseClip, blendedClip;
+        private void SetBaseMotion(int first, int second = -1, float weight = 0f)
+        {
+            if (baseClip >= 0 && baseClip != first && baseClip != second) mixer.SetInputWeight(baseClip, 0f);
+            if (blendedClip >= 0 && blendedClip != first && blendedClip != second) mixer.SetInputWeight(blendedClip, 0f);
+            mixer.SetInputWeight(first, 1f - weight);
+            if (second >= 0) mixer.SetInputWeight(second, weight);
+            baseClip = first;
+            blendedClip = second;
         }
 
         private void ResetIdleVariants()

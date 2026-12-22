@@ -16,6 +16,8 @@ namespace BarPromenade
         private readonly int[,] places = new int[CityResidentLifeRules.ResidentCount, ActivityCount];
         private readonly Route[,,] routes = new Route[CityResidentLifeRules.ResidentCount, ActivityCount, ActivityCount];
         private readonly Route[,] circuits = new Route[CityResidentLifeRules.ResidentCount, ActivityCount];
+        private readonly List<int> routeNodes = new(), routeLinks = new();
+        private readonly List<double> routeEnds = new();
         private readonly Dictionary<int, float[]> distances = new Dictionary<int, float[]>();
         private readonly Route[] retainedRoutes = new Route[CityResidentLifeRules.ResidentCount];
         private readonly double[] retainedAt = new double[CityResidentLifeRules.ResidentCount];
@@ -580,7 +582,8 @@ namespace BarPromenade
             }
             if (route.Nodes.Length < 2) return false;
             travelled = Math.Max(0d, travelled - prefix);
-            for (int i = 0; i < route.Links.Length; i++)
+            int first = route.FirstLink(ref travelled);
+            for (int i = first; i < route.Links.Length; i++)
             {
                 CityPedestrianLink link = plan.Links[route.Links[i]];
                 float lengthOfLink = LinkLength(link);
@@ -622,20 +625,32 @@ namespace BarPromenade
             retainedActivity[resident] = schedule.StartedAt;
         }
 
-        internal Route BuildRoute(int start, int goal) => BuildRoute(plan, start, goal, DistancesTo(goal));
+        internal Route BuildRoute(int start, int goal) =>
+            BuildRoute(plan, start, goal, DistancesTo(goal), routeNodes, routeLinks, routeEnds);
 
-        internal static Route BuildRoute(CityPedestrianPlan plan, int start, int goal, IReadOnlyList<float> distance)
+        // One-off route requests outside the resident world do not need a
+        // distance index or share the live simulation's construction buffers.
+        internal static Route BuildRoute(CityPedestrianPlan plan, int start, int goal, IReadOnlyList<float> distance) =>
+            BuildRoute(plan, start, goal, distance, new List<int>(), new List<int>(), null);
+
+        private static Route BuildRoute(CityPedestrianPlan plan, int start, int goal, IReadOnlyList<float> distance,
+            List<int> nodes, List<int> links, List<double> ends)
         {
-            var nodes = new List<int> { start };
-            var links = new List<int>();
+            nodes.Clear();
+            links.Clear();
+            ends?.Clear();
+            nodes.Add(start);
             int current = start;
             float total = 0f;
+            double accumulated = 0d;
             for (int guard = 0; current != goal && guard < plan.Nodes.Count; guard++)
             {
                 int best = -1;
                 float cost = float.PositiveInfinity;
-                foreach (int linkIndex in plan.GetLinkIndices(current))
+                var choices = plan.GetLinkIndices(current);
+                for (int i = 0; i < choices.Count; i++)
                 {
+                    int linkIndex = choices[i];
                     CityPedestrianLink link = plan.Links[linkIndex];
                     int other = link.Other(current);
                     float next = LinkLength(plan, link) + distance[other];
@@ -644,9 +659,14 @@ namespace BarPromenade
                 if (best < 0 || float.IsPositiveInfinity(cost)) break;
                 CityPedestrianLink selected = plan.Links[best];
                 current = selected.Other(current);
-                nodes.Add(current); links.Add(best); total += LinkLength(plan, selected);
+                float length = LinkLength(plan, selected);
+                nodes.Add(current);
+                links.Add(best);
+                total += length;
+                accumulated += length;
+                ends?.Add(accumulated);
             }
-            return new Route(nodes.ToArray(), links.ToArray(), total);
+            return new Route(nodes.ToArray(), links.ToArray(), total, links.Count >= 8 ? ends?.ToArray() : null);
         }
 
         private CityPedestrianLink PrefixLink(Route route)
@@ -728,7 +748,32 @@ namespace BarPromenade
             public readonly int[] Nodes, Links;
             public readonly float Length;
             public int StartPrevious;
-            public Route(int[] nodes, int[] links, float length) { Nodes = nodes; Links = links; Length = length; StartPrevious = nodes[0]; }
+            private readonly double[] ends;
+
+            public Route(int[] nodes, int[] links, float length, double[] ends = null)
+            {
+                Nodes = nodes;
+                Links = links;
+                Length = length;
+                StartPrevious = nodes[0];
+                this.ends = ends;
+            }
+
+            // Search from absolute travel, including after a time jump or on
+            // a return leg. At an exact junction the incoming link still owns it.
+            internal int FirstLink(ref double travelled)
+            {
+                if (ends == null) return 0;
+                int lo = 0, hi = ends.Length - 1;
+                while (lo < hi)
+                {
+                    int mid = (lo + hi) >> 1;
+                    if (travelled > ends[mid]) lo = mid + 1;
+                    else hi = mid;
+                }
+                if (lo > 0) travelled -= ends[lo - 1];
+                return lo;
+            }
         }
         public readonly struct StreetSample
         {

@@ -16,10 +16,10 @@ namespace BarPromenade
                 return 0;
             }
 
-            SkinnedMeshRenderer[] renderers = modelRoot
-                .GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            using var lease = UnityEngine.Pool.ListPool<SkinnedMeshRenderer>.Get(out var renderers);
+            modelRoot.GetComponentsInChildren(true, renderers);
             int configuredCount = 0;
-            for (int index = 0; index < renderers.Length; index++)
+            for (int index = 0; index < renderers.Count; index++)
             {
                 SkinnedMeshRenderer renderer = renderers[index];
                 if (renderer == null)
@@ -30,7 +30,7 @@ namespace BarPromenade
                 // Unity recalculates the current skinned bounds every frame
                 // only under this contract. Otherwise a hand, head or whole
                 // modular figure can be culled by its bind-pose box.
-                renderer.updateWhenOffscreen = true;
+                if (!renderer.updateWhenOffscreen) renderer.updateWhenOffscreen = true;
                 configuredCount++;
             }
 

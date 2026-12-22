@@ -228,7 +228,21 @@ namespace BarPromenade
         private int Target() => Mathf.Min(MaximumActive,
             CityResidentLifeRules.TargetAmbientPopulation(GameSessionState.GameTimeOfDayMinutes));
 
-        private void LateUpdate() => Advance(Time.deltaTime);
+        private CityNpcDetail.Preparation outfits;
+
+        internal System.Collections.IEnumerator WarmWardrobes()
+        {
+            if (!Application.isPlaying) yield break;
+            outfits ??= new CityNpcDetail.Preparation();
+            foreach (var step in outfits.Warm(hero.position)) yield return step;
+        }
+
+        private void LateUpdate()
+        {
+            Advance(Time.deltaTime);
+            if (city && city.IsInitialized && !city.IsDormant && Time.deltaTime > 0f)
+                outfits?.Advance();
+        }
 
         internal void Advance(float delta)
         {
@@ -808,6 +822,10 @@ namespace BarPromenade
             spawnCountdown = 0f;
         }
 
-        private void OnDestroy() => soleBuffer?.Dispose();
+        private void OnDestroy()
+        {
+            outfits?.Dispose();
+            soleBuffer?.Dispose();
+        }
     }
 }

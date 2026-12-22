@@ -17,16 +17,34 @@ namespace BarPromenade.Rendering
         private static readonly int AreaId = Shader.PropertyToID("_AreaTexture");
         private static readonly int SearchId = Shader.PropertyToID("_SearchTexture");
         private static readonly int BlendId = Shader.PropertyToID("_BlendTexture");
+        private static readonly int GlowId = Shader.PropertyToID("_CleanHalationTexture");
         private static readonly int StencilRefId = Shader.PropertyToID("_StencilRef");
         private static readonly int StencilMaskId = Shader.PropertyToID("_StencilMask");
         private const int StencilBit = 64;
 
         private Material material;
+        private Material optical;
+        private bool checkedOptical;
         private Texture2D areaTexture;
         private Texture2D searchTexture;
         private bool disposed;
 
         internal bool IsAvailable => EnsureResources();
+        internal bool CanCombineHalation
+        {
+            get
+            {
+                if (!EnsureResources()) return false;
+                if (!checkedOptical)
+                {
+                    checkedOptical = true;
+                    var shader = Resources.Load<Shader>("Shaders/CityOpticalSmaa");
+                    if (shader && shader.isSupported && shader.passCount == 2)
+                        optical = CoreUtils.CreateEngineMaterial(shader);
+                }
+                return optical != null;
+            }
+        }
         internal int RecordCount { get; private set; }
 
         private sealed class PassData
@@ -34,11 +52,12 @@ namespace BarPromenade.Rendering
             internal Material Material;
             internal TextureHandle Source;
             internal TextureHandle Blend;
+            internal TextureHandle Glow;
             internal Vector4 Metrics;
             internal int ShaderPass;
         }
 
-        internal TextureHandle Record(RenderGraph graph, TextureHandle source)
+        internal TextureHandle Record(RenderGraph graph, TextureHandle source, TextureHandle glow = default)
         {
             if (!source.IsValid() || !EnsureResources()) return source;
 
@@ -80,28 +99,29 @@ namespace BarPromenade.Rendering
             weightsDescriptor.name = "Clean SMAA Blend Weights";
             TextureHandle weights = graph.CreateTexture(weightsDescriptor);
 
-            RecordStage(graph, "Clean SMAA Edge Detection", source, edges, stencil,
-                default, metrics, 0);
+            RecordStage(graph, glow.IsValid() ? "City optical edges" : "Clean SMAA Edge Detection",
+                source, edges, stencil, default, metrics, 0, glow);
             RecordStage(graph, "Clean SMAA Blend Weights", edges, weights, stencil,
                 default, metrics, 1);
-            RecordStage(graph, "Clean SMAA Neighborhood Blend", source, destination,
-                default, weights, metrics, 2);
+            RecordStage(graph, glow.IsValid() ? "City optical resolve" : "Clean SMAA Neighborhood Blend",
+                source, destination, default, weights, metrics, 2, glow);
             RecordCount++;
             return destination;
         }
 
         private void RecordStage(RenderGraph graph, string name, TextureHandle source,
             TextureHandle destination, TextureHandle stencil, TextureHandle blend,
-            Vector4 metrics, int shaderPass)
+            Vector4 metrics, int shaderPass, TextureHandle glow = default)
         {
             using (IRasterRenderGraphBuilder builder = graph.AddRasterRenderPass(
                        name, out PassData data))
             {
-                data.Material = material;
+                data.Material = glow.IsValid() ? optical : material;
+                data.Glow = glow;
                 data.Source = source;
                 data.Blend = blend;
                 data.Metrics = metrics;
-                data.ShaderPass = shaderPass;
+                data.ShaderPass = glow.IsValid() && shaderPass == 2 ? 1 : shaderPass;
                 builder.UseTexture(source, AccessFlags.Read);
                 builder.SetRenderAttachment(destination, 0,
                     shaderPass == 2 ? AccessFlags.WriteAll : AccessFlags.Write);
@@ -109,6 +129,7 @@ namespace BarPromenade.Rendering
                     builder.SetRenderAttachmentDepth(stencil,
                         shaderPass == 0 ? AccessFlags.Write : AccessFlags.Read);
                 if (blend.IsValid()) builder.UseTexture(blend, AccessFlags.Read);
+                if (glow.IsValid()) builder.UseTexture(glow, AccessFlags.Read);
                 builder.SetRenderFunc(static (PassData passData, RasterGraphContext context) =>
                 {
                     // Set camera-dependent metrics at execution, rather than
@@ -116,6 +137,8 @@ namespace BarPromenade.Rendering
                     passData.Material.SetVector(MetricsId, passData.Metrics);
                     if (passData.Blend.IsValid())
                         passData.Material.SetTexture(BlendId, passData.Blend);
+                    if (passData.Glow.IsValid())
+                        passData.Material.SetTexture(GlowId, passData.Glow);
                     RTHandle texture = passData.Source;
                     Vector2 scale = texture.useScaling
                         ? new Vector2(texture.rtHandleProperties.rtHandleScale.x,
@@ -162,6 +185,8 @@ namespace BarPromenade.Rendering
         public void Dispose()
         {
             CoreUtils.Destroy(material);
+            CoreUtils.Destroy(optical);
+            optical = null;
             material = null;
             areaTexture = null;
             searchTexture = null;

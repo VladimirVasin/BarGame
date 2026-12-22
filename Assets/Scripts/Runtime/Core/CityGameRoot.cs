@@ -16,6 +16,7 @@ namespace BarPromenade
             new List<Behaviour>();
         private AudioListener dormantListener;
         private Scene ridgeScene;
+        internal Scene RidgeScene => ridgeScene;
         private AsyncOperation ridgeLoad;
         private bool stagedComposition;
         private bool ridgeWasActiveOnDisable;
@@ -390,6 +391,7 @@ namespace BarPromenade
 
             Camera camera = RuntimeSceneSetup.EnsureCityNight();
             Camera = camera;
+            CityRenderBudget.Install(camera);
             Audio = RetroAudioService.EnsureInstalled();
             GameLogPhases.Report("city", "runtime_setup", phaseTimer);
             yield return new CompositionStep("runtime_setup", 0.03f);
@@ -786,6 +788,7 @@ namespace BarPromenade
             Physics.SyncTransforms();
             while (AmbientPedestrians.WarmNext())
                 yield return new CompositionStep("ambient_pedestrians", 0.99f);
+            yield return AmbientPedestrians.WarmWardrobes();
             if (districtPlan == null && firstDistrict.World.RidgeRoot != null)
             {
                 yield return AttachRidgeScene(firstDistrict, stagedComposition);
@@ -1107,6 +1110,7 @@ namespace BarPromenade
             GameLog.SetCitySeed(GameSessionState.CitySeed);
             Camera camera = RuntimeSceneSetup.EnsureCityNight();
             Camera = camera;
+            CityRenderBudget.Install(camera);
             if (DayNight != null)
             {
                 DayNight.ApplyCurrentTime(true);
@@ -1119,7 +1123,9 @@ namespace BarPromenade
 
             if (districtPlan != null)
             {
-                bool ridgeArrival = WantsRidgeArrival();
+                // In-place resumes have no arrival token. Building the new-game
+                // district here would immediately stream it out again below.
+                bool ridgeArrival = WantsRidgeArrival(Player.GameObject.transform.position);
                 EnsureDistrict(ridgeArrival);
                 SelectDistrict(ridgeArrival ? ridgeDistrict : lowerDistrict);
             }

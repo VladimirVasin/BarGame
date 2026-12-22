@@ -62,6 +62,59 @@ namespace BarPromenade.Tests.PlayMode
                 "A vehicle below a terrace must not displace pedestrians above it.");
         }
 
+        [Test]
+        public void VehicleCorridors_KeepBendsAndSeparatePredictionsAcrossRebuilds()
+        {
+            var sampled = new CityPedestrianVehicleTraffic();
+            Vector3 bend = Origin + Vector3.back * 16f;
+            Vector3 tip = bend + Vector3.left * 5.5f;
+            sampled.AddFootprint(bend, Quaternion.Euler(0f, 90f, 0f), VehicleBody, predicted: true);
+            Assert.That(sampled.Blocks(tip, .35f), Is.True);
+            Assert.That(sampled.PhysicallyBlocks(tip, .35f), Is.False);
+            sampled.ClearFootprints();
+            Assert.That(sampled.Blocks(tip, .35f), Is.False);
+            Assert.That(sampled.PhysicallyBlocks(tip, .35f), Is.False);
+
+            sampled.AddFootprint(Origin, Quaternion.identity, VehicleBody);
+            sampled.AddFootprint(bend, Quaternion.Euler(0f, 90f, 0f), VehicleBody, predicted: true);
+            sampled.AddFootprint(bend + Vector3.left * 12f, Quaternion.identity, VehicleBody, predicted: true);
+            Vector3 next = Origin + Vector3.right * 30f;
+            sampled.AddFootprint(next, Quaternion.identity, VehicleBody);
+            Assert.That(sampled.Blocks(tip, .35f), Is.True);
+            Assert.That(sampled.PhysicallyBlocks(tip, .35f), Is.False);
+            Assert.That(sampled.Blocks(Origin + Vector3.back * 8f, .35f), Is.False,
+                "Empty space inside the envelope stays walkable.");
+            Assert.That(sampled.PhysicallyBlocks(next, .35f), Is.True);
+        }
+
+        [Test]
+        public void VehicleCorridors_RebuildAndQueryWithoutAllocatingAfterGrowth()
+        {
+            var sampled = new CityPedestrianVehicleTraffic();
+            Vector3 last = Origin + Vector3.right * 300f;
+            bool Rebuild()
+            {
+                sampled.ClearFootprints();
+                for (int i = 0; i <= 15; i++)
+                {
+                    Vector3 position = Origin + Vector3.right * (i * 20f);
+                    for (int j = 0; j <= 30; j++)
+                        sampled.AddFootprint(position + Vector3.forward * (j * .75f),
+                            Quaternion.identity, VehicleBody, predicted: j != 0);
+                }
+                return sampled.PhysicallyBlocks(last, .35f) &&
+                    sampled.Blocks(last + Vector3.forward * 26f, .35f) &&
+                    !sampled.PhysicallyBlocks(last + Vector3.forward * 26f, .35f);
+            }
+
+            Assert.That(Rebuild(), Is.True);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            bool retained = Rebuild();
+            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(retained, Is.True);
+            Assert.That(allocated, Is.Zero);
+        }
+
         [TestCase(-1)] // Hero
         [TestCase(0)]  // Resident
         [TestCase(-2)] // Ambient pedestrian

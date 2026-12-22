@@ -11,6 +11,7 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using PuzzleAction = BarPromenade.StairwellLabyrinthPuzzleAction;
 
 namespace BarPromenade.Tests.PlayMode
 {
@@ -38,6 +39,219 @@ namespace BarPromenade.Tests.PlayMode
         private const float Step = 1f / 30f;
         private const float Timeout = 45f;
 
+        private static IEnumerator TapKey(InputTestFixture input, Keyboard keyboard, Key key)
+        {
+            input.Press(keyboard[key], queueEventOnly: true);
+            yield return null;
+            input.Release(keyboard[key], queueEventOnly: true);
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Pawnshop_PistolPurchaseAndCityAim()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            IEnumerator Tap(Key key) => TapKey(input, keyboard, key);
+            bool capture = !Application.isBatchMode && Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PAWNSHOP") == "1";
+            var previousSession = GameSessionState.CaptureCheckpoint();
+            bool previousFocus = GameInput.MovementFocused;
+            float previousStep = Time.captureDeltaTime;
+            PawnshopInteriorRoot shop = null;
+            const InventoryItemId item = InventoryItemId.CombatPistol;
+            try
+            {
+                GameSessionState.BeginNewGame();
+                GameInput.HandleApplicationFocus(true);
+                GameCursor.Capture(input, CursorLockMode.Locked, false, 0);
+                Time.captureDeltaTime = Step;
+                yield return SceneManager.LoadSceneAsync(SceneIds.PawnshopInterior, LoadSceneMode.Single);
+                shop = Object.FindAnyObjectByType<PawnshopInteriorRoot>();
+                Assert.That(shop && shop.IsInitialized, Is.True);
+                var player = shop.Player;
+                var screen = WorldItemFoundScreen.For(player.Interactor);
+                var trade = shop.Trade;
+                var offer = GameSessionState.PawnshopPurchaseOffers.Single(row => row.Item == item);
+                Assert.That(offer.Price, Is.EqualTo(999));
+                var fresh = GameSessionState.CaptureCheckpoint();
+                Assert.That(GameSessionState.TryBuyPawnshopItem(GameSessionState.PawnshopPurchaseOffers[0]), Is.True);
+                Assert.That(GameSessionState.TryBuyPawnshopItem(offer), Is.False);
+                Assert.That(GameSessionState.HasInventoryItem(item), Is.False);
+                GameSessionState.RestoreCheckpoint(fresh);
+
+                player.Motor.Teleport(shop.Layout.TradePosition + new Vector3(0f, PlayerFactory.GroundedRootOffset, -.48f));
+                yield return AimAt(player, shop.CameraFollow, trade.InteractionPosition);
+                yield return Tap(Key.E);
+                yield return Tap(Key.E);
+                yield return Tap(Key.DownArrow);
+                yield return Tap(Key.DownArrow);
+                Assert.That(trade.SelectedBranch, Is.EqualTo(PawnshopTradeBranch.Buy));
+                if (capture) yield return CaptureGameView("pistol-list");
+                yield return Tap(Key.E);
+                yield return WaitFor(() => screen.IsShowing, "Missing pistol quote.", 8f);
+                Assert.That(screen.ActiveItemId, Is.EqualTo(item));
+                Assert.That(screen.ActionLabel, Is.EqualTo("Купить за $999"));
+                if (capture)
+                {
+#if UNITY_EDITOR
+                    yield return null;
+                    yield return WaitFor(() => !UnityEditor.ShaderUtil.anythingCompiling,
+                        "The item backdrop was still compiling.", 15f);
+#endif
+                    yield return CaptureGameView("pistol-quote");
+                }
+                yield return Tap(Key.Escape);
+                yield return WaitFor(() => !screen.IsPresenting, "Quote cancellation stuck.", 8f);
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(999));
+                Assert.That(GameSessionState.HasInventoryItem(item), Is.False);
+                yield return null; yield return null;
+                yield return Tap(Key.E);
+                yield return WaitFor(() => screen.IsShowing, "Missing second quote.", 8f);
+                yield return Tap(Key.E);
+                Assert.That(screen.ActionKey, Is.EqualTo(WorldItemFoundScreen.CloseActionKey));
+                yield return Tap(Key.E);
+                yield return WaitFor(() => !screen.IsPresenting, "Receipt stuck.", 8f);
+                Assert.That(GameSessionState.CashBalance, Is.Zero);
+                Assert.That(GameSessionState.GetInventoryItemCount(item), Is.EqualTo(1));
+                Assert.That(GameSessionState.PawnshopPurchaseBlocker(offer), Is.EqualTo("pawnshop.trade.sold_out"));
+                Assert.That(GameSessionState.TryBuyPawnshopItem(offer), Is.False);
+                Assert.That(GameSessionState.IsInventoryItemEquipped(item), Is.False);
+                trade.Close();
+                shop.CameraFollow.ClearFixedPose();
+                player.Motor.Teleport(shop.Layout.PlayerSpawn + Vector3.forward);
+                yield return null;
+                var inventory = shop.Inventory;
+                Assert.That(inventory.Open(), Is.True);
+                Assert.That(inventory.SelectItem(GameSessionState.InventoryItems.ToList().FindIndex(row => row.ItemId == item)), Is.True);
+                Assert.That(inventory.UseSelected() && inventory.Close(), Is.True);
+                var combat = player.GameObject.GetComponent<PlayerCrowbarCombatController>();
+                yield return WaitFor(() => combat.Actor && combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon,
+                    "Inventory draw did not finish.", 8f);
+                Assert.That(combat.Actor.LoadoutSelection, Is.EqualTo(CombatLoadoutSelection.PistolOnly));
+                Assert.That(combat.Actor.CarriedWeapon(CombatWeaponId.Crowbar), Is.Null);
+                yield return Tap(Key.Digit2);
+                Assert.That(GameSessionState.IsInventoryItemEquipped(item), Is.True);
+                var pistol = combat.Actor.CarriedFirearm(CombatWeaponId.Pistol);
+                int rounds = pistol.Rounds;
+                yield return CheckCityAim(input, mouse, shop.CameraFollow, pistol, capture ? "pistol-aim" : null);
+                Assert.That(GameSessionState.TrySetInventoryItemEquipped(item, false), Is.True);
+                yield return WaitFor(() => !combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "Stow stuck.", 8f);
+                yield return Tap(Key.Digit1);
+                yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "Shortcut draw stuck.", 8f);
+                Assert.That(PlayerCrowbarCombatController.AllowsWorldPistolShots(SceneIds.City, true), Is.False);
+                Assert.That(PlayerCrowbarCombatController.AllowsWorldPistolShots(SceneIds.StairwellInterior, false), Is.False);
+                Assert.That(PlayerCrowbarCombatController.AllowsWorldPistolShots(SceneIds.StairwellInterior, true), Is.True);
+
+                GameSessionState.CommitHomeSleepAppearance();
+                var puzzles = GameSessionState.StairwellLabyrinthPuzzles;
+                foreach (var action in new[] { PuzzleAction.Roll0, PuzzleAction.Roll0, PuzzleAction.Roll1,
+                    PuzzleAction.Roll2, PuzzleAction.Roll2, PuzzleAction.ClothBolt, PuzzleAction.ShutterStop, PuzzleAction.CarriageSend })
+                    Assert.That(puzzles.TryApply(action), Is.True);
+                yield return SceneManager.LoadSceneAsync(SceneIds.StairwellInterior, LoadSceneMode.Single);
+                var stairs = Object.FindAnyObjectByType<StairwellInteriorRoot>();
+                yield return WaitFor(() => stairs && stairs.IsInitialized, "Labyrinth did not initialize.");
+                Assert.That(stairs.LabyrinthPuzzles.PistolPickup, Is.Null);
+                Assert.That(puzzles.CanPassGate(3), Is.False);
+                combat = stairs.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
+                yield return WaitFor(() => combat.Actor && combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon,
+                    "Travel lost the equipped pistol.", 8f);
+                var actor = combat.Actor;
+                pistol = actor.CarriedFirearm(CombatWeaponId.Pistol);
+                Assert.That(pistol.Rounds, Is.EqualTo(rounds));
+                Assert.That(GameSessionState.TryCollectWorldItem(StairwellLabyrinthPuzzles.CrowbarSourceId, InventoryItemId.CombatCrowbar), Is.True);
+                yield return WaitFor(() => actor.CarriedWeapon(CombatWeaponId.Crowbar) != null, "Later crowbar was lost.", 8f);
+                Assert.That(combat.Actor, Is.SameAs(actor));
+                Assert.That(actor.CarriedFirearm(CombatWeaponId.Pistol), Is.SameAs(pistol));
+                foreach (var action in new[] { PuzzleAction.Bird0, PuzzleAction.Bird0, PuzzleAction.Bird1,
+                    PuzzleAction.Bird2, PuzzleAction.Bird2, PuzzleAction.BirdLift })
+                    Assert.That(puzzles.TryApply(action), Is.True);
+                Assert.That(puzzles.CanPassGate(3), Is.True);
+                Assert.That(GameSessionState.GetInventoryItemCount(item), Is.EqualTo(1));
+            }
+            finally
+            {
+                if (shop)
+                {
+                    shop.Inventory.Close();
+                    shop.Trade.Close();
+                    shop.CameraFollow.ClearFixedPose();
+                }
+                GameSessionState.RestoreCheckpoint(previousSession);
+                GameCursor.Release(input);
+                Time.captureDeltaTime = previousStep;
+                GameInput.HandleApplicationFocus(previousFocus);
+                input.TearDown();
+            }
+        }
+
+        private static IEnumerator CheckCityAim(InputTestFixture input, Mouse mouse, PlayerCameraFollow follow,
+            IFirearmState pistol, string capture)
+        {
+            input.Press(mouse.rightButton, queueEventOnly: true);
+            yield return WaitFor(() => follow.FreeAimActive && pistol.CanFire, "Shoulder aim did not settle.", 8f);
+            int rounds = pistol.Rounds, sequence = pistol.ShotSequence;
+            input.Press(mouse.leftButton, queueEventOnly: true);
+            for (int i = 0; i < 10; ++i) yield return null;
+            Assert.That(pistol.AimRequested, Is.True);
+            Assert.That(pistol.Rounds, Is.EqualTo(rounds));
+            Assert.That(pistol.ShotSequence, Is.EqualTo(sequence));
+            if (capture != null) yield return CaptureGameView(capture);
+            input.Release(mouse.leftButton, queueEventOnly: true);
+            input.Release(mouse.rightButton, queueEventOnly: true);
+            yield return WaitFor(() => !follow.FreeAimActive, "Aim retained the camera.", 8f);
+        }
+
+        [UnityTest]
+        public IEnumerator Pawnshop_PistolStreetReturn()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var previousSession = GameSessionState.CaptureCheckpoint();
+            bool previousFocus = GameInput.MovementFocused;
+            float previousStep = Time.captureDeltaTime;
+            try
+            {
+                GameSessionState.BeginNewGame();
+                GameInput.HandleApplicationFocus(true);
+                GameCursor.Capture(input, CursorLockMode.Locked, false, 0);
+                Time.captureDeltaTime = Step;
+                yield return SceneManager.LoadSceneAsync(SceneIds.PawnshopInterior, LoadSceneMode.Single);
+                var shop = Object.FindAnyObjectByType<PawnshopInteriorRoot>();
+                var offer = GameSessionState.PawnshopPurchaseOffers.Single(row => row.Item == InventoryItemId.CombatPistol);
+                Assert.That(GameSessionState.TryBuyPawnshopItem(offer), Is.True);
+                yield return WalkTo(shop.Player, shop.Exit.GetComponent<PlayerDoorActionTarget>().Plan.EntryRootPosition);
+                yield return AimAt(shop.Player, shop.CameraFollow, shop.Exit.InteractionPosition);
+                Assert.That(shop.Player.Interactor.ActiveInteractable, Is.SameAs(shop.Exit));
+                yield return TapKey(input, keyboard, Key.E);
+                CityGameRoot city = null;
+                yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneIds.City &&
+                    (city = Object.FindAnyObjectByType<CityGameRoot>()) && city.IsInitialized && !SceneTransitionService.IsTransitioning,
+                    "The pawnshop exit did not return to the street.");
+                Assert.That(GameSessionState.CashBalance, Is.Zero);
+                Assert.That(GameSessionState.GetInventoryItemCount(offer.Item), Is.EqualTo(1));
+                var combat = city.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
+                yield return WaitFor(() => combat.Actor != null, "The street did not restore the purchase.", 8f);
+                yield return TapKey(input, keyboard, Key.Digit1);
+                yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "City draw stuck.", 8f);
+                bool capture = !Application.isBatchMode && Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PAWNSHOP") == "1";
+                yield return CheckCityAim(input, mouse, city.Camera.GetComponent<PlayerCameraFollow>(),
+                    combat.Actor.CarriedFirearm(CombatWeaponId.Pistol), capture ? "pistol-street" : null);
+            }
+            finally
+            {
+                GameSessionState.RestoreCheckpoint(previousSession);
+                GameCursor.Release(input);
+                Time.captureDeltaTime = previousStep;
+                GameInput.HandleApplicationFocus(previousFocus);
+                input.TearDown();
+            }
+        }
+
         [UnityTest]
         public IEnumerator Pawnshop_PurchasesAndInventoryScroll()
         {
@@ -52,14 +266,7 @@ namespace BarPromenade.Tests.PlayMode
             var previousSession = GameSessionState.CaptureCheckpoint();
             PawnshopInteriorRoot interior = null;
 
-            IEnumerator Tap(Key key)
-            {
-                input.Press(keyboard[key], queueEventOnly: true);
-                yield return null;
-                input.Release(keyboard[key], queueEventOnly: true);
-                yield return null;
-                yield return null;
-            }
+            IEnumerator Tap(Key key) => TapKey(input, keyboard, key);
 
             try
             {

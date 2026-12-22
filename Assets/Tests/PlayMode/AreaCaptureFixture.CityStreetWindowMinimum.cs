@@ -251,7 +251,8 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(facade.range, Is.InRange(.1f, 1.8f));
                 Assert.That(facade.shadows, Is.EqualTo(LightShadows.None));
                 Assert.That(facade.bounceIntensity, Is.Zero);
-                Assert.That(facade.enabled, Is.EqualTo(outward.enabled), "Facade illumination must follow its actual pane on every facade.");
+                Assert.That(facade.enabled && windows.IsBaked(i), Is.False, "The window wash must never be applied twice.");
+                Assert.That(facade.enabled || windows.IsBaked(i), Is.EqualTo(outward.enabled), "Facade illumination must follow its actual pane on every facade.");
                 Assert.That(facade.intensity, Is.GreaterThan(0f));
                 Assert.That(Vector3.Dot(facade.transform.forward, outward.transform.forward), Is.LessThan(-.99f),
                     "The compact facade receiver source must point back toward its own opening.");

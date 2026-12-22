@@ -25,6 +25,12 @@ namespace BarPromenade
             halfHeight = Mathf.Abs(x.y) * bounds.extents.x + Mathf.Abs(y.y) * bounds.extents.y + Mathf.Abs(z.y) * bounds.extents.z;
         }
 
+        // Enclose the same pitched, padded footprint used by the SAT below.
+        // The small margin keeps tangencies in the exact overlap test.
+        internal Vector2 PlanarExtent => new Vector2(
+            Mathf.Abs(right.x) * halfWidth + Mathf.Abs(forward.x) * halfLength + .01f,
+            Mathf.Abs(right.y) * halfWidth + Mathf.Abs(forward.y) * halfLength + .01f);
+
         public bool Overlaps(CityTrafficHull other)
         {
             if (Mathf.Abs(Centre.y - other.Centre.y) > halfHeight + other.halfHeight) return false;

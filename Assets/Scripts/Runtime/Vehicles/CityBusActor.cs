@@ -59,8 +59,8 @@ namespace BarPromenade
         public static bool IsStandingPlace(int placeIndex) =>
             placeIndex >= StandingPlaceStart && placeIndex < CabinCapacity;
 
-        public const float CruiseSpeed = 6f;
-        public const float Acceleration = 1.45f;
+        public const float CruiseSpeed = 7.5f;
+        public const float Acceleration = 1.8f;
         public const float ServiceDeceleration = 2.35f;
         public const float EmergencyDeceleration = 5.25f;
         public const float ObstacleStopPadding = 0.38f;
@@ -1067,24 +1067,8 @@ namespace BarPromenade
             UpdateEngineAudio(deltaTime);
         }
 
-        /// <summary>
-        /// Advances along the route, carrying whatever distance is too small to
-        /// apply this frame into the next one.
-        /// <para>
-        /// Dropping it instead was a latch, not a rounding loss. On approach
-        /// the speed rides the service-braking curve exactly, so
-        /// `v = sqrt(2 * ServiceDeceleration * distanceToStop)`, and a frame
-        /// moves `v * deltaTime`. At `60 fps` that falls under the `0.02 m`
-        /// step as soon as the stop is within `0.31 m` — and because the
-        /// distance then never changes, neither does the speed cap, so every
-        /// following frame is under the step too. The bus parked itself a
-        /// third of a metre short of the stop node, `BeginDwell` never ran,
-        /// and since the doors are driven only by the dwell timer they stayed
-        /// shut until some frame ran long enough to clear the step. That read
-        /// in play as a driver who stood at the stop for fifteen seconds
-        /// before opening up.
-        /// </para>
-        /// </summary>
+        // Consume even sub-centimetre travel this frame. Only the link guard
+        // can defer travel, and a service stop always cancels the remainder.
         private float MoveAlongRoute(
             float travel,
             int nextStopIndex,
@@ -1093,7 +1077,7 @@ namespace BarPromenade
             pendingTravel = Mathf.Max(0f, pendingTravel + Mathf.Max(0f, travel));
             float totalTravelled = 0f;
             int guard = 0;
-            while (pendingTravel > DistanceTolerance && guard++ < 8)
+            while (pendingTravel > 0f && guard++ < 8)
             {
                 CityBusRouteLink link = CurrentLink;
                 float targetDistance = nextStopIndex >= 0
@@ -1103,7 +1087,7 @@ namespace BarPromenade
                     0f,
                     targetDistance - distanceAlongLink);
                 float step = Mathf.Min(pendingTravel, remainingOnLink);
-                distanceAlongLink += step;
+                distanceAlongLink = step >= remainingOnLink ? targetDistance : distanceAlongLink + step;
                 pendingTravel -= step;
                 totalTravelled += step;
                 EvaluateLink(
@@ -1124,7 +1108,7 @@ namespace BarPromenade
                     return totalTravelled;
                 }
 
-                if (distanceAlongLink < link.Length - DistanceTolerance)
+                if (distanceAlongLink < link.Length)
                 {
                     break;
                 }
@@ -1397,7 +1381,7 @@ namespace BarPromenade
             out Vector3 position,
             out Vector3 forward)
         {
-            IReadOnlyList<CityBusPathSample> samples = link.Samples;
+            IReadOnlyList<CityBusPathSample> samples = link.MotionSamples;
             if (samples.Count == 0)
             {
                 position = Vector3.zero;
@@ -1407,18 +1391,15 @@ namespace BarPromenade
 
             float clamped = Mathf.Clamp(distance, 0f, link.Length);
 
-            // Samples are ordered by distance at ~0.1 m spacing, and the
-            // obstacle probe evaluates this for every probe step of every
-            // tracked walker per frame - a linear scan from the start
-            // made that O(samples) per step, so the segment is found by
-            // bisection instead.
+            // Use the true interval for every pose and obstacle query. Adding
+            // the stop tolerance here clamps the first 2 cm of every segment
+            // to its start and then skips them on the next frame.
             int low = 1;
             int high = samples.Count - 1;
             while (low < high)
             {
                 int middle = (low + high) >> 1;
-                if (clamped > samples[middle].Distance +
-                    DistanceTolerance)
+                if (clamped > samples[middle].Distance)
                 {
                     low = middle + 1;
                 }
@@ -1428,14 +1409,13 @@ namespace BarPromenade
                 }
             }
 
-            if (samples.Count > 1 &&
-                clamped <= samples[low].Distance + DistanceTolerance)
+            if (samples.Count > 1)
             {
                 int index = low;
                 CityBusPathSample second = samples[index];
                 CityBusPathSample first = samples[index - 1];
                 float span = second.Distance - first.Distance;
-                float t = span > DistanceTolerance
+                float t = span > 0f
                     ? Mathf.Clamp01((clamped - first.Distance) / span)
                     : 0f;
                 position = Vector3.Lerp(

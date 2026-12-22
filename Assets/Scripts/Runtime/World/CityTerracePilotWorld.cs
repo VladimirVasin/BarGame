@@ -60,6 +60,7 @@ namespace BarPromenade
                 if (model == null) throw new InvalidOperationException("Missing terrace model: " + name);
                 templates.Add(name, model);
             }
+            var modules = district == null ? null : new ModuleBatches(root.transform);
             foreach (CityTerracePilotFloor floor in floors)
             {
                 float thickness = floor.Thickness;
@@ -75,13 +76,14 @@ namespace BarPromenade
                     new Vector3(floor.Size.x, thickness, floor.Size.y), Quaternion.identity);
                 if (floor.HasFoundation)
                     Support(templates["TerraceSupport"], root.transform, floor.Id + " support",
-                        floor.Center - Vector3.up * thickness, floor.Size, foundationBottom);
+                        floor.Center - Vector3.up * thickness, floor.Size, foundationBottom, modules);
                 if (district == null || !floor.Id.StartsWith("residence-entry-", StringComparison.Ordinal))
                     BuildFloorRails(root.transform, templates[floor.Id == "link-inner-turn" || floor.Id == "link-bottom-turn"
-                        ? "CourtReturnRail" : "TerraceRail"], floors, flights, floor, district, rests: rests);
+                        ? "CourtReturnRail" : "TerraceRail"], floors, flights, floor, district, rests: rests, modules: modules);
             }
             foreach (CityExteriorStairFlightDescriptor flight in flights)
-                BuildFlight(root.transform, flight, templates["TerraceFlight"], templates["TerraceSupport"], foundationBottom);
+                BuildFlight(root.transform, flight, templates["TerraceFlight"], templates["TerraceSupport"], foundationBottom,
+                    modules: modules);
             if (pilot != null) BuildResidentialContext(root.transform, templates["TerraceSupport"]);
             if (district != null)
             {
@@ -125,14 +127,14 @@ namespace BarPromenade
                 {
                     Vector3 top = district.Local(wall.Center + Vector3.up * wall.Size.y * .5f);
                     Support(templates["TerraceSupport"], root.transform, "Lower court retaining wall " + wallIndex++,
-                        top, new Vector2(wall.Size.z, wall.Size.x), top.y - wall.Size.y);
+                        top, new Vector2(wall.Size.z, wall.Size.x), top.y - wall.Size.y, modules);
                 }
 
                 foreach (RuntimeOrientedBox wall in district.ShortcutWalls)
                 {
                     Vector3 top = district.Local(wall.Center + Vector3.up * wall.Size.y * .5f);
                     Support(templates["TerraceSupport"], root.transform, "Rear stair retaining wall " + wallIndex++,
-                        top, new Vector2(wall.Size.z, wall.Size.x), top.y - wall.Size.y);
+                        top, new Vector2(wall.Size.z, wall.Size.x), top.y - wall.Size.y, modules);
                 }
 
                 if (district.HasCourtyardLink)
@@ -143,7 +145,7 @@ namespace BarPromenade
                     {
                         Vector3 top = district.Local(wall.Center + Vector3.up * wall.Size.y * .5f);
                         Support(templates["TerraceSupport"], root.transform, "Link retaining wall " + wallIndex++,
-                            top, new Vector2(wall.Size.z, wall.Size.x), top.y - wall.Size.y);
+                            top, new Vector2(wall.Size.z, wall.Size.x), top.y - wall.Size.y, modules);
                         // .4 m is buried below the paving. Guard the public
                         // soil edge wherever the exposed fall exceeds .6 m.
                         if (wall.Size.y > 1f)
@@ -151,7 +153,7 @@ namespace BarPromenade
                             Vector3 run = wall.Size.z >= wall.Size.x
                                 ? Vector3.right * wall.Size.z : Vector3.forward * wall.Size.x;
                             BuildRailRun(root.transform, templates["TerraceRail"], "Link excavation edge",
-                                top - run * .5f, top + run * .5f);
+                                top - run * .5f, top + run * .5f, modules);
                         }
                     }
                 }
@@ -168,13 +170,16 @@ namespace BarPromenade
                 shelter.isTrigger = true;
                 root.AddComponent<CityTerraceWorldAnchors>().Initialize(shelter);
             }
+            modules?.Build();
+            if (modules != null) CityStreetDetail.BuildRailSectors(root.transform);
             CitySurfaceLibrary.ApplyHierarchy(root.transform);
             Physics.SyncTransforms();
             return root;
         }
 
         internal static void BuildFlight(Transform root, CityExteriorStairFlightDescriptor flight,
-            GameObject flightModel, GameObject supportModel, float foundationBottom, float riseScale = 1f, bool covered = false)
+            GameObject flightModel, GameObject supportModel, float foundationBottom, float riseScale = 1f,
+            bool covered = false, ModuleBatches modules = null)
         {
             Quaternion yaw = Quaternion.LookRotation(flight.Direction);
             Model(flightModel, root, flight.Id, flight.Start, yaw, new Vector3(1f, riseScale, 1f), !covered);
@@ -191,7 +196,7 @@ namespace BarPromenade
             float slabWidth = Mathf.Max(CityHillsideShortcut.Width, flight.Width);
             Vector2 supportSize = Mathf.Abs(flight.Direction.z) > .5f
                 ? new Vector2(slabWidth, flight.RunLength) : new Vector2(flight.RunLength, slabWidth);
-            Support(supportModel, root, flight.Id + " support", supportTop, supportSize, foundationBottom);
+            Support(supportModel, root, flight.Id + " support", supportTop, supportSize, foundationBottom, modules);
             for (int side = -1; side <= 1; side += 2)
                 Box(root, flight.Id + " rail " + side,
                     (flight.Start + flight.End) * .5f + Vector3.up * (.55f * riseScale) + flight.Right * (side * (slabWidth * .5f - .06f)),
@@ -363,18 +368,143 @@ namespace BarPromenade
             BuildRailRun(root, templates["TerraceRail"], "Pitched alley rail", start - inset, end - inset);
         }
 
-        internal static void BuildRailRun(Transform root, GameObject template, string name, Vector3 start, Vector3 end)
+        internal static void BuildRailRun(Transform root, GameObject template, string name, Vector3 start, Vector3 end,
+            ModuleBatches modules = null)
         {
             Vector3 delta = end - start;
             Quaternion rotation = Quaternion.LookRotation(delta.normalized);
             int count = Mathf.CeilToInt(delta.magnitude / CityTerracePilotPlan.LandingSize);
             Vector3 part = delta / count;
+            if (modules == null) BuildRailModules(root, template, name, start, rotation, part, count);
             for (int i = 0; i < count; i++)
             {
                 Vector3 foot = start + part * i;
-                Model(template, root, name, foot, rotation, new Vector3(1f, 1f, part.magnitude / 2.4f));
+                modules?.Add(template, name, foot, rotation, new Vector3(1f, 1f, part.magnitude / 2.4f));
                 Box(root, name + " guard", foot + part * .5f + rotation * Vector3.up * .525f,
                     new Vector3(.12f, 1.05f, part.magnitude), rotation);
+            }
+        }
+
+        // Only the passive one-material steel rails and concrete supports
+        // opt in. Keep the ordered guards, rests, steps and lamps independent.
+        internal sealed class ModuleBatches
+        {
+            private readonly Transform root;
+            private readonly Dictionary<(GameObject template, Vector3Int cell),
+                List<(string name, Vector3 point, Quaternion rotation, Vector3 scale)>> groups = new();
+
+            internal ModuleBatches(Transform root) => this.root = root;
+
+            internal void Add(GameObject template, string name, Vector3 point, Quaternion rotation, Vector3 scale)
+            {
+                // Separate storeys and keep each draw local to a short stretch.
+                float span = template.name == "TerraceSupport" ? 16f : 12f;
+                var cell = Vector3Int.FloorToInt(new Vector3(point.x / span, point.y / 4f, point.z / span));
+                if (!groups.TryGetValue((template, cell), out var list))
+                    groups.Add((template, cell), list = new());
+                list.Add((name, point, rotation, scale));
+            }
+
+            internal void Build()
+            {
+                foreach (var entry in groups)
+                {
+                    GameObject template = entry.Key.template;
+                    var list = entry.Value;
+                    var filters = template.GetComponentsInChildren<MeshFilter>(true);
+                    Mesh source = filters.Length == 1 ? filters[0].sharedMesh : null;
+                    int limit = source != null && source.isReadable && source.subMeshCount == 1 && source.vertexCount > 0
+                        ? Mathf.Clamp(65535 / source.vertexCount, 1, 16) : 1;
+                    for (int start = 0; start < list.Count; start += limit)
+                    {
+                        int count = Math.Min(limit, list.Count - start);
+                        var first = list[start];
+                        if (count == 1)
+                        {
+                            var single = Model(template, root, first.name, first.point, first.rotation, first.scale);
+                            if (template.name == "TerraceRail")
+                                CityStreetDetail.BindShadow(single.GetComponentInChildren<Renderer>());
+                            continue;
+                        }
+                        // Retain the original FBX transform, finish and probe settings.
+                        // Express each copy in the first unscaled mesh's local frame.
+                        var host = Model(template, root, first.name, first.point, Quaternion.identity, Vector3.one);
+                        var filter = host.GetComponentInChildren<MeshFilter>(true);
+                        Matrix4x4 basis = host.transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+                        Matrix4x4 inverse = basis.inverse;
+                        var parts = new CombineInstance[count];
+                        for (int i = 0; i < count; i++)
+                        {
+                            var piece = list[start + i];
+                            var local = Matrix4x4.TRS(piece.point - first.point, piece.rotation, piece.scale);
+                            parts[i] = new CombineInstance { mesh = source, transform = inverse * local * basis };
+                        }
+                        var mesh = new Mesh { name = template.name + " local batch" };
+                        host.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(mesh);
+                        mesh.CombineMeshes(parts);
+                        filter.sharedMesh = mesh;
+                        if (template.name == "TerraceRail") AddDistantRail(filter);
+                    }
+                }
+            }
+
+            // Keep the sides of every long tube, including the thin pickets.
+            // Only the close mesh needs fixing plates, bolts and tube caps.
+            // Measure after FBX units and short end modules have been applied.
+            private static void AddDistantRail(MeshFilter filter)
+            {
+                Mesh source = filter.sharedMesh;
+                var points = source.vertices;
+                var basis = filter.transform.localToWorldMatrix;
+                for (int i = 0; i < points.Length; i++) points[i] = basis.MultiplyVector(points[i]);
+                int[] indices = source.triangles;
+                int count = 0;
+                const float minEdgeSquared = .16f * .16f;
+                for (int i = 0; i < indices.Length; i += 3)
+                {
+                    Vector3 a = points[indices[i]], b = points[indices[i + 1]], c = points[indices[i + 2]];
+                    if ((a - b).sqrMagnitude < minEdgeSquared && (a - c).sqrMagnitude < minEdgeSquared &&
+                        (b - c).sqrMagnitude < minEdgeSquared) continue;
+                    indices[count++] = indices[i];
+                    indices[count++] = indices[i + 1];
+                    indices[count++] = indices[i + 2];
+                }
+                if (count == 0 || count == indices.Length) return;
+                var distant = UnityEngine.Object.Instantiate(source);
+                distant.name = "TerraceRail distant";
+                distant.SetTriangles(indices, 0, count, 0, false);
+                filter.gameObject.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(distant);
+                CityStreetDetail.BindRail(filter, distant);
+            }
+        }
+
+        // Adjacent identical rail modules share one opaque draw and one shadow
+        // draw per pass. Preserve the imported local frame, UVs and normals.
+        // Cap the span so frustum, shadow and rain queries stay local.
+        private static void BuildRailModules(Transform root, GameObject template, string name,
+            Vector3 start, Quaternion rotation, Vector3 step, int count)
+        {
+            const int groupSize = 6;
+            Vector3 scale = new Vector3(1f, 1f, step.magnitude / 2.4f);
+            for (int i = 0; i < count;)
+            {
+                GameObject module = Model(template, root, name, start + step * i, rotation, scale);
+                int copies = Mathf.Min(groupSize, count - i);
+                i++;
+                if (copies < 2 || template.name != "TerraceRail") continue;
+                var filter = module.GetComponentInChildren<MeshFilter>();
+                Mesh source = filter != null ? filter.sharedMesh : null;
+                if (source == null || !source.isReadable || source.subMeshCount != 1 ||
+                    source.vertexCount * copies > 65535) continue;
+                Vector3 stride = filter.transform.InverseTransformVector(root.TransformVector(step));
+                var parts = new CombineInstance[copies];
+                for (int j = 0; j < copies; j++)
+                    parts[j] = new CombineInstance { mesh = source, transform = Matrix4x4.Translate(stride * j) };
+                var batch = new Mesh { name = "Terrace rail modules" };
+                module.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(batch);
+                batch.CombineMeshes(parts);
+                filter.sharedMesh = batch;
+                i += copies - 1;
             }
         }
 
@@ -409,12 +539,13 @@ namespace BarPromenade
         }
 
         internal static void Support(GameObject template, Transform root, string name, Vector3 top, Vector2 size,
-            float bottom = -.30f)
+            float bottom = -.30f, ModuleBatches modules = null)
         {
             float depth = top.y - bottom;
             if (depth <= .051f) return;
-            Model(template, root, name, top, Quaternion.identity,
-                new Vector3(size.x / 2.4f, depth / 1.92f, size.y / 2.4f));
+            var scale = new Vector3(size.x / 2.4f, depth / 1.92f, size.y / 2.4f);
+            if (modules != null) modules.Add(template, name, top, Quaternion.identity, scale);
+            else Model(template, root, name, top, Quaternion.identity, scale);
             Box(root, name + " collision", top - Vector3.up * depth * .5f,
                 new Vector3(size.x, depth, size.y), Quaternion.identity);
         }
@@ -441,6 +572,8 @@ namespace BarPromenade
                 renderer.shadowCastingMode = ShadowCastingMode.On;
                 renderer.receiveShadows = true;
                 renderer.reflectionProbeUsage = ReflectionProbeUsage.BlendProbes;
+                if (template.name is "TerraceSupport" or "TerraceFlight" or "TerraceCourt" or "TerraceLanding")
+                    CityStreetDetail.BindSolid(renderer);
                 if (role == "Concrete" || role == "ConcreteWall")
                 {
                     GroundAuthoredSurfaceAppearance.Apply(renderer, GroundSurfaceKind.Concrete, cityClimate: cityClimate);
@@ -470,8 +603,9 @@ namespace BarPromenade
         private static void BuildFloorRails(Transform root, GameObject template,
             IReadOnlyList<CityTerracePilotFloor> floors, IReadOnlyList<CityExteriorStairFlightDescriptor> flights,
             CityTerracePilotFloor floor, CityTerraceDistrictPlan district, CityHillsideShortcut stair = null,
-            List<CityRailRestSpot> rests = null)
+            List<CityRailRestSpot> rests = null, ModuleBatches modules = null)
         {
+            if (template.name != "TerraceRail") modules = null;
             for (int axis = 0; axis < 2; axis++)
             for (int sign = -1; sign <= 1; sign += 2)
             {
@@ -560,14 +694,20 @@ namespace BarPromenade
                     // Split long edges into unchanged post-spacing modules;
                     // only the short end segment is trimmed to its metre span.
                     int count = Mathf.CeilToInt(length / 2.4f);
+                    int full = Mathf.FloorToInt(length / 2.4f);
+                    float inset = floor.Id == CityTerraceDistrictPlan.EastLandingFloorId ? -.06f : .06f;
+                    Quaternion yaw = Quaternion.LookRotation(tangent);
+                    if (modules == null)
+                        BuildRailModules(root, template, floor.Id + " edge rail", center + tangent * from - normal * inset,
+                            yaw, tangent * 2.4f, full);
                     for (int i = 0; i < count; i++)
                     {
                         float start = from + i * 2.4f;
                         float run = Mathf.Min(2.4f, to - start);
-                        float inset = floor.Id == CityTerraceDistrictPlan.EastLandingFloorId ? -.06f : .06f;
                         Vector3 position = center + tangent * start - normal * inset;
-                        Quaternion yaw = Quaternion.LookRotation(tangent);
-                        Model(template, root, floor.Id + " edge rail", position, yaw, new Vector3(1f, 1f, run / 2.4f));
+                        var scale = new Vector3(1f, 1f, run / 2.4f);
+                        if (modules != null) modules.Add(template, floor.Id + " edge rail", position, yaw, scale);
+                        else if (i >= full) Model(template, root, floor.Id + " edge rail", position, yaw, scale);
                         // One mid-module contact per uninterrupted edge of a wide court.
                         // Openings were already subtracted above. Keep both ends clear.
                         if (rests != null && halfNormal >= 2f && length >= 6f && i == (count - 1) / 2)

@@ -53,6 +53,9 @@ namespace BarPromenade
             internal LightType BoundsType;
             internal float BoundsRange, BoundsAngle;
             internal bool HasBounds;
+            internal int Order;
+            internal bool FixedShape;
+            internal SceneLocalLightSource.Shape Shaft;
             internal Zone Zone;
             internal bool Moving, FixtureBound, AllowVolume, AllowBounce, SupportValid, CafeInterior;
             internal CityBusStopLighting BusStop;
@@ -61,6 +64,7 @@ namespace BarPromenade
             internal Vector3 SupportPosition;
             internal Quaternion SupportRotation;
             internal float SupportAt;
+            internal int SupportVersion;
             internal readonly Vector4[] Planes = new Vector4[SceneLocalLightSource.MaximumClipPlanes];
             internal readonly Bounds[] Blockers = new Bounds[SceneLocalLightSource.MaximumBlockers];
 
@@ -94,6 +98,11 @@ namespace BarPromenade
             internal Bounds Bounds;
             internal Color Albedo;
             internal float Radius, Visibility;
+            internal bool Fixed;
+            internal float Transfer;
+
+            internal static float Diffuse(Vector3 normal, Vector3 delta) =>
+                Mathf.Max(0f, Vector3.Dot(normal, -delta.normalized)) / (1f + delta.sqrMagnitude);
         }
 
         public readonly struct BounceRegionInfo
@@ -112,11 +121,18 @@ namespace BarPromenade
         }
 
         private readonly List<Practical> practicals = new List<Practical>(MaximumPracticals);
+        private readonly CityLightGrid fixedPracticals = new();
+        private readonly int[] practicalIndices = new int[MaximumPracticals];
+        private readonly int[] bounceIndices = new int[MaximumPracticals];
+        private int livePracticalCount, volumeCandidateCount;
+        private Matrix4x4 volumeView;
+        private readonly Dictionary<Light, CityWindowShadowCache.FixedSource> shadowFixtures = new();
         private readonly List<Emitter> emitters = new List<Emitter>(1024);
         private readonly Dictionary<Vector2Int, List<int>> emitterCells = new Dictionary<Vector2Int, List<int>>();
         private readonly Dictionary<Vector3, Zone> fixtureZones = new Dictionary<Vector3, Zone>();
         private readonly List<int> movingEmitters = new List<int>(MaximumPracticals);
-        private readonly HashSet<Collider> structure = new HashSet<Collider>();
+        private enum StructuralSurface : byte { Unclassified, Ground, Solid }
+        private readonly Dictionary<Collider, StructuralSurface> structure = new();
         private readonly List<Material> bounceMaterials = new List<Material>(8);
         private readonly Plane[] frustum = new Plane[6];
         private readonly SceneHalationSource[] halos = new SceneHalationSource[MaximumHalationSources];
@@ -177,6 +193,7 @@ namespace BarPromenade
             cafe = world.Cafe;
             CacheCafeSupport();
             yield return CitySurfaceLibrary.ApplyHierarchySteps(sourceRoot, incremental);
+            yield return CityFacadeLod.Build(sourceRoot, incremental);
             yield return CacheWorldSteps(world.Root.transform, world.RiverQuayLampAnchors, incremental);
             metal = new CityMetalAppearance();
             metal.InitializeExterior(region);
@@ -214,7 +231,35 @@ namespace BarPromenade
         {
             WindowLights = gameObject.AddComponent<CityWindowLighting>();
             yield return WindowLights.InitializeSteps(sourceRoot, camera, () => IsForCamera(camera), incremental);
+            foreach (Light light in WindowLights.Lights)
+                shadowFixtures[light] = new(light, CityWindowShadowCache.Fixture.Window);
+            WindowLights.ShadowFixtures = shadowFixtures;
             WindowLights.enabled = isActiveAndEnabled;
+        }
+
+        internal bool IsIndustrialShadow(Light light) => shadowFixtures.TryGetValue(light, out var fixture) &&
+            fixture.Kind == CityWindowShadowCache.Fixture.Industrial;
+
+        private void RegisterFixedShadow(Light light, string name)
+        {
+            // Stop strengths are leased only while nearby. Register all five
+            // fixed positions now, and let the live URP atlas decide eligibility.
+            if (Atmosphere.TryGetBusStopSource(light, out _, out _))
+                shadowFixtures[light] = new(light, CityWindowShadowCache.Fixture.Stop);
+            else if (light.shadows != LightShadows.None)
+            {
+                if (name.StartsWith(CityNightAtmosphere.FixedLightPrefix, StringComparison.Ordinal))
+                    shadowFixtures[light] = new(light, Atmosphere.IsIndustrialWorkLight(light)
+                        ? CityWindowShadowCache.Fixture.Industrial : CityWindowShadowCache.Fixture.Street);
+                else if (name is "Stair landing light" or "Cemetery Lamp Light" or "Porch Lamp Light" or
+                    "Hut Lamp Light" or "Chess Lamp Light" or "Home Yard Spotlight Light" or "Island Mast Floodlight Light")
+                    shadowFixtures[light] = new(light, CityWindowShadowCache.Fixture.Street);
+                else if (name is "Cannery Service Work Light" or "QuayFloodWest Light" or "QuayFloodEast Light" or
+                    "Drying Yard Floodlight Light" or CityEastExitWorldBuilder.CanopyLightName or CityEastExitWorldBuilder.ServiceLightName ||
+                    name.StartsWith("Cannery Ceiling Light ", StringComparison.Ordinal) ||
+                    (name.StartsWith("Port ", StringComparison.Ordinal) && name != "Port Vessel Searchlight"))
+                    shadowFixtures[light] = new(light, CityWindowShadowCache.Fixture.Industrial);
+            }
         }
 
         private IEnumerator CacheWorldSteps(Transform staticRoot, IReadOnlyList<Transform> quayAnchors,
@@ -227,7 +272,8 @@ namespace BarPromenade
                 if (incremental && ++processed % 128 == 0)
                     yield return new CompositionStep("district_light_collision", .98f);
                 if (structure.Count >= 65536) throw new InvalidOperationException("City static collision budget exceeds 65536.");
-                if (!collider.isTrigger && collider.attachedRigidbody == null) structure.Add(collider);
+                if (!collider.isTrigger && collider.attachedRigidbody == null)
+                    structure.Add(collider, StructuralSurface.Unclassified);
             }
             Renderer[] renderers = sourceRoot.GetComponentsInChildren<Renderer>(true);
             foreach (Renderer renderer in renderers)
@@ -276,6 +322,10 @@ namespace BarPromenade
                     Radius = index < Atmosphere.StreetMastCount ? .18f : .13f, Strength = .25f }, false);
             }
             foreach (CityBusStopLighting stop in Atmosphere.BusStopFixtures)
+            {
+                if (Root != null)
+                    CityFixedShadowCaster.BindShell(stop.transform,
+                        "Imported Route 01 Shelter Shell ", "Imported Route 01 Pole Shell ");
                 for (int source = 0; source < CityBusStopLighting.LightCount; source++)
                 {
                     Transform anchor = stop.SourceAnchors[source];
@@ -283,6 +333,7 @@ namespace BarPromenade
                     if (!HasEmitterNear(anchor.position)) AddEmitter(new Emitter { Anchor = anchor,
                         Light = stop.Lights[source], Radius = .07f, Strength = .16f }, false);
                 }
+            }
             if (quayAnchors != null)
                 foreach (Transform anchor in quayAnchors)
                     if (anchor != null) fixtureZones[anchor.position] = Zone.River;
@@ -292,6 +343,14 @@ namespace BarPromenade
                     yield return new CompositionStep("district_practical_lights", .98f);
                 if (light.type != LightType.Point && light.type != LightType.Spot) continue;
                 string name = light.name;
+                if (Root != null)
+                {
+                    RegisterFixedShadow(light, name);
+                    if (name == "Cannery Ceiling Light 0")
+                        CityFixedShadowCaster.BindShell(light.transform.parent.Find("Hall"), "HallVisible", "HallRoof");
+                    if (name == "Port Quay Work Light" && light.GetComponentInParent<CityPortController>(true) is { } port)
+                        CityFixedShadowCaster.BindShell(port.Dock, "DockVisible");
+                }
                 int cafeLight = CafeLightIndex(light);
                 if (cafeLight < 0 && !IsExistingPractical(name)) continue;
                 if (practicals.Count >= MaximumPracticals) throw new InvalidOperationException("City practical catalogue exceeds its fixed fixture budget.");
@@ -330,6 +389,28 @@ namespace BarPromenade
                     practical.AllowVolume = practical.AllowBounce = cafeLight < 2;
                 }
                 practical.Zone = ResolveZone(practical);
+                practical.Order = practicals.Count;
+                practical.FixedShape = Root != null && fixtureBound && !practical.Moving && !practical.PortBound &&
+                    !practical.CafeInterior && ReferenceEquals(practical.BusStop, null);
+                if (practical.FixedShape)
+                {
+                    // A fixture's shaft and its anchor can occupy different
+                    // cells. Include both for volume and bounce queries.
+                    var reach = new Bounds(practical.ZonePosition, Vector3.zero);
+                    if (AllowsVolume(practical))
+                    {
+                        ConfigureBounds(practical, practical.ZonePosition);
+                        practical.Shaft = new SceneLocalLightSource.Shape(light);
+                        reach.Encapsulate(practical.Bounds);
+                    }
+                    if (AllowsVolume(practical) || practical.AllowBounce)
+                        fixedPracticals.Add(practical.Order, practical.ZonePosition, reach);
+                }
+                else
+                {
+                    practicalIndices[livePracticalCount] = bounceIndices[livePracticalCount] = practical.Order;
+                    livePracticalCount++;
+                }
                 practicals.Add(practical);
                 if (cafeLight >= 0) continue;
                 // Fixed mast bulbs have their own stable physical emitters. The
@@ -455,7 +536,13 @@ namespace BarPromenade
             metal?.Prepare(eligible && GraphicsEffectsSettings.CleanDirectionalHighlightsEnabled);
             VolumeSourceCount = 0; halationSourceCount = 0;
             if (!eligible) { Shader.SetGlobalInt(BounceCountId, 0); return; }
-            GeometryUtility.CalculateFrustumPlanes(camera, frustum);
+            Matrix4x4 view = camera.projectionMatrix * camera.worldToCameraMatrix;
+            if (!view.Equals(volumeView))
+            {
+                volumeView = view;
+                GeometryUtility.CalculateFrustumPlanes(view, frustum);
+                volumeCandidateCount = -1;
+            }
             if (GraphicsEffectsSettings.CleanHalationEnabled || IntoxicationRenderState.HangoverFor(camera).x > 0f)
                 SelectHalos(camera);
             if (GraphicsEffectsSettings.CleanVolumeEnabled) SelectVolumes(camera);
@@ -516,11 +603,25 @@ namespace BarPromenade
 #endif
             int candidateCount = 0;
             Vector3 eye = camera.transform.position;
-            foreach (Practical entry in practicals)
+            if (volumeCandidateCount < 0)
             {
+                int count = fixedPracticals.Collect(frustum, practicalIndices, livePracticalCount);
+                volumeCandidateCount = livePracticalCount;
+                for (int i = livePracticalCount; i < count; i++)
+                {
+                    int id = practicalIndices[i];
+                    Practical fixedEntry = practicals[id];
+                    if (AllowsVolume(fixedEntry) && GeometryUtility.TestPlanesAABB(frustum, fixedEntry.Bounds))
+                        practicalIndices[volumeCandidateCount++] = id;
+                }
+            }
+            for (int index = 0; index < volumeCandidateCount; index++)
+            {
+                Practical entry = practicals[practicalIndices[index]];
+                if (!AllowsVolume(entry)) continue;
                 Light light = entry.Light;
-                if (!AllowsVolume(entry) || !IsLit(light)) continue;
-                Vector3 position = entry.Anchor.position;
+                if (!IsLit(light)) continue;
+                Vector3 position = entry.FixedShape ? entry.ZonePosition : entry.Anchor.position;
                 if (!position.Equals(entry.ZonePosition))
                 {
                     entry.ZonePosition = position;
@@ -529,16 +630,19 @@ namespace BarPromenade
                 // A 7 m reach plus a 4 m cone is a conservative box even
                 // after rotation. Site-clipped and moving sources use their
                 // own live bounds. Keep the exact frustum test and tie order.
-                if (!entry.Moving && !entry.PortBound && !entry.CafeInterior &&
-                    ReferenceEquals(entry.BusStop, null) &&
-                    !GeometryUtility.TestPlanesAABB(frustum, new Bounds(position, Vector3.one * 22f))) continue;
-                ConfigureBounds(entry, position);
-                if (!GeometryUtility.TestPlanesAABB(frustum, entry.Bounds)) continue;
+                if (!entry.FixedShape)
+                {
+                    if (!entry.Moving && !entry.PortBound && !entry.CafeInterior && ReferenceEquals(entry.BusStop, null) &&
+                        !GeometryUtility.TestPlanesAABB(frustum, new Bounds(position, Vector3.one * 22f))) continue;
+                    ConfigureBounds(entry, position);
+                    if (!GeometryUtility.TestPlanesAABB(frustum, entry.Bounds)) continue;
+                }
                 float distance = entry.Bounds.SqrDistance(eye) + (position - eye).sqrMagnitude * .08f;
                 if (entry.Watch) distance *= .06f;
                 if (entry.Entrance) distance *= .7f;
                 int slot = candidateCount;
-                while (slot > 0 && distance < volumeDistances[slot - 1]) slot--;
+                while (slot > 0 && (distance < volumeDistances[slot - 1] ||
+                    distance == volumeDistances[slot - 1] && entry.Order < selectedPracticals[slot - 1].Order)) slot--;
                 if (slot >= selectedPracticals.Length) continue;
                 for (int move = Mathf.Min(candidateCount, selectedPracticals.Length - 1); move > slot; move--)
                 { selectedPracticals[move] = selectedPracticals[move - 1]; volumeDistances[move] = volumeDistances[move - 1]; }
@@ -561,16 +665,18 @@ namespace BarPromenade
                         entry.Planes, Array.Empty<Bounds>());
                     continue;
                 }
-                if (Time.unscaledTime >= entry.SupportAt || !entry.SupportValid ||
-                    (entry.SupportPosition - entry.Light.transform.position).sqrMagnitude > .25f ||
-                    Quaternion.Angle(entry.SupportRotation, entry.Light.transform.rotation) > 3f) ConfigureSupport(entry);
+                if (Time.unscaledTime >= entry.SupportAt ||
+                    (entry.FixedShape ? entry.SupportVersion != CityStreetDetail.GeometryVersion :
+                        !entry.SupportValid || (entry.SupportPosition - entry.Anchor.position).sqrMagnitude > .25f ||
+                        Quaternion.Angle(entry.SupportRotation, entry.Anchor.rotation) > 3f)) ConfigureSupport(entry);
                 if (!entry.SupportValid) continue;
                 float gain = entry.BusStop != null ? .16f : entry.Entrance ? .25f : entry.CafeInterior ? .30f : entry.Zone == Zone.Industrial ? .18f : entry.Zone == Zone.Park ? .12f :
                     entry.Zone == Zone.ChurchCemetery ? .16f : entry.Zone == Zone.CoastPort ? .30f : .34f;
                 if (!entry.CafeInterior && entry.BusStop == null)
                     gain *= Mathf.Lerp(.91f, 1.06f, CityWetSurfaceRegistry.CurrentWetness);
                 selected[valid++] = new SceneLocalLightSource(entry.Light, entry.Bounds, Vector4.zero, gain,
-                    entry.Light.type == LightType.Spot && entry.Light.shadows != LightShadows.None, entry.Planes, entry.Blockers);
+                    entry.Light.type == LightType.Spot && entry.Light.shadows != LightShadows.None,
+                    entry.Planes, entry.Blockers, entry.Shaft);
                 if (entry.Entrance) entrances++;
             }
             VolumeSourceCount = valid;
@@ -662,6 +768,7 @@ namespace BarPromenade
         private void ConfigureSupport(Practical entry)
         {
             entry.SupportAt = Time.unscaledTime + RefreshSeconds;
+            entry.SupportVersion = CityStreetDetail.GeometryVersion;
             entry.SupportPosition = entry.Light.transform.position; entry.SupportRotation = entry.Light.transform.rotation;
             Array.Clear(entry.Planes, 0, entry.Planes.Length); Array.Clear(entry.Blockers, 0, entry.Blockers.Length);
             if (entry.CafeInterior)
@@ -693,11 +800,19 @@ namespace BarPromenade
             for (int i = 0; i < count; i++)
             {
                 Collider collider = overlaps[i]; overlaps[i] = null;
-                if (collider == null || !structure.Contains(collider) || !collider.enabled) continue;
+                if (collider == null || !structure.TryGetValue(collider, out var surface) ||
+                    surface == StructuralSurface.Ground || !collider.enabled) continue;
                 Bounds bounds = collider.bounds;
                 if (bounds.size.y < .45f || bounds.max.y < entry.Bounds.min.y) continue;
-                string label = collider.name;
-                if (label.Contains("Terrain") || label.Contains("Ground") || label.Contains("Road")) continue;
+                // Structural names are fixed at composition. Read each native
+                // string only if the surface actually enters a local shaft.
+                if (surface == StructuralSurface.Unclassified)
+                {
+                    string label = collider.name;
+                    bool ground = label.Contains("Terrain") || label.Contains("Ground") || label.Contains("Road");
+                    structure[collider] = ground ? StructuralSurface.Ground : StructuralSurface.Solid;
+                    if (ground) continue;
+                }
                 if (bounds.Contains(entry.SupportPosition)) continue;
                 // More structural solids than the shader can represent is a
                 // closed support, never silently truncated light through walls.
@@ -717,7 +832,8 @@ namespace BarPromenade
         private bool BounceSourceMoved()
         {
             for (int i = 0; i < BounceRegionCount; i++)
-                if (patches[i].Light == null || (patches[i].Light.transform.position - patches[i].SourcePosition).sqrMagnitude > .25f) return true;
+                if (patches[i].Light == null || (!patches[i].Fixed &&
+                    (patches[i].Light.transform.position - patches[i].SourcePosition).sqrMagnitude > .25f)) return true;
             return false;
         }
 
@@ -727,12 +843,20 @@ namespace BarPromenade
             appliedBounce = GraphicsEffectsSettings.CleanBounceEnabled; BounceRegionCount = 0;
             if (!appliedBounce) return;
             int count = 0;
-            foreach (Practical entry in practicals)
+            int nearby = fixedPracticals.Collect(lastBounceCamera, 30f, bounceIndices, livePracticalCount);
+            for (int index = 0; index < nearby; index++)
             {
-                if (!entry.AllowBounce || !IsLit(entry.Light)) continue;
-                float distance = (entry.Light.transform.position - lastBounceCamera).sqrMagnitude;
-                if (distance > 30f * 30f) continue;
-                int slot = count; while (slot > 0 && distance < bounceDistances[slot - 1]) slot--;
+                Practical entry = practicals[bounceIndices[index]];
+                if (!entry.AllowBounce) continue;
+                Vector3 position;
+                if (entry.FixtureBound && !entry.Moving) position = entry.ZonePosition;
+                else if (entry.Anchor != null) position = entry.Anchor.position;
+                else continue;
+                float distance = (position - lastBounceCamera).sqrMagnitude;
+                if (distance > 30f * 30f || !IsLit(entry.Light)) continue;
+                int slot = count;
+                while (slot > 0 && (distance < bounceDistances[slot - 1] ||
+                    distance == bounceDistances[slot - 1] && entry.Order < bounceCandidates[slot - 1].Order)) slot--;
                 if (slot == bounceCandidates.Length) continue;
                 for (int move = Mathf.Min(count, bounceCandidates.Length - 1); move > slot; move--)
                 { bounceCandidates[move] = bounceCandidates[move - 1]; bounceDistances[move] = bounceDistances[move - 1]; }
@@ -758,7 +882,7 @@ namespace BarPromenade
                 origin = aim + Vector3.up * .6f; direction = Vector3.down; rayLength = 1.2f;
             }
             if (!Physics.Raycast(origin, direction, out RaycastHit hit, rayLength,
-                    ~0, QueryTriggerInteraction.Ignore) || !structure.Contains(hit.collider) || hit.normal.y < .85f) return;
+                    ~0, QueryTriggerInteraction.Ignore) || !structure.ContainsKey(hit.collider) || hit.normal.y < .85f) return;
             if (entry.CafeInterior && Mathf.Abs(hit.point.y - cafe.Plan.FloorY) > .20f) return;
             Vector3 center = hit.point + hit.normal * .035f;
             if (!SourceReaches(light, center)) return;
@@ -770,7 +894,7 @@ namespace BarPromenade
                 {
                     Vector3 offset = new Vector3((side & 1) == 0 ? -radius : radius, 0f, (side & 2) == 0 ? -radius : radius);
                     if (!Physics.Raycast(center + offset + Vector3.up * .3f, Vector3.down, out RaycastHit corner, .6f,
-                            ~0, QueryTriggerInteraction.Ignore) || !structure.Contains(corner.collider) || corner.normal.y < .85f ||
+                            ~0, QueryTriggerInteraction.Ignore) || !structure.ContainsKey(corner.collider) || corner.normal.y < .85f ||
                         Mathf.Abs(corner.point.y - hit.point.y) > .15f) continuous = false;
                 }
                 if (continuous) break;
@@ -798,7 +922,8 @@ namespace BarPromenade
             Color tint = ReadBounceTint(hit);
             int index = BounceRegionCount++;
             patches[index] = new Patch { Light = light, ExteriorPaving = paving, Center = center, Normal = hit.normal, Bounds = bounds,
-                Radius = radius, SourcePosition = position, Albedo = tint.linear, Visibility = 1f };
+                Radius = radius, SourcePosition = position, Albedo = tint.linear, Visibility = 1f,
+                Fixed = entry.FixedShape, Transfer = entry.FixedShape ? Patch.Diffuse(hit.normal, center - position) : 0f };
             centers[index] = new Vector4(center.x, center.y, center.z, receiverReach);
             minima[index] = bounds.min; maxima[index] = bounds.max; normals[index] = hit.normal;
         }
@@ -836,9 +961,15 @@ namespace BarPromenade
             for (int i = 0; i < BounceRegionCount; i++)
             {
                 Patch patch = patches[i]; Light light = patch.Light;
-                Vector3 delta = light != null ? patch.Center - light.transform.position : Vector3.zero;
-                float energy = appliedBounce && IsLit(light) ? Mathf.Min(.11f, light.intensity * .16f *
-                    Mathf.Max(0f, Vector3.Dot(patch.Normal, -delta.normalized)) / (1f + delta.sqrMagnitude)) * patch.Visibility : 0f;
+                // Keep the live occlusion refresh, but evaluate the geometric
+                // transfer once per patch for a fixed fixture. Flicker, power,
+                // colour and the wet-surface gain are still sampled every draw.
+                float energy = 0f;
+                if (appliedBounce && IsLit(light))
+                {
+                    float transfer = patch.Fixed ? patch.Transfer : Patch.Diffuse(patch.Normal, patch.Center - light.transform.position);
+                    energy = Mathf.Min(.11f, light.intensity * .16f * transfer) * patch.Visibility;
+                }
                 // Scatter the existing pool upwards. Only a real horizontal hit is eligible.
                 if (patch.ExteriorPaving) energy = Mathf.Min(.11f, energy *
                     Mathf.Lerp(1.12f, 1.48f, CityWetSurfaceRegistry.CurrentWetness));

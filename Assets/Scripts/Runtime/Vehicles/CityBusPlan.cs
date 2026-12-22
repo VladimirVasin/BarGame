@@ -164,6 +164,7 @@ namespace BarPromenade
             Samples = new ReadOnlyCollection<CityBusPathSample>(
                 new List<CityBusPathSample>(samples ??
                     throw new ArgumentNullException(nameof(samples))));
+            MotionSamples = Samples;
             MinimumTurnRadius = minimumTurnRadius;
             Clearance = clearance;
             Length = Samples.Count == 0
@@ -177,6 +178,15 @@ namespace BarPromenade
         public CityBusRouteLinkKind Kind { get; }
         public Vector2Int JunctionNode { get; }
         public IReadOnlyList<CityBusPathSample> Samples { get; }
+        internal IReadOnlyList<CityBusPathSample> MotionSamples { get; private set; }
+
+        internal CityBusRouteLink WithMotion(CityBusPathSample[] motion)
+        {
+            // The immutable survey is also used for map art and clearance proofs.
+            var link = (CityBusRouteLink)MemberwiseClone();
+            link.MotionSamples = Array.AsReadOnly(motion);
+            return link;
+        }
         public float Length { get; }
         public float MinimumTurnRadius { get; }
         public CityBusClearanceResult Clearance { get; }
@@ -487,16 +497,14 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// The routing plan with its shelters grounded. Every route
-        /// collection is shared with the source - each is already a
-        /// read-only copy nobody can write to - and only the stops and
-        /// the decoration seed differ, so this is the plan the full
-        /// pipeline would have assembled, without the second routing.
+        /// Ground shelters and optionally attach the district driving samples.
+        /// All surveyed distances, stop indices and lane proofs remain shared.
         /// </summary>
         internal CityBusPlan(
             CityBusPlan source,
             int decorationSeed,
-            IList<CityBusStopDescriptor> stops)
+            IList<CityBusStopDescriptor> stops,
+            IReadOnlyList<CityBusRouteLink> drivingLinks = null)
         {
             if (source == null)
             {
@@ -513,7 +521,7 @@ namespace BarPromenade
             LaneCenterOffset = source.LaneCenterOffset;
             Vehicle = source.Vehicle;
             Nodes = source.Nodes;
-            Links = source.Links;
+            Links = drivingLinks ?? source.Links;
             SpawnAnchors = source.SpawnAnchors;
             Stops = Copy(stops);
             ClearanceFailures = source.ClearanceFailures;

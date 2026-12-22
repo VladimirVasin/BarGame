@@ -107,14 +107,18 @@ namespace BarPromenade
             RefreshShotgunSling();
         }
 
-        /// <summary>Add an acquired story weapon without replacing the actor, injuries or existing tool.</summary>
-        internal bool TryAcquireStoryPistol()
+        /// <summary>Either story item can arrive first. Keep the live actor and the first item's state.</summary>
+        internal bool TryCompleteStoryLoadout()
         {
-            if (FindCarriedWeapon(CombatWeaponId.Pistol) != null) return true;
+            if (LoadoutSelection.Contains(CombatWeaponId.Pistol) && LoadoutSelection.Contains(CombatWeaponId.Crowbar))
+                return true;
             if (hero == null || carriedWeapons == null || !CanBeginStandingInspection ||
                 IsSwitchingWeapon || activeCarry == null) return false;
             CarriedWeaponRecord previous = activeCarry;
-            carriedWeapons[0] = CreateCarriedWeapon(CombatWeaponId.Pistol);
+            if (previous.Id == CombatWeaponId.Pistol)
+                carriedWeapons[1] = CreateCarriedWeapon(CombatWeaponId.Crowbar);
+            else
+                carriedWeapons[0] = CreateCarriedWeapon(CombatWeaponId.Pistol);
             LoadoutSelection = CombatLoadoutSelection.CrowbarAndPistol.WithInitialHeld(previous.Id);
             BindCarriedWeapon(previous);
             RegisterWeaponEquipment(hero.Registry.GetComponent<PlayerEquipmentContacts>());

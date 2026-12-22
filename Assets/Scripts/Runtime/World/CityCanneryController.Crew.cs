@@ -7,6 +7,7 @@ namespace BarPromenade
     public sealed partial class CityCanneryController
     {
         private VillageResidentPresentation[] workers;
+        private CityCanneryWake crewWake;
         private Camera hairDetailCamera;
         public CanneryWomanPresentation Woman { get; private set; }
         public CanneryReceiverPresentation Receiver { get; private set; }
@@ -37,6 +38,7 @@ namespace BarPromenade
             string[] names = { "Cannery Receiver", "Cannery Preparation Worker", "Cannery Seamer",
                 "Cannery Retort and Packing Worker", "Fish Delivery Driver" };
             workers = new VillageResidentPresentation[names.Length];
+            crewWake = new CityCanneryWake(workers);
             for (int i = 0; i < workers.Length; i++)
             {
                 workers[i] = i == CanneryWomanPresentation.WorkerSlot ? CanneryWomanAssetProvider.Create(transform) :
@@ -46,6 +48,7 @@ namespace BarPromenade
                 workers[i].name = names[i];
                 if (i == 4) CityPortCrew.AlignWorkerModelWithPlacement(workers[i]);
                 workerSpines[i] = Require(workers[i].ModelRoot, "spine");
+                crewWake.Bind(i);
                 workers[i].gameObject.SetActive(false);
                 yield return new CompositionStep("district_population_worker", .871f + .001f * i);
             }
@@ -61,7 +64,8 @@ namespace BarPromenade
                 stationRightHands[station] = anchors[name + "RightHand"];
                 stationLeftHands[station] = anchors[name + "LeftHand"];
             }
-            foreach (var worker in workers) worker.gameObject.SetActive(true);
+            // Only the driver needs a live graph for the initial bench measurement.
+            workers[4].gameObject.SetActive(true);
             Woman = workers[CanneryWomanPresentation.WorkerSlot].GetComponent<CanneryWomanPresentation>();
             Receiver = workers[CanneryReceiverPresentation.WorkerSlot].GetComponent<CanneryReceiverPresentation>();
             driverPelvis = Require(workers[4].ModelRoot, "pelvis");
@@ -94,7 +98,7 @@ namespace BarPromenade
             if (portConversation != null) portConversation.RegisterDriver(workers[4]);
         }
 
-        private void ApplyWorkers()
+        private void ApplyWorkers(bool live = false)
         {
             WorkerHandsMatch = true;
             LastCrewContactFailure = null;
@@ -102,14 +106,14 @@ namespace BarPromenade
             DriverRestPhase = CityCanneryDriverRestPhase.None;
             DriverBenchSeatWeight = 0f;
             ResetFactoryLifePose();
-            for (int i = 0; i < workers.Length; i++)
-            {
-                bool visible = i == 4 ? TruckPresentationActive : FactoryPresentationActive;
-                if (workers[i].gameObject.activeSelf == visible) continue;
-                workers[i].gameObject.SetActive(visible);
-            }
-            float seconds = (float)Snapshot.Seconds;
+#if BP_GRAPHICS_BENCH
+            using (WakeMarker.Auto())
+#endif
+                UpdateCrewVisibility(live);
             if (FactoryPresentationActive)
+#if BP_GRAPHICS_BENCH
+            using (FactoryPoseMarker.Auto())
+#endif
             {
                 if (!ApplyFactoryShift(0)) ApplyReceiver();
 
@@ -122,7 +126,11 @@ namespace BarPromenade
             }
 
             if (TruckPresentationActive)
+#if BP_GRAPHICS_BENCH
+            using (DriverPoseMarker.Auto())
+#endif
             {
+                float seconds = (float)Snapshot.Seconds;
                 bool driverHandling = Snapshot.IsTransfer;
                 float open = driverHandling ? Mathf.Min(Ease(seconds), Ease((float)Snapshot.Duration - seconds)) :
                     IsReversing ? ReverseDoorWeight : 0;
@@ -145,15 +153,19 @@ namespace BarPromenade
                 DriverRestPhase != CityCanneryDriverRestPhase.StowingLunch) HideDriverLunch();
             ApplyDriverConversation();
             FactoryConversation?.ApplyCrewPose();
+            if (!FactoryPresentationActive) return;
             if (Receiver != null && Receiver.gameObject.activeInHierarchy)
                 Receiver.ApplyFaceAt(LifeSeconds, FactoryConversation?.Bubbles);
             if (Woman != null && Woman.gameObject.activeInHierarchy)
             {
                 Woman.ApplyFaceAt(LifeSeconds, FactoryConversation?.Bubbles);
-                Woman.Hair?.ApplyForObserver(LifeSeconds, !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused,
-                    factoryWaitingOutside[CanneryWomanPresentation.WorkerSlot],
-                    CityWindField.Gust(GameWeatherRules.EvaluateCurrentWind(), Time.time),
-                    hero != null ? hero.position : (Vector3?)null, hairDetailCamera, ForcePresentation);
+#if BP_GRAPHICS_BENCH
+                using (HairMarker.Auto())
+#endif
+                    Woman.Hair?.ApplyForObserver(LifeSeconds, !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused,
+                        factoryWaitingOutside[CanneryWomanPresentation.WorkerSlot],
+                        CityWindField.Gust(GameWeatherRules.EvaluateCurrentWind(), Time.time),
+                        hero != null ? hero.position : (Vector3?)null, hairDetailCamera, ForcePresentation);
             }
         }
 

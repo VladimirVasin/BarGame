@@ -38,8 +38,8 @@ namespace BarPromenade
                 // Put the lap seam within a road, away from a junction's endpoint
                 // corrections. Those corrections can retrace a short piece of lane.
                 if (cut < 0 && link.Kind == CityBusRouteLinkKind.Straight && link.Length > 12f)
-                    cut = survey.Count + link.Samples.Count / 2;
-                foreach (var sample in link.Samples)
+                    cut = survey.Count + link.MotionSamples.Count / 2;
+                foreach (var sample in link.MotionSamples)
                     survey.Add((sample, link.Kind != CityBusRouteLinkKind.Straight));
             }
             if (cut < 0) throw new ArgumentException("Traffic needs a continuous road: " + RouteId);

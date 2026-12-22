@@ -40,6 +40,19 @@ namespace BarPromenade
         private const float PassingEdgeMargin = .10f;
         private float requestedPassingLane;
         private bool holdPassingProgress, returningToLaneCentre, requestedPassingEdge, requestedKerb, steppingOffKerb;
+        private CityRoadPath projectedPath;
+        private Vector2 projectedPoint;
+        private float projectedDistance;
+
+        // The route is immutable. A peer query, the shoulder survey and
+        // movement can ask for this same projection before either foot moves.
+        private float ProjectWalkingPoint(CityRoadPath path, Vector2 point)
+        {
+            if (projectedPath == path && projectedPoint.Equals(point)) return projectedDistance;
+            projectedPath = path;
+            projectedPoint = point;
+            return projectedDistance = path.Project(point).DistanceAlong;
+        }
 
         internal void LimitPace(float speedScale) =>
             requestedSpeedScale = Mathf.Min(requestedSpeedScale, Mathf.Clamp01(speedScale));
@@ -75,11 +88,13 @@ namespace BarPromenade
                 MotionState == CityPedestrianMotionState.ApproachingBench ||
                 MotionState == CityPedestrianMotionState.ApproachingStop;
             if (!eligible || plan == null || previousNodeIndex < 0 || targetNodeIndex < 0 ||
-                previousNodeIndex == targetNodeIndex || TryGetDirectWaitSlot(Position, out _)) return false;
+                previousNodeIndex == targetNodeIndex) return false;
+            Vector3 feet = Position;
+            if (TryGetDirectWaitSlot(feet, out _)) return false;
 
             TryGetCurvedWalkingLink(out var link);
             leg = new PassingLeg(plan.Nodes[previousNodeIndex].Position, plan.Nodes[targetNodeIndex].Position,
-                link, link != null && targetNodeIndex == link.SecondNodeIndex, Position);
+                link, link != null && targetNodeIndex == link.SecondNodeIndex, feet, this);
             return leg.Length > .001f;
         }
 
@@ -90,7 +105,8 @@ namespace BarPromenade
             private readonly bool forward;
             public readonly float Length, Progress;
 
-            public PassingLeg(Vector3 start, Vector3 end, CityPedestrianLink link, bool forward, Vector3 current)
+            public PassingLeg(Vector3 start, Vector3 end, CityPedestrianLink link, bool forward, Vector3 current,
+                CityPedestrianActor walker)
             {
                 this.start = start;
                 this.end = end;
@@ -100,7 +116,7 @@ namespace BarPromenade
                 if (link != null)
                 {
                     Length = link.Path.Length;
-                    float along = link.Path.Project(point).DistanceAlong;
+                    float along = walker.ProjectWalkingPoint(link.Path, point);
                     Progress = forward ? along : Length - along;
                 }
                 else
@@ -132,41 +148,84 @@ namespace BarPromenade
                 ? link.PathHeightSampler(point) : Mathf.Lerp(start.y, end.y, along / Length);
         }
 
-        // Scenery and support decide which shoulder leads somewhere; the director
-        // negotiates the moving capsules separately. Probe the authored curve,
-        // rather than extending a tangent through the next railing or corner.
-        internal bool CanWalkPassingLane(float signedMetres, float lookAhead, bool alongEdge = false,
-            CityPedestrianVehicleTraffic roadTraffic = null)
-        {
-            if (!TryGetPassingLeg(out var leg)) return false;
-            float footRadius = alongEdge ? Mathf.Max(.12f, agentRadius - PassingEdgeMargin) : agentRadius;
-            Vector3 centre = leg.Sample(leg.Progress, out Vector3 direction);
-            Vector3 previous = centre + Vector3.Cross(Vector3.up, direction) * signedMetres;
-            if (!Probe(Position, ref previous, centre)) return false;
-            float end = Mathf.Min(leg.Length, leg.Progress + lookAhead);
-            const int probes = 4;
-            for (int i = 1; i <= probes; i++)
-            {
-                centre = leg.Sample(Mathf.Lerp(leg.Progress, end, i / (float)probes), out direction);
-                Vector3 next = centre + Vector3.Cross(Vector3.up, direction) * signedMetres;
-                if (!Probe(previous, ref next, centre)) return false;
-                previous = next;
-            }
-            return true;
+        private PassingSurvey passingSurvey;
 
-            bool Probe(Vector3 from, ref Vector3 target, Vector3 routeCentre)
+        // Reuse the storage, never the previous decision. Probes from one
+        // width search share exactly the same projection and height samples.
+        internal PassingSurvey SurveyPassingLanes(float lookAhead, float maxOffset = -1f)
+        {
+            passingSurvey ??= new PassingSurvey(this);
+            return passingSurvey.Prepare(lookAhead, maxOffset) ? passingSurvey : null;
+        }
+
+        internal bool CanWalkPassingLane(float signedMetres, float lookAhead, bool alongEdge = false,
+            CityPedestrianVehicleTraffic roadTraffic = null) =>
+            SurveyPassingLanes(lookAhead)?.CanWalk(signedMetres, alongEdge, roadTraffic) == true;
+
+        internal sealed class PassingSurvey
+        {
+            private const int Intervals = 4;
+            private readonly CityPedestrianActor actor;
+            private readonly Vector3[] centres = new Vector3[Intervals + 1], rights = new Vector3[Intervals + 1];
+            private Vector3 start;
+            private float clearWidth;
+
+            internal PassingSurvey(CityPedestrianActor actor) => this.actor = actor;
+
+            internal bool Prepare(float lookAhead, float maxOffset)
             {
-                if (roadTraffic == null) return CanWalkVehicleSegment(from, target, true, footRadius);
-                var streets = plan.TerraceLayout != null ? CityStreetSupportPlan.ForLayout(plan.TerraceLayout) : null;
+                if (!actor.TryGetPassingLeg(out var leg)) return false;
+                start = actor.Position;
+                var bounds = new Bounds(start, Vector3.zero);
+                float end = Mathf.Min(leg.Length, leg.Progress + lookAhead);
+                for (int i = 0; i <= Intervals; i++)
+                {
+                    float along = Mathf.Lerp(leg.Progress, end, i / (float)Intervals);
+                    centres[i] = leg.Sample(along, out Vector3 direction);
+                    rights[i] = Vector3.Cross(Vector3.up, direction);
+                    if (maxOffset < 0f) continue;
+                    bounds.Encapsulate(centres[i] + rights[i] * maxOffset);
+                    bounds.Encapsulate(centres[i] - rights[i] * maxOffset);
+                }
+                clearWidth = maxOffset >= 0f && actor.PassingSceneryClear(bounds) ? maxOffset : -1f;
+                return true;
+            }
+
+            internal bool CanWalk(float signedMetres, bool alongEdge = false, CityPedestrianVehicleTraffic traffic = null)
+            {
+                float radius = alongEdge ? Mathf.Max(.12f, actor.agentRadius - PassingEdgeMargin) : actor.agentRadius;
+                bool clear = Mathf.Abs(signedMetres) <= clearWidth;
+                Vector3 previous = start;
+                for (int i = 0; i <= Intervals; i++)
+                {
+                    Vector3 next = centres[i] + rights[i] * signedMetres;
+                    if (traffic == null)
+                    {
+                        // Always verify the pavement and grade, even in empty space.
+                        if (!actor.CanWalkVehicleSegment(previous, next, true, radius, clear)) return false;
+                    }
+                    // A kerb can change the sampled height. Its adjusted path
+                    // always receives the full terrain, traffic and capsule tests.
+                    else if (!TryKerbStep(previous, ref next, centres[i], radius, traffic)) return false;
+                    previous = next;
+                }
+                return true;
+            }
+
+            private bool TryKerbStep(Vector3 from, ref Vector3 target, Vector3 centre, float radius,
+                CityPedestrianVehicleTraffic traffic)
+            {
+                var layout = actor.plan.TerraceLayout;
+                var streets = layout != null ? CityStreetSupportPlan.ForLayout(layout) : null;
                 int steps = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(from, target) / .16f));
                 Vector3 last = from;
                 for (int i = 1; i <= steps; i++)
                 {
                     Vector3 point = Vector3.Lerp(from, target, i / (float)steps);
-                    if (!walkableArea.Contains(point, footRadius) &&
-                        !CityPedestrianPassingGround.TryKerb(streets, roadTraffic, routeCentre, point, agentRadius, false, out point))
+                    if (!actor.walkableArea.Contains(point, radius) &&
+                        !CityPedestrianPassingGround.TryKerb(streets, traffic, centre, point, actor.agentRadius, false, out point))
                         return false;
-                    if (Mathf.Abs(point.y - last.y) > .23f || !ClearVehicleWalkCapsule(last, point, true)) return false;
+                    if (Mathf.Abs(point.y - last.y) > .23f || !actor.ClearVehicleWalkCapsule(last, point, true)) return false;
                     last = point;
                 }
                 target = last;

@@ -8,8 +8,8 @@ namespace BarPromenade
     internal sealed class CityMetalAppearance : IDisposable
     {
         private const int MaximumMetalReceivers = 16384;
-        private static readonly int DirectionalId = Shader.PropertyToID("_ClearCoatMask");
-        private static readonly int ContactId = Shader.PropertyToID("_ClearCoatSmoothness");
+        private static readonly int DirectionalId = CitySurfaceLibrary.DirectionalId;
+        private static readonly int ContactId = CitySurfaceLibrary.ContactId;
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
         private readonly List<Entry> entries = new List<Entry>(256);
         private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
@@ -58,10 +58,15 @@ namespace BarPromenade
                 if (entry.Renderer == null) continue;
                 CitySurfaceLibrary.ReadProperties(entry.Renderer, entry.MaterialIndex, properties);
                 // Reflection owns the sign of this reserved slot; toggling highlights must preserve it.
-                float current = properties.HasProperty(ContactId) ? properties.GetFloat(ContactId) : entry.Contact;
+                Material shared = CitySurfaceLibrary.SharedFinish(entry.Renderer, entry.MaterialIndex, properties);
+                float current = shared ? shared.GetFloat(ContactId) :
+                    properties.HasProperty(ContactId) ? properties.GetFloat(ContactId) : entry.Contact;
                 float contact = enabled ? entry.Response.y : Mathf.Abs(entry.Contact);
-                properties.SetFloat(DirectionalId, enabled ? entry.Response.x : entry.Directional);
-                properties.SetFloat(ContactId, current < 0f ? -Mathf.Max(contact, .001f) : contact);
+                float directional = enabled ? entry.Response.x : entry.Directional;
+                if (current < 0f) contact = -Mathf.Max(contact, .001f);
+                if (CitySurfaceLibrary.TrySetFinish(entry.Renderer, shared, directional, contact)) continue;
+                properties.SetFloat(DirectionalId, directional);
+                properties.SetFloat(ContactId, contact);
                 GroundSurfaceAppearance.WriteProperties(entry.Renderer, properties, entry.MaterialIndex);
             }
             applied = enabled;

@@ -13,7 +13,11 @@ namespace BarPromenade
     // No clock, recorder, allocation or timer strings in normal gameplay.
     internal static class GraphicCosts
     {
-        internal enum Work { Light, Volume, Rain, RainSurfaces, Leaves, Pedestrians, WetRegistration, WetLookup, WetRemove, Count }
+        internal enum Work
+        {
+            Light, Volume, Rain, RainSurfaces, Leaves, Pedestrians, WetRegistration, WetLookup,
+            WetRemove, ShadowSelection, StreetModels, Cannery, DistrictStreaming, Count
+        }
         private static readonly long[] Ticks = new long[(int)Work.Count];
         private static readonly long[] Bytes = new long[(int)Work.Count];
         private static readonly long[] Longest = new long[(int)Work.Count];
@@ -53,6 +57,15 @@ namespace BarPromenade
             allocated = GC.GetAllocatedBytesForCurrentThread();
             recording = true;
         }
+
+        internal static long TakeNanoseconds(Work work)
+        {
+            long ticks = Ticks[(int)work];
+            Ticks[(int)work] = 0;
+            return (long)(ticks * (1e9 / Stopwatch.Frequency));
+        }
+
+        internal static void Stop() => recording = false;
 
         internal static void Report(string label)
         {

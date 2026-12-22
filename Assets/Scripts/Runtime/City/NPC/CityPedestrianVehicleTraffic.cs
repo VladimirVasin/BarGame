@@ -16,6 +16,9 @@ namespace BarPromenade
         private const float MaximumLookAhead = 24f;
         private const float TruckLookAheadSeconds = 6f;
         private const float TruckSampleSeconds = .25f;
+#if BP_GRAPHICS_BENCH
+        private static readonly Unity.Profiling.ProfilerMarker ForecastMarker = new("City.VehicleForecast");
+#endif
 
         private CityBusDirector buses;
         private CityCanneryController cannery;
@@ -23,6 +26,8 @@ namespace BarPromenade
         private Bounds carBounds;
         private CityAmbientTraffic ambient;
         private readonly List<Footprint> footprints = new List<Footprint>(400);
+        private Corridor[] corridors = new Corridor[CityBusDirector.MaximumActiveModels + AmbientTrafficRules.Capacity + 2];
+        private int corridorCount;
 
         private readonly List<(Transform owner, Vector3 feet, float radius, bool crossing)> exits = new();
         private RaycastHit[] contactHits = new RaycastHit[12];
@@ -50,6 +55,9 @@ namespace BarPromenade
 
         public void Refresh(IReadOnlyList<CityPedestrianActor> walkers = null, Vector3? ambientOrigin = null)
         {
+#if BP_GRAPHICS_BENCH
+            using var measured = ForecastMarker.Auto();
+#endif
             residents = walkers;
             ClearFootprints();
             bool anyWalker = ambientOrigin.HasValue;
@@ -77,15 +85,17 @@ namespace BarPromenade
                 float range = MaximumLookAhead + bus.LocalVisualBounds.center.magnitude + bus.LocalVisualBounds.extents.magnitude + walkerMargin;
                 if (walkers != null && (!anyWalker || neighbourhood.SqrDistance(bus.Position) > range * range)) continue;
                 Bounds bounds = new Bounds(bus.BodyCollider.center, bus.BodyCollider.size);
-                AddFootprint(bus.Position, bus.Rotation, bounds);
+                Quaternion rotation = bus.Rotation;
+                AddFootprint(bus.Position, rotation, bounds);
                 if (bus.MotionState == CityBusMotionState.Dwelling ||
                     bus.MotionState == CityBusMotionState.RouteEnded || bus.IsHeldByVehicle) continue;
                 float reach = Mathf.Clamp(bus.GetRequiredStoppingDistance() + bus.Speed + 2f,
                     MinimumLookAhead, MaximumLookAhead);
+                Transform driver = bus.transform;
                 for (float ahead = PathStep; ahead < reach + PathStep; ahead += PathStep)
                 {
                     bus.SampleAhead(Mathf.Min(ahead, reach), out Vector3 point, out Vector3 forward);
-                    AddFootprint(point, Rotation(forward, bus.Rotation), bounds, predicted: true, yieldingVehicle: bus.transform);
+                    AddFootprint(point, Rotation(forward, rotation), bounds, predicted: true, yieldingVehicle: driver);
                 }
             }
 
@@ -113,17 +123,20 @@ namespace BarPromenade
             for (int i = 0; ambient != null && ambient.isActiveAndEnabled && i < ambient.Count; i++)
             {
                 var sedan = ambient.GetCar(i);
-                AddFootprint(sedan.Position, sedan.Driver.transform.rotation, sedan.Bounds);
+                Transform driver = sedan.Driver.transform;
+                driver.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
+                AddFootprint(position, rotation, sedan.Bounds);
                 float reach = Mathf.Min(MaximumLookAhead, sedan.VehicleClearance);
                 for (float ahead = PathStep; ahead <= reach; ahead += PathStep)
                 {
                     sedan.Plan.Path.Sample(sedan.Driver.Distance + ahead, out var point, out var forward);
-                    AddFootprint(point, Rotation(forward, sedan.Driver.transform.rotation), sedan.Bounds, predicted: true, yieldingVehicle: sedan.Driver.transform);
+                    AddFootprint(point, Rotation(forward, rotation), sedan.Bounds, predicted: true, yieldingVehicle: driver);
                 }
             }
 
             if (car == null || !car.isActiveAndEnabled || carBounds.size.sqrMagnitude <= 0f) return;
-            AddFootprint(car.transform.position, car.transform.rotation, carBounds);
+            car.transform.GetPositionAndRotation(out Vector3 carPosition, out Quaternion carRotation);
+            AddFootprint(carPosition, carRotation, carBounds);
             if (!car.IsDriving || car.Model == null || car.HasArrived) return;
             LastRouteCarDriveModel model = car.Model;
             float stopping = car.Speed * car.Speed / (2f * model.Profile.Braking);
@@ -133,31 +146,39 @@ namespace BarPromenade
             {
                 model.Path.Sample(car.Distance + Mathf.Min(ahead, carReach),
                     out Vector3 point, out Vector3 forward);
-                AddFootprint(point, Rotation(forward, car.transform.rotation), carBounds, predicted: true);
+                AddFootprint(point, Rotation(forward, carRotation), carBounds, predicted: true);
             }
         }
 
         public bool Blocks(Vector3 point, float radius)
         {
             float clearance = Mathf.Max(0f, radius) + ClearancePadding;
-            for (int i = 0; i < footprints.Count; i++)
-                if (footprints[i].Blocks(point, clearance)) return true;
+            for (int i = 0; i < corridorCount; i++)
+            {
+                ref readonly Corridor corridor = ref corridors[i];
+                if (!corridor.MayBlock(point, clearance)) continue;
+                for (int j = corridor.Start; j < corridor.End; j++)
+                    if (footprints[j].Blocks(point, clearance)) return true;
+            }
             return false;
         }
 
         internal bool PhysicallyBlocks(Vector3 point, float radius)
         {
             float clearance = Mathf.Max(0f, radius) + ClearancePadding;
-            foreach (var body in footprints)
+            for (int i = 0; i < corridorCount; i++)
+            {
+                if (!corridors[i].MayBlock(point, clearance)) continue;
+                Footprint body = footprints[corridors[i].Start];
                 if (!body.Predicted && body.Blocks(point, clearance)) return true;
+            }
             return false;
         }
 
         internal bool BlocksCrossing(Vector3 from, Vector3 to, float radius, float walkerSpeed)
         {
             float clearance = Mathf.Max(0f, radius) + ClearancePadding;
-            foreach (var body in footprints)
-                if (body.IntersectsSegment(from, to, clearance)) return true;
+            if (IntersectsCorridor(from, to, clearance, false, null)) return true;
 
             // The daily walker needs several seconds to clear both lanes. Only
             // an actual decision at a kerb needs this longer prediction; ordinary
@@ -226,19 +247,25 @@ namespace BarPromenade
             return false;
         }
 
-        public bool BlocksEscapeSegment(Vector3 from, Vector3 to, float radius, Transform yieldingVehicle = null)
+        public bool BlocksEscapeSegment(Vector3 from, Vector3 to, float radius, Transform yieldingVehicle = null) =>
+            IntersectsCorridor(from, to, Mathf.Max(0f, radius) + ClearancePadding, true, yieldingVehicle);
+
+        private bool IntersectsCorridor(Vector3 from, Vector3 to, float clearance, bool escaping, Transform yieldingVehicle)
         {
-            float clearance = Mathf.Max(0f, radius) + ClearancePadding;
-            for (int i = 0; i < footprints.Count; i++)
+            Vector3 min = Vector3.Min(from, to), max = Vector3.Max(from, to);
+            for (int i = 0; i < corridorCount; i++)
             {
-                Footprint footprint = footprints[i];
-                // The waiting driver holds its actual body still until the pedestrian
-                // clears it. Its own future tail must not wall off the way out of a bend.
-                if (yieldingVehicle != null && footprint.YieldingVehicle == yieldingVehicle && footprint.Predicted) continue;
-                // A walker must be able to leave the corridor currently
-                // enclosing them, while another lane remains impassable.
-                if (!footprint.Blocks(from, clearance) &&
-                    footprint.IntersectsSegment(from, to, clearance)) return true;
+                ref readonly Corridor corridor = ref corridors[i];
+                if (!corridor.MayIntersect(min, max, clearance)) continue;
+                for (int j = corridor.Start; j < corridor.End; j++)
+                {
+                    Footprint footprint = footprints[j];
+                    // A waiting driver's own future tail does not wall off
+                    // an escape. A crossing must clear all occupied poses.
+                    if (escaping && (yieldingVehicle != null && footprint.YieldingVehicle == yieldingVehicle &&
+                        footprint.Predicted || footprint.Blocks(from, clearance))) continue;
+                    if (footprint.IntersectsSegment(from, to, clearance)) return true;
+                }
             }
             return false;
         }
@@ -360,11 +387,62 @@ namespace BarPromenade
                 (driver == null || !collider.transform.IsChildOf(driver));
         }
 
-        internal void ClearFootprints() => footprints.Clear();
+        internal void ClearFootprints()
+        {
+            footprints.Clear();
+            corridorCount = 0;
+        }
 
         internal void AddFootprint(Vector3 position, Quaternion rotation, Bounds bounds, bool predicted = false,
-            Transform yieldingVehicle = null) =>
-            footprints.Add(new Footprint(position, rotation, bounds, predicted, yieldingVehicle));
+            Transform yieldingVehicle = null)
+        {
+            // Each physical body starts a run, followed by that vehicle's predictions.
+            // A prediction alone is also valid, but never counts as a physical body.
+            if (!predicted || corridorCount == 0)
+            {
+                if (corridorCount == corridors.Length)
+                    System.Array.Resize(ref corridors, corridorCount * 2);
+                corridors[corridorCount++] = new Corridor { Start = footprints.Count, Min = position, Max = position };
+            }
+            var body = new Footprint(position, rotation, bounds, predicted, yieldingVehicle);
+            footprints.Add(body);
+            ref Corridor corridor = ref corridors[corridorCount - 1];
+            corridor.End = footprints.Count;
+            corridor.Min = Vector3.Min(corridor.Min, position);
+            corridor.Max = Vector3.Max(corridor.Max, position);
+            corridor.Reach = Mathf.Max(corridor.Reach, body.Reach);
+            corridor.Steep |= body.Steep;
+        }
+
+        // Distance to the sample envelope is a lower bound on distance to every
+        // sample. Only point queries use the radial rejection in Footprint.Blocks.
+        private struct Corridor
+        {
+            public int Start, End;
+            public Vector3 Min, Max;
+            public float Reach;
+            public bool Steep;
+
+            public readonly bool MayIntersect(Vector3 min, Vector3 max, float clearance)
+            {
+                // Segment clipping combines vehicle-local XZ with world height.
+                // For |up.y| >= .9, tilt projects at most half the vertical
+                // displacement into XZ. Bound both the hull and walker, and
+                // leave steeper poses to the exact clipping test.
+                if (Steep) return true;
+                float reach = 2f * (Reach + clearance) + CityPedestrianActor.CollisionHeight + .01f;
+                return min.x <= Max.x + reach && max.x >= Min.x - reach &&
+                    min.z <= Max.z + reach && max.z >= Min.z - reach;
+            }
+
+            public readonly bool MayBlock(Vector3 point, float clearance)
+            {
+                float dx = point.x - Mathf.Clamp(point.x, Min.x, Max.x);
+                float dz = point.z - Mathf.Clamp(point.z, Min.z, Max.z);
+                float radius = Reach + clearance;
+                return dx * dx + dz * dz <= radius * radius;
+            }
+        }
 
         private static Quaternion Rotation(Vector3 forward, Quaternion fallback) =>
             forward.sqrMagnitude > .0001f ? Quaternion.LookRotation(forward, Vector3.up) : fallback;
@@ -375,11 +453,11 @@ namespace BarPromenade
             public readonly Quaternion Rotation;
             public readonly Quaternion InverseRotation;
             public readonly Bounds Bounds;
-            public readonly bool Predicted;
+            public readonly bool Predicted, Steep;
             public readonly Transform YieldingVehicle;
             private readonly float minimumY;
             private readonly float maximumY;
-            private readonly float reach;
+            public readonly float Reach;
 
             public Footprint(Vector3 position, Quaternion rotation, Bounds bounds, bool predicted = false, Transform yieldingVehicle = null)
             {
@@ -391,12 +469,14 @@ namespace BarPromenade
                 Bounds = bounds;
                 Vector3 center = position + rotation * bounds.center;
                 Vector3 half = bounds.extents;
+                float up = Mathf.Abs((rotation * Vector3.up).y);
+                Steep = up < .9f;
                 float vertical = Mathf.Abs((rotation * Vector3.right).y) * half.x +
-                    Mathf.Abs((rotation * Vector3.up).y) * half.y +
+                    up * half.y +
                     Mathf.Abs((rotation * Vector3.forward).y) * half.z;
                 minimumY = center.y - vertical;
                 maximumY = center.y + vertical;
-                reach = bounds.center.magnitude + half.magnitude;
+                Reach = bounds.center.magnitude + half.magnitude;
             }
 
             public bool OverlapsHeight(Vector3 point) =>
@@ -406,7 +486,7 @@ namespace BarPromenade
             {
                 if (!OverlapsHeight(point)) return false;
                 Vector3 offset = point - Position;
-                float expandedReach = reach + clearance;
+                float expandedReach = Reach + clearance;
                 if (offset.x * offset.x + offset.z * offset.z > expandedReach * expandedReach) return false;
                 Vector3 local = InverseRotation * offset;
                 float dx = Mathf.Max(0f, Mathf.Abs(local.x - Bounds.center.x) - Bounds.extents.x);

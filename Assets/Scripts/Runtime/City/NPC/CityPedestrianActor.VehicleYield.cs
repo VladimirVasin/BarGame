@@ -206,7 +206,7 @@ namespace BarPromenade
         }
 
         private bool CanWalkVehicleSegment(Vector3 from, Vector3 to, bool ignoreWalkerBodies = false,
-            float footRadius = 0f)
+            float footRadius = 0f, bool sceneryClear = false)
         {
             if (footRadius <= 0f) footRadius = agentRadius;
             Vector3 offset = to - from;
@@ -216,14 +216,32 @@ namespace BarPromenade
             {
                 Vector3 next = Vector3.Lerp(from, to, i / (float)steps);
                 if (!walkableArea.Contains(next, footRadius)) return false;
-                Vector3 constrained = walkableArea.Constrain(previous, next, footRadius);
+                Vector3 constrained = walkableArea is RoadWalkableArea pavement
+                    ? pavement.ConstrainContainedStep(previous, next, footRadius)
+                    : walkableArea.Constrain(previous, next, footRadius);
                 Vector3 difference = constrained - next;
                 difference.y = 0f;
                 if (difference.sqrMagnitude > .0001f || Mathf.Abs(constrained.y - previous.y) > .28f)
                     return false;
                 previous = constrained;
             }
-            return ClearVehicleWalkCapsule(from, to, ignoreWalkerBodies);
+            return sceneryClear || ClearVehicleWalkCapsule(from, to, ignoreWalkerBodies);
+        }
+
+        // The box encloses the complete sweeps and both end caps, not just
+        // foot positions. Any uncertainty keeps the original segment tests.
+        private bool PassingSceneryClear(Bounds feet)
+        {
+            CapsuleAt(Vector3.zero, out Vector3 bottom, out Vector3 top, out float radius);
+            Vector3 centre = feet.center + (bottom + top) * .5f;
+            Vector3 extent = feet.extents + (top - bottom) * .5f + Vector3.one * (radius + .005f);
+            vehicleYieldOverlaps ??= new Collider[16];
+            int count = Physics.OverlapBoxNonAlloc(centre, extent, vehicleYieldOverlaps, Quaternion.identity,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == vehicleYieldOverlaps.Length) return false;
+            for (int i = 0; i < count; i++)
+                if (IsVehicleWalkObstacle(vehicleYieldOverlaps[i], true)) return false;
+            return true;
         }
 
         private bool ClearVehicleWalkCapsule(Vector3 from, Vector3 to, bool ignoreWalkerBodies)
@@ -262,8 +280,8 @@ namespace BarPromenade
         }
 
         private bool IsVehicleWalkObstacle(Collider hit, bool ignoreWalkerBodies = false) => hit != null &&
-            hit != characterController && !hit.transform.IsChildOf(transform) &&
-            (!ignoreWalkerBodies || !(hit is CharacterController));
+            (!ignoreWalkerBodies || hit is not UnityEngine.CharacterController) &&
+            hit != characterController && !hit.transform.IsChildOf(transform);
 
         private void CapsuleAt(Vector3 position, out Vector3 bottom,
             out Vector3 top, out float radius)

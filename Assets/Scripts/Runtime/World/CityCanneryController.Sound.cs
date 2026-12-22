@@ -187,6 +187,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            crewWake?.CancelPreparation();
             if (FactoryConversation != null) FactoryConversation.Suspend();
             StopProcessSounds();
             foreach (AudioSource source in voices) if (source != null) source.Stop();

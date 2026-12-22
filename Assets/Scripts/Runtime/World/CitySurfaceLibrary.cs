@@ -23,16 +23,42 @@ namespace BarPromenade
         private static readonly int TransformId = Shader.PropertyToID("_BaseMap_ST");
         private static readonly int ResponseStrengthId = Shader.PropertyToID("_SceneResponseStrength");
         private static readonly int NormalStrengthId = Shader.PropertyToID("_SceneNormalStrength");
+        internal static readonly int DirectionalId = Shader.PropertyToID("_ClearCoatMask");
+        internal static readonly int ContactId = Shader.PropertyToID("_ClearCoatSmoothness");
         private static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
         private static readonly Dictionary<string, List<CitySurfaceSheet>> sourceNames = new Dictionary<string, List<CitySurfaceSheet>>(StringComparer.Ordinal);
         private static readonly Dictionary<string, CitySurfaceSheet> uniqueBarNames = new Dictionary<string, CitySurfaceSheet>(StringComparer.Ordinal);
         private static readonly Dictionary<Texture, CitySurfaceSheet> resolvedSources = new Dictionary<Texture, CitySurfaceSheet>();
-        private static readonly Dictionary<(Material, int), Material> materials = new();
+        private static readonly Dictionary<(Material, CitySurfaceSheet, bool, int), Material> materials = new();
+        private static readonly Dictionary<Material, Material> surfaceOwners = new();
+        private static readonly Dictionary<(Material, float, float), Material> metalVariants = new();
         private static readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
         private static readonly MaterialPropertyBlock indexed = new MaterialPropertyBlock();
         private static CitySurfaceManifest manifest;
 
-        internal static int SharedMaterialCount => materials.Count;
+        internal static int SharedMaterialCount => materials.Count + metalVariants.Count + (CityFacadeTiles.Material ? 1 : 0);
+
+        internal static bool RegisterFacadeMaterial(Material shared)
+        {
+            if (SharedMaterialCount >= MaximumSharedMaterials) return false;
+            surfaceOwners.Add(shared, shared);
+            return true;
+        }
+
+        internal static void ReleaseFacadeMaterial(Material shared)
+        {
+            using var pooled = UnityEngine.Pool.ListPool<(Material, float, float)>.Get(out var removed);
+            foreach (var entry in metalVariants)
+                if (entry.Key.Item1 == shared) removed.Add(entry.Key);
+            foreach (var key in removed)
+            {
+                Material variant = metalVariants[key];
+                surfaceOwners.Remove(variant);
+                metalVariants.Remove(key);
+                UnityEngine.Rendering.CoreUtils.Destroy(variant);
+            }
+            surfaceOwners.Remove(shared);
+        }
         internal static CitySurfaceManifest Manifest
         {
             get
@@ -117,6 +143,7 @@ namespace BarPromenade
                 bound += ApplyRenderer(renderer, slots);
                 if (bound > MaximumSceneBindings) throw new InvalidOperationException("City surface binding budget exceeded.");
             }
+            CityCourtyardLod.Build(root);
             completed?.Invoke(bound);
         }
 
@@ -145,6 +172,17 @@ namespace BarPromenade
                 if (!TryResolve(texture, out CitySurfaceSheet sheet) || !IsSourceScope(renderer, original, sheet)) continue;
                 if (ground && string.IsNullOrEmpty(sheet.ground_response))
                     throw new InvalidOperationException("Missing packed ground response for City source: " + sheet.source);
+                // No per-object data to preserve. The exact source material retains
+                // its tint, UV transform, keywords, pass settings and smoothness.
+                // Indexed ground, wind and genuinely individual finishes stay local.
+                if (renderer is MeshRenderer && !ground && !foliage && slots.Count == 1 &&
+                    !hasIndex && properties.isEmpty)
+                {
+                    slots[slot] = GetShared(original, false, sheet: sheet);
+                    changedMaterials = true;
+                    bound++;
+                    continue;
+                }
                 int materialIndex = slots.Count == 1 && !hasIndex ? -1 : slot;
                 if (hasIndex) renderer.GetPropertyBlock(properties, slot);
                 // An indexed block has precedence over the renderer block. A new indexed block starts with
@@ -278,11 +316,11 @@ namespace BarPromenade
             textures.Add(path, result); return result;
         }
 
-        private static Material GetShared(Material original, bool foliage, int wind = 0)
+        private static Material GetShared(Material original, bool foliage, int wind = 0, CitySurfaceSheet sheet = null)
         {
-            var key = (original, wind);
+            var key = (original, sheet, foliage, wind);
             if (materials.TryGetValue(key, out Material shared)) return shared;
-            if (materials.Count >= MaximumSharedMaterials) throw new InvalidOperationException("City shared surface material budget exceeded.");
+            if (SharedMaterialCount >= MaximumSharedMaterials) throw new InvalidOperationException("City shared surface material budget exceeded.");
             Shader shader = Resources.Load<Shader>(foliage ? "Shaders/CitySurfaceFoliage" : "Shaders/CitySurfaceLit");
             if (shader == null || !shader.isSupported) throw new InvalidOperationException("Missing supported City surface shader.");
             shared = new Material(original)
@@ -295,7 +333,51 @@ namespace BarPromenade
                 shared.SetFloat("_CityWindGeometry", wind);
                 shared.SetShaderPassEnabled("MotionVectors", true);
             }
+            if (sheet != null)
+            {
+                shared.SetTexture(BaseMapId, Load(sheet.albedo));
+                shared.SetTexture(ResponseId, Load(sheet.response));
+                shared.SetFloat(ResponseStrengthId, 1f);
+                shared.SetFloat(NormalStrengthId, .65f);
+                surfaceOwners.Add(shared, shared);
+            }
             materials.Add(key, shared); return shared;
+        }
+
+        // Highlights own the mask and the magnitude of contact. Reflection
+        // owns its sign. Both presenters read the CURRENT variant, so either
+        // can release its lease first without changing the other or a second
+        // district using the same source material.
+        internal static Material SharedFinish(Renderer renderer, int index, MaterialPropertyBlock block)
+        {
+            if (index >= 0 || block.HasProperty(ContactId) || block.HasProperty(DirectionalId)) return null;
+            Material current = renderer.sharedMaterial;
+            return current && surfaceOwners.ContainsKey(current) ? current : null;
+        }
+
+        internal static Material FinishOwner(Material current)
+            => current && surfaceOwners.TryGetValue(current, out Material owner) ? owner : current;
+
+        internal static bool TrySetFinish(Renderer renderer, Material current, float directional, float contact)
+        {
+            if (!current || !surfaceOwners.TryGetValue(current, out Material owner)) return false;
+            Material next = owner;
+            if (directional != owner.GetFloat(DirectionalId) || contact != owner.GetFloat(ContactId))
+            {
+                var key = (owner, directional, contact);
+                if (!metalVariants.TryGetValue(key, out next))
+                {
+                    // Fall back to the existing block path for unusual combinations.
+                    if (SharedMaterialCount >= MaximumSharedMaterials) return false;
+                    next = new Material(owner) { name = owner.name, hideFlags = HideFlags.HideAndDontSave };
+                    next.SetFloat(DirectionalId, directional);
+                    next.SetFloat(ContactId, contact);
+                    metalVariants.Add(key, next);
+                    surfaceOwners.Add(next, owner);
+                }
+            }
+            if (current != next) renderer.sharedMaterial = next;
+            return true;
         }
 
         internal static bool SupportsOpaque(Renderer renderer) => renderer != null && renderer.sharedMaterial != null &&
@@ -305,7 +387,7 @@ namespace BarPromenade
             Shader shader = material != null ? material.shader : null;
             if (shader == null) return false;
             string name = shader.name;
-            return name == "Bar Promenade/Lit" || name == ShaderName;
+            return name == "Bar Promenade/Lit" || name == ShaderName || name == CityFacadeTiles.ShaderName;
         }
 
         internal static int PropertyIndex(Renderer renderer, int slotCount, int slot, MaterialPropertyBlock scratch)
@@ -325,12 +407,19 @@ namespace BarPromenade
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
-            foreach (Material material in materials.Values)
+            Release(materials.Values);
+            Release(metalVariants.Values);
+            materials.Clear(); metalVariants.Clear(); surfaceOwners.Clear();
+            textures.Clear(); resolvedSources.Clear(); sourceNames.Clear(); uniqueBarNames.Clear(); manifest = null;
+        }
+
+        private static void Release(IEnumerable<Material> owned)
+        {
+            foreach (Material material in owned)
             {
                 if (material == null) continue;
                 if (Application.isPlaying) UnityEngine.Object.Destroy(material); else UnityEngine.Object.DestroyImmediate(material);
             }
-            materials.Clear(); textures.Clear(); resolvedSources.Clear(); sourceNames.Clear(); uniqueBarNames.Clear(); manifest = null;
         }
     }
 

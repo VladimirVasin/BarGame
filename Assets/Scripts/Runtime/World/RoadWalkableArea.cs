@@ -354,6 +354,9 @@ namespace BarPromenade
         private readonly List<Rect> rectangles = new List<Rect>();
         private readonly List<Rect> exclusions = new List<Rect>();
         private readonly List<Vector2[]> polygonExclusions = new List<Vector2[]>();
+        private readonly List<Rect> exclusionBounds = new List<Rect>();
+        private PolygonArea.PolygonSpatialIndex exclusionIndex;
+        private readonly List<int> nearbyExclusions = new List<int>();
         private readonly ReadOnlyCollection<Rect> readOnlyRectangles;
         private readonly List<Vector2[]> polygons = new List<Vector2[]>();
         private PolygonArea polygonArea;
@@ -361,6 +364,9 @@ namespace BarPromenade
         private SpatialNode[] spatialNodes = Array.Empty<SpatialNode>();
         private int spatialRoot = -1;
         private bool spatialIndexDirty = true;
+        private float residentRadius = -1f, ambientRadius = -1f;
+        private SpatialBounds[] residentStrips, ambientStrips;
+        private int lastStrip = -1;
         private CityTerraceDistrictWalkableArea terraceDistrict;
 
         public RoadWalkableArea()
@@ -401,6 +407,8 @@ namespace BarPromenade
             area.exclusions.AddRange(input.ReadArray<Rect>());
             ReadPolygons(area.polygons);
             ReadPolygons(area.polygonExclusions);
+            foreach (Vector2[] cut in area.polygonExclusions)
+                area.exclusionBounds.Add(CityRoadPolygon.Bounds(cut));
             area.AttachTerraceDistrict(layout);
             return area;
 
@@ -972,6 +980,8 @@ namespace BarPromenade
                         throw new ArgumentException("An exclusion polygon must have finite vertices.", nameof(footprints));
                 polygonExclusions.Add(cut);
                 Rect bounds = CityRoadPolygon.Bounds(cut);
+                exclusionBounds.Add(bounds);
+                exclusionIndex = null;
                 var retainedRectangles = new List<Rect>();
                 var sourcePolygons = new List<Vector2[]>(polygons);
                 foreach (Rect rectangle in rectangles)
@@ -990,37 +1000,58 @@ namespace BarPromenade
 
         private bool TouchesPolygonExclusion(Rect bounds)
         {
-            foreach (Vector2[] polygon in polygonExclusions)
-                if (bounds.Overlaps(CityRoadPolygon.Bounds(polygon))) return true;
+            foreach (Rect cut in exclusionBounds)
+                if (bounds.Overlaps(cut)) return true;
             return false;
         }
 
         private void AddPolygonWithExclusions(Vector2[] polygon)
         {
             var pieces = new List<Vector2[]> { polygon };
-            foreach (Vector2[] cut in polygonExclusions)
+            for (int i = 0; i < polygonExclusions.Count; i++)
             {
                 var next = new List<Vector2[]>();
                 foreach (Vector2[] piece in pieces)
-                    if (CityRoadPolygon.Bounds(piece).Overlaps(CityRoadPolygon.Bounds(cut)))
-                        next.AddRange(CityRoadPolygon.Subtract(piece, cut));
+                    if (CityRoadPolygon.Bounds(piece).Overlaps(exclusionBounds[i]))
+                        next.AddRange(CityRoadPolygon.Subtract(piece, polygonExclusions[i]));
                     else next.Add(piece);
                 pieces = next;
             }
             polygons.AddRange(pieces);
         }
 
+        private void EnsureExclusionIndex()
+        {
+            if (exclusionIndex != null || polygonExclusions.Count == 0) return;
+            exclusionIndex = new PolygonArea.PolygonSpatialIndex(exclusionBounds.ToArray());
+            nearbyExclusions.Capacity = exclusionBounds.Count;
+        }
+
+        // Called only with exclusive access to an unpublished district. The
+        // first pedestrian may ask for a polygon even if the player's spawn
+        // and every preceding containment test hit a rectangle.
+        internal void PrepareDistrictQueries()
+        {
+            EnsureExclusionIndex();
+            EnsureSpatialIndex();
+            EnsurePolygonArea();
+        }
+
         private bool IsPolygonExcluded(Vector2 point, float radius)
         {
+            if (polygonExclusions.Count == 0) return false;
+            EnsureExclusionIndex();
+            exclusionIndex.Collect(QueryBounds(point, radius), nearbyExclusions);
             float squared = Mathf.Max(0f, radius - BoundaryEpsilon);
             squared *= squared;
-            foreach (Vector2[] polygon in polygonExclusions)
+            foreach (int index in nearbyExclusions)
             {
-                Rect bounds = CityRoadPolygon.Bounds(polygon);
+                Rect bounds = exclusionBounds[index];
                 bounds.xMin -= radius; bounds.xMax += radius;
                 bounds.yMin -= radius; bounds.yMax += radius;
                 if (point.x < bounds.xMin || point.x > bounds.xMax ||
                     point.y < bounds.yMin || point.y > bounds.yMax) continue;
+                Vector2[] polygon = polygonExclusions[index];
                 if (CityRoadPolygon.Contains(polygon, point)) return true;
                 for (int i = 0; i < polygon.Length; i++)
                 {
@@ -1032,6 +1063,13 @@ namespace BarPromenade
                 }
             }
             return false;
+        }
+
+        private static Rect QueryBounds(Vector2 point, float reach)
+        {
+            // Allow rounding when converting between expanded rectangles and expanded queries.
+            float padding = .001f + (Mathf.Abs(point.x) + Mathf.Abs(point.y) + reach) * .000001f;
+            return new Rect(point - Vector2.one * (reach + padding), Vector2.one * (2f * (reach + padding)));
         }
 
         internal void Exclude(Rect footprint)
@@ -1060,25 +1098,45 @@ namespace BarPromenade
                 terraceDistrict = new CityTerraceDistrictWalkableArea(layout, terraces, this);
         }
 
+        internal void PreparePedestrianStrips(float resident, float ambient)
+        {
+            ValidateRadius(resident);
+            ValidateRadius(ambient);
+            residentRadius = resident;
+            ambientRadius = ambient;
+            spatialIndexDirty = true;
+        }
+
+        // A successful ground probe can still require a terrace sweep for height
+        // and contact. On flat ground Constrain would only repeat Contains.
+        internal Vector3 ConstrainContainedStep(Vector3 from, Vector3 to, float radius) =>
+            terraceDistrict != null && terraceDistrict.IntersectsMove(from, to, radius)
+                ? terraceDistrict.Constrain(from, to, radius) : to;
+
         internal bool ContainsBase(Vector3 position, float radius = 0f)
         {
             ValidateRadius(radius);
             if (!IsFinite(position.x) || !IsFinite(position.z)) return false;
             if (IsPolygonExcluded(new Vector2(position.x, position.z), radius)) return false;
             EnsureSpatialIndex();
+            var strips = radius == residentRadius ? residentStrips : radius == ambientRadius ? ambientStrips : null;
+            if (strips != null && lastStrip >= 0 && strips[lastStrip].Contains(position.x, position.z, BoundaryEpsilon))
+                return true;
             return (spatialRoot >= 0 &&
                    Contains(
                        spatialRoot,
                        position.x,
                        position.z,
-                       radius)) || ContainsPolygons(position, radius);
+                       radius,
+                       strips)) || ContainsPolygons(position, radius);
         }
 
         private bool Contains(
             int nodeIndex,
             float x,
             float z,
-            float radius)
+            float radius,
+            SpatialBounds[] strips)
         {
             SpatialNode node = spatialNodes[nodeIndex];
             if (!node.Bounds.Contains(x, z, BoundaryEpsilon))
@@ -1088,6 +1146,12 @@ namespace BarPromenade
 
             if (node.IsLeaf)
             {
+                if (strips != null)
+                {
+                    if (!strips[node.RectangleIndex].Contains(x, z, BoundaryEpsilon)) return false;
+                    lastStrip = node.RectangleIndex;
+                    return true;
+                }
                 return Contains(
                     rectangles[node.RectangleIndex],
                     x,
@@ -1095,8 +1159,8 @@ namespace BarPromenade
                     radius);
             }
 
-            return Contains(node.LeftChild, x, z, radius) ||
-                   Contains(node.RightChild, x, z, radius);
+            return Contains(node.LeftChild, x, z, radius, strips) ||
+                   Contains(node.RightChild, x, z, radius, strips);
         }
 
         public Vector3 Constrain(
@@ -1185,7 +1249,6 @@ namespace BarPromenade
             }
 
             EnsureSpatialIndex();
-            EnsurePolygonArea();
 
             bool found = false;
             float bestDistance = float.PositiveInfinity;
@@ -1199,30 +1262,31 @@ namespace BarPromenade
                 ref bestDistance,
                 ref bestRectangleIndex,
                 ref best);
-            if (polygonArea != null && polygonArea.TryClosest(new Vector2(position.x, position.z), radius,
-                out Vector2 polygonPoint))
-            {
-                var candidate = new Vector3(polygonPoint.x, position.y, polygonPoint.y);
-                float distance = (candidate - position).sqrMagnitude;
-                if ((!found || distance < bestDistance) && ContainsPolygons(candidate, radius))
-                { found = true; best = candidate; }
-            }
+            if (bestDistance == 0f) return best;
+            EnsurePolygonArea();
+            if (polygonArea != null && polygonArea.TryClosest(
+                new Vector2(position.x, position.z), radius, bestDistance, out Vector2 polygonPoint) &&
+                !IsPolygonExcluded(polygonPoint, radius) && !IsRectangleExcluded(polygonPoint, radius))
+                return new Vector3(polygonPoint.x, position.y, polygonPoint.y);
             return found ? best : fallback;
         }
 
         private bool ContainsPolygons(Vector3 position, float radius)
         {
-            if (IsPolygonExcluded(new Vector2(position.x, position.z), radius)) return false;
             EnsurePolygonArea();
-            if (polygonArea == null || !polygonArea.Contains(new Vector2(position.x, position.z), radius)) return false;
+            var point = new Vector2(position.x, position.z);
+            return polygonArea != null && polygonArea.Contains(point, radius) && !IsRectangleExcluded(point, radius);
+        }
+
+        private bool IsRectangleExcluded(Vector2 point, float radius)
+        {
             foreach (Rect exclusion in exclusions)
             {
-                Vector2 nearest = new Vector2(Mathf.Clamp(position.x, exclusion.xMin, exclusion.xMax),
-                    Mathf.Clamp(position.z, exclusion.yMin, exclusion.yMax));
-                if (exclusion.Contains(new Vector2(position.x, position.z)) ||
-                    (nearest - new Vector2(position.x, position.z)).sqrMagnitude < radius * radius) return false;
+                Vector2 nearest = new Vector2(Mathf.Clamp(point.x, exclusion.xMin, exclusion.xMax),
+                    Mathf.Clamp(point.y, exclusion.yMin, exclusion.yMax));
+                if (exclusion.Contains(point) || (nearest - point).sqrMagnitude < radius * radius) return true;
             }
-            return true;
+            return false;
         }
 
         private void EnsurePolygonArea()
@@ -1230,7 +1294,8 @@ namespace BarPromenade
             if (!polygonAreaDirty) return;
             polygonAreaDirty = false;
             if (polygons.Count == 0) { polygonArea = null; return; }
-            var merged = new List<Vector2[]>(polygons);
+            var merged = new List<Vector2[]>(polygons.Count + rectangles.Count);
+            merged.AddRange(polygons);
             Rect bounds = CityRoadPolygon.Bounds(polygons[0]);
             foreach (Vector2[] polygon in polygons)
             {
@@ -1251,23 +1316,43 @@ namespace BarPromenade
             private readonly List<(Vector2 A, Vector2 B)> boundary = new List<(Vector2, Vector2)>();
             private readonly PolygonSpatialIndex pieceIndex;
             private readonly PolygonSpatialIndex boundaryIndex;
+            private readonly List<int> nearbyPieces;
             private readonly List<int> nearbyBoundary = new List<int>();
+            private readonly (int Start, int Count, float Radius)[] insetCache;
+            private readonly Vector2[] insetVertices;
+            private readonly List<Vector2> clipA, clipB;
             public PolygonArea(List<Vector2[]> pieces)
             {
                 this.pieces = pieces;
                 var pieceBounds = new Rect[pieces.Count];
                 var unboundedPieces = new bool[pieces.Count];
+                // Each half-plane can add at most one vertex to a convex piece.
+                // Keep only the last exact radius per piece, filled on demand.
+                insetCache = new (int, int, float)[pieces.Count];
+                int vertexCapacity = 0, scratchCapacity = 0;
+                var directions = new List<Vector2>(8);
                 for (int p = 0; p < pieces.Count; p++)
-                    pieceBounds[p] = ConservativePieceBounds(pieces[p], out unboundedPieces[p]);
+                {
+                    pieceBounds[p] = ConservativePieceBounds(pieces[p], directions, out unboundedPieces[p]);
+                    insetCache[p] = (vertexCapacity, 0, -1f);
+                    vertexCapacity += 2 * pieces[p].Length;
+                    scratchCapacity = Math.Max(scratchCapacity, 2 * pieces[p].Length);
+                }
+                insetVertices = new Vector2[vertexCapacity];
+                clipA = new List<Vector2>(scratchCapacity);
+                clipB = new List<Vector2>(scratchCapacity);
                 pieceIndex = new PolygonSpatialIndex(pieceBounds, unboundedPieces);
-                var nearbyPieces = new List<int>();
+                nearbyPieces = new List<int>(pieces.Count);
+                var cuts = new List<float>(16);
                 for (int p = 0; p < pieces.Count; p++)
                 for (int e = 0; e < pieces[p].Length; e++)
                 {
                     Vector2 a = pieces[p][e], b = pieces[p][(e + 1) % pieces[p].Length], delta = b - a;
                     if (delta.sqrMagnitude < .000001f) continue;
                     float length = delta.magnitude;
-                    var cuts = new List<float> { 0f, 1f };
+                    cuts.Clear();
+                    cuts.Add(0f);
+                    cuts.Add(1f);
                     pieceIndex.Collect(SegmentBounds(a, b, BoundaryEpsilon), nearbyPieces);
                     foreach (int other in nearbyPieces)
                     {
@@ -1315,6 +1400,7 @@ namespace BarPromenade
                 for (int edge = 0; edge < boundary.Count; edge++)
                     boundaryBounds[edge] = SegmentBounds(boundary[edge].A, boundary[edge].B, 0f);
                 boundaryIndex = new PolygonSpatialIndex(boundaryBounds);
+                nearbyBoundary.Capacity = boundary.Count;
             }
             private static bool ContainsTight(Vector2[] polygon, Vector2 point)
             {
@@ -1335,29 +1421,64 @@ namespace BarPromenade
                 }
                 return true;
             }
-            public bool TryClosest(Vector2 position, float radius, out Vector2 result)
+            public bool TryClosest(Vector2 position, float radius, float best, out Vector2 result)
             {
                 result = position;
                 if (Contains(position, radius)) return true;
-                bool found = false; float best = float.PositiveInfinity;
-                foreach (Vector2[] polygon in pieces)
+                // Rectangles win ties. Expand until even the edge of the query
+                // cannot beat the current answer, with a full fallback for remote points.
+                int bestPiece = -1;
+                for (float reach = 1f; ; reach *= 8f)
                 {
-                    IReadOnlyList<Vector2> inset = polygon;
-                    for (int i = 0; i < polygon.Length && inset.Count >= 3; i++)
+                    bool scanAll = reach > 64f;
+                    if (!scanAll) pieceIndex.Collect(QueryBounds(position, reach), nearbyPieces);
+                    int candidates = scanAll ? pieces.Count : nearbyPieces.Count;
+                    for (int slot = 0; slot < candidates; slot++)
                     {
-                        Vector2 a = polygon[i], b = polygon[(i + 1) % polygon.Length];
-                        Vector2 inward = new Vector2(-(b - a).y, (b - a).x).normalized * radius;
-                        inset = CityRoadPolygon.Clip(inset, a + inward, b + inward);
+                        int piece = scanAll ? slot : nearbyPieces[slot];
+                        if (pieceIndex.DistanceSquared(piece, position) > best) continue;
+                        var inset = Inset(piece, radius, out int start, out int count);
+                        if (count < 3) continue;
+                        for (int i = 0; i < count; i++)
+                        {
+                            Vector2 candidate = Nearest(position, inset[start + i], inset[start + (i + 1) % count]);
+                            float distance = (candidate - position).sqrMagnitude;
+                            // Grid traversal can visit equal candidates in reverse source order.
+                            if ((distance < best || distance == best && piece < bestPiece) &&
+                                Contains(candidate, radius))
+                            { bestPiece = piece; best = distance; result = candidate; }
+                        }
                     }
-                    if (inset.Count < 3) continue;
-                    for (int i = 0; i < inset.Count; i++)
-                    {
-                        Vector2 candidate = Nearest(position, inset[i], inset[(i + 1) % inset.Count]);
-                        float distance = (candidate - position).sqrMagnitude;
-                        if (distance < best && Contains(candidate, radius)) { found = true; best = distance; result = candidate; }
-                    }
+                    if (scanAll || best <= reach * reach) return bestPiece >= 0;
                 }
-                return found;
+            }
+
+            private IReadOnlyList<Vector2> Inset(int piece, float radius, out int start, out int count)
+            {
+                var cached = insetCache[piece];
+                start = cached.Start;
+                count = cached.Count;
+                if (cached.Radius == radius) return insetVertices;
+                Vector2[] polygon = pieces[piece];
+                IReadOnlyList<Vector2> inset = polygon;
+                for (int i = 0; i < polygon.Length && inset.Count >= 3; i++)
+                {
+                    Vector2 a = polygon[i], b = polygon[(i + 1) % polygon.Length];
+                    Vector2 inward = new Vector2(-(b - a).y, (b - a).x).normalized * radius;
+                    List<Vector2> destination = (i & 1) == 0 ? clipA : clipB;
+                    CityRoadPolygon.ClipInto(inset, a + inward, b + inward, destination);
+                    inset = destination;
+                }
+                count = inset.Count;
+                if (count > polygon.Length * 2)
+                {
+                    // Preserve every edge even for irregular inputs exceeding the convex bound.
+                    start = 0;
+                    return inset;
+                }
+                for (int i = 0; i < count; i++) insetVertices[start + i] = inset[i];
+                insetCache[piece] = (start, count, radius);
+                return insetVertices;
             }
             private static Vector2 Nearest(Vector2 point, Vector2 a, Vector2 b)
             {
@@ -1369,7 +1490,7 @@ namespace BarPromenade
                 Rect.MinMaxRect(Mathf.Min(a.x, b.x) - padding, Mathf.Min(a.y, b.y) - padding,
                     Mathf.Max(a.x, b.x) + padding, Mathf.Max(a.y, b.y) + padding);
 
-            private static Rect ConservativePieceBounds(Vector2[] polygon, out bool unbounded)
+            private static Rect ConservativePieceBounds(Vector2[] polygon, List<Vector2> directions, out bool unbounded)
             {
                 Rect bounds = CityRoadPolygon.Bounds(polygon);
                 unbounded = CityRoadPolygon.Area(polygon) <= .00001f;
@@ -1379,7 +1500,7 @@ namespace BarPromenade
                 // At an acute vertex their intersections can extend farther
                 // than one millimetre outside the raw AABB. Bound that reach
                 // conservatively; keep ill-conditioned pieces in the fallback.
-                var directions = new List<Vector2>();
+                directions.Clear();
                 float edgeReach = .001f;
                 for (int edge = 0; edge < polygon.Length; edge++)
                 {
@@ -1406,7 +1527,7 @@ namespace BarPromenade
                     bounds.xMax + padding, bounds.yMax + padding);
             }
 
-            private sealed class PolygonSpatialIndex
+            internal sealed class PolygonSpatialIndex
             {
                 internal const float CellSize = 16f;
                 private const int MaximumQueryCells = 256;
@@ -1452,6 +1573,9 @@ namespace BarPromenade
                             return true;
                     return false;
                 }
+
+                internal float DistanceSquared(int index, Vector2 point) => unbounded[index]
+                    ? 0f : SpatialBounds.FromRect(bounds[index]).SquaredDistance(point.x, point.y);
 
                 internal void Collect(Rect query, List<int> result)
                 {
@@ -1655,6 +1779,14 @@ namespace BarPromenade
             }
 
             int rectangleCount = rectangles.Count;
+            lastStrip = -1;
+            if (residentRadius >= 0f)
+            {
+                // Precompute the usable sidewalk widths once per geometry version.
+                // Moving bodies and vehicle casts always stay with the current step.
+                residentStrips = BuildStrips(residentRadius);
+                ambientStrips = BuildStrips(ambientRadius);
+            }
             if (rectangleCount == 0)
             {
                 spatialNodes = Array.Empty<SpatialNode>();
@@ -1679,6 +1811,22 @@ namespace BarPromenade
                 comparer,
                 ref nextNodeIndex);
             spatialIndexDirty = false;
+        }
+
+        private SpatialBounds[] BuildStrips(float radius)
+        {
+            var strips = new SpatialBounds[rectangles.Count];
+            for (int i = 0; i < strips.Length; i++)
+            {
+                Rect rect = rectangles[i];
+                float left = rect.xMin + radius, right = rect.xMax - radius;
+                float bottom = rect.yMin + radius, top = rect.yMax - radius;
+                strips[i] = left <= right && bottom <= top
+                    ? new SpatialBounds(left, right, bottom, top)
+                    : new SpatialBounds(float.PositiveInfinity, float.NegativeInfinity,
+                        float.PositiveInfinity, float.NegativeInfinity);
+            }
+            return strips;
         }
 
         private int BuildSpatialNode(

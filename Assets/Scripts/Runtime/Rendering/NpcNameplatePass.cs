@@ -21,6 +21,7 @@ namespace BarPromenade.Rendering
         private static readonly int ActorId = Shader.PropertyToID("_NpcActorId");
         private static readonly int AtlasId = Shader.PropertyToID("_NpcFontAtlas");
         private static readonly int SizeId = Shader.PropertyToID("_NpcTargetSize");
+        private static readonly int CaptionUvId = Shader.PropertyToID("_NpcCaptionUv");
         private static readonly int ProbesId = Shader.PropertyToID("_NpcProbes");
         private static readonly int ExtraProbesId = Shader.PropertyToID("_NpcExtraProbes");
         private static readonly int PlanesId = Shader.PropertyToID("_NpcPlanes");
@@ -44,6 +45,7 @@ namespace BarPromenade.Rendering
         private float aspectFraction = 1f;
         private Matrix4x4 gpuProjection;
         private Camera currentCamera;
+        private Vector2Int maskSize;
         private int targetWidth;
         private int targetHeight;
         private float canvasScale;
@@ -66,6 +68,7 @@ namespace BarPromenade.Rendering
             public NpcNameplatePass Owner;
             public TextureHandle Depth;
             public TextureHandle Mask;
+            public TextureHandle Color;
         }
 
         public NpcNameplatePass()
@@ -128,21 +131,23 @@ namespace BarPromenade.Rendering
             UniversalResourceData resources = frameData.Get<UniversalResourceData>();
             TextureHandle color = resources.activeColorTexture;
             TextureHandle depth = resources.cameraDepthTexture;
-            if (resources.isActiveTargetBackBuffer || !color.IsValid() || !depth.IsValid()) return;
-            TextureDesc descriptor = graph.GetTextureDesc(color);
-            Vector2Int dimensions = descriptor.CalculateFinalDimensions();
-            targetWidth = dimensions.x;
-            targetHeight = dimensions.y;
+            bool nativeOverlay = renderPassEvent == RenderPassEvent.AfterRendering;
+            if ((!nativeOverlay && resources.isActiveTargetBackBuffer) || !color.IsValid() || !depth.IsValid()) return;
+            // Keep actor fragments and depth on the exact same pixel grid.
+            // Only the text mesh moves to the output resolution after upscaling.
+            TextureDesc descriptor = graph.GetTextureDesc(nativeOverlay ? depth : color);
+            maskSize = descriptor.CalculateFinalDimensions();
+            targetWidth = nativeOverlay ? camera.pixelWidth : maskSize.x;
+            targetHeight = nativeOverlay ? camera.pixelHeight : maskSize.y;
             currentCamera = camera;
-            // This pass requires an intermediate texture, just like the
-            // world's final composite; use its GPU projection orientation.
+            // Actor probes and the mask always use the scene depth orientation.
             gpuProjection = GL.GetGPUProjectionMatrix(cameraData.GetProjectionMatrix(), true);
             PrepareCandidates(context);
             if (candidates.Count == 0) return;
 
             descriptor.name = "NPC Visible Actor Mask";
-            descriptor.colorFormat = GraphicsFormat.R8_UNorm;
             descriptor.depthBufferBits = DepthBits.None;
+            descriptor.colorFormat = GraphicsFormat.R8_UNorm;
             descriptor.msaaSamples = MSAASamples.None;
             descriptor.bindTextureMS = false;
             descriptor.clearBuffer = true;
@@ -170,11 +175,13 @@ namespace BarPromenade.Rendering
                 data.Owner = this;
                 data.Depth = depth;
                 data.Mask = mask;
+                data.Color = color;
                 builder.UseTexture(depth);
                 builder.UseTexture(mask);
                 builder.SetRenderAttachment(color, 0, AccessFlags.ReadWrite);
                 builder.SetRenderFunc(static (PassData passData, RasterGraphContext raster) =>
-                    passData.Owner.DrawCaptions(raster, passData.Depth, passData.Mask));
+                    passData.Owner.DrawCaptions(raster, passData.Depth, passData.Mask,
+                        raster.GetTextureUVOrigin(passData.Depth) != raster.GetTextureUVOrigin(passData.Color)));
             }
         }
 
@@ -358,7 +365,7 @@ namespace BarPromenade.Rendering
         private void DrawActorMask(RasterGraphContext context, TextureHandle depth)
         {
             material.SetTexture(DepthId, depth);
-            material.SetVector(SizeId, new Vector4(targetWidth, targetHeight, 1f / targetWidth, 1f / targetHeight));
+            material.SetVector(SizeId, new Vector4(maskSize.x, maskSize.y, 1f / maskSize.x, 1f / maskSize.y));
             for (int index = 0; index < candidates.Count; index++)
             {
                 context.cmd.SetGlobalFloat(ActorId, (index + 1f) / 255f);
@@ -378,9 +385,11 @@ namespace BarPromenade.Rendering
             context.cmd.SetGlobalFloat(ActorId, 0f);
         }
 
-        private void DrawCaptions(RasterGraphContext context, TextureHandle depth, TextureHandle mask)
+        private void DrawCaptions(RasterGraphContext context, TextureHandle depth, TextureHandle mask, bool flipY)
         {
             if (atlasDirty && !preparingFont) BuildMesh();
+            material.SetVector(CaptionUvId, new Vector4(1f / targetWidth, 1f / targetHeight,
+                flipY ? -1f : 1f, flipY ? 1f : 0f));
             material.SetTexture(DepthId, depth);
             material.SetTexture(MaskId, mask);
             material.SetTexture(AtlasId, font.material.mainTexture);

@@ -2,6 +2,8 @@
 
 ## Current facts
 
+- **2026-12-16, user — pawnshop pistol.** One $999 offer shares the story pistol and 3D receipt. Pistol and crowbar can arrive in either order. Both keep their state on the same rig. A prior purchase leaves the third tray empty, with the gate still locked by the birds. City and ordinary interiors keep aim and reload, skip shot input and pools. Labyrinth, warehouse and outdoor travel keep their existing controls. Shared wear, lighting and inspection post. Story §16/21, art §16.
+
 - **2026-12-15, user — City street life.** Ridge stairs share routes, terrain cuts, rain, map and Home. The covered west crossing has two street doors. East laundry uses wind and one scheduled creak. Leaning uses the hero rig, both palms and a shoulder view. Clocked visits share one load and solve both grips. Streamed banks own facade work, districts own errands and deliveries. Carriers yield to seated and action contacts. Passing axles feed local spray, leaves and reactions. 24FX keeps City lighting, fog, grading and lens. Local wet marks, steam, glass and wind reuse shared passes. Story §16/21, art §16.
 
 - **Accepted 2026-12-13, user.** Humans ≤10k worn. Hero ≤12.5k total.
@@ -362,7 +364,7 @@
   camera rect,aspect≤4:3 clamps1/fullscreen IMGUI. No runtime removal.
 
 - **Accepted architecture exception 2026-11-01 — third puzzle pistol, user:**
-  BirdLift:gate3↑/captive open tray↓;pistol visible before solve;shared source1×,
+  BirdLift:gate3↑/captive open tray↓;unowned pistol visible before solve;shared source1×,
   cancel keeps;rig equip/aim/fire/reload/stow;first8+0,travel/retry ammo kept.
   Warehouse:owned bar/pistol/ammo/pools;shotgun0/Debug3.
   Blender rails/travel/manifest;preview/commit/pause/cancel/off restore endpoints.
@@ -964,19 +966,14 @@
   Every scene change follows `ai/visual-effects-standard.md`: all three groups,
   now including SSR/SSGI/SCGI. Coverage/fit/cost audit, not all-on/canon override.
 - **Accepted 2026-10-21, SSR rollout and SCGI gate — explicit user decision:**
-  SceneScreenSpaceReflectionFeature uses URP SSR on PC Forward+:
-  BeforeOpaque, Half/Bilateral, 20 m/32 steps/5 refinement, strength .35,
-  minSmoothness .2/fade .45/Gaussian roughness; no sky/temporal filtering.
-  macOS Metal player City uses the base trace without roughness mips. Both
-  roughness mip filters corrupted the Ridge asphalt at 04:40 during orbit.
-  Reflections gate every City Road slot by wetness/existing warehouse wet patches
-  (smoothness .55); dry concrete stays. Confidence blends existing
-  cubes (City two), without duplicate energy. Approved gameplay cameras only;
-  Home balcony/water/mirror/preview/capture remain excluded. Camera cuts, pose/lens/
-  target/dormancy/source changes restore safe fallback; blackout disables immediately.
-  Coastal MotionVectors use matching previous-frame wind.
-  Shared-material cache cap 1024; restores bindings, no immutable edits.
-  RealtimeLightingPolish passed; City/warehouse fallback/blackout frames reviewed.
+  City traces wet road and joint pixels against previous opaque colour and
+  matching eye depth (two half-size RGBA16F frames, each ≤960×540). Reproject
+  world rays, reject depth breaks, blend probes once. Moving sources can lag
+  one frame. Warehouse wet patches and City fallback keep URP BeforeOpaque,
+  half/bilateral, .2–.45 smoothness, no sky, no City Metal roughness mips.
+  20 m, City 24/4 steps, warehouse 32/5, strength .35. Gameplay cameras only.
+  Cuts, lens/target/source changes, dormancy and blackout reset history.
+  Coastal motion vectors retain wind. Restore ≤1024 native material copies.
   Bar fixture: Low/32 m/32 resolution/one cascade/single bounce. Its
   existing practicals and shared meshes contribute through cached Meta
   materials that resolve MPBs. Active GI suppresses finite bounce for the
@@ -1217,12 +1214,23 @@
   warmth drift invalidates≤every5s;gusts never recapture. The saved `graphics.clean_*` effect keys stay.
   Dormancy releases capture resources/bindings; return restores scene ownership.
   Same-scene lodge keeps profile;`MothersHouseInterior` keeps its own. Costs unmeasured.
-- **Accepted exception 2026-10-20, native-only presentation — user:**
-  Art§4/§15a;story§6.Native only;style/low-res/quantization/output dither/
-  scanlines/vertex snapping removed. Saved
+- **Accepted exception 2026-10-20 and 2026-12-22, user, art §4/15a, story §6.**
+  City gameplay 3D alone targets 1.44 MP with FSR1 if supported. UI, names,
+  captures and other scenes stay native. Half GTAO, FOV-scaled shadows,
+  ≤8 lights/12 faces. Fixed reach cells, live moving sources. Nearby facade
+  changes invalidate local depth. Reuse clipped fixed tiles only for
+  identical views. Ground depth shares position and normal. Each district
+  admits one live terrain read through upload. Urgent arrivals bypass it.
+  Far lots batch colour and bevel-reduced casters. Far walkers
+  share gait before corrections and reduce skin vertices and matrices.
+  Compatible visible walkers instance at 8, hold at 7, else combine skins.
+  Load shared wardrobe channels before play. One worker assembles numeric
+  snapshots. Publish only for a matching live owner. Rigs and contacts stay live.
+  Saved
   `graphics.clean_aa`:SMAA High/default-on; nine independent flags/optional4:3,
-  retired keys ignored. Three RenderGraph SMAA passes:native/intoxication→AA→
-  bars→UI/nameplates. Preview/reflection exclusions and shared lighting/
+  retired keys ignored. Three RenderGraph SMAA passes from scene/intoxication→AA→
+  bars→UI/nameplates. City fuses optical diffusion into SMAA samples.
+  Preview/reflection exclusions and shared lighting/
   fog/SSAO/bloom/DoF/intoxication/4:3/gameplay stay. Saved/default-on:
   `graphics.clean_reflections`, `graphics.clean_volume`, `graphics.clean_halation`,
   `graphics.clean_directional_highlights`, `graphics.clean_bounce`.
@@ -5983,9 +5991,8 @@
   windows are consumed; other channels are inputs, not geometry. Ordinary
   slots span all floors/sides without per-row minima; legacy/special paths keep
   district ratios. Lit panes share street-lamp warmth; special materials stay.
-- **Accepted - PC native scene composite:** `SceneCompositeRendererFeature` runs
-  at `AfterRenderingPostProcessing` for the final Game camera, preserving source
-  resolution. `SceneComposite.shader`/`SceneComposite.hlsl` share intoxication
+- **Accepted PC composite.** `SceneCompositeRendererFeature` runs at
+  `AfterRenderingPostProcessing` for the final Game camera at scene resolution. `SceneComposite.shader`/`SceneComposite.hlsl` share intoxication
   warp/chromatic sampling/warmth/exposure/vignette, optional halation and SMAA.
   `ScenePresentationExclusion` keeps preview/reflection cameras outside shared
   lens/post effects. No low-resolution presentation profile remains.
@@ -6075,17 +6082,14 @@
 - **Accepted architecture exception — 2026-11-07, user correction — continuous
   City lighting:** permanent world anchors; `CityNightAtmosphere`≤2048,no hero leases.
   `CityWindowLighting`≤384 pane pairs:inside/outward `5 m`/`7`/hard`256`,
-  `160°/120°`;outside/inward `.45 m` offset,`1.75 m`/`.2`,`160°/110°`,shadowless.
-  Each lit pane warms its wall;inward fill approximates scattering,not GI.
-  Both share mask/dayfloor/cleanup. Whole-glass emission keeps frames non-emissive
-  and curtain texture. City/Home balcony agree;special Bar/Home/Supermarket glass stays.
-  Native URP frustum-culls intersecting volumes;ranges/far planes bound receivers,
-  no custom distance gate. Ordinary buildings lack generated LODs/LODGroup;
-  simplified Home is not LOD. Auxiliary distance budgets stay.
+  `160°/120°`. Inward shadowless `.53 m` offset, `1.75 m`/`.32`, `160°/110°`.
+  Merged City walls use one shared diffuse lightmap baked at generation from
+  this spot, projected at each opening. Original walls restore live fill.
+  Outward lights, pane schedules, GI, glass emission, dark frames, curtain,
+  balcony and special Bar/Home/Supermarket glass retain their owners.
   Warm/day≥`2/3`,halos/profiles/faults/dormancy/unload stay.
   air4/bounce4/halos24;2 filtered cubes, one face/frame;wash adds no air/bounce/GI/post/shadow map.
   `CityLightingContinuity`/`CityStreetWindowMinimum` pass clock/glass/wall/lifecycle.
-  CPU/GPU frame cost unavailable;no gain claimed.
 - **Accepted — 2026-11-07, user — one lamp per residential entrance:**
   `CityResidentialEntranceLighting` scans actual Residential entrance registries
   after lower/hillside/Ridge/Home builds. `PassageLamp`:

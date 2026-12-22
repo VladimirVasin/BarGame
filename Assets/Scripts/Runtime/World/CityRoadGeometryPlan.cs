@@ -170,7 +170,14 @@ namespace BarPromenade
         public static List<Vector2> Clip(IReadOnlyList<Vector2> source, Vector2 a, Vector2 b, bool inside = true)
         {
             var result = new List<Vector2>();
-            if (source.Count == 0) return result;
+            ClipInto(source, a, b, result, inside);
+            return result;
+        }
+        internal static void ClipInto(IReadOnlyList<Vector2> source, Vector2 a, Vector2 b,
+            List<Vector2> result, bool inside = true)
+        {
+            result.Clear();
+            if (source.Count == 0) return;
             Vector2 previous = source[source.Count - 1];
             float previousDistance = Cross(b - a, previous - a) * (inside ? 1 : -1);
             for (int i = 0; i < source.Count; i++)
@@ -182,7 +189,6 @@ namespace BarPromenade
                 if (distance >= 0) result.Add(current);
                 previous = current; previousDistance = distance;
             }
-            return result;
         }
         public static IReadOnlyList<Vector2[]> Subtract(IReadOnlyList<Vector2> source, IReadOnlyList<Vector2> cut)
         {

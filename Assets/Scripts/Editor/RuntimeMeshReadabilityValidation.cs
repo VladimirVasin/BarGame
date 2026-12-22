@@ -170,6 +170,21 @@ namespace BarPromenade.Editor
                 "CombatShotgunSling CPU vertices/UV deformation", "CombatWeaponCarryAssetSetup.OnPreprocessModel");
 
             // Direct imported MeshCollider families; generated .asset/runtime mesh copies are separate owners.
+            Add("Assets/Resources/City/Hillside/RidgeAddresses.fbx", "RidgeAddressDetails runtime MeshColliders",
+                "Enable Read/Write on RidgeAddresses.fbx and reimport");
+            const string hillside = "Assets/Resources/City/Hillside/";
+            Family(hillside, new[] { "CourtBridgeTruss", "UpperBridgeParapetHead" },
+                "CityHillsideQuarterBridgeWorld fitted MeshColliders", "the authored bridge meshes");
+            Family(hillside, new[] { "RidgeRetainingEnd", "RidgeGardenVerge" },
+                "CityHillsideSiteDetails solid MeshColliders", "the authored bank meshes");
+            Family(hillside, new[]
+                {
+                    "RavineHouse", "RavineShoringBay", "RavineKitchenFragment", "RavinePipeWall",
+                    "RavineWindowWall", "RavineSplinteredFloor", "RavineFallenFloor", "RavineFoldedRoof",
+                    "RavineMasonryFall", "RavineEnamelBath", "RavineKitchenCabinet", "RavineApartmentDoor"
+                }, "RidgeRavineWorld runtime MeshColliders", "the authored ruin meshes and COL_ stair flights");
+            Add("Assets/Resources/Pawnshop/Finds/RavineFamilyRooms.fbx", "RavineFamilyRooms furniture MeshColliders",
+                "Enable Read/Write on RavineFamilyRooms.fbx and reimport");
             Add(StairwellLabyrinthModelImporter.ModelPath, "StairwellLabyrinthWorldBuilder runtime collision cooking",
                 "BarPromenade.Editor.StairwellLabyrinthAssetSetup.EnsureAssets");
             Add(MountainRoadCafeAssetSetup.ModelPath, "CityWorldBuilder cafe roof convex rain trigger",

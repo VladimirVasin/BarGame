@@ -33,6 +33,53 @@ namespace BarPromenade.Tests.PlayMode
         private const int FrameCap = 40000;
 
         [Test]
+        public void SeatedThighGrid_KeepsOverlappingFoldsInMeshOrderAfterDeformation()
+        {
+            var vertices = new[]
+            {
+                new Vector4(-.0625f, 0f, 0f, 1f), new Vector4(.0625f, 0f, 0f, 1f), new Vector4(0f, 0f, .125f, 1f),
+                new Vector4(2f, 0f, 1f, 1f), new Vector4(2.1f, 0f, 1f, 1f), new Vector4(2f, 0f, 1.1f, 1f)
+            };
+            var grid = new CitySeatedCushionContact.ThighGrid(vertices, new[] { 0, 1, 2, 3, 4, 5, 2, 1, 0 });
+            // No authored vertex in the queried cell. Both windings must be
+            // considered, including at the exact edge of a neighbouring cell.
+            CollectionAssert.AreEqual(new[] { 0, 6 }, grid.Candidates(0f, .0625f).ToArray());
+            CollectionAssert.AreEqual(new[] { 0, 6 }, grid.Candidates(.0625f, 0f).ToArray());
+            CollectionAssert.AreEqual(new[] { 3 }, grid.Candidates(2.01f, 1.01f).ToArray());
+            for (int i = 0; i < 3; i++) vertices[i].x -= .25f;
+            grid.Invalidate();
+            Assert.That(grid.Candidates(0f, .0625f).Length, Is.Zero);
+            CollectionAssert.AreEqual(new[] { 0, 6 }, grid.Candidates(-.25f, .0625f).ToArray());
+
+            // A very wide panel exceeds the fixed storage budget.
+            vertices[0].x = -2f;
+            vertices[1].x = 2f;
+            grid.Invalidate();
+            CollectionAssert.AreEqual(new[] { 0, 3, 6 }, grid.Candidates(0f, .0625f).ToArray());
+        }
+
+        [Test]
+        public void SeatedPoseClock_SpreadsRechecksAndDrainsElapsedTimeOnApproach()
+        {
+            CityPassengerPoseClock early = default, late = default;
+            const float period = 1f / 15f;
+            float frame = period / 4f;
+            Assert.That(early.Tick(0f, period, .125f, true, out _), Is.True);
+            Assert.That(late.Tick(0f, period, .875f, true, out _), Is.True);
+            for (int i = 0; i < 12; i++)
+            {
+                Assert.That(early.Tick(frame, period, .125f, false, out _), Is.EqualTo(i % 4 == 0));
+                Assert.That(late.Tick(frame, period, .875f, false, out _), Is.EqualTo(i % 4 == 3));
+            }
+            Assert.That(early.Tick(0f, period, .125f, false, out _), Is.False);
+            Assert.That(early.Tick(frame, 0f, .125f, false, out float elapsed), Is.True);
+            Assert.That(elapsed, Is.EqualTo(period).Within(.00001f));
+            Assert.That(early.Tick(frame, 0f, .125f, false, out elapsed), Is.True);
+            Assert.That(elapsed, Is.EqualTo(frame).Within(.00001f));
+            Assert.That(late.Tick(0f, period, .875f, true, out _), Is.True);
+        }
+
+        [Test]
         public void PassengerFeet_FollowDoorwayAndAisleInBothDirections() => CheckPassengerFeet(52, false);
 
         internal static void CheckPassengerFeet(int resident, bool checkSeat)

@@ -25,11 +25,13 @@ namespace BarPromenade
             int pending = 0;
             var root = new GameObject(RootName);
             root.transform.SetParent(parent, false);
-            foreach (CityResidentialCourtyardPropDescriptor prop in plan.Props)
+            foreach (CityResidentialCourtyardDescriptor court in plan.Courts)
+            foreach (CityResidentialCourtyardPropDescriptor prop in court.Props)
             {
                 GameObject model = CityResidentialCourtyardAssetProvider.Create(root.transform,
                     prop.Kind, prop.Position, prop.Rotation);
                 model.name = prop.StableId;
+                CityCourtyardLod.Register(root.transform, model.transform, court.Cell);
                 if (++pending == 24)
                 {
                     pending = 0;

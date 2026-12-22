@@ -15,6 +15,47 @@ namespace BarPromenade.Tests.PlayMode
     {
         private const float TimeoutSeconds = 15f;
 
+        [Test]
+        public void CityStreetRange_UsesUrpRadiusAcrossRefreshAndReactivation()
+        {
+            Assert.That(GraphicsSettings.currentRenderPipeline, Is.InstanceOf<UniversalRenderPipelineAsset>());
+            float density = RenderSettings.fogDensity;
+            Vector4 valley = Shader.GetGlobalVector("_CityValleyFog");
+            var host = new GameObject("Street range test");
+            try
+            {
+                var camera = host.AddComponent<Camera>();
+                camera.enabled = false;
+                camera.fieldOfView = 60f;
+                camera.aspect = 16f / 9f;
+                var visibility = host.AddComponent<CityAltitudeVisibility>();
+                visibility.Initialize(camera, host.AddComponent<CityFogField>());
+                visibility.Refresh(true);
+                visibility.enabled = false;
+                visibility.enabled = true;
+                Assert.That(CityStreetViewRange.IsActive(camera), Is.True);
+                Assert.That(camera.farClipPlane, Is.EqualTo(RuntimeSceneSetup.CityFarClipPlane));
+
+                // Both bodies lie inside the frustum, only one inside the fog radius.
+                var ray = Quaternion.Euler(0f, 35f, 0f) * Vector3.forward;
+                var near = new Bounds(ray * (camera.farClipPlane - 3f), Vector3.one);
+                var far = new Bounds(ray * (camera.farClipPlane + 3f), Vector3.one);
+                Assert.That(GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(camera), far), Is.True);
+                Assert.That(visibility.CanChangeAmbientBodyAt(near), Is.False);
+                Assert.That(visibility.CanChangeAmbientBodyAt(far), Is.True);
+                camera.GetComponent<CityStreetViewRange>().enabled = false;
+                Assert.That(CityStreetViewRange.IsActive(camera), Is.False);
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                host.SetActive(false);
+                UnityEngine.Object.Destroy(host);
+                RenderSettings.fogDensity = density;
+                Shader.SetGlobalVector("_CityValleyFog", valley);
+            }
+        }
+
         [UnityTest]
         public IEnumerator CityNight_CreatesFogSharedGlowAndBudgetedFixtures()
         {
@@ -52,7 +93,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(
                 Camera.main.farClipPlane,
                 Is.EqualTo(RuntimeSceneSetup.CityFarClipPlane).Within(0.01f));
-            Assert.That(Camera.main.farClipPlane, Is.LessThanOrEqualTo(50f));
+            Assert.That(CityStreetViewRange.IsActive(Camera.main), Is.True);
             Assert.That(
                 Camera.main.backgroundColor,
                 Is.EqualTo(RenderSettings.fogColor),

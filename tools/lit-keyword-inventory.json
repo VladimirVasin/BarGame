@@ -788,7 +788,7 @@
       "sha256": "b60b6b2ae64746b3bfbe3737ed370f2241b57c83f2a3a9d7dd53382743f71b96"
     },
     "Assets/Scripts/Runtime/Rendering/SceneScreenSpaceReflectionFeature.cs": {
-      "sha256": "2f855ee80cab33a9f457903dc8f8e0a870022845ec498266908a5ebc4a4da2b6"
+      "sha256": "d26bc1e39ae9266535a69face8a6d8878b92c9c5b3590f347340b6c59c17b313"
     },
     "Assets/Scripts/Runtime/Rendering/BarSurfaceCacheGiRendererFeature.cs": {
       "sha256": "010e88cce3fa580539ead0885a2f9b24be8cfb0f8a260f268704f00c8d5492f7"
@@ -802,7 +802,7 @@
   },
   "runtime_global_state_review": [
     "URP global keywords are also controlled by package renderer internals, not only explicit project keyword calls. Package includes remain opaque; manifest/lock and renderer settings are fingerprinted.",
-    "SceneScreenSpaceReflectionFeature changes SSR eligibility by scene/camera and saved preference; BarSurfaceCacheGiRendererFeature gates the SCGI pilot by scene/camera. Keep both states.",
+    "SceneScreenSpaceReflectionFeature gates SSR by scene, camera, saved preference, City road wetness, warehouse sources and the diagnostic toggle. BarSurfaceCacheGiRendererFeature gates the SCGI pilot by scene/camera. Keep both states.",
     "RuntimeSceneSetup uses ExpSquared fog; StairwellInteriorAtmosphere uses Linear and can disable fog. Preserve declared fog paths; hard/soft/no-shadow light owners do not prove global keyword exclusivity.",
     "Common Lit is not held by Always Included; URP unused-variant stripping is already active. Neither fact proves retained tuples unreachable."
   ],

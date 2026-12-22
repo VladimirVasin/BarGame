@@ -33,7 +33,7 @@ namespace BarPromenade
             BuildingLot lot,
             int citySeed,
             float logicalFoundationDepth,
-            CityLayout layout = null)
+            CityLayout layout = null, bool combineFootings = false)
         {
             ValidateBuildArguments(parent, lot, logicalFoundationDepth);
             CityBuildingAssetRegistry registry = InstantiatePrototype(
@@ -55,7 +55,9 @@ namespace BarPromenade
                 pose,
                 lot,
                 logicalFoundationDepth,
-                FoundationObjectName);
+                FoundationObjectName, combineFootings);
+            if (layout != null)
+                CityStreetDetail.BindFacade(registry);
             BuildLogicalCollision(
                 parent,
                 lot,
@@ -370,49 +372,62 @@ namespace BarPromenade
             CityBuildingPrototypePose pose,
             BuildingLot lot,
             float foundationDepth,
-            string name)
+            string name, bool combineFootings = false)
         {
             // The player's surveyed shell is a solid 13 x 12 m body with a
             // contextual exterior door. Ordinary apartment wings and their
             // recessed entrance probes belong only to their own prototype.
             if (!lot.IsPlayerHome && (lot.BuildingVariant > 0 || CityBuildingAssetProvider.HasExpectedEntrance(lot.District)))
             {
+                // Lowland plinths share one finish per lot. Keep the individual
+                // boxes for the ridge's profiled joints and Home's cutaway.
+                List<Bounds> boxes = combineFootings && registry.ColliderBounds.Count > 1
+                    ? new List<Bounds>(registry.ColliderBounds.Count) : null;
                 for (int index = 0; index < registry.ColliderBounds.Count; index++)
                 {
                     Bounds solid = registry.ColliderBounds[index];
                     if (solid.min.y >= .1f) continue;
-                    BuildFoundationBox(parent, lot, solid, pose, foundationDepth,
-                        name + " " + index);
+                    Bounds box = FoundationBounds(solid, foundationDepth);
+                    if (boxes != null) boxes.Add(box);
+                    else BuildFooting(parent, lot, box, pose, name + " " + index);
+                }
+                if (boxes?.Count == 1)
+                {
+                    BuildFooting(parent, lot, boxes[0], pose, name);
+                }
+                else if (boxes != null && boxes.Count > 1)
+                {
+                    Color facade = CityExteriorAppearance.CreateNightFacadeColor(lot);
+                    var footing = RuntimePrimitiveFactory.CreateCombinedBoxes(name, parent, boxes, facade,
+                        RuntimePrimitiveFactory.DefaultMaterial, false, keepReadable: true);
+                    footing.transform.SetLocalPositionAndRotation(pose.Position, pose.Rotation);
+                    CityBuildingSurfaceAppearance.Apply(footing.GetComponent<Renderer>(), lot.District,
+                        CityBuildingSurfaceKind.Plinth, facade, lot.IndustrialPurpose);
                 }
                 return;
             }
-            BuildFoundationBox(parent, lot, registry.LocalBounds, pose, foundationDepth, name);
+            BuildFooting(parent, lot, FoundationBounds(registry.LocalBounds, foundationDepth), pose, name);
         }
 
-        private static void BuildFoundationBox(Transform parent, BuildingLot lot,
-            Bounds visibleBounds, CityBuildingPrototypePose pose, float foundationDepth, string name)
+        private static Bounds FoundationBounds(Bounds visibleBounds, float foundationDepth)
         {
             float top = visibleBounds.min.y + FoundationOverlap;
             float bottom = visibleBounds.min.y - foundationDepth;
+            return new Bounds(new Vector3(visibleBounds.center.x, (bottom + top) * .5f, visibleBounds.center.z),
+                new Vector3(Mathf.Max(.1f, visibleBounds.size.x - 2f * FoundationHorizontalInset), top - bottom,
+                    Mathf.Max(.1f, visibleBounds.size.z - 2f * FoundationHorizontalInset)));
+        }
+
+        private static void BuildFooting(Transform parent, BuildingLot lot, Bounds box,
+            CityBuildingPrototypePose pose, string name)
+        {
             Color facade = CityExteriorAppearance
                 .CreateNightFacadeColor(lot);
             GameObject foundation = RuntimePrimitiveFactory.CreateBox(
                 name,
                 parent,
-                pose.TransformPoint(new Vector3(
-                    visibleBounds.center.x,
-                    (bottom + top) * 0.5f,
-                    visibleBounds.center.z)),
-                new Vector3(
-                    Mathf.Max(
-                        0.1f,
-                        visibleBounds.size.x -
-                        (FoundationHorizontalInset * 2f)),
-                    top - bottom,
-                    Mathf.Max(
-                        0.1f,
-                        visibleBounds.size.z -
-                        (FoundationHorizontalInset * 2f))),
+                pose.TransformPoint(box.center),
+                box.size,
                 facade,
                 RuntimePrimitiveFactory.DefaultMaterial,
                 false);

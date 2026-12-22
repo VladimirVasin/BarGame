@@ -494,7 +494,7 @@ namespace BarPromenade
             Transform actor = motor.transform;
             // Fixtures can cycle on at dusk. Cache inactive fixtures too; moving
             // headlamps spawned later also belong to the live directed-light registry.
-            sceneLights ??= FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            sceneLights ??= FindObjectsByType<Light>(FindObjectsInactive.Include);
             float best = 0f;
             Vector3 strongest = Vector3.zero;
             void Consider(Vector3 direction, float reach, float power, Transform owner)

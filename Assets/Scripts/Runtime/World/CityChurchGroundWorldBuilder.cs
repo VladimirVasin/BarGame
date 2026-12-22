@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using UnityEngine;
 
 namespace BarPromenade
@@ -40,8 +41,8 @@ namespace BarPromenade
             return result;
         }
 
-        internal static IEnumerable<CompositionStep> BuildSteps(Transform parent, CityLayout layout,
-            IReadOnlyList<Rect> boundaryApertures, Action<GameObject> completed)
+        internal static IEnumerable<object> BuildSteps(Transform parent, CityLayout layout,
+            IReadOnlyList<Rect> boundaryApertures, Action<GameObject> completed, bool background = false)
         {
             CityChurchPlan church = CityChurchPlanner.Create(layout);
             if (church == null)
@@ -50,22 +51,35 @@ namespace BarPromenade
                 yield break;
             }
 
-            GameObject ground = CityTerrainSurfaceWorldBuilder.Build(
-                ObjectName,
-                parent,
-                layout,
-                CitySurfaceKind.ChurchGround,
-                GardenGrass,
-                false,
-                CityParkSurfaceAppearance.GetRecipe(CityParkSurfaceKind.Lawn)
-                    .MetersPerTile);
+            CityChurchCourtyardPlan courtyard = CityChurchCourtyardPlanner.Create(
+                layout, church, CityChurchCemeteryPassagePlanner.Create(layout, church));
+            var cuts = new List<Rect>();
+            foreach (CityChurchCourtyardSurfaceDescriptor surface in courtyard.Surfaces)
+                if (surface.Kind != CityChurchCourtyardSurfaceKind.Lawn) cuts.Add(surface.Bounds);
+
+            // Sample both surfaces from the same immutable layout. The worker
+            // never sees the owner, renderer, mesh or collider. Await the pair
+            // before publishing either surface, including on a forced arrival.
+            float tile = CityParkSurfaceAppearance.GetRecipe(CityParkSurfaceKind.Lawn).MetersPerTile;
+            CityTerrainMeshSource Sample(List<Rect> holes) => CityTerrainSurfaceWorldBuilder.CreateMeshSource(
+                layout, CitySurfaceKind.ChurchGround, tile, holes, null, false, CityBeachSandPlan.MeshPitch);
+            CityTerrainMeshSource support = default, skin = default;
+            if (background)
+            {
+                var sampling = Task.Run(() => (Sample(null), Sample(cuts)));
+                yield return sampling;
+                (support, skin) = sampling.GetAwaiter().GetResult();
+            }
+
+            GameObject ground = CityTerrainSurfaceWorldBuilder.Build(ObjectName, parent, layout,
+                CitySurfaceKind.ChurchGround, GardenGrass, false, tile, primedVisual: support);
             CityParkSurfaceAppearance.ApplyCombined(
                 ground.GetComponent<Renderer>(),
                 CityParkSurfaceKind.Lawn,
                 GardenGrass);
             CloseTerrainSkirt(ground, layout, church.Grounds);
             yield return new CompositionStep("fringe_ground_support", .141f);
-            ReplaceGrassUnderPaving(ground, layout, church);
+            ReplaceGrassUnderPaving(ground, layout, church, courtyard, background ? skin : Sample(cuts));
             yield return new CompositionStep("fringe_ground_paving", .142f);
             FootstepGround.Stamp(ground, FootstepGroundKind.Grass);
             BuildFence(ground.transform,
@@ -113,26 +127,12 @@ namespace BarPromenade
             }
         }
 
-        private static void ReplaceGrassUnderPaving(
-            GameObject ground, CityLayout layout, CityChurchPlan church)
+        private static void ReplaceGrassUnderPaving(GameObject ground, CityLayout layout,
+            CityChurchPlan church, CityChurchCourtyardPlan courtyard, CityTerrainMeshSource source)
         {
-            CityChurchCourtyardPlan courtyard = CityChurchCourtyardPlanner.Create(
-                layout, church,
-                CityChurchCemeteryPassagePlanner.Create(layout, church));
-            var cuts = new List<Rect>();
-            foreach (CityChurchCourtyardSurfaceDescriptor surface in courtyard.Surfaces)
-            {
-                if (surface.Kind != CityChurchCourtyardSurfaceKind.Lawn)
-                    cuts.Add(surface.Bounds);
-            }
-
             // The 12 mm paving offset cannot hide a second, differently
             // tessellated surface reliably under screen-space vertex snapping.
             // Keep the full terrain collider and its owner, replacing only skin.
-            CityTerrainMeshSource source = CityTerrainSurfaceWorldBuilder.CreateMeshSource(
-                layout, CitySurfaceKind.ChurchGround,
-                CityParkSurfaceAppearance.GetRecipe(CityParkSurfaceKind.Lawn)
-                    .MetersPerTile, cuts, null, false, CityBeachSandPlan.MeshPitch);
             ChurchGardenTrail trail = null;
             if (courtyard.WallWalk.Count > 0)
             {

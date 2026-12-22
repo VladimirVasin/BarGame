@@ -158,16 +158,9 @@ namespace BarPromenade
         private static Renderer[] CollectVisibleRenderers(
             VillageResidentPresentation actor)
         {
-            Renderer[] all = actor.GetComponentsInChildren<Renderer>(true);
-            var visible = new List<Renderer>(all.Length);
-            for (int index = 0; index < all.Length; index++)
-            {
-                if (all[index].enabled)
-                {
-                    visible.Add(all[index]);
-                }
-            }
-
+            using var lease = UnityEngine.Pool.ListPool<Renderer>.Get(out var visible);
+            actor.GetComponentsInChildren(true, visible);
+            visible.RemoveAll(static part => !part.enabled);
             return visible.ToArray();
         }
 

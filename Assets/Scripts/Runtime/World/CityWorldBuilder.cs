@@ -856,7 +856,7 @@ namespace BarPromenade
             var groundTimer = Stopwatch.StartNew();
             GameObject churchGround = null;
             foreach (var step in CityChurchGroundWorldBuilder.BuildSteps(surfaces, layout,
-                precinctBoundaryApertures, value => churchGround = value))
+                precinctBoundaryApertures, value => churchGround = value, background))
             {
                 groundTimer.Stop();
                 yield return step;
@@ -929,14 +929,14 @@ namespace BarPromenade
                 if (background) yield return new CompositionStep("beach_mesh", .16f);
                 var sand = background ? Task.Run(() => SampleLooseBeachSand(layout, beachSource)) : null;
                 if (sand != null) yield return sand;
-                var (vertices, normals, grounds, depths) = sand == null
+                var (vertices, normals, grounds, depths, rain) = sand == null
                     ? SampleLooseBeachSand(layout, beachSource) : sand.GetAwaiter().GetResult();
                 Mesh visual = beach.GetComponent<MeshFilter>().sharedMesh;
                 visual.name = "Beach Loose Sand Mesh";
                 visual.SetVertices(vertices);
                 visual.SetNormals(normals);
                 visual.RecalculateBounds();
-                beach.AddComponent<CitySandTreading>().Initialize(layout, visual, grounds, depths, vertices, normals);
+                beach.AddComponent<CitySandTreading>().Initialize(layout, visual, grounds, depths, vertices, normals, rain);
                 // The sand claimant answers first while it is attached;
                 // the stamp is what a bare beach sounds like otherwise.
                 FootstepGround.Stamp(beach, FootstepGroundKind.Sand);
@@ -1003,7 +1003,7 @@ namespace BarPromenade
         /// middle of a road. Any buildable ground that belongs to no
         /// district keeps the neutral sheet.
         /// </summary>
-        private static (Vector3[] vertices, Vector3[] normals, float[] grounds, float[] depths)
+        private static (Vector3[] vertices, Vector3[] normals, float[] grounds, float[] depths, CityRainMesh rain)
             SampleLooseBeachSand(CityLayout layout, CityTerrainMeshSource source)
         {
             // Work on independent channels. Neither the fixed collider nor the
@@ -1062,7 +1062,8 @@ namespace BarPromenade
                 vertex.y += depths[index];
                 vertices[index] = vertex;
             }
-            return (vertices, normals, grounds, depths);
+            var rain = new CityRainMesh(vertices, source.Triangles.ToArray(), CityBeachSandPlan.MaximumLooseDepth);
+            return (vertices, normals, grounds, depths, rain);
         }
 
         private static IEnumerator BuildDistrictGroundSteps(
@@ -1670,7 +1671,7 @@ namespace BarPromenade
                     lot,
                     citySeed,
                     foundationDepth,
-                    layout);
+                    layout, combineFootings: true);
                 CityMetalWorkshop.Build(layout, lot, registry);
                 CityFishCannerySign.BuildClock(layout, lot, registry);
                 return;

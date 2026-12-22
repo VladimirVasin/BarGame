@@ -1408,6 +1408,7 @@ namespace BarPromenade.Tests.EditMode
         /// at a real frame rate on purpose.
         /// </para>
         /// </summary>
+        [Category("CityRoadTraffic")]
         [TestCase(1f / 30f)]
         [TestCase(1f / 40f)]
         [TestCase(1f / 45f)]
@@ -1435,10 +1436,10 @@ namespace BarPromenade.Tests.EditMode
                          CityBusMotionState.Dwelling;
                      index++)
                 {
-                    fixture.Actor.Advance(
-                        deltaTime,
-                        CityBusObstacleState.Clear,
-                        0f);
+                    float before = fixture.Actor.DistanceAlongLink;
+                    fixture.Actor.Advance(deltaTime, CityBusObstacleState.Clear, 0f);
+                    if (fixture.Actor.Speed > .1f && fixture.Actor.DistanceAlongLink <= before)
+                        Assert.Fail("A moving bus must consume sub-centimetre travel on every frame.");
                     closest = Mathf.Min(closest, fixture.Actor.Speed);
                 }
 
@@ -1877,7 +1878,7 @@ namespace BarPromenade.Tests.EditMode
             }
         }
 
-        [Test]
+        [Test, Category("CityRoadTraffic")]
         public void ObstacleBraking_BeginsBeyondTheEmergencyDistance()
         {
             RuntimeFixture fixture = RuntimeFixture.Create("Early obstacle braking", CreateDirectedApproachPlan(
@@ -1889,8 +1890,9 @@ namespace BarPromenade.Tests.EditMode
                     fixture.Actor.Advance(.05f, CityBusObstacleState.Clear, 0f);
                 float speed = fixture.Actor.Speed;
                 float start = fixture.Actor.DistanceAlongLink;
-                const float clearance = 9.65f;
-                Assert.That(speed, Is.GreaterThan(5.5f));
+                float clearance = CityBusActor.ObstacleStopPadding + speed * speed /
+                    (2f * CityBusActor.ServiceDeceleration) + .27f * speed;
+                Assert.That(speed, Is.EqualTo(7.5f).Within(.01f));
                 Assert.That(fixture.Actor.GetRequiredStoppingDistance(), Is.LessThan(clearance));
                 fixture.Actor.Advance(.05f, new CityBusObstacleState(true, clearance), 0f);
                 Assert.That(fixture.Actor.Speed, Is.InRange(speed - .05f, speed - .001f));
@@ -1906,7 +1908,7 @@ namespace BarPromenade.Tests.EditMode
             finally { fixture.Destroy(); }
         }
 
-        [Test]
+        [Test, Category("CityRoadTraffic")]
         public void CurvatureTimetable_UsesRoadShapeAcrossJunctionLinks()
         {
             var plan = CreateDirectedApproachPlan(80f, includeStop: false, farZ: 145f,

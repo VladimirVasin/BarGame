@@ -10,7 +10,29 @@ namespace BarPromenade.Rendering
     /// <summary>A real practical and the finite outdoor air it can illuminate.</summary>
     public readonly struct SceneLocalLightSource
     {
+        // Fixed fixtures can bake these shader constants with their spatial
+        // index. Colour, intensity, wetness and actual atlas slots remain live.
+        internal readonly struct Shape
+        {
+            internal readonly Vector4 Position, Direction;
+            internal readonly float ConeScale;
+            internal bool Prepared => Position.w > 0f;
+
+            internal Shape(Light light)
+            {
+                Transform anchor = light.transform;
+                Vector3 position = anchor.position, direction = anchor.forward;
+                float range = light.range;
+                bool spot = light.type == LightType.Spot;
+                float outer = spot ? Mathf.Cos(light.spotAngle * .5f * Mathf.Deg2Rad) : -1f;
+                Position = new Vector4(position.x, position.y, position.z, 1f / (range * range));
+                Direction = new Vector4(direction.x, direction.y, direction.z, outer);
+                ConeScale = spot ? 1f / Mathf.Max(.001f, Mathf.Cos(light.innerSpotAngle * .5f * Mathf.Deg2Rad) - outer) : 0f;
+            }
+        }
+
         public const int MaximumClipPlanes = 6, MaximumBlockers = 8;
+        internal readonly Shape FixedShape;
         public readonly Light Light;
         public readonly Bounds Bounds;
         // World plane: dot(normal, position) + w >= 0 is the exterior.
@@ -30,6 +52,10 @@ namespace BarPromenade.Rendering
         public SceneLocalLightSource(Light light, Bounds bounds, Vector4 exteriorPlane,
             float scatteringGain, bool sampleExistingShadows,
             Vector4[] clipPlanes = null, Bounds[] blockers = null)
+            : this(light, bounds, exteriorPlane, scatteringGain, sampleExistingShadows, clipPlanes, blockers, default) { }
+
+        internal SceneLocalLightSource(Light light, Bounds bounds, Vector4 exteriorPlane,
+            float scatteringGain, bool sampleExistingShadows, Vector4[] clipPlanes, Bounds[] blockers, Shape fixedShape)
         {
             if (clipPlanes != null && clipPlanes.Length > MaximumClipPlanes)
                 throw new ArgumentException("Local light support exceeds six clip planes.", nameof(clipPlanes));
@@ -42,6 +68,19 @@ namespace BarPromenade.Rendering
             SampleExistingShadows = sampleExistingShadows;
             ClipPlanes = clipPlanes;
             Blockers = blockers;
+            FixedShape = fixedShape;
+        }
+
+        // Providers reuse their arrays. Trim only trailing padding, never a
+        // gap followed by a valid clip. Keep the original sampling mode even
+        // when a lamp currently has no blockers inside its bounds.
+        internal void GetSupportCounts(out int clips, out int blockers, out bool perPixel)
+        {
+            clips = ClipPlanes?.Length ?? 0;
+            blockers = Blockers?.Length ?? 0;
+            perPixel = clips > 0 || blockers > 0 || SampleExistingShadows;
+            while (clips > 0 && ClipPlanes[clips - 1].Equals(Vector4.zero)) clips--;
+            while (blockers > 0 && Blockers[blockers - 1].size.Equals(Vector3.zero)) blockers--;
         }
     }
 
@@ -215,20 +254,15 @@ namespace BarPromenade.Rendering
                     source.Bounds.size.x <= 0f || source.Bounds.size.y <= 0f || source.Bounds.size.z <= 0f ||
                     !GeometryUtility.TestPlanesAABB(frustum, source.Bounds)) continue;
                 int slot = lights.Count++;
-                Vector3 position = light.transform.position;
-                Vector3 direction = light.transform.forward;
-                float outer = light.type == LightType.Spot ? Mathf.Cos(light.spotAngle * .5f * Mathf.Deg2Rad) : -1f;
-                float inner = Mathf.Cos(light.innerSpotAngle * .5f * Mathf.Deg2Rad);
+                var shape = source.FixedShape.Prepared ? source.FixedShape : new SceneLocalLightSource.Shape(light);
                 Color color = light.color.linear * light.intensity;
-                lights.Positions[slot] = new Vector4(position.x, position.y, position.z, 1f / (light.range * light.range));
-                lights.Directions[slot] = new Vector4(direction.x, direction.y, direction.z, outer);
-                lights.Colors[slot] = new Vector4(color.r, color.g, color.b,
-                    light.type == LightType.Spot ? 1f / Mathf.Max(.001f, inner - outer) : 0f);
+                lights.Positions[slot] = shape.Position;
+                lights.Directions[slot] = shape.Direction;
+                lights.Colors[slot] = new Vector4(color.r, color.g, color.b, shape.ConeScale);
                 lights.Minima[slot] = source.Bounds.min;
                 lights.Maxima[slot] = source.Bounds.max;
                 lights.Planes[slot] = source.ExteriorPlane;
-                int clips = source.ClipPlanes != null ? source.ClipPlanes.Length : 0;
-                int blockers = source.Blockers != null ? source.Blockers.Length : 0;
+                source.GetSupportCounts(out int clips, out int blockers, out bool perPixel);
                 lights.Options[slot] = new Vector4(source.ScatteringGain, source.SampleExistingShadows ? 1f : 0f,
                     clips, blockers);
                 lights.Sources[slot] = light;
@@ -240,7 +274,7 @@ namespace BarPromenade.Rendering
                     lights.BlockerMinima[entry] = source.Blockers[blocker].min;
                     lights.BlockerMaxima[entry] = source.Blockers[blocker].max;
                 }
-                lights.PerPixel |= clips > 0 || blockers > 0 || source.SampleExistingShadows;
+                lights.PerPixel |= perPixel;
             }
             if (lights.Count == 0) return false;
             if (material == null)

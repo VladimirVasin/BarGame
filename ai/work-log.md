@@ -3,7 +3,57 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-22
+
+City scopes upscaling, GTAO, wet reflections, zoom shadows and lights. Far facades keep finish/fog, bake pane wash and merge casters. Spills and timed glass stay live. Removed missing XR pass. Keep Ridge collider meshes.
+
+Wardrobes combine compatible finishes and implicit weights. Far poses track actors/seats, pausing owned joints only. Keep hero dependencies. Share gait before corrections. Instance groups, combine sparse views. Bound fixture lookup, resident probes, traffic, cannery reservations and rain. Sample church terrain off-thread. Fixed Ridge collider access and kiosk donor animation. Cache outfits across pans. Refine hair on motion, approach, zoom or deadline. Skip rain on inactive clothing.
+
+`CityRenderBudgetTests`, `CityFacadeBakeTests`, `CityFixedLightTests`, `CitySimulationHotPathTests`, `StreetWardrobe_CombinesTheWornSkinAndRestoresForZoomAndActions`, `StreetWardrobe_SharesGaitAndPreservesGpuSkinning` and `build-city-surface-shader.py --check` passed. Matched Metal Players improved frame tails, skinning and local shadows. Evening pans slowed.
+
+Preindex polygons after a janitor stall. Warm hidden cannery actors, slice seat fitting. Reduce far skins/palettes. Partition ground depth with overhang bounds. Invalidate fixed depth locally.
+
+`PolygonQueries_FirstJanitorProbeAfterPublicationDoesNotBuildTheDistrict`, `CityCanneryWakeTests`, `CityGroundShadowTests` and `StreetWardrobe_DistantLodReducesVerticesAndPaletteAndRestoresAtZoom` passed. Metal System Trace isolated GPU work. District/factory stalls fell, moderate ride stalls rose. Evening draws fell at equal speed. Rain improved at low resolution and slowed at high output. Players warned of transient allocations on entry.
+
+Boarding overlapped terrain reads and shadows. Bound uploads, pool buffers. Precompute lamp support and diffuse transfer. Reuse clipped depth for identical views. Warm outfits and LOD. Reproject opaque colour/depth for wet roads. Fold diffusion into SMAA.
+
+`CityRoadReflectionTests`, `CityStaticLightingTests`, `CityGroundShadowTests`, `StreetWardrobe_PreparesBeforeRevealAndRejectsAnOutdatedOutfit` and `OpticalResolve_AppliesHeadroomBeforeNeighbourhoodFiltering` passed. Metal Players confirmed wet reflections without redrawing geometry, faster evening pans and lower terrain allocation peaks. Checked street, bar, zoom, bus and platform captures.
+
+Updated dream camera and searches. Clean `script recompile` and `console status`. NPCs follow the active URP radius pass. Removed built-in layer culling. `CityStreetRange_UsesUrpRadiusAcrossRefreshAndReactivation` passed.
+
+`CityPerformanceJourney` added survey, uploads and turn/boarding traces. Metal binaries hurt repeats and boarding. Kept defaults.
+
+Specialized opaque shaders, filtered linear fog and culled unreachable masked lights. `CityShaderStates` passed. `PlayerShaderRecordings.Audit` verified Metal PSOs including Bokeh. Cold survey and boarding stalls fell at a loading cost. Boarding still hitched.
+
+## 2026-12-21
+
+City pedestrian path queries use swept bounds. Physical checks visit live bodies. `CityPedestrianVehicleYieldPlayModeTests` covered bends, clearance, pooling and allocation-free reuse. `CompareTraffic` matched full scans and reduced CPU cost including index rebuilds.
+
+Walkers reuse session assignments, build action masks on demand, retain skinned bounds and omit distant trim shadows. Hair skips the ray tree. Traffic rejects disjoint sweeps. Hidden cargo and parked jacks avoid repeat writes. Resume selects the occupied district.
+
+Sand owns its rain index and shares footprint vertices, removing a port spike. Rain queues GPU buffers, keeps cover until triangles arrive, bounds material runs and trusts stamped terrain cutouts. Fog rejects distant meshes. Terrace rails and supports share draws with independent collision.
+
+`CityIdlePortAndCannery_KeepComparableRenderAndCpuEvidence` with `-bp-audit-streamed` checked menu entry, weather, dormancy, sand, material boundaries and GPU triangles. Street draws and tails fell. Startup and the worst cannery frame did not improve.
+
+Lowland footings share a draw per lot without spanning openings. Ridge joints stay separate. Zoom and bounds control fitting shadows, litter and rail fasteners. `VerifyStreetDetails` checked footings, shadows and rail recovery. Day and rain improved, night, spawn, cannery and arrival memory worsened.
+
+Wall culling preserves passage gaps, shadows and live rig bounds. Fixed lights reject distant bounce and volume candidates. Faults update only bound bulbs. `VerifyCitySight` checked walls, passage and lights. Draws fell but rain slowed.
+
+Indexed cuts, cached insets and strips retain exact walking probes. Contacts query deformed triangles in mesh order. Pose ticks stagger. Distant clothing shares a rig. Steel shares finishes. Dry roads release SSR. Burst tests wall bounds. Distant rails share sector meshes. Window spots reuse opaque depth. `PolygonQueries`, `SeatedThighGrid`, `SeatedPoseClock`, `TerraceSteel` and `StreetWardrobe` passed in the audit copy. Rain tails and allocations fell. Startup, arrival memory and short idle and rain maxima grew.
+
+Fixed street, stop and industrial lights reuse static depth per URP slice. Moving casters remain live. Unknown atlas layouts fall back to URP. Facade arrays retain each lot’s pigment, surface response and local finish. Building and block batches respect bank visibility. Distant courts collapse small bevels. `build-city-surface-shader.py --check` passed. Lit inventory has pre-existing unrelated gaps.
+
+`CompareBlocks` and `VerifyStreetDetails` passed after switching from unpublished renderer bounds to sector coordinates. Checked distant coverage, local recovery and paired views. Housing contrast changed in fog. Draws fell with little change in mean frame time. Live rain tails fell. Night tails and arrival memory grew.
+
+## 2026-12-17
+
+City buses and sedans cruise faster. A shared lane skips short reversals at arc ends and eases pitch over the wheelbase. Sub-centimetre travel no longer waits for a later frame. `CityRoadTraffic` checked continuous motion, stop alignment, approach and braking.
+Bus glazing uses a faint tint and no direct highlights. Compared a cabin beam at 03-05 in rain and reviewed turn poses. `GlassRain_OverlaysCoverEveryPaneAndFollowIntensity` checked the imported panes and runoff.
+`LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement` failed at 01-04 front. The bus yielded to an ambient walker until timeout. The straight lane there has no lateral shift.
+
 ## 2026-12-16
+
+`Pawnshop_PistolPurchaseAndCityAim` checks the $999 quote, cancel, receipt, independent carry, empty tray and bird gate. The live rig accepts the crowbar later. `Pawnshop_PistolStreetReturn` checks the door and City aim with no shot or spend. Game View showed a soft item preview after shader warmup. No city shot pools.
 
 `BlackoutTempoThroughWake` covers falls, grounded starts, roll, wake quest, ink, temple contact and the visible HP fill.
 `HangoverChargesOnlyTempleContactsUntilSwallow` checks an empty journal after house entry, wake selection, HP transfer, restore and relief.

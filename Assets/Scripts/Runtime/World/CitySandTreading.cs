@@ -27,6 +27,7 @@ namespace BarPromenade
             new List<CitySurfaceDescriptor>();
         private readonly RaycastHit[] groundHits = new RaycastHit[32];
         private Mesh mesh;
+        internal CityRainMesh RainSurface { get; private set; }
         private MeshCollider beachCollider;
         private Vector3[] vertices;
         private Vector3[] originalNormals;
@@ -50,7 +51,7 @@ namespace BarPromenade
         // The world builder transfers the arrays it just uploaded. A caller
         // with only a mesh can still initialize from its readable channels.
         internal void Initialize(CityLayout layout, Mesh visualMesh, float[] compactedHeights,
-            float[] looseDepths, Vector3[] positions, Vector3[] normals)
+            float[] looseDepths, Vector3[] positions, Vector3[] normals, CityRainMesh rain = null)
         {
             if (layout == null) throw new ArgumentNullException(nameof(layout));
             mesh = visualMesh ?? throw new ArgumentNullException(nameof(visualMesh));
@@ -58,6 +59,7 @@ namespace BarPromenade
                       throw new ArgumentNullException(nameof(compactedHeights));
             depths = looseDepths ?? throw new ArgumentNullException(nameof(looseDepths));
             vertices = positions ?? mesh.vertices;
+            RainSurface = rain;
             originalNormals = normals ?? mesh.normals;
             if (vertices.Length != grounds.Length || vertices.Length != depths.Length)
             {

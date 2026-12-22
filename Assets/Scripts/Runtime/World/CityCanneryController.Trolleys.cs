@@ -92,6 +92,8 @@ namespace BarPromenade
             trolleyLeftHand = siteLeftHands[site]; trolleyRightHand = siteRightHands[site];
         }
 
+        private int lastTransferSite = -1;
+
         private void ApplyLocalTrolleys()
         {
             SelectLocalTrolley();
@@ -104,10 +106,13 @@ namespace BarPromenade
                     WorldDistancePresentation.ShouldShow(hero, new Bounds(trolleyParkingPositions[i], Vector3.one * 20f),
                         cart.gameObject.activeSelf, ForcePresentation);
                 if (Snapshot.IsTransfer && i == TrolleySite) visible |= TruckPresentationActive;
-                cart.gameObject.SetActive(visible);
+                if (cart.gameObject.activeSelf != visible) cart.gameObject.SetActive(visible);
+                // Only the jack involved in the last transfer can have moved.
+                if (i != lastTransferSite && !(Snapshot.IsTransfer && i == TrolleySite)) continue;
                 cart.SetPositionAndRotation(trolleyParkingPositions[i], trolleyParkingRotations[i]);
                 siteForks[i].position = cart.TransformPoint(siteForkDocks[i]);
             }
+            lastTransferSite = Snapshot.IsTransfer ? TrolleySite : -1;
         }
 
         private void ApplyTrolleyEdge(float seconds, bool returning)

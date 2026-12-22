@@ -9,7 +9,8 @@ namespace BarPromenade
             internal int Resident = -1;
             internal CityPedestrianPresentation Body;
             internal CityBusRidePlan BoardingPlan;
-            internal float Elapsed;
+            internal CityPassengerPoseClock Samples;
+            internal float Phase;
         }
 
         private readonly CabinView[] cabin = new CabinView[CityBusActor.MaximumNpcOccupants];
@@ -60,7 +61,10 @@ namespace BarPromenade
             view.Body = body;
             view.Resident = resident;
             view.BoardingPlan = boarding?.Plan;
-            view.Elapsed = 0f;
+            view.Samples = default;
+            // The first slots fill together. A stride coprime to the twelve
+            // places spreads even partly occupied services across the period.
+            view.Phase = (1 + (5 * slot + 7 * vehicleIndex) % cabin.Length) / (float)cabin.Length;
             return true;
         }
 
@@ -88,12 +92,8 @@ namespace BarPromenade
                     bindBudget--;
                     view = cabin[slot];
                 }
-                view.Elapsed += deltaTime;
-                if (view.Elapsed > 0f && view.Elapsed >= interval)
-                {
-                    view.Body.Advance(view.Elapsed, false);
-                    view.Elapsed = 0f;
-                }
+                if (view.Samples.Tick(deltaTime, interval, view.Phase, false, out float elapsed))
+                    view.Body.Advance(elapsed, false);
                 if (canExit && actor.CurrentStopIndex == journeys.GetState(resident).ExitStop &&
                     BeginCabinExit(actor, slot, view)) canExit = false;
             }

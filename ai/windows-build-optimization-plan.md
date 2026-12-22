@@ -91,16 +91,15 @@ exit1 — malformed input/path/bound. Ни одного варианта не у
 Bounds:16000 files,2MiB/file,64MiB read total,128 local includes,JSON1MiB;
 первые32 diagnostics и общее число. Optional report только в `Build/reports/*.json`.
 
-## 2. Build-only stripping — Deferred
+## 2. Build-only stripping — Current
 
-`IPreprocessShaders` не добавлен: лишний retained tuple не доказан, warm build
-без shader work. Недоказанные численные цели variants/wall сняты.
-
-Возврат к задаче требует измеренного shader bottleneck и доказанной
-недостижимости конкретного shader/pass/API/keyword/global-state сочетания с
-учётом runtime materials. Unknown сохраняется. Depth/Normals/Motion/Meta,
-CBUFFER, instancing/DOTS, Forward+, fog/shadows/probes и SSR/SCGI обязательны.
-Не менять `multi_compile`/passes/семейства ради счётчика. [Unity: stripping и runtime variants](https://docs.unity3d.com/ja/6000.0/Manual/shader-variant-stripping.html).
+`CityShaderVariantBudget` проверяет городские ForwardLit на Metal и D3D11/12.
+Убирает FOG_LINEAR только при наличии пары без тумана. Лестничная клетка
+использует общий Lit и сохраняет линейный туман. Неизвестные режимы остаются.
+`CITY_SHADER` показывает число вариантов, порог проверки и подпись по проходам.
+Порог не управляет удалением. Сохраняются Depth/Normals/Motion/Meta, CBUFFER,
+instancing/DOTS, Forward+, тени, пробы и отражения. Windows требует своих
+замеров и записей PSO для каждого API.
 
 ## 3. Provenance diagnostics — Current; narrowing Deferred
 

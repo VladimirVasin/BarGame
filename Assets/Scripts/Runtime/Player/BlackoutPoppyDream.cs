@@ -118,7 +118,6 @@ namespace BarPromenade
             View.farClipPlane = 15f;
             View.rect = street.rect;
             View.depth = street.depth + 1f;
-            View.useOcclusionCulling = false;
             var data = View.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             data.requiresDepthTexture = true;

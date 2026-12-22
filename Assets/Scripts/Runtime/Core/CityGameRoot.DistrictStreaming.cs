@@ -77,7 +77,7 @@ namespace BarPromenade
             }
         }
 
-        private bool WantsRidgeArrival()
+        private bool WantsRidgeArrival(Vector3? fallback = null)
         {
             if (SessionCheckpointService.IsRestoringScene(SceneName))
                 return districtPlan.IsRidge(SessionCheckpointService.ResolvePlayerSpawn(SceneName, Layout.StandingSpawnPosition));
@@ -87,7 +87,7 @@ namespace BarPromenade
                 return location == NewGameLocation.Ridge;
             if (AreaTravelService.PendingRequest is { } request)
                 return request.HasArrivalPosition && districtPlan.IsRidge(request.ArrivalPosition);
-            return districtPlan.IsRidge(Layout.StandingSpawnPosition);
+            return districtPlan.IsRidge(fallback ?? Layout.StandingSpawnPosition);
         }
 
         private IEnumerator BuildDistrictSteps(CityDistrict district)
@@ -108,6 +108,9 @@ namespace BarPromenade
                 lamps, value => district.World = value, separateRidge: districtPlan == null,
                 partition: districtPlan, ridgeOnly: district.Ridge, banks: district.Banks,
                 streamingView: IsInitialized ? Camera : null);
+            // Geometry has all its final door aprons and trunk cutouts. The
+            // composition awaits this CPU-only work before exposing the area.
+            yield return Task.Run(district.World.WalkableArea.PrepareDistrictQueries);
             district.Night = CityNightWorldBuilder.Build(district.Root, lamps, district.World.Bars,
                 eastExit: district.World.EastExitPlan,
                 cityLayout: districtPlan == null || district.Ridge ? Layout : null);
@@ -138,6 +141,9 @@ namespace BarPromenade
 
         private void UpdateDistrictStreaming()
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var cost = new GraphicCosts.Scope(GraphicCosts.Work.DistrictStreaming);
+#endif
             if (SceneTransitionService.IsTransitioning || GameTimeScaleRuntime.IsPaused) return;
             double bankBudget = CityBankStreaming.FrameBudgetMilliseconds;
             long bankDeadline = Stopwatch.GetTimestamp() + (long)(bankBudget * Stopwatch.Frequency / 1000d);

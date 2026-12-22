@@ -102,6 +102,12 @@ namespace BarPromenade
                 rest[i] = new Pose(bone.localPosition, bone.localRotation);
             }
 
+            // Player requires an Animator on the root passed to SampleAnimation
+            // for Generic clips. Only Apply advances this partial rig.
+            var sampler = donor.AddComponent<Animator>();
+            sampler.enabled = false;
+            sampler.applyRootMotion = false;
+
             Transform CopyPath(Transform part)
             {
                 if (!part) throw new InvalidOperationException("The hero pose bones must descend from the animator.");

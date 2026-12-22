@@ -10,6 +10,9 @@ namespace BarPromenade
     {
         internal static CityStreetViewRange Install(Camera camera) =>
             camera.TryGetComponent(out CityStreetViewRange range) ? range : camera.gameObject.AddComponent<CityStreetViewRange>();
+
+        internal static bool IsActive(Camera camera) =>
+            camera.TryGetComponent(out CityStreetViewRange range) && range.isActiveAndEnabled;
     }
 
     internal sealed class CityStreetViewRangePass : ScriptableRenderPass

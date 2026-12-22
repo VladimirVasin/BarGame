@@ -1060,6 +1060,384 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void StreetWardrobe_CombinesTheWornSkinAndRestoresForZoomAndActions()
+        {
+            var root = new GameObject("Street wardrobe");
+            try
+            {
+                var registry = CityPedestrianDefaultNpcBody.Create(root.transform,
+                    DefaultNpcPopulation.PedestrianId(0), CityPedestrianResources.LoadStreetClipDonor());
+                var body = registry.gameObject.AddComponent<CityPedestrianPresentation>();
+                body.Initialize(registry);
+                registry.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var camera = root.AddComponent<Camera>();
+                camera.enabled = false;
+                camera.fieldOfView = 60f;
+                registry.transform.position = Vector3.forward * 14f;
+                var wardrobe = registry.GetComponentInChildren<NpcWardrobe>();
+                var appearance = wardrobe.GetComponent<DefaultNpcAppearance>();
+                var joints = wardrobe.GetComponent<CharacterJointDeformation>();
+                var worn = appearance.PermanentRenderers.Concat(wardrobe.Items
+                    .Where(item => wardrobe.IsEquipped(item.Id)).SelectMany(item => item.Parts)
+                    .Select(part => part.Renderer)).OfType<SkinnedMeshRenderer>().Where(part => part.enabled).ToArray();
+                var originalBounds = worn.Select(part => part.updateWhenOffscreen).ToArray();
+                body.SetStreetDetail(196f, false);
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                var skin = registry.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .Single(part => part.transform.parent == registry.transform);
+                var originals = worn.Where(part => part.forceRenderingOff).ToArray();
+                Assert.That(skin.enabled && skin.updateWhenOffscreen, Is.True);
+                Assert.That(skin.sharedMesh.subMeshCount, Is.LessThan(originals.Length));
+                Assert.That(originals.Any(part => part.name.StartsWith("CLO_", StringComparison.Ordinal)), Is.True);
+                Assert.That(originals.Any(part => part.name.StartsWith("GEO_", StringComparison.Ordinal)), Is.True);
+                Assert.That(originals.All(part => part.enabled && !part.updateWhenOffscreen), Is.True);
+
+                var properties = new MaterialPropertyBlock();
+                (Material, Texture, Color, Vector4, float) Finish(Renderer part, int slot = -1)
+                {
+                    if (slot < 0) part.GetPropertyBlock(properties);
+                    else part.GetPropertyBlock(properties, slot);
+                    return (slot < 0 ? part.sharedMaterial : part.sharedMaterials[slot],
+                        properties.GetTexture("_BaseMap"), properties.GetColor("_BaseColor"),
+                        properties.GetVector("_BaseMap_ST"), properties.GetFloat("_DetailNormalMapScale"));
+                }
+                foreach (float delta in new[] { .1f, .31f })
+                {
+                    body.Advance(delta, true, true);
+                    joints?.ApplyPose();
+                    CityPedestrianPresentation.PrepareStreetCamera(camera);
+                    var ordered = Enumerable.Range(0, skin.sharedMesh.subMeshCount)
+                        .SelectMany(slot => originals.Where(source => Finish(source).Equals(Finish(skin, slot)))).ToArray();
+                    CollectionAssert.AreEquivalent(originals, ordered);
+                    var expected = ordered.SelectMany(CityPedestrianShoeContacts.SkinWorldVertices).ToArray();
+                    var actual = CityPedestrianShoeContacts.SkinWorldVertices(skin);
+                    Assert.That(actual.Length, Is.EqualTo(expected.Length));
+                    Assert.That(actual.Zip(expected, Vector3.Distance).Max(), Is.LessThan(.0002f));
+                    CollectionAssert.AreEqual(ordered.SelectMany(source => source.sharedMesh.uv), skin.sharedMesh.uv);
+                }
+                camera.fieldOfView = 20f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(skin.enabled || skin.updateWhenOffscreen, Is.False);
+                Assert.That(originals.All(part => !part.forceRenderingOff), Is.True);
+                CollectionAssert.AreEqual(originalBounds, worn.Select(part => part.updateWhenOffscreen));
+                camera.fieldOfView = 60f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(skin.enabled, Is.True);
+                body.SetStreetDetail(196f, true);
+                Assert.That(skin.enabled, Is.False);
+                Assert.That(originals.All(part => !part.forceRenderingOff), Is.True);
+
+                // A passenger continues to sit on the moving seat. The far
+                // representation must contain this pose, not a standing bind pose.
+                registry.transform.SetPositionAndRotation(Vector3.forward * 34f, Quaternion.Euler(0f, 27f, 0f));
+                var seat = new GameObject("Seat").transform;
+                seat.SetParent(registry.transform, false);
+                seat.localPosition = Vector3.up * .52f;
+                Assert.That(CityPedestrianResources.TryGetArchetype(registry.DesignId, out var archetype), Is.True);
+                Assert.That(body.TrySeat(seat, archetype.SeatedRide), Is.True);
+                body.SetStreetDetail(34f * 34f, true);
+                body.Advance(.2f, false, true);
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                var pose = registry.GetComponentsInChildren<MeshRenderer>(true)
+                    .Single(part => part.transform.parent == registry.transform && part.name == "Street pose");
+                var poseMesh = pose.GetComponent<MeshFilter>().sharedMesh;
+                Assert.That(pose.enabled && !skin.enabled && !skin.updateWhenOffscreen, Is.True);
+                Assert.That(pose.shadowCastingMode, Is.EqualTo(skin.shadowCastingMode));
+                Assert.That(poseMesh.subMeshCount, Is.EqualTo(skin.sharedMesh.subMeshCount));
+                Assert.That(worn.All(part => part.enabled && part.forceRenderingOff && !part.updateWhenOffscreen), Is.True);
+                registry.transform.position += new Vector3(.37f, .16f, .23f);
+                var posed = poseMesh.vertices;
+                var bounds = poseMesh.bounds;
+                bounds.Expand(.001f);
+                Assert.That(posed.All(point => bounds.Contains(point)), Is.True);
+                var world = posed.Select(point => pose.transform.TransformPoint(point)).ToArray();
+                var seated = CityPedestrianShoeContacts.SkinWorldVertices(skin);
+                Assert.That(world.Length, Is.EqualTo(seated.Length));
+                Assert.That(world.Zip(seated, Vector3.Distance).Max(), Is.LessThan(.001f));
+                camera.farClipPlane = 96f;
+                registry.transform.position = Vector3.forward * 140f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(pose.enabled || skin.enabled, Is.False);
+                Assert.That(worn.All(part => part.forceRenderingOff && !part.updateWhenOffscreen), Is.True);
+                registry.transform.position = Vector3.forward * 6f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(body.IsSeated && !pose.enabled && !skin.enabled, Is.True);
+                Assert.That(worn.All(part => !part.forceRenderingOff), Is.True);
+                CollectionAssert.AreEqual(originalBounds, worn.Select(part => part.updateWhenOffscreen));
+                var mesh = skin.sharedMesh;
+                body.Shutdown();
+                Assert.That(mesh == null && poseMesh == null, Is.True);
+            }
+            finally
+            {
+                CityPedestrianPresentation.PrepareStreetCamera(null);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void StreetWardrobe_PreparesBeforeRevealAndRejectsAnOutdatedOutfit()
+        {
+            var root = new GameObject("Prepared wardrobe");
+            var preparation = new CityNpcDetail.Preparation();
+            try
+            {
+                var camera = new GameObject("Observer").AddComponent<Camera>();
+                camera.transform.SetParent(root.transform, false);
+                camera.enabled = false;
+                camera.fieldOfView = 60f;
+                var registry = CityPedestrianDefaultNpcBody.Create(root.transform,
+                    DefaultNpcPopulation.PedestrianId(0), CityPedestrianResources.LoadStreetClipDonor());
+                var body = registry.gameObject.AddComponent<CityPedestrianPresentation>();
+                body.Initialize(registry);
+                var wardrobe = registry.GetComponentInChildren<NpcWardrobe>();
+                registry.transform.position = Vector3.forward * 14f;
+                body.SetStreetDetail(196f, false);
+                SkinnedMeshRenderer Combined() => registry.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .SingleOrDefault(part => part.transform.parent == registry.transform);
+                void Complete(Action afterCapture = null)
+                {
+                    preparation.Advance();
+                    Assert.That(preparation.Pending, Is.True);
+                    afterCapture?.Invoke();
+                    Assert.That(System.Threading.SpinWait.SpinUntil(() =>
+                    {
+                        preparation.Advance();
+                        return !preparation.Pending;
+                    }, TimeSpan.FromSeconds(5)), Is.True);
+                }
+
+                foreach (var step in preparation.Warm(camera.transform.position)) { }
+                int parts = CityNpcLod.PartCount;
+                TestContext.WriteLine($"Prepared wardrobe parts {parts}, shared channel bytes {CityNpcLod.RetainedBytes}");
+                Assert.That(parts, Is.Positive);
+                Assert.That(CityNpcLod.RetainedBytes, Is.LessThanOrEqualTo(24L * 1024 * 1024));
+                var full = Combined().sharedMesh;
+                int vertices = full.vertexCount;
+                Assert.That(Combined().enabled, Is.False);
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(Combined().enabled && Combined().sharedMesh == full, Is.True);
+                camera.transform.position = Vector3.back * 20f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(Combined().sharedMesh, Is.SameAs(full));
+
+                // Change outfit after the worker captured it but before publication.
+                Complete(() => wardrobe.ApplyItems(wardrobe.EquippedItemIds));
+                Assert.That(full == null, Is.True);
+                Assert.That(Combined(), Is.Null);
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(Combined(), Is.Null);
+                Complete();
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(Combined().sharedMesh.vertexCount, Is.LessThan(vertices));
+                Assert.That(wardrobe.Street.DistantPose, Is.True);
+                camera.fieldOfView = 20f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(wardrobe.Street.DistantPose || Combined().enabled, Is.False);
+                Complete();
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(Combined().enabled, Is.True);
+                Assert.That(Combined().sharedMesh.vertexCount, Is.EqualTo(vertices));
+
+                // Inside the close-up band the original stays visible. The
+                // worker may already prepare the next representation.
+                wardrobe.ApplyItems(wardrobe.EquippedItemIds);
+                camera.fieldOfView = 60f;
+                camera.transform.position = Vector3.forward * 5f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Complete();
+                var anticipated = Combined().sharedMesh;
+                Assert.That(Combined().enabled, Is.False);
+                camera.transform.position = Vector3.zero;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(Combined().enabled && Combined().sharedMesh == anticipated, Is.True);
+                Assert.That(CityNpcLod.PartCount, Is.EqualTo(parts));
+                body.Shutdown();
+            }
+            finally
+            {
+                preparation.Dispose();
+                CityPedestrianPresentation.PrepareStreetCamera(null);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void StreetWardrobe_DistantLodReducesVerticesAndPaletteAndRestoresAtZoom()
+        {
+            var root = new GameObject("Distant pedestrian");
+            var camera = new GameObject("Observer").AddComponent<Camera>();
+            camera.enabled = false;
+            camera.fieldOfView = 60f;
+            camera.transform.SetParent(root.transform, false);
+            try
+            {
+                var registry = CityPedestrianDefaultNpcBody.Create(root.transform,
+                    DefaultNpcPopulation.PedestrianId(0), CityPedestrianResources.LoadStreetClipDonor());
+                var body = registry.gameObject.AddComponent<CityPedestrianPresentation>();
+                body.Initialize(registry);
+                registry.transform.position = Vector3.forward * 14f;
+                body.SetStreetDetail(196f, false);
+                body.Advance(.16f, true, true);
+                registry.GetComponentInChildren<CharacterJointDeformation>()?.ApplyPose();
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                var skin = registry.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                    .Single(part => part.transform.parent == registry.transform);
+                var full = skin.sharedMesh;
+                var materials = skin.sharedMaterials;
+                var expected = CityPedestrianShoeContacts.SkinWorldVertices(skin);
+                var uv = full.uv;
+                camera.transform.position = Vector3.back * 20f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                var far = skin.sharedMesh;
+                TestContext.WriteLine($"{registry.DesignId} street LOD vertices {full.vertexCount} -> {far.vertexCount}, " +
+                    $"triangles {full.triangles.Length / 3} -> {far.triangles.Length / 3}, " +
+                    $"bone matrices {full.bindposes.Length} -> {far.bindposes.Length}");
+                Assert.That(far.vertexCount, Is.LessThan(full.vertexCount));
+                Assert.That(far.triangles.Length, Is.LessThan(full.triangles.Length));
+                Assert.That(far.bindposes.Length, Is.LessThan(full.bindposes.Length));
+                Assert.That(far.subMeshCount, Is.EqualTo(full.subMeshCount));
+                Assert.That(far.blendShapeCount, Is.EqualTo(full.blendShapeCount));
+                Assert.That(CityNpcDetail.LodVerticesSaved, Is.GreaterThanOrEqualTo(full.vertexCount - far.vertexCount));
+                Assert.That(CityNpcDetail.LodBonesSaved, Is.Positive);
+
+                // A reduced vertex must match its own source in the current pose,
+                // even where a shared hand or ankle had different FBX origins.
+                var actual = CityPedestrianShoeContacts.SkinWorldVertices(skin);
+                var reducedUv = far.uv;
+                int cursor = 0;
+                for (int i = 0; i < actual.Length; i++)
+                {
+                    while (cursor < expected.Length && (Vector3.Distance(expected[cursor], actual[i]) > .0002f ||
+                        uv[cursor] != reducedUv[i])) cursor++;
+                    if (cursor == expected.Length) Assert.Fail("No source for reduced vertex " + i);
+                    cursor++;
+                }
+                var pose = registry.GetComponentsInChildren<MeshRenderer>(true)
+                    .Single(item => item.transform.parent == registry.transform && item.name == "Street pose");
+                CollectionAssert.AreEqual(materials, pose.sharedMaterials);
+                Assert.That(pose.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.EqualTo(far.vertexCount));
+                Assert.That(pose.enabled && !skin.enabled, Is.True);
+                camera.fieldOfView = 20f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(skin.enabled && !pose.enabled && skin.sharedMesh == full, Is.True);
+                camera.fieldOfView = 60f;
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                Assert.That(skin.sharedMesh, Is.SameAs(far));
+                body.Shutdown();
+                Assert.That(full == null && far == null, Is.True);
+            }
+            finally
+            {
+                CityPedestrianPresentation.PrepareStreetCamera(null);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void StreetWardrobe_SharesGaitAndPreservesGpuSkinning()
+        {
+            var root = new GameObject("Shared street motion");
+            var camera = root.AddComponent<Camera>();
+            camera.enabled = false;
+            camera.fieldOfView = 60f;
+            var bodies = new List<CityPedestrianPresentation>();
+            CityNpcCrowdSkin template = null;
+            try
+            {
+                var material = Resources.Load<Material>("Shaders/CityNpcCrowdMaterial");
+                Assert.That(material && material.enableInstancing, Is.True);
+                Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False);
+                var donor = CityPedestrianResources.LoadStreetClipDonor();
+                CityPedestrianPresentation Walker(float phase)
+                {
+                    var registry = CityPedestrianDefaultNpcBody.Create(root.transform,
+                        DefaultNpcPopulation.PedestrianId(0), donor);
+                    registry.transform.SetPositionAndRotation(Vector3.forward * 34f, Quaternion.Euler(0f, 19f, 0f));
+                    var actor = registry.gameObject.AddComponent<CityPedestrianPresentation>();
+                    bodies.Add(actor);
+                    actor.Initialize(registry);
+                    registry.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                    actor.ConfigureCycle(.92f, phase);
+                    actor.SetStreetDetail(34f * 34f, false);
+                    return actor;
+                }
+
+                // Two different phases within one authored frame. The third
+                // body is a copy of the second using the ordinary graph.
+                var a = Walker(.005f);
+                var b = Walker(.006f);
+                var reference = Walker(.006f);
+                CityPedestrianPresentation.PrepareStreetCamera(camera);
+                reference.GetComponentInChildren<NpcWardrobe>().Street.ResetMotion();
+                a.Advance(0f, true, true);
+                int before = CityNpcCrowd.GaitHits;
+                b.Advance(0f, true, true);
+                Assert.That(CityNpcCrowd.GaitHits, Is.EqualTo(before + 2));
+                reference.Advance(0f, true, true);
+                Assert.That(b.WalkCycle, Is.EqualTo(reference.WalkCycle).Within(.00001f));
+                Assert.That(Mathf.Abs(a.WalkCycle - b.WalkCycle), Is.GreaterThan(.0005f));
+                Assert.That(Vector3.Distance(reference.Registry.LeftFoot.position, b.Registry.LeftFoot.position),
+                    Is.LessThan(.004f));
+                Assert.That(Vector3.Distance(reference.Registry.RightFoot.position, b.Registry.RightFoot.position),
+                    Is.LessThan(.004f));
+
+                var sources = b.Registry.Renderers.OfType<SkinnedMeshRenderer>()
+                    .Where(part => part.enabled && part.forceRenderingOff).ToArray();
+                Assert.That(sources.Length, Is.GreaterThan(1));
+                var surfaces = sources.Select(part => new CityNpcCrowdSkin.Surface(part, Vector4.one)).ToList();
+                template = new CityNpcCrowdSkin(surfaces);
+                var pose = new CityNpcCrowdSkin.Pose(template, surfaces);
+                var mesh = template.Geometry;
+                var joints = new List<Vector4>();
+                var influence = new List<Vector4>();
+                var morph = new List<Vector2>();
+                mesh.GetUVs(1, joints);
+                mesh.GetUVs(2, influence);
+                mesh.GetUVs(3, morph);
+                CollectionAssert.AreEqual(sources.SelectMany(source => source.sharedMesh.uv), mesh.uv);
+                foreach (float delta in new[] { .13f, .24f })
+                {
+                    b.Advance(delta, true, true);
+                    b.GetComponentInChildren<CharacterJointDeformation>()?.ApplyPose();
+                    pose.Sample(b.transform.worldToLocalMatrix, new Vector4(1f, 1f, 0f, 0f));
+                    var expected = sources.SelectMany(CityPedestrianShoeContacts.SkinWorldVertices).ToArray();
+                    var vertices = mesh.vertices;
+                    Assert.That(vertices.Length, Is.EqualTo(expected.Length));
+                    float worst = 0f;
+                    for (int i = 0; i < vertices.Length; i++)
+                    {
+                        Vector3 point = vertices[i];
+                        for (int d = 0; d < (int)morph[i].y; d++)
+                        {
+                            var change = template.Deltas[(int)morph[i].x + d].Position;
+                            int shape = (int)change.w;
+                            point += (Vector3)change * pose.Rows[template.WeightOffset + shape / 4][shape % 4];
+                        }
+                        Vector4 bind = new(point.x, point.y, point.z, 1f);
+                        Vector3 local = default;
+                        for (int j = 0; j < 4; j++)
+                        {
+                            if (influence[i][j] == 0f) continue;
+                            int row = (int)joints[i][j];
+                            local += influence[i][j] * new Vector3(Vector4.Dot(pose.Rows[row], bind),
+                                Vector4.Dot(pose.Rows[row + 1], bind), Vector4.Dot(pose.Rows[row + 2], bind));
+                        }
+                        worst = Mathf.Max(worst, Vector3.Distance(b.transform.TransformPoint(local), expected[i]));
+                    }
+                    Assert.That(worst, Is.LessThan(.0002f), "Palette, morphs and contact seams");
+                }
+            }
+            finally
+            {
+                CityPedestrianPresentation.PrepareStreetCamera(null);
+                foreach (var body in bodies) body.Shutdown();
+                if (template != null) UnityEngine.Object.DestroyImmediate(template.Geometry);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void KettleHatWalker_DeclaresItsBoilRigAndDetailAtlas()
         {
             // The kettle boils by declaration, the way the hopper's lamp

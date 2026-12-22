@@ -207,12 +207,30 @@ namespace BarPromenade
                 points[i] = unit; minimum = Vector3.Min(minimum, unit); maximum = Vector3.Max(maximum, unit);
             }
             bodyUnitMinimum[volume] = minimum; bodyUnitMaximum[volume] = maximum;
-            for (int plane = 0; plane < BodyPlaneCount; plane++)
+            // The authored lattice pairs opposite normals in reverse order.
+            // Their two supports are the extrema of one projection. Retain
+            // the independent calculation for a differently ordered rig.
+            int first = volume * BodyPlaneCount;
+            for (int plane = 0; plane < BodyPlaneCount / 2; plane++)
             {
                 Vector3 normal = body[volume].Planes[plane].Normal;
-                float distance = float.NegativeInfinity;
-                foreach (Vector3 point in points) distance = Mathf.Max(distance, Vector3.Dot(normal, point));
-                bodyPlaneSupport[volume * BodyPlaneCount + plane] = distance;
+                int other = BodyPlaneCount - 1 - plane;
+                Vector3 opposite = body[volume].Planes[other].Normal;
+                float high = float.NegativeInfinity, low = float.PositiveInfinity;
+                foreach (Vector3 point in points)
+                {
+                    float projection = Vector3.Dot(normal, point);
+                    if (projection > high) high = projection;
+                    if (projection < low) low = projection;
+                }
+                bodyPlaneSupport[first + plane] = high;
+                if (opposite.Equals(-normal)) bodyPlaneSupport[first + other] = -low;
+                else
+                {
+                    float support = float.NegativeInfinity;
+                    foreach (Vector3 point in points) support = Mathf.Max(support, Vector3.Dot(opposite, point));
+                    bodyPlaneSupport[first + other] = support;
+                }
             }
             bodyPreviousWorldToUnit[volume] = worldToBody[volume]; bodySupportValid[volume] = true;
         }

@@ -138,13 +138,16 @@ namespace BarPromenade.Editor
 
         // Capture timings only in the requested measurement player. Leave
         // ordinary builds and the checkout on their original settings.
-        public static void BuildMacOSPerformance()
+        public static void BuildMacOSPerformance() => BuildMeasurementPlayer(false);
+        public static void BuildMacOSProfiler() => BuildMeasurementPlayer(true);
+
+        private static void BuildMeasurementPlayer(bool profiling)
         {
             bool previous = PlayerSettings.enableFrameTimingStats;
             try
             {
                 PlayerSettings.enableFrameTimingStats = true;
-                BuildMacOSPlayer(true);
+                BuildMacOSPlayer(true, profiling);
             }
             finally
             {
@@ -154,7 +157,7 @@ namespace BarPromenade.Editor
 
         public static void BuildMacOS() => BuildMacOSPlayer(false);
 
-        private static void BuildMacOSPlayer(bool performance)
+        private static void BuildMacOSPlayer(bool performance, bool profiling = false)
         {
             if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone) !=
                 ScriptingImplementation.Mono2x)
@@ -173,8 +176,9 @@ namespace BarPromenade.Editor
             {
                 EditorUserBuildSettings.SetPlatformSettings(platform, setting, "x64arm64");
                 BuildPlayer(BuildTarget.StandaloneOSX,
-                    performance ? "Build/Performance/BarPromenade.app" : "Build/macOS/BarPromenade.app",
-                    "macOS", performance);
+                    profiling ? "Build/Profiler/BarPromenade.app" :
+                        performance ? "Build/Performance/BarPromenade.app" : "Build/macOS/BarPromenade.app",
+                    "macOS", performance, profiling);
             }
             finally
             {
@@ -182,7 +186,8 @@ namespace BarPromenade.Editor
             }
         }
 
-        private static void BuildPlayer(BuildTarget target, string location, string platform, bool performance = false)
+        private static void BuildPlayer(BuildTarget target, string location, string platform, bool performance = false,
+            bool profiling = false)
         {
             PrepareAnimationDependencies();
             EnsureMountainRoadScene();
@@ -204,7 +209,7 @@ namespace BarPromenade.Editor
                 scenes = (string[])BuildScenePaths.Clone(),
                 locationPathName = location,
                 target = target,
-                options = BuildOptions.None
+                options = profiling ? BuildOptions.Development : BuildOptions.None
             };
             if (performance) options.extraScriptingDefines = new[] { "BP_GRAPHICS_BENCH" };
             BuildReport report = BuildPipeline.BuildPlayer(options);

@@ -71,6 +71,20 @@ ruff check --no-cache tools/review-frames.py
 - For macOS GPU issues use Xcode Instruments Metal System Trace
   (`xcrun xctrace list templates`). Use `xcrun --sdk macosx metal` and
   `metallib` for Metal sources. Keep Unity shader validation in Unity.
+- Time `BuildMacOSPerformance` with `-bp-city-journey` and `street` (rainy
+  bar, stop, zoom), `crowd` (evening pan), `ride` (Ridge, staged arrival,
+  live line 03) or `survey` (city turns, rain, zoom). Compare cuts, first
+  turns and repeats separately. Muted Player writes CSV to
+  `Application.temporaryCachePath/CityJourney` and exits. Match seed, output,
+  scene size and cache. Separate cap and pause. Keep spikes. Flags 1/2/4/8
+  mark focus, lower ready, Ridge ready and bus on Ridge. Missing counters
+  give -1. LOD saves vertices/bones. Window depth totals per cache.
+- In `BuildMacOSProfiler`, `-bp-city-trace` records street passes, early
+  crowd or ride boundary allocations. `-bp-city-boarding-trace` covers doors
+  to seat. Use `-bp-city-pso-record` alone with each journey for PSOs.
+  Group recordings by platform/API/quality in a clean folder. Call
+  `BarPromenade.Editor.PlayerShaderRecordings.Audit(folder)` for new states
+  or `Publish(folder)` to replace that profile. Time without tracing.
 
 ## Finish clean
 

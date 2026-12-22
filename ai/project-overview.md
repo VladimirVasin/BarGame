@@ -4,10 +4,10 @@
 
 - Windows x64/macOS Universal (Metal Split Jobs). Runtime-built city/road/village/interiors.
   [World](current-world.md).
-- Unity `6000.7.0f1` LTS, URP `17.7.0`, Input System `6.7.0`, Navigation `2.0.17`:
+- Unity `6000.7.1f1` LTS, URP `17.7.0`, Input System `6.7.0`, Navigation `2.0.17`:
   `ProjectSettings/ProjectVersion.txt`, `Packages/manifest.json`.
   Editor Play reloads domain+scene (`m_EnterPlayModeOptions=0`).
-- 16:9/native/SMAA/GTAO/savedFX/no4:3;City/balcony Soft,bar/church Neutral.
+- 16:9/SMAA/GTAO/savedFX. City 3D ≤~900p. City/balcony Soft,bar/church Neutral.
   GPU occlusion. Stairwell SCGI. HeroRain.
   4096px local shadow cap; City/Home/bar UV0+1;house air/bar WC mirror.
   City/Ridge trees, Home wind, shoe/leaf contacts. RoadRGB/pistol/fountain pilots.
@@ -59,9 +59,9 @@ Mouse orbit: no button; RMB aims; Alt frees cursor/pauses mouse look/combat.
 `GameCursor`: leases; UI frees cursor; focus return drops delta.
 Impulses kept; local look/debug; no rebind UI.
 
-Menu warms Home/City and interiors warm exits. Default City/Ridge stream baked
-plans and terrain near approaches. Other layouts fit live. Travel stages yield
-at 8 ms with time/input/audio held. Village shares heights by plan/brook.
+Menu warms Home/City and matching Player PSOs. Interiors warm exits.
+City/Ridge stream baked plans and terrain. Other layouts fit live. Travel
+stages yield at 8 ms with time/input/audio held. Village shares brook heights.
 
 Litter palette, forest chunks, hair detail, greetings and port BC7:
 accepted `2026-10-13` decision in [architecture-notes.md](architecture-notes.md).
@@ -117,7 +117,7 @@ Repair/publication: [../tools/README.md](../tools/README.md).
   `CityWorkAudio`; the shared Music bus is reduced by `6 dB`.
 - Diner cast/seat/menu/shelter/light;mountain brink/car/cableway;church garden/service/confession.
   Shop7/stack9;3 kiosks with four wares and distinct courts/Ridge 3 table talks;shared receipt/subtitles.
-- Pawnshop on the west island. Silent clerk, tray sales, cassette player and chest lamp.
+- West island pawnshop. Silent clerk, tray sales, cassette player, chest lamp and pistol.
 - Six named village neighbours; household help persists across visits.
   27 silent RU/EN inspections: props side/bokeh, paper/photos close-up.
   Lodge minibar/chairs; group photo inspect/pickup, shared receipt/session state.

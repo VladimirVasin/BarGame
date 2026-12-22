@@ -37,7 +37,7 @@ namespace BarPromenade
                 parent,
                 lot.DoorPosition,
                 ResolveDirection(lot),
-                lot.BarId);
+                lot.BarId, city: true);
         }
 
         public static void BuildHomeExterior(
@@ -66,7 +66,7 @@ namespace BarPromenade
             Transform parent,
             Vector3 doorPosition,
             Vector3 direction,
-            string barId)
+            string barId, bool city = false)
         {
             direction.y = 0f;
             direction.Normalize();
@@ -113,6 +113,7 @@ namespace BarPromenade
             // world point survives that split unchanged.
             Vector3 targetDoor = parent.TransformPoint(doorPosition);
             instance.transform.position += targetDoor - doorAnchor.position;
+            if (city) CityWallOcclusion.AttachPub(instance.transform);
             CityRainRunoffSite.AddLocalOutlet(instance.transform, new Vector3(-.02f, -.003f, -5.86f), Vector3.down, .058f);
             CityRainRunoffSite.AddLocalOutlet(instance.transform, new Vector3(-8.52f, -.003f, 5.88f), Vector3.down, .054f);
             CityRainRunoffSite.AddLocalOutlet(instance.transform, new Vector3(-13.39f, -.003f, -5.18f), Vector3.down, .054f);

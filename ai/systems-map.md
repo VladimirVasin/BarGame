@@ -27,7 +27,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Independent rules assembly | Calendar/day schedule, input priorities and temporary vehicle ownership have no Unity dependencies. | `Scripts/Rules`, `BarPromenade.Rules.asmdef` | Current |
 | Shared input actions | Pause/modal priority, focus guard, last-device hints and Alt cursor. | `GameInput`, `GameInputDevice`, `GameInputPolicy`, `GameCursor` | Current |
 | IMGUI | Retained pointer/text; dark Retina buttons; Editor colours/textures preserve authored values. | `RetroUi{Input,TextField,Theme,Texture}` | Current |
-| Performance capture | Frame/GPU/GC, inclusive CPU; requested/actual target, mismatch rejection; missing counters explicit. | `RuntimePerformanceCapture`, `PerformanceCaptureSamples` | Current |
+| Performance capture | Frame/GPU/GC, target checks, City rain, crowds, bus travel and optional Player traces. | `RuntimePerformanceCapture`, `PerformanceCaptureSamples`, `CityPerformanceJourney` | Current |
 | Player build asset gate | Read-only validators block stale/missing runtime assets with explicit repair instructions. | `PlayerBuildAssetValidation` | Current |
 | Unity Pipeline | Live CLI/MCP, Recorder and profiling. | `Packages/manifest.json`, [tools](development-tools.md) | Current |
 | Reproducible asset tooling | Pinned tools, failure propagation, output checks and staged publication preserve existing metas. | `tools/run-blender.py`, `tools/asset_pipeline.py` | Current |
@@ -50,8 +50,8 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Residential laundry | Residual L-shell; silent worker folds/carries the same cloth/basket; enamel sign/shared light/hum. | `CityLaundry{Plan,AssetProvider,Controller,WorldBuilder}`, `build-city-laundry-3d-model.py` | Current |
 | Residential dog park | Residual fenced yard; three articulated dogs, two permanent owners; open entry and local voices. | `CityDogPark{Plan,AssetProvider,Controller,WorldBuilder}`, `CityDogPose`, `CityDogActivity` | Current |
 | City Blender low-rise landmarks | Metric Home03–04, bar, grocery with lit enamel sign. | `CityBarFacadeWorldBuilder`, `CitySupermarketFacadeWorldBuilder` | Current |
-| Unity URP foundation | 16 scenes, PC Neutral/Bloom/Vignette and GTAO. | `6000.7.0f1`, `17.7.0` | Current |
-| Scene presentation | 16:9/native/SMAA, saved ambient, City/warehouse SSR. Stair, bar and night street share tonal bands. | `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade` | Current |
+| Unity URP foundation | 16 scenes, PC Neutral/Bloom/Vignette and GTAO. | `6000.7.1f1`, `17.7.0` | Current |
+| Scene presentation | 16:9/SMAA, City scaling, fixed depth tiles, road history and warehouse SSR. | `City{Render,Shadow}Budget`, `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade` | Current |
 | Village local lighting | Real emitters; bounded air/snow/bounce, metal and spring reflections. | `AlpineVillageLightingPresentation`, `SceneReflectionCapture` | Current |
 | Road lighting | Bounded air/snow/headlights/halos/metal/bounce; station reflections. | `MountainRoad{LightingPresentation,ReflectionController,MetalAppearance}` | Current |
 | Depth of field tiers | City Gaussian 8–28 m, interiors radius 0.55. Owned inspection Bokeh. | `RuntimeSceneSetup`, `DepthOfFieldSettingsBinder`, `CinematicDepthOfField` | Current |
@@ -80,7 +80,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City blueprint/roads | Two districts+park;144 IDs/−29.2% land; fronts/courts share ground/navigation. | `City{Layout,SpatialPlan,RoadGeometryPlan,CourtyardBlockPlanner}`, `BuildingLot` | Current |
 | Coastal utilities | City/Ridge/Home share exterior mains, courtyard branches and east-beach sewers. | `CityCoastalInfrastructure*`, `CityElectrical*`, `CityWaterNetwork*` | Current |
 | City elevation/stairs | Shared heights align stairs, ground and collision. Closed hillside cuts. | `CityElevation*`, `CityTerrainSurfacePlan`, `CityHillsideStairCut` | Current |
-| Terraced City | City Hall, upper bridge, service walks, loft, phones and bins. | `CityHillside*`,`CityTerrace*`,`CityHall*`,`CityPawnshopDescent*`,`CityPigeon*`,`CityCourtDoorCourtesy` | Current |
+| Terraced City | Hall, upper bridge, walks, loft, phones, bins, rail HLOD. | `City{StreetDetail,Hillside*,Terrace*,Hall*,PawnshopDescent*,Pigeon*,CourtDoorCourtesy}` | Current |
 | City mountain boundary | Districts own their cliffs and talus. Lower City owns the river cave and south portal. | `CityMountain{Boundary*,Talus*}`, `CityRockface*`, `CityFringeYard*`, `CitySouthTunnelArt` | Current |
 | Eastern wall | Surf to ridge. Ruins, sentries and night glare. | `CityEastExit*`, `CityEastWatch*`, `CityEastRoadProfile`, `CityEastDistance*`, `CityCemeteryRavinePlan` | Current |
 | City litter | 36 Blender variants off roads; dense east/no near repeats; solids block; finite shared palette per root. | `CityLitterCatalog`, `CityLitter{Plan,Planner,WorldBuilder,Instancer}`, `CityEastLitter*` | Current |
@@ -98,8 +98,8 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Cemetery precinct | Deterministic graves, paths, fences and practical lamps dress the separate eastern cemetery. | `CityCemetery{Plan,Planner,WorldBuilder,SurfaceAppearance}`, `CityBenchSitPlan.CreateAll` | Current |
 | Residential street fair | 09:00–22:00. Sellers and visitors walk to separate nearby homes. Shared seats and actions. | `CityFair{Plan,World,HomeRoutes,Adults,Children,Interaction}` | Current |
 | Church precinct and interior | Wall garden, shells, service, pew, confession and blackout. | `CityChurch*`, `ChurchInterior*`, `ChurchService*`, `ChurchCast`, `ChurchConfession*`, `ChurchBlackout` | Current |
-| Residential courtyard pockets | Plan-owned residential courtyards preserve walkable approaches and bounded authored dressing. | `CityCourtyardPocket{Planner,Geometry}`, `CityCourtyardResident{Plan,Factory,Presentation}` | Current |
-| Residential courts | Ground, furniture, repairs and washing. | `CityResidential{Bank,Courtyard*}`, `CityStreetVisit*` | Current |
+| Residential courtyard pockets | Walkable approaches and bounded dressing. | `CityCourtyardPocket{Planner,Geometry}`, `CityCourtyardResident{Plan,Factory,Presentation}` | Current |
+| Residential courts | Ground, furniture, repairs, washing and distant batches. | `CityResidential{Bank,Courtyard*}`, `CityCourtyardLod*`, `CityStreetVisit*` | Current |
 | City yards | Only west stone terraces add a mason's cart; other fringe yards retain their existing service-belt infrastructure. | `CityFringeYard*`, `CityFringeYardLifePlanner` | Current |
 | District public places | Four sites, public approaches, local lamps and cut stone at the waterworks. | `CityDistrictPointOfInterest{Plan,Planner,WorldBuilder}`, `CityPointOfInterestSurfaceAppearance` | Current |
 | Drying yard babushkas | Staged drying-yard residents share authored domestic actions and local speech/prop ownership. | `DryingYardBabushka{Provider,Plan,Presentation,Factory}`, `CityPedestrianHandProps` | Current |
@@ -132,7 +132,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Park board games | Both boards are playable. | `ChessRules`, `ChessEngine` | Current |
 | Park chess-set quarrel | The two men hate each other on the only grounds available: one plays chess and despises draughts, the other the reverse. | `CityParkQuarrelController`, `ParkQuarrelTimeline` | Current |
 | City world builder | One validated plan feeds shared staged/synchronous construction; temporary scene, input and audio ownership is explicit. | `CityWorldBuilder`, `CityTerrainSurfaceWorldBuilder` | Current |
-| City surfaces | Nine areas/Home, bar UV0+1, road lots, curb/flags, shop brick. | `CitySurfaceLibrary`, `CityGroundSurfaceSystem` | Current |
+| City surfaces | Nine areas/Home, bar UV0+1, curbs/flags, brick, steel, facade arrays. | `City{SurfaceLibrary,GroundSurfaceSystem,FacadeTiles}` | Current |
 | Central Park surfaces | Shared gravel, paths and bridge follow the divided park plan. | `CityParkSurfaceAppearance`, `CityWorldBuilder` | Current |
 | Pedestrian personal space | Six styles, sidestep, recoil. 61 guard, 81 shove/retreat. Children flee. | `StreetEncounter`, `CityPedestrianPersonalSpaceController`, `PlayerPedestrianContact` | Current |
 | City streets | Waves, gusts, loads, umbrellas, chores. | `CityStreet{Day,Errands,Carrier,Wake,Greetings,Gusts}` | Current |
@@ -144,11 +144,11 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Bus stop lighting | City/Home lit strip/apron;fixed daylight;soft shadows fade 12–24 m. | `CityBusStopLighting`, `CityNightAtmosphere` | Current |
 | Pedestrian bench rests | Eligible walkers reserve, sit, rest, stand and resume their route. | `CityBenchRest{Plan,Planner}`, `CityBenchNpcRestController` | Current |
 | City bus passengers | Two doors, 10 seats, 3 standing. Remote trips, arrival looks, wet prints. Gap: fares/live tracking. | `CityBusRide{Plan,Controller}`, `CityBusStopWait{Plan,Planner}` | Partial |
-| City facades | Windows, balconies, roofs, workshop. | `CityDecoration*`, `CityMetalWorkshop`, `CityFacadeLife*` | Current |
+| City facades | Windows, balconies, roofs, workshop, block HLOD. | `City{Decoration*,MetalWorkshop,Facade*}` | Current |
 | Road-edge fences | Planned fences leave road and waterside openings clear. | `RoadFence{Planner,Plan,WorldBuilder}`, `CitySurfaceDescriptor` | Current |
 | Shops | Kiosks show five choices. Shop shelves show prices. Shared browser and 3D receipt. | `RidgeKiosk*`, `IWorldShelfMenu`, `SupermarketShelfShop*` | Current |
 | Kiosk courts | Ridge talks; Residential seats/cleanup; Industrial bottle return. | `RidgeKioskCourt*`, `DistrictKioskCourt*` | Current |
-| Pawnshop | Buys finds and heirlooms. Sells a cassette player and chest lamp. | `CityPawnshop*`, `PawnshopInterior*`, `PawnshopTradeController` | Current |
+| Pawnshop | Buys finds and heirlooms. Sells cassette player, lamp and pistol. | `CityPawnshop*`, `PawnshopInterior*`, `PawnshopTradeController`, `GameSessionState.Pawnshop` | Current |
 | Ridge walks | Footpaths, through house, gallery, steps, E rail rests. | `Ridge{FootPlan,PassagePlan,PassageWorld,RailInteraction,AddressDetails}` | Current |
 | Ridge sites | Cobbler 11–20:30, glass 08–23, garages, motel, family flats, cellar sorter 09–18. | `CityCobbler*`, `CityGlassReturn*`, `Ridge{Garage,Motel,Ravine,Cellar}*` | Current |
 
@@ -216,7 +216,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Apartment calendar appearance | Days 1–7 at entry. Sleep forces 7. F9 applies immediately. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |
 | Player-home stairwell | Three puzzles/pickup shots/equip;crowbar wakes crowd after return.Safe room3/retry. | `StairwellLabyrinth*`, `StairwellPickup*`, `StairwellEncounter*` | Current |
 | City facade presentation | Ground contact blanks prototype bays. Clipped Home boxes use legacy 4×4. | `CityGroundSurfaceSystem`, `CityBuildingWindowSlotAppearance` | Current |
-| City windows | Street-front primary/timed extra;paired local wall wash. | `CityWindow{Appearance,Lighting}`, `CityBuildingWindowSlotAppearance` | Current |
+| City windows | Fixed/timed panes, wall wash, local shadow cache. | `CityWindow{Appearance,Lighting,ShadowCache}`, `CityBuildingWindowSlotAppearance` | Current |
 | Stairwell surface presentation | Shared maps and property blocks give timber rail caps and painted supports distinct contact wear. | `StairwellSurfaceAppearance`, `StairwellRailFinish`, `SurfaceAppearanceCore` | Current |
 | Exterior ground response | Indexed MPBs share response maps/road masks/snow edges; ridge haze retained. | `GroundSurface{Appearance,Coordinates}`, `GroundSurfaceLit`, `*SurfaceAppearance` | Current |
 | Home/Stairwell surfaces | Original micro sheets/unique macro charts/shared variants; exact earlier-state restore. | `HomeSurfaceAppearance`, `HomeAuthoredVisualFactory`, `SurfaceDamageLibrary` | Current |
@@ -267,5 +267,5 @@ interaction -> SceneTransitionService -> DoorTransition -> destination
   -> Stairwell: cat; Home: sleep/balcony/fridge/fixed views/exterior slice
 results -> GameSessionState -> survive scene loads, not process exit
 boundaries -> rotating NDJSON diagnostics; scene -> scoped audio
-URP -> native effects/SMAA -> crisp UI
+URP -> effects/SMAA -> City upscale -> crisp UI
 ```

@@ -896,66 +896,74 @@ namespace BarPromenade
         public static void ReadMesh(Mesh mesh, out Vector3[] vertices, out int[] triangles)
         {
             if (mesh == null) throw new ArgumentNullException(nameof(mesh));
-            vertices = new Vector3[mesh.vertexCount];
-            var indices = new List<int>();
             if (mesh.isReadable)
             {
                 vertices = mesh.vertices;
+                var indices = new List<int>();
                 for (int submesh = 0; submesh < mesh.subMeshCount; ++submesh)
                     AppendTriangles(indices, mesh.GetIndices(submesh, true), mesh.GetTopology(submesh));
+                triangles = indices.ToArray();
+                ValidateMesh(mesh, vertices, triangles);
+                return;
             }
-            else
+
+            if (!mesh.HasVertexAttribute(VertexAttribute.Position))
+                throw new InvalidOperationException($"Mesh '{mesh.name}' has no position stream.");
+            using var positions = mesh.GetVertexBuffer(mesh.GetVertexAttributeStream(VertexAttribute.Position));
+            using var elements = mesh.GetIndexBuffer();
+            DecodeMesh(mesh, Read(positions), Read(elements), out vertices, out triangles);
+
+            static byte[] Read(GraphicsBuffer buffer)
             {
-                if (!mesh.HasVertexAttribute(VertexAttribute.Position))
-                    throw new InvalidOperationException($"Mesh '{mesh.name}' has no position stream.");
-                VertexAttributeFormat format = mesh.GetVertexAttributeFormat(VertexAttribute.Position);
-                int dimension = mesh.GetVertexAttributeDimension(VertexAttribute.Position);
-                if ((format != VertexAttributeFormat.Float32 && format != VertexAttributeFormat.Float16) || dimension < 3)
-                    throw new InvalidOperationException($"Mesh '{mesh.name}' has unsupported positions: {format} x {dimension}.");
-                int stream = mesh.GetVertexAttributeStream(VertexAttribute.Position);
-                int stride = mesh.GetVertexBufferStride(stream);
-                int offset = mesh.GetVertexAttributeOffset(VertexAttribute.Position);
-                int width = format == VertexAttributeFormat.Float32 ? 4 : 2;
+                if (buffer == null) throw new InvalidOperationException("Missing GPU mesh buffer.");
+                var bytes = new byte[checked(buffer.count * buffer.stride)];
+                buffer.GetData(bytes);
+                return bytes;
+            }
+        }
 
-                using (GraphicsBuffer buffer = mesh.GetVertexBuffer(stream))
+        internal static void DecodeMesh(Mesh mesh, byte[] positions, byte[] elements,
+            out Vector3[] vertices, out int[] triangles)
+        {
+            if (!mesh.HasVertexAttribute(VertexAttribute.Position))
+                throw new InvalidOperationException($"Mesh '{mesh.name}' has no position stream.");
+            VertexAttributeFormat format = mesh.GetVertexAttributeFormat(VertexAttribute.Position);
+            int dimension = mesh.GetVertexAttributeDimension(VertexAttribute.Position);
+            if ((format != VertexAttributeFormat.Float32 && format != VertexAttributeFormat.Float16) || dimension < 3)
+                throw new InvalidOperationException($"Mesh '{mesh.name}' has unsupported positions: {format} x {dimension}.");
+            int stream = mesh.GetVertexAttributeStream(VertexAttribute.Position);
+            int stride = mesh.GetVertexBufferStride(stream);
+            int offset = mesh.GetVertexAttributeOffset(VertexAttribute.Position);
+            int width = format == VertexAttributeFormat.Float32 ? 4 : 2;
+
+            vertices = new Vector3[mesh.vertexCount];
+            for (int i = 0; i < vertices.Length; ++i)
+            {
+                int at = checked(i * stride + offset);
+                vertices[i] = new Vector3(ReadFloat(positions, at, width),
+                    ReadFloat(positions, at + width, width), ReadFloat(positions, at + 2 * width, width));
+            }
+
+            var indices = new List<int>();
+            bool wide = mesh.indexFormat == IndexFormat.UInt32;
+            for (int submesh = 0; submesh < mesh.subMeshCount; ++submesh)
+            {
+                SubMeshDescriptor part = mesh.GetSubMesh(submesh);
+                int[] raw = new int[part.indexCount];
+                for (int i = 0; i < raw.Length; ++i)
                 {
-                    if (buffer == null) throw new InvalidOperationException($"Mesh '{mesh.name}' has no GPU vertex buffer.");
-                    byte[] data = new byte[checked(buffer.count * buffer.stride)];
-
-                    buffer.GetData(data);
-
-                    for (int i = 0; i < vertices.Length; ++i)
-                    {
-                        int at = checked(i * stride + offset);
-                        vertices[i] = new Vector3(ReadFloat(data, at, width),
-                            ReadFloat(data, at + width, width), ReadFloat(data, at + 2 * width, width));
-                    }
+                    int at = checked((part.indexStart + i) * (wide ? 4 : 2));
+                    raw[i] = checked((int)(wide ? BitConverter.ToUInt32(elements, at) :
+                        BitConverter.ToUInt16(elements, at)) + part.baseVertex);
                 }
-
-                using (GraphicsBuffer buffer = mesh.GetIndexBuffer())
-                {
-                    if (buffer == null) throw new InvalidOperationException($"Mesh '{mesh.name}' has no GPU index buffer.");
-                    byte[] data = new byte[checked(buffer.count * buffer.stride)];
-
-                    buffer.GetData(data);
-
-                    bool wide = mesh.indexFormat == IndexFormat.UInt32;
-                    for (int submesh = 0; submesh < mesh.subMeshCount; ++submesh)
-                    {
-                        SubMeshDescriptor part = mesh.GetSubMesh(submesh);
-                        int[] raw = new int[part.indexCount];
-                        for (int i = 0; i < raw.Length; ++i)
-                        {
-                            int at = checked((part.indexStart + i) * (wide ? 4 : 2));
-                            raw[i] = checked((int)(wide ? BitConverter.ToUInt32(data, at) :
-                                BitConverter.ToUInt16(data, at)) + part.baseVertex);
-                        }
-                        AppendTriangles(indices, raw, part.topology);
-                    }
-                }
-
+                AppendTriangles(indices, raw, part.topology);
             }
             triangles = indices.ToArray();
+            ValidateMesh(mesh, vertices, triangles);
+        }
+
+        private static void ValidateMesh(Mesh mesh, Vector3[] vertices, int[] triangles)
+        {
             foreach (Vector3 vertex in vertices)
                 if (float.IsNaN(vertex.x) || float.IsInfinity(vertex.x) ||
                     float.IsNaN(vertex.y) || float.IsInfinity(vertex.y) ||

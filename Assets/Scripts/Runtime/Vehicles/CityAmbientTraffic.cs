@@ -31,6 +31,10 @@ namespace BarPromenade
         private readonly Car[] cars = new Car[AmbientTrafficRules.Capacity];
         private readonly Vehicle[] vehicles = new Vehicle[VehicleCapacity];
         private readonly float[] holds = new float[AmbientTrafficRules.Capacity];
+        private readonly System.Collections.Generic.List<Walker> walkers = new(48);
+#if BP_GRAPHICS_BENCH
+        private static readonly Unity.Profiling.ProfilerMarker TrafficDecisionMarker = new("City.TrafficDecisions");
+#endif
         private CityAmbientCarPlan[] routes;
         private CityGameRoot city;
         private LastRouteCarDriver ferryman;
@@ -95,6 +99,31 @@ namespace BarPromenade
             public int Count, Priority;
             public float Spacing;
             public bool Queued;
+            private Vector2 minimum, maximum;
+
+            public void Add(in CityTrafficHull hull)
+            {
+                Vector2 center = new Vector2(hull.Centre.x, hull.Centre.z);
+                Vector2 extent = hull.PlanarExtent;
+                minimum = Count == 0 ? center - extent : Vector2.Min(minimum, center - extent);
+                maximum = Count == 0 ? center + extent : Vector2.Max(maximum, center + extent);
+                Samples[Count++] = hull;
+            }
+
+            public bool CanMeet(Vehicle other) =>
+                minimum.x <= other.maximum.x && maximum.x >= other.minimum.x &&
+                minimum.y <= other.maximum.y && maximum.y >= other.minimum.y;
+
+            public bool MayContain(Vector3 feet, float radius) =>
+                feet.x >= minimum.x - radius && feet.x <= maximum.x + radius &&
+                feet.z >= minimum.y - radius && feet.z <= maximum.y + radius;
+
+            public bool MayOverlap(in CityTrafficHull hull)
+            {
+                Vector2 extent = hull.PlanarExtent;
+                return hull.Centre.x >= minimum.x - extent.x && hull.Centre.x <= maximum.x + extent.x &&
+                    hull.Centre.z >= minimum.y - extent.y && hull.Centre.z <= maximum.y + extent.y;
+            }
         }
 
         internal static CityAmbientTraffic Create(CityGameRoot city, LastRouteCarDriver ferryman)
@@ -144,7 +173,7 @@ namespace BarPromenade
             float initial = route.Length * Mathf.Repeat(.17f + id * .271f + (city.Layout.Seed & 255) / 1024f, 1f);
             float selected = -1f;
             var nominal = new Bounds(Vector3.up * .8f, new Vector3(1.8f, 1.6f, 4.9f));
-            ReadVehicles();
+            ReadVehicles(predict: false);
             for (int attempt = 0; attempt < 128; attempt++)
             {
                 float distance = route.Length + Mathf.Repeat(initial + attempt * route.Length / 128f, route.Length);
@@ -187,10 +216,15 @@ namespace BarPromenade
             var seated = person.gameObject.AddComponent<LastRouteFerrymanPresentation>();
             seated.Initialize(rig, LastRouteFerrymanPlan.Create(registry).Stance, registry);
             seated.BeginSeatedAtTheWheel();
-            float cruise = id == AmbientTrafficRules.CirculatingCapacity ? 6.6f : 5.4f + id * .6f;
-            var profile = new LastRouteCarDriveProfile(cruise, 1.45f, 3.2f, 2.65f, 2.2f, obstacleDeceleration: 2.35f);
+            var profile = DrivingProfile(id);
             root.GetComponent<LastRouteCarAudio>().Bind(null, seated, null, null, LastRouteCarRoadSurface.WetAsphalt);
             return new Car(route, driver, registry, seated, CreateBeams(root, registry), profile, 4f + id % 3);
+        }
+
+        internal static LastRouteCarDriveProfile DrivingProfile(int id)
+        {
+            float cruise = id == AmbientTrafficRules.CirculatingCapacity ? 8.25f : 6.75f + id * .75f;
+            return new LastRouteCarDriveProfile(cruise, 1.9f, 3.2f, 2.65f, 2.2f, obstacleDeceleration: 2.35f);
         }
 
         private static Light[] CreateBeams(Transform root, LastRouteCarAssetRegistry registry)
@@ -242,8 +276,7 @@ namespace BarPromenade
             {
                 float step = Mathf.Min(.05f, remaining);
                 remaining -= step;
-                ReadVehicles();
-                for (int i = 0; i < Count; i++) holds[i] = ResolveHold(cars[i], step);
+                DecideHolds(step);
                 for (int i = 0; i < Count; i++)
                 {
                     Car car = cars[i];
@@ -379,7 +412,8 @@ namespace BarPromenade
         private Vehicle Next(int priority, CityTrafficHull first)
         {
             Vehicle v = vehicles[vehicleCount++];
-            v.Count = 1; v.Priority = priority; v.Spacing = SampleSpacing; v.Samples[0] = first; v.Queued = false;
+            v.Count = 0; v.Priority = priority; v.Spacing = SampleSpacing; v.Queued = false;
+            v.Add(first);
             return v;
         }
 
@@ -391,11 +425,11 @@ namespace BarPromenade
             for (float d = SampleSpacing; d <= CarPredictionReach && v.Count < SampleCapacity; d += SampleSpacing)
             {
                 driver.Model.Path.Sample(driver.Distance + d, out var p, out var f);
-                v.Samples[v.Count++] = new CityTrafficHull(p, Quaternion.LookRotation(f), bounds, .12f);
+                v.Add(new CityTrafficHull(p, Quaternion.LookRotation(f), bounds, .12f));
             }
         }
 
-        private void ReadVehicles()
+        private void ReadVehicles(bool predict = true)
         {
             vehicleCount = 0;
             for (int i = 0; city.Bus != null && i < city.Bus.VehicleCount; i++)
@@ -404,7 +438,7 @@ namespace BarPromenade
                 if (bus == null || !bus.OccupiesRoad) continue;
                 var v = Next(i, new CityTrafficHull(bus.Position, bus.Rotation, bus.LocalVisualBounds, .12f));
                 v.Queued = bus.IsHeldByObstacle || bus.CurrentStopIndex >= 0;
-                if (bus.MotionState == CityBusMotionState.Dwelling || bus.MotionState == CityBusMotionState.RouteEnded ||
+                if (!predict || bus.MotionState == CityBusMotionState.Dwelling || bus.MotionState == CityBusMotionState.RouteEnded ||
                     bus.IsHeldByVehicle) continue;
                 float reach = Mathf.Min(40f, Mathf.Max(18f, bus.Speed * 4f + bus.GetRequiredStoppingDistance()));
                 // A bus queued behind a sedan cannot reserve the junction through
@@ -419,7 +453,7 @@ namespace BarPromenade
                 for (float d = SampleSpacing; d <= reach && v.Count < SampleCapacity; d += SampleSpacing)
                 {
                     bus.SampleAhead(d, out var p, out var f);
-                    v.Samples[v.Count++] = new CityTrafficHull(p, Quaternion.LookRotation(f), bus.LocalVisualBounds, .12f);
+                    v.Add(new CityTrafficHull(p, Quaternion.LookRotation(f), bus.LocalVisualBounds, .12f));
                 }
             }
             var truck = city.Cannery;
@@ -427,19 +461,19 @@ namespace BarPromenade
             {
                 var bounds = new Bounds(CityCanneryTruckDimensions.BodyCenter, CityCanneryTruckDimensions.BodySize);
                 var v = Next(6, new CityTrafficHull(truck.Truck.position, truck.Truck.rotation, bounds, .12f));
-                if (truck.Snapshot.IsDriving)
+                if (predict && truck.Snapshot.IsDriving)
                     for (float t = .25f; t <= 6f; t += .25f)
                     {
                         var future = truck.Cycle.Sample(truck.WorkingSeconds + t);
                         if (!future.IsDriving || CityCanneryTraffic.TripIndex(future.Stage) != CityCanneryTraffic.TripIndex(truck.Snapshot.Stage)) break;
                         var p = truck.TruckPose(future);
-                        v.Samples[v.Count++] = new CityTrafficHull(p.RearAxle, p.Rotation, bounds, .12f);
+                        v.Add(new CityTrafficHull(p.RearAxle, p.Rotation, bounds, .12f));
                     }
             }
             if (ferryman != null && ferryman.isActiveAndEnabled)
             {
                 var v = Next(7, new CityTrafficHull(ferryman.transform.position, ferryman.transform.rotation, ferrymanBounds, .12f));
-                ReadPath(v, ferryman, ferrymanBounds);
+                if (predict) ReadPath(v, ferryman, ferrymanBounds);
             }
             for (int i = 0; i < Count; i++)
             {
@@ -447,8 +481,51 @@ namespace BarPromenade
                 car.SnapshotIndex = vehicleCount;
                 var vehicle = Next(8 + i, car.Hull);
                 vehicle.Queued = car.WaitingInTraffic;
-                ReadPath(vehicle, car.Driver, car.Bounds);
+                if (predict) ReadPath(vehicle, car.Driver, car.Bounds);
             }
+        }
+
+        private readonly struct Walker
+        {
+            internal readonly Vector3 Feet, Velocity;
+            internal readonly int Slot;
+            internal readonly float Radius;
+            internal readonly CityPedestrianPresentation Body;
+
+            internal Walker(Vector3 feet, Vector3 velocity, int slot, float radius, CityPedestrianPresentation body)
+            {
+                Feet = feet;
+                Velocity = velocity;
+                Slot = slot;
+                Radius = radius;
+                Body = body;
+            }
+        }
+
+        private void DecideHolds(float step)
+        {
+#if BP_GRAPHICS_BENCH
+            using var measured = TrafficDecisionMarker.Auto();
+#endif
+            ReadVehicles();
+            if (Count == 0) return;
+            // No bodies advance between these decisions. Read scene transforms
+            // once per safety step in the same stable order as before.
+            walkers.Clear();
+            var people = city.Pedestrians.Actors;
+            for (int i = 0; i < people.Count; i++)
+            {
+                var p = people[i];
+                if (p.IsSpawned && !p.IsAttachedToVehicle)
+                    walkers.Add(new Walker(p.Position, p.TrafficVelocity, i, p.AgentRadius, p.Presentation));
+            }
+            var ambient = city.Pedestrians.AmbientStreet;
+            if (ambient != null)
+                for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
+                    if (ambient.TryGetWalker(i, out var p, out _, out _))
+                        walkers.Add(new Walker(p, Vector3.zero, -2 - i, CityAmbientWalking.Radius, ambient.GetWalkerBody(i)));
+            for (int i = 0; i < Count; i++) holds[i] = ResolveHold(cars[i], step);
+            walkers.Clear();
         }
 
         private float ResolveHold(Car car, float step)
@@ -461,7 +538,8 @@ namespace BarPromenade
             {
                 if (i == car.SnapshotIndex) continue;
                 Vehicle other = vehicles[i];
-                if ((own.Samples[0].Centre - other.Samples[0].Centre).sqrMagnitude > 90f * 90f) continue;
+                if (!own.CanMeet(other) ||
+                    (own.Samples[0].Centre - other.Samples[0].Centre).sqrMagnitude > 90f * 90f) continue;
                 bool sameWay = Vector3.Dot(own.Samples[0].Rotation * Vector3.forward,
                     other.Samples[0].Rotation * Vector3.forward) > .85f;
                 bool ownCommitted = IntersectsPrediction(own.Samples[0], other);
@@ -470,6 +548,7 @@ namespace BarPromenade
                     ownCommitted, otherCommitted, sameWay);
                 for (int a = 0; a < own.Count && a * SampleSpacing <= Mathf.Min(actual, conflict + SampleSpacing); a++)
                 {
+                    if (!other.MayOverlap(own.Samples[a])) continue;
                     float along = a * SampleSpacing;
                     // Crossing footprints can meet between samples. Keep one
                     // interval clear even when the other vehicle is stationary.
@@ -529,18 +608,10 @@ namespace BarPromenade
                     hero != null ? Vector3.ClampMagnitude(hero.velocity, 8f) : Vector3.zero, -1);
                 heroTravel = peopleTravel;
             }
-            var people = city.Pedestrians.Actors;
-            for (int i = 0; i < people.Count; i++)
-            {
-                var p = people[i];
-                if (p.IsSpawned && !p.IsAttachedToVehicle)
-                    AddWalker(p.Position, p.Presentation.RoadContact.BodyRadius(p.AgentRadius), p.TrafficVelocity, i);
-            }
-            var ambient = city.Pedestrians.AmbientStreet;
-            if (ambient != null)
-                for (int i = 0; i < CityAmbientPedestrians.MaximumActive; i++)
-                    if (ambient.TryGetWalker(i, out var p, out _, out _))
-                        AddWalker(p, ambient.GetWalkerBody(i).RoadContact.BodyRadius(CityAmbientWalking.Radius), Vector3.zero, -2 - i);
+            // A preceding car can initiate a fall in this same step. Read the
+            // live body radius so the following driver sees its larger footprint.
+            foreach (Walker p in walkers)
+                AddWalker(p.Feet, p.Body.RoadContact.BodyRadius(p.Radius), p.Velocity, p.Slot);
 
             float peopleHold = distance + peopleTravel;
             if (!car.Contact.Creeping) peopleHold = car.Plan.KeepJunctionExitClear(distance, peopleHold);
@@ -580,13 +651,15 @@ namespace BarPromenade
 
         private static bool IntersectsPrediction(CityTrafficHull hull, Vehicle road)
         {
+            if (!road.MayOverlap(hull)) return false;
             for (int i = 1; i < road.Count; i++) if (hull.Overlaps(road.Samples[i])) return true;
             return false;
         }
 
         private static float WalkerClearance(Vehicle road, Vector3 feet, float radius, float limit)
         {
-            if ((feet - road.Samples[0].Position).sqrMagnitude > 48f * 48f) return float.PositiveInfinity;
+            if (!road.MayContain(feet, radius + .12f) ||
+                (feet - road.Samples[0].Position).sqrMagnitude > 48f * 48f) return float.PositiveInfinity;
             for (int i = 0; i < road.Count && i * SampleSpacing < limit; i++)
                 if (road.Samples[i].ContainsCapsule(feet, radius + .12f)) return i * SampleSpacing;
             return float.PositiveInfinity;
@@ -600,15 +673,24 @@ namespace BarPromenade
             return false;
         }
 
-        internal bool BlocksTruckSweep(System.Collections.Generic.List<Vector3> points, float radius)
+        internal bool BlocksTruckSweep(System.Collections.Generic.List<Vector3> points, float radius, Bounds? sweep = null)
         {
             if (!isActiveAndEnabled) return false;
+            Bounds bounds = sweep ?? CityCanneryTraffic.PointBounds(points);
             for (int i = 0; i < Count; i++)
-            {
-                var hull = cars[i].Hull;
-                foreach (var point in points)
-                    if (hull.ContainsCapsule(point - Vector3.up * radius, radius, radius * 2f)) return true;
-            }
+                if (BlocksTruckSweep(cars[i].Hull, points, radius, bounds)) return true;
+            return false;
+        }
+
+        internal static bool BlocksTruckSweep(in CityTrafficHull hull,
+            System.Collections.Generic.List<Vector3> points, float radius, in Bounds bounds)
+        {
+            // Keep all near misses and tangencies for the existing height-aware test.
+            Vector2 extent = hull.PlanarExtent;
+            if (Mathf.Abs(hull.Centre.x - bounds.center.x) > bounds.extents.x + radius + extent.x ||
+                Mathf.Abs(hull.Centre.z - bounds.center.z) > bounds.extents.z + radius + extent.y) return false;
+            foreach (var point in points)
+                if (hull.ContainsCapsule(point - Vector3.up * radius, radius, radius * 2f)) return true;
             return false;
         }
 

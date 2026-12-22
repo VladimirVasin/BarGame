@@ -40,7 +40,7 @@ sysinfo.txt
 *.mdb.meta
 crashlytics-build.properties
 /[Ee]xportedObj/
-/.DS_Store
+.DS_Store
 Thumbs.db
 Desktop.ini
 *.stackdump

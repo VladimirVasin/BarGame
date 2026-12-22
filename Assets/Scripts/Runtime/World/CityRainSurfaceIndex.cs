@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace BarPromenade
 {
@@ -52,9 +53,11 @@ namespace BarPromenade
         internal sealed class Receiver
         {
             internal Renderer Renderer;
+            internal bool DropVisible;
             internal MeshFilter Filter;
             internal MeshCollider Ground;
             internal FootstepGround GroundKind;
+            internal CitySandTreading Sand;
             internal SkinnedMeshRenderer Skin;
             internal CityBusPresentation Bus;
             internal WorldWaterSurface Water;
@@ -68,7 +71,59 @@ namespace BarPromenade
             internal CityRainGeometry<Receiver>.Item[] Receivers;
             internal float Extent;
             internal int LastFrame;
+            internal Bounds DropBounds;
+            internal bool PartsSampled;
+
+            internal Bounds BoundsAt(Vector3 position) => new(position + Vector3.up, Vector3.one * Extent);
+
+            internal void Prepare(Vector3 position)
+            {
+                LastFrame = Time.frameCount;
+                DropBounds = BoundsAt(position);
+                PartsSampled = false;
+            }
         }
+
+        // The two callbacks may arrive on different frames. Copy while the
+        // request is valid. Each callback owns just its buffer and this pair,
+        // so tearing down a district never waits for a GPU fence or retains it.
+        private sealed class Readback
+        {
+            internal readonly Mesh Mesh;
+            internal readonly int Faces;
+            internal byte[] Positions, Elements;
+            internal int Remaining = 2;
+
+            internal Readback(Mesh mesh, int faces)
+            {
+                Mesh = mesh;
+                Faces = faces;
+                Request(mesh.GetVertexBuffer(mesh.GetVertexAttributeStream(VertexAttribute.Position)), true);
+                Request(mesh.GetIndexBuffer(), false);
+            }
+
+            private void Request(GraphicsBuffer buffer, bool vertices)
+            {
+                if (buffer == null) { Remaining--; return; }
+                try
+                {
+                    AsyncGPUReadback.Request(buffer, result =>
+                    {
+                        try
+                        {
+                            if (result.hasError || Mesh == null) return;
+                            byte[] bytes = result.GetData<byte>().ToArray();
+                            if (vertices) Positions = bytes;
+                            else Elements = bytes;
+                        }
+                        finally { buffer.Dispose(); Remaining--; }
+                    });
+                }
+                catch { buffer.Dispose(); throw; }
+            }
+        }
+
+        private Readback pendingReadback;
 
         private sealed class CachedMesh
         {
@@ -80,16 +135,28 @@ namespace BarPromenade
         {
             internal CityRainSurfaceIndex Index;
             internal Ray Ray;
-            internal Contact Hit;
-            internal bool Found;
+            private Receiver first;
+            private Vector3 face;
+            private CityRainSurfaceKind surface;
 
-            public void Visit(Receiver receiver, ref float distance)
+            public void Visit(Receiver receiver, ref float distance) => Visit(receiver, ref distance, false);
+
+            internal void Visit(Receiver receiver, ref float distance, bool checkedBounds)
             {
-                if (!Index.TryReceiver(receiver, Ray, distance, out float hitDistance,
+                if (!Index.TryReceiver(receiver, Ray, distance, checkedBounds, out float hitDistance,
                     out Vector3 normal, out CityRainSurfaceKind kind)) return;
                 distance = hitDistance;
-                Found = true;
-                Hit = new Contact(receiver, Ray.GetPoint(distance), normal, kind);
+                first = receiver;
+                face = normal;
+                surface = kind;
+            }
+
+            internal bool Result(float distance, out Contact hit)
+            {
+                // Resolve the live bone and inverse transform only for the
+                // closest surface after both scenery and movers have competed.
+                hit = first == null ? default : new Contact(first, Ray.GetPoint(distance), face, surface);
+                return first != null;
             }
         }
 
@@ -111,6 +178,7 @@ namespace BarPromenade
         private readonly Dictionary<Transform, (int revision, CityRainGeometry<Receiver> tree)>[] bankGeometry =
             { new(), new(), new(), new() };
         private Mesh posedSkin;
+        private SkinnedMeshRenderer posedRenderer;
         private int cachedFaces;
         private int buildsLeft, skinBakesLeft;
 
@@ -226,13 +294,25 @@ namespace BarPromenade
         {
             buildsLeft = 2;
             skinBakesLeft = 2;
+            posedRenderer = null;
+            if (pendingReadback is { Remaining: 0 } ready)
+            {
+                pendingReadback = null;
+                if (ready.Mesh != null)
+                {
+                    buildsLeft = 0;
+                    if (ready.Positions == null || ready.Elements == null) MarkUnavailable(ready.Mesh);
+                    else BuildMesh(ready.Mesh, ready.Faces, ready);
+                }
+            }
             visibleMoving.Clear();
         }
 
         internal void AddMoving(Transform root, Vector3 focus, float extent, CityBusPresentation bus = null)
         {
             if (root == null || !root.gameObject.activeInHierarchy) return;
-            Vector3 offset = root.position - focus;
+            Vector3 position = root.position;
+            Vector3 offset = position - focus;
             if (offset.x * offset.x + offset.z * offset.z > MovingRange * MovingRange ||
                 Mathf.Abs(offset.y) > MovingRange) return;
 
@@ -243,7 +323,7 @@ namespace BarPromenade
                 if (candidate.Root == root)
                 {
                     if (visibleMoving.Contains(candidate)) return;
-                    candidate.LastFrame = Time.frameCount;
+                    candidate.Prepare(position);
                     visibleMoving.Add(candidate);
                     return;
                 }
@@ -255,8 +335,9 @@ namespace BarPromenade
             Collect(root, true, bus, receivers);
             var group = new MovingGroup
             {
-                Root = root, Receivers = receivers.ToArray(), Extent = extent, LastFrame = Time.frameCount
+                Root = root, Receivers = receivers.ToArray(), Extent = extent
             };
+            group.Prepare(position);
             if (moving.Count == MaximumMovingGroups) moving[oldest] = group;
             else moving.Add(group);
             visibleMoving.Add(group);
@@ -288,6 +369,10 @@ namespace BarPromenade
         {
             if (renderer is not MeshRenderer && (!isMoving || renderer is not SkinnedMeshRenderer)) return;
             if (!isMoving && !renderer.enabled) return;
+            // The coloured sector already supplies exact material slots and
+            // collision. An occluded ordinary wall is still a rain receiver.
+            if (!isMoving && renderer.shadowCastingMode == ShadowCastingMode.ShadowsOnly &&
+                renderer.TryGetComponent<Rendering.CityFixedShadowCaster>(out _)) return;
             var skin = renderer as SkinnedMeshRenderer;
             MeshFilter filter = null;
             if (skin == null && (!renderer.TryGetComponent(out filter) || filter.sharedMesh == null)) return;
@@ -306,6 +391,7 @@ namespace BarPromenade
             if (!receives) return;
             var receiver = new Receiver { Renderer = renderer, Bus = bus, Skin = skin, Filter = filter, Kinds = kinds };
             renderer.TryGetComponent(out receiver.Water);
+            renderer.TryGetComponent(out receiver.Sand);
             renderer.TryGetComponent(out receiver.WaterShape);
             if (renderer.TryGetComponent(out MeshCollider ground) &&
                 filter != null && ground.sharedMesh == filter.sharedMesh)
@@ -314,35 +400,52 @@ namespace BarPromenade
                 if (receiver.GroundKind != null || materials.Count == 1) receiver.Ground = ground;
             }
 
-            Bounds bounds = renderer.bounds;
+            Bounds bounds = isMoving ? default : renderer.bounds;
             // Doors, swings and deforming crowns have a small published
             // motion envelope. Long-range movers use their live bounds.
             if (!isMoving) bounds.Expand(.7f);
             result.Add(new CityRainGeometry<Receiver>.Item(bounds, receiver));
         }
 
-        internal bool Trace(Ray ray, float limit, out Contact contact)
+        internal bool Trace(Ray ray, float limit, out Contact contact, bool spawning = false)
         {
             var probe = new Probe { Index = this, Ray = ray };
             TraceScenery(ray, ref limit, ref probe);
             foreach (MovingGroup group in visibleMoving)
             {
-                Vector3 centre = group.Root.position + Vector3.up;
-                var bounds = new Bounds(centre, Vector3.one * group.Extent);
+                // Only the synchronous drop loop shares live bounds. Sound
+                // and external contact probes can run after the vehicle moves.
+                if (!spawning && !group.Root) continue;
+                Bounds bounds = spawning ? group.DropBounds : group.BoundsAt(group.Root.position);
                 if (CityRainGeometry<Receiver>.EntryDistance(bounds, ray) >= limit) continue;
-                foreach (var item in group.Receivers)
-                    probe.Visit(item.Value, ref limit);
+                for (int i = 0; i < group.Receivers.Length; i++)
+                {
+                    ref var item = ref group.Receivers[i];
+                    if (spawning)
+                    {
+                        if (!group.PartsSampled)
+                        {
+                            // A wardrobe includes every inactive outfit. Do not
+                            // force Unity to update its skinned bounds.
+                            var part = item.Value.Renderer;
+                            item.Value.DropVisible = IsDrawn(part);
+                            if (item.Value.DropVisible) item.Bounds = part.bounds;
+                        }
+                        if (!item.Value.DropVisible ||
+                            CityRainGeometry<Receiver>.EntryDistance(item.Bounds, ray) >= limit) continue;
+                    }
+                    probe.Visit(item.Value, ref limit, spawning);
+                }
+                if (spawning) group.PartsSampled = true;
             }
-            contact = probe.Hit;
-            return probe.Found;
+            return probe.Result(limit, out contact);
         }
 
         internal bool TraceStatic(Ray ray, float limit, out Contact contact)
         {
             var probe = new Probe { Index = this, Ray = ray };
             TraceScenery(ray, ref limit, ref probe);
-            contact = probe.Hit;
-            return probe.Found;
+            return probe.Result(limit, out contact);
         }
 
         private void TraceScenery(Ray ray, ref float limit, ref Probe probe)
@@ -352,15 +455,18 @@ namespace BarPromenade
                 foreach (var sector in bank.Values) sector.tree.Trace(ray, ref limit, ref probe);
         }
 
-        private bool TryReceiver(Receiver receiver, Ray ray, float limit,
+        private static bool IsDrawn(Renderer renderer) => renderer && renderer.enabled &&
+            !renderer.forceRenderingOff && renderer.gameObject.activeInHierarchy;
+
+        private bool TryReceiver(Receiver receiver, Ray ray, float limit, bool checkedBounds,
             out float distance, out Vector3 normal, out CityRainSurfaceKind kind)
         {
             distance = 0f;
             normal = Vector3.up;
             kind = CityRainSurfaceKind.Ignore;
             Renderer renderer = receiver.Renderer;
-            if (renderer == null || !renderer.enabled || renderer.forceRenderingOff || !renderer.gameObject.activeInHierarchy ||
-                CityRainGeometry<Receiver>.EntryDistance(renderer.bounds, ray) >= limit) return false;
+            if (!checkedBounds && (!IsDrawn(renderer) ||
+                CityRainGeometry<Receiver>.EntryDistance(renderer.bounds, ray) >= limit)) return false;
 
             if (receiver.Water != null)
             {
@@ -388,13 +494,20 @@ namespace BarPromenade
                 return found;
             }
             if (receiver.Ground != null && receiver.Ground.enabled &&
-                receiver.Ground.Raycast(ray, out RaycastHit groundHit, limit))
+                receiver.Ground.sharedMesh == receiver.Filter.sharedMesh)
             {
-                distance = groundHit.distance;
-                normal = groundHit.normal;
-                kind = receiver.GroundKind != null
-                    ? ForGround(receiver.GroundKind.ResolveKind(groundHit.triangleIndex)) : receiver.Kinds[0];
-                return true;
+                if (receiver.Ground.Raycast(ray, out RaycastHit groundHit, limit))
+                {
+                    distance = groundHit.distance;
+                    normal = groundHit.normal;
+                    kind = receiver.GroundKind != null
+                        ? ForGround(receiver.GroundKind.ResolveKind(groundHit.triangleIndex)) : receiver.Kinds[0];
+                    return true;
+                }
+                // Stamped terrain uses the exact non-convex walking surface.
+                // A miss in a cutout must stay a miss, even on a cold cache.
+                if (receiver.GroundKind != null && receiver.GroundKind.HasTriangleKinds && !receiver.Ground.convex)
+                    return false;
             }
 
             Matrix4x4 inverse = renderer.transform.worldToLocalMatrix;
@@ -409,9 +522,9 @@ namespace BarPromenade
             if (receiver.Skin != null)
             {
                 kind = CityRainSurfaceKind.Fabric;
-                if (!TraceSkin(receiver.Skin, local, ref localLimit, out normal)) return false;
+                if (!TraceSkin(receiver.Skin, local, ref localLimit, checkedBounds, out normal)) return false;
             }
-            else if (GetMesh(mesh) is CityRainMesh shape)
+            else if (((receiver.Sand != null ? receiver.Sand.RainSurface : null) ?? GetMesh(mesh)) is CityRainMesh shape)
             {
                 if (!shape.Trace(local, receiver.Kinds, ref localLimit, out slot, out normal)) return false;
                 kind = receiver.Kinds[Mathf.Min(slot, receiver.Kinds.Length - 1)];
@@ -450,15 +563,31 @@ namespace BarPromenade
             for (int slot = 0; slot < mesh.subMeshCount; slot++)
                 faces += CityRainMesh.FacesInSlot(mesh, slot);
             if (faces == 0 || faces > MaximumCachedFaces) return null;
-            // GPU-only imported detail gets one bounded readback when it
-            // first receives rain. The source stays GPU-only everywhere else.
-            if (!mesh.isReadable && (mesh.vertexCount > ReadbackVertexLimit || faces > 32768)) return null;
-            buildsLeft = !mesh.isReadable || faces > 8192 ? 0 : buildsLeft - 1;
+            if (!mesh.isReadable)
+            {
+                if (pendingReadback != null || mesh.vertexCount > ReadbackVertexLimit || faces > 32768 ||
+                    !SystemInfo.supportsAsyncGPUReadback || !mesh.HasVertexAttribute(VertexAttribute.Position)) return null;
+                buildsLeft = 0;
+                try { pendingReadback = new Readback(mesh, faces); }
+                catch (InvalidOperationException) { MarkUnavailable(mesh); }
+                return null;
+            }
+            buildsLeft = faces > 8192 ? 0 : buildsLeft - 1;
+            return BuildMesh(mesh, faces, null);
+        }
+
+        private void MarkUnavailable(Mesh mesh)
+        {
+            if (unreadable.Count < MaximumCachedMeshes) unreadable.Add(mesh);
+        }
+
+        private CityRainMesh BuildMesh(Mesh mesh, int faces, Readback readback)
+        {
             CityRainMesh shape;
-            try { shape = new CityRainMesh(mesh, faces); }
+            try { shape = new CityRainMesh(mesh, faces, readback?.Positions, readback?.Elements); }
             catch (InvalidOperationException) when (!mesh.isReadable)
             {
-                if (unreadable.Count < MaximumCachedMeshes) unreadable.Add(mesh);
+                MarkUnavailable(mesh);
                 return null;
             }
             while (cachedFaces + faces > MaximumCachedFaces || cache.Count >= MaximumCachedMeshes)
@@ -479,15 +608,19 @@ namespace BarPromenade
             return shape;
         }
 
-        private bool TraceSkin(SkinnedMeshRenderer skin, Ray ray, ref float limit, out Vector3 normal)
+        private bool TraceSkin(SkinnedMeshRenderer skin, Ray ray, ref float limit, bool spawning, out Vector3 normal)
         {
             normal = default;
             Mesh source = skin.sharedMesh;
             if (skinBakesLeft == 0 || source.vertexCount > 8192) return false;
             skinBakesLeft--;
             if (posedSkin == null) posedSkin = new Mesh { name = "Rain pose scratch", hideFlags = HideFlags.HideAndDontSave };
-            skin.BakeMesh(posedSkin, false);
-            posedSkin.GetVertices(skinVertices);
+            if (!spawning || posedRenderer != skin)
+            {
+                skin.BakeMesh(posedSkin, false);
+                posedSkin.GetVertices(skinVertices);
+                posedRenderer = spawning ? skin : null;
+            }
             bool found = false;
             for (int slot = 0; slot < posedSkin.subMeshCount; slot++)
             {
@@ -624,6 +757,10 @@ namespace BarPromenade
         public void Dispose()
         {
             if (posedSkin != null) UnityEngine.Object.Destroy(posedSkin);
+            posedRenderer = null;
+            pendingReadback = null;
+            unreadable.Clear();
+            cachedFaces = 0;
             cache.Clear();
             statics = null;
             Array.Clear(bankRoots, 0, bankRoots.Length);

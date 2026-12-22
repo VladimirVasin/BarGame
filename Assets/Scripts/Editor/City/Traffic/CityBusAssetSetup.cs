@@ -559,6 +559,12 @@ namespace BarPromenade.Editor
             SetFloatIfPresent(material, "_ZWrite", transparent ? 0f : 1f);
             if (transparent)
             {
+                // A nearby beam must not paint a white disc over the street.
+                // Keep the probe reflection, blended with the pane's faint tint.
+                material.SetFloat("_SpecularHighlights", 0f);
+                material.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+                material.SetFloat("_BlendModePreserveSpecular", 0f);
+                material.DisableKeyword("_ALPHAPREMULTIPLY_ON");
                 material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 material.renderQueue = (int)RenderQueue.Transparent;
                 material.SetShaderPassEnabled("ShadowCaster", false);
@@ -1310,7 +1316,7 @@ namespace BarPromenade.Editor
                 case CityBusMaterialSlot.Metal:
                     return Hex("#606B68FF");
                 case CityBusMaterialSlot.Glass:
-                    return Hex("#73928E47");
+                    return Hex("#3D54521A");
                 case CityBusMaterialSlot.Interior:
                     return Hex("#929080FF");
                 case CityBusMaterialSlot.Seat:

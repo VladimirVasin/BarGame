@@ -772,9 +772,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   `CityAmbientTraffic`: four circulating City/Ridge sedans and one pooled pass-by.
   After 35–55 s it seeks a clear hidden entry 40–66 m away with a
   lane passing within 20 m of the hero. It returns to the pool past 80 m when hidden.
-  Fixed drivers, axle pitch, 40m forecasts. Sedans share the bus lane geometry
-  with right turns tangent to their lane. Buses/sedans read curvature, brake
-  with local sound, glance at crossings and signal when blocked. Probes skip road/paint.
+  Fixed drivers, 40m forecasts. Buses (7.5 m/s) and sedans (6.75–9) share
+  smooth lanes, axle pitch, curve limits and local brake sound. Drivers glance at
+  crossings and honk when blocked. Probes skip road/paint.
   Queues leave room for crossing sweeps. Sedan boarding/island/tunnel/exit absent. Two near beam pairs.
   Ridge has 4 lit bays and a silent sedan. Working/Residential lots have 4 bays each,
   through aisles, shared grade/grass/nav/map and local van/estate deliveries.
@@ -892,8 +892,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Shared mesh/anchors;fixed `CityNightAtmosphere`/day≥2/3/native range/far;
   plate2shadowless Spots stay;platforms dedup. Camera shadows≤2visible
   stops/soft256/≤10maps/fade12–24m;strip air0,power fixed;shared FX budgets stay.
-  Bus digits are dark on the pale front and light on sides and rear.
-  Drops cling to glass in drizzle and light rain, running in heavy rain.
+  Dark front digits, light side/rear digits. Faint tint, probe reflections.
+  Drops cling in drizzle/light rain and run in heavy rain.
   Each bus serves its ordered stops and opens both doors for a ten-second dwell.
   Offscreen buses keep the same route and clock. Models bind in fog and release at 92 m
   once transfers finish and the hero leaves. Nearby buses keep their driver, cabin and riders.
@@ -1940,8 +1940,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   rig/grips/UI margins kept. A/D/←→ select;E queues1 short action;Q exits.
   Selection:bone contour/dark edge/wash. Back-wall cabinet→lamp;
   crowbar-brace→cloth/cart/catch→shared pickup. Hidden carry/high-right
-  gait/arc/parry/context kept. BirdLift↓open captive steel tray/visible
-  pistol;source1×. Take→same-rig lamp attach/crowbar catch/pistol weight→equip.
+  gait/arc/parry/context kept. BirdLift↓steel tray, empty if pistol owned.
+  Take→same-rig lamp attach/crowbar catch/pistol weight→equip.
   Grounded docks/neutral ends/camera return. Pre-Take
   cancel keeps source;post-Take keeps item/cleans owners. First8+0;
   travel/retry keep ammo. Story:owned crowbar/pistol,ammo/pools;
@@ -2066,8 +2066,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 - `PawnshopInterior`:island pavilion8×9m at west turn(-54,-307),door faces the
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
   folded tray, radio/tools and appliance under glass;silent `city.pawnshop.clerk` stands in secure rear room.
-  E opens trade. Buy lists one $24 cassette player and one $18 chest flashlight.
-  Each has a 3D quote and receipt, with one grant to inventory.
+  E trade. 3D quote/receipt once each. Cassette player $24, chest lamp $18, pistol $999.
+  No crowbar needed. City/ordinary interiors allow aim/reload, block shots.
   Sell takes bin finds or heirlooms at the tray.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
   matte sign,entry/side/rear washes. Hall3visible HDRdiffusers/local24/24/18

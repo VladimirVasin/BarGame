@@ -361,7 +361,7 @@ namespace BarPromenade.Tests.EditMode
                 "Both rest grips meet the lateral rim at hub height.");
         }
 
-        [Test]
+        [Test, Category("CityRoadTraffic")]
         public void GlassRain_OverlaysCoverEveryPaneAndFollowIntensity()
         {
             GameObject busPrefab = CityBusResources.LoadPrefab();
@@ -383,6 +383,12 @@ namespace BarPromenade.Tests.EditMode
                         CityBusMaterialSlot.Glass)
                     {
                         glassCount++;
+                        Material pane = binding.Renderer.sharedMaterial;
+                        Assert.That(pane.IsKeywordEnabled("_SPECULARHIGHLIGHTS_OFF"), Is.True);
+                        Assert.That(pane.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON"), Is.False);
+                        Assert.That(pane.GetFloat("_SrcBlend"), Is.EqualTo((float)UnityEngine.Rendering.BlendMode.SrcAlpha));
+                        Assert.That(pane.GetColor("_BaseColor").a, Is.InRange(.05f, .12f));
+                        Assert.That(pane.GetFloat("_EnvironmentReflections"), Is.EqualTo(1f));
                     }
                 }
 

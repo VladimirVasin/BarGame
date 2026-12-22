@@ -97,13 +97,31 @@ namespace BarPromenade
         private bool streetChild;
         private float bodyPhase;
 
+        private CityNpcDetail streetDetail;
+        private CityStreetGait streetGait;
+        private bool ordinaryStreetWalk;
+        internal bool RequiresLiveStreetPose => walkingThroughBusDoor || IsStandingInBus ||
+            seatTransitionDuration > 0f || authoredActionWeight > 0f || IsRestingAtRail ||
+            IsScolding || RespondingToGust || GreetingPartner || busArrivalTarget || RoadContact.Active ||
+            StreetShoulderTurn != 0f;
+
+        internal static void PrepareStreetCamera(Camera camera) => CityNpcDetail.PrepareCamera(camera);
+
         internal void SetStreetDetail(float distanceSquared, bool active, bool hidden = false)
         {
             // AdvanceTravelled accumulates all skipped distance. Authored seats,
             // aisle steps and owned actions still sample every simulation tick.
-            active |= IsInBus || IsRestingAtRail || IsScolding || RespondingToGust ||
-                GreetingPartner || busArrivalTarget || authoredActionWeight > 0f || StreetShoulderTurn != 0f;
-            MinimumEvaluationInterval = active ? 0f : hidden || distanceSquared >= 900f ? .125f
+            active |= IsSeated || RequiresLiveStreetPose;
+            if (streetDetail != null)
+            {
+                ordinaryStreetWalk = !active;
+                streetDetail.SetAction(active && !IsSeated);
+                // A close-up through a narrow lens also needs the near pose rate.
+                distanceSquared = Mathf.Min(distanceSquared, streetDetail.ProjectedDistanceSquared);
+                if (distanceSquared < 225f) hidden = false;
+            }
+            MinimumEvaluationInterval = active ? 0f : hidden && distanceSquared >= 900f ? .2f
+                : hidden || distanceSquared >= 900f ? .125f
                 : distanceSquared >= 225f ? 1f / 15f : 0f;
             detailTarget = active ? 1f : hidden ? 0f :
                 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(25f, 225f, distanceSquared));
@@ -111,6 +129,8 @@ namespace BarPromenade
 
         private void ResetStreetMotion()
         {
+            ordinaryStreetWalk = false;
+            streetDetail?.ResetMotion();
             legLayer.ResetSupport();
             detail = detailTarget = 1f;
             previousWalk = approachLean = 0f;
@@ -421,6 +441,11 @@ namespace BarPromenade
                 : throw new ArgumentNullException(nameof(assetRegistry));
             var defaultBody = registry.GetComponent<CityPedestrianDefaultNpcBody>();
             resident = defaultBody != null ? defaultBody.Character : null;
+            if (resident && resident.TryGetComponent(out NpcWardrobe wardrobe) && wardrobe.IsModular)
+            {
+                streetDetail = wardrobe.Street;
+                streetDetail.Bind(this, registry);
+            }
             string person = defaultBody != null ? defaultBody.CharacterId : registry.DesignId;
             uint identity = CityPedestrianStableHash.String(person);
             PrefersShove = (identity & 0x40000000u) != 0;
@@ -623,6 +648,7 @@ namespace BarPromenade
                 seatedPose ??= new CityPedestrianSeatedPose(registry, shoes);
                 if (!seatedPose.Bind(anchor, surfaceUp.normalized, facing, floorPoint.Value)) return false;
             }
+            streetDetail?.ResetMotion();
             seatAnchor = anchor;
             walkingThroughBusDoor = false;
             // Imported FBX empty axes need not match the cushion plane.
@@ -666,6 +692,7 @@ namespace BarPromenade
                 return;
             }
 
+            streetDetail?.ResetMotion();
             seatAnchor = null;
             seatedRide = null;
             if (IsInitialized && locomotionMixer.IsValid())
@@ -882,6 +909,10 @@ namespace BarPromenade
             }
 
             pendingEvaluationTime += safeDeltaTime;
+            // Travel and blend weights above still advance. ResumeVisiblePose
+            // samples the accumulated gait before the next visible camera pass.
+            if (!immediately && ordinaryStreetWalk && streetDetail.Outside && !IsSeated && !RequiresLiveStreetPose)
+                return;
             float interval = IsFinite(MinimumEvaluationInterval)
                 ? Mathf.Max(0f, MinimumEvaluationInterval) : 0f;
             if (!immediately && !IsSeated && authoredActionWeight <= 0f &&
@@ -899,6 +930,16 @@ namespace BarPromenade
             float elapsed = pendingEvaluationTime;
             pendingEvaluationTime = 0f;
             EvaluateAnimation(elapsed);
+        }
+
+        internal void ResumeVisiblePose()
+        {
+            if (!ordinaryStreetWalk || pendingEvaluationTime <= 0f || !IsInitialized || !isActiveAndEnabled) return;
+            Animator animator = registry.Animator;
+            var culling = animator.cullingMode;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            try { FlushPendingEvaluation(); }
+            finally { animator.cullingMode = culling; }
         }
 
         private Transform[] seatTransitionBones;
@@ -971,6 +1012,10 @@ namespace BarPromenade
         {
             carrier?.Release();
             ResetStreetMotion();
+            streetDetail?.Dispose();
+            streetDetail = null;
+            streetGait?.Dispose();
+            streetGait = null;
             if (!IsInitialized && !graph.IsValid())
             {
                 return;
@@ -1120,6 +1165,21 @@ namespace BarPromenade
             hasAuthoredActionPlayable = true;
         }
 
+        private bool SampleStreetGait(float deltaTime)
+        {
+            if (!ordinaryStreetWalk || streetChild || !streetDetail.DistantPose || WalkWeight != 1f ||
+                !IsMoving || RequiresLiveStreetPose || IsSeated || UseAuthoredFloor || StreetCargo != CityWalkerLoad.None ||
+                clipSource != CityPedestrianClipSource.Roaming || walkPlayable.GetSpeed() != 0d ||
+                locomotionMixer.GetInputWeight(1) != 1f || doorStepLayer.IsValid()) return false;
+            streetGait ??= new CityStreetGait(registry, activeWalkClip);
+            if (!streetGait.Sample(graph, walkPlayable)) return false;
+            // The gait already consumed the exact travelled distance. Keep
+            // the other clocks advancing through a later blend or seat change.
+            idlePlayable.SetTime(idlePlayable.GetTime() + deltaTime * idlePlayable.GetSpeed());
+            if (hasSitPlayable) sitPlayable.SetTime(sitPlayable.GetTime() + deltaTime * sitPlayable.GetSpeed());
+            return true;
+        }
+
         private void EvaluateGraph(float deltaTime, bool preserveAuthoredContacts = false)
         {
             if (!graph.IsValid())
@@ -1144,7 +1204,7 @@ namespace BarPromenade
                 walkPlayable.SetTime(walkPlayable.GetTime() + pendingWalkSeconds);
                 pendingWalkSeconds = 0f;
             }
-            graph.Evaluate(deltaTime);
+            if (preserveAuthoredContacts || !SampleStreetGait(deltaTime)) graph.Evaluate(deltaTime);
             if (streetBlink != null)
             {
                 streetBlinkPhase += deltaTime;

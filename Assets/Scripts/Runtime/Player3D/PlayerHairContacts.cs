@@ -46,7 +46,10 @@ namespace BarPromenade
 
         public PlayerHairContacts(Player3DAssetRegistry registry, PlayerScarfPresentation scarf)
         {
-            body = new PlayerScarfBodyContacts(registry, useMeshSupportPlanes: true, pointQuerySlots: 1);
+            // Hair consumes a flat native plane snapshot. Its managed fallback
+            // already owns a separate per-point plane cache. Neither needs the
+            // scarf's slotted ray query tree rebuilt on every pose.
+            body = new PlayerScarfBodyContacts(registry, useMeshSupportPlanes: true);
             pointQueryCache = body.CreatePointQueryCache(PlayerHair.PointCount * SampleDirections.Length);
             this.scarf = scarf;
             tailTriangles = scarf != null && scarf.TailRenderer != null && scarf.TailRenderer.sharedMesh != null

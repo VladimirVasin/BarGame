@@ -49,6 +49,17 @@ namespace BarPromenade.Tests.PlayMode
                     SetSsrPose(camera, bar.DoorPosition + forward * 7f + right * 2.4f + Vector3.up * .65f,
                         bar.DoorPosition + forward * .6f + Vector3.up * .65f, 60f);
                     yield return WarmSsrCamera(camera, feature, () => city.Lighting.Reflection.AllReady);
+                    CityWetSurfaceRegistry.SetImmediate(0f);
+                    camera.Render();
+                    Assert.That(feature.LastCameraEligible, Is.False, "Dry roads have no SSR receivers.");
+                    Assert.That(Shader.GetGlobalFloat("_SceneScreenSpaceReflectionReady"), Is.Zero);
+                    Assert.That(GraphicsEffectsSettings.CleanReflectionsEnabled, Is.True);
+                    CityWetSurfaceRegistry.SetImmediate(.01f);
+                    camera.Render();
+                    Assert.That(feature.LastCameraEligible, Is.True, "Even a residual film retains tracing.");
+                    Assert.That(feature.LastCameraReady, Is.False, "Stale dry-frame history must not be reused.");
+                    CityWetSurfaceRegistry.SetImmediate(1f);
+                    yield return WarmSsrCamera(camera, feature);
                     CaptureSsrPair(capture, feature, SceneIds.City, "Test wet street");
 
                     camera.transform.position += right * .15f;

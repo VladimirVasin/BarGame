@@ -971,7 +971,7 @@ namespace BarPromenade.Tests.PlayMode
             // Active lights include many fixtures outside the view. This conservative
             // screen and range test is an upper bound, independent of URP atlas packing.
             var planes = GeometryUtility.CalculateFrustumPlanes(view);
-            var lights = Object.FindObjectsByType<Light>(FindObjectsSortMode.None)
+            var lights = Object.FindObjectsByType<Light>()
                 .Where(light => light.isActiveAndEnabled && light.shadows != LightShadows.None &&
                     light.intensity > 0 && light.shadowStrength > 0 && light.type != LightType.Directional &&
                     GeometryUtility.TestPlanesAABB(planes, new Bounds(light.transform.position, Vector3.one * (2f * light.range))))
@@ -981,7 +981,7 @@ namespace BarPromenade.Tests.PlayMode
             var volumes = lights.Select(light =>
                 (mask: light.cullingMask, center: light.transform.position, radiusSquared: light.range * light.range)).ToArray();
             var candidates = new Dictionary<string, int>();
-            foreach (var renderer in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            foreach (var renderer in Object.FindObjectsByType<Renderer>())
             {
                 if (!renderer.enabled || renderer.forceRenderingOff ||
                     renderer.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off) continue;

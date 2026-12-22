@@ -17,6 +17,10 @@ namespace BarPromenade
         private readonly CityBusDirector director;
         private readonly List<Vector3> candidate = new List<Vector3>(400);
         private readonly List<Vector3> reserved = new List<Vector3>(400);
+        private Bounds candidateBounds;
+        private CityFishSupplyStage candidateStage;
+        private long candidateBatch;
+        private double candidateSeconds;
         private Bounds reservedBounds;
         private int reservedTrip = -1;
         private CityAmbientTraffic ambient;
@@ -35,13 +39,12 @@ namespace BarPromenade
             if (!owner.HasSpawnedTruck) { Release(); return true; }
             int trip = TripIndex(snapshot.Stage);
             if (trip < 0) { Release(); return true; }
-            CreateSweep(snapshot, candidate);
-            if (ambient != null && ambient.BlocksTruckSweep(candidate, BodyRadius + SweepPadding))
+            Bounds sweepBounds = CreateSweep(snapshot);
+            if (ambient != null && ambient.BlocksTruckSweep(candidate, BodyRadius + SweepPadding, sweepBounds))
             {
                 Release();
                 return false;
             }
-            Bounds sweepBounds = PointBounds(candidate);
             for (int i = 0; director != null && i < director.VehicleCount; i++)
             {
                 CityBusActor bus = director.GetVehicle(i).Actor;
@@ -56,7 +59,7 @@ namespace BarPromenade
                 var obstacle = CityBusObstacleState.Clear;
                 if (!occupied && bus.Speed > .05f)
                     Accumulate(bus, candidate, BodyRadius + SweepPadding,
-                        bus.GetRequiredStoppingDistance() + .75f, ref obstacle);
+                        bus.GetRequiredStoppingDistance() + .75f, ref obstacle, firstHitOnly: true);
                 if (occupied || obstacle.MustStop)
                 {
                     // Let the priority bus cross our future path. It still
@@ -93,7 +96,7 @@ namespace BarPromenade
         public bool CanReserveAt(CityFishSupplySnapshot snapshot, Vector3 busPosition,
             Quaternion busRotation, Bounds busBounds)
         {
-            CreateSweep(snapshot, candidate);
+            CreateSweep(snapshot);
             return !Overlaps(candidate, BodyRadius + SweepPadding, busPosition, busRotation, busBounds);
         }
 
@@ -130,7 +133,7 @@ namespace BarPromenade
                 Accumulate(bus, reserved, BodyRadius + SweepPadding, lookAhead, ref obstacle);
         }
 
-        private static Bounds PointBounds(List<Vector3> points)
+        internal static Bounds PointBounds(List<Vector3> points)
         {
             if (points.Count == 0) return default;
             var bounds = new Bounds(points[0], Vector3.zero);
@@ -138,10 +141,18 @@ namespace BarPromenade
             return bounds;
         }
 
-        private void CreateSweep(CityFishSupplySnapshot snapshot, List<Vector3> points)
+        private Bounds CreateSweep(CityFishSupplySnapshot snapshot)
         {
-            points.Clear();
-            if (!snapshot.IsDriving) return;
+            // A blocked vehicle samples exactly the same immutable route again.
+            // The other vehicles and sensors must still be checked every frame.
+            if (candidate.Count != 0 && candidateStage == snapshot.Stage &&
+                candidateBatch == snapshot.Batch && candidateSeconds == snapshot.Seconds)
+                return candidateBounds;
+            candidate.Clear();
+            if (!snapshot.IsDriving) return default;
+            candidateStage = snapshot.Stage;
+            candidateBatch = snapshot.Batch;
+            candidateSeconds = snapshot.Seconds;
             double at = owner.Cycle.StageStart(snapshot.Stage, snapshot.Batch) + snapshot.Seconds;
             // Quarter-second samples cover .75 m of straight travel; on the
             // tightest 4.5 m arc their chord error stays inside SweepPadding.
@@ -151,8 +162,10 @@ namespace BarPromenade
                 if (!future.IsDriving || TripIndex(future.Stage) != TripIndex(snapshot.Stage)) break;
                 CityPortTruckPose pose = owner.TruckPose(future);
                 for (int body = 0; body <= BodyIntervals; body++)
-                    points.Add(BodyPoint(pose.RearAxle, pose.Rotation, body));
+                    candidate.Add(BodyPoint(pose.RearAxle, pose.Rotation, body));
             }
+            candidateBounds = PointBounds(candidate);
+            return candidateBounds;
         }
 
         // Close-spaced circles enclose every corner without inflating the
@@ -179,10 +192,19 @@ namespace BarPromenade
         }
 
         private static void Accumulate(CityBusActor bus, List<Vector3> points, float radius,
-            float lookAhead, ref CityBusObstacleState obstacle)
+            float lookAhead, ref CityBusObstacleState obstacle, bool firstHitOnly = false)
         {
+            float reach = lookAhead + bus.LocalVisualBounds.size.magnitude + radius;
+            Vector3 position = bus.Position;
             foreach (Vector3 point in points)
-                Accumulate(bus, point, radius, lookAhead, CityBusBlockerKind.CanneryReservation, ref obstacle);
+            {
+                if ((point - position).sqrMagnitude > reach * reach) continue;
+                if (!bus.TryGetPathObstacleClearance(point, radius, lookAhead, out float candidate) ||
+                    candidate >= obstacle.ForwardClearance) continue;
+                obstacle = new CityBusObstacleState(true, candidate, CityBusBlockerKind.CanneryReservation, point, "cannery_truck");
+                // Acquiring needs only a veto. A moving bus still gets the nearest blocker.
+                if (firstHitOnly || candidate == 0f) return;
+            }
         }
 
         private static void Accumulate(CityBusActor bus, Vector3 point, float radius,

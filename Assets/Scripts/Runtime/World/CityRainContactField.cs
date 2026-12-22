@@ -18,6 +18,9 @@ namespace BarPromenade
         private const int MaximumSpawnsPerFrame = 8;
         private const int MaximumQuads = 3 * MaximumDrops + RunoffQuadBudget + SprayQuadBudget + WalkerDripBudget + 2 * TrackCapacity;
         private const float MaximumViewDistance = 26f;
+#if BP_GRAPHICS_BENCH
+        private static readonly Unity.Profiling.ProfilerMarker ContactQueryMarker = new("City.RainContactQueries");
+#endif
         private static readonly int WaterHitsId = Shader.PropertyToID("_CityRainWaterHits");
         private static readonly int WaterCountId = Shader.PropertyToID("_CityRainWaterHitCount");
         private static readonly int GrassHitsId = Shader.PropertyToID("_CityRainGrassHits");
@@ -62,6 +65,7 @@ namespace BarPromenade
         internal void BindAmbient(CityAmbientTraffic traffic) => ambientTraffic = traffic;
         internal void BindFerryman(Transform movingCar) => car = movingCar;
         private readonly Transform[] bankGeometry = new Transform[4];
+        private readonly Scene[] movingBankScenes = new Scene[4];
         private readonly int[] bankRevisions = new int[4];
         private readonly IReadOnlyDictionary<Transform, int>[] bankSectors = new IReadOnlyDictionary<Transform, int>[4];
         internal void BindBankGeometry(int index, Transform root, int revision, IReadOnlyDictionary<Transform, int> sectors)
@@ -266,16 +270,21 @@ namespace BarPromenade
             spawnCredit = Mathf.Min(MaximumSpawnsPerFrame, spawnCredit + Mathf.Lerp(12f, 178f, intensity) * deltaTime);
             nextDrip -= deltaTime;
             if (spawnCredit < 1f && nextDrip > 0f) return;
+#if BP_GRAPHICS_BENCH
+            using var measured = ContactQueryMarker.Auto();
+#endif
             PrepareMovingSurfaces(focus);
+            view.transform.GetPositionAndRotation(out Vector3 eye, out Quaternion rotation);
+            Vector3 forward = rotation * Vector3.forward;
             while (spawnCredit >= 1f)
             {
                 spawnCredit -= 1f;
-                SpawnRain(focus, intensity);
+                SpawnRain(focus, intensity, eye, forward);
             }
             if (nextDrip <= 0f)
             {
                 nextDrip = Mathf.Lerp(1.75f, .21f, Mathf.Max(intensity, deliveredRain)) * Mathf.Lerp(.7f, 1.3f, Unit());
-                SpawnDrip(intensity);
+                SpawnDrip(intensity, eye, forward);
             }
         }
 
@@ -293,22 +302,43 @@ namespace BarPromenade
             for (int i = 0; ambientTraffic != null && ambientTraffic.isActiveAndEnabled && i < ambientTraffic.Count; i++)
                 surfaces.AddMoving(ambientTraffic.GetCar(i).Driver.transform, focus, 7f);
             IReadOnlyList<Transform> bodies = NpcFootstepSources.Prune();
+            Scene ownScene = gameObject.scene;
+            int banks = 0;
+            foreach (Transform bank in bankGeometry)
+                if (bank != null) movingBankScenes[banks++] = bank.gameObject.scene;
             for (int i = 0; i < bodies.Count; i++)
             {
                 Transform body = bodies[i];
                 Scene scene = body.gameObject.scene;
-                if (scene == gameObject.scene || IsBankScene(scene)) surfaces.AddMoving(body, focus, 4f);
+                if (scene != ownScene)
+                {
+                    int bank = 0;
+                    while (bank < banks && movingBankScenes[bank] != scene) bank++;
+                    if (bank == banks) continue;
+                }
+                surfaces.AddMoving(body, focus, 4f);
             }
         }
 
-        private bool IsBankScene(Scene scene)
+        // The entire visible part of a rain ray must lie within the camera's
+        // distance sphere. Only reject when even its most forward point fails
+        // NearView. A slanted gust can still carry a drop across the eye plane.
+        internal static bool MayLandInView(Ray ray, float limit, Vector3 eye, Vector3 forward)
         {
-            foreach (Transform bank in bankGeometry)
-                if (bank != null && bank.gameObject.scene == scene) return true;
-            return false;
+            const float radius = MaximumViewDistance + .01f;
+            Vector3 origin = ray.origin - eye;
+            float along = -Vector3.Dot(origin, ray.direction);
+            float span2 = radius * radius - (origin + ray.direction * along).sqrMagnitude;
+            if (span2 < 0f) return false;
+            float half = Mathf.Sqrt(span2);
+            float first = Mathf.Max(0f, along - half);
+            float last = Mathf.Min(limit, along + half);
+            if (last < first) return false;
+            float slope = Vector3.Dot(ray.direction, forward);
+            return Vector3.Dot(origin, forward) + slope * (slope >= 0f ? last : first) > .14f;
         }
 
-        private void SpawnRain(Vector3 focus, float intensity)
+        private void SpawnRain(Vector3 focus, float intensity, Vector3 eye, Vector3 forward)
         {
             Vector2 wind = rain.AppliedWindDrift;
             float speed = Mathf.Lerp(12.5f, 16.5f, Unit());
@@ -321,14 +351,15 @@ namespace BarPromenade
             Vector3 point = focus + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
             if (foreground)
             {
-                Vector3 forward = view.transform.forward;
-                forward.y = 0f;
-                point += forward.normalized * 3.5f;
+                Vector3 flat = forward;
+                flat.y = 0f;
+                point += flat.normalized * 3.5f;
             }
             var ray = new Ray(point - direction * (55f / -direction.y), direction);
-            if (!TryHit(ray, 79f / -direction.y, out var hit)) return;
+            float range = 79f / -direction.y;
+            if (!MayLandInView(ray, range, eye, forward) || !TryHit(ray, range, out var hit, true)) return;
             Vector3 landing = hit.Point;
-            if (!NearView(landing)) return;
+            if (!NearView(landing, eye, forward)) return;
 
             float length = Mathf.Lerp(1.25f, 3.1f, Unit());
             // A ray can graze the edge of a face. The short rendered tail
@@ -336,7 +367,7 @@ namespace BarPromenade
             AddDrop(hit, direction, velocity.magnitude, length, Mathf.Lerp(.8f, 1.1f, intensity));
         }
 
-        private void SpawnDrip(float intensity)
+        private void SpawnDrip(float intensity, Vector3 eye, Vector3 forward)
         {
             CityRainDripEdge nearest = null;
             float best = 9f * 9f;
@@ -344,8 +375,8 @@ namespace BarPromenade
             {
                 if (edge == null || !edge.isActiveAndEnabled) continue;
                 Vector3 midpoint = edge.Sample(.5f);
-                float distance = (midpoint - view.transform.position).sqrMagnitude;
-                if (distance >= best || !NearView(midpoint)) continue;
+                float distance = (midpoint - eye).sqrMagnitude;
+                if (distance >= best || !NearView(midpoint, eye, forward)) continue;
                 nearest = edge;
                 best = distance;
             }
@@ -353,25 +384,25 @@ namespace BarPromenade
             Vector3 origin = nearest.Sample(Unit());
             Vector2 wind = rain.AppliedWindDrift * .12f;
             Vector3 direction = new Vector3(wind.x, -6f, wind.y).normalized;
-            if (!TryHit(new Ray(origin, direction), 5f, out var hit)) return;
+            if (!TryHit(new Ray(origin, direction), 5f, out var hit, true)) return;
             float length = Vector3.Distance(origin, hit.Point);
             if (length > .23f) AddDrop(hit, direction, 6f, length, Mathf.Lerp(.83f, 1.1f, intensity));
         }
 
-        private bool NearView(Vector3 point)
+        private static bool NearView(Vector3 point, Vector3 eye, Vector3 forward)
         {
-            Vector3 offset = point - view.transform.position;
+            Vector3 offset = point - eye;
             return offset.sqrMagnitude < MaximumViewDistance * MaximumViewDistance &&
-                Vector3.Dot(view.transform.forward, offset) > .15f;
+                Vector3.Dot(forward, offset) > .15f;
         }
 
-        private bool TryHit(Ray ray, float limit, out CityRainSurfaceIndex.Contact hit)
+        private bool TryHit(Ray ray, float limit, out CityRainSurfaceIndex.Contact hit, bool spawning = false)
         {
             // The apartment's own mass is absent from its passive street
             // reconstruction. Its existing shelter still stops outside rain.
             if (homeShelter != null && homeShelter.Raycast(ray, out RaycastHit roof, limit))
                 limit = roof.distance;
-            return surfaces.Trace(ray, limit, out hit) && hit.Kind != CityRainSurfaceKind.Cover;
+            return surfaces.Trace(ray, limit, out hit, spawning) && hit.Kind != CityRainSurfaceKind.Cover;
         }
 
         // Audio reads the last prepared spatial index. It never rebuilds render

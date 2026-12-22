@@ -131,6 +131,11 @@
       "max_count": 1,
       "sweep": false,
       "note": "macOS Finder view state for the repository directory; never committed."
+    },
+    "*/.DS_Store": {
+      "policy": "allowed",
+      "sweep": false,
+      "note": "Finder also writes view state inside asset and source folders."
     }
   },
   "worktrees": {

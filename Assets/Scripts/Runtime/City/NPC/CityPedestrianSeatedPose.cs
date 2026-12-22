@@ -2,6 +2,34 @@ using UnityEngine;
 
 namespace BarPromenade
 {
+    // Stagger only presentation. Retain fractional deadlines separately from
+    // elapsed animation time so the latter is always consumed exactly once.
+    internal struct CityPassengerPoseClock
+    {
+        private float interval, remaining, elapsed;
+
+        internal bool Tick(float deltaTime, float period, float phase, bool immediate, out float step)
+        {
+            step = 0f;
+            if (!immediate && deltaTime <= 0f) return false;
+            if (interval != period)
+            {
+                interval = period;
+                remaining = interval * phase - elapsed;
+            }
+            float delta = Mathf.Max(0f, deltaTime);
+            elapsed += delta;
+            remaining -= delta;
+            if (!immediate && remaining > 0f) return false;
+            step = elapsed;
+            elapsed = 0f;
+            remaining += interval;
+            // A hitch or an immediate rebind needs a single fresh sample.
+            if (immediate || remaining <= 0f) remaining = interval * phase;
+            return true;
+        }
+    }
+
     // Adds garment support and limb contacts to the resident's authored seated
     // loop. The same rig and targets serve plank benches and sprung bus seats.
     internal sealed class CityPedestrianSeatedPose
@@ -24,8 +52,10 @@ namespace BarPromenade
         private readonly DefaultNpcBodyShape bodyShape;
         private int shapeVersion;
         private const float MeasurementInterval = 1f / 15f;
-        private float untilMeasurement, restTime;
-        private readonly float restPhase;
+        private CityPassengerPoseClock measurements;
+        private bool firstMeasurement;
+        private float restTime;
+        private readonly float restPhase, measurementPhase;
         private Transform seat;
         private Quaternion localBasis;
         private float floorBelowSeat;
@@ -41,6 +71,8 @@ namespace BarPromenade
             this.registry = registry;
             var person = registry.GetComponent<CityPedestrianDefaultNpcBody>();
             restPhase = person != null && person.Character != null ? person.Character.BreathOffset : 0f;
+            // Breath offsets are stable per resident in [0, 2π).
+            measurementPhase = 1f - restPhase / (2f * Mathf.PI);
             this.shoes = shoes;
             cushion = new CitySeatedCushionContact(registry);
             fingers = registry.GetComponentInChildren<NpcHandPose>(true);
@@ -103,7 +135,7 @@ namespace BarPromenade
             seat = anchor;
             restTime = 0f;
             Correction = 0f;
-            untilMeasurement = 0f;
+            firstMeasurement = true;
             return true;
         }
 
@@ -124,10 +156,11 @@ namespace BarPromenade
                 spine.rotation = Quaternion.AngleAxis(17f + breath + 2.2f * rock, right) *
                     Quaternion.AngleAxis(1.45f * rock, forward) * spine.rotation;
             }
-            untilMeasurement -= Mathf.Max(0f, elapsed);
             bool garmentChanged = cushion.Bind();
             int version = bodyShape != null ? bodyShape.SelectionVersion : 0;
-            bool measure = garmentChanged || version != shapeVersion || untilMeasurement <= 0f;
+            bool measure = measurements.Tick(elapsed, MeasurementInterval, measurementPhase,
+                firstMeasurement || garmentChanged || version != shapeVersion, out _);
+            firstMeasurement = false;
             if (version != shapeVersion) shoes.Measure(force: true);
             shapeVersion = version;
             registry.ModelRoot.position += up * Correction;
@@ -154,7 +187,6 @@ namespace BarPromenade
                     registry.ModelRoot.position += up * residual;
                     PlaceFeet(basis, up, forward, right);
                 }
-                untilMeasurement = MeasurementInterval;
             }
             for (int side = 0; side < 2; side++)
             {
@@ -202,7 +234,7 @@ namespace BarPromenade
                 foreach (Vector3 pad in palmPads[side])
                 {
                     Vector3 vertex = point + localHand * pad;
-                    if (cushion.TryThighTop(vertex.x, vertex.z, out float top, out _))
+                    if (cushion.TryThighHeight(vertex.x, vertex.z, out float top))
                         lift = Mathf.Max(lift, top - vertex.y);
                 }
                 if (float.IsNegativeInfinity(lift)) continue;

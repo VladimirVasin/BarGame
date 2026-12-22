@@ -25,6 +25,7 @@ namespace BarPromenade
         [SerializeField] private Vector3 nape;
         [SerializeField] private Length[] lengths = Array.Empty<Length>();
         private Camera observer;
+        private NpcWardrobe wardrobe;
         private CityGameRoot city;
         private AlpineVillageRoot village;
         private MountainRoadRoot road;
@@ -59,6 +60,7 @@ namespace BarPromenade
         private void OnEnable()
         {
             foreach (var length in lengths) length.Set(Vector2.zero);
+            wardrobe = GetComponent<NpcWardrobe>();
             city = GetComponentInParent<CityGameRoot>();
             village = GetComponentInParent<AlpineVillageRoot>();
             road = GetComponentInParent<MountainRoadRoot>();
@@ -100,7 +102,8 @@ namespace BarPromenade
             for (int i = 0; i < lengths.Length; i++)
             {
                 SkinnedMeshRenderer skin = lengths[i].Skin;
-                if (skin.enabled && skin.gameObject.activeInHierarchy && (!requireVisible || skin.isVisible)) return i;
+                if (skin.enabled && skin.gameObject.activeInHierarchy &&
+                    (!requireVisible || skin.isVisible || wardrobe && wardrobe.StreetVisible)) return i;
             }
             return -1;
         }

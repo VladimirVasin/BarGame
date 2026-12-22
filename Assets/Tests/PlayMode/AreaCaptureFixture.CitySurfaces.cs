@@ -16,6 +16,30 @@ namespace BarPromenade.Tests.PlayMode
             internal Texture Albedo, Response, PreviousAlbedo;
             internal float ResponseStrength, NormalStrength;
             internal bool Ground;
+            internal bool SharedMaps, Overridden;
+            internal MaterialPropertyBlock Saved;
+
+            internal static float ReadFloat(MaterialPropertyBlock block, Material material, string name) =>
+                block.HasProperty(name) ? block.GetFloat(name) : material.GetFloat(name);
+
+            // The baseline is temporary. Restoring a shared finish by writing
+            // its values into a block would permanently break batching.
+            internal bool RestoreShared(bool enabled, MaterialPropertyBlock block)
+            {
+                if (!SharedMaps) return false;
+                if (!enabled && !Overridden && !block.isEmpty)
+                {
+                    Saved = new MaterialPropertyBlock();
+                    CitySurfaceLibrary.ReadProperties(Renderer, PropertyIndex, Saved);
+                }
+                if (enabled && Overridden)
+                {
+                    WriteVillageSurfaceBlock(Renderer, PropertyIndex, Saved);
+                    Saved = null;
+                }
+                Overridden = !enabled;
+                return enabled;
+            }
         }
 
         private sealed class CitySurfaceAudit
@@ -30,6 +54,7 @@ namespace BarPromenade.Tests.PlayMode
                 {
                     if (binding.Ground || binding.Renderer == null) continue;
                     CitySurfaceLibrary.ReadProperties(binding.Renderer, binding.PropertyIndex, block);
+                    if (binding.RestoreShared(enabled, block)) continue;
                     block.SetFloat("_SceneResponseStrength", enabled ? binding.ResponseStrength : 0f);
                     block.SetFloat("_SceneNormalStrength", enabled ? binding.NormalStrength : 0f);
                     WriteVillageSurfaceBlock(binding.Renderer, binding.PropertyIndex, block);
@@ -43,6 +68,7 @@ namespace BarPromenade.Tests.PlayMode
                 {
                     if (binding.Renderer == null || binding.PreviousAlbedo == null) continue;
                     CitySurfaceLibrary.ReadProperties(binding.Renderer, binding.PropertyIndex, block);
+                    if (binding.RestoreShared(enabled, block)) continue;
                     block.SetTexture("_BaseMap", enabled ? binding.Albedo : binding.PreviousAlbedo);
                     WriteVillageSurfaceBlock(binding.Renderer, binding.PropertyIndex, block);
                 }
@@ -54,14 +80,17 @@ namespace BarPromenade.Tests.PlayMode
                 foreach (CitySurfaceBinding binding in Bindings)
                 {
                     Assert.That(binding.Renderer, Is.Not.Null);
-                    Assert.That(binding.Renderer.sharedMaterials[binding.Slot], Is.SameAs(binding.Material), binding.Renderer.name);
+                    Material material = binding.Renderer.sharedMaterials[binding.Slot];
+                    Assert.That(CitySurfaceLibrary.FinishOwner(material),
+                        Is.SameAs(CitySurfaceLibrary.FinishOwner(binding.Material)), binding.Renderer.name);
                     CitySurfaceLibrary.ReadProperties(binding.Renderer, binding.PropertyIndex, block);
-                    Assert.That(VillageBoundTexture(block, binding.Material, "_BaseMap"), Is.SameAs(binding.Albedo), binding.Renderer.name);
-                    Assert.That(VillageBoundTexture(block, binding.Material, binding.Ground ? "_GroundResponse" : "_SceneMaterialResponse"),
+                    if (binding.SharedMaps) Assert.That(block.HasProperty("_BaseMap"), Is.False, binding.Renderer.name);
+                    Assert.That(VillageBoundTexture(block, material, "_BaseMap"), Is.SameAs(binding.Albedo), binding.Renderer.name);
+                    Assert.That(VillageBoundTexture(block, material, binding.Ground ? "_GroundResponse" : "_SceneMaterialResponse"),
                         Is.SameAs(binding.Response), binding.Renderer.name);
                     if (binding.Ground) continue;
-                    Assert.That(block.GetFloat("_SceneResponseStrength"), Is.EqualTo(binding.ResponseStrength), binding.Renderer.name);
-                    Assert.That(block.GetFloat("_SceneNormalStrength"), Is.EqualTo(binding.NormalStrength), binding.Renderer.name);
+                    Assert.That(CitySurfaceBinding.ReadFloat(block, material, "_SceneResponseStrength"), Is.EqualTo(binding.ResponseStrength), binding.Renderer.name);
+                    Assert.That(CitySurfaceBinding.ReadFloat(block, material, "_SceneNormalStrength"), Is.EqualTo(binding.NormalStrength), binding.Renderer.name);
                 }
                 foreach (CitySurfaceBinding binding in Protected)
                 {
@@ -163,8 +192,9 @@ namespace BarPromenade.Tests.PlayMode
                     if (!string.IsNullOrEmpty(sheet.source)) binding.PreviousAlbedo = Resources.Load<Texture2D>(sheet.source);
                     if (!ground)
                     {
-                        binding.ResponseStrength = block.GetFloat("_SceneResponseStrength");
-                        binding.NormalStrength = block.GetFloat("_SceneNormalStrength");
+                        binding.SharedMaps = index < 0 && !block.HasProperty("_BaseMap");
+                        binding.ResponseStrength = CitySurfaceBinding.ReadFloat(block, material, "_SceneResponseStrength");
+                        binding.NormalStrength = CitySurfaceBinding.ReadFloat(block, material, "_SceneNormalStrength");
                         Assert.That(binding.ResponseStrength, Is.GreaterThan(0f), renderer.name);
                         Assert.That(binding.NormalStrength, Is.GreaterThan(0f), renderer.name);
                     }

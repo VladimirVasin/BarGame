@@ -379,6 +379,142 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void PolygonQueries_MatchLinearProjectionAndPreserveTies()
+        {
+            var pieces = new[]
+            {
+                CityRoadPolygon.Rectangle(new Rect(2f, -3f, 4f, 6f)),
+                CityRoadPolygon.Rectangle(new Rect(-6f, -3f, 4f, 6f)),
+                CityRoadPolygon.Rectangle(new Rect(6f, -3f, 11f, 6f)),
+                new[] { new Vector2(-18f, 4f), new Vector2(-12f, 5f), new Vector2(-16f, 12f) },
+                CityRoadPolygon.Rectangle(new Rect(-40f, -32f, 2f, .3f))
+            };
+            var area = new RoadWalkableArea();
+            area.AddPolygons(pieces);
+            // The negative cell is visited first, but the positive piece was added first.
+            Assert.That(area.ClosestPoint(Vector3.zero, .25f), Is.EqualTo(new Vector3(2.25f, 0f, 0f)));
+            var random = new System.Random(1937);
+            foreach (float radius in new[] { 0f, .25f, .35f, .25f, 4f })
+            for (int i = 0; i < 64; i++)
+            {
+                var point = i == 0 ? new Vector3(800f, 17f, -800f) :
+                    new Vector3(random.Next(-400, 240) * .1f, 3.25f, random.Next(-340, 140) * .1f);
+                Assert.That(area.ClosestPoint(point, radius),
+                    Is.EqualTo(LinearPolygonProjection(area, pieces, point, radius)), $"At {point} radius {radius}");
+            }
+
+            area.Add(new Rect(-6f, -3f, 4f, 6f));
+            Assert.That(area.ClosestPoint(Vector3.zero, .25f), Is.EqualTo(new Vector3(-2.25f, 0f, 0f)));
+            area.AddPolygons(new[] { CityRoadPolygon.Rectangle(new Rect(-1f, -1f, 2f, 2f)) });
+            Assert.That(area.ClosestPoint(Vector3.zero, .25f), Is.EqualTo(Vector3.zero));
+        }
+
+        // Keep the exhaustive half-plane clipping path as an oracle for grid traversal,
+        // exact-radius caching and the original piece/edge tie order.
+        private static Vector3 LinearPolygonProjection(RoadWalkableArea area, Vector2[][] pieces,
+            Vector3 position, float radius)
+        {
+            if (area.Contains(position, radius)) return position;
+            var point = new Vector2(position.x, position.z);
+            float best = float.PositiveInfinity;
+            Vector3 result = position;
+            foreach (Vector2[] polygon in pieces)
+            {
+                IReadOnlyList<Vector2> inset = polygon;
+                for (int i = 0; i < polygon.Length && inset.Count >= 3; i++)
+                {
+                    Vector2 a = polygon[i], b = polygon[(i + 1) % polygon.Length];
+                    Vector2 inward = new Vector2(-(b - a).y, (b - a).x).normalized * radius;
+                    inset = CityRoadPolygon.Clip(inset, a + inward, b + inward);
+                }
+                if (inset.Count < 3) continue;
+                for (int i = 0; i < inset.Count; i++)
+                {
+                    Vector2 a = inset[i], delta = inset[(i + 1) % inset.Count] - a;
+                    Vector2 nearest = a + delta * Mathf.Clamp01(Vector2.Dot(point - a, delta) /
+                        Mathf.Max(.000001f, delta.sqrMagnitude));
+                    float distance = (nearest - point).sqrMagnitude;
+                    var candidate = new Vector3(nearest.x, position.y, nearest.y);
+                    if (distance < best && area.Contains(candidate, radius))
+                    { best = distance; result = candidate; }
+                }
+            }
+            return result;
+        }
+
+        [Test]
+        public void PolygonQueries_RefreshCutsAndPedestrianStrips()
+        {
+            var area = new RoadWalkableArea(new[] { new Rect(0f, 0f, 40f, 6f), new Rect(-2f, 0f, .69995f, 6f) });
+            area.PreparePedestrianStrips(.35f, .25f);
+            var narrow = new Vector3(-1.65f, 0f, 3f);
+            Assert.That(area.Contains(narrow, .25f), Is.True);
+            Assert.That(area.Contains(narrow, .35f), Is.False);
+            Assert.That(area.Contains(narrow, .3f), Is.True);
+            var from = new Vector3(15f, 0f, 3f);
+            var to = new Vector3(16f, 0f, 3f);
+            Assert.That(area.Contains(to, .35f), Is.True);
+            Assert.That(area.ConstrainContainedStep(from, to, .35f), Is.EqualTo(area.Constrain(from, to, .35f)));
+            area.ExcludePolygons(new[] { CityRoadPolygon.Rectangle(new Rect(16f, 2f, 2f, 2f)) });
+            Assert.That(area.Contains(to), Is.False);
+            Assert.That(area.Contains(to - Vector3.right * .2f, .25f), Is.False);
+            Assert.That(area.Contains(to - Vector3.right * .25f, .25f), Is.True);
+            Assert.That(area.Contains(new Vector3(32f, 0f, 3f)), Is.True);
+            area.ExcludePolygons(new[] { CityRoadPolygon.Rectangle(new Rect(32f, 2f, 2f, 2f)) });
+            Assert.That(area.Contains(new Vector3(32f, 0f, 3f)), Is.False);
+            area.Add(new Rect(48f, 0f, 6f, 6f));
+            Assert.That(area.Contains(new Vector3(51f, 0f, 3f), .35f), Is.True);
+        }
+
+        [Test]
+        public void PolygonQueries_FirstJanitorProbeAfterPublicationDoesNotBuildTheDistrict()
+        {
+            var area = new RoadWalkableArea(new[] { new Rect(-8f, -4f, 8f, 8f) });
+            area.AddPolygons(new[] { CityRoadPolygon.Rectangle(new Rect(0f, -4f, 8f, 8f)) });
+            area.ExcludePolygons(new[] { CityRoadPolygon.Rectangle(new Rect(5f, 0f, 1f, 1f)) });
+            System.Threading.Tasks.Task.Run(area.PrepareDistrictQueries).GetAwaiter().GetResult();
+
+            var work = new Vector3(2f, 0f, 0f);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            bool inside = area.Contains(work, CityJanitorSite.Radius);
+            bool seam = area.Contains(Vector3.zero, CityJanitorSite.Radius);
+            bool blocked = area.Contains(new Vector3(4.5f, 0f, .5f), CityJanitorSite.Radius);
+            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(inside && seam && !blocked, Is.True);
+            Assert.That(allocated, Is.Zero);
+
+            area.Exclude(new Rect(1.5f, -.5f, 1f, 1f));
+            Assert.That(area.Contains(work, CityJanitorSite.Radius), Is.False);
+        }
+
+        [Test]
+        public void PolygonQueries_ReuseStorageAcrossRadii()
+        {
+            var area = new RoadWalkableArea();
+            area.AddPolygons(new[] { CityRoadPolygon.Rectangle(new Rect(-5f, -5f, 10f, 10f)) });
+            area.ExcludePolygons(new[] { CityRoadPolygon.Rectangle(new Rect(-1f, -1f, 2f, 2f)) });
+            var outside = new Vector3(5.125f, 1f, 0f);
+            Assert.That(Probe(), Is.True);
+            long before = System.GC.GetAllocatedBytesForCurrentThread();
+            bool valid = Probe();
+            long allocated = System.GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.That(valid, Is.True);
+            Assert.That(allocated, Is.Zero);
+
+            bool Probe()
+            {
+                for (int i = 0; i < 32; i++)
+                {
+                    float radius = (i & 1) == 0 ? .25f : .35f;
+                    Vector3 nearest = area.ClosestPoint(outside, radius);
+                    if (nearest.x >= 5f || !area.Contains(nearest, radius) || area.Contains(Vector3.zero, radius))
+                        return false;
+                }
+                return true;
+            }
+        }
+
+        [Test]
         public void SpatialIndex_MatchesLinearReference_ForSeededRectanglesAndBoundaries()
         {
             const int seed = 0x51A7C17;

@@ -11,6 +11,7 @@ namespace BarPromenade
         private const string HemShape = "FerrymanHemBreeze";
         private const float MaximumWindWeight = 62f;
         private LastRouteFerrymanPresentation ferryman;
+        private NpcWardrobe outfit;
         private SkinnedMeshRenderer left, right;
         private int leftShape, rightShape;
         private float leftWeight, rightWeight, refresh;
@@ -23,6 +24,7 @@ namespace BarPromenade
         internal void Initialize(LastRouteFerrymanPresentation owner, NpcWardrobe wardrobe)
         {
             ferryman = owner;
+            outfit = wardrobe;
             foreach (var item in wardrobe.Items)
             {
                 if (item.Id != DefaultNpcPopulation.FerrymanCoatItem) continue;
@@ -49,7 +51,7 @@ namespace BarPromenade
                 ferryman.Phase == LastRouteFerrymanPhase.WalkingToBonnet ||
                 ferryman.Phase == LastRouteFerrymanPhase.Dismounting ||
                 ferryman.Phase == LastRouteFerrymanPhase.Mounting;
-            if (outside && (left.isVisible || right.isVisible))
+            if (outside && (left.isVisible || right.isVisible || outfit && outfit.StreetVisible))
             {
                 refresh -= Time.deltaTime;
                 if (refresh <= 0f)

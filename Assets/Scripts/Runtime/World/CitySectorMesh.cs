@@ -1,3 +1,5 @@
+using System;
+using System.Buffers;
 using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -42,31 +44,97 @@ namespace BarPromenade
     {
         private int vertices;
         private VertexAttributeDescriptor[] attributes;
-        private byte[][] streams;
+        // Only single-use terrain uploads borrow storage. No unbounded
+        // shared pool for the exceptional large records near the river.
+        private static readonly ArrayPool<byte> Buffers = ArrayPool<byte>.Create(2 * 1024 * 1024, 2);
+        private bool borrowed;
+        private ArraySegment<byte>[] streams;
         private IndexFormat format;
-        private byte[] indices;
+        private ArraySegment<byte> indices;
         private SubMeshDescriptor[] parts;
         private Bounds bounds;
 
-        internal static CitySectorMesh Read(BinaryReader r)
+        // The ground archive interleaves position and normal first. Other
+        // layouts still render the original mesh through Unity's shadow pass.
+        internal CityGroundShadow[] PrepareGroundShadows()
         {
-            var m = new CitySectorMesh { vertices = r.ReadInt32(), attributes = r.ReadArray<VertexAttributeDescriptor>() };
-            m.streams = new byte[r.ReadInt32()][];
-            for (int i = 0; i < m.streams.Length; i++) m.streams[i] = r.ReadArray<byte>();
-            m.format = (IndexFormat)r.ReadInt32();
-            m.indices = r.ReadArray<byte>(); m.parts = r.ReadArray<SubMeshDescriptor>(); m.bounds = r.ReadValue<Bounds>();
-            return m;
+            if (vertices <= 0 || streams.Length != 1 || streams[0].Count % vertices != 0 ||
+                attributes.Length < 2 || !Has(0, VertexAttribute.Position) || !Has(1, VertexAttribute.Normal))
+                return null;
+            return CityGroundShadow.Partition(vertices, streams[0].AsMemory(), indices.AsMemory(), format, parts, bounds);
+
+            bool Has(int i, VertexAttribute semantic) =>
+                attributes[i].attribute == semantic && attributes[i].stream == 0 &&
+                attributes[i].dimension == 3 && attributes[i].format == VertexAttributeFormat.Float32;
+        }
+
+        internal static CitySectorMesh Read(BinaryReader r, bool transient = false)
+        {
+            var m = new CitySectorMesh { vertices = r.ReadInt32(), attributes = r.ReadArray<VertexAttributeDescriptor>(), borrowed = transient };
+            m.streams = new ArraySegment<byte>[r.ReadInt32()];
+            try
+            {
+                for (int i = 0; i < m.streams.Length; i++) m.streams[i] = m.ReadBuffer(r);
+                m.format = (IndexFormat)r.ReadInt32();
+                m.indices = m.ReadBuffer(r);
+                m.parts = r.ReadArray<SubMeshDescriptor>();
+                m.bounds = r.ReadValue<Bounds>();
+                return m;
+            }
+            catch
+            {
+                m.ReleaseBuffers();
+                throw;
+            }
+        }
+
+        private ArraySegment<byte> ReadBuffer(BinaryReader reader)
+        {
+            int length = reader.ReadInt32();
+            if ((uint)length > 128 * 1024 * 1024) throw new InvalidDataException("Invalid City mesh buffer size.");
+            byte[] buffer = borrowed ? Buffers.Rent(length) : new byte[length];
+            try
+            {
+                int offset = 0;
+                while (offset < length)
+                {
+                    int read = reader.BaseStream.Read(buffer, offset, length - offset);
+                    if (read == 0) throw new EndOfStreamException();
+                    offset += read;
+                }
+                return new ArraySegment<byte>(buffer, 0, length);
+            }
+            catch
+            {
+                if (borrowed) Buffers.Return(buffer);
+                throw;
+            }
+        }
+
+        private void ReleaseBuffers()
+        {
+            if (!borrowed) return;
+            foreach (var stream in streams)
+                if (stream.Array != null) Buffers.Return(stream.Array);
+            if (indices.Array != null) Buffers.Return(indices.Array);
+            streams = null;
+            indices = default;
+            borrowed = false;
         }
 
         internal Mesh Create(string name)
         {
             const MeshUpdateFlags flags = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
             var mesh = new Mesh { name = name };
-            mesh.SetVertexBufferParams(vertices, attributes);
-            for (int i = 0; i < streams.Length; i++)
-                mesh.SetVertexBufferData(streams[i], 0, 0, streams[i].Length, i, flags);
-            mesh.SetIndexBufferParams(indices.Length / (format == IndexFormat.UInt16 ? 2 : 4), format);
-            mesh.SetIndexBufferData(indices, 0, 0, indices.Length, flags);
+            try
+            {
+                mesh.SetVertexBufferParams(vertices, attributes);
+                for (int i = 0; i < streams.Length; i++)
+                    mesh.SetVertexBufferData(streams[i].Array, 0, 0, streams[i].Count, i, flags);
+                mesh.SetIndexBufferParams(indices.Count / (format == IndexFormat.UInt16 ? 2 : 4), format);
+                mesh.SetIndexBufferData(indices.Array, 0, 0, indices.Count, flags);
+            }
+            finally { ReleaseBuffers(); }
             mesh.subMeshCount = parts.Length;
             for (int i = 0; i < parts.Length; i++) mesh.SetSubMesh(i, parts[i], flags);
             mesh.bounds = bounds;

@@ -77,6 +77,7 @@ namespace BarPromenade
                 // GPU Resident Drawer eligibility when it carries a property block.
                 renderer.SetPropertyBlock(null);
                 renderer.shadowCastingMode = item.Solid ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                if (!item.Solid) CityStreetDetail.BindLitter(renderer);
                 renderer.receiveShadows = true;
             }
             if (item.Solid)

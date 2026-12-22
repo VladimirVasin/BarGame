@@ -207,6 +207,7 @@ namespace BarPromenade
             float dt = seek ? 0f : (float)step;
             previousPose = now;
             if (seek) ResetPose();
+            if (!factory.FactoryPresentationActive) return;
             for (int role = 0; role < workers.Length; role++)
             {
                 var actor = workers[role];

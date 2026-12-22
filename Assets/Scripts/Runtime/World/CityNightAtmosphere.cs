@@ -98,6 +98,9 @@ namespace BarPromenade
         private CityCoveredPassageLight[] coveredPassageLights = Array.Empty<CityCoveredPassageLight>();
         private CityGlassReturnWorkLight[] glassReturnWorkLights = Array.Empty<CityGlassReturnWorkLight>();
         private bool[] industrialIsCoveredPassage = Array.Empty<bool>();
+        private readonly List<int> passageTasks = new();
+        private readonly HashSet<Light> shadowedTaskLights = new();
+        private readonly HashSet<Light> industrialWorkLights = new();
         private readonly HashSet<Light> residentialEntranceLights = new HashSet<Light>();
         private readonly Dictionary<Light, (CityBusStopLighting fixture, int source)> busStopLightOwners =
             new Dictionary<Light, (CityBusStopLighting, int)>();
@@ -354,6 +357,7 @@ namespace BarPromenade
                         industrialSpotAngles[index] = 150f;
                         industrialInnerSpotAngles[index] = 105f;
                         industrialIsCoveredPassage[index] = true;
+                        passageTasks.Add(index);
                         coveredPassageLights[index] = taskAnchors[index].GetComponent<CityCoveredPassageLight>() ??
                             throw new InvalidOperationException("A covered passage source needs its fixed fixture marker.");
                         break;
@@ -658,28 +662,29 @@ namespace BarPromenade
 
         private void RefreshCoveredPassagePower()
         {
+            if (passageTasks.Count == 0) return;
             if (!isActiveAndEnabled) { RestoreCoveredPassagePower(); return; }
             double absoluteSeconds = CityCoveredPassageFlickerEvaluator.AbsoluteSeconds;
             float fixtureFactor = GameTimeDayNightRules.FixtureFactor(nightFactor);
-            for (int index = 0; index < coveredPassageLights.Length; index++)
+            // Fixed anchor i owns pool slot i. Only these faults need to
+            // sample the clock and drive their individual bulbs each frame.
+            foreach (int index in passageTasks)
             {
-                if (!industrialIsCoveredPassage[index]) continue;
                 var source = coveredPassageLights[index];
-                if (source != null && source.gameObject.activeInHierarchy) source.ApplyAt(absoluteSeconds, fixtureFactor);
-                else if ((source == null || !source.gameObject.activeInHierarchy) && industrialFixtureHalos[index] != null)
-                    industrialFixtureHalos[index].SetVisible(false);
+                bool available = source != null && source.gameObject.activeInHierarchy;
+                if (available) source.ApplyAt(absoluteSeconds, fixtureFactor);
+                else if (industrialFixtureHalos[index] != null) industrialFixtureHalos[index].SetVisible(false);
+                int slot = industrialAnchorStartIndex + index;
+                float factor = available ? GetPooledIntensityFactor(slot) : 0f;
+                SetOutput(streetLightPool[slot], pooledLightBaseIntensities[slot] * factor,
+                    available && factor > VisibleFactorThreshold);
             }
-            // A contact fault stays at frame cadence on its fixed source,
-            // without multiplying an already attenuated power value.
-            for (int slot = 0; slot < streetLightPool.Length; slot++)
-            {
-                if (IsActivePracticalPoolIndex(slot)) continue;
-                int task = selectedAnchorIndices[slot] - industrialAnchorStartIndex;
-                if (task < 0 || task >= industrialIsCoveredPassage.Length || !industrialIsCoveredPassage[task]) continue;
-                float factor = GetPooledIntensityFactor(slot);
-                streetLightPool[slot].intensity = pooledLightBaseIntensities[slot] * factor;
-                streetLightPool[slot].enabled = IsAnchorAvailable(selectedAnchorIndices[slot]) && factor > VisibleFactorThreshold;
-            }
+        }
+
+        private static void SetOutput(Light light, float intensity, bool enabled)
+        {
+            if (light.intensity != intensity) light.intensity = intensity;
+            if (light.enabled != enabled) light.enabled = enabled;
         }
 
         private void OnEnable()
@@ -728,12 +733,12 @@ namespace BarPromenade
         private void RestoreCoveredPassagePower()
         {
             float fixtureFactor = GameTimeDayNightRules.FixtureFactor(nightFactor);
-            foreach (var source in coveredPassageLights) if (source != null) source.RestoreSteady(fixtureFactor);
-            for (int slot = 0; slot < streetLightPool.Length; slot++)
+            foreach (int task in passageTasks)
             {
-                if (IsActivePracticalPoolIndex(slot)) continue;
-                int task = selectedAnchorIndices[slot] - industrialAnchorStartIndex;
-                if (task >= 0 && task < industrialIsCoveredPassage.Length && industrialIsCoveredPassage[task] && streetLightPool[slot] != null)
+                var source = coveredPassageLights[task];
+                if (source != null) source.RestoreSteady(fixtureFactor);
+                int slot = industrialAnchorStartIndex + task;
+                if (slot < streetLightPool.Length && streetLightPool[slot] != null)
                     streetLightPool[slot].intensity = pooledLightBaseIntensities[slot] * fixtureFactor;
             }
         }
@@ -774,10 +779,17 @@ namespace BarPromenade
                 if (industrial)
                 {
                     int task = index - industrialAnchorStartIndex;
+                    if (industrialUseShadows[task]) shadowedTaskLights.Add(streetLightPool[index]);
                     ApplyIndustrialProfile(index, industrialPurposes[task], industrialUseShadows[task],
                         industrialIntensityScales[task], industrialRangeLimits[task],
                         industrialSpotAngles[task], industrialInnerSpotAngles[task], industrialStreetOnly[task]);
                     string anchorName = lampAnchors[index].name;
+                    if (industrialUseShadows[task] &&
+                        (anchorName.StartsWith(IndustrialTaskLightPrefix + "Laundry", StringComparison.Ordinal) ||
+                         anchorName == IndustrialTaskLightPrefix + CityFishCannerySign.ClockPurpose ||
+                         anchorName == IndustrialTaskLightPrefix + "GlassReturnFloodlight" ||
+                         anchorName == IndustrialTaskLightPrefix + CityIndustrialLife.Lamp))
+                        industrialWorkLights.Add(streetLightPool[index]);
                     if (glassReturnWorkLights[task] != null)
                         glassReturnWorkLights[task].BindLight(streetLightPool[index], pooledLightBaseIntensities[index], this);
                     if (anchorName == IndustrialTaskLightPrefix + "GlassReturnFloodlight")
@@ -861,15 +873,15 @@ namespace BarPromenade
                     index < stopLightStart ? busStopPoles[(index - plateLightStart) / 2] != null :
                     busStopFixtures[(index - stopLightStart) / CityBusStopLighting.LightCount] != null &&
                     busStopFixtures[(index - stopLightStart) / CityBusStopLighting.LightCount].isActiveAndEnabled;
-                light.intensity = pooledLightBaseIntensities[index] * factor;
-                light.enabled = isActiveAndEnabled && available && factor > VisibleFactorThreshold;
+                bool lit = isActiveAndEnabled && available && factor > VisibleFactorThreshold;
+                SetOutput(light, pooledLightBaseIntensities[index] * factor, lit);
                 CityLightHalo halo = streetLightHalos[index];
                 if (halo != null)
                 {
                     halo.SetIntensityFactor(factor);
-                    halo.SetVisible(light.enabled && pooledHaloVisible[index]);
+                    halo.SetVisible(lit && pooledHaloVisible[index]);
                 }
-                if (light.enabled && !IsActivePracticalPoolIndex(index)) AssignedStreetLightCount++;
+                if (lit && !IsActivePracticalPoolIndex(index)) AssignedStreetLightCount++;
             }
         }
         private void AssignPlateLight(int slot, Transform pole, int side, float strength)
@@ -1001,19 +1013,11 @@ namespace BarPromenade
         internal bool IsResidentialEntranceLight(Light light) =>
             light != null && residentialEntranceLights.Contains(light);
 
+        internal bool IsIndustrialWorkLight(Light light) => industrialWorkLights.Contains(light);
+
         // Native frosted laundry lenses emit a broad downward hemisphere.
         // Their fixed sources illuminate surfaces without a separate air beam.
-        internal bool IsLaundryDiffuser(Light light)
-        {
-            for (int i = 0; i < streetLightPool.Length; i++)
-            {
-                if (streetLightPool[i] != light) continue;
-                if (IsActivePracticalPoolIndex(i)) return false;
-                int task = selectedAnchorIndices[i] - industrialAnchorStartIndex;
-                return task >= 0 && task < industrialUseShadows.Length && industrialUseShadows[task];
-            }
-            return false;
-        }
+        internal bool IsLaundryDiffuser(Light light) => shadowedTaskLights.Contains(light);
 
         private static PracticalLightProfile GetIndustrialProfile(CityIndustrialPurpose purpose)
         {

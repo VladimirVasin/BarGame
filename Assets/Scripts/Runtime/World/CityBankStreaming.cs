@@ -36,6 +36,8 @@ namespace BarPromenade
         private readonly Vector3[] frustum = new Vector3[4];
         private bool suspended;
         private bool geometryPublished;
+        private Sector reading;
+        private TerrainPiece pending;
 
         internal CityBankStreaming(CityLayout layout, CityDistrictStreamingPlan plan, bool ridge, Action<Vector3Int, bool> detailVisibility = null)
         {
@@ -102,8 +104,11 @@ namespace BarPromenade
             Vector3 eastCorner = new Vector3(bounds.xMax, 0, bounds.yMax);
             if (plan.IsWestBank(westCorner, ridge) != plan.IsWestBank(eastCorner, ridge)) return false;
             Sector sector = GetSector(world, bounds, out Bank bank);
-            if (prepare != null) sector.Reads.Add(prepare);
-            sector.Construction.Add(() => { construct(sector.Root); bank.GeometryChanged(sector); });
+            sector.Construction.Add(new TerrainPiece(prepare, () =>
+            {
+                construct(sector.Root);
+                bank.GeometryChanged(sector);
+            }));
             PendingTerrainCount++;
             return true;
         }
@@ -194,24 +199,24 @@ namespace BarPromenade
         {
             var banks = new[] { west, east };
             foreach (Bank bank in banks)
-                foreach (Sector sector in bank.Sectors.Values)
-                    if (sector.Distance(arrival, camera) <= preload * preload) sector.IsPrepared();
-            foreach (Bank bank in banks)
             {
                 if (bank.DistanceSquared(arrival, camera) > preload * preload) continue;
                 if (mode != Preparation.Background && geometryPublished && bank.Geometry != null) Open(bank);
                 foreach (Sector sector in bank.Sectors.Values)
                 {
                     if (sector.Distance(arrival, camera) > preload * preload) continue;
-                    foreach (var read in sector.Reads) yield return read();
-                    if (mode == Preparation.Publish)
+                    // A loading screen, teleport or adjacent district may be
+                    // preparing many sectors. Await each part before publishing
+                    // it. Do not eagerly inflate the entire destination.
+                    while (sector.Next != null)
                     {
-                        if (sector.Construction.Count == 0 && sector.Built == sector.Scenery.Count) continue;
-                        CompleteSector(bank, sector);
-                        yield return new CompositionStep("district_visible_sector", .99f);
-                        continue;
+                        TerrainPiece piece = sector.Next;
+                        yield return piece.Start();
+                        if (sector.Next != piece) continue; // Live traversal took it.
+                        sector.BuildTerrain();
+                        yield return new CompositionStep(mode == Preparation.Publish
+                            ? "district_visible_sector" : "city_ground_sector", .99f);
                     }
-                    while (sector.BuildTerrain()) yield return new CompositionStep("city_ground_sector", .99f);
                     while (BuildScenery(bank, sector)) yield return new CompositionStep("city_bank_scenery", .99f);
                     if (mode == Preparation.Arrival) sector.SetVisible(true);
                 }
@@ -235,28 +240,39 @@ namespace BarPromenade
             if (westDistance > releaseSquared) west.Release();
             if (eastDistance > releaseSquared) east.Release();
             float preloadSquared = preload * preload;
-            // Spend the first available slice on the closest outstanding surface.
-            // Both banks share the deadline, and scenery can otherwise consume it
-            // before the next bus stop's terrain even starts reading.
-            if (PendingTerrainCount != 0 && Stopwatch.GetTimestamp() < deadline)
+            // The read slot includes the waiting upload. A free worker
+            // alone is not permission to inflate more terrain. The bus can
+            // expose a whole bank in a frame, even with a placement deadline.
+            if (pending != null && (reading.Next != pending || pending.Ready && Stopwatch.GetTimestamp() < deadline))
             {
-                Sector next = null;
-                float best = preloadSquared;
+                if (reading.Next == pending) reading.BuildTerrain();
+                reading = null;
+                pending = null;
+            }
+            if (pending == null && PendingTerrainCount > 0)
+            {
+                float best = float.PositiveInfinity;
                 if (westDistance <= preloadSquared) Consider(west);
                 if (eastDistance <= preloadSquared) Consider(east);
-                if (next != null && next.IsPrepared() && Stopwatch.GetTimestamp() < deadline)
-                    next.BuildTerrain();
+                if (reading != null)
+                {
+                    pending = reading.Next;
+                    pending.Start();
+                }
 
                 void Consider(Bank bank)
                 {
                     foreach (Sector candidate in bank.Sectors.Values)
                     {
-                        if (candidate.Construction.Count == 0) continue;
-                        float distance = candidate.Distance(hero, camera);
-                        if (aboard) distance = Mathf.Min(distance, SquaredDistance(candidate.Bounds, ahead));
-                        if (distance >= best) continue;
-                        best = distance;
-                        next = candidate;
+                        if (candidate.Next == null) continue;
+                        float near = candidate.Distance(hero, camera);
+                        float distance = ahead == hero ? near : Mathf.Min(near, SquaredDistance(candidate.Bounds, ahead));
+                        if (distance > preloadSquared) continue;
+                        // A sector in view always wins over speculative work.
+                        float priority = near <= visible * visible ? near : visible * visible + distance;
+                        if (priority >= best) continue;
+                        best = priority;
+                        reading = candidate;
                     }
                 }
             }
@@ -280,8 +296,6 @@ namespace BarPromenade
                     float separation = sector.Distance(hero, camera);
                     if (separation <= visible * visible)
                     {
-                        if (sector.Construction.Count != 0 && sector.IsPrepared() && Stopwatch.GetTimestamp() < deadline)
-                            sector.BuildTerrain();
                         if (sector.Construction.Count != 0 && sector.Distance(hero, hero) < ViewMargin * ViewMargin)
                             while (sector.BuildTerrain()) { }
                         if (sector.Construction.Count != 0) continue;
@@ -290,10 +304,9 @@ namespace BarPromenade
                     }
                     else if (Mathf.Min(separation, sector.Distance(ahead, camera)) <= preloadSquared)
                     {
-                        if (!sector.IsPrepared()) continue;
-                        while (Stopwatch.GetTimestamp() < deadline &&
-                               (sector.BuildTerrain() || BuildScenery(bank, sector))) { }
-                        if (sector.Construction.Count == 0) sector.SetVisible(true);
+                        if (sector.Next != null) continue;
+                        while (Stopwatch.GetTimestamp() < deadline && BuildScenery(bank, sector)) { }
+                        sector.SetVisible(true);
                     }
                     else if (separation > releaseSquared) sector.SetVisible(false);
                 }
@@ -346,21 +359,41 @@ namespace BarPromenade
 
         public void Dispose()
         {
+            pending = null;
+            reading = null;
             west.Release(disposing: true);
             east.Release(disposing: true);
+        }
+
+        // Readiness queries must never launch work. Urgent physical
+        // arrivals can bypass the queue and synchronously place a single
+        // part, joining an existing read if it has already started.
+        internal sealed class TerrainPiece
+        {
+            private readonly Func<Task> prepare;
+            private readonly Action place;
+            private Task read;
+            internal TerrainPiece(Func<Task> prepare, Action place)
+            {
+                this.prepare = prepare;
+                this.place = place;
+            }
+
+            internal bool Ready => prepare == null || read != null && read.IsCompleted;
+            internal Task Start() => read ??= prepare?.Invoke() ?? Task.CompletedTask;
+
+            internal void Place()
+            {
+                read?.GetAwaiter().GetResult();
+                place();
+            }
         }
 
         private sealed class Sector
         {
             internal Rect Bounds;
-            internal readonly List<Func<Task>> Reads = new();
-            internal bool IsPrepared()
-            {
-                bool ready = true;
-                foreach (var read in Reads) ready &= read().IsCompleted;
-                return ready;
-            }
-            internal readonly List<Action> Construction = new();
+            internal readonly List<TerrainPiece> Construction = new();
+            internal TerrainPiece Next => Construction.Count == 0 ? null : Construction[Construction.Count - 1];
             internal readonly List<Action<Transform>> Scenery = new();
             internal int Built;
             internal Transform SceneryRoot;
@@ -383,10 +416,9 @@ namespace BarPromenade
             {
                 int index = Construction.Count - 1;
                 if (index < 0) return false;
-                Construction[index]();
+                Construction[index].Place();
                 Construction.RemoveAt(index);
                 owner.PendingTerrainCount--;
-                if (Construction.Count == 0) Reads.Clear();
                 return true;
             }
 

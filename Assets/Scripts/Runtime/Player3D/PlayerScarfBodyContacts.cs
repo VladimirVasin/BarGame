@@ -1455,7 +1455,7 @@ namespace BarPromenade
                     Matrix4x4 normalMatrix = worldToBone.transpose;
                     // Every input is unchanged: retain the exact world planes
                     // and search bounds for this stationary anatomy.
-                    if (nativeQueriesEnabled && proxy.WorldPlanes != null &&
+                    if (proxy.WorldPlanes != null &&
                         ReferenceEquals(proxy.PlaneEnvelope, proxy.Selected) &&
                         proxy.PlaneSupportVersion == proxy.Selected.SupportVersion &&
                         proxy.PlaneBoneToWorld.Equals(boneToWorld) &&

@@ -56,17 +56,27 @@ namespace BarPromenade
             port.RefreshPresentation();
             if (UpdatePresentationVisibility() || oldShore != port.ShorePresentationActive)
                 ApplyPresentation();
+            else
+                crewWake.CancelPreparation();
         }
 
-        private void ApplyPresentation(bool deferAudio = false)
+        private void ApplyPresentation(bool live = false)
         {
-            ApplyLocalTrolleys();
-            if (TruckPresentationActive) ApplyTruckParts();
-            ApplyCargoAndLine();
-            ApplyVisualDetails();
-            ApplyWorkers();
+#if BP_GRAPHICS_BENCH
+            using (CargoMarker.Auto())
+#endif
+            {
+                ApplyLocalTrolleys();
+                if (TruckPresentationActive) ApplyTruckParts();
+                ApplyCargoAndLine();
+                ApplyVisualDetails();
+            }
+#if BP_GRAPHICS_BENCH
+            using (CrewMarker.Auto())
+#endif
+                ApplyWorkers(live);
             // During normal play LateUpdate owns the final listener pose.
-            if (!deferAudio) ApplySounds();
+            if (!live) ApplySounds();
             ApplyShopReceivingDoor();
         }
 

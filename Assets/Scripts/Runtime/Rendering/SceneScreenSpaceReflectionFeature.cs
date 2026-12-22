@@ -5,7 +5,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace BarPromenade.Rendering
 {
-    /// <summary>Native URP SSR, restricted to the City's roads and warehouse presentation.</summary>
+    /// <summary>Wet road tracing in City and native URP SSR in the warehouse.</summary>
     public sealed class SceneScreenSpaceReflectionFeature : ScreenSpaceReflectionRendererFeature
     {
         public const float ReflectionStrength = .35f;
@@ -51,6 +51,7 @@ namespace BarPromenade.Rendering
                 out SceneLightingPresentation presentation, out uint sourceState);
             LastCameraEligible &= !DebugDisableTracing;
             LastCameraReady = false;
+            CityRoadReflectionPass road = null;
             if (LastCameraEligible)
             {
                 if (materialScope == null || materialScope.Owner != presentation)
@@ -77,8 +78,19 @@ namespace BarPromenade.Rendering
                 lastTarget = camera.targetTexture; lastSourceState = sourceState;
                 lastPosition = camera.transform.position; lastRotation = camera.transform.rotation;
                 lastFieldOfView = camera.fieldOfView;
-                Configure(settings, LastCameraReady ? ReflectionStrength : 0f,
-                    useCityReflectionMips || presentation is not CityLightingPresentation);
+                road = materialScope.Road;
+                if (road != null)
+                {
+                    settings.mode.value = ScreenSpaceReflectionVolumeSettings.ReflectionMode.Disabled;
+                    // Even while warming up, collect the next opaque frame.
+                    LastCameraReady &= road.Prepare(descriptor, discontinuity);
+                }
+                else
+                {
+                    Configure(settings, LastCameraReady ? ReflectionStrength : 0f,
+                        useCityReflectionMips || presentation is not CityLightingPresentation,
+                        presentation is CityLightingPresentation && CityRenderBudget.TryGetActive(camera, out _));
+                }
             }
             else
             {
@@ -88,8 +100,10 @@ namespace BarPromenade.Rendering
                 if (camera == historyCamera) ResetHistory();
             }
             readyPass.Ready = LastCameraReady;
+            readyPass.Road = LastCameraReady ? road : null;
             renderer.EnqueuePass(readyPass);
-            if (LastCameraEligible) base.AddRenderPasses(renderer, ref renderingData);
+            if (road != null) renderer.EnqueuePass(road);
+            else if (LastCameraEligible) base.AddRenderPasses(renderer, ref renderingData);
         }
 
         private static bool IsEligible(Camera camera, bool finalTarget,
@@ -101,7 +115,11 @@ namespace BarPromenade.Rendering
                 camera.orthographic || camera.TryGetComponent(out ScenePresentationExclusion _) ||
                 !GraphicsEffectsSettings.CleanReflectionsEnabled) return false;
             presentation = SceneLightingPresentation.Resolve(camera);
-            if (presentation is CityLightingPresentation city) return city.Root != null;
+            // Only roads and their blended joints can receive City SSR. Both
+            // masks are zero at the dry endpoint, including after rain has
+            // stopped and the remaining film has evaporated.
+            if (presentation is CityLightingPresentation city)
+                return city.Root != null && CityWetSurfaceRegistry.CurrentWetness > 0f;
             if (!(presentation is WarehouseCleanPresentation warehouse) || warehouse.IsBlackout) return false;
             // Abrupt source removal must not retain the previous lit floor in history.
             // Continuous brightness changes retain native motion reprojection.
@@ -115,7 +133,8 @@ namespace BarPromenade.Rendering
             return sourceState != 0;
         }
 
-        private static void Configure(ScreenSpaceReflectionVolumeSettings settings, float strength, bool useRoughnessMips)
+        internal static void Configure(ScreenSpaceReflectionVolumeSettings settings, float strength,
+            bool useRoughnessMips, bool cityStreet)
         {
             settings.mode.value = ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly;
             settings.reflectionStrength.value = strength;
@@ -123,8 +142,8 @@ namespace BarPromenade.Rendering
             settings.upscalingMethod.value = ScreenSpaceReflectionVolumeSettings.UpscalingMethod.Bilateral;
             settings.marchingMethod.value = ScreenSpaceReflectionVolumeSettings.MarchingMethod.Linear;
             settings.maxRayLength.value = MaximumRayLength;
-            settings.maxRaySteps.value = MaximumRaySteps;
-            settings.hitRefinementSteps.value = 5;
+            settings.maxRaySteps.value = cityStreet ? 24 : MaximumRaySteps;
+            settings.hitRefinementSteps.value = cityStreet ? 4 : 5;
             settings.objectThickness.value = .325f;
             settings.finalThicknessMultiplier.value = .05f;
             settings.rayLengthFade.value = 2f;
@@ -155,22 +174,39 @@ namespace BarPromenade.Rendering
         {
             ResetHistory();
             Shader.SetGlobalFloat(ReadyId, 0f);
+            Shader.SetGlobalVector(CityRoadReflectionPass.ParametersId, Vector4.zero);
+            Shader.SetGlobalTexture(CityRoadReflectionPass.HistoryId, Texture2D.blackTexture);
             base.Dispose(disposing);
         }
 
         private sealed class ReadyPass : ScriptableRenderPass
         {
             public bool Ready;
-            private sealed class PassData { public float Ready; }
+            internal CityRoadReflectionPass Road;
+            private sealed class PassData
+            {
+                internal float Ready;
+                internal Vector4 Parameters;
+                internal Matrix4x4 Projection;
+            }
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
             {
                 using IUnsafeRenderGraphBuilder builder = graph.AddUnsafePass(
                     "Scene Screen Space Reflection Scope", out PassData data);
                 data.Ready = Ready ? 1f : 0f;
+                data.Parameters = Road?.Parameters ?? Vector4.zero;
+                data.Projection = Road?.Projection ?? Matrix4x4.identity;
+                var history = Road != null ? graph.ImportTexture(Road.Previous) : graph.defaultResources.blackTexture;
+                builder.UseTexture(history);
+                builder.SetGlobalTextureAfterPass(history, CityRoadReflectionPass.HistoryId);
                 builder.AllowPassCulling(false);
                 builder.AllowGlobalStateModification(true);
                 builder.SetRenderFunc(static (PassData pass, UnsafeGraphContext context) =>
-                    context.cmd.SetGlobalFloat(ReadyId, pass.Ready));
+                {
+                    context.cmd.SetGlobalFloat(ReadyId, pass.Ready);
+                    context.cmd.SetGlobalVector(CityRoadReflectionPass.ParametersId, pass.Parameters);
+                    context.cmd.SetGlobalMatrix(CityRoadReflectionPass.ProjectionId, pass.Projection);
+                });
             }
         }
     }

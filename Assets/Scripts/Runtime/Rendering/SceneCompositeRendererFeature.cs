@@ -74,6 +74,17 @@ namespace BarPromenade.Rendering
             return false;
         }
 
+        public override void OnCameraPreCull(ScriptableRenderer renderer, in CameraData cameraData)
+        {
+            Camera camera = cameraData.camera;
+            RuntimePerformanceCapture.ObserveCamera(in cameraData);
+            if (CityRenderBudget.TryGetActive(camera, out CityRenderBudget budget))
+                budget.PrepareOcclusion(
+                    VolumeManager.instance.stack.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>());
+            CityFacadeBake.Flush();
+            CityShadowBudget.Prepare(camera);
+        }
+
         public override void Create()
         {
             ResolveResources();
@@ -124,8 +135,21 @@ namespace BarPromenade.Rendering
             mothersHouseVolumeScheduled = false;
             pass?.ResetDebugState();
             CameraData cameraData = renderingData.cameraData;
-            if (cameraData.camera.TryGetComponent(out CityStreetViewRange streetRange) && streetRange.isActiveAndEnabled)
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            CityPerformanceJourney.Observe(in cameraData, renderingData.lightData.visibleLights.Length);
+#endif
+            // Native culling has consumed the direct-light list. Bounce,
+            // halos and local air still read the full scheduled fixture state.
+            if (CityRenderBudget.TryGetActive(cameraData.camera, out var cityBudget) && cityBudget.Shadows != null)
+                cityBudget.Shadows.RestoreFixtures();
+            if (CityStreetViewRange.IsActive(cameraData.camera))
+            {
                 renderer.EnqueuePass(streetRangePass);
+                if (cameraData.renderType == CameraRenderType.Base && cameraData.resolveFinalTarget &&
+                    SceneLightingPresentation.Resolve(cameraData.camera) is CityLightingPresentation city &&
+                    city.WindowLights != null)
+                    city.WindowLights.EnqueueShadows(renderer);
+            }
             if (toiletUnderwaterPass != null && cameraData.resolveFinalTarget &&
                 toiletUnderwaterPass.IsNeeded(cameraData.camera))
                 renderer.EnqueuePass(toiletUnderwaterPass);
@@ -249,6 +273,11 @@ namespace BarPromenade.Rendering
         {
             if (nameplatePass == null || !cameraData.resolveFinalTarget ||
                 !nameplatePass.IsNeeded(cameraData.camera)) return;
+            // The final URP upscale runs after the world composite. Keep
+            // captions in output pixels alongside the native overlay UI.
+            nameplatePass.renderPassEvent = cameraData.renderScale < 1f &&
+                CityRenderBudget.TryGetActive(cameraData.camera, out _)
+                ? RenderPassEvent.AfterRendering : injectionPoint;
             nameplatePass.Setup(fraction);
             renderer.EnqueuePass(nameplatePass);
         }
@@ -563,14 +592,20 @@ namespace BarPromenade.Rendering
                         glow = warpedGlow;
                     }
                 }
+                TextureHandle optical = default;
                 if (glow.IsValid())
                 {
-                    live = halation.Composite(graph, live, glow);
+                    TextureHandle blurred = halation.Diffuse(graph, glow);
+                    if (antialiasing && CityRenderBudget.TryGetActive(
+                            frameData.Get<UniversalCameraData>().camera, out _) && smaa.CanCombineHalation)
+                        optical = blurred;
+                    else
+                        live = halation.Composite(graph, live, blurred);
                     HalationApplied = true;
                 }
                 if (antialiasing)
                 {
-                    live = smaa.Record(graph, live);
+                    live = smaa.Record(graph, live, optical);
                     SmaaApplied = true;
                 }
                 if (currentAspect < 1f || arrivalDarkness > 0f || eyeClosure > 0f || watchGlare > 0f)

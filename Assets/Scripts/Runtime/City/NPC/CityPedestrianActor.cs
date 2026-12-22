@@ -1164,7 +1164,7 @@ namespace BarPromenade
             {
                 CityRoadPath path = curvedLink.Path;
                 bool forward = targetNodeIndex == curvedLink.SecondNodeIndex;
-                float along = path.Project(new Vector2(current.x, current.z)).DistanceAlong;
+                float along = ProjectWalkingPoint(path, new Vector2(current.x, current.z));
                 float next = Mathf.Clamp(along + (forward ? step : -step), 0f, path.Length);
                 CityRoadSample sample = path.SampleDistance(next);
                 Vector2 tangent = sample.Tangent * (forward ? 1f : -1f);
@@ -1213,7 +1213,8 @@ namespace BarPromenade
                 desired,
                 agentRadius);
             if (followsPrecisePath && curvedLink.PathHeightSampler != null)
-                constrained.y = curvedLink.PathHeightSampler(new Vector2(constrained.x, constrained.z));
+                constrained.y = constrained.x == desired.x && constrained.z == desired.z
+                    ? desired.y : curvedLink.PathHeightSampler(new Vector2(constrained.x, constrained.z));
             if (CollisionEnabled)
             {
                 characterController.Move(constrained - current);
@@ -1653,6 +1654,7 @@ namespace BarPromenade
             ResetPassingRetreat();
             ResetVehicleYield();
             ClearCrossing();
+            projectedPath = null;
             plan = null;
             previousNodeIndex = -1;
             targetNodeIndex = -1;

@@ -52,8 +52,16 @@ namespace BarPromenade
             model.gameObject.AddComponent<MeshFilter>().sharedMesh = source.sharedMesh;
             var renderer = model.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = finish;
+            if (module.StartsWith("Hood", System.StringComparison.Ordinal) || module is "Drain" or "Patch")
+                CityStreetDetail.BindShadow(renderer);
             if (module == "Lilac")
                 CitySurfaceLibrary.ApplyWind(renderer, CityWindGeometry.Shrub, CityWindField.MaximumShrubTravel);
+            // Whitelist the passive court and venue fittings. This same pack also
+            // supplies moving errands, facade pieces and independently shaded drains.
+            if (module is "Edging" or "Buggy" or "Tread" or "Leads" or "WashPipe" or "Caddy" or
+                "StallTies" or "Chalk" or "Toy" or "Clips" or "Mend" or "PipeShoe")
+                CityCourtyardLod.Register(parent, node, new Vector2Int(
+                    Mathf.FloorToInt(position.x / 20f), Mathf.FloorToInt(position.z / 20f)));
             return node;
         }
 

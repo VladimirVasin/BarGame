@@ -16,6 +16,7 @@ Shader "Bar Promenade/NPC Nameplate"
             TEXTURE2D(_NpcVisibleActors);
             TEXTURE2D(_NpcFontAtlas);
             float4 _NpcTargetSize;
+            float4 _NpcCaptionUv;
             float _NpcActorId;
             float4 _NpcProbes[32];
             float4 _NpcExtraProbes[32];
@@ -73,6 +74,7 @@ Shader "Bar Promenade/NPC Nameplate"
             {
                 CaptionVaryings output;
                 output.positionCS = float4(input.positionOS.xy, 0, 1);
+                output.positionCS.y *= _NpcCaptionUv.z;
                 output.uv = input.uv;
                 output.color = input.color;
                 return output;
@@ -111,7 +113,9 @@ Shader "Bar Promenade/NPC Nameplate"
                 if ((OverlapMask(index) & accepted) != 0) discard;
                 // The caption itself must not paint over an opaque object,
                 // even when a visible part of its speaker peeks around it.
-                clip(SceneDepth(input.positionCS.xy * _NpcTargetSize.zw) - _NpcPlanes[index].x);
+                float2 sceneUv = input.positionCS.xy * _NpcCaptionUv.xy;
+                sceneUv.y = sceneUv.y * _NpcCaptionUv.z + _NpcCaptionUv.w;
+                clip(SceneDepth(sceneUv) - _NpcPlanes[index].x);
                 half coverage = input.uv.z > 0.5 ? 1.0h :
                     SAMPLE_TEXTURE2D(_NpcFontAtlas, sampler_PointClamp, input.uv.xy).a;
                 return half4(input.color.rgb, input.color.a * coverage * _NpcPlanes[index].y);

@@ -405,6 +405,8 @@ namespace BarPromenade
 
         private void CreatePistolPickup()
         {
+            // The tray and gate still move if the hero already bought the pistol.
+            if (GameSessionState.HasInventoryItem(InventoryItemId.CombatPistol)) return;
             var plan = manifest.reward_pistol;
             if (plan == null) throw new InvalidOperationException("The bird puzzle requires its captive pistol tray.");
             PistolPickup = WorldItemPickup.Create(transform, new WorldItemPickupPlan(

@@ -54,6 +54,7 @@ namespace BarPromenade
         private SceneHandle sceneHandle;
         private int graphicsSettingsVersion;
         private bool recordersSettled;
+        private bool internalResolutionChanged;
 
         public static bool IsRunning => active != null && !active.finished;
         public static string LastReportPath { get; private set; } = string.Empty;
@@ -111,6 +112,19 @@ namespace BarPromenade
         public static void StopCapture()
         {
             if (IsRunning) active.Finish("stopped");
+        }
+
+        // Observe the resolved URP descriptor before the camera's temporary
+        // scale is restored. Ignore probes and incidental capture textures.
+        internal static void ObserveCamera(in CameraData data)
+        {
+            var capture = active;
+            if (capture == null || !capture.collecting || !capture.recordersSettled ||
+                data.renderType != CameraRenderType.Base || data.camera != capture.captureCamera ||
+                data.camera.targetTexture != capture.captureTarget) return;
+            var target = data.cameraTargetDescriptor;
+            if (!capture.report.RecordInternalResolution(data.renderScale, target.width, target.height))
+                capture.internalResolutionChanged = true;
         }
 
         // No clock reads or allocations when capture is off. Profiler markers at the
@@ -279,6 +293,7 @@ namespace BarPromenade
                 managedBytesAtStart = GC.GetTotalMemory(false),
                 totalAllocatedBytesAtStart = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong()
             };
+            report.configuredRenderScale = report.renderScale;
             report.resolutionMatched = options.MatchesRenderResolution(report.renderWidth, report.renderHeight);
             if (!report.resolutionMatched)
             {
@@ -506,7 +521,8 @@ namespace BarPromenade
         }
 
         private bool MatchesContext() => Screen.width == report.width &&
-            Screen.height == report.height && RenderScale() == report.renderScale &&
+            Screen.height == report.height && RenderScale() == report.configuredRenderScale &&
+            !internalResolutionChanged &&
             (!hadCaptureCamera || captureCamera != null && captureCamera.targetTexture == captureTarget &&
                 captureCamera.pixelWidth == report.renderWidth && captureCamera.pixelHeight == report.renderHeight) &&
             QualitySettings.GetQualityLevel() == report.qualityLevel &&
@@ -650,7 +666,9 @@ namespace BarPromenade
             "sampleCapacity is fixed at min(MaximumSamples, ceil(requestedSeconds*1000)+2); a full buffer ends as sample_limit. " +
             "GPU timings require supported Frame Timing Stats; capture does not enable that Player setting. " +
             "requestedRenderWidth/Height=0 means no resolution contract; a mismatch is rejected before recording. " +
-            "renderWidth/Height are the actual camera target dimensions; width/height describe the screen. " +
+            "renderWidth/Height describe the camera output. width/height describe the screen. " +
+            "internalRenderWidth/Height and renderScale describe the observed URP scene target. " +
+            "When unobserved its dimensions are zero and renderScale defaults to configuredRenderScale. " +
             "render_texture windows are offscreen diagnostics, not screen/player resolution comparisons. " +
             "Compare the same scene, route, seed, weather and intoxication with matching focus/pause state. " +
             "Editor results are diagnostic and are not player benchmarks.";
@@ -666,7 +684,18 @@ namespace BarPromenade
         public int gameDayAtStart, gameDayAtEnd, gameMinuteAtStart, gameMinuteAtEnd;
         public int intoxicationAtStart, intoxicationAtEnd;
         public string globalWeatherAtStart, globalWeatherAtEnd;
-        public float renderScale;
+        public float renderScale, configuredRenderScale;
+        public int internalRenderWidth, internalRenderHeight;
+
+        internal bool RecordInternalResolution(float scale, int targetWidth, int targetHeight)
+        {
+            if (internalRenderWidth != 0)
+                return renderScale == scale && internalRenderWidth == targetWidth && internalRenderHeight == targetHeight;
+            renderScale = scale;
+            internalRenderWidth = targetWidth;
+            internalRenderHeight = targetHeight;
+            return true;
+        }
         public double warmupSeconds, requestedSeconds, measuredSeconds, frameBudgetMilliseconds;
         public int footBakeCalls, reflectionCalls, pausedFrames, unfocusedFrames;
         public int sampleCapacity, metricCount, combatCounterResets, npcCounterRebaselines;

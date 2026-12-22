@@ -6,7 +6,7 @@ namespace BarPromenade.Tests.EditMode
 {
     public sealed class CityAmbientTrafficTests
     {
-        [Test]
+        [Test, Category("CityRoadTraffic")]
         public void SurveyedLoops_KeepTheirGradesAndHaveContinuousSeams()
         {
             var layout = CityLayoutGenerator.Generate(CityBlueprintCatalog.Resolve(
@@ -16,6 +16,7 @@ namespace BarPromenade.Tests.EditMode
             foreach (var source in network)
             {
                 var plan = new CityAmbientCarPlan(source, CityStreetSupportPlan.ForLayout(layout));
+                CheckDrivingSamples(source, plan);
                 Assert.That(plan.Length, Is.InRange(source.LoopLength * .9f, source.LoopLength * 1.01f));
                 plan.Path.Sample(plan.Length, out var first, out var f);
                 plan.Path.Sample(plan.Length * 2f, out var second, out var g);
@@ -44,6 +45,52 @@ namespace BarPromenade.Tests.EditMode
                 drive.Advance(.1f);
                 Assert.That(drive.HasArrived, Is.False);
                 Assert.That(drive.Speed, Is.GreaterThan(2f), "The end of a lap is not a terminal.");
+            }
+        }
+
+        private static void CheckDrivingSamples(CityBusPlan route, CityAmbientCarPlan sedan)
+        {
+            const float step = .025f;
+            Vector3 previous = default, heading = default;
+            foreach (int index in route.OrderedLinkIndices)
+            {
+                var link = route.Links[index];
+                CityBusActor.EvaluateLink(link, 0f, out var start, out var direction);
+                if (heading != default)
+                {
+                    Assert.That(Vector3.Distance(previous, start), Is.LessThan(.001f), link.Id);
+                    Assert.That(Vector3.Distance(heading, direction), Is.LessThan(.001f), link.Id);
+                }
+                previous = start;
+                heading = direction;
+                int steps = Mathf.CeilToInt(link.Length / step);
+                for (int i = 1; i <= steps; i++)
+                {
+                    CityBusActor.EvaluateLink(link, link.Length * (i / (float)steps), out var point, out var forward);
+                    CheckStep(point, forward, link.Length / steps, link.Id);
+                }
+            }
+            foreach (var stop in route.Stops)
+            {
+                CityBusActor.EvaluateLink(route.Links[stop.LinkIndex], stop.DistanceAlongLink, out var dock, out _);
+                Assert.That(Vector3.Distance(stop.Position, dock), Is.LessThan(.03f), stop.Id);
+            }
+
+            sedan.Path.Sample(sedan.Length, out previous, out heading);
+            for (int i = 1; i * step < sedan.Length; i++)
+            {
+                sedan.Path.Sample(sedan.Length + i * step, out var point, out var forward);
+                CheckStep(point, forward, step, sedan.RouteId);
+            }
+
+            void CheckStep(Vector3 point, Vector3 forward, float travel, string id)
+            {
+                float progress = Vector3.Dot(point - previous, heading) / travel;
+                if (progress < .6f || progress > 1.12f || Mathf.Abs(forward.y) > .2f ||
+                    Vector3.Distance(forward, heading) > .32f * travel)
+                    Assert.Fail($"{id} at {point:F3}: progress {progress:F3}, direction {heading:F4} -> {forward:F4}");
+                previous = point;
+                heading = forward;
             }
         }
 
@@ -93,7 +140,7 @@ namespace BarPromenade.Tests.EditMode
             finally { Object.DestroyImmediate(root); }
         }
 
-        [Test]
+        [Test, Category("CityRoadTraffic")]
         public void AmbientDriver_BuildsBrakeForceAndStopsAtTheHold()
         {
             var root = new GameObject("City service braking");
@@ -103,21 +150,23 @@ namespace BarPromenade.Tests.EditMode
                 var driver = root.AddComponent<LastRouteCarDriver>();
                 driver.ExternallyDriven = true;
                 driver.KeepBodyCollider = true;
-                var profile = new LastRouteCarDriveProfile(6f, 1.45f, 4.8f, 2.65f, 2.2f, 2.35f);
-                driver.Begin(new LastRouteCarDrivePath(new[] { Vector3.zero, Vector3.forward * 100f }), profile, 6f);
-                driver.Model.SetHold(9.3f);
+                var profile = CityAmbientTraffic.DrivingProfile(AmbientTrafficRules.CirculatingCapacity - 1);
+                Assert.That(profile.CruiseSpeed, Is.EqualTo(9f));
+                driver.Begin(new LastRouteCarDrivePath(new[] { Vector3.zero, Vector3.forward * 100f }), profile, profile.CruiseSpeed);
+                const float hold = 19.65f;
+                driver.Model.SetHold(hold);
                 driver.Advance(.05f);
                 Assert.That(driver.Model.IsObstacleBraking, Is.True);
-                Assert.That(driver.Speed, Is.InRange(5.95f, 5.999f), "Brake effort takes time to build.");
+                Assert.That(driver.Speed, Is.InRange(8.95f, 8.999f), "Brake effort takes time to build.");
                 float previous = driver.Speed;
                 for (int i = 0; i < 220; i++)
                 {
                     driver.Advance(.025f);
                     Assert.That(driver.Speed, Is.LessThanOrEqualTo(previous + .01f));
-                    Assert.That(driver.Distance, Is.LessThanOrEqualTo(9.301f));
+                    Assert.That(driver.Distance, Is.LessThanOrEqualTo(hold + .001f));
                     previous = driver.Speed;
                 }
-                Assert.That(driver.Distance, Is.EqualTo(9.3f).Within(.06f));
+                Assert.That(driver.Distance, Is.EqualTo(hold).Within(.06f));
                 Assert.That(driver.Speed, Is.LessThan(.02f));
             }
             finally { Object.DestroyImmediate(root); }

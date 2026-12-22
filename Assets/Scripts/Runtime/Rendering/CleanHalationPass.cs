@@ -176,7 +176,7 @@ namespace BarPromenade.Rendering
             return mask;
         }
 
-        internal TextureHandle Composite(RenderGraph graph, TextureHandle source, TextureHandle mask)
+        internal TextureHandle Diffuse(RenderGraph graph, TextureHandle mask)
         {
             TextureDesc descriptor = graph.GetTextureDesc(mask);
             Vector2Int size = descriptor.CalculateFinalDimensions();
@@ -188,7 +188,12 @@ namespace BarPromenade.Rendering
                 new Vector4(1f / size.x, 0, 0, 0), 1);
             Record(graph, "Clean Halation Vertical", horizontal, blurred, default, default,
                 new Vector4(0, 1f / size.y, 0, 0), 1);
-            descriptor = graph.GetTextureDesc(source);
+            return blurred;
+        }
+
+        internal TextureHandle Composite(RenderGraph graph, TextureHandle source, TextureHandle blurred)
+        {
+            TextureDesc descriptor = graph.GetTextureDesc(source);
             descriptor.depthBufferBits = DepthBits.None;
             descriptor.msaaSamples = MSAASamples.None;
             descriptor.clearBuffer = false;

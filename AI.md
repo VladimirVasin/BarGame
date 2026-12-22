@@ -4,9 +4,9 @@ Read this file first, then use [ai/README.md](ai/README.md) as the documentation
 
 ## Reality check
 
-- Unity `6000.7.0f1` LTS, URP `17.7.0`, Input System `6.7.0`, AI Navigation `2.0.17` are pinned in the
+- Unity `6000.7.1f1` LTS, URP `17.7.0`, Input System `6.7.0`, AI Navigation `2.0.17` are pinned in the
   project/package settings. Player targets: Windows x64/macOS Universal.
-- Target16:9;native resolution,saved SMAA/lens/local-light effects,crisp UI;legacy4:3 unsupported.
+- Target 16:9. City scales 3D to a 900p budget. Native UI, saved SMAA/lens/local lights. Legacy 4:3 unsupported.
 - Every scene change/visual task reviews all three groups, including
   post-processing: [effects standard](ai/visual-effects-standard.md).
 - 16 scenes/12 gameplay roots; `CityRidge` is a City-owned additive scene.

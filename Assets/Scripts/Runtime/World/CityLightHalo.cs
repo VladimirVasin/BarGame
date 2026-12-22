@@ -185,12 +185,12 @@ namespace BarPromenade
                 ApplyIntensity();
             }
 
-            haloRenderer.enabled = intensityFactor > 0.0001f;
+            SetVisible(intensityFactor > 0.0001f);
         }
 
         public void SetVisible(bool visible)
         {
-            if (haloRenderer != null)
+            if (haloRenderer != null && haloRenderer.enabled != visible)
             {
                 haloRenderer.enabled = visible;
             }

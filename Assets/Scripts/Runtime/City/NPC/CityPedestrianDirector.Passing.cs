@@ -27,9 +27,15 @@ namespace BarPromenade
 
         private PassingWidth[] passingWidths;
         private double passingClock;
+#if BP_GRAPHICS_BENCH
+        private static readonly Unity.Profiling.ProfilerMarker PassingMarker = new("City.ResidentPassing");
+#endif
 
         private void SetEncounterMovement(CityPedestrianActor actor, int slot)
         {
+#if BP_GRAPHICS_BENCH
+            using var measured = PassingMarker.Auto();
+#endif
             actor.SetAvoidance(1f, 0f);
             actor.SetPassingLane(0f, false);
             if (!actor.IsSpawned || actor.IsAttachedToVehicle || actor.IsPassingRetreat ||
@@ -37,19 +43,20 @@ namespace BarPromenade
 
             bool fallen = personalSpace.Fallen;
             Vector3 heroFeet = fallen ? personalSpace.ObstacleFeet : player.position;
-            float heroDistance = PlanarSquaredDistance(actor.Position, heroFeet);
+            Vector3 feet = actor.Position;
+            float heroDistance = PlanarSquaredDistance(feet, heroFeet);
             var pass = actor.Presentation.Pass;
             float extraRoom = personalSpace.PassingMargin(actor.Presentation);
             float heroRange = extraRoom > 0f ? 4.5f : PassingLookAhead;
-            int nearby = pedestrianIndex.Query(actor.Position, PassingLookAhead);
             if (!actor.TryGetPassingFrame(out Vector3 centre, out Vector3 travel)) return;
+            int nearby = pedestrianIndex.Query(feet, PassingLookAhead);
             Vector3 right = Vector3.Cross(Vector3.up, travel);
             ref var memory = ref passingWidths[slot];
             int retained = memory.EncounterPlusOne - 1;
             float retainedRange = PassingLookAhead + FullLane;
             if (retained >= 0 && (!actors[retained].IsSpawned ||
                 actors[retained].SpawnAnchorId != memory.EncounterSpawn ||
-                PlanarSquaredDistance(actor.Position, actors[retained].Position) > retainedRange * retainedRange))
+                PlanarSquaredDistance(feet, actors[retained].Position) > retainedRange * retainedRange))
                 retained = -1;
             if (heroDistance > heroRange * heroRange && nearby <= 1 && retained < 0)
             {
@@ -62,8 +69,8 @@ namespace BarPromenade
             if (heroDistance <= heroRange * heroRange &&
                 (actor.Presentation.CanSeeStreetHero || !HasResidentLife ||
                  actor.MotionState != CityPedestrianMotionState.Walking || heroDistance < .8f * .8f) &&
-                (fallen ? Mathf.Abs(heroFeet.y - actor.Position.y) <= .8f :
-                    VerticalCapsulesOverlap(actor.Position, CityPedestrianActor.CollisionHeight, player,
+                (fallen ? Mathf.Abs(heroFeet.y - feet.y) <= .8f :
+                    VerticalCapsulesOverlap(feet, CityPedestrianActor.CollisionHeight, player,
                         heroBody, CityPedestrianActor.CollisionHeight, CollisionActivationPadding)))
             {
                 bool stationary = fallen || smoothedPlayerVelocity.sqrMagnitude < .20f * .20f;
@@ -71,7 +78,7 @@ namespace BarPromenade
                     ? Mathf.Max(BodyMargin, actor.CharacterController.skinWidth + heroBody.skinWidth) : BodyMargin;
                 float clearance = actor.AgentRadius + (fallen ? personalSpace.ObstacleRadius :
                     heroBody != null ? heroBody.radius : .32f) + padding;
-                Vector3 delta = heroFeet - actor.Position;
+                Vector3 delta = heroFeet - feet;
                 float along = Vector3.Dot(delta, travel);
                 // Also yield to the hero catching up from behind. Once abreast,
                 // hold the same shoulder until their bodies have cleared each other.
@@ -93,8 +100,9 @@ namespace BarPromenade
                     for (int n = 0; n < nearby; n++)
                     {
                         var leader = actors[pedestrianIndex.GetActorIndex(n)];
-                        if (leader == actor || Mathf.Abs(leader.Position.y - actor.Position.y) > .65f) continue;
-                        Vector3 offset = leader.Position - actor.Position;
+                        if (leader == actor) continue;
+                        Vector3 offset = leader.Position - feet;
+                        if (Mathf.Abs(offset.y) > .65f) continue;
                         float ahead = Vector3.Dot(offset, travel);
                         float gap = actor.AgentRadius + leader.AgentRadius + BodyMargin;
                         if (ahead <= .03f || ahead > gap + .55f || Mathf.Abs(Vector3.Dot(offset, right)) > gap) continue;
@@ -111,14 +119,16 @@ namespace BarPromenade
             // A shoulder step can put the same peer just outside the broad-phase
             // radius. Retain that encounter until the bodies clear, rather than
             // alternating a passing lane with a return to the centre every frame.
-            for (int i = 0; i < nearby + (retained >= 0 ? 1 : 0); i++)
+            bool pending = retained >= 0;
+            for (int i = 0; i < nearby || pending; i++)
             {
                 int otherSlot = i < nearby ? pedestrianIndex.GetActorIndex(i) : retained;
+                if (otherSlot == retained) pending = false;
                 var other = actors[otherSlot];
-                if (other == actor || !VerticalCapsulesOverlap(actor.Position, CityPedestrianActor.CollisionHeight,
+                if (other == actor || !VerticalCapsulesOverlap(feet, CityPedestrianActor.CollisionHeight,
                         other.transform, other.CharacterController, CityPedestrianActor.CollisionHeight, CollisionActivationPadding))
                     continue;
-                Vector3 delta = other.Position - actor.Position;
+                Vector3 delta = other.Position - feet;
                 float along = Vector3.Dot(delta, travel);
                 float clearance = actor.AgentRadius + other.AgentRadius + BodyMargin;
                 float lateralRange = clearance + FullLane + (otherSlot == retained ? FullLane : 0f);
@@ -133,7 +143,7 @@ namespace BarPromenade
                             Vector3.Dot(other.TrafficVelocity, travel) / Mathf.Max(.1f, actor.MovementSpeed)));
                     continue;
                 }
-                float distance = PlanarSquaredDistance(other.Position, actor.Position);
+                float distance = delta.x * delta.x + delta.z * delta.z;
                 if (distance >= nearest) continue;
                 nearest = distance;
                 encounter = otherSlot;
@@ -148,9 +158,10 @@ namespace BarPromenade
             }
             var peer = actors[encounter];
             float bodyGap = actor.AgentRadius + peer.AgentRadius + BodyMargin;
-            float longitudinal = Vector3.Dot(peer.Position - actor.Position, travel);
+            Vector3 peerOffset = peer.Position - feet;
+            float longitudinal = Vector3.Dot(peerOffset, travel);
             bool hold = Mathf.Abs(longitudinal) < bodyGap + .17f &&
-                Mathf.Abs(Vector3.Dot(peer.Position - actor.Position, right)) < bodyGap;
+                Mathf.Abs(Vector3.Dot(peerOffset, right)) < bodyGap;
             if (!peer.IsPassingRetreat && !peer.IsAtResidentDestination && !actor.IsAtResidentDestination &&
                 peer.TryGetPassingFrame(out Vector3 otherCentre, out Vector3 peerTravel) &&
                 Vector3.Dot(travel, peerTravel) < -.5f)
@@ -285,11 +296,13 @@ namespace BarPromenade
         {
             offset = 0f;
             if (vehicleTraffic == null || plan.TerraceLayout == null || actor.IsCrossingRoad) return false;
+            var survey = actor.SurveyPassingLanes(ObstacleLookAhead);
+            if (survey == null) return false;
             for (int i = 0; i < 6; i++)
             for (int side = preferred, attempt = 0; attempt < 2; attempt++, side = -side)
             {
                 float candidate = blockerSide + side * (gap + i * .20f);
-                if (Mathf.Abs(candidate) > 1.65f || !actor.CanWalkPassingLane(candidate, ObstacleLookAhead, true, vehicleTraffic))
+                if (Mathf.Abs(candidate) > 1.65f || !survey.CanWalk(candidate, true, vehicleTraffic))
                     continue;
                 offset = candidate;
                 return true;
@@ -301,23 +314,25 @@ namespace BarPromenade
             bool requireSides = true)
         {
             ref var width = ref passingWidths[slot];
-            if (width.RecheckAt > passingClock && width.From == actor.PreviousNodeIndex &&
-                width.To == actor.TargetNodeIndex && (width.Centre - centre).sqrMagnitude < .20f * .20f)
-            {
-                if (!requireSides || width.SidesMeasured) return width;
-            }
-            else
+            bool current = width.RecheckAt > passingClock && width.From == actor.PreviousNodeIndex &&
+                width.To == actor.TargetNodeIndex && (width.Centre - centre).sqrMagnitude < .20f * .20f;
+            if (current && (!requireSides || width.SidesMeasured)) return width;
+            var survey = actor.SurveyPassingLanes(ObstacleLookAhead, requireSides ? FullLane + .001f : 0f);
+            if (survey == null) return default;
+            if (!current)
             {
                 if (width.From != actor.PreviousNodeIndex || width.To != actor.TargetNodeIndex)
                     width.ObstacleLane = 0f;
                 width.SidesMeasured = false;
-                width.CentreClear = actor.CanWalkPassingLane(0f, ObstacleLookAhead);
+                width.CentreClear = survey.CanWalk(0f);
                 width.Left = width.Right = 0f;
             }
             width.From = actor.PreviousNodeIndex;
             width.To = actor.TargetNodeIndex;
             width.Centre = centre;
-            width.RecheckAt = passingClock + .18f;
+            // The overlay publishes a whole group together. Stagger only
+            // its first repeat, never the initial probe or a route change.
+            width.RecheckAt = passingClock + (width.RecheckAt == 0d ? .18f * ((slot % 12 + 1) / 12f) : .18f);
             if (requireSides || !width.CentreClear)
             {
                 width.Right = Available(1f);
@@ -332,14 +347,14 @@ namespace BarPromenade
                 for (int step = 6; step >= 1; step--)
                 {
                     float clear = step * increment;
-                    if (!actor.CanWalkPassingLane(sign * clear, ObstacleLookAhead)) continue;
+                    if (!survey.CanWalk(sign * clear)) continue;
                     if (step == 6) return clear;
                     float limit = clear + increment;
                     // Resolve narrow remaining strips between the coarse probes.
                     for (int refine = 0; refine < 4; refine++)
                     {
                         float width = (clear + limit) * .5f;
-                        if (actor.CanWalkPassingLane(sign * width, ObstacleLookAhead)) clear = width;
+                        if (survey.CanWalk(sign * width)) clear = width;
                         else limit = width;
                     }
                     return clear;

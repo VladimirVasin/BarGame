@@ -8,7 +8,7 @@ Shader "Hidden/BarPromenade/CleanHalation"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
         TEXTURE2D_X_FLOAT(_CleanSceneDepth);
-        TEXTURE2D_X(_CleanHalationTexture);
+        #include "OpticalDiffusion.hlsl"
         float4 _CleanLightSources[24];
         float4 _CleanLightSourceStrengths[24];
         int _CleanLightSourceCount;
@@ -80,10 +80,7 @@ Shader "Hidden/BarPromenade/CleanHalation"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
                 half4 image = SAMPLE_TEXTURE2D_X_LOD(_BlitTexture, sampler_LinearClamp, input.texcoord, 0);
-                half3 glow = SAMPLE_TEXTURE2D_X_LOD(_CleanHalationTexture, sampler_LinearClamp, input.texcoord, 0).rgb;
-                // Headroom limits the diffusion at the bright core and retains black elsewhere.
-                image.rgb += min(glow * .42h, .145h) * (1.0h - smoothstep(.18h, .96h, image.rgb));
-                return image;
+                return ApplyOpticalDiffusion(image, input.texcoord);
             }
             ENDHLSL
         }

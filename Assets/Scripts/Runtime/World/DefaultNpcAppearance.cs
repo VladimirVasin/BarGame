@@ -97,6 +97,13 @@ namespace BarPromenade
             appliedContour = currentFaceId;
         }
         public IReadOnlyList<FaceBinding> Faces => faces;
+        internal IReadOnlyList<Renderer> PermanentRenderers => permanentRenderers;
+        // StationWorker variants differ only inside the two reserved facial
+        // tiles. Fabric, skin and hair charts come from the same surface atlas.
+        // The painted face still uses its own atlas, UV transform and blink.
+        internal Texture StreetSurfaceAtlas(Texture original) =>
+            !separateFaceRenderer && blinkSurface && wardrobe && original == wardrobe.Atlas && faces.Length > 0
+                ? faces[0].Atlas : original;
         public string CurrentFaceId => currentFaceId;
         public string AppearanceKey => appearanceKey;
         public IReadOnlyList<HairColorBinding> HairColors => hairColors;

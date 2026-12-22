@@ -9,6 +9,21 @@ namespace BarPromenade
     [DefaultExecutionOrder(100)]
     public sealed partial class CityCanneryController : MonoBehaviour
     {
+#if BP_GRAPHICS_BENCH
+        private static readonly Unity.Profiling.ProfilerMarker TrafficMarker = new("City.CanneryTraffic");
+        private static readonly Unity.Profiling.ProfilerMarker SensorMarker = new("City.CannerySensor");
+        private static readonly Unity.Profiling.ProfilerMarker ScheduleMarker = new("City.CannerySchedule");
+        private static readonly Unity.Profiling.ProfilerMarker PortMarker = new("City.CanneryPort");
+        private static readonly Unity.Profiling.ProfilerMarker TruckMarker = new("City.CanneryTruck");
+        private static readonly Unity.Profiling.ProfilerMarker CargoMarker = new("City.CanneryCargo");
+        private static readonly Unity.Profiling.ProfilerMarker CrewMarker = new("City.CanneryCrew");
+        private static readonly Unity.Profiling.ProfilerMarker WakeMarker = new("City.CanneryWake");
+        private static readonly Unity.Profiling.ProfilerMarker FactoryPoseMarker = new("City.CanneryFactoryPose");
+        private static readonly Unity.Profiling.ProfilerMarker DriverPoseMarker = new("City.CanneryDriverPose");
+        private static readonly Unity.Profiling.ProfilerMarker SeatFitMarker = new("City.CannerySeatFit");
+        private static readonly Unity.Profiling.ProfilerMarker BenchFitMarker = new("City.CanneryBenchFit");
+        private static readonly Unity.Profiling.ProfilerMarker HairMarker = new("City.CanneryHair");
+#endif
         private CityPortController port;
         private Transform hero;
         private Transform factory, equipment, lift, leftDoor, rightDoor, seamer, retortDoor;
@@ -218,6 +233,9 @@ namespace BarPromenade
 
         private void Update()
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var updateCost = new GraphicCosts.Scope(GraphicCosts.Work.Cannery);
+#endif
             if (!IsInitialized) return;
             // The scheduled sample refreshes both owners after advancing.
             if (!AutoAdvance || !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused)
@@ -226,32 +244,55 @@ namespace BarPromenade
                 return;
             }
             LifeSeconds += Time.deltaTime;
-            IsBlocked = CityFishSupplySession.HasStarted &&
-                (!Traffic.TryAcquire(Snapshot) || ((Snapshot.IsDriving || Snapshot.IsTransfer) && DetectObstacle()) ||
-                 DetectInspectionObstacle());
+            bool started = CityFishSupplySession.HasStarted;
+#if BP_GRAPHICS_BENCH
+            using (TrafficMarker.Auto())
+#endif
+                IsBlocked = started && !Traffic.TryAcquire(Snapshot);
+#if BP_GRAPHICS_BENCH
+            using (SensorMarker.Auto())
+#endif
+                if (started && !IsBlocked)
+                    IsBlocked = ((Snapshot.IsDriving || Snapshot.IsTransfer) && DetectObstacle()) ||
+                        DetectInspectionObstacle();
             movementRate = Mathf.MoveTowards(movementRate, IsBlocked ? 0f : 1f, Time.deltaTime * 1.5f);
             // Stop at the sensor boundary; easing is used when setting off again.
             if (IsBlocked) movementRate = 0;
             waveTime = Time.timeSinceLevelLoad;
-            ApplyAt(CityFishSupplySession.AdvanceScheduled(Cycle, IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
-                port.CraneWork.SupplyTimeLimit(Cycle)), useSchedule: true, deferAudio: true);
+            double scheduled;
+#if BP_GRAPHICS_BENCH
+            using (ScheduleMarker.Auto())
+#endif
+                scheduled = CityFishSupplySession.AdvanceScheduled(Cycle, IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
+                    port.CraneWork.SupplyTimeLimit(Cycle));
+            ApplyAt(scheduled, useSchedule: true, live: true);
         }
 
         public void ApplyAt(double seconds) => ApplyAt(seconds, useSchedule: false);
 
         private void ApplyScheduled(double seconds) => ApplyAt(seconds, useSchedule: true);
 
-        private void ApplyAt(double seconds, bool useSchedule, bool deferAudio = false)
+        private void ApplyAt(double seconds, bool useSchedule, bool live = false)
         {
             WorkingSeconds = seconds;
             Snapshot = Cycle.Sample(seconds);
             port.ForcePresentation = ForcePresentation;
             double portSeconds = useSchedule ? CityFishSupplySession.VesselSeconds(Snapshot.PortSeconds) : Snapshot.PortSeconds;
-            port.ApplyAt(portSeconds, waveTime, Snapshot.DockWorkerWaitingForPortAccess, useSchedule && CityFishSupplySession.UsesCalendar);
-            CityPortTruckPose pose = TruckPose(Snapshot);
-            Truck.SetPositionAndRotation(pose.RearAxle, pose.Rotation);
-            UpdatePresentationVisibility();
-            ApplyPresentation(deferAudio);
+#if BP_GRAPHICS_BENCH
+            using (PortMarker.Auto())
+#endif
+                port.ApplyAt(portSeconds, waveTime, Snapshot.DockWorkerWaitingForPortAccess, useSchedule && CityFishSupplySession.UsesCalendar);
+#if BP_GRAPHICS_BENCH
+            using (TruckMarker.Auto())
+#endif
+            {
+                CityPortTruckPose pose = TruckPose(Snapshot);
+                Truck.GetPositionAndRotation(out Vector3 axle, out Quaternion rotation);
+                if (!axle.Equals(pose.RearAxle) || !rotation.Equals(pose.Rotation))
+                    Truck.SetPositionAndRotation(pose.RearAxle, pose.Rotation);
+                UpdatePresentationVisibility();
+            }
+            ApplyPresentation(live);
         }
 
         public CityPortTruckPose TruckPose(CityFishSupplySnapshot state)

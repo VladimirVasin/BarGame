@@ -353,6 +353,7 @@ namespace BarPromenade
             }
 
             var area = new RoadWalkableArea(plan.NavigationRectangles);
+            area.PreparePedestrianStrips(plan.AgentRadius, CityAmbientWalking.Radius);
             area.AddPolygons(plan.NavigationPolygons);
             if (plan.TerraceLayout != null)
             {

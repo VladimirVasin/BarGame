@@ -623,9 +623,10 @@ namespace BarPromenade
         private CityBusObstacleState DistantObstacleState()
         {
             var obstacle = CityBusObstacleState.Clear;
-            AccumulateOtherBuses(MinimumObstacleLookAhead, ref obstacle);
-            CanneryTraffic?.AccumulateObstacle(actor, MinimumObstacleLookAhead, ref obstacle);
-            city?.AmbientTraffic?.AccumulateObstacle(actor, MinimumObstacleLookAhead, ref obstacle);
+            float lookAhead = Mathf.Max(MinimumObstacleLookAhead, actor.GetComfortableStoppingDistance() + 2f);
+            AccumulateOtherBuses(lookAhead, ref obstacle);
+            CanneryTraffic?.AccumulateObstacle(actor, lookAhead, ref obstacle);
+            city?.AmbientTraffic?.AccumulateObstacle(actor, lookAhead, ref obstacle);
             return obstacle;
         }
 
@@ -814,7 +815,7 @@ namespace BarPromenade
                         firstDistance,
                         lastDistance,
                         t);
-                    EvaluateLink(
+                    CityBusActor.EvaluateLink(
                         link,
                         distanceAlongLink,
                         out Vector3 position,
@@ -942,51 +943,6 @@ namespace BarPromenade
             actor != null && ((CanneryTraffic != null &&
             CanneryTraffic.BlocksSpawn(position, rotation, actor.LocalVisualBounds)) ||
             (city?.AmbientTraffic != null && city.AmbientTraffic.BlocksSpawn(position, rotation, actor.LocalVisualBounds)));
-
-        private static void EvaluateLink(
-            CityBusRouteLink link,
-            float distance,
-            out Vector3 position,
-            out Vector3 forward)
-        {
-            IReadOnlyList<CityBusPathSample> samples = link.Samples;
-            float clamped = Mathf.Clamp(distance, 0f, link.Length);
-            for (int index = 1; index < samples.Count; index++)
-            {
-                CityBusPathSample second = samples[index];
-                if (clamped > second.Distance + 0.001f)
-                {
-                    continue;
-                }
-
-                CityBusPathSample first = samples[index - 1];
-                float span = second.Distance - first.Distance;
-                float t = span > 0.001f
-                    ? Mathf.Clamp01((clamped - first.Distance) / span)
-                    : 0f;
-                position = Vector3.Lerp(
-                    first.Position,
-                    second.Position,
-                    t);
-                forward = Vector3.Lerp(
-                    first.Forward,
-                    second.Forward,
-                    t);
-                forward.y = 0f;
-                forward = forward.sqrMagnitude > 0.0001f
-                    ? forward.normalized
-                    : Vector3.forward;
-                return;
-            }
-
-            CityBusPathSample last = samples[samples.Count - 1];
-            position = last.Position;
-            forward = last.Forward;
-            forward.y = 0f;
-            forward = forward.sqrMagnitude > 0.0001f
-                ? forward.normalized
-                : Vector3.forward;
-        }
 
         private bool OverlapsDynamicObstacle(
             Vector3 busPosition,
@@ -1214,7 +1170,7 @@ namespace BarPromenade
                 {
                     float distanceAlongLink = link.Length *
                         (interval / (float)intervalCount);
-                    EvaluateLink(
+                    CityBusActor.EvaluateLink(
                         link,
                         distanceAlongLink,
                         out Vector3 position,

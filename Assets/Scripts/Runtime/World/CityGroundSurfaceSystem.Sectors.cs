@@ -126,12 +126,21 @@ namespace BarPromenade
             foreach (MeshPart part in bakedGround.Parts)
             {
                 Task<CitySectorMesh> load = null;
+                CityGroundShadow[] depth = null;
                 bool placed = false;
                 Task Prepare() => placed ? Task.CompletedTask : load ??= ReadAsync();
                 async Task<CitySectorMesh> ReadAsync()
                 {
                     await SectorReaders.WaitAsync().ConfigureAwait(false);
-                    try { return await Task.Run(() => ReadMesh(payload, part.Offset)).ConfigureAwait(false); }
+                    try
+                    {
+                        return await Task.Run(() =>
+                        {
+                            var sector = ReadMesh(payload, part.Offset);
+                            depth = sector.PrepareGroundShadows();
+                            return sector;
+                        }).ConfigureAwait(false);
+                    }
                     finally { SectorReaders.Release(); }
                 }
                 if (!part.Shared && !part.Road && banks.QueueTerrain(transform, part.Bounds, Place, Prepare)) continue;
@@ -157,6 +166,8 @@ namespace BarPromenade
                             ? JointMaterial : material;
                     }
                     var host = AttachGroundMesh(data.Create(part.Name), owner, part.Slots, materials, buildCollision, staticJointField);
+                    CityGroundShadow.Attach(host.GetComponent<MeshRenderer>(), materials, depth);
+                    depth = null;
                     if (part.Road) host.AddComponent<CityTrafficRoadSurface>();
                 }
             }
@@ -174,7 +185,7 @@ namespace BarPromenade
         private static CitySectorMesh ReadMesh(string file, long offset)
         {
             using var reader = CitySectorArchive.Open(file, offset);
-            return CitySectorMesh.Read(reader);
+            return CitySectorMesh.Read(reader, transient: true);
         }
 
 #if UNITY_EDITOR

@@ -1,13 +1,157 @@
-#!/usr/bin/env python3
 """Derive complete current URP Lit and wind passes around city material data."""
 import argparse
 import importlib.util
-from pathlib import Path
 import re
 import uuid
+from pathlib import Path
+
+from world_lit_source import specialize_opaque_surface
 
 ROOT = Path(__file__).resolve().parents[1]
 SHADERS = ROOT / "Assets/Resources/Shaders"
+
+
+def facade_array(source, lit):
+    """Specialise only the opaque colour pass. All auxiliary passes share CitySurfaceInput."""
+    start = lit.index('Shader "')
+    end = lit.index('            #include "CitySurfaceInput.hlsl"', start)
+    shader = source.once(lit[start:end], 'Shader "Bar Promenade/City Surface"',
+                         'Shader "Bar Promenade/City Facade Array"')
+    shader = source.once(shader, '    Properties\n    {', '''    Properties
+    {
+        [NoScaleOffset] _FacadeAlbedoArray("Facade albedos", 2DArray) = "" {}
+        [NoScaleOffset] _FacadeResponseArray("Facade responses", 2DArray) = "" {}''')
+    shader = source.once(shader, '"Physical material response", Range(0,1)) = 0',
+                         '"Physical material response", Range(0,1)) = 1')
+    shader = source.once(shader, '#pragma target 3.5', '#pragma target 3.5\n            #pragma require 2darray')
+    shader = source.once(shader, '#pragma vertex LitPassVertex', '#pragma vertex FacadeVertex')
+    shader = source.once(shader, '#pragma fragment LitPassFragment', '#pragma fragment FacadeFragment')
+    # Each facade batch is a unique mesh with finish data in the vertices.
+    skip = ("#pragma shader_feature", "DOTS.hlsl", "ProbeVolumeVariants.hlsl",
+            "FoveatedRenderingKeywords.hlsl", "multi_compile_instancing", "instancing_options")
+    shader = re.sub(r"            // -+\n            // (Material Keywords|GPU Instancing)\n", "", shader)
+    shader = "".join(line for line in shader.splitlines(keepends=True)
+                     if not (line.lstrip().startswith("#") and any(tag in line for tag in skip)))
+    shader += '''            #include "CityFacadeArrayPass.hlsl"
+            ENDHLSL
+        }
+
+'''
+    # The optional XR pass is absent in a non-XR Metal player. An unresolved
+    # UsePass there invalidates the entire subshader, including ForwardLit.
+    for name in ("ShadowCaster", "DepthOnly", "DepthNormals", "MotionVectors"):
+        if f'Name "{name}"' not in lit:
+            raise ValueError("Missing City auxiliary pass: " + name)
+        shader += f'        UsePass "Bar Promenade/City Surface/{name.upper()}"\n'
+    return shader + '''    }
+    FallBack "Hidden/Universal Render Pipeline/FallbackError"
+}
+'''
+
+
+def facade_array_pass():
+    """Only distant, opaque static sheets reach this forward pass."""
+    return '''#include "CitySurfaceInput.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DistanceFog.hlsl"
+#include "CityValleyFog.hlsl"
+#include "CityFacadeBake.hlsl"
+
+TEXTURE2D_ARRAY(_FacadeAlbedoArray); SAMPLER(sampler_FacadeAlbedoArray);
+TEXTURE2D_ARRAY(_FacadeResponseArray); SAMPLER(sampler_FacadeResponseArray);
+static float4 facadeTint, facadeSheet, facadeFinish, facadeSource;
+
+// Full-strength SurfaceMaterialResponse at distance. Relief is already zero
+// beyond 10.5 m. Skip its tangent reconstruction and the close reflection path.
+void FacadeSurfaceData(float2 uv, out SurfaceData surface)
+{
+    half4 pigment = SAMPLE_TEXTURE2D_ARRAY(_FacadeAlbedoArray, sampler_FacadeAlbedoArray, uv, facadeSheet.x);
+    half4 response = SAMPLE_TEXTURE2D_ARRAY(_FacadeResponseArray, sampler_FacadeResponseArray, uv, facadeSheet.x);
+    half hollow = saturate(1.0h - response.a);
+    surface = (SurfaceData)0;
+    surface.albedo = pigment.rgb * facadeTint.rgb * (1.0h - .125h * hollow);
+    surface.alpha = 1;
+    surface.metallic = facadeSheet.y;
+    surface.smoothness = (1.0h - response.b) * (1.0h - .18h * hollow);
+    surface.normalTS = half3(0, 0, 1);
+    surface.occlusion = response.a;
+}
+
+URP_LIGHT_ACCUM3 FacadeFog(URP_LIGHT_ACCUM3 color, float4 positionCS,
+    InputData inputData, SurfaceData surfaceData)
+{
+    color += CityBakedIrradiance(inputData.positionWS, inputData.normalWS, facadeSheet.w) * surfaceData.albedo;
+    float fog = ComputeFogFactorZ0ToFar(max(DistanceFogNearToFarZ(positionCS), 0.0));
+    return MixFog(color, CityValleyFogFactor(fog, inputData.positionWS.y));
+}
+
+// Limit the substitutions to the finish include. Its original object
+// frame was lost in batching. Source.w selects X (wide) or Z (narrow).
+#define _FacadeFinish facadeFinish
+#define _CityWindGeometry 0
+#define TransformWorldToObject(world) facadeSource.xyz
+#define TransformWorldToObjectDir(normal) float3(1.0 - facadeSource.w, 0.0, facadeSource.w)
+#include "CityFacadeFinish.hlsl"
+#undef TransformWorldToObjectDir
+#undef TransformWorldToObject
+#undef _FacadeFinish
+#undef _CityWindGeometry
+
+#define ApplySceneMaterialNormal(world, uv, slope, normal)
+#define InitializeStandardLitSurfaceData FacadeSurfaceData
+#define BlendDistanceFog(color, positionCS) FacadeFog(color, positionCS, inputData, surfaceData)
+#include "CitySurfaceForwardPass.hlsl"
+#undef BlendDistanceFog
+#undef InitializeStandardLitSurfaceData
+#undef ApplySceneMaterialNormal
+
+struct FacadeAttributes
+{
+    Attributes lit;
+    float4 tint : TEXCOORD3;
+    float4 sheet : TEXCOORD4;
+    float4 finish : TEXCOORD5;
+    float4 source : TEXCOORD6;
+};
+
+struct FacadeVaryings
+{
+    Varyings lit;
+    nointerpolation float4 tint : TEXCOORD8;
+    nointerpolation float4 sheet : TEXCOORD9;
+    nointerpolation float4 finish : TEXCOORD10;
+    float4 source : TEXCOORD11;
+};
+
+FacadeVaryings FacadeVertex(FacadeAttributes input)
+{
+    FacadeVaryings output;
+    output.lit = LitPassVertex(input.lit);
+    output.lit.uv = input.lit.texcoord;
+    output.tint = input.tint;
+    output.sheet = input.sheet;
+    output.finish = input.finish;
+    output.source = input.source;
+    return output;
+}
+
+void FacadeFragment(FacadeVaryings input, out half4 color : SV_Target0
+#ifdef _WRITE_RENDERING_LAYERS
+    , out uint layers : SV_Target1
+#endif
+)
+{
+    facadeTint = input.tint;
+    facadeSheet = input.sheet;
+    facadeFinish = input.finish;
+    facadeSource = input.source;
+    LitPassFragment(input.lit, color
+#ifdef _WRITE_RENDERING_LAYERS
+        , layers
+#endif
+    );
+}
+'''
 
 
 def outputs():
@@ -91,7 +235,7 @@ def outputs():
         ("FoliageDepthNormalsVertex", "DepthNormalsVertex", "positionOS", "normal"),
     ):
         pattern = r'            #include "MountainWindSway.hlsl"[^#]*?Varyings ' + entry + r'\(Attributes input\).*?\n            }'
-        foliage, replacements = re.subn(pattern, wind_vertex(entry, original, position, normal), foliage, flags=re.S)
+        foliage, replacements = re.subn(pattern, wind_vertex(entry, original, position, normal), foliage, flags=re.DOTALL)
         if replacements != 1:
             raise ValueError("City wind vertex hook changed for " + entry)
     foliage = source.once(foliage, "#pragma vertex LitGBufferPassVertex", "#pragma vertex FoliageGBufferVertex")
@@ -101,6 +245,15 @@ def outputs():
     foliage = foliage.replace('Packages/com.unity.render-pipelines.universal/Shaders/Utils/ObjectMotionVectors.hlsl',
                               'CityWindSurfaceMotionVectors.hlsl')
     result[SHADERS/"CitySurfaceFoliage.shader"] = header+"\n".join(line.rstrip() for line in foliage.splitlines())+"\n"
+
+    # Only Layered Ground accepts City SSR. LitDepthNormalsPass initializes
+    # alpha to zero before its optional smoothness write. Keep normals, depth
+    # and motion for GTAO and for rays hitting these surfaces from the road.
+    for name in ("CitySurfaceLit.shader", "CitySurfaceFoliage.shader"):
+        opaque = specialize_opaque_surface(result[SHADERS/name], ground=False)
+        result[SHADERS/name] = source.once(opaque,
+            "#pragma multi_compile _ _WRITE_SMOOTHNESS",
+            "// Non-receiver. Keep URP's zero DepthNormals alpha for SSR.")
 
     motion = (SHADERS/"CityGrassMotionVectors.hlsl").read_text(encoding="utf8")
     motion = motion.replace("tools/build-city-grass-shader.py", "tools/build-city-surface-shader.py")
@@ -113,6 +266,9 @@ def outputs():
     motion = source.once(motion, "CityGrassPreviousPositionWS(prevPos, input.uv)",
                          "CityWindSurfacePositionWS(prevPos, input.wind, true)")
     result[SHADERS/"CityWindSurfaceMotionVectors.hlsl"] = motion
+    facade_header = "// Generated by tools/build-city-surface-shader.py for static opaque facade meshes.\n"
+    result[SHADERS / "CityFacadeArray.shader"] = facade_header + facade_array(source, result[SHADERS / "CitySurfaceLit.shader"])
+    result[SHADERS / "CityFacadeArrayPass.hlsl"] = facade_header + facade_array_pass()
     return result
 
 
@@ -125,13 +281,14 @@ def main():
             if not path.exists() or path.read_text(encoding="utf8") != data:
                 raise ValueError("Regenerate city surface shader: "+str(path))
         else:
-            path.write_text(data,encoding="utf8",newline="\n")
+            if not path.exists() or path.read_text(encoding="utf8") != data:
+                path.write_text(data,encoding="utf8",newline="\n")
             meta=Path(str(path)+".meta")
             if not meta.exists():
                 kind="ShaderImporter" if path.suffix==".shader" else "ShaderIncludeImporter"
                 guid=uuid.uuid5(uuid.NAMESPACE_URL,path.relative_to(ROOT).as_posix()).hex
                 meta.write_text(f"fileFormatVersion: 2\nguid: {guid}\n{kind}:\n  externalObjects: {{}}\n  userData:\n  assetBundleName:\n  assetBundleVariant:\n",encoding="utf8")
-    print("City Lit/foliage surface hooks retain complete upstream passes, one material layout and wind.")
+    print("City Lit, facade arrays and foliage retain the project lighting and shared material layout.")
 
 
 if __name__ == "__main__":

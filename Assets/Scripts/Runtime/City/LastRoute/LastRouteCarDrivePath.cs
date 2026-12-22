@@ -166,8 +166,8 @@ namespace BarPromenade
                 heights[i] = (rear.y + front.y) * .5f;
                 Vector3 between = front - rear;
                 float run = Flatten(between).magnitude;
-                Vector3 heading = Flatten(path.SamplePosition(distance + .85f) -
-                    path.SamplePosition(distance - .85f)).normalized;
+                // Steer progressively as each axle enters and leaves the curve.
+                Vector3 heading = Flatten(between).normalized;
                 if (heading.sqrMagnitude < .001f) heading = Flatten(path.forwards[i]).normalized;
                 heading.y = run > MinimumSegmentLength ? between.y / run : 0f;
                 headings[i] = heading.normalized;

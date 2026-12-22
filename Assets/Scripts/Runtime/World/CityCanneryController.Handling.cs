@@ -308,18 +308,30 @@ namespace BarPromenade
             return Snapshot.Batch*whole+current-skipped;
         }
 
+        private bool cargoHidden;
+
         private void ApplyCargoAndLine()
         {
             double handlingStart = Snapshot.Stage == CityFishSupplyStage.LoadFish ?
                 Cycle.TransferUnitStart(Snapshot.Stage, 0, Snapshot.Batch) - Cycle.StageStart(Snapshot.Stage, Snapshot.Batch) : TransferEdge;
             handlingActive = Snapshot.IsTransfer && Snapshot.Seconds >= handlingStart && Snapshot.Seconds < Snapshot.Duration-TransferEdge;
-            tray.gameObject.SetActive(FactoryPresentationActive && Production.Stage >= CityCanneryProductionStage.Fill);
-            basket.gameObject.SetActive(FactoryPresentationActive && (Production.Stage >= CityCanneryProductionStage.LoadRetort || Production.ReturnSeconds < 12));
-            preparationFish.gameObject.SetActive(FactoryPresentationActive && Production.Stage == CityCanneryProductionStage.Prepare);
-            if (!FactoryPresentationActive && !TruckPresentationActive && !port.ShorePresentationActive)
+            bool hidden = !FactoryPresentationActive && !TruckPresentationActive && !port.ShorePresentationActive;
+            if (hidden && cargoHidden) return;
+            cargoHidden = hidden;
+            if (!FactoryPresentationActive)
+            {
+                tray.gameObject.SetActive(false);
+                basket.gameObject.SetActive(false);
+                preparationFish.gameObject.SetActive(false);
+            }
+            if (hidden)
             {
                 for (int i = 0; i < fish.Length; i++)
-                { fish[i].gameObject.SetActive(false); cases[i].gameObject.SetActive(false); }
+                {
+                    fish[i].gameObject.SetActive(false);
+                    cases[i].gameObject.SetActive(false);
+                    shippingPallets[i].gameObject.SetActive(false);
+                }
                 return;
             }
             for (int i=0;i<fish.Length;i++)

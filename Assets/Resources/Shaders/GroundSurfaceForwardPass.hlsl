@@ -316,6 +316,8 @@ void LitPassFragment(
 
     projectScreenSpaceReceiver = groundReceiver;
     projectReflectionFallbackWeight = groundFallback;
+    cityRoadReflection = CityRoadTrace(inputData.positionWS, inputData.normalWS, inputData.viewDirectionWS,
+        inputData.normalizedScreenSpaceUV, surfaceData.smoothness);
     URP_LIGHT_ACCUM4 color = UniversalFragmentPBR(inputData, surfaceData,
         IsSpecularSetup(), UseSpecularHighlights(), UseAlphaPremultiply(),
         UseClearCoat() || UseClearCoatMap(), ReceiveShadows(), IsSurfaceTypeTransparent(), UseEnvironmentReflections());

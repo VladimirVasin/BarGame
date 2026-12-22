@@ -7,6 +7,9 @@ namespace BarPromenade
     public sealed partial class CityPedestrianDirector
     {
         private static readonly Unity.Profiling.ProfilerMarker ResidentSimulationMarker = new Unity.Profiling.ProfilerMarker("City.ResidentLife");
+#if BP_GRAPHICS_BENCH
+        private static readonly Unity.Profiling.ProfilerMarker SpawnMarker = new("City.ResidentSpawn");
+#endif
         private readonly CityPedestrianSpatialIndex pedestrianIndex = new CityPedestrianSpatialIndex();
         private readonly Dictionary<CityPedestrianPresentation, int> residentIds = new Dictionary<CityPedestrianPresentation, int>();
         private Func<int, CityPedestrianPresentation> createResidentPresentation;
@@ -16,6 +19,7 @@ namespace BarPromenade
         private int residentCursor;
         private float residentSpawnTime;
         private readonly float[] blockedResidentsUntil = new float[CityResidentLifeRules.ResidentCount];
+        private readonly bool[] presentedAtSearch = new bool[CityResidentLifeRules.ResidentCount];
         public bool HasResidentLife => createResidentPresentation != null;
         public CityResidentWorld Residents => residentWorld;
         public int LogicalResidentCount => HasResidentLife ? CityResidentLifeRules.ResidentCount : 0;
@@ -119,6 +123,8 @@ namespace BarPromenade
             Vector3 heroHead = ResolveHeroFocus();
             int day = GameSessionState.GameDayIndex;
             double minute = GameSessionState.GameTimeOfDayMinutes;
+            int active = ActiveCount;
+            int limit = CurrentActiveLimit;
             for (int i = 0; i < actors.Count; i++)
             {
                 CityPedestrianActor actor = actors[i];
@@ -165,17 +171,21 @@ namespace BarPromenade
                             actor.SetResidentDestination(goal, residentWorld.DistancesTo(goal));
                     }
                 }
-                float squaredDistance = PlanarSquaredDistance(actor.Position, playerPosition);
+                Vector3 feet = actor.Position;
+                float squaredDistance = PlanarSquaredDistance(feet, playerPosition);
                 bool ordinaryWalk = (actor.MotionState == CityPedestrianMotionState.Walking ||
                     actor.MotionState == CityPedestrianMotionState.WaitingAtDestination) && !actor.IsPersonalSpaceReacting &&
                     !actor.IsYieldingToVehicle;
-                actor.Presentation.SetStreetDetail(squaredDistance, !ordinaryWalk);
+                bool offscreen = ordinaryWalk && squaredDistance >= 225f && StreetVisibility != null &&
+                    StreetVisibility.CanChangeAmbientBodyAt(feet);
+                actor.Presentation.SetStreetDetail(squaredDistance, !ordinaryWalk, offscreen);
                 bool holdsKioskPosition = visitingKiosk && actor.IsAtResidentDestination;
                 if (!holdsKioskPosition) SetEncounterMovement(actor, i);
                 actor.Advance(deltaTime, attentionCandidate: heroHead, vehicleTraffic: vehicleTraffic,
                     holdResidentDestination: holdsKioskPosition, attentionStreet: this);
-                pedestrianIndex.Update(i, actor);
-                squaredDistance = PlanarSquaredDistance(actor.Position, playerPosition);
+                feet = actor.Position;
+                pedestrianIndex.Update(i, feet, actor.IsSpawned && !actor.IsAttachedToVehicle);
+                squaredDistance = PlanarSquaredDistance(feet, playerPosition);
                 // Arrival never makes somebody vanish within view. Distant
                 // excess/finished visits retire under the existing fog contract.
                 bool hidden = squaredDistance >= MinimumConnectedSpawnDistance * MinimumConnectedSpawnDistance;
@@ -195,14 +205,17 @@ namespace BarPromenade
                      actor.MotionState != CityPedestrianMotionState.RouteEnded);
                 bool atWork = indoors && journeys != null &&
                     journeys.GetState(resident).Activity == CityResidentActivity.Work &&
-                    StreetVisibility != null && StreetVisibility.CanChangeWorkBodyAt(actor.Position, residentWorld.WorkEntrance(resident));
+                    StreetVisibility != null && StreetVisibility.CanChangeWorkBodyAt(feet, residentWorld.WorkEntrance(resident));
                 if (!activityOwned && (atWork || (squaredDistance > DespawnDistance * DespawnDistance ||
-                    hidden && (indoors || ActiveCount > CurrentActiveLimit)) && CanChangeStreetBodyAt(actor.Position)))
+                    hidden && (indoors || active > limit)) && CanChangeStreetBodyAt(feet)))
+                {
                     ReleaseActor(i);
+                    active--;
+                }
             }
             kioskCourt?.AdvanceSpeech(deltaTime, day, minute);
             spawnCooldown = Mathf.Max(0f, spawnCooldown - deltaTime);
-            if (ActiveCount < GetEffectivePopulationLimit() && spawnCooldown <= 0f)
+            if (spawnCooldown <= 0f && active < GetEffectivePopulationLimit())
             {
                 bool spawned = TrySpawnResident(false);
                 spawnCooldown = spawned ? .4f : 1f;
@@ -217,6 +230,9 @@ namespace BarPromenade
 
         private bool TrySpawnResident(bool allowNear, bool settledKioskOnly = false)
         {
+#if BP_GRAPHICS_BENCH
+            using var measured = SpawnMarker.Auto();
+#endif
             if (!CanUseStreetSlot()) return false;
             int slot = FindAvailableActorIndex();
             if (slot < 0) return false;
@@ -229,15 +245,19 @@ namespace BarPromenade
             bool nearCourt = IsNearAnyCourt;
             bool chosenAtCourt = false;
             bool chosenLeavingWork = false;
+            Vector3 eye = player.position;
+            SnapshotPresentedResidents();
             for (int offset = 0; offset < CityResidentLifeRules.ResidentCount; offset++)
             {
                 int id = (residentCursor + offset) % CityResidentLifeRules.ResidentCount;
+                if (blockedResidentsUntil[id] > residentSpawnTime || presentedAtSearch[id]) continue;
                 var district = DistrictCourtFor(residentWorld.DistrictKioskVisit(id));
                 bool ridgeRegular = kioskCourt != null && residentWorld.KioskPlace(id) >= 0;
                 bool kioskRegular = ridgeRegular || district;
                 if (settledKioskOnly && !kioskRegular) continue;
-                if (blockedResidentsUntil[id] > residentSpawnTime || IsResidentPresented(id) || !residentWorld.TrySample(id, day, minute, out CityResidentWorld.StreetSample sample)) continue;
-                float distance = PlanarSquaredDistance(sample.Position, player.position);
+                if (!residentWorld.TrySample(id, day, minute, out CityResidentWorld.StreetSample sample)) continue;
+                float distance = PlanarSquaredDistance(sample.Position, eye);
+                if (distance > MaximumSpawnDistance * MaximumSpawnDistance) continue;
                 bool kioskVisitor = kioskRegular && sample.Schedule.Activity == CityResidentActivity.Leisure;
                 bool atCourt = kioskVisitor && sample.AtLeisureDestination;
                 if (settledKioskOnly && !atCourt) continue;
@@ -247,16 +267,18 @@ namespace BarPromenade
                 bool leavingWork = distance < minimum && plan.IsPrivateWorkNode(sample.FromNode) &&
                     journeys != null && journeys.IsLeavingWork(id) && StreetVisibility != null &&
                     StreetVisibility.CanChangeWorkBodyAt(sample.Position, residentWorld.WorkEntrance(id));
-                if ((!leavingWork && distance < minimum) || distance > MaximumSpawnDistance * MaximumSpawnDistance) continue;
+                if (!leavingWork && distance < minimum) continue;
+                // A losing candidate cannot displace the already validated one.
+                // Preserve work exits, court precedence and the first equal rank.
+                uint priority = CityResidentLifeRules.StreetPriority(id, day, plan.PopulationSeed);
+                if (nearCourt) priority = priority / 4u + (atCourt ? 0u : kioskVisitor ? 0x40000000u : 0x80000000u);
+                if (best >= 0 && (leavingWork == chosenLeavingWork ? priority >= bestPriority : !leavingWork)) continue;
                 if (!allowNear && !leavingWork)
                 {
                     bool closeVisit = kioskVisitor && distance < minimumSquared && StreetVisibility != null;
                     if (closeVisit ? !StreetVisibility.CanChangeAmbientBodyAt(sample.Position) : !CanChangeStreetBodyAt(sample.Position)) continue;
                 }
                 if (!HasResidentClearance(sample, atCourt)) continue;
-                uint priority = CityResidentLifeRules.StreetPriority(id, day, plan.PopulationSeed);
-                if (nearCourt) priority = priority / 4u + (atCourt ? 0u : kioskVisitor ? 0x40000000u : 0x80000000u);
-                if (best >= 0 && (leavingWork == chosenLeavingWork ? priority >= bestPriority : !leavingWork)) continue;
                 best = id;
                 chosen = sample;
                 bestPriority = priority;
@@ -343,14 +365,24 @@ namespace BarPromenade
             {
                 CityPedestrianActor other = actors[i];
                 if (!other.IsSpawned || other.IsAttachedToVehicle) continue;
-                if (!atCourt && CityAmbientPedestrians.OnSameStretch(other.Position, sample.Position) &&
+                Vector3 feet = other.Position;
+                if (!atCourt && CityAmbientPedestrians.OnSameStretch(feet, sample.Position) &&
                     ++localCount >= CityAmbientPedestrians.LocalStreetLimit) return false;
                 if (other.ResidentDestinationNode == sample.Destination && ++destinationCount >= 3) return false;
-                if (PlanarSquaredDistance(other.Position, sample.Position) < separation * separation) return false;
+                if (PlanarSquaredDistance(feet, sample.Position) < separation * separation) return false;
                 if ((other.PreviousNodeIndex == sample.FromNode && other.TargetNodeIndex == sample.ToNode) ||
                     (other.PreviousNodeIndex == sample.ToNode && other.TargetNodeIndex == sample.FromNode)) laneCount++;
             }
             return laneCount < profile.MaximumWalkersPerStreetLane;
+        }
+
+        // Snapshot only for the synchronous candidate search. Rebuild after
+        // every handoff, including two consecutive spawns under the overlay.
+        private void SnapshotPresentedResidents()
+        {
+            Array.Clear(presentedAtSearch, 0, presentedAtSearch.Length);
+            for (int i = 0; i < actorResidents.Length; i++)
+                if (actorResidents[i] >= 0 && actors[i].IsSpawned) presentedAtSearch[actorResidents[i]] = true;
         }
 
         private bool IsResidentPresented(int id)
@@ -402,10 +434,11 @@ namespace BarPromenade
         {
             int day = GameSessionState.GameDayIndex;
             double minute = GameSessionState.GameTimeOfDayMinutes;
+            SnapshotPresentedResidents();
             for (int offset = 0; offset < CityResidentLifeRules.ResidentCount; offset++)
             {
                 int id = (int)((hash + (uint)offset) % CityResidentLifeRules.ResidentCount);
-                if (IsResidentPresented(id) || !residentWorld.TrySample(id, day, minute, out CityResidentWorld.StreetSample sample)) continue;
+                if (presentedAtSearch[id] || !residentWorld.TrySample(id, day, minute, out CityResidentWorld.StreetSample sample)) continue;
                 if (PlanarSquaredDistance(position, sample.Position) > 14f * 14f) continue;
                 CityPedestrianPresentation body = AcquireResidentPresentation(id);
                 if (body != null && CanRideBus(body)) return body;

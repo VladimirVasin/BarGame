@@ -18,6 +18,7 @@ namespace BarPromenade
         private PlayerCameraFollow cameraFollow;
         private Camera gameplayCamera;
         private Transform aimShoulder;
+        private bool allowPistolShots;
         private CombatProjectilePool projectiles;
         private CombatCasingPool casings;
         private readonly CombatActor[] loneParticipant = new CombatActor[1];
@@ -28,8 +29,10 @@ namespace BarPromenade
 
         public static PlayerCrowbarCombatController Install(PlayerRuntime runtime, Camera camera = null)
         {
-            if (runtime.GameObject.scene.name == SceneIds.CombatTest) return null;
+            string scene = runtime.GameObject.scene.name;
+            if (scene == SceneIds.CombatTest) return null;
             var controller = runtime.GameObject.AddComponent<PlayerCrowbarCombatController>();
+            controller.allowPistolShots = AllowsWorldPistolShots(scene, GameSessionState.HomeSleepAppearanceActive);
             controller.player = runtime;
             controller.interaction = runtime.GameObject.GetComponent<PlayerAnimatedInteractionController>();
             controller.desiredWeapon = EquippedWeapon();
@@ -39,6 +42,11 @@ namespace BarPromenade
             GameSessionState.InventoryEquipmentChanged += controller.OnEquipmentChanged;
             return controller;
         }
+
+        // The post-sleep labyrinth shares the ordinary stairwell's scene. The warehouse has its own controller.
+        internal static bool AllowsWorldPistolShots(string scene, bool afterSleep) =>
+            scene is SceneIds.MountainRoad or SceneIds.AlpineVillage ||
+            scene == SceneIds.StairwellInterior && afterSleep;
 
         private void OnWorldItemsChanged() => equipmentDirty = true;
 
@@ -100,33 +108,46 @@ namespace BarPromenade
         {
             if (!equipmentDirty) return;
             bool hasPistol = GameSessionState.HasInventoryItem(InventoryItemId.CombatPistol);
-            bool owned = GameSessionState.HasInventoryItem(InventoryItemId.CombatCrowbar) || hasPistol;
+            bool hasCrowbar = GameSessionState.HasInventoryItem(InventoryItemId.CombatCrowbar);
+            bool owned = hasCrowbar || hasPistol;
             // A pickup's confirmation frame still belongs to its item screen.
             if (owned && !CanReadCommands) return;
             equipmentDirty = false;
             if (owned && Actor == null)
             {
                 Actor = gameObject.AddComponent<CombatActor>();
-                Actor.InitializeHero(player, hasPistol ? CombatLoadoutSelection.CrowbarAndPistol :
-                    CombatLoadoutSelection.CrowbarOnly, initiallyStowed: true);
+                var loadout = !hasPistol ? CombatLoadoutSelection.CrowbarOnly :
+                    hasCrowbar ? CombatLoadoutSelection.CrowbarAndPistol : CombatLoadoutSelection.PistolOnly;
+                Actor.InitializeHero(player, loadout, initiallyStowed: true);
                 GameSessionState.BindStreetVitals(Actor.State);
                 Actor.SetCombatFocused(false);
                 attackRelease = GameInput.IsHeld(GameInputAction.MeleeAttack, GameInputContext.PauseMenu);
                 parryRelease = GameInput.IsHeld(GameInputAction.MeleeBlock, GameInputContext.PauseMenu);
             }
-            if (Actor != null && hasPistol && projectiles == null)
+            if (Actor == null) return;
+            // A retained City may wake with a second item bought while its actor was disabled.
+            if (equipmentVisible != owned || Actor.enabled != owned)
             {
-                if (!Actor.TryAcquireStoryPistol()) { equipmentDirty = true; return; }
-                GameSessionState.ApplyStoryPistolState(Actor);
-                projectiles = new CombatProjectilePool(transform);
-                casings = new CombatCasingPool(transform);
-                aimShoulder = Actor.Ragdoll.PhysicsController.ChestBody.transform;
+                equipmentVisible = owned;
+                Actor.SetCarriedEquipmentActive(owned);
+                Actor.enabled = owned;
+                if (!owned) CancelCommands();
             }
-            if (Actor == null || equipmentVisible == owned && Actor.enabled == owned) return;
-            equipmentVisible = owned;
-            Actor.SetCarriedEquipmentActive(owned);
-            Actor.enabled = owned;
-            if (!owned) CancelCommands();
+            if (hasPistol && hasCrowbar && !Actor.TryCompleteStoryLoadout())
+            {
+                equipmentDirty = true;
+                return;
+            }
+            if (hasPistol && aimShoulder == null)
+            {
+                GameSessionState.ApplyStoryPistolState(Actor);
+                aimShoulder = Actor.Ragdoll.PhysicsController.ChestBody.transform;
+                if (allowPistolShots)
+                {
+                    projectiles = new CombatProjectilePool(transform);
+                    casings = new CombatCasingPool(transform);
+                }
+            }
         }
 
         private void Update()
@@ -222,13 +243,12 @@ namespace BarPromenade
         private void ReadWeaponSelectionInput()
         {
             CombatWeaponId? selected = null;
-            if (GameInput.WasPressed(GameInputAction.EquipPistol, GameInputContext.Gameplay) &&
-                Actor.LoadoutSelection.Contains(CombatWeaponId.Pistol)) selected = CombatWeaponId.Pistol;
+            if (GameInput.WasPressed(GameInputAction.EquipPistol, GameInputContext.Gameplay)) selected = CombatWeaponId.Pistol;
             else if (GameInput.WasPressed(GameInputAction.EquipCrowbar, GameInputContext.Gameplay)) selected = CombatWeaponId.Crowbar;
             else if (GameInput.WasPressed(GameInputAction.CombatNextWeapon, GameInputContext.Gameplay))
                 selected = Actor.WeaponId == CombatWeaponId.Crowbar && Actor.LoadoutSelection.Contains(CombatWeaponId.Pistol)
                     ? CombatWeaponId.Pistol : CombatWeaponId.Crowbar;
-            if (!selected.HasValue) return;
+            if (!selected.HasValue || !Actor.LoadoutSelection.Contains(selected.Value)) return;
             GetComponent<PlayerVodkaBottleController>()?.CancelMedicineForHandSelection();
             RecordWeapon(selected);
             equipmentRequestPending = true;
@@ -252,7 +272,7 @@ namespace BarPromenade
             else { ReleasePistolAim(); Actor.SetPistolAim(false); }
             if (!ready) { attackRelease |= attackHeld; parryRelease |= aimHeld; return; }
             if (GameInput.WasPressed(GameInputAction.CombatReload, GameInputContext.Gameplay)) Actor.TryReloadPistol();
-            if (!attackRelease && GameInput.WasPressed(GameInputAction.MeleeAttack, GameInputContext.Gameplay))
+            if (allowPistolShots && !attackRelease && GameInput.WasPressed(GameInputAction.MeleeAttack, GameInputContext.Gameplay))
                 Actor.RequestPistolShot();
         }
 

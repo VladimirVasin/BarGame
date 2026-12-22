@@ -56,7 +56,7 @@ namespace BarPromenade
                 for (int i = 0; i < stops.Count; i++)
                     if (route.Stops[i].RoadEdge.A == route.Stops[i].RoadEdge.B) stops[i] = route.Stops[i];
             }
-            return new CityBusPlan(route, route.DecorationSeed, stops);
+            return new CityBusPlan(route, route.DecorationSeed, stops, CityBusMotionPath.Build(route));
         }
 
         internal static IReadOnlyList<CityBusPlan> BuildDistrictRouting(CityLayout layout)

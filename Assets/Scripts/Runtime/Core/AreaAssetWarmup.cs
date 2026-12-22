@@ -66,6 +66,7 @@ namespace BarPromenade
 
         internal static void BeginFromMenu()
         {
+            PlayerShaderWarmup.Begin();
             SetScope(SceneIds.MainMenu);
             // A destination selected before the first menu update owns the warmup slot.
             Prime(priorityScene ?? SceneIds.HomeInterior, "start_menu");
@@ -74,6 +75,7 @@ namespace BarPromenade
 
         internal static void Prioritize(string sceneName)
         {
+            if (sceneName == SceneIds.City) PlayerShaderWarmup.Begin();
             priorityScene = sceneName;
         }
 
@@ -215,6 +217,7 @@ namespace BarPromenade
 
         internal static void Advance()
         {
+            PlayerShaderWarmup.Advance();
             CollectCompletedRequest();
             if (SceneTransitionService.IsTransitioning)
             {

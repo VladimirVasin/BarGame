@@ -22,7 +22,8 @@ namespace BarPromenade
         internal static IReadOnlyList<PawnshopPurchaseOffer> PawnshopPurchaseOffers { get; } = Array.AsReadOnly(new[]
         {
             new PawnshopPurchaseOffer(InventoryItemId.CassettePlayer, 24, "city.pawnshop.cassette_player"),
-            new PawnshopPurchaseOffer(InventoryItemId.ChestFlashlight, 18, "city.pawnshop.chest_flashlight")
+            new PawnshopPurchaseOffer(InventoryItemId.ChestFlashlight, 18, "city.pawnshop.chest_flashlight"),
+            new PawnshopPurchaseOffer(InventoryItemId.CombatPistol, 999, "city.pawnshop.pistol")
         });
 
         internal static string PawnshopPurchaseBlocker(PawnshopPurchaseOffer offer)

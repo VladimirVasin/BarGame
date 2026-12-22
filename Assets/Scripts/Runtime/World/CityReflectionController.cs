@@ -16,7 +16,7 @@ namespace BarPromenade
         internal const float CaptureRadius = 32f;
         private const int MaximumSceneRenderers = 131072;
         private const int MaximumCaptureRenderers = 8192;
-        private static readonly int ContactId = Shader.PropertyToID("_ClearCoatSmoothness");
+        private static readonly int ContactId = CitySurfaceLibrary.ContactId;
         private static readonly int GroundKindId = Shader.PropertyToID("_GroundKind");
         private static readonly int RoadCoordinatesId = Shader.PropertyToID("_GroundRoadCoordinates");
         private static readonly int CountId = Shader.PropertyToID("_SceneSurfaceReflectionCount");
@@ -395,13 +395,24 @@ namespace BarPromenade
             {
                 Renderer receiver = lease.Renderer;
                 if (receiver == null) continue;
-                CitySurfaceLibrary.ReadProperties(receiver, lease.MaterialIndex, properties);
-                float floor = properties.HasProperty(ContactId) ? properties.GetFloat(ContactId) : lease.OriginalFloor;
-                float restored = Mathf.Abs(floor) <= .001f ? lease.OriginalFloor : Mathf.Abs(floor);
-                properties.SetFloat(ContactId, active ? -Mathf.Max(Mathf.Abs(floor), .001f) : restored);
-                GroundSurfaceAppearance.WriteProperties(receiver, properties, lease.MaterialIndex);
+                SetSurfaceReflection(receiver, lease.MaterialIndex, lease.OriginalFloor, active, properties);
             }
             receiverOwnership = active;
+        }
+
+        internal static void SetSurfaceReflection(Renderer receiver, int index, float originalFloor,
+            bool active, MaterialPropertyBlock block)
+        {
+            CitySurfaceLibrary.ReadProperties(receiver, index, block);
+            Material shared = CitySurfaceLibrary.SharedFinish(receiver, index, block);
+            float floor = shared ? shared.GetFloat(ContactId) :
+                block.HasProperty(ContactId) ? block.GetFloat(ContactId) : originalFloor;
+            float restored = Mathf.Abs(floor) <= .001f ? originalFloor : Mathf.Abs(floor);
+            float contact = active ? -Mathf.Max(Mathf.Abs(floor), .001f) : restored;
+            if (shared && CitySurfaceLibrary.TrySetFinish(receiver, shared,
+                shared.GetFloat(CitySurfaceLibrary.DirectionalId), contact)) return;
+            block.SetFloat(ContactId, contact);
+            GroundSurfaceAppearance.WriteProperties(receiver, block, index);
         }
 
         internal bool CanCapture(CityReflectionZone candidate)

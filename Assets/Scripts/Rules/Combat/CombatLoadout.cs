@@ -49,6 +49,8 @@ namespace BarPromenade
         public CombatWeaponId InitialHeld { get; }
         public static CombatLoadoutSelection CrowbarOnly => new CombatLoadoutSelection(CombatWeaponId.Crowbar,
             (1 << (int)CombatWeaponId.Pistol) | (1 << (int)CombatWeaponId.Shotgun));
+        public static CombatLoadoutSelection PistolOnly => new CombatLoadoutSelection(CombatWeaponId.Pistol,
+            (1 << (int)CombatWeaponId.Crowbar) | (1 << (int)CombatWeaponId.Shotgun));
         public static CombatLoadoutSelection CrowbarAndPistol => new CombatLoadoutSelection(CombatWeaponId.Crowbar,
             1 << (int)CombatWeaponId.Shotgun);
         public static CombatLoadoutSelection Default => new CombatLoadoutSelection(CombatWeaponId.Crowbar);

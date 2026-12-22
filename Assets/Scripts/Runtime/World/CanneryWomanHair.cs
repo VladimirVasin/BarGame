@@ -13,6 +13,14 @@ namespace BarPromenade
         internal const float FullDetailEnterDistance = 20f, FullDetailExitDistance = 24f;
         private const float MinimumDetailedScreenHeight = .025f, HairHeight = .6f;
         private const int ReducedContactIterations = 2;
+        private const double DistantSurfacePeriod = 1d / 12d;
+        // 2 cm at the 2.5% screen-height boundary is under one pixel at 1080p.
+        private const float SurfaceMotionLimit = .02f;
+        private readonly Vector3[] refinedPoints = new Vector3[PointCount];
+        private readonly Vector3[] refinedHandOrigins = new Vector3[2], refinedHandTips = new Vector3[2];
+        private readonly Vector3[] refinedBodyMinimum = new Vector3[13], refinedBodyMaximum = new Vector3[13];
+        private double refinedSeconds;
+        private Quaternion refinedHeadRotation;
         private const float DetailTransitionSeconds = .2f;
         private const float StepSeconds = 1f / 120f;
         private static readonly float[] BendCosines = { Mathf.Cos(RootBendLimitDegrees * Mathf.Deg2Rad),
@@ -153,9 +161,11 @@ namespace BarPromenade
             contactIterationBudget = !initialized || resetPending ? target : Mathf.MoveTowards(contactIterationBudget,
                 target, elapsed * (ContactIterations - ReducedContactIterations) / DetailTransitionSeconds);
             surfaceContactIterationLimit = Mathf.CeilToInt(contactIterationBudget);
-            // Both tiers consume every physical step. Only refinement work changes;
-            // returning nearby has neither skipped elapsed time nor a fresh pose reset.
-            ApplyPhysicalPose(seconds, paused, outside, wind);
+            // All tiers integrate the same physical steps and constrain joints
+            // against the current body. Only the final skinned surface pass may wait.
+            bool distant = !fullDetail && surfaceContactIterationLimit == ReducedContactIterations &&
+                distance > FullDetailExitDistance && screenHeight > 0f && screenHeight < MinimumDetailedScreenHeight;
+            ApplyPhysicalPose(seconds, paused, outside, wind, distant);
         }
 
         internal static bool ShouldUseFullDetail(float distance, float screenHeight, bool wasFull, bool force = false)
@@ -165,7 +175,7 @@ namespace BarPromenade
                 screenHeight >= MinimumDetailedScreenHeight;
         }
 
-        private void ApplyPhysicalPose(double seconds, bool paused, bool outside, WindSample wind)
+        private void ApplyPhysicalPose(double seconds, bool paused, bool outside, WindSample wind, bool distant = false)
         {
             LastSurfaceContactIterations = 0;
             if (head == null || joints.Length != PointCount) return;
@@ -256,7 +266,7 @@ namespace BarPromenade
             }
             for (int i = 0; i < PointCount; i++) previousTargets[i] = targets[i];
             previousSeconds = seconds; previousHead = head.position;
-            ApplyBones();
+            ApplyBones(distant: distant);
         }
 
         private void EnsureState()
@@ -319,11 +329,43 @@ namespace BarPromenade
             }
         }
 
-        private void ApplyBones(bool resolveSurface = true)
+        private bool SurfaceRefinementDue()
+        {
+            if (previousSeconds - refinedSeconds >= DistantSurfacePeriod - 1e-7 ||
+                Mathf.Abs(Quaternion.Dot(head.rotation, refinedHeadRotation)) < .99985f) return true;
+            // Compare with the last refined pose, so many small motions cannot
+            // accumulate silently. Hands may move independently of the head.
+            const float limitSquared = SurfaceMotionLimit * SurfaceMotionLimit;
+            for (int i = 0; i < PointCount; i++)
+                if ((joints[i].position - refinedPoints[i]).sqrMagnitude > limitSquared) return true;
+            for (int i = 0; i < body.Length; i++)
+                if ((bodyMinimum[i] - refinedBodyMinimum[i]).sqrMagnitude > limitSquared ||
+                    (bodyMaximum[i] - refinedBodyMaximum[i]).sqrMagnitude > limitSquared) return true;
+            for (int i = 0; i < arms.Length; i++)
+                if ((armOrigins[i] - refinedHandOrigins[i]).sqrMagnitude > limitSquared ||
+                    (armOrigins[i] + armDirections[i] - refinedHandTips[i]).sqrMagnitude > limitSquared) return true;
+            return false;
+        }
+
+        private void ApplyBones(bool resolveSurface = true, bool distant = false)
         {
             MaximumDisplacement = MaximumLengthError = 0f;
             AimBonesAtPoints();
-            if (resolveSurface) SolveSurfaceContacts();
+            bool refine = resolveSurface && (!distant || SurfaceRefinementDue());
+            if (refine)
+            {
+                SolveSurfaceContacts();
+                refinedSeconds = previousSeconds;
+                refinedHeadRotation = head.rotation;
+                Array.Copy(bodyMinimum, refinedBodyMinimum, body.Length);
+                Array.Copy(bodyMaximum, refinedBodyMaximum, body.Length);
+                for (int i = 0; i < arms.Length; i++)
+                {
+                    refinedHandOrigins[i] = armOrigins[i];
+                    refinedHandTips[i] = armOrigins[i] + armDirections[i];
+                }
+            }
+            else LastSurfaceContactCount = LastContinuousContactCount = 0;
             for (int chain = 0; chain < ChainCount; chain++)
             {
                 int root = chain * PointsPerChain;
@@ -331,6 +373,7 @@ namespace BarPromenade
                 {
                     int i = root + point;
                     points[i] = joints[i].position;
+                    if (refine) refinedPoints[i] = points[i];
                     MaximumDisplacement = Mathf.Max(MaximumDisplacement, Vector3.Distance(points[i], targets[i]));
                     if (point != 0) MaximumLengthError = Mathf.Max(MaximumLengthError,
                         Mathf.Abs(Vector3.Distance(points[i], points[i - 1]) - lengths[i]));

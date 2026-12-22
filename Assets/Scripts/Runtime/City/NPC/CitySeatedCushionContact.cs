@@ -20,6 +20,7 @@ namespace BarPromenade
         private Geometry geometry;
         private Matrix4x4[] matrices;
         private Vector4[] posed;
+        private ThighGrid thighGrid;
         private int[] activeMorphs;
         private float[] amounts;
 
@@ -56,6 +57,7 @@ namespace BarPromenade
             geometry = Shapes.GetValue(skin.sharedMesh, createGeometry);
             matrices = new Matrix4x4[bones.Length];
             posed = new Vector4[geometry.Vertices.Length];
+            thighGrid = new ThighGrid(posed, geometry.Triangles);
             activeMorphs = new int[geometry.Deltas.Length];
             amounts = new float[activeMorphs.Length];
             return true;
@@ -92,6 +94,9 @@ namespace BarPromenade
                 posed[i] = new Vector4(point.x, point.y, point.z, geometry.Support[i]);
             }
 
+            // Boot placement may require several passes. Index only the last
+            // deformed sample, when the first palm actually needs it.
+            thighGrid.Invalidate();
             float minimum = MinimumHeight(halfWidth, -halfDepth, halfDepth);
             return float.IsPositiveInfinity(minimum) ? 0f : -Compression - minimum;
         }
@@ -139,21 +144,18 @@ namespace BarPromenade
             return minimum;
         }
 
-        // Clip the real triangle, including the interpolated hip/thigh weight at
-        // its edge. Lower calves are part of the same trouser mesh and hang below
-        // the seat legitimately. A crossed cushion edge still contributes contact
-        // even if all three authored vertices lie outside the footprint.
-        internal bool TryThighTop(float x, float z, out float y, out Vector3 normal) =>
-            TryThighTop(x, z, out y, out normal, out _);
+        internal bool TryThighHeight(float x, float z, out float y) =>
+            TryThighTop(x, z, out y, out _, out _, false);
 
-        internal bool TryThighTop(float x, float z, out float y, out Vector3 normal, out float signedThigh)
+        internal bool TryThighTop(float x, float z, out float y, out Vector3 normal, out float signedThigh,
+            bool needOrientation = true)
         {
             signedThigh = 0f;
             y = float.NegativeInfinity;
             normal = Vector3.up;
             if (skin == null) return false;
             var triangles = geometry.Triangles;
-            for (int i = 0; i < triangles.Length; i += 3)
+            foreach (int i in thighGrid.Candidates(x, z))
             {
                 int ia = triangles[i], ib = triangles[i + 1], ic = triangles[i + 2];
                 var a = posed[ia]; var b = posed[ib]; var c = posed[ic];
@@ -167,14 +169,105 @@ namespace BarPromenade
                 if (u < 0f || v < 0f || u + v > 1f) continue;
                 float height = a.y + u * ab.y + v * ac.y;
                 if (height <= y) continue;
+                y = height;
+                if (!needOrientation) continue;
                 Vector3 face = Vector3.Cross((Vector3)ab, (Vector3)ac).normalized;
                 normal = face.y >= 0f ? face : -face;
                 signedThigh = (1f - u - v) * geometry.ThighSide[ia] + u * geometry.ThighSide[ib] + v * geometry.ThighSide[ic];
-                y = height;
             }
             return !float.IsNegativeInfinity(y);
         }
 
+        // Seat-local XZ broad phase. The outer cells include everything beyond
+        // the seat. Even a fold crossing a cell with no vertex in it must be
+        // tested, and coincident layers must keep mesh order for normal ties.
+        internal sealed class ThighGrid
+        {
+            private const int Width = 12;
+            private const int CellCount = Width * Width;
+            private readonly Vector4[] vertices;
+            private readonly int[] triangles, offsets;
+            private readonly int[] start = new int[CellCount + 1];
+            private readonly Bounds2D[] ranges;
+            private bool dirty = true;
+            private bool fullScan;
+
+            private struct Bounds2D
+            {
+                internal byte Left, Right, FirstRow, LastRow;
+            }
+
+            internal ThighGrid(Vector4[] vertices, int[] triangles)
+            {
+                this.vertices = vertices;
+                this.triangles = triangles;
+                ranges = new Bounds2D[triangles.Length / 3];
+                offsets = new int[triangles.Length * 3]; // nine cell references per face on average
+            }
+
+            internal void Invalidate() => dirty = true;
+
+            // 6.25 cm cells around the hips and knees. Use the same monotone
+            // projection for vertices and queries, including cell boundaries.
+            private static byte X(float x) => (byte)Mathf.Clamp((int)(x * 16f + 6f), 0, Width - 1);
+            private static byte Row(float z) => (byte)(Width * Mathf.Clamp((int)(z * 16f + 2f), 0, Width - 1));
+
+            internal ReadOnlySpan<int> Candidates(float x, float z)
+            {
+                if (dirty) Rebuild();
+                if (fullScan) return offsets.AsSpan(0, ranges.Length);
+                int cell = Row(z) + X(x);
+                return offsets.AsSpan(start[cell], start[cell + 1] - start[cell]);
+            }
+
+            private void Rebuild()
+            {
+                dirty = false;
+                Array.Clear(start, 0, start.Length);
+                for (int face = 0, i = 0; face < ranges.Length; face++, i += 3)
+                {
+                    var a = vertices[triangles[i]];
+                    var b = vertices[triangles[i + 1]];
+                    var c = vertices[triangles[i + 2]];
+                    var range = ranges[face] = new Bounds2D
+                    {
+                        Left = X(Mathf.Min(a.x, Mathf.Min(b.x, c.x))),
+                        Right = X(Mathf.Max(a.x, Mathf.Max(b.x, c.x))),
+                        FirstRow = Row(Mathf.Min(a.z, Mathf.Min(b.z, c.z))),
+                        LastRow = Row(Mathf.Max(a.z, Mathf.Max(b.z, c.z)))
+                    };
+                    for (int row = range.FirstRow; row <= range.LastRow; row += Width)
+                        for (int cell = row + range.Left; cell <= row + range.Right; cell++)
+                            start[cell]++;
+                }
+
+                int total = 0;
+                for (int cell = 0; cell < CellCount; cell++)
+                    start[cell] = total += start[cell];
+                start[CellCount] = total;
+                fullScan = total > offsets.Length;
+                if (fullScan)
+                {
+                    // Unusually large triangles. Keep the exact scan without
+                    // growing a buffer on a pose update or dropping contacts.
+                    for (int face = 0; face < ranges.Length; face++) offsets[face] = face * 3;
+                    return;
+                }
+                // Fill backwards so each end offset becomes its cell's start.
+                for (int face = ranges.Length - 1; face >= 0; face--)
+                {
+                    var range = ranges[face];
+                    for (int row = range.FirstRow; row <= range.LastRow; row += Width)
+                        for (int cell = row + range.Left; cell <= row + range.Right; cell++)
+                            offsets[--start[cell]] = face * 3;
+                }
+            }
+        }
+
+        // Clip the real triangle, including the interpolated hip/thigh weight at
+        // its edge. Lower calves are part of the same trouser mesh and hang below
+        // the seat legitimately. A crossed cushion edge still contributes contact
+        // even if all three authored vertices lie outside the footprint.
         private static int Clip(Vector4[] source, Vector4[] dest, int count, int axis, float sign, float limit)
         {
             if (count == 0) return 0;

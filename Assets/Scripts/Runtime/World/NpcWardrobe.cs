@@ -63,9 +63,16 @@ namespace BarPromenade
         [SerializeField] private OutfitPreset[] presets = Array.Empty<OutfitPreset>();
         [SerializeField] private string[] equippedItemIds = Array.Empty<string>();
         private MaterialPropertyBlock properties;
+        private CityNpcDetail street;
+        internal CityNpcDetail Street => street ??= new CityNpcDetail(this);
+        internal bool StreetVisible => street?.Visible == true;
         private Color? hairColor;
         private IReadOnlyDictionary<string, Color> garmentDyes;
-        internal void SetGarmentDyes(IReadOnlyDictionary<string, Color> dyes) => garmentDyes = dyes;
+        internal void SetGarmentDyes(IReadOnlyDictionary<string, Color> dyes)
+        {
+            if (garmentDyes != dyes) street?.Invalidate();
+            garmentDyes = dyes;
+        }
         public string CurrentOutfitId => outfitId;
         public Texture2D Atlas => atlas;
         public IReadOnlyList<GarmentBinding> Garments => garments;
@@ -144,6 +151,7 @@ namespace BarPromenade
         internal void SetHairColor(Color color)
         {
             if (hairColor == color) return;
+            street?.Invalidate();
             hairColor = color;
             properties ??= new MaterialPropertyBlock();
             foreach (GarmentBinding binding in garments)
@@ -315,6 +323,7 @@ namespace BarPromenade
         /// <summary>Restores selected garments and coverage, retaining the permanent body's colors.</summary>
         public void RestoreCurrentAppearance()
         {
+            street?.CheckOutfit();
             var visible = new HashSet<Renderer>();
             var covered = new HashSet<Renderer>();
             if (IsModular)
@@ -347,6 +356,13 @@ namespace BarPromenade
             }
         }
 
-        protected virtual void OnEnable() { if (!string.IsNullOrEmpty(outfitId)) RestoreCurrentAppearance(); }
+        protected virtual void OnEnable()
+        {
+            if (!string.IsNullOrEmpty(outfitId)) RestoreCurrentAppearance();
+            if (Application.isPlaying && IsModular) Street.Register();
+        }
+
+        protected virtual void OnDisable() => street?.Unregister();
+        protected virtual void OnDestroy() => street?.Dispose();
     }
 }

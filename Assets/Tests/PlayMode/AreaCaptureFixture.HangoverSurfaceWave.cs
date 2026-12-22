@@ -65,10 +65,10 @@ namespace BarPromenade.Tests.PlayMode
                     follow.SetFixedPose(eye, Quaternion.LookRotation(direction) * Quaternion.Euler(8f, 0, 0), 58f);
                 }
                 Orbit(0);
-                foreach (var hud in Object.FindObjectsByType<IntoxicationHudView>(FindObjectsSortMode.None)) hud.enabled = false;
-                foreach (var hud in Object.FindObjectsByType<JournalNoticeView>(FindObjectsSortMode.None)) hud.enabled = false;
-                foreach (var hud in Object.FindObjectsByType<PlayerCoordinatesHud>(FindObjectsSortMode.None)) hud.enabled = false;
-                foreach (var hud in Object.FindObjectsByType<GameDayAnnouncementView>(FindObjectsSortMode.None)) hud.enabled = false;
+                foreach (var hud in Object.FindObjectsByType<IntoxicationHudView>()) hud.enabled = false;
+                foreach (var hud in Object.FindObjectsByType<JournalNoticeView>()) hud.enabled = false;
+                foreach (var hud in Object.FindObjectsByType<PlayerCoordinatesHud>()) hud.enabled = false;
+                foreach (var hud in Object.FindObjectsByType<GameDayAnnouncementView>()) hud.enabled = false;
                 GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
                 Time.captureDeltaTime = 1f / 30f;
                 var debug = Object.FindAnyObjectByType<MinigameDebugWindow>();

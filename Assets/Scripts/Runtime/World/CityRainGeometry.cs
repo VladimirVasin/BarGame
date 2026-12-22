@@ -122,12 +122,16 @@ namespace BarPromenade
 
     internal sealed class CityRainMesh
     {
-        private struct Face
+        // A run never crosses a material boundary. Sort and bound short runs
+        // instead of allocating and sorting a tree item for every triangle.
+        private const int FacesPerRun = 32;
+        private struct Run
         {
-            internal int A, B, C, Slot;
+            internal int[] Indices;
+            internal int Start, End, Slot;
         }
 
-        private struct Probe : CityRainGeometry<Face>.IVisitor
+        private struct Probe : CityRainGeometry<Run>.IVisitor
         {
             internal Vector3[] Vertices;
             internal CityRainSurfaceKind[] Kinds;
@@ -135,51 +139,91 @@ namespace BarPromenade
             internal Vector3 Normal;
             internal int Slot;
 
-            public void Visit(Face face, ref float distance)
+            public void Visit(Run run, ref float distance)
             {
-                if (Kinds[Mathf.Min(face.Slot, Kinds.Length - 1)] == CityRainSurfaceKind.Ignore) return;
-                Vector3 a = Vertices[face.A];
-                if (!TryTriangle(Ray, a, Vertices[face.B], Vertices[face.C], distance,
-                    out float hit, out Vector3 normal)) return;
-                distance = hit;
-                Slot = face.Slot;
-                Normal = normal;
+                if (Kinds[Mathf.Min(run.Slot, Kinds.Length - 1)] == CityRainSurfaceKind.Ignore) return;
+                int[] indices = run.Indices;
+                for (int i = run.Start; i < run.End; i += 3)
+                {
+                    if (!TryTriangle(Ray, Vertices[indices[i]], Vertices[indices[i + 1]], Vertices[indices[i + 2]],
+                        distance, out float hit, out Vector3 normal)) continue;
+                    distance = hit;
+                    Slot = run.Slot;
+                    Normal = normal;
+                }
             }
         }
 
         private readonly Vector3[] vertices;
-        private readonly CityRainGeometry<Face> geometry;
+        private readonly CityRainGeometry<Run> geometry;
         internal int FaceCount { get; }
 
-        internal CityRainMesh(Mesh mesh, int faceCount)
+        // Called on the terrain sampling thread. Only Y changes under a
+        // footprint. The leaf bounds cover the full compression and recovery.
+        internal CityRainMesh(Vector3[] liveSand, int[] indices, float compression)
+        {
+            vertices = liveSand;
+            FaceCount = indices.Length / 3;
+            var runs = new CityRainGeometry<Run>.Item[RunCount(FaceCount)];
+            AddRuns(runs, 0, indices, 0, FaceCount, 0, compression);
+            geometry = new CityRainGeometry<Run>(runs);
+        }
+
+        internal CityRainMesh(Mesh mesh, int faceCount, byte[] positions = null, byte[] elements = null)
         {
             int[] flattened = null;
-            bool flatten = !mesh.isReadable;
+            if (positions != null)
+                PlayerScarfCollisionWorld.DecodeMesh(mesh, positions, elements, out vertices, out flattened);
+            else
+            {
+                bool flatten = false;
+                for (int slot = 0; slot < mesh.subMeshCount; slot++)
+                    flatten |= mesh.GetTopology(slot) == MeshTopology.Quads;
+                if (flatten) PlayerScarfCollisionWorld.ReadMesh(mesh, out vertices, out flattened);
+                else vertices = mesh.vertices;
+            }
+            int length = 0;
             for (int slot = 0; slot < mesh.subMeshCount; slot++)
-                flatten |= mesh.GetTopology(slot) == MeshTopology.Quads;
-            if (flatten) PlayerScarfCollisionWorld.ReadMesh(mesh, out vertices, out flattened);
-            else vertices = mesh.vertices;
-            var faces = new CityRainGeometry<Face>.Item[faceCount];
-            int next = 0;
+                length += RunCount(FacesInSlot(mesh, slot));
+            var runs = new CityRainGeometry<Run>.Item[length];
+            int next = 0, offset = 0;
             for (int slot = 0; slot < mesh.subMeshCount; slot++)
             {
                 int count = FacesInSlot(mesh, slot);
                 if (count == 0) continue;
                 int[] indices = flattened ?? mesh.GetTriangles(slot);
-                int start = flattened == null ? 0 : next * 3;
-                for (int i = start; i < start + count * 3; i += 3)
-                {
-                    int a = indices[i], b = indices[i + 1], c = indices[i + 2];
-                    var bounds = new Bounds(vertices[a], Vector3.zero);
-                    bounds.Encapsulate(vertices[b]);
-                    bounds.Encapsulate(vertices[c]);
-                    bounds.Expand(.0001f);
-                    faces[next++] = new CityRainGeometry<Face>.Item(bounds,
-                        new Face { A = a, B = b, C = c, Slot = slot });
-                }
+                next = AddRuns(runs, next, indices, offset, count, slot, 0f);
+                if (flattened != null) offset += count * 3;
             }
             FaceCount = faceCount;
-            geometry = new CityRainGeometry<Face>(faces);
+            geometry = new CityRainGeometry<Run>(runs);
+        }
+
+        private static int RunCount(int faces) => (faces + FacesPerRun - 1) / FacesPerRun;
+
+        private int AddRuns(CityRainGeometry<Run>.Item[] runs, int next, int[] indices,
+            int start, int count, int slot, float compression)
+        {
+            int end = start + count * 3;
+            while (start < end)
+            {
+                int stop = Math.Min(start + FacesPerRun * 3, end);
+                Vector3 min = vertices[indices[start]], max = min;
+                for (int i = start + 1; i < stop; i++)
+                {
+                    Vector3 point = vertices[indices[i]];
+                    min = Vector3.Min(min, point);
+                    max = Vector3.Max(max, point);
+                }
+                min.y -= compression;
+                var bounds = new Bounds();
+                bounds.SetMinMax(min, max);
+                bounds.Expand(.0001f);
+                runs[next++] = new CityRainGeometry<Run>.Item(bounds,
+                    new Run { Indices = indices, Start = start, End = stop, Slot = slot });
+                start = stop;
+            }
+            return next;
         }
 
         internal static int FacesInSlot(Mesh mesh, int slot) => mesh.GetTopology(slot) switch

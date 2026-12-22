@@ -1017,13 +1017,28 @@ namespace BarPromenade
             return signature.ToString();
         }
 
-        public static IReadOnlyList<Assignment> GetAssignments() { Prepare(); return assignments; }
+        // Runtime wardrobes are instances. The authored catalogue is constant for
+        // one Play session, including additive districts and pooled arrivals.
+        // Keep authoring queries and explicit Prepare() calls fully validating.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPopulation()
+        {
+            assignments = null;
+            cachedCatalog = null;
+        }
+
+        public static IReadOnlyList<Assignment> GetAssignments()
+        {
+            if (assignments == null || !Application.isPlaying) Prepare();
+            return assignments;
+        }
 
         public static Assignment GetAssignment(string characterId)
         {
             GetCharacter(characterId);
-            Prepare();
-            foreach (Assignment assignment in assignments) if (assignment.CharacterId == characterId) return assignment;
+            var population = GetAssignments();
+            for (int i = 0; i < population.Count; i++)
+                if (population[i].CharacterId == characterId) return population[i];
             throw new InvalidOperationException("A registered default NPC has no assignment: " + characterId);
         }
 
