@@ -37,6 +37,7 @@ namespace BarPromenade
                     HitStopSecondsConsumed += SimulationStep;
                     continue;
                 }
+                long movementStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 SetDuelFrozen(false);
                 advanced = true;
                 Hero.State.ObserveLateralCue(Opponent.gameObject.activeInHierarchy && !Opponent.State.IsDefeated
@@ -53,9 +54,11 @@ namespace BarPromenade
                 }
                 RestoreSelectedOpponentContext();
                 long syncStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+                SimulationMovementTicks += syncStarted - movementStart;
                 using (PopulationSyncMarker.Auto()) Physics.SyncTransforms();
                 SimulationPhysicsSyncTicks += System.Diagnostics.Stopwatch.GetTimestamp() - syncStarted;
                 pendingContacts.Clear(); pendingShoves.Clear(); pendingKicks.Clear();
+                long actorStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 Hero.AdvanceSimulation(SimulationStep, true);
                 foreach (OpponentSlot slot in opponentSlots)
                 {
@@ -72,6 +75,7 @@ namespace BarPromenade
                 Hero.CompleteSimulationPose(SimulationStep);
                 foreach (OpponentSlot slot in opponentSlots)
                     if (slot.Spawned && !slot.Actor.State.IsDefeated) slot.Actor.CompleteSimulationPose(SimulationStep);
+                SimulationActorTicks += System.Diagnostics.Stopwatch.GetTimestamp() - actorStart;
                 JournalTransitions("simulation");
                 long poseStamp = JournalStamp();
                 long start = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -137,7 +141,7 @@ namespace BarPromenade
                 start = System.Diagnostics.Stopwatch.GetTimestamp();
                 using (PopulationEffectsMarker.Auto())
                 {
-                    BloodEffects.Tick(SimulationStep); HeadEffects.Tick(SimulationStep);
+                    BloodEffects.Simulate(SimulationStep); HeadEffects.Tick(SimulationStep);
                     BodyEffects.Tick(SimulationStep); SparkEffects.Tick(SimulationStep);
                 }
                 SimulationEffectsTicks += System.Diagnostics.Stopwatch.GetTimestamp() - start;
@@ -173,7 +177,7 @@ namespace BarPromenade
             SetDuelFrozen(false);
             Hero.AdvanceRoundEnd(seconds);
             foreach (OpponentSlot slot in opponentSlots) if (slot.Spawned) slot.Actor.AdvanceRoundEnd(seconds);
-            BloodEffects.Tick(seconds); HeadEffects.Tick(seconds); BodyEffects.Tick(seconds);
+            BloodEffects.Simulate(seconds); HeadEffects.Tick(seconds); BodyEffects.Tick(seconds);
             SparkEffects.Tick(seconds); TickCasingPools(seconds); TickProjectileSurfaceEffects(seconds);
             roundEndElapsed += seconds;
             if (!roundCameraReleased && roundEndElapsed >= RoundEndCameraReleaseSeconds) ReleaseRoundCamera();

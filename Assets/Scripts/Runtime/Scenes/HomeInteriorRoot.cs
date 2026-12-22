@@ -189,7 +189,7 @@ namespace BarPromenade
         private void Initialize()
         {
             IEnumerator steps = InitializeSteps();
-            if (!SceneTransitionService.TryScheduleComposition(this, steps))
+            if (!RuntimeComposition.TrySchedule(this, steps))
             {
                 RuntimeComposition.RunSynchronously(steps);
             }

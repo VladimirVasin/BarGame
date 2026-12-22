@@ -31,6 +31,7 @@ namespace BarPromenade
         private static readonly ProfilerMarker SimulationContactMarker = new ProfilerMarker("BarPromenade.Combat.Contacts");
         private static readonly ProfilerMarker SimulationSyncMarker = new ProfilerMarker("BarPromenade.Combat.SyncTransforms");
         private static readonly ProfilerMarker SimulationEffectsMarker = new ProfilerMarker("BarPromenade.Combat.Effects");
+        private static readonly ProfilerMarker PresentationMarker = new ProfilerMarker("BarPromenade.Combat.PresentEffects");
         /// <summary>Once the round has ended and the body has settled, the shoulder lock lets go.</summary>
         public const float RoundEndCameraReleaseSeconds = 1.5f;
         private double pendingSeconds, roundEndFreeze, roundEndElapsed;
@@ -109,6 +110,9 @@ namespace BarPromenade
         public CombatChestFlashlight Flashlight { get; private set; }
         private PlayerChestFlashlightController flashlightEquipment;
         internal long SimulationPoseTicks { get; private set; }
+        internal long SimulationMovementTicks { get; private set; }
+        internal long SimulationActorTicks { get; private set; }
+        internal long SimulationPresentationTicks { get; private set; }
         internal long SimulationCaptureTicks { get; private set; }
         internal long SimulationFlightTicks { get; private set; }
         internal long SimulationEffectsTicks { get; private set; }
@@ -380,7 +384,16 @@ namespace BarPromenade
             using var profile = SimulationMarker.Auto();
             long stamp = JournalStamp();
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
-            try { TickCore(seconds); }
+            try
+            {
+                TickCore(seconds);
+                if (BloodEffects != null)
+                {
+                    long presentationStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                    using (PresentationMarker.Auto()) BloodEffects.PresentEffects();
+                    SimulationPresentationTicks += System.Diagnostics.Stopwatch.GetTimestamp() - presentationStart;
+                }
+            }
             finally
             {
                 TotalSimulationTicks += System.Diagnostics.Stopwatch.GetTimestamp() - started;
@@ -437,6 +450,7 @@ namespace BarPromenade
                 }
                 // Resume before the next live substep, so a completed hit-stop
                 // cannot postpone the post-contact continuation by a render frame.
+                long movementStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 SetDuelFrozen(false);
                 BeginOpponentMovement();
                 advanced = true;
@@ -448,17 +462,20 @@ namespace BarPromenade
                 JournalOpponentDecision();
                 AdvanceOpponentMovement(SimulationStep);
                 long syncStarted = System.Diagnostics.Stopwatch.GetTimestamp();
+                SimulationMovementTicks += syncStarted - movementStart;
                 using (SimulationSyncMarker.Auto()) Physics.SyncTransforms();
                 SimulationPhysicsSyncTicks += System.Diagnostics.Stopwatch.GetTimestamp() - syncStarted;
                 pendingContacts.Clear();
                 pendingShoves.Clear();
                 pendingKicks.Clear();
+                long actorStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 Hero.AdvanceSimulation(SimulationStep, true);
                 if (Opponent.IsCrane) Opponent.CranePatrolEnabled = Sparring;
                 Opponent.AdvanceSimulation(SimulationStep, true);
                 AdvanceWarehouseOpponentGrounding(SimulationStep);
                 Hero.CompleteSimulationPose(SimulationStep);
                 Opponent.CompleteSimulationPose(SimulationStep);
+                SimulationActorTicks += System.Diagnostics.Stopwatch.GetTimestamp() - actorStart;
                 JournalTransitions("simulation");
                 long poseStamp = JournalStamp();
                 long stageStart = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -523,7 +540,7 @@ namespace BarPromenade
                 stageStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 using (SimulationEffectsMarker.Auto())
                 {
-                    BloodEffects.Tick(SimulationStep);
+                    BloodEffects.Simulate(SimulationStep);
                     HeadEffects.Tick(SimulationStep);
                     BodyEffects.Tick(SimulationStep);
                     SparkEffects.Tick(SimulationStep);
@@ -644,7 +661,7 @@ namespace BarPromenade
                     SimulationContactTicks += System.Diagnostics.Stopwatch.GetTimestamp() - contactStarted;
                     JournalElapsed(impactStamp, ref journalImpactApplyTicks);
                     stageStart = System.Diagnostics.Stopwatch.GetTimestamp();
-                    BloodEffects.Tick(SimulationStep);
+                    BloodEffects.Simulate(SimulationStep);
                     HeadEffects.Tick(SimulationStep);
                     BodyEffects.Tick(SimulationStep);
                     SparkEffects.Tick(SimulationStep);
@@ -659,7 +676,7 @@ namespace BarPromenade
                 TickCasingPools(seconds);
                 TickProjectileSurfaceEffects(seconds);
                 long stageStart = System.Diagnostics.Stopwatch.GetTimestamp();
-                BloodEffects.Tick(seconds);
+                BloodEffects.Simulate(seconds);
                 HeadEffects.Tick(seconds);
                 BodyEffects.Tick(seconds);
                 SparkEffects.Tick(seconds);

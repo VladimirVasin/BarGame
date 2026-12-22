@@ -201,7 +201,7 @@ namespace BarPromenade
 
             public void RefreshBlendShapes()
             {
-                if (Source == null || Renderer == null) return;
+                if (BlendShapes.Length == 0 || Source == null || Renderer == null) return;
                 bool changed = false;
                 foreach (BlendShape shape in BlendShapes)
                 {
@@ -235,7 +235,7 @@ namespace BarPromenade
 
             public void SyncBlendShapeWeights(SkinnedMeshRenderer target)
             {
-                if (Source == null || target == null) return;
+                if (BlendShapes.Length == 0 || Source == null || target == null) return;
                 for (int shape = 0; shape < BlendShapes.Length; shape++)
                 {
                     float weight = Source.GetBlendShapeWeight(BlendShapes[shape].SourceIndex);
@@ -337,12 +337,14 @@ namespace BarPromenade
             return false;
         }
 
+        internal bool HasProjectileBleed(int index) =>
+            index >= 0 && index < projectileWounds.Count && Retains(projectileWounds[index]);
+
         public bool TryGetProjectileBleed(int index, out Vector3 position, out Vector3 direction)
         {
             position = Vector3.zero; direction = Vector3.up;
-            if (index < 0 || index >= projectileWounds.Count) return false;
+            if (!HasProjectileBleed(index)) return false;
             ProjectileWound wound = projectileWounds[index];
-            if (!Retains(wound)) return false;
             wound.Patch.RefreshBlendShapes();
             wound.Patch.SyncBlendShapeWeights(wound.Layer.Renderer);
             position = wound.Position; direction = wound.Direction;
@@ -369,7 +371,12 @@ namespace BarPromenade
             projectileSurfaceReach = Mathf.Clamp(actor.Body != null ? actor.Body.height * .25f : .4f, .18f, .4f);
             Transform rig = actor.DamageRigRoot;
             if (rig == null) throw new InvalidOperationException("Blood requires the actor's original rendered rig.");
-            GameObject model = Resources.Load<GameObject>("CombatBlood/Wounds" + (actor.IsHero ? "Hero" : actor.IsCrane ? "Crane" : actor.IsRoom ? "Room" : actor.IsImprint ? "Imprint" : actor.IsLongExposure ? "LongExposure" : "Npc"));
+            // The zombie rules can also drive a clothed worker. Only the actual
+            // decay body owns the glass shell and the matching reshaped skin.
+            string skin = actor.IsHero ? "Hero" : actor.IsCrane ? "Crane" : actor.IsRoom ? "Room" :
+                actor.IsImprint ? "Imprint" : actor.IsLongExposure ? "LongExposure" :
+                actor.HasBottleGlass ? "Zombie" + actor.OrdinaryZombieVariant : "Npc";
+            GameObject model = Resources.Load<GameObject>("CombatBlood/Wounds" + skin);
             if (model == null) throw new InvalidOperationException("Missing authored combat wound model.");
             var sources = new Dictionary<string, SkinnedMeshRenderer>(StringComparer.Ordinal);
             foreach (SkinnedMeshRenderer renderer in rig.GetComponentsInChildren<SkinnedMeshRenderer>(true))
@@ -414,8 +421,9 @@ namespace BarPromenade
                 var patch = new Patch { Renderer = renderer, Source = source, SourceName = name[1],
                     ProjectileSurface = ProjectileSurfaceFor(name[1]), Centre = centre,
                     BindPoses = mesh.bindposes, Bones = sourceBones,
-                    Vertices = mesh.vertices, Normals = mesh.normals, Uv = uv, Weights = mesh.boneWeights,
-                    DeformedVertices = (Vector3[])meshVertices.Clone(), DeformedNormals = (Vector3[])meshNormals.Clone(),
+                    Vertices = meshVertices, Normals = meshNormals, Uv = uv, Weights = mesh.boneWeights,
+                    DeformedVertices = shapes.Length == 0 ? meshVertices : (Vector3[])meshVertices.Clone(),
+                    DeformedNormals = shapes.Length == 0 ? meshNormals : (Vector3[])meshNormals.Clone(),
                     BlendShapes = shapes, Triangles = mesh.triangles, SkinnedVertices = new Vector3[mesh.vertexCount] };
                 patch.InitializeSkinning();
                 patch.Projection = new ProjectileWound { Patch = patch };
@@ -651,8 +659,7 @@ namespace BarPromenade
                 wound.Spread = Mathf.Lerp(wound.TargetSpread, wound.Spread, Mathf.Exp(-step * .36f));
                 StoreProjectile(wound);
             }
-            foreach (ProjectileLayer layer in projectileLayers)
-                if (layer.Dirty) UploadProjectileLayer(layer);
+            // RefreshVisibility commits dirty layers after the final combat substep.
         }
 
         private void ConfigureProjectileLayer(ProjectileLayer layer, Patch patch)

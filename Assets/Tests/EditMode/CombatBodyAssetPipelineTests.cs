@@ -10,6 +10,33 @@ namespace BarPromenade.Tests.EditMode
 {
     public sealed class CombatBodyAssetPipelineTests
     {
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ZombieWounds_FollowAuthoredSkinAndItsExactBlendShapes(int variant)
+        {
+            var model = Resources.Load<GameObject>("Combat/ZombieDecayBody" + variant);
+            var wounds = Resources.Load<GameObject>("CombatBlood/WoundsZombie" + variant);
+            Assert.That(model, Is.Not.Null);
+            Assert.That(wounds, Is.Not.Null);
+            var skins = new Dictionary<string, Mesh>();
+            foreach (SkinnedMeshRenderer renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                skins.Add(renderer.name, renderer.sharedMesh);
+            var covered = new HashSet<string>();
+            foreach (SkinnedMeshRenderer patch in wounds.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                string surface = patch.name.Split(new[] { "__" }, StringSplitOptions.None)[1];
+                covered.Add(surface);
+                Mesh skin = skins[surface], mesh = patch.sharedMesh;
+                Assert.That(mesh.bindposes, Is.EqualTo(skin.bindposes), patch.name);
+                Assert.That(mesh.blendShapeCount, Is.EqualTo(skin.blendShapeCount), patch.name);
+                for (int shape = 0; shape < mesh.blendShapeCount; shape++)
+                    Assert.That(mesh.GetBlendShapeName(shape), Is.EqualTo(skin.GetBlendShapeName(shape)), patch.name);
+            }
+            Assert.That(covered, Does.Contain("GEO_FaceSurface").And.Contain("GEO_Head"));
+            Assert.That(covered, Does.Not.Contain("GEO_Torso"), "The bottle owns its own glass damage.");
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void TorsoFrame_CoincidentCornersRetainMultiplicityAndRejectInvalidMetadata(bool corruptMetadata)

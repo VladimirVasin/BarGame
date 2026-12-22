@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -321,43 +322,42 @@ namespace BarPromenade
             CityMountainBoundaryPlan mountainBoundaryPlan = null,
             CitySeacoastPlan seacoastPlan = null)
         {
-            InitializeWithOverlay(layout, playerRuntime, follow, hud, CityMapBusOverlayBuilder.Create(busPlan),
-                mountainBoundaryPlan, seacoastPlan);
+            RuntimeComposition.RunSynchronously(InitializeSteps(layout, playerRuntime, follow, hud,
+                CityMapBusOverlayBuilder.Create(busPlan), mountainBoundaryPlan, seacoastPlan, 1f));
         }
 
         public void InitializeNetwork(CityLayout layout, PlayerRuntime playerRuntime, PlayerCameraFollow follow,
             IntoxicationHudView hud, IReadOnlyList<CityBusPlan> plans, CityMountainBoundaryPlan mountainBoundaryPlan = null,
             CitySeacoastPlan seacoastPlan = null, CityPedestrianPlan footways = null)
         {
-            InitializeWithOverlay(layout, playerRuntime, follow, hud, CityMapBusOverlayBuilder.CreateNetwork(plans, layout, footways),
-                mountainBoundaryPlan, seacoastPlan);
+            RuntimeComposition.RunSynchronously(InitializeNetworkSteps(layout, playerRuntime, follow, hud,
+                plans, mountainBoundaryPlan, seacoastPlan, footways, 1f));
         }
 
-        // Foreign-area scenes defer these routes until the player opens the City tab.
-        private bool loadBusNetworkOnCityTab;
-
-        internal void DeferCityBusNetwork() => loadBusNetworkOnCityTab = true;
-
-        private void LoadDeferredCityBusNetwork()
+        // Bind the complete network before the first illustration check. A
+        // missing network invalidates the geography and repeats map setup on
+        // the first City tab selection in the mountains.
+        internal IEnumerator InitializeNetworkSteps(CityLayout layout, PlayerRuntime playerRuntime,
+            PlayerCameraFollow follow, IntoxicationHudView hud, IReadOnlyList<CityBusPlan> plans,
+            CityMountainBoundaryPlan mountainBoundaryPlan, CitySeacoastPlan seacoastPlan,
+            CityPedestrianPlan footways, float progress)
         {
-            if (!loadBusNetworkOnCityTab) return;
-            BusOverlay = CityMapBusOverlayBuilder.CreateNetwork(CityDistrictBusPlanner.Create(Layout), Layout);
-            busStopLabelCache = null;
-            RebuildMapPointCatalogs();
-            View.Initialize(this);
-            loadBusNetworkOnCityTab = false;
+            var overlay = CityMapBusOverlayBuilder.CreateNetwork(plans, layout, footways);
+            yield return new CompositionStep("map_routes", progress);
+            yield return InitializeSteps(layout, playerRuntime, follow, hud, overlay,
+                mountainBoundaryPlan, seacoastPlan, progress);
         }
 
-        private void InitializeWithOverlay(CityLayout layout, PlayerRuntime playerRuntime, PlayerCameraFollow follow,
+        private IEnumerator InitializeSteps(CityLayout layout, PlayerRuntime playerRuntime, PlayerCameraFollow follow,
             IntoxicationHudView hud, CityMapBusOverlay overlay, CityMountainBoundaryPlan mountainBoundaryPlan,
-            CitySeacoastPlan seacoastPlan)
+            CitySeacoastPlan seacoastPlan, float progress)
         {
+            IsInitialized = false;
             Layout = layout ?? throw new ArgumentNullException(nameof(layout));
             player = playerRuntime;
             cameraFollow = follow;
             intoxicationHud = hud;
             BusOverlay = overlay;
-            loadBusNetworkOnCityTab = false;
             areaRegions = CityMapAreaOverlayBuilder.Create(Layout);
             CollectMapAreaTargets();
             SeacoastPlan = seacoastPlan;
@@ -385,8 +385,11 @@ namespace BarPromenade
 
             bars.Sort(CompareBarLots);
             CollectPointsOfInterest();
+            yield return new CompositionStep("map_areas", progress);
+            yield return AppendNamedPlaces(progress);
             SelectedMapObjectIndex = -1;
             RebuildMapPointCatalogs();
+            yield return new CompositionStep("map_points", progress);
 
             View = GetComponent<CityMapView>();
             if (View == null)
@@ -394,7 +397,8 @@ namespace BarPromenade
                 View = gameObject.AddComponent<CityMapView>();
             }
 
-            View.Initialize(this);
+            yield return CityMapArtResources.PrepareBinding(this, progress);
+            View.InitializePrepared(this);
             IsInitialized = true;
             GameLog.Info(
                 "map",
@@ -1437,7 +1441,6 @@ namespace BarPromenade
             }
 
             pointsOfInterest.Sort(ComparePointsOfInterest);
-            AppendNamedPlaces();
         }
 
         /// <summary>
@@ -1447,7 +1450,7 @@ namespace BarPromenade
         /// present exactly when the world builds it; every position is the
         /// standing point the XYZ teleport will be asked to land on.
         /// </summary>
-        private void AppendNamedPlaces()
+        private IEnumerator AppendNamedPlaces(float progress)
         {
             float rootOffset = PlayerFactory.GroundedRootOffset;
 
@@ -1467,6 +1470,7 @@ namespace BarPromenade
                         true));
             }
 
+            yield return new CompositionStep("map_fair", progress);
             CityEastExitPlan eastExit = CityEastExitPlanner.Create(Layout);
             if (eastExit.IsEnabled)
             {
@@ -1503,6 +1507,7 @@ namespace BarPromenade
                         port.ArrivalWorld));
             }
 
+            yield return new CompositionStep("map_port", progress);
             CityArchShelterPlan arch = CityArchShelterPlanner.Create(Layout);
             if (arch.IsEnabled)
             {
@@ -1548,6 +1553,7 @@ namespace BarPromenade
                     "city-cafe", CityMapPointOfInterestKind.Cafe, CityDistrictKind.Residential,
                     arrival, cafe.Bounds, true));
             }
+            yield return new CompositionStep("map_buildings", progress);
             CityLaundryPlan laundry = CityLaundryPlan.ForLayout(Layout);
             if (laundry.IsEnabled)
                 pointsOfInterest.Add(new CityMapPointOfInterest(
@@ -1562,6 +1568,7 @@ namespace BarPromenade
                     "dog-park", CityMapPointOfInterestKind.DogPark, CityDistrictKind.Residential,
                     ResolveNamedPlaceArrival(dogPark.ApproachWorld), dogPark.Footprint, true));
 
+            yield return new CompositionStep("map_parking", progress);
             CityTerraceDistrictPlan terraces = CityTerraceDistrictPlan.ForLayout(Layout);
             if (terraces.IsEnabled)
             {
@@ -1596,6 +1603,7 @@ namespace BarPromenade
                         route.SummitArrivalWorld + Vector3.up * rootOffset));
                 }
             }
+            yield return new CompositionStep("map_terraces", progress);
             var court = CityHillsideAccessPlan.ForLayout(Layout).SharedCourt;
             if (court != null)
                 pointsOfInterest.Add(new CityMapPointOfInterest("upper-shared-court", CityMapPointOfInterestKind.UpperSharedCourt,
@@ -1612,12 +1620,14 @@ namespace BarPromenade
                     summit ? CityMapPointOfInterestKind.UpperSummitBridge : CityMapPointOfInterestKind.UpperCourtBridge,
                     CityDistrictKind.Residential, foot + Vector3.up * rootOffset, bridge.DeckBounds, true));
             }
+            yield return new CompositionStep("map_ridge", progress);
             foreach (CityKioskSitePlan kiosk in CityKioskSites.ForLayout(Layout).Sites)
                 pointsOfInterest.Add(new CityMapPointOfInterest(kiosk.StableId, CityMapPointOfInterestKind.RidgeKiosk,
                     kiosk.District, kiosk.Approach + Vector3.up * rootOffset, kiosk.Bounds, true));
             if (CityPawnshopPlan.TryCreate(Layout, out var pawnshop))
                 pointsOfInterest.Add(new CityMapPointOfInterest("pawnshop", CityMapPointOfInterestKind.Pawnshop,
                     CityDistrictKind.Residential, pawnshop.ReturnWorld, pawnshop.Bounds, true));
+            yield return new CompositionStep("map_shops", progress);
             var loft = CityPigeonLoftPlan.ForLayout(Layout);
             if (loft.IsEnabled)
                 pointsOfInterest.Add(new CityMapPointOfInterest("ridge-pigeon-loft", CityMapPointOfInterestKind.PigeonLoft,
@@ -1643,6 +1653,7 @@ namespace BarPromenade
                 pointsOfInterest.Add(new CityMapPointOfInterest(RidgeGaragePlan.StableId + "-roof", CityMapPointOfInterestKind.RidgeGarageRoof,
                     CityDistrictKind.Residential, garage.RoofArrival + Vector3.up * rootOffset));
             }
+            yield return new CompositionStep("map_services", progress);
             var cobbler = CityCobblerSitePlan.ForLayout(Layout);
             if (cobbler.IsEnabled)
                 pointsOfInterest.Add(new CityMapPointOfInterest(CityCobblerSitePlan.StableId, CityMapPointOfInterestKind.Cobbler,

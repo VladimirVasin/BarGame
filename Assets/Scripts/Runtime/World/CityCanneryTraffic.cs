@@ -194,17 +194,10 @@ namespace BarPromenade
         private static void Accumulate(CityBusActor bus, List<Vector3> points, float radius,
             float lookAhead, ref CityBusObstacleState obstacle, bool firstHitOnly = false)
         {
-            float reach = lookAhead + bus.LocalVisualBounds.size.magnitude + radius;
-            Vector3 position = bus.Position;
-            foreach (Vector3 point in points)
-            {
-                if ((point - position).sqrMagnitude > reach * reach) continue;
-                if (!bus.TryGetPathObstacleClearance(point, radius, lookAhead, out float candidate) ||
-                    candidate >= obstacle.ForwardClearance) continue;
-                obstacle = new CityBusObstacleState(true, candidate, CityBusBlockerKind.CanneryReservation, point, "cannery_truck");
-                // Acquiring needs only a veto. A moving bus still gets the nearest blocker.
-                if (firstHitOnly || candidate == 0f) return;
-            }
+            if (bus.TryGetSweepObstacleClearance(points, radius, lookAhead, firstHitOnly,
+                    out float clearance, out Vector3 nearest) && clearance < obstacle.ForwardClearance)
+                obstacle = new CityBusObstacleState(true, clearance, CityBusBlockerKind.CanneryReservation,
+                    nearest, "cannery_truck");
         }
 
         private static void Accumulate(CityBusActor bus, Vector3 point, float radius,

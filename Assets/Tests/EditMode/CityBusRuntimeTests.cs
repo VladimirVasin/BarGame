@@ -1982,6 +1982,21 @@ namespace BarPromenade.Tests.EditMode
                     Is.True);
                 Assert.That(clearance, Is.LessThan(8f));
 
+                var sweep = new List<Vector3>
+                {
+                    targetOnNextTraversal + Vector3.up * 40f,
+                    targetOnNextTraversal,
+                    fixture.Actor.Position,
+                    targetOnNextTraversal + Vector3.left * 30f
+                };
+                Assert.That(fixture.Actor.TryGetSweepObstacleClearance(sweep, .35f, 8f, true,
+                    out float first, out Vector3 veto), Is.True);
+                Assert.That(first, Is.EqualTo(clearance));
+                Assert.That(veto, Is.EqualTo(targetOnNextTraversal));
+                Assert.That(fixture.Actor.TryGetSweepObstacleClearance(sweep, .35f, 80f, false,
+                    out float nearest, out _), Is.True);
+                Assert.That(nearest, Is.Zero, "A long sweep must keep checking body points after the first hit.");
+
                 float distanceBeforeBraking =
                     fixture.Actor.DistanceAlongLink;
                 fixture.Actor.Advance(

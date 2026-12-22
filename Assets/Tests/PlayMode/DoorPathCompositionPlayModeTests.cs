@@ -631,7 +631,14 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LeavingTheBar_BuildsTheCityOverSeveralFramesBehindTheBlack()
+        public IEnumerator LeavingTheBar_BuildsTheCityOverSeveralFramesBehindTheBlack() =>
+            CheckColdCityReturn(false);
+
+        [UnityTest]
+        public IEnumerator DirectBarReturn_StagesTheCityWithoutADoorPresentation() =>
+            CheckColdCityReturn(true);
+
+        private static IEnumerator CheckColdCityReturn(bool direct)
         {
             GameSessionState.BeginNewGame();
             GameSessionState.TryStartGameTimeFromWake();
@@ -650,9 +657,13 @@ namespace BarPromenade.Tests.PlayMode
 
             bool previousAudioPause = AudioListener.pause;
             int previousFrameInterval = OnDemandRendering.renderFrameInterval;
-            // The same entry BarExit takes once its door action completes.
-            Assert.That(SceneTransitionService.RequestDoorLoad(
-                SceneIds.City, DoorTransitionDirection.ExitBar, out string operationId), Is.True);
+            // AlcoholBlackout uses RequestLoad without an arrival callback.
+            // Both routes must prepare the street before releasing the cover.
+            string operationId;
+            bool accepted = direct
+                ? SceneTransitionService.RequestLoad(SceneIds.City, out operationId)
+                : SceneTransitionService.RequestDoorLoad(SceneIds.City, DoorTransitionDirection.ExitBar, out operationId);
+            Assert.That(accepted, Is.True);
             GameSessionState.PrepareCityReturn();
             Assert.That(operationId, Is.Not.Empty);
 
@@ -665,7 +676,7 @@ namespace BarPromenade.Tests.PlayMode
                 if (CompositionDriver.IsComposing)
                 {
                     composingFrames++;
-                    Assert.That(AreaTravelService.IsTraveling, Is.False, "The door path composes without area travel.");
+                    Assert.That(AreaTravelService.IsTraveling, Is.False, "A bar exit composes without area travel.");
                     Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.City));
                     Assert.That(Object.FindAnyObjectByType<TransitionBlackoutOverlay>(), Is.Not.Null,
                         "The black must cover the partially built city.");
@@ -679,7 +690,7 @@ namespace BarPromenade.Tests.PlayMode
                 previousTick = now;
             }
 
-            Assert.That(SceneTransitionService.IsTransitioning, Is.False, "The door transition never finished.");
+            Assert.That(SceneTransitionService.IsTransitioning, Is.False, "The bar exit never finished.");
             Assert.That(composingFrames, Is.GreaterThan(1), "The city must be built over several frames, not one.");
             Assert.That(CompositionDriver.IsComposing, Is.False);
             CityGameRoot city = Object.FindAnyObjectByType<CityGameRoot>();

@@ -395,6 +395,12 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(AreaTravelService.IsTraveling, Is.False, "Area construction never finished.");
                 Assert.That(compositionFrames, Is.GreaterThan(1), "Construction must yield under the bar.");
                 Assert.That(DestinationReady(destination), Is.True);
+                var map = Object.FindAnyObjectByType<CityMapController>();
+                Assert.That(map, Is.Not.Null);
+                Assert.That(map.IsInitialized, Is.True);
+                Assert.That(map.EnsureCurrentAreaGround().Area, Is.EqualTo(destination));
+                Assert.That(map.BusOverlay.IsEmpty, Is.False,
+                    "The city network must be ready before the first tab selection in every area.");
                 Assert.That(SceneManager.GetActiveScene().name,
                     Is.EqualTo(AreaSceneCatalog.GetSceneName(destination)));
                 Assert.That(AudioListener.pause, Is.EqualTo(previousAudioPause));

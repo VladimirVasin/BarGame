@@ -91,6 +91,7 @@ namespace BarPromenade
 
         private struct JournalStageCounters
         {
+            internal long Movement, Actors, Presentation, Sync, Contact;
             internal long Capture, Flight, Effects, FreeAim, BodyProxy, RecoveryPreparation;
             internal int FinishedRoundSubsteps;
             internal long BloodImpact, BodyImpact, ImpactPresentation;
@@ -456,6 +457,8 @@ namespace BarPromenade
 
         private JournalStageCounters CaptureJournalStageCounters() => new JournalStageCounters
         {
+            Movement = SimulationMovementTicks, Actors = SimulationActorTicks, Presentation = SimulationPresentationTicks,
+            Sync = SimulationPhysicsSyncTicks, Contact = SimulationContactTicks,
             Capture = SimulationCaptureTicks, Flight = SimulationFlightTicks, Effects = SimulationEffectsTicks,
             FreeAim = FreeAimQueryTicks, BodyProxy = BodyEffects?.ProxyGeometryTicks ?? 0,
             RecoveryPreparation = SumCombatCounter(actor => actor.RecoveryPreparationTicks),
@@ -528,6 +531,12 @@ namespace BarPromenade
                 f5: GameLog.Field("sling_baked_calls", Math.Max(0L, current.SlingBaked - previous.SlingBaked)),
                 f6: GameLog.Field("jacket_baked_calls", Math.Max(0L, current.JacketBaked - previous.JacketBaked)),
                 f7: GameLog.Field("hair_baked_calls", Math.Max(0L, current.HairBaked - previous.HairBaked)));
+            duelJournal.Record("simulation_stage_sample",
+                f0: GameLog.Field("movement_ms", JournalStageMilliseconds(current.Movement, previous.Movement)),
+                f1: GameLog.Field("actors_ms", JournalStageMilliseconds(current.Actors, previous.Actors)),
+                f2: GameLog.Field("sync_ms", JournalStageMilliseconds(current.Sync, previous.Sync)),
+                f3: GameLog.Field("contacts_ms", JournalStageMilliseconds(current.Contact, previous.Contact)),
+                f4: GameLog.Field("present_effects_ms", JournalStageMilliseconds(current.Presentation, previous.Presentation)));
             duelJournal.Record("frame_stage_sample",
                 f0: GameLog.Field("capture_ms", JournalStageMilliseconds(current.Capture, previous.Capture)),
                 f1: GameLog.Field("flight_ms", JournalStageMilliseconds(current.Flight, previous.Flight)),

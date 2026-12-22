@@ -401,7 +401,7 @@ namespace BarPromenade
             ground.subMeshCount = surfaces.Length;
             for (int material = 0; material < surfaces.Length; material++)
                 ground.SetTriangles(surfaces[material], material);
-            GroundSurfaceCoordinates.AssignSegments(ground, roadCoordinates,
+            GroundSurfaceCoordinates.AssignSegments(ground, roadCoordinates, positions,
                 surfaces[AlpineVillageWorldBuilder.TerrainAsphaltMaterialIndex]);
             ground.RecalculateBounds();
 
@@ -491,13 +491,11 @@ namespace BarPromenade
 
         /// <summary>Snow reveals the road's exact wear frame, including its
         /// phase through bends. Coordinates do not change the snow topology.</summary>
-        internal static void AssignSnowRoadCoordinates(Mesh mesh, AlpineVillagePlan plan)
+        internal static void AssignSnowRoadCoordinates(Mesh mesh, AlpineVillagePlan plan, List<Vector3> vertices)
         {
             var segments = new List<GroundSurfaceCoordinates.Segment>();
             CreateFootprints(plan.Expansion, segments);
-            var indices = new int[mesh.vertexCount];
-            for (int index = 0; index < indices.Length; index++) indices[index] = index;
-            GroundSurfaceCoordinates.AssignSegments(mesh, segments, indices);
+            GroundSurfaceCoordinates.AssignSegments(mesh, segments, vertices);
         }
 
         private static List<Footprint> CreateFootprints(AlpineVillageExpansionPlan expansion,

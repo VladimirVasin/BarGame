@@ -337,8 +337,13 @@ namespace BarPromenade
 
         public void Initialize(CityMapController mapController)
         {
+            CityMapArtResources.ResetBinding(mapController);
+            InitializePrepared(mapController);
+        }
+
+        internal void InitializePrepared(CityMapController mapController)
+        {
             controller = mapController;
-            CityMapArtResources.ResetBinding(controller);
             CityMapArtResources.TryGet(controller, out Texture2D image, out Rect bounds);
             IllustratedMapTexture = image; IllustratedMapBounds = bounds;
             boundVillageMapPlan = null;

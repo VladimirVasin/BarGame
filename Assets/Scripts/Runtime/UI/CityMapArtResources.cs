@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
@@ -51,12 +52,22 @@ namespace BarPromenade
             artwork.Remove(controller); fingerprints.Remove(controller);
         }
 
-        private static Artwork Bind(CityMapController controller)
+        internal static IEnumerator PrepareBinding(CityMapController controller, float progress)
         {
-            var result = new Artwork();
+            ResetBinding(controller);
+            if (!HasResources(controller) || !MatchesMetadata(controller)) yield break;
+
+            var result = new Fingerprint();
+            yield return HashGeography(controller, result, progress);
+            // Never publish a partial fingerprint if composition is cancelled.
+            fingerprints.GetValue(controller, _ => result);
+        }
+
+        private static bool HasResources(CityMapController controller)
+        {
             CityLayout layout = controller.Layout;
             if (layout.Seed != GameSessionState.DefaultCitySeed ||
-                layout.BlueprintId != CityBlueprintCatalog.Default.Id) return result;
+                layout.BlueprintId != CityBlueprintCatalog.Default.Id) return false;
             if (!resourcesLoaded)
             {
                 resourcesLoaded = true;
@@ -66,11 +77,22 @@ namespace BarPromenade
                 // typed loads keep their two purposes unambiguous.
                 texture = Resources.Load<Texture2D>(ResourcePath);
             }
-            if (metadata == null || texture == null) return result;
-            Rect bounds = controller.DisplayWorldXZBounds;
-            bool matches = metadata.schemaVersion == SchemaVersion && metadata.citySeed == layout.Seed &&
+            return metadata != null && texture != null;
+        }
+
+        private static bool MatchesMetadata(CityMapController controller)
+        {
+            CityLayout layout = controller.Layout;
+            return metadata.schemaVersion == SchemaVersion && metadata.citySeed == layout.Seed &&
                 metadata.blueprintId == layout.BlueprintId && metadata.imageWidth == texture.width &&
-                metadata.imageHeight == texture.height && SameBounds(metadata.worldBounds, bounds) &&
+                metadata.imageHeight == texture.height && SameBounds(metadata.worldBounds, controller.DisplayWorldXZBounds);
+        }
+
+        private static Artwork Bind(CityMapController controller)
+        {
+            var result = new Artwork();
+            if (!HasResources(controller)) return result;
+            bool matches = MatchesMetadata(controller) &&
                 string.Equals(metadata.fingerprint, CreateFingerprint(controller), StringComparison.Ordinal);
             if (!matches)
             {
@@ -81,7 +103,7 @@ namespace BarPromenade
                 }
                 return result;
             }
-            result.Texture = texture; result.Bounds = bounds;
+            result.Texture = texture; result.Bounds = controller.DisplayWorldXZBounds;
             return result;
         }
 
@@ -92,10 +114,15 @@ namespace BarPromenade
         public static string CreateFingerprint(CityMapController controller)
         {
             if (controller == null || controller.Layout == null) throw new ArgumentNullException(nameof(controller));
-            return fingerprints.GetValue(controller, c => new Fingerprint { Value = HashGeography(c) }).Value;
+            return fingerprints.GetValue(controller, c =>
+            {
+                var result = new Fingerprint();
+                RuntimeComposition.RunSynchronously(HashGeography(c, result, 1f));
+                return result;
+            }).Value;
         }
 
-        private static string HashGeography(CityMapController controller)
+        private static IEnumerator HashGeography(CityMapController controller, Fingerprint result, float progress)
         {
             CityLayout layout = controller.Layout;
             using (var stream = new MemoryStream(65536))
@@ -148,6 +175,7 @@ namespace BarPromenade
                 foreach (CityRoadPath path in layout.CourtyardPaths)
                 { writer.Write(path.Vertices.Count); foreach (Vector2 point in path.Vertices) Point(writer, point); }
                 writer.Write(-1);
+                yield return new CompositionStep("map_art_roads", progress);
                 var entrances = CityBuildingEntrancePlan.ForLayout(layout).Entrances;
                 writer.Write(entrances.Count);
                 foreach (var entrance in entrances)
@@ -215,6 +243,7 @@ namespace BarPromenade
                 var quarter = CityHillsideQuarterPlan.ForLayout(layout);
                 // Off-road yards are part of the surveyed walking geography too.
                 // Hash their actual triangle heights, not only the surrounding roads.
+                yield return new CompositionStep("map_art_district", progress);
                 var hillsideGround = CityHillsideGroundPlan.ForLayout(layout);
                 Scalar(writer, CityHillsideGroundSeamPlan.BlendDistance);
                 Scalar(writer, CityHillsideGroundSeamPlan.SurfaceRecess);
@@ -384,6 +413,7 @@ namespace BarPromenade
                     foreach (var point in link.NorthSidewalk) Point(writer, point);
                     foreach (var point in link.SouthSidewalk) Point(writer, point);
                 }
+                yield return new CompositionStep("map_art_hillside", progress);
                 var paintedCrossings = CityStreetSurfacePlanner.Create(layout).CrosswalkMarkingGeometry;
                 writer.Write(paintedCrossings.Count);
                 foreach (var stripe in paintedCrossings)
@@ -431,6 +461,7 @@ namespace BarPromenade
                     Scalar(writer, portAccess.CarriagewayWidth); writer.Write(portAccess.RoadSamples.Count);
                     foreach (CityPortAccessPlan.RoadSample sample in portAccess.RoadSamples) Point(writer, portAccess.World(sample.center));
                 }
+                yield return new CompositionStep("map_art_crossings", progress);
                 CityEastExitPlan eastExit = CityEastExitPlanner.Create(layout);
                 writer.Write(eastExit.IsEnabled);
                 if (eastExit.IsEnabled)
@@ -509,6 +540,7 @@ namespace BarPromenade
                     writer.Write(stop.LabelLocalizationKey); writer.Write(stop.RouteNumber); writer.Write(stop.TransferNumber);
                     writer.Write(stop.TransferId); Point(writer, stop.StandingPosition);
                 }
+                yield return new CompositionStep("map_art_network", progress);
                 CitySeacoastPlan coast = controller.SeacoastPlan ?? CitySeacoastPlanner.Create(layout);
                 if (layout.EastCove is { } cove)
                 {
@@ -526,6 +558,7 @@ namespace BarPromenade
                             Scalar(writer, cove.SampleHeight(new Vector2(x, shore + offset)));
                     }
                 }
+                yield return new CompositionStep("map_art_coast", progress);
                 var cemeteryRavine = CityCemeteryRavinePlan.Create(layout);
                 if (cemeteryRavine != null)
                 {
@@ -566,6 +599,7 @@ namespace BarPromenade
                     bool hasLantern = CityLighthouseIslandPlanner.TryResolveLanternPosition(coast, out Vector3 lantern);
                     writer.Write(hasLantern); if (hasLantern) Point(writer, lantern);
                 }
+                yield return new CompositionStep("map_art_ravine", progress);
                 CityMountainBoundaryPlan mountains = controller.MountainBoundaryPlan;
                 writer.Write(mountains.IsEnabled);
                 if (mountains.IsEnabled)
@@ -589,6 +623,7 @@ namespace BarPromenade
                     foreach (CityMountainRidgeDescriptor ridge in mountains.Ridges)
                     for (int index = 1; index < ridge.Stations.Count; index++)
                     {
+                        if (index % 16 == 0) yield return new CompositionStep("map_art_talus", progress);
                         Vector2 a = ridge.Stations[index - 1].WorldXZ, b = ridge.Stations[index].WorldXZ;
                         Vector2 inward = TalusInward(a, b, ridge.Stations[index - 1].OutwardNormal);
                         int samples = Mathf.CeilToInt(Vector2.Distance(a, b) / 3f);
@@ -608,6 +643,7 @@ namespace BarPromenade
                 }
                 // Labels belong to the Russian authored catalogue; the OS's
                 // optional existing English overlay must not change geography.
+                yield return new CompositionStep("map_art_mountains", progress);
                 TextAsset russian = Resources.Load<TextAsset>("Localization/ru");
                 Catalog catalog = russian == null ? null : JsonUtility.FromJson<Catalog>(russian.text);
                 if (catalog?.entries != null)
@@ -622,7 +658,7 @@ namespace BarPromenade
                     byte[] digest = hash.ComputeHash(stream);
                     var text = new StringBuilder(digest.Length * 2);
                     foreach (byte value in digest) text.Append(value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
-                    return text.ToString();
+                    result.Value = text.ToString();
                 }
             }
         }

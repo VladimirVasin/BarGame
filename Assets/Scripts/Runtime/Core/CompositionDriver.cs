@@ -118,6 +118,9 @@ namespace BarPromenade
         {
             if (composition == null || Completed)
             {
+                // Residents and roots without an iterator also need a full
+                // draw beneath the cover before the service releases it.
+                RestoreRendering();
                 return false;
             }
 

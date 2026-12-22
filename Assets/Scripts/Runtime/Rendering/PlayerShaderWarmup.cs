@@ -2,113 +2,193 @@ using System;
 using Unity.Jobs;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace BarPromenade
 {
-    // A collection is recorded by the Player, including actual vertex layouts,
-    // render targets, optical passes and both states of dynamic light keywords.
-    // Never rebuild its keyword sets from currently visible materials.
+    // These are recorded Player states, including vertex layouts, attachments and
+    // dynamic lighting. Material keywords alone cannot reconstruct those states.
     internal static class PlayerShaderWarmup
     {
-        private const int BatchSize = 32;
+        internal enum Group { Common, City, Interiors, Alpine, Dreams, Combat, Count }
         internal const int MaximumStates = 4096;
-        private static ResourceRequest request;
-        private static GraphicsStateCollection collection;
+        private const int CoveredBatch = 4;
+
+        private sealed class Profile
+        {
+            internal ResourceRequest Request;
+            internal GraphicsStateCollection Collection;
+            internal bool Finished;
+            internal int Completed;
+            internal double Started;
+        }
+
+        // One device/quality per session, one request per profile, one job across
+        // all destinations. A new destination can preempt the next batch.
+        private static readonly Profile[] Profiles = new Profile[(int)Group.Count];
+        private static Group destination, running;
         private static JobHandle batch;
-        private static bool started, pending, active;
-        private static int completed;
-        private static double startTime;
+        private static bool initialized, disabled, pending, inMenu;
+        private static int retained;
         private static string quality;
 
-        internal static string ResourcePath(RuntimePlatform platform, GraphicsDeviceType api, string level) =>
-            $"Shaders/Player-{platform}-{api}-{level}";
+        internal static string ResourcePath(RuntimePlatform platform, GraphicsDeviceType api, string level,
+            Group group = Group.City) =>
+            $"Shaders/Player-{platform}-{api}-{level}" + (group == Group.City ? "" : "-" + group);
+
+        internal static Group ForScene(string sceneName, bool nightmare) => sceneName switch
+        {
+            SceneIds.City when nightmare => Group.Dreams,
+            SceneIds.City or SceneIds.CityRidge => Group.City,
+            SceneIds.MountainRoad or SceneIds.AlpineVillage or SceneIds.MothersHouseInterior => Group.Alpine,
+            SceneIds.CombatTest => Group.Combat,
+            SceneIds.StairwellInterior when nightmare => Group.Combat,
+            SceneIds.HomeInterior when nightmare => Group.Dreams,
+            SceneIds.HomeInterior or SceneIds.StairwellInterior or SceneIds.BarInterior or
+                SceneIds.PawnshopInterior or SceneIds.ChurchInterior or SceneIds.SupermarketInterior or
+                SceneIds.CityHallInterior => Group.Interiors,
+            _ => Group.Common
+        };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset()
         {
             if (pending) batch.Complete();
-            started = pending = active = false;
-            completed = 0;
-            request = null;
-            collection = null;
+            SceneManager.sceneLoaded -= Loaded;
+            Array.Clear(Profiles, 0, Profiles.Length);
+            initialized = disabled = pending = inMenu = false;
+            retained = 0;
+            destination = running = Group.Common;
         }
 
-        internal static void Begin()
+        private static void Loaded(Scene scene, LoadSceneMode mode)
         {
-            if (started || Application.isEditor || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return;
-            started = true;
+            // Also cover direct single-scene entries outside the travel services.
+            if (mode == LoadSceneMode.Single && scene.name != SceneIds.DoorTransition &&
+                scene.name != SceneIds.AreaLoading) Prioritize(scene.name);
+        }
+
+        internal static void Prioritize(string scene)
+        {
+            if (disabled || Application.isEditor) return;
+            if (!initialized)
+            {
+                disabled = SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null;
 #if BP_GRAPHICS_BENCH && !UNITY_EDITOR
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bp-city-pso-record") >= 0) return;
+                var args = Environment.GetCommandLineArgs();
+                disabled |= Array.IndexOf(args, "-bp-city-pso-record") >= 0 ||
+                    Array.IndexOf(args, WorldPerformanceProbe.TraceFlag) >= 0;
 #endif
-            quality = QualitySettings.names[QualitySettings.GetQualityLevel()];
-            startTime = Time.realtimeSinceStartupAsDouble;
-            request = Resources.LoadAsync<GraphicsStateCollection>(
-                ResourcePath(Application.platform, SystemInfo.graphicsDeviceType, quality));
-            active = request != null;
+                if (disabled) return;
+                initialized = true;
+                quality = QualitySettings.names[QualitySettings.GetQualityLevel()];
+                SceneManager.sceneLoaded += Loaded;
+                Request(Group.Common);
+            }
+
+            inMenu = scene == SceneIds.MainMenu;
+            bool dream = scene switch
+            {
+                SceneIds.City => GameSessionState.BlackoutPending,
+                SceneIds.HomeInterior => GameSessionState.HomeSleepAppearanceActive ||
+                    GameSessionState.HomeArrival is HomeArrivalKind.OpeningSleep or HomeArrivalKind.NewGameSleep,
+                SceneIds.StairwellInterior => GameSessionState.HomeSleepAppearanceActive,
+                _ => false
+            };
+            destination = ForScene(scene, dream);
         }
 
-        // Pumped by the existing asset warmer. Only one job can be in flight.
-        // Never wait on the render thread, gameplay, a door opening or an input.
-        internal static void Advance()
+        // On Metal even a background job can serialize work on the render
+        // thread. Never enqueue another location's pipelines during gameplay.
+        internal static bool CanSchedule(bool menu, bool composing) => menu || composing;
+
+        private static Profile Request(Group group)
         {
-            if (!active) return;
+            ref Profile profile = ref Profiles[(int)group];
+            if (profile != null) return profile;
+            profile = new Profile { Started = Time.realtimeSinceStartupAsDouble };
             try
             {
-                if (request != null)
-                {
-                    if (!request.isDone) return;
-                    collection = request.asset as GraphicsStateCollection;
-                    request = null;
-                    if (!collection || collection.runtimePlatform != Application.platform ||
-                        collection.graphicsDeviceType != SystemInfo.graphicsDeviceType ||
-                        collection.qualityLevelName != quality ||
-                        collection.totalGraphicsStateCount is <= 0 or > MaximumStates)
-                    {
-                        Finish("unavailable");
-                        return;
-                    }
-                }
+                profile.Request = Resources.LoadAsync<GraphicsStateCollection>(
+                    ResourcePath(Application.platform, SystemInfo.graphicsDeviceType, quality, group));
+                if (profile.Request == null) Finish(group, "unavailable");
+            }
+            catch (Exception) { Finish(group, "failed"); }
+            return profile;
+        }
+
+        // Never wait for a compiler job at a door, on a camera reveal or on input.
+        internal static void Advance()
+        {
+            if (!initialized) return;
+            try
+            {
                 if (pending)
                 {
                     if (!batch.IsCompleted) return;
                     pending = false;
                     batch.Complete();
-                    if (!collection.isWarmedUp && completed >= collection.completedWarmupCount)
+                    Profile previous = Profiles[(int)running];
+                    var active = previous.Collection;
+                    if (!active.isWarmedUp && previous.Completed >= active.completedWarmupCount)
+                        Finish(running, "stalled");
+                    else
                     {
-                        Finish("stalled");
+                        previous.Completed = active.completedWarmupCount;
+                        if (active.isWarmedUp) Finish(running, "ready");
+                    }
+                }
+
+                if (!CanSchedule(inMenu, CompositionDriver.IsComposing)) return;
+                running = inMenu ? Group.Common : destination;
+                Profile current = Request(running);
+                if (current.Finished) return;
+                if (current.Request != null)
+                {
+                    if (!current.Request.isDone) return;
+                    var loaded = current.Request.asset as GraphicsStateCollection;
+                    current.Request = null;
+                    if (!loaded || loaded.runtimePlatform != Application.platform ||
+                        loaded.graphicsDeviceType != SystemInfo.graphicsDeviceType ||
+                        loaded.qualityLevelName != quality || loaded.totalGraphicsStateCount <= 0 ||
+                        loaded.totalGraphicsStateCount > MaximumStates - retained)
+                    {
+                        Finish(running, "unavailable");
                         return;
                     }
-                    completed = collection.completedWarmupCount;
+                    retained += loaded.totalGraphicsStateCount;
+                    current.Collection = loaded;
                 }
-                if (collection.isWarmedUp)
+                if (current.Collection.isWarmedUp)
                 {
-                    Finish("ready");
+                    Finish(running, "ready");
                     return;
                 }
-                batch = collection.WarmUpProgressively(BatchSize, default);
+                batch = current.Collection.WarmUpProgressively(CoveredBatch, default);
                 pending = true;
                 JobHandle.ScheduleBatchedJobs();
             }
             catch (Exception error)
             {
-                // A stale device-specific cache must not prevent normal loading.
-                Finish("failed");
+                Finish(running, "failed");
                 Debug.LogWarning($"Shader warmup skipped: {error.Message}");
             }
         }
 
-        private static void Finish(string result)
+        private static void Finish(Group group, string result)
         {
-            active = false;
-            request = null;
+            Profile profile = Profiles[(int)group];
+            profile.Finished = true;
+            profile.Request = null;
 #if BP_GRAPHICS_BENCH && !UNITY_EDITOR
-            double seconds = Time.realtimeSinceStartupAsDouble - startTime;
-            Debug.Log($"PLAYER_PSO {result} completed={completed} states={collection?.totalGraphicsStateCount} " +
-                $"variants={collection?.variantCount} wall={seconds:F3}s");
+            double seconds = Time.realtimeSinceStartupAsDouble - profile.Started;
+            Debug.Log($"PLAYER_PSO {result} group={group} completed={profile.Completed} states={profile.Collection?.totalGraphicsStateCount} " +
+                $"variants={profile.Collection?.variantCount} wall={seconds:F3}s");
 #endif
-            // FinishMenuCleanup unloads unused assets just before play. Keep one
-            // validated collection through that sweep and subsequent area changes.
-            if (result != "ready") collection = null;
+            // Hold successful profiles across the menu cleanup and resident returns.
+            if (result == "ready" || !profile.Collection) return;
+            retained -= profile.Collection.totalGraphicsStateCount;
+            profile.Collection = null;
         }
     }
 }

@@ -510,8 +510,10 @@ namespace BarPromenade
         {
             fraction = float.PositiveInfinity; point = normal = Vector3.zero;
             collider = null;
-            foreach (CombatWeaponGeometry.Segment segment in CombatWeaponGeometry.Segments)
+            if (!HasWorldProbeCandidate(currentWeapon)) return false;
+            for (int index = 0; index < CombatWeaponGeometry.Segments.Count; index++)
             {
+                CombatWeaponGeometry.Segment segment = CombatWeaponGeometry.Segments[index];
                 Vector3 a = currentWeapon.position + currentWeapon.rotation * segment.A;
                 Vector3 b = currentWeapon.position + currentWeapon.rotation * segment.B;
                 float radius = segment.Radius + CombatWeaponGeometry.ContactSkin;
@@ -528,6 +530,24 @@ namespace BarPromenade
             return fraction <= 1f;
         }
 
+        private bool HasWorldProbeCandidate(Pose currentWeapon)
+        {
+            Bounds travel = CombatWeaponGeometry.WorldProbeBounds(sweepValid ? previousWeapon : currentWeapon, currentWeapon);
+            JournalPhysicsQuery();
+            int count = Physics.OverlapBoxNonAlloc(travel.center, travel.extents, contactBuffer,
+                Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+            // The unsorted tail may contain the only obstacle. Fall back to the
+            // complete narrow phase on saturation. Never cache across samples.
+            if (count == contactBuffer.Length)
+            {
+                JournalQueryBufferFull(16, "weapon_contact_envelope", count);
+                return true;
+            }
+            for (int i = 0; i < count; i++)
+                if (IsContactWorld(contactBuffer[i])) return true;
+            return false;
+        }
+
         private bool IsContactWorld(Collider candidate) => candidate != null && !candidate.isTrigger &&
             !candidate.transform.IsChildOf(transform) &&
             (CombatZombieLoad.IsLoadCollider(candidate) || candidate.GetComponentInParent<CombatActor>() == null);
@@ -541,6 +561,7 @@ namespace BarPromenade
         private void GatherWorldSegment(Vector3 a, Vector3 b, float radius, ref float fraction, ref Vector3 point,
             ref Vector3 normal, ref Collider collider)
         {
+            if (fraction <= 1f) return;
             int count;
             while (true)
             {
@@ -552,7 +573,7 @@ namespace BarPromenade
                 Array.Resize(ref contactBuffer, contactBuffer.Length * 2);
             }
             for (int i = 0; i < count; i++)
-                if (fraction > 1f && IsContactWorld(contactBuffer[i]))
+                if (IsContactWorld(contactBuffer[i]))
                 {
                     collider = contactBuffer[i];
                     Vector3 centre = (a + b) * .5f;
@@ -564,6 +585,7 @@ namespace BarPromenade
                     fraction = 1f;
                     point = supportsClosestPoint ? collider.ClosestPoint(centre) : collider.bounds.ClosestPoint(centre);
                     normal = (centre - point).normalized;
+                    return;
                 }
         }
 
@@ -593,7 +615,7 @@ namespace BarPromenade
             {
                 RaycastHit hit = castBuffer[i];
                 float t = hit.distance / distance;
-                if (!IsContactWorld(hit.collider) || t >= fraction) continue;
+                if (t >= fraction || !IsContactWorld(hit.collider)) continue;
                 fraction = t; point = hit.point; normal = hit.normal;
                 collider = hit.collider;
             }

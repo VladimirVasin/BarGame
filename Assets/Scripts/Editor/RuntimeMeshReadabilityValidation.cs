@@ -160,6 +160,8 @@ namespace BarPromenade.Editor
                     "CombatGoreAssetSetup readable damage-source policy");
             Family("Assets/Resources/CombatBlood/", Array.ConvertAll(bodies, body => "Wounds" + body),
                 "CombatDamageMarks CPU wound vertices/normals/triangles", "CombatBloodAssetSetup");
+            Family("Assets/Resources/CombatBlood/", new[] { "WoundsZombie0", "WoundsZombie1", "WoundsZombie2" },
+                "CombatDamageMarks CPU decay skin deformation", "CombatBloodAssetSetup");
             Family("Assets/Resources/CombatBlood/", new[] { "BloodShapes" },
                 "CombatBloodEffects / CombatSurfaceImpactEffects CPU shapes", "CombatBloodAssetSetup");
             Family("Assets/Resources/Combat/",

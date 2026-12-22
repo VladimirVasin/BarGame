@@ -198,7 +198,7 @@ namespace BarPromenade
         private void Initialize()
         {
             IEnumerator steps = InitializeSteps();
-            if (!AreaTravelService.TryScheduleComposition(this, steps))
+            if (!RuntimeComposition.TrySchedule(this, steps))
             {
                 RuntimeComposition.RunSynchronously(steps);
             }
@@ -220,6 +220,11 @@ namespace BarPromenade
             Audio = RetroAudioService.EnsureInstalled();
             GameLogPhases.Report("mountain_road", "runtime_setup", phaseTimer);
             yield return new CompositionStep("runtime_setup", 0.03f);
+            CityBlueprint blueprint = CityBlueprintCatalog.Resolve(GameSessionState.CityBlueprintId);
+            CityGenerationSettings settings = CityGenerationSettings.Default;
+            int seed = GameSessionState.CitySeed;
+            CityLayoutCache.PrimeMapPlans(blueprint, settings, seed);
+            yield return CityLayoutCache.WaitForForeignAreaPlan(GameAreaId.MountainRoad, seed);
             phaseTimer.Restart();
             Plan = CityLayoutCache.GetOrCreateMountainRoad(
                 GameSessionState.CitySeed);
@@ -275,6 +280,7 @@ namespace BarPromenade
                 Player.GameObject.transform,
                 false);
             GameLogPhases.Report("mountain_road", "player", phaseTimer);
+            yield return new CompositionStep("player", 0.78f);
             phaseTimer.Restart();
             BuildAtmosphere(camera);
             GameLogPhases.Report("mountain_road", "atmosphere", phaseTimer);
@@ -282,11 +288,15 @@ namespace BarPromenade
             phaseTimer.Restart();
             BuildSeats(camera);
             GameLogPhases.Report("mountain_road", "seats", phaseTimer);
+            yield return new CompositionStep("seats", 0.86f);
             phaseTimer.Restart();
             BuildCableway(camera);
             GameLogPhases.Report("mountain_road", "cableway", phaseTimer);
+            yield return new CompositionStep("cableway", 0.89f);
             phaseTimer.Restart();
-            BuildCommonUi(ui);
+            var ready = CityLayoutCache.WaitForPrimedPlans(blueprint, settings, seed);
+            if (ready != null) yield return ready;
+            yield return BuildCommonUi(ui, CityLayoutCache.GetOrGenerate(blueprint, settings, seed));
             GameLogPhases.Report("mountain_road", "common_ui", phaseTimer);
             phaseTimer.Restart();
             // After the camera follow, because arriving in the car takes the
@@ -645,7 +655,7 @@ namespace BarPromenade
                 Plan.Seed);
         }
 
-        private void BuildCommonUi(GameObject ui)
+        private IEnumerator BuildCommonUi(GameObject ui, CityLayout cityMapLayout)
         {
             Stopwatch uiTimer = Stopwatch.StartNew();
             IntoxicationStatus =
@@ -657,21 +667,15 @@ namespace BarPromenade
             GameLogPhases.Report("mountain_road", "ui_status", uiTimer);
             uiTimer.Restart();
 
-            CityLayout cityMapLayout = GenerateCityMapLayout();
             CityMountainBoundaryPlan cityMountains =
                 CityMountainBoundaryPlanner.Create(cityMapLayout);
             GameLogPhases.Report("mountain_road", "map_city_layout", uiTimer);
+            yield return new CompositionStep("map_city_layout", .90f);
             uiTimer.Restart();
             Map = ui.AddComponent<CityMapController>();
-            Map.Initialize(
-                cityMapLayout,
-                Player,
-                CameraFollow,
-                IntoxicationHud,
-                null,
-                cityMountains,
-                null);
-            Map.DeferCityBusNetwork();
+            yield return Map.InitializeNetworkSteps(cityMapLayout, Player, CameraFollow, IntoxicationHud,
+                CityDistrictBusPlanner.Create(cityMapLayout), cityMountains, null,
+                CityLayoutCache.GetOrCreatePedestrianPlan(cityMapLayout, cityMapLayout.Seed), .94f);
             GameLogPhases.Report("mountain_road", "map_initialize", uiTimer);
             uiTimer.Restart();
             // The map is handed THIS scene's walkable mask. Without it the
@@ -686,7 +690,8 @@ namespace BarPromenade
             // it. Without the tab the road's third tab drew an empty
             // rectangle and named nothing above the cableway.
             int citySeed = GameSessionState.CitySeed;
-            Map.ConfigureAreasOnFirstUse(() =>
+            var arrivalGround = new CityMapMountainRoadTeleportGround(World.WalkableArea);
+            Map.ConfigureAreasOnFirstUse(arrivalGround, () =>
             {
                 Stopwatch areaTimer = Stopwatch.StartNew();
                 AlpineVillagePlan villageMapPlan =
@@ -700,7 +705,7 @@ namespace BarPromenade
                     GameAreaId.MountainRoad,
                     CityMapMountainRoadOverlayBuilder.Create(Plan),
                     request => AreaTravelService.Request(request),
-                    new CityMapMountainRoadTeleportGround(World.WalkableArea),
+                    arrivalGround,
                     CityMapAlpineVillageOverlayBuilder.Create(villageMapPlan),
                     villageMapPlan.Plots);
                 GameLogPhases.Report(
@@ -738,18 +743,6 @@ namespace BarPromenade
                 CameraFollow,
                 IntoxicationHud);
             GameLogPhases.Report("mountain_road", "ui_controllers", uiTimer);
-        }
-
-        private static CityLayout GenerateCityMapLayout()
-        {
-            CityGenerationSettings settings =
-                CityGenerationSettings.Default;
-            CityBlueprint blueprint = CityBlueprintCatalog.Resolve(
-                GameSessionState.CityBlueprintId);
-            return CityLayoutCache.GetOrGenerate(
-                blueprint,
-                settings,
-                GameSessionState.CitySeed);
         }
 
         private bool IsSheltered()

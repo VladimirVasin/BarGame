@@ -2921,6 +2921,16 @@ namespace BarPromenade.Tests.EditMode
                 Vector3[] refilledVertices = snowMesh.vertices;
                 foreach (int index in changed)
                     Assert.That(refilledVertices[index].y, Is.GreaterThan(pressedVertices[index].y));
+                // A permanent clearing flushes any pending footsteps, even
+                // when entered during the mesh upload cooldown.
+                Vector3 patch = refilledVertices[changed[0]];
+                treading.Press(patch);
+                treading.Press(patch);
+                Assert.That(treading.ClearPatch(patch, Vector3.right, Vector2.one, 1f), Is.GreaterThan(0));
+                Assert.That(snowMesh.colors[changed[0]].r, Is.EqualTo(1f));
+                treading.Advance(1f / AlpineVillageSnowTreading.RefillPerSecond);
+                Assert.That(snowMesh.colors[changed[0]].r, Is.EqualTo(1f));
+                Assert.That(treading.SampleVisibleDepth(patch), Is.Zero);
             }
             finally
             {

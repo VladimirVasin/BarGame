@@ -136,6 +136,7 @@ namespace BarPromenade.Rendering
             pass?.ResetDebugState();
             CameraData cameraData = renderingData.cameraData;
 #if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            WorldPerformanceProbe.Observe(in cameraData, renderingData.lightData.visibleLights.Length);
             CityPerformanceJourney.Observe(in cameraData, renderingData.lightData.visibleLights.Length);
 #endif
             // Native culling has consumed the direct-light list. Bounce,

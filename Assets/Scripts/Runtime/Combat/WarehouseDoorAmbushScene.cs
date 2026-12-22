@@ -178,6 +178,7 @@ namespace BarPromenade
             private Vector3 approachPosition;
             private double sampled;
             private int terminalFrame = -1;
+            private int waitingForHandoffFrame = -1;
             private Pose sourcePose;
             private float interactiveSeconds;
             private float cameraInversionSeconds;
@@ -247,6 +248,18 @@ namespace BarPromenade
                     Physics.SyncTransforms();
                     SetOpeningCamera(0f);
                 }
+                // Restart can cancel the previous grip and prepare its replacement in
+                // one frame. The outgoing hand keeps the rig until its last LateUpdate.
+                if (preview && scene.hero.InteractionHandoffLocked)
+                {
+                    waitingForHandoffFrame = Time.frameCount;
+                    return;
+                }
+                BeginWeaponStow();
+            }
+
+            private void BeginWeaponStow()
+            {
                 if (!scene.owner.Hero.BeginDoorAmbushWeaponStow(this))
                     throw new InvalidOperationException("The hero could not free a hand for the door.");
                 if (scene.owner.Hero.IsDoorAmbushWeaponStowed) BeginDoorApproach();
@@ -286,6 +299,13 @@ namespace BarPromenade
 
             public void AdvancePreparation(float seconds)
             {
+                if (waitingForHandoffFrame >= 0)
+                {
+                    if (scene.hero.InteractionHandoffLocked && Time.frameCount <= waitingForHandoffFrame + 1) return;
+                    waitingForHandoffFrame = -1;
+                    BeginWeaponStow();
+                    return;
+                }
                 if (!prepared)
                 {
                     if (!scene.owner.Hero.AdvanceDoorAmbushWeaponStow(this, seconds / ActionStretch))

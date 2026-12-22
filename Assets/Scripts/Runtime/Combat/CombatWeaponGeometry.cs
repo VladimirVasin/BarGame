@@ -182,6 +182,17 @@ namespace BarPromenade
             return fraction <= 1f;
         }
 
+        // World probes cast straight from each point on the previous segment to
+        // the corresponding point on the current one. All of those lines lie
+        // inside the box of the four endpoints, expanded by the probe radius.
+        internal static Bounds WorldProbeBounds(Pose from, Pose to)
+        {
+            Bounds bounds = SweepBounds(Segments[0], from, to, 0f);
+            for (int index = 1; index < Segments.Count; index++)
+                bounds.Encapsulate(SweepBounds(Segments[index], from, to, 0f));
+            return bounds;
+        }
+
         private static Bounds SweepBounds(Segment segment, Pose from, Pose to, float angle)
         {
             Bounds bounds = new Bounds(from.position + from.rotation * segment.A, Vector3.zero);

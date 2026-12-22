@@ -84,6 +84,9 @@ namespace BarPromenade
         // Street walkers reuse these references after releasing the village graph.
         internal void ApplyPosture(float seconds, float walkCycles, float moving, float weight = 1f, float detail = 1f, bool street = false)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var cost = new GraphicCosts.Scope(GraphicCosts.Work.Posture);
+#endif
             if (Posture == ResidentPosture.Authored || weight <= .001f || !spine ||
                 (hands != null && (hands.LeftGripWeight > 0f || hands.RightGripWeight > 0f))) return;
             var (pitch, headDrop, sway, swing, frequency) = Posture switch

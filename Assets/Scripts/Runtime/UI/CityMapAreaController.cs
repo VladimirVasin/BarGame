@@ -387,10 +387,14 @@ namespace BarPromenade
         /// overloads; until it runs the controller reports no tabs at all,
         /// exactly as an unconfigured one always has.
         /// </summary>
-        internal void ConfigureAreasOnFirstUse(Action configure)
+        internal void ConfigureAreasOnFirstUse(ICityMapTeleportGround ground, Action configure)
         {
             deferredAreaConfiguration = configure ??
                 throw new ArgumentNullException(nameof(configure));
+            // A blackout needs the active collision mask immediately after
+            // arrival. Reading it must never force the other two area plans.
+            currentAreaGround = ground ?? throw new ArgumentNullException(nameof(ground));
+            currentArea = selectedArea = ground.Area;
         }
 
         /// <summary>
@@ -458,7 +462,6 @@ namespace BarPromenade
                 return false;
             }
 
-            if (area == GameAreaId.City) LoadDeferredCityBusNetwork();
             bool changed = selectedArea != area;
             selectedArea = area;
             SelectedMapObjectIndex = -1;
@@ -1113,10 +1116,6 @@ namespace BarPromenade
         /// </summary>
         internal ICityMapTeleportGround EnsureCurrentAreaGround()
         {
-            // The deferred configuration is what names the current area and
-            // hands over its ground; without it an exterior would measure
-            // itself against the city layout the map holds for its own tab.
-            EnsureAreasConfigured();
             if (currentAreaGround != null &&
                 currentAreaGround.Area == currentArea)
             {

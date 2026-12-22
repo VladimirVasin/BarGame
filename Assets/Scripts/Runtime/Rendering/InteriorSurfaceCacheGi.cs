@@ -307,16 +307,40 @@ namespace BarPromenade.Rendering
             return bytes;
         }
 
-        private void OnDisable() => Release();
+        // Parking disables the whole stairwell, including its volume, lights and
+        // contribution renderers. Keep the bounded scene data until eviction,
+        // but never let a sleeping scene own the renderer or its native history.
+        private void OnDisable()
+        {
+            if (owner is StairwellInteriorRoot && owner && !owner.gameObject.activeInHierarchy)
+                DetachCamera();
+            else
+                Release();
+        }
+
+        private void OnEnable()
+        {
+            // First activation precedes Initialize. Only a parked scope can resume.
+            if (!initialized) return;
+            if (Current != null && Current != this)
+                throw new InvalidOperationException("Two interior GI scopes resumed together.");
+            Current = this;
+        }
+
         private void OnDestroy() => Release();
 
-        private void Release()
+        private void DetachCamera()
         {
             if (Current == this) Current = null;
-            initialized = false;
             activeCamera = null;
             if (provider != null) provider.ReleasePilotResources();
             provider = null;
+        }
+
+        private void Release()
+        {
+            DetachCamera();
+            initialized = false;
             if (volume != null) volume.enabled = false;
             foreach (var pair in lightLayers) if (pair.Key != null)
                 pair.Key.GetUniversalAdditionalLightData().renderingLayers = pair.Value;

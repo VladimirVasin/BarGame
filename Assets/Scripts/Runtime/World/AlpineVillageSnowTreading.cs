@@ -73,10 +73,12 @@ namespace BarPromenade
         private readonly Dictionary<Vector2Int, List<int>> vertexCells =
             new Dictionary<Vector2Int, List<int>>();
         private readonly List<int> activePresses = new List<int>();
+        private readonly List<int> candidates = new List<int>();
+        private readonly List<int> pendingVertices = new List<int>();
+        private bool[] queued;
         private Transform walker;
         private Func<float> snowfall;
         private float rebuildCountdown;
-        private bool dirty;
         private Vector3 lastStamp = new Vector3(float.NaN, 0f, 0f);
 
         /// <summary>Depth of lying snow under the walker last time it was
@@ -135,6 +137,8 @@ namespace BarPromenade
 
             pressed = new float[vertices.Length];
             cleared = new float[vertices.Length];
+            queued = new bool[vertices.Length];
+            pendingVertices.Clear();
             surfaceControls = mesh.colors;
             bool hasSubstrateControls = surfaceControls.Length == vertices.Length;
             if (!hasSubstrateControls) surfaceControls = new Color[vertices.Length];
@@ -196,7 +200,7 @@ namespace BarPromenade
 
                 if (pressed[index] <= 0f) activePresses.Add(index);
                 pressed[index] = target;
-                dirty = true;
+                QueueVertex(index);
             }
         }
 
@@ -217,7 +221,9 @@ namespace BarPromenade
                     Mathf.Abs(Vector3.Dot(delta, forward)) / halfSize.y);
                 float target = Mathf.Clamp01(strength) * Mathf.SmoothStep(0f, 1f, (1f - edge) / .22f);
                 if (target <= cleared[index]) continue;
-                cleared[index] = target; changed++;
+                cleared[index] = target;
+                QueueVertex(index);
+                changed++;
             }
             if (changed > 0) Rebuild();
             return changed;
@@ -273,10 +279,13 @@ namespace BarPromenade
         // complete refill without waiting through a minute of weather.
         internal void Advance(float deltaTime)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var cost = new GraphicCosts.Scope(GraphicCosts.Work.Snow);
+#endif
             if (vertices == null) return;
             Refill(deltaTime);
             rebuildCountdown -= deltaTime;
-            if (dirty && rebuildCountdown <= 0f)
+            if (pendingVertices.Count != 0 && rebuildCountdown <= 0f)
             {
                 Rebuild();
                 rebuildCountdown = RebuildInterval;
@@ -303,29 +312,40 @@ namespace BarPromenade
                     activePresses[active] = activePresses[activePresses.Count - 1];
                     activePresses.RemoveAt(activePresses.Count - 1);
                 }
-                dirty = true;
+                QueueVertex(index);
             }
+        }
+
+        // A stamp can refill completely between uploads. Keep its last change
+        // even after the index leaves activePresses, once per vertex at most.
+        private void QueueVertex(int index)
+        {
+            if (queued[index]) return;
+            queued[index] = true;
+            pendingVertices.Add(index);
         }
 
         private void Rebuild()
         {
-            for (int index = 0; index < vertices.Length; index++)
+            bool changed = false;
+            foreach (int index in pendingVertices)
             {
+                queued[index] = false;
                 float compaction = Mathf.Max(pressed[index], cleared[index]);
+                // A permanent clearing can hide the entire transient press.
+                if (surfaceControls[index].r == compaction) continue;
+                changed = true;
                 float remainingDepth = depths[index] * (1f - compaction);
                 surfaceControls[index] = SurfaceControl(remainingDepth, compaction, surfaceControls[index]);
-                // Zero-depth toes and field edges were deliberately buried
-                // beneath the ground when built. They cannot be pressed or
-                // refilled, and rebuilding must not raise them onto asphalt.
-                if (depths[index] <= 0f) continue;
                 vertices[index].y = grounds[index] + remainingDepth;
             }
+            pendingVertices.Clear();
+            if (!changed) return;
 
             mesh.SetVertices(vertices);
             mesh.SetColors(surfaceControls);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
-            dirty = false;
         }
 
         private static Color SurfaceControl(float remainingDepth, float compaction, Color substrate)
@@ -379,14 +399,17 @@ namespace BarPromenade
         private static Vector2Int Cell(Vector3 position) => new Vector2Int(
             Mathf.FloorToInt(position.x / LookupCell), Mathf.FloorToInt(position.z / LookupCell));
 
-        private IEnumerable<int> NearbyVertices(Vector3 position, float radius)
+        // Both callers consume this scratch list synchronously, without callbacks.
+        private List<int> NearbyVertices(Vector3 position, float radius)
         {
+            candidates.Clear();
             Vector2Int minimum = Cell(position - new Vector3(radius, 0f, radius));
             Vector2Int maximum = Cell(position + new Vector3(radius, 0f, radius));
             for (int z = minimum.y; z <= maximum.y; z++)
             for (int x = minimum.x; x <= maximum.x; x++)
                 if (vertexCells.TryGetValue(new Vector2Int(x, z), out List<int> indices))
-                    foreach (int index in indices) yield return index;
+                    candidates.AddRange(indices);
+            return candidates;
         }
     }
 }

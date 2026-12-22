@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -118,10 +119,37 @@ namespace BarPromenade.Tests.PlayMode
 
             AssertDirectBootContract(interior);
             AssertPositiveAtlasContract(interior.World.Registry);
+            AssertFurnishingShadows(interior.World);
             AssertExactKettleContract(interior);
             AssertFixedCameraAndLightContract(interior);
             AssertCalmSoundscapeContract(interior);
             LogAssert.NoUnexpectedReceived();
+        }
+
+        private static void AssertFurnishingShadows(MothersHouseInteriorWorldResult world)
+        {
+            IReadOnlyList<MeshRenderer> casters = world.FurnishingShadows;
+            Assert.That(casters, Is.Not.Empty);
+            var sources = world.Registry.Parts.Where(part => part.CastsShadows && part.SurfaceUniqueUv &&
+                part.Renderer.shadowCastingMode == ShadowCastingMode.Off).ToArray();
+            Assert.That(casters.Count, Is.LessThan(sources.Length));
+            Assert.That(casters.All(caster => caster.shadowCastingMode == ShadowCastingMode.ShadowsOnly), Is.True);
+            Assert.That(casters.Sum(caster => (long)caster.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0)),
+                Is.EqualTo(sources.Sum(part => (long)part.Renderer.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0))));
+            foreach (MothersHouseInteriorPartBinding part in sources)
+            {
+                Renderer original = part.Renderer;
+                Assert.That(original.enabled && original.receiveShadows, Is.True, part.SourceName);
+                Assert.That(casters.Any(caster =>
+                {
+                    Bounds bounds = caster.bounds;
+                    bounds.Expand(.002f);
+                    return caster.gameObject.layer == original.gameObject.layer &&
+                        caster.renderingLayerMask == original.renderingLayerMask &&
+                        caster.sharedMaterial == original.sharedMaterial &&
+                        bounds.Contains(original.bounds.min) && bounds.Contains(original.bounds.max);
+                }), Is.True, part.SourceName);
+            }
         }
 
         [UnityTest]

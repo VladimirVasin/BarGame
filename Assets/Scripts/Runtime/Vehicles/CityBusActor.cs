@@ -725,6 +725,66 @@ namespace BarPromenade
             float lookAheadDistance,
             out float clearance)
         {
+            ProbeSamples samples = default;
+            return TryGetPathObstacleClearance(targetPosition, targetRadius, lookAheadDistance,
+                ref samples, out clearance);
+        }
+
+        // The reservation sweeps the same route for many body points. Within
+        // this synchronous call, route, bus pose, probe limit and step are
+        // identical. Keep no sample validity across calls, even in one frame.
+        private readonly Vector3[] sweepPositions = new Vector3[96];
+
+        internal bool TryGetSweepObstacleClearance(List<Vector3> points, float radius, float lookAhead,
+            bool firstHitOnly, out float clearance, out Vector3 nearest)
+        {
+            var samples = new ProbeSamples(sweepPositions);
+            float reach = lookAhead + LocalVisualBounds.size.magnitude + radius;
+            Vector3 position = Position;
+            clearance = float.PositiveInfinity;
+            nearest = default;
+            foreach (Vector3 point in points)
+            {
+                if ((point - position).sqrMagnitude > reach * reach) continue;
+                samples.Cursor = 0;
+                if (!TryGetPathObstacleClearance(point, radius, lookAhead, ref samples, out float candidate) ||
+                    candidate >= clearance) continue;
+                nearest = point;
+                clearance = candidate;
+                if (firstHitOnly || candidate == 0f) break;
+            }
+            return clearance < float.PositiveInfinity;
+        }
+
+        private struct ProbeSamples
+        {
+            private readonly Vector3[] points;
+            private int count;
+            internal int Cursor;
+
+            internal ProbeSamples(Vector3[] storage)
+            {
+                points = storage;
+                count = Cursor = 0;
+            }
+
+            internal Vector3 At(CityBusRouteLink link, float distance)
+            {
+                if (Cursor < count) return points[Cursor++];
+                EvaluateLink(link, distance, out Vector3 point, out _);
+                // Longer probes still sample the complete ordered route.
+                if (points != null && count < points.Length)
+                {
+                    points[count++] = point;
+                    Cursor++;
+                }
+                return point;
+            }
+        }
+
+        private bool TryGetPathObstacleClearance(Vector3 targetPosition, float targetRadius,
+            float lookAheadDistance, ref ProbeSamples samples, out float clearance)
+        {
             clearance = float.PositiveInfinity;
             if (!HasRoutePhase ||
                 currentLinkIndex < 0 ||
@@ -772,6 +832,7 @@ namespace BarPromenade
                 targetRadius,
                 lateralLimit,
                 halfLength,
+                ref samples,
                 ref found,
                 ref clearance);
 
@@ -789,6 +850,7 @@ namespace BarPromenade
                     lateralLimit,
                     halfLength,
                     0,
+                    ref samples,
                     ref found,
                     ref clearance);
             }
@@ -805,6 +867,7 @@ namespace BarPromenade
             float lateralLimit,
             float halfLength,
             int depth,
+            ref ProbeSamples samples,
             ref bool found,
             ref float clearance)
         {
@@ -831,6 +894,7 @@ namespace BarPromenade
                 targetRadius,
                 lateralLimit,
                 halfLength,
+                ref samples,
                 ref found,
                 ref clearance);
             if (link.Length > DistanceTolerance &&
@@ -845,6 +909,7 @@ namespace BarPromenade
                     lateralLimit,
                     halfLength,
                     depth + 1,
+                    ref samples,
                     ref found,
                     ref clearance);
             }
@@ -859,6 +924,7 @@ namespace BarPromenade
             float targetRadius,
             float lateralLimit,
             float halfLength,
+            ref ProbeSamples samples,
             ref bool found,
             ref float clearance)
         {
@@ -873,11 +939,7 @@ namespace BarPromenade
             float probeDistance = clampedStart;
             while (true)
             {
-                EvaluateLink(
-                    link,
-                    probeDistance,
-                    out Vector3 point,
-                    out _);
+                Vector3 point = samples.At(link, probeDistance);
                 Vector3 offset = targetPosition - point;
                 offset.y = 0f;
                 if (offset.sqrMagnitude <=

@@ -70,6 +70,8 @@ namespace BarPromenade
                     part.Role.IndexOf("mirror", StringComparison.OrdinalIgnoreCase) < 0);
                 if (materialReceives && InReceiverZone(part.Renderer.bounds.center)) RememberReceiver(part.Renderer);
             }
+            foreach (MeshRenderer caster in root.World.FurnishingShadows)
+                RememberLayer(caster);
             if (root.Kettle != null)
                 foreach (Renderer renderer in root.Kettle.VisibleRenderers)
                 { RememberLayer(renderer); RememberReceiver(renderer); }
@@ -105,6 +107,9 @@ namespace BarPromenade
 
         public void Prepare(Camera camera, bool eligible)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var cost = new GraphicCosts.Scope(GraphicCosts.Work.HouseReflection);
+#endif
             bool requested = initialized && isActiveAndEnabled && eligible && camera != null &&
                 Presentation != null && Presentation.IsForCamera(camera) && GraphicsEffectsSettings.CleanReflectionsEnabled;
             for (int i = 0; i < ZoneCount; i++)

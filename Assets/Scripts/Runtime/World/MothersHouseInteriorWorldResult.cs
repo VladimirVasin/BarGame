@@ -11,6 +11,7 @@ namespace BarPromenade
             Transform root,
             Transform model,
             MothersHouseInteriorAssetRegistry registry,
+            List<MeshRenderer> furnishingShadows,
             Transform collisionRoot,
             IList<Collider> gameplayColliders,
             Collider stairRampCollider,
@@ -29,6 +30,7 @@ namespace BarPromenade
             Model = model ?? throw new ArgumentNullException(nameof(model));
             Registry = registry ??
                 throw new ArgumentNullException(nameof(registry));
+            FurnishingShadows = furnishingShadows.AsReadOnly();
             CollisionRoot = collisionRoot ??
                 throw new ArgumentNullException(nameof(collisionRoot));
             GameplayColliders = new ReadOnlyCollection<Collider>(
@@ -63,6 +65,7 @@ namespace BarPromenade
         public Transform Root { get; }
         public Transform Model { get; }
         public MothersHouseInteriorAssetRegistry Registry { get; }
+        internal IReadOnlyList<MeshRenderer> FurnishingShadows { get; }
         public Transform CollisionRoot { get; }
         public IReadOnlyList<Collider> GameplayColliders { get; }
         public Collider StairRampCollider { get; }

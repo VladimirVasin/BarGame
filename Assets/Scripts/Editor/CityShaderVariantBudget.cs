@@ -24,6 +24,7 @@ namespace BarPromenade.Editor
             "Bar Promenade/City Facade Array" => 128,
             "Bar Promenade/City NPC Crowd" => 128,
             "Bar Promenade/Layered Ground" => 512,
+            "Bar Promenade/Lit" => 8064,
             _ => 0
         };
 
@@ -31,7 +32,9 @@ namespace BarPromenade.Editor
         // StairwellInteriorAtmosphere, whose shared Lit and effect shaders are untouched.
         internal static bool CanStripLinear(string shader, string pass, BuildTarget target,
             ShaderCompilerPlatform compiler) =>
-            pass == "ForwardLit" && ForwardBudget(shader) > 0 &&
+            pass == "ForwardLit" &&
+            shader is ("Bar Promenade/City Surface" or "Bar Promenade/City Surface Foliage" or
+                "Bar Promenade/City Facade Array" or "Bar Promenade/City NPC Crowd" or "Bar Promenade/Layered Ground") &&
             (target == BuildTarget.StandaloneOSX && compiler == ShaderCompilerPlatform.Metal ||
              target == BuildTarget.StandaloneWindows64 &&
              compiler is ShaderCompilerPlatform.D3D11 or ShaderCompilerPlatform.D3D12);

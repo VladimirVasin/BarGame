@@ -15,33 +15,44 @@ namespace BarPromenade
         internal readonly struct Segment
         {
             internal Segment(Vector3 start, Vector3 end, float halfWidth, float distance, float seed)
-            { Start = start; End = end; HalfWidth = halfWidth; Distance = distance; PatchSeed = seed; }
+            {
+                Start = start;
+                HalfWidth = halfWidth;
+                Distance = distance;
+                PatchSeed = seed;
+                Vector3 direction = end - start;
+                direction.y = 0f;
+                Length = direction.magnitude;
+                Direction = Length < .0001f ? Vector3.zero : direction / Length;
+            }
             internal Vector3 Start { get; }
-            internal Vector3 End { get; }
+            internal Vector3 Direction { get; }
+            internal float Length { get; }
             internal float HalfWidth { get; }
             internal float Distance { get; }
             internal float PatchSeed { get; }
         }
 
-        internal static void AssignSegments(Mesh mesh, IReadOnlyList<Segment> segments,
-            IReadOnlyList<int> roadIndices)
+        // Ground supplies the sparse asphalt indices. Snow needs every
+        // vertex once, so it needs neither an identity array nor a hash set.
+        internal static void AssignSegments(Mesh mesh, List<Segment> segments,
+            IReadOnlyList<Vector3> vertices, IReadOnlyList<int> roadIndices = null)
         {
             if (segments.Count == 0) return;
-            Vector3[] vertices = mesh.vertices;
-            var coordinates = new Vector4[vertices.Length];
-            var visited = new HashSet<int>();
-            foreach (int index in roadIndices)
+            var coordinates = new Vector4[vertices.Count];
+            var visited = roadIndices != null ? new HashSet<int>() : null;
+            int count = roadIndices?.Count ?? vertices.Count;
+            for (int i = 0; i < count; i++)
             {
-                if (!visited.Add(index)) continue;
+                int index = roadIndices == null ? i : roadIndices[i];
+                if (visited != null && !visited.Add(index)) continue;
                 Vector3 point = vertices[index];
                 float nearest = float.PositiveInfinity;
                 foreach (Segment segment in segments)
                 {
-                    Vector3 direction = segment.End - segment.Start;
-                    direction.y = 0f;
-                    float length = direction.magnitude;
+                    float length = segment.Length;
                     if (length < .0001f) continue;
-                    direction /= length;
+                    Vector3 direction = segment.Direction;
                     Vector3 delta = point - segment.Start;
                     delta.y = 0f;
                     float along = Vector3.Dot(delta, direction);

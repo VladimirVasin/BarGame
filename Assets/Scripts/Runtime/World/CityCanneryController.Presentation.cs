@@ -62,6 +62,9 @@ namespace BarPromenade
 
         private void ApplyPresentation(bool live = false)
         {
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var cost = new GraphicCosts.Scope(GraphicCosts.Work.TruckView);
+#endif
 #if BP_GRAPHICS_BENCH
             using (CargoMarker.Auto())
 #endif

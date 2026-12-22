@@ -44,6 +44,8 @@ namespace BarPromenade.Editor
                 "BarPromenade.Editor.Player3DV2AssetSetup.RunBatch");
             Register("Player scarf", PlayerScarfAssetSetup.ValidateOrThrow,
                 "Run tools/build-player-scarf-3d-model.py through tools/run-blender.py, then BarPromenade.Editor.PlayerScarfAssetSetup.BuildOrThrow.");
+            Register("Combat wound skin bindings", CombatBloodAssetSetup.ValidateOrThrow,
+                "Rebuild affected wounds with tools/build-combat-blood-3d-model.py, then CombatBloodAssetSetup.BuildOrThrow.");
             Register("Warehouse chest flashlight", CombatFlashlightAssetSetup.ValidateOrThrow,
                 "Run tools/build-player-flashlight-3d-model.py through tools/run-blender.py, then BarPromenade.Editor.CombatFlashlightAssetSetup.RebuildBatch.");
             RegisterGenerated("Bar", BarAssetSetup.ValidateOrThrow, "BarAssetSetup");

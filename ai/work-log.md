@@ -7,25 +7,27 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 City scopes upscaling, GTAO, wet reflections, zoom shadows and lights. Far facades keep finish/fog, bake pane wash and merge casters. Spills and timed glass stay live. Removed missing XR pass.
 
-Wardrobes combine compatible finishes and implicit weights. Far poses track actors/seats, pausing owned joints only. Keep hero dependencies. Share gait before corrections. Instance groups, combine sparse views. Bound fixture lookup, resident probes, traffic, cannery reservations and rain. Sample church terrain off-thread. Retained Ridge collider meshes and fixed kiosk donor animation. Cache outfits across pans. Refine hair on motion, approach, zoom or deadline. Skip rain on inactive clothing.
+Combine compatible finishes/weights, share gait before correction. Far rigs track actors/seats, pausing owned joints only. Keep hero dependencies. Instance groups, combine sparse views. Bound fixture, resident, traffic, cannery and rain work. Sample church terrain off-thread. Keep Ridge colliders, fix kiosk animation. Cache outfits. Hair refines on motion, approach, zoom or deadline. Skip rain on inactive clothing.
 
 `CityRenderBudgetTests`, `CityFacadeBakeTests`, `CityFixedLightTests`, `CitySimulationHotPathTests`, `StreetWardrobe_CombinesTheWornSkinAndRestoresForZoomAndActions`, `StreetWardrobe_SharesGaitAndPreservesGpuSkinning` and `build-city-surface-shader.py --check` passed. Matched Metal Players improved frame tails, skinning and local shadows. Evening pans slowed.
 
 Preindex polygons after a janitor stall. Warm hidden cannery actors, slice seat fitting. Reduce far skins/palettes. Partition ground depth with overhang bounds. Invalidate fixed depth locally.
 
-`PolygonQueries_FirstJanitorProbeAfterPublicationDoesNotBuildTheDistrict`, `CityCanneryWakeTests`, `CityGroundShadowTests` and `StreetWardrobe_DistantLodReducesVerticesAndPaletteAndRestoresAtZoom` passed. Metal System Trace isolated GPU work. District/factory stalls fell, moderate ride stalls rose. Evening draws fell at equal speed. Rain improved at low resolution and slowed at high output. Players warned of transient allocations on entry.
+`PolygonQueries_FirstJanitorProbeAfterPublicationDoesNotBuildTheDistrict`, `CityCanneryWakeTests`, `CityGroundShadowTests` and `StreetWardrobe_DistantLodReducesVerticesAndPaletteAndRestoresAtZoom` passed. Metal System Trace isolated GPU work. Fewer district/factory stalls and evening draws, more moderate ride stalls. Rain faster at low resolution, slower at high. Entry warned on transient allocations.
 
-Boarding overlapped terrain reads and shadows. Bound uploads, pool buffers. Precompute lamp support and diffuse transfer. Reuse clipped depth for identical views. Warm outfits and LOD. Reproject opaque colour/depth for wet roads. Fold diffusion into SMAA.
+Boarding overlapped terrain reads/shadows. Bound uploads, pool buffers. Precompute lamp support/diffuse transfer, reuse identical depth. Warm outfits/LOD. Reproject wet roads. Fuse diffusion/SMAA.
 
-`CityRoadReflectionTests`, `CityStaticLightingTests`, `CityGroundShadowTests`, `StreetWardrobe_PreparesBeforeRevealAndRejectsAnOutdatedOutfit` and `OpticalResolve_AppliesHeadroomBeforeNeighbourhoodFiltering` passed. Metal Players confirmed wet reflections without redrawing geometry, faster evening pans and lower terrain allocation peaks. Checked street, bar, zoom, bus and platform captures.
+`CityRoadReflectionTests`, `CityStaticLightingTests`, `CityGroundShadowTests`, `StreetWardrobe_PreparesBeforeRevealAndRejectsAnOutdatedOutfit` and `OpticalResolve_AppliesHeadroomBeforeNeighbourhoodFiltering` passed. Metal confirmed wet reflections without redraw, faster evening pans and lower terrain allocations. Reviewed street, bar, zoom, bus and platform.
 
-Dream camera and searches updated. Clean `script recompile` and `console status`. URP radius replaced built-in NPC culling. `CityStreetRange_UsesUrpRadiusAcrossRefreshAndReactivation` passed.
+Updated dream camera/searches. Clean `script recompile` and `console status`. URP NPC radius. `CityStreetRange_UsesUrpRadiusAcrossRefreshAndReactivation` passed.
 
 `CityPerformanceJourney` added survey, uploads and turn/boarding traces. Rejected slower Metal binaries.
 
 Specialized opaque shaders, filtered linear fog and culled unreachable masked lights. `CityShaderStates` passed. `PlayerShaderRecordings.Audit` verified Metal PSOs including Bokeh. Cold survey and boarding stalls fell at a loading cost. Boarding still hitched.
 
-Required first-use and frame cost review. `check-docs.py` passed.
+Require first-use and frame review. `check-docs.py` passed.
+
+Stage direct travel. Bound snow, wires, house shadows, bus probes and blood presentation. Restore GI, zombie wounds and ambush. `WorldPerformanceProbe` exposed pan stalls from neighbor PSOs. Restrict batches to menu/covered loads.
 
 ## 2026-12-21
 

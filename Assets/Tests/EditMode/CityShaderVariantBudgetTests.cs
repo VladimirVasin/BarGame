@@ -72,6 +72,43 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void Warmup_UsesBoundedProfilesForGameplayAndKeepsTransitionStatesShared()
+        {
+            int states = 0;
+            var seen = new System.Collections.Generic.HashSet<string>();
+            for (PlayerShaderWarmup.Group group = 0; group < PlayerShaderWarmup.Group.Count; group++)
+            {
+                string path = PlayerShaderWarmup.ResourcePath(RuntimePlatform.OSXPlayer, GraphicsDeviceType.Metal, "PC", group);
+                Assert.That(seen.Add(path), Is.True, path);
+                var profile = AssetDatabase.LoadAssetAtPath<GraphicsStateCollection>("Assets/Resources/" + path + ".graphicsstate");
+                Assert.That(profile, Is.Not.Null, path);
+                Assert.That(profile.totalGraphicsStateCount, Is.Positive, path);
+                Assert.That(profile.runtimePlatform, Is.EqualTo(RuntimePlatform.OSXPlayer));
+                Assert.That(profile.graphicsDeviceType, Is.EqualTo(GraphicsDeviceType.Metal));
+                Assert.That(profile.qualityLevelName, Is.EqualTo("PC"));
+                states += profile.totalGraphicsStateCount;
+            }
+            Assert.That(states, Is.LessThanOrEqualTo(PlayerShaderWarmup.MaximumStates));
+            Assert.That(PlayerShaderWarmup.ForScene(SceneIds.DoorTransition, false), Is.EqualTo(PlayerShaderWarmup.Group.Common));
+            Assert.That(PlayerShaderWarmup.ForScene(SceneIds.AreaLoading, false), Is.EqualTo(PlayerShaderWarmup.Group.Common));
+            Assert.That(PlayerShaderWarmup.ForScene(SceneIds.CityRidge, false), Is.EqualTo(PlayerShaderWarmup.Group.City));
+            Assert.That(PlayerShaderWarmup.ForScene(SceneIds.StairwellInterior, false), Is.EqualTo(PlayerShaderWarmup.Group.Interiors));
+            Assert.That(PlayerShaderWarmup.ForScene(SceneIds.StairwellInterior, true), Is.EqualTo(PlayerShaderWarmup.Group.Combat));
+            Assert.That(PlayerShaderWarmup.ForScene(SceneIds.HomeInterior, true), Is.EqualTo(PlayerShaderWarmup.Group.Dreams));
+            Assert.That(PlayerShaderWarmup.ForScene(SceneIds.MothersHouseInterior, false), Is.EqualTo(PlayerShaderWarmup.Group.Alpine));
+            Assert.That(Allows("Bar Promenade/Lit"), Is.False);
+        }
+
+        [Test]
+        public void Warmup_NoBatchDuringOrdinaryGameplayOrAPan()
+        {
+            Assert.That(PlayerShaderWarmup.CanSchedule(false, false), Is.False);
+            Assert.That(PlayerShaderWarmup.CanSchedule(false, true), Is.True);
+            Assert.That(PlayerShaderWarmup.CanSchedule(true, false), Is.True);
+            Assert.That(PlayerShaderWarmup.ForScene(SceneIds.City, true), Is.EqualTo(PlayerShaderWarmup.Group.Dreams));
+        }
+
+        [Test]
         public void Warmup_DoesNotCrossPlatformsApisOrQualityLevels()
         {
             string mac = PlayerShaderWarmup.ResourcePath(RuntimePlatform.OSXPlayer, GraphicsDeviceType.Metal, "PC");

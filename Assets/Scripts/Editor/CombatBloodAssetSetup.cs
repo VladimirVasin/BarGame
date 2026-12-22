@@ -10,11 +10,47 @@ namespace BarPromenade.Editor
     {
         private const string Folder = "Assets/Resources/CombatBlood/";
         private static string SourceFor(string path) => path.Contains("Hero") ? "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx" :
+            path.Contains("WoundsZombie") ? "Assets/Resources/Combat/" + System.IO.Path.GetFileName(path).Replace("WoundsZombie", "ZombieDecayBody") :
             path.Contains("Crane") ? "Assets/Resources/Combat/CraneBody.fbx" :
             path.Contains("Room") ? "Assets/Resources/Combat/RoomBody.fbx" :
             path.Contains("Imprint") ? "Assets/Resources/Combat/ImprintBody.fbx" :
             path.Contains("LongExposure") ? "Assets/Resources/Combat/LongExposureBody.fbx" : "Assets/Resources/VillageLife/StationWorker.fbx";
+        // GetVersion affects every model and texture import in the project.
+        // Only the three new derivatives can have been read as StationWorker by
+        // the previous domain when scripts and assets arrived in one refresh.
         public override uint GetVersion() => 4;
+
+        [InitializeOnLoadMethod]
+        private static void ScheduleWoundImportCheck()
+        {
+            if (!AssetDatabase.IsAssetImportWorkerProcess())
+                EditorApplication.delayCall += RetryStaleZombieImports;
+        }
+
+        private static void RetryStaleZombieImports()
+        {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                EditorApplication.delayCall += RetryStaleZombieImports;
+                return;
+            }
+            for (int variant = 0; variant < 3; variant++)
+            {
+                string path = Folder + "WoundsZombie" + variant + ".fbx";
+                if (!System.IO.File.Exists(path)) continue;
+                var log = AssetImporter.GetImportLog(path);
+                if (log == null) continue;
+                foreach (var entry in log.logEntries)
+                {
+                    if ((entry.flags & UnityEditor.AssetImporters.ImportLogFlags.Error) == 0 ||
+                        !entry.message.Contains("Authored wound detached from source")) continue;
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate |
+                        ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.DontDownloadFromCacheServer);
+                    break;
+                }
+            }
+        }
+
         private bool IsBlood => assetPath.StartsWith(Folder, StringComparison.Ordinal);
 
         private void OnPreprocessTexture()
@@ -121,13 +157,32 @@ namespace BarPromenade.Editor
             }
         }
 
+        private static readonly string[] Bodies =
+            { "Hero", "Npc", "Crane", "Room", "Imprint", "LongExposure", "Zombie0", "Zombie1", "Zombie2" };
+
         public static void BuildOrThrow()
         {
-            foreach (string file in new[] { "WoundsHero.fbx", "WoundsNpc.fbx", "WoundsCrane.fbx", "WoundsRoom.fbx", "WoundsImprint.fbx", "WoundsLongExposure.fbx", "BloodShapes.fbx", "BloodSurface.png" })
+            foreach (string file in new[] { "BloodShapes.fbx", "BloodSurface.png" })
                 AssetDatabase.ImportAsset(Folder + file, ImportAssetOptions.ForceSynchronousImport);
-            foreach (string kind in new[] { "Hero", "Npc", "Crane", "Room", "Imprint", "LongExposure" })
+            foreach (string kind in Bodies)
+                AssetDatabase.ImportAsset(Folder + "Wounds" + kind + ".fbx", ImportAssetOptions.ForceSynchronousImport);
+            ValidateOrThrow();
+            Debug.Log("COMBAT BLOOD IMPORTED SURFACES AND SKIN BINDINGS OK");
+        }
+
+        // Validate the imported result even if Unity has reused an older Library.
+        // The Player resolves every patch and blend shape against this exact skin.
+        internal static void ValidateOrThrow()
+        {
+            foreach (string kind in Bodies)
             {
-                GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + "Wounds" + kind + ".fbx");
+                string path = Folder + "Wounds" + kind + ".fbx";
+                var original = AssetDatabase.LoadAssetAtPath<GameObject>(SourceFor(path));
+                if (!original) throw new InvalidOperationException("Missing combat skin: " + kind);
+                var sources = new Dictionary<string, SkinnedMeshRenderer>(StringComparer.Ordinal);
+                foreach (var skin in original.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    sources[skin.name] = skin;
+                GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 int skinnedCount = model != null ? model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length : 0;
                 if (model == null || skinnedCount < 16)
                     throw new InvalidOperationException("Combat blood requires its authored wound surfaces: " + kind +
@@ -138,14 +193,32 @@ namespace BarPromenade.Editor
                     if (mesh == null || mesh.boneWeights.Length != mesh.vertexCount || mesh.uv.Length != mesh.vertexCount ||
                         mesh.bindposes.Length != renderer.bones.Length)
                         throw new InvalidOperationException("Invalid wound skin/UV contract: " + renderer.name);
-                    if (kind != "Crane" && (renderer.name.Contains("Hand") || renderer.name.Contains("Finger") || renderer.name.Contains("Thumb") ||
+                    string[] parts = renderer.name.Split(new[] { "__" }, StringSplitOptions.None);
+                    if (parts.Length != 3 || !sources.TryGetValue(parts[1], out var source))
+                        throw new InvalidOperationException($"Missing wound source {kind}/{renderer.name}");
+                    Mesh body = source.sharedMesh;
+                    var poses = mesh.bindposes;
+                    var expected = body.bindposes;
+                    var bones = renderer.bones;
+                    var rig = source.bones;
+                    if (poses.Length != expected.Length || bones.Length != rig.Length ||
+                        mesh.blendShapeCount != body.blendShapeCount)
+                        throw new InvalidOperationException($"Wrong wound rig {kind}/{renderer.name}");
+                    for (int i = 0; i < bones.Length; i++)
+                        if (!bones[i] || !rig[i] || bones[i].name != rig[i].name || !poses[i].Equals(expected[i]))
+                            throw new InvalidOperationException($"Wrong wound bone {kind}/{renderer.name}/{i}");
+                    for (int i = 0; i < mesh.blendShapeCount; i++)
+                        if (mesh.GetBlendShapeName(i) != body.GetBlendShapeName(i) ||
+                            mesh.GetBlendShapeFrameCount(i) != body.GetBlendShapeFrameCount(i))
+                            throw new InvalidOperationException($"Wrong wound shape {kind}/{renderer.name}/{i}");
+                    if (kind != "Crane" && !kind.StartsWith("Zombie", StringComparison.Ordinal) &&
+                        (renderer.name.Contains("Hand") || renderer.name.Contains("Finger") || renderer.name.Contains("Thumb") ||
                         renderer.name.Contains("Glove")) && mesh.blendShapeCount == 0)
                         throw new InvalidOperationException("The hand wound lost its production grip shape: " + renderer.name);
                 }
             }
             if (AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "BloodSurface.png") == null)
                 throw new InvalidOperationException("Combat blood requires its 2D cutout texture.");
-            Debug.Log("COMBAT BLOOD IMPORTED SURFACES AND SKIN BINDINGS OK");
         }
     }
 }

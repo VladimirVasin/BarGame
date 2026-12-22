@@ -271,6 +271,7 @@ namespace BarPromenade
             plan.ValidateOrThrow();
             VillageAssetProvider kit = VillageAssetProvider.LoadOrThrow();
             ReportBlock("validate_and_kit", blockTimer);
+            yield return new CompositionStep("validate_and_kit", 0.02f);
             blockTimer.Restart();
 
             var root = new GameObject("Alpine Village");
@@ -282,8 +283,15 @@ namespace BarPromenade
             // their boundary subdivisions before render sectors are uploaded.
             BuildPathSurfaces(root.transform, plan);
             ReportBlock("paths", blockTimer);
+            yield return new CompositionStep("paths", 0.05f);
             blockTimer.Restart();
-            GameObject terrainRoot = BuildTerrain(root.transform, plan);
+            GameObject terrainRoot = null;
+            foreach (var step in BuildTerrain(root.transform, plan, value => terrainRoot = value))
+            {
+                blockTimer.Stop();
+                yield return step;
+                blockTimer.Start();
+            }
             ReportBlock("terrain", blockTimer);
             yield return new CompositionStep("terrain", 0.12f);
             blockTimer.Restart();
@@ -311,9 +319,15 @@ namespace BarPromenade
                 kit,
                 semanticObjects);
             ReportBlock("brook", blockTimer);
+            yield return new CompositionStep("brook", 0.27f);
             blockTimer.Restart();
-            AlpineVillageSnowTreading snowTreading =
-                BuildSnowDrifts(root.transform, plan);
+            AlpineVillageSnowTreading snowTreading = null;
+            foreach (var step in BuildSnowDrifts(root.transform, plan, value => snowTreading = value))
+            {
+                blockTimer.Stop();
+                yield return step;
+                blockTimer.Start();
+            }
             ReportBlock("snow_drifts", blockTimer);
             yield return new CompositionStep("brook_and_snow", 0.45f);
             blockTimer.Restart();
@@ -348,6 +362,9 @@ namespace BarPromenade
                 kit,
                 semanticObjects,
                 houseDoors);
+            blockTimer.Stop();
+            yield return new CompositionStep("plots", .70f);
+            blockTimer.Start();
             AlpineVillageExpansionBuilder.Build(root.transform, plan);
             AlpineVillageWoodpileBuilder.Build(root.transform, plan, plan.MothersHouseWoodpile);
             ReportBlock(
@@ -367,9 +384,11 @@ namespace BarPromenade
                 kit,
                 semanticObjects);
             ReportBlock("entrance_and_dressing", blockTimer);
+            yield return new CompositionStep("entrance_and_dressing", 0.88f);
             blockTimer.Restart();
             BuildGarlands(root.transform, plan, kit, semanticObjects);
             ReportBlock("garlands", blockTimer);
+            yield return new CompositionStep("garlands", 0.94f);
             blockTimer.Restart();
 
             var walkableArea = new AlpineVillageWalkableArea(plan);
@@ -508,9 +527,10 @@ namespace BarPromenade
         /// clone the architecture notes require to stay verbatim, for one
         /// mesh in one scene; the dead field is gone instead.
         /// </summary>
-        private static GameObject BuildTerrain(
+        private static IEnumerable<CompositionStep> BuildTerrain(
             Transform parent,
-            AlpineVillagePlan plan)
+            AlpineVillagePlan plan,
+            Action<GameObject> completed)
         {
             // TerrainBounds is the inhabited inner bowl. Sampling only that
             // rectangle means SampleRidgeRise is zero at every built vertex:
@@ -531,6 +551,12 @@ namespace BarPromenade
             var uvs = new List<Vector2>(gridVertexCount);
             for (int row = 0; row <= rows; row++)
             {
+                if (row > 0 && row % 16 == 0)
+                {
+                    stageTimer.Stop();
+                    yield return new CompositionStep("terrain_heights", .05f + .03f * row / rows);
+                    stageTimer.Start();
+                }
                 for (int column = 0; column <= columns; column++)
                 {
                     float x = grid.XCoordinates[column];
@@ -545,37 +571,30 @@ namespace BarPromenade
             double sampleMs = stageTimer.Elapsed.TotalMilliseconds;
             stageTimer.Restart();
 
-            // Classify every cell once at its centre, then split.
-            var riseCells = new bool[rows, columns];
+            // Classify and append in the original row-major order, without
+            // retaining a second grid just to route cells to the two lists.
+            var floorTriangles = new List<int>(columns * rows * 6);
+            var riseTriangles = new List<int>();
             for (int row = 0; row < rows; row++)
             {
+                if (row % 16 == 0)
+                {
+                    stageTimer.Stop();
+                    yield return new CompositionStep("terrain_cells", .08f + .02f * row / rows);
+                    stageTimer.Start();
+                }
                 for (int column = 0; column < columns; column++)
                 {
                     var centre = new Vector2(
                         (grid.XCoordinates[column] + grid.XCoordinates[column + 1]) * 0.5f,
                         (grid.ZCoordinates[row] + grid.ZCoordinates[row + 1]) * 0.5f);
-                    riseCells[row, column] = IsRiseCellCentre(plan, centre);
-                }
-            }
-
-            var floorTriangles = new List<int>(columns * rows * 6);
-            var riseTriangles = new List<int>();
-            for (int row = 0; row < rows; row++)
-            {
-                for (int column = 0; column < columns; column++)
-                {
-                    int origin = row * (columns + 1) + column;
-                    if (riseCells[row, column])
-                    {
-                        AppendCell(riseTriangles, origin, columns);
-                        continue;
-                    }
-
-                    AppendCell(floorTriangles, origin, columns);
+                    AppendCell(IsRiseCellCentre(plan, centre) ? riseTriangles : floorTriangles,
+                        row * (columns + 1) + column, columns);
                 }
             }
 
             double splitMs = stageTimer.Elapsed.TotalMilliseconds;
+            yield return new CompositionStep("terrain_mesh", .10f);
             stageTimer.Restart();
             var mesh = new Mesh
             {
@@ -662,7 +681,7 @@ namespace BarPromenade
                 GameLog.Field("sample_ms", sampleMs),
                 GameLog.Field("split_ms", splitMs),
                 GameLog.Field("upload_ms", uploadMs));
-            return host;
+            completed(host);
         }
 
         private static void FitWorkroomGround(Mesh mesh, AlpineVillagePlan plan)
@@ -803,9 +822,10 @@ namespace BarPromenade
         /// planar velocity is read back from achieved movement, so ground he
         /// could catch a boot on would read as a crawl.
         /// </summary>
-        private static AlpineVillageSnowTreading BuildSnowDrifts(
+        private static IEnumerable<CompositionStep> BuildSnowDrifts(
             Transform parent,
-            AlpineVillagePlan plan)
+            AlpineVillagePlan plan,
+            Action<AlpineVillageSnowTreading> completed)
         {
             Stopwatch stageTimer = Stopwatch.StartNew();
             IReadOnlyList<AlpineVillagePathDescriptor> paths =
@@ -825,6 +845,12 @@ namespace BarPromenade
                 plan, paths, vertices, uvs, triangles, grounds, depths);
             for (int index = 0; index < paths.Count; index++)
             {
+                if (index % 8 == 0)
+                {
+                    stageTimer.Stop();
+                    yield return new CompositionStep("snow_ribbons", .27f + .02f * index / paths.Count);
+                    stageTimer.Start();
+                }
                 AppendPathDrifts(
                     plan,
                     paths,
@@ -838,11 +864,16 @@ namespace BarPromenade
 
             double ribbonsMs = stageTimer.Elapsed.TotalMilliseconds;
             stageTimer.Restart();
-            AppendSnowField(
-                plan, paths, vertices, uvs, triangles, grounds, depths);
+            foreach (var step in AppendSnowField(plan, paths, vertices, uvs, triangles, grounds, depths))
+            {
+                stageTimer.Stop();
+                yield return step;
+                stageTimer.Start();
+            }
             AppendJunctionSnowPatches(
                 plan, paths, vertices, uvs, triangles, grounds, depths);
             double fieldMs = stageTimer.Elapsed.TotalMilliseconds;
+            yield return new CompositionStep("snow_water", .39f);
             stageTimer.Restart();
 
             if (plan.Brook != null)
@@ -855,6 +886,12 @@ namespace BarPromenade
                 int kept = 0;
                 for (int index = 0; index < triangles.Count; index += 3)
                 {
+                    if (index > 0 && index % 12288 == 0)
+                    {
+                        stageTimer.Stop();
+                        yield return new CompositionStep("snow_water", .39f + .01f * index / triangles.Count);
+                        stageTimer.Start();
+                    }
                     Vector3 first = vertices[triangles[index]];
                     Vector3 second = vertices[triangles[index + 1]];
                     Vector3 third = vertices[triangles[index + 2]];
@@ -893,6 +930,12 @@ namespace BarPromenade
             // changing only initial vertex height would fail on the next stamp.
             for (int index = 0; index < vertices.Count; index++)
             {
+                if (index % 1024 == 0)
+                {
+                    stageTimer.Stop();
+                    yield return new CompositionStep("snow_surface", .40f + .04f * index / vertices.Count);
+                    stageTimer.Start();
+                }
                 Vector3 vertex = vertices[index];
                 Vector2 point = new Vector2(vertex.x, vertex.z);
                 Vector2 local = plan.Expansion.ToLocal(point);
@@ -903,8 +946,11 @@ namespace BarPromenade
                 float reveal = asphalt > 0f || AlpineVillagePathPlanner.MeasureDistanceOutsideTrodden(
                     plan, paths, point, out _) <= 0f ? 1f : 0f;
                 foreach (AlpineVillageAbandonedPlot plot in pavedYards)
+                {
+                    if (reveal <= 0f) break;
                     reveal = Mathf.Min(reveal, Mathf.SmoothStep(0f, 1f,
                         plot.OutsideYard(local) / (AlpineVillageSnowDrift.FieldCellSize * 1.5f)));
+                }
                 float support = plan.Expansion.Abandonment.SampleSnowSupport(point, grounds[index]);
                 if (support > grounds[index] + .001f) reveal = 0f;
                 surfaceControls.Add(new Color(0f, 0f, asphalt, reveal));
@@ -914,11 +960,10 @@ namespace BarPromenade
                 grounds[index] = support;
             }
             double cullMs = stageTimer.Elapsed.TotalMilliseconds;
+            if (triangles.Count == 0) yield break;
+
+            yield return new CompositionStep("snow_mesh", .44f);
             stageTimer.Restart();
-            if (triangles.Count == 0)
-            {
-                return null;
-            }
 
             var mesh = new Mesh
             {
@@ -931,7 +976,7 @@ namespace BarPromenade
             mesh.SetUVs(0, uvs);
             mesh.SetColors(surfaceControls);
             mesh.SetTriangles(triangles, 0);
-            AlpineVillageRoadSurfaceBuilder.AssignSnowRoadCoordinates(mesh, plan);
+            AlpineVillageRoadSurfaceBuilder.AssignSnowRoadCoordinates(mesh, plan, vertices);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             double uploadMs = stageTimer.Elapsed.TotalMilliseconds;
@@ -983,7 +1028,7 @@ namespace BarPromenade
                 depths.ToArray(),
                 null,
                 null);
-            return treading;
+            completed(treading);
         }
 
         private static void CutWorkroomSnow(AlpineVillagePlan plan, List<Vector3> vertices,
@@ -1179,7 +1224,7 @@ namespace BarPromenade
         /// <see cref="AlpineVillageSnowDrift.FieldBurial"/> under its own
         /// height and the fitted ribbon always wins.
         /// </summary>
-        private static void AppendSnowField(
+        private static IEnumerable<CompositionStep> AppendSnowField(
             AlpineVillagePlan plan,
             IReadOnlyList<AlpineVillagePathDescriptor> paths,
             List<Vector3> vertices,
@@ -1207,6 +1252,8 @@ namespace BarPromenade
             var fieldTriangles = new List<int>();
             for (int row = 0; row < rows; row++)
             {
+                if (row % 4 == 0)
+                    yield return new CompositionStep("snow_cells", .29f + .04f * row / rows);
                 for (int column = 0; column < columns; column++)
                 {
                     var centre = new Vector2(
@@ -1249,6 +1296,8 @@ namespace BarPromenade
             var remap = new int[used.Length];
             for (int row = 0; row <= rows; row++)
             {
+                if (row % 4 == 0)
+                    yield return new CompositionStep("snow_heights", .33f + .06f * row / rows);
                 for (int column = 0; column <= columns; column++)
                 {
                     int index = row * (columns + 1) + column;

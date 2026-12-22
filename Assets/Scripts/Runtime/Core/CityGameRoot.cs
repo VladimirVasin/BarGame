@@ -346,11 +346,9 @@ namespace BarPromenade
         private void Initialize()
         {
             IEnumerator steps = InitializeSteps();
-            // Under the loading bar or behind the door's black the build is
-            // pumped a frame at a time; a direct load has neither and builds
-            // here, in this frame.
-            stagedComposition = AreaTravelService.TryScheduleComposition(this, steps) ||
-                SceneTransitionService.TryScheduleComposition(this, steps);
+            // All service-owned transitions stage construction under cover.
+            // A standalone scene start still has no driver.
+            stagedComposition = RuntimeComposition.TrySchedule(this, steps);
             if (stagedComposition) return;
 
             GameTimeRuntime.ExcludeSynchronousLoadFromCalendar();
@@ -558,6 +556,7 @@ namespace BarPromenade
             foreach (var platform in CityBusNetworkFurniture.Platforms(BusPlans))
                 pedestrianWalkableArea.Add(CityBusStopWaitPlanner.QueueApron(platform.line, platform.stop, Layout));
             GameLogPhases.Report("city", "pedestrian_plan", stepTimer);
+            yield return new CompositionStep("pedestrian_plan", 0.71f);
             stepTimer.Restart();
             Pedestrians = CityPedestrianFactory.Create(
                 transform,
@@ -572,6 +571,7 @@ namespace BarPromenade
             ResidentJourneys = new CityResidentJourneyDirector(Pedestrians.Residents, BusPlans, waits);
             Pedestrians.ConfigureResidentJourneys(ResidentJourneys);
             GameLogPhases.Report("city", "pedestrian_pool", stepTimer);
+            yield return new CompositionStep("pedestrian_pool", 0.73f);
             stepTimer.Restart();
             if (districtPlan == null) BusStops = CityBusStopWorldBuilder.Build(transform, BusPlans);
             Night.InitializeLighting(Player.GameObject.transform, Layout.Seed, taskRoot: transform,
@@ -584,14 +584,15 @@ namespace BarPromenade
             Visibility.Initialize(camera, Night.FogField);
             Pedestrians.StreetVisibility = Visibility;
             GameLogPhases.Report("city", "night_lighting", stepTimer);
+            yield return new CompositionStep("night_lighting", 0.75f);
             stepTimer.Restart();
             var vehicles = CityBusFactory.CreateNetwork(transform, BusPlans, Player.GameObject.transform,
                 Pedestrians, () => Night.NightFactor);
             BusVehicles = vehicles;
             transitSession = new CityResidentTransitSession(this);
             transitSession.Attach();
-            yield return new CompositionStep("player_and_pedestrians", 0.76f);
             GameLogPhases.Report("city", "bus", stepTimer);
+            yield return new CompositionStep("player_and_pedestrians", 0.76f);
             stepTimer.Restart();
             intoxicationHud = ui.AddComponent<IntoxicationHudView>();
 
@@ -628,6 +629,7 @@ namespace BarPromenade
             VehiclePassengers = passengers;
             foreach (var controller in passengers) controller.ShareWaitingPlaces(passengers);
             GameLogPhases.Report("city", "interactions_and_rides", stepTimer);
+            yield return new CompositionStep("interactions_and_rides", 0.8f);
             GameObject rainObject = new GameObject("City Rain Field");
             rainObject.transform.SetParent(transform, false);
             Rain = rainObject.AddComponent<CityRainField>();
@@ -677,6 +679,7 @@ namespace BarPromenade
             Player.GameObject.GetComponent<PlayerCoordinatesHud>().BindWeather(Weather);
             rainSoundObject.AddComponent<CityWeatherSoundscape>().Initialize(Rain, RainSound, Weather, Layout.Seed);
             GameLogPhases.Report("city", "soundscape_and_weather", stepTimer);
+            yield return new CompositionStep("soundscape_and_weather", 0.81f);
             stepTimer.Restart();
 
             // Lines spoken by somebody who is not talking to the hero.
@@ -696,6 +699,7 @@ namespace BarPromenade
                 SpeechBubbles,
                 GameSessionState.CitySeed);
             GameLogPhases.Report("city", "raven_and_board", stepTimer);
+            yield return new CompositionStep("raven_and_board", 0.82f);
             IntoxicationStatus =
                 ui.AddComponent<IntoxicationStatusController>();
             IntoxicationStatus.Initialize(
@@ -704,15 +708,17 @@ namespace BarPromenade
                 intoxicationHud);
             stepTimer.Restart();
             Map = ui.AddComponent<CityMapController>();
-            Map.InitializeNetwork(
+            yield return Map.InitializeNetworkSteps(
                 Layout,
                 Player,
                 follow,
                 intoxicationHud,
                 BusPlans,
                 World.MountainBoundaryPlan,
-                World.SeacoastPlan ?? (districtPlan == null ? null : CityWorldPlans.GetOrCreate(Layout).Seacoast), PedestrianPlan);
+                World.SeacoastPlan ?? (districtPlan == null ? null : CityWorldPlans.GetOrCreate(Layout).Seacoast),
+                PedestrianPlan, .84f);
             GameLogPhases.Report("city", "map_initialize", stepTimer);
+            yield return new CompositionStep("map_initialize", 0.85f);
             // The two foreign tabs chart pure plans that take over a second
             // to build and are looked at only with the map open on them, so
             // they are charted on the first M press - or by the map's own
@@ -724,7 +730,7 @@ namespace BarPromenade
             // chart offered a place it could not describe.
             int citySeed = GameSessionState.CitySeed;
             if (districtPlan != null) Map.SetCityArrivalPreparation(EnsureDistrictAt);
-            Map.ConfigureAreasOnFirstUse(() =>
+            Map.ConfigureAreasOnFirstUse(arrivalGround, () =>
             {
                 Stopwatch areaTimer = Stopwatch.StartNew();
                 MountainRoadPlan mountainMapPlan =

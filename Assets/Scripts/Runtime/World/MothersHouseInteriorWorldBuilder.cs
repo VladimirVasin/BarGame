@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace BarPromenade
@@ -77,6 +78,7 @@ namespace BarPromenade
                     root,
                     model.transform,
                     registry,
+                    BuildFurnishingShadows(root, registry),
                     collisionRoot,
                     colliders,
                     stairRamp,
@@ -96,6 +98,107 @@ namespace BarPromenade
                 DestroyBuiltObject(root.gameObject);
                 throw;
             }
+        }
+
+        // The surface pass needs the per-piece atlas properties. The opaque
+        // shadow pass only needs position, normal and the shared cull state.
+        // Batch nearby fixed furnishings, leaving animated props, partitions
+        // and all camera-dependent cutaways with their own renderers.
+        private static List<MeshRenderer> BuildFurnishingShadows(
+            Transform root, MothersHouseInteriorAssetRegistry registry)
+        {
+            var groups = new Dictionary<(Vector3Int cell, Material material, int layer, uint mask), List<MeshFilter>>();
+            foreach (MothersHouseInteriorPartBinding part in registry.Parts)
+            {
+                if (part == null || !part.CastsShadows || part.Emissive || !part.SurfaceUniqueUv ||
+                    part.Group != "fixed" || part.Renderer is not MeshRenderer renderer ||
+                    !renderer.enabled || !renderer.gameObject.activeInHierarchy ||
+                    renderer.shadowCastingMode != ShadowCastingMode.On) continue;
+                string name = part.SourceName;
+                if (!name.StartsWith("DRESS_Upper", StringComparison.Ordinal) &&
+                    !name.StartsWith("DRESS_Bathroom.", StringComparison.Ordinal) &&
+                    !name.StartsWith("DRESS_YarnBasket", StringComparison.Ordinal) &&
+                    !name.StartsWith("DRESS_FloorLamp.", StringComparison.Ordinal) &&
+                    !name.StartsWith("DRESS_TeaService.", StringComparison.Ordinal)) continue;
+                Material material = renderer.sharedMaterial;
+                if (!material || material.shader.name != "Bar Promenade/Mothers House Surface" ||
+                    material.IsKeywordEnabled("_ALPHATEST_ON") || !material.GetShaderPassEnabled("ShadowCaster") ||
+                    !renderer.TryGetComponent(out MeshFilter filter)) continue;
+                Mesh mesh = filter.sharedMesh;
+                if (!mesh || !mesh.isReadable || mesh.subMeshCount != 1 ||
+                    mesh.GetTopology(0) != MeshTopology.Triangles ||
+                    !mesh.HasVertexAttribute(VertexAttribute.Normal) ||
+                    renderer.bounds.size.sqrMagnitude > 10f ||
+                    renderer.localToWorldMatrix.determinant <= 0f) continue;
+                Vector3 local = root.InverseTransformPoint(renderer.bounds.center);
+                Vector3Int cell = Vector3Int.FloorToInt(local / 2.5f);
+                var key = (cell, material, renderer.gameObject.layer, (uint)renderer.renderingLayerMask);
+                if (!groups.TryGetValue(key, out List<MeshFilter> group))
+                    groups.Add(key, group = new List<MeshFilter>());
+                group.Add(filter);
+            }
+
+            var casters = new List<MeshRenderer>();
+            Matrix4x4 toRoot = root.worldToLocalMatrix;
+            foreach (var pair in groups)
+            {
+                List<MeshFilter> group = pair.Value;
+                if (group.Count < 2) continue;
+                var sources = new CombineInstance[group.Count];
+                int vertices = 0;
+                uint indices = 0;
+                Bounds bounds = default;
+                for (int i = 0; i < group.Count; i++)
+                {
+                    MeshFilter source = group[i];
+                    Mesh mesh = source.sharedMesh;
+                    sources[i] = new CombineInstance
+                    {
+                        mesh = mesh,
+                        transform = toRoot * source.transform.localToWorldMatrix
+                    };
+                    vertices += mesh.vertexCount;
+                    indices += mesh.GetIndexCount(0);
+                    Bounds world = source.GetComponent<MeshRenderer>().bounds;
+                    Bounds local = new Bounds(toRoot.MultiplyPoint3x4(world.center), Vector3.zero);
+                    for (int corner = 0; corner < 8; corner++)
+                        local.Encapsulate(toRoot.MultiplyPoint3x4(new Vector3(
+                            (corner & 1) == 0 ? world.min.x : world.max.x,
+                            (corner & 2) == 0 ? world.min.y : world.max.y,
+                            (corner & 4) == 0 ? world.min.z : world.max.z)));
+                    if (i == 0) bounds = local;
+                    else bounds.Encapsulate(local);
+                }
+                if (vertices > ushort.MaxValue || indices == 0) continue;
+                var holder = new GameObject("Furnishing shadows") { layer = pair.Key.layer };
+                holder.transform.SetParent(root, false);
+                var combined = new Mesh { name = holder.name };
+                holder.AddComponent<RuntimeGeneratedMeshOwner>().Initialize(combined);
+                combined.CombineMeshes(sources, true, true);
+                if (combined.subMeshCount != 1 || combined.GetIndexCount(0) != indices)
+                {
+                    DestroyBuiltObject(holder);
+                    continue;
+                }
+                SubMeshDescriptor subMesh = combined.GetSubMesh(0);
+                subMesh.bounds = bounds;
+                combined.SetSubMesh(0, subMesh, MeshUpdateFlags.DontRecalculateBounds);
+                combined.bounds = bounds;
+                combined.UploadMeshData(true);
+                holder.AddComponent<MeshFilter>().sharedMesh = combined;
+                MeshRenderer caster = holder.AddComponent<MeshRenderer>();
+                caster.sharedMaterial = pair.Key.material;
+                caster.renderingLayerMask = pair.Key.mask;
+                caster.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                caster.receiveShadows = false;
+                caster.motionVectorGenerationMode = MotionVectorGenerationMode.Camera;
+                caster.reflectionProbeUsage = ReflectionProbeUsage.Off;
+                caster.lightProbeUsage = LightProbeUsage.Off;
+                casters.Add(caster);
+                foreach (MeshFilter source in group)
+                    source.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+            return casters;
         }
 
         private static AnchorSet ValidateModelContract(

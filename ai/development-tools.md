@@ -1,8 +1,6 @@
 # Project tools
 
-Use the matching tool during the task. FAST still selects the smallest proof.
-Work from this checkout's root. An installation or a version check alone
-does not verify gameplay. Name the actual check and any gap when reporting.
+Work from the checkout root. FAST selects the smallest proof. Report gaps.
 
 ## Silent Unity automation
 
@@ -59,15 +57,13 @@ ruff check --no-cache tools/review-frames.py
   Enter. Noninteractive runs remove them immediately. Keep one recording at
   a time. Headless sessions without rendering need the focused capture fixture
   or a graphical Editor. For stills use the relevant AreaCaptureFixture.
-- For audio assets inspect streams and duration with `ffprobe`. Measure levels
-  with FFmpeg's `astats` and a null output. Check game audio timing from source
-  state or the Audio profiler. The silent clip cannot prove audible output.
+- Check streams/duration with `ffprobe`, levels with FFmpeg `astats` and null
+  output, game timing via source state or Audio profiler. Clips are silent.
 - For CPU regressions use `unity command diagnostics profiler_record` with
   bounded `--frames` and an explicit `--output-path`, then poll
   `profiler_record_status`. Compare equivalent captures in Profile Analyzer.
-  For retention use `diagnostics memory_snapshot` and `memory_snapshot_status`
-  with Memory Profiler. Save snapshots to the task directory. Check the
-  selected target first and keep Editor and Player results distinct.
+  Check the target. Use `diagnostics memory_snapshot` and `memory_snapshot_status`
+  with Memory Profiler. Separate Editor and Player in the task directory.
 - For macOS GPU issues use Xcode Instruments Metal System Trace
   (`xcrun xctrace list templates`). Use `xcrun --sdk macosx metal` and
   `metallib` for Metal sources. Keep Unity shader validation in Unity.
@@ -82,9 +78,13 @@ ruff check --no-cache tools/review-frames.py
 - In `BuildMacOSProfiler`, `-bp-city-trace` records street passes, early
   crowd or ride boundary allocations. `-bp-city-boarding-trace` covers doors
   to seat. Use `-bp-city-pso-record` alone with each journey for PSOs.
-  Group recordings by platform/API/quality in a clean folder. Call
-  `BarPromenade.Editor.PlayerShaderRecordings.Audit(folder)` for new states
-  or `Publish(folder)` to replace that profile. Time without tracing.
+  Group by platform/API/quality. `PlayerShaderRecordings.Audit/Publish`
+  compare/replace City. For scenes add `-bp-world-record` to the world probe
+  with a fresh absolute .graphicsstate path. Use `AuditGroup/PublishGroup`
+  (folder, group), Common (menu) first. Rebuild Interiors (including Home),
+  Alpine, Combat and Dreams after Common changes. City stays standalone.
+- Time `BuildMacOSPerformance` without tracing. Follow
+  `tools/check-world-performance.py` for routes, inputs and budgets.
 
 ## Finish clean
 

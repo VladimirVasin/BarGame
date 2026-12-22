@@ -168,6 +168,8 @@ namespace BarPromenade
                 throw new ArgumentNullException(nameof(paths));
             }
 
+            var junctions = plan.Expansion?.Junctions;
+            int junctionCount = junctions?.Count ?? 0;
             float along = plan.Lane.FindNearest(point, out float lateral);
             AlpineVillageLaneSample sample = plan.Lane.Sample(along);
             var nearest = new Vector2(
@@ -188,9 +190,8 @@ namespace BarPromenade
                     continue;
                 }
                 bool owned = false;
-                if (plan.Expansion != null)
-                    foreach (AlpineVillageJunctionPlan junction in plan.Expansion.Junctions)
-                        if (junction.Owns(closest)) { owned = true; break; }
+                for (int i = 0; i < junctionCount; i++)
+                    if (junctions[i].Owns(closest)) { owned = true; break; }
                 // Inside a junction its contour replaces the independent
                 // route caps, including the pointed corners returned to snow.
                 if (owned) continue;
@@ -203,18 +204,18 @@ namespace BarPromenade
             outward = delta.sqrMagnitude <= 0.000001f
                 ? Vector2.up
                 : delta.normalized;
-            if (plan.Expansion != null)
-                foreach (AlpineVillageJunctionPlan junction in plan.Expansion.Junctions)
-                {
-                    Rect bounds = junction.Bounds;
-                    float dx = Mathf.Max(bounds.xMin - point.x, 0f, point.x - bounds.xMax);
-                    float dz = Mathf.Max(bounds.yMin - point.y, 0f, point.y - bounds.yMax);
-                    if ((dx > 0f || dz > 0f) && (best < 0f || dx * dx + dz * dz >= best * best)) continue;
-                    float outside = junction.DistanceOutside(point, out Vector2 normal);
-                    if (outside >= best) continue;
-                    best = outside;
-                    outward = normal;
-                }
+            for (int i = 0; i < junctionCount; i++)
+            {
+                AlpineVillageJunctionPlan junction = junctions[i];
+                Rect bounds = junction.Bounds;
+                float dx = Mathf.Max(0f, Mathf.Max(bounds.xMin - point.x, point.x - bounds.xMax));
+                float dz = Mathf.Max(0f, Mathf.Max(bounds.yMin - point.y, point.y - bounds.yMax));
+                if ((dx > 0f || dz > 0f) && (best < 0f || dx * dx + dz * dz >= best * best)) continue;
+                float outside = junction.DistanceOutside(point, out Vector2 normal);
+                if (outside >= best) continue;
+                best = outside;
+                outward = normal;
+            }
             return best;
         }
 

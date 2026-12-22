@@ -16,7 +16,8 @@ namespace BarPromenade
         internal enum Work
         {
             Light, Volume, Rain, RainSurfaces, Leaves, Pedestrians, WetRegistration, WetLookup,
-            WetRemove, ShadowSelection, StreetModels, Cannery, DistrictStreaming, Count
+            WetRemove, ShadowSelection, StreetModels, Cannery, DistrictStreaming,
+            Reservation, Sensor, Schedule, Port, Truck, TruckView, Garland, Snow, Posture, HouseReflection, Count
         }
         private static readonly long[] Ticks = new long[(int)Work.Count];
         private static readonly long[] Bytes = new long[(int)Work.Count];

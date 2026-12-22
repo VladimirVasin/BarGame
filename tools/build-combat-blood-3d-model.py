@@ -5,14 +5,15 @@ Unity importer binds the exported surface vertices back to their original
 renderer's skin weights/bind poses, retaining the original face/clothes atlases.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import json
 import math
-from pathlib import Path
 import struct
 import sys
 import zlib
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
@@ -106,7 +107,7 @@ def wounds(kind, out, publish=True, surface_filter=None, required_palms=None):
     clean()
     bpy.ops.import_scene.fbx(filepath=str(ROOT / SOURCES[kind]), use_anim=False)
     originals = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-    source_points=[obj.matrix_world@v.co for obj in originals if obj.name.startswith("GEO_") for v in obj.data.vertices] if kind=="Crane" else None
+    source_points=[obj.matrix_world@v.co for obj in originals if obj.name.startswith("GEO_") for v in obj.data.vertices] if kind=="Crane" or kind.startswith("Zombie") else None
     envelope=([min(p[a] for p in source_points) for a in (0,2,1)],
               [max(p[a] for p in source_points) for a in (0,2,1)]) if source_points else None
     patches = []
@@ -254,8 +255,25 @@ def main():
     mode.add_argument("--validate-only", action="store_true")
     mode.add_argument("--refresh-manifest-only", action="store_true")
     mode.add_argument("--texture-only", action="store_true")
+    mode.add_argument("--zombie-wounds-only", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     out = args.output_dir
+    if args.zombie_wounds_only:
+        # The worker skeleton carries three distinct skins. Their bottle torso
+        # has its own glass damage and must never receive a flesh overlay.
+        def exposed(name):
+            return name.startswith(("GEO_Arm.", "GEO_Legs", "GEO_HandPalm.", "GEO_Foot")) or name in (
+                "GEO_Head", "GEO_Neck", "GEO_FaceSurface")
+        out.mkdir(parents=True, exist_ok=True)
+        for variant in range(3):
+            kind = f"Zombie{variant}"
+            SOURCES[kind] = f"Assets/Resources/Combat/ZombieDecayBody{variant}.fbx"
+            required = {"GEO_HandPalm.L", "GEO_HandPalm.R", "GEO_Head", "GEO_FaceSurface"}
+            measured = wounds(kind, out, False, exposed, required)
+            if measured != wounds(kind, out, True, exposed, required):
+                raise RuntimeError("Nondeterministic zombie wound surfaces: " + kind)
+            print("VALIDATED WOUND SKIN, UV AND BOUNDS", kind, len(measured[0]), flush=True)
+        return
     if args.validate_only or args.refresh_manifest_only or args.texture_only:
         manifest = json.loads((out / "CombatBlood3D.json").read_text(encoding="utf-8"))
         for kind, source in SOURCES.items():

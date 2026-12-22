@@ -25,7 +25,7 @@ namespace BarPromenade
         public static event Action<string> DestinationReady;
         private AsyncOperation activeLoadOperation;
         private bool acceptingComposition;
-        private CompositionDriver doorComposition;
+        private CompositionDriver composition;
         private TransitionBlackoutOverlay blackout;
         private AreaLoadingRoot startupLoading;
 
@@ -176,18 +176,15 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// Accepts a destination's construction iterator only in the window
-        /// between the door path releasing its held activation and seeing
-        /// the load done - the frames in which the destination root awakes.
-        /// Covered startup loads use the same registration window. Outside
-        /// a pumped transition the root builds itself synchronously.
+        /// Registration is only open during destination activation (single)
+        /// or installation (additive). Editor starts still build synchronously.
         /// </summary>
         internal static bool TryScheduleComposition(
             MonoBehaviour owner, IEnumerator steps)
         {
             if (owner == null || instance == null ||
                 !instance.acceptingComposition ||
-                instance.doorComposition == null ||
+                instance.composition == null ||
                 !string.Equals(
                     owner.gameObject.scene.name,
                     activeTargetScene,
@@ -196,7 +193,7 @@ namespace BarPromenade
                 return false;
             }
 
-            instance.doorComposition.Register(owner, steps);
+            instance.composition.Register(owner, steps);
             return true;
         }
 
@@ -303,12 +300,22 @@ namespace BarPromenade
                 yield break;
             }
 
+            yield return LoadSingle(sceneName, false);
+        }
+
+        private IEnumerator LoadSingle(string sceneName, bool fallback)
+        {
+            bool covered = startupLoading != null || LocationNeighbors.IsGameplay(sceneName);
+            if (covered && startupLoading == null)
+            {
+                if (blackout == null) blackout = TransitionBlackoutOverlay.Create();
+                blackout.enabled = true;
+            }
+
             AsyncOperation operation = TryStartLoad(sceneName);
             if (operation == null)
             {
-                FinishTransition(
-                    "load_operation_unavailable",
-                    false);
+                FinishTransition(fallback ? "fallback_load_operation_unavailable" : "load_operation_unavailable", false);
                 yield break;
             }
 
@@ -320,10 +327,12 @@ namespace BarPromenade
                 yield return null;
             }
 
-            if (cover)
+            if (covered)
             {
-                startupLoading.SetProgress(AreaTravelService.SceneLoadProgressShare);
-                doorComposition = new CompositionDriver("startup", sceneName);
+                startupLoading?.SetProgress(AreaTravelService.SceneLoadProgressShare);
+                composition = new CompositionDriver(fallback ? "fallback" : "startup", sceneName,
+                    startupLoading != null ? RuntimeComposition.FrameBudgetMilliseconds :
+                        CompositionDriver.DoorFrameBudgetMilliseconds);
                 acceptingComposition = true;
             }
 
@@ -337,22 +346,7 @@ namespace BarPromenade
                 acceptingComposition = false;
             }
 
-            if (cover)
-            {
-                while (doorComposition.AdvanceFrame(ReportStartupCompositionStep)) yield return null;
-                if (doorComposition.Failure != null)
-                {
-                    FinishTransition("destination_composition_failed", false);
-                    yield break;
-                }
-
-                startupLoading.SetProgress(1f);
-                // Render the finished destination once under the overlay,
-                // including first-use shaders, before starting the opening.
-                yield return null;
-            }
-
-            FinishTransition("completed", true);
+            yield return CompleteDestination(fallback);
         }
 
         private IEnumerator LoadBetweenLocations(Scene sourceScene, string sceneName)
@@ -374,7 +368,7 @@ namespace BarPromenade
                 AsyncOperation load = TryStartAdditiveLoad(sceneName);
                 if (load == null)
                 {
-                    yield return LoadFallback(sceneName);
+                    yield return FallBackToSingle(sceneName, "target_load_operation_unavailable");
                     yield break;
                 }
                 while (!load.isDone) yield return null;
@@ -383,29 +377,15 @@ namespace BarPromenade
             Scene targetScene = destination?.Scene ?? SceneManager.GetSceneByName(sceneName);
             if (!targetScene.isLoaded || !SceneManager.SetActiveScene(targetScene))
             {
-                yield return LoadFallback(sceneName);
+                yield return FallBackToSingle(sceneName, "target_scene_not_active");
                 yield break;
             }
 
             if (source == null) yield return LocationResidency.Unload(sourceScene);
             yield return LocationResidency.Trim(sceneName);
-            // A confession started directly in ChurchInterior has no sleeping
-            // City. Use the door's staged district builder under the same black
-            // cover, so the distant ridge need not be built for a street arrival.
-            if (destination == null && activeArrival != null &&
-                sourceScene.name == SceneIds.ChurchInterior && sceneName == SceneIds.City)
-            {
-                yield return ComposeDestination(targetScene, destination, "confession");
-                yield break;
-            }
-            if (!TryEnterDestination(targetScene, destination))
-            {
-                yield return LoadFallback(sceneName);
-                yield break;
-            }
-
-            yield return null;
-            FinishTransition("completed", true);
+            // The same staged district selection is required for every cold
+            // entry, including a blackout after starting directly in a bar.
+            yield return ComposeDestination(targetScene, destination, "direct");
         }
 
         private void ReportStartupCompositionStep(CompositionStep step)
@@ -439,7 +419,7 @@ namespace BarPromenade
             Scene doorScene = SceneManager.GetSceneByName(SceneIds.DoorTransition);
             if (!doorScene.isLoaded || !SceneManager.SetActiveScene(doorScene))
             {
-                yield return FallBackFromDoor(sceneName, "door_scene_not_active");
+                yield return FallBackToSingle(sceneName, "door_scene_not_active");
                 yield break;
             }
 
@@ -450,7 +430,7 @@ namespace BarPromenade
             DoorTransitionRoot presentation = InstallDoorPresentation(doorScene, direction);
             if (presentation == null)
             {
-                yield return FallBackFromDoor(sceneName, "door_presentation_initialization_failed");
+                yield return FallBackToSingle(sceneName, "door_presentation_initialization_failed");
                 yield break;
             }
 
@@ -465,7 +445,7 @@ namespace BarPromenade
                 targetLoad = TryStartAdditiveLoad(sceneName);
                 if (targetLoad == null)
                 {
-                    yield return FallBackFromDoor(sceneName, "target_load_operation_unavailable");
+                    yield return FallBackToSingle(sceneName, "target_load_operation_unavailable");
                     yield break;
                 }
 
@@ -488,7 +468,7 @@ namespace BarPromenade
             Scene targetScene = destination?.Scene ?? SceneManager.GetSceneByName(sceneName);
             if (!targetScene.isLoaded || !SceneManager.SetActiveScene(targetScene))
             {
-                yield return FallBackFromDoor(sceneName, "target_scene_not_active");
+                yield return FallBackToSingle(sceneName, "target_scene_not_active");
                 yield break;
             }
 
@@ -500,7 +480,7 @@ namespace BarPromenade
         private IEnumerator ComposeDestination(Scene targetScene, ResidentLocation destination, string trigger)
         {
             string sceneName = targetScene.name;
-            doorComposition = new CompositionDriver(trigger, sceneName, CompositionDriver.DoorFrameBudgetMilliseconds);
+            composition = new CompositionDriver(trigger, sceneName, CompositionDriver.DoorFrameBudgetMilliseconds);
             acceptingComposition = true;
             bool installed;
             try
@@ -514,27 +494,39 @@ namespace BarPromenade
 
             if (!installed)
             {
-                yield return FallBackFromDoor(sceneName, "target_install_failed");
+                yield return FallBackToSingle(sceneName, "target_install_failed");
                 yield break;
             }
 
-            while (doorComposition.AdvanceFrame()) yield return null;
-            if (doorComposition.Failure != null)
-            {
-                FinishTransition("destination_composition_failed", false);
-                yield break;
-            }
-
-            yield return null;
-            FinishTransition("completed", true);
+            yield return CompleteDestination(false);
         }
 
-        private IEnumerator FallBackFromDoor(string sceneName, string failure)
+        private IEnumerator CompleteDestination(bool fallback)
+        {
+            if (composition != null)
+            {
+                while (composition.AdvanceFrame(ReportStartupCompositionStep)) yield return null;
+                if (composition.Failure != null)
+                {
+                    FinishTransition("destination_composition_failed", false);
+                    yield break;
+                }
+
+                startupLoading?.SetProgress(1f);
+                // Draw the fully built scene once under the cover, including
+                // first-use shaders, before releasing the player.
+                yield return null;
+            }
+
+            FinishTransition(fallback ? "fallback_completed" : "completed", true);
+        }
+
+        private IEnumerator FallBackToSingle(string sceneName, string failure)
         {
             ReportFallback(failure);
-            doorComposition?.Dispose();
-            doorComposition = null;
-            yield return LoadFallback(sceneName);
+            composition?.Dispose();
+            composition = null;
+            yield return LoadSingle(sceneName, true);
         }
 
         internal static bool TryEnterDestination(Scene scene, ResidentLocation resident)
@@ -794,10 +786,10 @@ namespace BarPromenade
             if (succeeded) SessionCheckpointService.DestinationReady(activeTargetScene);
             else SessionCheckpointService.TransitionFailed();
             instance?.ReleasePendingLoad();
-            // A door composition still running here is drained first, so
+            // A destination composition still running here is drained first, so
             // the duration below covers the build the player waited for.
             int compositionFrames = instance != null
-                ? instance.ReleaseDoorComposition()
+                ? instance.ReleaseComposition()
                 : -1;
             long durationMilliseconds =
                 GetActiveElapsedMilliseconds();
@@ -858,27 +850,27 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// Ends the door path's construction in whatever state it is. Work
+        /// Ends the destination's construction in whatever state it is. Work
         /// still pending is drained, never dropped: the source scene is
         /// already gone and a half-built destination has nowhere to fall
         /// back to. Only a destination whose root was destroyed is disposed,
         /// there being nothing left to build into. Returns the frame count
         /// when a composition was registered, else -1.
         /// </summary>
-        private int ReleaseDoorComposition()
+        private int ReleaseComposition()
         {
             acceptingComposition = false;
             int frames = -1;
-            if (doorComposition != null)
+            if (composition != null)
             {
-                doorComposition.Drain();
-                if (doorComposition.Registered)
+                composition.Drain();
+                if (composition.Registered)
                 {
-                    frames = doorComposition.Frames;
+                    frames = composition.Frames;
                 }
 
-                doorComposition.Dispose();
-                doorComposition = null;
+                composition.Dispose();
+                composition = null;
             }
 
             if (blackout != null)
@@ -929,29 +921,6 @@ namespace BarPromenade
             activeStartedTimestamp = 0L;
             activeUsedFallback = false;
             activeResident = false;
-        }
-
-        private IEnumerator LoadFallback(string sceneName)
-        {
-            AsyncOperation operation = TryStartLoad(sceneName);
-            if (operation == null)
-            {
-                FinishTransition(
-                    "fallback_load_operation_unavailable",
-                    false);
-                yield break;
-            }
-
-            operation.allowSceneActivation = false;
-            RequestOutgoingMusicFade();
-            yield return WaitForActivationReady(operation);
-            operation.allowSceneActivation = true;
-            while (!operation.isDone)
-            {
-                yield return null;
-            }
-
-            FinishTransition("fallback_completed", true);
         }
 
         private AsyncOperation TryStartLoad(string sceneName)

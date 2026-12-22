@@ -53,8 +53,11 @@ namespace BarPromenade
             Transform parent, CityLayout layout, CityGenerationSettings settings,
             CityNightFixturePlan nightPlan, Action<CityWorldResult> completed, bool separateRidge = false,
             CityDistrictStreamingPlan partition = null, bool ridgeOnly = false, CityBankStreaming banks = null,
-            Camera streamingView = null)
+            Camera streamingView = null, bool staged = false)
         {
+            // A custom seed can lack a summit district and a baked archive.
+            // It still has to yield and run CPU-only terrain work off-thread.
+            bool background = staged || partition != null;
             if (parent == null)
             {
                 throw new ArgumentNullException(nameof(parent));
@@ -146,7 +149,7 @@ namespace BarPromenade
             GameObject parkLawn = null;
             CityCemeteryGroundExcavation cemeteryExcavation = null;
             yield return BuildGroundSteps(world, layout, fringeYardPlan, settings,
-                seacoastPlan != null, DescribeBoundaryStreetFurniture(layout), partition != null,
+                seacoastPlan != null, DescribeBoundaryStreetFurniture(layout), background,
                 (areaBounds, lawn, excavation) =>
                 {
                     bounds = areaBounds;
@@ -162,7 +165,7 @@ namespace BarPromenade
                 archShelterPlan.IsEnabled
                     ? archShelterPlan.Placement.RailSuppressionFootprint
                     : (Rect?)null);
-            if (partition != null) yield return new CompositionStep("terrain_safety", .19f);
+            if (background) yield return new CompositionStep("terrain_safety", .19f);
             GameObject mountainBoundaryRoot = null;
             foreach (var step in CityMountainBoundaryWorldBuilder.BuildSteps(
                 world, layout, mountainBoundaryPlan, partition, false, banks,
@@ -199,7 +202,7 @@ namespace BarPromenade
                 subTimer.Start();
             }
             ReportBlock("roads_and_river/river", subTimer);
-            if (partition != null) yield return new CompositionStep("river", .38f);
+            if (background) yield return new CompositionStep("river", .38f);
             subTimer.Restart();
             BuildElevationStructures(world, layout);
             ReportBlock(
@@ -208,7 +211,7 @@ namespace BarPromenade
                 GameLog.Field(
                     "stairs",
                     layout.ElevationPlan.SignatureStairs.Count));
-            if (partition != null) yield return new CompositionStep("elevation_stairs", .39f);
+            if (background) yield return new CompositionStep("elevation_stairs", .39f);
             subTimer.Restart();
             RoadFenceWorldBuilder.Build(world, fencePlan);
             ReportBlock(
@@ -219,7 +222,7 @@ namespace BarPromenade
             yield return MeasureRoadSteps("roads_and_river/east_exit",
                 CityEastExitWorldBuilder.BuildSteps(world, eastExitPlan, fringeYardPlan, result => eastExit = result),
                 GameLog.Field("enabled", eastExitPlan.IsEnabled));
-            if (partition != null) yield return new CompositionStep("east_exit", .399f);
+            if (background) yield return new CompositionStep("east_exit", .399f);
             subTimer.Restart();
             if (eastExitPlan.IsEnabled) CityEastDistanceWorldBuilder.Build(world, eastExitPlan);
             ReportBlock("roads_and_river/east_distance", subTimer);
@@ -469,7 +472,7 @@ namespace BarPromenade
                 yield return new CompositionStep("street_diner_and_shelter", .855f);
                 blockTimer.Start();
             }
-            foreach (var step in CityFairWorldBuilder.BuildSteps(world, fairPlan, partition != null))
+            foreach (var step in CityFairWorldBuilder.BuildSteps(world, fairPlan, background))
             {
                 blockTimer.Stop();
                 yield return step;
@@ -596,27 +599,27 @@ namespace BarPromenade
                     seacoastPlan,
                     cemeteryPlan,
                     fringeYardPlan);
-            if (partition != null) yield return new CompositionStep("wind_plan", .975f);
+            if (background) yield return new CompositionStep("wind_plan", .975f);
             GameObject windDressingRoot = null;
             foreach (var step in CityWindDressingWorldBuilder.BuildSteps(world, windDressingPlan,
                 partition == null ? null : partition.IsLower, root => windDressingRoot = root))
-                if (partition != null) yield return step;
+                if (background) yield return step;
 
             var ridgeVegetation = CityRidgeVegetationPlan.ForLayout(layout);
             if (partition == null) ridgeVegetation.Build(ridge);
             walkableArea.ExcludePolygons(ridgeVegetation.Trunks);
             groundSurface.SetGrassContext(layout, seacoastPlan, decorations: decorationPlan);
-            if (partition != null) yield return new CompositionStep("wind_dressing", .98f);
+            if (background) yield return new CompositionStep("wind_dressing", .98f);
             CityOpenAreaDecorationPlan openAreaDecorationPlan = null;
             GameObject openAreaDecorationRoot = null;
-            yield return groundSurface.FinalizeSurfaceSteps(partition != null, banks, streamingView, grade =>
+            yield return groundSurface.FinalizeSurfaceSteps(background, banks, streamingView, grade =>
             {
                 openAreaDecorationPlan = CityOpenAreaDecorationPlanner.Create(layout, grade);
                 openAreaDecorationRoot = CityOpenAreaWorldBuilder.Build(world, openAreaDecorationPlan, grade);
                 CityResidentialCourtyardWorldBuilder.FitShelterFeet(residentialCourtyardRoot.transform,
                     residentialCourtyards, grade);
             });
-            if (partition != null) yield return new CompositionStep("ground_complete", .99f);
+            if (background) yield return new CompositionStep("ground_complete", .99f);
             yield return groundSurface.BuildSoilTreesAndLeavesSteps(lower: true, ridge: partition == null,
                 cemetery: cemeteryPlan, walkable: walkableArea);
             completed(new CityWorldResult(

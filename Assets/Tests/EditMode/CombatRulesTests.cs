@@ -1,10 +1,29 @@
 using System;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace BarPromenade.Tests.EditMode
 {
     public sealed class CombatRulesTests
     {
+        [Test]
+        public void CrowbarWorldBounds_ContainAllTravellingSpheresIncludingTheirSkin()
+        {
+            var from = new Pose(new Vector3(-1.4f, 1f, .32f), Quaternion.Euler(50f, 24f, -76f));
+            var to = new Pose(new Vector3(-.9f, .95f, -.1f), Quaternion.Euler(-22f, -55f, 61f));
+            Bounds bounds = CombatWeaponGeometry.WorldProbeBounds(from, to);
+            foreach (CombatWeaponGeometry.Segment segment in CombatWeaponGeometry.Segments)
+            {
+                Vector3 radius = Vector3.one * (segment.Radius + CombatWeaponGeometry.ContactSkin);
+                foreach (Pose pose in new[] { from, to })
+                foreach (Vector3 point in new[] { segment.A, segment.B })
+                {
+                    Vector3 centre = pose.position + pose.rotation * point;
+                    Assert.That(bounds.Contains(centre - radius) && bounds.Contains(centre + radius), Is.True);
+                }
+            }
+        }
+
         private static MeleeCombatSettings S => MeleeCombatSettings.Crowbar;
         private const float Eps = .0001f;
 

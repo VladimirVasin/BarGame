@@ -26,45 +26,51 @@ namespace BarPromenade
             float elapsedSeconds,
             float phase)
         {
-            float amount = Mathf.Clamp01(spanPosition01);
-            float envelope = Mathf.Sin(Mathf.PI * amount);
-            envelope *= envelope;
-            if (envelope <= 0.00001f)
+            return new SpanMotion(wind, elapsedSeconds, phase).Offset(new AnchorWeight(spanPosition01));
+        }
+
+        internal readonly struct AnchorWeight
+        {
+            public readonly float Envelope;
+            public readonly float FlutterPhase;
+
+            public AnchorWeight(float position)
             {
-                return Vector3.zero;
+                float amount = Mathf.Clamp01(position);
+                float envelope = Mathf.Sin(Mathf.PI * amount);
+                Envelope = envelope * envelope;
+                FlutterPhase = amount * 1.2f;
+            }
+        }
+
+        // Both meshes and the lamp share a gust. Only the flutter phase
+        // varies along the wire, and the distance to the anchors never changes.
+        internal readonly struct SpanMotion
+        {
+            private readonly Vector3 push;
+            private readonly float lift;
+            private readonly float flutterPhase;
+
+            public SpanMotion(in WindSample wind, float elapsedSeconds, float phase)
+            {
+                float gale = Mathf.InverseLerp(AlpineVillageWeatherRules.WindFloor,
+                    AlpineVillageWeatherRules.WindCeiling, wind.Strength01);
+                float midpointPush = Mathf.Lerp(MinimumMidpointPush, MaximumMidpointPush, gale);
+                float gust = 0.82f +
+                    Mathf.Sin(elapsedSeconds * GustFrequency + phase) * 0.16f +
+                    Mathf.Sin(elapsedSeconds * FlutterFrequency + phase * 1.71f) * 0.07f;
+                push = wind.HorizontalDirection * (midpointPush * Mathf.Clamp(gust, 0.55f, 1.05f));
+                lift = Mathf.Lerp(MinimumFlutterLift, MaximumFlutterLift, gale);
+                flutterPhase = elapsedSeconds * 4.6f + phase * 1.37f;
             }
 
-            float gale = Mathf.InverseLerp(
-                AlpineVillageWeatherRules.WindFloor,
-                AlpineVillageWeatherRules.WindCeiling,
-                wind.Strength01);
-            float midpointPush = Mathf.Lerp(
-                MinimumMidpointPush,
-                MaximumMidpointPush,
-                gale);
-            float gust =
-                0.82f +
-                Mathf.Sin(elapsedSeconds * GustFrequency + phase) * 0.16f +
-                Mathf.Sin(
-                    elapsedSeconds * FlutterFrequency + phase * 1.71f) *
-                0.07f;
-            gust = Mathf.Clamp(gust, 0.55f, 1.05f);
-
-            float lift = Mathf.Lerp(
-                MinimumFlutterLift,
-                MaximumFlutterLift,
-                gale);
-            float flutter = Mathf.Sin(
-                elapsedSeconds * 4.6f +
-                phase * 1.37f +
-                amount * 1.2f);
-
-            Vector3 offset =
-                wind.HorizontalDirection * (midpointPush * gust) +
-                Vector3.up * (lift * flutter);
-            return Vector3.ClampMagnitude(
-                offset * envelope,
-                MaximumDisplacement);
+            public Vector3 Offset(in AnchorWeight weight)
+            {
+                if (weight.Envelope <= 0.00001f) return Vector3.zero;
+                float flutter = Mathf.Sin(flutterPhase + weight.FlutterPhase);
+                Vector3 offset = push + Vector3.up * (lift * flutter);
+                return Vector3.ClampMagnitude(offset * weight.Envelope, MaximumDisplacement);
+            }
         }
     }
 
@@ -154,15 +160,13 @@ namespace BarPromenade
 
         private void ApplyWind(float elapsedSeconds)
         {
-            WindSample wind = weather.CurrentWind;
-            wire.Apply(wind, elapsedSeconds, phase);
-            bulbs.Apply(wind, elapsedSeconds, phase);
-            CurrentMidpointOffset =
-                AlpineVillageGarlandWindRules.EvaluateOffset(
-                    wind,
-                    0.5f,
-                    elapsedSeconds,
-                    phase);
+#if BP_GRAPHICS_BENCH && !UNITY_EDITOR
+            using var cost = new GraphicCosts.Scope(GraphicCosts.Work.Garland);
+#endif
+            var motion = new AlpineVillageGarlandWindRules.SpanMotion(weather.CurrentWind, elapsedSeconds, phase);
+            wire.Apply(motion);
+            bulbs.Apply(motion);
+            CurrentMidpointOffset = motion.Offset(new AlpineVillageGarlandWindRules.AnchorWeight(0.5f));
             ApplyWorldOffset(
                 semanticAnchor,
                 semanticAnchorBaseLocalPosition,
@@ -211,7 +215,7 @@ namespace BarPromenade
             private readonly Mesh mesh;
             private readonly Vector3[] originalVertices;
             private readonly Vector3[] workingVertices;
-            private readonly float[] spanPositions;
+            private readonly AlpineVillageGarlandWindRules.AnchorWeight[] weights;
 
             public DeformableMesh(
                 MeshFilter filter,
@@ -239,7 +243,7 @@ namespace BarPromenade
                 mesh.MarkDynamic();
                 originalVertices = mesh.vertices;
                 workingVertices = new Vector3[originalVertices.Length];
-                spanPositions = new float[originalVertices.Length];
+                weights = new AlpineVillageGarlandWindRules.AnchorWeight[originalVertices.Length];
                 Vector3 left = owner.InverseTransformPoint(leftWorld);
                 Vector3 right = owner.InverseTransformPoint(rightWorld);
                 Vector3 chord = right - left;
@@ -254,7 +258,7 @@ namespace BarPromenade
                      index < originalVertices.Length;
                      index++)
                 {
-                    spanPositions[index] = Mathf.Clamp01(
+                    weights[index] = new AlpineVillageGarlandWindRules.AnchorWeight(
                         Vector3.Dot(
                             originalVertices[index] - left,
                             chord) /
@@ -262,24 +266,13 @@ namespace BarPromenade
                 }
             }
 
-            public void Apply(
-                in WindSample wind,
-                float elapsedSeconds,
-                float phase)
+            public void Apply(in AlpineVillageGarlandWindRules.SpanMotion motion)
             {
-                for (int index = 0;
-                     index < originalVertices.Length;
-                     index++)
+                Matrix4x4 worldToLocal = owner.worldToLocalMatrix;
+                for (int index = 0; index < originalVertices.Length; index++)
                 {
-                    Vector3 worldOffset =
-                        AlpineVillageGarlandWindRules.EvaluateOffset(
-                            wind,
-                            spanPositions[index],
-                            elapsedSeconds,
-                            phase);
-                    workingVertices[index] =
-                        originalVertices[index] +
-                        owner.InverseTransformVector(worldOffset);
+                    Vector3 worldOffset = motion.Offset(weights[index]);
+                    workingVertices[index] = originalVertices[index] + worldToLocal.MultiplyVector(worldOffset);
                 }
 
                 mesh.vertices = workingVertices;

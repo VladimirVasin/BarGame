@@ -125,17 +125,22 @@ namespace BarPromenade
             return weight;
         }
 
+        // The ownership hull includes the complete curved contour. Cull
+        // distant snow samples before walking either polygon edge by edge.
+        private bool WithinBounds(Vector2 point) =>
+            point.x >= Bounds.xMin - Epsilon && point.x <= Bounds.xMax + Epsilon &&
+            point.y >= Bounds.yMin - Epsilon && point.y <= Bounds.yMax + Epsilon;
+
         internal bool Owns(Vector2 point)
         {
-            if (point.x < Bounds.xMin - Epsilon || point.x > Bounds.xMax + Epsilon ||
-                point.y < Bounds.yMin - Epsilon || point.y > Bounds.yMax + Epsilon) return false;
+            if (!WithinBounds(point)) return false;
             for (int index = 0; index < OwnershipContour.Count; index++)
                 if (Cross(OwnershipContour[(index + 1) % OwnershipContour.Count] - OwnershipContour[index],
                     point - OwnershipContour[index]) < -Epsilon) return false;
             return true;
         }
 
-        internal bool Contains(Vector2 point) => DistanceOutside(point, out _) <= 0f;
+        internal bool Contains(Vector2 point) => WithinBounds(point) && DistanceOutside(point, out _) <= 0f;
 
         internal float DistanceOutside(Vector2 point, out Vector2 outward)
         {

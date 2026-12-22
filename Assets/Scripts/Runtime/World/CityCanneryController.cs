@@ -247,10 +247,16 @@ namespace BarPromenade
             bool started = CityFishSupplySession.HasStarted;
 #if BP_GRAPHICS_BENCH
             using (TrafficMarker.Auto())
+#if !UNITY_EDITOR
+            using (new GraphicCosts.Scope(GraphicCosts.Work.Reservation))
+#endif
 #endif
                 IsBlocked = started && !Traffic.TryAcquire(Snapshot);
 #if BP_GRAPHICS_BENCH
             using (SensorMarker.Auto())
+#if !UNITY_EDITOR
+            using (new GraphicCosts.Scope(GraphicCosts.Work.Sensor))
+#endif
 #endif
                 if (started && !IsBlocked)
                     IsBlocked = ((Snapshot.IsDriving || Snapshot.IsTransfer) && DetectObstacle()) ||
@@ -262,6 +268,9 @@ namespace BarPromenade
             double scheduled;
 #if BP_GRAPHICS_BENCH
             using (ScheduleMarker.Auto())
+#if !UNITY_EDITOR
+            using (new GraphicCosts.Scope(GraphicCosts.Work.Schedule))
+#endif
 #endif
                 scheduled = CityFishSupplySession.AdvanceScheduled(Cycle, IsBlocked ? 0f : Snapshot.IsDriving ? movementRate : 1f,
                     port.CraneWork.SupplyTimeLimit(Cycle));
@@ -280,10 +289,16 @@ namespace BarPromenade
             double portSeconds = useSchedule ? CityFishSupplySession.VesselSeconds(Snapshot.PortSeconds) : Snapshot.PortSeconds;
 #if BP_GRAPHICS_BENCH
             using (PortMarker.Auto())
+#if !UNITY_EDITOR
+            using (new GraphicCosts.Scope(GraphicCosts.Work.Port))
+#endif
 #endif
                 port.ApplyAt(portSeconds, waveTime, Snapshot.DockWorkerWaitingForPortAccess, useSchedule && CityFishSupplySession.UsesCalendar);
 #if BP_GRAPHICS_BENCH
             using (TruckMarker.Auto())
+#if !UNITY_EDITOR
+            using (new GraphicCosts.Scope(GraphicCosts.Work.Truck))
+#endif
 #endif
             {
                 CityPortTruckPose pose = TruckPose(Snapshot);

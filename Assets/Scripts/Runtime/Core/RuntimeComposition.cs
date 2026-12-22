@@ -99,6 +99,12 @@ namespace BarPromenade
             }
         }
 
+        // A destination may arrive via the area bar, a door, direct travel
+        // or checkpoint restoration. Only the owner of this load can accept it.
+        internal static bool TrySchedule(UnityEngine.MonoBehaviour owner, IEnumerator steps) =>
+            AreaTravelService.TryScheduleComposition(owner, steps) ||
+            SceneTransitionService.TryScheduleComposition(owner, steps);
+
         internal static void RunSynchronously(IEnumerator steps)
         {
             using (var operation = new RuntimeComposition(steps))

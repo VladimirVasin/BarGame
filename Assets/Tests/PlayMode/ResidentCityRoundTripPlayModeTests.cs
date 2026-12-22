@@ -159,9 +159,18 @@ namespace BarPromenade.Tests.PlayMode
                 StairwellInteriorRoot stairwell = Object.FindAnyObjectByType<StairwellInteriorRoot>();
                 Assert.That(stairwell != null && stairwell.IsInitialized, Is.True, $"{label}: no stairwell root.");
                 Assert.That(stairwell.Arrival, Is.EqualTo(StairwellArrivalKind.StreetDoor));
+#if SURFACE_CACHE
+                var gi = BarPromenade.Rendering.InteriorSurfaceCacheGi.Current;
+                if (SystemInfo.supportsComputeShaders)
+                    Assert.That(gi, Is.Not.Null, "The ordinary stairwell must own the active GI scope.");
+                int contributors = gi ? gi.ContributorCount : 0;
+#endif
 
                 yield return WalkIntoInterior(city, cityCamera, SceneIds.StairwellInterior, SceneIds.HomeInterior,
                     DoorTransitionDirection.EnterApartment, () => { }, label);
+#if SURFACE_CACHE
+                Assert.That(BarPromenade.Rendering.InteriorSurfaceCacheGi.Current, Is.Null);
+#endif
                 HomeInteriorRoot home = Object.FindAnyObjectByType<HomeInteriorRoot>();
                 Assert.That(home != null && home.IsInitialized, Is.True, $"{label}: no home root.");
                 Assert.That(home.Room, Is.Not.Null);
@@ -171,6 +180,14 @@ namespace BarPromenade.Tests.PlayMode
                     DoorTransitionDirection.ExitApartment,
                     () => GameSessionState.PrepareStairwellArrival(StairwellArrivalKind.ApartmentDoor), label);
                 Assert.That(Object.FindAnyObjectByType<StairwellInteriorRoot>(), Is.SameAs(stairwell));
+#if SURFACE_CACHE
+                if (SystemInfo.supportsComputeShaders)
+                {
+                    Assert.That(BarPromenade.Rendering.InteriorSurfaceCacheGi.Current, Is.SameAs(gi));
+                    Assert.That(gi.ContributorCount, Is.EqualTo(contributors).And.Positive);
+                    Assert.That(gi.IsForCamera(stairwell.CameraFollow.Camera), Is.True);
+                }
+#endif
                 Assert.That(stairwell.IsInitialized, Is.True);
                 Assert.That(stairwell.Arrival, Is.EqualTo(StairwellArrivalKind.ApartmentDoor),
                     $"{label}: the door between two interiors must carry the apartment-door arrival.");

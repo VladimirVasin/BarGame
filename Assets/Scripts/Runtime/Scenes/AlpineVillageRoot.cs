@@ -169,7 +169,7 @@ namespace BarPromenade
         private void Initialize()
         {
             IEnumerator steps = InitializeSteps();
-            if (!AreaTravelService.TryScheduleComposition(this, steps))
+            if (!RuntimeComposition.TrySchedule(this, steps))
             {
                 RuntimeComposition.RunSynchronously(steps);
             }
@@ -191,6 +191,11 @@ namespace BarPromenade
             Audio = RetroAudioService.EnsureInstalled();
             GameLogPhases.Report("alpine_village", "runtime_setup", phaseTimer);
             yield return new CompositionStep("runtime_setup", 0.03f);
+            CityBlueprint blueprint = CityBlueprintCatalog.Resolve(GameSessionState.CityBlueprintId);
+            CityGenerationSettings settings = CityGenerationSettings.Default;
+            int seed = GameSessionState.CitySeed;
+            CityLayoutCache.PrimeMapPlans(blueprint, settings, seed);
+            yield return CityLayoutCache.WaitForForeignAreaPlan(GameAreaId.AlpineVillage, seed);
             phaseTimer.Restart();
             Plan = CityLayoutCache.GetOrCreateAlpineVillage(
                 GameSessionState.CitySeed);
@@ -255,6 +260,7 @@ namespace BarPromenade
                 Player.Motor.SetFootstepSurface(World.SnowTreading);
             }
             GameLogPhases.Report("alpine_village", "player_and_camera", phaseTimer);
+            yield return new CompositionStep("player_and_camera", 0.78f);
             phaseTimer.Restart();
             BuildAtmosphere();
             if (Player.Visual is Player3DCharacterPresentation coldHero)
@@ -274,14 +280,18 @@ namespace BarPromenade
             phaseTimer.Restart();
             BuildCableway();
             GameLogPhases.Report("alpine_village", "cableway", phaseTimer);
+            yield return new CompositionStep("cableway", 0.86f);
             phaseTimer.Restart();
             Life = AlpineVillageLifeController.Create(transform, Plan, World.WalkableArea,
                 Player.GameObject.transform, areaCamera, World.ResidentDoors, World.SnowTreading);
             Workroom = VillageWorkroomController.Create(this);
             OutdoorHelp = VillageOutdoorHelpController.Create(this);
             GameLogPhases.Report("alpine_village", "life", phaseTimer);
+            yield return new CompositionStep("life", 0.89f);
             phaseTimer.Restart();
-            BuildCommonUi(ui);
+            var ready = CityLayoutCache.WaitForPrimedPlans(blueprint, settings, seed);
+            if (ready != null) yield return ready;
+            yield return BuildCommonUi(ui, CityLayoutCache.GetOrGenerate(blueprint, settings, seed));
             GameLogPhases.Report("alpine_village", "common_ui", phaseTimer);
             phaseTimer.Restart();
             ApplyCurrentAtmosphere(true);
@@ -1145,7 +1155,7 @@ namespace BarPromenade
                 Plan.Seed);
         }
 
-        private void BuildCommonUi(GameObject ui)
+        private IEnumerator BuildCommonUi(GameObject ui, CityLayout cityMapLayout)
         {
             Stopwatch uiTimer = Stopwatch.StartNew();
             IntoxicationStatus =
@@ -1157,21 +1167,15 @@ namespace BarPromenade
             GameLogPhases.Report("alpine_village", "ui_status", uiTimer);
             uiTimer.Restart();
 
-            CityLayout cityMapLayout = GenerateCityMapLayout();
             CityMountainBoundaryPlan cityMountains =
                 CityMountainBoundaryPlanner.Create(cityMapLayout);
             GameLogPhases.Report("alpine_village", "map_city_layout", uiTimer);
+            yield return new CompositionStep("map_city_layout", .90f);
             uiTimer.Restart();
             Map = ui.AddComponent<CityMapController>();
-            Map.Initialize(
-                cityMapLayout,
-                Player,
-                CameraFollow,
-                IntoxicationHud,
-                null,
-                cityMountains,
-                null);
-            Map.DeferCityBusNetwork();
+            yield return Map.InitializeNetworkSteps(cityMapLayout, Player, CameraFollow, IntoxicationHud,
+                CityDistrictBusPlanner.Create(cityMapLayout), cityMountains, null,
+                CityLayoutCache.GetOrCreatePedestrianPlan(cityMapLayout, cityMapLayout.Seed), .94f);
             GameLogPhases.Report("alpine_village", "map_initialize", uiTimer);
             uiTimer.Restart();
 
@@ -1185,7 +1189,8 @@ namespace BarPromenade
             // measures against the mask of the place the player is actually
             // standing in.
             int citySeed = GameSessionState.CitySeed;
-            Map.ConfigureAreasOnFirstUse(() =>
+            var arrivalGround = new CityMapAlpineVillageTeleportGround(World.WalkableArea);
+            Map.ConfigureAreasOnFirstUse(arrivalGround, () =>
             {
                 Stopwatch areaTimer = Stopwatch.StartNew();
                 MountainRoadPlan mountainRoadMapPlan =
@@ -1199,7 +1204,7 @@ namespace BarPromenade
                     GameAreaId.AlpineVillage,
                     CityMapMountainRoadOverlayBuilder.Create(mountainRoadMapPlan),
                     request => AreaTravelService.Request(request),
-                    new CityMapAlpineVillageTeleportGround(World.WalkableArea),
+                    arrivalGround,
                     CityMapAlpineVillageOverlayBuilder.Create(Plan),
                     Plan.Plots);
                 GameLogPhases.Report(
@@ -1256,18 +1261,6 @@ namespace BarPromenade
                 CameraFollow,
                 IntoxicationHud);
             GameLogPhases.Report("alpine_village", "ui_controllers", uiTimer);
-        }
-
-        private static CityLayout GenerateCityMapLayout()
-        {
-            CityGenerationSettings settings =
-                CityGenerationSettings.Default;
-            CityBlueprint blueprint = CityBlueprintCatalog.Resolve(
-                GameSessionState.CityBlueprintId);
-            return CityLayoutCache.GetOrGenerate(
-                blueprint,
-                settings,
-                GameSessionState.CitySeed);
         }
 
         private bool IsWarmedByStove() => Stove != null && Player.GameObject != null &&

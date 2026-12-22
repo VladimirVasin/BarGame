@@ -107,7 +107,7 @@ namespace BarPromenade
             yield return CityWorldBuilder.BuildSteps(district.Root, Layout, CityGenerationSettings.Default,
                 lamps, value => district.World = value, separateRidge: districtPlan == null,
                 partition: districtPlan, ridgeOnly: district.Ridge, banks: district.Banks,
-                streamingView: IsInitialized ? Camera : null);
+                streamingView: IsInitialized ? Camera : null, staged: stagedComposition);
             // Geometry has all its final door aprons and trunk cutouts. The
             // composition awaits this CPU-only work before exposing the area.
             yield return Task.Run(district.World.WalkableArea.PrepareDistrictQueries);

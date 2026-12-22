@@ -132,26 +132,34 @@ namespace BarPromenade
                    SettingsEqual(cachedSettings, settings);
         }
 
+        private enum PlanningScope { Home, Map, City }
+
+        // Foreign destinations need the City map's routes and transfer walks.
+        // Reuse the same exclusive planner slot as Home and City so that no
+        // two workers populate a layout's lazy caches at the same time.
+        internal static void PrimeMapPlans(CityBlueprint blueprint, CityGenerationSettings settings, int seed) =>
+            PrimePlans(blueprint, settings, seed, "area_map", PlanningScope.Map);
+
         internal static void PrimeHomePlans(
             CityBlueprint blueprint,
             CityGenerationSettings settings,
             int seed,
             string trigger) =>
-            PrimePlans(blueprint, settings, seed, trigger, false);
+            PrimePlans(blueprint, settings, seed, trigger, PlanningScope.Home);
 
         internal static void PrimeCityPlans(
             CityBlueprint blueprint,
             CityGenerationSettings settings,
             int seed,
             string trigger) =>
-            PrimePlans(blueprint, settings, seed, trigger, true);
+            PrimePlans(blueprint, settings, seed, trigger, PlanningScope.City);
 
         private static void PrimePlans(
             CityBlueprint blueprint,
             CityGenerationSettings settings,
             int seed,
             string trigger,
-            bool includeCity)
+            PlanningScope scope)
         {
             if (blueprint == null)
             {
@@ -168,7 +176,7 @@ namespace BarPromenade
             {
                 if (pending.Matches(blueprint, settings, seed))
                 {
-                    if (!includeCity || pending.IncludesCity) return;
+                    if (scope == PlanningScope.Home || pending.Scope == scope || pending.Scope == PlanningScope.City) return;
                 }
                 else
                 {
@@ -181,9 +189,12 @@ namespace BarPromenade
                 ? cachedLayout
                 : null;
             if (pending == null && existing != null &&
-                (includeCity
-                    ? primedTerrain != null && ReferenceEquals(primedTerrain.Layout, existing)
-                    : homeExteriorContexts.TryGetValue(existing, out _)))
+                (scope switch
+                {
+                    PlanningScope.City => primedTerrain != null && ReferenceEquals(primedTerrain.Layout, existing),
+                    PlanningScope.Map => pedestrianPlans.TryGetValue(existing, out var memo) && memo.BySeed.ContainsKey(seed),
+                    _ => homeExteriorContexts.TryGetValue(existing, out _)
+                }))
             {
                 return;
             }
@@ -200,7 +211,7 @@ namespace BarPromenade
                 RidgeRavinePlan.PrepareInputs();
                 _ = CityCobblerAssetProvider.Geometry;
                 _ = CityCobblerYardWorld.Geometry;
-                if (includeCity)
+                if (scope == PlanningScope.City)
                 {
                     sandTile = CitySeacoastSurfaceAppearance.GetRecipe(
                         CitySeacoastSurfaceKind.Sand).MetersPerTile;
@@ -221,10 +232,10 @@ namespace BarPromenade
                 GameLog.Field("seed", seed),
                 GameLog.Field("blueprint_id", blueprint.Id),
                 GameLog.Field("trigger", trigger ?? string.Empty),
-                GameLog.Field("scope", includeCity ? "city" : "home"),
+                GameLog.Field("scope", scope.ToString().ToLowerInvariant()),
                 GameLog.Field("from_cached_layout", existing != null));
 
-            Task<CityPrimedPlans> homeWork = pending?.Task;
+            Task<CityPrimedPlans> previousWork = pending?.Task;
             if (pending == null)
             {
                 CityGenerationSettings copy = settings.Copy();
@@ -236,23 +247,30 @@ namespace BarPromenade
 
             CancellationToken stop = pending.Cancellation.Token;
             Task<CityLayout> layoutWork = pending.Layout;
-            pending.IncludesCity = includeCity;
+            pending.Scope = scope;
             pending.Task = Task.Run(async () =>
             {
                 CityLayout layout = await layoutWork.ConfigureAwait(false);
-                if (homeWork != null)
+                if (previousWork != null)
                 {
-                    try { await homeWork.ConfigureAwait(false); }
+                    try { await previousWork.ConfigureAwait(false); }
                     catch (Exception) when (!stop.IsCancellationRequested)
                     {
-                        // The City can reuse the immutable layout even if Home
-                        // presentation planning did not finish.
+                        // The next planner can still reuse the immutable layout.
                     }
                 }
                 lock (CityPlanGate)
                 {
                     stop.ThrowIfCancellationRequested();
-                    return includeCity
+                    if (scope == PlanningScope.Map)
+                    {
+                        CityDistrictBusPlanner.Create(layout);
+                        stop.ThrowIfCancellationRequested();
+                        GetOrCreatePedestrianPlan(layout, layout.Seed);
+                        return new CityPrimedPlans(layout, null);
+                    }
+
+                    return scope == PlanningScope.City
                         ? CreateCityPlans(layout, sandTile, stop)
                         : CreateHomePlans(layout, stop);
                 }
@@ -514,7 +532,7 @@ namespace BarPromenade
             public CancellationTokenSource Cancellation { get; } = new CancellationTokenSource();
             public Task<CityLayout> Layout { get; set; }
             public Task<CityPrimedPlans> Task { get; set; }
-            public bool IncludesCity { get; set; }
+            public PlanningScope Scope { get; set; }
 
             public bool Matches(
                 CityBlueprint blueprint,
@@ -597,6 +615,16 @@ namespace BarPromenade
                     seed,
                     Task.Run(() => CreateAlpineVillage(seed)));
             }
+        }
+
+        internal static Task WaitForForeignAreaPlan(GameAreaId area, int seed)
+        {
+            PrimeForeignAreaPlan(area, seed);
+            if (area == GameAreaId.MountainRoad && PendingMountainRoads.TryGetValue(seed, out var road))
+                return Task.WhenAny(road);
+            if (area == GameAreaId.AlpineVillage && PendingAlpineVillages.TryGetValue(seed, out var village))
+                return Task.WhenAny(village);
+            return Task.CompletedTask;
         }
 
         internal static void RetainNeighborPlans(string sceneName)

@@ -467,11 +467,17 @@ namespace BarPromenade
             return contact + Vector3.Cross(Vector3.up, radial.normalized) * swing;
         }
 
+        private bool cargoAsleep;
+
         private void ApplyCargo()
         {
             // The cart's motion sleeps with its distant presentation. Disable
             // its body in that state; approach applies the current pose before
             // restoring collision. Cargo uses its own finite active hosts.
+            // Hand-operated lifts keep their physical contacts on every tick.
+            bool sleep = !ShorePresentationActive && !VesselPresentationActive && !CraneWork.DrivesHook;
+            if (sleep && cargoAsleep) return;
+            cargoAsleep = sleep;
             trolleyCollider.enabled = ShorePresentationActive;
             bool unloading = Snapshot.Stage == CityPortCycleStage.Unload;
             bool completed = (int)Snapshot.Stage > (int)CityPortCycleStage.Unload;

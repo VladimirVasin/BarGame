@@ -345,6 +345,9 @@ namespace BarPromenade.Tests.PlayMode
             yield return AwaitFirstActionSample();
             yield return AdvanceTo(1d);
             yield return Capture("Test door ambush - Handle attempt");
+            Assert.That(root.Cutscenes.Restart(), Is.True, "Restart while the hand is holding the door.");
+            Assert.That(root.Cutscenes.ElapsedSeconds, Is.Zero);
+            yield return AwaitFirstActionSample();
             yield return AdvanceTo(8d);
             yield return AwaitInteractive();
             Assert.That(root.Cutscenes.IsInteractivePlayback && root.Hero.IsRestrained, Is.True);

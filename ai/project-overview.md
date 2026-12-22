@@ -59,9 +59,9 @@ Mouse orbit: no button; RMB aims; Alt frees cursor/pauses mouse look/combat.
 `GameCursor`: leases; UI frees cursor; focus return drops delta.
 Impulses kept; local look/debug; no rebind UI.
 
-Menu warms Home/City and matching Player PSOs. Interiors warm exits.
-City/Ridge stream baked plans and terrain. Other layouts fit live. Travel
-stages yield at 8 ms with time/input/audio held. Village shares brook heights.
+Menu warms Home/City. Player PSOs follow scene and story.
+City/Ridge stream baked plans and terrain. Other layouts fit live. Direct, door
+and area travel stage work with input held. Village shares brook heights.
 
 Litter palette, forest chunks, hair detail, greetings and port BC7:
 accepted `2026-10-13` decision in [architecture-notes.md](architecture-notes.md).

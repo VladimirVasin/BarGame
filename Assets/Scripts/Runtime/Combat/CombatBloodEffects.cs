@@ -16,7 +16,7 @@ namespace BarPromenade
         private sealed class Drop
         {
             public Transform Transform;
-            public Vector3 Position, Velocity;
+            public Vector3 Position, Velocity, Facing;
             public float Life, Size;
             public bool Active;
         }
@@ -26,7 +26,7 @@ namespace BarPromenade
             public Collider Surface;
             public Vector3 Position, MeshNormal, SurfaceNormal;
             public float Diameter, TargetDiameter, MeshUnit;
-            public bool Active;
+            public bool Active, ScaleDirty;
         }
         private sealed class Injury
         {
@@ -57,8 +57,9 @@ namespace BarPromenade
         private static Material sharedMaterial;
         private readonly Drop[] drops = new Drop[MaximumDrops];
         private readonly Stain[] stains = new Stain[MaximumStains];
+        private readonly float[] woundStrengths = new float[CombatDamageMarks.MaximumProjectileWounds];
         private readonly Dictionary<CombatActor, Injury> injuries = new Dictionary<CombatActor, Injury>();
-        private readonly RaycastHit[] hits = new RaycastHit[32];
+        private RaycastHit[] hits = new RaycastHit[32];
         private Transform poolRoot;
         private Mesh dropMesh;
         private readonly Mesh[] splatMeshes = new Mesh[4];
@@ -69,6 +70,7 @@ namespace BarPromenade
         private uint randomState = 0x63BA74D1u;
         private int dropCursor, stainCursor;
         private bool dropPoolPrepared;
+        private bool presentationPending;
 
         public bool IsInitialized { get; private set; }
         public int ActiveDropCount { get; private set; }
@@ -344,13 +346,19 @@ namespace BarPromenade
 
         public void Tick(float seconds)
         {
+            Simulate(seconds);
+            PresentEffects();
+        }
+
+        internal void Simulate(float seconds)
+        {
             if (!IsInitialized || seconds <= 0f) return;
             if (float.IsNaN(seconds) || float.IsInfinity(seconds)) throw new ArgumentOutOfRangeException(nameof(seconds));
+            presentationPending = true;
             foreach (KeyValuePair<CombatActor, Injury> pair in injuries)
             {
                 Injury injury = pair.Value;
                 if (!injury.Active) continue;
-                injury.Marks.RefreshVisibility();
                 if (pair.Key == null || !pair.Key.isActiveAndEnabled) { ResetDefeatPool(injury); continue; }
                 injury.Marks.Advance(seconds);
                 if (injury.BleedSeconds > 0f)
@@ -360,7 +368,7 @@ namespace BarPromenade
                     injury.Remainder += time * 8f;
                     int count = Mathf.FloorToInt(injury.Remainder);
                     injury.Remainder -= count;
-                    if (injury.Marks.TryGetBleed(out Vector3 point, out Vector3 direction))
+                    if (count > 0 && injury.Marks.TryGetBleed(out Vector3 point, out Vector3 direction))
                         SpawnBleedingDrops(injury, point, direction, count, 0f, 0f);
                 }
                 AdvanceProjectileBleeding(injury, seconds);
@@ -368,6 +376,7 @@ namespace BarPromenade
             }
             // Sweeps use the complete travelled segment, so a hitch cannot
             // teleport a drop through the floor or the arena's low obstacles.
+            if (ActiveDropCount == 0 && StainCount == 0) return;
             foreach (Drop drop in drops)
             {
                 if (drop == null || !drop.Active) continue;
@@ -379,6 +388,11 @@ namespace BarPromenade
                 if (length > .00001f)
                 {
                     int count = Physics.RaycastNonAlloc(drop.Position, delta / length, hits, length, ~0, QueryTriggerInteraction.Ignore);
+                    while (count == hits.Length)
+                    {
+                        Array.Resize(ref hits, hits.Length * 2);
+                        count = Physics.RaycastNonAlloc(drop.Position, delta / length, hits, length, ~0, QueryTriggerInteraction.Ignore);
+                    }
                     float nearest = float.PositiveInfinity;
                     RaycastHit contact = default;
                     for (int i = 0; i < count; i++)
@@ -397,13 +411,36 @@ namespace BarPromenade
                 if (collided || drop.Life <= 0f || next.y < -2f)
                 { drop.Active = false; drop.Transform.gameObject.SetActive(false); ActiveDropCount--; continue; }
                 drop.Position = next; drop.Velocity += Vector3.down * (9.81f * time);
-                drop.Transform.position = next;
-                if (drop.Velocity.sqrMagnitude > .001f) drop.Transform.rotation = Quaternion.FromToRotation(dropAxis, drop.Velocity.normalized);
+                if (drop.Velocity.sqrMagnitude > .001f) drop.Facing = drop.Velocity;
             }
             foreach (Stain stain in stains)
             {
-                if (stain == null || !stain.Active) continue;
+                if (stain == null || !stain.Active || stain.Diameter == stain.TargetDiameter) continue;
                 stain.Diameter = Mathf.MoveTowards(stain.Diameter, stain.TargetDiameter, seconds * 1.35f);
+                stain.ScaleDirty = true;
+            }
+        }
+
+        // Positions, sweeps and bleed clocks are authoritative at 120 Hz. These
+        // render-only transforms and property blocks only need the last sample.
+        internal void PresentEffects()
+        {
+            if (!presentationPending) return;
+            presentationPending = false;
+            foreach (Injury injury in injuries.Values) if (injury.Active) injury.Marks.RefreshVisibility();
+            if (ActiveDropCount > 0)
+                foreach (Drop drop in drops)
+                {
+                    if (drop == null || !drop.Active) continue;
+                    if (drop.Facing.sqrMagnitude > .001f)
+                        drop.Transform.SetPositionAndRotation(drop.Position, Quaternion.FromToRotation(dropAxis, drop.Facing.normalized));
+                    else drop.Transform.position = drop.Position;
+                }
+            if (StainCount == 0) return;
+            foreach (Stain stain in stains)
+            {
+                if (stain == null || !stain.Active || !stain.ScaleDirty) continue;
+                stain.ScaleDirty = false;
                 stain.Transform.localScale = Vector3.one * (stain.Diameter / stain.MeshUnit);
             }
         }
@@ -437,25 +474,31 @@ namespace BarPromenade
                     float sourceWeight = injury.HeadSource != null ? 2.4f : 0f;
                     foreach (BodyCut cut in injury.BodyCuts)
                         if (HasBodyCut(injury, cut)) sourceWeight += 2.4f;
+                    // Retention and age determine the flow. Skin a wound only
+                    // when this pulse actually needs its world emission point.
                     for (int i = 0; i < wounds; i++)
-                        if (injury.Marks.TryGetProjectileBleed(i, out _, out _)) sourceWeight += WoundStrength(injury, i);
+                    {
+                        woundStrengths[i] = injury.Marks.HasProjectileBleed(i) ? WoundStrength(injury, i) : 0f;
+                        sourceWeight += woundStrengths[i];
+                    }
                     if (sourceWeight > 0f) injury.PoolFlowStep += step * pressure * (.35f + .65f * pulse) / 2.8f;
                     // Many injuries divide one bounded rate and one blood supply.
                     float rateScale = sourceWeight > 0f ? Mathf.Min(1f, 3.5f / sourceWeight) : 0f;
                     for (int i = 0; i < wounds; i++)
                     {
-                        if (!injury.Marks.TryGetProjectileBleed(i, out Vector3 point, out Vector3 direction)) continue;
-                        injury.WoundRemainder[i] += step * (2.5f + 46f * pulse) * pressure * WoundStrength(injury, i) * rateScale;
+                        if (woundStrengths[i] <= 0f) continue;
+                        injury.WoundRemainder[i] += step * (2.5f + 46f * pulse) * pressure * woundStrengths[i] * rateScale;
                         int count = Mathf.FloorToInt(injury.WoundRemainder[i]);
                         injury.WoundRemainder[i] -= count;
-                        SpawnBleedingDrops(injury, point, direction, count, pressure, pulse);
+                        if (count > 0 && injury.Marks.TryGetProjectileBleed(i, out Vector3 point, out Vector3 direction))
+                            SpawnBleedingDrops(injury, point, direction, count, pressure, pulse);
                     }
                     if (injury.HeadSource != null)
                     {
                         injury.HeadRemainder += step * (5f + 110f * pulse) * pressure * rateScale;
                         int count = Mathf.FloorToInt(injury.HeadRemainder);
                         injury.HeadRemainder -= count;
-                        SpawnBleedingDrops(injury, injury.HeadSource.TransformPoint(injury.HeadLocalPoint),
+                        if (count > 0) SpawnBleedingDrops(injury, injury.HeadSource.TransformPoint(injury.HeadLocalPoint),
                             injury.HeadSource.TransformDirection(injury.HeadLocalDirection), count, pressure, pulse);
                     }
                     foreach (BodyCut cut in injury.BodyCuts)
@@ -464,7 +507,7 @@ namespace BarPromenade
                         cut.Remainder += step * (5f + 110f * pulse) * pressure * rateScale;
                         int count = Mathf.FloorToInt(cut.Remainder);
                         cut.Remainder -= count;
-                        SpawnBleedingDrops(injury, cut.Source.TransformPoint(cut.LocalPoint),
+                        if (count > 0) SpawnBleedingDrops(injury, cut.Source.TransformPoint(cut.LocalPoint),
                             cut.Source.TransformDirection(cut.LocalDirection), count, pressure, pulse);
                     }
                 }
@@ -479,7 +522,7 @@ namespace BarPromenade
             foreach (BodyCut cut in injury.BodyCuts)
                 if (HasBodyCut(injury, cut)) return true;
             for (int i = 0; i < injury.Marks.ProjectileCount; i++)
-                if (injury.Marks.TryGetProjectileBleed(i, out _, out _)) return true;
+                if (injury.Marks.HasProjectileBleed(i)) return true;
             return false;
         }
 
@@ -525,6 +568,7 @@ namespace BarPromenade
                 drops[index] = drop;
             }
             if (!drop.Active) ActiveDropCount++;
+            drop.Facing = velocity;
             drop.Active = true; drop.Position = point; drop.Velocity = velocity; drop.Life = 2.4f; drop.Size = size;
             drop.Transform.gameObject.SetActive(true); drop.Transform.position = point;
             if (velocity.sqrMagnitude > .001f) drop.Transform.rotation = Quaternion.FromToRotation(dropAxis, velocity.normalized);
@@ -600,6 +644,7 @@ namespace BarPromenade
             foreach (Stain stain in stains)
                 if (stain != null) { stain.Active = false; if (stain.Transform != null) stain.Transform.gameObject.SetActive(false); }
             ActiveDropCount = StainCount = EmissionCount = dropCursor = stainCursor = 0;
+            presentationPending = false;
             randomState = 0x63BA74D1u;
         }
 
