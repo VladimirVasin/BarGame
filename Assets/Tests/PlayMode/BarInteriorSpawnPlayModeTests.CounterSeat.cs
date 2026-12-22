@@ -73,7 +73,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             BarInteriorRoot bar = null;
             yield return LoadBar(result => bar = result);
-            // Enter at the completed street rise, after the lost-time recovery.
+            // Enter at the completed rise, after the lost-time recovery.
             GameSessionState.UpdateDrinkingProgress(119, DrinkId.Vodka, 4);
             Assert.That(GameSessionState.TryOrderDrink(DrinkId.LightBeer, out var previousOrder).Succeeded, Is.True);
             Assert.That(GameSessionState.TryConsumeOrderedDrinkPortion(previousOrder, 1), Is.True);
@@ -193,6 +193,41 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.TryOrderDrink(DrinkId.LightBeer, out var order).Succeeded, Is.True);
             Assert.That(GameSessionState.TryConsumeOrderedDrinkPortion(order, 1), Is.True);
             yield return VerifyCounterFall(bar);
+
+            Time.captureDeltaTime = .15f;
+            var scene = bar.gameObject.scene;
+            var motor = bar.Player.Motor;
+            var status = bar.IntoxicationStatus;
+            int cuts = 1;
+            bool dreamed = false, stood = false;
+            Vector3 previous = motor.transform.position;
+            for (int frame = 0; frame < 1800 && GameSessionState.BlackoutPending; frame++)
+            {
+                yield return null;
+                Assert.That(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), Is.EqualTo(scene));
+                Assert.That(SceneTransitionService.IsTransitioning, Is.False);
+                Assert.That(motor.gameObject.scene, Is.EqualTo(scene));
+                if (AlcoholBlackout.CompletedCuts > cuts)
+                {
+                    cuts++;
+                    Assert.That(AlcoholBlackout.CompletedCuts, Is.EqualTo(cuts));
+                    Assert.That(Vector3.Distance(previous, motor.transform.position), Is.GreaterThan(.8f));
+                    Assert.That(motor.IsInteractionApproachSupported(motor.transform.position), Is.True);
+                }
+                previous = motor.transform.position;
+                dreamed |= AlcoholBlackout.FieldCamera != null;
+                if (status.Rise?.WaitingForStand == true)
+                {
+                    Assert.That(GameSessionState.IsHungover, Is.True);
+                    status.Rise.RequestStand();
+                    stood = true;
+                }
+            }
+            Assert.That(cuts, Is.EqualTo(3));
+            Assert.That(dreamed && stood, Is.True);
+            Assert.That(GameSessionState.BlackoutPending, Is.False);
+            Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
+            Assert.That(motor.InputEnabled, Is.True);
         }
 
         private static IEnumerator VerifyCounterFall(BarInteriorRoot bar)
@@ -209,8 +244,15 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(AlcoholBlackout.EyeClosure, Is.GreaterThanOrEqualTo(.999f));
             Assert.That(tipped, Is.True, "The fall off the stool starts before the lids close.");
             Assert.That(station.Seat.IsSeated || bar.DrinkShop.IsOpen, Is.False);
-            yield return WaitForContactPhase(() => AlcoholBlackout.CompletedCuts == 1, "First street cut");
-            Assert.That(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.City));
+            var scene = bar.gameObject.scene;
+            var motor = bar.Player.Motor;
+            Vector3 before = motor.transform.position;
+            yield return WaitForContactPhase(() => AlcoholBlackout.CompletedCuts == 1 ||
+                !GameSessionState.BlackoutPending || SceneTransitionService.IsTransitioning, "First blackout cut");
+            Assert.That(AlcoholBlackout.CompletedCuts, Is.EqualTo(1));
+            Assert.That(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), Is.EqualTo(scene));
+            Assert.That(Vector3.Distance(before, motor.transform.position), Is.GreaterThan(.8f));
+            Assert.That(motor.IsInteractionApproachSupported(motor.transform.position), Is.True);
         }
 
         private static IEnumerator SitAtRightStool(BarInteriorRoot bar)

@@ -2206,7 +2206,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Eat always accepts a pie, including with occupied hands. Alcohol relieves stress. Vodka:LMB click1;hold at mouth for successive
   swallows,lowers on release/empty/refusal. Full500ml=15×33/34ml,four servings;
   Vodka+24/serving,nominal96/full bottle before recovery/cap;Home100ml.
-  IDs/fills persist. HUD caps at 100. At 120 drop prop, fall each cut, stool too. Steps widen, edges blur. Skip minutes then hours. Red city, black sun. Grounded arms, breathing chest, cloth and skin bloom on black. Wake quest, stow, look +1 (cap 7). Failed push. Arc, recoil, fling poppy. Ink title at temples, E. Spasms −5 HP to 1 until sip. HP persists. Shared combat bar while wounded. Shower clears dirt. Dose feeds decay.
+  IDs/fills persist. HUD caps at 100. At 120 drop prop, fall each cut, stool too. Steps widen, edges blur. Skip minutes then hours. Cuts and wake stay in scene. Red sky/black sun in City. Grounded arms, breathing chest, cloth and skin bloom on black. Wake quest, stow, look +1 (cap 7). Failed push. Arc, recoil, fling poppy. Ink title at temples, E. Spasms −5 HP to 1 until sip. HP persists. Shared combat bar while wounded. Shower clears dirt. Dose feeds decay.
   Pistol-path draw/stow owns jacket;left front arc opens/closes cap before stow.
   Same rig/grip/scarf;DrinkGulp once/swallow. Equipment layer above gait or
   bench/chair/sofa/game/counter+bus keeps parent root/pelvis/legs/camera;

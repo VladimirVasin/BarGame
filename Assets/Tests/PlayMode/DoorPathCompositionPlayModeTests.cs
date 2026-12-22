@@ -657,7 +657,6 @@ namespace BarPromenade.Tests.PlayMode
 
             bool previousAudioPause = AudioListener.pause;
             int previousFrameInterval = OnDemandRendering.renderFrameInterval;
-            // AlcoholBlackout uses RequestLoad without an arrival callback.
             // Both routes must prepare the street before releasing the cover.
             string operationId;
             bool accepted = direct

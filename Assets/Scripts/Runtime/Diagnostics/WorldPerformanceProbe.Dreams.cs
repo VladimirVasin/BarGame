@@ -112,14 +112,12 @@ namespace BarPromenade
             Require(GameSessionState.TryOrderDrink(DrinkId.LightBeer, out var order).Succeeded &&
                 GameSessionState.TryConsumeOrderedDrinkPortion(order, 1) && GameSessionState.BlackoutPending,
                 "Blackout threshold");
-            yield return WaitFor("poppy_counter", () => AlcoholBlackout.CrossingScene ||
-                AlcoholBlackout.CompletedCuts > 0, 28);
-            yield return WaitFor("poppy_city_load", () => AlcoholBlackout.CompletedCuts >= 1, 150);
-            yield return WaitFor("poppy_street_1", () => AlcoholBlackout.CompletedCuts >= 2, 85);
-            yield return WaitFor("poppy_street_2", () => AlcoholBlackout.FieldSeconds >= 0, 100);
+            yield return WaitFor("poppy_counter", () => AlcoholBlackout.CompletedCuts >= 1, 30);
+            yield return WaitFor("poppy_bar_1", () => AlcoholBlackout.CompletedCuts >= 2, 85);
+            yield return WaitFor("poppy_bar_2", () => AlcoholBlackout.FieldSeconds >= 0, 100);
             Require(AlcoholBlackout.FieldCamera && AlcoholBlackout.CompletedCuts == 3, "Poppy field");
             yield return WaitFor("poppy_field", () => AlcoholBlackout.FieldSeconds < 0, 48);
-            var status = FindAnyObjectByType<IntoxicationStatusController>();
+            var status = bar.IntoxicationStatus;
             yield return WaitFor("poppy_wake", () => status && AlcoholBlackout.IsStreetWake(status) &&
                 !AlcoholBlackout.HoldsStreetStart(status) && status.Rise?.WaitingForStand == true, 65);
             Mark("poppy_stand");
@@ -127,7 +125,7 @@ namespace BarPromenade
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return WaitFor("poppy_stand", () => !GameSessionState.BlackoutPending, 30);
-            Require(SceneManager.GetActiveScene().name == SceneIds.City && GameSessionState.IsHungover, "Street wake");
+            Require(bar && SceneManager.GetActiveScene() == bar.gameObject.scene && GameSessionState.IsHungover, "Bar wake");
             yield return Frames("poppy_after", 180);
         }
     }

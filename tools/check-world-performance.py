@@ -80,7 +80,7 @@ def expected_marks(route):
         ]]
     if route == "poppy":
         return ["poppy_" + part for part in [
-            "bar_load", "counter", "city_load", "street_1", "street_2", "field", "wake", "stand", "after",
+            "bar_load", "counter", "bar_1", "bar_2", "field", "wake", "stand", "after",
         ]]
     if route in COMBAT:
         marks = ["combat_start"] if route != "story" else [

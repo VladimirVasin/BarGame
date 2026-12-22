@@ -12,11 +12,11 @@ namespace BarPromenade
         internal Vector3 SkyDirection;
     }
 
-    /// <summary>One episode across the interior exit, then three discontinuities on the same street.</summary>
+    /// <summary>All three cuts and the wake belong to the player and scene that started the episode.</summary>
     [DefaultExecutionOrder(90)]
     internal sealed class AlcoholBlackout : MonoBehaviour
     {
-        private enum Phase { Counter, Walking, Closing, Covered, Travelling, Dreaming, Opening, Waking }
+        private enum Phase { Counter, Walking, Closing, Covered, Dreaming, Opening, Waking }
         private static AlcoholBlackout active;
         private PlayerMotor motor;
         private PlayerCameraFollow follow;
@@ -31,7 +31,6 @@ namespace BarPromenade
         private ICityMapTeleportGround ground;
         private System.Random random;
         private Vector3 origin;
-        private string exterior;
         private int generation, cuts, side;
         private float elapsed, duration, clock, closure, strength, focusLoss;
         private float eclipse;
@@ -45,8 +44,7 @@ namespace BarPromenade
         internal static float FieldSeconds => active != null && active.phase == Phase.Dreaming ? active.elapsed : -1f;
         internal static Vector3 CitySunDirection => active != null ? active.sunDirection : Vector3.up;
         internal static float CoronaPhase => active != null ? Mathf.Repeat(active.clock * .19f, Mathf.PI * 2f) : 0f;
-        internal static float CityLightFor(Camera view) => active != null && active.boundExterior &&
-            active.exterior == SceneIds.City && active.follow != null && active.follow.Camera == view ? active.eclipse : 0f;
+        internal static float CityLightFor(Camera view) => active != null && active.inCity && active.follow != null && active.follow.Camera == view ? active.eclipse : 0f;
         internal static float CitySkyFor(Camera view) => active != null && active.cuts < 3 ? CityLightFor(view) : 0f;
 
         private const float PeakWorldTempo = .75f;
@@ -55,7 +53,7 @@ namespace BarPromenade
         private AudioMixer mixer;
         private BlackoutStereoField stereo;
         private float baseCutoff, baseGain;
-        private bool ownsMix, ownsShot, boundExterior, deferredCheckpoint;
+        private bool ownsMix, ownsShot, outdoors, inCity;
         private Transform pelvis;
         private Vector3 wakeDirection, wakeOrigin;
         private Vector3 wakeCameraOffset;
@@ -91,7 +89,6 @@ namespace BarPromenade
             return rise.Stage == PlayerRiseStage.Crawling && rise.CrawlPhase < 2f * Mathf.PI
                 ? Vector2.up : Vector2.zero;
         }
-        internal static bool CrossingScene => active != null && active.phase == Phase.Travelling;
         internal static bool AllowInput(GameInputContext context)
         {
             if (active == null || context == GameInputContext.PauseMenu || PauseMenuController.IsAnyPaused)
@@ -112,7 +109,7 @@ namespace BarPromenade
                 active.follow.Camera != camera || !GraphicsEffectsSettings.IntoxicationLensFxEnabled) return 0f;
 
             // Unlike the momentary lean, the eclipse clock holds its progress
-            // across closed lids, grounded starts and pauses in every exterior.
+            // across closed lids, grounded starts and pauses in every location.
             float t = Mathf.Clamp01((active.eclipse * 3f - 1f) * .5f);
             return t * t * (1.6f - .6f * t);
         }
@@ -143,20 +140,8 @@ namespace BarPromenade
             if (!Application.isPlaying || !GameSessionState.BlackoutPending || player == null || camera == null ||
                 SessionCheckpointService.IsRestoring || GameTimeScaleRuntime.IsPaused ||
                 player.gameObject.scene != SceneManager.GetActiveScene()) return;
-            if (active != null)
-            {
-                if (active.phase == Phase.Travelling && player.gameObject.scene.name == active.exterior &&
-                    !SceneTransitionService.IsTransitioning && !active.boundExterior)
-                {
-                    active.Bind(player, camera, body);
-                    active.deferredCheckpoint = true;
-                    active.Enter(Phase.Covered, .12f);
-                }
-                return;
-            }
-            if (SceneTransitionService.IsTransitioning) return;
+            if (active != null || SceneTransitionService.IsTransitioning) return;
             var host = new GameObject("Alcohol blackout");
-            DontDestroyOnLoad(host);
             active = host.AddComponent<AlcoholBlackout>();
             active.generation = GameSessionState.SessionGeneration;
             active.random = new System.Random(unchecked(GameSessionState.CitySeed * 397 ^
@@ -164,8 +149,7 @@ namespace BarPromenade
             active.side = active.random.Next(2) == 0 ? -1 : 1;
             active.Bind(player, camera, body);
             active.BeginMix();
-            var bar = player.gameObject.scene.name == SceneIds.BarInterior
-                ? FindAnyObjectByType<BarInteriorRoot>() : null;
+            var bar = player.GetComponentInParent<BarInteriorRoot>();
             if (bar != null && bar.DrinkShop != null && bar.DrinkShop.HasSeatedPlayer)
                 active.Enter(Phase.Counter, .45f + FallLead);
             else
@@ -174,7 +158,6 @@ namespace BarPromenade
 
         private void Bind(PlayerMotor player, PlayerCameraFollow camera, IntoxicationStatusController body)
         {
-            if (stereo != null) Destroy(stereo);
             var listener = camera.Camera != null ? camera.Camera.GetComponent<AudioListener>() : null;
             stereo = listener != null ? listener.gameObject.AddComponent<BlackoutStereoField>() : null;
             stereo?.SetClosure(closure);
@@ -194,8 +177,8 @@ namespace BarPromenade
             status = body;
             origin = motor.transform.position;
             string scene = player.gameObject.scene.name;
-            boundExterior = scene == SceneIds.City || scene == SceneIds.AlpineVillage || scene == SceneIds.MountainRoad;
-            exterior = boundExterior ? scene : scene == SceneIds.MothersHouseInterior ? SceneIds.AlpineVillage : SceneIds.City;
+            inCity = scene == SceneIds.City;
+            outdoors = inCity || scene == SceneIds.AlpineVillage || scene == SceneIds.MountainRoad;
             if (scene == SceneIds.BarInterior)
             {
                 // The bar's only exterior glazing is the transom in its entrance.
@@ -208,12 +191,11 @@ namespace BarPromenade
                 barSpill.color = new Color(1f,.11f,.065f);
                 barSpill.intensity = 0f;
             }
-            if (boundExterior)
+            if (outdoors)
             {
-                var map = FindAnyObjectByType<CityMapController>();
-                ground = map != null ? map.EnsureCurrentAreaGround() : null;
-                if (scene == SceneIds.City) sunDirection = ChooseSunDirection(origin, follow.Camera.transform.forward);
-
+                // The map and status live on the same UI root. A parked location may have its own map.
+                ground = body.GetComponent<CityMapController>()?.EnsureCurrentAreaGround();
+                if (inCity) sunDirection = ChooseSunDirection(origin, follow.Camera.transform.forward);
             }
         }
 
@@ -252,9 +234,8 @@ namespace BarPromenade
             // can lower the alcohol load, but the world keeps the last walk's tempo.
             float walkProgress = (cuts + Smooth(t)) / 3f;
             focusLoss = walkProgress;
-            // The final street holds the completed eclipse while the player can still walk.
+            // The final walk holds the completed eclipse while the player can still walk.
             eclipse = (cuts + Smooth(cuts == 2 ? elapsed / (duration - 14f) : t)) / 3f;
-            if (barSpill != null) barSpill.intensity = 75f * eclipse;
             float fullDrinkTempo = 1f - IntoxicationPerceptionRules.MaximumTimeSlowdown;
             float targetTempo = Mathf.Lerp(fullDrinkTempo, PeakWorldTempo, walkProgress);
             // Also ease in when a single large dose crosses both thresholds in one frame.
@@ -333,18 +314,9 @@ namespace BarPromenade
         private void Update()
         {
             if (!GameSessionState.BlackoutPending || generation != GameSessionState.SessionGeneration ||
-                SessionCheckpointService.IsRestoring || SceneManager.GetActiveScene().name == SceneIds.MainMenu)
-            {
-                Finish(false);
-                return;
-            }
-            if (phase == Phase.Travelling)
-            {
-                if (!SceneTransitionService.IsTransitioning && SceneManager.GetActiveScene().name != exterior)
-                    Finish(false);
-                return;
-            }
-            if (motor == null || !motor.isActiveAndEnabled || SceneTransitionService.IsTransitioning)
+                SessionCheckpointService.IsRestoring || SceneTransitionService.IsTransitioning ||
+                motor == null || !motor.isActiveAndEnabled || motor.gameObject.scene != gameObject.scene ||
+                gameObject.scene != SceneManager.GetActiveScene())
             {
                 Finish(false);
                 return;
@@ -383,8 +355,7 @@ namespace BarPromenade
                 case Phase.Covered:
                     SetEar(1f);
                     if (t < 1f) break; // Present at least one opaque frame before moving.
-                    if (!boundExterior) TravelOutside();
-                    else Cut();
+                    Cut();
                     break;
                 case Phase.Dreaming:
                     dream.Tick(elapsed);
@@ -401,7 +372,7 @@ namespace BarPromenade
                     break;
                 case Phase.Opening:
                     if (cuts == 3) eclipse = .24f * (1f - Smooth(t));
-                    // On the pavement the lids first crack, hesitate, then open.
+                    // On the ground the lids first crack, hesitate, then open.
                     // There is actual time awake on the ground before the first effort.
                     closure = cuts < 3 ? 1f - Smooth((elapsed - (duration - .85f)) / .85f) :
                         1f - .27f * Smooth((elapsed - 2.15f) / 1.2f) - .73f * Smooth((elapsed - 4.25f) / 2.1f);
@@ -419,7 +390,7 @@ namespace BarPromenade
                         }
                         int contact = status != null ? status.BlackoutGroundSide(-side) : -side;
                         HeroFootstepGround.TryResolve(wakeOrigin, motor.transform, out FootstepGroundKind surface, out _);
-                        bool damp = surface == FootstepGroundKind.Puddle || GameWeatherRules.EvaluateCurrent().HasRain;
+                        bool damp = surface == FootstepGroundKind.Puddle || outdoors && GameWeatherRules.EvaluateCurrent().HasRain;
                         GameSessionState.AddStreetSoil(contact, damp);
                     }
                     if (cuts == 3 && elapsed - dt < 2.14f && elapsed >= 2.14f)
@@ -484,44 +455,19 @@ namespace BarPromenade
             }
         }
 
-        private void TravelOutside()
-        {
-            string scene = motor.gameObject.scene.name;
-            Enter(Phase.Travelling, 0f);
-            // The outgoing scene owns its camera and fallen rig.
-            visibleFall = ownsShot = false;
-            if (!SceneTransitionService.RequestLoad(exterior)) { Finish(false); return; }
-            switch (scene)
-            {
-                case SceneIds.BarInterior: GameSessionState.PrepareCityReturn(); break;
-                case SceneIds.PawnshopInterior: GameSessionState.PreparePawnshopReturn(); break;
-                case SceneIds.CityHallInterior: GameSessionState.PrepareCityHallReturn(); break;
-                case SceneIds.ChurchInterior: GameSessionState.PrepareChurchReturn(); break;
-                case SceneIds.SupermarketInterior: GameSessionState.PrepareSupermarketReturn(); break;
-                case SceneIds.MothersHouseInterior:
-                    GameSessionState.PrepareAlpineVillageArrival(AlpineVillageArrivalKind.MothersHouseDoor); break;
-                case SceneIds.HomeInterior:
-                case SceneIds.StairwellInterior: GameSessionState.PrepareHomeReturn(); break;
-            }
-        }
-
         private void Cut()
         {
-            if (cuts == 0)
-            {
-                var seat = motor.GetComponent<PlayerAnimatedInteractionController>();
-                if (seat != null && seat.IsActive) seat.CancelActiveInteraction();
-            }
+            if (cuts == 0 && interaction != null && interaction.IsActive) interaction.CancelActiveInteraction();
             Physics.SyncTransforms();
-            if (!BlackoutStreetGround.TryChoose(ground, random, origin, motor.transform.position, out Vector3 landing, cuts == 1 ? sunDirection : Vector3.zero))
-            {
-                // Try another set next frame. A blocked street or a narrow platform
-                // can need a wider search; never transfer to unverified geometry.
-                if (++searchBatches < 6) return;
-                GameLog.Warning("intoxication", "blackout_no_safe_ground");
-                Finish(false);
-                return;
-            }
+            Vector3 landing;
+            float yaw = 0f;
+            bool found = outdoors
+                ? BlackoutStreetGround.TryChoose(ground, random, origin, motor.transform.position, out landing,
+                    cuts == 1 ? sunDirection : Vector3.zero, gameObject.scene)
+                : BlackoutStreetGround.TryChooseIndoor(motor, random, searchBatches, out landing, out yaw);
+            // A packed room may have no second clear patch. Keep the fall site
+            // and advance the episode rather than moving into a wall or skipping the wake.
+            if (!found && ++searchBatches < 6) return;
             if (hero != null) hero.BlackoutPose = default;
             if (ownsShot)
             {
@@ -537,9 +483,13 @@ namespace BarPromenade
             GameSessionState.TryStartPreparedGameTime();
             GameSessionState.AdvanceGameTime(equivalentSeconds);
             GameSessionState.AdvanceIntoxicationRecovery(equivalentSeconds);
-            motor.Teleport(landing);
-            motor.transform.rotation = Quaternion.Euler(0f, Range(-180f, 180f), 0f);
-            TurnTowardStreet(landing);
+            if (found)
+            {
+                motor.Teleport(landing);
+                motor.transform.rotation = Quaternion.Euler(0f, outdoors ? Range(-180f, 180f) : yaw, 0f);
+            }
+            else landing = motor.transform.position;
+            TurnTowardOpenSpace(landing);
             follow.Snap();
             Physics.SyncTransforms();
             IntoxicationAudioDriver.ForgetPreviousPlace();
@@ -561,8 +511,8 @@ namespace BarPromenade
             Enter(Phase.Opening, cuts == 3 ? 9f : Range(1.8f, 2.5f));
         }
 
-        // Keep the lost orientation, but prefer a view along the street to staring
-        // straight at a facade. Only a handful of rays on each opaque transfer.
+        // Keep the lost orientation, but prefer a view into open space to staring
+        // straight at a wall. Only a handful of rays on each opaque transfer.
         private static Vector3 ChooseSunDirection(Vector3 origin, Vector3 forward)
         {
             float yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
@@ -579,7 +529,7 @@ namespace BarPromenade
             return best;
         }
 
-        private void TurnTowardStreet(Vector3 landing)
+        private void TurnTowardOpenSpace(Vector3 landing)
         {
             float twist = side * Range(65f, 150f);
             float initialYaw = follow.ResolveFollowPose(landing).rotation.eulerAngles.y;
@@ -631,7 +581,8 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
-            if (follow == null || motor == null || phase == Phase.Travelling || phase == Phase.Dreaming || GameTimeScaleRuntime.IsPaused ||
+            if (barSpill != null) barSpill.intensity = 75f * eclipse;
+            if (follow == null || motor == null || phase == Phase.Dreaming || GameTimeScaleRuntime.IsPaused ||
                 PauseMenuController.IsAnyPaused) return;
             if (cuts < 3)
             {
@@ -720,7 +671,7 @@ namespace BarPromenade
 
         private void SetEar(float closed)
         {
-            // Street detail retreats before the shutter moves. Keep the district
+            // Local detail retreats before the shutter moves. Keep the room
             // audible between losses and leave headroom for the planted boot and breath.
             float release = phase == Phase.Waking && status != null && status.Rise != null &&
                 status.Rise.Stage >= PlayerRiseStage.Standing ? 1f - Smooth(status.Rise.Output.StageProgress) : 1f;
@@ -740,7 +691,7 @@ namespace BarPromenade
         private void OnGUI()
         {
             // The render pass shapes partially closed lids. At full closure this
-            // covers HUD and the gap between two scene cameras as well.
+            // covers the HUD as well.
             if (PauseMenuController.IsAnyPaused) return;
             if (phase == Phase.Dreaming) TransitionBlackoutOverlay.Draw(dream.Shutter);
             else if (closure >= .999f) TransitionBlackoutOverlay.Draw(1f);
@@ -779,7 +730,6 @@ namespace BarPromenade
                 GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Blackout, null);
                 GameAudioMixer.EarGain.Set(GameAudioMixer.EarEffect.Blackout, null);
             }
-            if (completed && deferredCheckpoint) SessionCheckpointService.DestinationReady(exterior);
             if (stereo != null) Destroy(stereo);
             Destroy(gameObject);
         }

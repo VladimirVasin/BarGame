@@ -383,8 +383,7 @@ namespace BarPromenade
 
             if (source == null) yield return LocationResidency.Unload(sourceScene);
             yield return LocationResidency.Trim(sceneName);
-            // The same staged district selection is required for every cold
-            // entry, including a blackout after starting directly in a bar.
+            // Direct entries use the same staged district selection as door travel.
             yield return ComposeDestination(targetScene, destination, "direct");
         }
 

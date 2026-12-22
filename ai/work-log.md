@@ -5,9 +5,9 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-22
 
-City scopes upscaling, GTAO, wet reflections, zoom shadows and lights. Far facades keep finish/fog, bake pane wash and merge casters. Spills and timed glass stay live. Removed missing XR pass.
+Scoped City upscaling, GTAO, wet reflections, zoom shadows and lights. Baked far pane wash, merged casters. Kept live spills/glass. Removed missing XR pass.
 
-Combine compatible finishes/weights, share gait before correction. Far rigs track actors/seats, pausing owned joints only. Keep hero dependencies. Instance groups, combine sparse views. Bound fixture, resident, traffic, cannery and rain work. Sample church terrain off-thread. Keep Ridge colliders, fix kiosk animation. Cache outfits. Hair refines on motion, approach, zoom or deadline. Skip rain on inactive clothing.
+Merge matching finishes/weights. Share gait before correction. Far rigs follow actors/seats. Keep hero dependencies. Instance groups, combine sparse views. Bound fixture, resident, traffic, cannery and rain work. Sample church terrain off-thread. Keep Ridge colliders, fix kiosk animation. Cache outfits. Hair refines on motion, approach, zoom or deadline. Skip rain on inactive clothing.
 
 `CityRenderBudgetTests`, `CityFacadeBakeTests`, `CityFixedLightTests`, `CitySimulationHotPathTests`, `StreetWardrobe_CombinesTheWornSkinAndRestoresForZoomAndActions`, `StreetWardrobe_SharesGaitAndPreservesGpuSkinning` and `build-city-surface-shader.py --check` passed. Matched Metal Players improved frame tails, skinning and local shadows. Evening pans slowed.
 
@@ -27,7 +27,9 @@ Specialized opaque shaders, filtered linear fog and culled unreachable masked li
 
 Require first-use and frame review. `check-docs.py` passed.
 
-Stage direct travel. Bound snow, wires, house shadows, bus probes and blood presentation. Restore GI, zombie wounds and ambush. `WorldPerformanceProbe` exposed pan stalls from neighbor PSOs. Restrict batches to menu/covered loads.
+Stage travel. Bound snow, wires, shadows, bus probes and blood. Restore GI, zombie wounds and ambush. `WorldPerformanceProbe` traced pan stalls to PSOs. Warm under cover.
+
+Local blackout cuts and wake. `BlackoutFallsFromOccupiedStoolBeforeClosure`, `BlackoutCityAcceptsItsRidgeButRejectsOtherSceneFloors`.
 
 ## 2026-12-21
 

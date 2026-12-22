@@ -766,6 +766,48 @@ namespace BarPromenade.Tests.PlayMode
             finally { GameSessionState.BeginNewGame(); }
         }
 
+        private sealed class FlatBlackoutMap : ICityMapTeleportGround
+        {
+            public GameAreaId Area => GameAreaId.City;
+            public bool TryResolveStandingPosition(Vector2 point, out Vector3 standing)
+            {
+                standing = new Vector3(point.x, PlayerFactory.GroundedRootOffset, point.y);
+                return true;
+            }
+            public bool TryClampArrival(Vector3 arrival, out Vector3 destination) =>
+                TryResolveStandingPosition(new Vector2(arrival.x, arrival.z), out destination);
+        }
+
+        [UnityTest]
+        public IEnumerator BlackoutCityAcceptsItsRidgeButRejectsOtherSceneFloors()
+        {
+            var city = SceneManager.CreateScene(SceneIds.City);
+            var ridge = SceneManager.CreateScene(SceneIds.CityRidge);
+            var floor = new GameObject("Blackout support");
+            var origin = new Vector3(2000f, 0f, 2000f);
+            floor.transform.position = origin + Vector3.down * .5f;
+            floor.AddComponent<BoxCollider>().size = new Vector3(180f, 1f, 180f);
+            var map = new FlatBlackoutMap();
+            bool CanLand() => BlackoutStreetGround.TryChoose(map, new System.Random(7311),
+                origin, origin, out _, scene: city);
+            try
+            {
+                Physics.SyncTransforms();
+                Assert.That(CanLand(), Is.False, "Another scene overlaps the same coordinates.");
+                SceneManager.MoveGameObjectToScene(floor, ridge);
+                Assert.That(CanLand(), Is.True, "The additive ridge belongs to City.");
+                SceneManager.MoveGameObjectToScene(floor, city);
+                Assert.That(CanLand(), Is.True);
+            }
+            finally
+            {
+                Object.Destroy(floor);
+                SceneManager.UnloadSceneAsync(ridge);
+                SceneManager.UnloadSceneAsync(city);
+            }
+            yield return null;
+        }
+
         [Test]
         public void LastSipDiscardsAtVeryDrunk()
         {
@@ -928,10 +970,10 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(rate, Is.GreaterThanOrEqualTo(last - .0002f));
                         if (rate > .83f && rate < .94f) recovered = true;
                     }
-                    if (!peakSeen && now == 2 && AlcoholBlackout.CitySkyFor(Camera.main) >= .999f)
+                    if (!peakSeen && now == 2 && turn >= .999f)
                     {
-                        Assert.That(RenderSettings.sun.color.r, Is.GreaterThan(RenderSettings.sun.color.g * 4f));
-                        if (graphics) SaveBlackoutFrame(frames, "eclipse.png");
+                        Assert.That(AlcoholBlackout.CitySkyFor(Camera.main), Is.Zero);
+                        if (graphics) SaveBlackoutFrame(frames, "bar-peak.png");
                         peakSeen = true;
                     }
                     if (dreamChest && AlcoholBlackout.FieldSeconds >= 9f && AlcoholBlackout.FieldSeconds < 12f)
@@ -986,10 +1028,9 @@ namespace BarPromenade.Tests.PlayMode
                     {
                         cuts = now;
                         Assert.That(rate, Is.EqualTo(Mathf.Lerp(.88f, .75f, cuts / 3f)).Within(.0002f));
-                        var city = Object.FindAnyObjectByType<CityGameRoot>();
-                        hangover = city.IntoxicationStatus;
-                        rig = city.Player.GameObject.GetComponentInChildren<Player3DCharacterPresentation>();
-                        streetRoot = city.Player.Motor.transform;
+                        Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(bar.gameObject.scene));
+                        hangover = bar.IntoxicationStatus;
+                        streetRoot = bar.Player.Motor.transform;
                         landing = streetRoot.position;
                         if (cuts == 3)
                         {
@@ -1001,7 +1042,7 @@ namespace BarPromenade.Tests.PlayMode
                     var rise = hangover != null ? hangover.Rise : null;
                     if (cuts > groundedStarts && AlcoholBlackout.FieldCamera == null && AlcoholBlackout.EyeClosure < .05f)
                     {
-                        Assert.That(rise, Is.Not.Null, "No street cut may reveal a standing hero.");
+                        Assert.That(rise, Is.Not.Null, "No blackout cut may reveal a standing hero.");
                         Assert.That(AlcoholBlackout.EyesOpenForWalking, Is.False);
                         Assert.That(GameSessionState.IsHungover, Is.EqualTo(cuts == 3));
                         if (cuts == 2)
@@ -1310,7 +1351,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             // Keep the real scene's motor, rig, input and status clock. Compare both runs
             // on the same level support, away from the variable wake site's traffic and walls.
-            var city = Object.FindAnyObjectByType<CityGameRoot>();
+            var bar = motor.GetComponentInParent<BarInteriorRoot>();
             Vector3 street = motor.transform.position;
             Quaternion facing = motor.transform.rotation;
             GameObject lane = new GameObject("Hangover sprint comparison floor");
@@ -1319,7 +1360,7 @@ namespace BarPromenade.Tests.PlayMode
             lane.AddComponent<BoxCollider>().size = new Vector3(8f, .5f, 70f);
             try
             {
-                motor.Initialize(null, city.Player.Visual);
+                motor.Initialize(null, bar.Player.Visual);
                 motor.Teleport(start);
                 motor.transform.rotation = Quaternion.identity;
                 Physics.SyncTransforms();
@@ -1350,7 +1391,7 @@ namespace BarPromenade.Tests.PlayMode
             finally
             {
                 InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                motor.Initialize(city.PlayerWalkableArea, city.Player.Visual);
+                motor.Initialize(new BarInteriorWalkableArea(bar.Layout), bar.Player.Visual);
                 motor.Teleport(street);
                 motor.transform.rotation = facing;
                 Object.Destroy(lane);
@@ -1459,8 +1500,8 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(street.enabled, Is.True);
         }
 
-        [UnityTest, Explicit("Review the three street cuts, grounded wake and stereo world mix.")]
-        public IEnumerator AlcoholBlackoutFromBarToStreet()
+        [UnityTest, Explicit("Review the three bar cuts, grounded wake and stereo world mix.")]
+        public IEnumerator AlcoholBlackoutStaysInBar()
         {
             GameSessionState.BeginNewGame();
             GameSessionState.SetCitySeed(7311);
@@ -1508,7 +1549,6 @@ namespace BarPromenade.Tests.PlayMode
                 IntoxicationStatusController streetStatus = null;
                 int seen = 0;
                 bool photographedStreet = false, photographedLids = false, photographedWake = false, checkedPause = false;
-                Vector3 prior = default;
                 for (int frame = 0; frame < 4100 && GameSessionState.BlackoutPending; frame++)
                 {
                     yield return null;
@@ -1573,14 +1613,12 @@ namespace BarPromenade.Tests.PlayMode
                     if (cut > seen)
                     {
                         Assert.That(lid, Is.EqualTo(1f));
-                        Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.City));
-                        var city = Object.FindAnyObjectByType<CityGameRoot>();
-                        var hero = city.Player.GameObject.transform;
-                        streetStatus = city.IntoxicationStatus;
-                        streetMotor = city.Player.Motor;
+                        Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(bar.gameObject.scene));
+                        var hero = bar.Player.GameObject.transform;
+                        streetStatus = bar.IntoxicationStatus;
+                        streetMotor = bar.Player.Motor;
                         bodyRig = hero.GetComponentInChildren<Player3DCharacterPresentation>();
-                        if (seen > 0) Assert.That(Vector3.Distance(prior, hero.position), Is.GreaterThan(5.9f));
-                        prior = hero.position;
+                        Assert.That(streetMotor.IsInteractionApproachSupported(hero.position), Is.True);
                         seen = cut;
                     }
                     if (cut == 1 && lid == 0f && !photographedStreet)
@@ -1632,7 +1670,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.IntoxicationLevel, Is.LessThan(100));
                 Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash));
                 Assert.That(GameSessionState.HeroCorruptionDose, Is.EqualTo(dose));
-                Assert.That(Object.FindAnyObjectByType<CityGameRoot>().Player.Motor.InputEnabled, Is.True);
+                Assert.That(bar.Player.Motor.InputEnabled, Is.True);
                 SaveBlackoutFrame(folder, "04-standing.png");
                 yield return null;
                 GameSessionState.CommitBathroomStressRelief("shower", 0);
