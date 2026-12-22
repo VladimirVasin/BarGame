@@ -7,6 +7,7 @@
 | File | Type | Budget | Purpose |
 | --- | --- | --- | --- |
 | `development-tools.md` | state | 6000 | CLI, silent Play, captures and profiling |
+| `performance-standard.md` | canon | 10000 | First use, frame cost and measurement |
 | `graphics-tasks.md` | note | 13000 | Graphics queue |
 | `windows-build-optimization-plan.md` | note | 16000 | Desktop build/cache/package workflow |
 | `player-collision-audit.md` | note | 24000 | Player mesh/collision contracts |
@@ -30,7 +31,7 @@
 | `architecture-notes.md` | canon | 570000 | Accepted technical decisions and the exceptions the bibles allow |
 | `debug-log.md` | state | 8000 | Structured diagnostics format, events and support workflow |
 | `player-art-spec.md` | canon | 32000 | Locked player design for the 3D production hero; the 2D atlas contract it once held is retired |
-| `contextual-animation-standard.md` | canon | 8000 | Mandatory entry/exit, hard-handoff, authoring and test contract for contextual interactions on the 3D hero rig |
+| `contextual-animation-standard.md` | canon | 8000 | Hero rig, contextual actions, handoffs and tests |
 | `speech-presentation-standard.md` | canon | 4000 | Mandatory shared bubbles for all speech, including E replies; ownership, ordering, pause and cleanup |
 | `item-interaction-standard.md` | canon | 6000 | Mandatory keyed prompts, shared 3D pickup/receipt screen, single credit, input and cleanup |
 | `visual-effects-standard.md` | canon | 6000 | Scene effects and post |

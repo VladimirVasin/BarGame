@@ -30,6 +30,7 @@
   },
   "documents": {
     "ai/development-tools.md": {"type": "state", "budget": 6000},
+    "ai/performance-standard.md": {"type": "canon", "budget": 10000},
     "ai/graphics-tasks.md": {"type": "note", "budget": 13000},
     "ai/windows-build-optimization-plan.md": {"type": "note", "budget": 16000},
     "ai/player-collision-audit.md": {"type": "note", "budget": 24000},

@@ -11,6 +11,10 @@ adjustment or conflicts, explain why, and suggest the smallest compatible
 adjustment where needed. Keep proposals separate from accepted decisions;
 the assessment is not an extra approval gate.
 
+Apply the [performance standard](performance-standard.md). Identify what grows
+with content, how first use and recurring work stay bounded and which focused
+check protects the change.
+
 Every scene change/visual task follows [the effects standard](visual-effects-standard.md):
 review all three groups, including post-processing, against actual coverage;
 explain omissions and assess useful scoped additions before implementation.

@@ -49,9 +49,9 @@ repository evidence. This does not require running every test layer.
   is the requested deliverable or release gate; add a smoke only when requested
   or when packaged startup behavior is the changed contract.
 - Start from `ai/project-overview.md` and `ai/systems-map.md`.
-- **Optimize from the start.** Every change follows the mandatory
-  `Optimization from the start` rules in [AGENTS.md](AGENTS.md), from design
-  through focused verification; performance claims require measurements.
+- **Optimize from the start.** Apply [AGENTS.md](AGENTS.md) and the mandatory
+  [performance standard](ai/performance-standard.md) at design and review.
+  Measure first use and repeat costs separately when claiming gains.
 - **New default NPCs use the global population.** Register a permanent ID/model/
   garment constraints in `DefaultNpcPopulation`; create through
   `DefaultNpcFactory.CreateForCharacter`. Whole-world allocation keeps face/hair/

@@ -5,9 +5,9 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-22
 
-City scopes upscaling, GTAO, wet reflections, zoom shadows and lights. Far facades keep finish/fog, bake pane wash and merge casters. Spills and timed glass stay live. Removed missing XR pass. Keep Ridge collider meshes.
+City scopes upscaling, GTAO, wet reflections, zoom shadows and lights. Far facades keep finish/fog, bake pane wash and merge casters. Spills and timed glass stay live. Removed missing XR pass.
 
-Wardrobes combine compatible finishes and implicit weights. Far poses track actors/seats, pausing owned joints only. Keep hero dependencies. Share gait before corrections. Instance groups, combine sparse views. Bound fixture lookup, resident probes, traffic, cannery reservations and rain. Sample church terrain off-thread. Fixed Ridge collider access and kiosk donor animation. Cache outfits across pans. Refine hair on motion, approach, zoom or deadline. Skip rain on inactive clothing.
+Wardrobes combine compatible finishes and implicit weights. Far poses track actors/seats, pausing owned joints only. Keep hero dependencies. Share gait before corrections. Instance groups, combine sparse views. Bound fixture lookup, resident probes, traffic, cannery reservations and rain. Sample church terrain off-thread. Retained Ridge collider meshes and fixed kiosk donor animation. Cache outfits across pans. Refine hair on motion, approach, zoom or deadline. Skip rain on inactive clothing.
 
 `CityRenderBudgetTests`, `CityFacadeBakeTests`, `CityFixedLightTests`, `CitySimulationHotPathTests`, `StreetWardrobe_CombinesTheWornSkinAndRestoresForZoomAndActions`, `StreetWardrobe_SharesGaitAndPreservesGpuSkinning` and `build-city-surface-shader.py --check` passed. Matched Metal Players improved frame tails, skinning and local shadows. Evening pans slowed.
 
@@ -19,11 +19,13 @@ Boarding overlapped terrain reads and shadows. Bound uploads, pool buffers. Prec
 
 `CityRoadReflectionTests`, `CityStaticLightingTests`, `CityGroundShadowTests`, `StreetWardrobe_PreparesBeforeRevealAndRejectsAnOutdatedOutfit` and `OpticalResolve_AppliesHeadroomBeforeNeighbourhoodFiltering` passed. Metal Players confirmed wet reflections without redrawing geometry, faster evening pans and lower terrain allocation peaks. Checked street, bar, zoom, bus and platform captures.
 
-Updated dream camera and searches. Clean `script recompile` and `console status`. NPCs follow the active URP radius pass. Removed built-in layer culling. `CityStreetRange_UsesUrpRadiusAcrossRefreshAndReactivation` passed.
+Dream camera and searches updated. Clean `script recompile` and `console status`. URP radius replaced built-in NPC culling. `CityStreetRange_UsesUrpRadiusAcrossRefreshAndReactivation` passed.
 
-`CityPerformanceJourney` added survey, uploads and turn/boarding traces. Metal binaries hurt repeats and boarding. Kept defaults.
+`CityPerformanceJourney` added survey, uploads and turn/boarding traces. Rejected slower Metal binaries.
 
 Specialized opaque shaders, filtered linear fog and culled unreachable masked lights. `CityShaderStates` passed. `PlayerShaderRecordings.Audit` verified Metal PSOs including Bokeh. Cold survey and boarding stalls fell at a loading cost. Boarding still hitched.
+
+Required first-use and frame cost review. `check-docs.py` passed.
 
 ## 2026-12-21
 

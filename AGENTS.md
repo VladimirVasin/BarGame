@@ -111,19 +111,19 @@ required parity/coverage need explicit requests.
 
 ## Optimization from the start
 
-Every feature/fix/refactor/asset considers CPU/GPU, memory/GC and loading from design.
+Apply the [performance standard](ai/performance-standard.md) to every feature,
+fix, refactor and asset from design through review.
 
-- Bound recurring work/populations/caches/build stages. Reuse assets, materials,
-  buffers and references; avoid repeated searches/loads and needless hot-loop
-  allocations. NonAlloc overflow needs grow/retry or a correct fallback.
-- Use events and suitable background update rates. Distance/visibility scales
-  presentation while preserving authoritative time/simulation, collision and
-  immediate input. Keep visual/wind bounds, rig/contact continuity, NPC identity
-  and pause/disable/destroy/scene cleanup correct.
-- Match techniques to workload/pipeline. Compression/LOD/culling/batching retain
-  accepted quality/canon. Claim gains from comparable measurements; identify
-  unmeasured expectations.
-- Follow FAST below; no broad profiling or unrelated rewrite is implied.
+- Bound loading, first use and recurring CPU/GPU, memory and GC costs at scale.
+  Stage heavy work before reveal. Reuse resources, cap populations and caches,
+  and plan cleanup on disable, destruction and scene changes.
+  NonAlloc overflow requires grow/retry or a correct fallback.
+- Scale presentation by visibility. Preserve simulation, input, collisions,
+  identity, contacts, bounds, finish and canon. Review URP passes, shader
+  variants and Player warmup coverage when rendering changes.
+- Follow FAST. Choose a focused regression check. Claim gains only from
+  comparable measurements including stalls and tradeoffs. Flag unmeasured
+  effects. No implicit broad profiling, build or unrelated rewrite.
 
 ## Workspace retention
 
