@@ -185,9 +185,15 @@ namespace BarPromenade
             }
             else if (!IsHeldByOthers)
             {
-                clock.Advance(
-                    step,
-                    CanBegin(isFalling, isStaggering) && !boutsSuspended);
+                bool available = CanBegin(isFalling, isStaggering) && !boutsSuspended;
+                if (available && heroPresentation != null)
+                {
+                    float speed = (motor.PlanarVelocity - motor.BalanceDriftVelocity).magnitude;
+                    float pace = RestRate(speed, heroPresentation.TravelResponse.z,
+                        heroPresentation.MotionSickness, GameSessionState.DrinkingCourse.RapidSips);
+                    clock.Advance(step * pace, true);
+                }
+                else clock.Advance(step, available);
                 if (clock.ConsumeBoutCue())
                 {
                     BeginBout();
@@ -241,6 +247,13 @@ namespace BarPromenade
             failDue = false;
             return true;
         }
+
+        // Only the interval between bouts changes. Never speed up an active input window.
+        internal static float RestRate(float speed, float pivot, float unsettled, float repeated) =>
+            Mathf.Min(1.65f, .78f + .22f * AlcoholMotion.Smooth(.2f, 1.3f, speed)
+                + .42f * AlcoholMotion.Smooth(1.8f, 3.6f, speed)
+                + .24f * AlcoholMotion.Smooth(.45f, 1.65f, Mathf.Abs(pivot))
+                + .35f * unsettled + .32f * repeated);
 
         /// <summary>The bout is abandoned: the key is his again, nothing is reported.</summary>
         public void Cancel()

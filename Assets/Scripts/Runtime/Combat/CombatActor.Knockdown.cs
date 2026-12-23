@@ -224,7 +224,7 @@ namespace BarPromenade
                 using (RecoveryCommitMarker.Auto()) weaponConstraint?.CommitPresentedPose(supportGrip);
                 visibleClip = knockdownPose.ClipName;
             }
-            handPose?.SetGrip(false, IsZombie || weaponDropped ? 0f : 1f);
+            handPose?.SetGrip(false, IsZombie || weaponDropped ? 0f : 1f, HeldGrip);
             if (!recoveryRegrip) handPose?.SetGrip(true, 0f);
             ReassertTransientShotgunHold();
             return true;

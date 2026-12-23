@@ -14,24 +14,23 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-
 ROOT = Path(__file__).resolve().parents[1]
 TRANSFER_NAMES = tuple(f"CounterSeat{phase}{side}" for side in ("Right", "Left") for phase in ("Enter", "Exit"))
 NAMES = (*TRANSFER_NAMES, "CounterSeatLoop")
 DRINK_NAMES = ("BarDrinkPickupEnter", "BarDrinkSipLoop", "BarDrinkReturnExit")
 LEG_BONES = tuple(f"{bone}.{side}" for side in ("L", "R") for bone in ("thigh", "shin", "foot"))
 HIP_CLOTH_PARTS = ("CLO_TrousersPelvis", "CLO_TrousersThigh.L", "CLO_TrousersThigh.R")
-TIMES = (0., .18, .40, .58, .68, .84, 1.)
+TIMES = (0., .18, .40, .58, .68, .75, .84, 1.)
 SEAT_TOP = .8175
-SEAT_CLEARANCE = .105
+SEAT_CLEARANCE = .1075
 SIDE_OFFSET = .45
 EDGE_OFFSET = .285
-EDGE_PELVIS_HEIGHT = .876
+EDGE_PELVIS_HEIGHT = .881
 EDGE_ROLL_DEGREES = 30.
 FIRST_HIP_SUPPORT = .58
 LEFT_HIP_HEIGHT_CORRECTION = .010
 LEFT_TRANSFER_HEIGHT_CORRECTION = .008
-LEFT_SETTLE_HEIGHT_CORRECTION = .010
+LEFT_SETTLE_HEIGHT_CORRECTION = .013
 BAR_THIGH_LOWER_DEGREES = 6.
 BAR_THIGH_SPLAY_DEGREES = 20.
 BAR_SHIN_TUCK_DEGREES = 5.
@@ -52,7 +51,9 @@ def pelvis_path(progress, sign):
     settle_correction = LEFT_SETTLE_HEIGHT_CORRECTION if sign < 0 else 0.
     points = ((0., .875, .27), (sign*SIDE_OFFSET, .875, .36),
         (sign*SIDE_OFFSET, .875, .91), (sign*EDGE_OFFSET, EDGE_PELVIS_HEIGHT+edge_correction, .91),
-        (sign*.245, .907+transfer_correction, .91), (sign*.070, .92+settle_correction, .91),
+        (sign*.245, .913+transfer_correction, .91),
+        (sign*.174, .924+transfer_correction, .91),
+        (sign*.070, .928+settle_correction, .91),
         (0., SEAT_TOP+SEAT_CLEARANCE, .91))
     if progress >= 1.: return Vector(points[-1])
     for index in range(1, len(TIMES)):
@@ -141,7 +142,7 @@ def replace_leg_tracks(action, pose, common, bones=LEG_BONES):
         curve.update()
 
 
-def _pose(builder, common, neutral, seated, progress, sign, feet, hand_frames):
+def _pose(builder, common, neutral, seated, progress, sign, feet, hand_frames, rising=False):
     result, rig = builder.result, builder.result.rig
     fold = interval(progress, .58, 1.)
     restore_mix(result, neutral, seated, fold)
@@ -192,7 +193,7 @@ def _pose(builder, common, neutral, seated, progress, sign, feet, hand_frames):
                     move_start, move_end = start, end
                     break
                 previous = end
-            def landing(at):
+            def landing(at, side=side):
                 at = min(at+.04, .40) if at > 0. else 0.
                 angle = turn(at, sign)
                 yaw_q = Quaternion(Vector((0., 1., 0.)), angle)
@@ -241,6 +242,28 @@ def _pose(builder, common, neutral, seated, progress, sign, feet, hand_frames):
                 hint = lower.head.copy()
                 solve_chain(upper, lower, foot, to_source(ankle)-alignment, rotation, hint)
 
+    # Work in armature axes before solving either wrist. On the way down
+    # the gaze finds the rim first, then the ribs settle after hip contact.
+    # Rising, load the supporting palm and look out towards the aisle.
+    def pulse(start, peak, end):
+        return interval(progress, start, peak) * (1. - interval(progress, peak, end))
+    if rising:
+        lean = 6. * pulse(.27, .68, 1.) + 2. * pulse(.08, .30, .48)
+        glance = -sign * 25. * pulse(.01, .43, .94)
+        nod = 8. * pulse(.42, .78, 1.) - 4. * pulse(.06, .22, .41)
+    else:
+        lean = 3. * pulse(.08, .44, .60) + 4. * pulse(.55, .70, .94)
+        glance = sign * 18. * pulse(0., .21, .69)
+        nod = 11. * pulse(.01, .29, .58) + 6. * pulse(.59, .73, .97)
+    for name, pitch, twist in (("spine", lean * .4, 0.), ("chest", lean * .6, 0.),
+                               ("neck", nod * .4, glance * .4), ("head", nod * .6, glance * .6)):
+        bone = rig.pose.bones[name]
+        turn_head = Quaternion(Vector((0., 0., 1.)), math.radians(twist))
+        bend = Quaternion(source_yaw @ Vector((1., 0., 0.)), math.radians(pitch))
+        orient = turn_head @ bend @ bone.matrix.to_quaternion()
+        bone.matrix = Matrix.Translation(bone.head.copy()) @ orient.to_matrix().to_4x4()
+        bpy.context.view_layer.update()
+
     # The near palm braces the counter while the first buttock perches on the
     # edge. The far foot only climbs after that hip support is established.
     brace = interval(progress, .30, .40)*(1.-interval(progress, .88, 1.))
@@ -262,7 +285,7 @@ def _pose(builder, common, neutral, seated, progress, sign, feet, hand_frames):
         underside = min((rotation @ point).z for point in hand_frames[side]["points"])
         # Wrist/cuff stays outside the guest lip; the palm and fingers extend
         # onto the top. Putting the wrist itself over the wood embeds its cuff.
-        target = to_source(Vector((hip_world.x-sign*.14, 1.028-underside, 1.245)))-alignment
+        target = to_source(Vector((hip_world.x-sign*.14, 1.028-underside, 1.264)))-alignment
         raised = 1.-(1.-brace)**3
         original = hand.head.copy()
         target = original.lerp(target, brace*brace)
@@ -335,7 +358,7 @@ def build(builder, common):
         for modifier, _ in modifiers: modifier.show_viewport = False
         for side, sign in (("Right", 1.), ("Left", -1.)):
             result.rig.animation_data.action = None
-            keys = []
+            keys, rising_keys = [], []
             for frame in range(73):
                 progress = frame/72
                 if frame in (0, 72):
@@ -345,7 +368,10 @@ def build(builder, common):
                         for name, bone in result.rig.pose.bones.items() if name in (*common.REQUIRED_BONES, *common.REQUIRED_FACE_BONES)}
                 else: pose = _pose(builder, common, neutral, seated, progress, sign, feet, frames)
                 keys.append((progress, pose))
-            for phase, posed_keys in (("Enter", keys), ("Exit", [(1.-t, pose) for t, pose in reversed(keys)])):
+                rise = pose if frame in (0, 72) else _pose(
+                    builder, common, neutral, seated, progress, sign, feet, frames, rising=True)
+                rising_keys.append((1. - progress, rise))
+            for phase, posed_keys in (("Enter", keys), ("Exit", list(reversed(rising_keys)))):
                 name = "CounterSeat"+phase+side
                 builder._create_action(name, "counter_seat", 3., False, 36, 12., posed_keys)
                 result.actions[name].action["bp_generator_version"] = "hero_v2_counter_seat_v2"
@@ -355,9 +381,9 @@ def build(builder, common):
         for modifier, enabled in modifiers: modifier.show_viewport = enabled
 
 
-def load(module, config):
-    payload = json.loads(module.DEFAULT_MANIFEST.read_text(encoding="utf-8"))
-    bpy.ops.wm.open_mainfile(filepath=str(module.DEFAULT_OUTPUT))
+def load(module, config, staged=False):
+    payload = json.loads((config.manifest if staged else module.DEFAULT_MANIFEST).read_text(encoding="utf-8"))
+    bpy.ops.wm.open_mainfile(filepath=str(config.output if staged else module.DEFAULT_OUTPUT))
     rig = next(obj for obj in bpy.data.objects if obj.type == "ARMATURE")
     rig.animation_data_create().action = None
     parts = [module.common.PartRecord(bpy.data.objects[row["name"]], row["role"], row["bone"], row["sprite_part"], row["side"])
@@ -534,12 +560,13 @@ def hip_support(world, triangles, seat_x):
 
 @lru_cache(maxsize=1)
 def counter_top_planes():
-    # The same authored chamfered top used by solids(), excluding its bevel.
-    import bar_parts as bp
-    geometry = bp.u_box((.875, .94, 1.95), (6.4, .16, 1.32), .02)
-    points = np.array(geometry[0])
-    top = points[points[:, 1] >= points[:, 1].max()-1e-7]
-    return [(np.array((1., 0., 0.)), top[:, 0].max()),
+    # bar_furniture.edged_slab rolls the top inward 30 mm. Exclude the
+    # rounded lip and the return joint, both outside the flat hand support.
+    import bar_furniture
+    points, _ = bar_furniture.edged_slab(
+        [(-2.325, 1.29), (2.89, 1.29), (4.075, 2.37), (4.075, 2.61), (-2.325, 2.61)], .86, .16, 1)
+    top = np.array([point for point in points if point[1] >= 1.02 - 1e-7])
+    return [(np.array((1., 0., 0.)), top[1, 0]),
         (np.array((-1., 0., 0.)), -top[:, 0].min()),
         (np.array((0., 0., 1.)), top[:, 2].max()),
         (np.array((0., 0., -1.)), -top[:, 2].min())]
@@ -561,9 +588,11 @@ def validate_seams(result):
         for progress in (.07, .231, .453, .653, .899):
             sample(result, "CounterSeatEnter"+side, progress); expected = snapshot(result)
             sample(result, "CounterSeatExit"+side, 1.-progress); actual = snapshot(result)
-            for bone in expected:
+            if progress == .453 and abs(expected["head"][1].dot(actual["head"][1])) > .999:
+                raise RuntimeError(f"Counter-seat rise must lead with a distinct gaze: {side}")
+            for bone in ("pelvis", *LEG_BONES):
                 if (expected[bone][0]-actual[bone][0]).length > 2e-6 or abs(expected[bone][1].normalized().dot(actual[bone][1].normalized())) < 1.-2e-6:
-                    raise RuntimeError(f"Counter-seat reverse continuity: {side}/{bone}")
+                    raise RuntimeError(f"Counter-seat support continuity: {side}/{bone}")
 
 
 def validate_result(result, density=144, progresses=None):
@@ -792,14 +821,17 @@ def refresh(module, config):
     original["content_signature_sha256"] = first
     result.root["bp_content_signature_sha256"] = first
     bpy.context.scene["bp_content_signature_sha256"] = first
-    module.common.export_animation_fbx(config.animation_fbx, result)
+    import player_motion_authoring
+    player_motion_authoring.export_action_curves(
+        module.DEFAULT_ANIMATION_FBX, config.animation_fbx, result, module.common, set(NAMES),
+        procedural_bones=[bone for chain in original["hair"]["chains"] for bone in chain["bones"]])
     bind_pose()
     bpy.context.preferences.filepaths.save_version = 0
     module.common.save_blend(config.output)
     config.manifest.write_text(json.dumps(original, indent=2, ensure_ascii=False)+"\n", encoding="utf-8")
     # An action can export correctly but disappear from the next source load
     # when it has no persistent user. Verify the actual saved source bank.
-    _, builder = load(module, config)
+    _, builder = load(module, config, staged=True)
     result = builder.result
     if signature() != first:
         raise RuntimeError("Saved counter-seat source differs from the published content signature")

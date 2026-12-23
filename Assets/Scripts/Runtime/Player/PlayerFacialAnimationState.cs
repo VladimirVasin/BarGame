@@ -118,6 +118,9 @@ namespace BarPromenade
         private float nextDrowsyStartSeconds;
         private int completedDrowsyCount;
 
+        // One lid closes first and opens last. Alternate sides on successive blinks.
+        internal float LidLead => (completedBlinkCount & 1) == 0 ? 1f : -1f;
+
         public PlayerFacialExpression CurrentExpression
         {
             get;

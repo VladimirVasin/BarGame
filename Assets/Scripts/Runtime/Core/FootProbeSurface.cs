@@ -75,7 +75,7 @@ namespace BarPromenade
         /// <summary>Name of the child that carries a tread's probe collider.</summary>
         public const string ProbeChildName = "Foot Probe Surface";
 
-        public static BoxCollider AddTreadCollider(GameObject tread)
+        public static BoxCollider AddTreadCollider(GameObject tread, float stepDepth = 0f)
         {
             if (tread == null)
             {
@@ -116,10 +116,32 @@ namespace BarPromenade
             // a clearance sweep on the stairs never sees a tread, while the
             // foot probes ask for triggers and accept this layer's.
             collider.center = Vector3.zero;
-            collider.size = Vector3.one;
+            // Visible nosings overlap. Each probe spans exactly the
+            // centre-to-centre spacing so a point belongs to one step.
+            collider.size = stepDepth > 0f
+                ? new Vector3(1f, 1f, stepDepth / tread.transform.localScale.z)
+                : Vector3.one;
             collider.isTrigger = true;
             collider.enabled = true;
             return collider;
+        }
+
+        // Imported flights share one transform. Only the sole rays and
+        // contact shadows see these treads. The capsule retains its ramp.
+        internal static void AddFlight(Transform parent, StairwellFlightPlan flight)
+        {
+            EnsureRuntimePolicy();
+            var probes = new GameObject(flight.Id + " tread probes") { layer = LayerIndex };
+            probes.transform.SetParent(parent, false);
+            probes.transform.localPosition = new Vector3(flight.Start.x, flight.BaseElevation, flight.Start.y);
+            probes.transform.localRotation = Quaternion.LookRotation(new Vector3(flight.Direction.x, 0f, flight.Direction.y));
+            for (int i = 0; i < flight.StepCount; i++)
+            {
+                var tread = probes.AddComponent<BoxCollider>();
+                tread.center = new Vector3(0f, (i + 1) * flight.StepRise - .025f, (i + .5f) * flight.StepDepth);
+                tread.size = new Vector3(flight.Width, .05f, flight.StepDepth);
+                tread.isTrigger = true;
+            }
         }
 
         /// <summary>Whether a collider is a tread's probe surface.</summary>

@@ -4,9 +4,8 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// Seats the hero on one city bench, wearing the same seated pose
-    /// he holds on the bus. The transfer and ride clips are reused
-    /// verbatim: the bench is the bus seat without the bus.
+    /// Shares the grounded transfer with the bus. The seat profile owns
+    /// the live pose, support contacts and available recovery directions.
     ///
     /// The two park game planks are the exception, and they are the
     /// reason this class knows about seat kinds at all. A bus seat is
@@ -320,10 +319,26 @@ namespace BarPromenade
                 return;
             }
 
+            var cafe = seatedInteractionHandler as MountainRoadCafeMenuController;
+            controller.BindSeat(cafe != null ? SeatSupport.Stool : ResolveSupport(), cafe: cafe);
             ownsActiveInteraction = true;
             // The loop re-enables E so the seat (or its seated activity)
             // can release the hero. Nearby world prompts cannot borrow it.
             playerInteractor?.SetInteractionFilter(this, IsOwnedSeatAction);
+        }
+
+        private SeatSupport ResolveSupport()
+        {
+            if (plan.Kind is CityBenchSeatKind.ChessTable or CityBenchSeatKind.DraughtsTable) return SeatSupport.Board;
+            if (plan.Id == MothersHouseSofaSeatPlanner.SeatId) return SeatSupport.Sofa;
+            if (plan.SitPromptKey == "interaction.sit_pew") return SeatSupport.Pew;
+            if (plan.Kind == CityBenchSeatKind.DiningChair ||
+                plan.SitPromptKey is "interaction.lodge_chair" or "interaction.lodge_lounge_chair") return SeatSupport.Chair;
+            // Some planks have a solid back or stand against a wall.
+            Vector3 behind = plan.ActionHipPosition + Vector3.up * .21f;
+            return Physics.SphereCast(behind, .07f, plan.EntryRotation * Vector3.back,
+                out _, plan.SeatDepth * .5f + .11f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                ? SeatSupport.Backed : SeatSupport.Bench;
         }
 
         private bool IsOwnedSeatAction(IInteractable candidate) => ReferenceEquals(candidate, this);

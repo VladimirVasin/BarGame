@@ -1,8 +1,8 @@
 {
   "generator": "tools/build-combat-pistol-3d-model.py",
-  "generator_version": "1.2.0",
-  "blender_version": "5.0.1",
-  "build_signature": "07cf2ca9a5292836b1aa76d3fedaf7152cc79c426b8591b5bed601f7d25e2179",
+  "generator_version": "1.3.0",
+  "blender_version": "5.2.3 LTS",
+  "build_signature": "92020bcc65195d844db2e05b614faf371465a26553f33ef142238ebb2b70d1e9",
   "units": "metres",
   "unity_forward": "+Z",
   "unity_up": "+Y",
@@ -11,22 +11,22 @@
   "exported_fbx_validation": "mesh and anchor world metres after FBX round trip",
   "signed_volumes": "every solid positive before and after axis swap",
   "determinism": "two independent geometry builds match",
-  "triangle_count": 1740,
+  "triangle_count": 2712,
   "materials": {
     "Steel": [
-      0.24,
-      0.265,
-      0.25
+      0.305,
+      0.34,
+      0.365
     ],
     "WornSteel": [
-      0.47,
+      0.475,
       0.49,
-      0.44
+      0.485
     ],
     "Rubber": [
-      0.115,
-      0.125,
-      0.105
+      0.175,
+      0.16,
+      0.145
     ],
     "Brass": [
       0.56,
@@ -52,9 +52,9 @@
         0.1115,
         0.214
       ],
-      "triangle_count": 1244,
-      "solid_count": 45,
-      "mesh_count": 11,
+      "triangle_count": 2216,
+      "solid_count": 78,
+      "mesh_count": 13,
       "anchors": [
         {
           "name": "Grip",
@@ -281,6 +281,15 @@
     }
   ],
   "test_only": true,
+  "normal_pilot": {
+    "mesh": "Slide__Steel",
+    "method": "area-weighted bevel corner blend",
+    "bevel_area_limit_m2": 0.00025,
+    "blend": 0.35,
+    "preserve_large_planes": true,
+    "baseline": "flat indexed-face normals",
+    "geometry_uv_contacts": "unchanged"
+  },
   "mechanism": {
     "slide": "Slide",
     "barrel": "Barrel",
@@ -452,7 +461,7 @@
       "right_grip_weight": 1.0,
       "left_grip_weight": 0.75,
       "cross_hand_triangle_intersections": 0,
-      "minimum_surface_gap_m": 0.002335,
+      "minimum_surface_gap_m": 0.0023992,
       "containment": false,
       "maximum_right_wrist_bend_degrees": 31.3241,
       "right_wrist_bend_degrees": {
@@ -573,14 +582,5 @@
         }
       ]
     }
-  },
-  "normal_pilot": {
-    "mesh": "Slide__Steel",
-    "method": "area-weighted bevel corner blend",
-    "bevel_area_limit_m2": 0.00025,
-    "blend": 0.35,
-    "preserve_large_planes": true,
-    "baseline": "flat indexed-face normals",
-    "geometry_uv_contacts": "unchanged"
   }
 }

@@ -13,13 +13,30 @@ namespace BarPromenade
         internal float PocketWeight => Mathf.SmoothStep(0f, 1f, pocketTime);
 
         internal bool SurfaceContactAllowed => isActiveAndEnabled && hangoverHand && hangoverHand.isActiveAndEnabled &&
-            !IsClipActive && !interactionHandoffLocked && !risePose.Active && !ragdollPoseActive &&
-            fallAmount <= .001f && !HasCarryPose && combatMotionOwner == null && combatGripOwner == null &&
-            nauseaPose.IsNone && vomitPose.IsNone && !HasContextualFacialExpression &&
+            (!IsClipActive || MobileDrink) && !interactionHandoffLocked && !risePose.Active && !ragdollPoseActive &&
+            fallAmount <= .001f && (!HasCarryPose || carryPoseOwner is PlayerVodkaBottleController) &&
+            combatMotionOwner == null && (combatGripOwner == null || intoxicationAmount > 0 && AlcoholMotionFree) &&
+            nauseaPose.IsNone && vomitPose.IsNone &&
+            (!HasContextualFacialExpression || contextualFaceOwner is PlayerStreetSmokingController) &&
             !OwnedAttentionPresentationFrozen && !scopedPresentationFrozen;
 
+        private bool leftPalmLoaded, rightPalmLoaded;
+        internal bool PalmLoaded(bool right) => right ? rightPalmLoaded : leftPalmLoaded;
+
+        private void PlaceBalancePalm(in PlayerWallReachPose pose)
+        {
+            if (!pose.Surface) return;
+            bool touching = layer.PlaceSurfaceHand(pose);
+            if (pose.RightHand) rightPalmLoaded = touching;
+            else leftPalmLoaded = touching;
+        }
+
         internal bool SurfaceHandFree(bool right) =>
-            (equipmentPoseOwner == null || !right && equipmentRightArmOnly) &&
+            (equipmentPoseOwner == null || !right && (equipmentRightArmOnly ||
+                equipmentPoseOwner is PlayerStreetSmokingController smoke &&
+                smoke.Phase != PlayerStreetSmokingController.SmokingPhase.Lighting)) &&
+            ((scopedClipOwner ?? carryPoseOwner) is not PlayerVodkaBottleController drink ||
+             !right && drink.LeftHandContact <= .001f) &&
             (right || StreetHangover.TempleHold <= .001f) &&
             hangoverHand.FreeForSurface(!right);
 

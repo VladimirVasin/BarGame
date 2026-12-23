@@ -82,6 +82,16 @@ namespace BarPromenade
             SetWeight(wideEyes, glance * 24f);
         }
 
+        internal void ApplyAlcohol(float dose, float lapse, float catchBreath, float queasy)
+        {
+            if (!renderer) return;
+            float squeeze = Mathf.Clamp01(Mathf.Max(lapse, catchBreath));
+            SetWeight(lids, Mathf.Lerp(Read(lids), 84, squeeze));
+            SetWeight(jaw, Mathf.Max(Read(jaw), dose * (11 + 22 * catchBreath)));
+            SetWeight(purse, Mathf.Max(Read(purse), 48 * queasy + 16 * catchBreath));
+            SetWeight(brows, Mathf.Max(Read(brows), 30 * squeeze));
+        }
+
         public void CopyTo(Player3DFaceDeformation target)
         {
             if (renderer == null || target.renderer == null || renderer.sharedMesh != target.renderer.sharedMesh)

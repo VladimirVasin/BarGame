@@ -321,7 +321,7 @@ def _fbx_action_curves(root, takes):
     return curves
 
 
-def export_action_curves(previous_path, output_path, result, common, takes):
+def export_action_curves(previous_path, output_path, result, common, takes, *, procedural_bones=()):
     from io_scene_fbx import encode_bin, parse_fbx
 
     # Bake the new takes with Blender. Keep the published samples for every
@@ -334,6 +334,12 @@ def export_action_curves(previous_path, output_path, result, common, takes):
     bank, version = parse_fbx.parse(previous_path)
     previous = _fbx_action_curves(bank, takes)
     updated = _fbx_action_curves(baked, takes)
+    # Hair added after the original animation bank is simulated in Unity.
+    # Blender bakes these bind transforms too. Never add them to an old take.
+    procedural = {name.encode() + b"\x00\x01Model" for name in procedural_bones}
+    for key in updated.keys() - previous.keys():
+        if key[1] in procedural:
+            del updated[key]
     if version != baked_version or previous.keys() != updated.keys() or {key[0] for key in updated} != set(takes):
         raise RuntimeError("The animation FBX must retain the published skeleton and animation channels")
     for key, curve in previous.items():

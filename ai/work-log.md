@@ -5,17 +5,30 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-23
 
-Pawnshop pistol outside firing areas. Blender reach follows the temple after rig evaluation. The camera isolates the live hero under a spotlight. Private depth keeps the city out. Perception loses treble while breath stays close. Only the stationary owner may stow through its lock. `Pawnshop_PistolPurchaseAndCityAim`, Blender wrist check, entry/hold/return frames.
+Pawnshop pistol outside firing areas. Blender reach follows the temple after rig evaluation. The camera isolates the live hero under a spotlight. Private depth keeps the city out. Perception loses treble while breath stays close. Only the stationary owner may stow through its lock. `Pawnshop_PistolPurchaseAndCityAim`, Blender wrist check, entry/hold/return frames. Shared pistol keeps its anchors and gets a tapered slide, worn bevels and rubber panels. PistolGrip uses the existing right-hand bank across carry, aim and combat. Blender checks both hands and the weapon surface. Cooler portrait steel and revised elbow arc. `Pawnshop_PistolStreetReturn`, `CombatPistolAssetSetup`.
+
+TravelBalance uses requested effort only during achieved travel. A loaded palm drains pressure even in motion. Only the hidden limit commits an ordinary walking fall. Preserve pressure across checkpoints and replay the real stride into ragdoll. `Pressure_PaceDoseSupportAndOneShotEvents`, `Pressure_IndependentOfFrameRateAndSwaySeed`, `Pressure_WalkRestPalmCheckpointAndFall`.
+
+Standing sway excludes motor corrections from travel. A loaded palm resists momentum into its measured surface and can arrest an early topple. A rear wall supports the back without claiming a hand. Release immediately on removal or motion between probes. `Standing_TurnsAndSwayNeverStartAFall`, `Standing_SwayWallAndRelease`, `Standing_CounterUsesOnlyFreeHands`, `LoadedHands_ResistOnlyMotionIntoTheSupport`.
+
+Alcohol response uses achieved travel minus balance drift. Seat acceleration excludes warps. Swallow history follows free recovery and checkpoints. Motion changes nausea rests only. Hand corrections end before grip or ignition. A stored weapon can leave a grip registered. Check actual ownership before guarding the impact or covering the mouth. Blink and spill reuse the hero atlases. Advance the swallow clock independently of captured frames. `AlcoholMotion_BrakingAndRecoveryRespectRealContacts`, `BrakingAndTurns_OnlyDeflectTheDrunkHeroAndDoNotFeedBack`, `Passenger_RespondsToRealBrakingAndRejectsTeleports`, `RepeatedSipsAndMovement_AffectOnlyTheRestBetweenBouts`, `BalanceDuringSip_DropsBottle`, `BalanceDuringPuff_DropsCigarette`.
+
+Rebaked stool transfers against the bevel. Seat support, delayed sway and the free hand determine slips. Pass the seated pose to fall recovery before cleanup. `CounterSeats_SideEntryExitKeepBodyOutsideFurniture`, `SeatSupport_ProtectsSoberAndBusyHeroes`, `CounterSeat_DrunkCatchSlipAndRecoverWithoutBlackout`.
 
 ## 2026-12-22
 
-Scoped City upscaling, GTAO, wet reflections, zoom shadows and lights. Baked far pane wash, merged casters. Kept live spills/glass. Removed missing XR pass.
+Sway before IK. Drop on fall. `BalanceDuringSip_DropsBottle`, `BalanceDuringPuff_DropsCigarette`.
 
-Merge matching finishes/weights. Share gait before correction. Far rigs follow actors/seats. Keep hero dependencies. Instance groups, combine sparse views. Bound fixture, resident, traffic, cannery and rain work. Sample church terrain off-thread. Keep Ridge colliders, fix kiosk animation. Cache outfits. Hair refines on motion, approach, zoom or deadline. Skip rain on inactive clothing.
+Rare swells. Spasms distort tone. `BlackoutHearingTests`.
+Land on treads. `StairGaits_FollowSpeedDirectionAndAlcohol`.
+
+Scoped City upscale/GTAO, wet reflections, zoom lights/shadows. Baked far panes, merged casters, live glass/spills. Cut XR pass.
+
+Merge like finishes/weights. Share gait, keep far seats and hero dependencies. Instance groups, combine sparse views. Bound fixture, resident, traffic, cannery and rain work. Sample church terrain off-thread. Keep Ridge colliders, fix kiosk animation. Cache outfits. Refine hair on movement, approach, zoom or deadline. Rain on active clothing only.
 
 `CityRenderBudgetTests`, `CityFacadeBakeTests`, `CityFixedLightTests`, `CitySimulationHotPathTests`, `StreetWardrobe_CombinesTheWornSkinAndRestoresForZoomAndActions`, `StreetWardrobe_SharesGaitAndPreservesGpuSkinning` and `build-city-surface-shader.py --check` passed. Matched Metal Players improved frame tails, skinning and local shadows. Evening pans slowed.
 
-Preindex polygons after a janitor stall. Warm hidden cannery actors, slice seat fitting. Reduce far skins/palettes. Partition ground depth with overhang bounds. Invalidate fixed depth locally.
+Preindex janitor polygons. Warm hidden cannery actors, slice seat fitting. Reduce far skins/palettes. Partition ground depth with overhangs, invalidate locally.
 
 `PolygonQueries_FirstJanitorProbeAfterPublicationDoesNotBuildTheDistrict`, `CityCanneryWakeTests`, `CityGroundShadowTests` and `StreetWardrobe_DistantLodReducesVerticesAndPaletteAndRestoresAtZoom` passed. Metal System Trace isolated GPU work. Fewer district/factory stalls and evening draws, more moderate ride stalls. Rain faster at low resolution, slower at high. Entry warned on transient allocations.
 
@@ -23,13 +36,11 @@ Boarding overlapped terrain reads/shadows. Bound uploads, pool buffers. Precompu
 
 `CityRoadReflectionTests`, `CityStaticLightingTests`, `CityGroundShadowTests`, `StreetWardrobe_PreparesBeforeRevealAndRejectsAnOutdatedOutfit` and `OpticalResolve_AppliesHeadroomBeforeNeighbourhoodFiltering` passed. Metal confirmed wet reflections without redraw, faster evening pans and lower terrain allocations. Reviewed street, bar, zoom, bus and platform.
 
-Updated dream camera/searches. Clean `script recompile` and `console status`. URP NPC radius. `CityStreetRange_UsesUrpRadiusAcrossRefreshAndReactivation` passed.
+Dream camera/searches, URP NPC radius. `CityStreetRange_UsesUrpRadiusAcrossRefreshAndReactivation` passed.
 
 `CityPerformanceJourney` added survey, uploads and turn/boarding traces. Rejected slower Metal binaries.
 
 Specialized opaque shaders, filtered linear fog and culled unreachable masked lights. `CityShaderStates` passed. `PlayerShaderRecordings.Audit` verified Metal PSOs including Bokeh. Cold survey and boarding stalls fell at a loading cost. Boarding still hitched.
-
-Require first-use and frame review. `check-docs.py` passed.
 
 Stage travel. Bound snow, wires, shadows, bus probes and blood. Restore GI, zombie wounds and ambush. `WorldPerformanceProbe` traced pan stalls to PSOs. Warm under cover.
 

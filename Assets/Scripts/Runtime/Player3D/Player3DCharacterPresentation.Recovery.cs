@@ -105,7 +105,7 @@ namespace BarPromenade
         /// neutral pose. Preserve world-space bones while restoring the model
         /// origin, so the next owner captures the ordinary spatial baseline.
         /// </summary>
-        internal void EndClipForHandoff()
+        internal void EndClipForHandoff(bool fromSeat = false)
         {
             EnsureRecoveryBones();
             if (recoveryBones != null)
@@ -123,13 +123,26 @@ namespace BarPromenade
             for (int i = 0; i < recoveryBones.Length; i++)
             {
                 RecoverySample sample = handoffRecoveryPose[i];
-                recoveryBones[i].SetPositionAndRotation(sample.WorldPosition, sample.WorldRotation);
+                // A seat moves ModelRoot away from the grounded capsule.
+                // Put that displacement on the dynamic pelvis, never on an
+                // unanimated armature parent that could retain it after rising.
+                if (!fromSeat || recoveryBones[i].IsChildOf(pelvisBone))
+                    recoveryBones[i].SetPositionAndRotation(sample.WorldPosition, sample.WorldRotation);
                 visibleRecoveryPose[i] = RecoverySample.Read(recoveryBones[i]);
             }
             visibleRecoverySamples = 1;
             visibleRecoveryDelta = 0f;
             recoverySampleClockOwner = null;
             recoverySampleClock = 0f;
+        }
+
+        // Equipment IK runs after the ordinary recovery sample. Refine the
+        // visible pose during a lunge without advancing its velocity clock twice.
+        internal void RefreshFallContacts()
+        {
+            if (!FightingFall || visibleRecoverySamples == 0 || PresentationDeltaTime <= 0f) return;
+            for (int i = 0; i < recoveryBones.Length; i++)
+                visibleRecoveryPose[i] = RecoverySample.Read(recoveryBones[i]);
         }
 
         private void RememberRecoveryPose(float deltaTime)

@@ -173,7 +173,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Third-person chase camera | Orbit/RMB;.5m right/1.9m back/aim1.4;physical body follows;collision/dolly/fixed-modal. | `PlayerCameraFollow`, `IntoxicationDollyZoomModel` | Current |
 | Home camera | Entry/sofa/kitchen zones + bathroom/balcony; pan/hold and contextual ownership. | `HomeFixedCameraController`, `FixedCameraFocus` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
-| Modular 3D hero presentation | Sculpted face, seven forms, cold/fatigue, rain hunch, plants, delayed pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
+| Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
 | Hero wardrobe | Atomic slot replacement and body coverage; one authored outfit. Gap: extra outfits, UI and persistence. | `PlayerWardrobe`, `Player3DBathingAppearance` | Partial |
 | Hero hair | Nine guides reuse rotations across growth stages. Live wind/falls, pause and mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
 | Hero jacket cloth | Rigged folds, pocket bulge and hand access. Editor authoring only for physics. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |
@@ -207,10 +207,10 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Door transition presentation | Deterministic1.6s/unscaled door shot:black void,warm entry/cold exit. | `DoorTransition{Root,Timeline,Direction}`, `RuntimeSceneSetup` | Current |
 | Session state / checkpoint | Latest scene-entry RAM snapshot; pause restores progress/world. New Game/exit clears; no disk save. | `GameSessionState`, `SessionCheckpointService`, `CheckpointWorldState` | Current |
 | Bar drink service | Menu/repeat/receipt;beer/wine three portions,full wine;guest FIFO/look/nod. | `BarDrink*`, `BarRepeatGesture`, `BarBartenderServiceQueue` | Current |
-| Intoxication and hangover | Sway, touch, falls, poppy, title, shared HP bar, −5 HP/spasm until sip. | `AlcoholBlackout`, `HangoverState`, `IntoxicationStatusController` | Current |
-| Continuous balance and falling | Wall and rail palms, stair catches, fall inertia, elbow brace, combat caps, seated/all-fours rise. | `PlayerBalance{Model,Controller}`, `PlayerSurfaceContact`, `StairWalkableSurface`, `PlayerRiseModel` | Current |
+| Intoxication and hangover | Sway, falls, poppy, ringing, shared HP, −5 HP/spasm until sip. | `AlcoholBlackout`, `BlackoutHearing`, `HangoverState`, `IntoxicationStatusController` | Current |
+| Continuous balance and falling | Pace/dose, palm recovery, stairs, seats, falls and rise. | `TravelBalance`, `PlayerBalance{Model,Controller}`, `SeatedBalance`, `PlayerSurfaceContact`, `PlayerRiseModel` | Current |
 | Hero drunk muttering | A seeded stage-dependent clock drives short authored mutters, slurring and an owned speech bubble. | `HeroMutterModel`, `HeroMutterLines` | Current |
-| Hero nausea bouts | High intoxication drives the walking gauge, cancellation gates, vomiting relief and session mouth-soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel` | Current |
+| Hero nausea bouts | Motion and sips pace bouts. Walking gauge, relief and soiling. | `HeroNauseaClock`, `HeroNauseaGaugeModel`, `AlcoholMotion` | Current |
 | Bar interior and exterior | Fitted counter, taps, booths. Worn WC, shared door, exclusive access and broken mirror. | `BarInteriorLayout*`, `BarWashroom*`, `InteriorHingedDoorInteraction` | Current |
 | Player home interior | 12×8×2.9m; fitted sofa, sink, fridge and balcony; locked room/shared sit. | `HomeInteriorModelLibrary`, `HomeDiningSeatPlan` | Current |
 | Apartment calendar appearance | Days 1–7 at entry. Sleep forces 7. F9 applies immediately. | `HomeApartmentDressing`, `HomeApartmentDay{Rules,Controller}` | Current |

@@ -25,6 +25,29 @@ namespace BarPromenade
         private static readonly int SoilSwitch = Shader.PropertyToID("_DetailAlbedoMapScale");
         private static readonly int SoilContact = Shader.PropertyToID("_DetailAlbedoMap_ST");
         private Vector2Int appliedSoil;
+        private Renderer jacket;
+        private int spillStep;
+
+        private void LateUpdate()
+        {
+            if (jacket == null) return;
+            int step = Mathf.RoundToInt(GameSessionState.JacketSpill * 64);
+            if (step == spillStep) return;
+            jacket.GetPropertyBlock(properties);
+            ApplyJacketContact(step);
+            jacket.SetPropertyBlock(properties);
+        }
+
+        // Only the jacket body has two atlas cells. Preserve both street contacts
+        // when the spilled drink dries, including on a passive mirror copy.
+        private void ApplyJacketContact(int step)
+        {
+            spillStep = step;
+            bool clean = step == 0 && appliedSoil == Vector2Int.zero;
+            properties.SetFloat(SoilSwitch, clean ? 1f : -32f);
+            properties.SetVector(SoilContact, clean ? new Vector4(1, 1, 0, 0) :
+                new Vector4(SoilCoverage(appliedSoil.x, .69f), SoilCoverage(appliedSoil.y, .69f), step / 64f, 2));
+        }
 
         private void OnEnable()
         {
@@ -70,11 +93,13 @@ namespace BarPromenade
             originalBare = Player3DBathingAppearance.BareSkinAtlas;
             hair = source.GetComponent<PlayerHair>();
             surfaces.Clear();
+            jacket = null;
             DeformedSurfaceCount = 0;
             foreach (Player3DMeshBinding binding in source.MeshBindings)
             {
                 if (binding?.Renderer == null) continue;
                 Renderer renderer = binding.Renderer;
+                if (binding.MeshName == "CLO_JacketBody") jacket = renderer;
                 var skin = renderer as SkinnedMeshRenderer;
                 int shape = skin != null ? CharacterJointDeformation.FindShape(skin.sharedMesh, ShapeName) : -1;
                 properties.Clear();
@@ -153,7 +178,9 @@ namespace BarPromenade
                 if (surface.Renderer == null || !(surface.BareAtlas || surface.FlatSkin || surface.Clothing || surface.Face)) continue;
                 properties.Clear();
                 surface.Renderer.GetPropertyBlock(properties);
-                if (clearSoil || appliedSoil != Vector2Int.zero)
+                if (surface.Renderer == jacket)
+                    ApplyJacketContact(Mathf.RoundToInt(GameSessionState.JacketSpill * 64));
+                else if (clearSoil || appliedSoil != Vector2Int.zero)
                 {
                     properties.SetFloat(SoilSwitch, appliedSoil == Vector2Int.zero ? 1f : -32f);
                     float coverageLeft = surface.ContactSide == 0 ? .69f : surface.ContactSide < 0 ? .98f : .28f;

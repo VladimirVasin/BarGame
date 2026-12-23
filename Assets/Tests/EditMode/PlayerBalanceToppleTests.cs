@@ -184,7 +184,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void ShoveBeyondReach_TopplesWithALungeThenFalls()
         {
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
             model.InjectPerturbation(new Vector2(3f, 0f));
             model.Advance(Frame, input);
@@ -258,7 +258,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void ShoveLeft_FallsLeft()
         {
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
             model.InjectPerturbation(new Vector2(-3f, 0f));
             for (int frame = 0; frame < 90 && !model.LostBalance; frame++)
@@ -281,7 +281,7 @@ namespace BarPromenade.Tests.EditMode
             // Forward he can run a hard shove off — the sagittal reach is
             // longer and two lunges of it take a three-metre-per-second
             // push. A harder one he cannot.
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
             model.InjectPerturbation(new Vector2(0f, 4.5f));
             float peakPitch = 0f;
@@ -303,7 +303,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void ShoveForward_ModerateIsRunOffWithLunges()
         {
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
             model.InjectPerturbation(new Vector2(0f, 3f));
             bool toppled = false;
@@ -348,7 +348,7 @@ namespace BarPromenade.Tests.EditMode
         {
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
             model.InjectPerturbation(new Vector2(3f, 0f));
-            model.Advance(Frame, PlayerBalanceInput.Quiet(1f));
+            model.Advance(Frame, PlayerBalanceInput.Quiet(1f, fallAllowed: true));
             Assert.That(model.Phase, Is.EqualTo(BalancePhase.Toppling));
             Assert.That(model.StepActive, Is.True);
             float initialLean = Mathf.Abs(model.Output.LeanRollDegrees);
@@ -398,7 +398,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void Grace_PreventsTheTopple()
         {
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
             model.ArmGrace(10f);
             model.InjectPerturbation(new Vector2(3f, 0f));
@@ -418,7 +418,7 @@ namespace BarPromenade.Tests.EditMode
             // scanned because which shove is caught is tuning, while
             // THAT some shove past an ordinary step is caught is the
             // feature.
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(0.7f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(0.7f, fallAllowed: true);
             bool anyRecovered = false;
             float[] shoves = { 0.8f, 1f, 1.2f, 1.4f };
             foreach (float shove in shoves)
@@ -460,7 +460,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void Recovering_ReturnsToSteadyAndTheBraceComesDown()
         {
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(0.7f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(0.7f, fallAllowed: true);
             PlayerBalanceModel model = FirstRecoveredTopple(input, out int lunges);
             Assert.That(model, Is.Not.Null, "no recovered topple to test");
             Assert.That(lunges, Is.GreaterThanOrEqualTo(1));
@@ -534,7 +534,7 @@ namespace BarPromenade.Tests.EditMode
             // Offline over 150 seeds the model recovered about six topples
             // in ten at level 80 with no steering; the band is generous
             // because the point is that BOTH outcomes happen.
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(0.8f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(0.8f, fallAllowed: true);
             int topples = 0;
             int recovered = 0;
             int fell = 0;
@@ -596,7 +596,7 @@ namespace BarPromenade.Tests.EditMode
                         turn = lean > 0.01f ? 1f : (lean < -0.01f ? -1f : 0f);
                     }
 
-                    model.Advance(Frame, PlayerBalanceInput.Quiet(1f).WithTurnInput(turn));
+                    model.Advance(Frame, PlayerBalanceInput.Quiet(1f, fallAllowed: true).WithTurnInput(turn));
                     if (model.LostBalance)
                     {
                         falls++;
@@ -612,7 +612,7 @@ namespace BarPromenade.Tests.EditMode
         public void MaximumIntoxication_StillFallsWithinThreeMinutes()
         {
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             int fellAt = -1;
             for (int frame = 0; frame < 180 * 60; frame++)
             {
@@ -662,7 +662,7 @@ namespace BarPromenade.Tests.EditMode
         public void Reset_ClearsTheTopple()
         {
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             model.InjectPerturbation(new Vector2(3f, 0f));
             for (int frame = 0; frame < 90 && !model.LostBalance; frame++)
             {
@@ -687,7 +687,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void Seed_DeterminesThePhasesAndTheLunges()
         {
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             PlayerBalanceModel a = new PlayerBalanceModel(7);
             PlayerBalanceModel b = new PlayerBalanceModel(7);
             for (int frame = 0; frame < 45 * 60; frame++)
@@ -710,7 +710,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void Chunking_DoesNotChangeThePhasesOrTheLunges()
         {
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             PlayerBalanceModel thirty = new PlayerBalanceModel(Seed);
             PlayerBalanceModel sixty = new PlayerBalanceModel(Seed);
             for (int tick = 0; tick < 30 * 30; tick++)

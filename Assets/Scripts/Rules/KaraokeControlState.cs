@@ -12,7 +12,7 @@ namespace BarPromenade
         private const double Tau = Math.PI * 2;
         private const float MaximumDriftStepSeconds = .1f;
         private bool awaitingRelease = true;
-        private double slowDriftPhase, fastDriftPhase;
+        private double slowDriftPhase, fastDriftPhase, sustained;
         public float NormalizedPitch { get; private set; } = .5f;
         public float FrequencyHz => FrequencyAt(NormalizedPitch);
         public float DriftSemitones { get; private set; }
@@ -42,10 +42,15 @@ namespace BarPromenade
             fastDriftPhase = (fastDriftPhase + Tau * .77 * seconds) % Tau;
             double level = float.IsFinite(intoxicationLevel)
                 ? Math.Clamp(intoxicationLevel, 0f, 100f) / 100d : 0;
+            sustained = level > .6 && IsSinging ? (sustained + seconds) % 10.8 : 0;
             if (level == 0) { DriftSemitones = 0f; return; }
             double amplitude = MaximumDriftSemitones * level * level * (3 - 2 * level);
-            DriftSemitones = (float)(amplitude *
-                (.7 * Math.Sin(slowDriftPhase) + .3 * Math.Sin(fastDriftPhase)));
+            double wave = .7 * Math.Sin(slowDriftPhase) + .3 * Math.Sin(fastDriftPhase);
+            // Two catches in a long sustained note. Keep the original pitch ceiling.
+            double catchBreath = Math.Max(0, 1 - Math.Min(Math.Abs(sustained - 7.3),
+                Math.Abs(sustained - 7.83)) / .16);
+            wave += (1 - wave) * catchBreath * catchBreath * Math.Clamp((level - .6) * 2.5, 0, 1);
+            DriftSemitones = (float)(amplitude * wave);
         }
 
         public void Suspend() { awaitingRelease = true; IsSinging = false; }

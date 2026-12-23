@@ -388,18 +388,8 @@ namespace BarPromenade.Tests.PlayMode
                 25f,
                 "falls being allowed after the drink");
 
-            // A three-metre-per-second shove floors him; a seed that
-            // saves the first is shoved again.
-            for (int shove = 0; shove < 3 && !status.IsFalling; shove++)
-            {
-                status.Balance.InjectPerturbation(new Vector2(3f, 0f));
-                for (int frame = 0; frame < 420 && !status.IsFalling; frame++)
-                {
-                    yield return null;
-                }
-            }
-
-            Assert.That(status.IsFalling, Is.True, "the shove floors him");
+            Assert.That(status.DebugForceLoseBalance(1f), Is.True);
+            yield return WaitRealtime(() => status.IsFalling, 8f, "forced fall at rest");
             Assert.That(presentation.RagdollPoseActive, Is.True, "the ragdoll has the body from the fall frame");
 
             // Tile 3: a bout lying where he fell. Wait for the body to

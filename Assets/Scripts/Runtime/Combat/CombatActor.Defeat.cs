@@ -433,7 +433,7 @@ namespace BarPromenade
             Weapon.transform.localRotation = weaponRotation;
             Weapon.transform.localScale = weaponScale;
             handPose.SetGrip(true, 0f);
-            handPose.SetGrip(false, 1f);
+            handPose.SetGrip(false, 1f, HeldGrip);
             IsWeaponInLeftHand = false;
         }
     }

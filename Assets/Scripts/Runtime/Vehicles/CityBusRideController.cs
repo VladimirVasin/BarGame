@@ -466,6 +466,7 @@ namespace BarPromenade
                 return false;
             }
 
+            interaction.BindSeat(SeatSupport.Passenger);
             RefreshTriggers();
             return true;
         }

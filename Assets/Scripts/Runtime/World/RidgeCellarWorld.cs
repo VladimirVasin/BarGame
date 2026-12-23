@@ -19,6 +19,10 @@ namespace BarPromenade
             var shell = UnityEngine.Object.Instantiate(Model("RidgeCellars"), root, false);
             DressFixtures(shell, root, finish, physical);
 
+            if (physical)
+                FootProbeSurface.AddFlight(root, new StairwellFlightPlan(RidgeCellarPlan.Id,
+                    site.StairFoot - new Vector2(site.Origin.x, site.Origin.z), Vector2.up, .003f,
+                    RidgeCellarPlan.Steps, RidgeCellarPlan.Rise, RidgeCellarPlan.Tread, 2.2f));
             var tread = Model("CellarTread");
             for (int i = 0; i < RidgeCellarPlan.Steps; i++)
             {

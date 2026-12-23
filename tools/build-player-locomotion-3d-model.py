@@ -57,6 +57,12 @@ def catalogue():
     yield "Surge",7,21,-1,4.35,0,False
     yield "Ease",8,22,-1,3.7,0,False
     yield "DigIn",9,18,-1,SPRINT,0,False
+    for direction, family in (("Up",13),("Down",14)):
+        # A walking foot takes one tread. At speed push up two, but
+        # brake down one at a time. Timings are for a .24 m flight.
+        running = ("Run",1.536,15) if family==13 else ("Run",1.047,11)
+        for pace, speed, frames in (("Slow",.36,32),("Walk",.576,20),running):
+            yield "Stair"+direction+pace+"Loop",family,frames,-1,speed,0,True
 
 
 def ease(s):
@@ -78,6 +84,15 @@ def shape(info,u):
         gain=0.
         load=-side*(.023+.004*cos(tau*u))+.002*sin(tau*u)
         bend=.55*sin(tau*u)
+    elif k in (13,14):
+        cycle=u
+        gain=.62 if v<.5 else 1.
+        run=float(v>1.)
+        # Push through the high knee on ascent. On descent sit back,
+        # absorbing the landing before rolling off the supporting toe.
+        absorb=cos(2*tau*u-.78)
+        load=(.028-.013*run)*cos(tau*u-.76)
+        bend=(9+2*absorb+3*run if k==13 else -2+3*absorb-6*run)*gain
     elif k==1:
         cycle+=.5*u
         gain=ease(u/.88)*min(1.,v/1.55)
@@ -132,6 +147,8 @@ def pose_at(info,u,builder,rest,upper,soles):
     brace=ease(u/.25)*(1-ease((u-.31)/.69)) if brake else sin(pi*u)**2 if info[1]==9 else 0.
     push=launch_push(u) if launch else 0.
     angle=tau*phase
+    stairs=info[1] in (13,14)
+    up=info[1]==13
     pose=motion._stride_pose(rest,B,phase,run>.5,upper)
     sway=cos(angle-.48)
     breath=sin(tau*u) if info[1]==0 else 0.
@@ -142,6 +159,9 @@ def pose_at(info,u,builder,rest,upper,soles):
         flex=.5-.5*side*cos(angle-.35)
         pitch=gain*((18.+16.*run)*swing-1.-4.*run)+push*(29*swing+9)-brace*(11+6*side)
         spread=10.8+3*run+2*flex+turn*side*1.9+brace*(15 if info[1]==9 else 11)+4*push
+        if stairs:
+            pitch+=gain*((7+5*run)*swing+4 if up else -6-(2+9*run)*swing)
+            spread+=(2 if up else 8+4*run)+2*flex
         upper_axis=motion._direction(side,pitch,spread)
         fore=motion._direction(side,pitch+14+gain*(flex*9+run*(47+7*flex))+push*(25+14*flex),1.8-3*flex)
         delta=upper[suffix].rotation_difference(upper_axis)
@@ -151,6 +171,8 @@ def pose_at(info,u,builder,rest,upper,soles):
     rise=motion._cycle(motion.WALK_RISE,phase)*(1-run)+run*(motion._cycle(motion.RUN_RISE,2*phase)-.012*cos(angle+.32))
     rise=rise*gain-.018*(1-gain)-.002*min(13,abs(bend))-.006*abs(turn)
     rise-=.031*push+.035*brace
+    if stairs:
+        rise-=.019+(.012 if up else .031)*(1+cos(2*angle-(1.6 if up else .72)))
     if info[1] in (4,10,11): rise-=.021*abs(turn)
     pose["spine"]=B(rotation_degrees=(-2.7+7.5*run+.55*bend+.52*gain*sin(2*angle-.48),-1.8*gain*cos(angle-.28)-4*turn,2.5*turn+.9*gain*sway))
     twist=(3.4+2.6*run)*gain*cos(angle-.35)+(6*push-5*brace)*(1-2*max(0,info[3]))
@@ -160,6 +182,16 @@ def pose_at(info,u,builder,rest,upper,soles):
     profile=[]
     for i,(a,b) in enumerate(zip(WALK,RUN)):
         travel,lift,roll=[(x+(y-x)*run)*gain for x,y in zip(a,b)]
+        if stairs:
+            # Tread heights come from the live flight. Author clearance
+            # above that surface, with early toe lift vs a late toe reach.
+            # Keep the stance sweep close to the distance the pelvis
+            # covers during support. Downhill the boot lands under the hip.
+            travel*= (.52 if up else .33) if run else (.45 if gain==1 else .62)
+            lift=(0,0,0,.018*run,.036+.044*run,.145,.175,.091)[i] if up else (
+                0,0,0,.012*run,.012+.032*run,.084,.096,.036)[i]
+            lift*=.62+.24*gain+(.26 if up else .08)*run
+            roll=((0,0,0,4,17,6,-8,-6) if up else (9,1,0,7,22,26,16,13))[i]
         if brake:
             travel-=.052*brace
         if launch and i>4:
@@ -234,10 +266,10 @@ def build():
                 s[key+"Velocity"]=(samples[b][key]-samples[a][key])*(FPS/(1 if a==i or b==i else 2))
         frames=[{k:vec(v) if isinstance(v,Vector) else round(v,6) for k,v in s.items()} for s in samples]
         entries.append({"name": name,"family": k,"foot": foot,"speed": speed,"yaw": yaw,"seconds": count/FPS,"loop": loop,"frames": frames})
-    assert len(entries)==41 and len({e["name"] for e in entries})==41
+    assert len(entries)==47 and len({e["name"] for e in entries})==47
     rig.animation_data.action=None
     builder._reset_pose()
-    payload=json.dumps({"version": 2,"tracks": entries},separators=(",",":"),allow_nan=False)+"\n"
+    payload=json.dumps({"version": 3,"tracks": entries},separators=(",",":"),allow_nan=False)+"\n"
     out=FBX.with_name("StreetMotionFeatures.json")
     if "--validate-only" in sys.argv:
         if out.read_text()!=payload: raise ValueError("Motion features changed")

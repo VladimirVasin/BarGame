@@ -27,6 +27,7 @@ namespace BarPromenade
         private Renderer renderer;
         private Texture2D texture;
         private int rows;
+        private bool hero;
         private Rect sourceUv;
         public bool IsConfigured => renderer != null && texture != null;
 
@@ -34,6 +35,7 @@ namespace BarPromenade
         {
             sourceUv = sourceRegion ?? new Rect(0, 0, 1, 1);
             renderer = target;
+            hero = resourcePath == SpeechFaceAtlasResources.HeroPath;
             texture = Resources.Load<Texture2D>(resourcePath);
             rows = hasSoiledFaces ? 8 : 4;
             if (renderer != null && texture != null && texture.width == 512 && texture.height == rows * 64)
@@ -59,6 +61,9 @@ namespace BarPromenade
             transform.z -= sourceUv.x * transform.x;
             transform.w -= sourceUv.y * transform.y;
             renderer.GetPropertyBlock(properties);
+            // A dialogue can take over mid-blink. Never sample a neighbouring speech tile.
+            if (hero && Mathf.Abs(properties.GetFloat("_DetailNormalMapScale") + 15f) < .5f)
+                properties.SetFloat("_DetailNormalMapScale", -15f);
             Texture2D selected = textureOverride != null ? textureOverride : texture;
             properties.SetTexture(BaseMap, selected); properties.SetTexture(MainTex, selected);
             properties.SetVector(BaseMapST, transform); properties.SetVector(MainTexST, transform);

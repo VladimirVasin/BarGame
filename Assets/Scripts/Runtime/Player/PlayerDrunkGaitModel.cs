@@ -173,7 +173,8 @@ namespace BarPromenade
             float walkCycle,
             bool forwardGait,
             float runBlend,
-            float locomotionBlend)
+            float locomotionBlend,
+            float pressure = 0f)
         {
             float t = Mathf.Clamp01(intoxication);
             float gate = Mathf.Clamp01(locomotionBlend) * (1f - Mathf.Clamp01(runBlend));
@@ -194,12 +195,12 @@ namespace BarPromenade
 
             if (PlayerDrunkGaitRules.Crossed(lastCycle, cycle, PlayerDrunkGaitRules.LeftSwingStart))
             {
-                BeginSwing(ref left, -1f, t);
+                BeginSwing(ref left, -1f, t, pressure);
             }
 
             if (PlayerDrunkGaitRules.Crossed(lastCycle, cycle, PlayerDrunkGaitRules.RightSwingStart))
             {
-                BeginSwing(ref right, 1f, t);
+                BeginSwing(ref right, 1f, t, pressure);
             }
 
             lastCycle = cycle;
@@ -224,7 +225,7 @@ namespace BarPromenade
             return pose;
         }
 
-        private void BeginSwing(ref Foot foot, float outwardSign, float t)
+        private void BeginSwing(ref Foot foot, float outwardSign, float t, float pressure)
         {
             float lateral = PlayerDrunkGaitRules.LateralBaseMetres +
                             PlayerDrunkGaitRules.LateralGainMetres * t +
@@ -234,6 +235,7 @@ namespace BarPromenade
                 lateral = -lateral * PlayerDrunkGaitRules.CrossoverFraction;
             }
 
+            lateral += .04f * AlcoholMotion.Smooth(40, 70, pressure);
             lateral = Mathf.Clamp(
                 lateral,
                 -PlayerDrunkGaitRules.LateralClampMetres,
@@ -242,6 +244,8 @@ namespace BarPromenade
             float lift = Unit() * PlayerDrunkGaitRules.LiftGainMetres * t;
             float toeOut = PlayerDrunkGaitRules.ToeOutDegrees * t * (0.5f + 0.5f * Unit());
             cadenceMultiplier = 1f + Signed(Unit()) * PlayerDrunkGaitRules.TimingJitter * t * t;
+            float falter = AlcoholMotion.Smooth(75, 95, pressure);
+            cadenceMultiplier = Mathf.Lerp(cadenceMultiplier, 1f + outwardSign * .24f, .72f * falter);
             foot.Begin(
                 new Vector2(outwardSign * lateral, stride),
                 outwardSign * toeOut,

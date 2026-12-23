@@ -1,14 +1,21 @@
-"""A neck-bottle grip on the unchanged production right-hand geometry.
+"""Bottle and pistol grips on the unchanged production right-hand geometry.
 
-Exports only the original six hand surfaces with an additional authored morph.
+Exports only the original six hand surfaces with additional authored morphs.
 Basis, topology, skin weights and previous shapes are retained byte-for-byte.
 """
 from __future__ import annotations
-import hashlib, importlib.util, json, math, sys
+
+import hashlib
+import importlib.util
+import json
+import math
+import sys
 from pathlib import Path
+
 sys.dont_write_bytecode=True
 import bpy
 from mathutils import Matrix, Vector
+
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 spec=importlib.util.spec_from_file_location('vodka_grip_hero',ROOT/'tools/build-player-3d-model-v2.py')
@@ -66,6 +73,8 @@ def build():
             last=[target[i] for i,v in enumerate(stations) if max(stations)-v<1e-6]
             thumb_alignment=((sum(last,Vector())/len(last))-(sum(first,Vector())/len(first))).normalized().dot(axis)
         grip._shape(obj,matrix,target,SHAPE)
+    import player_pistol_grip
+    pistol_signature = player_pistol_grip.author(result, grip)
     result.authored_anchors=[]
     for label,point in (('Centre',centre),('Axis',centre+axis*.05),('Palm',centre+normal*.05)):
         anchor=bpy.data.objects.new('ANCHOR_BottleGrip'+label+'.R',None);result.root.users_collection[0].objects.link(anchor)
@@ -106,7 +115,7 @@ def build():
         modifier=obj.modifiers.new('Original hand bind','ARMATURE');modifier.object=rig
         result.parts.append(common.PartRecord(obj,'marker','hand.R','hand','R'))
     morphs={p.obj.name:[[round(v,8) for v in point.co] for point in p.obj.data.shape_keys.key_blocks[SHAPE].data] for p in result.parts if p.obj.name in NAMES}
-    payload=dict(generator='player_vodka_grip_v1',rig='HeroV2',shape=SHAPE,radius_m=RADIUS,
+    payload=dict(generator='player_vodka_grip_v1',pistol_grip_signature=pistol_signature,rig='HeroV2',shape=SHAPE,radius_m=RADIUS,
         surfaces=NAMES,maximum_link_length_error_m=link_error,thumb_axis_alignment=thumb_alignment,
         cylinder_surface_clearances_m=clearance,palm_tangent_clearance_m=.002,axial_surface_bounds_m=axial_bounds,
         source_sha256=hashlib.sha256(hero.DEFAULT_OUTPUT.read_bytes()).hexdigest(),

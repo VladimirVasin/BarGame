@@ -54,15 +54,37 @@ void ApplyStreetContact(float2 p, float2 scale, float centreY, float side, float
 }
 void ApplyHeroStreetSoil(float2 uv, inout SurfaceData surface)
 {
+    // Fractional skin tag only during a staggered half-blink. Keep dirt,
+    // mouth and brows on the current cell. No extra sample on ordinary faces.
+    half lead = -_DetailNormalMapScale - 15.0h;
+    [branch] if (abs(lead) > .001h && abs(lead) < .45h)
+    {
+        float2 face = (uv - _BaseMap_ST.zw) / max(_BaseMap_ST.xy, .001);
+        float2 eye = float2(face.x, 1 - face.y) * 64 - (lead > 0 ? float2(21,28) : float2(43,29));
+        half mask = 1 - smoothstep(.8, 1.14, length(eye / float2(8,4)));
+        half3 closed = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv + float2(_BaseMap_ST.x, 0)).rgb;
+        surface.albedo = lerp(surface.albedo, closed * _BaseColor.rgb, mask * saturate(abs(lead) * 2.5h));
+    }
     [branch] if (_DetailAlbedoMapScale < -30.0h)
     {
-        float4 contact = _DetailAlbedoMap_ST; // signed dry/wet coverage per side, unused, atlas cells
+        float4 contact = _DetailAlbedoMap_ST; // signed soil per side, spilled drink, atlas cells
         bool face = contact.w == 0.0;
         float2 p = face ? (uv - _BaseMap_ST.zw) / max(_BaseMap_ST.xy, .001) : frac(uv * contact.w);
         float2 scale = face ? float2(5.9, 8.3) : float2(2.9, 2.3);
         float centreY = face ? .37 : .52;
         float vein = sin(p.y * 38.0 + p.x * 17.0 + sin(p.x * 27.0) * 1.8);
         float silt = sin(p.x * 51.0 - p.y * 19.0) * .07 + vein * .10;
+        [branch] if (contact.z > 0 && contact.w == 2)
+        {
+            // The shirt and zipper are separate geometry. Stay on the exposed
+            // panel above the breast pocket, outside the central opening.
+            float2 q = p * 128 - float2(48, 106);
+            float mark = min(length(q / float2(6, 8)), length((q + float2(2, 7)) / float2(3, 7)));
+            mark = min(mark, length((q + float2(-4, 11)) / float2(1.6, 2.5)));
+            half damp = smoothstep(0, .65, contact.z) * (1 - smoothstep(.79, 1.1, mark + silt));
+            surface.albedo *= 1 - .72h * damp;
+            surface.smoothness = lerp(surface.smoothness, .36h, damp);
+        }
         if (contact.x != 0) ApplyStreetContact(p, scale, centreY, -1, contact.x, vein, silt, surface);
         if (contact.y != 0) ApplyStreetContact(p, scale, centreY, 1, contact.y, vein, silt, surface);
     }

@@ -709,7 +709,7 @@ namespace BarPromenade.Tests.PlayMode
             // lean over two stationary feet is not a state this model emits.
             bool continuityFailed = false;
             var model = new PlayerBalanceModel(4242);
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             model.InjectPerturbation(new Vector2(0f, 3f));
             ClearSheet();
             int tile = 0;

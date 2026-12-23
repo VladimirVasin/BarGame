@@ -25,7 +25,10 @@ namespace BarPromenade
             bool fallAllowed,
             bool wallWithinReach,
             Vector2 wallNormal,
-            bool handHolding)
+            bool handHolding,
+            float handStrength = 1f,
+            bool resting = false,
+            bool catching = false)
         {
             Intoxication = Mathf.Clamp01(intoxication);
             PlanarVelocity = planarVelocity;
@@ -38,16 +41,19 @@ namespace BarPromenade
             PlantLeft = Mathf.Clamp01(plantLeft);
             PlantRight = Mathf.Clamp01(plantRight);
             KerbRiseAhead = Mathf.Max(0f, kerbRiseAhead);
-            FallAllowed = fallAllowed;
+            Resting = resting;
+            FallAllowed = fallAllowed && !resting;
+            HandStrength = handHolding && wallWithinReach ? Mathf.Clamp01(handStrength) : 0;
+            Catching = catching && wallWithinReach;
             WallWithinReach = wallWithinReach;
             WallNormal = wallNormal;
             HandHolding = handHolding;
         }
 
-        /// <summary>Standing still on flat ground, nothing nearby.</summary>
+        /// <summary>Standing on flat ground. Simulations may explicitly override the fall gate.</summary>
         public static PlayerBalanceInput Quiet(
             float intoxication,
-            bool fallAllowed = true)
+            bool fallAllowed = false)
         {
             return new PlayerBalanceInput(
                 intoxication,
@@ -84,7 +90,7 @@ namespace BarPromenade
                 FallAllowed,
                 WallWithinReach,
                 WallNormal,
-                HandHolding);
+                HandHolding, HandStrength, Resting, Catching);
         }
 
         public float Intoxication { get; }
@@ -109,7 +115,11 @@ namespace BarPromenade
         /// <summary>Rise of the ground ahead of the swinging boot, metres.</summary>
         public float KerbRiseAhead { get; }
 
-        /// <summary>False on stairs and slopes the Rise clip cannot recover on.</summary>
+        internal bool Resting { get; }
+        internal bool Catching { get; }
+        internal float HandStrength { get; }
+
+        /// <summary>Can lose balance through ordinary travel on this support.</summary>
         public bool FallAllowed { get; }
 
         /// <summary>A wall the hand could reach on the side he is tipping to.</summary>
@@ -197,7 +207,10 @@ namespace BarPromenade
         BeyondLunge,
 
         /// <summary>A test or debug seam latched it.</summary>
-        Forced
+        Forced,
+
+        /// <summary>Voluntary travel filled the hidden balance meter.</summary>
+        TravelLimit
     }
 
     /// <summary>What the presentation, motor and camera read from the model.</summary>
@@ -334,8 +347,8 @@ namespace BarPromenade
     /// point inside the boots), the hips (a torso-and-arms flywheel spun
     /// in the sense of the fall, worth a bounded extra centre of
     /// pressure), and the feet (a recovery step past the capture point).
-    /// When the capture point escapes even a step, the model does not
-    /// give up: it enters a topple, in which the root follows the falling
+    /// Ordinary travel stays recoverable until the travel limit. Explicit
+    /// shoves can still start a topple, in which the root follows the falling
     /// centre of mass, the torso whips at its full budget, and one or two
     /// lunges — longer, slower, and aimed with a drunk's error — try to
     /// get a boot under him. Only past the point of no return, or when
@@ -409,6 +422,25 @@ namespace BarPromenade
         private float elapsed;
         private float instability;
         private bool wallSupport;
+        private float previousLoad;
+        private float travelPressure;
+
+        internal void SetTravelPressure(float pressure) => travelPressure = pressure;
+
+        internal void LoseTravelBalance(Vector2 travel)
+        {
+            if (lostBalance) return;
+            // Preserve the supporting foot, the real lean and the swing. The
+            // ragdoll adds walking speed separately, so only add the tipping
+            // velocity needed when the limit catches him nearly upright.
+            Vector2 axis = (leanVector + travel.normalized * .09f).normalized;
+            if (axis.sqrMagnitude < .5f) axis = Vector2.up;
+            leanDegrees = Mathf.Max(leanDegrees, 13f);
+            leanVector = axis * (Mathf.Tan(leanDegrees * Mathf.Deg2Rad) * lastSettings.ComHeight);
+            comVelocity += axis * Mathf.Max(0f, PlayerBalanceRules.ForcedFallVelocity - Vector2.Dot(comVelocity, axis));
+            Fall(BalanceFallCause.TravelLimit);
+            output = BuildOutput(Vector2.zero, 0f);
+        }
         private bool lostBalance;
         private float fallDirection = 1f;
         private bool previousSideContact;
@@ -550,6 +582,7 @@ namespace BarPromenade
         public void Reset()
         {
             accumulator = 0f;
+            travelPressure = 0f;
             com = Vector2.zero;
             comVelocity = Vector2.zero;
             cop = Vector2.zero;
@@ -571,6 +604,7 @@ namespace BarPromenade
             blockedTimer = 0f;
             instability = 0f;
             wallSupport = false;
+            previousLoad = 0f;
             lostBalance = false;
             fallDirection = 1f;
             previousSideContact = false;
@@ -677,6 +711,7 @@ namespace BarPromenade
                     stanceWaitTimer = 0f;
                     blockedTimer = 0f;
                     wallSupport = false;
+                    previousLoad = 0f;
                     RecentreFeet();
                     leftFoot = Vector2.Lerp(DefaultLeftFoot, leftFoot, retention);
                     rightFoot = Vector2.Lerp(DefaultRightFoot, rightFoot, retention);
@@ -726,6 +761,7 @@ namespace BarPromenade
                 noiseState2 = Vector2.zero;
                 instability = 0f;
                 wallSupport = false;
+                previousLoad = 0f;
                 stepPhase = BalanceStepPhase.None;
                 leftSwingTripped = rightSwingTripped = false;
                 tripTimer = gatherTimer = reactionTimer = 0f;
@@ -770,6 +806,12 @@ namespace BarPromenade
                 Mathf.Sin(elapsed * swayFrequencies[2] * settings.NoiseFrequency * Mathf.PI * 1.7f + swayPhases[2]) * 0.55f +
                 Mathf.Sin(elapsed * swayFrequencies[3] * settings.NoiseFrequency * Mathf.PI * 2.4f + swayPhases[3]) * 0.35f);
             disturbance = (disturbance + noiseState2 * WhiteNoiseGain) * amplitude;
+            if (travelPressure > 20)
+            {
+                float shift = AlcoholMotion.Smooth(20, 65, travelPressure);
+                float catchStep = AlcoholMotion.Smooth(60, 95, travelPressure);
+                disturbance.x += (.36f * shift + .75f * catchStep) * Mathf.Sin(elapsed * 5.1f);
+            }
 
             // Support: both feet, or the stance foot alone mid-step, plus
             // the wall the hand is holding.
@@ -780,12 +822,12 @@ namespace BarPromenade
                     stepSide == FootSide.Left ? right : left,
                     settings)
                 : BalanceSupportPolygon.FromFeet(left, right, settings);
-            bool handHolding = wallSupport && input.HandHolding;
+            bool handHolding = input.HandStrength > 0f;
             if (handHolding && input.WallNormal.sqrMagnitude > 0.0001f)
             {
                 support = support.ExtendedToward(
                     -input.WallNormal,
-                    PlayerBalanceRules.WallSupportReach);
+                    PlayerBalanceRules.WallSupportReach * input.HandStrength);
             }
 
             // Ankle strategy: the centre of pressure chases the capture
@@ -862,9 +904,9 @@ namespace BarPromenade
                 float into = Vector2.Dot(comVelocity, normal);
                 if (into < 0f)
                 {
-                    if (handHolding)
+                    if (handHolding && Vector2.Dot(normal, input.WallNormal) > .5f)
                     {
-                        comVelocity -= normal * into * PlayerBalanceRules.WallAbsorb;
+                        comVelocity -= normal * into * (PlayerBalanceRules.WallAbsorb * input.HandStrength);
                     }
                     else
                     {
@@ -912,8 +954,30 @@ namespace BarPromenade
             }
 
             comVelocity += acceleration * h;
-            comVelocity += pendingImpulse;
+            // A loaded palm resists motion INTO its support. A wall on the
+            // opposite side cannot arrest a fall away from it.
+            Vector2 impulse = pendingImpulse;
+            if (handHolding)
+            {
+                Vector2 normal = input.WallNormal.normalized;
+                float strength = input.HandStrength;
+                impulse -= normal * (Mathf.Min(0, Vector2.Dot(impulse, normal)) * strength);
+                float closing = Mathf.Min(0, Vector2.Dot(comVelocity, normal));
+                // The first plant takes a share of the existing momentum as
+                // well. Continuous pressure then damps further travel.
+                float absorb = Mathf.Max(strength - previousLoad, Mathf.Min(1f, h * 16f * strength));
+                comVelocity -= normal * (closing * absorb);
+            }
+            previousLoad = input.HandStrength;
+            comVelocity += impulse;
             pendingImpulse = Vector2.zero;
+            if (input.Resting && com.sqrMagnitude > .10f * .10f)
+            {
+                // Let the usual sway and small catch play out. Only brake
+                // excessive travel beyond the stance, before the next stride.
+                Vector2 excess = com - Vector2.ClampMagnitude(com, .10f);
+                comVelocity -= (excess * 22f + comVelocity * 3f) * h;
+            }
             com += comVelocity * h;
             comVelocity *= Mathf.Max(0f, 1f - settings.CopDamping * h);
 
@@ -950,15 +1014,20 @@ namespace BarPromenade
                 {
                     support = support.ExtendedToward(
                         -input.WallNormal,
-                        PlayerBalanceRules.WallSupportReach);
+                        PlayerBalanceRules.WallSupportReach * input.HandStrength);
                 }
             }
 
             // Walls.
             wallSupport = input.WallWithinReach &&
-                          (instability > PlayerBalanceRules.WallCatchInstability ||
+                          (handHolding || instability > PlayerBalanceRules.WallCatchInstability ||
                            input.SideContact);
-            if ((input.SideContact || handHolding) &&
+            if (handHolding)
+            {
+                Vector2 normal = input.WallNormal.normalized;
+                drift -= normal * Mathf.Min(0f, Vector2.Dot(drift, normal));
+            }
+            if (input.SideContact &&
                 input.ContactNormal.sqrMagnitude > 0.0001f)
             {
                 float into = Vector2.Dot(drift, input.ContactNormal.normalized);
@@ -1043,7 +1112,7 @@ namespace BarPromenade
                 PlayerBalanceRules.NeedsStep(
                     capturePoint,
                     support,
-                    settings.CaptureMargin))
+                    settings.CaptureMargin * (1f - .75f * AlcoholMotion.Smooth(60, 90, travelPressure))))
             {
                 // The step is judged against where the capture point will
                 // be when the boot lands. If an ordinary step cannot get
@@ -1202,7 +1271,7 @@ namespace BarPromenade
             Vector2 right,
             ref Vector2 drift)
         {
-            bool handHolding = wallSupport && input.HandHolding;
+            bool handHolding = input.HandStrength > 0f;
             if (!input.FallAllowed)
             {
                 BalanceSupportPolygon recoverable =
@@ -1266,7 +1335,14 @@ namespace BarPromenade
                 bool lungesSpent = !StepActive &&
                                    lungesTaken >= PlayerBalanceRules.MaximumLunges &&
                                    excursion > settings.CaptureMargin;
-                bool stopped = input.SideContact && !handHolding;
+                bool aligned = Vector2.Dot(fallAxis, -input.WallNormal) > .35f;
+                bool stopped = input.SideContact && !(handHolding && aligned);
+                // A measured face is within reach. Give the incoming hand time
+                // to land, without extending the absolute deadline or lean limit.
+                bool reaching = aligned && input.Catching && toppleElapsed < .22f;
+                bool caught = aligned && input.HandStrength >= .45f && leanDegrees < PlayerBalanceRules.PointOfNoReturnDegrees &&
+                    excursion <= settings.MaximumStepReach * input.HandStrength &&
+                    Vector2.Dot(comVelocity, fallAxis) <= input.HandStrength * 1.6f;
                 BalanceFallCause cause = BalanceFallCause.None;
                 if (leanDegrees > PlayerBalanceRules.PointOfNoReturnDegrees)
                 {
@@ -1276,6 +1352,15 @@ namespace BarPromenade
                 {
                     cause = BalanceFallCause.ToppleTimeout;
                 }
+                else if (caught)
+                {
+                    phase = BalancePhase.Recovering;
+                    recoveringTimer = PlayerBalanceRules.RecoveringSeconds;
+                    blockedTimer = 0;
+                    comVelocity *= 1f - input.HandStrength;
+                    return;
+                }
+                else if (reaching) return;
                 else if (blockedTimer > PlayerBalanceRules.BlockedFallSeconds)
                 {
                     cause = BalanceFallCause.Blocked;
@@ -1339,6 +1424,9 @@ namespace BarPromenade
                     stepTo - rootShift,
                     settings)
                 : support;
+            if (StepActive && handHolding)
+                recoverySupport = recoverySupport.ExtendedToward(-input.WallNormal,
+                    PlayerBalanceRules.WallSupportReach * input.HandStrength);
             bool cannotStep = !PlayerBalanceRules.CanRecoverByStep(
                 capturePoint,
                 recoverySupport,
@@ -1702,11 +1790,24 @@ namespace BarPromenade
                            PlayerBalanceRules.PendulumDrop(
                                leanDegrees,
                                settings.ComHeight);
+            float warning = instability;
+            if (travelPressure > 20 && settings.Intoxication > 0 && !freeLean)
+            {
+                float arms = AlcoholMotion.Smooth(20, 90, travelPressure);
+                float tilt = AlcoholMotion.Smooth(40, 95, travelPressure);
+                float knees = AlcoholMotion.Smooth(85, 100, travelPressure);
+                float lastCatch = AlcoholMotion.Smooth(95, 100, travelPressure);
+                leanRoll += 5f * tilt * Mathf.Sin(elapsed * 5.1f);
+                leanPitch += 7f * knees + 4f * lastCatch;
+                crouch += .055f * knees + .02f * lastCatch * Mathf.Abs(Mathf.Sin(elapsed * 12f));
+                armReaction = Mathf.Lerp(armReaction, 1, .8f * arms);
+                warning = Mathf.Max(instability, .8f * tilt + .2f * lastCatch);
+            }
             return new PlayerBalanceOutput(
                 drift,
                 leanRoll,
                 leanPitch,
-                instability,
+                warning,
                 armReaction,
                 step,
                 wallSupport,

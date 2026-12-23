@@ -24,14 +24,49 @@ namespace BarPromenade
         internal void Clear(bool displaced=false)
         {
             Current=null;
+            descentTread=null;
             clock=default;
             phaseCorrection=0f;
             lastSpeed=lastRate=lastTarget=lockTime=still=time=entryAngle=0f;
             wasPushed=displaced;
         }
 
+        internal bool OnStairs => Current != null &&
+            (Current.family == Family.StairUp || Current.family == Family.StairDown);
+
+        // The mixer interpolates the three paces continuously. Only a
+        // change of flight direction needs a new inertial transition.
+        internal bool AdvanceStairs(Track track, float distance, float stride, float speed, bool backwards,
+            BoxCollider downhill, float treadProgress)
+        {
+            bool changed = Current?.family != track.family || backwards != stairBackwards;
+            if (changed) ++Changes;
+            stairBackwards = backwards;
+            Current = track;
+            lockTime = still = phaseCorrection = lastRate = 0f;
+            lastTarget = lastSpeed = speed;
+            wasPushed = false;
+            if (downhill)
+            {
+                // A full cycle covers two treads. Enter on the current
+                // supporting side and exchange legs only at a new tread.
+                bool right = Phase >= .5f;
+                if (!changed && descentTread && descentTread != downhill) right = !right;
+                clock.Align((right ? .5f : 0f) + .5f * Mathf.Clamp(treadProgress, 0f, .99999f));
+            }
+            else clock.Advance(distance, 0f, stride, 0f, false);
+            descentTread = downhill;
+            time = backwards ? Mathf.Repeat(.5f - Phase, 1f) : Phase;
+            return changed;
+        }
+
+        private bool stairBackwards;
+        private BoxCollider descentTread;
+        internal bool Descending => descentTread != null;
+
         internal bool Advance(PlayerMotor motor,float dt,float forward,float speed,float run,float cadence,bool sprint)
         {
+            descentTread = null;
             var future=motor.Prediction;
             float rate=motor.GaitYawRate;
             float yaw=motor.InteractionPoseMoveActive ? rate*.55f : future.Yaw;

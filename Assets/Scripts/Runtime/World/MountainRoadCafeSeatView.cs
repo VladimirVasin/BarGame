@@ -312,6 +312,7 @@ namespace BarPromenade
                 viewPitch,
                 out Vector3 position,
                 out Quaternion rotation);
+            if (!IsMenuFocusLocked) seat.Controller.ApplySeatCamera(ref position, ref rotation);
             float fieldOfView = MountainRoadCafeSeatViewPlan.FieldOfView;
             if (menuFocusWeight > 0f)
             {

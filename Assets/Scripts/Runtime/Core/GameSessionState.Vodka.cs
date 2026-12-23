@@ -72,11 +72,15 @@ namespace BarPromenade
                 ? IsHawthornUseOwned(useOwner) && hawthornUseStarted && ReferenceEquals(hawthornUseRecipient, recipient) && recipient.CanHeal
                 : EquippedDrinkItem == item);
 
-        // A full-dose collapse can also arrive while another action owns the
-        // drink. Only surrender the exact container still visible in the hand.
-        internal static void DropBlackoutDrink(InventoryItemId item, int id)
+        // The last swallow can already have exchanged the live ID for an
+        // empty. Never remove the next full container from the stack.
+        internal static void DropHeldDrink(InventoryItemId item, int id, bool storedEmpty = false)
         {
-            if (!BlackoutPending || !inventory.TryDropHeldDrink(item, id)) return;
+            if (storedEmpty)
+            {
+                if (!inventory.TryRemove(DrinkContainerCatalog.EmptyItem(item))) return;
+            }
+            else if (!inventory.TryDropHeldDrink(item, id)) return;
             InventoryEquipmentChanged?.Invoke();
             WorldItemsChanged?.Invoke();
         }
@@ -124,7 +128,7 @@ namespace BarPromenade
                 InventoryConsumableCatalog.Get(item).DrinkId, (int)Math.Min(int.MaxValue, (long)DrinksConsumed + result.Servings),
                 result.StressRelief, result.AlcoholDose);
             if (result.Emptied) InventoryEquipmentChanged?.Invoke();
-            else if (BlackoutPending) DropBlackoutDrink(item, expectedId);
+            else if (BlackoutPending) DropHeldDrink(item, expectedId);
             if (result.StoredEmpty) WorldItemsChanged?.Invoke();
             GameLog.Info("inventory", "drink_container_sip_committed",
                 GameLog.Field("item", item.ToString()), GameLog.Field("bottle_id", result.BottleId),

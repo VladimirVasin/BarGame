@@ -387,6 +387,9 @@ namespace BarPromenade
             return Begin(handoff, false);
         }
 
+        internal bool BeginSeated(in PlayerRagdollHandoff handoff) =>
+            Begin(handoff, false, seated: true);
+
         internal bool BeginCombat(in PlayerRagdollHandoff handoff)
         {
             return Begin(handoff, true);
@@ -441,12 +444,36 @@ namespace BarPromenade
             rightElbowBrace.Release();
         }
 
+        internal Player3DAnatomicalPart LandingPart { get; private set; }
+        internal float LandingSpeed { get; private set; }
+        private bool watchingContacts;
+
+        internal void WatchLandings()
+        {
+            if (watchingContacts || !initialized) return;
+            watchingContacts = true;
+            foreach (var pair in bodies)
+            {
+                var sensor = pair.Value.gameObject.AddComponent<FallContact>();
+                sensor.Part = pair.Key;
+                sensor.Owner = this;
+            }
+        }
+
+        internal void RecordLanding(Player3DAnatomicalPart part, float speed)
+        {
+            if (speed <= LandingSpeed) return;
+            LandingPart = part;
+            LandingSpeed = speed;
+        }
+
         private bool Begin(in PlayerRagdollHandoff handoff, bool rebaseCombatElbows,
-            bool walkingFall = false, Vector3 travelVelocity = default)
+            bool walkingFall = false, Vector3 travelVelocity = default, bool seated = false)
         {
             if (!initialized || IsActive) return false;
-            bool hasPresentedPose = walkingFall && presentation != null && presentation.RestorePresentedBalancePose();
+            bool hasPresentedPose = seated || walkingFall && presentation != null && presentation.RestorePresentedBalancePose();
             if (!ActivateFromCurrentPose(rebaseCombatElbows, hasPresentedPose)) return false;
+            LandingSpeed = 0;
             Vector3 angular = handoff.AngularVelocity;
             for (int index = 0; index < bodyList.Count; index++)
             {

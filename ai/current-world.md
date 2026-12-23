@@ -1661,23 +1661,21 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   audio level: exponential easing with `0.7 s` unpaused real-time constant,
   retained across player/scene rebinds. VHS, music and speech use its cached
   profile; explicit synchronization/session reset restore exact values.
-  It composes pause leases and a matching
-  positive physics step. Physical bar service and fall/rise/crawl share world time with the
-  bodies; intoxication leaves calendar, needs and recovery at their intended
-  real-time rates. Explicit debug speed multiplies world/calendar progression;
-  UI/input keep real-time response, true pause freezes progression;
-- above `60`, A/D toward the lean helps the delayed ankles, torso and arms
-  catch the seeded sway. Stairs retain their slope. Each swing can trip once.
-  Landing holds for one reaction interval at most. Lost support frees both
-  boots and brace. One or two lunges can catch a topple on stairs or level
-  ground. Level and interaction gates discard ineligible falls;
+  Pause leases match physics. Bar service and falls use world time. Calendar, needs,
+  recovery and input keep real time. Debug scales world/calendar. Pause freezes play.
+  Sips lift posture for 48 recovery seconds. Braking and turns load balance. Acceleration tilts riders.
+  Motion and rapid sips shorten nausea rests. Lids blink unevenly. Jacket spills dry or wash off.
+- above `60`, dose and intended pace fill hidden fall pressure on actual travel.
+  Rest or loaded palms drain it. At 100 he falls. F9 shows pressure. Checkpoints keep it.
+  A/D aids sway recovery. Shoves allow lunges. Stairs retain slope and one trip per swing.
+  Landing holds one reaction at most. Lost support frees boots and brace.
+  Level and interaction gates discard ineligible falls;
 - a lost topple carries the swinging boot, walking momentum and measured bone
   velocities into the 14-body ragdoll. The leading arm reaches first and its
   elbow gives under load. The pelvis is tethered within `0.68 m` of the
   root;lower-spine/chest joints share `18 kg` as `8/10 kg`.
-  Every ragdoll collider ignores its jointed neighbor and the upright
-  `CharacterController`, while other non-overlapping body pairs collide, and the expanded
-  analytic contact shadow follows the fall. Combat hero:separate planar/vertical
+  Bones ignore joint neighbors and the upright `CharacterController`. Other non-overlapping pairs collide.
+  The analytic contact shadow expands. On rising he guards the hardest hit and looks for the dropped item. Combat hero:separate planar/vertical
   caps;freefall gravity24/lateral inertia;NPC kept. He lies until the
   ragdoll is still and, drunk, a while longer; then the capsule is brought
   under him and turned to match how he lies. Calibrated chest/pelvis fronts
@@ -2642,15 +2640,13 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   cached movement_summary before end-close. Duel:20MiB/70%samples/32-action summary tail;
 - a session-only `$999` wallet, shared by repeatable supermarket
   offers and the bar's four-item visible drink menu. The bar now uses the same
-  physical counter-seat and `CounterMenu` behavior as the relocated City cafe.
-  `BarCounterSeatPlanner` exposes all three stools not occupied by patrons; each
-  owns a collision-safe entry/exit, and the rightmost sits at local `x = 1.95`
-  clear of the counter return. Three closely spaced taps occupy the seat-free
-  counter end beyond it. Bar-only side clips retain a grounded foot/counter
-  palm until one buttock meets the rim, then roll weight inward and lift the
-  free leg. Exit restores floor support before releasing the seat.
-  `CounterSeatLoop` holds pelvis; upper body breathes. Bar drinks keep its legs;
-  cafe/bus stay.
+  physical seat and `CounterMenu` as the City cafe. `BarCounterSeatPlanner`
+  gives three free stools clear docks. Rightmost x=1.95 clears the return. Three taps cluster beyond it at the seat-free end.
+  Foot/palm support the side transfer until one hip meets the rim. The other
+  leg lifts, weight rolls inward. Exit plants a boot first. Drinks keep the legs.
+  `SeatedBalance` adds breath, rests, delayed sway and catches. Above 60 free
+  sitters can slip into ragdoll and rise. Menus, service, board games and
+  transport protect the seat. Blackout takes priority.
   Body/garments must clear actual furniture. The bartender then carries a
   `bar_service_props_v1` `1.5.0` booklet to the selected stool's axis before him.
   The shared model/input/page/focus/hint/prop-motion layer focuses

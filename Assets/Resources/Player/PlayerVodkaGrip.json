@@ -1,5 +1,6 @@
 {
   "generator": "player_vodka_grip_v1",
+  "pistol_grip_signature": "dc51da1a341a7bce19ffe9aa1a756f66f79c20ea173f29c8085ac3557d7d2ebe",
   "rig": "HeroV2",
   "shape": "BottleGrip",
   "radius_m": 0.0147796875,
@@ -48,6 +49,6 @@
       0.06761519312567543
     ]
   },
-  "source_sha256": "4b8a97f75214b90917ef818d807b60b5beb27828d5269a9b0aca6f92fcadb383",
+  "source_sha256": "62c0a3daead4f277fbb048ed8a3a0d2af0411c679f54583c9c4e75c1d1a64168",
   "signature": "1a942d70ec408e71f5e5feb8b88b0f789ed8fb4d94c78ae6e243fd40a4b95bcd"
 }

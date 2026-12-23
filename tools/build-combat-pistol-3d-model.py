@@ -1,17 +1,21 @@
-"""Deterministic, test-only worn pistol, bullet and production-hero action bank.
+"""Deterministic, shared worn pistol, bullet and production-hero action bank.
 
 Run through tools/run-blender.py. --validate-only rebuilds the metric manifest,
 checks two independent geometry builds and round-trips the published FBX files.
 The existing CombatActions source is read, never modified or regenerated.
 """
 from __future__ import annotations
+
 import argparse
 import hashlib
 import importlib.util
 import json
 import math
-from pathlib import Path
 import sys
+from itertools import pairwise
+from pathlib import Path
+from types import SimpleNamespace
+
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
@@ -21,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.dont_write_bytecode = True
 import pistol_normal_pilot as normal_pilot
+import player_pistol_grip
 
 
 def module(name, filename):
@@ -33,8 +38,8 @@ def module(name, filename):
 
 combat = module("pistol_combat_source", "build-combat-test-3d-model.py")
 kit, common, hero = combat.kit, combat.common, combat.hero
-SURFACES = {"Steel": (.24, .265, .25), "WornSteel": (.47, .49, .44),
-            "Rubber": (.115, .125, .105), "Brass": (.56, .43, .23), "Flash": (1., .64, .22)}
+SURFACES = {"Steel": (.305, .34, .365), "WornSteel": (.475, .49, .485),
+            "Rubber": (.175, .16, .145), "Brass": (.56, .43, .23), "Flash": (1., .64, .22)}
 kit.SURFACES = SURFACES
 FPS = 100
 CLIPS = (("PistolRest", 4., True), ("PistolRaise", .25, False),
@@ -51,7 +56,6 @@ FIRE_STOPS = ((0., "aim", 0., 0., 0., 0., 0.),
               (.4, "aim", 0., 0., 0., 0., 0.))
 FIRE_POSES = {name: (pitch, back, up, spine, chest)
               for _, name, pitch, back, up, spine, chest in FIRE_STOPS}
-ART_SHIFT = (0., .011, .035)
 SUPPORT = (-.020, -.025, 0.)
 SUPPORT_YAW_DEGREES = 90.
 SUPPORT_WEIGHT = .75
@@ -107,41 +111,59 @@ def make_casing():
 
 def make_items():
     p = kit.Item("Pistol")
-    # Honest compact silhouette: slide, barrel, frame, sloping grip and open
-    # trigger guard. Wear is sparse edge geometry, never a brand or inscription.
-    # Real slide opening: rear/front masses and a continuous left rail leave
-    # the chamber's right/top window open for the spent casing to leave.
-    p.box("Steel", (-.014, .073, .045), (.009, .038, .224), "Slide", chamfer=.003)
-    p.box("Steel", (.004, .073, -.033), (.029, .038, .068), "Slide", chamfer=.004)
-    p.box("Steel", (.004, .073, .096), (.029, .038, .122), "Slide", chamfer=.004)
-    p.box("WornSteel", (0., .052, .042), (.04, .014, .21), "Slide", chamfer=.003)
-    p.box("Steel", (0., .032, -.007), (.034, .028, .116), chamfer=.004)
-    p.rod("Steel", (0., .077, .008), (0., .077, .162), .009, "Barrel", sides=10)
-    # Dark bore ends slightly ahead of the surrounding steel end cap.
-    p.rod("Rubber", (0., .077, .162), (0., .077, .1625), .0055, "Barrel", sides=10)
-    grip = kit.bp.u_rotated(kit.bp.u_box((0., 0., 0.), (.036, .108, .048), .005), (12., 0., 0.))
-    p.add("Rubber", kit.translated(grip, (0., -.011, -.035)))
-    for x in (-.0185, .0185):
-        for y in (-.041, -.024, -.007, .01):
-            p.box("Steel", (x, y, -.035), (.0015, .003, .031), chamfer=.0002)
-        for z in (-.052, -.042, -.032, -.022):
-            p.box("Rubber", (x, .074, z), (.0015, .027, .003), "Slide", chamfer=.0002)
-        p.box("WornSteel", (x, .087, .094), (.0015, .002, .112), "Slide", chamfer=.0002)
-    # An open ring avoids the opaque block that would swallow the trigger finger.
-    for a, b in (((-.0, .023, .019), (0., .016, .058)),
-                 ((0., .016, .058), (0., -.019, .052)),
-                 ((0., -.019, .052), (0., -.026, .013))):
-        p.rod("Steel", a, b, .0035, sides=6)
-    p.rod("Steel", (0., .022, .024), (0., -.003, .032), .0028, sides=6)
-    p.box("Steel", (0., .096, .143), (.008, .009, .009), "Slide", chamfer=.001)
-    for x in (-.011, .011):
-        p.box("Steel", (x, .096, -.051), (.006, .009, .012), "Slide", chamfer=.001)
+    # Grip-local metres. A stepped frame, scalloped heel and short dust
+    # cover break up the long silhouette without moving any action sockets.
+    def block(role, centre, size, bevel, group="Body", tilt=0.):
+        solid = kit.bp.u_box((0., 0., 0.), size, bevel)
+        if tilt:
+            solid = kit.bp.u_rotated(solid, (tilt, 0., 0.))
+        p.add(role, kit.translated(solid, centre), group)
+
+    # The bridge on the left leaves an open top and a right-side window.
+    block("Steel", (0., .085, .006), (.035, .033, .062), .005, "Slide")
+    block("Steel", (-.013, .084, .054), (.009, .031, .044), .002, "Slide")
+    nose, faces = kit.bp.u_box((0., .085, .131), (.035, .033, .122), .005)
+    # Narrow the front flats and sweep the chin up at the muzzle.
+    nose = [(x * (.84 if z > .18 else 1.), y + (.004 if z > .18 and y < .08 else 0.), z)
+            for x, y, z in nose]
+    p.add("Steel", (nose, faces), "Slide")
+    block("Steel", (0., .064, .073), (.033, .012, .187), .002, "Slide")
+    block("Steel", (0., .049, .041), (.032, .018, .110), .003)
+    block("Steel", (0., .034, .020), (.030, .022, .074), .004)
+    block("Steel", (0., .055, -.013), (.032, .012, .028), .003, tilt=12.)
+    block("Steel", (0., .053, .118), (.026, .012, .074), .002)
+    p.rod("WornSteel", (0., .088, .027), (0., .088, .1965), .009, "Barrel", sides=12)
+    p.rod("Rubber", (0., .088, .1965), (0., .088, .197), .006, "Barrel", sides=12)
+    p.rod("Steel", (0., .072, .154), (0., .072, .190), .005, "Barrel", sides=10)
+    block("Steel", (0., .106, .172), (.005, .011, .012), .001, "Slide")
+    # Soft backstrap and inset rubber cheeks straddle the existing magazine.
+    block("Rubber", (0., -.005, -.001), (.032, .104, .046), .006, tilt=12.)
+    for sign in (-1, 1):
+        block("Steel", (sign*.011, .104, -.009), (.010, .010, .015), .002, "Slide")
+        block("Rubber", (sign*.016, -.009, -.002), (.004, .083, .031), .0015, tilt=12.)
+        for y in (-.040, -.033, -.026, -.019, -.012, -.005, .002, .009):
+            block("Rubber", (sign*.018, y, y*.213), (.0014, .003, .024), .0005, tilt=23.)
+        for y in (-.046, .019):
+            p.rod("Steel", (sign*.017, y, y*.213), (sign*.019, y, y*.213), .0035)
+        for z in (-.015, -.009, -.003, .003, .009, .015):
+            block("Rubber", (sign*.0174, .084, z), (.0017, .021, .0025), .0005, "Slide", -14.)
+        # Broken polished edges confined to contact points, no bright stripe.
+        for z, length in ((.083, .019), (.119, .044), (.157, .009)):
+            x = .0175 - .16 * .0175 * (z - .075) / .112
+            wear = kit.bp.u_rotated(kit.bp.u_box((0., 0., 0.), (.001, .0013, length), .0003),
+                                    (0., -sign * 1.43, 0.))
+            p.add("WornSteel", kit.translated(wear, (sign*x, .096, z)), "Slide")
+        p.rod("WornSteel", (sign*.015, .049, .027), (sign*.018, .049, .027), .004)
+        block("Steel", (sign*.016, .050, .045), (.005, .006, .027), .001)
+    # Rounded open bow and curved inner silhouette.
+    bow = ((.042, .083), (.036, .091), (.013, .088), (.012, .081), (.018, .048), (.024, .026))
+    for (y, z), (v, w) in pairwise(bow):
+        p.rod("Steel", (0., y, z), (0., v, w), .0035, sides=8)
+    for a, b in (((.041, .058), (.027, .055)), ((.027, .055), (.018, .062))):
+        p.rod("Steel", (0., *a), (0., *b), .003, sides=7)
     for angle in (0., 45.):
         flash = kit.bp.u_rotated(kit.bp.u_box((0., 0., 0.), (.052, .011, .002), .001), (0., 0., angle))
-        p.add("Flash", kit.translated(flash, (0., .077, .178)), "MuzzleFlash")
-    # The physical centre of the handle, rather than the trigger guard, is the
-    # hand-contact origin. Shift the complete passive geometry together.
-    p.parts = {key: [kit.translated(solid, ART_SHIFT) for solid in solids] for key, solids in p.parts.items()}
+        p.add("Flash", kit.translated(flash, (0., .088, .213)), "MuzzleFlash")
     for name, point in ANCHORS.items():
         p.anchor(name, point, "Slide" if name in ("EjectionPort", "SlidePull") else None)
     magazine = make_magazine()
@@ -168,7 +190,7 @@ def payload(items):
     if signature != geometry_signature(make_items()):
         raise ValueError("Pistol geometry is not deterministic")
     data = kit.manifest(items, signature)
-    data.update(generator="tools/build-combat-pistol-3d-model.py", generator_version="1.2.0", test_only=True)
+    data.update(generator="tools/build-combat-pistol-3d-model.py", generator_version="1.3.0", test_only=True)
     data["normal_pilot"] = normal_pilot.SETTINGS
     data["models"][0]["collision_shapes"] = dict(space="grip_local_unity_metres", boxes=COLLISION)
     data["mechanism"] = dict(slide="Slide", barrel="Barrel", slide_back_axis=[0., 0., -1.],
@@ -215,9 +237,15 @@ def support_palm(axis, forward):
     return forward * math.cos(angle) + forward.cross(axis) * math.sin(angle)
 
 
+def author_right_grip(rig):
+    parts = [SimpleNamespace(obj=bpy.data.objects[name]) for name in hero.player_hand_grip._names("R")]
+    player_pistol_grip.author(SimpleNamespace(rig=rig, parts=parts), hero.player_hand_grip)
+
+
 def capture_hand_meshes(builder):
     """The actual production hand vertices, including their authored morphs."""
     rig = builder.result.rig
+    author_right_grip(rig)
     result = {}
     for side, weight in (("R", 1.), ("L", SUPPORT_WEIGHT)):
         centre, axis, palm = builder.hand_frame(side)
@@ -229,7 +257,7 @@ def capture_hand_meshes(builder):
             keys = obj.data.shape_keys.key_blocks
             matrix = rig.matrix_world.inverted() @ obj.matrix_world
             points = []
-            for a, b in zip(keys["Basis"].data, keys["CylindricalGrip"].data):
+            for a, b in zip(keys["Basis"].data, keys["PistolGrip" if side == "R" else "CylindricalGrip"].data):
                 point = matrix @ a.co.lerp(b.co, weight) - centre
                 points.append(Vector(tuple(point.dot(v) for v in basis)))
             # The source hand-contact frame reflected into Unity has palm as
@@ -262,6 +290,12 @@ def validate_hand_meshes(builder):
     left = [(name, [rotation @ p + Vector(SUPPORT) for p in points], triangles)
             for name, points, triangles in builder.pistol_hand_meshes["L"]]
     right_tree, right_points, right_edges = tree(builder.pistol_hand_meshes["R"])
+    # The grip frame stays rigid relative to the right hand across clips.
+    # Test real surfaces, including the projecting cheek and screw heads.
+    for (group, role), solids in make_items()[0].parts.items():
+        for vertices, faces in solids:
+            if right_tree.overlap(BVHTree.FromPolygons(vertices, faces)):
+                raise ValueError(f"Pistol crosses the right hand at {group}/{role}")
     left_tree, left_points, left_edges = tree(left)
     intersections = len(right_tree.overlap(left_tree))
     if intersections:
@@ -737,10 +771,11 @@ def preview(model_dir, source_dir, destination):
         selected.actions = [name for name in available.actions if name in {n for n, _, _ in CLIPS}]
     actions = {action.name.split(".")[0]: action for action in selected.actions}
     rig = bpy.data.objects["RIG_Player"]
+    author_right_grip(rig)
     for obj in bpy.data.objects:
         if obj.type != "MESH" or obj.data.shape_keys is None:
             continue
-        shape = obj.data.shape_keys.key_blocks.get("CylindricalGrip")
+        shape = obj.data.shape_keys.key_blocks.get("PistolGrip" if obj.name.endswith(".R") else "CylindricalGrip")
         if shape is not None:
             shape.value = 1.
     config = common.BuildConfig(None, None, None, None, None, None, None, 1.75, 20260919, "apose")
@@ -830,14 +865,48 @@ def main():
     parser.add_argument("--source-dir", type=Path, default=ROOT / "ArtSource/Combat")
     parser.add_argument("--validate-only", action="store_true")
     parser.add_argument("--preview-dir", type=Path)
+    parser.add_argument("--model-only", action="store_true")
     parser.add_argument("--normal-pilot-only", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     if args.preview_dir is not None:
         args.preview_dir = (ROOT / args.preview_dir).resolve()
     items = make_items()
     data = payload(items)
+    if args.model_only:
+        # Preserve the existing bone bank and independent projectile assets.
+        from asset_pipeline import publish_files, workspace_temporary_directory
+        manifest = args.model_dir / "CombatPistol3D.json"
+        previous = json.loads(manifest.read_text(encoding="utf8"))
+        if previous["models"][1:] != data["models"][1:] or previous["models"][0]["anchors"] != data["models"][0]["anchors"]:
+            raise ValueError("Model refresh cannot change the separate props or animation contacts")
+        bpy.ops.wm.open_mainfile(filepath=str(hero.DEFAULT_OUTPUT))
+        config = common.BuildConfig(None, None, None, None, None, None, None, 1.75, 20260919, "apose")
+        builder = combat.CombatBuilder(config, hero.DEFAULT_FACE_ATLAS, hero.DEFAULT_CLOTHING_ATLAS)
+        rig = bpy.data.objects["RIG_Player"]
+        builder.result = common.BuildResult(root=rig.parent, rig=rig, collections={}, materials={}, parts=[])
+        builder.pistol_hand_meshes = capture_hand_meshes(builder)
+        data["actions"] = previous["actions"]
+        data["actions"]["hand_mesh_validation"].update(validate_hand_meshes(builder))
+        if args.validate_only:
+            if previous != json.loads(json.dumps(data)):
+                raise ValueError("Published pistol differs from authored model")
+            kit.verify_fbx(args.model_dir, data)
+        else:
+            roots = kit.build_objects(items)
+            normal_pilot.author(roots[0])
+            with workspace_temporary_directory("pistol-model-") as temporary:
+                folder = Path(temporary)
+                common.save_blend(folder / "CombatPistol.blend")
+                kit.export(roots[0], folder / "Pistol.fbx")
+                kit.verify_fbx(folder, {"models": data["models"][:1]})
+                verify_mechanism(folder)
+                (folder / manifest.name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf8")
+                publish_files([(folder / "Pistol.fbx", args.model_dir / "Pistol.fbx"),
+                               (folder / "CombatPistol.blend", args.source_dir / "CombatPistol.blend"),
+                               (folder / manifest.name, manifest)])
+        return
     if args.normal_pilot_only:
-        from asset_pipeline import workspace_temporary_directory, publish_files
+        from asset_pipeline import publish_files, workspace_temporary_directory
         # Only the passive source and Pistol FBX change. Preserve all action
         # metadata/banks and the magazine/bullet/casing assets exactly.
         before = normal_pilot.read_fbx(args.model_dir / "Pistol.fbx")

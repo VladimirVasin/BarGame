@@ -47,6 +47,8 @@ namespace BarPromenade
         public CombatWeaponId WeaponId { get; private set; }
         internal float CrowbarGripStation { get; private set; }
         public bool IsPistol => WeaponId == CombatWeaponId.Pistol;
+        private NpcHandGripKind HeldGrip => IsPistol && hero != null && !weaponDropped
+            ? NpcHandGripKind.Pistol : NpcHandGripKind.Cylindrical;
         public bool IsShotgun => WeaponId == CombatWeaponId.Shotgun;
         public bool IsFirearm => IsPistol || IsShotgun;
         public bool IsHero => hero != null;
@@ -589,7 +591,7 @@ namespace BarPromenade
                 SampleNpcAction(chosen, progress);
                 ApplyNpcCombatPose();
             }
-            handPose.SetGrip(false, 1f);
+            handPose.SetGrip(false, 1f, HeldGrip);
             // Read before the preview restores persistent presentation diagnostics.
             // Contacts still need the world obstruction that corrected this sample.
             previewWorldBlocked = weaponConstraint.WorldBlocked;
@@ -746,7 +748,7 @@ namespace BarPromenade
                 SampleNpcAction(chosen, progress);
             }
             visibleAttackSequence = State.AttackSequence;
-            handPose.SetGrip(false, weaponDropped ? 0f : 1f);
+            handPose.SetGrip(false, weaponDropped ? 0f : 1f, HeldGrip);
             if (IsFirearm)
             {
                 pistolLeftClosure = (pistolPose || pistolStepUpper != null) && !weaponDropped

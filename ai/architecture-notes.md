@@ -12,8 +12,8 @@
   share contours. Free motion precedes gaze and yields to contacts.
   Street and hero stances share planar anchors. Snow keeps its own contacts.
 
-- **Accepted exception — 2026-12-10, alcohol blackout.** 120 triggers it. Walks 18–22/32–38/46–54s, 88→75%. 2026-12-22 user. All cuts and wake stay in the starting scene. Nearby skips advance needs/time/recovery. Lean/lens/stereo/gaze, no HUD. 2026-12-11 red City/eclipse, 27s poppies, arms down, breathing chest, bloom. 2026-12-16 user. Drop prop at 120. Fall each cut, stool too. Back/crawl/back, 180° roll. Wake pulse/grain/audio. Stow, +1 look (≤7), keep dose. Failed rise. Arc, grimace at poppy between fingers, toss, palms to temples, elbows low. 2026-12-16 user. Wake opens repeat quest. At temples, pulse stamps «ПОХМЕЛИТЬСЯ» in prologue ink, falling dust, then E. Early stand cuts the hold.
-  Each playable spasm takes 5 HP down to 1 until a swallow. HP persists across scenes and checkpoints without gear. The street and combat share the HP bar and fade. Sleeve expansion follows compression along the authored fold axis. Composed cloth redirects the remaining volume across the actual hinge. The rig alone keeps the original skin. Shower clears soil/mouth. Sprint drains, rest refills. HUD blinks, pack steady. F9. Pulse ducks highs. Spasm −36 dB 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Chin/shoulder/lid/knees. Sway under touch, tremor and temple IK. Busy arms win. Sip fades. Saved. Story §6/art §16.
+- **Accepted exception — 2026-12-10, alcohol blackout.** 120. Walks 18–22/32–38/46–54s, 88→75%. User 2026-12-22. Local cuts/wake advance needs/time/recovery. Rare binaural swells, final silence. Ring distortion grows through spasm five. Lean/lens/stereo/gaze, no HUD. 2026-12-11 red City/eclipse, 27s poppies, arms down, breathing chest, bloom. 2026-12-16 user. Drop prop at 120. Fall each cut, stool too. Back/crawl/back, 180° roll. Wake pulse/grain/audio. Stow, +1 look (≤7), keep dose. Failed rise. Arc, grimace at poppy between fingers, toss, palms to temples, elbows low. 2026-12-16 user. Wake opens repeat quest. At temples, pulse stamps «ПОХМЕЛИТЬСЯ» in prologue ink, falling dust, then E. Early stand cuts the hold.
+  Spasm −5 HP (floor 1) until sip. HP crosses scenes/checkpoints without gear. Street/combat share HP bar/fade. Sleeve expansion follows compression along the authored fold axis. Composed cloth redirects the remaining volume across the actual hinge. The rig alone keeps the original skin. Shower clears soil/mouth. Sprint drains, rest refills. HUD blinks, pack steady. F9. Pulse ducks highs. Spasm −36 dB 1s, dry Master thud, 1s return. Grain/vignette, pale mids, open darks. White glass/trail. Red wave per beat on relief, coat clear. Chin/shoulder/lid/knees. Sway under touch, tremor and temple IK. Busy arms win. Sip fades. Saved. Story §6/art §16.
 
 - **Accepted exception — 2026-12-10, potato pie.** Eat is always available for an owned pie.
   Standing or seated, hand IK meets three bite anchors. First contact spends one pie.
@@ -2868,14 +2868,12 @@
   Capture stages the camera for a skinning frame. No new interaction or story state.
 - **Accepted — bar seats are reusable and cafe/bar share one physical menu
   substrate:** Free stools use authored `CounterSeat{Plan,Interaction,View}`
-  approach/entry/exit, camera/staff offsets. Bar-only `AccessSide` selects
-  bone-only `CounterSeat{Enter,Exit}{Left,Right}` and `CounterSeatLoop`; cafe
-  keeps `None`/bus clips. Accepted `2026-10-26`: grounded foot/counter palm
-  support side entry; one buttock meets the rim before the free leg climbs and
-  pelvis rolls to centre. Exit restores floor support before hip release.
-  The capsule stays at its grounded front dock; skin/clothes clear furniture without hides
-  or root jumps. Bar drink clips keep those legs; the shared controller/nested
-  action stays. Seat x1.95 clears the return; failed approach releases
+  docks and camera/staff offsets. Bar `AccessSide` selects `CounterSeat{Enter,Exit}{Left,Right}`
+  and `CounterSeatLoop`. Cafe retains bus clips. `2026-10-26`: grounded foot and
+  palm until rim contact, free leg up, hips centre. Exit plants first. Docked
+  capsule, clear clothing, nested drinks keep legs. `2026-12-23`: shared seat
+  clock drives sway. Above 60 capture the live pose before releasing the seat
+  to fall recovery. Service, games and transport take priority. Seat x1.95 clears the return; failed approach releases
   shop binding. Both use `CounterMenu*` for rest/reopen/exit, wrap selection,
   upright page focus, TMP/gaze hints, the `0.40 s` opaque hinge and grip-to-dock
   delivery/retrieval; adapters own rows/choreography. The bar's menu dock has no
@@ -5923,7 +5921,8 @@
   needs forward travel. Camera-relative keyboard travel remains opt-in in code.
   Preserve aim, target, guided motion, snow, falls, stamina and intoxication.
   The controller owns displacement. With gameplay follow, jerk-limited
-  walk/run/back reach 1.66/6.2/1.4 m/s. Angular velocity carries over releases
+  flat walk/run/back reach 1.66/6.2/1.4 m/s. User `2026-12-22` chose slower stairs.
+  Run two up. Treads cue downhill contacts. Angular velocity carries over releases
   and reversals. Guided steps ease into the dock. Four predictions through
   .9 s feed contact, passing and pose choice. A teleport clears all history.
   `StreetMotion` supplies bone-only Generic actions on Hero V2. Match phase,
@@ -7696,7 +7695,7 @@
   separate from player momentum,keeping body/camera/collision together.
   `IntoxicationStatusController` owns Fall→ragdoll→Rise above `60`,after grace
   while grounded. `BalanceCheckDelayRemaining` is grace;`BalanceCheckSequence`
-  is the episode counter;session format stays. `Player3DProceduralLocomotionLayer`
+  is the episode counter. `Player3DProceduralLocomotionLayer`
   is the shared late writer:restore,lean,heel/toe probes,run-released pelvis,
   analytic law-of-cosines pre-bent `LimbTwoBoneIk` per leg,recovery foot locks
   and surface hands. `PlayerSurfaceContact` uses physical faces or timber caps.
@@ -7870,15 +7869,13 @@
   `38°`, both lunges spent, `1.4 s`, a wall contact or a blocked side loses
   it, and `BalanceFallCause` says which. `UpdatePhase` judges a landing against
   the capture point AFTER it (the first version used the pre-landing point and
-  declared phantom `0.1 s` topples). Offline over 200 seeds (scratchpad
-  `balancesim`, the two model files against `UnityEngine.CoreModule`): level
-  80 topples every ~`90 s` and recovers `68 %` with no input (steering toward
-  the lean: `2 %` fall in three minutes); level 100 topples every ~`30 s`,
-  recovers `67 %`, first fall p10/p50/p90 `14/32/80 s`, every seed down inside
-  three minutes; every recovery is a lunge (`1.35` per topple); a lateral
-  `3 m/s` shove at 100 is always lost, a forward one is run off with two
-  lunges and `4.5 m/s` is not. The old cadence (level 100 p50 `17 s`) was
-  accepted as lengthening: the fights are the point. (3) THE HANDOFF:
+  declared phantom `0.1 s` topples). These lunge rules govern external impulses.
+  **2026-12-23, user.** `TravelBalance` governs spontaneous walking falls.
+  Dose above 60 and intended pace fill `GameSessionState.FallPressure` only
+  during achieved travel. Rest or measured palm support drains it. At 100 the
+  current stride hands off to physics. Seeded sway alone cannot trigger it.
+  F9 shows the value. Checkpoints retain it. A fall resets it.
+  (3) THE HANDOFF:
   Natural falls inherit the last presented bone poses and per-body velocities.
   Without velocity history, `PlayerRagdollHandoff` supplies rotation about the
   supporting boot plus walking translation. A braced elbow briefly resists

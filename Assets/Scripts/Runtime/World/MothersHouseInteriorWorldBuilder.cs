@@ -645,6 +645,7 @@ namespace BarPromenade
                 rampThickness,
                 slopeDirection.magnitude);
             StairWalkableSurface.Stamp(collider);
+            FootProbeSurface.AddFlight(parent, flight);
             colliders.Add(collider);
             return collider;
         }

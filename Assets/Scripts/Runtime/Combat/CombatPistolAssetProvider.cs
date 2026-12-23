@@ -166,9 +166,9 @@ namespace BarPromenade
             Color color;
             switch (role)
             {
-                case "Steel": color = new Color(.24f, .265f, .25f); break;
-                case "WornSteel": color = new Color(.47f, .49f, .44f); break;
-                case "Rubber": color = new Color(.115f, .125f, .105f); break;
+                case "Steel": color = new Color(.305f, .34f, .365f); break;
+                case "WornSteel": color = new Color(.475f, .49f, .485f); break;
+                case "Rubber": color = new Color(.175f, .16f, .145f); break;
                 case "Brass": color = new Color(.56f, .43f, .23f); break;
                 case "Flash": color = new Color(1f, .64f, .22f); break;
                 default: throw new ArgumentOutOfRangeException(nameof(role));
@@ -178,8 +178,8 @@ namespace BarPromenade
             var material = new Material(shader) { name = "Combat Pistol " + role + " Shared", hideFlags = HideFlags.HideAndDontSave };
             material.SetTexture("_BaseMap", Texture2D.whiteTexture);
             material.SetColor("_BaseColor", color.linear);
-            material.SetFloat("_Smoothness", role == "WornSteel" ? .3f : .08f);
-            material.SetFloat("_Metallic", role == "Rubber" ? 0f : .4f);
+            material.SetFloat("_Smoothness", role == "WornSteel" ? .44f : role == "Steel" ? .29f : .08f);
+            material.SetFloat("_Metallic", role == "Rubber" ? 0f : role == "WornSteel" ? .62f : .4f);
             if (role == "Flash")
             {
                 material.EnableKeyword("_EMISSION");

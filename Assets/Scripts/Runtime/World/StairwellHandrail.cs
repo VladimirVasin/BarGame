@@ -18,8 +18,9 @@ namespace BarPromenade
         private void OnDisable() => active.Remove(this);
 
         internal static bool TryFind(Vector3 origin, Vector3 side, float range,
-            out Vector3 top, out Vector3 normal)
+            out Vector3 top, out Vector3 normal, out Transform beam)
         {
+            beam = null;
             top = normal = default;
             // A single loaded stairwell has six sloping runs and four landing caps.
             foreach (var rail in active)
@@ -38,6 +39,7 @@ namespace BarPromenade
                 if (distance < .25f || distance > range || height < .71f || height > 1.28f ||
                     Mathf.Abs(Vector3.Dot(horizontal.normalized, side)) > .42f) continue;
                 range = distance;
+                beam = t;
                 top = point;
                 normal = t.up;
             }

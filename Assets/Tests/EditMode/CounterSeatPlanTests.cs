@@ -102,7 +102,7 @@ namespace BarPromenade.Tests.EditMode
             AssertVector(
                 plan.ActionHipPosition,
                 new Vector3(-1.15f,
-                    .82f + (accessSide == CounterSeatAccessSide.None ? .03f : .105f), 4.77f));
+                    .82f + (accessSide == CounterSeatAccessSide.None ? .03f : .1075f), 4.77f));
             AssertVector(
                 plan.EntryPose.RootPosition,
                 new Vector3(

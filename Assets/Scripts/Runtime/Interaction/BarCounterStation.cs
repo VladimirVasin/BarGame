@@ -152,6 +152,7 @@ namespace BarPromenade
                 playerRuntime,
                 animatedInteraction,
                 seatPlan);
+            seat.Shop = shopController;
             seatView = GetComponent<CounterSeatView>();
             if (seatView == null)
             {

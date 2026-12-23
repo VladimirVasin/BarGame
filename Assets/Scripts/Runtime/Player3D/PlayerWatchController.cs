@@ -189,6 +189,11 @@ namespace BarPromenade
             CapturePose();
             float lift = Ease(0f, .73f);
             Vector3 target = eyes + facing * new Vector3(.073f, -.25f, .245f);
+            float loss = AlcoholMotion.DexterityLoss;
+            // Correct the cuff reach first, then bring the dial closer. The reverse
+            // gesture retraces the same path, including mid-lift cancellations.
+            float focus = Ease(.72f, 1f) * loss;
+            target += facing * new Vector3(-.009f, .033f, -.034f) * focus;
             Vector3 elbow = leftUpper.position + facing * new Vector3(-.23f, -.15f, .27f);
             LimbTwoBoneIk.Solve(leftUpper, leftForearm, leftHand, target, leftHand.rotation,
                 elbow, lift, LimbTwoBoneIk.DefaultReachFraction, false);
@@ -214,6 +219,8 @@ namespace BarPromenade
                 Vector3 lip = leftHand.position - axis * (CuffTravel * pull) + outward * (.035f + .006f * pull);
                 Vector3 tangent = Vector3.Cross(axis, outward);
                 Pose rightWrist = pinchFrame.ResolveCylinderPose(lip, tangent, -outward);
+                float miss = AlcoholMotion.Pulse(progress, .09f, .265f, .375f) * loss;
+                rightWrist.position += (right * .043f + up * .026f) * miss;
                 Vector3 hint = rightUpper.position + facing * new Vector3(.25f, -.24f, .16f);
                 LimbTwoBoneIk.Solve(rightUpper, rightForearm, rightHand, rightWrist.position, rightWrist.rotation,
                     hint, reach, LimbTwoBoneIk.DefaultReachFraction, true);

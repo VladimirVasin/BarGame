@@ -525,7 +525,7 @@ namespace BarPromenade
                 string.Format(
                     LocalizationService.Get(
                         "drinking.intoxication"),
-                    intoxication),
+                    intoxication) + $"   Падение {GameSessionState.FallPressure:0.0}",
                 hintStyle);
             DrawIntoxicationButton(
                 increaseButton,

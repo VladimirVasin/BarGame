@@ -169,6 +169,9 @@ namespace BarPromenade
         } = AlpineVillageArrivalKind.Default;
         public const int BlackoutThreshold = 120;
         internal static int AlcoholLoad { get; private set; }
+        private static AlcoholCourse alcoholCourse;
+        internal static AlcoholCourse DrinkingCourse => alcoholCourse;
+        internal static float JacketSpill { get; private set; }
         public static int IntoxicationLevel => Math.Min(AlcoholLoad, IntoxicationStageRules.MaximumLevel);
         internal enum BlackoutWake { None, BeforeWake, Awake }
         private static BlackoutWake blackoutWake;
@@ -395,6 +398,7 @@ namespace BarPromenade
             IsRidingTheFerryman || IsRidingTheCableway;
         public static float BalanceCheckDelayRemaining { get; private set; }
         public static int BalanceCheckSequence { get; private set; }
+        internal static float FallPressure { get; set; }
         public static IReadOnlyList<InventoryItemStack> InventoryItems =>
             inventory.Items;
         public static event Action InventoryEquipmentChanged;
@@ -682,6 +686,7 @@ namespace BarPromenade
             AlpineVillageArrival = AlpineVillageArrivalKind.Default;
             DebugCityMapOnArrivalRequested = false;
             AlcoholLoad = 0;
+            alcoholCourse = default;
             EndBlackout();
             hangover = default;
             StreetVitals = new MeleeCombatant();
@@ -690,6 +695,7 @@ namespace BarPromenade
             // A new game starts with a clean face; assigned directly
             // because nothing here is a change worth a log line.
             HeroMouthSoiled = false;
+            JacketSpill = 0;
             StreetSoiling = default;
             ScarfRestingLowered = false;
             needsProgression.Reset();
@@ -707,6 +713,7 @@ namespace BarPromenade
             gameTime.Reset();
             BalanceCheckDelayRemaining = 0f;
             BalanceCheckSequence = 0;
+            FallPressure = 0;
             LastTeethBrushingDayIndex = -1;
             collectedWorldItems.Clear();
             dumpsterSearches.Clear();
@@ -1169,6 +1176,7 @@ namespace BarPromenade
             if (string.Equals(sourceId, "shower", StringComparison.Ordinal))
             {
                 SetHeroMouthSoiled(false, sourceId);
+                JacketSpill = 0;
                 StreetSoiling = default;
             }
 
@@ -1852,6 +1860,7 @@ namespace BarPromenade
             int previousDrinksConsumed = DrinksConsumed;
             bool loadChanged = AlcoholLoad != nextIntoxication;
             AlcoholLoad = nextIntoxication;
+            if (AlcoholLoad == 0) alcoholCourse = default;
             if (loadChanged)
             {
                 intoxicationRecoveryElapsed = 0f;
@@ -1946,6 +1955,13 @@ namespace BarPromenade
                 drinksConsumed);
             HeroCorruptionDose = HeroCorruptionRules.AddDose(
                 HeroCorruptionDose, swallowedAlcoholDose);
+            if (swallowedAlcoholDose > 0)
+            {
+                alcoholCourse.Swallow();
+                // A rushed swallow or a very unsteady hand leaves a mark, without losing a dose.
+                float spill = AlcoholMotion.Smooth(60, 98, before) * (.65f + .35f * alcoholCourse.RapidSips);
+                JacketSpill = Mathf.Max(JacketSpill, spill);
+            }
             if (swallowedAlcoholDose > 0 && hangover.Swallow())
                 TryCompleteQuest(QuestId.EaseHangover);
             int normalizedRelief = Math.Max(0, requestedStressRelief);
@@ -1978,12 +1994,14 @@ namespace BarPromenade
             float unscaledDeltaTime)
         {
             float remainingTime = Mathf.Max(0f, unscaledDeltaTime);
+            JacketSpill = Mathf.Max(0, JacketSpill - remainingTime / 90f);
             if (IntoxicationLevel <= 0 || remainingTime <= 0f)
             {
                 return;
             }
 
             int previousIntoxication = IntoxicationLevel;
+            alcoholCourse.Advance(remainingTime);
             while (IntoxicationLevel > 0)
             {
                 float secondsPerPoint =
@@ -2009,6 +2027,7 @@ namespace BarPromenade
 
             if (IntoxicationLevel == 0)
             {
+                alcoholCourse = default;
                 intoxicationRecoveryElapsed = 0f;
             }
 
@@ -2055,6 +2074,7 @@ namespace BarPromenade
                 AlcoholLoad - requestedPoints);
             if (IntoxicationLevel == 0)
             {
+                alcoholCourse = default;
                 intoxicationRecoveryElapsed = 0f;
             }
 
@@ -2073,6 +2093,7 @@ namespace BarPromenade
                 GameLog.Field("level", IntoxicationLevel),
                 GameLog.Field("points", requestedPoints),
                 GameLog.Field("reason", reason ?? string.Empty));
+            if (AlcoholLoad == 0) alcoholCourse = default;
             return previousIntoxication - AlcoholLoad;
         }
 
@@ -2259,7 +2280,7 @@ namespace BarPromenade
                 LastAlcoholicDrink == DrinkId.None &&
                 DrinksConsumed == 0 &&
                 BalanceCheckDelayRemaining <= 0f &&
-                BalanceCheckSequence == 0)
+                BalanceCheckSequence == 0 && FallPressure <= 0)
             {
                 return;
             }
@@ -2267,11 +2288,13 @@ namespace BarPromenade
             int previousIntoxication = IntoxicationLevel;
             int previousDrinksConsumed = DrinksConsumed;
             AlcoholLoad = 0;
+            alcoholCourse = default;
             intoxicationRecoveryElapsed = 0f;
             LastAlcoholicDrink = DrinkId.None;
             DrinksConsumed = 0;
             BalanceCheckDelayRemaining = 0f;
             BalanceCheckSequence = 0;
+            FallPressure = 0;
             GameLog.Info(
                 "session",
                 "drinking_reset",

@@ -90,7 +90,7 @@ namespace BarPromenade
             hero.SetCombatSupportGrip(this, supportGrip, weaponConstraint);
             if (ownedPose) hero.BeginRecoveryPoseTransition(.35f);
             // Keep the weapon in the right palm while ordinary idle and gait own the body.
-            handPose.SetGrip(false, weaponDropped ? 0f : 1f);
+            handPose.SetGrip(false, weaponDropped ? 0f : 1f, HeldGrip);
             if (IsFirearm)
             {
                 pistolLeftClosure = 0f;

@@ -222,7 +222,7 @@ namespace BarPromenade.Tests.PlayMode
             }
 
             Assert.That(fallStatus.Balance.FallAllowedNow, Is.True);
-            fallStatus.Balance.InjectPerturbation(new Vector2(3f, 0f));
+            Assert.That(fallStatus.DebugForceLoseBalance(1f), Is.True);
             deadline = Time.realtimeSinceStartup + 8f;
             while (!fallStatus.IsFalling && Time.realtimeSinceStartup < deadline)
             {

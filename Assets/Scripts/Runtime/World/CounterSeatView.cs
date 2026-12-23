@@ -346,6 +346,8 @@ namespace BarPromenade
                 out Vector3 position,
                 out Quaternion rotation);
 
+            if (!actionLookLocked && !IsMenuFocusLocked)
+                seat.Controller.ApplySeatCamera(ref position, ref rotation);
             float fieldOfView = plan.CameraFieldOfView;
             if (menuFocusWeight > 0f)
             {

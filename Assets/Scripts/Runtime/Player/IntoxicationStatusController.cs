@@ -93,6 +93,7 @@ namespace BarPromenade
         private float presentationLevel;
         private float balanceStateElapsed;
         private float fallDirection = 1f;
+        private Transform droppedDuringFall;
         private float fallAmount;
         private int episodeSequence;
         private int previousRawLevel;
@@ -172,11 +173,14 @@ namespace BarPromenade
             IntoxicationHudView intoxicationHud)
         {
             motor = player.Motor;
+            if (motor != null && motor.TryGetComponent(out PlayerAnimatedInteractionController actions))
+                actions.SeatStatus = this;
             interactor = player.Interactor;
             playerPresentation = player.Visual;
             risePresentation = player.Visual as IPlayerRisePresentation;
             heroPresentation = player.Visual as Player3DCharacterPresentation;
             ragdoll = player.Ragdoll;
+            ragdoll?.WatchLandings();
             ragdoll?.Cancel();
             riseModel = null;
             balance = player.Balance;
@@ -416,6 +420,7 @@ namespace BarPromenade
             ApplyRiseBlend();
         }
 
+        private BlackoutStereoField hangoverAudio;
         private Vector3 waveOrigin, waveDirection;
         private float waveAccent;
 
@@ -438,6 +443,9 @@ namespace BarPromenade
             float dt = Time.deltaTime;
             if (dt <= 0f || GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning ||
                 SessionCheckpointService.IsRestoring || motor.gameObject.scene != UnityEngine.SceneManagement.SceneManager.GetActiveScene()) return;
+            // A restored checkpoint or a new area can start after the blackout.
+            if (!waking && perceived.NeedsDrink && !hangoverAudio)
+                hangoverAudio = BlackoutStereoField.Attach(cameraFollow);
             bool canHoldTemple = !waking && motor.InputEnabled && !BarMinigameModalLock.IsAnyLocked &&
                 !InventoryController.IsAnyOpen && !IsFalling && heroPresentation.CanHoldTemple;
             bool heartbeat = perceived.ReachesPulseCrest(dt);
@@ -545,6 +553,12 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            if (hangoverAudio && !AlcoholBlackout.InProgress)
+            {
+                hangoverAudio.Bypass();
+                Destroy(hangoverAudio);
+                hangoverAudio = null;
+            }
             if (heroPresentation != null)
             {
                 heroPresentation.HangoverGlare = 0f;
@@ -626,12 +640,19 @@ namespace BarPromenade
                 Mathf.RoundToInt(presentationLevel));
         }
 
+        private bool BalanceBlocked() =>
+            GameSessionState.BlackoutPending || SceneTransitionService.IsTransitioning ||
+            BarMinigameModalLock.IsAnyLocked || motor == null || interactor == null ||
+            !motor.InputEnabled || !interactor.InputEnabled;
+
         private void UpdateBalance(float deltaTime)
         {
             if (balanceState == BalanceState.Idle && GameSessionState.IntoxicationLevel <=
                 IntoxicationStageRules.BalanceThreshold)
             {
                 sawExternalBlock = false;
+                if (GameSessionState.FallPressure > 0 && !BalanceBlocked())
+                    balance?.AdvanceTravelBalance(deltaTime);
                 GameSessionState.SetBalanceCheckDelay(0f);
                 balance?.SetFallsAllowedByLevel(false);
                 if (balance != null && balance.Model != null && balance.Model.LostBalance)
@@ -655,14 +676,7 @@ namespace BarPromenade
                 return;
             }
 
-            bool externallyBlocked = GameSessionState.BlackoutPending ||
-                SceneTransitionService.IsTransitioning ||
-                BarMinigameModalLock.IsAnyLocked ||
-                motor == null ||
-                interactor == null ||
-                !motor.InputEnabled ||
-                !interactor.InputEnabled;
-            if (externallyBlocked)
+            if (BalanceBlocked())
             {
                 sawExternalBlock = true;
                 balance?.SetFallsAllowedByLevel(false);
@@ -686,6 +700,7 @@ namespace BarPromenade
             bool graceElapsed =
                 GameSessionState.BalanceCheckDelayRemaining <= 0f;
             balance?.SetFallsAllowedByLevel(graceElapsed);
+            balance?.AdvanceTravelBalance(deltaTime);
             if (balance == null ||
                 balance.Model == null ||
                 !balance.Model.LostBalance)
@@ -1106,6 +1121,24 @@ namespace BarPromenade
                 ? (left.position.y < right.position.y ? -1 : 1) : fallback;
         }
 
+        internal bool TrySeatFall(PlayerAnimatedInteractionController seat, Vector3 direction,
+            Vector3 pivot, float angularSpeed)
+        {
+            if (!initialized || !isActiveAndEnabled || balanceState != BalanceState.Idle ||
+                motor == null || seat == null || !seat.IsActive || seat.gameObject != motor.gameObject ||
+                balance == null || ragdoll == null || !ragdoll.IsInitialized || ragdoll.IsActive ||
+                SceneTransitionService.IsTransitioning || GameTimeScaleRuntime.IsPaused ||
+                GameSessionState.BlackoutPending || BarMinigameModalLock.IsAnyLocked ||
+                GameSessionState.IntoxicationLevel <= IntoxicationStageRules.BalanceThreshold) return false;
+
+            float side = Vector3.Dot(motor.transform.right, direction);
+            // Capture the loaded hip and reaching hand before ending the clip.
+            var impact = new PlayerRagdollHandoff(direction * (.6f + .24f * angularSpeed),
+                Vector3.Cross(Vector3.up, direction) * angularSpeed, direction, pivot, side);
+            BeginFall(impact, seat);
+            return true;
+        }
+
         internal void BeginBlackoutFall(int side, PlayerAnimatedInteractionController interaction)
         {
             Vector3 direction = motor.transform.right * side;
@@ -1143,11 +1176,31 @@ namespace BarPromenade
         private void BeginFall(PlayerRagdollHandoff? roadImpact = null,
             PlayerAnimatedInteractionController interruptedSeat = null)
         {
+            GameSessionState.FallPressure = 0;
             PlayerBalanceOutput output = balance != null
                 ? balance.Output
                 : PlayerBalanceOutput.Still;
             PlayerBalanceModel model = balance != null ? balance.Model : null;
             fallDirection = roadImpact?.SignedDirection ?? (output.FallDirection < 0f ? -1f : 1f);
+
+            // Only a confirmed loss releases the grip. A recoverable lunge,
+            // a blocked fall or a pause must keep the same item in the hand.
+            droppedDuringFall = null;
+            if (motor != null)
+            {
+                if (motor.TryGetComponent<PlayerVodkaBottleController>(out var drink))
+                {
+                    var held = drink.Bottle;
+                    drink.DropForFall();
+                    if (held && !drink.Bottle) droppedDuringFall = held.transform;
+                }
+                if (motor.TryGetComponent<PlayerStreetSmokingController>(out var smoke))
+                {
+                    int previous = smoke.DiscardCount;
+                    smoke.DropForFall();
+                    if (smoke.DiscardCount != previous) droppedDuringFall = smoke.LastButt;
+                }
+            }
 
             // The ragdoll takes the body FIRST: from the pose the late
             // layer wrote this frame (the topple's lean, the hands out
@@ -1159,7 +1212,11 @@ namespace BarPromenade
                 PlayerRagdollHandoff handoff = roadImpact ?? balance.BuildRagdollHandoff();
                 (playerPresentation as Player3DCharacterPresentation)
                     ?.SetFallAxis(handoff.FallAxis);
-                if (!roadImpact.HasValue && model != null && model.FallCause != BalanceFallCause.Forced)
+                if (interruptedSeat != null && interruptedSeat.DetachSeatPose())
+                {
+                    ragdoll.BeginSeated(handoff);
+                }
+                else if (!roadImpact.HasValue && model != null && model.FallCause != BalanceFallCause.Forced)
                 {
                     Vector3 travel = motor != null ? motor.PlanarVelocity - motor.BalanceDriftVelocity : Vector3.zero;
                     ragdoll.BeginBalance(handoff, travel);
@@ -1170,8 +1227,8 @@ namespace BarPromenade
                 }
             }
 
-            // Capture the seated bones before EndClip restores the standing graph.
-            // Release the seat's input locks before taking the recovery lock.
+            // The seated pose is already detached. Release its input locks
+            // before taking the recovery lock, without evaluating idle again.
             if (interruptedSeat != null && interruptedSeat.IsActive) interruptedSeat.CancelActiveInteraction();
 
             // The fall owns the interactor the way the old check did, and
@@ -1256,6 +1313,9 @@ namespace BarPromenade
             Vector2 handback = riseModel != null
                 ? riseModel.HandbackVelocity
                 : Vector2.zero;
+            if (heroPresentation && ragdoll && !GameSessionState.BlackoutPending)
+                heroPresentation.RememberLanding(ragdoll.LandingPart, ragdoll.LandingSpeed, droppedDuringFall);
+            droppedDuringFall = null;
             heroPresentation?.BeginRecoveryPoseTransition(0.48f);
             risePresentation?.SetRise(PlayerRisePose.None);
             ragdoll?.Cancel();
@@ -1276,6 +1336,7 @@ namespace BarPromenade
 
         private void CancelFall(bool keepGrace)
         {
+            droppedDuringFall = null;
             heroPresentation?.CancelRecoveryPoseTransition();
             GameLog.Info(
                 "balance",

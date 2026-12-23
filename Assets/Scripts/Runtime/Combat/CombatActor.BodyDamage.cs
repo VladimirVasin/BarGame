@@ -211,7 +211,7 @@ namespace BarPromenade
         private void BindGroundedFirearm()
         {
             if ((!IsBodyGrounded && !CanUseDoorAmbushFirearm) || !IsFirearm || Weapon == null || weaponDropped || !BodyDamage.CanUseRightHand) return;
-            handPose.SetGrip(false, 1f);
+            handPose.SetGrip(false, 1f, HeldGrip);
             handPose.SetGrip(true, BodyDamage.CanUseLeftHand && (Firearm?.AimRequested ?? false) ? FirearmSupportGripWeight : 0f);
             // The kinematic prop's old world pose is not an aiming source. Derive
             // it from this same physical palm before reading the muzzle or

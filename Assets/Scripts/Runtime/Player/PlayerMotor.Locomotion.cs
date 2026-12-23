@@ -11,10 +11,11 @@ namespace BarPromenade
         internal const float ProbeDistance = PlayerLocomotionModel.Run * PlayerLocomotionModel.Run / BrakeFactor + .1f;
         internal Vector3 Near, Step, Next, Far;
         internal float Obstacle, Lift, Yaw, TargetSpeed;
+        internal BoxCollider ApproachingTread;
         private float untilProbe;
         private Vector3 lastHeading, origin;
         internal void Predict(Transform root, Vector3 velocity, Vector3 desired, float yaw, float dt,
-            bool passing = false)
+            bool passing = false, bool approachStairs = false)
         {
             Yaw = yaw;
             TargetSpeed = desired.magnitude;
@@ -27,6 +28,14 @@ namespace BarPromenade
                 lastHeading=heading;
                 Obstacle=float.PositiveInfinity;
                 Lift=0f;
+                ApproachingTread = null;
+                if (approachStairs && TargetSpeed > .01f)
+                {
+                    // Sample within braking distance on the existing trajectory
+                    // tick, before a running capsule crosses the first nosing.
+                    float lead = Mathf.Clamp(velocity.sqrMagnitude / 14f + .16f, .32f, 2.6f);
+                    StairWalkableSurface.TryTread(origin + heading * lead, out ApproachingTread, .6f * lead);
+                }
                 if (TargetSpeed>.01f || velocity.sqrMagnitude>.04f)
                 {
                     if (Physics.SphereCast(origin+Vector3.up*.84f,.255f,heading,out var hit,ProbeDistance,
@@ -59,6 +68,9 @@ namespace BarPromenade
     {
         private PlayerCameraFollow movementCamera;
         private PlayerLocomotionModel speedModel;
+        private BoxCollider stairTread;
+        internal BoxCollider StairTread => stairTread;
+        internal float StairSpeedScale => speedMultiplier * ownedMoveScale;
         private PlayerTurnModel turnModel;
         private PlayerTrajectoryPredictor trajectory;
         private Vector3 heldBasis;
@@ -81,6 +93,7 @@ namespace BarPromenade
         private void ResetSteering()
         {
             speedModel=default;
+            stairTread=null;
             turnModel=default;
             trajectory=default;
             heldFixed=steering=newGait=false;
@@ -138,10 +151,21 @@ namespace BarPromenade
             float bend=Mathf.SmoothStep(1f,0f,Mathf.InverseLerp(24f,107f,Mathf.Abs(error)));
             if (steering) goal*=bend;
             Vector3 heading=Quaternion.AngleAxis(balanceHeadingWeaveDegrees,Vector3.up)*transform.forward;
+            Vector3 travel = amplitude < 0f ? -heading : heading;
+            var pace = new StairPace(stairTread, travel);
+            if (pace.Active)
+                goal = StairGoal(pace, amplitude, sprint) * (steering ? bend : 1f);
             var target=heading*goal;
             float turnIntent = steering ? error : Mathf.Sign(keys.x) *
                 Mathf.Min(180f, Mathf.Abs(heldTurn) * 120f + Mathf.Abs(keys.x) * 32f);
-            trajectory.Predict(transform,momentumVelocity,target,turnIntent,dt,Passing.Street != null);
+            bool anticipate = !stairTread && IsGrounded && SnowBlend <= 0f;
+            trajectory.Predict(transform,momentumVelocity,target,turnIntent,dt,Passing.Street != null, anticipate);
+            if (anticipate && trajectory.ApproachingTread)
+            {
+                var entry = new StairPace(trajectory.ApproachingTread, travel);
+                if (entry.Active)
+                    target = Vector3.ClampMagnitude(target, Mathf.Abs(StairGoal(entry, amplitude, sprint)));
+            }
             if (trajectory.Obstacle<PlayerTrajectoryPredictor.ProbeDistance && target.sqrMagnitude>.01f)
             {
                 // Leave the final approach to the capsule. It can still slide along walls.
@@ -149,6 +173,13 @@ namespace BarPromenade
                 target=Vector3.ClampMagnitude(target,Mathf.Max(.2f,safe));
             }
             return target;
+        }
+
+        private float StairGoal(StairPace pace, float amplitude, bool sprint)
+        {
+            float limit = amplitude < 0f ? .74f * pace.WalkSpeed :
+                Mathf.Lerp(pace.WalkSpeed, pace.RunSpeed, sprint ? GameSessionState.Hangover.SprintFraction : 0f);
+            return amplitude * limit * StairSpeedScale;
         }
 
         private Vector3 StepMomentum(Vector3 current, Vector3 desired, float dt)

@@ -78,7 +78,9 @@ namespace BarPromenade.Tests.PlayMode
             GameSessionState.BeginNewGame(); GameInput.HandleApplicationFocus(true);
             GameCursor.Capture(cursorOwner, CursorLockMode.Locked, false, 0);
             previousScene = SceneManager.GetActiveScene();
-            fixtureScene = SceneManager.CreateScene("VodkaBottleEquipmentFixture");
+            // Street smoking is installed by the factory only for outdoor scenes.
+            fixtureScene = SceneManager.CreateScene(TestContext.CurrentContext.Test.MethodName == nameof(BalanceDuringPuff_DropsCigarette)
+                ? SceneIds.MountainRoad : "VodkaBottleEquipmentFixture");
             SceneManager.SetActiveScene(fixtureScene);
             fixture = new GameObject("Vodka bottle equipment fixture");
             Vector3 origin = new Vector3(2200f, 0f, 2200f);
@@ -533,6 +535,335 @@ namespace BarPromenade.Tests.PlayMode
                 Is.LessThan(ThrownVodkaBottle.CanMetalImpactVolume(FootstepGroundKind.Wood)));
             Assert.That(ThrownVodkaBottle.CanMetalImpactVolume(FootstepGroundKind.Wood),
                 Is.LessThan(ThrownVodkaBottle.CanMetalImpactVolume(FootstepGroundKind.Metal)));
+        }
+
+        private IntoxicationStatusController StartBalance(int level)
+        {
+            Time.captureDeltaTime = 1f / 30f;
+            GameSessionState.UpdateDrinkingProgress(level, DrinkId.Vodka, 5);
+            var status = fixture.AddComponent<IntoxicationStatusController>();
+            status.Initialize(player, camera.GetComponent<PlayerCameraFollow>(), inventory.GetComponent<IntoxicationHudView>());
+            GameSessionState.SetBalanceCheckDelay(30f);
+            return status;
+        }
+
+        private IEnumerator CheckSwayAtMouth(Transform contact, Vector3 localPoint)
+        {
+            // Sample after late IK and before Update writes the next base pose.
+            var fixedStep = new WaitForFixedUpdate();
+            var anchors = presentation.Registry.Anchors;
+            Assert.That(presentation.Registry.TryGetPart(Player3DAnatomicalPart.LeftUpperArm, out var arm), Is.True);
+            yield return fixedStep;
+            Quaternion armStart = arm.Bone.localRotation, pelvisStart = anchors.Pelvis.localRotation;
+            float armMotion = 0f, roll = 0f;
+            for (int i = 0; i < 8; i++)
+            {
+                Assert.That(player.Balance.IsActive && presentation.BalancePose.Weight > 0f, Is.True);
+                Assert.That(Vector3.Distance(contact.TransformPoint(localPoint), anchors.Mouth.position), Is.LessThan(.025f));
+                armMotion = Mathf.Max(armMotion, Quaternion.Angle(armStart, arm.Bone.localRotation));
+                roll = Mathf.Max(roll, Quaternion.Angle(pelvisStart, anchors.Pelvis.localRotation));
+                yield return null;
+                yield return fixedStep;
+            }
+            Assert.That(armMotion, Is.GreaterThan(.1f), "Free arm froze during contact.");
+            Assert.That(roll, Is.GreaterThan(.1f), "Pelvis froze during contact.");
+        }
+
+        [UnityTest]
+        public IEnumerator AlcoholMotion_BrakingAndRecoveryRespectRealContacts()
+        {
+            var status = StartBalance(85);
+            yield return Frames(12);
+            input.Press(keyboard.wKey, queueEventOnly: true);
+            input.Press(keyboard.leftShiftKey, queueEventOnly: true);
+            yield return Frames(36);
+            input.Release(keyboard.wKey, queueEventOnly: true);
+            input.Release(keyboard.leftShiftKey, queueEventOnly: true);
+            yield return Frames(5);
+            yield return new WaitForFixedUpdate();
+            Capture("alcohol-braking", false, currentPose: true);
+            Assert.That(status.IsFalling, Is.False);
+            yield return Frames(15);
+            Assert.That(crowbar.Actor.HasWeaponInHand, Is.False);
+            var dropped = new GameObject("Dropped item focus").transform;
+            dropped.SetParent(fixture.transform);
+            dropped.position = player.GameObject.transform.TransformPoint(.42f, 0, 1.3f);
+            presentation.RememberLanding(Player3DAnatomicalPart.Head, 5f, dropped);
+            Assert.That(presentation.Registry.TryGetPart(Player3DAnatomicalPart.LeftHand, out var wrist), Is.True);
+            float closest = float.MaxValue, glance = 0;
+            var block = new MaterialPropertyBlock();
+            bool blink = false;
+            var fixedStep = new WaitForFixedUpdate();
+            for (int i = 0; i < 48; i++)
+            {
+                yield return null;
+                yield return fixedStep;
+                closest = Mathf.Min(closest, Vector3.Distance(wrist.Bone.position, presentation.Registry.Anchors.Head.position));
+                glance = Mathf.Max(glance, presentation.AttentionWeight);
+                if (i == 18) Capture("alcohol-landing", false, presentation.Registry.Anchors.Head.position - Vector3.up * .12f,
+                    new Vector3(-.8f, .12f, 2), .42f, currentPose: true);
+                if (!blink && presentation.CurrentFacialExpression == PlayerFacialExpression.HalfBlink)
+                {
+                    presentation.Registry.FaceAtlas.Renderer.GetPropertyBlock(block);
+                    blink = Mathf.Abs(block.GetFloat("_DetailNormalMapScale") + 15) > .05f;
+                    if (blink) Capture("alcohol-blink", false, (leftEye.position + rightEye.position) * .5f,
+                        Vector3.forward, .18f, currentPose: true);
+                }
+            }
+            Assert.That(presentation.MotionSickness, Is.Positive);
+            dropped.gameObject.SetActive(false);
+            // Let the arm drop from the temple before timing a separate swallow.
+            yield return Frames(78);
+            Assert.That(GameSessionState.JacketSpill, Is.Zero);
+            GameSessionState.CommitDrinkingProgress(94, DrinkId.Vodka, 6, 0);
+            // CaptureDeltaTime drives the rig. The swallow clock uses real calendar
+            // time, so advance it explicitly and sample after the next late pass.
+            GameSessionState.AdvanceIntoxicationRecovery(1.24f);
+            yield return null;
+            yield return fixedStep;
+            float lipDistance = Vector3.Distance(wrist.Bone.position, presentation.Registry.Anchors.Mouth.position);
+            float cover = GameSessionState.DrinkingCourse.AfterSip;
+            Capture("alcohol-sip", false, presentation.Registry.Anchors.Mouth.position - Vector3.up * .08f,
+                new Vector3(-.4f, 0, 2), .36f, currentPose: true);
+            float wet = GameSessionState.JacketSpill;
+            GameSessionState.AdvanceIntoxicationRecovery(1.1f);
+            yield return null;
+            yield return fixedStep;
+            int darkened = CompareJacketSpill(block);
+            GameSessionState.UpdateDrinkingProgress(119, DrinkId.Vodka, 6);
+            yield return Frames(42);
+            yield return new WaitForFixedUpdate();
+            Capture("alcohol-excess", false, currentPose: true);
+            Assert.That(closest, Is.LessThan(.31f),
+                $"Temple reach, hand free={presentation.SurfaceHandFree(false)}, sway={presentation.BalancePose.BraceWeight}, " +
+                $"balance={presentation.BalancePose.Phase}, IK={presentation.FootIkBlend}, alcohol={presentation.IntoxicationAmount}");
+            Assert.That(glance, Is.GreaterThan(.5f));
+            Assert.That(presentation.AttentionWeight, Is.LessThan(.01f));
+            Assert.That(blink, Is.True, "Expected staggered eyelids on the first drunk blink.");
+            Assert.That(lipDistance, Is.LessThan(.25f), $"Free hand to lips at sip weight {cover}.");
+            Assert.That(darkened, Is.Positive, "The wet jacket must darken in the rendered frame.");
+            Assert.That(wet, Is.Positive);
+            Assert.That(GameSessionState.JacketSpill, Is.LessThan(wet));
+            Assert.That(GameSessionState.BlackoutPending, Is.False);
+            Assert.That(player.Motor.InputEnabled, Is.True);
+        }
+
+        private int CompareJacketSpill(MaterialPropertyBlock block)
+        {
+            foreach (var binding in presentation.Registry.MeshBindings)
+            {
+                if (binding.MeshName != "CLO_JacketBody") continue;
+                var jacket = binding.Renderer;
+                jacket.GetPropertyBlock(block);
+                Vector4 contact = block.GetVector("_DetailAlbedoMap_ST");
+                Assert.That(contact.z, Is.Positive);
+                Vector3 focus = presentation.Registry.Anchors.Chest.position;
+                Capture("alcohol-jacket", false, focus, Vector3.forward, .31f, currentPose: true);
+                Color32[] damp = tile.GetPixels32();
+                try
+                {
+                    block.SetVector("_DetailAlbedoMap_ST", new Vector4(contact.x, contact.y, 0, contact.w));
+                    jacket.SetPropertyBlock(block);
+                    Capture("alcohol-dry", false, focus, Vector3.forward, .31f, currentPose: true);
+                    Color32[] dry = tile.GetPixels32();
+                    int darkened = 0;
+                    for (int i = 0; i < dry.Length; i++)
+                        if (dry[i].g - damp[i].g > 6) darkened++;
+                    return darkened;
+                }
+                finally
+                {
+                    block.SetVector("_DetailAlbedoMap_ST", contact);
+                    jacket.SetPropertyBlock(block);
+                }
+            }
+            return 0;
+        }
+
+        private GameObject Support(Vector3 offset, Vector3 size)
+        {
+            var prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            prop.layer = CaptureLayer;
+            prop.transform.SetParent(fixture.transform);
+            prop.transform.position = player.GameObject.transform.position + offset;
+            prop.transform.localScale = size;
+            Physics.SyncTransforms();
+            return prop;
+        }
+
+        [UnityTest]
+        public IEnumerator Pressure_WalkRestPalmCheckpointAndFall()
+        {
+            var status = StartBalance(95);
+            GameSessionState.SetBalanceCheckDelay(0);
+            var balance = player.Balance;
+            balance.Reseed(421);
+            yield return Await(() => balance.FallAllowedNow, "No stable support");
+            input.Press(keyboard.wKey, queueEventOnly: true);
+            yield return Await(() => GameSessionState.FallPressure > 2, "Walking did not build pressure");
+            input.Release(keyboard.wKey, queueEventOnly: true);
+            yield return Await(() => !balance.Travelling, "Did not stop");
+            GameSessionState.FallPressure = 99;
+            yield return Frames(7);
+            Assert.That(GameSessionState.FallPressure, Is.InRange(90f, 98.99f));
+            float saved = GameSessionState.FallPressure;
+            using (GameTimeScaleRuntime.AcquirePause())
+            {
+                yield return Frames(4);
+                Assert.That(GameSessionState.FallPressure, Is.EqualTo(saved));
+            }
+            var checkpoint = GameSessionState.CaptureCheckpoint();
+            GameSessionState.FallPressure = 0;
+            GameSessionState.RestoreCheckpoint(checkpoint);
+            balance.Reseed(73);
+            Assert.That(GameSessionState.FallPressure, Is.EqualTo(saved));
+            var root = player.GameObject.transform;
+            var wall = Support(root.right * .5f + Vector3.up, new Vector3(.12f, 2.5f, 10));
+            yield return Await(() => balance.HandHolding, "No palm contact");
+            input.Press(keyboard.wKey, queueEventOnly: true);
+            yield return Await(() => balance.Travelling && balance.HandHolding, "No moving support");
+            GameSessionState.FallPressure = 99;
+            float before = GameSessionState.FallPressure;
+            yield return Frames(5);
+            Assert.That(GameSessionState.FallPressure, Is.LessThan(before));
+            Assert.That(status.IsFalling, Is.False);
+            wall.SetActive(false);
+            yield return Await(() => !balance.HandHolding, "Ghost support");
+            GameSessionState.FallPressure = 94;
+            yield return Frames(6);
+            yield return new WaitForFixedUpdate();
+            Capture("pressure-warning", false, viewDirection: new Vector3(1f,.2f,2), currentPose: true);
+            Assert.That(balance.Output.Instability, Is.GreaterThan(.7f));
+            Assert.That(status.IsFalling, Is.False);
+            input.Press(keyboard.leftShiftKey, queueEventOnly: true);
+            yield return Await(() => status.IsFalling, "Travel limit did not start the fall");
+            Assert.That(balance.Model.FallCause, Is.EqualTo(BalanceFallCause.TravelLimit));
+            Assert.That(GameSessionState.FallPressure, Is.Zero);
+            yield return Frames(10);
+            Capture("pressure-fall", false, size: 1.6f, currentPose: true);
+        }
+
+        [UnityTest]
+        public IEnumerator Standing_SwayWallAndRelease()
+        {
+            var status = StartBalance(119);
+            GameSessionState.SetBalanceCheckDelay(0f);
+            var balance = player.Balance;
+            balance.Reseed(4242);
+            yield return Await(() => balance.FallAllowedNow, "Still in grace.");
+            var root = player.GameObject.transform;
+            var start = root.position;
+            balance.InjectPerturbation(Vector2.right * 3);
+            yield return Frames(50);
+            Assert.That(status.IsFalling || balance.Travelling || balance.Model.LostBalance, Is.False);
+            Assert.That(Vector3.ProjectOnPlane(root.position - start, Vector3.up).magnitude, Is.LessThan(.17f));
+            var wall = Support(root.right * .5f + Vector3.up, new Vector3(.12f, 2.5f, 6));
+            yield return Frames(36);
+            yield return new WaitForFixedUpdate();
+            Capture("balance-wall", false, viewDirection: new Vector3(-.5f,.1f,2), currentPose: true);
+            Assert.That(balance.HandSupport, Is.GreaterThan(.1f),
+                $"wall={balance.WallReach.Weight}, loaded={presentation.PalmLoaded(true)}, free={presentation.SurfaceHandFree(true)}, allowed={presentation.SurfaceContactAllowed}");
+            wall.SetActive(false);
+            yield return Frames(2);
+            Assert.That(balance.HandHolding, Is.False);
+            yield return Frames(18);
+            Assert.That(balance.WallReach.Active, Is.False);
+            var back = Support(-root.forward * .39f + Vector3.up, new Vector3(4, 2.4f, .12f));
+            yield return Frames(26);
+            yield return new WaitForFixedUpdate();
+            Capture("balance-back", false, viewDirection: new Vector3(2f,.15f,.6f), currentPose: true);
+            Assert.That(presentation.BackRest, Is.Positive);
+            Assert.That(balance.HandHolding, Is.False);
+            back.SetActive(false);
+            yield return Frames(16);
+            Assert.That(presentation.BackRest, Is.Zero);
+            Assert.That(status.IsFalling, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Standing_CounterUsesOnlyFreeHands()
+        {
+            var status = StartBalance(100);
+            var root = player.GameObject.transform;
+            var counter = Support(root.forward * .70f + Vector3.up * .55f, new Vector3(4, 1.1f, .6f));
+            yield return Frames(38);
+            yield return new WaitForFixedUpdate();
+            Capture("balance-counter", false, viewDirection: new Vector3(1.7f,.55f,-1), currentPose: true);
+            Assert.That(player.Balance.HandSupport, Is.GreaterThan(.8f),
+                $"pose={player.Balance.WallReach.Gesture}, L={presentation.PalmLoaded(false)}, R={presentation.PalmLoaded(true)}");
+            yield return InventoryToggle(true);
+            yield return Await(() => bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying, "No bottle.");
+            yield return Frames(32);
+            Assert.That(player.Balance.WallReach.RightHand, Is.False);
+            Assert.That(player.Balance.HandSupport, Is.InRange(.5f, .8f));
+            Assert.That(status.IsFalling, Is.False);
+            counter.AddComponent<Rigidbody>().isKinematic = true;
+            yield return Frames(2);
+            Assert.That(player.Balance.HandHolding, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator BalanceDuringSip_DropsBottle()
+        {
+            var status = StartBalance(90);
+            yield return InventoryToggle(true);
+            yield return Await(() => bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying, "No bottle.");
+            input.Press(keyboard.wKey, queueEventOnly: true);
+            input.Press(mouse.leftButton, queueEventOnly: true);
+            yield return null;
+            input.Release(mouse.leftButton, queueEventOnly: true);
+            yield return Await(() => bottle.Phase == PlayerVodkaBottleController.BottlePhase.Sipping, "No sip.");
+            var held = bottle.Bottle;
+            yield return CheckSwayAtMouth(held.Mouth, Vector3.zero);
+            Assert.That(bottle.LeftHandContact, Is.GreaterThan(.85f));
+            Capture("balance-sip", false, viewDirection: new Vector3(1f, .15f, 2f), currentPose: true);
+            Assert.That(bottle.CompletedSips, Is.Zero);
+            GameSessionState.SetBalanceCheckDelay(0f);
+            Assert.That(status.DebugForceLoseBalance(1f), Is.True);
+            yield return Await(() => status.IsFalling, "Sip blocked the fall.");
+            input.Release(keyboard.wKey, queueEventOnly: true);
+            yield return null;
+            Assert.That(held.GetComponent<ThrownVodkaBottle>(), Is.Not.Null);
+            Assert.That(bottle.OccupiesHand || presentation.OwnsClip(bottle), Is.False);
+            Assert.That(bottle.ThrownBottles, Is.Zero);
+            Assert.That(bottle.CompletedSips, Is.Zero);
+            Assert.That(GameSessionState.GetInventoryItemCount(InventoryItemId.VodkaBottle), Is.Zero);
+            Capture("balance-drop", false, currentPose: true);
+        }
+
+        [UnityTest]
+        public IEnumerator BalanceDuringPuff_DropsCigarette()
+        {
+            var status = StartBalance(100);
+            var smoke = player.GameObject.GetComponent<PlayerStreetSmokingController>();
+            Assert.That(GameSessionState.TryCollectWorldItem("fall-pack", InventoryItemId.CigarettePack), Is.True);
+            Assert.That(smoke.TryQueue(), Is.True);
+            yield return Await(() => smoke.Phase == PlayerStreetSmokingController.SmokingPhase.Carrying, "Not lit.");
+            input.Press(mouse.leftButton, queueEventOnly: true);
+            yield return Await(() => smoke.Phase == PlayerStreetSmokingController.SmokingPhase.Drawing, "No draw.");
+            input.Release(mouse.leftButton, queueEventOnly: true);
+            yield return Frames(40);
+            Transform cigarette = presentation.Registry.Anchors.RightCigarette.Find("Street Cigarette");
+            Assert.That(cigarette, Is.Not.Null);
+            yield return CheckSwayAtMouth(cigarette, Vector3.up * HomeBalconySmokingInteraction.CigaretteBaseY);
+            Capture("balance-puff", false, viewDirection: new Vector3(1f, .15f, 2f), currentPose: true);
+            GameSessionState.SetBalanceCheckDelay(0f);
+            yield return Await(() => player.Balance.FallAllowedNow, "No stable footing.");
+            Assert.That(status.IsFalling, Is.False);
+            input.Press(keyboard.wKey, queueEventOnly: true);
+            yield return Await(() => player.Balance.Travelling, "No walking momentum.");
+            player.Balance.InjectPerturbation(Vector2.right * 3f);
+            yield return Await(() => presentation.FightingFall, "No lunge.");
+            Assert.That(smoke.DiscardCount, Is.Zero);
+            yield return new WaitForFixedUpdate();
+            Capture("balance-lunge", false, currentPose: true);
+            yield return Await(() => status.IsFalling, "Draw blocked the fall.");
+            yield return null;
+            Assert.That(smoke.LastButt, Is.SameAs(cigarette));
+            Assert.That(smoke.DiscardCount, Is.EqualTo(1));
+            Assert.That(smoke.Phase, Is.EqualTo(PlayerStreetSmokingController.SmokingPhase.Idle));
+            Assert.That(GameSessionState.CigarettesInCurrentPack, Is.EqualTo(19));
+            Assert.That(presentation.OwnsEquipmentPose(smoke), Is.False);
         }
 
         [UnityTest]
@@ -1405,10 +1736,14 @@ namespace BarPromenade.Tests.PlayMode
             floor.transform.SetParent(fixture.transform, false); floor.transform.position = position; floor.transform.localScale = scale;
             floor.layer = CaptureLayer; FootstepGround.Stamp(floor, kind);
         }
-        private void Capture(string name, bool close, Vector3? explicitFocus = null, Vector3? viewDirection = null, float? size = null)
+        private void Capture(string name, bool close, Vector3? explicitFocus = null, Vector3? viewDirection = null, float? size = null,
+            bool currentPose = false)
         {
-            presentation.ReapplyLatePresentationPose();
-            bottle.ReapplyPresentation();
+            if (!currentPose)
+            {
+                presentation.ReapplyLatePresentationPose();
+                bottle.ReapplyPresentation();
+            }
             if (bottle.Bottle != null && (bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying ||
                 bottle.Phase == PlayerVodkaBottleController.BottlePhase.Raising ||
                 bottle.Phase == PlayerVodkaBottleController.BottlePhase.Sipping ||

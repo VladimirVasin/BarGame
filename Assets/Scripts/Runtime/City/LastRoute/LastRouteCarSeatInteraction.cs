@@ -488,6 +488,7 @@ namespace BarPromenade
                 return false;
             }
 
+            controller.BindSeat(SeatSupport.Passenger);
             ownsActiveInteraction = true;
             if (car.PassengerSeatAnchor != null &&
                 !controller.BindActionPelvisTarget(car.PassengerSeatAnchor))
@@ -738,6 +739,7 @@ namespace BarPromenade
                 return;
             }
 
+            controller.BindSeat(SeatSupport.Passenger);
             ownsActiveInteraction = true;
 
             // The body is on springs, so a seated pelvis pinned to a world

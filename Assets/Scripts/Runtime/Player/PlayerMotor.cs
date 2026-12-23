@@ -230,6 +230,10 @@ namespace BarPromenade
         public float SpeedMultiplier => speedMultiplier;
         public Vector3 PlanarVelocity { get; private set; }
         internal Vector3 RequestedPlanarVelocity { get; private set; }
+        // Achieved self-propelled displacement, including braking but excluding
+        // corrective steps, external pushes and capsule depenetration.
+        internal Vector3 WalkingVelocity => momentumVelocity;
+        internal float BalanceEffort { get; private set; }
         internal Vector3 BalanceDriftVelocity { get; private set; }
         public bool InteractionPoseMoveActive =>
             interactionPoseMoveActive;
@@ -690,6 +694,7 @@ namespace BarPromenade
             // sample for the gait instead of overwriting it with stationary.
             if (interactionPoseMoveActive && externalInteractionMotionFrame == Time.frameCount) return;
             RequestedPlanarVelocity = BalanceDriftVelocity = Vector3.zero;
+            BalanceEffort = 0;
             if (controller == null || !controller.enabled)
             {
                 StopPlanarMotion();
@@ -741,11 +746,8 @@ namespace BarPromenade
                 snowDirection = forward * input.y + Vector3.Cross(Vector3.up, forward) * input.x;
             }
             UpdateSnowMotion(snowDirection, Time.deltaTime);
-            bool sprintRequested = InputEnabled &&
-                                   !isTransitioning &&
-                                   !ownedSprintBlocked &&
-                                   !InDeepSnow && SnowBlend <= 0f &&
-                                   IsSprintRequested();
+            bool wantsSprint = InputEnabled && !isTransitioning && !ownedSprintBlocked && IsSprintRequested();
+            bool sprintRequested = wantsSprint && !InDeepSnow && SnowBlend <= 0f;
             if (movementConstraintOwner is Object unityOwner && unityOwner == null)
             {
                 movementConstraintOwner = null;
@@ -755,6 +757,11 @@ namespace BarPromenade
                 ownedSpacingTarget = null;
                 ownedMinimumSpacing = 0f;
             }
+            stairTread = null;
+            if (IsGrounded && InputEnabled && !isTransitioning && !directionalMovement &&
+                movementConstraintOwner == null && !RoadContactClearing && !ScriptedPushActive &&
+                !recoveringFromImpulse && SnowBlend <= 0f)
+                StairWalkableSurface.TryTread(transform.position, out stairTread);
             float turnInput, yawDelta;
             Vector3 desiredPlanarVelocity;
             if (targetRelative)
@@ -789,9 +796,14 @@ namespace BarPromenade
                 Vector3 heading = Mathf.Abs(balanceHeadingWeaveDegrees) > 0.0001f
                     ? Quaternion.AngleAxis(balanceHeadingWeaveDegrees, Vector3.up) * transform.forward
                     : transform.forward;
-                desiredPlanarVelocity = heading * (desiredSpeed * speedMultiplier * ownedMoveScale);
+                var pace = new StairPace(stairTread, input.y < 0f ? -heading : heading);
+                desiredPlanarVelocity = heading * (pace.Active ? StairGoal(pace, input.y, sprintRequested) :
+                    desiredSpeed * speedMultiplier * ownedMoveScale);
             }
             CurrentTurnInput = turnInput;
+            // Capture intent before alcohol, terrain and trajectory limits.
+            float effort = steering || directionalMovement ? Mathf.Clamp01(input.magnitude) : input.y;
+            BalanceEffort = wantsSprint && advancing ? 2f * effort : effort;
             // Tank steering rotates the already-earned forward momentum with
             // the actor. Otherwise changing the velocity direction would
             // consume the same bounded acceleration that raises its speed;
@@ -848,6 +860,14 @@ namespace BarPromenade
                 ? StepMomentum(steeredPlanarVelocity, desiredPlanarVelocity, Time.deltaTime)
                 : streetTravel ? AdvanceStreetVelocity(steeredPlanarVelocity, desiredPlanarVelocity, Time.deltaTime)
                 : Vector3.MoveTowards(steeredPlanarVelocity, desiredPlanarVelocity, velocityChangeRate * Time.deltaTime);
+            // A corner or a late reversal can bypass the approach sample.
+            // Keep earned momentum within the flight's running envelope.
+            if (stairTread)
+            {
+                var pace = new StairPace(stairTread, inertialPlanarVelocity.normalized);
+                if (pace.Active)
+                    inertialPlanarVelocity = Vector3.ClampMagnitude(inertialPlanarVelocity, pace.RunSpeed * StairSpeedScale);
+            }
             Vector3 current = transform.position;
             Vector3 requestedStep = LimitOwnedApproach(current, inertialPlanarVelocity * Time.deltaTime);
             // Slide before the map constraint, then sweep the resolved
@@ -1127,6 +1147,12 @@ namespace BarPromenade
                 return 0f;
             }
 
+            if (stairTread)
+            {
+                var pace = new StairPace(stairTread, PlanarVelocity.normalized);
+                if (pace.Active) return pace.Blend(signedForwardSpeed, StairSpeedScale);
+            }
+
             float walkCap = (newGait ? PlayerLocomotionModel.Walk : MoveSpeed) * speedMultiplier;
             float runCap = (newGait ? PlayerLocomotionModel.Run : RunSpeed) * speedMultiplier;
             if (runCap <= walkCap + Mathf.Epsilon)
@@ -1146,6 +1172,7 @@ namespace BarPromenade
             ResetSteering();
             ClearExternalPush();
             RequestedPlanarVelocity = BalanceDriftVelocity = Vector3.zero;
+            BalanceEffort = 0;
             PlanarVelocity = Vector3.zero;
             momentumVelocity = Vector3.zero;
             targetYawVelocity = 0f;
@@ -1246,7 +1273,7 @@ namespace BarPromenade
             if (!IsGrounded || (!InputEnabled && !allowWhenInputDisabled) ||
                 SceneTransitionService.IsTransitioning ||
                 PlanarVelocity.sqrMagnitude <
-                Mathf.Lerp(FootstepMinimumSpeedSquared, .01f, SnowBlend))
+                (stairTread ? .01f : Mathf.Lerp(FootstepMinimumSpeedSquared, .01f, SnowBlend)))
             {
                 footstepDistance = Mathf.Min(
                     footstepDistance,

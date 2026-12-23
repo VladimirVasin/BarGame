@@ -393,6 +393,12 @@ namespace BarPromenade
             rotation = drink.rotation;
             Vector3 desiredPosition = Vector3.Lerp(counter.position, drink.position, carried) +
                 owner.up * (Mathf.Sin(carried * Mathf.PI) * .035f);
+            if (!hangoverPickup && carried > 0 && carried < 1)
+            {
+                float miss = AlcoholMotion.DexterityLoss * AlcoholMotion.Pulse(carried, .18f, .68f, .96f);
+                desiredPosition += (owner.right * .042f + owner.up * .012f) * miss;
+                rotation = Quaternion.AngleAxis(4 * miss, owner.forward) * rotation;
+            }
             if (hangoverPickup && carried > 0f && carried < 1f && GameSessionState.Hangover.HandWeight > 0f)
             {
                 float lift = Mathf.Sin(carried * Mathf.PI);

@@ -93,7 +93,7 @@ namespace BarPromenade.Tests.EditMode
         [Test]
         public void FixedStep_IsIndependentOfFrameChunking()
         {
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(0.8f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(0.8f, fallAllowed: true);
             PlayerBalanceModel thirty = new PlayerBalanceModel(Seed);
             PlayerBalanceModel sixty = new PlayerBalanceModel(Seed);
             PlayerBalanceModel oneTwenty = new PlayerBalanceModel(Seed);
@@ -154,7 +154,7 @@ namespace BarPromenade.Tests.EditMode
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
             model.ArmGrace(5f);
 
-            model.Advance(10f, PlayerBalanceInput.Quiet(1f));
+            model.Advance(10f, PlayerBalanceInput.Quiet(1f, fallAllowed: true));
 
             // 0.25 s is 29 or 30 fixed steps depending on float residue.
             Assert.That(model.GraceSeconds, Is.EqualTo(4.75f).Within(0.02f));
@@ -521,19 +521,19 @@ namespace BarPromenade.Tests.EditMode
 
             model.Reset();
             model.InjectPerturbation(new Vector2(3f, 0f));
-            model.Advance(Frame, PlayerBalanceInput.Quiet(1f));
+            model.Advance(Frame, PlayerBalanceInput.Quiet(1f, fallAllowed: true));
             Assert.That(model.StepActive, Is.True);
             for (int i = 0; i < 120; i++)
             {
                 model.Advance(Frame, AtEdge(0.15f, 1f, grounded: false));
-                model.Advance(Frame, PlayerBalanceInput.Quiet(1f));
+                model.Advance(Frame, PlayerBalanceInput.Quiet(1f, fallAllowed: true));
                 Assert.That(model.Output.Step.Phase, Is.EqualTo(BalanceStepPhase.None));
                 Assert.That(model.Phase, Is.Not.EqualTo(BalancePhase.Toppling));
             }
 
             for (int i = 0; i < 20; i++) model.Advance(Frame, PlayerBalanceInput.Quiet(1f, false));
             model.InjectPerturbation(new Vector2(3f, 0f));
-            model.Advance(Frame, PlayerBalanceInput.Quiet(1f));
+            model.Advance(Frame, PlayerBalanceInput.Quiet(1f, fallAllowed: true));
             Assert.That(model.StepActive, Is.True, "Real, stable support must rearm the catch.");
         }
 
@@ -729,7 +729,7 @@ namespace BarPromenade.Tests.EditMode
             // noise stream fell between 2.8 s and 104 s over 300 seeds
             // (median 17 s, p99 85 s); the bound is deliberately generous.
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
             const int limit = 180 * 60;
             int fellAtFrame = -1;
 
@@ -769,7 +769,7 @@ namespace BarPromenade.Tests.EditMode
             // him) that is lost inside a second and a half. The topple's
             // own contract is PlayerBalanceToppleTests; here only the
             // outcome and its side.
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
 
             PlayerBalanceModel right = new PlayerBalanceModel(Seed);
             right.InjectPerturbation(new Vector2(3f, 0f));
@@ -812,7 +812,7 @@ namespace BarPromenade.Tests.EditMode
         public void Grace_PreventsFallUntilElapsed()
         {
             PlayerBalanceModel model = new PlayerBalanceModel(Seed);
-            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f);
+            PlayerBalanceInput input = PlayerBalanceInput.Quiet(1f, fallAllowed: true);
 
             model.ArmGrace(20f);
             Assert.That(model.GraceSeconds, Is.EqualTo(20f));
@@ -924,7 +924,7 @@ namespace BarPromenade.Tests.EditMode
 
             // The pending shove died with the reset: with falls allowed it
             // would otherwise floor him on the very next frame.
-            model.Advance(Frame, PlayerBalanceInput.Quiet(1f));
+            model.Advance(Frame, PlayerBalanceInput.Quiet(1f, fallAllowed: true));
             Assert.That(model.LostBalance, Is.False, "a pre-reset shove survived the reset");
 
             // And a sober frame after a reset is exactly still.

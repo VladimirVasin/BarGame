@@ -45,17 +45,15 @@ namespace BarPromenade.Editor
                 Mesh source = renderer.sharedMesh;
                 Mesh target = UnityEngine.Object.Instantiate(source);
                 target.name = renderer.name;
-                int shape = CharacterJointDeformation.FindShape(donor.sharedMesh, "BottleGrip");
-                if (shape < 0) throw new InvalidOperationException("Authored BottleGrip is absent on " + donor.name);
                 var positions = donor.sharedMesh.vertices;
                 var delta = new Vector3[positions.Length]; var normals = new Vector3[positions.Length]; var tangents = new Vector3[positions.Length];
-                donor.sharedMesh.GetBlendShapeFrameVertices(shape, 0, delta, normals, tangents);
                 int donorHand = HandBone(donor), sourceHand = HandBone(renderer);
                 Vector3[] sourceVertices = source.vertices;
                 var authoredPoints = new Vector3[positions.Length];
                 for (int i = 0; i < positions.Length; i++) authoredPoints[i] = Point(donor, donorHand, positions[i]);
                 var mapped = new Vector3[source.vertexCount]; var mappedNormals = new Vector3[mapped.Length]; var mappedTangents = new Vector3[mapped.Length];
                 Quaternion normalRotation = Quaternion.Inverse(renderer.transform.rotation) * donor.transform.rotation;
+                var indices = new int[mapped.Length];
                 for (int i = 0; i < mapped.Length; i++)
                 {
                     Vector3 point = Point(renderer, sourceHand, sourceVertices[i]);
@@ -63,12 +61,26 @@ namespace BarPromenade.Editor
                     for (int j = 0; j < authoredPoints.Length; j++)
                     { float candidate = (point - authoredPoints[j]).sqrMagnitude; if (candidate < distance) { nearest = j; distance = candidate; } }
                     if (distance > .000002f * .000002f) throw new InvalidOperationException("Bottle grip lost original hand basis: " + renderer.name + "/" + i + "/" + Mathf.Sqrt(distance));
-                    Vector3 handDelta = Direction(donor, donorHand, delta[nearest]);
-                    mapped[i] = source.bindposes[sourceHand].inverse.MultiplyVector(
-                        renderer.bones[sourceHand].InverseTransformVector(renderer.bones[sourceHand].rotation * handDelta));
-                    mappedNormals[i] = normalRotation * normals[nearest]; mappedTangents[i] = normalRotation * tangents[nearest];
+                    indices[i] = nearest;
                 }
-                target.AddBlendShapeFrame("BottleGrip", 100f, mapped, mappedNormals, mappedTangents);
+                void Append(string name)
+                {
+                    int shape = CharacterJointDeformation.FindShape(donor.sharedMesh, name);
+                    if (shape < 0) throw new InvalidOperationException("Missing " + name + " on " + donor.name);
+                    donor.sharedMesh.GetBlendShapeFrameVertices(shape, 0, delta, normals, tangents);
+                    for (int i = 0; i < mapped.Length; i++)
+                    {
+                        int nearest = indices[i];
+                        Vector3 handDelta = Direction(donor, donorHand, delta[nearest]);
+                        mapped[i] = source.bindposes[sourceHand].inverse.MultiplyVector(
+                            renderer.bones[sourceHand].InverseTransformVector(renderer.bones[sourceHand].rotation * handDelta));
+                        mappedNormals[i] = normalRotation * normals[nearest]; mappedTangents[i] = normalRotation * tangents[nearest];
+                    }
+                    target.AddBlendShapeFrame(name, 100f, mapped, mappedNormals, mappedTangents);
+                }
+                Append("BottleGrip");
+                var bottle = (Vector3[])mapped.Clone();
+                Append("PistolGrip");
                 string path = MeshFolder + "/" + renderer.name + ".asset";
                 Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
                 if (existing == null) { AssetDatabase.CreateAsset(target, path); existing = target; }
@@ -82,7 +94,7 @@ namespace BarPromenade.Editor
                     existing.UploadMeshData(markNoLongerReadable: false);
                     EditorUtility.SetDirty(existing);
                 }
-                if (existing.vertexCount != source.vertexCount || existing.blendShapeCount != source.blendShapeCount + 1)
+                if (existing.vertexCount != source.vertexCount || existing.blendShapeCount != source.blendShapeCount + 2)
                     throw new InvalidOperationException("Bottle grip mesh lost its source layout or shapes: " + path);
                 if (existing.name != Path.GetFileNameWithoutExtension(path))
                     throw new InvalidOperationException("Bottle grip main asset name must match its filename: " + path);
@@ -92,7 +104,7 @@ namespace BarPromenade.Editor
                     var shaped = new Vector3[sourceVertices.Length];
                     float maximum = float.NegativeInfinity;
                     for (int i = 0; i < shaped.Length; i++)
-                    { shaped[i] = Point(renderer, sourceHand, sourceVertices[i] + mapped[i]); maximum = Mathf.Max(maximum, Vector3.Dot(shaped[i], palm)); }
+                    { shaped[i] = Point(renderer, sourceHand, sourceVertices[i] + bottle[i]); maximum = Mathf.Max(maximum, Vector3.Dot(shaped[i], palm)); }
                     var plane = new List<int>();
                     BoneWeight[] weights = source.boneWeights;
                     // The proximal wrist seam blends forearm/hand. Its

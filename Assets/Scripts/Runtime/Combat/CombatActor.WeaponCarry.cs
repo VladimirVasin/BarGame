@@ -472,7 +472,8 @@ namespace BarPromenade
             hero.ClearCombatFirearm(this); hero.ClearCombatSupportGrip(this);
             bool shotgunDraw = carryAction.Id == CombatWeaponId.Shotgun && carryDraw;
             handPose.SetGrip(false, shotgunDraw ? CombatWeaponCarryAssetProvider.ShotgunDrawHandClosure(false,
-                WeaponCarryActionProgress) : HasWeaponInHand ? 1f : 0f);
+                WeaponCarryActionProgress) : HasWeaponInHand ? 1f : 0f,
+                HasWeaponInHand && carryAction.Id == CombatWeaponId.Pistol ? NpcHandGripKind.Pistol : NpcHandGripKind.Cylindrical);
             handPose.SetGrip(true, shotgunDraw ? CombatWeaponCarryAssetProvider.ShotgunDrawHandClosure(true,
                 WeaponCarryActionProgress) : carryAction.Id == CombatWeaponId.Shotgun ? .55f *
                 CombatWeaponCarryAssetProvider.SlingLeftHandAmount(carryDraw, WeaponCarryActionProgress) : 0f);

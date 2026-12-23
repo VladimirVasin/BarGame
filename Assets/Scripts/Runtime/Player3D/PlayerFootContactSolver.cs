@@ -40,7 +40,7 @@ namespace BarPromenade
         // sole as the centre of pressure moves towards the toe. During
         // push-off the boot can roll about that point without skating.
         public void Support(Transform ankle, Vector3 forward, Vector3 up, float phase, float run,
-            float weight, float dt, bool turning, bool rest)
+            float weight, float dt, bool turning, bool rest, BoxCollider tread, bool descending, Vector3 disorder, float lead)
         {
             float end = turning ? .51f : Mathf.Lerp(.515f, .315f, run);
             float u = phase / end;
@@ -82,6 +82,28 @@ namespace BarPromenade
             if (!Planted)
             {
                 Anchor = ankle.position - up * .095f + Correction;
+                if (tread && !turning)
+                {
+                    // Seat the middle of the sole on a tread once at
+                    // touchdown. Keep that world anchor until toe-off.
+                    Transform frame = tread.transform;
+                    Vector3 centre = frame.TransformPoint(tread.center);
+                    Vector3 scale = Vector3.Scale(tread.size, frame.lossyScale);
+                    float edge = Mathf.Max(0f, scale.x * .5f - .12f);
+                    Vector3 mid = Anchor + flat * (.5f * Player3DFootGroundProbe.ToeDistance);
+                    Vector3 wish = mid + Vector3.ClampMagnitude(disorder, .085f) - centre;
+                    float across = Mathf.Clamp(Vector3.Dot(wish, frame.right), -edge, edge);
+                    float along = Vector3.Dot(wish, frame.forward);
+                    // At rest split the stance around the capsule, with
+                    // the leading foot uphill only when facing up.
+                    float facing = Mathf.Sign(Vector3.Dot(flat, frame.forward));
+                    // The descending phase already selected the landing
+                    // tread. Boot swing or sway must not pick its neighbour.
+                    float step = descending ? 0f : rest ? (lead * facing > 0f ? 0f : -1f) : Mathf.Round(along / scale.z);
+                    Vector3 seat = centre + frame.right * across + frame.forward * (step * scale.z);
+                    seat.y = mid.y;
+                    Anchor += Vector3.ClampMagnitude(seat - mid, rest ? .19f : .11f);
+                }
                 heading = Quaternion.AngleAxis(Yaw, Vector3.up) * flat;
                 Planted = true;
             }

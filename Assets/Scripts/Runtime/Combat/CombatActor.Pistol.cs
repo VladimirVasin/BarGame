@@ -388,7 +388,7 @@ namespace BarPromenade
             if (!IsFirearm || weaponDropped || IsRagdollActive || Weapon == null) return;
             // Reassert the live palm contact after graph and physics transform updates.
             PlaceHeldFirearm();
-            handPose.SetGrip(false, 1f);
+            handPose.SetGrip(false, 1f, HeldGrip);
             handPose.SetGrip(true, pistolLeftClosure);
             if (!PistolAimBodyAvailable || pistolVisualAimProgress <= 0f || Firearm.ReloadPending ||
                 pistolArmBones[0] == null || pistolArmBones[1] == null || pistolArmBones[2] == null ||

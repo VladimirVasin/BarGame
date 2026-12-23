@@ -48,6 +48,10 @@ namespace BarPromenade
         private readonly PlayerSurfaceContact surface = new();
         private PlayerBalanceModel model;
         private float intoxication;
+        private TravelInertia inertia;
+        private TravelBalance travelBalance;
+        private bool externalImpulse, steppedOver, tripped;
+        private float climb;
         private bool fallsAllowedByLevel;
         private bool frozenByStatus;
         private bool handHolding;
@@ -75,7 +79,14 @@ namespace BarPromenade
         /// <summary>The model advanced this frame (not frozen by a clip, a modal, a fall).</summary>
         public bool IsActive { get; private set; }
 
-        /// <summary>Falls are possible right now: level, surface and footing agree.</summary>
+        // Forced events also use this footing gate. Only voluntary travel can
+        // start a spontaneous fall, even if the stagger moves the capsule.
+        internal bool Travelling { get; private set; }
+        internal float HandSupport => surface.Strength;
+        private Vector3 standingOrigin;
+        private bool hasStandingOrigin;
+
+        /// <summary>Level, grace, surface and footing allow a fall.</summary>
         public bool FallAllowedNow { get; private set; }
 
         /// <summary>Angle of the surface under the root, degrees.</summary>
@@ -199,6 +210,9 @@ namespace BarPromenade
         /// <summary>A shove in the hero's frame, metres per second.</summary>
         public void InjectPerturbation(Vector2 localVelocity)
         {
+            // Explicit shoves retain the ordinary physical lunge. Ambient
+            // sway, braking and turning cannot independently latch a fall.
+            externalImpulse |= localVelocity.sqrMagnitude > 0;
             model?.InjectPerturbation(localVelocity);
         }
 
@@ -253,7 +267,8 @@ namespace BarPromenade
                 SceneTransitionService.IsTransitioning ||
                 BarMinigameModalLock.IsAnyLocked ||
                 (presentation != null && presentation.InteractionHandoffLocked) ||
-                (clipPresentation != null && clipPresentation.IsClipActive) ||
+                (clipPresentation != null && clipPresentation.IsClipActive &&
+                 (heroPresentation == null || !heroPresentation.MobileDrink)) ||
                 (ragdoll != null && ragdoll.IsActive);
             if (frozen)
             {
@@ -284,7 +299,17 @@ namespace BarPromenade
                              model.GraceSeconds <= 0f &&
                              supportsFall;
 
-            Vector2 velocity = ToLocal(motor.PlanarVelocity, right, forward);
+            Vector3 walking = motor.WalkingVelocity;
+            float threshold = Travelling ? .035f : .075f;
+            Travelling = grounded && walking.sqrMagnitude > threshold * threshold;
+            bool resting = !Travelling && grounded && !model.LostBalance;
+            if (!resting) hasStandingOrigin = false;
+            else if (!hasStandingOrigin || (root.position - standingOrigin).sqrMagnitude > .81f)
+            {
+                standingOrigin = root.position;
+                hasStandingOrigin = true;
+            }
+            Vector2 velocity = ToLocal(walking, right, forward);
             Vector2 slope = ToLocal(downhill, right, forward) *
                             Mathf.Tan(SurfaceAngleDegrees * Mathf.Deg2Rad);
             PlayerMotorContactSample contact = motor.LastContact;
@@ -304,8 +329,15 @@ namespace BarPromenade
                 kerbRise = KerbRiseAhead(plantLeft, plantRight);
             }
 
-            surface.Advance(motor, heroPresentation, forward, right, lastOutput, Time.deltaTime);
+            float pressure = GameSessionState.FallPressure;
+            surface.Advance(motor, heroPresentation, forward, right, lastOutput, Time.deltaTime, intoxication, resting, pressure);
+            climb = motor.StairTread ? Vector3.Dot(walking.normalized, motor.StairTread.transform.forward) :
+                SurfaceAngleDegrees > PlayerBalanceRules.MaximumBalanceSurfaceAngle ? -Vector3.Dot(walking.normalized, downhill) : 0;
+            // Some clips retain a partial plant for both boots. Use the
+            // relative swing selected by KerbRiseAhead, once per edge.
+            steppedOver = Mathf.Abs(climb) <= .18f && kerbRise >= PlayerBalanceRules.TripRiseThreshold;
             handHolding = surface.Loaded;
+            if (heroPresentation != null) heroPresentation.BackRest = surface.BackRest;
             WallNormal = surface.SupportNormal;
             WallWithinReach = WallNormal.sqrMagnitude > .5f && surface.Primary.Pressure > 0f;
             WallPoint = WallWithinReach ? surface.Primary.WorldPosition : default;
@@ -325,11 +357,26 @@ namespace BarPromenade
                 plantLeft,
                 plantRight,
                 kerbRise,
-                FallAllowedNow,
+                FallAllowedNow && (externalImpulse || model.Phase == BalancePhase.Toppling),
                 WallWithinReach,
                 wallNormal,
-                handHolding && WallWithinReach);
+                handHolding && WallWithinReach,
+                surface.Strength, resting, surface.Catching);
+            if (!grounded || model.LostBalance || model.GraceSeconds > 0f)
+                ClearInertia();
+            else
+            {
+                Vector2 impulse = inertia.Sample(walking, forward, intoxication, Time.deltaTime);
+                float support = 1f - surface.Strength * Mathf.Max(0, Vector2.Dot(impulse.normalized, -wallNormal));
+                if (heroPresentation != null)
+                    heroPresentation.TravelResponse = new Vector3(inertia.Lean.x, inertia.Lean.y, inertia.Pivot) * support;
+                if (FallAllowedNow && Travelling) model.InjectPerturbation(impulse);
+            }
+            int beforeStumbles = model.Stumbles;
+            model.SetTravelPressure(pressure);
             model.Advance(Time.deltaTime, input);
+            tripped = model.Stumbles != beforeStumbles;
+            externalImpulse = false;
             lastOutput = model.Output;
             UpdateBrace(right, forward);
 
@@ -341,12 +388,20 @@ namespace BarPromenade
                     intoxication,
                     heroPresentation != null ? heroPresentation.ForwardGaitCycle : 0f,
                     heroPresentation != null && heroPresentation.ForwardGaitDominant,
-                    runBlend,
-                    heroPresentation != null ? heroPresentation.LocomotionBlend : 0f)
+                    heroPresentation != null && heroPresentation.StairTravel ? .4f * runBlend : runBlend,
+                    heroPresentation != null ? heroPresentation.LocomotionBlend : 0f, pressure)
                 : PlayerDrunkGaitPose.None;
 
             Vector2 drift = lastOutput.DriftVelocity;
-            motor.SetBalanceDrift(right * drift.x + forward * drift.y);
+            Vector3 worldDrift = right * drift.x + forward * drift.y;
+            if (resting && Time.deltaTime > 0f)
+            {
+                // Allow one small catch, without wandering across the room at idle.
+                Vector3 offset = Vector3.ProjectOnPlane(root.position - standingOrigin, Vector3.up);
+                float radius = Mathf.Max(.16f, offset.magnitude);
+                worldDrift = (Vector3.ClampMagnitude(offset + worldDrift * Time.deltaTime, radius) - offset) / Time.deltaTime;
+            }
+            motor.SetBalanceDrift(worldDrift);
             motor.SetBalanceYawScale(
                 Mathf.Lerp(
                     1f,
@@ -380,6 +435,34 @@ namespace BarPromenade
             balancePresentation?.SetBalance(pose);
         }
 
+        // Called once by the status owner, after its modal and level gates.
+        internal void AdvanceTravelBalance(float dt)
+        {
+            if (!IsActive || !motor || !motor.isActiveAndEnabled || !motor.IsGrounded ||
+                motor.ExternalPushActive || motor.RoadContactClearing || motor.OwnedMovementFrozen ||
+                model.LostBalance || model.Phase == BalancePhase.Toppling)
+            {
+                travelBalance = default;
+                return;
+            }
+            Vector3 walk = motor.WalkingVelocity;
+            float speed = walk.magnitude;
+            bool moving = speed > (Travelling ? .035f : .075f);
+            float value = travelBalance.Advance(GameSessionState.FallPressure, dt, GameSessionState.AlcoholLoad,
+                FallAllowedNow && fallsAllowedByLevel, moving, speed, motor.BalanceEffort, motor.CurrentTurnInput,
+                surface.Strength, surface.BackRest, climb, motor.InDeepSnow, steppedOver, tripped);
+            GameSessionState.FallPressure = value;
+            if (value < TravelBalance.Limit) return;
+            model.LoseTravelBalance(ToLocal(walk, root.right, root.forward));
+            lastOutput = model.Output;
+        }
+
+        private void ClearInertia()
+        {
+            inertia = default;
+            if (heroPresentation != null) heroPresentation.TravelResponse = default;
+        }
+
         /// <summary>
         /// The hands go out for the ground as the topple passes the lean
         /// a lunge can still save: each palm aims at the floor ahead of
@@ -411,12 +494,15 @@ namespace BarPromenade
             fallWorld = (fallWorld + right * (rightSide ? 1f : -1f) * backward * 0.65f).normalized;
             float following = Mathf.SmoothStep(0f, BraceOffHandWeight,
                 Mathf.InverseLerp(0.20f, 1f, weight)) * (1f - backward * 0.7f);
-            leftBrace = ProbeBrace(
+            bool covered = surface.Primary.Active;
+            leftBrace = covered && (!surface.Primary.RightHand || surface.Secondary.Active)
+                ? PlayerArmReachPose.None : ProbeBrace(
                 false,
                 fallWorld,
                 right,
                 rightSide ? following : weight);
-            rightBrace = ProbeBrace(
+            rightBrace = covered && (surface.Primary.RightHand || surface.Secondary.Active)
+                ? PlayerArmReachPose.None : ProbeBrace(
                 true,
                 fallWorld,
                 right,
@@ -570,7 +656,12 @@ namespace BarPromenade
 
         private void ClearSurface()
         {
+            ClearInertia();
             surface.Clear();
+            travelBalance = default;
+            externalImpulse = false;
+            if (heroPresentation != null) heroPresentation.BackRest = 0f;
+            Travelling = hasStandingOrigin = false;
             handHolding = WallWithinReach = false;
             WallNormal = WallPoint = Vector3.zero;
         }

@@ -624,7 +624,9 @@
       "frame_start": 0.0,
       "frame_end": 72.0,
       "root_motion": false,
-      "event_count": 0
+      "event_count": 0,
+      "bone_only": true,
+      "in_place": true
     },
     {
       "name": "CounterSeatEnterRight",
@@ -636,7 +638,9 @@
       "frame_start": 0.0,
       "frame_end": 72.0,
       "root_motion": false,
-      "event_count": 0
+      "event_count": 0,
+      "bone_only": true,
+      "in_place": true
     },
     {
       "name": "CounterSeatExitLeft",
@@ -648,7 +652,9 @@
       "frame_start": 0.0,
       "frame_end": 72.0,
       "root_motion": false,
-      "event_count": 0
+      "event_count": 0,
+      "bone_only": true,
+      "in_place": true
     },
     {
       "name": "CounterSeatExitRight",
@@ -660,7 +666,9 @@
       "frame_start": 0.0,
       "frame_end": 72.0,
       "root_motion": false,
-      "event_count": 0
+      "event_count": 0,
+      "bone_only": true,
+      "in_place": true
     },
     {
       "name": "CounterSeatLoop",
@@ -672,7 +680,9 @@
       "frame_start": 0.0,
       "frame_end": 48.0,
       "root_motion": false,
-      "event_count": 0
+      "event_count": 0,
+      "bone_only": true,
+      "in_place": true
     },
     {
       "name": "DoorUseEnter",
@@ -3037,7 +3047,7 @@
     "action_count": 55,
     "preserves_authored_contacts": true
   },
-  "content_signature_sha256": "5de89e68d74aca4fa5861eb917e2a0f6a34d8a2164110ab343f95055bec67185",
+  "content_signature_sha256": "380f7c5ff49a397bc6742fab7fd6121c9bb5ab10ca82b7403906c536b30764a7",
   "material_palette": {
     "MAT_FaceAtlas": "FFFFFF",
     "MAT_JacketAtlas": "FFFFFF",
@@ -7336,7 +7346,7 @@
     "stool_seat_top_m": 0.8175,
     "stool_diameter_m": 0.48,
     "stool_pitch_m": 0.9,
-    "action_hip_clearance_m": 0.105,
+    "action_hip_clearance_m": 0.1075,
     "side_offset_m": 0.45,
     "enter_key_times": [
       0.0,
@@ -7344,16 +7354,17 @@
       0.4,
       0.58,
       0.68,
+      0.75,
       0.84,
       1.0
     ],
     "first_hip_support_progress": 0.58,
     "edge_offset_m": 0.285,
-    "edge_pelvis_height_m": 0.876,
+    "edge_pelvis_height_m": 0.881,
     "edge_roll_degrees": 30.0,
     "left_hip_height_correction_m": 0.01,
     "left_transfer_height_correction_m": 0.008,
-    "left_settle_height_correction_m": 0.01,
+    "left_settle_height_correction_m": 0.013,
     "far_boot_floor_release": [
       0.66,
       0.76
@@ -7375,7 +7386,7 @@
     "loop": "CounterSeatLoop",
     "unchanged_bus_cafe": true
   },
-  "counter_seat_authoring_sha256": "f84d253aa6072cd034550e48419c19b3fb2c19047ad0f7b8e3da487f109275c5",
+  "counter_seat_authoring_sha256": "4835d9d2b3236d79c3087f2515399b162f60fe33d9834e449e14e86bff5348df",
   "jacket_cloth": {
     "contract": "hero_jacket_cloth_v1",
     "source_space": "blender_z_up_minus_y_forward",

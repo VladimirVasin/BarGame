@@ -245,7 +245,7 @@ namespace BarPromenade
             hero.SetOwnedClipLocomotion(this, false);
             hero.SampleOwnedClip(this, roomHeadPainProgress);
             motor?.SetOwnedMovementConstraint(this, 0f, 0f);
-            handPose.SetGrip(false, weaponDropped ? 0f : 1f);
+            handPose.SetGrip(false, weaponDropped ? 0f : 1f, HeldGrip);
             handPose.SetGrip(true, 0f);
             visibleClip = roomHeadPain.name;
             hero.ReapplyLatePresentationPose();

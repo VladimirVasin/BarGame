@@ -163,7 +163,7 @@ namespace BarPromenade
                     // Walking bodies use the invisible ramp below; the
                     // tread is a surface only foot probes and the contact
                     // shadow can see.
-                    FootProbeSurface.AddTreadCollider(step);
+                    FootProbeSurface.AddTreadCollider(step, flight.TreadDepth);
                 }
 
                 rampColliders.Add(BuildFlightRamp(flightRoot, flight));

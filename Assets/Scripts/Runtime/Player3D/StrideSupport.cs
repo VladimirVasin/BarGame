@@ -54,7 +54,8 @@ namespace BarPromenade
         public float Yaw(int index) => gait != -1 ? 0f : index == 0 ? streetLeft.Yaw : streetRight.Yaw;
 
         public void AdvanceStreet(Transform root, Transform a, Transform b, Vector3 forwardA, Vector3 forwardB, Vector3 upA, Vector3 upB,
-            float phase, float run, float weight, float dt, bool turning, bool rest)
+            float phase, float run, float weight, float dt, bool turning, bool rest,
+            BoxCollider tread, bool descending, in Player3DProceduralLayerInput input)
         {
             if (!root || !a || !b || dt <= 0f) return;
             if (gait != -1 || (root.position - previousRoot).sqrMagnitude > .49f || dt > .2f ||
@@ -63,8 +64,16 @@ namespace BarPromenade
             gait = -1;
             previousRoot = root.position;
             previousForward = root.forward;
-            streetLeft.Support(a, forwardA, upA, phase, run, weight, dt, turning, rest);
-            streetRight.Support(b, forwardB, upB, Mathf.Repeat(phase + .5f, 1f), run, weight, dt, turning, rest);
+            Vector3 l = Vector3.zero, r = Vector3.zero;
+            if (tread && input.ForwardGait)
+            {
+                l = root.right * input.LeftFootOffsetLocal.x + root.forward * input.LeftFootOffsetLocal.y;
+                r = root.right * input.RightFootOffsetLocal.x + root.forward * input.RightFootOffsetLocal.y;
+            }
+            float lead = phase < .5f ? 1f : -1f;
+            streetLeft.Support(a, forwardA, upA, phase, run, weight, dt, turning, rest, tread, descending, l, lead);
+            streetRight.Support(b, forwardB, upB, Mathf.Repeat(phase + .5f, 1f), run, weight, dt,
+                turning, rest, tread, descending, r, -lead);
             left.Correction = streetLeft.Correction;
             right.Correction = streetRight.Correction;
         }

@@ -190,7 +190,9 @@ namespace BarPromenade
                 if (animation.Phase == PlayerAnimatedInteractionPhase.Entering && !attached)
                 {
                     ContactWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.20f, .65f, phase));
-                    hands.Apply(Plan.SourceContact, null, ContactWeight);
+                    float miss = AlcoholMotion.DexterityLoss * AlcoholMotion.Pulse(phase, .22f, .475f, .62f);
+                    Vector3 offset = player.GameObject.transform.right * .056f + Vector3.up * .021f;
+                    hands.Apply(Plan.SourceContact + offset * miss, null, ContactWeight);
                     if (phase >= .65f) Attach();
                 }
                 if (attached && !released)

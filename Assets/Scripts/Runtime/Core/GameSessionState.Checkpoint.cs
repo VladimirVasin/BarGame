@@ -22,6 +22,8 @@ namespace BarPromenade
             internal readonly bool HomeSleepAppearanceActive;
             internal readonly AlpineVillageArrivalKind AlpineVillageArrival;
             internal readonly int AlcoholLoad;
+            internal readonly AlcoholCourse Course;
+            internal readonly float JacketSpill;
             internal readonly UnityEngine.Vector2Int StreetSoiling;
             internal readonly BlackoutWake Wake;
             internal readonly HangoverState Hangover;
@@ -38,6 +40,7 @@ namespace BarPromenade
             internal readonly LastRouteFerrymanRideStage FerrymanRide;
             internal readonly LastRouteCarDashboardState CarDashboard;
             internal readonly float BalanceCheckDelayRemaining;
+            internal readonly float FallPressure;
             internal readonly int BalanceCheckSequence;
             internal readonly bool HasUnreadQuests;
             internal readonly bool HasOpenedJournal;
@@ -74,6 +77,8 @@ namespace BarPromenade
                 HomeSleepAppearanceActive = GameSessionState.HomeSleepAppearanceActive;
                 AlpineVillageArrival = GameSessionState.AlpineVillageArrival;
                 AlcoholLoad = GameSessionState.AlcoholLoad;
+                Course = alcoholCourse;
+                JacketSpill = GameSessionState.JacketSpill;
                 StreetSoiling = GameSessionState.StreetSoiling;
                 Wake = blackoutWake;
                 Hangover = hangover;
@@ -90,6 +95,7 @@ namespace BarPromenade
                 FerrymanRide = GameSessionState.FerrymanRide;
                 CarDashboard = GameSessionState.CarDashboard;
                 BalanceCheckDelayRemaining = GameSessionState.BalanceCheckDelayRemaining;
+            FallPressure = GameSessionState.FallPressure;
                 BalanceCheckSequence = GameSessionState.BalanceCheckSequence;
                 HasUnreadQuests = GameSessionState.HasUnreadQuests;
                 HasOpenedJournal = GameSessionState.HasOpenedJournal;
@@ -151,6 +157,8 @@ namespace BarPromenade
             HomeSleepAppearanceActive = saved.HomeSleepAppearanceActive;
             AlpineVillageArrival = saved.AlpineVillageArrival;
             AlcoholLoad = saved.AlcoholLoad;
+            alcoholCourse = saved.Course;
+            JacketSpill = saved.JacketSpill;
             StreetSoiling = saved.StreetSoiling;
             blackoutWake = saved.Wake;
             hangover = saved.Hangover;
@@ -167,6 +175,7 @@ namespace BarPromenade
             FerrymanRide = saved.FerrymanRide;
             CarDashboard = saved.CarDashboard;
             BalanceCheckDelayRemaining = saved.BalanceCheckDelayRemaining;
+            FallPressure = saved.FallPressure;
             BalanceCheckSequence = saved.BalanceCheckSequence;
             HasUnreadQuests = saved.HasUnreadQuests;
             HasOpenedJournal = saved.HasOpenedJournal;

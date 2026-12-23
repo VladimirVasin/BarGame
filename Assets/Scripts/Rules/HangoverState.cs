@@ -65,6 +65,7 @@ namespace BarPromenade
         public float StepPulse { get; private set; }
         public float Strain { get; private set; }
         public float Age { get; private set; }
+        public int SpasmCount { get; private set; }
         private bool warningSounded, hadEffort;
         private float breathCooldown;
         public bool Present => NeedsDrink || ReliefRemaining > 0f;
@@ -132,6 +133,7 @@ namespace BarPromenade
                 }
                 // One edge, even when a long frame crosses the entire crest.
                 templeContact = previous < MigraineLead && migrainePhase >= MigraineLead;
+                if (templeContact) ++SpasmCount;
             }
             else if (migrainePhase < MigraineDuration)
                 migrainePhase = MigraineDuration;

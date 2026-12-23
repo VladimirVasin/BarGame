@@ -45,7 +45,8 @@ namespace BarPromenade
         /// every step; the binding itself drops to the clean cell when an
         /// atlas has no twin for that face.
         /// </summary>
-        public bool Apply(PlayerFacialExpression expression, bool soiled = false, Texture2D textureOverride = null)
+        public bool Apply(PlayerFacialExpression expression, bool soiled = false,
+            Texture2D textureOverride = null, float lidLead = 0)
         {
             if (!IsConfigured)
             {
@@ -74,8 +75,16 @@ namespace BarPromenade
             Texture2D texture = textureOverride != null ? textureOverride : binding.Texture;
             properties.SetTexture(BaseMapId, texture);
             properties.SetVector(BaseMapTransformId, textureTransform);
-            properties.SetFloat("_DetailNormalMapScale",
-                expression is PlayerFacialExpression.ClosedBlink or PlayerFacialExpression.HalfBlink ? -15f : -14f);
+            float finish = expression is PlayerFacialExpression.ClosedBlink or PlayerFacialExpression.HalfBlink
+                ? -15f : -14f;
+            // In both atlas rows the closed eye is one tile to the right. Older layouts
+            // retain the ordinary symmetric blink. Keep the tag inside the skin range.
+            if (lidLead != 0 && expression == PlayerFacialExpression.HalfBlink &&
+                binding.TryGetTextureTransform(PlayerFacialExpression.ClosedBlink, soiled, out var closed) &&
+                Mathf.Approximately(closed.z, textureTransform.z + textureTransform.x) &&
+                Mathf.Approximately(closed.w, textureTransform.w))
+                finish -= .4f * lidLead;
+            properties.SetFloat("_DetailNormalMapScale", finish);
             properties.SetTexture(LegacyMapId, texture);
             properties.SetVector(LegacyMapTransformId, textureTransform);
             binding.Renderer.SetPropertyBlock(properties);

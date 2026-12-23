@@ -8,7 +8,7 @@ namespace BarPromenade
     [Serializable]
     internal sealed class PlayerLocomotionDatabase
     {
-        internal enum Family { Rest, Start, Travel, Stop, Pivot, Arc, Run, Surge, Ease, HardStop, Reverse, Recover, Launch }
+        internal enum Family { Rest, Start, Travel, Stop, Pivot, Arc, Run, Surge, Ease, HardStop, Reverse, Recover, Launch, StairUp, StairDown }
 #pragma warning disable CS0649
         [Serializable] internal struct Key
         {
@@ -51,7 +51,7 @@ namespace BarPromenade
             var data=Resources.Load<TextAsset>(Path+"Features");
             if (!data) throw new InvalidOperationException("Missing Hero V2 motion features");
             var bank=JsonUtility.FromJson<PlayerLocomotionDatabase>(data.text);
-            if (bank?.version!=2 || bank.tracks?.Length!=41)
+            if (bank?.version!=3 || bank.tracks?.Length!=47)
                 throw new InvalidOperationException("Incomplete Hero V2 motion catalogue");
             var clips=Resources.LoadAll<AnimationClip>(Path);
             foreach (var track in bank.tracks)

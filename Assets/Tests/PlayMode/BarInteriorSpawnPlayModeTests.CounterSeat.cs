@@ -182,7 +182,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return VerifyCounterFall(bar);
         }
 
-        [UnityTest]
+        [UnityTest, Category("BlackoutHearing")]
         public IEnumerator BlackoutFallsFromOccupiedStoolBeforeClosure()
         {
             BarInteriorRoot bar = null;
@@ -200,6 +200,7 @@ namespace BarPromenade.Tests.PlayMode
             var status = bar.IntoxicationStatus;
             int cuts = 1;
             bool dreamed = false, stood = false;
+            float peak = 0f, silent = 0f;
             Vector3 previous = motor.transform.position;
             for (int frame = 0; frame < 1800 && GameSessionState.BlackoutPending; frame++)
             {
@@ -215,6 +216,18 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(motor.IsInteractionApproachSupported(motor.transform.position), Is.True);
                 }
                 previous = motor.transform.position;
+                var mix = AlcoholBlackout.Hearing;
+                if (cuts == 2)
+                {
+                    peak = Mathf.Max(peak, mix.Ring);
+                    if (mix.Silence == 1f && AlcoholBlackout.EyeClosure >= .999f)
+                        silent += Time.captureDeltaTime;
+                }
+                if (cuts == 3)
+                {
+                    Assert.That(mix.Ring + mix.Bass + mix.Impact, Is.Zero, "No tones in the field or on waking");
+                    Assert.That(mix.Silence, Is.Zero);
+                }
                 dreamed |= AlcoholBlackout.FieldCamera != null;
                 if (status.Rise?.WaitingForStand == true)
                 {
@@ -225,6 +238,8 @@ namespace BarPromenade.Tests.PlayMode
             }
             Assert.That(cuts, Is.EqualTo(3));
             Assert.That(dreamed && stood, Is.True);
+            Assert.That(peak, Is.GreaterThan(1f));
+            Assert.That(silent, Is.InRange(.5f, 1f));
             Assert.That(GameSessionState.BlackoutPending, Is.False);
             Assert.That(GameSessionState.IsQuestActive(QuestId.EaseHangover), Is.True);
             Assert.That(motor.InputEnabled, Is.True);

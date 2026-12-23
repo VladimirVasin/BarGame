@@ -1280,6 +1280,7 @@ namespace BarPromenade
             }
 
             paymentNotice?.Show(result.CashBefore - result.CashAfter, result.CashAfter);
+            counterSeatView?.Seat?.Controller?.SeatMotion?.Paid();
 
             purchaseCommitted = true;
             currentOrderDrinkId = SelectedOffer.DrinkId;

@@ -123,7 +123,7 @@ namespace BarPromenade
                     tread.transform.localPosition = new Vector3(center.x, flight.BaseElevation+(i+1)*flight.StepRise-.08f, center.y);
                     tread.transform.localRotation = rotation;
                     tread.transform.localScale = new Vector3(flight.Width,.16f,.25f);
-                    FootProbeSurface.AddTreadCollider(tread);
+                    FootProbeSurface.AddTreadCollider(tread, flight.StepDepth);
                 }
             }
         }

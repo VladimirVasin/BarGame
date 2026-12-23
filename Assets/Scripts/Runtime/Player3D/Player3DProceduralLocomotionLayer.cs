@@ -349,18 +349,22 @@ namespace BarPromenade
                 false);
 
         private StrideSupport stride;
-        private bool trackStreet, streetTurning, streetRest;
+        private BoxCollider streetTread;
+        private bool trackStreet, streetTurning, streetRest, streetDescending;
         private float streetPhase, streetRun, streetSupportWeight, streetDip, dipRate;
 
         internal void ResetSupport()
         {
             stride = default;
+            streetTread = null;
             trackStreet = false;
             streetDip = dipRate = 0f;
         }
 
-        internal void TrackStreetSupport(float phase, float run, float weight, bool turning, bool rest)
+        internal void TrackStreetSupport(float phase, float run, float weight, bool turning, bool rest, BoxCollider tread, bool descending)
         {
+            streetTread = tread;
+            streetDescending = descending;
             trackStreet = true;
             streetPhase = phase;
             streetRun = run;
@@ -369,23 +373,31 @@ namespace BarPromenade
             streetRest = rest;
         }
 
-        private void CommitStreetSupport(float dt)
+        private void CommitStreetSupport(float dt, in Player3DProceduralLayerInput input)
         {
             if (!trackStreet || dt <= 0f) return;
 #if UNITY_EDITOR
             using var cost = new PlayerGaitCost(false);
 #endif
             trackStreet = false;
-            if (stepActive || legs[0].Locked || legs[1].Locked) { ResetSupport(); return; }
+            if (stepActive || legs[0].Locked || legs[1].Locked)
+            {
+                // A corrective step owns both ankles. It does not remove
+                // the staircase under the supporting hip.
+                stride = default;
+                streetDip = dipRate = 0f;
+                return;
+            }
             // Body pitch can displace a boot by centimetres at the end of a
             // long lever. Anchor the actual post-transfer foot that IK sees.
             stride.AdvanceStreet(actorRoot, legs[0].Foot, legs[1].Foot, legs[0].FootForward(),
                 legs[1].FootForward(), legs[0].SoleUp(), legs[1].SoleUp(), streetPhase,
-                streetRun, streetSupportWeight, dt, streetTurning, streetRest);
+                streetRun, streetSupportWeight, dt, streetTurning, streetRest, streetTread, streetDescending, input);
         }
 
         internal void TrackSupport(Player3DLocomotionState state, float phase, float run, float weight, float delta)
         {
+            streetTread = null;
             if (stepActive || legs[0].Locked || legs[1].Locked) ResetSupport();
             else stride.Advance(actorRoot, legs[0].Foot, legs[1].Foot, state, phase, run, weight, delta,
                 registry != null && state == Player3DLocomotionState.Walk);
@@ -776,6 +788,19 @@ namespace BarPromenade
                 elbowHintWorld: elbowHint);
         }
 
+        // The bottle stays in the right hand. Sample the lips after the torso
+        // and feet have moved so the left palm follows a stagger or a cough.
+        internal void CoverMouthAfterSip(float weight)
+        {
+            if (!mouth || !arms[0].IsComplete || !handAnatomy) return;
+            Vector3 forward = PlanarForward();
+            Vector3 across = Vector3.Cross(Vector3.up, forward);
+            Vector3 palm = mouth.position + forward * .058f - across * (.027f + .025f * (1 - weight));
+            Vector3 elbow = arms[0].Upper.position - across * .18f + forward * .21f - Vector3.up * .27f;
+            ApplyArmReach(new PlayerArmReachPose(true, false, palm, forward, weight,
+                elbowHintWorld: elbow, fingerDirectionWorld: across + Vector3.up * .36f), false);
+        }
+
         private static PlayerArmReachPose Heavier(
             in PlayerArmReachPose first,
             in PlayerArmReachPose second)
@@ -964,7 +989,7 @@ namespace BarPromenade
             plants[1] = input.PlantRight;
 
             ApplyBodyPose(input);
-            CommitStreetSupport(clampedDelta);
+            CommitStreetSupport(clampedDelta, input);
             ApplyLegs(input, clampedDelta);
             ApplyArmReaches(input);
         }
@@ -1302,12 +1327,12 @@ namespace BarPromenade
 
         // Called after both the leg solve and the coat's wrist path. The
         // anatomical contact is the skin of the palm, not the wrist pivot.
-        internal void PlaceSurfaceHand(in PlayerWallReachPose pose)
+        internal bool PlaceSurfaceHand(in PlayerWallReachPose pose)
         {
-            if (!pose.Surface || !baseCaptured || !handAnatomy || pose.Weight <= .0001f) return;
+            if (!pose.Surface || !baseCaptured || !handAnatomy || pose.Weight <= .0001f) return false;
             bool left = !pose.RightHand;
             Arm arm = arms[left ? 0 : 1];
-            if (!arm.IsComplete || !handAnatomy.FreeForSurface(left)) return;
+            if (!arm.IsComplete || !handAnatomy.FreeForSurface(left)) return false;
             var frame = handAnatomy.GetAnatomicalFrame(left);
             Vector3 normal = pose.WorldNormal;
             Vector3 forward = PlanarForward();
@@ -1359,6 +1384,11 @@ namespace BarPromenade
             // Open on approach. Only the fingers beyond a cap curl around it.
             if (rail) handAnatomy.SurfaceCurl(left, pose.Curl * Mathf.SmoothStep(0f, 1f,
                 Mathf.InverseLerp(.77f, 1f, progress)));
+            // Feedback for the next simulation tick. A fully animated arm can
+            // still fall short of a low cap or slip around the end of a wall.
+            Vector3 actual = arm.Hand.position + arm.Hand.rotation * frame.PalmCentreInHand;
+            return progress >= .90f && (actual - palm).sqrMagnitude < .025f * .025f &&
+                Vector3.Dot(arm.Hand.rotation * frame.PalmNormalInHand, -normal) > .85f;
         }
 
         private static void TurnPalm(Arm arm, AnatomicalHandFrame anatomy, Vector3 alongArm, Quaternion wrist, float weight)
@@ -1923,7 +1953,7 @@ namespace BarPromenade
                         soleClearance,
                         0f)
                     : fallbackSole;
-                if (sample.HasSurface && leg.HasSmoothedTarget)
+                if (sample.HasSurface && leg.HasSmoothedTarget && !(streetTread && stride.Load(index) > .55f))
                 {
                     // Probe flicker at a tread nosing must not kick a
                     // planted boot; a swinging boot follows freely. Only
@@ -2031,7 +2061,7 @@ namespace BarPromenade
             // the sole up off the ground.
             if (allowReachDip)
             {
-                float dip = ReachShortfall(input, actorForward, reachHipDrop);
+                float dip = ReachShortfall(input, actorForward, streetTread ? pelvisDrop : reachHipDrop);
                 if (stride.Street)
                 {
                     // Damp the extra reach alone. Surface changes, step ownership
@@ -2040,7 +2070,12 @@ namespace BarPromenade
                         streetDip = Mathf.SmoothDamp(streetDip, dip, ref dipRate, .062f, 1.1f, deltaTime);
                     dip = streetDip;
                 }
+                // A retreating tread can leave leg reach before toe-off,
+                // especially on a sprint. Release the trailing boot rather
+                // than pulling the hips below the standing knee envelope.
                 pelvisDrop -= dip;
+                if (streetTread)
+                    pelvisDrop = Mathf.Max(pelvisDrop, rootY + .63f - pelvis.position.y);
             }
             lastPelvisDrop = pelvisDrop;
             if (Mathf.Abs(pelvisDrop) > 0.00001f)
@@ -2070,7 +2105,7 @@ namespace BarPromenade
                         ikBlend,
                         input.RunBlend,
                         plants[index]);
-                if (disordered)
+                if (disordered || streetTread)
                 {
                     weight = Mathf.Max(weight, ikBlend);
                 }
@@ -2122,8 +2157,13 @@ namespace BarPromenade
                     Vector3 offsetWorld =
                         Vector3.Cross(Vector3.up, actorForward) * offsetLocal.x +
                         actorForward * offsetLocal.y;
-                    target.x += offsetWorld.x;
-                    target.z += offsetWorld.z;
+                    // On stairs the solver already applied the bounded
+                    // horizontal offset before sampling the tread.
+                    if (!streetTread || !stride.Street)
+                    {
+                        target.x += offsetWorld.x;
+                        target.z += offsetWorld.z;
+                    }
                     target.y += index == 0 ? input.LeftFootLift : input.RightFootLift;
                     gaitYaw += index == 0 ? input.LeftFootYawDegrees : input.RightFootYawDegrees;
                 }
@@ -2164,9 +2204,23 @@ namespace BarPromenade
                 // A released support returns to the moving clip from its
                 // last solved contact. Dropping the lock must not teleport
                 // a boot from a wide catching step back below the pelvis.
-                if (!stepping && !leg.Locked && leg.Releasing)
+                bool releasing = !stepping && !leg.Locked && leg.Releasing;
+                if (releasing)
                     target = leg.BlendReleasedTarget(target, deltaTime);
                 clamped = ClampToReach(hip, target, reach);
+                if (streetTread && (releasing || stepping || clamped != target))
+                {
+                    // A corrective step or release may cross another riser
+                    // after the initial probe. Check the final footprint once.
+                    var support = probe.Probe(clamped, leg.FootForward(), rootY);
+                    if (support.HasSurface)
+                    {
+                        float floor = Mathf.Max(support.HeelY, support.ToeY) + soleClearance;
+                        float ankleHeight = footPosition.y - pelvisDrop - leg.SoleY;
+                        clamped.y = Mathf.Max(clamped.y, floor + ankleHeight);
+                        clamped = ClampToReach(hip, clamped, reach);
+                    }
+                }
 
                 Quaternion footRotation = leg.ClipFootRotation;
                 if (Mathf.Abs(gaitYaw) > 0.001f)
@@ -2349,9 +2403,11 @@ namespace BarPromenade
                 if (!stride.Street && weight <= 0.0001f && stride.Offset(index).sqrMagnitude < .0000001f) continue;
 
                 Vector3 offsetWorld = samples[index].HasSurface ? stride.Offset(index) : Vector3.zero;
-                if (stride.Street && !disordered) weight = stride.Load(index);
+                // Stair disorder is already part of the support anchor.
+                // Only the loaded boot can pull the pelvis down a riser.
+                if (stride.Street && (!disordered || streetTread)) weight = stride.Load(index);
                 else if (offsetWorld.sqrMagnitude > .0000001f) weight = 1f;
-                if (disordered)
+                if (disordered && !(streetTread && stride.Street))
                 {
                     Vector2 offsetLocal = index == 0
                         ? input.LeftFootOffsetLocal

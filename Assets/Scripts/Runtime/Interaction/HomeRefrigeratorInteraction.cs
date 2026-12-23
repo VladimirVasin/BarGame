@@ -473,7 +473,9 @@ namespace BarPromenade
                 HomeRefrigeratorInteractionPhase.Inspecting);
             view?.ApplyPresentation(
                 frame.DoorOpen,
-                frame.HandleTurn,
+                frame.Phase == HomeRefrigeratorInteractionPhase.Reach
+                    ? .31f * AlcoholMotion.DexterityLoss * AlcoholMotion.Pulse(frame.PhaseProgress, .05f, .54f, 1)
+                    : frame.HandleTurn,
                 frame.LightIntensity);
             context?.DoorAmountChanged?.Invoke(frame.DoorOpen);
             ApplyCamera(frame.CameraBlend);

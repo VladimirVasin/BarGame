@@ -256,6 +256,7 @@ namespace BarPromenade
                 return;
             }
 
+            controller.BindSeat(SeatSupport.Passenger);
             ownsActiveInteraction = true;
             controller.PhaseChanged += HandlePhaseChanged;
             controller.InteractionCompleted += HandleInteractionCompleted;
@@ -302,6 +303,7 @@ namespace BarPromenade
                 return false;
             }
 
+            controller.BindSeat(SeatSupport.Passenger);
             ownsActiveInteraction = true;
             controller.PhaseChanged += HandlePhaseChanged;
             controller.InteractionCompleted += HandleInteractionCompleted;

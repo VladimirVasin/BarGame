@@ -63,6 +63,11 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
                 falloff *= 1 - .77h * smoothstep(.12, .38, -relative.y);
                 half3 lit = surface.albedo * (.16h * half3(.91,.87,.92) + 1.52h * warm * direct);
                 lit += .38h * cold * edge + .23h * warm * shine;
+                // A broad, cool reflection along the steel bevels. Keep the
+                // existing skin response, shaft and background black point.
+                half steel = smoothstep(.26h, .58h, surface.metallic);
+                half shoulder = saturate(dot(n, normalize(v + half3(-.48h, .81h, -.33h))));
+                lit += steel * cold * (.28h * surface.albedo + .14h * pow(shoulder, 12));
                 return half4(lit * falloff, 1);
             }
             ENDHLSL

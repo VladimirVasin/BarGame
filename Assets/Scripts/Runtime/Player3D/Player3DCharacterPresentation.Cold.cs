@@ -123,7 +123,7 @@ namespace BarPromenade
 
         private bool ColdUnwell => !nauseaPose.IsNone || !vomitPose.IsNone;
 
-        private bool ColdProtectiveArmsOwned => ColdUnwell || balancePose.WallReach.Surface ||
+        private bool ColdProtectiveArmsOwned => soreness > 0 || cough > 0 || ColdUnwell || balancePose.WallReach.Surface ||
             (balancePose.Weight > 0f && (balancePose.ArmReaction > 0.05f ||
              balancePose.WallReach.Active || balancePose.LeftBrace.Active ||
              balancePose.RightBrace.Active || balancePose.Phase != BalancePhase.Steady));

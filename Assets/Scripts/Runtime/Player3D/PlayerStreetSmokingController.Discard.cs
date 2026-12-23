@@ -52,10 +52,13 @@ namespace BarPromenade
                 ReleaseButt(right * 1.15f + forward * .85f + up * .36f);
         }
 
-        internal void DropForBlackout()
+        internal void DropForFall()
         {
-            if (Phase == SmokingPhase.Idle) return;
-            if (lit && cigarette != null && !released) ReleaseButt(Vector3.zero);
+            // Before ignition the pack still owns the cigarette. Charge only
+            // one that actually left the pack and is now being lost.
+            if (cigarette != null && !released && cigarette.gameObject.activeSelf &&
+                (lit || progress >= .41f && GameSessionState.TryLightCigarette(generation)))
+                ReleaseButt(Vector3.zero);
             Finish();
         }
 

@@ -195,7 +195,23 @@ namespace BarPromenade.Tests.PlayMode
             var choice = combat.PistolChoice;
             Assert.That(choice, Is.Not.Null);
             bool frames = Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PISTOL_CHOICE") == "1";
-            if (capture != null) yield return CaptureGameView(capture);
+            var hands = combat.Actor.Weapon.GetComponentInParent<NpcHandPose>();
+            void CheckGrip()
+            {
+                Assert.That(hands.GetGripKind(false), Is.EqualTo(NpcHandGripKind.Pistol));
+                Assert.That(hands.RightGripWeight, Is.EqualTo(1f));
+                Assert.That(Vector3.Distance(hands.CylinderCentre(false), combat.Actor.Weapon.transform.position),
+                    Is.LessThan(.002f), "Right palm lost the pistol handle.");
+                foreach (var part in hands.Hands.Single(h => !h.IsLeft).Renderers)
+                {
+                    var mesh = part.sharedMesh;
+                    int shape = CharacterJointDeformation.FindShape(mesh, "PistolGrip");
+                    Assert.That(shape, Is.GreaterThanOrEqualTo(0), part.name);
+                    Assert.That(part.GetBlendShapeWeight(shape), Is.EqualTo(100f).Within(.01f), part.name);
+                }
+            }
+            CheckGrip();
+            if (capture != null || frames) yield return CaptureGameView(capture ?? "choice-aim");
             input.Press(mouse.leftButton, queueEventOnly: true);
             yield return WaitFor(() => choice.Active, "Purchased pistol ignored an aimed click.", 2f);
             var probe = combat.gameObject.AddComponent<WatchLateCapture>();
@@ -225,6 +241,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(choice.Muffle, Is.EqualTo(1f));
             Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float muffled), Is.True);
             Assert.That(muffled, Is.LessThanOrEqualTo(421f));
+            CheckGrip();
             if (frames) yield return CapturePose("choice-hold");
             var mouth = combat.GetComponentInChildren<Player3DAssetRegistry>().Anchors.Mouth;
             // The coroutine resumes after the additive pose is unwound. Measure
@@ -272,6 +289,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(clear, Is.GreaterThan(muffled));
             yield return null;
             Assert.That(combat.Actor.HasWeaponInHand || combat.Actor.IsSwitchingWeapon, Is.False);
+            Assert.That(hands.GetGripKind(false), Is.Not.EqualTo(NpcHandGripKind.Pistol));
             Assert.That(follow.FreeAimActive || follow.PresentationSuspended, Is.False);
             Assert.That(combat.GetComponent<PlayerMotor>().InputEnabled, Is.True);
             Assert.That(combat.GetComponentInChildren<Player3DCharacterPresentation>().HasSpeechFace, Is.False);

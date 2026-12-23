@@ -114,16 +114,26 @@ namespace BarPromenade
             return true;
         }
 
-        private bool Present(float progress, bool allowEvents)
+        private float progress, clipProgress, clipWeight;
+        private bool allowEvents;
+        internal float LeftHandContact => Phase == SmokingPhase.Lighting ? clipWeight : 0f;
+
+        private bool SamplePose(float next, bool advance)
         {
-            float clipProgress = Phase == SmokingPhase.Drawing ? DrawClipProgress(progress) : progress;
-            float clipWeight = Phase switch
+            progress = next;
+            allowEvents = advance;
+            clipProgress = Phase == SmokingPhase.Drawing ? DrawClipProgress(progress) : progress;
+            clipWeight = Phase switch
             {
                 SmokingPhase.Lighting => Window(progress, 0f, .10f, .92f, 1f),
                 SmokingPhase.Drawing => Window(clipProgress, 0f, .33f, .72f, 1f),
                 _ => 0f
             };
-            if (!visual.SampleEquipmentPose(this, clipProgress * clipLength, clipWeight)) return false;
+            return visual.SampleEquipmentPose(this, clipProgress * clipLength, clipWeight);
+        }
+
+        private bool Present()
+        {
             if (interaction.AllowsHandEquipment) interaction.RefreshActiveClipAlignment();
 
             if (Phase == SmokingPhase.Throwing)
@@ -141,7 +151,7 @@ namespace BarPromenade
             cigarette.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
 
             float hold = lighting ? Ease(.32f, .36f, progress) : 1f;
-            hands.SetOwnedGrip(this, false, hold);
+            hands.SetOwnedGrip(this, false, hold * (1f - .35f * visual.HandWithdrawal));
             if (lighting && progress is >= .322f and < .41f) PresentPackExtraction(progress);
 
             float lip = lighting
@@ -149,11 +159,15 @@ namespace BarPromenade
                 : Phase == SmokingPhase.Drawing ? Window(clipProgress, .31f, .47f, .70f, .91f) : 0f;
             if (!lighting || progress >= .93f)
                 SolveCarry((1f - clipWeight) * (lighting ? Ease(.93f, 1f, progress) : 1f));
+            lip *= 1f - visual.HandWithdrawal;
             if (lip > 0f)
             {
                 Quaternion aimed = Quaternion.FromToRotation(cigarette.up, mouth.up) * wrist.rotation;
                 ReachFilter(mouth.position - mouth.up * FilterInsertionDepth, aimed, lip);
             }
+
+            if (visual.HandWithdrawal > 0f && cigarette.gameObject.activeSelf)
+                SolveCarry(visual.HandWithdrawal);
 
             bool breathingOut = Phase == SmokingPhase.Exhaling && progress is >= .10f and < .85f;
             if (lip > .80f || breathingOut)
@@ -173,6 +187,7 @@ namespace BarPromenade
                 exhale.EmitManualBurst();
                 exhaled = true;
                 PuffCount++;
+                if ((PuffCount & 1) == 1) visual.QueueCough();
             }
             return true;
         }
@@ -235,6 +250,10 @@ namespace BarPromenade
             Quaternion rotation = transform.rotation * lightWrist;
             Vector3 target = ember.position - transform.up * .004f - rotation * lighterFlameInWrist;
             float reach = Window(progress, .533f, .698f, .88f, .96f);
+            // The first strike can pass beside the tip. Return to the measured
+            // flame centre before the real ignition and its single inventory commit.
+            float miss = AlcoholMotion.DexterityLoss * AlcoholMotion.Pulse(progress, .56f, .714f, .797f);
+            target -= (transform.right * .042f + transform.up * .019f) * miss;
             SolveLeft(target, rotation, reach);
             float turn = Window(progress, .692f, .714f, .723f, .753f) +
                 Window(progress, .791f, LightContact, .835f, .865f);

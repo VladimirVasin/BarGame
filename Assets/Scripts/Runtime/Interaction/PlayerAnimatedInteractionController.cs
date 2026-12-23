@@ -224,7 +224,7 @@ namespace BarPromenade
     /// </summary>
     [DefaultExecutionOrder(220)]
     [DisallowMultipleComponent]
-    public sealed class PlayerAnimatedInteractionController :
+    public sealed partial class PlayerAnimatedInteractionController :
         MonoBehaviour
     {
         /// <summary>
@@ -359,6 +359,7 @@ namespace BarPromenade
             stationaryInput ??= new BarMinigameModalLock();
             if (!stationaryInput.TryCaptureAndDisable(player.Interactor, camera, null,
                     BarMinigameModalLockOptions.StationaryAction)) return false;
+            if (seatActive) seatMotion.Advance(0, GameSessionState.IntoxicationLevel, false, false, seatPlanted);
             stationaryUsesSeat = true;
             stationaryCleanup = cleanup;
             return true;
@@ -858,6 +859,7 @@ namespace BarPromenade
             {
                 return false;
             }
+            if (seatActive) seatMotion.Advance(0, GameSessionState.IntoxicationLevel, false, false, seatPlanted);
             timeline.RestartLoopCycle();
             ApplyTimelinePresentation(timeline, GetCurrentPelvisPosition());
             nestedLoopAction = new PlayerAnimatedInteractionTimeline(
@@ -1190,6 +1192,7 @@ namespace BarPromenade
             PlayerAnimatedInteractionPhase previousPhase =
                 timeline.Phase;
             if (mouthAccess != null && !mouthAccess.IsReady) return;
+            if (seatActive && AdvanceSeat(seconds)) return;
             timeline.Advance(seconds);
             if (!timeline.IsActive)
             {
@@ -1440,11 +1443,24 @@ namespace BarPromenade
                 }
             }
 
-            clipPresentation.SampleActiveClip(
-                presentationTimeline.ClipProgress);
+            bool seatSample = seatActive && presentationTimeline == timeline && !IsNestedLoopActionActive;
+            float sample = seatSample ? SeatProgress : presentationTimeline.ClipProgress;
+            if (clipName == "DoorUseEnter")
+            {
+                float search = AlcoholMotion.DexterityLoss;
+                // The shoulder pulls back once before the authored grip. Keep the
+                // contact frame, door timing and both spatial docks unmodified.
+                sample += search * (.16f * AlcoholMotion.Pulse(sample, .16f, .46f, .68f)
+                    - .14f * AlcoholMotion.Pulse(sample, .46f, .69f, .97f));
+            }
+            clipPresentation.SampleActiveClip(sample);
             ownsClipPresentation = true;
-            clipPresentation.AlignActiveClipAnchor(
-                pelvisPosition);
+            clipPresentation.AlignActiveClipAnchor(pelvisPosition);
+            if (seatActive && player.Visual is Player3DCharacterPresentation hero)
+            {
+                if (seatSample) PresentSeat(hero);
+                else hero.SeatedIdle = false;
+            }
         }
 
         private bool FinishNestedLoopAction(bool completedNormally)
@@ -1477,6 +1493,7 @@ namespace BarPromenade
         private void CompleteInteraction(
             bool completedNormally = false)
         {
+            ClearSeat();
             EndStationaryAction(stationaryCleanup);
 
             bool hadNestedLoopAction = IsNestedLoopActionActive;
@@ -1598,7 +1615,7 @@ namespace BarPromenade
                         return pelvisTransition.EvaluateEntering(
                             standHip,
                             enteringActionHip,
-                            timeline.PhaseProgress);
+                            seatActive ? SeatProgress : timeline.PhaseProgress);
                     }
 
                     return Vector3.LerpUnclamped(
@@ -1606,14 +1623,14 @@ namespace BarPromenade
                         enteringActionHip,
                         SmoothProgress(timeline.PhaseProgress));
                 case PlayerAnimatedInteractionPhase.Looping:
-                    return GetResolvedActionHipPosition();
+                    return GetResolvedActionHipPosition() + SeatDisplacement;
                 case PlayerAnimatedInteractionPhase.Exiting:
                     if (hasPelvisTransition)
                     {
                         return pelvisTransition.EvaluateExiting(
                             actionHip,
                             exitHip,
-                            timeline.ClipProgress);
+                            seatActive ? SeatProgress : timeline.ClipProgress);
                     }
 
                     return Vector3.LerpUnclamped(

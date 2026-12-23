@@ -395,6 +395,12 @@ namespace BarPromenade
                 ? activeClipBinding.ClipName
                 : string.Empty;
         public bool IsClipActive => activeClipBinding != null;
+        // Only the carried drink opts into ordinary balance under a scoped torso clip.
+        // Seats, combat, medicine and positioned interactions keep their existing ownership.
+        internal bool MobileDrink => scopedClipLocomotion &&
+            scopedClipOwner is PlayerVodkaBottleController drink && drink.BalancesWhileDrinking;
+        internal bool FightingFall => balancePose.Phase == BalancePhase.Toppling;
+        internal float HandWithdrawal { get; private set; }
 
         public void Initialize(
             Transform facingTransform,
@@ -1321,9 +1327,10 @@ namespace BarPromenade
             RestoreCombatFootwork();
             RestoreCombatDamagePose();
             RestoreCombatBodyMotion();
+            leftPalmLoaded = rightPalmLoaded = false;
             if (balancePose.WallReach.Surface)
             {
-                bool allow = SurfaceContactAllowed && balancePose.BraceWeight <= 0f;
+                bool allow = SurfaceContactAllowed && balancePose.Phase != BalancePhase.Fallen;
                 balancePose = balancePose.WithFreeHands(allow && SurfaceHandFree(false), allow && SurfaceHandFree(true));
             }
             ReleaseColdForProtectivePose();
@@ -1370,6 +1377,10 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            droppedItem = null;
+            glanceRemaining = soreness = cough = excess = MotionSickness = 0;
+            TravelResponse = default;
+            BackRest = 0;
             ReleaseIdleGrip();
             RestoreEquipmentHeadPitch();
             equipmentHeadPitchOwner = null;
@@ -1868,14 +1879,16 @@ namespace BarPromenade
             RestoreAttentionPoseBase();
             bool headFree = registry != null &&
                             headBone != null &&
-                            (!IsClipActive || HasOwnedAttention) &&
+                            (!IsClipActive || MobileDrink || HasOwnedAttention) &&
                             !interactionHandoffLocked &&
                             !ragdollPoseActive &&
                             !risePose.Active;
             Vector3? focus = HasOwnedAttention ? ownedAttentionFocus : attentionFocus;
+            if (headFree && !HasOwnedAttention && !focus.HasValue && droppedItem)
+                focus = DroppedItemFocus();
             if (headFree && BlackoutPose.SkyDirection.sqrMagnitude > .5f)
                 focus = headBone.position + BlackoutPose.SkyDirection * 100f;
-            bool allowed = headFree && focus.HasValue;
+            bool allowed = headFree && focus.HasValue && !MobileDrink && equipmentPoseOwner is not PlayerStreetSmokingController;
             // The bout's head-down is deliberately NOT under headFree: a
             // modal clip, an interaction handoff and the rise all keep
             // it, because the stream keeps running through them and the
@@ -1936,14 +1949,14 @@ namespace BarPromenade
                         attentionYaw,
                         targetYaw,
                         ref attentionYawVelocity,
-                        AttentionTurnSmoothTime,
+                        AttentionTurnSmoothTime * (1 + intoxicationAmount * .7f),
                         float.PositiveInfinity,
                         deltaTime);
                     attentionPitch = Mathf.SmoothDamp(
                         attentionPitch,
                         targetPitch,
                         ref attentionPitchVelocity,
-                        AttentionTurnSmoothTime,
+                        AttentionTurnSmoothTime * (1 + intoxicationAmount * .7f),
                         float.PositiveInfinity,
                         deltaTime);
                 }
@@ -1955,7 +1968,7 @@ namespace BarPromenade
                     attentionWeight,
                     weightTarget,
                     deltaTime / (weightTarget > attentionWeight
-                        ? AttentionBlendInSeconds
+                        ? AttentionBlendInSeconds * (1 + intoxicationAmount * .65f)
                         : AttentionBlendOutSeconds));
             }
 
@@ -2097,7 +2110,7 @@ namespace BarPromenade
         {
             layer.Restore();
             bool enabled = registry != null &&
-                           !IsClipActive &&
+                           (!IsClipActive || MobileDrink) &&
                            !interactionHandoffLocked;
             if (!enabled)
             {
@@ -2109,6 +2122,10 @@ namespace BarPromenade
                 return;
             }
 
+            // A saving lunge can still succeed. Pull the hand clear of the lips
+            // without releasing the object or committing a swallow during the reach.
+            HandWithdrawal = Mathf.MoveTowards(HandWithdrawal, FightingFall ? 1f : 0f,
+                deltaTime * (FightingFall ? 6f : 4f));
             SampleSupport(deltaTime);
             AdvanceTravelWeight(deltaTime);
             AdvanceGaitTransition(deltaTime);
@@ -2159,6 +2176,13 @@ namespace BarPromenade
             float freeBody = upright * (1f - modelWeight);
             float symptomWeight = balancePose.Phase == BalancePhase.Toppling ? 0f :
                 upright * (1f - balancePose.BraceWeight * modelWeight);
+            float responsive = AlcoholMotionFree && !nauseaPose.Active &&
+                !vomitPose.Active && !StreetHangover.Present && !GameSessionState.BlackoutPending ? symptomWeight : 0;
+            AdvanceAlcoholPose(deltaTime, responsive);
+            Vector3 travelReaction = TravelResponse * responsive;
+            modelRoll += travelReaction.x * 5;
+            modelPitch += travelReaction.y * 5;
+            torsoPitch += headDip * .58f + coughPulse * 11 - flinch * 6 + fold * 14 + windedAfterFall * 7;
             float hangover = StreetHangover.Weight * symptomWeight;
             float wince = Mathf.Sin(StreetHangover.StepPulse * Mathf.PI);
             float strain = StreetHangover.Strain;
@@ -2344,7 +2368,7 @@ namespace BarPromenade
             // are held by the leg solve, so they bend anatomically and
             // asymmetrically when the feet stand on different heights.
             float crouch = crouchFilter.Advance(
-                intoxicationAmount * IntoxicationCrouchMetres +
+                intoxicationAmount * IntoxicationCrouchMetres + fold * .072f + windedAfterFall * .023f +
                 balancePose.CrouchMetres * modelWeight +
                 vomitPose.CrouchMetres + blackout.Buckle * .21f + .175f * migraine,
                 deltaTime);
@@ -2387,13 +2411,22 @@ namespace BarPromenade
                 handToMouth > 0f || !nauseaPose.IsNone || !vomitPose.IsNone ? 0f :
                 freeBody * (1f - runBlend) * (1f - Mathf.Clamp01(blackout.Buckle + hangover));
             float tired = Mathf.InverseLerp(35f, PlayerNeedsRules.MaximumLevel, GameSessionState.FatigueLevel);
-            float shoulderLead = 0f;
+            float shoulderLead = 0f, supportBreath = 0f;
+            if (!wallReach.Active && BackRest > 0 && AlcoholMotionFree && SurfaceContactAllowed)
+            {
+                float breath = AlcoholMotion.Excess * BackRest * Mathf.Sin(statusSwayPhase * 2.3f);
+                torsoPitch -= BackRest * 9f + 1.5f * breath;
+                crouch += .025f * BackRest;
+                supportBreath = 3.5f * breath;
+            }
             if (wallReach.Surface)
             {
                 // Weight travels through the near shoulder. A frontal catch
                 // loads both knees, a low rail draws the ribs over one hip.
                 float effort = wallReach.Pressure * (1f + .25f * intoxicationAmount + .18f * tired);
-                bool front = wallReach.Gesture == SurfaceGesture.Brace;
+                bool front = wallReach.Gesture == SurfaceGesture.Brace ||
+                    wallReach.Gesture == SurfaceGesture.Catch && actorFacingTransform &&
+                    Vector3.Dot(actorFacingTransform.forward, wallReach.WorldNormal) < -.68f;
                 bool rail = wallReach.Gesture == SurfaceGesture.Rail;
                 float side = wallReach.RightHand ? 1f : -1f;
                 float low = rail ? Mathf.InverseLerp(1.15f, .72f,
@@ -2402,6 +2435,14 @@ namespace BarPromenade
                 torsoPitch += (front ? 9f : 3f + 12f * low) * effort;
                 crouch += (front ? .041f : .009f + .04f * low) * effort;
                 if (!front) shoulderLead = side * (rail ? 4f : 8f) * wallReach.Weight;
+                if (intoxicationAmount > .6f && planarSpeed < .25f && AlcoholMotionFree)
+                {
+                    float leaning = AlcoholMotion.Smooth(.6f, 1f, intoxicationAmount) * effort;
+                    float breath = AlcoholMotion.Excess * leaning * Mathf.Sin(statusSwayPhase * 2.3f);
+                    if (!rail && !front) torsoRoll += side * 6f * leaning;
+                    torsoPitch += 4f * leaning + 2.5f * breath;
+                    supportBreath = 3.5f * breath;
+                }
             }
             var pass = streetMotor ? streetMotor.Passing : null;
             if (pass == null || pass.Weight <= 0f || !pass.Partner || !SurfaceContactAllowed ||
@@ -2445,9 +2486,38 @@ namespace BarPromenade
             float exhaling = coldBodyWeight * coldModel.ExhaleEnvelope01;
             float strainPitch = rest * (2.6f * tired + 1.2f * coldBodyWeight + .65f * exhaling +
                 (.32f + .22f * decay) * Mathf.Lerp(Mathf.Sin(statusSwayPhase * 1.26f), 0f, coldBodyWeight));
+            if (stairDose > 0f && StreetActive)
+            {
+                // The shoulders recover after the loaded hip. At rest the
+                // slow status clock carries the residual search for balance.
+                float lag = Mathf.Cos(contactPhase * (2f * Mathf.PI) - .9f);
+                float effort = stairDose * symptomWeight;
+                float shift = effort * (Mathf.Sin(statusSwayPhase * 1.43f) * 3f +
+                    lag * (matcher.OnStairs ? 4f + 2f * stairRun : 0f));
+                sway += shift;
+                torsoRoll -= shift * .84f;
+                if (matcher.OnStairs)
+                {
+                    float catchWeight = .5f + .5f * Mathf.Cos(4f * Mathf.PI * contactPhase - .95f);
+                    torsoPitch += effort * (stairDirection > 0f ? 3f + 4f * catchWeight :
+                        (1f - 1.6f * catchWeight) * (4f + 6f * stairRun));
+                    crouch += effort * catchWeight * .019f;
+                }
+                if (!leftReach.Active) leftArmForward -= shift * 1.7f * armFreedom * leftSwing;
+                if (!rightReach.Active) rightArmForward += shift * 1.7f * armFreedom * rightSwing;
+            }
             Vector2 catchStep = new Vector2(.16f, -.09f) * blackout.Catch;
             Vector2 leftCatch = blackout.Lean < 0f ? new Vector2(-catchStep.x, catchStep.y) * (1f - footPlantLeft) : Vector2.zero;
             Vector2 rightCatch = blackout.Lean > 0f ? catchStep * (1f - footPlantRight) : Vector2.zero;
+            if (StairTravel && matcher.Descending && balancePose.Step.Phase != BalanceStepPhase.None)
+            {
+                // Support samples this lateral recovery only at touchdown.
+                // The next riser still determines the length of the step.
+                var step = balancePose.Step;
+                float catchWidth = Mathf.Clamp(step.ToLocal.x - step.FromLocal.x, -.085f, .085f) * modelWeight;
+                if (step.Side == FootSide.Left) leftCatch.x += catchWidth;
+                else rightCatch.x += catchWidth;
+            }
             if (pass != null)
             {
                 // Only the swinging boot changes course.
@@ -2455,6 +2525,27 @@ namespace BarPromenade
                 leftCatch += step * (1f - footPlantLeft);
                 rightCatch += step * (1f - footPlantRight);
             }
+            // Keep the arm springs running while a hand is busy. Only its
+            // contribution fades, so the free arm follows the same lean throughout.
+            var heldDrink = (scopedClipOwner ?? carryPoseOwner) as PlayerVodkaBottleController;
+            var smoke = equipmentPoseOwner as PlayerStreetSmokingController;
+            if (heldDrink != null || smoke != null)
+            {
+                float freeLeft = 1f - (heldDrink != null ? heldDrink.LeftHandContact : smoke.LeftHandContact);
+                leftArmForward *= freeLeft;
+                leftArmOutward *= freeLeft;
+                rightArmForward = rightArmOutward = 0f;
+            }
+
+            float coverMouth = 0;
+            if ((windedAfterFall > 0 || coughPulse > 0 || afterSip > 0) && pass == null && !balancePose.WallReach.Active &&
+                browWeight <= 0 && handAtTemple <= 0)
+                ApplyImpactReach(ref leftReach, ref rightReach, ref handAtTemple, ref coverMouth);
+            float catchArms = responsive * (1f - coldArmWeight) * (1f - Mathf.Max(carryWeight, equipmentWeight)) *
+                (1f - handToMouth) * (Mathf.Abs(travelReaction.x) * 6 +
+                Mathf.Abs(travelReaction.y) * 4 + GameSessionState.DrinkingCourse.Fresh * intoxicationAmount * 5);
+            if (!leftReach.Active && leftContact <= 0) leftArmOutward += catchArms;
+            if (!rightReach.Active && rightContact <= 0) rightArmOutward += catchArms;
             layer.Apply(
                 new Player3DProceduralLayerInput(
                     true,
@@ -2470,7 +2561,7 @@ namespace BarPromenade
                     crouch,
                     footPlantLeft,
                     footPlantRight,
-                    runBlend,
+                    StairTravel ? stairRun : runBlend,
                     hasAuthoredRunClip,
                     forwardGaitDominant || restFootTurn != 0f,
                     wallReach.Surface ? default : wallReach,
@@ -2492,19 +2583,20 @@ namespace BarPromenade
                     gait.RightFootLift * modelWeight + SwingLift(.5f),
                     handToMouth,
                     gaitElbowFlexDegrees: 13f * transitionArms,
-                    gaitHeadLiftDegrees: restNod + 4f * winded + streetWeight * dynamics.HeadPitch + .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
+                    gaitHeadLiftDegrees: restNod - headDip - 6 * coughPulse + 5 * flinch + 4f * winded + streetWeight * dynamics.HeadPitch + .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
                         rest * (1.6f * tired + 1.2f * decay + .75f * exhaling) -
                         13f * migraine - 8f * brace -
                         14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
-                    turnLagDegrees: blackout.TurnLag * 14f + pivotLag * motionFreedom + shoulderLead,
+                    turnLagDegrees: travelReaction.z * 4 + blackout.TurnLag * 14f + pivotLag * motionFreedom + shoulderLead,
                     templeWeight: handAtTemple, browWeight: browWeight,
                     shoulderBrace: Mathf.Max(.2f * ache, Mathf.Max(brace, .54f * migraine)),
                     glareSide: WatchGlare > HangoverGlare ? WatchGlareSide : HangoverGlareSide,
-                    shoulderLift: shoulderLift, wristFollow: wristFollow,
+                    shoulderLift: shoulderLift + supportBreath + 5f * (flinch + coughPulse), wristFollow: wristFollow,
                     neckRoll: neckRoll, eyeLead: eyeLead + (pass?.Look ?? 0f), restYaw: restYaw),
                 deltaTime);
+            if (coverMouth > 0) layer.CoverMouthAfterSip(coverMouth);
             // Follow the final planted pelvis, including the drop on a stair.
-            ApplyPocketWalk(deltaTime, freeArms, leftReach.Active || rightReach.Active, decayPose, pass);
+            ApplyPocketWalk(deltaTime, freeArms, leftReach.Active || rightReach.Active || coverMouth > 0, decayPose, pass);
             if (pass != null)
             {
                 if (browWeight <= 0f && (pass.Tight || !pass.RightHand) && SurfaceHandFree(false) && !balancePose.SurfaceHand(false).Active)
@@ -2514,8 +2606,8 @@ namespace BarPromenade
             }
             if (wallReach.Surface)
             {
-                layer.PlaceSurfaceHand(wallReach);
-                layer.PlaceSurfaceHand(balancePose.SecondReach);
+                PlaceBalancePalm(wallReach);
+                PlaceBalancePalm(balancePose.SecondReach);
             }
         }
 
@@ -3096,6 +3188,7 @@ namespace BarPromenade
         /// </summary>
         private void ResetPoseFilters()
         {
+            HandWithdrawal = 0f;
             ResetSupportPhase();
             landingStrength = 0f;
             ResetLifeMotion();
@@ -3121,7 +3214,10 @@ namespace BarPromenade
         private void UpdateBalanceStep()
         {
             PlayerBalanceStepPose step = balancePose.Step;
-            if (step.Phase == BalanceStepPhase.None || balancePose.Weight <= 0f || actorFacingTransform == null)
+            // Descending feet already have a landing on each tread. Fold
+            // the catch into that stance instead of running a second swing.
+            if (step.Phase == BalanceStepPhase.None || balancePose.Weight <= 0f ||
+                actorFacingTransform == null || (StairTravel && matcher.Descending))
             {
                 if (balanceStepPhase != BalanceStepPhase.None) ReleaseBalanceStep();
                 return;
@@ -3274,6 +3370,11 @@ namespace BarPromenade
             // holds, so the drink's faces and the fall's are one thing.
             if (IsClipActive && activeClipOwner != ClipOwner.Fall)
             {
+                if (SeatedIdle && UsesFacialAtlas && !HasContextualFacialExpression && !HasSpeechFace)
+                {
+                    ApplyFacialExpression(facialState.Advance(PresentationDeltaTime, true, intoxicationAmount, CurrentFacialMood));
+                    return;
+                }
                 ApplyAuthoredClipFacialPose();
                 return;
             }
@@ -3441,7 +3542,17 @@ namespace BarPromenade
             if (freeFace && !glance)
                 faceDeformation?.ApplyBreathing(recoveryBreath * (.24f + .76f * inhale),
                     Mathf.Clamp01(Mathf.Abs(eyeLead) * .23f));
-            if (faceAtlasPresenter.Apply(expression, IsMouthSoiledVisible, corruptionAppearance?.FaceTexture))
+            if (!HasContextualFacialExpression && !IsClipActive && !interactionHandoffLocked &&
+                !ragdollPoseActive && !risePose.Active && !StreetHangover.Present && intoxicationAmount > 0 &&
+                expression is PlayerFacialExpression.Neutral or PlayerFacialExpression.Slack or
+                    PlayerFacialExpression.Glazed or PlayerFacialExpression.Drowsy or PlayerFacialExpression.Watchful)
+                faceDeformation?.ApplyAlcohol(intoxicationAmount, focusLapse, coughPulse + flinch,
+                    Mathf.Max(afterSip, nauseaPose.IsNone ? 0 : nauseaPose.HandWeight));
+            float lidLead = expression == PlayerFacialExpression.HalfBlink &&
+                facialState.CurrentExpression == expression && !HasContextualFacialExpression && !IsClipActive &&
+                !interactionHandoffLocked && !ragdollPoseActive && !risePose.Active && !StreetHangover.Present &&
+                AlcoholMotionFree ? facialState.LidLead * AlcoholMotion.Smooth(.35f, .85f, intoxicationAmount) : 0;
+            if (faceAtlasPresenter.Apply(expression, IsMouthSoiledVisible, corruptionAppearance?.FaceTexture, lidLead))
             {
                 return;
             }
@@ -3585,7 +3696,7 @@ namespace BarPromenade
                 SampleCarryPose();
                 SampleEquipmentPose();
                 graph.Evaluate(Mathf.Max(0f, deltaTime));
-                if (StreetActive && !IsClipActive)
+                if (StreetActive && (!IsClipActive || MobileDrink))
                 {
                     inertia.Apply(streetChange, deltaTime);
                     streetChange = false;

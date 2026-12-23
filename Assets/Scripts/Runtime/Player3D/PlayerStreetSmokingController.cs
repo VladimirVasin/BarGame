@@ -99,7 +99,9 @@ namespace BarPromenade
             return true;
         }
 
-        private void LateUpdate()
+        // Sample before the hero adds balance. Only the hand and prop contacts
+        // follow the final mouth and shoulder positions in LateUpdate.
+        private void Update()
         {
             if (generation != GameSessionState.SessionGeneration || SceneTransitionService.IsTransitioning)
             {
@@ -126,6 +128,7 @@ namespace BarPromenade
                 return;
             }
 
+            paused |= visual.FightingFall || visual.HandWithdrawal > 0f;
             bool held = Mouse.current != null && Mouse.current.leftButton.isPressed;
             bool canRead = !paused && CanRead;
             if (!canRead) { freshClick = true; repeatDraw = false; }
@@ -167,8 +170,14 @@ namespace BarPromenade
             if (Phase == SmokingPhase.Throwing)
                 next = StopAt(previous, next, ThrowRelease);
             elapsed = next >= 1f ? duration : next * duration;
-            if (!Present(next, !paused))
-                Finish();
+            if (!SamplePose(next, !paused)) Finish();
+        }
+
+        private void LateUpdate()
+        {
+            if (Phase == SmokingPhase.Idle) return;
+            if (!visual.OwnsEquipmentPose(this) || !Present()) Finish();
+            else visual.RefreshFallContacts();
         }
 
         private float PhaseDuration => Phase switch
@@ -203,6 +212,9 @@ namespace BarPromenade
             {
                 case SmokingPhase.Lighting:
                     if (!lit) { Finish(); return false; }
+                    if (ownsLeftGrip) hands.ReleaseGrip(this, true);
+                    ownsLeftGrip = false;
+                    if (!AcquireClip(HomeBalconySmokingInteraction.DeepDrawClip)) { Finish(); return false; }
                     StartPhase(SmokingPhase.Exhaling);
                     break;
                 case SmokingPhase.Drawing:

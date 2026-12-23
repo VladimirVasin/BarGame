@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>Shared original-hand mesh extensions with one Blender-authored bottle morph.</summary>
+    /// <summary>Shared original-hand mesh extensions with Blender-authored bottle and pistol morphs.</summary>
     public sealed class PlayerVodkaGripCatalog : ScriptableObject
     {
         [Serializable] public sealed class Entry

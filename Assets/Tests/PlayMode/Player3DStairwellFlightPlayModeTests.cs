@@ -256,8 +256,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
         }
 
-        [UnityTest]
-        public IEnumerator StairwellFlight_KeepsTheBootsOnTheTreadsAndTheKneesOutOfACrouch()
+        private StairwellLayoutPlan BuildFlight()
         {
             // The REAL stairwell: treads with probe children, hidden ramps,
             // landings, shell. Only the walkable stair pieces go on the
@@ -298,7 +297,181 @@ namespace BarPromenade.Tests.PlayMode
                 Is.EqualTo(FootProbeSurface.LayerIndex),
                 "Relayering must leave the tread probe children on the FootProbe layer.");
             Physics.SyncTransforms();
+            return plan;
+        }
 
+        [UnityTest]
+        public IEnumerator StairGaits_FollowSpeedDirectionAndAlcohol()
+        {
+            bool focus = GameInput.MovementFocused;
+            int interval = OnDemandRendering.renderFrameInterval;
+            var descent = BuildFlight().ApartmentFlight;
+            var camera = cameraObject.GetComponent<Camera>();
+            var follow = cameraObject.AddComponent<PlayerCameraFollow>();
+            follow.enabled = false; // Production locomotion, independent inspection camera.
+            var light = lightObject.GetComponent<Light>();
+            light.intensity = 3.8f;
+            light.shadows = LightShadows.None;
+            var sheet = new Texture2D(TileSize * 3, TileSize * 4, TextureFormat.RGB24, false, true);
+            var failures = new StringBuilder();
+            try
+            {
+                Assert.That(AudioListener.volume, Is.Zero);
+                GameInput.HandleApplicationFocus(true);
+                GameInput.ReadMovement();
+                OnDemandRendering.renderFrameInterval = 16;
+                for (int side = 0; side < 2; side++)
+                {
+                    bool up = side == 0;
+                    light.transform.rotation = Quaternion.Euler(30f, up ? 65f : -65f, 0f);
+                    string prefix = up ? "StairUp" : "StairDown";
+                    float previousDose = -1f;
+                    foreach (int load in new[] { 0, 20, 40, 60, 80, 100, 119 })
+                    {
+                        GameSessionState.UpdateDrinkingProgress(load, default, 0);
+                        CreateHero(new Vector3(up ? -1.45f : 1.45f,
+                            (up ? .1f : 3.1f) + PlayerFactory.GroundedRootOffset, -2.8f), 0f);
+                        follow.Initialize(camera, playerObject.transform, true);
+                        camera.orthographic = true;
+                        var profile = IntoxicationStageRules.Evaluate(load);
+                        float dose = profile.Normalized;
+                        hero.Motor.SetSpeedMultiplier(profile.SpeedMultiplier);
+                        hero.Balance.ArmGrace(8f);
+                        hero.Balance.SetIntoxication(dose);
+                        presentation.SetIntoxication(dose);
+                        for (int i = 0; i < 18; i++) yield return null;
+                        if (presentation.StairTravel || presentation.StairDose <= previousDose)
+                            failures.AppendLine($"{prefix} load {load} idle {presentation.StreetAction} dose {presentation.StairDose}");
+                        previousDose = presentation.StairDose;
+                        int seen = 0, contacts = 0;
+                        float peak = 0f, walkSpeed = 0f, sprintTime = 0f, sprintStart = 0f;
+                        int lastTread = -1;
+                        bool lastLeft = false;
+                        float worstLandingError = 0f;
+                        presentation.OrdinaryFootContact += left =>
+                        {
+                            if (!presentation.StairTravel) return;
+                            contacts++;
+                            if (up) return;
+                            // Use the actual position in the authored flight, independent
+                            // of animation phase, speed, colliders and intoxication.
+                            float fromBottom = (descent.Start.y - playerObject.transform.position.z) / descent.StepDepth;
+                            int tread = Mathf.FloorToInt(fromBottom);
+                            if (lastTread >= 0 && (tread != lastTread - 1 || lastLeft == left))
+                                failures.AppendLine($"Down {load}: {lastTread} to {tread}, left {lastLeft} to {left}");
+                            lastTread = tread;
+                            lastLeft = left;
+                            if (tread < 0 || tread >= descent.StepCount)
+                            {
+                                failures.AppendLine($"Down {load}: outside flight {tread}");
+                                return;
+                            }
+                            var ankle = left ? leftFoot : rightFoot;
+                            float mid = ankle.position.z + .5f * Player3DFootGroundProbe.ToeDistance;
+                            float error = Mathf.Abs(mid - descent.GetStepCenter(tread).z);
+                            worstLandingError = Mathf.Max(error, worstLandingError);
+                        };
+                        inputFixture.Press(keyboard.wKey, queueEventOnly: true);
+                        const int sprintFrame = 60;
+                        for (int i = 0; i < 440 && playerObject.transform.position.z < 1.05f; i++)
+                        {
+                            if (i == sprintFrame)
+                            {
+                                walkSpeed = presentation.PlanarSpeed;
+                                sprintStart = playerObject.transform.position.z;
+                                inputFixture.Press(keyboard.leftShiftKey, queueEventOnly: true);
+                            }
+                            yield return null;
+                            if (!presentation.StairTravel) continue;
+                            if (i >= sprintFrame) sprintTime += Time.deltaTime;
+                            peak = Mathf.Max(peak, presentation.PlanarSpeed);
+                            string action = presentation.StreetAction;
+                            if (!action.StartsWith(prefix, System.StringComparison.Ordinal))
+                            {
+                                failures.AppendLine($"{prefix} load {load} unexpected {action}");
+                                break;
+                            }
+                            int slot = action == prefix + "SlowLoop" ? 0 : action == prefix + "WalkLoop" ? 1 : 2;
+                            if ((seen & (1 << slot)) != 0) continue;
+                            if (slot == 2 && sprintTime < .65f) continue;
+                            seen |= 1 << slot;
+                            presentation.ReapplyLatePresentationPose();
+                            Assert.That(presentation.Layer.GetSample(FootSide.Left).HasSurface, Is.True);
+                            Assert.That(presentation.Layer.GetSample(FootSide.Right).HasSurface, Is.True);
+                            float pelvis = registry.Anchors.Pelvis.position.y - playerObject.transform.position.y;
+                            if (!(pelvis >= PelvisAboveRootFloor && pelvis <= PelvisAboveRootCeiling))
+                                failures.AppendLine($"{action} load {load} pelvis {pelvis} drop {presentation.PelvisDrop}");
+                            if (load == 0 || load == 119)
+                                CaptureTile(camera, sheet, 3 * (side * 2 + (load == 0 ? 0 : 1)) + slot, 3, 4, up ? -1f : 1f);
+                        }
+                        if (!up)
+                        {
+                            Debug.Log($"Down {load} contacts {contacts}, last tread {lastTread}, max midsole error {worstLandingError:F3}");
+                            if (lastTread != 0 || contacts != descent.StepCount - 2 ||
+                                worstLandingError > descent.StepDepth * .5f)
+                                failures.AppendLine($"Down {load}: {contacts} contacts, last {lastTread}, error {worstLandingError:F3}");
+                        }
+                        if (load == 0)
+                        {
+                            Debug.Log($"{prefix} walk {walkSpeed:F2} m/s, sprint peak {peak:F2} m/s, " +
+                                $"{.8f - sprintStart:F2} m in {sprintTime:F2} s, {contacts} footfalls");
+                            if (walkSpeed < .46f || walkSpeed > .70f ||
+                                peak < (up ? 1.35f : .91f) || peak > (up ? 1.72f : 1.22f) ||
+                                contacts < (up ? 6 : 11) || contacts > (up ? 11 : 18) ||
+                                presentation.PlanarSpeed <= walkSpeed)
+                                failures.AppendLine($"{prefix} walk {walkSpeed} peak {peak} contacts {contacts} exit {presentation.PlanarSpeed}");
+                        }
+                        inputFixture.Release(keyboard.leftShiftKey, queueEventOnly: true);
+                        inputFixture.Release(keyboard.wKey, queueEventOnly: true);
+                        yield return null;
+                        if (seen != 7 || contacts < 2 || presentation.StairTravel || playerObject.transform.position.z < .8f)
+                            failures.AppendLine($"{prefix} load {load} paces {seen} contacts {contacts} peak {peak} end {playerObject.transform.position} {presentation.StreetAction}");
+                        DestroyHero();
+                        yield return null;
+                    }
+                }
+                File.WriteAllBytes(Path.Combine(outputDirectory, "stair-gaits.png"), sheet.EncodeToPNG());
+
+                // Start partway up a flight, stop under load, then back down
+                // and turn across the stairs. No teleport between contacts.
+                GameSessionState.ResetDrinkingState();
+                CreateHero(new Vector3(-1.45f, .84f, -1.12f), 0f);
+                follow.Initialize(camera, playerObject.transform, true);
+                for (int i = 0; i < 18; ++i) yield return null;
+                inputFixture.Press(keyboard.wKey, queueEventOnly: true);
+                for (int i = 0; i < 38; ++i) yield return null;
+                Assert.That(presentation.StairTravel, Is.True);
+                inputFixture.Release(keyboard.wKey, queueEventOnly: true);
+                for (int i = 0; i < 54; ++i) yield return null;
+                Assert.That(presentation.StairTravel, Is.False);
+                float height = playerObject.transform.position.y;
+                inputFixture.Press(keyboard.sKey, queueEventOnly: true);
+                for (int i = 0; i < 32; ++i) yield return null;
+                Assert.That(presentation.StairTravel, Is.True);
+                Assert.That(playerObject.transform.position.y, Is.LessThan(height - .04f));
+                inputFixture.Release(keyboard.sKey, queueEventOnly: true);
+                inputFixture.Press(keyboard.dKey, queueEventOnly: true);
+                // The motor coasts backwards during the first part of the
+                // turn. Wait for actual braking before checking the pivot.
+                for (int i = 0; i < 60 && presentation.PlanarSpeed > .03f; ++i) yield return null;
+                yield return null;
+                Assert.That(presentation.PlanarSpeed, Is.LessThan(.06f));
+                Assert.That(presentation.StairTravel, Is.False);
+                inputFixture.Release(keyboard.dKey, queueEventOnly: true);
+                Assert.That(failures.Length, Is.Zero, failures.ToString());
+            }
+            finally
+            {
+                OnDemandRendering.renderFrameInterval = interval;
+                GameInput.HandleApplicationFocus(focus);
+                Object.Destroy(sheet);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator StairwellFlight_KeepsTheBootsOnTheTreadsAndTheKneesOutOfACrouch()
+        {
+            StairwellLayoutPlan plan = BuildFlight();
             Camera camera = cameraObject.GetComponent<Camera>();
             // The first render of a session has no shadow maps.
             camera.transform.position = new Vector3(8f, 3f, 0f);
@@ -955,10 +1128,10 @@ namespace BarPromenade.Tests.PlayMode
             forward.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             Vector3 pelvis = registry.Anchors.Pelvis.position;
-            Vector3 focus = new Vector3(root.position.x, pelvis.y - 0.35f, root.position.z);
+            Vector3 focus = new Vector3(root.position.x, pelvis.y + .02f, root.position.z);
             camera.transform.position = focus + right * (viewSide * 10f);
             camera.transform.rotation = Quaternion.LookRotation(focus - camera.transform.position, Vector3.up);
-            camera.orthographicSize = 1.0f;
+            camera.orthographicSize = 1.12f;
             camera.Render();
             RenderTexture previous = RenderTexture.active;
             RenderTexture.active = renderTarget;

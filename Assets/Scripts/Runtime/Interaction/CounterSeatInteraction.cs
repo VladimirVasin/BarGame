@@ -40,6 +40,7 @@ namespace BarPromenade
         private PlayerAnimatedInteractionController controller;
         private PlayerAnimatedInteractionDefinition definition;
         private CounterSeatPlan plan;
+        internal BarDrinkShopController Shop { get; set; }
         private bool ownsActiveInteraction;
         private bool seated;
         private bool contactShadowSuppressed;
@@ -201,6 +202,7 @@ namespace BarPromenade
                 return false;
             }
 
+            controller.BindSeat(SeatSupport.Stool, Shop);
             ownsActiveInteraction = true;
             return true;
         }

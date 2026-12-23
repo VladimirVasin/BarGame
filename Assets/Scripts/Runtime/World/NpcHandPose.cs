@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    public enum NpcHandGripKind { Cylindrical = 0, WineBowl = 1, SnifterBowl = 2, Cigarette = 3, Bottle = 4, Pointing = 5 }
+    public enum NpcHandGripKind { Cylindrical = 0, WineBowl = 1, SnifterBowl = 2, Cigarette = 3, Bottle = 4, Pointing = 5, Pistol = 6 }
 
     /// <summary>Neutral hand anatomy measured in rotation-only hand space, in metres.</summary>
     public readonly struct AnatomicalHandFrame
@@ -110,7 +110,7 @@ namespace BarPromenade
             NpcHandGripKind.SnifterBowl => .046f,
             NpcHandGripKind.Cigarette => .00325f,
             NpcHandGripKind.Bottle => .0147796875f,
-            NpcHandGripKind.Pointing => 0f,
+            NpcHandGripKind.Pointing or NpcHandGripKind.Pistol => 0f,
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
 
@@ -504,7 +504,7 @@ namespace BarPromenade
 
             public AnatomicalHandFrame GetVariantFrame(NpcHandGripKind kind)
             {
-                if (kind == NpcHandGripKind.Cylindrical || kind == NpcHandGripKind.Pointing) return AnatomicalFrame;
+                if (kind is NpcHandGripKind.Cylindrical or NpcHandGripKind.Pointing or NpcHandGripKind.Pistol) return AnatomicalFrame;
                 if (kind == NpcHandGripKind.Bottle) return PlayerVodkaGripCatalog.Frame(AnatomicalFrame);
                 if (kind == NpcHandGripKind.Cigarette)
                 {
@@ -542,6 +542,7 @@ namespace BarPromenade
                 NpcHandGripKind.Cigarette => "SmokingGrip",
                 NpcHandGripKind.Bottle => "BottleGrip",
                 NpcHandGripKind.Pointing => "PointingFist",
+                NpcHandGripKind.Pistol => "PistolGrip",
                 _ => throw new ArgumentOutOfRangeException(nameof(kind))
             };
 

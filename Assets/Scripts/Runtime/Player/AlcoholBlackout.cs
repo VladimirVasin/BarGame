@@ -52,6 +52,11 @@ namespace BarPromenade
         private Phase phase;
         private AudioMixer mixer;
         private BlackoutStereoField stereo;
+        private BlackoutHearing hearing;
+        private float earClosure, earResonance, stumble;
+        private const float LidSeconds = .85f;
+        internal static BlackoutHearing.Mix Hearing => active != null ? active.hearingMix : default;
+        private BlackoutHearing.Mix hearingMix;
         private float baseCutoff, baseGain;
         private bool ownsMix, ownsShot, outdoors, inCity;
         private Transform pelvis;
@@ -158,19 +163,19 @@ namespace BarPromenade
 
         private void Bind(PlayerMotor player, PlayerCameraFollow camera, IntoxicationStatusController body)
         {
-            var listener = camera.Camera != null ? camera.Camera.GetComponent<AudioListener>() : null;
-            stereo = listener != null ? listener.gameObject.AddComponent<BlackoutStereoField>() : null;
-            stereo?.SetClosure(closure);
-            stereo?.SetResonance(.72f);
+            stereo = BlackoutStereoField.Attach(camera);
+            stereo?.ForgetPlace();
+            hearing = new BlackoutHearing(unchecked(GameSessionState.CitySeed * 397 ^ Time.frameCount));
+            earResonance = .72f;
             motor = player;
             hero = player.GetComponentInChildren<Player3DCharacterPresentation>();
             balance = player.GetComponent<PlayerBalanceController>();
             interaction = player.GetComponent<PlayerAnimatedInteractionController>();
             bottle = player.GetComponent<PlayerVodkaBottleController>();
-            bottle?.DropForBlackout();
+            bottle?.DropForFall();
             bottle?.TryHoldContextualStow(this);
             if (player.TryGetComponent<PlayerStreetSmokingController>(out var smoking))
-                smoking.DropForBlackout();
+                smoking.DropForFall();
             pelvis = hero != null && hero.Registry != null ? hero.Registry.Anchors.Pelvis : null;
             previousYaw = player.transform.eulerAngles.y;
             follow = camera;
@@ -229,6 +234,7 @@ namespace BarPromenade
             float timeToCut = duration - elapsed;
             float sinceCatch = elapsed - catchAt;
             float catchWeight = Smooth(sinceCatch / .48f) * (1f - Smooth((sinceCatch - .60f) / 1.4f));
+            stumble = catchWeight;
             float buckle = Smooth((2.6f - timeToCut) / 1.35f);
             // The three walks share one progression; a closed-eye jump in the calendar
             // can lower the alcohol load, but the world keeps the last walk's tempo.
@@ -275,7 +281,6 @@ namespace BarPromenade
             }
             if (timeToCut <= FallLead) Fall();
             SetEar(0f);
-            stereo?.SetRepeat(cuts > 0 ? Smooth((.58f - timeToCut) / .22f) * (.46f + .16f * cuts) : 0f);
         }
 
         private void Fall()
@@ -309,7 +314,26 @@ namespace BarPromenade
             duration = seconds;
         }
 
-        private void BeginClosing() => Enter(Phase.Closing, .85f);
+        private void BeginClosing() => Enter(Phase.Closing, LidSeconds);
+
+        private void PresentHearing()
+        {
+            bool walking = phase == Phase.Walking;
+            bool recovering = phase == Phase.Opening || phase == Phase.Waking;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float left = phase == Phase.Covered ? 0f : duration - elapsed + (phase == Phase.Closing ? 0f : LidSeconds);
+            float progress = recovering ? (phase == Phase.Waking ? 1f : t) :
+                (walking || phase == Phase.Counter ? .9f * t : .9f + .1f * closure);
+            hearingMix = hearing.Evaluate(cuts, clock, progress, left, lensLean,
+                walking ? stumble : 0f, walking, recovering, phase == Phase.Covered);
+            if (cuts == 1 && (walking || phase == Phase.Closing))
+            {
+                float repeat = walking ? Smooth((.58f - duration + elapsed) / .22f) : 1f - Smooth(t / .28f);
+                hearingMix.Repeat = Mathf.Max(hearingMix.Repeat, .62f * repeat);
+            }
+            hearingMix.Closure = earClosure;
+            hearingMix.Resonance = earResonance;
+        }
 
         private void Update()
         {
@@ -349,8 +373,9 @@ namespace BarPromenade
                     // The upper lid droops, catches for an instant, then shuts.
                     closure = .85f * Smooth(t / .62f) + .15f * Smooth((t - .76f) / .24f);
                     SetEar(closure);
-                    stereo?.SetRepeat(cuts > 0 ? (.46f + .16f * cuts) * (1f - Smooth(t / .28f)) : 0f);
-                    if (t >= 1f) Enter(Phase.Covered, .38f);
+                    // The last opaque beat belongs to the loss of consciousness,
+                    // even if the dream cannot be created.
+                    if (t >= 1f) Enter(Phase.Covered, cuts == 2 ? .72f : .38f);
                     break;
                 case Phase.Covered:
                     SetEar(1f);
@@ -414,6 +439,7 @@ namespace BarPromenade
                     if (status == null || !status.IsFalling) Finish(true);
                     break;
             }
+            if (active == this) PresentHearing();
         }
 
         private void Wake(float dt)
@@ -677,11 +703,8 @@ namespace BarPromenade
                 status.Rise.Stage >= PlayerRiseStage.Standing ? 1f - Smooth(status.Rise.Output.StageProgress) : 1f;
             float pressure = Mathf.Clamp01(.38f * release + strength * .32f + Mathf.Abs(lensLean) * .1f);
             float tone = Mathf.Lerp(pressure, 1f, closed);
-            if (stereo != null)
-            {
-                stereo.SetClosure(tone);
-                stereo.SetResonance(release * (.72f + .28f * strength));
-            }
+            earClosure = tone;
+            earResonance = release * (.72f + .28f * strength);
             if (!ownsMix) return;
             GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Blackout,
                 Mathf.Exp(Mathf.Lerp(Mathf.Log(Mathf.Max(20f, baseCutoff)), Mathf.Log(180f), tone)));
@@ -730,7 +753,8 @@ namespace BarPromenade
                 GameAudioMixer.EarCutoff.Set(GameAudioMixer.EarEffect.Blackout, null);
                 GameAudioMixer.EarGain.Set(GameAudioMixer.EarEffect.Blackout, null);
             }
-            if (stereo != null) Destroy(stereo);
+            // The same listener carries the subsequent temple spasms.
+            stereo?.Bypass();
             Destroy(gameObject);
         }
 

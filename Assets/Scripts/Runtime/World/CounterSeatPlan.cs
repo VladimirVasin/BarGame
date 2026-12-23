@@ -22,25 +22,25 @@ namespace BarPromenade
         public const float SeatClearance = 0.03f;
         // Measured against the bar-specific trousers on the 0.48 m disk.
         // The edge supports one hip before the floor foot is released.
-        public const float BarSeatClearance = 0.105f;
+        public const float BarSeatClearance = 0.1075f;
         public const float SideOffset = 0.45f;
         public const float SideFrontStep = 0.09f;
         public const float SideStepProgress = 0.18f;
         public const float SideArrivalProgress = 0.40f;
         public const float HipContactProgress = 0.58f;
         public const float HipContactSideOffset = 0.285f;
-        public const float HipContactClearance = 0.0585f;
+        public const float HipContactClearance = 0.0635f;
         private const float HipTransferProgress = 0.68f;
         private const float HipTransferSideOffset = 0.245f;
-        private const float HipTransferClearance = 0.0895f;
+        private const float HipTransferClearance = 0.0955f;
         // The preserved seated take is asymmetric; measured cloth support
         // needs small left-entry allowances through the supported transfer.
         private const float LeftHipContactAllowance = 0.010f;
         private const float LeftHipTransferAllowance = 0.008f;
-        private const float LeftSeatSettleAllowance = 0.010f;
+        private const float LeftSeatSettleAllowance = 0.013f;
         public const float SeatTransferEndProgress = 0.84f;
         private const float SeatSettleSideOffset = 0.070f;
-        private const float SeatSettleClearance = 0.1025f;
+        private const float SeatSettleClearance = 0.1105f;
         public const float FallbackSeatTopHeight =
             MountainRoadCafeWorldBuilder.StoolSeatTopAboveFloor;
         public const float FallbackSeatDepth = 0.48f;
@@ -431,6 +431,9 @@ namespace BarPromenade
                 (HipContactClearance + (left ? LeftHipContactAllowance : 0f));
             Vector3 supportedHip = seat.position + lateral * HipTransferSideOffset + Vector3.up *
                 (HipTransferClearance + (left ? LeftHipTransferAllowance : 0f));
+            // The trouser seam passes the rim as the second boot clears the floor.
+            Vector3 overRim = seat.position + lateral * .174f + Vector3.up *
+                (.1065f + (left ? LeftHipTransferAllowance : 0f));
             Vector3 settlingHip = seat.position + lateral * SeatSettleSideOffset + Vector3.up *
                 (SeatSettleClearance + (left ? LeftSeatSettleAllowance : 0f));
             var enterPath = new PlayerAnimatedInteractionPelvisPath(
@@ -439,11 +442,13 @@ namespace BarPromenade
                 new PlayerAnimatedInteractionPelvisPath.Key(SideArrivalProgress, entrySide),
                 new PlayerAnimatedInteractionPelvisPath.Key(HipContactProgress, firstHip),
                 new PlayerAnimatedInteractionPelvisPath.Key(HipTransferProgress, supportedHip),
+                new PlayerAnimatedInteractionPelvisPath.Key(.75f, overRim),
                 new PlayerAnimatedInteractionPelvisPath.Key(SeatTransferEndProgress, settlingHip),
                 new PlayerAnimatedInteractionPelvisPath.Key(1f, actionHip));
             var exitPath = new PlayerAnimatedInteractionPelvisPath(
                 new PlayerAnimatedInteractionPelvisPath.Key(0f, actionHip),
                 new PlayerAnimatedInteractionPelvisPath.Key(1f - SeatTransferEndProgress, settlingHip),
+                new PlayerAnimatedInteractionPelvisPath.Key(.25f, overRim),
                 new PlayerAnimatedInteractionPelvisPath.Key(1f - HipTransferProgress, supportedHip),
                 new PlayerAnimatedInteractionPelvisPath.Key(1f - HipContactProgress, firstHip),
                 new PlayerAnimatedInteractionPelvisPath.Key(1f - SideArrivalProgress, exitSide),
