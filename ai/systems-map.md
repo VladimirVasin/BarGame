@@ -176,7 +176,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
 | Hero wardrobe | Atomic slot replacement and body coverage; one authored outfit. Gap: extra outfits, UI and persistence. | `PlayerWardrobe`, `Player3DBathingAppearance` | Partial |
 | Hero hair | Nine guides reuse rotations across growth stages. Live wind/falls, pause and mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
-| Hero jacket cloth | Rigged folds, pocket bulge and hand access. Editor authoring only for physics. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |
+| Hero jacket cloth | Open collar, sprung hem through falls, folds and hand access. Surface solver in Editor. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |
 | Wearable scarf | Hero/mouth/mirror;5s area height;Combat:rig,0physics. Owned ray buffers/pose-mask leases. | `PlayerScarf*`, `PlayerClothPhysicsPolicy`, `GameSessionState` | Current |
 | Alpine Village cold hero | Hug/rubs persist running; scarf halves shiver. Warmth stops cold/breath. | `Player3DCharacterPresentation.Cold`, `PlayerCold{PresentationModel,BreathEffect}` | Current |
 | Alpine frost presentation | Session frost; scarf halves growth, full frost stops cues; warm zones thaw. | `AlpineColdExposure{Model,Driver}`, `AlpineColdFrostPass`, `AlpineFrostAudio` | Current |

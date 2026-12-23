@@ -838,6 +838,10 @@
   pools, text/register, speakers, silent descriptions/pages/choices, lore and
   permissions to speak do not expand. English retains the legacy writing clicks.
   `NpcSpeechBubbleView`/`SpeechDelivery`/`NpcSpeechVoice` remain the shared owners.
+- **Accepted exception 2026-12-23 — user reports cut-off drunk dialogue (pawnshop), art §14/18, story §6.**
+  Dialogue nodes keep their reading time and wait for the slowed recording.
+  `ShowDialogueAt` reserves the worst rate at admission. No change to audio fit,
+  scheduled remarks, pause or explicit cancellation.
 - **Accepted exception 2026-12-23 — user requests full Qwen3-TTS casting and playback:**
   Existing RU lines use offline Base takes from synthetic VoiceDesign references.
   `QwenCast.csv` assigns permanent actors or visitor seats, reserving M15/F01/M19
@@ -865,7 +869,7 @@
   pitch lowering is separate from pitch-preserving synthesis window fitting.
   The owner clock integrates at that rate; text/mouth use delivered PCM and
   cannot seek ahead to cancel the slowdown. Real captured windows remain finite:
-  peak speech is a slowed fragment, without dumping its unheard ending into text.
+  ambient speech at peak is a slowed fragment with no unheard text.
   Shared bubbles combine local hero scatter with global VeryDrunk scatter and
   cache Unity-wrapped glyph layout per bounded slot. Glyph rotation composes in
   logical canvas space so scale/letterbox offsets cannot move its own pivot.
@@ -1361,8 +1365,10 @@
 - **Accepted exception 2026-10-19, chest fixture:** Lcoat:1hardSpot≤60/16m/60–28°+1shortweak hero-onlyPoint/RLbit6/shadow0;dimcoat-hands-chin/openface mostlydark;wall-floorbounce/smooth/5rays10Hz/cam0;Spot:d²/4m/centre|2side/.045↓.22↑;Glow:warmlens-halo/depth/2sharedparticles/20→80°/exposure-free;fog-sky-amb-exposureΔ0/warehouse GIhero3D3→black12m/shared-Lit bakedGI-only;1hero/out-hide-disable-unload0/pause-resetkeep/RLrestore-clean;MPB-clone-pass-rays+0/input-battery0.
 - **Accepted 2026-12-13 — bounded jacket simulation:** User permits lightweight
   cloth within the performance budget. `PlayerJacketGaitRig` springs on shared
-  skin joints follow hem, cuffs and collar. Pelvis-relative seat clearance stays
-  on through falls. Retain folds, pocket and hand access. Full surface simulation
+  skin joints follow hem, cuffs and collar. User 2026-12-23: open facing and collar
+  on owned skins. Blender waist tape on spine follows wasting. Four damped
+  panels follow gait, pelvis tilt and landing through
+  recovery. Preserve seat clearance. Retain folds, pocket and hand access. Full surface simulation
   and cloth baking stay in Editor.
   `PlayerClothPhysicsPolicy`:CombatTest scarf/sling0;else resume;hair unchanged.
 - **Accepted — 2026-10-14, corpse traversal:**

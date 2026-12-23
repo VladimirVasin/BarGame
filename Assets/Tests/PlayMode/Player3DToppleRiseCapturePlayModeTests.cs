@@ -161,9 +161,59 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
         }
 
+        private static MeshRenderer AssertJacketFit(Player3DAssetRegistry registry, PlayerJacketCloth coat)
+        {
+            var canvas = coat.DeformedMesh(0);
+            Assert.That(canvas.bindposeCount, Is.EqualTo(coat.SourceMesh(0).bindposeCount + 4));
+            Vector3[] rest = coat.SourceMesh(0).vertices, open = canvas.vertices;
+            float opening = 0f, takeUp = 0f;
+            foreach (var part in registry.MeshBindings)
+            {
+                if (part.MeshName != "CLO_JacketBody") continue;
+                var toBody = registry.transform.worldToLocalMatrix * part.Renderer.transform.localToWorldMatrix;
+                for (int i = 0; i < rest.Length; ++i)
+                {
+                    Vector3 point = toBody.MultiplyPoint3x4(rest[i]);
+                    Vector3 delta = toBody.MultiplyVector(open[i] - rest[i]);
+                    if (point.y > 1.36f) opening = Mathf.Max(opening, delta.magnitude);
+                    if (Mathf.Abs(point.y - 1.105f) < .015f)
+                        takeUp = Mathf.Max(takeUp, -Mathf.Sign(point.x) * delta.x);
+                }
+            }
+            Assert.That(takeUp, Is.InRange(.010f, .015f), "Gentle waist taper on each side");
+            Assert.That(opening, Is.InRange(.020f, .038f), "Storm facing opens in bind metres");
+            var mount = registry.Anchors.Spine.Find("Jacket waist");
+            MeshRenderer tape = mount.GetComponentInChildren<MeshRenderer>();
+            Assert.That(tape && tape.enabled, Is.True);
+            // Project the imported FBX axes into the posed mounting frame.
+            Vector3 size = tape.localBounds.size;
+            var axes = Matrix4x4.Rotate(Quaternion.Inverse(mount.rotation)) * tape.transform.localToWorldMatrix;
+            Vector3 metres = Vector3.zero;
+            for (int axis = 0; axis < 3; ++axis)
+            {
+                Vector3 edge = (Vector3)axes.GetColumn(axis) * size[axis];
+                metres += Vector3.Max(edge, -edge);
+            }
+            Debug.Log($"Jacket tape {metres:F4}, take-up {takeUp:F4}, opening {opening:F4}");
+            Assert.That(metres.x, Is.InRange(.275f, .34f));
+            Assert.That(metres.y, Is.EqualTo(.024f).Within(.001f));
+            Assert.That(metres.z, Is.InRange(.18f, .24f));
+            return tape;
+        }
+
         [UnityTest]
         public IEnumerator WalkingFallAndAllFours_KeepMotionAndJointDirection()
         {
+            // The closed form must settle like canvas at every display rate.
+            foreach (int fps in new[] { 30, 60, 120 })
+            {
+                Vector2 spring = new Vector2(.03f, 0);
+                float minimum = 0;
+                for (int i = 0; i < fps / 2; ++i)
+                    minimum = Mathf.Min(minimum, PlayerJacketGaitRig.Swing(ref spring, 0, 15, .031f, 1f / fps));
+                Assert.That(minimum, Is.GreaterThan(-.001f), "No repeated flapping");
+                Assert.That(Mathf.Abs(spring.x), Is.LessThan(.0003f));
+            }
             string directory = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures", "walking-fall"));
             Directory.CreateDirectory(directory);
             var input = new InputTestFixture();
@@ -196,6 +246,12 @@ namespace BarPromenade.Tests.PlayMode
                          hero.Motor.PlanarVelocity.z < .8f); frame++)
                         yield return null;
                     Assert.That(status.Balance.FallAllowedNow, Is.True);
+                    var coat = presentation.Registry.GetComponent<PlayerJacketCloth>();
+                    Transform pelvis = presentation.Registry.Anchors.Pelvis;
+                    var west = pelvis.Find("Jacket follow 0");
+                    var east = pelvis.Find("Jacket follow 3");
+                    Assert.That(west && east, Is.True);
+                    MeshRenderer tape = AssertJacketFit(presentation.Registry, coat);
                     Vector3 walkingDirection = hero.GameObject.transform.forward;
                     Assert.That(Vector3.Dot(hero.Motor.PlanarVelocity, walkingDirection), Is.GreaterThan(0.4f),
                         $"enter from a moving stride, velocity {hero.Motor.PlanarVelocity}, heading {walkingDirection}");
@@ -221,6 +277,19 @@ namespace BarPromenade.Tests.PlayMode
                         SaveSheet(directory, "walking-catch", catchTile);
                         Assert.That(caught, Is.True, $"walking catch toppled={toppled}, ended at {status.Balance.Model.Phase}");
                     }
+                    ClearSheet();
+                    CaptureTile(cameraObject.GetComponent<Camera>(), presentation, 0, .06f, .15f, .39f,
+                        focusPoint: presentation.Registry.Anchors.Chest.position + Vector3.up * .09f);
+                    CaptureTile(cameraObject.GetComponent<Camera>(), presentation, 1, .8f, .1f, .48f,
+                        focusPoint: presentation.Registry.Anchors.Chest.position);
+                    CaptureTile(cameraObject.GetComponent<Camera>(), presentation, 2, .15f, .1f, .26f,
+                        focusPoint: tape.bounds.center);
+                    CaptureTile(cameraObject.GetComponent<Camera>(), presentation, 3, .28f, .1f, .47f,
+                        -playerObject.transform.forward, tape.bounds.center);
+                    SaveSheet(directory, "coat-" + side, 4);
+#if UNITY_EDITOR
+                    PlayerGaitCost.Start();
+#endif
                     status.Balance.InjectPerturbation(new Vector2(side * 4f, 0f));
                     ClearSheet();
                     int tile = 0;
@@ -246,13 +315,27 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(Vector3.Dot(hero.Ragdoll.PelvisBody.linearVelocity, walkingDirection), Is.GreaterThan(0f),
                         "sideways loss of support retains forward walking momentum");
                     InputState.Change(keyboard, new KeyboardState());
+                    float spread = 0f, travel = 0f;
+                    var initial = pelvis.InverseTransformDirection(west.position - pelvis.position);
                     for (int frame = 0; frame < 25; frame++)
                     {
                         yield return null;
+                        spread = Mathf.Max(spread, Vector3.Distance(west.position, east.position));
+                        travel = Mathf.Max(travel, (pelvis.InverseTransformDirection(west.position - pelvis.position) - initial).magnitude);
+                        Assert.That(coat.LastMaximumSurfaceGeometryWrites, Is.Zero, "Falling only moves bones");
                         if (frame % 4 == 0)
                             CaptureTile(cameraObject.GetComponent<Camera>(), presentation, tile++, .8f, .32f, 1.12f);
                     }
                     SaveSheet(directory, "fall-" + side, tile);
+#if UNITY_EDITOR
+                    PlayerGaitCost.Enabled = false;
+                    Debug.Log($"Jacket response: spread {spread:F4} m, travel {travel:F4} m, " +
+                        $"{1e6 * PlayerGaitCost.ClothTicks / System.Diagnostics.Stopwatch.Frequency / PlayerGaitCost.ClothCalls:F2} us, " +
+                        $"{PlayerGaitCost.ClothBytes} B per fall");
+                    Assert.That(PlayerGaitCost.ClothBytes, Is.Zero);
+#endif
+                    Assert.That(travel, Is.InRange(.0005f, .070f));
+                    Assert.That(spread, Is.InRange(.0005f, .070f), "Independent, restrained front panels");
 
                     // Place the real skeleton prone with each shoulder lower in turn.
                     foreach (Rigidbody body in playerObject.GetComponentsInChildren<Rigidbody>(true))
@@ -262,6 +345,14 @@ namespace BarPromenade.Tests.PlayMode
                     Physics.SyncTransforms();
                     upright.TranslateCurrent(Vector3.up * (.01f - MinimumBodyContactY()));
                     Physics.SyncTransforms();
+                    float proneGap = SeatGap(presentation);
+                    ClearSheet();
+                    CaptureTile(cameraObject.GetComponent<Camera>(), presentation, 0, .2f, .33f, .48f,
+                        -playerObject.transform.forward, pelvis.position);
+                    CaptureTile(cameraObject.GetComponent<Camera>(), presentation, 1, 2f, .55f, .48f,
+                        -playerObject.transform.forward, pelvis.position);
+                    SaveSheet(directory, "prone-" + side, 2);
+                    Assert.That(proneGap, Is.GreaterThan(0));
                     Assert.That(status.DebugBeginRiseFromCurrentPose(), Is.True);
                     Assert.That(status.Rise.Route, Is.EqualTo(PlayerRiseRoute.AllFours));
                     leadFeet.Add(status.Rise.LeadFoot);
@@ -315,6 +406,9 @@ namespace BarPromenade.Tests.PlayMode
             }
             finally
             {
+#if UNITY_EDITOR
+                PlayerGaitCost.Enabled = false;
+#endif
                 input.TearDown();
                 GameInput.HandleApplicationFocus(focus);
             }
@@ -1094,7 +1188,7 @@ namespace BarPromenade.Tests.PlayMode
             float side,
             float up,
             float size,
-            Vector3? fixedHeading = null)
+            Vector3? fixedHeading = null, Vector3? focusPoint = null)
         {
             Bounds bounds = GetEnabledBounds(presentation);
             Vector3 forward = fixedHeading ?? playerObject.transform.forward;
@@ -1102,7 +1196,7 @@ namespace BarPromenade.Tests.PlayMode
             forward.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, forward);
             Vector3 viewOffset = (forward + right * side + Vector3.up * up).normalized;
-            Vector3 focus = bounds.center;
+            Vector3 focus = focusPoint ?? bounds.center;
             camera.transform.position = focus + viewOffset * 10f;
             camera.transform.rotation = Quaternion.LookRotation(
                 focus - camera.transform.position,

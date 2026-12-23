@@ -1652,8 +1652,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Shared gameplay speech stays audible: smoothed alcohol level drives at most
   `-6 dB` gain and a `7600→1800 Hz` low-pass. Speech/music playback reaches
   `0.25×` at maximum over existing VHS breakup; native DSP stays unchanged.
-  Speech text/mouth follow slowed PCM within the original real window, leaving
-  unheard fragments unrevealed. All spoken captions reuse the hero's peak glyph
+  Text and mouths follow slowed PCM. Ambient windows stay fixed. Dialogue nodes
+  wait for both reading time and the end of the recording. All spoken captions reuse the hero's peak glyph
   scatter with cached wrapped rows. Sobriety restores; menu auditions stay dry.
   `IntoxicationPerceptionRules` maps the
   alcohol percentage through `A = (exp(4.5 L/100)-1)/(exp(4.5)-1)`; world

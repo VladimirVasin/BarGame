@@ -17,6 +17,7 @@ def refit(module, builder):
     # references survive. Re-evaluate the same authoring functions as a full build.
     points = {"GEO_Head": module.common.make_ringed_ellipsoid(Vector((0, -.018, 0)), face.HEAD_RINGS, 12)[0]}
     for side, sign in (("L", 1.), ("R", -1.)):
+        points["GEO_Ear." + side] = face.ear_geometry(module.common, sign, 1.)[0]
         points["GEO_HairCurtain." + side] = player_detailed_model.forelocks(side, sign, 1.)[0]
     parts = [p for p in result.parts if p.obj.name in points]
     if len(parts) != len(points):
@@ -57,6 +58,11 @@ def refresh(module, config):
     surface = bpy.data.objects["GEO_FaceSurface"]
     keys = mesh.shape_keys.key_blocks
     face.validate(surface)
+    for side in ("L", "R"):
+        ear = bpy.data.objects["GEO_Ear." + side]
+        heights = [(ear.matrix_world @ v.co).z for v in ear.data.vertices]
+        if abs(max(heights) - 1.621) > .005 or abs(min(heights) - 1.557) > .005:
+            raise ValueError(f"{ear.name} must span the brow and nasal base")
     # Both lips seal exactly at rest, independently of wasting and speech.
     # The open bite must stay within the lower face even on the final stage.
     mid = face._grid().index((32, 47))
@@ -73,6 +79,13 @@ def refresh(module, config):
         raise ValueError(f"Beard must extend at every stage: {hems}")
     path = module.DEFAULT_FACE_ATLAS
     atlas_hash = module.build_face_atlas(path, module.DEFAULT_EXPRESSION_SHEET)
+    # Older sources may still resolve these relative to the export staging
+    # folder. Dependent renders (e.g. the scarf) open the blend directly.
+    for image in bpy.data.images:
+        for atlas in (path, module.DEFAULT_CLOTHING_ATLAS):
+            if Path(image.filepath).name == atlas.name:
+                image.filepath = bpy.path.relpath(str(atlas))
+                image.reload()
     module.dialogue_face_atlas.generate(module.dialogue_face_atlas.OUTPUT)
     data["detail_authoring_sha256"] = hashlib.sha256(Path(player_detailed_model.__file__).read_bytes()).hexdigest()
     data["face_atlas"]["sha256"] = atlas_hash

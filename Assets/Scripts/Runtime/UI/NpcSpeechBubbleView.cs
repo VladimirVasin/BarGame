@@ -130,6 +130,19 @@ namespace BarPromenade
             public bool SynthesisReady;
             public bool SynthesisSuppressed;
 
+            public bool HasExpired(float time)
+            {
+                float elapsed = time - OriginalStartedAt;
+                if (elapsed > DurationSeconds) return true;
+                if (MinimumReadingTailSeconds > 0f)
+                    return FullTextRevealedAt >= 0f && time - FullTextRevealedAt >= MinimumReadingTailSeconds;
+
+                // Only dialogue has extra time beyond the ordinary speech window.
+                bool voicePending = SynthesisReady && !SynthesisSuppressed &&
+                    SampledElapsedSeconds < Line.RevealDurationSeconds;
+                return elapsed > SpeechWindowSeconds && !voicePending;
+            }
+
             /// <summary>This bubble's own fade, from its own anchor's
             /// own distance.</summary>
             public float Opacity;
@@ -308,6 +321,12 @@ namespace BarPromenade
             return ShowAt(owner, text, unscaledTime, durationSeconds, 0f);
         }
 
+        // Dialogue advances on dismissal. Keep the normal reading window as a
+        // minimum, and allow a slowed recording to finish within a bounded lease.
+        internal bool ShowDialogueAt(Object owner, string text, float time) =>
+            ShowAt(owner, text, time, SpeechDelivery.ResolveSpokenDuration(text, SpeechDelivery.ReadingTailSeconds),
+                0f, waitForVoice: true);
+
         /// <summary>
         /// Optional reading holds reserve their speech/startup budget and an
         /// immutable worst-rate deadline at admission, then finish once the
@@ -319,7 +338,8 @@ namespace BarPromenade
             float unscaledTime,
             float durationSeconds,
             float minimumReadingTailSeconds,
-            string recordedText = null)
+            string recordedText = null,
+            bool waitForVoice = false)
         {
             if (string.IsNullOrWhiteSpace(text) ||
                 float.IsNaN(unscaledTime) ||
@@ -335,7 +355,7 @@ namespace BarPromenade
             float speechWindow = minimumReadingTailSeconds > 0f
                 ? durationSeconds - minimumReadingTailSeconds - SynthesisStartupGraceSeconds
                 : durationSeconds;
-            float capturedDuration = minimumReadingTailSeconds > 0f
+            float capturedDuration = waitForVoice || minimumReadingTailSeconds > 0f
                 ? SynthesisStartupGraceSeconds + speechWindow / IntoxicationPerceptionRules.MinimumPlaybackRate +
                   minimumReadingTailSeconds
                 : durationSeconds;
@@ -688,9 +708,7 @@ namespace BarPromenade
             NpcSpeaker speaker = speakers[bubble.Speaker];
             if (speaker.Owner == null || speaker.Anchor == null ||
                 !speaker.Anchor.gameObject.activeInHierarchy ||
-                unscaledTime - bubble.OriginalStartedAt > bubble.DurationSeconds ||
-                bubble.MinimumReadingTailSeconds > 0f && bubble.FullTextRevealedAt >= 0f &&
-                unscaledTime - bubble.FullTextRevealedAt >= bubble.MinimumReadingTailSeconds)
+                bubble.HasExpired(unscaledTime))
             {
                 CloseSlot(ref bubble);
                 return;

@@ -36,7 +36,8 @@ and facial timing.
   thread. No sentence PCM cache or prefab sources.
   Results belong to live line tokens; late completion never revives a closed line.
   Smoothed intoxication slows RU/EN speech, lowers gain/cutoff and scatters
-  wrapped captions. Text/mouth follow slowed PCM inside the same finite window.
+  wrapped captions. Text/mouth follow slowed PCM. Ambient windows stay fixed.
+  `ShowDialogueAt` waits for reading time and PCM end.
   Music shares the rate/VHS. Sobriety restores. Menu auditions stay dry.
   Pistol subtitles use a Master voice lease outside the street filter. Release restores SfxWorld.
 - Controllers own selection/order/admission, not another renderer or clock.
@@ -54,7 +55,7 @@ Owned silence cancels bubbles/voice/jobs and blocks admission until release.
 No replay after restoration/pause/distance exit/seek.
 
 Use shared duration/active state for busy gates, replies, gestures and completion.
-Measure whole-line fit within authored windows. Pause freezes the owning clock,
+Check fit within captured windows. Pause freezes the owning clock,
 sound and gestures without catch-up, including manual clocks that stop advancing.
 Loss of speaker/range/scene/ownership leaves no bubble, voice, late result,
 delayed reply or blocked input. Silent feedback keeps its own semantics.

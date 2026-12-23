@@ -2559,17 +2559,17 @@
       {
         "renderer": "GEO_Ear.L",
         "vertex_count": 34,
-        "maximum_displacement_m": 0.0226739
+        "maximum_displacement_m": 0.0247546
       },
       {
         "renderer": "GEO_Ear.R",
         "vertex_count": 34,
-        "maximum_displacement_m": 0.0228567
+        "maximum_displacement_m": 0.0248872
       },
       {
         "renderer": "GEO_FaceSurface",
         "vertex_count": 871,
-        "maximum_displacement_m": 0.0529868
+        "maximum_displacement_m": 0.0530057
       },
       {
         "renderer": "GEO_HairBack",
@@ -2634,7 +2634,7 @@
       {
         "renderer": "GEO_Head",
         "vertex_count": 98,
-        "maximum_displacement_m": 0.0257126
+        "maximum_displacement_m": 0.0224568
       },
       {
         "renderer": "GEO_Neck",
@@ -2682,7 +2682,7 @@
         "maximum_displacement_m": 0.0237433
       }
     ],
-    "geometry_sha256": "955277290a1ea652d5a1befb5590719d320459f4586bc94a4f3fd237cd690c94",
+    "geometry_sha256": "d0ed88d1f32d3eb29a1b4b11cedf91f61a7da62ceb61ae09baa7dfce47b20b9a",
     "hair_lengths": {
       "contract": "hero_hair_length_v1",
       "short_shape": "HeroHairShort",
@@ -2760,8 +2760,8 @@
         "kind": "Face",
         "stage": 2,
         "resource": "Player/Corruption/Face2",
-        "source_sha256": "149c3c76f0a6edf5e44d602ae95e9d6c5ced1c2c19625824685a02e85d910894",
-        "sha256": "52b4fe9fa337738b345849dc09c8e9f3e60f9be5dd53a1a0746218ca8029977e",
+        "source_sha256": "0f82e2a71da6a087a8ecf738bc0acdc28255d82be48fcf8993cb80069be7fdcf",
+        "sha256": "69b9f31edacc3deb1a348649c231b550a4f21ec25f37dab7175ae5ac9458ead1",
         "width": 512,
         "height": 256
       },
@@ -2769,8 +2769,8 @@
         "kind": "Face",
         "stage": 3,
         "resource": "Player/Corruption/Face3",
-        "source_sha256": "149c3c76f0a6edf5e44d602ae95e9d6c5ced1c2c19625824685a02e85d910894",
-        "sha256": "43182f2a616165889c1a8071e76aa67f42b11c6f3557fc4f5ab746f1720d9790",
+        "source_sha256": "0f82e2a71da6a087a8ecf738bc0acdc28255d82be48fcf8993cb80069be7fdcf",
+        "sha256": "d3fa6ebae22278249630bbf9be189e4ef5acd873e6249a763bace946746cf876",
         "width": 512,
         "height": 256
       },
@@ -2778,8 +2778,8 @@
         "kind": "Face",
         "stage": 4,
         "resource": "Player/Corruption/Face4",
-        "source_sha256": "149c3c76f0a6edf5e44d602ae95e9d6c5ced1c2c19625824685a02e85d910894",
-        "sha256": "859d3977ba4ec2aaf3dc1415c7802fd287e79f5c8c8e9cb814c32033353e70ef",
+        "source_sha256": "0f82e2a71da6a087a8ecf738bc0acdc28255d82be48fcf8993cb80069be7fdcf",
+        "sha256": "c9be67dbc5c55c9d1ac51601081d54248a89b3bccb797c9fd8d0c8a2a2724054",
         "width": 512,
         "height": 256
       },
@@ -2787,8 +2787,8 @@
         "kind": "Face",
         "stage": 5,
         "resource": "Player/Corruption/Face5",
-        "source_sha256": "149c3c76f0a6edf5e44d602ae95e9d6c5ced1c2c19625824685a02e85d910894",
-        "sha256": "0f75a130ef5f55178f5fb4cf55fac6c5af36ae8fd50eea030ff901ec873f6720",
+        "source_sha256": "0f82e2a71da6a087a8ecf738bc0acdc28255d82be48fcf8993cb80069be7fdcf",
+        "sha256": "5d3d2b0215ea29fc835501bdbec9d9d68f90a9945546e4802ef5c705646b6613",
         "width": 512,
         "height": 256
       },
@@ -2796,8 +2796,8 @@
         "kind": "Face",
         "stage": 6,
         "resource": "Player/Corruption/Face6",
-        "source_sha256": "149c3c76f0a6edf5e44d602ae95e9d6c5ced1c2c19625824685a02e85d910894",
-        "sha256": "4d6f7de76a79fee18260fe54c2eadc08baf252be1c625a62371c8704ba7871b3",
+        "source_sha256": "0f82e2a71da6a087a8ecf738bc0acdc28255d82be48fcf8993cb80069be7fdcf",
+        "sha256": "1d71a13328f2a6531649115028de066be63bb336653b5afbc47d7d57079535b6",
         "width": 512,
         "height": 256
       },
@@ -2805,8 +2805,8 @@
         "kind": "Face",
         "stage": 7,
         "resource": "Player/Corruption/Face7",
-        "source_sha256": "149c3c76f0a6edf5e44d602ae95e9d6c5ced1c2c19625824685a02e85d910894",
-        "sha256": "c397b08ceb241ad2c9b8890b239280e482b4b9832a789ddabe56c37b6f395e8d",
+        "source_sha256": "0f82e2a71da6a087a8ecf738bc0acdc28255d82be48fcf8993cb80069be7fdcf",
+        "sha256": "cac6427203a2b5d8660fd4809b4894a6cecbc2f52b42095932f120f8f6ef8672",
         "width": 512,
         "height": 256
       },
@@ -2868,8 +2868,8 @@
         "kind": "Dialogue",
         "stage": 2,
         "resource": "Player/Corruption/Dialogue2",
-        "source_sha256": "b04d99b864f61a79ffb7abd10d01d004cdd8dc88f8e449a23c7c71200d8edf33",
-        "sha256": "bdb4e7c5c0a08ee95c6ef220e523cb300172edb91cad57ecf06488ab46dda04e",
+        "source_sha256": "aca9ac6bb549e4ca9426087c83181359af289441283f711b43d40d664bceff82",
+        "sha256": "d7997594b195d2079d439396220860969d64dbdf194ae676748abede45927539",
         "width": 512,
         "height": 512
       },
@@ -2877,8 +2877,8 @@
         "kind": "Dialogue",
         "stage": 3,
         "resource": "Player/Corruption/Dialogue3",
-        "source_sha256": "b04d99b864f61a79ffb7abd10d01d004cdd8dc88f8e449a23c7c71200d8edf33",
-        "sha256": "e337c56aec34c16175610ea1c60a0296742ce57f7ca64e0af9e5587382c2e779",
+        "source_sha256": "aca9ac6bb549e4ca9426087c83181359af289441283f711b43d40d664bceff82",
+        "sha256": "f764d970ae3671ccfc98860cc99f2d4b6aa8e08c8fd5a04d29e7cf7b5791fd4e",
         "width": 512,
         "height": 512
       },
@@ -2886,8 +2886,8 @@
         "kind": "Dialogue",
         "stage": 4,
         "resource": "Player/Corruption/Dialogue4",
-        "source_sha256": "b04d99b864f61a79ffb7abd10d01d004cdd8dc88f8e449a23c7c71200d8edf33",
-        "sha256": "7b9d9cdb6e7f919e4ee3957fecd6daf78f6fed38492bf7cad2ef98e8eee0f434",
+        "source_sha256": "aca9ac6bb549e4ca9426087c83181359af289441283f711b43d40d664bceff82",
+        "sha256": "61cc4656f01f7a0332bc2f4eb2c24efe24a3bdd16a36d324d2311958e9462d93",
         "width": 512,
         "height": 512
       },
@@ -2895,8 +2895,8 @@
         "kind": "Dialogue",
         "stage": 5,
         "resource": "Player/Corruption/Dialogue5",
-        "source_sha256": "b04d99b864f61a79ffb7abd10d01d004cdd8dc88f8e449a23c7c71200d8edf33",
-        "sha256": "c06282faf7d2fa1696e19a241e1cecd028925e46e6b9f251a3dbe56160df6aae",
+        "source_sha256": "aca9ac6bb549e4ca9426087c83181359af289441283f711b43d40d664bceff82",
+        "sha256": "998b9cbd1853a1de4b2ed07d2a863c78dac13997c399e1cc7d8cabdf69b33c96",
         "width": 512,
         "height": 512
       },
@@ -2904,8 +2904,8 @@
         "kind": "Dialogue",
         "stage": 6,
         "resource": "Player/Corruption/Dialogue6",
-        "source_sha256": "b04d99b864f61a79ffb7abd10d01d004cdd8dc88f8e449a23c7c71200d8edf33",
-        "sha256": "012288f45f704a50a0afe81515f5099516680ededdddaf8951f373dd001a7376",
+        "source_sha256": "aca9ac6bb549e4ca9426087c83181359af289441283f711b43d40d664bceff82",
+        "sha256": "76438194b7299608de3b57e8d18d48e78d6449f4c22c95cb290aacf398e6cc75",
         "width": 512,
         "height": 512
       },
@@ -2913,8 +2913,8 @@
         "kind": "Dialogue",
         "stage": 7,
         "resource": "Player/Corruption/Dialogue7",
-        "source_sha256": "b04d99b864f61a79ffb7abd10d01d004cdd8dc88f8e449a23c7c71200d8edf33",
-        "sha256": "4bda2ae844e1bb8c1393cfe8f8c2e7c0a649a04bb63e463b73582fe18d1b8793",
+        "source_sha256": "aca9ac6bb549e4ca9426087c83181359af289441283f711b43d40d664bceff82",
+        "sha256": "f2047c4d6f52aeeec139b348566837c5de530ec12dabbc6966a7faf50fb3115d",
         "width": 512,
         "height": 512
       },
@@ -3018,7 +3018,7 @@
   "design_version": "HeroV2",
   "cold_authoring_sha256": "c2aaa10763548c7828bf6d2f6d7499818e6480e0d80320c62596aaf2119c8fb5",
   "detail_authoring_sha256": "2ce7b9e5c7e1a2977228d59e28a8edcaf166b6a4b9e06a3f599567c3cc9221c6",
-  "face_paint_sha256": "40f1e29242f32af70d3436c927643ab79d5542ec95c223c9861093168d464101",
+  "face_paint_sha256": "6831410460e3e0dcb6be551479c157915cc9438dfb7624c2b0a6d62b8564322b",
   "hand_frames_sha256": "0a527fa0da29d22421d0af3d37b2825fc956f0a64f667e939eb9bb8d52b24e82",
   "lineage_reference": "ArtSource/Player/PlayerDirectionalTurntable.png",
   "torso_skin": {
@@ -3048,7 +3048,7 @@
     "action_count": 55,
     "preserves_authored_contacts": true
   },
-  "content_signature_sha256": "10f5fd0446d7b414ac9311f7dede0f7940bfc29778e73bccab06ec805b2fd2e5",
+  "content_signature_sha256": "7ec9c60ba34ffecf90f6bdec306e969bbbfd2d8e6b7de4daae22423492f06fe7",
   "material_palette": {
     "MAT_FaceAtlas": "FFFFFF",
     "MAT_JacketAtlas": "FFFFFF",
@@ -3072,7 +3072,7 @@
     "cell_size_px": 64,
     "uv_origin": "bottom_left",
     "filter_mode": "Point",
-    "sha256": "149c3c76f0a6edf5e44d602ae95e9d6c5ced1c2c19625824685a02e85d910894",
+    "sha256": "0f82e2a71da6a087a8ecf738bc0acdc28255d82be48fcf8993cb80069be7fdcf",
     "cells": [
       {
         "expression": "Neutral",

@@ -1770,20 +1770,9 @@ class HeroV2Builder(common.ProductionPlayerBuilderBase):
             anatomical = "Left" if side == "L" else "Right"
             self.add_part(
                 f"GEO_Ear.{side}",
-                common.make_ellipsoid_geometry(
-                    self.v(sign * 0.087, -0.013, 1.615),
-                    self.v(0.014, 0.012, 0.032), 8, 5,
-                ),
+                player_face_geometry.ear_geometry(common, sign, self.scale),
                 "SkinShadow", "details", "head", "Body", "body_detail", anatomical,
             )
-            ear = bpy.data.objects[f"GEO_Ear.{side}"]
-            for vertex in ear.data.vertices:
-                p = (vertex.co + ear.location) / self.scale
-                t = (p.z - 1.615) / .032
-                # Upper helix flares out, lobule tucks back into the jaw.
-                p.x += sign * (.004*t - .005*math.exp(-((p.y+.020)/.008)**2-(t/.55)**2))
-                p.y += .004*t + .001*sign
-                vertex.co = p*self.scale - ear.location
         hair_profiles = (
             (1.630, 0.089, 0.093, -0.005),
             (1.662, 0.090, 0.092, -0.005),

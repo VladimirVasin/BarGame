@@ -291,8 +291,7 @@ namespace BarPromenade
             shot = !own ? Shot.Listening : node.NextId == "wait" ? Shot.LastReply : Shot.FirstReply;
             Object speaker = own ? church.Player.Interactor : church.Service.Cast.ConfessorHead;
             string text = LocalizationService.Get(node.TextKey);
-            if (!lines.ShowAt(speaker, text, Time.unscaledTime,
-                    SpeechDelivery.ResolveSpokenDuration(text, SpeechDelivery.ReadingTailSeconds)))
+            if (!lines.ShowDialogueAt(speaker, text, Time.unscaledTime))
             {
                 conversation = new DialogueCursor(Conversation, "wait");
                 PresentNode();

@@ -1,8 +1,8 @@
 {
   "generator": "tools/build-player-scarf-3d-model.py",
   "version": 1,
-  "generator_sha256": "d88e7379ad7162081ff6cfd74229f38bf084616baeb2eb7871de2aff1cbd1397",
-  "source_hero_sha256": "aeb1b314ec90961bbf686cdf72232d20c5aa096a1ada3f4b27f623f5ddb5c0c1",
+  "generator_sha256": "df5bd763e64266081133ab5523bb3d9e71e7ac72d0c1d8618b97d3445164418d",
+  "source_hero_sha256": "5d8e67c875333d83c7ca91f14c9bca655c76fb1b83492fec673a30104d857728",
   "source_hero": "ArtSource/PlayerV2/Blender/PlayerCharacter3DV2.blend",
   "coordinate_space": "Blender hero metres, forward -Y; Unity swaps Y/Z then hero yaw 180",
   "atlas_resource": "MothersHouse/Textures/MothersHousePositiveAtlas",
@@ -13,7 +13,7 @@
     0.045,
     1.0
   ],
-  "minimum_lower_face_clearance_m": 0.0036598,
+  "minimum_lower_face_clearance_m": 0.0031295,
   "skin_bones": [
     "head",
     "neck"
@@ -40,7 +40,7 @@
       "triangles": 832,
       "bounds_min": [
         -0.1176162,
-        -0.1565514,
+        -0.1665514,
         1.429
       ],
       "bounds_max": [
@@ -48,7 +48,7 @@
         0.1234745,
         1.604
       ],
-      "geometry_sha256": "5723718fd5ca82d220474f384cfed969dfb544e6e26e28ad7df8e3e6b83f3080"
+      "geometry_sha256": "2bc3eaf9715afcefa6323c86021e5aea1243195d8244b57e794b4d7f1ce0f619"
     },
     {
       "name": "ScarfKnot",

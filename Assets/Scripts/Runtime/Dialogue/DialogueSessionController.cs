@@ -298,8 +298,7 @@ namespace BarPromenade
         {
             DialogueNode node = cursor.Current;
             DialogueParticipant speaker = Participant(node.Speaker);
-            if (!bubbles.ShowAt(speaker.Owner, currentText, clock,
-                SpeechDelivery.ResolveSpokenDuration(currentText, SpeechDelivery.ReadingTailSeconds)))
+            if (!bubbles.ShowDialogueAt(speaker.Owner, currentText, clock))
             {
                 LastEndReason = "dialogue speech unavailable";
                 Cancel();

@@ -431,8 +431,8 @@ namespace BarPromenade
             EnsureSurfaces();
             if (!clothPhysicsEnabled && owner.Visual is Player3DCharacterPresentation actor)
             {
-                gaitRig ??= new PlayerJacketGaitRig(actor, bindings, registry.Anchors.Pelvis, registry.Anchors.Chest,
-                    FindBone(Player3DAnatomicalPart.LeftForearm), FindBone(Player3DAnatomicalPart.RightForearm));
+                gaitRig ??= new PlayerJacketGaitRig(registry, bindings, surfaces,
+                    FindBone(Player3DAnatomicalPart.LeftForearm), FindBone(Player3DAnatomicalPart.RightForearm), actor, owner.Ragdoll);
                 ApplyRigAppearance(worn: true);
             }
             RequestReset();
@@ -635,7 +635,7 @@ namespace BarPromenade
             IsActive = worn;
             if (!clothPhysicsEnabled)
             {
-                ApplyRigAppearance(worn);
+                ApplyRigAppearance(worn, paused);
                 return;
             }
             EnsureContacts();
@@ -755,9 +755,10 @@ namespace BarPromenade
             previousSeconds = IsFinite(seconds) ? seconds : 0d;
         }
 
-        private void ApplyRigAppearance(bool worn)
+        private void ApplyRigAppearance(bool worn, bool paused = false)
         {
-            gaitRig?.Apply(worn && weaponAccessAmount <= 0f);
+            gaitRig?.Apply(worn && weaponAccessAmount <= 0f, paused, resetPending);
+            resetPending = false;
             // Ordinary bones and authored elbow folds remain visible. Only the
             // held left panel needs a mesh write; it never enters a contact or
             // secondary-motion solve, including manual ApplyAt calls.
@@ -914,6 +915,13 @@ namespace BarPromenade
             target.driven = false;
             target.SetClothPhysicsEnabled(clothPhysicsEnabled);
             target.EnsureSurfaces();
+            if (gaitRig != null)
+            {
+                target.gaitRig ??= new PlayerJacketGaitRig(target.registry, target.bindings, target.surfaces,
+                    target.FindBone(Player3DAnatomicalPart.LeftForearm), target.FindBone(Player3DAnatomicalPart.RightForearm),
+                    source: gaitRig);
+                gaitRig.CopyTo(target.gaitRig);
+            }
             target.bonePoseSnapshot.BeginPose();
             if (!IsActive)
             {
@@ -964,7 +972,7 @@ namespace BarPromenade
         }
         private void OnDisable()
         {
-            gaitRig?.Clear();
+            gaitRig?.Disable();
             UnsubscribePhysicsPolicy();
             ClearWeaponAccess(weaponAccessOwner);
             RequestReset();

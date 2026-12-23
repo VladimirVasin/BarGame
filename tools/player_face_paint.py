@@ -32,7 +32,8 @@ def draw_identity(canvas: PixelCanvas, ox=0, oy=0):
             cheek = 3 * (_plane(x, y, 15, 36, 9, 7) + _plane(x, y, 49, 36, 9, 7))
             hollow = 12 * (_plane(x, y, 11, 45, 7, 9) + _plane(x, y, 53, 45, 7, 9))
             tired = 23 * (_plane(x, y, 21, 31, 7, 3.5) + _plane(x, y, 43, 32, 7, 3.5))
-            nose = 8 * _plane(x, y, 29, 34, 2.5, 7)
+            nose = (12 * _plane(abs(x - 31.5), y, 3.8, 30, 1.9, 8)
+                    - 5 * _plane(x, y, 31.5, 31, 1.6, 7))
             jaw = (6 * _plane(x, y, 32, 58, 22, 7)
                      + 4 * _plane(abs(x - 32), y, 19, 50, 6, 8))
             orbit = 9 * _plane(abs(x - 32), y, 11, 25, 9, 4)
@@ -141,6 +142,19 @@ def draw_expression_mouth(canvas, ox, oy, column, expression, soiled):
         canvas.line(ox + 24, oy + mouth_y, ox + 26, oy + mouth_y + 1, SKIN_SHADOW)
         canvas.line(ox + 38, oy + mouth_y + 1, ox + 41, oy + mouth_y, SKIN_SHADOW)
     else:
+        # The seam follows the join between the two sculpted lip surfaces.
+        for x in range(23, 42):
+            d = abs(x - 32)
+            taper = 1 - (d / 9.5)**2
+            bow = .8 * _plane(d, 0, 3, 0, 2, 1)
+            for y in (44, 45, 46, 48, 49, 50, 51):
+                upper = y < mouth_y
+                depth = (2.4 + bow if upper else 4.6) * taper
+                weight = min(1., max(0., (depth + 1.2 - abs(y-mouth_y)) / 2.))
+                if weight:
+                    tint = (139, 91, 81) if upper else (158, 99, 89)
+                    rgb = tuple(round(a + (b-a)*weight) for a, b in zip(SKIN[:3], tint))
+                    canvas.put(ox+x, oy+y, (*rgb, 255))
         canvas.line(ox + 23, oy + mouth_y, ox + 41, oy + mouth_y, SKIN_DARK)
         canvas.line(ox + 24, oy + mouth_y + 1, ox + 40, oy + mouth_y + 1, (126, 78, 68, 255))
     if expression in ("Slack", "Grimace", "Tense", "Drowsy"):

@@ -426,6 +426,27 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(service.ActiveSynthesizedClipCount, Is.EqualTo(originalClips));
                 Assert.That(service.LeasedCount, Is.EqualTo(originalLeases));
 
+                // Unlike a passing remark, the next dialogue node waits for the last sample.
+                string question = LocalizationService.ReadRussianCatalog()["pawnshop.argument.empty"];
+                float reading = SpeechDelivery.ResolveSpokenDuration(question, SpeechDelivery.ReadingTailSeconds);
+                view.UseSubtitles = true;
+                Assert.That(view.ShowDialogueAt(hero, question, 15f), Is.True);
+                yield return WaitForSynthesizedClips(view, 15f, originalClips + 1);
+                AudioSource dialogue = FindSource(service, "Speech_" + heroSpeaker.Voice.Id);
+                Assert.That(dialogue.pitch, Is.EqualTo(.25f).Within(.0001f));
+                float end = dialogue.clip.length / dialogue.pitch;
+                Assert.That(end, Is.GreaterThan(reading + .1f));
+                view.AdvanceTo(15f + reading + .1f);
+                Assert.That(view.IsShowing(hero), Is.True, "The question was cut off at its sober deadline.");
+                Assert.That(dialogue.isPlaying, Is.True);
+                Assert.That(view.RevealedTextOf(hero).Length, Is.LessThan(question.Length));
+                view.AdvanceTo(15f + end + .01f);
+                Assert.That(view.RevealedTextOf(hero), Is.EqualTo(question));
+                view.AdvanceTo(15f + end + .05f);
+                Assert.That(view.IsShowing(hero), Is.False);
+                Assert.That(service.LeasedCount, Is.EqualTo(originalLeases));
+                view.UseSubtitles = false;
+
                 GameSessionState.UpdateDrinkingProgress(0, previousDrink, previousDrinks);
                 GameTimeScaleRuntime.ResetSession();
                 Assert.That(view.ShowAt(npc, phrase, 20f, window), Is.True);

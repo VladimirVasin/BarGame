@@ -1465,11 +1465,17 @@ namespace BarPromenade.Tests.PlayMode
             {
                 GraphicsEffectsSettings.DepthOfFieldEnabled = true;
                 var view = field.View;
+                var sleeper = view.transform.parent.GetComponentInChildren<Player3DAssetRegistry>();
+                var face = (SkinnedMeshRenderer)sleeper.FaceAtlas.Renderer;
+                int lids = face.sharedMesh.GetBlendShapeIndex("Face.Lids");
+                Assert.That(lids, Is.GreaterThanOrEqualTo(0));
                 foreach (float seconds in new[] { 7.1f, 13f, 22f })
                 {
                     field.Tick(seconds);
                     yield return null;
                     SaveBlackoutFrame(frames, $"soil-shot-{(int)seconds}.png");
+                    Assert.That(face.GetBlendShapeWeight(lids), Is.EqualTo(100f),
+                        $"The sleeper's 3D eyes must stay closed after sampling the sleep loop at {seconds}s.");
                 }
                 var set = view.transform.parent;
                 var soil = System.Array.Find(set.GetComponentsInChildren<MeshRenderer>(),

@@ -188,12 +188,12 @@
     "sources": [
         {
             "path": "Assets/Player3D/V2/Animations/PlayerCharacter3DV2Animations.fbx",
-            "hash": "68c7ca8701810cfae9af7efd460d6256",
+            "hash": "25a82e17feb27e8d78ee5def6821c530",
             "raw": false
         },
         {
             "path": "Assets/Resources/Combat/CombatActions.fbx",
-            "hash": "d1d9532ce209f65504191510290fd2f8",
+            "hash": "de703db994b9e9f835e7f552ae7a1ff8",
             "raw": false
         },
         {
@@ -253,7 +253,7 @@
         },
         {
             "path": "Assets/Resources/Player/Player3DV2.prefab",
-            "hash": "d18faac252206d94423a2321b466c12b",
+            "hash": "34160d906749a56e376c6cd7c16189b1",
             "raw": false
         },
         {

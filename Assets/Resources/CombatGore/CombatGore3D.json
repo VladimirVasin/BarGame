@@ -10,7 +10,7 @@
   "sources": {
     "Hero": {
       "path": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "sha256": "1a25bde98bf18c641ed6a0c71a60d257b35acde3212ef274022d7ce49d3234b6",
+      "sha256": "37ec79ebb7039b45b6aa2d35f4155d55576d7c6f3a181c7cdae278393e698533",
       "renderers": [
         "GEO_Ear.L",
         "GEO_Ear.R",
@@ -73,15 +73,15 @@
           "name": "GEO_Ear.L",
           "polygons": 64,
           "sector_polygons": [
-            32,
+            26,
             0,
             0,
             0,
             0,
             0,
             0,
-            0,
-            32,
+            30,
+            8,
             0,
             0,
             0,
@@ -98,6 +98,7 @@
             0,
             0,
             0,
+            24,
             32,
             0,
             0,
@@ -105,9 +106,8 @@
             0,
             0,
             0,
-            0,
-            32,
-            0,
+            6,
+            2,
             0,
             0,
             0
@@ -121,10 +121,10 @@
             0,
             0,
             0,
-            48,
-            282,
-            280,
-            48,
+            43,
+            287,
+            285,
+            43,
             1,
             0,
             0,
@@ -385,39 +385,39 @@
       ],
       "head_bounds_unity_m": {
         "min": [
-          -0.089,
+          -0.088,
           1.488,
           -0.112
         ],
         "max": [
-          0.089,
+          0.088,
           1.7222,
           0.054
         ],
         "size": [
-          0.178,
+          0.176,
           0.2342,
           0.166
         ]
       },
       "band_height_unity_m": 1.614468,
       "shell_volumes_m3": {
-        "0": 0.0001406746,
-        "1": 0.0001342192,
-        "2": 0.0001342192,
-        "3": 0.0001406746,
-        "4": 0.0001426486,
-        "5": 0.0001342759,
-        "6": 0.0001342759,
-        "7": 0.0001426486,
-        "8": 0.0001139294,
-        "9": 0.0001176966,
-        "10": 0.0001176965,
-        "11": 0.0001139294,
-        "12": 0.0001342553,
-        "13": 9.41205e-05,
-        "14": 9.41205e-05,
-        "15": 0.0001342553
+        "0": 0.0001186476,
+        "1": 0.0001192405,
+        "2": 0.0001192405,
+        "3": 0.0001186476,
+        "4": 0.0001206906,
+        "5": 0.000115955,
+        "6": 0.000115955,
+        "7": 0.0001206906,
+        "8": 0.0001132861,
+        "9": 0.0001174371,
+        "10": 0.0001174372,
+        "11": 0.0001132861,
+        "12": 0.0001336457,
+        "13": 9.37005e-05,
+        "14": 9.37006e-05,
+        "15": 0.0001336458
       },
       "brain": {
         "partition": "eight matching closed octants of one filled cranial hull",
@@ -429,35 +429,35 @@
         ],
         "bounds_unity_m": {
           "min": [
-            -0.063315,
+            -0.062747,
             1.591048,
             -0.086794
           ],
           "max": [
-            0.063315,
+            0.062747,
             1.693005,
             0.031039
           ],
           "size": [
-            0.12663,
+            0.125494,
             0.101957,
             0.117833
           ]
         },
-        "volume_m3": 0.0007590878,
+        "volume_m3": 0.0007546219,
         "piece_volumes_m3": {
-          "0": 9.98913e-05,
-          "1": 0.0001001772,
-          "2": 0.0001006577,
-          "3": 0.0001003066,
-          "4": 8.18243e-05,
-          "5": 8.15026e-05,
-          "6": 9.72338e-05,
-          "7": 9.74946e-05
+          "0": 9.89424e-05,
+          "1": 9.92218e-05,
+          "2": 9.97497e-05,
+          "3": 9.94043e-05,
+          "4": 8.16896e-05,
+          "5": 8.13652e-05,
+          "6": 9.69918e-05,
+          "7": 9.72568e-05
         },
         "shared_cap_triangle_pairs": 96,
-        "partition_volume_error_m3": 2.68e-10,
-        "minimum_skull_clearance_m": 0.003295,
+        "partition_volume_error_m3": 2.63e-10,
+        "minimum_skull_clearance_m": 0.003304,
         "source_end_rings_closed_for_containment": 0,
         "submillimetre_source_seams_closed_for_containment": 0,
         "containment": "vertices, edge midpoints and triangle centers inside actual inward source skull"
@@ -470,7 +470,7 @@
           "triangles": 144,
           "bounds_unity_m": {
             "min": [
-              -0.063315,
+              -0.062747,
               1.591048,
               -0.086794
             ],
@@ -480,12 +480,12 @@
               -0.029
             ],
             "size": [
-              0.063315,
+              0.062747,
               0.051524,
               0.057794
             ]
           },
-          "semantic_sha256": "d38568bd60f2f44d1d4987fa06c31f79fdea9e35b06c56074587e1313b35d52a"
+          "semantic_sha256": "9196c5c00beb921bca4b85938277eea56e8324cfdf2ecf8a67996706590d0191"
         },
         {
           "name": "Brain01__GEO_Head",
@@ -499,17 +499,17 @@
               -0.086794
             ],
             "max": [
-              0.063315,
+              0.062747,
               1.642572,
               -0.029
             ],
             "size": [
-              0.063315,
+              0.062747,
               0.051524,
               0.057794
             ]
           },
-          "semantic_sha256": "b9587c2dcd300ca34e10904e70127aba58de310cb156747e165a05b7ef91722b"
+          "semantic_sha256": "8c0f189e03b97a11f89784658839f0a6143cf8cd9ce8c7c219740ef455f1c7f0"
         },
         {
           "name": "Brain02__GEO_Head",
@@ -518,7 +518,7 @@
           "triangles": 144,
           "bounds_unity_m": {
             "min": [
-              -0.063315,
+              -0.062747,
               1.591048,
               -0.029
             ],
@@ -528,12 +528,12 @@
               0.031039
             ],
             "size": [
-              0.063315,
+              0.062747,
               0.051524,
               0.060039
             ]
           },
-          "semantic_sha256": "35ef1fed2435a7bb98361dab8e1c76592d042c5a22726a83aa1b2c48c866ac99"
+          "semantic_sha256": "6d54f14bf89b6ebcfd48c93b861d9e2903914818ed1733ea9a8fa35ce9acb180"
         },
         {
           "name": "Brain03__GEO_Head",
@@ -547,17 +547,17 @@
               -0.029
             ],
             "max": [
-              0.063315,
+              0.062747,
               1.642572,
               0.031039
             ],
             "size": [
-              0.063315,
+              0.062747,
               0.051524,
               0.060039
             ]
           },
-          "semantic_sha256": "68698bb5cafdb3d396afa25bd0ad9b8d8ffea97c6e77cf888094ee6f7ef16617"
+          "semantic_sha256": "6cd826e1fc2b882aa7c253a7e1650c40d110d3f69e9da1aabc8d78466c39a467"
         },
         {
           "name": "Brain04__GEO_Head",
@@ -566,7 +566,7 @@
           "triangles": 144,
           "bounds_unity_m": {
             "min": [
-              -0.05997,
+              -0.059935,
               1.642572,
               -0.086401
             ],
@@ -576,12 +576,12 @@
               -0.029
             ],
             "size": [
-              0.05997,
+              0.059935,
               0.050366,
               0.057401
             ]
           },
-          "semantic_sha256": "c4e53f096c8e21299bf8633cb7726d93da2c95ed1538a5a2c982fc15d46f8646"
+          "semantic_sha256": "d9d7b7b04e6e2c46d18a521ed57d26b1d7102dd3ca32421b12103606829fbde2"
         },
         {
           "name": "Brain05__GEO_Head",
@@ -595,17 +595,17 @@
               -0.086401
             ],
             "max": [
-              0.05997,
+              0.059935,
               1.692938,
               -0.029
             ],
             "size": [
-              0.05997,
+              0.059935,
               0.050366,
               0.057401
             ]
           },
-          "semantic_sha256": "bc9aff65053fdb3476575e7c4bddec1d092c3d46984cc90a209d8825e65e5fcf"
+          "semantic_sha256": "4f2ccf8b321a714e5a78594a2514dac6e78d5d566b1abec7bd196dbf0cf89a24"
         },
         {
           "name": "Brain06__GEO_Head",
@@ -614,7 +614,7 @@
           "triangles": 144,
           "bounds_unity_m": {
             "min": [
-              -0.05997,
+              -0.059935,
               1.642572,
               -0.029
             ],
@@ -624,12 +624,12 @@
               0.031039
             ],
             "size": [
-              0.05997,
+              0.059935,
               0.050421,
               0.060039
             ]
           },
-          "semantic_sha256": "a3db6f3a5db55383f7139d5d71b8b4f72c98b1282308bbe7837b10014c37f08d"
+          "semantic_sha256": "9d0d3fe6b0f319a30a908302522647c0a7a91c62dfb247a3d51f976e6813ab34"
         },
         {
           "name": "Brain07__GEO_Head",
@@ -643,41 +643,41 @@
               -0.029
             ],
             "max": [
-              0.05997,
+              0.059935,
               1.693005,
               0.031039
             ],
             "size": [
-              0.05997,
+              0.059935,
               0.050433,
               0.060039
             ]
           },
-          "semantic_sha256": "9952574e23b806000b6dd808f2eaf8438e3c2f4a84aab60a5a2ff762feb82f25"
+          "semantic_sha256": "58289eb15b503d2357a9e72f884a4263ca9290af08645a21b1a91a656868d5bc"
         },
         {
           "name": "Sector00__GEO_Ear.L",
-          "vertices": 24,
-          "polygons": 32,
-          "triangles": 32,
+          "vertices": 21,
+          "polygons": 26,
+          "triangles": 26,
           "bounds_unity_m": {
             "min": [
-              0.070753,
-              1.583,
-              -0.024648
+              0.058098,
+              1.557,
+              -0.034
             ],
             "max": [
-              0.099855,
-              1.624889,
-              0.000649
+              0.092068,
+              1.614889,
+              -0.01188
             ],
             "size": [
-              0.029102,
-              0.041889,
-              0.025297
+              0.03397,
+              0.057889,
+              0.02212
             ]
           },
-          "semantic_sha256": "2aa5141ddef87bcb1df3bbb20f809fb61d738ac70da3851f3ca0212ffcc9ace9"
+          "semantic_sha256": "741ecb6f5edf7607db2d5b1ffb1fbb1df7e58375a9427c2a76f1731169c34a55"
         },
         {
           "name": "Sector00__GEO_HairLeftLength",
@@ -739,17 +739,17 @@
               -0.039
             ],
             "max": [
-              0.089,
+              0.088,
               1.623,
-              0.035416
+              0.032818
             ],
             "size": [
-              0.089,
+              0.088,
               0.135,
-              0.074416
+              0.071818
             ]
           },
-          "semantic_sha256": "294780affb0c8d49165a5d11e98df229fd868af3a9b05add7c2d0bfea9055835"
+          "semantic_sha256": "9be6bacf0175911b2978564d1d6cf614014e26bd4442600ff46c910713393261"
         },
         {
           "name": "Sector00__Interior",
@@ -763,17 +763,17 @@
               -0.039
             ],
             "max": [
-              0.089,
+              0.088,
               1.623,
-              0.035416
+              0.032818
             ],
             "size": [
-              0.089,
+              0.088,
               0.135,
-              0.074416
+              0.071818
             ]
           },
-          "semantic_sha256": "29ccc2e39cdf77d36c4de2ffebd0cff5bf0c971fe0eb791f31958793796e985a"
+          "semantic_sha256": "5628c111e8f01d651ac7d4d716e6f6b1e313044a850d387298ff2cbddc250e7a"
         },
         {
           "name": "Sector01__GEO_HairBackLength",
@@ -859,17 +859,17 @@
               -0.02
             ],
             "max": [
-              0.077076,
+              0.07621,
               1.623,
               0.05
             ],
             "size": [
-              0.077076,
+              0.07621,
               0.135,
               0.07
             ]
           },
-          "semantic_sha256": "c66e40c7735027f8178185526276cb6b5043b916f4a567deb9d4f1a28e3cbe19"
+          "semantic_sha256": "1212b47019e3356ec0e4720107983ee0609a9051b1de5f370b1ba5a9832cd89a"
         },
         {
           "name": "Sector01__Interior",
@@ -883,17 +883,17 @@
               -0.02198
             ],
             "max": [
-              0.077076,
+              0.07621,
               1.623,
               0.05
             ],
             "size": [
-              0.077076,
+              0.07621,
               0.135,
               0.07198
             ]
           },
-          "semantic_sha256": "7c2be08828319cce8b8880507342bdccea77da63552b27c21a1a19bb728e6907"
+          "semantic_sha256": "3e88b324da7a24d0cf8977f65eafee91623faf05e9231f2479af97041ea35c46"
         },
         {
           "name": "Sector02__GEO_HairBackLength",
@@ -974,7 +974,7 @@
           "triangles": 15,
           "bounds_unity_m": {
             "min": [
-              -0.077076,
+              -0.07621,
               1.488,
               -0.02
             ],
@@ -984,12 +984,12 @@
               0.05
             ],
             "size": [
-              0.077076,
+              0.07621,
               0.135,
               0.07
             ]
           },
-          "semantic_sha256": "7e80ea6b1185c123389cf33a4733fe3a131b17e000d085f730484917dbb132ec"
+          "semantic_sha256": "ec562291336d026b76376069381afe13fae1d1273058e9c52275faeca84fc3a2"
         },
         {
           "name": "Sector02__Interior",
@@ -998,7 +998,7 @@
           "triangles": 41,
           "bounds_unity_m": {
             "min": [
-              -0.077076,
+              -0.07621,
               1.488,
               -0.02198
             ],
@@ -1008,36 +1008,36 @@
               0.05
             ],
             "size": [
-              0.077076,
+              0.07621,
               0.135,
               0.07198
             ]
           },
-          "semantic_sha256": "4825338bf6ea9a972d1a1c990a60e886ca73f7e28ec2ae4ed161431ff5b2b178"
+          "semantic_sha256": "791d2b6b878bb3629193ab84dc843ed1ecc15a27bae787beb56723656803a314"
         },
         {
           "name": "Sector03__GEO_Ear.R",
-          "vertices": 24,
-          "polygons": 32,
-          "triangles": 32,
+          "vertices": 20,
+          "polygons": 24,
+          "triangles": 24,
           "bounds_unity_m": {
             "min": [
-              -0.099855,
-              1.583,
-              -0.026648
+              -0.092068,
+              1.563111,
+              -0.031854
             ],
             "max": [
-              -0.070753,
-              1.624889,
-              -0.001351
+              -0.058098,
+              1.614889,
+              -0.01388
             ],
             "size": [
-              0.029102,
-              0.041889,
-              0.025297
+              0.03397,
+              0.051778,
+              0.017974
             ]
           },
-          "semantic_sha256": "dc8e0aa696a79cf3079ed80730ff26fb70644cb37832b64a7ce429d383332848"
+          "semantic_sha256": "7d860e750cc9e23c1e2616ac3fda5d1f18843aef69b981328ebd47f31d383261"
         },
         {
           "name": "Sector03__GEO_HairNape",
@@ -1094,22 +1094,22 @@
           "triangles": 14,
           "bounds_unity_m": {
             "min": [
-              -0.089,
+              -0.088,
               1.488,
               -0.039
             ],
             "max": [
               0.0,
               1.623,
-              0.035416
+              0.032818
             ],
             "size": [
-              0.089,
+              0.088,
               0.135,
-              0.074416
+              0.071818
             ]
           },
-          "semantic_sha256": "e4a1a3159224a9e1572fdea1c463f75c2a339f266bb991b442a5c27e93daa129"
+          "semantic_sha256": "ab9e41e628c08a92e5514ec84fa4256adfce9d15c3994870e2000b03ff13c1f8"
         },
         {
           "name": "Sector03__Interior",
@@ -1118,46 +1118,70 @@
           "triangles": 38,
           "bounds_unity_m": {
             "min": [
-              -0.089,
+              -0.088,
               1.488,
               -0.039
             ],
             "max": [
               0.0,
               1.623,
-              0.035416
+              0.032818
             ],
             "size": [
-              0.089,
+              0.088,
               0.135,
-              0.074416
+              0.071818
             ]
           },
-          "semantic_sha256": "1871334e68b95700f81e5c7846f004895ce7fb5af6cc69ed6284d97827e0f0fd"
+          "semantic_sha256": "2bb183eb118f55b713ec4f694d929212ca68309a2dd6e187103dcd80266ff18e"
+        },
+        {
+          "name": "Sector04__GEO_Ear.R",
+          "vertices": 22,
+          "polygons": 32,
+          "triangles": 32,
+          "bounds_unity_m": {
+            "min": [
+              -0.09029,
+              1.557,
+              -0.04612
+            ],
+            "max": [
+              -0.058098,
+              1.614889,
+              -0.026037
+            ],
+            "size": [
+              0.032192,
+              0.057889,
+              0.020083
+            ]
+          },
+          "semantic_sha256": "8baf58b2a9b97647eb6693a8999c96f807f3ed7bcd03a705fedd8e6b27899fc2"
         },
         {
           "name": "Sector04__GEO_FaceSurface",
-          "vertices": 67,
-          "polygons": 48,
-          "triangles": 89,
+          "vertices": 58,
+          "polygons": 43,
+          "triangles": 80,
           "bounds_unity_m": {
             "min": [
-              -0.084468,
-              1.505938,
+              -0.073667,
+              1.503839,
               -0.104726
             ],
             "max": [
-              -0.019133,
+              -0.018669,
               1.59775,
               -0.017
             ],
             "size": [
-              0.065335,
-              0.091812,
+              0.054998,
+              0.093911,
               0.087726
             ]
           },
-          "semantic_sha256": "fd34bba1e5405ef5538db446abe66121deb0154265899e7b39ab29d7410cbc10"
+          "semantic_sha256": "10964a97e64896e62ff1cc259f9e4bfd5e86093ce41ce18ebbe224c18bd03dcb"
         },
         {
           "name": "Sector04__GEO_HairNape",
@@ -1214,7 +1238,7 @@
           "triangles": 13,
           "bounds_unity_m": {
             "min": [
-              -0.089,
+              -0.088,
               1.488,
               -0.101148
             ],
@@ -1224,12 +1248,12 @@
               -0.02
             ],
             "size": [
-              0.089,
+              0.088,
               0.135,
               0.081148
             ]
           },
-          "semantic_sha256": "5a41eaab8c59b510827dce922c75d05aa5dca2f5aa1b85f19ce20e65a7d7d1ed"
+          "semantic_sha256": "546c9a555feb4a6d807392da4e3a76b305885311bd7c52bdb263c2f03483ed7a"
         },
         {
           "name": "Sector04__Interior",
@@ -1238,7 +1262,7 @@
           "triangles": 39,
           "bounds_unity_m": {
             "min": [
-              -0.089,
+              -0.088,
               1.488,
               -0.101148
             ],
@@ -1248,36 +1272,36 @@
               -0.02
             ],
             "size": [
-              0.089,
+              0.088,
               0.135,
               0.081148
             ]
           },
-          "semantic_sha256": "5005c3cee1c9b0049a7f1d7d22fc8e5e434203fdf1768442e4c365eb02ded214"
+          "semantic_sha256": "6d379c1b6811a880ef7ea44ec71ab9d6e5ca24aa4067007e5ab4f2c652f90cf5"
         },
         {
           "name": "Sector05__GEO_FaceSurface",
-          "vertices": 306,
-          "polygons": 282,
-          "triangles": 425,
+          "vertices": 308,
+          "polygons": 287,
+          "triangles": 434,
           "bounds_unity_m": {
             "min": [
-              -0.080727,
-              1.499102,
-              -0.139897
+              -0.073388,
+              1.499088,
+              -0.150427
             ],
             "max": [
-              0.004732,
+              0.004133,
               1.609563,
               -0.029525
             ],
             "size": [
-              0.085459,
-              0.110461,
-              0.110372
+              0.077521,
+              0.110475,
+              0.120902
             ]
           },
-          "semantic_sha256": "dcb9e10e3beae1ff6b07e90f26bbcba711aa7ed88d89aecf1fa8aa4c855f0eac"
+          "semantic_sha256": "0af85462a86857c3d1ac329a19dc11b28036a32dbd3c089931e7ff955c7408a2"
         },
         {
           "name": "Sector05__GEO_Head",
@@ -1286,7 +1310,7 @@
           "triangles": 12,
           "bounds_unity_m": {
             "min": [
-              -0.07621,
+              -0.064086,
               1.488,
               -0.112
             ],
@@ -1296,12 +1320,12 @@
               -0.02
             ],
             "size": [
-              0.07621,
+              0.064086,
               0.135,
               0.092
             ]
           },
-          "semantic_sha256": "c196325b1a9e892ca8bd3f904ba83c2942725d069b71373462c8d3ccf4f6a372"
+          "semantic_sha256": "79d3c521eb1464ad028bde7ad415feeb8e25be124fffb54eda9dadd6cf849818"
         },
         {
           "name": "Sector05__Interior",
@@ -1310,7 +1334,7 @@
           "triangles": 36,
           "bounds_unity_m": {
             "min": [
-              -0.07621,
+              -0.064086,
               1.488,
               -0.112
             ],
@@ -1320,36 +1344,36 @@
               -0.02
             ],
             "size": [
-              0.07621,
+              0.064086,
               0.135,
               0.092
             ]
           },
-          "semantic_sha256": "3e1d2b2b5729b766c666a17dd86ef0c2c2fdc827aa6afdefc342df37577c7732"
+          "semantic_sha256": "1d174b2738077d6fea3224c188fc9724e196be7ec2049c54abb8b45328d82bf0"
         },
         {
           "name": "Sector06__GEO_FaceSurface",
-          "vertices": 302,
-          "polygons": 280,
-          "triangles": 421,
+          "vertices": 304,
+          "polygons": 285,
+          "triangles": 430,
           "bounds_unity_m": {
             "min": [
-              -0.004731,
-              1.499059,
-              -0.139897
+              -0.004132,
+              1.499044,
+              -0.150427
             ],
             "max": [
-              0.080727,
+              0.073388,
               1.609563,
               -0.029525
             ],
             "size": [
-              0.085458,
-              0.110504,
-              0.110372
+              0.07752,
+              0.110519,
+              0.120902
             ]
           },
-          "semantic_sha256": "27f78d70a7c9c4e3a0d9ac0e548da062fcc8ba87e4ce55c62403514d4e74d35f"
+          "semantic_sha256": "0eab97c6f67ed95b63821782fcb916b2592eaed1c2a229b9eb6e8df8cd89ddbb"
         },
         {
           "name": "Sector06__GEO_Head",
@@ -1363,17 +1387,17 @@
               -0.112
             ],
             "max": [
-              0.07621,
+              0.064086,
               1.623,
               -0.02
             ],
             "size": [
-              0.07621,
+              0.064086,
               0.135,
               0.092
             ]
           },
-          "semantic_sha256": "eeeaa09f0a046a28c59acfe8e949fd66289be41c86dd32fe4bd42fc1f565cbff"
+          "semantic_sha256": "b8e9c4ed9fb9f2c98235abf4a3b9b2935bb922b204e527820708c2ebfc3c11ac"
         },
         {
           "name": "Sector06__Interior",
@@ -1387,41 +1411,65 @@
               -0.112
             ],
             "max": [
-              0.07621,
+              0.064086,
               1.623,
               -0.02
             ],
             "size": [
-              0.07621,
+              0.064086,
               0.135,
               0.092
             ]
           },
-          "semantic_sha256": "21ec51975aab12622df4f37d674fa5e357351fffdbbd1266bc0bdf8b1c2a9c05"
+          "semantic_sha256": "02d44380b9043a6be1f965896e44e67863736d554ab3c0db62b00fecda95d29a"
+        },
+        {
+          "name": "Sector07__GEO_Ear.L",
+          "vertices": 21,
+          "polygons": 30,
+          "triangles": 30,
+          "bounds_unity_m": {
+            "min": [
+              0.058098,
+              1.557,
+              -0.04412
+            ],
+            "max": [
+              0.09029,
+              1.614889,
+              -0.026146
+            ],
+            "size": [
+              0.032192,
+              0.057889,
+              0.017974
+            ]
+          },
+          "semantic_sha256": "a6648ef5ac730b3999b806ba3b148b2bdcada71e9d0dcb68f24785b3f4b51125"
         },
         {
           "name": "Sector07__GEO_FaceSurface",
-          "vertices": 67,
-          "polygons": 48,
-          "triangles": 89,
+          "vertices": 58,
+          "polygons": 43,
+          "triangles": 80,
           "bounds_unity_m": {
             "min": [
-              0.019133,
-              1.505696,
+              0.018669,
+              1.503596,
               -0.10463
             ],
             "max": [
-              0.084468,
+              0.073667,
               1.59775,
               -0.017
             ],
             "size": [
-              0.065335,
-              0.092054,
+              0.054998,
+              0.094154,
               0.08763
             ]
           },
-          "semantic_sha256": "cea624c547b2aaa7b4e437ba16eb5820a473aa6767625a71cfb329f8136f98a6"
+          "semantic_sha256": "3d1f2186451ce78a81c5ba8c396eae7324d7b380039499ec80de702f91b6106e"
         },
         {
           "name": "Sector07__GEO_HairLeftLength",
@@ -1483,17 +1531,17 @@
               -0.101148
             ],
             "max": [
-              0.089,
+              0.088,
               1.623,
               -0.02
             ],
             "size": [
-              0.089,
+              0.088,
               0.135,
               0.081148
             ]
           },
-          "semantic_sha256": "efb34c74d15d22e226749fc1a81cd9a5191aa285f1674241da13ea463d496720"
+          "semantic_sha256": "8e625672d4b7eddafc073e70c9f0f8fdf0fd4ee7d95cac445146a71dc9e06c04"
         },
         {
           "name": "Sector07__Interior",
@@ -1507,41 +1555,41 @@
               -0.101148
             ],
             "max": [
-              0.089,
+              0.088,
               1.623,
               -0.02
             ],
             "size": [
-              0.089,
+              0.088,
               0.135,
               0.081148
             ]
           },
-          "semantic_sha256": "326275e42d531412d8966951b1899c9ecb053d27bb261f5d22ef02211d2a7101"
+          "semantic_sha256": "b47dc38701bda9800ce771e45b8237b02d2a2a628f3bf2f932c93b20782ac745"
         },
         {
           "name": "Sector08__GEO_Ear.L",
-          "vertices": 24,
-          "polygons": 32,
-          "triangles": 32,
+          "vertices": 9,
+          "polygons": 8,
+          "triangles": 8,
           "bounds_unity_m": {
             "min": [
-              0.070753,
-              1.605111,
-              -0.024648
+              0.07561,
+              1.614889,
+              -0.031962
             ],
             "max": [
-              0.099855,
-              1.647,
-              0.000649
+              0.092068,
+              1.621,
+              -0.014329
             ],
             "size": [
-              0.029102,
-              0.041889,
-              0.025297
+              0.016458,
+              0.006111,
+              0.017633
             ]
           },
-          "semantic_sha256": "789fa74fd170d09e65b500d9540ac9ae0dca5f726639677f4a3bc20281924d18"
+          "semantic_sha256": "3cf7702fc6d1b516021d738cc72bb8f5a8e26a438b44e8273ef9ebd2e3855c2a"
         },
         {
           "name": "Sector08__GEO_FaceSurface",
@@ -1675,17 +1723,17 @@
               -0.034
             ],
             "max": [
-              0.089,
+              0.088,
               1.7222,
               0.043416
             ],
             "size": [
-              0.089,
+              0.088,
               0.0992,
               0.077416
             ]
           },
-          "semantic_sha256": "fa0d7ac18fef052df25ee4b46a531eefa959da3d770be1422b77e7a839ad53e1"
+          "semantic_sha256": "289ef920a9f450bca6b9c7aa070669d7f6fdc33d3bc32d348e6c9c76ef452206"
         },
         {
           "name": "Sector08__Interior",
@@ -1699,17 +1747,17 @@
               -0.034
             ],
             "max": [
-              0.089,
+              0.088,
               1.7222,
               0.043416
             ],
             "size": [
-              0.089,
+              0.088,
               0.103138,
               0.077416
             ]
           },
-          "semantic_sha256": "e18086ce38147a8a51854e45826eb05b8ebf7d8b524d22e4bc1f5c020521ebe1"
+          "semantic_sha256": "9f5205d41a1111ad09fd6f65b5927d3a87359e04d8b35d558af5e86c81eeaeb3"
         },
         {
           "name": "Sector09__GEO_HairBack",
@@ -1853,7 +1901,7 @@
               0.072
             ]
           },
-          "semantic_sha256": "c296bda2345544779a95325302817b56b4feb038632745ec6503f4f59c101d53"
+          "semantic_sha256": "030e5f1e9548f5f52a9e0aaaadc99694758c14722f206860b96b87c28c58606a"
         },
         {
           "name": "Sector09__Interior",
@@ -1877,7 +1925,7 @@
               0.07442
             ]
           },
-          "semantic_sha256": "b471955c99c1fc5cab54ffd730b556103858ad10d63bf1b6d30d7c07a29d2bfa"
+          "semantic_sha256": "be376498c1124ac028d1731f4d52064b06cb209b48ee57f0bb43d8e6d5483eb6"
         },
         {
           "name": "Sector10__GEO_HairBack",
@@ -2021,7 +2069,7 @@
               0.072
             ]
           },
-          "semantic_sha256": "074b221d574762c15fdbe53ed64e59bd5c2d70efc88d0492ed7218a71d3116db"
+          "semantic_sha256": "f4e898635f292dc21d5828696eaa4aebdc8986123271b0247481f030e5c4c9c9"
         },
         {
           "name": "Sector10__Interior",
@@ -2045,31 +2093,31 @@
               0.07442
             ]
           },
-          "semantic_sha256": "52146bd52619720bf23572cce8048eac2aa0f9230079e8c907bcc594400de71c"
+          "semantic_sha256": "1f71ca7aae4dae7e32397c89988c8e2dc561e82d2b6577156088f60f701cd475"
         },
         {
           "name": "Sector11__GEO_Ear.R",
-          "vertices": 24,
-          "polygons": 32,
-          "triangles": 32,
+          "vertices": 8,
+          "polygons": 6,
+          "triangles": 6,
           "bounds_unity_m": {
             "min": [
-              -0.099855,
-              1.605111,
-              -0.026648
+              -0.092068,
+              1.614889,
+              -0.03138
             ],
             "max": [
-              -0.070753,
-              1.647,
-              -0.001351
+              -0.07561,
+              1.621,
+              -0.016329
             ],
             "size": [
-              0.029102,
-              0.041889,
-              0.025297
+              0.016458,
+              0.006111,
+              0.015051
             ]
           },
-          "semantic_sha256": "aa39e89e353074d1626fe5452bdc67d2e2efc262db4d00ea5f4a4cc7a6602df5"
+          "semantic_sha256": "672063da7c14881a6468e4d32cd0539e849e2694466c249e0d727d5a01400826"
         },
         {
           "name": "Sector11__GEO_HairBack",
@@ -2198,7 +2246,7 @@
           "triangles": 12,
           "bounds_unity_m": {
             "min": [
-              -0.089,
+              -0.088,
               1.623,
               -0.034
             ],
@@ -2208,12 +2256,12 @@
               0.043416
             ],
             "size": [
-              0.089,
+              0.088,
               0.0992,
               0.077416
             ]
           },
-          "semantic_sha256": "9df8e339b7726d65c008b7ff56fdb1d3f04d091b5f435c3d0cd200500369eec1"
+          "semantic_sha256": "18dfa449c539421f16a7628c77afe44d28daff35fdb8fd8c8c6998cc0fe804b4"
         },
         {
           "name": "Sector11__Interior",
@@ -2222,7 +2270,7 @@
           "triangles": 40,
           "bounds_unity_m": {
             "min": [
-              -0.089,
+              -0.088,
               1.619062,
               -0.034
             ],
@@ -2232,12 +2280,36 @@
               0.043416
             ],
             "size": [
-              0.089,
+              0.088,
               0.103138,
               0.077416
             ]
           },
-          "semantic_sha256": "0678dd23a8d49ba9db45a4ea5bad2c76f9bc857e7e1170d14fe2028dd242577e"
+          "semantic_sha256": "6e85418ff18ded0aabe724090a783fecac282527e3c356efc094ef6a118e6fd7"
+        },
+        {
+          "name": "Sector12__GEO_Ear.R",
+          "vertices": 4,
+          "polygons": 2,
+          "triangles": 2,
+          "bounds_unity_m": {
+            "min": [
+              -0.089411,
+              1.614889,
+              -0.033962
+            ],
+            "max": [
+              -0.077773,
+              1.621,
+              -0.024
+            ],
+            "size": [
+              0.011638,
+              0.006111,
+              0.009962
+            ]
+          },
+          "semantic_sha256": "93b564dd609842569058693470021e13c47d6b6a942e73e065e828487f740c23"
         },
         {
           "name": "Sector12__GEO_FaceSurface",
@@ -2390,7 +2462,7 @@
           "triangles": 10,
           "bounds_unity_m": {
             "min": [
-              -0.089,
+              -0.088,
               1.623,
               -0.093416
             ],
@@ -2400,12 +2472,12 @@
               -0.021
             ],
             "size": [
-              0.081,
+              0.08,
               0.0992,
               0.072416
             ]
           },
-          "semantic_sha256": "d3b2b1093d81b8f1cd6fa60a864314bfa32b76f2e8b7cfd99c960d3dc1d0d833"
+          "semantic_sha256": "258ea70c78847be0bd55a9db317e096bd85a73c32e0180c9c8cf221723e8489b"
         },
         {
           "name": "Sector12__Interior",
@@ -2414,7 +2486,7 @@
           "triangles": 26,
           "bounds_unity_m": {
             "min": [
-              -0.089,
+              -0.088,
               1.619062,
               -0.093416
             ],
@@ -2424,12 +2496,12 @@
               -0.021
             ],
             "size": [
-              0.08276,
+              0.08176,
               0.103138,
               0.072416
             ]
           },
-          "semantic_sha256": "1a0b99044e996f9d946c218da3dd187a577f4f8be097219a21d237500d7dddfd"
+          "semantic_sha256": "68e0f3b682d0565333c4ca9336b8692cc568dc35125a7e53ed88f63e8e237fe9"
         },
         {
           "name": "Sector13__GEO_FaceSurface",
@@ -2438,9 +2510,9 @@
           "triangles": 108,
           "bounds_unity_m": {
             "min": [
-              -0.07912,
+              -0.075976,
               1.609563,
-              -0.13226
+              -0.140512
             ],
             "max": [
               0.0,
@@ -2448,12 +2520,12 @@
               -0.053637
             ],
             "size": [
-              0.07912,
+              0.075976,
               0.134195,
-              0.078623
+              0.086875
             ]
           },
-          "semantic_sha256": "cf51bd2087e841c2cc003660b40c58706daa67b8cad276bfc4af4cb56fe86a28"
+          "semantic_sha256": "2d97528098d2bfaeeb957eb23e7487f986bcc41ea75b578c1335abad8f9b0ead"
         },
         {
           "name": "Sector13__GEO_HairCap",
@@ -2534,7 +2606,7 @@
           "triangles": 7,
           "bounds_unity_m": {
             "min": [
-              -0.077076,
+              -0.07621,
               1.623,
               -0.112
             ],
@@ -2544,12 +2616,12 @@
               -0.031856
             ],
             "size": [
-              0.077076,
+              0.07621,
               0.0992,
               0.080144
             ]
           },
-          "semantic_sha256": "e3d9c823691a4c778cd9a3f485e42b62dc8a4e5b8aa115dfdd1185f7b6e402ea"
+          "semantic_sha256": "89134fe7d09a96804b9a6dcd35c15df80bf68a64eab1a1fce381fcb0c3d6f426"
         },
         {
           "name": "Sector13__Interior",
@@ -2558,7 +2630,7 @@
           "triangles": 25,
           "bounds_unity_m": {
             "min": [
-              -0.077076,
+              -0.07621,
               1.619062,
               -0.112
             ],
@@ -2568,12 +2640,12 @@
               -0.031228
             ],
             "size": [
-              0.077076,
+              0.07621,
               0.103138,
               0.080772
             ]
           },
-          "semantic_sha256": "9fb1915112f14c87cfb33b8024fa85f147899c4ac3f52cba6ade899d0084c381"
+          "semantic_sha256": "42a4d6f5032da241301bc6e9b0f417f087640b042bb2b54881ebaf4c36d1b7c4"
         },
         {
           "name": "Sector14__GEO_FaceSurface",
@@ -2584,20 +2656,20 @@
             "min": [
               -0.020158,
               1.609563,
-              -0.132264
+              -0.140512
             ],
             "max": [
-              0.07912,
+              0.075976,
               1.751346,
               -0.035502
             ],
             "size": [
-              0.099278,
+              0.096134,
               0.141783,
-              0.096762
+              0.10501
             ]
           },
-          "semantic_sha256": "dff3cd89ccb9b5fdfa7b502cbd094cda332d57ba6f489be475d557fafd280674"
+          "semantic_sha256": "1c9c1590106426fc16b1f889089c903efe485762dff4f0e84c20c884176018c1"
         },
         {
           "name": "Sector14__GEO_HairCap",
@@ -2659,17 +2731,17 @@
               -0.112
             ],
             "max": [
-              0.077076,
+              0.07621,
               1.7222,
               -0.031856
             ],
             "size": [
-              0.077076,
+              0.07621,
               0.0992,
               0.080144
             ]
           },
-          "semantic_sha256": "505a55f0682919c93029b4801abe65e40dc9b765cca7b1d55ad71e868fea2808"
+          "semantic_sha256": "a9a0fc5f5b52d8049564e2e78aade94bda1bc84ced73b8d86ff96e4f3f51293c"
         },
         {
           "name": "Sector14__Interior",
@@ -2683,17 +2755,17 @@
               -0.112
             ],
             "max": [
-              0.077076,
+              0.07621,
               1.7222,
               -0.031228
             ],
             "size": [
-              0.077076,
+              0.07621,
               0.103138,
               0.080772
             ]
           },
-          "semantic_sha256": "2a57ca45e425e1b05a89e76ad0616e3a8988266111204674b5b8044c646f3949"
+          "semantic_sha256": "6ff299384439a928a3f15fcd8d9c0e3ecd1f56dfda739b71d590312fd7d735c3"
         },
         {
           "name": "Sector15__GEO_FaceSurface",
@@ -2827,17 +2899,17 @@
               -0.093416
             ],
             "max": [
-              0.089,
+              0.088,
               1.7222,
               -0.021
             ],
             "size": [
-              0.081,
+              0.08,
               0.0992,
               0.072416
             ]
           },
-          "semantic_sha256": "37c02c1dc86ee38f99ba0bfdb4798b3e6c67df4ad128488ad04ee7eed340e2b4"
+          "semantic_sha256": "8e11b1a6812ed1d8bff1a55fc07a1b05ef5643fc52b72be4e65ebf7b792d00c6"
         },
         {
           "name": "Sector15__Interior",
@@ -2851,20 +2923,20 @@
               -0.093416
             ],
             "max": [
-              0.089,
+              0.088,
               1.7222,
               -0.021
             ],
             "size": [
-              0.08276,
+              0.08176,
               0.103138,
               0.072416
             ]
           },
-          "semantic_sha256": "b8dfda1a14430fc668b1553cc242927dcedf16a4caa13ac0cd471cc2ce198308"
+          "semantic_sha256": "220922fbfe6f9e4f6962038ed1b6d833c241f215de8fa3ebcf820f995284d6ab"
         }
       ],
-      "semantic_sha256": "e34cf72260a0cafdcc4c25ab0ec254d88ee524afd89f01900ee913e5e1ec25fc"
+      "semantic_sha256": "bb04bb3662fb382997cf9d2425cd0c8b15a3bb7e31a1e661f25e5fc14c51d180"
     },
     "Npc": {
       "source_renderers": [
@@ -9209,7 +9281,7 @@
     }
   },
   "files": {
-    "HeadHero.fbx": "9c90a02969bf5fd99c32ec720c207a372186b7b8f00e0547791ac7d77b89da73",
+    "HeadHero.fbx": "b38bfa89d9db7ff291d71bc3be770640c36c3fe4b68c691d39912ec60da54408",
     "HeadNpc.fbx": "505c8822b3ed11453ed228c9584e33f3b31135cf04a27edd230516bb78c7dc97",
     "FleshSurface.png": "11d604f03ee50cc95d82731ef81b95b9bba688b5b62d96418b133020736f1bd0",
     "BrainSurface.png": "2c2168ef409cde0259e4aa27c3f318ff778870b01f5b56ef376ba464849f61d7"

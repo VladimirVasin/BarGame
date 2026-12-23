@@ -1,0 +1,44 @@
+{
+  "generator": "tools/build-player-jacket-strap-3d-model.py",
+  "generator_version": "1.0.0",
+  "blender_version": "5.2.3 LTS",
+  "build_signature": "93a12a1e4e91ef9867959c44286347ddadbd5afd8637d4d20a1478d65211dd07",
+  "units": "metres",
+  "unity_forward": "+Z",
+  "unity_up": "+Y",
+  "passive": true,
+  "fbx_bake_space_transform": false,
+  "exported_fbx_validation": "mesh and anchor world metres after FBX round trip",
+  "signed_volumes": "every solid positive before and after axis swap",
+  "determinism": "two independent geometry builds match",
+  "triangle_count": 484,
+  "materials": {
+    "Tape": [
+      0.22,
+      0.24,
+      0.17
+    ]
+  },
+  "models": [
+    {
+      "name": "JacketWaistTape",
+      "bounds_min": [
+        -0.168063,
+        -0.012,
+        -0.12143
+      ],
+      "bounds_max": [
+        0.168063,
+        0.012,
+        0.110531
+      ],
+      "triangle_count": 484,
+      "solid_count": 3,
+      "mesh_count": 1,
+      "anchors": []
+    }
+  ],
+  "waist_m": 1.105,
+  "bone": "spine",
+  "width_m": 0.022
+}

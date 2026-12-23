@@ -55,7 +55,7 @@ namespace BarPromenade.Tests.PlayMode
                 AssertCombatClothOff(policy, jacket, scarf, sling, off);
                 Assert.That(scarf.IsEquipped && scarf.IsVisible, Is.True,
                     "The idle proof must actually display the equipped scarf.");
-                AssertCombatJacketUsesOriginalSkin(jacket, rig);
+                AssertCombatJacketUsesRigSkin(jacket, rig);
                 CaptureRigidCombatCloth("Test combat rigid cloth idle", rear: false);
 
                 // Keep the ordinary recorded-hair path active while proving that neither
@@ -109,6 +109,7 @@ namespace BarPromenade.Tests.PlayMode
                 // original weapons, including both long-weapon transfers.
                 GameObject pistol = root.Hero.CarriedWeapon(CombatWeaponId.Pistol);
                 GameObject crowbar = root.Hero.CarriedWeapon(CombatWeaponId.Crowbar);
+                Vector3[] relaxedPanel = jacket.DeformedMesh(0).vertices;
                 bool capturedAccess = false;
                 foreach (CombatWeaponId target in new[] { CombatWeaponId.Crowbar, CombatWeaponId.Shotgun,
                     CombatWeaponId.Pistol, CombatWeaponId.Shotgun, CombatWeaponId.Crowbar, CombatWeaponId.Pistol })
@@ -125,7 +126,7 @@ namespace BarPromenade.Tests.PlayMode
                             root.Hero.WeaponCarryActionWeapon == CombatWeaponId.Pistol &&
                             root.Hero.WeaponCarryActionIsDraw && root.Hero.WeaponCarryActionProgress > .48f)
                         {
-                            AssertCombatJacketAccessMovesPanel(jacket);
+                            AssertCombatJacketAccessMovesPanel(jacket, relaxedPanel);
                             CaptureRigidCombatCloth("Test combat pistol jacket access", rear: false);
                             capturedAccess = true;
                         }
@@ -139,7 +140,8 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 Assert.That(capturedAccess, Is.True);
                 yield return AdvanceRigidCombatCloth(3, policy, jacket, scarf, sling, off);
-                AssertCombatJacketUsesOriginalSkin(jacket, rig);
+                AssertCombatJacketUsesRigSkin(jacket, rig);
+                CollectionAssert.AreEqual(relaxedPanel, jacket.DeformedMesh(0).vertices);
                 CaptureRigidCombatCloth("Test combat rigid stowed sling", rear: true);
 
                 Assert.That(root.Hero.TrySelectWeapon(CombatWeaponId.Shotgun), Is.True);
@@ -261,7 +263,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return AdvanceRigidCombatCloth(8, policy, jacket, scarf, sling, off);
                 Assert.That(root.Hero.IsRagdollActive, Is.False);
                 Assert.That(root.Hero.CarriedWeapon(CombatWeaponId.Shotgun), Is.SameAs(shotgun));
-                AssertCombatJacketUsesOriginalSkin(jacket, rig);
+                AssertCombatJacketUsesRigSkin(jacket, rig);
                 Assert.That(SecondaryMotionBakeRuntime.Diagnostics.DecodeCount, Is.EqualTo(decodeCount));
                 CaptureRigidCombatCloth("Test combat rigid cloth reset", rear: false);
 
@@ -279,7 +281,7 @@ namespace BarPromenade.Tests.PlayMode
                 SecondaryMotionBakeRuntime.Enabled = true;
                 yield return AdvanceRigidCombatCloth(8, policy, jacket, scarf, sling, restoredOff);
                 Assert.That(jacket.MaximumSpeed, Is.Zero);
-                AssertCombatJacketUsesOriginalSkin(jacket, rig);
+                AssertCombatJacketUsesRigSkin(jacket, rig);
                 LogAssert.NoUnexpectedReceived();
             }
             finally
@@ -467,26 +469,27 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Vector3.Distance(sling.WorldCenterlinePoint(sling.CenterlinePointCount - 1), foreend.position), Is.LessThan(.002f));
         }
 
-        private static void AssertCombatJacketUsesOriginalSkin(PlayerJacketCloth jacket, Player3DAssetRegistry rig)
+        private static void AssertCombatJacketUsesRigSkin(PlayerJacketCloth jacket, Player3DAssetRegistry rig)
         {
             SkinnedMeshRenderer[] skins = rig.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             for (int surface = 0; surface < jacket.SurfaceCount; surface++)
             {
                 bool found = false;
                 foreach (SkinnedMeshRenderer skin in skins)
-                    if (skin.sharedMesh == jacket.SourceMesh(surface))
+                    if (skin.sharedMesh == jacket.SourceMesh(surface) ||
+                        (skin.sharedMesh == jacket.DeformedMesh(surface) &&
+                         skin.sharedMesh.bindposeCount > jacket.SourceMesh(surface).bindposeCount))
                     {
                         found = true;
                         Assert.That(skin.bones.Length, Is.GreaterThan(0));
                         foreach (Transform bone in skin.bones) Assert.That(bone.IsChildOf(rig.ModelRoot), Is.True);
                     }
-                Assert.That(found, Is.True, "The jacket returns to its original skinned surface outside deterministic hand access.");
+                Assert.That(found, Is.True, "The jacket returns to its prepared rig skin outside deterministic hand access.");
             }
         }
 
-        private static void AssertCombatJacketAccessMovesPanel(PlayerJacketCloth jacket)
+        private static void AssertCombatJacketAccessMovesPanel(PlayerJacketCloth jacket, Vector3[] source)
         {
-            Vector3[] source = jacket.SourceMesh(0).vertices;
             Vector3[] opened = jacket.DeformedMesh(0).vertices;
             float maximum = 0f;
             for (int vertex = 0; vertex < source.Length; vertex++)

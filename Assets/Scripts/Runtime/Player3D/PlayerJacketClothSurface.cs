@@ -902,6 +902,19 @@ namespace BarPromenade
             rigPoseActive = false;
         }
 
+        // Keep the prepared skin on our existing private mesh. The immutable
+        // imported source remains the reference for contacts and Editor bakes.
+        private bool fitted;
+
+        internal void FitOpenJacket(Transform root)
+        {
+            if (fitted) return;
+            fitted = true;
+            PlayerJacketGaitRig.OpenFront(root, Renderer, original, false);
+            rigPoseActive = false;
+            RestoreRigPose();
+        }
+
         internal void RestoreRigPose()
         {
             if (!rigPoseActive)
@@ -917,8 +930,12 @@ namespace BarPromenade
                 Array.Copy(baseContactFreedom, contactFreedom, contactFreedom.Length);
                 Array.Copy(original, output, original.Length);
                 Array.Copy(original, posedOriginal, original.Length);
-                Renderer.sharedMesh = Source;
-                Renderer.localBounds = binding.AuthoredBounds;
+                if (fitted) Write();
+                else
+                {
+                    Renderer.sharedMesh = Source;
+                    Renderer.localBounds = binding.AuthoredBounds;
+                }
                 rigPoseActive = true;
             }
             if (foldShape >= 0)

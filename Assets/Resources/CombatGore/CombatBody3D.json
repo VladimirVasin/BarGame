@@ -13,7 +13,7 @@
   },
   "models": {
     "Hero": {
-      "source_sha256": "1a25bde98bf18c641ed6a0c71a60d257b35acde3212ef274022d7ce49d3234b6",
+      "source_sha256": "37ec79ebb7039b45b6aa2d35f4155d55576d7c6f3a181c7cdae278393e698533",
       "coverage": [
         {
           "source": "CLO_Belt",
@@ -41977,7 +41977,7 @@
     }
   ],
   "files": {
-    "BodyHero.fbx": "59dce1234e34f9eb36ecb67eea5ba5a7d477286e880ecd4a5703774190651a04",
+    "BodyHero.fbx": "eab30eb910ba0074ef63a7b426e5d4aa5841c9559f28dbe296861e7281c70c1f",
     "BodyNpc.fbx": "da1cd7eac0dc1dd33511bf5604fd860063343273659419c5ec9f1a5031f25f80",
     "BoneSurface.png": "a33402f40159965e305a944a0d801d1becdbc457ec170bc8159fd88ba41aadc2"
   }

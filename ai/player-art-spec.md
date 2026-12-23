@@ -62,7 +62,8 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
   Pocket welts sit against the shell and the collar turns out below the neck.
   Shoulders, sleeves, cuffs and the rear drape share the posed skin fields.
   Forearm atlas cells are paired. Shirt, trousers and boots remain independent.
-- `PlayerJacketCloth` uses rig springs on hem, collar and cuffs. Clear
+- `PlayerJacketCloth` opens the standing collar and storm facing on the posed skin.
+  Inner waist tape. Four heavy panels lag through landing. Clear
   the seat on all fours. Keep folds, access and mirror arms.
   Editor authoring retains eight hem/four cuff nodes, pinned shoulders/chest,
   material strain/paired lining, body/gear contacts, recorded vertices/normals

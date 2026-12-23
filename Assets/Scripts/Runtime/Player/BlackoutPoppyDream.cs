@@ -76,10 +76,14 @@ namespace BarPromenade
             var clothes = body.GetComponent<PlayerWardrobe>();
             var worn = real.GetComponent<PlayerWardrobe>();
             if (clothes && worn && clothes.IsConfigured && worn.IsConfigured) clothes.RestoreOutfit(worn.CaptureOutfit());
-            PlayerCorruptionAppearance.Ensure(real).CopyAppearanceTo(PlayerCorruptionAppearance.Ensure(body));
+            var appearance = PlayerCorruptionAppearance.Ensure(body);
+            PlayerCorruptionAppearance.Ensure(real).CopyAppearanceTo(appearance);
+            // This copy has no live character presenter to pose the 3D lids with the atlas.
+            const PlayerFacialExpression sleeping = PlayerFacialExpression.ClosedBlink;
             var faceAtlas = new Player3DFaceAtlasPresenter();
             faceAtlas.Configure(body.FaceAtlas);
-            faceAtlas.Apply(PlayerFacialExpression.ClosedBlink, false, PlayerCorruptionAppearance.Ensure(body).FaceTexture);
+            faceAtlas.Apply(sleeping, false, appearance.FaceTexture);
+            new Player3DFaceDeformation(body.FaceAtlas).Apply(sleeping);
             body.Animator.enabled = false;
             joints = body.GetComponent<CharacterJointDeformation>();
             var hands = body.GetComponent<NpcHandPose>();

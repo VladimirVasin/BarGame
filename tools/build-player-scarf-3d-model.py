@@ -9,8 +9,8 @@ import argparse
 import hashlib
 import json
 import math
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
@@ -91,7 +91,10 @@ def wrap(material, rig):
             radius_y = 0.084 + 0.039 * v + 0.013 * front + fold + face_ease
             z = BOTTOM + (TOP - BOTTOM) * v - 0.022 * (1 - front) * v
             y = math.sin(angle) * radius_y - .012 * front * v
-            vertices.append((math.cos(angle) * radius_x, y, z))
+            # Bow only the raised folds over the nasal bridge. The rim is
+            # still the hand contact and the lowered wrap follows the neck.
+            bridge = .010 * front**12 * max(0., min(1., (z - 1.535) / .02, (TOP - z) / .013))
+            vertices.append((math.cos(angle) * radius_x, y - bridge, z))
             # The front and cheek folds descend onto the neck; the knot and
             # back winding stay fixed. This opens the mouth without a fade.
             lower_weight = max(0.0, (front + 0.28) / 1.28) ** 0.55
@@ -188,6 +191,7 @@ def export(path, objects):
     bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.export_scene.fbx(filepath=str(path), use_selection=True,
         object_types={"MESH", "ARMATURE"}, use_mesh_modifiers=False,
+        mesh_smooth_type="FACE" if any(obj.type == "ARMATURE" for obj in objects) else "OFF",
         add_leaf_bones=False, bake_anim=False, axis_forward="-Z", axis_up="Y",
         apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", use_metadata=False)
 
@@ -343,6 +347,7 @@ def main():
     for obj in list(bpy.data.objects):
         if obj not in [rig, prop] + parts:
             bpy.data.objects.remove(obj, do_unlink=True)
+    bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE / "PlayerScarf3D.blend"))
     print("PASS published scarf: " + str(sum(row["triangles"] for row in records)) + " triangles")
 
