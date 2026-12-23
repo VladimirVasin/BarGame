@@ -8,6 +8,74 @@ namespace BarPromenade.Tests.PlayMode
     public sealed class RussianVocalizerTests
     {
         [Test]
+        public void AutomaticProsody_SelectsOneMeaningfulAccentPerClause()
+        {
+            const string phrase = "Ты открывалку куда дел? У окна ещё сухо? Садись сюда. Тут сухо. Да. Стой! Чай, пиво…";
+            var tones = new List<RussianIntonation>();
+            var accents = new List<int>();
+            foreach (RussianSpeechPhone phone in RussianSpeechPhonetics.Plan(phrase))
+            {
+                if (!phone.Focus) continue;
+                Assert.That(phone.Stressed, Is.True);
+                tones.Add(phone.Intonation);
+                accents.Add(phone.TextStart);
+            }
+            CollectionAssert.AreEqual(new[] { RussianIntonation.WhQuestion, RussianIntonation.Question,
+                RussianIntonation.Command, RussianIntonation.Statement, RussianIntonation.Answer,
+                RussianIntonation.Exclamation, RussianIntonation.Continuation, RussianIntonation.Trailing }, tones);
+            Assert.That(accents[0], Is.EqualTo(phrase.IndexOf("куда", StringComparison.Ordinal) + 3));
+            Assert.That(accents[1], Is.EqualTo(phrase.IndexOf("сухо", StringComparison.Ordinal) + 1));
+            Assert.That(RussianSpeechPhonetics.Plan("Куда идёшь")[0].Intonation, Is.EqualTo(RussianIntonation.WhQuestion));
+            Assert.That(RussianSpeechPhonetics.Plan("Я знаю, куда идти.")[0].Intonation, Is.EqualTo(RussianIntonation.Continuation));
+            Assert.That(RussianSpeechPhonetics.Plan("Я знаю...")[0].Intonation, Is.EqualTo(RussianIntonation.Trailing));
+            Assert.That(RussianSpeechPhonetics.Plan("Стой!")[0].Delivery, Is.EqualTo(RussianDelivery.Tense));
+            Assert.That(RussianSpeechPhonetics.Plan("Стой.")[0].Delivery, Is.EqualTo(RussianDelivery.Neutral));
+        }
+
+        [Test]
+        public void DialogueStress_RespectsContextExplicitMarksAndParticles()
+        {
+            Assert.That(RussianSpeechProsody.MarkStress("Сделаю. Горчит. Следующий."),
+                Is.EqualTo("Сде\u0301лаю. Горчи\u0301т. Сле\u0301дующий."));
+            Assert.That(RussianSpeechProsody.MarkStress("У окна. Окна. Окна\u0301."),
+                Is.EqualTo("У окна\u0301. О\u0301кна. Окна\u0301."));
+            Assert.That(RussianSpeechProsody.MarkStress("Сколько стоит? Дом стоит."),
+                Is.EqualTo("Ско\u0301лько сто\u0301ит? До\u0301м стои\u0301т."));
+            Assert.That(RussianSpeechProsody.MarkStress("Тот же."), Is.EqualTo("То\u0301т же."));
+            Assert.That(RussianSpeechProsody.MarkStress("Всё же?"), Is.EqualTo("Всё\u0301 же?"));
+            Assert.That(RussianSpeechPhonetics.Plan("скучно")[3].Sound, Is.EqualTo(RussianSpeechSound.Sh));
+            foreach (RussianSpeechPhone phone in RussianSpeechPhonetics.Plan("солнце"))
+                Assert.That(phone.Sound, Is.Not.EqualTo(RussianSpeechSound.L));
+        }
+
+        [Test]
+        public void DeliveryOverrides_KeepIdentityAndCachedSpeechIndependent()
+        {
+            const string text = "Стой! У окна ещё сухо?";
+            RussianVocalizerVoice voice = RussianVocalizerSynthesis.LabVoiceAt(2);
+            float[] automatic = RussianVocalizerSynthesis.Generate(text, voice);
+            var signatures = new HashSet<int>();
+            for (int i = (int)RussianDelivery.Neutral; i <= (int)RussianDelivery.Tense; i++)
+            {
+                var plan = RussianVocalizerSynthesis.Prepare(text, voice, 1.5, (RussianDelivery)i);
+                Assert.That(plan.SampleCount, Is.LessThanOrEqualTo(33075));
+                Assert.That(plan.Voice.Seed, Is.EqualTo(voice.Seed));
+                float[] samples = RussianVocalizerSynthesis.Render(plan);
+                Assert.That(samples.Length, Is.EqualTo(plan.SampleCount));
+                int signature = 17;
+                foreach (float sample in samples)
+                {
+                    if (!(Math.Abs(sample) <= .720001f)) Assert.Fail("Unbounded speech sample");
+                    signature = unchecked(signature * 31 + sample.GetHashCode());
+                }
+                Assert.That(signatures.Add(signature), Is.True);
+            }
+            var old = RussianVocalizerSynthesis.Prepare(text, voice, classic: true);
+            CollectionAssert.AreNotEqual(automatic, RussianVocalizerSynthesis.Render(old));
+            CollectionAssert.AreEqual(automatic, RussianVocalizerSynthesis.Generate(text, voice));
+        }
+
+        [Test]
         public void IotatedVowelsAndSeparatingSigns_PreserveStressAndSoftness()
         {
             IReadOnlyList<RussianSpeechPhone> hedgehog = RussianSpeechPhonetics.Plan("ЁЖ");

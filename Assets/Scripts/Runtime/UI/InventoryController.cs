@@ -73,7 +73,28 @@ namespace BarPromenade
 
         internal bool ShowsSelectedStatus => SelectedIsEquippable || SelectedStack.ItemId == InventoryItemId.CigarettePack;
 
-        public string SelectedEquipmentStatusLabel => SelectedStack.ItemId == InventoryItemId.CigarettePack
+        internal bool CanSwapSelected => HasSelection && SelectedStack.ItemId == GameSessionState.LeftHandItem;
+        internal bool SwapSelected()
+        {
+            if (!IsOpen || IsExamining || !CanSwapSelected || !GameSessionState.SwapHands()) return false;
+            ClearUseFeedback();
+            View.RefreshPreview();
+            RetroAudio.Play(RetroSfxId.UiConfirm);
+            return true;
+        }
+
+        public string SelectedEquipmentStatusLabel
+        {
+            get
+            {
+                if (!HasSelection || !CanSwapSelected && SelectedStack.ItemId != GameSessionState.RightHandItem)
+                    return EquipmentStatus;
+                string hand = LocalizationService.Get(CanSwapSelected ? "inventory.hand.left" : "inventory.hand.right");
+                return DrinkContainerCatalog.IsDrink(SelectedStack.ItemId) ? hand + " · " + EquipmentStatus : hand;
+            }
+        }
+
+        private string EquipmentStatus => SelectedStack.ItemId == InventoryItemId.CigarettePack
             ? string.Format(LocalizationService.Get("inventory.cigarette_pack.remaining"), GameSessionState.CigarettesInCurrentPack,
                 InventoryState.CigarettesPerPack)
             : DrinkContainerCatalog.IsDrink(SelectedStack.ItemId)
@@ -428,6 +449,13 @@ namespace BarPromenade
                     Cancel();
                 }
 
+                return;
+            }
+
+            if (GameInput.SwapHandsPressed && GameSessionState.LeftHandItem != InventoryItemId.None)
+            {
+                GameSessionState.SwapHands();
+                View.RefreshPreview();
                 return;
             }
 

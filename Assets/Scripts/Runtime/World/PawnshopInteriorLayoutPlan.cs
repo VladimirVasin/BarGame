@@ -31,6 +31,11 @@ namespace BarPromenade
         public Bounds LeftDisplayBounds => new Bounds(new Vector3(-2.55f, .5f, -1.9f), new Vector3(1.86f, 1f, .78f));
         public Bounds RightDisplayBounds => new Bounds(new Vector3(2.55f, .5f, -1.9f), new Vector3(1.86f, 1f, .78f));
 
+        public Bounds LeftPlinth => new Bounds(new Vector3(-3.36f,.435f,-3.69f), new Vector3(.56f,.87f,.80f));
+        public Bounds RightPlinth => new Bounds(new Vector3(3.36f,.435f,-3.69f), new Vector3(.56f,.87f,.80f));
+        public Bounds CrutchRack => new Bounds(new Vector3(-3.60f,.68f,-.74f), new Vector3(.20f,1.36f,.66f));
+        public Bounds AmphoraPlinth => new Bounds(new Vector3(3.34f,.09f,-.67f), new Vector3(.60f,.18f,1.12f));
+
         public bool Contains(Vector3 position, float radius = 0f)
         {
             Rect bounds = WalkableBounds;
@@ -38,7 +43,9 @@ namespace BarPromenade
                 position.x < bounds.xMin + radius || position.x > bounds.xMax - radius ||
                 position.z < bounds.yMin + radius || position.z > bounds.yMax - radius) return false;
             return !Inside(CounterBounds, position, radius) &&
-                !Inside(LeftDisplayBounds, position, radius) && !Inside(RightDisplayBounds, position, radius);
+                !Inside(LeftDisplayBounds, position, radius) && !Inside(RightDisplayBounds, position, radius) &&
+                !Inside(LeftPlinth, position, radius) && !Inside(RightPlinth, position, radius) &&
+                !Inside(CrutchRack, position, radius) && !Inside(AmphoraPlinth, position, radius);
         }
 
         public Vector3 Constrain(Vector3 currentPosition, Vector3 desiredPosition, float radius = 0f)

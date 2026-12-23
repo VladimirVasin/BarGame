@@ -63,14 +63,14 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Body destruction | Enemies:sever/crawl;warehouse:hold/decay/tail;hero wounds;passable remains/rig feet. | `CombatBodyDestruction`,`CombatCorpseTraversal`,`WarehouseCorpseDecay` | Current |
 | New Game/Debug | Loading bar through staged Home/first frame; wake at 05:00. Debug starts with lamp and pistol. | `StartMenu{Root,Model}`, `NewGameStartService`, `SceneTransitionService`, `AreaLoadingRoot` | Current |
 | Bar hours and crowd | Daily12-02/3-8; warning/grace/safe exit; accepted service and physical cleanup finish. | `BarBusinessHours`, `BarCrowdController`, `BarClosingController` | Current |
-| Russian vocalizer | 12 M/F styles, A/B free/window, clause pitch, shared text/face timing, bounded workers/PCM. | `RussianVocalizer{Lab,Synthesis,Voice,Plan,Dsp}`, `RussianSpeechPhonetics` | Current |
+| Russian vocalizer | 12 M/F styles, auto stress/focus, lab A/B, shared text/face timing, bounded jobs/PCM. | `RussianVocalizer{Lab,Synthesis,Voice,Plan,Dsp}`, `RussianSpeech{Phonetics,Prosody,Stress}` | Current |
 | Free karaoke | LMB/mouse, drunk DSP drift; silent hall gaze, dynamic hero/guest shots, rare WC; cleanup. | `BarKaraoke*`, `KaraokeVoice{,Output}`, `RussianVocalizerSustainOutput` | Current |
 | Opening nightmare | Cage exit title/score, red valley, free fall to bedside. Wake 05:00. | `OpeningNightmareStage`, `OpeningNightmareFoldPass`, `HomeSleepController` | Current |
 | Session clock and day/night rules | Persistent 96-minute day at ×1; four real seconds per game minute. Intoxication preserves its rate. | `GameTimeState`, `GameTimeRuntime` | Current |
 | World time and pause ownership | Alcohol 1→0.88→0.75. Debug preserves physics steps. Pause freezes world and calendar. | `GameTimeScale{State,Runtime}`, `PauseMenuController` | Current |
 | Session day/time displays | Calendar HUD and H wristwatch. Final7 alarm clock can lie. | `HomeAlarmClock`, `InventoryView`, `PlayerWatchController` | Current |
 | Pause / cutscene debug | Pause/replay/timecode;safe hoist→pistol∞reserve/reload→Crane rises/attacks. | `PauseMenu*`,`Cutscene*`,`WarehouseDoorAmbush*` | Current |
-| Hero inventory | Row scroll, equip/sip/eat/smoke, finds, empties, mail. | `Inventory*`, `GameSessionState`, `PlayerStreetSmokingController` | Current |
+| Hero inventory | Two hands, X swaps. Sip/eat/smoke, finds, empties, mail. | `Inventory*`, `PlayerHandEquipmentController`, `PlayerStreetSmokingController` | Current |
 | World item pickup and its found screen | Shared lit 3D turn/owned focus;one take;isolated lights;layers restored. | `WorldItem{PickupPlan,Pickup,PickupModel,FoundScreen,FoundView,InspectionPresenter}` | Current |
 | Hunger, stress, fatigue and consumption | Needs follow the pause-aware calendar; consumption/rest commit relief once. Gap: needs apply no gameplay debuff. | `PlayerNeedsProgressionState`, `PlayerNeedsRules` | Partial |
 | Inventory-backed target interactions | Shared item-backed target menus commit consumption once and refund failed startup. | `InventoryItemRequirement`, `InventoryTargetInteraction{Definition,Model,Controller}` | Current |
@@ -148,7 +148,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Road-edge fences | Planned fences leave road and waterside openings clear. | `RoadFence{Planner,Plan,WorldBuilder}`, `CitySurfaceDescriptor` | Current |
 | Shops | Kiosks show five choices. Shop shelves show prices. Shared browser and 3D receipt. | `RidgeKiosk*`, `IWorldShelfMenu`, `SupermarketShelfShop*` | Current |
 | Kiosk courts | Ridge talks; Residential seats/cleanup; Industrial bottle return. | `RidgeKioskCourt*`, `DistrictKioskCourt*` | Current |
-| Pawnshop | Finds/heirlooms, player, lamp. Pistol hold, pulse, misfire, stow. | `CityPawnshop*`, `PawnshopInterior*`, `PawnshopTradeController`, `PawnshopPistolChoice`, `GameSessionState.Pawnshop` | Current |
+| Pawnshop | Trade, pistol choice, ink, dispute, exhibits, amphora exit. | `CityPawnshop*`, `Pawnshop{Interior*,TradeController,PistolChoice,Argument}`, `CounterDialogue` | Current |
 | Ridge walks | Footpaths, through house, gallery, steps, E rail rests. | `Ridge{FootPlan,PassagePlan,PassageWorld,RailInteraction,AddressDetails}` | Current |
 | Ridge sites | Cobbler 11–20:30, glass 08–23, garages, motel, family flats, cellar sorter 09–18. | `CityCobbler*`, `CityGlassReturn*`, `Ridge{Garage,Motel,Ravine,Cellar}*` | Current |
 

@@ -665,10 +665,17 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(inventoryIndex, Is.GreaterThanOrEqualTo(0));
                         city.Inventory.SelectItem(inventoryIndex);
                         Assert.That(city.Inventory.SelectedStack.ItemId, Is.EqualTo(product.ItemId));
+                        var eating = city.Player.GameObject.GetComponent<PlayerPieEatingController>();
                         Assert.That(city.Inventory.UseSelected(), Is.True);
+                        Assert.That(GameSessionState.HungerLevel, Is.EqualTo(56));
+                        Assert.That(GameSessionState.GetInventoryItemCount(product.ItemId), Is.EqualTo(count + 1));
+                        yield return WaitForKiosk(() => eating.BitesPresented == 1, "Pie did not reach first bite.");
+                        Assert.That(city.Inventory.IsOpen, Is.False);
                         Assert.That(GameSessionState.HungerLevel, Is.EqualTo(32));
                         Assert.That(GameSessionState.GetInventoryItemCount(product.ItemId), Is.EqualTo(count));
-                        Assert.That(city.Inventory.Close(), Is.True);
+                        yield return WaitForKiosk(() => motor.InputEnabled, "Eating did not release movement.");
+                        Assert.That(eating.BitesPresented, Is.EqualTo(3));
+                        Assert.That(GameSessionState.GetInventoryItemCount(product.ItemId), Is.EqualTo(count));
                     }
                     else
                     {

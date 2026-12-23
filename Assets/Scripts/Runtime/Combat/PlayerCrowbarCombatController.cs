@@ -11,6 +11,8 @@ namespace BarPromenade
         private PlayerRuntime player;
         private PlayerAnimatedInteractionController interaction;
         private PendingCommand pending;
+        private bool queuedReload;
+        internal PlayerHandEquipmentController Hands { get; set; }
         private IInteractable pendingInteraction;
         private bool equipmentDirty = true, attackRelease, parryRelease, stowing, equipmentVisible;
         private CombatWeaponId? desiredWeapon;
@@ -53,12 +55,13 @@ namespace BarPromenade
         private void OnWorldItemsChanged() => equipmentDirty = true;
 
         private static CombatWeaponId? EquippedWeapon() =>
-            GameSessionState.IsInventoryItemEquipped(InventoryItemId.CombatPistol) ? CombatWeaponId.Pistol :
-            GameSessionState.IsInventoryItemEquipped(InventoryItemId.CombatCrowbar) ? CombatWeaponId.Crowbar : null;
+            GameSessionState.RightHandItem == InventoryItemId.CombatPistol ? CombatWeaponId.Pistol :
+            GameSessionState.RightHandItem == InventoryItemId.CombatCrowbar ? CombatWeaponId.Crowbar : null;
 
         private void OnEquipmentChanged()
         {
             CombatWeaponId? equipped = EquippedWeapon();
+            queuedReload = false;
             pending = PendingCommand.None;
             attackRelease = parryRelease = true;
             ReleasePistolAim();
@@ -160,22 +163,32 @@ namespace BarPromenade
 
         private void Update()
         {
+            Hands?.BeginFrame();
             if (choice && choice.Active)
             {
                 choice.Advance();
                 return;
             }
             RefreshEquipment();
-            if (Actor == null || !equipmentVisible) return;
+            bool canRead = CanReadCommands;
+            if (Actor == null || !equipmentVisible)
+            {
+                Hands?.Tick(canRead, false);
+                return;
+            }
             if (pendingInteraction != null)
             {
+                Hands?.Tick(true, true);
+                if (Hands && Hands.HasLeft && GameCursor.ApplicationFocused && !SceneTransitionService.IsTransitioning) return;
                 AdvanceInteractionPreparation();
                 return;
             }
             bool attackHeld = GameInput.IsHeld(GameInputAction.MeleeAttack, GameInputContext.PauseMenu);
             bool parryHeld = GameInput.IsHeld(GameInputAction.MeleeBlock, GameInputContext.PauseMenu);
-            if (!CanReadCommands)
+            if (!canRead)
             {
+                Hands?.Tick(false, false);
+                queuedReload = false;
                 attackRelease |= attackHeld; parryRelease |= parryHeld;
                 pending = PendingCommand.None;
                 equipmentRequestPending |= desiredWeapon.HasValue != Actor.HasWeaponInHand ||
@@ -197,6 +210,17 @@ namespace BarPromenade
             if (!attackHeld) attackRelease = false;
             if (!parryHeld) parryRelease = false;
             ReadWeaponSelectionInput();
+            Hands?.Tick(true, queuedReload || pending != PendingCommand.None);
+            if (Hands && Hands.BlockDraw)
+            {
+                attackRelease |= attackHeld; parryRelease |= parryHeld;
+                ReleasePistolAim();
+                Actor.SetBlock(false);
+                Actor.SetCombatFocused(false);
+                Actor.SuspendPistolInput();
+                StepActor();
+                return;
+            }
             ApplyEquipmentRequest(attackHeld, parryHeld);
             if (GameSessionState.EquippedDrinkItem != InventoryItemId.None ||
                 PlayerVodkaBottleController.IsHandOccupied(gameObject) ||
@@ -223,6 +247,13 @@ namespace BarPromenade
                 strike = parry = false;
                 attackRelease |= attackHeld;
                 parryRelease |= parryHeld;
+            }
+            if (Hands && Hands.HasLeft && Actor.HasWeaponInHand &&
+                (strike || parry || pending != PendingCommand.None))
+            {
+                if (pending == PendingCommand.None) pending = parry ? PendingCommand.Parry : PendingCommand.Strike;
+                StepActor();
+                return;
             }
             if (strike || parry || pending != PendingCommand.None) Actor.SetCombatFocused(true);
             if (!Actor.HasWeaponInHand && pending == PendingCommand.None && (strike || parry))
@@ -283,8 +314,13 @@ namespace BarPromenade
                 Actor.SetPistolAim(true, ResolvePistolAim(cameraFollow.Camera.ViewportPointToRay(new Vector3(.5f, .5f, 0f))));
             }
             else { ReleasePistolAim(); Actor.SetPistolAim(false); }
-            if (!ready) { attackRelease |= attackHeld; parryRelease |= aimHeld; return; }
-            if (GameInput.WasPressed(GameInputAction.CombatReload, GameInputContext.Gameplay)) Actor.TryReloadPistol();
+            if (!ready) { queuedReload = false; attackRelease |= attackHeld; parryRelease |= aimHeld; return; }
+            if (queuedReload || GameInput.WasPressed(GameInputAction.CombatReload, GameInputContext.Gameplay))
+            {
+                queuedReload = Hands && Hands.HasLeft;
+                if (!queuedReload) Actor.TryReloadPistol();
+                return;
+            }
             if (attackRelease || !GameInput.WasPressed(GameInputAction.MeleeAttack, GameInputContext.Gameplay)) return;
             if (allowPistolShots) Actor.RequestPistolShot();
             else if (choice && aim && cameraFollow && cameraFollow.FreeAimActive && Actor.Pistol.CanFire &&
@@ -446,6 +482,7 @@ namespace BarPromenade
         private void CancelCommands()
         {
             if (choice) choice.Cancel();
+            queuedReload = false;
             pending = PendingCommand.None;
             attackRelease = parryRelease = true;
             Actor?.SetBlock(false); Actor?.State.CancelParry();

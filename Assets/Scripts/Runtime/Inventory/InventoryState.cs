@@ -21,11 +21,29 @@ namespace BarPromenade
         private readonly VodkaBottleState hawthornBottles = new VodkaBottleState(50, 1);
         private readonly VodkaBottleState foundBeerCans = new VodkaBottleState(500, 10);
         private readonly VodkaBottleState foundWineBottles = new VodkaBottleState(750, 15);
-        public InventoryItemId EquippedDrinkItem => IsEquipped(InventoryItemId.VodkaBottle) ? InventoryItemId.VodkaBottle :
-            IsEquipped(InventoryItemId.BeerCan) ? InventoryItemId.BeerCan :
-            IsEquipped(InventoryItemId.WineBottle) ? InventoryItemId.WineBottle :
-            IsEquipped(InventoryItemId.BeerCanLastSip) ? InventoryItemId.BeerCanLastSip :
-            IsEquipped(InventoryItemId.WineBottleLastSip) ? InventoryItemId.WineBottleLastSip : InventoryItemId.None;
+        public InventoryItemId RightHand { get; private set; }
+        public InventoryItemId LeftHand { get; private set; }
+        public InventoryItemId EquippedDrinkItem => DrinkContainerCatalog.IsDrink(RightHand) ? RightHand : InventoryItemId.None;
+
+        internal static bool Weapon(InventoryItemId id) => id is InventoryItemId.CombatPistol or InventoryItemId.CombatCrowbar;
+        private static bool HandItem(InventoryItemId id) => Weapon(id) || DrinkContainerCatalog.IsDrink(id);
+
+        // One stack per hand. A second weapon replaces the first, even when it was
+        // the older item. Selecting the left stack promotes it without reselecting a bottle.
+        private void TakeInRight(InventoryItemId id, bool single)
+        {
+            if (single) LeftHand = InventoryItemId.None;
+            else if (id != RightHand && !(Weapon(id) && Weapon(RightHand))) LeftHand = RightHand;
+            RightHand = id;
+        }
+
+        private void RemoveEquipment(InventoryItemId id)
+        {
+            if (id == RightHand) { RightHand = LeftHand; LeftHand = InventoryItemId.None; }
+            else if (id == LeftHand) LeftHand = InventoryItemId.None;
+            else equippedItems.Remove(id);
+        }
+
         private VodkaBottleState Containers(InventoryItemId item) => item switch
         {
             InventoryItemId.VodkaBottle => vodkaBottles, InventoryItemId.BeerCan => beerCans,
@@ -56,11 +74,13 @@ namespace BarPromenade
         {
             internal readonly InventoryItemStack[] Items;
             internal readonly InventoryItemId[] Equipped;
+            internal readonly InventoryItemId Right, Left;
             internal readonly int OpenPackRemaining;
             internal readonly VodkaBottleState.Checkpoint Vodka, Beer, Wine, Hawthorn, FoundBeer, FoundWine;
             internal Checkpoint(InventoryState state)
             {
                 Items = state.items.ToArray();
+                Right = state.RightHand; Left = state.LeftHand;
                 OpenPackRemaining = state.openPackRemaining;
                 Equipped = new InventoryItemId[state.equippedItems.Count]; state.equippedItems.CopyTo(Equipped);
                 Vodka = state.vodkaBottles.CaptureCheckpoint(); Beer = state.beerCans.CaptureCheckpoint();
@@ -75,6 +95,7 @@ namespace BarPromenade
             if (saved == null) throw new ArgumentNullException(nameof(saved));
             items.Clear(); items.AddRange(saved.Items);
             openPackRemaining = saved.OpenPackRemaining;
+            RightHand = saved.Right; LeftHand = saved.Left;
             equippedItems.Clear(); equippedItems.UnionWith(saved.Equipped);
             vodkaBottles.RestoreCheckpoint(saved.Vodka); beerCans.RestoreCheckpoint(saved.Beer);
             wineBottles.RestoreCheckpoint(saved.Wine); hawthornBottles.RestoreCheckpoint(saved.Hawthorn);
@@ -93,19 +114,19 @@ namespace BarPromenade
         {
             items.Clear();
             openPackRemaining = 0;
-            equippedItems.Clear();
+            UnequipAll();
             vodkaBottles.Clear(); beerCans.Clear(); wineBottles.Clear(); hawthornBottles.Clear();
             foundBeerCans.Clear(); foundWineBottles.Clear();
         }
 
         public bool IsEquipped(InventoryItemId itemId)
         {
-            return equippedItems.Contains(itemId);
+            return itemId != InventoryItemId.None && (RightHand == itemId || LeftHand == itemId || equippedItems.Contains(itemId));
         }
 
-        internal void UnequipAll() => equippedItems.Clear();
+        internal void UnequipAll() { ClearHandEquipment(); equippedItems.Clear(); }
 
-        public bool TrySetEquipped(InventoryItemId itemId, bool equipped)
+        public bool TrySetEquipped(InventoryItemId itemId, bool equipped, bool singleHand = false)
         {
             if (!InventoryItemCatalog.TryGet(itemId, out var definition) ||
                 !definition.IsEquippable || GetCount(itemId) <= 0)
@@ -116,17 +137,10 @@ namespace BarPromenade
             if (equipped)
             {
                 if (Containers(itemId) is VodkaBottleState drink && !drink.SelectBottle()) return false;
-                if (itemId is InventoryItemId.CombatCrowbar or InventoryItemId.CombatPistol || DrinkContainerCatalog.IsDrink(itemId))
-                {
-                    ClearHandEquipment();
-                    equippedItems.Remove(InventoryItemId.HawthornTincture);
-                }
-                equippedItems.Add(itemId);
+                if (HandItem(itemId)) TakeInRight(itemId, singleHand);
+                else equippedItems.Add(itemId);
             }
-            else
-            {
-                equippedItems.Remove(itemId);
-            }
+            else RemoveEquipment(itemId);
 
             return true;
         }
@@ -150,16 +164,7 @@ namespace BarPromenade
 
         internal bool SelectHawthornForUse() => GetCount(InventoryItemId.HawthornTincture) > 0 && hawthornBottles.SelectBottle();
 
-        internal void ClearHandEquipment()
-        {
-            equippedItems.Remove(InventoryItemId.CombatCrowbar);
-            equippedItems.Remove(InventoryItemId.CombatPistol);
-            equippedItems.Remove(InventoryItemId.VodkaBottle);
-            equippedItems.Remove(InventoryItemId.BeerCan);
-            equippedItems.Remove(InventoryItemId.WineBottle);
-            equippedItems.Remove(InventoryItemId.BeerCanLastSip);
-            equippedItems.Remove(InventoryItemId.WineBottleLastSip);
-        }
+        internal void ClearHandEquipment() => RightHand = LeftHand = InventoryItemId.None;
 
         public bool TryAdd(InventoryItemId itemId, int count = 1, int initialVodkaMl = VodkaBottleState.FullMl)
         {
@@ -212,7 +217,7 @@ namespace BarPromenade
             if (Containers(itemId) is VodkaBottleState drink)
             {
                 if (!drink.TryRemove(count)) return false;
-                if (drink.ActiveId == 0) equippedItems.Remove(itemId);
+                if (drink.ActiveId == 0) RemoveEquipment(itemId);
             }
 
             if (itemId == InventoryItemId.CigarettePack && count == items[index].Count)
@@ -225,7 +230,7 @@ namespace BarPromenade
         {
             int index = FindIndex(item);
             if (index < 0 || Containers(item)?.TryRemoveActive(id) != true) return false;
-            equippedItems.Remove(item);
+            RemoveEquipment(item);
             DecreaseStack(index, 1);
             return true;
         }
@@ -265,7 +270,7 @@ namespace BarPromenade
             int count = secondId == 0 ? 1 : 2;
             VodkaBottleState drink = Containers(item);
             if (items[index].Count < count || !drink.TryRemoveSealedFull(firstId, secondId)) return false;
-            if (drink.ActiveId == 0) equippedItems.Remove(item);
+            if (drink.ActiveId == 0) RemoveEquipment(item);
             DecreaseStack(index, count);
             return true;
         }
@@ -277,7 +282,7 @@ namespace BarPromenade
             if (remaining == 0)
             {
                 items.RemoveAt(index);
-                equippedItems.Remove(itemId);
+                RemoveEquipment(itemId);
             }
             else
             {
@@ -305,7 +310,7 @@ namespace BarPromenade
         {
             result = default;
             VodkaBottleState drink = Containers(itemId);
-            if (drink == null || (itemId == InventoryItemId.HawthornTincture ? !ownedMedicineUse : !IsEquipped(itemId))) return false;
+            if (drink == null || (itemId == InventoryItemId.HawthornTincture ? !ownedMedicineUse : RightHand != itemId)) return false;
             InventoryConsumableDefinition definition = InventoryConsumableCatalog.Get(itemId);
             if (!drink.TrySip(expectedId,
                 FullAlcoholDose(definition),
@@ -315,7 +320,7 @@ namespace BarPromenade
             int count = items[index].Count - 1;
             if (count == 0) items.RemoveAt(index);
             else items[index] = new InventoryItemStack(itemId, count);
-            equippedItems.Remove(itemId);
+            RemoveEquipment(itemId);
             return true;
         }
 

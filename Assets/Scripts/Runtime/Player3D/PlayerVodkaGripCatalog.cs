@@ -15,11 +15,15 @@ namespace BarPromenade
             { Source = source; Extended = extended; PalmPlane = palmPlane; ThumbBaseRing = thumbBase; ThumbTipRing = thumbTip; }
         }
         [SerializeField] private Entry[] entries = Array.Empty<Entry>();
-        [SerializeField] private Vector3 centre, axis, palm;
+        [SerializeField] private Vector3 centre, axis, palm, leftCentre, leftAxis, leftPalm;
         private static PlayerVodkaGripCatalog cached;
         private static bool loaded;
-        public void Configure(Entry[] values, Vector3 cylinderCentre, Vector3 cylinderAxis, Vector3 palmNormal)
-        { entries = values; centre = cylinderCentre; axis = cylinderAxis; palm = palmNormal; }
+        public void Configure(Entry[] values, Vector3 cylinderCentre, Vector3 cylinderAxis, Vector3 palmNormal,
+            Vector3 otherCentre, Vector3 otherAxis, Vector3 otherPalm)
+        {
+            entries = values; centre = cylinderCentre; axis = cylinderAxis; palm = palmNormal;
+            leftCentre = otherCentre; leftAxis = otherAxis; leftPalm = otherPalm;
+        }
         private static PlayerVodkaGripCatalog Load()
         {
             if (!loaded) { cached = Resources.Load<PlayerVodkaGripCatalog>("Player/VodkaGripCatalog"); loaded = true; }
@@ -44,12 +48,13 @@ namespace BarPromenade
                     if (entry.Source == mesh || entry.Extended == mesh) { found = entry; return true; }
             found = null; return false;
         }
-        public static AnatomicalHandFrame Frame(AnatomicalHandFrame neutral)
+        public static AnatomicalHandFrame Frame(AnatomicalHandFrame neutral, bool left = false)
         {
             PlayerVodkaGripCatalog catalog = Load();
             if (catalog == null) throw new InvalidOperationException("Missing authored bottle-grip hand catalog.");
             return new AnatomicalHandFrame(neutral.PalmCentreInHand, neutral.FingerDirectionInHand,
-                catalog.axis, catalog.palm, catalog.centre);
+                left ? catalog.leftAxis : catalog.axis, left ? catalog.leftPalm : catalog.palm,
+                left ? catalog.leftCentre : catalog.centre);
         }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetShared() { loaded = false; cached = null; }

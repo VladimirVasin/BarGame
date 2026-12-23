@@ -21,6 +21,9 @@ namespace BarPromenade
         private void SubscribeWeaponInventory()
         {
             if (weaponInventorySubscribed || Hero == null) return;
+            // Warehouse controls own one active slot, including the two-handed shotgun.
+            if (GameSessionState.LeftHandItem != InventoryItemId.None)
+                GameSessionState.TrySetInventoryItemEquipped(GameSessionState.LeftHandItem, false);
             weaponInventorySubscribed = true;
             inventoryWeapon = ReadInventoryWeapon();
             observedHeldWeapon = HeldInventoryWeapon;

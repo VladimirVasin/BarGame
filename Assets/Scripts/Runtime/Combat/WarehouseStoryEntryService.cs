@@ -19,7 +19,7 @@ namespace BarPromenade
             {
                 bool hasPistol = GameSessionState.HasInventoryItem(InventoryItemId.CombatPistol);
                 var loadout = hasPistol ? CombatLoadoutSelection.CrowbarAndPistol : CombatLoadoutSelection.CrowbarOnly;
-                if (hasPistol && GameSessionState.IsInventoryItemEquipped(InventoryItemId.CombatPistol))
+                if (hasPistol && GameSessionState.RightHandItem == InventoryItemId.CombatPistol)
                     loadout = loadout.WithInitialHeld(CombatWeaponId.Pistol);
                 return new CombatTestSelection(loadout, CombatTestMode.Endless, CombatEncounterSettings.Default);
             }

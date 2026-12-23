@@ -64,6 +64,9 @@ class Model:
         bpy.ops.object.select_all(action="SELECT")
         bpy.ops.object.delete(use_global=False)
         self.kind = kind
+        self.palette = PALETTE.copy()
+        if kind == "Interior":
+            self.palette["Enamel"] = ((.78,.31,.145,1), "SupermarketWallPaint", .22, 0)
         self.parts = []
         self.anchors = {}
         self.root = bpy.data.objects.new("ROOT_Pawnshop" + kind + "3D", None)
@@ -129,7 +132,7 @@ class Model:
                 "max": [round(max(v[i] for v in vertices), 6) for i in range(3)]}
 
     def signature(self):
-        return hashlib.sha256(json.dumps({"version": VERSION, "parts": self.parts, "anchors": self.anchors, "palette": PALETTE},
+        return hashlib.sha256(json.dumps({"version": VERSION, "parts": self.parts, "anchors": self.anchors, "palette": self.palette},
                                          sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -387,6 +390,269 @@ def display_case(m,index,x,z):
         m.add("PART_ApplianceHardware",union(hardware),"Dark")
 
 
+def public_displays(m):
+    """Five inspection subjects. Pivot each at its contact with the floor, stand or glass."""
+    def display(name, pivot, yaw, finishes):
+        anchor = m.anchor(name, pivot)
+        for finish, solids in finishes.items():
+            mesh = bp.u_rotated(union(solids), (0,yaw,0))
+            assert min(v[1] for v in mesh[0]) >= -.0001, name
+            m.add("PART_"+name+finish, translated(mesh,pivot), finish, anchor, pivot)
+
+    def disc(x,y,z,d,depth):
+        return rail((x,y,z),(x,y,z-depth),d,20)
+
+    def arc(x,y,z,r,start,end,count,d):
+        points = [(x+r*math.cos(a),y+r*math.sin(a),z)
+                  for a in (math.radians(start+(end-start)*i/count) for i in range(count+1))]
+        return [rail(a,b,d,6) for a,b in zip(points,points[1:])]
+
+    # Two short fitted pedestals return along the window jambs.
+    stands, trim = [], []
+    for x in (-3.36,3.36):
+        stands.extend([box((x,.055,-3.69),(.49,.11,.71)),
+                       box((x,.46,-3.69),(.54,.70,.77)),
+                       box((x,.84,-3.69),(.56,.06,.80))])
+        trim.extend([box((x,.15,-3.69),(.55,.055,.78)),
+                     box((x,.795,-3.69),(.55,.03,.78))])
+    m.add("PART_WindowPlinths",union(stands),"Wood")
+    m.add("PART_WindowTrims",union(trim),"PaleMetal")
+
+    # One twin-bell alarm clock. Only the axle is left on the dial.
+    brass = [disc(0,.201,.068,.30,.137),disc(0,.201,-.069,.277,.015)]
+    black = [disc(0,.201,-.090,.022,.012)]
+    for i in range(12):
+        black.append(bp.u_rotated_about(box((0,.311,-.092),(.009,.021,.005)),(0,0,i*30),(0,.201,0)))
+    for s in (-1,1):
+        brass.extend([rail((s*.072,.096,0),(s*.108,.011,0),.018),
+                      rail((s*.064,.314,0),(s*.101,.38,0),.018)])
+        bell = kit_unity(kit.lathe([(.081,0),(.08,.014),(.06,.043),(.025,.055),(.013,.064)],16))
+        brass.append(translated(bp.u_rotated(bell,(0,0,-s*31)),(s*.111,.358,0)))
+        black.append(box((s*.108,.007,0),(.040,.014,.047)))
+    brass += arc(0,.37,.015,.07,0,180,10,.011)
+    brass.extend([rail((0,.348,0),(0,.39,0),.009),box((0,.392,0),(.05,.018,.019))])
+    display("AlarmClock",(-3.36,.87,-3.69),-77,
+            {"PaleMetal":brass,"Dark":black,"Letters":[disc(0,.201,-.084,.251,.006)]})
+
+    # One lace-up quad skate. The scuffed boot is built in transverse sections.
+    sole = [box((0,.111,0),(.34,.032,.15),.01),box((.102,.08,0),(.127,.037,.135))]
+    steel, wheels = [], []
+    for x in (-.108,.108):
+        steel += [box((x,.077,0),(.066,.036,.12)),rail((x,.045,-.101),(x,.045,.101),.015)]
+        for s in (-1,1):
+            wheels.append(rail((x,.045,s*.061),(x,.045,s*.098),.09,16))
+            steel.append(rail((x,.045,s*.098),(x,.045,s*.103),.038,12))
+    leather = folded_section([(-.158,.127),(.146,.127),(.151,.34),(.12,.355),(.019,.338),
+                              (-.016,.229),(-.075,.20),(-.144,.195),(-.169,.17)],-.064,.064)
+    sole.extend([box((.079,.351,0),(.146,.028,.136)),box((-.156,.087,0),(.049,.02,.076))])
+    for i in range(5):
+        x,y = -.016+.007*i,.228+.024*i
+        steel.extend([rail((x,y,-.066),(x+.006,y+.018,.066),.008,6),
+                      rail((x,y,.066),(x+.006,y+.018,-.066),.008,6)])
+    display("RollerSkate",(3.36,.87,-3.69),105,
+            {"Wood":[leather],"Dark":sole,"PaleMetal":steel,"Enamel":wheels})
+
+    # A wall clip supports each crutch. Ferrules sit on the floor.
+    wood, rubber, pins = [], [], []
+    for x in (-.171,.171):
+        rubber.extend([bp.u_tapered_cylinder((x,.032,0),(.065,.032,.065),.8,10),
+                       box((x,1.335,0),(.30,.068,.088),.012),
+                       rail((x-.069,.826,0),(x+.069,.826,0),.045)])
+        wood += [box((x,.284,0),(.035,.44,.036)),box((x,1.284,0),(.265,.034,.065))]
+        for s in (-1,1):
+            wood.extend([rail((x+s*.027,.375,0),(x+s*.084,.765,0),.032,8),
+                         rail((x+s*.084,.76,0),(x+s*.084,1.267,0),.032,8)])
+            pins.append(disc(x+s*.084,.826,.021,.024,.043))
+        for i in range(4):
+            pins.append(disc(x,.165+i*.044,-.018,.010,.004))
+        pins.extend([box((x,.438,0),(.105,.045,.044)),
+                     box((x,1.19,.139),(.245,.047,.022)),
+                     box((x,1.19,.072),(.042,.032,.112)),
+                     box((x,1.19,.009),(.197,.032,.014))])
+    display("Crutches",(-3.55,0,-.74),-90,{"Wood":wood,"Dark":rubber,"PaleMetal":pins})
+
+    # A pressed-steel desk fan, one of three blades snapped off at the hub.
+    fan = [box((0,.027,0),(.31,.054,.205),.012),box((0,.15,.046),(.057,.194,.048)),
+           disc(0,.346,.115,.135,.148),disc(0,.346,-.033,.078,.076)]
+    cage = arc(0,.346,-.086,.211,0,360,24,.013)+arc(0,.346,-.111,.089,0,360,16,.008)
+    for i in range(12):
+        a = math.pi*i/6
+        def spoke(r,z):
+            return (r*math.sin(a),.346+r*math.cos(a),z)
+        cage.append(rail(spoke(.21,-.086),spoke(.023,-.12),.006,6))
+        if i%3 == 0:
+            cage.append(rail(spoke(.054,.018),spoke(.21,-.086),.012,6))
+    blades = [disc(0,.346,-.106,.054,.019)]
+    for i in range(3):
+        h = .062 if i == 2 else .183
+        blade = folded_section([(-.018,.36),(.02,.36),(.056,.346+h*.87),
+                                (-.011,.346+h),(-.043,.346+h*.76)],-.064,-.051)
+        blades.append(bp.u_rotated_about(blade,(0,0,20+120*i),(0,.346,0)))
+    display("DeskFan",(-2.26,1.019,-1.9),-10,{"Metal":fan,"PaleMetal":cage,"Enamel":blades})
+
+    # Moulded souvenir, with a hollow lip and mismatched black-figure bands.
+    # The shop card carries editable TMP. The hero recognises the moulded fake.
+    def turned(profile):
+        return kit_unity(kit.lathe(profile,24))
+
+    clay = [turned([(.104,0),(.11,.012),(.108,.03),(.06,.048),(.06,.072),
+                    (.135,.16),(.177,.257),(.181,.303),(.181,.396),(.171,.435),
+                    (.12,.49),(.081,.52),(.08,.588),(.104,.605),(.106,.625),
+                    (.089,.632),(.069,.627),(.065,.58),(.061,.514)])]
+    ink = [turned([(.109,.015),(.111,.02),(.108,.031)]),
+           turned([(.164,.222),(.178,.256),(.181,.279)]),
+           turned([(.182,.389),(.182,.398),(.171,.437)]),
+           turned([(.081,.53),(.081,.542)]), turned([(.105,.606),(.107,.624)]),
+           turned([(.061,.514),(.061,.517)])]
+    for s in (-1,1):
+        path = [(s*x,y,0) for x,y in ((.080,.58),(.142,.60),(.17,.59),(.191,.552),
+                                      (.192,.51),(.184,.477),(.151,.445))]
+        for a,b in zip(path,path[1:]):
+            clay.append(rail(a,b,.034,10))
+    for i in range(24):
+        # Slipped chevrons between the dark bands.
+        a = i*15
+        motif = folded_section([(-.023,.31),(-.023,.33),(0,.367),(.023,.33),
+                                (.023,.31),(0,.346)],-.182,-.178)
+        ink.append(bp.u_rotated(motif,(0,a,0)))
+    paper = [box((.398,.175,-.145),(.372,.302,.012))]
+    ink.append(box((.398,.012,-.121),(.382,.024,.093)))
+    m.add("PART_AmphoraPlinth",union([box((3.34,.065,-.67),(.56,.13,1.08)),
+                                      box((3.34,.155,-.67),(.60,.05,1.12))]),"Wood")
+    display("Amphora",(3.34,.18,-.575),90,
+            {"Enamel":clay,"Dark":ink,"Letters":paper})
+    m.anchor("PriceCard",(3.187,.355,-.973))
+    m.anchor("AmphoraLip",(3.34,.812,-.575))
+
+
+def clerk_office(m):
+    """Inaccessible staff bay. Batch fixed details by surface, keep the centre aisle open."""
+    groups = {}
+
+    def add(finish, *pieces):
+        groups.setdefault(finish, []).extend(pieces)
+
+    def disc(x, y, z, diameter, depth):
+        return rail((x, y, z), (x, y, z-depth), diameter, 16)
+
+    def pull(x, y, z, width):
+        for side in (-1, 1):
+            add("PaleMetal", box((x+side*width/2, y, z-.018), (.018,.025,.036)))
+        add("PaleMetal", box((x,y,z-.045), (width+.018,.025,.018)))
+
+    # Stock rack with rolled lips, taped cartons, two strapped instrument cases.
+    for x in (-3.36,-1.74):
+        for z in (3.43,4.06):
+            add("Metal", box((x,1.04,z), (.05,2.08,.05)))
+    for y in (.19,.85,1.50,2.07):
+        add("Metal", box((-2.55,y-.028,3.745), (1.57,.056,.68)))
+        add("PaleMetal", box((-2.55,y-.02,3.396), (1.57,.04,.018)))
+    for x,y,w,h in ((-2.95,.19,.64,.52),(-2.19,.19,.70,.36),(-2.22,.85,.60,.41),
+                    (-2.93,1.50,.56,.43),(-2.13,2.07,.46,.31)):
+        add("Cardboard", box((x,y+h/2,3.73), (w,h,.5), .006))
+        add("Cream", box((x,y+h-.065,3.478), (.068,.13,.004)),
+            box((x,y+h+.002,3.73), (.068,.004,.5)))
+    for x,y in ((-2.96,.85),(-2.16,1.50)):
+        add("Wood", box((x,y+.148,3.72), (.66,.296,.46),.026))
+        for dx in (-.22,.22):
+            add("Dark", box((x+dx,y+.148,3.486), (.045,.296,.008)),
+                box((x+dx,y+.300,3.72), (.045,.008,.46)))
+        pull(x,y+.17,3.49,.16)
+
+    # Recessed safe door with a proud jamb, knuckle hinges, dial and steel spider.
+    sx = 2.37
+    add("Dark", box((sx,.07,3.73), (.94,.14,.67)),
+        box((sx,.91,3.32), (.96,1.39,.04)))
+    add("Metal", box((sx,.91,3.73), (1.12,1.54,.78),.033),
+        box((sx,.91,3.27), (.92,1.35,.06),.016))
+    for y in (.44,1.38):
+        add("PaleMetal", bp.u_cylinder((sx+.47,y,3.28), (.072,.105,.072),10))
+        add("Metal", box((sx+.49,y,3.314), (.088,.17,.052)))
+    add("Dark", disc(sx-.17,1.26,3.24,.21,.023), disc(sx-.17,1.26,3.192,.105,.03),
+        disc(sx-.14,.79,3.24,.19,.05))
+    add("PaleMetal", disc(sx-.17,1.26,3.217,.17,.025), disc(sx-.14,.79,3.19,.091,.076))
+    for angle in (0,120,240):
+        a = math.radians(angle)
+        add("PaleMetal", rail((sx-.14,.79,3.14),
+            (sx-.14+.22*math.sin(a),.79+.22*math.cos(a),3.14),.032,10))
+
+    # Shallow card drawers face the aisle. The staff door clears the end panel.
+    add("Metal", box((3.39,.06,2.53),(.40,.12,1.10)),
+        box((3.39,.73,2.53),(.48,1.22,1.20)))
+    add("Wood", box((3.39,1.364,2.53),(.53,.048,1.23)))
+    for z in (2.25,2.81):
+        for j in range(4):
+            y = .31+j*.28
+            add("Plaster", box((3.125,y,z),(.05,.26,.54)))
+            add("PaleMetal", box((3.09,y+.05,z),(.02,.078,.19)),
+                box((3.068,y-.045,z),(.064,.032,.14)))
+            add("Cream", box((3.077,y+.05,z),(.006,.055,.164)))
+
+    # The rear bench, a pedestal with pulls, and a bent plywood chair.
+    add("Wood", box((.21,.79,3.67),(2.28,.06,.78),.014),
+        box((-.84,.38,3.67),(.075,.76,.67)), box((.01,.63,3.98),(1.625,.20,.065)),
+        box((1.02,.41,3.68),(.54,.70,.68)))
+    add("Dark", box((1.02,.03,3.68),(.49,.06,.63)))
+    for y in (.19,.41,.63):
+        add("CounterLaminate", box((1.02,y,3.319),(.51,.204,.042)))
+        pull(1.02,y,3.298,.14)
+    def chair(part):
+        add("Wood", bp.u_rotated_about(part,(0,-16,0),(.27,0,2.97)))
+    for x in (.085,.455):
+        chair(box((x,.218,3.15),(.042,.436,.042)))
+        chair(box((x,.422,2.765),(.042,.844,.042)))
+    chair(box((.27,.462,3.00),(.46,.052,.42)))
+    chair(box((.27,.797,2.802),(.45,.184,.032)))
+
+    # Mechanical bench scale. A shallow pan stands on a central post above the dial.
+    x = -.54
+    add("Metal", box((x,.852,3.60),(.46,.064,.39)),
+        bp.u_tapered_cylinder((x,1.03,3.60),(.31,.146,.31),.72,12),
+        disc(x,1.048,3.57,.313,.13))
+    add("PaleMetal", disc(x,1.048,3.44,.285,.018),
+        bp.u_cylinder((x,1.214,3.60),(.058,.038,.058),10),
+        bp.u_tapered_cylinder((x,1.284,3.60),(.33,.032,.33),1.35,16))
+    add("Cream", disc(x,1.048,3.422,.25,.009))
+    add("Dark", disc(x,1.048,3.413,.028,.01), rail((x,1.048,3.408),(x-.036,1.136,3.408),.009,6))
+
+    # Open ledger, pencilled-in place, and an unlit articulated inspection lamp.
+    add("Metal", box((.28,.83,3.58),(.55,.02,.37)))
+    for dx in (-.128,.128):
+        add("Cream", box((.28+dx,.852,3.58),(.248,.024,.345)))
+    add("Wood", rail((.34,.870,3.45),(.44,.870,3.62),.012,6))
+    add("Dark", bp.u_cylinder((1.09,.844,3.78),(.27,.024,.27),14),
+        rail((1.09,.868,3.78),(1.22,1.22,3.78),.034),
+        rail((1.22,1.22,3.78),(.84,1.40,3.66),.029),
+        disc(1.22,1.22,3.814,.078,.068), disc(.84,1.40,3.694,.064,.068))
+    shade = bp.u_tapered_cylinder((.84,1.315,3.66),(.245,.085,.245),.35,12)
+    add("Metal", bp.u_rotated_about(shade,(0,0,-30),(.84,1.40,3.66)))
+
+    # Pinned, unlettered job slips and a short shelf of standing record binders.
+    add("Wood", box((-.50,1.91,4.175),(1.26,.81,.05)))
+    add("Cardboard", box((-.50,1.91,4.145),(1.19,.74,.01)))
+    for x,y,w,h,a in ((-.88,1.99,.26,.39,-6),(-.52,2.04,.21,.25,3),(-.21,1.93,.26,.47,-3),
+                      (-.55,1.75,.24,.14,-8)):
+        add("Cream", bp.u_rotated_about(box((x,y,4.136),(w,h,.008)),(0,0,a),(x,y,4.136)))
+        add("Metal", disc(x,y+h/2-.026,4.132,.027,.014))
+    for x in (.40,1.37):
+        add("Metal", box((x,1.715,4.174),(.04,.23,.052)),
+            rail((x,1.62,4.15),(x,1.83,3.93),.026,8))
+    add("Wood", box((.89,1.853,4.035),(1.23,.046,.33)))
+    for i in range(10):
+        x = .38+i*.103
+        h = (.35,.38,.38,.34)[i%4]
+        add(("Metal","Wood","Metal","Plaster")[i%4], box((x,1.876+h/2,4.04),(.098,h,.28)))
+        add("Cream", box((x,2.075,3.897),(.062,.125,.006)))
+        add("Dark", disc(x,1.954,3.9,.031,.007))
+
+    for finish, pieces in groups.items():
+        mesh = union(pieces)
+        # Closed staff side, separate from the clerk, tray and hinged door.
+        assert all(-3.67 < x < 3.67 and 0 <= round(y,5) < 2.8 and 1.88 < z <= 4.20001
+                   and (abs(x) > .8 or z > 2.58) for x,y,z in mesh[0]), finish
+        m.add("PART_Office"+finish, mesh, finish)
+
+
 def interior():
     m=Model("Interior")
     # Four laid rolls share a supporting bed. Two staggered end cuts cross the room.
@@ -465,25 +731,26 @@ def interior():
     profile=[(-x,y) for x,y in reversed(side)] + side
     m.add("PART_TransferTray",folded_section(profile,.065,.91),"Tray")
     display_case(m,0,-2.55,-1.9);display_case(m,1,2.55,-1.9)
-    # Back room: restrained working objects; no provenance, labels or clutter.
-    m.add("PART_BackShelving",union([box((-2.55,.98,3.75),(1.65,.06,.62)),box((-2.55,.25,3.75),(1.65,.06,.62)),
-                                     box((-2.55,1.7,3.75),(1.65,.06,.62)),box((-3.32,.96,3.75),(.06,1.9,.62)),
-                                     box((-1.78,.96,3.75),(.06,1.9,.62))]),"Metal")
-    m.add("PART_StoredBoxes",union([box((-2.7,.5,3.75),(.65,.43,.48)),box((-2.25,1.22,3.75),(.53,.4,.48)),
-                                    box((-2.9,1.9,3.75),(.48,.34,.48))]),"Cardboard")
-    m.add("PART_BackDesk",union([box((.55,.82,3.55),(2.05,.065,.72)),box((-.35,.40,3.55),(.08,.80,.60)),
-                                box((1.40,.40,3.55),(.08,.80,.60))]),"Wood")
+    public_displays(m)
+    clerk_office(m)
     m.add("PART_InsideVent",union([box((-1.6,2.1,4.15),(.6,.35,.08))]+
                                   [box((-1.6,1.97+j*.06,4.10),(.53,.023,.025)) for j in range(5)]),"Metal")
     m.add("PART_CashRegister",union([box((1.25,1.14,.85),(.43,.19,.33)),box((1.25,1.28,.96),(.34,.12,.08)),
                                     box((1.25,1.25,.72),(.32,.025,.13))]),"Metal")
     m.add("PART_WorkMat",box((0,1.056,1.07),(.90,.012,.28)),"Dark")
-    for name,x,z in (("PublicLeft",-1.9,-1.4),("PublicRight",1.9,-1.4),("Clerk",0,1.65)):
-        m.add("PART_LightHousing"+name,box((x,2.91,z),(1.15,.12,.29)),"Metal")
-        m.add("PART_LightDiffuser"+name,box((x,2.84,z),(1.05,.025,.23)),"Light",shadow=False)
-        m.anchor("Light"+name,(x,2.76,z))
+    # Twin stays keep the low staff fitting clear of the clerk and tray.
+    for name,x,y,z in (("PublicLeft",-1.9,2.91,-1.4),("PublicRight",1.9,2.91,-1.4),
+                       ("Clerk",-.40,2.36,1.03)):
+        housing = [box((x,y,z),(1.15,.12,.29))]
+        if name == "Clerk":
+            for dx in (-.42,.42):
+                housing.extend([rail((x+dx,y+.06,z),(x+dx,2.96,z),.022,8),
+                                box((x+dx,2.98,z),(.12,.04,.12))])
+        m.add("PART_LightHousing"+name,union(housing),"Metal")
+        m.add("PART_LightDiffuser"+name,box((x,y-.07,z),(1.05,.025,.23)),"Light",shadow=False)
+        m.anchor("Light"+name,(x,round(y-.15,3),z))
     m.add("PART_CeilingConduit",union([box((0,2.97,-1.4),(4.8,.035,.035)),
-                                      box((0,2.97,.4),(.035,.035,3.6))]),"PaleMetal")
+                                      box((.02,2.97,-.185),(.035,.035,2.395))]),"PaleMetal")
     m.anchor("Entrance",(0,0,-4.2));m.anchor("Clerk",(0,0,2));m.anchor("Trade",(0,0,-.45));m.anchor("Spawn",(0,0,-3.15))
     return m
 
@@ -503,7 +770,7 @@ def export(model, model_dir, source_dir):
              "bounds_m":bounds,"triangle_count":triangles,"vertex_count":vertices,
              "parts":[{k:p[k] for k in ("name","material","shadows")} for p in model.parts],
              "anchors":list(model.anchors.values()),
-             "materials":[{"name":key,"color":list(v[0]),"texture":v[1],"smoothness":v[2],"metallic":v[3]} for key,v in PALETTE.items()]}
+             "materials":[{"name":key,"color":list(v[0]),"texture":v[1],"smoothness":v[2],"metallic":v[3]} for key,v in model.palette.items()]}
     model_dir.mkdir(parents=True,exist_ok=True);source_dir.mkdir(parents=True,exist_ok=True)
     (model_dir/(name+".json")).write_text(json.dumps(payload,ensure_ascii=False,indent=2)+"\n")
     bpy.context.preferences.filepaths.save_version=0
@@ -527,7 +794,7 @@ def preview(model, directory):
     scene.render.resolution_x=1100;scene.render.resolution_y=760;scene.render.resolution_percentage=100
     scene.world.color=(.12,.14,.13)
     for part in model.parts:
-        key=part["material"];color,texture,smooth,metal=PALETTE[key]
+        key=part["material"];color,texture,smooth,metal=model.palette[key]
         mat=bpy.data.materials.get("Preview"+key)
         if mat is None:
             mat=bpy.data.materials.new("Preview"+key);mat.use_nodes=True
@@ -562,7 +829,7 @@ def preview(model, directory):
     else:
         location=(0,1.65,-3.85);target=(0,1.45,.8)
         for x in (-1.9,1.9):area("Review public"+str(x),(x,2.75,-1.4),(x,0,-1.4),150,1.2)
-        area("Review clerk",(0,2.75,1.65),(0,1,1.65),190,1.2)
+        area("Review clerk",(-.4,2.21,1.03),(0,1,2),62,1.2)
     camera_data=bpy.data.cameras.new("Review camera");camera_data.lens=23 if model.kind=="Interior" else 45
     camera=bpy.data.objects.new("Review camera",camera_data);bpy.context.collection.objects.link(camera)
     camera.location=source(location);camera.rotation_euler=(source(target)-camera.location).to_track_quat("-Z","Y").to_euler()

@@ -23,6 +23,17 @@ namespace BarPromenade
         private static int PurchaseCount => GameSessionState.PawnshopPurchaseOffers.Count;
         private int inputUnlockFrame, selectedOption;
         private bool initialized;
+        private PawnshopArgument argument;
+        internal bool CanAskAboutAmmunition => clerk && GameSessionState.IsQuestActive(QuestId.FindAmmunition);
+        internal DialogueSessionController Conversation => argument ? argument.Session : null;
+        private int OptionCount => CanAskAboutAmmunition ? 4 : 3;
+
+        internal void PrepareConversation()
+        {
+            if (argument || !CanAskAboutAmmunition) return;
+            argument = gameObject.AddComponent<PawnshopArgument>();
+            argument.Initialize(player, clerk);
+        }
 
         public string PromptKey => "pawnshop.trade.prompt";
         public Vector3 InteractionPosition => transform.position + Vector3.up * 1.05f;
@@ -47,6 +58,7 @@ namespace BarPromenade
         public bool Open(PlayerInteractor interactor)
         {
             if (!CanInteract(interactor) || !modalLock.TryCaptureAndDisable(interactor, follow, hud)) return false;
+            PrepareConversation();
             IsOpen = true; SelectedBranch = PawnshopTradeBranch.None; selectedOption = 0;
             inputUnlockFrame = Time.frameCount + 1;
             return true;
@@ -103,6 +115,8 @@ namespace BarPromenade
         {
             purchaseScreen = null;
             ReleasePurchase();
+            // Remove the previous gesture before the normal hero rig samples.
+            if (argument) argument.Unpose();
             if (!IsOpen) return;
             purchaseFeedback = purchased ? "pawnshop.trade.sold_out" : string.Empty;
             inputUnlockFrame = Time.frameCount + 1;
@@ -148,6 +162,9 @@ namespace BarPromenade
 
         private void Update()
         {
+            // Advance guided steps before the hero samples gait. The argument's
+            // LateUpdate still runs after the rig and dialogue camera.
+            if (argument && argument.isActiveAndEnabled) argument.AdvanceAftermath();
             if (!IsOpen) return;
             if (player.GameObject == null || SceneTransitionService.IsTransitioning || GameTimeScaleRuntime.IsPaused)
             { Close(); return; }
@@ -186,7 +203,8 @@ namespace BarPromenade
                 }
                 return;
             }
-            if (delta != 0) selectedOption = (selectedOption + (delta > 0 ? 1 : 2)) % 3;
+            int options = OptionCount;
+            if (delta != 0) selectedOption = (selectedOption + (delta > 0 ? 1 : options - 1)) % options;
             if (GameInput.WasPressed(GameInputAction.Confirm, GameInputContext.Menu)) ActivateSelected();
         }
 
@@ -194,6 +212,12 @@ namespace BarPromenade
         {
             if (selectedOption == 0) SelectBuy();
             else if (selectedOption == 1) SelectSell();
+            else if (selectedOption == 2 && CanAskAboutAmmunition)
+            {
+                PrepareConversation();
+                Close();
+                if (!argument.Begin() && Open(player.Interactor)) selectedOption = 2;
+            }
             else Close();
         }
 
@@ -237,9 +261,11 @@ namespace BarPromenade
                     if (DrawRow(LocalizationService.Get("pawnshop.trade.close"), 237f, true)) Close();
                     return;
                 }
-                DrawOption(0, "pawnshop.trade.buy", 167f);
-                DrawOption(1, "pawnshop.trade.sell", 197f);
-                DrawOption(2, "pawnshop.trade.close", 237f);
+                bool talk = CanAskAboutAmmunition;
+                DrawOption(0, "pawnshop.trade.buy", talk ? 153f : 167f);
+                DrawOption(1, "pawnshop.trade.sell", talk ? 181f : 197f);
+                if (talk) DrawOption(2, "pawnshop.trade.ammunition", 209f);
+                DrawOption(talk ? 3 : 2, "pawnshop.trade.close", 237f);
             }
             finally { GUI.enabled = previousEnabled; RetroUiTheme.EndCanvas(previous); }
         }
@@ -271,7 +297,11 @@ namespace BarPromenade
             { selectedOption = index; ActivateSelected(); }
         }
 
-        private void OnDisable() => Close();
+        private void OnDisable()
+        {
+            if (argument) argument.Stop();
+            Close();
+        }
         private void OnDestroy() => Close();
     }
 }

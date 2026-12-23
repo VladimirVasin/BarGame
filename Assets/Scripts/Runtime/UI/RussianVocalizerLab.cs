@@ -17,9 +17,26 @@ namespace BarPromenade
         private static readonly string[] Presets =
         {
             "Хорошо. Сейчас подам.", "Маршрут отменили. Я всё равно жду.",
-            "Последний рейс уже был. Или ещё будет."
+            "Последний рейс уже был. Или ещё будет.",
+            "Ты открывалку куда дел?", "У окна ещё сухо?", "Этот стул опять шатается.",
+            "Так хорошо всё начиналось…", "Пиво выдохлось. Горечь осталась."
         };
-        private static readonly string[] PresetLabels = { "Бармен", "Перевозчик", "Последний рейс" };
+        private static readonly string[] PresetLabels = { "Бармен", "Маршрут", "Рейс", "Куда?", "Сухо?", "Стул", "Пауза", "Пиво" };
+        private static readonly string[] Deliveries =
+        {
+            "Авто", "Нейтрально", "Устало", "Раздражённо", "Недовольно",
+            "Неуверенно", "Удивлённо", "Спокойно", "Напряжённо"
+        };
+        private static readonly string[] Controls = { "Скорость", "Высота", "Хрипота", "Мелодика", "Дикция" };
+        private readonly int[] adjustments = new int[Controls.Length];
+        private readonly string[] values = new string[Controls.Length];
+        private string stressPreview;
+        private bool requestedClassic, requestedLevelPitch;
+        private RussianDelivery requestedDelivery;
+        private RussianVocalizerVoice requestedProfile;
+        public bool Tuning { get; private set; }
+        public RussianDelivery Delivery { get; private set; }
+        public string StressPreview => stressPreview ??= RussianSpeechProsody.MarkStress(phrase);
         private string phrase = Presets[0], status = "Введите фразу или выберите пример.";
         private string characterCount, requestedText, requestedLabel, comparisonALabel, comparisonBLabel;
         private string[] voiceLabels;
@@ -73,13 +90,15 @@ namespace BarPromenade
                     next = next.Substring(0, RussianSpeechPhonetics.MaximumTextLength);
                 if (next == phrase) return;
                 phrase = next;
-                characterCount = null;
+                characterCount = stressPreview = null;
+                if (clip != null || generationTask != null || playbackRequested) Stop();
             }
         }
 
         public void Open()
         {
             IsOpen = true;
+            Tuning = false;
             phraseField ??= new RetroUiTextField(RussianSpeechPhonetics.MaximumTextLength);
             phraseField.Open(phrase);
             UpdateComparisonLabels();
@@ -164,13 +183,61 @@ namespace BarPromenade
             if (slot < 0 || slot > 1) throw new ArgumentOutOfRangeException(nameof(slot));
         }
 
-        private void RequestPlayback(int voiceIndex, string label)
+        public void ShowTuning(bool active) => Tuning = active;
+
+        public void SetDelivery(RussianDelivery delivery)
+        {
+            if (delivery < RussianDelivery.Auto || delivery > RussianDelivery.Tense)
+                throw new ArgumentOutOfRangeException(nameof(delivery));
+            Stop();
+            Delivery = delivery;
+            status = "Подача · " + Deliveries[(int)delivery];
+        }
+
+        public void Adjust(int index, int steps)
+        {
+            if (index < 0 || index >= adjustments.Length) throw new ArgumentOutOfRangeException(nameof(index));
+            Stop();
+            int value = adjustments[index] = Math.Clamp(steps, -5, 5);
+            values[index] = value.ToString("+0;-0;0");
+            status = "Изменения действуют только в лаборатории.";
+        }
+
+        private RussianVocalizerVoice Profile(int index)
+        {
+            RussianVocalizerVoice v = RussianVocalizerSynthesis.LabVoiceAt(index);
+            RussianVocalizerStyle s = v.Style;
+            // Move proportionally towards the limit to keep every preset in range.
+            double Shift(double value, int control)
+            {
+                double amount = adjustments[control] * .18;
+                return value + amount * (amount < 0 ? value : 1 - value);
+            }
+            var style = new RussianVocalizerStyle(s.Airiness, s.Pressed, s.Creak,
+                Shift(s.Roughness, 2), s.Nasality, s.Brightness, Shift(s.Melody, 3), s.Stress,
+                s.Flutter, s.VowelLength, s.ConsonantLength, s.PauseLength, s.Rhythm,
+                Shift(s.Articulation, 4), s.VowelReduction, s.Softness, s.RVariant);
+            return new RussianVocalizerVoice(v.FundamentalHz * Math.Pow(2, adjustments[1] / 12d),
+                v.TractScale, Math.Min(1.5, v.Tempo / (1 + adjustments[0] * .05)), v.Breath, v.Seed, style, v.Gender);
+        }
+
+        public void ListenToPronunciation() =>
+            RequestPlayback(SelectedVoice, "Без мелодики · ", levelPitch: true);
+
+        public void CompareEngine(bool classic) =>
+            RequestPlayback(SelectedVoice, classic ? "А · прежний · " : "Б · новый · ", classic);
+
+        private void RequestPlayback(int voiceIndex, string label, bool classic = false, bool levelPitch = false)
         {
             if (!IsOpen) return;
             Stop();
             if (string.IsNullOrWhiteSpace(phrase)) { status = "Введите русскую фразу."; return; }
             requestedText = phrase;
             requestedVoice = voiceIndex;
+            requestedClassic = classic;
+            requestedLevelPitch = levelPitch;
+            requestedProfile = Profile(voiceIndex);
+            requestedDelivery = Delivery;
             requestedWindowSeconds = GameWindowMode ? GameWindowSeconds : 0d;
             requestedLabel = label;
             playbackRequested = true;
@@ -194,6 +261,9 @@ namespace BarPromenade
         {
             string text = requestedText, label = requestedLabel;
             int voice = requestedVoice;
+            RussianVocalizerVoice profile = requestedProfile;
+            RussianDelivery delivery = requestedDelivery;
+            bool classic = requestedClassic, levelPitch = requestedLevelPitch;
             double window = requestedWindowSeconds;
             playbackRequested = false;
             requestedText = requestedLabel = null;
@@ -203,11 +273,10 @@ namespace BarPromenade
             generationTask = Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested();
-                RussianVocalizerVoice profile = RussianVocalizerSynthesis.LabVoiceAt(voice);
-                RussianVocalizerPlan plan = RussianVocalizerSynthesis.Prepare(text, profile, window);
+                RussianVocalizerPlan plan = RussianVocalizerSynthesis.Prepare(text, profile, window, delivery, classic);
                 return new RenderedPhrase
                 {
-                    Plan = plan, Samples = RussianVocalizerSynthesis.Render(plan, token), VoiceIndex = voice,
+                    Plan = plan, Samples = RussianVocalizerSynthesis.Render(plan, token, levelPitch), VoiceIndex = voice,
                     Label = label, Windowed = window > 0d
                 };
             }, token);
@@ -312,7 +381,9 @@ namespace BarPromenade
             EnsureStyles();
             RetroUiTheme.DrawPanel(new Rect(24f, 4f, 592f, 352f), RetroUiTheme.PanelInset,
                 RetroUiTheme.FrameOuter, false, 0f, 1f);
-            GUI.Label(new Rect(36f, 12f, 568f, 20f), "Вокализатор · 12 голосов", titleStyle);
+            GUI.Label(new Rect(36f, 12f, 188f, 20f), "Вокализатор", titleStyle);
+            if (DrawButton(new Rect(232f, 12f, 176f, 20f), "Голоса", !Tuning)) ShowTuning(false);
+            if (DrawButton(new Rect(416f, 12f, 188f, 20f), "Подача и синтез", Tuning)) ShowTuning(true);
             Rect textRect = new Rect(36f, 38f, 568f, 50f);
             RetroUiTheme.DrawPanel(textRect, RetroUiTheme.Ink, RetroUiTheme.BorderMuted, false, 0f, 1f);
             Phrase = phraseField.Draw(new Rect(42f, 44f, 556f, 38f), phrase, textStyle,
@@ -324,11 +395,18 @@ namespace BarPromenade
             GUI.Label(new Rect(36f, 90f, 568f, 12f), characterCount, hintStyle);
             for (int index = 0; index < Presets.Length; index++)
             {
-                if (!DrawButton(new Rect(36f + index * 192f, 104f, 184f, 18f), PresetLabels[index])) continue;
+                if (!DrawButton(new Rect(36f + index * 72f, 104f, 64f, 18f), PresetLabels[index])) continue;
                 Stop(); Phrase = Presets[index]; status = "Пример выбран. Нажмите «Слушать выбранный».";
             }
             if (DrawButton(new Rect(36f, 126f, 276f, 20f), "Свободно · темп пресета", !GameWindowMode)) SetGameWindowMode(false);
             if (DrawButton(new Rect(328f, 126f, 276f, 20f), "Игровое окно · до 3,9 с", GameWindowMode)) SetGameWindowMode(true);
+            if (Tuning) DrawTuning();
+            else DrawVoices();
+            return DrawTransport();
+        }
+
+        private void DrawVoices()
+        {
             if (DrawButton(new Rect(36f, 150f, 184f, 18f), "Все голоса", VoiceFilter == RussianVocalizerLabFilter.All))
                 SetVoiceFilter(RussianVocalizerLabFilter.All);
             if (DrawButton(new Rect(228f, 150f, 184f, 18f), "Мужские", VoiceFilter == RussianVocalizerLabFilter.Male))
@@ -349,6 +427,40 @@ namespace BarPromenade
             if (DrawButton(new Rect(100f, 282f, 212f, 20f), comparisonALabel)) PlayComparison(0);
             if (DrawButton(new Rect(328f, 282f, 56f, 20f), "В Б")) SetComparisonVoice(1, SelectedVoice);
             if (DrawButton(new Rect(392f, 282f, 212f, 20f), comparisonBLabel)) PlayComparison(1);
+        }
+
+        private void DrawTuning()
+        {
+            for (int i = 0; i < Deliveries.Length; i++)
+            {
+                var rect = new Rect(36f + i % 3 * 112f, 150f + i / 3 * 21f, 106f, 18f);
+                if (DrawButton(rect, Deliveries[i], i == (int)Delivery)) SetDelivery((RussianDelivery)i);
+            }
+            for (int i = 0; i < Controls.Length; i++)
+            {
+                float y = 150f + i * 21f;
+                GUI.Label(new Rect(376f, y, 112f, 18f), Controls[i], statusStyle);
+                if (DrawButton(new Rect(490f, y, 30f, 18f), "−")) Adjust(i, adjustments[i] - 1);
+                GUI.Label(new Rect(521f, y, 50f, 18f), values[i] ?? "0", statusStyle);
+                if (DrawButton(new Rect(574f, y, 30f, 18f), "+")) Adjust(i, adjustments[i] + 1);
+            }
+            RetroUiTheme.DrawPanel(new Rect(36f, 214f, 330f, 62f), RetroUiTheme.Ink,
+                RetroUiTheme.BorderMuted, false, 0f, 1f);
+            GUI.Label(new Rect(42f, 218f, 318f, 54f), StressPreview, textStyle);
+            if (DrawButton(new Rect(382f, 258f, 140f, 18f), "Без мелодики")) ListenToPronunciation();
+            if (DrawButton(new Rect(530f, 258f, 74f, 18f), "Сброс"))
+            {
+                Array.Clear(adjustments, 0, adjustments.Length);
+                Array.Clear(values, 0, values.Length);
+                SetDelivery(RussianDelivery.Auto);
+            }
+            if (DrawButton(new Rect(36f, 282f, 154f, 20f), "А · Прежний")) CompareEngine(true);
+            if (DrawButton(new Rect(198f, 282f, 168f, 20f), "Б · Новый")) CompareEngine(false);
+            GUI.Label(new Rect(374f, 282f, 230f, 20f), VoiceLabel(SelectedVoice), statusStyle);
+        }
+
+        private bool DrawTransport()
+        {
             GUI.Label(new Rect(36f, 304f, 568f, 14f), status, statusStyle);
             bool previousEnabled = GUI.enabled;
             GUI.enabled = previousEnabled && !string.IsNullOrWhiteSpace(phrase);
@@ -356,8 +468,7 @@ namespace BarPromenade
             GUI.enabled = previousEnabled && (generationTask != null || clip != null || playbackRequested);
             if (DrawButton(new Rect(232f, 322f, 176f, 22f), "Стоп")) Stop();
             GUI.enabled = previousEnabled;
-            bool back = DrawButton(new Rect(428f, 322f, 176f, 22f), "Назад");
-            return back;
+            return DrawButton(new Rect(428f, 322f, 176f, 22f), "Назад");
         }
 
         private string VoiceLabel(int index)

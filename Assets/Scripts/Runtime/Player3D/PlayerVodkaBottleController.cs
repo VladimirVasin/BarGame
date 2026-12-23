@@ -10,6 +10,7 @@ namespace BarPromenade
         public enum BottlePhase
         { Hidden, Drawing, Opening, Carrying, MouthAccess, Raising, Sipping, Lowering, Closing, CheckingEmpty, Stowing, Throwing, Recoiling }
         private PlayerRuntime player;
+        private PlayerHandEquipmentController pair;
         private Player3DCharacterPresentation visual;
         private PlayerAnimatedInteractionController interaction;
         private CityBusRideController busRide;
@@ -161,10 +162,13 @@ namespace BarPromenade
                 (medicineRequestOwner != null || HasPendingMedicineReturn)) CancelMedicineForHandSelection();
         }
 
+        private InventoryItemId medicineReturnLeft;
+
         private void CaptureMedicineReturn()
         {
             ClearMedicineReturn();
             medicineReturnSession = GameSessionState.SessionGeneration;
+            medicineReturnLeft = GameSessionState.LeftHandItem;
             medicineCombatRoot = combat != null ? combat.GetComponentInParent<CombatTestRoot>() : null;
             if (combat != null && combat.HasWeaponInHand)
             {
@@ -194,6 +198,7 @@ namespace BarPromenade
         private void ClearMedicineReturn()
         {
             if (combat != null) combat.DamageReset -= OnMedicineRecipientReset;
+            medicineReturnLeft = InventoryItemId.None;
             medicineReturnWeapon = null;
             medicineReturnWeaponModel = null;
             medicineReturnDrink = InventoryItemId.None;
@@ -233,6 +238,8 @@ namespace BarPromenade
                 changingMedicineEquipment = true;
                 try
                 {
+                    if (medicineReturnLeft != InventoryItemId.None)
+                        GameSessionState.TrySetInventoryItemEquipped(medicineReturnLeft, true);
                     returned = medicineCombatRoot != null
                         ? medicineCombatRoot.TryReturnHandWeaponAfterMedicine(combat, weapon)
                         : GameSessionState.TrySetInventoryItemEquipped(WeaponInventoryItem(weapon), true);
@@ -248,6 +255,8 @@ namespace BarPromenade
             changingMedicineEquipment = true;
             try
             {
+                if (medicineReturnLeft != InventoryItemId.None)
+                    GameSessionState.TrySetInventoryItemEquipped(medicineReturnLeft, true);
                 GameSessionState.SetDrinkOpened(medicineReturnDrink, medicineReturnBottleId, medicineReturnOpened);
                 GameSessionState.TrySetInventoryItemEquipped(medicineReturnDrink, true);
             }
@@ -278,18 +287,30 @@ namespace BarPromenade
             owner.inspectionRightEye = presentation.Registry.Anchors.Head.Find("face.eye.R");
             owner.jacket = presentation.Registry.GetComponentInParent<PlayerJacketCloth>() ??
                 presentation.Registry.GetComponentInChildren<PlayerJacketCloth>();
+            if (runtime.GameObject.TryGetComponent<PlayerCrowbarCombatController>(out var weapons))
+                owner.pair = PlayerHandEquipmentController.Install(runtime, presentation, owner, weapons);
             return owner;
+        }
+
+        internal VodkaBottleView GiveToLeft()
+        {
+            if (Phase != BottlePhase.Carrying || !Bottle || emptyBottle || stowRequested) return null;
+            var bottle = Bottle;
+            Bottle = null;
+            Suspend(preserveMedicineUse: true);
+            return bottle;
         }
 
         private Transform Bone(Player3DAnatomicalPart part) => visual.Registry.TryGetPart(part, out var binding) ? binding.Bone : null;
         private bool Equipped => Phase == BottlePhase.Hidden
             ? medicineUseStarted || GameSessionState.EquippedDrinkItem != InventoryItemId.None
             : IsMedicine ? medicineUseStarted && (GameSessionState.IsHawthornUseOwned(this) || emptyBottle)
-            : GameSessionState.EquippedDrinkItem == itemId;
+            : GameSessionState.EquippedDrinkItem == itemId || pair && pair.KeepRightDrink(itemId);
         private bool Paused => GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused;
         private bool SeatedEquipment => interaction != null && interaction.AllowsHandEquipment;
         private bool SeatSipReady => SeatedEquipment && interaction.Phase == PlayerAnimatedInteractionPhase.Looping &&
             !interaction.IsNestedLoopActionActive && player.Interactor.InputEnabled;
+        internal bool CanPresentHands => CanPresent && !PlayerStreetSmokingController.IsHandOccupied(gameObject);
         private bool CanPresent => (SeatedEquipment || player.Motor.InputEnabled && player.Interactor.InputEnabled &&
             !interaction.IsActive) && !(player.Ragdoll != null && player.Ragdoll.IsActive) &&
             !(combat != null && (combat.IsKnockedDown || combat.IsRagdollActive || combat.IsRestrained || combat.State.IsDefeated)) &&
@@ -335,7 +356,7 @@ namespace BarPromenade
             if (pendingInteraction is Object value && value == null) CancelPendingInteraction();
             if (Phase == BottlePhase.Hidden)
             {
-                if (contextualStowOwner || !Equipped || Time.frameCount <= resumeAfterFrame || !CanRead ||
+                if (pair && pair.BlockDraw || contextualStowOwner || !Equipped || Time.frameCount <= resumeAfterFrame || !CanRead ||
                     !equipmentOverlay && !visual.CanAcquireClip(this)) return;
                 if (combat == null) combat = GetComponent<CombatActor>();
                 if (combat != null && (combat.HasWeaponInHand || combat.IsSwitchingWeapon)) return;
@@ -350,6 +371,12 @@ namespace BarPromenade
             if (BalancesWhileDrinking && (visual.FightingFall || visual.HandWithdrawal > 0f)) return;
             if (Phase == BottlePhase.Carrying)
             {
+                if (pair && pair.KeepRightDrink(itemId) && !stowRequested && !pendingSeatHandoff)
+                {
+                    repeatWhileHeld = false;
+                    freshClick = true;
+                    return;
+                }
                 if (pendingSeatHandoff) { FinishSeatHandoff(); return; }
                 if (stowRequested) { BeginCloseOrStow(); return; }
                 elapsed += StepSeconds;
@@ -606,8 +633,8 @@ namespace BarPromenade
         }
 
         internal bool BalancesWhileDrinking => !IsMedicine && !equipmentOverlay;
-        private float SupportWeight => Mathf.Max(GameSessionState.Hangover.HandWeight,
-            IsMedicine ? 0 : AlcoholMotion.Smooth(60, 88, GameSessionState.IntoxicationLevel));
+        // Only the scripted first drink after waking borrows a free left palm.
+        private float SupportWeight => pair && pair.HasLeft ? 0f : GameSessionState.Hangover.HandWeight;
 
         internal float LeftHandContact
         {
@@ -1013,6 +1040,7 @@ namespace BarPromenade
 
         internal void DropForFall()
         {
+            if (pair) pair.DropForFall();
             CancelQueuedLastSip();
             if (Bottle == null || IsBottleConcealed) return;
             Bottle.SetRemaining(displayedMl / Profile.FullMl);

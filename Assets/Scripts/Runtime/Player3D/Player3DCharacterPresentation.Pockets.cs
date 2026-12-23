@@ -31,7 +31,10 @@ namespace BarPromenade
             else leftPalmLoaded = touching;
         }
 
+        internal PlayerHandEquipmentController HandEquipment { get; set; }
+
         internal bool SurfaceHandFree(bool right) =>
+            (!HandEquipment || (right ? !HandEquipment.Passing : !HandEquipment.HasLeft)) &&
             (equipmentPoseOwner == null || !right && (equipmentRightArmOnly ||
                 equipmentPoseOwner is PlayerStreetSmokingController smoke &&
                 smoke.Phase != PlayerStreetSmokingController.SmokingPhase.Lighting)) &&
@@ -56,7 +59,7 @@ namespace BarPromenade
                 HasCarryPose || equipmentPoseOwner != null || combatGripOwner != null ||
                 combatMotionOwner != null || balancePose.WallReach.Active && !balancePose.WallReach.Surface ||
                 !nauseaPose.IsNone || !vomitPose.IsNone || fallAmount > .001f || risePose.Active ||
-                GameSessionState.EquippedDrinkItem != InventoryItemId.None ||
+                GameSessionState.RightHandItem != InventoryItemId.None ||
                 StreetHangover.Present || armFreedom < .68f || HasContextualFacialExpression ||
                 hangoverHand.LeftGripWeight > .001f || hangoverHand.RightGripWeight > .001f)
             {

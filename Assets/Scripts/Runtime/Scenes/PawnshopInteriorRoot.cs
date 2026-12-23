@@ -6,8 +6,8 @@ using UnityEngine.Rendering.Universal;
 
 namespace BarPromenade
 {
-    /// <summary>One small room with a silent clerk and a trade counter.</summary>
-    public sealed class PawnshopInteriorRoot : MonoBehaviour, IResidentArrival
+    /// <summary>One small room with a clerk and a trade counter.</summary>
+    public sealed partial class PawnshopInteriorRoot : MonoBehaviour, IResidentArrival
     {
         private readonly List<Light> lights = new List<Light>(3);
         private readonly List<Renderer> lightDiffusers = new List<Renderer>(3);
@@ -44,6 +44,7 @@ namespace BarPromenade
 
         void IResidentArrival.Resume()
         {
+            RefreshAmphoraOffer();
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             LocationArrival.EnterInterior(Player, Layout.PlayerSpawn, RuntimeSceneSetup.EnsurePawnshopInterior(),
                 IntoxicationHud.GetComponent<IntoxicationStatusController>(), IntoxicationHud);
@@ -75,6 +76,7 @@ namespace BarPromenade
             PauseMenu.Initialize(Player, CameraFollow, IntoxicationHud);
             BuildClerkAndService();
             BuildExit();
+            BuildDisplays();
             BuildLighting();
             LightingPresentation = gameObject.AddComponent<PawnshopLightingPresentation>();
             LightingPresentation.Initialize(this);
@@ -102,6 +104,7 @@ namespace BarPromenade
             Trade = service.AddComponent<PawnshopTradeController>();
             Trade.Initialize(Player, CameraFollow, IntoxicationHud);
             Trade.BindCounter(Clerk, World.Root);
+            Trade.PrepareConversation();
         }
 
         private void BuildExit()
@@ -151,9 +154,15 @@ namespace BarPromenade
             lensProperties = new MaterialPropertyBlock();
             // Two ordinary ceiling fittings and the clerk's desk fitting. Only one
             // local shadow map; the broad dim fill keeps faces and the exit readable.
-            Practical("LightPublicLeft", new Color(.86f, .90f, .82f), 24f, 8f, true);
-            Practical("LightPublicRight", new Color(.86f, .90f, .82f), 24f, 8f, false);
-            Practical("LightClerk", new Color(.94f, .87f, .74f), 18f, 6.2f, false);
+            Practical("LightPublicLeft", new Color(.86f, .90f, .82f), 24f, 8f, true,
+                new Vector3(.12f, -1f, -.30f));
+            // Let the unshadowed public fitting reach under the clerk's brow
+            // without projecting the grille across the face.
+            Practical("LightPublicRight", new Color(.86f, .90f, .82f), 24f, 8f, false,
+                new Vector3(-.09f, -1f, .14f));
+            // The shorter pendant throw needs less power than the ceiling fittings.
+            Practical("LightClerk", new Color(.94f, .87f, .74f), 2.65f, 6.2f, false,
+                new Vector3(.25f, -1f, .78f));
             if (lightDiffusers.Count != 3)
                 throw new System.InvalidOperationException("Pawnshop ceiling lights require three visible authored diffusers.");
             var volumeHost = new GameObject("Pawnshop Interior Grade");
@@ -173,15 +182,19 @@ namespace BarPromenade
             var vignette = runtimeProfile.Add<Vignette>(true);
             vignette.intensity.Override(.12f); vignette.smoothness.Override(.25f);
 
-            void Practical(string anchor, Color color, float intensity, float range, bool shadows)
+            void Practical(string anchor, Color color, float intensity, float range, bool shadows,
+                Vector3 localDirection)
             {
                 var host = new GameObject("Pawnshop " + anchor);
                 host.transform.SetParent(World.Root, false);
                 host.transform.position = World.GetAnchor(anchor).position - Vector3.up * .055f;
-                host.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+                host.transform.localRotation = Quaternion.LookRotation(localDirection, Vector3.forward);
                 var light = host.AddComponent<Light>();
                 light.type = LightType.Spot; light.color = color; light.intensity = intensity;
-                light.range = range; light.spotAngle = 135f; light.innerSpotAngle = 110f;
+                light.range = range;
+                bool hall = anchor != "LightClerk";
+                light.spotAngle = hall ? 154f : 135f;
+                light.innerSpotAngle = hall ? 138f : 110f;
                 light.shadows = shadows ? LightShadows.Soft : LightShadows.None;
                 light.shadowBias = .035f; light.shadowNormalBias = .12f;
                 if (shadows && Application.isPlaying)
@@ -232,8 +245,11 @@ namespace BarPromenade
             if (!IsInitialized || GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning) return;
             idleSeconds += Time.deltaTime;
             if (idleSeconds < nextIdleSample || Clerk == null || Trade.IsHandingOver) return;
-            nextIdleSample = idleSeconds + .05f;
-            Clerk.ApplyIdleVariation(idleSeconds, false, 0f);
+            var session = Trade.Conversation;
+            bool talking = session && session.IsActive && session.HeroHead;
+            nextIdleSample = idleSeconds + (talking ? 0f : .05f);
+            Clerk.ApplyIdleVariation(idleSeconds, false, talking ? 1f : 0f,
+                talking ? session.HeroHead.position : (Vector3?)null);
         }
 
         private void BuildVentilation()

@@ -1,12 +1,33 @@
 using BarPromenade.Rendering;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.Universal;
 
 namespace BarPromenade.Tests.EditMode
 {
     public sealed class CityRenderBudgetTests
     {
+        [Test]
+        public void ChoiceCaptions_ReadBackBufferAndIntermediateDimensions()
+        {
+            var graph = new RenderGraph("City choice captions");
+            try
+            {
+                const GraphicsFormat format = GraphicsFormat.R8G8B8A8_UNorm;
+                var screen = graph.ImportBackbuffer(BuiltinRenderTextureType.CameraTarget, new RenderTargetInfo
+                {
+                    width = 2560, height = 1080, volumeDepth = 1, msaaSamples = 1, format = format
+                });
+                var scene = graph.CreateTexture(new TextureDesc(1600, 900) { colorFormat = format });
+                Assert.That(PistolChoiceStage.CaptionAspect(graph, screen), Is.EqualTo(2560f / 1080f));
+                Assert.That(PistolChoiceStage.CaptionAspect(graph, scene), Is.EqualTo(1600f / 900f));
+            }
+            finally { graph.Cleanup(); }
+        }
+
         [Test]
         public void OpticalResolve_AppliesHeadroomBeforeNeighbourhoodFiltering()
         {

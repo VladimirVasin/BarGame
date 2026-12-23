@@ -37,7 +37,8 @@ and facial timing.
   Results belong to live line tokens; late completion never revives a closed line.
   Smoothed intoxication slows RU/EN speech, lowers gain/cutoff and scatters
   wrapped captions. Text/mouth follow slowed PCM inside the same finite window.
-  Music shares the rate/VHS; sobriety restores. Menu auditions stay dry.
+  Music shares the rate/VHS. Sobriety restores. Menu auditions stay dry.
+  Pistol subtitles use a Master voice lease outside the street filter. Release restores SfxWorld.
 - Controllers own selection/order/admission, not another renderer or clock.
   Register once; release lines, declarations, jobs and leases on cancellation,
   cull, disable, destruction and scene exit.

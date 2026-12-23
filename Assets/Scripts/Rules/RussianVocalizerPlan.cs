@@ -9,14 +9,18 @@ namespace BarPromenade
         private readonly int[] ends;
         private readonly int[] characterSamples;
         public RussianVocalizerVoice Voice { get; }
+        public bool Classic { get; }
+        public RussianDelivery Delivery { get; }
         public int SampleCount { get; }
         public float DurationSeconds => SampleCount / (float)RussianVocalizerSynthesis.SampleRate;
         public int TextLength => characterSamples.Length;
         internal int PhoneCount => phones.Length;
 
         internal RussianVocalizerPlan(in RussianVocalizerVoice voice, RussianSpeechPhone[] phones,
-            int[] ends, int[] characterSamples)
+            int[] ends, int[] characterSamples, bool classic, RussianDelivery delivery)
         {
+            Classic = classic;
+            Delivery = delivery;
             Voice = voice; this.phones = phones; this.ends = ends; this.characterSamples = characterSamples;
             SampleCount = ends.Length > 0 ? ends[ends.Length - 1] : 0;
         }
@@ -56,6 +60,8 @@ namespace BarPromenade
             return characterSamples[charIndex] / (float)RussianVocalizerSynthesis.SampleRate;
         }
 
+        internal SpeechExpression ExpressionAt(int index) =>
+            SpeechExpression.For(Delivery == RussianDelivery.Auto ? phones[index].Delivery : Delivery);
         internal RussianSpeechPhone PhoneAt(int index) => phones[index];
         internal int StartAt(int index) => index > 0 ? ends[index - 1] : 0;
         internal int LengthAt(int index) => ends[index] - StartAt(index);

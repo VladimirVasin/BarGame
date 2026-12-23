@@ -115,6 +115,35 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void HandOrderSurvivesCheckpointAndNeverPairsWeapons()
+        {
+            var state = new InventoryState();
+            const InventoryItemId vodka = InventoryItemId.VodkaBottle, pistol = InventoryItemId.CombatPistol,
+                bar = InventoryItemId.CombatCrowbar;
+            foreach (var item in new[] { vodka, pistol, bar })
+            {
+                Assert.That(state.TryAdd(item), Is.True);
+                Assert.That(state.TrySetEquipped(item, true), Is.True);
+            }
+            Assert.That(state.LeftHand, Is.EqualTo(vodka));
+            Assert.That(state.RightHand, Is.EqualTo(bar));
+            Assert.That(state.IsEquipped(pistol), Is.False);
+            Assert.That(state.TryDrinkVodkaSip(state.VodkaBottleId, out _), Is.False);
+            var checkpoint = state.CaptureCheckpoint();
+            state.TrySetEquipped(vodka, true);
+            Assert.That(state.LeftHand, Is.EqualTo(bar));
+            state.TrySetEquipped(pistol, true);
+            Assert.That(state.LeftHand, Is.EqualTo(vodka));
+            Assert.That(state.IsEquipped(bar), Is.False);
+            state.RestoreCheckpoint(checkpoint);
+            Assert.That(state.LeftHand, Is.EqualTo(vodka));
+            Assert.That(state.RightHand, Is.EqualTo(bar));
+            Assert.That(state.TryRemove(bar), Is.True);
+            Assert.That(state.RightHand, Is.EqualTo(vodka));
+            Assert.That(state.LeftHand, Is.EqualTo(InventoryItemId.None));
+        }
+
+        [Test]
         public void VodkaBottles_PreserveIndependentFillsAcrossEquipmentAndGenericRemoval()
         {
             var state = new InventoryState();
@@ -127,7 +156,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(state.TryAdd(InventoryItemId.CombatCrowbar), Is.True);
             Assert.That(state.TrySetEquipped(InventoryItemId.CombatCrowbar, true), Is.True);
             Assert.That(state.TrySetEquipped(InventoryItemId.VodkaBottle, true), Is.True);
-            Assert.That(state.IsEquipped(InventoryItemId.CombatCrowbar), Is.False);
+            Assert.That(state.LeftHand, Is.EqualTo(InventoryItemId.CombatCrowbar));
             Assert.That(state.VodkaBottleId, Is.EqualTo(openedId));
             Assert.That(state.VodkaBottleRemainingMl, Is.EqualTo(467));
             for (int sip = 1; sip < VodkaBottleState.FullBottleSipCount; sip++)

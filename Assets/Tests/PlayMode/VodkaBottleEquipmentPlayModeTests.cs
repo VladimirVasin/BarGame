@@ -815,7 +815,10 @@ namespace BarPromenade.Tests.PlayMode
             yield return Await(() => bottle.Phase == PlayerVodkaBottleController.BottlePhase.Sipping, "No sip.");
             var held = bottle.Bottle;
             yield return CheckSwayAtMouth(held.Mouth, Vector3.zero);
-            Assert.That(bottle.LeftHandContact, Is.GreaterThan(.85f));
+            Assert.That(bottle.LeftHandContact, Is.Zero, "Intoxication must not reserve the second hand.");
+            var hands = presentation.Registry.GetComponent<NpcHandPose>();
+            Assert.That(Vector3.Distance(hands.AnatomicalCylinderCentre(true), held.Grip.position),
+                Is.GreaterThan(.18f), "Free hand reached the drinking wrist.");
             Capture("balance-sip", false, viewDirection: new Vector3(1f, .15f, 2f), currentPose: true);
             Assert.That(bottle.CompletedSips, Is.Zero);
             GameSessionState.SetBalanceCheckDelay(0f);
@@ -867,6 +870,101 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TwoHands_PassBeforeDrawSwapAndPromote()
+        {
+            const InventoryItemId vodka = InventoryItemId.VodkaBottle, pistol = InventoryItemId.CombatPistol;
+            Assert.That(GameSessionState.TryCollectWorldItem("pair-pistol", pistol), Is.True);
+            yield return Await(() => crowbar.Actor.CarriedWeapon(CombatWeaponId.Pistol), "Pistol not in loadout.");
+            var weapon = crowbar.Actor.CarriedWeapon(CombatWeaponId.Pistol);
+            var hands = crowbar.Hands;
+            yield return InventoryToggle(true);
+            yield return Await(() => bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying, "Bottle not drawn.");
+            yield return Frames(3);
+            var original = bottle.Bottle;
+            int id = GameSessionState.VodkaBottleId;
+            yield return InventoryToggle(true, itemId: pistol);
+            yield return Await(() => hands.Passing && hands.PassProgress >= .51f, "No visible handoff.");
+            Assert.That(original && original.gameObject.activeInHierarchy, Is.True);
+            Assert.That(Array.Exists(original.GetComponentsInChildren<Renderer>(), r => r.enabled && !r.forceRenderingOff), Is.True);
+            Assert.That(crowbar.Actor.IsSwitchingWeapon || crowbar.Actor.HasWeaponInHand, Is.False);
+            Assert.That(GameSessionState.LeftHandItem, Is.EqualTo(vodka));
+            Assert.That(GameSessionState.RightHandItem, Is.EqualTo(pistol));
+            Assert.That(GameSessionState.IsInventoryItemEquipped(vodka), Is.True);
+            Assert.That(GameSessionState.CanDrinkVodkaSip, Is.False);
+            // Batch coroutines run after the graph resets the arms and before final IK.
+            // Sample actual late contacts and renderer weights, including both grips.
+            var late = fixture.AddComponent<WatchLateCapture>();
+            var palms = presentation.Registry.GetComponent<NpcHandPose>();
+            float rightError = float.PositiveInfinity, leftError = float.PositiveInfinity, thumbDown = 0f;
+            late.Pending = () =>
+            {
+                rightError = Vector3.Distance(palms.AnatomicalCylinderCentre(false), original.Grip.position);
+                leftError = Vector3.Distance(palms.AnatomicalCylinderCentre(true), original.Grip.position -
+                    Vector3.up * .085f - player.GameObject.transform.right * .017f);
+                Capture("pair-pass", true, original.Grip.position, Vector3.forward, .38f, true);
+            };
+            yield return null;
+            Assert.That(rightError, Is.LessThan(.02f), "Releasing palm missed the neck.");
+            Assert.That(leftError, Is.LessThan(.02f), "Receiving palm missed the bottle.");
+            yield return Await(() => crowbar.Actor.HasWeaponInHand && !crowbar.Actor.IsSwitchingWeapon, "Draw blocked.");
+            yield return Frames(5);
+            Assert.That(hands.LeftItem, Is.EqualTo(vodka));
+            Assert.That(original && original.gameObject.activeInHierarchy, Is.True);
+            Assert.That(Array.Exists(original.GetComponentsInChildren<Renderer>(), r => r.enabled && !r.forceRenderingOff), Is.True);
+            Assert.That(player.GameObject.transform.InverseTransformPoint(original.Grip.position).x, Is.LessThan(-.12f));
+            late.Pending = () =>
+            {
+                var neckBase = original.transform.position + original.transform.up * (VodkaBottleDimensions.NeckStartHeight + .036f);
+                leftError = Vector3.Distance(palms.AnatomicalCylinderCentre(true), neckBase);
+                rightError = Vector3.Distance(palms.CylinderCentre(false), weapon.transform.position);
+                presentation.Registry.TryGetPart(Player3DAnatomicalPart.LeftHand, out var held);
+                thumbDown = Vector3.Dot(held.Bone.rotation * palms.GetAnatomicalFrame(true, NpcHandGripKind.Bottle).ThumbDirectionInHand,
+                    Vector3.down);
+                Capture("pair-held", false, viewDirection: Vector3.forward, currentPose: true);
+                Capture("pair-neck", true, original.Grip.position, new Vector3(-1f, .2f, 1f), .20f, true);
+                Capture("pair-neck-front", true, original.Grip.position, Vector3.forward, .18f, true);
+                Capture("pair-pistol", true, weapon.transform.position, new Vector3(1f, .15f, 1f), .20f, true);
+            };
+            yield return null;
+            Assert.That(leftError, Is.LessThan(.002f), "The bottom finger must stay just above the bottle shoulder.");
+            Assert.That(rightError, Is.LessThan(.001f), "Pistol is above the closed palm.");
+            Assert.That(thumbDown, Is.GreaterThan(.90f));
+            Assert.That(palms.GetGripKind(true), Is.EqualTo(NpcHandGripKind.Bottle));
+            Assert.That(palms.GetGripKind(false), Is.EqualTo(NpcHandGripKind.Pistol));
+            input.Press(keyboard.xKey, queueEventOnly: true);
+            yield return null;
+            input.Release(keyboard.xKey, queueEventOnly: true);
+            yield return Await(() => bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying &&
+                hands.LeftItem == pistol && !hands.Passing, "Swap did not transfer the pistol.");
+            Assert.That(crowbar.Actor.HasWeaponInHand, Is.False);
+            Assert.That(GameSessionState.VodkaBottleId, Is.EqualTo(id));
+            Assert.That(crowbar.Actor.CarriedWeapon(CombatWeaponId.Pistol), Is.SameAs(weapon));
+            late.Pending = () =>
+            {
+                leftError = Vector3.Distance(palms.CylinderCentre(true), weapon.transform.position);
+                Capture("pair-swapped", false, viewDirection: Vector3.forward, currentPose: true);
+                Capture("pair-other-pistol", true, weapon.transform.position, new Vector3(-1f, .15f, 1f), .20f, true);
+            };
+            yield return null;
+            Assert.That(leftError, Is.LessThan(.002f));
+            Assert.That(palms.GetGripKind(true), Is.EqualTo(NpcHandGripKind.Pistol));
+            Assert.That(bottle.TrySip(), Is.True);
+            yield return Await(() => bottle.CompletedSips == 1 && bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying,
+                "Right drink action blocked.");
+            Assert.That(GameSessionState.TryCollectWorldItem("pair-beer", InventoryItemId.BeerCan), Is.True);
+            yield return InventoryToggle(true, itemId: InventoryItemId.BeerCan);
+            yield return Await(() => bottle.ItemId == InventoryItemId.BeerCan &&
+                bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying && hands.LeftItem == vodka, "Two drinks blocked.");
+            Assert.That(GameSessionState.IsInventoryItemEquipped(pistol), Is.False);
+            yield return InventoryToggle(false, itemId: InventoryItemId.BeerCan);
+            yield return Await(() => bottle.ItemId == vodka && bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying,
+                "Remaining item was not promoted.");
+            Assert.That(hands.HasLeft, Is.False);
+            Assert.That(GameSessionState.VodkaBottleId, Is.EqualTo(id));
+            Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.EqualTo(467));
+        }
+
+        [UnityTest]
         public IEnumerator InventoryWalkingSipPersistenceAndLastSipThrow()
         {
             AssertLiquidAndDoseContracts();
@@ -877,7 +975,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return Frames(3);
             Capture("initial-crowbar-held", false);
             yield return InventoryToggle(true, holdMouse: true);
-            bool sawWeaponStow = crowbar.Actor.IsSwitchingWeapon;
+            bool sawPass = crowbar.Hands.Passing;
             bool hadConcealedNeck = false, checkedDrawTransfer = false;
             Vector3 lastConcealedNeck = Vector3.zero;
             int drawFrame = 0, openingFrame = 0;
@@ -886,7 +984,7 @@ namespace BarPromenade.Tests.PlayMode
             for (int frame = 0; frame < 360 && bottle.Phase != PlayerVodkaBottleController.BottlePhase.Carrying; frame++)
             {
                 yield return null;
-                sawWeaponStow |= crowbar.Actor.IsSwitchingWeapon;
+                sawPass |= crowbar.Hands.Passing;
                 Assert.That(crowbar.Actor.HasWeaponInHand && bottle.OccupiesHand, Is.False,
                     "Bottle draw must wait for the real weapon handoff, rather than overlapping two props.");
                 if (bottle.Phase == PlayerVodkaBottleController.BottlePhase.Drawing ||
@@ -926,7 +1024,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(drawFrame, Is.EqualTo(drawStops.Length));
             Assert.That(checkedDrawTransfer, Is.True);
             Assert.That(openingFrame, Is.EqualTo(openingStops.Length));
-            Assert.That(sawWeaponStow, Is.True, "Equipping the bottle must visibly stow the already held weapon.");
+            Assert.That(sawPass, Is.True, "The crowbar must pass to the left before drawing the bottle.");
             Assert.That(bottle.Phase, Is.EqualTo(PlayerVodkaBottleController.BottlePhase.Carrying), "Bottle did not finish its visible draw.");
             int id = GameSessionState.VodkaBottleId;
             Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.EqualTo(500));
@@ -969,6 +1067,11 @@ namespace BarPromenade.Tests.PlayMode
                 Is.False, "The drinking click cannot auto-draw or strike with the crowbar.");
             input.Release(mouse.leftButton, queueEventOnly: true); input.Release(keyboard.wKey, queueEventOnly: true);
             yield return Frames(3);
+            // Explicitly put both away to exercise cap closure. A weapon hotkey alone
+            // now passes the open bottle across, covered by the two-hand test.
+            yield return InventoryToggle(false, itemId: InventoryItemId.CombatCrowbar);
+            yield return Await(() => !crowbar.Hands.HasLeft, "Crowbar stayed in the left hand.");
+            yield return InventoryToggle(false);
             input.Press(keyboard.digit2Key, queueEventOnly: true);
             yield return null;
             input.Release(keyboard.digit2Key, queueEventOnly: true);
@@ -1003,6 +1106,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.VodkaBottleRemainingMl, Is.EqualTo(467));
             Assert.That(GameSessionState.GetInventoryItemCount(InventoryItemId.VodkaBottle), Is.EqualTo(1));
             Capture("partial-stowed-weapon-held", false);
+            yield return InventoryToggle(false, itemId: InventoryItemId.CombatCrowbar);
             yield return InventoryToggle(true);
             yield return Await(() => bottle.Phase == PlayerVodkaBottleController.BottlePhase.Carrying, "Partial bottle did not return after weapon stow.");
             Assert.That(GameSessionState.VodkaBottleId, Is.EqualTo(id));

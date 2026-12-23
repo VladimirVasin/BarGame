@@ -192,6 +192,7 @@ namespace BarPromenade
         internal bool HideText { get; set; }
         internal CitySoundOcclusionSample? SoundBarrier { get; set; }
         internal bool UseSubtitles { get; set; }
+        internal GameAudioGroup VoiceOutput { get; set; } = GameAudioGroup.SfxWorld;
         internal string HeldSubtitle { get; set; }
         internal float SubtitleWidth { get; set; } = 412f;
         internal float SubtitleBottom { get; set; } = RetroUiTheme.LogicalHeight - 18f;
@@ -828,7 +829,7 @@ namespace BarPromenade
         {
             if (bubble.VoiceLease < 0)
             {
-                bubble.VoiceLease = NpcSpeechVoice.Lease();
+                bubble.VoiceLease = NpcSpeechVoice.Lease(VoiceOutput);
             }
         }
 

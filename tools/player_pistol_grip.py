@@ -1,12 +1,12 @@
-"""Pistol contact on the six production right-hand surfaces, in grip-local mm."""
+"""Pistol contact on the six production surfaces of either hand, in grip-local mm."""
 import hashlib
 import json
 
 SHAPE = "PistolGrip"
 
 
-def author(result, grip):
-    wrist, distal, across, normal = grip._frame(result, "R")
+def author(result, grip, side="R"):
+    wrist, distal, across, normal = grip._frame(result, side)
     origin = wrist + distal * .060 + normal * .030
 
     def local(x, y, z):
@@ -25,7 +25,7 @@ def author(result, grip):
     for row in result.parts:
         obj = row.obj
         points, matrix = grip._source_points(result, obj)
-        if obj.name == "GEO_Hand.R":
+        if obj.name == "GEO_Hand." + side:
             target = []
             for p in points:
                 offset = (p - origin) * 1000
@@ -55,6 +55,6 @@ def author(result, grip):
             target = grip._bend(points, start, end, centres)
         grip._shape(obj, matrix, target, SHAPE)
         authored[obj.name] = [[round(v, 7) for v in point] for point in target]
-    if set(authored) != set(grip._names("R")):
+    if set(authored) != set(grip._names(side)):
         raise ValueError("Incomplete pistol hand")
     return hashlib.sha256(json.dumps(authored, sort_keys=True).encode()).hexdigest()

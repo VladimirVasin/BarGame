@@ -116,7 +116,14 @@ namespace BarPromenade
 
         /// <param name="scope">Owner of the deposits this effect leaves; null is Home's session-long store.</param>
         /// <param name="excluded">Receivers that never take liquid beyond this effect's own children: the hero, foreign effects.</param>
-        public void Initialize(Transform homeRoot, string scope, Func<Transform, bool> excluded)
+        public void Initialize(Transform homeRoot, string scope, Func<Transform, bool> excluded) =>
+            Initialize(homeRoot, scope, excluded, null);
+
+        internal void InitializeVessel(Transform opening, float radius, string scope) =>
+            Initialize(opening, scope, null, new HomeUrineSurfaceMap(opening, radius));
+
+        private void Initialize(Transform homeRoot, string scope, Func<Transform, bool> excluded,
+            HomeUrineSurfaceMap vessel)
         {
             if (initialized) return;
             if (homeRoot == null) throw new ArgumentNullException(nameof(homeRoot));
@@ -130,8 +137,8 @@ namespace BarPromenade
             stainVertices = stainMesh.vertices;
             wallStainVertices = wallStainMesh.vertices;
             HomeInteriorRoot home = homeRoot.GetComponent<HomeInteriorRoot>();
-            receiverRoot = home != null && home.Room != null ? home.Room : homeRoot;
-            surfaces = new HomeUrineSurfaceMap(receiverRoot, transform, excludedReceivers);
+            if (vessel == null) receiverRoot = home != null && home.Room != null ? home.Room : homeRoot;
+            surfaces = vessel ?? new HomeUrineSurfaceMap(receiverRoot, transform, excludedReceivers);
             for (int i = 0; i < packets.Length; i++)
                 packets[i] = new Packet { Visual = CreateVisual("Urine Packet " + i, segmentMesh, HomeUrineResources.Liquid) };
             for (int i = 0; i < splashes.Length; i++)
@@ -148,7 +155,7 @@ namespace BarPromenade
         {
             if (!initialized) return;
             // Exit/door furniture and later calendar dressing are composed after this effect initializes.
-            surfaces = new HomeUrineSurfaceMap(receiverRoot, transform, excludedReceivers);
+            if (receiverRoot != null) surfaces = new HomeUrineSurfaceMap(receiverRoot, transform, excludedReceivers);
             mapFrame = -1;
             emissionEnabled = true;
             emissionShaking = false;

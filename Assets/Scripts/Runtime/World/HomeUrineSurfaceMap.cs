@@ -17,6 +17,7 @@ namespace BarPromenade
             public int[] Triangles;
             public Bounds Bounds;
             public bool Absorbs;
+            public float OpeningRadius;
             private Bounds worldBounds;
             private Matrix4x4 worldToLocal;
             private Matrix4x4 normalToWorld;
@@ -25,7 +26,7 @@ namespace BarPromenade
             public void Refresh()
             {
                 active = Transform != null && Transform.gameObject.activeInHierarchy;
-                if (!active) return;
+                if (!active || OpeningRadius > 0f) return;
                 worldToLocal = Transform.worldToLocalMatrix;
                 normalToWorld = worldToLocal.transpose;
                 worldBounds = Renderer != null ? Renderer.bounds : Fallback != null ? Fallback.bounds : default;
@@ -37,6 +38,16 @@ namespace BarPromenade
                 hit = default;
                 if (!active) return false;
                 Vector3 delta = end - start;
+                if (OpeningRadius > 0f)
+                {
+                    Vector3 centre = Transform.position;
+                    if (delta.y >= 0f || start.y < centre.y || end.y > centre.y) return false;
+                    float fraction = (centre.y - start.y) / delta.y;
+                    Vector3 point = start + delta * fraction;
+                    if ((point - centre).sqrMagnitude > OpeningRadius * OpeningRadius) return false;
+                    hit = new Hit(this, point, Vector3.up, fraction);
+                    return true;
+                }
                 float length = delta.magnitude;
                 if (length < 0.000001f) return false;
                 if (!worldBounds.IntersectRay(new Ray(start, delta / length), out float worldNear) || worldNear > length) return false;
@@ -92,6 +103,15 @@ namespace BarPromenade
         private readonly Dictionary<string, Surface> byId = new Dictionary<string, Surface>(StringComparer.Ordinal);
         public int Count => surfaces.Count;
         public bool TryGet(string id, out Surface surface) => byId.TryGetValue(id, out surface);
+
+        // A freestanding vessel only receives liquid crossing its open mouth.
+        // No solid physics proxy or readable copy of the room mesh is needed.
+        internal HomeUrineSurfaceMap(Transform opening, float radius)
+        {
+            if (!float.IsFinite(radius) || radius <= 0f) throw new ArgumentOutOfRangeException(nameof(radius));
+            Add(new Surface { Id = opening.name, Transform = opening, Absorbs = true, OpeningRadius = radius });
+            Refresh();
+        }
 
         public HomeUrineSurfaceMap(Transform root, Transform excluded) : this(root, excluded, null) { }
 

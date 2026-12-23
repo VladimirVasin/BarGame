@@ -40,7 +40,7 @@ namespace BarPromenade
                 var anchors = new Dictionary<string, Transform>(StringComparer.Ordinal);
                 foreach (Transform part in model.GetComponentsInChildren<Transform>(true))
                     if (part.name.StartsWith("ANCHOR_", StringComparison.Ordinal)) anchors.Add(part.name, part);
-                var colliders = new List<BoxCollider>(12);
+                var colliders = new List<BoxCollider>(18);
                 Box("Floor", new Vector3(0f, -.1f, 0f), new Vector3(7.7f, .2f, 8.7f), true);
                 Box("Ceiling", new Vector3(0f, 3.075f, 0f), new Vector3(7.7f, .15f, 8.7f));
                 Box("Left wall", new Vector3(-3.775f, 1.5f, 0f), new Vector3(.15f, 3f, 8.7f));
@@ -53,6 +53,12 @@ namespace BarPromenade
                 BoundsBox("Secure staff barrier", plan.SecurePartitionBounds);
                 BoundsBox("Left display", plan.LeftDisplayBounds);
                 BoundsBox("Right display", plan.RightDisplayBounds);
+                BoundsBox("Clock plinth", plan.LeftPlinth);
+                BoundsBox("Skate plinth", plan.RightPlinth);
+                // Keep the solid mount in its own subject hierarchy so the shared
+                // inspection lens can distinguish it from an intervening wall.
+                BoundsBox("Crutch rack", plan.CrutchRack).SetParent(anchors["ANCHOR_Crutches"], true);
+                BoundsBox("Amphora plinth", plan.AmphoraPlinth);
                 var result = new PawnshopInteriorWorldResult(root, model, colliders, anchors);
                 ValidateAnchor(result, "Spawn", plan.PlayerSpawn - Vector3.up * PlayerFactory.GroundedRootOffset);
                 ValidateAnchor(result, "Clerk", plan.ClerkPosition);
@@ -61,8 +67,8 @@ namespace BarPromenade
                 ValidateAnchor(result, "DoorHandle", plan.DoorHandle);
                 return result;
 
-                void BoundsBox(string name, Bounds bounds) => Box(name, bounds.center, bounds.size);
-                void Box(string name, Vector3 centre, Vector3 size, bool floor = false)
+                Transform BoundsBox(string name, Bounds bounds) => Box(name, bounds.center, bounds.size);
+                Transform Box(string name, Vector3 centre, Vector3 size, bool floor = false)
                 {
                     var host = new GameObject("Pawnshop Collision " + name);
                     host.transform.SetParent(root, false);
@@ -70,6 +76,7 @@ namespace BarPromenade
                     var collider = host.AddComponent<BoxCollider>(); collider.size = size;
                     colliders.Add(collider);
                     if (floor) FootstepGround.Stamp(host, FootstepGroundKind.Concrete);
+                    return host.transform;
                 }
             }
             catch

@@ -353,6 +353,17 @@ namespace BarPromenade
                         RetroUiTheme.FrameInner);
                 }
                 InventoryItemStack stack = items[index];
+                bool right = stack.ItemId == GameSessionState.RightHandItem;
+                if (right || stack.ItemId == GameSessionState.LeftHandItem)
+                {
+                    var frame = new Rect(slot.x + 2, slot.y + 2, slot.width - 4, slot.height - 4);
+                    var tint = right ? RetroUiTheme.AccentPale : RetroUiTheme.Muted;
+                    RetroUiTheme.DrawFrame(frame, tint, tint);
+                    var badge = new Rect(slot.x + 4, slot.y + 4, 16, 15);
+                    RetroUiTheme.FillRect(badge, RetroUiTheme.Ink);
+                    GUI.Label(badge, LocalizationService.Get(right ? "inventory.hand.right.mark" :
+                        "inventory.hand.left.mark"), sipMarkStyle);
+                }
                 bool lastSip = DrinkContainerCatalog.IsLastSip(stack.ItemId);
                 bool cigarettePack = stack.ItemId == InventoryItemId.CigarettePack;
                 bool marked = lastSip || cigarettePack;
@@ -479,7 +490,13 @@ namespace BarPromenade
 
         private void DrawCommands()
         {
-            float y = 229f;
+            float y = controller.CanSwapSelected ? 220f : 229f;
+            float step = controller.CanSwapSelected ? 31f : 39f;
+            if (controller.CanSwapSelected)
+            {
+                DrawCommandButton(new Rect(506f, y, 108f, 29f), "inventory.hand.swap", true, controller.SwapSelected);
+                y += step;
+            }
             if (controller.HasSelectedUseAction)
             {
                 DrawCommandButtonLabel(
@@ -487,7 +504,7 @@ namespace BarPromenade
                     controller.SelectedUseActionLabel,
                     controller.CanUseSelected,
                     controller.UseSelected);
-                y += 39f;
+                y += step;
             }
             DrawCommandButton(
                 new Rect(506f, y, 108f, 29f),
@@ -495,7 +512,7 @@ namespace BarPromenade
                 controller.HasSelection,
                 controller.ExamineSelected);
             DrawCommandButton(
-                new Rect(506f, y + 39f, 108f, 29f),
+                new Rect(506f, y + step, 108f, 29f),
                 "inventory.action.close",
                 true,
                 controller.Close);

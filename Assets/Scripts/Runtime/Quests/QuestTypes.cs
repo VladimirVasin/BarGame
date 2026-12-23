@@ -15,7 +15,8 @@ namespace BarPromenade
         DigTheGrave = 2,
 
         // Retired IDs 3 and 4 (house and scarf) stay reserved.
-        EaseHangover = 5
+        EaseHangover = 5,
+        FindAmmunition = 6
     }
 
     public enum QuestStatus
@@ -81,6 +82,11 @@ namespace BarPromenade
                 "quest.hangover.active",
                 "quest.hangover.completed",
                 true),
+            new QuestDefinition(
+                QuestId.FindAmmunition,
+                "quest.ammunition.title",
+                "quest.ammunition.active",
+                "quest.ammunition.completed"),
             new QuestDefinition(
                 QuestId.DigTheGrave,
                 "quest.dig_grave.title",

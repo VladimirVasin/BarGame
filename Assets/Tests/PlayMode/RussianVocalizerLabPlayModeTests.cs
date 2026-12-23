@@ -23,6 +23,7 @@ namespace BarPromenade.Tests.PlayMode
             var exportedWaves = capture ? new List<string>(12) : null;
             if (capture)
             {
+                Assert.That(AudioListener.volume, Is.Zero, "Keep automated capture silent.");
                 Directory.CreateDirectory(captureDirectory);
                 yield return CaptureOptionalScreen(menu.BackdropCamera, Path.Combine(captureDirectory, "menu.png"));
             }
@@ -131,6 +132,34 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 Assert.That(lab.ComparisonVoiceA, Is.EqualTo(maleIndex));
                 Assert.That(lab.ComparisonVoiceB, Is.EqualTo(femaleIndex));
+
+                lab.ShowTuning(true);
+                lab.Phrase = "Ты открывалку куда дел?";
+                Assert.That(lab.StressPreview, Does.Contain("куда\u0301"));
+                lab.SetDelivery(RussianDelivery.Surprised);
+                for (int i = 0; i < 5; i++) lab.Adjust(i, i % 2 == 0 ? 3 : -3);
+                yield return null;
+                if (capture) yield return CaptureOptionalScreen(menu.BackdropCamera, Path.Combine(captureDirectory, "tuning.png"));
+                for (int slot = 0; slot < 2; slot++)
+                {
+                    double before = Time.realtimeSinceStartupAsDouble;
+                    lab.CompareEngine(slot == 0);
+                    yield return WaitForLab(lab);
+                    if (capture) TestContext.WriteLine($"Lab slot {slot} ready in {Time.realtimeSinceStartupAsDouble - before:F3}s");
+                    Assert.That(lab.PlaybackPlan.Classic, Is.EqualTo(slot == 0));
+                    Assert.That(lab.PlaybackPlan.Delivery, Is.EqualTo(slot == 0 ? RussianDelivery.Neutral : RussianDelivery.Surprised));
+                    Assert.That(lab.PlaybackPlan.Voice.FundamentalHz,
+                        Is.LessThan(RussianVocalizerSynthesis.LabVoiceAt(lab.SelectedVoice).FundamentalHz));
+                    Assert.That(lab.PlayingVoice, Is.EqualTo(lab.SelectedVoice));
+                    lab.Stop();
+                }
+                lab.ListenToPronunciation();
+                yield return WaitForLab(lab);
+                Assert.That(lab.PlaybackPlan.Classic, Is.False);
+                Assert.That(lab.Status, Does.Contain("Без мелодики"));
+                lab.ShowTuning(false);
+                lab.SetDelivery(RussianDelivery.Auto);
+                for (int i = 0; i < 5; i++) lab.Adjust(i, 0);
 
                 // A replacement, mode change and gender filter all cancel prior work.
                 lab.Phrase = new string('я', RussianSpeechPhonetics.MaximumTextLength);

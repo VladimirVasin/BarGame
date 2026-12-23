@@ -52,6 +52,7 @@ namespace BarPromenade
             internal readonly Dictionary<string, (int Day, DumpsterSearchState State)> DumpsterSearches;
             internal readonly KioskTableProgress[] KioskTables;
             internal readonly QuestLogEntry[] Quests;
+            internal readonly PistolRemarks Remarks;
             internal readonly GameTimeState.Checkpoint Time;
             internal readonly PlayerNeedsProgressionState.Checkpoint Needs;
             internal readonly CemeteryGraveWorkLedger.Checkpoint Graves;
@@ -107,6 +108,7 @@ namespace BarPromenade
                 DumpsterSearches = new Dictionary<string, (int Day, DumpsterSearchState State)>(dumpsterSearches, dumpsterSearches.Comparer);
                 KioskTables = (KioskTableProgress[])kioskTableProgress.Clone();
                 Quests = questLog.CaptureCheckpoint();
+                Remarks = pistolRemarks;
                 Time = gameTime.CaptureCheckpoint();
                 Needs = needsProgression.CaptureCheckpoint();
                 Graves = graveWork.CaptureCheckpoint();
@@ -188,6 +190,7 @@ namespace BarPromenade
             foreach (var visit in saved.DumpsterSearches) dumpsterSearches.Add(visit.Key, visit.Value);
             saved.KioskTables.CopyTo(kioskTableProgress, 0);
             questLog.RestoreCheckpoint(saved.Quests);
+            pistolRemarks = saved.Remarks;
             gameTime.RestoreCheckpoint(saved.Time);
             needsProgression.RestoreCheckpoint(saved.Needs);
             graveWork.RestoreCheckpoint(saved.Graves);

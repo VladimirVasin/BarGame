@@ -2,8 +2,8 @@
 
 ## Current facts
 
-- **2026-12-16, user — pawnshop pistol.** $999, shared 3D receipt/wear/light. Crowbar either order, same rig/state. Bought → empty third tray, birds still gate. City/ordinary interiors aim/reload, no shots/pools. Combat and travel unchanged.
-- **Accepted exception 2026-12-23, user — story §6/7/21/22, art §15a.** Noncombat aim + click. Live rig, Blender reach/look. Spot, dark void, low-pass. Release both. Mouse Y trims height. Signed hold 3s, unwind 6s through zero. Sectors, face, focus and pulse follow. Left misfires, right sighs. Both stow. Sound first. No shot or speech.
+- **2026-12-16, user — pawnshop pistol.** $999, shared 3D receipt/wear/light. Crowbar either order, same rig. Empty third tray, birds still gate. City/interiors aim/reload without projectiles. Combat/travel unchanged.
+- **Accepted exception 2026-12-23, user — story §6/7/21/22, art §15a.** Aim+click, release both. Y height, hold 3s/unwind 6s. Spot, void, sectors, face, focus, pulse. No shot. Refusal keeps pistol, shuffled quip. Misfire stows. First curse, ink, E→quest. Master voice, subtitles. CounterDialogue. «Хуила!» completes quest. Unzip, ambrosia shout, HomeUrineEffect into fake amphora. Shock, swearing, DoorUse. Return 9999$→10$. Inspect only, ironic thoughts below.
 
 - **2026-12-15, user — City street life.** Ridge stairs share routes, terrain cuts, rain, map and Home. The covered west crossing has two street doors. East laundry uses wind and one scheduled creak. Leaning uses the hero rig, both palms and a shoulder view. Clocked visits share one load and solve both grips. Streamed banks own facade work, districts own errands and deliveries. Carriers yield to seated and action contacts. Passing axles feed local spray, leaves and reactions. 24FX keeps City lighting, fog, grading and lens. Local wet marks, steam, glass and wind reuse shared passes. Story §16/21, art §16.
 
@@ -141,7 +141,7 @@
   Four lamps; clipped summit apron joins sidewalk; shared ramp/nav/map/Home.
 
 - **Accepted 2026-11-06,user — pawnshop:** west island/2zebras/2.4m path→door,face hero;
-  `PawnshopInterior`/secure room/silent clerk. `2026-11-27`: bin finds and fixed ravine heirlooms
+  `PawnshopInterior`/secure room/clerk (§6). `2026-11-27`: bin finds and fixed ravine heirlooms
   sold singly at tray contact. Cassette player and chest lamp share 3D quote and receipt.
   Shared DoorUse/dormant City/cleanup;
   shielded pair→even matte sign/halo0,6fixedtasks. Hall3HDRdiffusers/1shadow256;
@@ -326,8 +326,8 @@
   shared jacket/front left open-close arc;rig/grip/gait kept;fade/cut/geometry/light/PP0.
 
 - **Accepted architecture exception 2026-11-02 — bottle size/grip, user:**
-  Vodka0.299m×≈0.075m;vertical neck palm/closed fingers/thumb-up;
-  same hand/morph/contact;Art§2.
+  Vodka0.299m×≈0.075m;neck grip,thumb up R/low grip L;
+  own hand morphs/contact;Art§2.
 
 - **Accepted 2026-11-02 — vodka sip cadence, user:**
   500ml=15×33/34ml;click1;held mouth loop1s;release/empty/refusal lowers.
@@ -342,7 +342,7 @@
 
 - **Accepted 2026-11-02 — carried vodka, user:**
   ≤9sessionIDs/fills,500ml/Home100ml;ID+fill commits1x/swallow,
-  blackout blocks further swallows. Mouse hand wins weapons;UI/focus/handoff fresh press.
+  blackout blocks further swallows. Newest right, older left, X swaps, one weapon. UI/focus/pass need fresh press.
   Blender hollow glass/gravity liquid/anchors/cells;last sip debits1;
   actual prop→CCD/surface-normal breakage;finite debris pause/sleep/cleanup;
   NPC damage/reactions/persistence0. 24FX:light/shadows/PP owners/settings kept;
@@ -839,8 +839,8 @@
   permissions to speak do not expand. English retains the legacy writing clicks.
   `NpcSpeechBubbleView`/`SpeechDelivery`/`NpcSpeechVoice` remain the shared owners;
   `NpcVoiceCatalog` identities, including the hero's exclusive profile, map to
-  twelve authored procedural styles. The user's refinement separates source
-  excitation, resonance, pitch/melody, pronunciation and phone/word/pause rhythm.
+  twelve source/filter styles with distinct excitation, resonance, melody,
+  pronunciation and rhythm.
   Male/female assignment is explicit, with separate fallback pools; known female
   aliases are registered. Shared default male models hash permanent character IDs,
   retaining model metadata and explicit staged aliases. No new speaker permission.
@@ -883,12 +883,11 @@
   to twelve male/female styles, A/B comparison and free/window modes.
   The non-fiction audition tool owns only its menu input and playback; gameplay
   speech belongs to the shared owners and the accepted 2026-10-24 decision above.
-  `RussianSpeechPhonetics` links short function words. A combining acute overrides
-  lexical or guessed stress. Its bounded cache keeps canonical vowels, text offsets
-  and punctuation on the last phone. `RussianVocalizerSynthesis` shapes pitch at
-  the last stressed vowel of each fitted clause. Styles vary rhythm, softness,
-  reduction, r and stress. `RussianVocalizerDsp` drives tuned bands with glottal
-  pulses and consonant noise. Mono PCM is deterministic, synthetic, normalized
+  User 2026-12-23: auto delivery. `RussianSpeechPhonetics` links particles.
+  Acute and ё precede context, lexicon and fallback. `RussianSpeechProsody`
+  selects clause focus and infers tone from words/punctuation. Fit keeps focus
+  on its vowel. Lab controls and classic A/B bypass gameplay settings. Speech
+  varies pulse shape, stress reduction and releases. Sustain keeps its kernel. Mono PCM is deterministic, synthetic, normalized
   and peak limited. Caps are 240 characters and 40 seconds. No model, recording,
   network or sentence cache.
   `RussianVocalizerLab` runs one cancellable worker and retains only the latest

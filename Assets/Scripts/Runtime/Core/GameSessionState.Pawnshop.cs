@@ -19,6 +19,41 @@ namespace BarPromenade
 
     public static partial class GameSessionState
     {
+        // The remaining pool travels with the checkpoint, including across interiors.
+        internal struct PistolRemarks
+        {
+            private const int All = (1 << 10) - 1;
+            private int remaining, previousBit;
+            private uint ordinal;
+
+            private readonly uint seed;
+
+            internal PistolRemarks(int sessionSeed)
+            {
+                this = default;
+                seed = unchecked((uint)sessionSeed);
+            }
+
+            internal string Take()
+            {
+                if (remaining == 0) remaining = All;
+                int choices = remaining & ~previousBit;
+                int count = 0;
+                for (int bits = choices; bits != 0; bits &= bits - 1) count++;
+                uint draw = CitySoundStableHash.Combine(seed, ++ordinal);
+                int skip = (int)(draw % (uint)count);
+                while (skip-- > 0) choices &= choices - 1;
+                previousBit = choices & -choices;
+                remaining &= ~previousBit;
+                int index = 0;
+                for (int bit = previousBit; bit > 1; bit >>= 1) index++;
+                return "pawnshop.pistol.remark." + index;
+            }
+        }
+
+        private static PistolRemarks pistolRemarks;
+        internal static string TakePistolRemark() => pistolRemarks.Take();
+
         internal const string PawnshopPistolStock = "city.pawnshop.pistol";
         internal static bool BoughtPawnshopPistol => IsWorldItemCollected(PawnshopPistolStock);
 

@@ -217,7 +217,7 @@ namespace BarPromenade
             int request = JournalCommand("select_weapon");
             string reason = doorAmbushCombatOwner != null ? "episode_weapon_locked" :
                 id == CombatWeaponId.Pistol && doorAmbushTemporaryPistol && !LoadoutSelection.Contains(id) ? "not_carried" :
-                record == null ? "not_carried" : record.Location == CombatWeaponCarryLocation.Dropped ? "dropped" :
+                record == null ? "not_carried" : record == passiveCarry ? "left_hand" : record.Location == CombatWeaponCarryLocation.Dropped ? "dropped" :
                 resettingCarry || disposingCarry ? "lifecycle" : !BodyDamage.CanUseRightHand || !BodyDamage.CanUseLeftHand &&
                 (id != CombatWeaponId.Crowbar || HasWeaponInHand && activeCarry?.Id != CombatWeaponId.Crowbar) ? "hands_unavailable" :
                 State.IsDefeated || IsKnockedDown || IsRagdollActive ? "body_unavailable" :
@@ -605,13 +605,66 @@ namespace BarPromenade
                 carriedWeapons[0]?.Mount.Root, carriedWeapons[1]?.Mount.Root, carriedWeapons[2]?.Mount.Root);
         }
 
+        // A passive weapon uses the same record and ammunition. It cannot attack or
+        // participate in the right-hand combat simulation while carried by the left.
+        private CarriedWeaponRecord passiveCarry;
+        internal Transform TakePassiveWeapon(CombatWeaponId id)
+        {
+            var record = FindCarriedWeapon(id);
+            if (passiveCarry != null || record == null || IsSwitchingWeapon || id == CombatWeaponId.Shotgun ||
+                record.Location == CombatWeaponCarryLocation.Dropped) return null;
+            if (record.Location == CombatWeaponCarryLocation.Held)
+            {
+                if (!CanStartWeaponCarry || activeCarry != record) return null;
+                EndPistolAction();
+                record.HeldPhysics?.DisableHeld();
+                requestedCarry = null;
+                requestedStow = false;
+                record.Location = CombatWeaponCarryLocation.Stowed;
+                weaponDropped = true;
+                ResetWeaponContacts();
+                ReleasePresentation(preservePresentedPose: true);
+            }
+            passiveCarry = record;
+            record.Model.transform.SetParent(transform, true);
+            UpdateConcealedEquipment();
+            return record.Model.transform;
+        }
+
+        internal void CommitPassiveWeaponPose()
+        {
+            if (passiveCarry == null || !passiveCarry.Body || !passiveCarry.Body.isKinematic) return;
+            passiveCarry.Body.position = passiveCarry.Model.transform.position;
+            passiveCarry.Body.rotation = passiveCarry.Model.transform.rotation;
+        }
+
+        internal void BindPairedPistolGrip()
+        {
+            if (!IsPistol || !HasWeaponInHand || IsSwitchingWeapon || IsRagdollActive ||
+                IsBodyGrounded || weaponDropped || !Weapon || !weaponGrip || Firearm.ReloadPending) return;
+            handPose.SetGrip(false, 1f, NpcHandGripKind.Pistol);
+            CombatPistolAssetProvider.PlacePistol(Weapon, weaponGrip, handPose);
+            weaponBody.position = Weapon.transform.position;
+            weaponBody.rotation = Weapon.transform.rotation;
+        }
+
+        internal void ReturnPassiveWeapon()
+        {
+            if (passiveCarry == null) return;
+            var record = passiveCarry;
+            passiveCarry = null;
+            if (!record.Model || !record.Mount.WeaponDock) return;
+            CombatWeaponCarryAssetProvider.PlaceOnMount(record.Model, record.Mount.WeaponDock);
+            UpdateConcealedEquipment();
+        }
+
         private void UpdateConcealedEquipment()
         {
             CarriedWeaponRecord crowbar = FindCarriedWeapon(CombatWeaponId.Crowbar);
             if (crowbar != null)
             {
                 SetConcealedRendering(crowbar.ModelRenderers, crowbar.ModelForcedOff,
-                    crowbar.Location == CombatWeaponCarryLocation.Stowed);
+                    crowbar != passiveCarry && crowbar.Location == CombatWeaponCarryLocation.Stowed);
                 SetConcealedRendering(crowbar.MountRenderers, crowbar.MountForcedOff, true);
             }
             CarriedWeaponRecord pistol = FindCarriedWeapon(CombatWeaponId.Pistol);
@@ -622,7 +675,7 @@ namespace BarPromenade
             // Garment coverage owns rendering only. Model identity, dock pose,
             // ammunition and the authored grip transfer remain continuous.
             SetConcealedRendering(pistol.ModelRenderers, pistol.ModelForcedOff,
-                jacketWorn && pistol.Location == CombatWeaponCarryLocation.Stowed);
+                jacketWorn && pistol != passiveCarry && pistol.Location == CombatWeaponCarryLocation.Stowed);
             SetConcealedRendering(pistol.MountRenderers, pistol.MountForcedOff, jacketWorn);
         }
 

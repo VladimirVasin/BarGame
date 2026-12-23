@@ -727,6 +727,7 @@ namespace BarPromenade
             WorldItemsChanged?.Invoke();
             InventoryEquipmentChanged?.Invoke();
             questLog.ResetWithStarterQuests();
+            pistolRemarks = new PistolRemarks(System.Guid.NewGuid().GetHashCode());
             firedDayEvents.Clear();
             HasUnreadQuests = false;
             HasOpenedJournal = false;
@@ -1083,6 +1084,11 @@ namespace BarPromenade
                 storyPistolState = pistol.Capture();
         }
 
+        public static InventoryItemId RightHandItem => inventory.RightHand;
+        public static InventoryItemId LeftHandItem => inventory.LeftHand;
+        internal static bool SwapHands() => LeftHandItem != InventoryItemId.None &&
+            TrySetInventoryItemEquipped(LeftHandItem, true);
+
         public static bool IsInventoryItemEquipped(InventoryItemId itemId)
         {
             return inventory.IsEquipped(itemId);
@@ -1093,12 +1099,16 @@ namespace BarPromenade
             bool equipped)
         {
             bool previous = inventory.IsEquipped(itemId);
-            if (!inventory.TrySetEquipped(itemId, equipped))
+            var right = RightHandItem;
+            var left = LeftHandItem;
+            // The warehouse/polygon has a dedicated loadout (including the two-handed shotgun).
+            bool single = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == SceneIds.CombatTest;
+            if (!inventory.TrySetEquipped(itemId, equipped, single))
             {
                 return false;
             }
 
-            if (previous != equipped)
+            if (previous != equipped || right != RightHandItem || left != LeftHandItem)
             {
                 if (itemId is InventoryItemId.CombatCrowbar or InventoryItemId.CombatPistol || DrinkContainerCatalog.IsDrink(itemId))
                     ClearHawthornUse();

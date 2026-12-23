@@ -12,6 +12,7 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
         _Cull("Cull", Float) = 2
         _PortraitImage("Portrait", 2D) = "black" {}
         _PortraitDepth("City depth", 2D) = "black" {}
+        _QuestInk("Two ink impressions", 2D) = "black" {}
         _LetterAtlas("Letters", 2D) = "white" {}
     }
     SubShader
@@ -85,6 +86,9 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X(_PortraitImage);
             TEXTURE2D_X_FLOAT(_PortraitDepth);
+            TEXTURE2D(_QuestInk);
+            float4 _QuestInk_TexelSize;
+            float4 _Impression; // first word, second word, release, pulse
             float4 _PortraitFeet;
             float _Isolation, _PortraitUvUp;
             float Dust(float2 coord, float clock)
@@ -97,6 +101,47 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
                 float2 offset = frac(grid) - .16 - .68 * random;
                 offset.x += .08 * sin(clock + 6 * random.y);
                 return smoothstep(.58, .96, random.x) * (1 - smoothstep(.004,.045,length(offset)));
+            }
+            float Grain(float2 uv)
+            {
+                return frac(52.982 * frac(dot(floor(uv * float2(850, 155)), float2(.06711056, .00583715))));
+            }
+
+            // Both halves of the atlas have the prologue's ink / rim / release map.
+            // Draw in the private background so the face and hands cut into the type.
+            half PrintWord(float2 p, float width, float y, float row, float impact)
+            {
+                float height = width * .5 * _QuestInk_TexelSize.w / _QuestInk_TexelSize.z;
+                float2 uv = (p - float2(0, y)) / (float2(width, height) * lerp(1.046, 1, impact)) + .5;
+                float release = _Impression.z;
+                if (abs(uv.x - .5) > .54 || uv.y > 1 || uv.y < -1 || impact <= 0) return 0;
+                float2 offset = float2(0, row * .5);
+                half3 ink = SAMPLE_TEXTURE2D_LOD(_QuestInk, sampler_LinearClamp,
+                    saturate(uv) * float2(1, .5) + offset, 0).rgb;
+                float g = Grain(uv);
+                float onset = .38 * ink.b + .22 * g;
+                // Coarser dry flecks stay legible even after the city upscale.
+                float fleck = Grain(uv * float2(.43, .57));
+                half cover = max(ink.r, ink.g * .35) * step(0, uv.y) * (.66 + .34 * g)
+                    * lerp(.12, 1, smoothstep(.016, .049, fleck))
+                    * (1 - smoothstep(onset, onset + .12, release));
+                half dust = 0;
+                if (release > 0)
+                {
+                    [unroll] for (int layer = 0; layer < 3; ++layer)
+                    {
+                        float start = .06 + .18 * layer;
+                        float t = saturate((release - start) / .58);
+                        float2 src = uv + float2(.017 * sin(layer * 2.4 + t * 3) * t, t * t);
+                        half3 loose = SAMPLE_TEXTURE2D_LOD(_QuestInk, sampler_LinearClamp,
+                            saturate(src) * float2(1, .5) + offset, 0).rgb;
+                        float grain = Grain(src);
+                        float gate = 1 - smoothstep(.04,.12,abs(.38 * loose.b + .22 * grain - start));
+                        dust += loose.r * step(0,src.y) * step(src.y,1) * gate * smoothstep(.44,.89,grain)
+                            * smoothstep(0,.16,t) * (1 - t);
+                    }
+                }
+                return saturate(max(cover, dust) * impact);
             }
             half4 Darkness(Varyings i) : SV_Target
             {
@@ -122,6 +167,14 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
                 float pool = (1 - smoothstep(.52, 1.07, length(floorPos.xz))) *
                     (1 - smoothstep(.025, .14, abs(floorPos.y))) * (1 - smoothstep(.66,1,_Isolation));
                 half3 background = lerp(world, haze + half3(.105,.081,.049) * pool, fade);
+                if (_Impression.x > 0 && _Impression.z < 1)
+                {
+                    float fit = min(1, (_ScreenParams.x / _ScreenParams.y) * .59);
+                    float2 paper = p / _Impression.w;
+                    float stamp = max(PrintWord(paper, .75 * fit, .375, 1, _Impression.x),
+                                      PrintWord(paper, 1.39 * fit, .137, 0, _Impression.y));
+                    background = lerp(background, half3(.74,.76,.745), stamp * _Isolation);
+                }
                 half3 portrait = lerp(world, hero.rgb, smoothstep(0,.88,_Isolation));
                 return half4(lerp(background, portrait, hero.a), 1);
             }
@@ -150,6 +203,7 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
                 p.x += side * min(width * .68, 220);
                 p.y += 6 + 1.65 * sin(_ChoiceFade.z * .89 + side * 1.34);
                 p.y -= width < 212 ? 110 : 102 * smoothstep(.05, .91, abs(_ChoiceLayout.w));
+                if (side == 0) p = i.position.xy - float2(0, 146 + sin(_ChoiceFade.z * 1.7));
                 Varyings o;
                 o.position = float4(p.x / (180 * _ChoiceLayout.x), p.y * _ChoiceLayout.z / 180, 0, 1);
                 o.uv = i.uv;
@@ -184,7 +238,7 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
                     alpha = max(.75 * stroke, fill);
                 }
                 float right = step(0, i.uv.z);
-                half gain = lerp(_ChoiceFade.x, _ChoiceFade.y, right);
+                half gain = i.uv.z == 0 ? _ChoiceFade.w : lerp(_ChoiceFade.x, _ChoiceFade.y, right);
                 return half4(half3(.88,.79,.65) + selected * .12, alpha * gain);
             }
             ENDHLSL

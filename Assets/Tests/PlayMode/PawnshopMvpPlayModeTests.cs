@@ -49,6 +49,366 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Pawnshop_DisplaysZoomWithoutTrade()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            InputSystem.AddDevice<Mouse>();
+            var previous = GameSessionState.CaptureCheckpoint();
+            bool focused = GameInput.MovementFocused;
+            float step = Time.captureDeltaTime;
+            try
+            {
+                GameSessionState.BeginNewGame();
+                GameSessionState.TryStartGameTimeAt(10 * 60);
+                GameInput.HandleApplicationFocus(true);
+                GameCursor.Capture(input, CursorLockMode.Locked, false, 0);
+                Time.captureDeltaTime = Step;
+                yield return SceneManager.LoadSceneAsync(SceneIds.PawnshopInterior, LoadSceneMode.Single);
+                var shop = Object.FindAnyObjectByType<PawnshopInteriorRoot>();
+                var player = shop.Player;
+                var session = NarrativeInteractionController.For(player.Interactor);
+                int cash = GameSessionState.CashBalance;
+                var props = shop.GetComponentsInChildren<NarrativeInteraction>();
+                Assert.That(props.Length, Is.EqualTo(5));
+                var ticket = shop.World.Root.Find("PriceCard").GetComponent<TMPro.TextMeshPro>();
+                Assert.That(ticket.text, Does.Contain("9999$").And.Not.Contain("СКИДКА"));
+                bool capture = Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_ARGUMENT") == "1";
+                if (capture)
+                {
+                    Vector3 eye = new Vector3(-.18f,1.76f,-4.01f);
+                    shop.CameraFollow.SetFixedPose(eye, Quaternion.LookRotation(new Vector3(.02f,-.19f,1)), 84f);
+                    yield return null;
+                    yield return CaptureGameView("argument-hall");
+                }
+                foreach (var item in props.OrderBy(x => x.name))
+                {
+                    Vector3 approach = item.InteractionPosition + (item.Staging.Entry.RootPosition - item.InteractionPosition).normalized * .48f;
+                    approach.y = PlayerFactory.GroundedRootOffset;
+                    player.Motor.Teleport(approach);
+                    yield return AimAt(player, shop.CameraFollow, item.SubjectRoot.position);
+                    Assert.That(item.Definition.Pages.Count, Is.EqualTo(1));
+                    Assert.That(player.Interactor.ActiveInteractable, Is.SameAs(item), item.name);
+                    yield return TapKey(input, keyboard, Key.E);
+                    for (int i = 0; i < 230 && session.IsActive && session.Phase != NarrativeInteractionPhase.Reading; i++)
+                        yield return null;
+                    Assert.That(session.Phase, Is.EqualTo(NarrativeInteractionPhase.Reading),
+                        item.name + " " + session.LastFailureReason + " " + session.CameraDirector.LastRejectedShotReason);
+                    Assert.That(session.CameraDirector.CurrentShotIsClear, Is.True);
+                    Assert.That(BarPromenade.Rendering.CinematicDepthOfField.PresentationSuspended, Is.True);
+                    Assert.That(shop.Trade.IsOpen || shop.Inventory.IsOpen, Is.False);
+                    Assert.That(player.Interactor.PromptView.HasHeldPage, Is.True);
+                    Assert.That(session.CurrentPage.Kind, Is.EqualTo(NarrativePageKind.HeroThought));
+                    string key = "pawnshop.thought." + item.SubjectRoot.name.Substring("ANCHOR_".Length);
+                    Assert.That(session.CurrentPage.TextKey, Is.EqualTo(key));
+                    Assert.That(LocalizationService.Get(key), Is.Not.Empty.And.Not.EqualTo(key));
+                    yield return null;
+                    if (capture) yield return CaptureGameView("argument-" + item.name);
+                    yield return TapKey(input, keyboard, item.name.EndsWith("Crutches") ? Key.Escape : Key.E);
+                    yield return WaitFor(() => !session.IsActive, "Inspection would not close: " + item.name, 5f);
+                    Assert.That(player.Motor.InputEnabled && player.Interactor.InputEnabled, Is.True);
+                    Assert.That(BarPromenade.Rendering.CinematicDepthOfField.PresentationSuspended, Is.False);
+                    Assert.That(item.SubjectRoot.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash));
+                }
+            }
+            finally
+            {
+                GameSessionState.RestoreCheckpoint(previous);
+                GameCursor.Release(input);
+                Time.captureDeltaTime = step;
+                GameInput.HandleApplicationFocus(focused);
+                input.TearDown();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Pawnshop_ArgumentRequiresQuestAndLastLine()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var previous = GameSessionState.CaptureCheckpoint();
+            bool focused = GameInput.MovementFocused;
+            float step = Time.captureDeltaTime;
+            IEnumerator Tap(Key key) => TapKey(input, keyboard, key);
+            try
+            {
+                GameSessionState.BeginNewGame();
+                GameSessionState.TryStartGameTimeAt(10 * 60);
+                GameInput.HandleApplicationFocus(true);
+                GameCursor.Capture(input, CursorLockMode.Locked, false, 0);
+                Time.captureDeltaTime = Step;
+                // Start on the street. Granting the quest directly skips the camera
+                // handoff from the misfire, which survives the additive door load.
+                var offer = GameSessionState.PawnshopPurchaseOffers.Single(o => o.Item == InventoryItemId.CombatPistol);
+                Assert.That(GameSessionState.TryBuyPawnshopItem(offer), Is.True);
+                GameSessionState.PreparePawnshopReturn();
+                yield return SceneManager.LoadSceneAsync(SceneIds.City, LoadSceneMode.Single);
+                CityGameRoot city = null;
+                yield return WaitFor(() => (city = Object.FindAnyObjectByType<CityGameRoot>()) &&
+                    city.IsInitialized && !SceneTransitionService.IsTransitioning, "City not ready.");
+                var combat = city.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
+                yield return WaitFor(() => combat.Actor != null, "Street hero not ready.");
+                yield return Tap(Key.Digit1);
+                yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon,
+                    "Street draw failed.");
+                var follow = city.Camera.GetComponent<PlayerCameraFollow>();
+                yield return CheckCityAim(input, mouse, combat, follow,
+                    combat.Actor.CarriedFirearm(CombatWeaponId.Pistol), null, misfire: true);
+                var entrance = city.World.RidgeRoot.GetComponentInChildren<PawnshopEntrance>();
+                yield return WalkTo(city.Player, entrance.GetComponent<PlayerDoorActionTarget>().Plan.EntryRootPosition);
+                yield return WaitFor(() => ReferenceEquals(city.Player.Interactor.ActiveInteractable, entrance), "No pawnshop prompt.");
+                yield return Tap(Key.E);
+                yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneIds.PawnshopInterior &&
+                    !SceneTransitionService.IsTransitioning, "Did not enter pawnshop after misfire.");
+                var shop = Object.FindAnyObjectByType<PawnshopInteriorRoot>();
+                var player = shop.Player;
+                var trade = shop.Trade;
+                int cash = GameSessionState.CashBalance;
+                // The trade trigger extends beyond the dialogue range of the clerk behind the grille.
+                yield return WalkTo(player, shop.Layout.TradePosition + new Vector3(.35f, PlayerFactory.GroundedRootOffset, -1.64f));
+                Assert.That(Vector3.Distance(player.GameObject.transform.position, shop.Clerk.transform.position),
+                    Is.GreaterThan(3.5f));
+                yield return WaitFor(() => ReferenceEquals(player.Interactor.ActiveInteractable, trade), "No counter prompt.");
+                bool capture = Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_ARGUMENT") == "1";
+                AssertClerkLighting(shop);
+                if (capture)
+                {
+                    Vector3 eye = new Vector3(.56f, 1.58f, -.66f);
+                    shop.CameraFollow.SetFixedPose(eye, Quaternion.LookRotation(shop.Clerk.Head.position - eye), 55f);
+                    yield return null;
+                    yield return CaptureGameView("argument-counter");
+                    eye = new Vector3(-1.05f, 1.65f, .86f);
+                    shop.CameraFollow.SetFixedPose(eye, Quaternion.LookRotation(new Vector3(.15f, 1.22f, 3.6f) - eye), 72f);
+                    yield return null;
+                    yield return CaptureGameView("argument-office");
+                    shop.CameraFollow.ClearFixedPose();
+                }
+                Assert.That(shop.CameraFollow.FixedPoseActive, Is.False);
+                yield return Tap(Key.E);
+                Assert.That(trade.IsOpen && trade.CanAskAboutAmmunition, Is.True);
+                var session = trade.Conversation;
+                IEnumerator Ask(bool click)
+                {
+                    yield return null;
+                    if (click && !Application.isBatchMode)
+                    {
+                        // RetroUiInput receives mouse releases on Game view repaint.
+                        var canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
+                        Vector2 point = canvas.LogicalToScreen(new Vector2(320f, 221f));
+                        point.y = Screen.height - point.y;
+                        InputSystem.QueueStateEvent(mouse, new MouseState { position = point, buttons = 1 });
+                        yield return null;
+                        yield return null;
+                        InputSystem.QueueStateEvent(mouse, new MouseState { position = point });
+                        yield return WaitFor(() => !trade.IsOpen, "Click did not hand off the ammunition row.", 5f);
+                    }
+                    else
+                    {
+                        yield return Tap(Key.DownArrow);
+                        yield return Tap(Key.DownArrow);
+                        yield return Tap(Key.E);
+                    }
+                    Assert.That(trade.IsOpen, Is.False);
+                    Assert.That(session.IsActive, Is.True, session.LastEndReason);
+                    yield return WaitFor(() => !session.IsActive || session.Phase == DialoguePhase.Speaking,
+                        "Counter staging stalled.", 6f);
+                    Assert.That(session.IsActive, Is.True, session.LastEndReason);
+                    Assert.That(session.CurrentNode.Id, Is.EqualTo("empty"));
+                    Assert.That(session.CameraDirector.CurrentSpeakerIsHero && session.CameraDirector.CurrentShotIsClear, Is.True);
+                }
+                yield return Ask(true);
+                yield return Tap(Key.Escape);
+                yield return WaitFor(() => !session.IsActive, "Escape did not release the conversation.", 6f);
+                Assert.That(GameSessionState.IsQuestActive(QuestId.FindAmmunition), Is.True);
+                Assert.That(trade.Open(player.Interactor), Is.True);
+                yield return Ask(false);
+                var registry = player.GameObject.GetComponentInChildren<Player3DAssetRegistry>();
+                var hands = registry.GetComponent<NpcHandPose>();
+                var probe = player.GameObject.AddComponent<WatchLateCapture>();
+                string[] lines = { "empty", "hurry", "enemy", "elsewhere", "last" };
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string id = lines[i];
+                    yield return WaitFor(() => !session.IsActive || session.Phase == DialoguePhase.Speaking &&
+                        session.CurrentNode.Id == id, "Missing line " + id, 12f);
+                    Assert.That(session.IsActive, Is.True, session.LastEndReason);
+                    Assert.That(session.CameraDirector.CurrentSpeakerIsHero, Is.EqualTo(i % 2 == 0));
+                    Assert.That(session.CameraDirector.CurrentShotIsClear, Is.True);
+                    if (!session.CameraDirector.CurrentSpeakerIsHero) AssertClerkLighting(shop);
+                    Assert.That(GameSessionState.IsQuestActive(QuestId.FindAmmunition), Is.True);
+                    float began = session.SpeechClock;
+                    yield return WaitFor(() => session.SpeechClock - began >= (id == "last" ? .42f : .59f),
+                        "Gesture stalled at " + id, 4f);
+                    // The clip samples in Update. Measure the rendered arm after
+                    // the gesture, hand bindings and dialogue camera in LateUpdate.
+                    Vector3 palm = default;
+                    float rightGrip = 0f, leftGrip = 0f;
+                    probe.Pending = () =>
+                    {
+                        palm = shop.World.Root.InverseTransformPoint(hands.AnatomicalCylinderCentre(false));
+                        leftGrip = hands.LeftGripWeight;
+                        rightGrip = hands.RightGripWeight;
+                        if (capture) CaptureGameView("argument-" + id).MoveNext();
+                    };
+                    yield return WaitFor(() => probe.Pending == null, "Missing conversation frame.");
+                    if (i % 2 == 0)
+                    {
+                        Assert.That(leftGrip, Is.GreaterThan(.5f), id);
+                        if (id == "enemy") Assert.That(rightGrip, Is.GreaterThan(.85f));
+                        else Assert.That(rightGrip, Is.LessThan(.15f), id);
+                        Assert.That(palm.y, Is.GreaterThan(shop.Layout.CounterBounds.max.y), id);
+                        Assert.That(palm.z, Is.LessThan(shop.Layout.SecurePartitionBounds.min.z - .1f), id);
+                    }
+                }
+                yield return WaitFor(() => !session.IsActive, "Final line did not release the counter.", 10f);
+                Assert.That(GameSessionState.GetQuestStatus(QuestId.FindAmmunition), Is.EqualTo(QuestStatus.Completed));
+                Assert.That(trade.CanAskAboutAmmunition, Is.False);
+                var argument = trade.GetComponent<PawnshopArgument>();
+                bool stream = false, closeUp = false, shout = false, leaving = false, door = false;
+                var lip = shop.World.GetAnchor("AmphoraLip");
+                var heroRoot = player.GameObject.transform;
+                var visual = (Player3DCharacterPresentation)player.Visual;
+                var strides = new Vector2[(int)PawnshopArgument.Act.Door];
+                float handHigh = float.NegativeInfinity, pullDown = 0f;
+                bool taunt = false, drained = false, zipFrame = false, exitFrame = false;
+                HomeUrineEffect flow = null;
+                void SamplePose()
+                {
+                    var act = argument.CurrentAct;
+                    if (act == PawnshopArgument.Act.Defiance)
+                    {
+                        if (flow && flow.EmittedPacketCount == 0 && hands.RightGripWeight > .65f)
+                        {
+                            float height = hands.AnatomicalCylinderCentre(false).y - registry.Anchors.Pelvis.position.y;
+                            handHigh = Mathf.Max(handHigh, height);
+                            pullDown = Mathf.Max(pullDown, handHigh - height);
+                        }
+                        return;
+                    }
+                    if (act != PawnshopArgument.Act.Approach && act != PawnshopArgument.Act.Aisle &&
+                        act != PawnshopArgument.Act.Exit) return;
+                    if (!visual.ForwardGaitDominant || player.Motor.PlanarVelocity.sqrMagnitude < .36f) return;
+                    float stride = Vector3.Dot(registry.Anchors.LeftFoot.position - registry.Anchors.RightFoot.position,
+                        heroRoot.forward);
+                    ref Vector2 extremes = ref strides[(int)act];
+                    extremes.x = Mathf.Min(extremes.x, stride);
+                    extremes.y = Mathf.Max(extremes.y, stride);
+                }
+                for (int i = 0; i < 700 && !SceneTransitionService.IsTransitioning; i++)
+                {
+                    yield return null;
+                    if (SceneTransitionService.IsTransitioning) break;
+                    string shot = null;
+                    if (argument.CurrentAct == PawnshopArgument.Act.Defiance)
+                    {
+                        if (!flow) flow = shop.World.Root.GetComponentInChildren<HomeUrineEffect>();
+                        Assert.That(flow, Is.Not.Null);
+                        if (capture && !zipFrame && pullDown > .07f)
+                        {
+                            zipFrame = true;
+                            shot = "zip";
+                        }
+                        if (!stream && flow.BowlHitCount > 0)
+                        {
+                            Assert.That(Vector3.Distance(flow.LastHitPoint, lip.position), Is.LessThan(.065f));
+                            Assert.That(session.Bubbles.IsShowing(player.Interactor), Is.True);
+                            stream = true;
+                            shot = "pour";
+                        }
+                        taunt |= session.Bubbles.IsShowing(player.Interactor) && visual.HasSpeechFace;
+                        drained |= stream && flow.ActivePacketCount == 0 && flow.BowlHitCount == flow.EmittedPacketCount;
+                        if (!closeUp && Vector3.Distance(shop.Camera.transform.position, shop.Clerk.Head.position) < 1.1f)
+                        {
+                            closeUp = true;
+                            shot = "shock";
+                        }
+                    }
+                    shout |= session.Bubbles.IsShowing(argument);
+                    if (!leaving && argument.CurrentAct == PawnshopArgument.Act.Aisle &&
+                        player.GameObject.transform.position.x < 1.9f)
+                    {
+                        leaving = true;
+                        shot = "leaving";
+                    }
+                    if (capture && !exitFrame && argument.CurrentAct == PawnshopArgument.Act.Exit && heroRoot.position.z < -2f)
+                    {
+                        exitFrame = true;
+                        shot = "walk";
+                    }
+                    if (!door && shop.EntranceDoor.OpenFraction > .55f)
+                    {
+                        door = true;
+                        shot = "door";
+                    }
+                    probe.Pending = SamplePose;
+                    if (shot == "pour" || capture && shot != null)
+                    {
+                        Vector3 palmPosition = default;
+                        probe.Pending += () =>
+                        {
+                            palmPosition = player.GameObject.transform.InverseTransformPoint(hands.AnatomicalCylinderCentre(false));
+                            if (capture) CaptureGameView("argument-" + shot).MoveNext();
+                        };
+                        yield return WaitFor(() => probe.Pending == null, "Missing staged shot.");
+                        if (shot == "pour") Assert.That(palmPosition.z, Is.GreaterThan(.10f), palmPosition.ToString());
+                    }
+                    if (i > 5 && argument.CurrentAct == PawnshopArgument.Act.Idle) break;
+                }
+                foreach (var part in new[] { PawnshopArgument.Act.Approach, PawnshopArgument.Act.Aisle, PawnshopArgument.Act.Exit })
+                {
+                    Vector2 stride = strides[(int)part];
+                    Assert.That(stride.x < -.10f && stride.y > .10f, Is.True, $"{part} feet did not alternate: {stride}");
+                }
+                Assert.That(pullDown, Is.GreaterThan(.085f), "Right hand must pull down before emission.");
+                Assert.That(taunt && drained, Is.True, $"hero voice/face={taunt} all packets landed={drained}");
+                Assert.That(stream && closeUp && shout && leaving && door, Is.True,
+                    $"flow={stream} face={closeUp} speech={shout} leaving={leaving} door={door}, " +
+                    $"stage={argument.CurrentAct}, hero={player.GameObject.transform.position:F2}");
+                yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneIds.City &&
+                    !SceneTransitionService.IsTransitioning, "Scripted exit did not arrive in City.", 90f);
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash));
+                Assert.That(GameSessionState.GetInventoryItemCount(offer.Item), Is.EqualTo(1));
+                Assert.That(SceneTransitionService.RequestDoorLoad(SceneIds.PawnshopInterior,
+                    DoorTransitionDirection.EnterPawnshop, out _), Is.True);
+                GameSessionState.EnterPawnshop();
+                yield return WaitFor(() => SceneManager.GetActiveScene().name == SceneIds.PawnshopInterior &&
+                    !SceneTransitionService.IsTransitioning, "Return to pawnshop failed.", 90f);
+                Assert.That(Object.FindAnyObjectByType<PawnshopInteriorRoot>(), Is.SameAs(shop));
+                var vase = shop.GetComponentsInChildren<NarrativeInteraction>().Single(x => x.name == "pawnshop-Amphora");
+                Assert.That(vase.PromptKey, Is.EqualTo("pawnshop.inspect.discount"));
+                var card = shop.World.Root.Find("PriceCard").GetComponent<TMPro.TextMeshPro>();
+                Assert.That(card.text, Does.Contain("<s>9999$</s>").And.Contain("10$").And.Contain("СКИДКА")
+                    .And.Contain("Осквернённая греческая амфора"));
+                Assert.That(shop.Trade.CanAskAboutAmmunition, Is.False);
+                player.Motor.Teleport(vase.Staging.Entry.RootPosition);
+                yield return AimAt(player, shop.CameraFollow, vase.SubjectRoot.position);
+                yield return Tap(Key.E);
+                var inspection = NarrativeInteractionController.For(player.Interactor);
+                yield return WaitFor(() => inspection.Phase == NarrativeInteractionPhase.Reading,
+                    "Discounted amphora must still be inspectable.", 6f);
+                Assert.That(inspection.CurrentPage.TextKey, Is.EqualTo("pawnshop.thought.Amphora"));
+                if (capture) yield return CaptureGameView("argument-discount");
+                yield return null;
+                yield return Tap(Key.E);
+                yield return WaitFor(() => !inspection.IsActive, "Discount view did not release hero.", 6f);
+                Assert.That(player.Motor.InputEnabled && player.Interactor.InputEnabled, Is.True);
+                Assert.That(shop.Trade.Open(player.Interactor) && shop.Trade.SelectBuy() && shop.Trade.Close(), Is.True);
+            }
+            finally
+            {
+                GameSessionState.RestoreCheckpoint(previous);
+                GameCursor.Release(input);
+                Time.captureDeltaTime = step;
+                GameInput.HandleApplicationFocus(focused);
+                input.TearDown();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Pawnshop_PistolPurchaseAndCityAim()
         {
             var input = new InputTestFixture();
@@ -75,6 +435,7 @@ namespace BarPromenade.Tests.PlayMode
                 var screen = WorldItemFoundScreen.For(player.Interactor);
                 var trade = shop.Trade;
                 var offer = GameSessionState.PawnshopPurchaseOffers.Single(row => row.Item == item);
+                Assert.That(trade.CanAskAboutAmmunition, Is.False);
                 Assert.That(offer.Price, Is.EqualTo(999));
                 var fresh = GameSessionState.CaptureCheckpoint();
                 Assert.That(GameSessionState.TryBuyPawnshopItem(GameSessionState.PawnshopPurchaseOffers[0]), Is.True);
@@ -137,6 +498,9 @@ namespace BarPromenade.Tests.PlayMode
                 var pistol = combat.Actor.CarriedFirearm(CombatWeaponId.Pistol);
                 int rounds = pistol.Rounds;
                 yield return CheckCityAim(input, mouse, combat, shop.CameraFollow, pistol, capture ? "pistol-aim" : null);
+                Assert.That(GameSessionState.TrySetInventoryItemEquipped(item, false), Is.True);
+                yield return WaitFor(() => !combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon,
+                    "Manual stow after declining did not finish.", 8f);
                 Assert.That(GameSessionState.IsInventoryItemEquipped(item), Is.False);
                 yield return Tap(Key.Digit1);
                 yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "Shortcut draw stuck.", 8f);
@@ -196,8 +560,15 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(choice, Is.Not.Null);
             bool frames = Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PISTOL_CHOICE") == "1";
             var hands = combat.Actor.Weapon.GetComponentInParent<NpcHandPose>();
+            var carried = combat.Hands.LeftModel;
             void CheckGrip()
             {
+                if (!ReferenceEquals(carried, null))
+                {
+                    Assert.That(carried && carried.gameObject.activeInHierarchy, Is.True);
+                    Assert.That(combat.Hands.LeftModel, Is.SameAs(carried));
+                    Assert.That(GameSessionState.LeftHandItem, Is.EqualTo(InventoryItemId.VodkaBottle));
+                }
                 Assert.That(hands.GetGripKind(false), Is.EqualTo(NpcHandGripKind.Pistol));
                 Assert.That(hands.RightGripWeight, Is.EqualTo(1f));
                 Assert.That(Vector3.Distance(hands.CylinderCentre(false), combat.Actor.Weapon.transform.position),
@@ -215,6 +586,21 @@ namespace BarPromenade.Tests.PlayMode
             input.Press(mouse.leftButton, queueEventOnly: true);
             yield return WaitFor(() => choice.Active, "Purchased pistol ignored an aimed click.", 2f);
             var probe = combat.gameObject.AddComponent<WatchLateCapture>();
+            IEnumerator CheckLeftContact()
+            {
+                if (ReferenceEquals(carried, null)) yield break;
+                CheckGrip();
+                float error = float.PositiveInfinity, height = float.PositiveInfinity;
+                probe.Pending = () =>
+                {
+                    var grip = hands.AnatomicalCylinderCentre(true);
+                    error = Vector3.Distance(grip, carried.position + carried.up * (VodkaBottleDimensions.NeckStartHeight + .036f));
+                    height = combat.transform.InverseTransformPoint(grip).y;
+                };
+                yield return WaitFor(() => probe.Pending == null, "Missing left-hand sample.");
+                Assert.That(error, Is.LessThan(.003f), "Left palm lost the neck during the choice.");
+                Assert.That(height, Is.LessThan(1.25f), "Occupied hand reached the face.");
+            }
             IEnumerator CapturePose(string shot)
             {
                 if (!Application.isBatchMode) yield return CaptureGameView(shot);
@@ -237,11 +623,13 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(choice.Choosing, Is.True, "Held aim selected an answer.");
             Assert.That(combat.GetComponentInChildren<Player3DCharacterPresentation>().HasSpeechFace, Is.True);
             Assert.That(follow.PresentationSuspended, Is.True);
+            Assert.That(BarPromenade.Rendering.CinematicDepthOfField.IsOwnedBy(choice), Is.True);
             Assert.That(choice.Isolation, Is.EqualTo(1f));
             Assert.That(choice.Muffle, Is.EqualTo(1f));
             Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float muffled), Is.True);
             Assert.That(muffled, Is.LessThanOrEqualTo(421f));
             CheckGrip();
+            yield return CheckLeftContact();
             if (frames) yield return CapturePose("choice-hold");
             var mouth = combat.GetComponentInChildren<Player3DAssetRegistry>().Anchors.Mouth;
             // The coroutine resumes after the additive pose is unwound. Measure
@@ -325,26 +713,70 @@ namespace BarPromenade.Tests.PlayMode
             yield return WaitFor(() => choice.Elapsed >= start + (misfire ? 4.8f : 3.42f), "No inspection.");
             CheckGrip();
             Assert.That(choice.PulseBpm, Is.LessThan(misfire ? 138 : 116));
-            if (frames)
+            if (frames) yield return CapturePose(misfire ? "choice-stare" : "choice-look");
+            bool first = misfire && GameSessionState.GetQuestStatus(QuestId.FindAmmunition) == QuestStatus.NotStarted;
+            if (first)
             {
-                yield return CapturePose(misfire ? "choice-stare" : "choice-look");
-                if (misfire)
-                {
-                    yield return WaitFor(() => choice.Elapsed >= start + 6.55f, "No face wipe.");
-                    yield return CapturePose("choice-wipe");
-                }
+                var keyboard = Keyboard.current;
+                input.Press(keyboard.eKey, queueEventOnly: true);
+                yield return WaitFor(() => choice.Speaking, "Missing inspection line.", 4f);
+                var voices = NpcSpeechVoice.Instance.GetComponentsInChildren<AudioSource>(true);
+                Assert.That(voices.Any(v => v.outputAudioMixerGroup == GameAudioMixer.MasterGroup), Is.True,
+                    "The city low-pass filter muffled the close voice.");
+                yield return WaitFor(() => choice.WaitingForKey, "Inspection never reached the title.", 12f);
+                float atTitle = choice.Elapsed;
+                yield return WaitFor(() => choice.Elapsed >= atTitle + 3.55f, "Held inspection stopped animating.");
+                Assert.That(choice.Speaking, Is.False);
+                Assert.That(voices.All(v => v.outputAudioMixerGroup == GameAudioMixer.SfxWorldGroup), Is.True);
+                Assert.That(choice.WaitingForKey, Is.True, "Held E advanced the scene.");
+                Assert.That(choice.Isolation, Is.EqualTo(1f));
+                Assert.That(GameSessionState.GetQuestStatus(QuestId.FindAmmunition), Is.EqualTo(QuestStatus.NotStarted));
+                CheckGrip();
+                yield return CheckLeftContact();
+                if (frames || Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_AMMUNITION") == "1")
+                    yield return CapturePose("choice-ammunition");
+                input.Release(keyboard.eKey, queueEventOnly: true);
+                yield return null;
+                yield return null;
+                Assert.That(choice.WaitingForKey, Is.True);
+                yield return TapKey(input, keyboard, Key.E);
+                Assert.That(choice.WaitingForKey, Is.False);
             }
-            yield return WaitFor(() => choice.Elapsed >= start + (misfire ? 8f : 5.1f), "Street sound never returned.");
+            else if (!misfire) Assert.That(choice.Speaking, Is.True, "Missing refusal line.");
+            if (misfire)
+            {
+                yield return WaitFor(() => choice.ExitTime >= 6.55f || choice.WaitingForKey, "Missing recovery pose.", 6f);
+                Assert.That(choice.WaitingForKey || choice.Speaking, Is.False, "Repeated the first discovery.");
+                if (frames) yield return CapturePose("choice-wipe");
+            }
+            yield return CheckLeftContact();
+            yield return WaitFor(() => choice.ExitTime >= (misfire ? 8f : 5.1f), "Street sound never returned.", 12f);
             Assert.That(choice.Muffle, Is.LessThan(choice.Isolation));
             if (frames) yield return CapturePose(misfire ? "choice-recover" : "choice-street");
             Object.Destroy(probe);
             yield return WaitFor(() => !choice.Active, "Pistol choice did not release input.");
+            Assert.That(BarPromenade.Rendering.CinematicDepthOfField.IsOwnedBy(choice), Is.False,
+                "The pistol scene still owns focus after returning control.");
             Assert.That(choice.Isolation, Is.Zero);
+            Assert.That(choice.Speaking, Is.False);
+            if (misfire)
+            {
+                Assert.That(GameSessionState.IsQuestActive(QuestId.FindAmmunition), Is.True);
+                Assert.That(GameSessionState.Quests.Count(q => q.Id == QuestId.FindAmmunition), Is.EqualTo(1));
+            }
             Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float clear), Is.True);
             Assert.That(clear, Is.GreaterThan(muffled));
             yield return null;
-            Assert.That(combat.Actor.HasWeaponInHand || combat.Actor.IsSwitchingWeapon, Is.False);
-            Assert.That(hands.GetGripKind(false), Is.Not.EqualTo(NpcHandGripKind.Pistol));
+            Assert.That(combat.Actor.IsSwitchingWeapon, Is.False);
+            Assert.That(combat.Actor.HasWeaponInHand, Is.EqualTo(!misfire));
+            Assert.That(GameSessionState.IsInventoryItemEquipped(InventoryItemId.CombatPistol), Is.EqualTo(!misfire));
+            if (misfire)
+                Assert.That(hands.GetGripKind(false), Is.Not.EqualTo(NpcHandGripKind.Pistol));
+            else
+            {
+                Assert.That(GameSessionState.RightHandItem, Is.EqualTo(InventoryItemId.CombatPistol));
+                CheckGrip();
+            }
             Assert.That(follow.FreeAimActive || follow.PresentationSuspended, Is.False);
             Assert.That(combat.GetComponent<PlayerMotor>().InputEnabled, Is.True);
             Assert.That(combat.GetComponentInChildren<Player3DCharacterPresentation>().HasSpeechFace, Is.False);
@@ -353,6 +785,26 @@ namespace BarPromenade.Tests.PlayMode
             input.Release(misfire ? mouse.leftButton : mouse.rightButton, queueEventOnly: true);
             yield return null;
             yield return null;
+            if (!misfire) CheckGrip();
+        }
+
+        [Test]
+        public void Pawnshop_PistolRemarksDoNotRepeat()
+        {
+            var pool = new GameSessionState.PistolRemarks(431);
+            string last = null;
+            for (int cycle = 0; cycle < 4; cycle++)
+            {
+                var keys = new System.Collections.Generic.HashSet<string>();
+                for (int n = 0; n < 10; n++)
+                {
+                    string key = pool.Take();
+                    Assert.That(key, Is.Not.EqualTo(last));
+                    Assert.That(keys.Add(key), Is.True);
+                    Assert.That(LocalizationService.Get(key), Is.Not.EqualTo(key));
+                    last = key;
+                }
+            }
         }
 
         [UnityTest]
@@ -387,16 +839,37 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.GetInventoryItemCount(offer.Item), Is.EqualTo(1));
                 var combat = city.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
                 yield return WaitFor(() => combat.Actor != null, "The street did not restore the purchase.", 8f);
+                const InventoryItemId drink = InventoryItemId.VodkaBottle;
+                Assert.That(GameSessionState.TryAddInventoryItem(drink), Is.True);
+                Assert.That(GameSessionState.TrySetInventoryItemEquipped(drink, true), Is.True);
+                var drinks = combat.GetComponent<PlayerVodkaBottleController>();
+                yield return WaitFor(() => drinks.Phase == PlayerVodkaBottleController.BottlePhase.Carrying,
+                    "Street bottle was not ready.", 8f);
+                var original = drinks.Bottle;
+                int bottleId = GameSessionState.VodkaBottleId;
                 yield return TapKey(input, keyboard, Key.Digit1);
                 yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "City draw stuck.", 8f);
                 bool capture = !Application.isBatchMode && Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PAWNSHOP") == "1";
                 var follow = city.Camera.GetComponent<PlayerCameraFollow>();
                 var pistol = combat.Actor.CarriedFirearm(CombatWeaponId.Pistol);
+                Assert.That(combat.Hands.LeftModel, Is.SameAs(original.transform));
                 yield return CheckCityAim(input, mouse, combat, follow, pistol, capture ? "pistol-street" : null, misfire: true);
+                yield return WaitFor(() => drinks.Phase == PlayerVodkaBottleController.BottlePhase.Carrying,
+                    "Bottle did not return after stowing the pistol.", 8f);
+                Assert.That(GameSessionState.VodkaBottleId, Is.EqualTo(bottleId));
                 yield return TapKey(input, keyboard, Key.Digit1);
                 yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon,
                     "Could not draw again after the misfire.", 8f);
+                Assert.That(combat.Hands.LeftItem, Is.EqualTo(drink));
                 yield return CheckCityAim(input, mouse, combat, follow, pistol, null);
+                yield return CheckCityAim(input, mouse, combat, follow, pistol, null, misfire: true);
+                var saved = GameSessionState.CaptureCheckpoint();
+                string next = GameSessionState.TakePistolRemark();
+                GameSessionState.BeginNewGame();
+                Assert.That(GameSessionState.GetQuestStatus(QuestId.FindAmmunition), Is.EqualTo(QuestStatus.NotStarted));
+                GameSessionState.RestoreCheckpoint(saved);
+                Assert.That(GameSessionState.TakePistolRemark(), Is.EqualTo(next));
+                Assert.That(GameSessionState.TryActivateQuest(QuestId.FindAmmunition), Is.False);
             }
             finally
             {

@@ -17,13 +17,10 @@ namespace BarPromenade
             DialogueNode.End("end"));
 
         public VillageResidentPresentation Actor { get; private set; }
-        public DialogueSessionController Session { get; private set; }
+        private CounterDialogue dialogue;
+        public DialogueSessionController Session => dialogue?.Session;
         public string CharacterId { get; private set; }
         public bool HasDialogue => Session != null;
-        private SpeechFaceAtlasPresenter facePresenter;
-        private MaterialPropertyBlock ordinaryFace;
-        private Renderer face;
-        private object faceOwner;
         private RidgeKioskTarget target;
         private Transform approach, kiosk;
         private Camera streetCamera;
@@ -59,16 +56,7 @@ namespace BarPromenade
                 seller.SamplePose();
                 return seller;
             }
-            seller.Session = host.gameObject.AddComponent<DialogueSessionController>();
-            seller.face = CityPedestrianHandProps.FindSocket(actor.ModelRoot, "GEO_FaceSurface").GetComponent<Renderer>();
-            seller.ordinaryFace = new MaterialPropertyBlock();
-            seller.face.GetPropertyBlock(seller.ordinaryFace);
-            seller.facePresenter = new SpeechFaceAtlasPresenter();
-            string atlas = actor.GetComponent<DefaultNpcAppearance>().CurrentAtlas.name;
-            // The original 128-pixel face sits at the bottom right of the 512-pixel wardrobe atlas.
-            if (!seller.facePresenter.Configure(seller.face, "Dialogue/Faces/Workers/" + atlas, false,
-                    new Rect(.75f, 0, .25f, .25f)))
-                throw new InvalidOperationException("Missing kiosk seller speech face for " + atlas);
+            seller.dialogue = new CounterDialogue(seller, actor, characterId);
             seller.SamplePose();
             return seller;
         }
@@ -90,19 +78,8 @@ namespace BarPromenade
         public bool TryStartFromMenu(PlayerInteractor player)
         {
             if (!CanInteract(player)) return false;
-            Vector3 ground = approach.position;
-            if (!Physics.Raycast(ground + Vector3.up * .4f, Vector3.down, out var hit, .85f, ~0,
-                    QueryTriggerInteraction.Ignore) || hit.normal.y < .8f) return false;
-            ground.y = hit.point.y;
-            Quaternion facing = Quaternion.LookRotation(-kiosk.forward, Vector3.up);
-            Vector3 root = ground + Vector3.up * PlayerFactory.GroundedRootOffset;
-            var entry = new PlayerAnimatedInteractionPose(root + facing * PlayerDialogueActions.EntryGroundOffset,
-                facing, ground + facing * PlayerDialogueActions.EntryPelvisFromGround);
-            var exit = new PlayerAnimatedInteractionPose(root + facing * PlayerDialogueActions.ExitGroundOffset,
-                facing, ground + facing * PlayerDialogueActions.ExitPelvisFromGround);
-            var staging = new DialogueStagingPlan(entry, ground + facing * PlayerDialogueActions.ActionPelvisFromGround, exit);
-            return Session.Begin(Conversation, staging, new DialogueParticipant(this, Actor.transform, Actor.Head,
-                CharacterId), player, null, null);
+            return dialogue.Begin(Conversation, player, approach.position,
+                Quaternion.LookRotation(-kiosk.forward, Vector3.up));
         }
 
         private void LateUpdate()
@@ -132,19 +109,9 @@ namespace BarPromenade
             ResetCourtVendor();
         }
 
-        public bool TrySetSpeechFace(object owner, SpeechFacePose pose)
-        {
-            if (!HasDialogue || facePresenter == null) return false;
-            if (faceOwner != null && !ReferenceEquals(owner, faceOwner)) return false;
-            faceOwner = owner;
-            return facePresenter.Apply(pose);
-        }
+        public bool TrySetSpeechFace(object owner, SpeechFacePose pose) =>
+            dialogue != null && dialogue.TrySetSpeechFace(owner, pose);
 
-        public void ReleaseSpeechFace(object owner)
-        {
-            if (!ReferenceEquals(owner, faceOwner)) return;
-            if (face != null) face.SetPropertyBlock(ordinaryFace);
-            faceOwner = null;
-        }
+        public void ReleaseSpeechFace(object owner) => dialogue?.ReleaseSpeechFace(owner);
     }
 }

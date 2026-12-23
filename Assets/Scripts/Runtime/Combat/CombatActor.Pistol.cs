@@ -10,7 +10,9 @@ namespace BarPromenade
         public Transform PistolMuzzle { get; private set; }
         internal Transform FirearmAimingMuzzle => IsShotgun && Shotgun != null && Shotgun.NextBarrel >= 0
             ? ShotgunMuzzle(Shotgun.NextBarrel) : PistolMuzzle;
-        internal float PistolSupportError => BodyDamage.CanUseLeftHand && IsFirearm && pistolSupport != null
+        internal bool CarryingInLeft { get; set; }
+        private bool CanSupportPistol => !CarryingInLeft && BodyDamage.CanUseLeftHand;
+        internal float PistolSupportError => CanSupportPistol && IsFirearm && pistolSupport != null
             ? Vector3.Distance(handPose.CylinderCentre(true), pistolSupport.position) : 0f;
         private AnimationClip pistolRest, pistolRaise, pistolAim, pistolFire, pistolReload, pistolLower;
         private bool pistolShotRequested;
@@ -349,7 +351,7 @@ namespace BarPromenade
             clip == pistolLower ? 1f - pistolVisualAimProgress : Mathf.Repeat(poseClock, clip.length) / clip.length;
 
         private float FirearmSupportGripWeight => IsShotgun ? CombatShotgunAssetProvider.SupportGripWeight : CombatPistolAssetProvider.SupportGripWeight;
-        private float PistolSupportClosure(AnimationClip clip) => !BodyDamage.CanUseLeftHand ? 0f : clip == pistolReload ?
+        private float PistolSupportClosure(AnimationClip clip) => !CanSupportPistol ? 0f : clip == pistolReload ?
             (IsShotgun ? ShotgunReloadGripWeight : PistolReloadGripWeight) : clip == pistolRaise
             ? FirearmSupportGripWeight * Mathf.SmoothStep(0f, 1f, pistolVisualAimProgress)
             : clip == pistolAim || clip == pistolFire ? FirearmSupportGripWeight * (1f - .12f * FirearmShotReaction)
@@ -392,7 +394,7 @@ namespace BarPromenade
             handPose.SetGrip(true, pistolLeftClosure);
             if (!PistolAimBodyAvailable || pistolVisualAimProgress <= 0f || Firearm.ReloadPending ||
                 pistolArmBones[0] == null || pistolArmBones[1] == null || pistolArmBones[2] == null ||
-                BodyDamage.CanUseLeftHand && (pistolArmBones[3] == null || pistolArmBones[4] == null || pistolArmBones[5] == null))
+                CanSupportPistol && (pistolArmBones[3] == null || pistolArmBones[4] == null || pistolArmBones[5] == null))
             { CommitHeldPistolPose(); return; }
             if (!finalStep)
                 for (int i = 0; i < pistolArmBones.Length; i++)
@@ -408,14 +410,14 @@ namespace BarPromenade
                 float movementSway = motor != null ? motor.PlanarVelocity.magnitude * .3f : 0f;
                 if (walkingAim) movementSway *= 1f - FirearmWalkGripStabilization;
                 float sway = (.25f + movementSway) *
-                    (BodyDamage.CanUseLeftHand ? 1f : 1.8f);
+                    (CanSupportPistol ? 1f : 1.8f);
                 shoulderToTarget = Quaternion.AngleAxis(Mathf.Sin(poseClock * 8.3f) * sway, transform.up) * shoulderToTarget;
                 shoulderToTarget = Quaternion.AngleAxis(Mathf.Sin(poseClock * 6.1f) * sway * .6f, transform.right) * shoulderToTarget;
             }
             // Keep the authored firing kick visible instead of correcting it back to the target.
             float recoil = Firearm.CooldownRemaining > 0f ?
                 (IsShotgun ? ShotgunRecoilDegrees(Firearm.ShotElapsed) : PistolRecoilDegrees(Firearm.ShotElapsed)) : 0f;
-            if (!BodyDamage.CanUseLeftHand) recoil *= 1.25f;
+            if (!CanSupportPistol) recoil *= 1.25f;
             shoulderToTarget = Quaternion.AngleAxis(-recoil, transform.right) * shoulderToTarget;
             pistolAimReachable = TrySolvePistolAim(pistolArmBones[0].position, PistolMuzzle.position,
                 PistolMuzzle.forward, pistolArmBones[0].position + shoulderToTarget, out Quaternion solved);
@@ -453,7 +455,7 @@ namespace BarPromenade
                 float height = Vector3.Dot(pistolArmBones[0].position, transform.up) - downward * forearm * .6f;
                 float lift = Mathf.Max(0f, height - Vector3.Dot(wrist, transform.up)) * highAimWeight * visualWeight;
                 float availableLift = PistolMaximumLift(0, wrist);
-                if (BodyDamage.CanUseLeftHand)
+                if (CanSupportPistol)
                     availableLift = Mathf.Min(availableLift, PistolMaximumLift(3, PistolSupportWrist(aimedGrip, grip, delta)));
                 lift = Mathf.Min(lift, availableLift);
                 aimedGrip += transform.up * lift;
@@ -479,13 +481,13 @@ namespace BarPromenade
                         // must fit both arms before re-aiming the real barrel.
                         Vector3 rightCorrection = PistolReachCorrection(0, rightWrist, walkingAim);
                         aimedGrip += rightCorrection;
-                        Vector3 leftCorrection = BodyDamage.CanUseLeftHand ?
+                        Vector3 leftCorrection = CanSupportPistol ?
                             PistolReachCorrection(3, PistolSupportWrist(aimedGrip, grip, delta), walkingAim) : Vector3.zero;
                         aimedGrip += leftCorrection;
                         if (rightCorrection.sqrMagnitude + leftCorrection.sqrMagnitude < .0000000001f) break;
                         continue;
                     }
-                    if (!BodyDamage.CanUseLeftHand)
+                    if (!CanSupportPistol)
                     {
                         float rightLift = PistolReachLift(0, rightWrist);
                         if (rightLift <= .0001f) break;
@@ -524,14 +526,14 @@ namespace BarPromenade
             }
             else pistolArmBones[0].rotation = delta * pistolArmBones[0].rotation;
             ApplyPistolSupportPose(highAim, lowAim, keepGripForward);
-            if (BodyDamage.CanUseLeftHand && pistolVisualAimProgress >= .999f)
+            if (CanSupportPistol && pistolVisualAimProgress >= .999f)
                 pistolAimReachable &= PistolSupportError <= .003f;
             CommitHeldPistolPose();
         }
 
         private void ApplyPistolSupportPose(bool highAim, bool lowAim, bool keepGripForward)
         {
-            if (!BodyDamage.CanUseLeftHand) return;
+            if (!CanSupportPistol) return;
             Transform leftHand = pistolArmBones[5];
             if (leftHand != null && pistolArmBones[4] != null)
             {

@@ -32,9 +32,10 @@ namespace BarPromenade
     {
         public readonly PlayerAnimatedInteractionPose Entry, Exit;
         public readonly Vector3 ActionHip;
+        internal readonly bool PartitionedCounter;
         public DialogueStagingPlan(PlayerAnimatedInteractionPose entry, Vector3 actionHip,
-            PlayerAnimatedInteractionPose exit)
-        { Entry = entry; ActionHip = actionHip; Exit = exit; }
+            PlayerAnimatedInteractionPose exit, bool partitionedCounter = false)
+        { Entry = entry; ActionHip = actionHip; Exit = exit; PartitionedCounter = partitionedCounter; }
     }
 
     public enum DialoguePhase { Idle, Positioning, Framing, PreparingLine, Speaking, FinishingGesture, Choosing, Exiting, Presenting }
@@ -180,6 +181,18 @@ namespace BarPromenade
             AdvanceExit();
         }
 
+        private bool WithinConversationRange()
+        {
+            const float range = 3.5f;
+            // At a deep counter the player can reach the menu while the clerk is
+            // still out of earshot. Check both sides of the mark during approach.
+            if (Phase == DialoguePhase.Positioning && Staging.PartitionedCounter)
+                return Vector3.Distance(hero.Root.position, Staging.Entry.RootPosition) <= range &&
+                    Vector3.Distance(Staging.Entry.RootPosition, npc.Root.position) <= range;
+            return Vector3.Distance(hero.Root.position, npc.Root.position) <= range &&
+                (!table || Vector3.Distance(hero.Root.position, secondNpc.Root.position) <= range);
+        }
+
         private void Update()
         {
             if (!IsActive) return;
@@ -187,8 +200,7 @@ namespace BarPromenade
                 !ReferenceEquals(table, null) && (!table || !secondNpc.IsPresent) ||
                 listener == null || !listener.isActiveAndEnabled ||
                 animation == null || !animation.isActiveAndEnabled || follow == null ||
-                SceneTransitionService.IsTransitioning || Vector3.Distance(hero.Root.position, npc.Root.position) > 3.5f ||
-                table && Vector3.Distance(hero.Root.position, secondNpc.Root.position) > 3.5f)
+                SceneTransitionService.IsTransitioning || !WithinConversationRange())
             { LastEndReason = "participant or owner unavailable"; RestoreImmediate(); return; }
             bool paused = PauseMenuController.IsAnyPaused || GameTimeScaleRuntime.IsPaused || !GameSessionState.IsGameTimeRunning;
             bubbles.RenderEnabled = !paused;
@@ -205,7 +217,7 @@ namespace BarPromenade
                     {
                         cameraStarted = table
                             ? director.BeginGroup(follow, table, npc, secondNpc, hero, introduction != null)
-                            : director.Begin(follow, npc.Root, npc.Head, hero.Root, hero.Head);
+                            : director.Begin(follow, npc.Root, npc.Head, hero.Root, hero.Head, Staging.PartitionedCounter);
                         if (!cameraStarted) { LastEndReason = "dialogue establishing shot unavailable"; Cancel(); return; }
                         Phase = DialoguePhase.Framing;
                     }

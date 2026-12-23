@@ -9,7 +9,7 @@ namespace BarPromenade
         Sch, Ch, Ts, H, M, N, L, R, J
     }
 
-    internal enum RussianCadence : byte { None, Continuation, Statement, Exclamation, Question }
+    internal enum RussianCadence : byte { None, Continuation, Trailing, Statement, Exclamation, Question }
 
     public readonly struct RussianSpeechPhone
     {
@@ -17,6 +17,21 @@ namespace BarPromenade
         public readonly bool Soft;
         public readonly bool Stressed;
         internal readonly RussianCadence Ending;
+        public readonly RussianIntonation Intonation;
+        public readonly RussianDelivery Delivery;
+        public readonly bool Focus;
+        internal readonly bool Pretonic;
+
+        internal RussianSpeechPhone(in RussianSpeechPhone phone, RussianIntonation tone,
+            RussianDelivery delivery, bool focus, bool pretonic, float duration)
+        {
+            this = phone;
+            Intonation = tone;
+            Delivery = delivery;
+            Focus = focus;
+            Pretonic = pretonic;
+            DurationSeconds = duration;
+        }
         public readonly float DurationSeconds;
         public readonly RussianSpeechSound CanonicalSound;
         public readonly int TextStart;
@@ -30,6 +45,7 @@ namespace BarPromenade
         public RussianSpeechPhone(RussianSpeechSound sound, bool soft, bool stressed,
             float durationSeconds, RussianSpeechSound canonicalSound, int textStart, int textEnd, int wordIndex)
         {
+            this = default;
             Sound = sound;
             Soft = soft;
             Stressed = stressed;
@@ -50,11 +66,8 @@ namespace BarPromenade
 
     /// <summary>
     /// Bounded, approximate Russian pronunciation shared by speech and the menu lab.
-    /// No clock, audio source or NPC delivery is owned here. The small stress lexicon
-    /// covers the existing sample lines; unknown words use the penultimate vowel.
-    /// A combining acute accent after a vowel overrides that guess. This is not a
-    /// dictionary of Russian pronunciation: assimilation outside linked groups and homographs
-    /// without an explicit stress mark remain intentionally unresolved.
+    /// Explicit acute and ё precede contextual and lexical stress. Unknown words
+    /// fall back to the penultimate vowel. No scene state enters the cache.
     /// </summary>
     public static class RussianSpeechPhonetics
     {
@@ -138,12 +151,15 @@ namespace BarPromenade
             return false;
         }
 
-        public static IReadOnlyList<RussianSpeechPhone> Plan(string text)
+        public static IReadOnlyList<RussianSpeechPhone> Plan(string text) => Plan(text, false);
+
+        internal static IReadOnlyList<RussianSpeechPhone> Plan(string text, bool classic)
         {
             if (string.IsNullOrEmpty(text)) return Array.Empty<RussianSpeechPhone>();
             string bounded = text.Substring(0, Math.Min(text.Length, MaximumTextLength))
                 .ToLowerInvariant();
             var phones = new List<RussianSpeechPhone>(bounded.Length + 8);
+            var words = classic ? null : new List<string>();
             float pendingPause = 0f;
             int pendingStart = 0;
             int wordIndex = 0;
@@ -158,11 +174,17 @@ namespace BarPromenade
                     // Punctuation belongs to the preceding speech even if no pause
                     // follows it. Keep the question in combinations such as «?!».
                     RussianCadence ending = Cadence(value);
+                    if (!classic && (value == '…' ||
+                        (value == '.' && index + 2 < bounded.Length && bounded[index + 1] == '.' && bounded[index + 2] == '.')))
+                    {
+                        if (value == '.') index += 2;
+                        ending = RussianCadence.Trailing;
+                    }
                     int last = phones.Count - 1;
                     if (last >= 0 && ending > phones[last].Ending)
                         phones[last] = new RussianSpeechPhone(phones[last], ending);
                     if (pendingPause <= 0f) pendingStart = index;
-                    float gap = value == '…' || ending >= RussianCadence.Statement ? .30f :
+                    float gap = ending == RussianCadence.Trailing ? .38f : value == '…' || ending >= RussianCadence.Statement ? .30f :
                         ending == RussianCadence.Continuation ? .17f : .040f;
                     pendingPause = Math.Max(pendingPause, gap);
                     index++;
@@ -174,14 +196,19 @@ namespace BarPromenade
                     (IsRussianLetter(bounded[index]) || bounded[index] == '\u0301')) index++;
                 string markedWord = bounded.Substring(wordStart, index - wordStart);
                 int start = phones.Count;
-                bool hasPause = !linked && start > 0 && pendingPause > 0f;
+                bool adjacent = !classic && start > 0 && pendingPause == .040f &&
+                    OnlySpaces(bounded, pendingStart, wordStart);
+                bool enclitic = adjacent && (markedWord is "же" or "ли" or "бы" or "ж" or "б");
+                bool hasPause = !linked && !enclitic && start > 0 && pendingPause > 0f;
                 if (hasPause) phones.Add(new RussianSpeechPhone(
                     RussianSpeechSound.Pause, false, false, pendingPause,
                     RussianSpeechSound.Pause, pendingStart, wordStart, wordIndex));
                 int wordPhoneStart = phones.Count;
                 if (!linked) groupStart = wordPhoneStart;
-                linked = JoinsNext(markedWord, bounded, index);
-                AppendWord(markedWord, phones, wordStart, wordIndex, linked);
+                linked = JoinsNext(markedWord, bounded, index, classic);
+                string previous = adjacent ? words[wordIndex - 1] : null;
+                string next = !classic && (markedWord is "стоит" or "стоят" or "замок") ? NextWord(bounded, index) : null;
+                AppendWord(markedWord, phones, wordStart, wordIndex, linked || enclitic, classic, previous, next);
                 if (phones.Count == wordPhoneStart)
                 {
                     if (hasPause) phones.RemoveAt(start);
@@ -190,14 +217,34 @@ namespace BarPromenade
                 {
                     if (!linked) AssimilateWord(phones, groupStart);
                     pendingPause = 0f;
+                    words?.Add(markedWord.Replace("\u0301", string.Empty));
                     wordIndex++;
                 }
             }
+            if (!classic) RussianSpeechProsody.Analyze(phones, words);
             return phones;
         }
 
-        private static bool JoinsNext(string word, string text, int index)
+        private static bool OnlySpaces(string text, int start, int end)
         {
+            for (int i = start; i < end; i++)
+                if (text[i] != ' ' && text[i] != '\u00a0') return false;
+            return true;
+        }
+
+        private static string NextWord(string text, int index)
+        {
+            while (index < text.Length && (text[index] == ' ' || text[index] == '\u00a0')) index++;
+            int start = index;
+            while (index < text.Length && IsRussianLetter(text[index])) index++;
+            return text.Substring(start, index - start);
+        }
+
+        private static bool JoinsNext(string word, string text, int index, bool classic)
+        {
+            if (!classic && (word is "а" or "но" or "о" or "обо" or "над" or "перед" or
+                "передо" or "подо" or "изо" or "ото" or "ни" or "через" or "про"))
+                word = "в";
             switch (word)
             {
                 case "в": case "к": case "с": case "у": case "на": case "по": case "за":
@@ -211,22 +258,22 @@ namespace BarPromenade
         }
 
         private static void AppendWord(string markedWord, List<RussianSpeechPhone> phones,
-            int textOffset, int wordIndex, bool linked)
+            int textOffset, int wordIndex, bool linked, bool classic, string previousWord, string nextWord)
         {
             string word = markedWord.Replace("\u0301", string.Empty);
             var offsets = new int[word.Length];
             int compact = 0;
             for (int raw = 0; raw < markedWord.Length; raw++)
                 if (markedWord[raw] != '\u0301') offsets[compact++] = textOffset + raw;
-            int stress = linked ? -1 : FindStress(markedWord, word);
+            int stress = linked ? -1 : FindStress(markedWord, word, classic, previousWord, nextWord);
             int vowelOrdinal = 0;
             for (int i = 0; i < word.Length; i++)
             {
                 char value = word[i];
                 int start = offsets[i];
                 int nextLetter = i + 1;
-                if (SilentLetter(word, i)) continue;
-                while (nextLetter < word.Length && SilentLetter(word, nextLetter)) nextLetter++;
+                if (SilentLetter(word, i, classic)) continue;
+                while (nextLetter < word.Length && SilentLetter(word, nextLetter, classic)) nextLetter++;
                 int end = nextLetter < word.Length ? offsets[nextLetter] : textOffset + markedWord.Length;
                 if (IsVowel(value))
                 {
@@ -264,10 +311,11 @@ namespace BarPromenade
 
                 RussianSpeechSound sound = Consonant(value);
                 // A few ordinary lexical spellings are misleading in otherwise useful samples.
-                if (value == 'ч' && (word == "что" || word == "чтобы")) sound = RussianSpeechSound.Sh;
-                if (value == 'г' && (word == "сегодня" || (i == word.Length - 2 && HasVoEnding(word))))
+                if (value == 'ч' && (word == "что" || word == "чтобы" ||
+                    (!classic && (word is "чтоб" or "конечно" or "скучно" or "нарочно" or "яичница")))) sound = RussianSpeechSound.Sh;
+                if (value == 'г' && (word == "сегодня" || (i == word.Length - 2 && HasVoEnding(word, classic))))
                     sound = RussianSpeechSound.V;
-                if (value == 'г' && i + 1 < word.Length && word[i + 1] == 'к') sound = RussianSpeechSound.H;
+                if (value == 'г' && i + 1 < word.Length && (word[i + 1] == 'к' || (!classic && word[i + 1] == 'ч'))) sound = RussianSpeechSound.H;
                 char next = i + 1 < word.Length ? word[i + 1] : '\0';
                 bool softened = sound == RussianSpeechSound.Ch || sound == RussianSpeechSound.Sch ||
                     sound == RussianSpeechSound.J || (CanSoften(sound) &&
@@ -279,17 +327,24 @@ namespace BarPromenade
 
         // Silent letters share the preceding sound's reveal time, including
         // in a word with explicit stress and non-contiguous source offsets.
-        private static bool SilentLetter(string word, int index) =>
+        private static bool SilentLetter(string word, int index, bool classic) =>
+            (!classic && index > 0 && index + 1 < word.Length &&
+                ((word[index] == 'т' && word[index - 1] == 'с' && word[index + 1] == 'н') ||
+                 (word[index] == 'д' && word[index - 1] == 'з' && word[index + 1] == 'н') ||
+                 (index == 2 && word.StartsWith("солнц", StringComparison.Ordinal)))) ||
             word[index] == 'ь' || word[index] == 'ъ' ||
             (index == 4 && (word == "здравствуй" || word == "здравствуйте")) ||
             (index == 6 && word == "пожалуйста") || (index == 2 && word == "сейчас");
 
-        private static bool HasVoEnding(string word) =>
+        private static bool HasVoEnding(string word, bool classic) =>
+            (!classic && (word.EndsWith("его", StringComparison.Ordinal) ||
+                word.EndsWith("ого", StringComparison.Ordinal)) &&
+                word is not ("много" or "немного" or "дорого" or "строго" or "убого" or "итого" or "ого")) ||
             word == "его" || word == "него" || word == "этого" || word == "ничего" ||
             word == "чего" || word == "кого" || word == "того" || word == "никого" ||
             word == "другого" || word == "мягкого";
 
-        private static int FindStress(string markedWord, string word)
+        private static int FindStress(string markedWord, string word, bool classic, string previous, string next)
         {
             int ordinal = -1;
             for (int i = 0; i < markedWord.Length; i++)
@@ -304,8 +359,8 @@ namespace BarPromenade
                 if (word[i] == 'ё') return ordinal;
                 if (IsVowel(word[i])) ordinal++;
             }
-            if (Stress.TryGetValue(word, out int known)) return known;
-            return Math.Max(0, ordinal - 2);
+            int fallback = Stress.TryGetValue(word, out int known) ? known : Math.Max(0, ordinal - 2);
+            return classic ? fallback : RussianSpeechStress.Lookup(word, previous, next, fallback);
         }
 
         private static RussianSpeechSound Vowel(char value, bool stressed, bool soft, char previous)

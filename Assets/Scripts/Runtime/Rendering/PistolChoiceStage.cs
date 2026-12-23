@@ -18,15 +18,18 @@ namespace BarPromenade.Rendering
         private static readonly int ImageId = Shader.PropertyToID("_PortraitImage");
         private static readonly int DepthId = Shader.PropertyToID("_PortraitDepth");
         private readonly List<Renderer> actors = new(64);
+        private readonly List<Renderer> equipment = new(16);
         private readonly List<Material> slots = new(8);
         private readonly Dictionary<Material, Material> finishes = new();
         private readonly Captions captions = new();
         private Camera view;
         private Material composite;
         private float amount, time;
+        private Vector4 impression;
+        private Texture2D ink;
         private Vector3 centre, ground;
 
-        internal bool Ready => composite && captions.Ready;
+        internal bool Ready => composite && ink && captions.Ready;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStage() => current = null;
@@ -39,14 +42,24 @@ namespace BarPromenade.Rendering
             var shader = Resources.Load<Shader>("Shaders/PistolChoice");
             if (!shader || !shader.isSupported) return;
             composite = CoreUtils.CreateEngineMaterial(shader);
+            ink = Resources.Load<Texture2D>("Home/AmmunitionInk");
+            composite.SetTexture("_QuestInk", ink);
             captions.Prepare(composite);
         }
 
-        internal void Begin(Player3DCharacterPresentation rig, GameObject weapon)
+        private void IncludeEquipment(Transform item, Transform rig)
+        {
+            if (!item || item.IsChildOf(rig)) return;
+            item.GetComponentsInChildren(true, equipment);
+            actors.AddRange(equipment);
+            equipment.Clear();
+        }
+
+        internal void Begin(Player3DCharacterPresentation rig, GameObject weapon, Transform carriedLeft)
         {
             rig.GetComponentsInChildren(true, actors);
-            if (!weapon.transform.IsChildOf(rig.transform))
-                actors.AddRange(weapon.GetComponentsInChildren<Renderer>(true));
+            IncludeEquipment(weapon.transform, rig.transform);
+            IncludeEquipment(carriedLeft, rig.transform);
             foreach (var actor in actors)
             {
                 if (actor is not (MeshRenderer or SkinnedMeshRenderer)) continue;
@@ -66,13 +79,15 @@ namespace BarPromenade.Rendering
             current = this;
         }
 
-        internal void Sample(float isolation, float clock, float exit, Vector3 face, Vector3 feet, float title, float choice)
+        internal void Sample(float isolation, float clock, float exit, Vector3 face, Vector3 feet, float title, float choice,
+            Vector4 stamp, float prompt)
         {
             amount = isolation;
             time = clock;
             centre = face;
             ground = feet;
-            captions.SetFade(clock, exit, title, choice);
+            impression = stamp;
+            captions.SetFade(clock, exit, title, choice, prompt);
         }
 
         internal void End()
@@ -157,6 +172,7 @@ namespace BarPromenade.Rendering
                     mat.SetTexture(ImageId, pass.Image);
                     mat.SetTexture(DepthId, pass.Depth);
                     mat.SetFloat("_Isolation", stage.amount);
+                    mat.SetVector("_Impression", stage.impression);
                     mat.SetFloat("_PortraitUvUp", ctx.GetTextureUVOrigin(pass.Color) == TextureUVOrigin.BottomLeft ? 1f : -1f);
                     Blitter.BlitTexture(ctx.cmd, (RTHandle)pass.Color, new Vector4(1, 1, 0, 0), mat, 1);
                 });
@@ -184,6 +200,14 @@ namespace BarPromenade.Rendering
             context.cmd.SetGlobalVector(FaceId, Vector4.zero);
         }
 
+        // City lettering runs after upscaling. The imported back buffer has
+        // render target dimensions, but no full texture creation descriptor.
+        internal static float CaptionAspect(RenderGraph graph, TextureHandle color)
+        {
+            var target = graph.GetRenderTargetInfo(color);
+            return target.width / (float)target.height;
+        }
+
         // One mesh for both lines and the two drawn mouse glyphs. The font atlas
         // can be repacked by unrelated UI, including while the choice is held.
         private sealed class Captions : ScriptableRenderPass
@@ -201,7 +225,7 @@ namespace BarPromenade.Rendering
             private float fill;
             internal float Fraction;
             internal bool Ready => font && mesh;
-            internal bool Visible => fade.x > 0f || fade.y > 0f;
+            internal bool Visible => fade.x > 0f || fade.y > 0f || fade.w > 0f;
 
             internal void Prepare(Material target)
             {
@@ -210,7 +234,7 @@ namespace BarPromenade.Rendering
                 if (!font) return;
                 left = LocalizationService.Get("pawnshop.pistol.give_up");
                 right = LocalizationService.Get("pawnshop.pistol.continue");
-                glyphs = left + right;
+                glyphs = left + right + "[ E ]";
                 mesh = new Mesh { name = "Two thoughts", hideFlags = HideFlags.HideAndDontSave };
                 Font.textureRebuilt += Invalidate;
                 Build();
@@ -218,14 +242,14 @@ namespace BarPromenade.Rendering
 
             private void Invalidate(Font changed) { if (changed == font) dirty = true; }
 
-            internal void SetFade(float clock, float exit, float title, float choice)
+            internal void SetFade(float clock, float exit, float title, float choice, float prompt)
             {
                 fill = choice;
                 float active = 1f - Mathf.SmoothStep(0, 1, (exit - .12f) / .36f);
                 float inactive = 1f - Mathf.SmoothStep(0, 1, exit / .19f);
                 float dim = inactive * (1f - .65f * Mathf.Abs(choice));
                 fade = new Vector4(title * (choice < 0 ? active : dim),
-                    title * (choice > 0 ? active : dim), clock, 0);
+                    title * (choice > 0 ? active : dim), clock, title * prompt);
             }
 
             private void Build()
@@ -236,6 +260,7 @@ namespace BarPromenade.Rendering
                 indices.Clear();
                 AddLine(left, -1);
                 AddLine(right, 1);
+                AddLine("[ E ]", 0);
                 mesh.Clear();
                 mesh.SetVertices(positions);
                 mesh.SetUVs(0, uv);
@@ -259,6 +284,7 @@ namespace BarPromenade.Rendering
                             glyph.uvBottomLeft, glyph.uvBottomRight, glyph.uvTopRight, glyph.uvTopLeft);
                     x += glyph.advance * scale;
                 }
+                if (side == 0) return;
                 Quad(new Rect(-17, -29, 14, 20), side, 1, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
                 Quad(new Rect(1, -28, 18, 18), side, 2, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
             }
@@ -288,10 +314,10 @@ namespace BarPromenade.Rendering
             public override void RecordRenderGraph(RenderGraph graph, ContextContainer frameData)
             {
                 var color = frameData.Get<UniversalResourceData>().activeColorTexture;
-                var desc = graph.GetTextureDesc(color);
+                if (!color.IsValid()) return;
                 using var b = graph.AddRasterRenderPass("Choice lettering", out DrawData d);
                 d.Labels = this;
-                d.Aspect = desc.width / (float)desc.height;
+                d.Aspect = CaptionAspect(graph, color);
                 b.SetRenderAttachment(d.Color = color, 0, AccessFlags.ReadWrite);
                 b.SetRenderFunc(static (DrawData pass, RasterGraphContext ctx) =>
                 {

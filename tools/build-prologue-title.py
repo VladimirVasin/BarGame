@@ -12,17 +12,23 @@ project = Path(__file__).resolve().parents[1]
 resources = project / "Assets/Resources"
 entries = json.loads((resources / "Localization/ru.json").read_text())["entries"]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--hangover", action="store_true", help="Bake the street wake title instead.")
-wake = parser.parse_args().hangover
-key = "quest.hangover.title" if wake else "opening.chapter.prologue"
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--hangover", action="store_true", help="Bake the street wake title instead.")
+mode.add_argument("--ammunition", action="store_true", help="Bake the two impressions for the pistol scene.")
+args = parser.parse_args()
+wake = args.hangover
+key = "quest.ammunition.title" if args.ammunition else "quest.hangover.title" if wake else "opening.chapter.prologue"
 word = next(row["value"] for row in entries if row["key"] == key)
-if wake:
-    word = word.upper()
+lines = word.upper().split() if args.ammunition else [word.upper() if wake else word]
 font = ImageFont.truetype(str(project / "ArtSource/Home/Roboto-Black.ttf"), 440)
-left, top, right, bottom = font.getbbox(word)
-width, height = right - left + 12, bottom - top + 12
+boxes = [font.getbbox(line) for line in lines]
+width = max(r - l for l, t, r, b in boxes) + 12
+row = max(b - t for l, t, r, b in boxes) + 12
+height = row * len(lines)
 ink = Image.new("L", (width, height))
-ImageDraw.Draw(ink).text((6-left, 6-top), word, fill=255, font=font)
+for i, (line, (l, t, r, b)) in enumerate(zip(lines, boxes)):
+    x, y = (width - r - l) // 2, i * row + (row - b - t) // 2
+    ImageDraw.Draw(ink).text((x, y), line, fill=255, font=font)
 rim = ink.filter(ImageFilter.MaxFilter(5))
 interior = ink.filter(ImageFilter.GaussianBlur(18))
 order = Image.new("L", ink.size)
@@ -57,7 +63,7 @@ for time, corners in pieces:
     uv = [v for x,y in corners for v in (round(x/width*65535),round((1-y/height)*65535))]
     records.extend(struct.pack("<B8H", rank, *uv))
 out = resources / "Home"
-name = "HangoverInk.png" if wake else "PrologueInk.png"
+name = "AmmunitionInk.png" if args.ammunition else "HangoverInk.png" if wake else "PrologueInk.png"
 Image.merge("RGB",(ink,rim,order)).save(out/name, optimize=True)
-if not wake:
+if not wake and not args.ammunition:
     (out/"ProloguePieces.bytes").write_bytes(records)

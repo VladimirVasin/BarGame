@@ -120,21 +120,26 @@ namespace BarPromenade
                     double stress = vowel && phone.Stressed ? 1 + .18 * style.Stress : 1;
                     longest = Math.Max(longest, phone.DurationSeconds * voice.Tempo * multiplier * rhythmBound * stress);
                 }
-                total += longest;
+                total += longest * SpeechExpression.For(phone.Delivery).Length;
             }
             return (float)(Math.Min(SampleRate * MaximumDurationSeconds, Math.Ceiling(total * SampleRate)) / SampleRate);
         }
         public static int ResolveSampleCount(string text, in RussianVocalizerVoice voice) => Prepare(text, voice).SampleCount;
         public static int ResolveSampleCount(string text, int voiceIndex) => ResolveSampleCount(text, LabVoiceAt(voiceIndex));
 
-        public static RussianVocalizerPlan Prepare(string text, in RussianVocalizerVoice voice, double windowSeconds = 0)
+        public static RussianVocalizerPlan Prepare(string text, in RussianVocalizerVoice voice, double windowSeconds = 0,
+            RussianDelivery delivery = RussianDelivery.Auto, bool classic = false)
         {
+            if (delivery < RussianDelivery.Auto || delivery > RussianDelivery.Tense)
+                throw new ArgumentOutOfRangeException(nameof(delivery));
+            if (classic) delivery = RussianDelivery.Neutral;
             if (!voice.IsValid) throw new ArgumentException("A valid vocalizer identity is required.", nameof(voice));
             if (double.IsNaN(windowSeconds) || double.IsInfinity(windowSeconds) || windowSeconds < 0)
                 throw new ArgumentOutOfRangeException(nameof(windowSeconds));
             int textLength = Math.Min(text?.Length ?? 0, RussianSpeechPhonetics.MaximumTextLength);
-            RussianSpeechPhone[] phones = RussianSpeechPhonetics.HasRussianSpeech(text) ? GetPlan(text) : Array.Empty<RussianSpeechPhone>();
-            if (phones.Length == 0) return new RussianVocalizerPlan(voice, phones, Array.Empty<int>(), new int[textLength]);
+            RussianSpeechPhone[] phones = RussianSpeechPhonetics.HasRussianSpeech(text) ?
+                (classic ? CopyPhones(text, true) : GetPlan(text)) : Array.Empty<RussianSpeechPhone>();
+            if (phones.Length == 0) return new RussianVocalizerPlan(voice, phones, Array.Empty<int>(), new int[textLength], classic, delivery);
             var durations = new double[phones.Length];
             double total = 0;
             RussianVocalizerStyle style = voice.Style;
@@ -148,6 +153,7 @@ namespace BarPromenade
                     Math.Sin(phone.WordIndex * 2.399963 + (voice.Seed & 255) * .0245);
                 double emphasis = vowel && phone.Stressed ? 1 + .18 * style.Stress : 1;
                 durations[i] = phone.DurationSeconds * voice.Tempo * length * rhythm * emphasis;
+                durations[i] *= SpeechExpression.For(delivery == RussianDelivery.Auto ? phone.Delivery : delivery).Length;
                 total += durations[i];
             }
             int maximum = SampleRate * MaximumDurationSeconds;
@@ -179,7 +185,7 @@ namespace BarPromenade
                 while (revealed < reveal) characterSamples[revealed++] = at;
             }
             while (revealed < textLength) characterSamples[revealed++] = samples;
-            return new RussianVocalizerPlan(voice, phones, ends, characterSamples);
+            return new RussianVocalizerPlan(voice, phones, ends, characterSamples, classic, delivery);
         }
 
         private static void ReduceExcess(RussianSpeechPhone[] phones, double[] durations, ref double total,
@@ -208,7 +214,8 @@ namespace BarPromenade
             }
         }
 
-        public static float[] Render(RussianVocalizerPlan plan, CancellationToken cancellationToken = default)
+        public static float[] Render(RussianVocalizerPlan plan, CancellationToken cancellationToken = default,
+            bool levelPitch = false)
         {
             if (plan == null) throw new ArgumentNullException(nameof(plan));
             cancellationToken.ThrowIfCancellationRequested();
@@ -216,24 +223,29 @@ namespace BarPromenade
             RussianVocalizerVoice voice = plan.Voice;
             RussianVocalizerStyle style = voice.Style;
             var output = new float[plan.SampleCount];
-            var dsp = new RussianVocalizerDsp(voice, SampleRate);
+            var dsp = new RussianVocalizerDsp(voice, SampleRate, !plan.Classic);
             double peak = 0, energy = 0;
             int activeSamples = 0, cursor = 0;
             Melody melody = default;
+            Shape shape = PhoneShape(plan.PhoneAt(0), style, plan.Classic);
+            Shape previousShape = shape;
             for (int phoneIndex = 0; phoneIndex < plan.PhoneCount; phoneIndex++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 RussianSpeechPhone phone = plan.PhoneAt(phoneIndex);
-                Shape shape = PhoneShape(phone, style);
-                Shape previousShape = phoneIndex > 0 ? PhoneShape(plan.PhoneAt(phoneIndex - 1), style) : shape;
-                Shape nextShape = phoneIndex + 1 < plan.PhoneCount ? PhoneShape(plan.PhoneAt(phoneIndex + 1), style) : shape;
+                Shape nextShape = phoneIndex + 1 < plan.PhoneCount ?
+                    PhoneShape(plan.PhoneAt(phoneIndex + 1), style, plan.Classic) : shape;
+                SpeechExpression expression = plan.ExpressionAt(phoneIndex);
                 int length = plan.LengthAt(phoneIndex);
-                dsp.SetPhone(shape, phone.Sound, phone.Stressed);
+                dsp.SetPhone(shape, phone.Sound, phone.Stressed, expression, phone.Focus, length);
                 bool pause = phone.Sound == RussianSpeechSound.Pause;
                 if (!pause && cursor >= melody.End) melody = new Melody(plan, phoneIndex);
                 bool onset = phoneIndex == 0 || plan.PhoneAt(phoneIndex - 1).Sound == RussianSpeechSound.Pause;
                 bool offset = phoneIndex == plan.PhoneCount - 1 || plan.PhoneAt(phoneIndex + 1).Sound == RussianSpeechSound.Pause;
-                double transition = Math.Min(.46, (.024 + .030 * (1 - style.Articulation)) * SampleRate / length);
+                double clarity = Math.Clamp(style.Articulation + expression.Clarity, 0, 1);
+                double transition = Math.Min(.46, (.024 + .030 * (1 - clarity)) * SampleRate / length);
+                double into = plan.Classic ? transition : Join(transition, previousShape, shape);
+                double outOf = plan.Classic ? transition : Join(transition, shape, nextShape);
                 for (int sample = 0; sample < length; sample++, cursor++)
                 {
                     if ((sample & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
@@ -244,25 +256,31 @@ namespace BarPromenade
                         double f1 = shape.F1, f2 = shape.F2, f3 = shape.F3;
                         // Voiceless consonants still shape the vowel on either side.
                         // Meet at the same tract shape at the join.
-                        if (progress < transition && !onset)
+                        if (progress < into && !onset)
                         {
-                            double blend = .5 * Smooth(1 - progress / transition);
+                            double blend = .5 * Smooth(1 - progress / into);
                             f1 = Lerp(f1, previousShape.F1, blend); f2 = Lerp(f2, previousShape.F2, blend); f3 = Lerp(f3, previousShape.F3, blend);
                         }
-                        if (progress > 1 - transition && !offset)
+                        if (progress > 1 - outOf && !offset)
                         {
-                            double blend = .5 * Smooth((progress - 1 + transition) / transition);
+                            double blend = .5 * Smooth((progress - 1 + outOf) / outOf);
                             f1 = Lerp(f1, nextShape.F1, blend); f2 = Lerp(f2, nextShape.F2, blend); f3 = Lerp(f3, nextShape.F3, blend);
                         }
                         if (shape.Vowel && phone.Soft)
                             f2 = Lerp(f2, 2250, .35 * style.Softness * Math.Max(0, 1 - progress * 2.5));
                         dsp.Tune(f1, f2, f3);
                     }
-                    double contour = pause ? 1 : melody.Pitch(cursor, progress, phone.Stressed);
-                    double flutter = 1 + (.001 + .022 * style.Flutter) * Math.Sin(Tau * 4.7 * time)
+                    double contour = pause || levelPitch ? 1 : melody.Pitch(cursor, progress, phone.Stressed);
+                    double flutter = levelPitch ? 1 : 1 + (.001 + .022 * style.Flutter) * Math.Sin(Tau * 4.7 * time)
                         + .008 * style.Flutter * Math.Sin(Tau * 11.3 * time);
                     double attack = onset ? Math.Min(1, sample / (SampleRate * .008)) : 1;
                     double release = offset ? Math.Min(1, (length - 1 - sample) / (SampleRate * .012)) : 1;
+                    if (!pause && !plan.Classic)
+                    {
+                        attack *= melody.Energy(cursor);
+                        if (offset) release = Smooth(release);
+                        if (onset) attack *= Math.Min(1, sample / (SampleRate * .004));
+                    }
                     double noiseEdge = Math.Min(1, sample / (SampleRate * .003)) * Math.Min(1, (length - 1 - sample) / (SampleRate * .004));
                     double dcRemoved = dsp.Process(voice.FundamentalHz * contour * flutter,
                         progress, time, attack, release, noiseEdge);
@@ -270,6 +288,8 @@ namespace BarPromenade
                     peak = Math.Max(peak, Math.Abs(dcRemoved));
                     if (!pause) { energy += dcRemoved * dcRemoved; activeSamples++; }
                 }
+                previousShape = shape;
+                shape = nextShape;
             }
             double rms = activeSamples > 0 ? Math.Sqrt(energy / activeSamples) : 0;
             double scale = peak > .000001 && rms > .000001 ? Math.Min(MaximumAmplitude / peak, .13 / rms) : 0;
@@ -282,21 +302,33 @@ namespace BarPromenade
             return output;
         }
 
-        // Each clause is scanned once. Anchor its turn to the last stressed vowel
-        // in the fitted timeline, so a final consonant or silence cannot hide it.
+        // A nasal transition starts earlier than a stop. Both sides still meet
+        // half way, and the centre of even a very short vowel remains stable.
+        private static double Join(double span, in Shape a, in Shape b) =>
+            Math.Min(.46, span * (a.Nasal || b.Nasal ? 1.28 : a.Noise > 0 || b.Noise > 0 ? .72 : 1.1));
+
+        // Locate the selected syllable after the final fit, in sample time.
         private readonly struct Melody
         {
             public readonly int End;
             private readonly int start, turn;
+            private readonly RussianIntonation tone;
+            private readonly bool classic;
+            private readonly double basePitch, fade, drive;
             private readonly double rate, turnRate, range, accent, finish, emphasis;
 
             public Melody(RussianVocalizerPlan plan, int first)
             {
+                classic = plan.Classic;
+                tone = plan.PhoneAt(first).Intonation;
+                SpeechExpression expression = plan.ExpressionAt(first);
+                basePitch = expression.Pitch;
+                drive = expression.Pressure;
                 int last = first, nucleus = first;
                 while (true)
                 {
                     RussianSpeechPhone phone = plan.PhoneAt(last);
-                    if (phone.Stressed) nucleus = last;
+                    if (classic ? phone.Stressed : phone.Focus) nucleus = last;
                     if (phone.Ending != RussianCadence.None || last + 1 == plan.PhoneCount) break;
                     last++;
                 }
@@ -306,7 +338,8 @@ namespace BarPromenade
                 rate = 1.0 / (End - start);
                 turnRate = 1.0 / plan.LengthAt(nucleus);
                 RussianVocalizerStyle style = plan.Voice.Style;
-                range = .38 + .62 * style.Melody;
+                range = (.38 + .62 * style.Melody) * expression.Range;
+                fade = tone == RussianIntonation.Trailing ? .76 : Math.Min(.28, .06 + (End - start) * .045 / SampleRate);
                 accent = .025 + .115 * style.Stress;
                 RussianCadence ending = plan.PhoneAt(last).Ending;
                 emphasis = ending == RussianCadence.Exclamation ? .20 : 0;
@@ -315,10 +348,38 @@ namespace BarPromenade
                     ending == RussianCadence.Exclamation ? -.20 : -.12;
             }
 
+            public double Energy(int sample)
+            {
+                double t = (sample - start) * rate;
+                double focus = Math.Clamp((sample - turn) * turnRate, 0, 1);
+                return (1 - fade * Smooth(t)) * (1 + (.12 + drive) * 4 * focus * (1 - focus));
+            }
+
             public double Pitch(int sample, double progress, bool stressed)
             {
                 double position = (sample - start) * rate;
                 double pitch = .055 + .26 * position * (1 - position) - .15 * position;
+                if (!classic)
+                {
+                    double arch = 4 * progress * (1 - progress);
+                    if (stressed) pitch += .62 * accent * arch;
+                    double v = (sample - turn) * turnRate;
+                    double rise = Smooth(Math.Clamp(v * 1.12, 0, 1));
+                    double tail = Smooth(Math.Clamp((v - 1) * .65, 0, 1));
+                    double peak = rise - tail;
+                    pitch += tone switch
+                    {
+                        RussianIntonation.WhQuestion => .37 * peak - .15 * rise,
+                        RussianIntonation.Question => .49 * peak,
+                        RussianIntonation.Continuation => .18 * peak,
+                        RussianIntonation.Command => .19 * peak - .17 * rise + .12 * (1 - position),
+                        RussianIntonation.Answer => .09 * (1 - position) - .15 * rise,
+                        RussianIntonation.Exclamation => .22 * (1 - position) + .2 * peak - .31 * rise,
+                        RussianIntonation.Trailing => -.14 * position,
+                        _ => -.13 * rise
+                    };
+                    return basePitch * (1 + pitch * range);
+                }
                 if (stressed) pitch += accent * 4 * progress * (1 - progress);
                 if (sample >= turn)
                 {
@@ -335,10 +396,14 @@ namespace BarPromenade
 
         private static bool IsVowel(RussianSpeechSound sound) =>
             (int)sound >= (int)RussianSpeechSound.A && (int)sound <= (int)RussianSpeechSound.E;
-        private static Shape PhoneShape(in RussianSpeechPhone phone, in RussianVocalizerStyle style)
+        private static Shape PhoneShape(in RussianSpeechPhone phone, in RussianVocalizerStyle style, bool classic)
         {
             Shape reduced = Shape.For(phone.Sound, phone.Soft);
-            if (!IsVowel(phone.CanonicalSound)) return reduced;
+            if (!IsVowel(phone.CanonicalSound))
+            {
+                if (!classic) reduced.Articulate(phone.Sound, phone.Soft, style);
+                return reduced;
+            }
             Shape full = Shape.For(phone.CanonicalSound, phone.Soft);
             reduced.F1 = Lerp(full.F1, reduced.F1, style.VowelReduction);
             reduced.F2 = Lerp(full.F2, reduced.F2, style.VowelReduction);
@@ -347,12 +412,20 @@ namespace BarPromenade
             {
                 // Move unstressed vowels towards the neutral tract, retaining
                 // the full vowel for the profiles with a deliberately clear accent.
-                double central = .34 * style.VowelReduction;
+                double central = (classic ? .34 : phone.Pretonic ? .17 : .43) * style.VowelReduction;
                 reduced.F1 = Lerp(reduced.F1, 470, central);
                 reduced.F2 = Lerp(reduced.F2, 1500, central);
-                reduced.Voice *= 1 - .22 * style.VowelReduction;
+                reduced.Voice *= 1 - (classic ? .22 : phone.Pretonic ? .14 : .29) * style.VowelReduction;
             }
             return reduced;
+        }
+
+        private static RussianSpeechPhone[] CopyPhones(string text, bool classic)
+        {
+            IReadOnlyList<RussianSpeechPhone> planned = RussianSpeechPhonetics.Plan(text, classic);
+            var result = new RussianSpeechPhone[planned.Count];
+            for (int i = 0; i < result.Length; i++) result[i] = planned[i];
+            return result;
         }
 
         private static RussianSpeechPhone[] GetPlan(string text)
@@ -360,9 +433,7 @@ namespace BarPromenade
             string bounded = text.Length <= RussianSpeechPhonetics.MaximumTextLength ? text :
                 text.Substring(0, RussianSpeechPhonetics.MaximumTextLength);
             lock (CacheLock) if (Plans.TryGetValue(bounded, out RussianSpeechPhone[] hit)) return hit;
-            IReadOnlyList<RussianSpeechPhone> planned = RussianSpeechPhonetics.Plan(bounded);
-            var candidate = new RussianSpeechPhone[planned.Count];
-            for (int i = 0; i < candidate.Length; i++) candidate[i] = planned[i];
+            RussianSpeechPhone[] candidate = CopyPhones(bounded, false);
             lock (CacheLock)
             {
                 if (Plans.TryGetValue(bounded, out RussianSpeechPhone[] hit)) return hit;

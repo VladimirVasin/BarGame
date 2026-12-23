@@ -218,6 +218,8 @@ namespace BarPromenade
         internal static bool PistolChoiceRequested =>
             Read(Mouse.current?.rightButton, true) && Pressed(Mouse.current?.leftButton);
 
+        internal static bool SwapHandsPressed => Pressed(Keyboard.current?.xKey);
+
         internal static bool ChoiceLeftHeld => Read(Mouse.current?.leftButton, true);
         internal static bool ChoiceRightHeld => Read(Mouse.current?.rightButton, true);
 

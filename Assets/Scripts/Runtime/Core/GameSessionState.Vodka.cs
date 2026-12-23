@@ -52,7 +52,7 @@ namespace BarPromenade
         public static int VodkaBottleId => inventory.VodkaBottleId;
         public static int VodkaBottleRemainingMl => inventory.VodkaBottleRemainingMl;
         public static int VodkaBottlePreviewRemainingMl => inventory.VodkaBottlePreviewRemainingMl;
-        public static bool CanDrinkVodkaSip => inventory.IsEquipped(InventoryItemId.VodkaBottle) &&
+        public static bool CanDrinkVodkaSip => RightHandItem == InventoryItemId.VodkaBottle &&
             VodkaBottleId != 0 && VodkaBottleRemainingMl > 0 &&
             CanSwallowAlcohol;
 

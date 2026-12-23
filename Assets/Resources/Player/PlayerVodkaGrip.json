@@ -1,9 +1,5 @@
 {
-  "generator": "player_vodka_grip_v1",
   "pistol_grip_signature": "dc51da1a341a7bce19ffe9aa1a756f66f79c20ea173f29c8085ac3557d7d2ebe",
-  "rig": "HeroV2",
-  "shape": "BottleGrip",
-  "radius_m": 0.0147796875,
   "surfaces": [
     "GEO_Hand.R",
     "GEO_Thumb.R",
@@ -49,6 +45,59 @@
       0.06761519312567543
     ]
   },
+  "signature": "1a942d70ec408e71f5e5feb8b88b0f789ed8fb4d94c78ae6e243fd40a4b95bcd",
+  "generator": "player_vodka_grip_v2",
+  "rig": "HeroV2",
+  "shape": "BottleGrip",
+  "radius_m": 0.0147796875,
   "source_sha256": "62c0a3daead4f277fbb048ed8a3a0d2af0411c679f54583c9c4e75c1d1a64168",
-  "signature": "1a942d70ec408e71f5e5feb8b88b0f789ed8fb4d94c78ae6e243fd40a4b95bcd"
+  "left": {
+    "pistol_grip_signature": "426bc4ad7698dc2df4559eaf1f4d6680999dc9e509d3285957ffcb4a66b9bdd6",
+    "surfaces": [
+      "GEO_Hand.L",
+      "GEO_Thumb.L",
+      "GEO_Finger0.L",
+      "GEO_Finger1.L",
+      "GEO_Finger2.L",
+      "GEO_Finger3.L"
+    ],
+    "maximum_link_length_error_m": 1.1669450719099805e-07,
+    "thumb_axis_alignment": 0.059123676270246506,
+    "cylinder_surface_clearances_m": {
+      "GEO_Finger0.L": 0.0020923513059873354,
+      "GEO_Finger1.L": 0.0014447936675286745,
+      "GEO_Finger2.L": 0.001617558623658099,
+      "GEO_Finger3.L": 0.002149461046498255,
+      "GEO_Hand.L": 0.00199995905584539,
+      "GEO_Thumb.L": 0.0021021435143562944
+    },
+    "palm_tangent_clearance_m": 0.002,
+    "axial_surface_bounds_m": {
+      "GEO_Finger0.L": [
+        0.02031844691373408,
+        0.03509067864797544
+      ],
+      "GEO_Finger1.L": [
+        0.0006873226375319064,
+        0.0163296768150758
+      ],
+      "GEO_Finger2.L": [
+        -0.018083449482219294,
+        -0.0033104331232607365
+      ],
+      "GEO_Finger3.L": [
+        -0.03522383117524441,
+        -0.022189960640389472
+      ],
+      "GEO_Hand.L": [
+        -0.03960000793449581,
+        0.04189594872877933
+      ],
+      "GEO_Thumb.L": [
+        0.011898619144631084,
+        0.03759947539947461
+      ]
+    },
+    "signature": "ee0492280e087f5bae325d804f8aa24fb8ce829985675b047405d779c66cd53d"
+  }
 }

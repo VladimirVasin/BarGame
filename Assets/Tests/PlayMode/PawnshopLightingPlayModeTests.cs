@@ -64,7 +64,7 @@ namespace BarPromenade.Tests.PlayMode
                     float[] field = Enumerable.Range(0, 29).Select(index =>
                     {
                         Vector3 point = exterior.TransformPoint(new Vector3(-2.1f + index * .15f, 3.15f, -4.64f));
-                        return lights.Sum(light => SignIlluminance(light, point, site.DoorOutward));
+                        return lights.Sum(light => SpotIlluminance(light, point, site.DoorOutward));
                     }).ToArray();
                     Assert.That(field.Min(), Is.GreaterThan(0f));
                     Assert.That(field.Max() / field.Min(), Is.LessThan(1.8f),
@@ -185,7 +185,7 @@ namespace BarPromenade.Tests.PlayMode
                         Light light = city.Night.Atmosphere.StreetLightPool.SingleOrDefault(candidate => candidate.enabled &&
                             Vector3.Distance(candidate.transform.position, pocket.LampSource) < .01f);
                         Assert.That(light, Is.Not.Null, "Both benches in the frame need actual pooled light: " + pocket.Placement.Id);
-                        Assert.That(SignIlluminance(light, pocket.Placement.Position + Vector3.up * .71f, Vector3.up),
+                        Assert.That(SpotIlluminance(light, pocket.Placement.Position + Vector3.up * .71f, Vector3.up),
                             Is.GreaterThan(2f), "The bench itself must stay within the working beam: " + pocket.Placement.Id);
                     }
                 });
@@ -234,7 +234,10 @@ namespace BarPromenade.Tests.PlayMode
                     return interior != null && interior.IsInitialized && !SceneTransitionService.IsTransitioning;
                 }, "The lit pawnshop interior did not initialize.");
                 Assert.That(interior.LightDiffusers.Count, Is.EqualTo(3));
-                Assert.That(interior.Lights.All(light => light.enabled && light.intensity >= 18f), Is.True);
+                Assert.That(interior.Lights.Count, Is.EqualTo(3));
+                Assert.That(interior.Lights.All(light => light.enabled), Is.True);
+                Assert.That(interior.Lights.Take(2).All(light => light.intensity >= 18f), Is.True);
+                AssertClerkLighting(interior);
                 var block = new MaterialPropertyBlock();
                 foreach (Renderer lens in interior.LightDiffusers)
                 {
@@ -260,7 +263,19 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        private static float SignIlluminance(Light light, Vector3 point, Vector3 normal)
+        private static void AssertClerkLighting(PawnshopInteriorRoot shop)
+        {
+            Vector3 forward = shop.Clerk.transform.forward;
+            Vector3 face = shop.Clerk.Head.position + forward * .1f;
+            var pendant = shop.Lights[2];
+            Assert.That(SpotIlluminance(pendant, face, forward), Is.InRange(1f, 3.2f),
+                "A low, oblique key should light the face without bleaching the brow.");
+            float fill = shop.Lights.Take(2).Where(light => light.enabled && light.shadows == LightShadows.None)
+                .Sum(light => SpotIlluminance(light, face, forward));
+            Assert.That(fill, Is.GreaterThan(.8f), "The public side must light the clerk through the grille.");
+        }
+
+        private static float SpotIlluminance(Light light, Vector3 point, Vector3 normal)
         {
             Vector3 ray = point - light.transform.position;
             float distanceSquared = ray.sqrMagnitude;

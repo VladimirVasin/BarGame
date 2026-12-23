@@ -179,7 +179,9 @@ namespace BarPromenade
         /// line is silent» rather than as a failure: a missing tick is
         /// not worth cutting somebody else's line short for.
         /// </summary>
-        public static int Lease()
+        public static int Lease() => Lease(GameAudioGroup.SfxWorld);
+
+        internal static int Lease(GameAudioGroup output)
         {
             NpcSpeechVoice service = EnsureInstalled();
             if (service == null || !service.isActiveAndEnabled || service.leased == null)
@@ -193,6 +195,10 @@ namespace BarPromenade
             {
                 if (!service.leased[index])
                 {
+                    // A cinematic voice may be outside the world's perception filter.
+                    // Assign on each lease, including after a pool-wide interruption.
+                    if (service.sources[index].outputAudioMixerGroup != GameAudioMixer.GetGroup(output))
+                        GameAudioMixer.Route(service.sources[index], output);
                     service.leased[index] = true;
                     return index;
                 }
@@ -215,10 +221,10 @@ namespace BarPromenade
             service.ClearLine(lease);
             service.leased[lease] = false;
             AudioSource source = service.sources[lease];
-            if (source != null && source.isPlaying)
-            {
-                source.Stop();
-            }
+            if (source == null) return;
+            if (source.isPlaying) source.Stop();
+            if (source.outputAudioMixerGroup != GameAudioMixer.SfxWorldGroup)
+                GameAudioMixer.Route(source, GameAudioGroup.SfxWorld);
         }
 
         /// <summary>
@@ -637,12 +643,8 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// The one place a speech source's knobs are set. Routed to
-        /// `SfxWorld` rather than `AmbienceDetails`, where the raven
-        /// sits: a bird is a detail of the place, and a line somebody
-        /// said is an event somebody caused. Not `Ui` either — it is
-        /// positional, and the whole point is that it comes from over
-        /// there.
+        /// Positional speech defaults to SfxWorld. A close cinematic line
+        /// can borrow a different output until its voice lease ends.
         /// </summary>
         private static AudioSource BuildVoiceSource(
             Transform host,

@@ -2063,12 +2063,12 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   leases hide hero/cashier renderers,not roots;all exits restore rendering/input/camera/HUD.
 - `PawnshopInterior`:island pavilion8×9m at west turn(-54,-307),door faces the
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
-  folded tray, radio/tools and appliance under glass;silent `city.pawnshop.clerk` stands in secure rear room.
-  E tray, 3D quote/receipt once. Finds/heirlooms. Cassette player $24, chest lamp $18, pistol $999, no crowbar needed.
-  City/interiors aim/reticle/reload. RMB+LMB → release. Mouse Y. Hold 3s/decay 6s. Pulse. L misfire/R sigh. Both stow.
+  Folding tray, radio/tools/hob under glass. `city.pawnshop.clerk`. Zoom + ironic object thought. Quest end→amphora→exit, 9999$→10$.
+  E tray, 3D receipt/quote once. Finds/heirlooms. Player $24, lamp $18, pistol $999 independent of crowbar.
+  City/interior aim/reticle/reload. RMB+LMB, release. Y. Hold 3s/decay 6s, pulse. L stow (first: ink/E/quest), R quip/carry.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
-  matte sign,entry/side/rear washes. Hall3visible HDRdiffusers/local24/24/18
-  lights/one256shadow;ambient/exposure/bloom unchanged. Fitted finishes on tray, glazing, laminate and lino; finite bounce/bounded reflection;art§7.
+  matte sign,entry/side/rear washes. Hall3HDR24/24/2.65, pendant+fill, one256shadow.
+  Office scale, ledger, safe, files. Fitted tray/glass/laminate/lino, finite bounce/reflection;art§7.
 - `supermarket_product_pack_v1`:eight generic text/brand-free bottom-pivot models,
   shared by shop/inventory/Home/cat via one Resources prefab per item. Seven repeatable
   offers:egg2,vodka28,closed stew11,noodles3,loaf4,BeerCan500ml/6,WineBottle750ml/22;
@@ -2080,7 +2080,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Shop/kiosk card↙/cash↗ at viewport corners. The kiosk card has five named
   choices with a selection frame and fixed arrows. The shared receipt preflights
   one model,borrows modal,returns choice;close/Escape/unload cannot grant/refund/rebuy.
-  One carried owner:vodka/beer/wine/hawthorn;container ID/fill/open state.
+  Right acts and sips, X swaps. Two distinct drinks or drink + weapon. Left stays thumb down at neck through pistol choice. Hawthorn borrows hands. Keep ID/fill/open.
   Bar/inventory gains:LightBeer10,DarkBeer12,WhiteWine17,RedWine20,CognacVs22/
   Vsop24,Vodka24/PepperVodka20/Moonshine24;stress kept. Beer500ml=bar portion(+10),
   wine750ml=three250ml(+60);cumulative volume/stress rounding,one swallow commit.

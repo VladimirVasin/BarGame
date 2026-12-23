@@ -505,7 +505,7 @@ namespace BarPromenade
             public AnatomicalHandFrame GetVariantFrame(NpcHandGripKind kind)
             {
                 if (kind is NpcHandGripKind.Cylindrical or NpcHandGripKind.Pointing or NpcHandGripKind.Pistol) return AnatomicalFrame;
-                if (kind == NpcHandGripKind.Bottle) return PlayerVodkaGripCatalog.Frame(AnatomicalFrame);
+                if (kind == NpcHandGripKind.Bottle) return PlayerVodkaGripCatalog.Frame(AnatomicalFrame, Binding.IsLeft);
                 if (kind == NpcHandGripKind.Cigarette)
                 {
                     GetVariantShapes(kind);

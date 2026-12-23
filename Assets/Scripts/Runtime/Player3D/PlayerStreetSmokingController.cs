@@ -23,6 +23,8 @@ namespace BarPromenade
         private CombatActor combat;
         private IInteractable pendingInteraction;
         private int generation;
+        private InventoryItemId returnRight, returnLeft;
+        private PlayerHandEquipmentController handsEquipment;
         private bool queued, lit, freshClick, repeatDraw, exhaled, released;
         private float elapsed, burnSeconds;
 
@@ -33,7 +35,7 @@ namespace BarPromenade
         internal float BurnRemaining => Mathf.Max(0f, BurnSeconds - burnSeconds);
         internal bool CanQueue => isActiveAndEnabled && !queued && Phase == SmokingPhase.Idle &&
             !OnVehicle && !SceneTransitionService.IsTransitioning &&
-            (!interaction.IsActive || interaction.CanUseStationarySeat) && !Incapacitated && !WeaponSelected &&
+            (!interaction.IsActive || interaction.CanUseStationarySeat) && !Incapacitated && (!WeaponSelected || handsEquipment) &&
             GameSessionState.CigarettesInCurrentPack > 0 && GameSessionState.HasInventoryItem(InventoryItemId.Lighter);
 
         private bool Incapacitated => player.Ragdoll != null && player.Ragdoll.IsActive ||
@@ -62,6 +64,7 @@ namespace BarPromenade
             owner.interaction = interaction;
             owner.drinks = runtime.GameObject.GetComponent<PlayerVodkaBottleController>();
             owner.generation = GameSessionState.SessionGeneration;
+            owner.handsEquipment = runtime.GameObject.GetComponent<PlayerHandEquipmentController>();
         }
 
         internal static bool IsHandOccupied(GameObject actor) => actor != null &&
@@ -74,8 +77,10 @@ namespace BarPromenade
         {
             combat ??= GetComponent<CombatActor>();
             if (!CanQueue) return false;
-            InventoryItemId drink = GameSessionState.EquippedDrinkItem;
-            if (drink != InventoryItemId.None) GameSessionState.TrySetInventoryItemEquipped(drink, false);
+            returnLeft = GameSessionState.LeftHandItem;
+            returnRight = GameSessionState.RightHandItem;
+            if (returnLeft != InventoryItemId.None) GameSessionState.TrySetInventoryItemEquipped(returnLeft, false);
+            if (returnRight != InventoryItemId.None) GameSessionState.TrySetInventoryItemEquipped(returnRight, false);
             drinks?.CancelMedicineForHandSelection();
             queued = true;
             return true;
@@ -83,7 +88,7 @@ namespace BarPromenade
 
         internal bool TryPrepareInteraction(IInteractable target)
         {
-            queued = false;
+            if (queued) Finish();
             if (Phase == SmokingPhase.Idle) return false;
             if (Phase != SmokingPhase.Throwing && target is IHandEquipmentSeat { AllowsHandEquipment: true } &&
                 target is not CityBusRideController) return false;
@@ -115,9 +120,13 @@ namespace BarPromenade
             TickButts(paused ? 0f : Time.deltaTime);
             if (Phase == SmokingPhase.Idle)
             {
-                if (!queued || paused || !CanRead || drinks != null && drinks.OccupiesHand) return;
+                if (!queued || paused || !CanRead) return;
+                if (GameSessionState.RightHandItem != InventoryItemId.None) { Finish(); return; }
+                if (drinks != null && drinks.OccupiesHand || handsEquipment && handsEquipment.HasLeft ||
+                    combat && (combat.HasWeaponInHand || combat.IsSwitchingWeapon)) return;
                 queued = false;
-                if (!CanPresent || WeaponSelected || !interaction.CanUseStationarySeat && !player.Motor.IsGrounded || !Prepare()) return;
+                if (!CanPresent || WeaponSelected || !interaction.CanUseStationarySeat && !player.Motor.IsGrounded || !Prepare())
+                { Finish(); return; }
                 mouthAccess = PlayerScarfController.RequireMouthAccess(player, this);
                 StartPhase(SmokingPhase.Lighting);
             }
@@ -256,6 +265,13 @@ namespace BarPromenade
             lit = repeatDraw = exhaled = released = false;
             freshClick = true;
             burnSeconds = 0f;
+            if (generation == GameSessionState.SessionGeneration && GameSessionState.RightHandItem == InventoryItemId.None &&
+                !SceneTransitionService.IsTransitioning && !Incapacitated && !GameSessionState.BlackoutPending)
+            {
+                if (returnLeft != InventoryItemId.None) GameSessionState.TrySetInventoryItemEquipped(returnLeft, true);
+                if (returnRight != InventoryItemId.None) GameSessionState.TrySetInventoryItemEquipped(returnRight, true);
+            }
+            returnLeft = returnRight = InventoryItemId.None;
             if (Phase == SmokingPhase.Idle) return;
             StartPhase(SmokingPhase.Idle);
             mouthAccess?.Dispose();

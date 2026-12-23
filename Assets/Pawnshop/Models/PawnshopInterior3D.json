@@ -2,7 +2,7 @@
   "schema_version": 1,
   "design_id": "pawnshop_interior_v1",
   "generator_version": "1.1.0",
-  "build_signature": "acd103212b31804847f2b2a805614736643e9b71ff06250271cbc374bce2a4f1",
+  "build_signature": "36553ed12bfe9a4fb8974e8ade65a398b4d74b1240a4b9ede1ecc29e8d182339",
   "bounds_m": {
     "min": [
       -3.85,
@@ -15,8 +15,8 @@
       4.35
     ]
   },
-  "triangle_count": 10104,
-  "vertex_count": 5604,
+  "triangle_count": 24336,
+  "vertex_count": 13512,
   "parts": [
     {
       "name": "PART_Floor",
@@ -214,18 +214,138 @@
       "shadows": true
     },
     {
-      "name": "PART_BackShelving",
+      "name": "PART_WindowPlinths",
+      "material": "Wood",
+      "shadows": true
+    },
+    {
+      "name": "PART_WindowTrims",
+      "material": "PaleMetal",
+      "shadows": true
+    },
+    {
+      "name": "PART_AlarmClockPaleMetal",
+      "material": "PaleMetal",
+      "shadows": true
+    },
+    {
+      "name": "PART_AlarmClockDark",
+      "material": "Dark",
+      "shadows": true
+    },
+    {
+      "name": "PART_AlarmClockLetters",
+      "material": "Letters",
+      "shadows": true
+    },
+    {
+      "name": "PART_RollerSkateWood",
+      "material": "Wood",
+      "shadows": true
+    },
+    {
+      "name": "PART_RollerSkateDark",
+      "material": "Dark",
+      "shadows": true
+    },
+    {
+      "name": "PART_RollerSkatePaleMetal",
+      "material": "PaleMetal",
+      "shadows": true
+    },
+    {
+      "name": "PART_RollerSkateEnamel",
+      "material": "Enamel",
+      "shadows": true
+    },
+    {
+      "name": "PART_CrutchesWood",
+      "material": "Wood",
+      "shadows": true
+    },
+    {
+      "name": "PART_CrutchesDark",
+      "material": "Dark",
+      "shadows": true
+    },
+    {
+      "name": "PART_CrutchesPaleMetal",
+      "material": "PaleMetal",
+      "shadows": true
+    },
+    {
+      "name": "PART_DeskFanMetal",
       "material": "Metal",
       "shadows": true
     },
     {
-      "name": "PART_StoredBoxes",
+      "name": "PART_DeskFanPaleMetal",
+      "material": "PaleMetal",
+      "shadows": true
+    },
+    {
+      "name": "PART_DeskFanEnamel",
+      "material": "Enamel",
+      "shadows": true
+    },
+    {
+      "name": "PART_AmphoraPlinth",
+      "material": "Wood",
+      "shadows": true
+    },
+    {
+      "name": "PART_AmphoraEnamel",
+      "material": "Enamel",
+      "shadows": true
+    },
+    {
+      "name": "PART_AmphoraDark",
+      "material": "Dark",
+      "shadows": true
+    },
+    {
+      "name": "PART_AmphoraLetters",
+      "material": "Letters",
+      "shadows": true
+    },
+    {
+      "name": "PART_OfficeMetal",
+      "material": "Metal",
+      "shadows": true
+    },
+    {
+      "name": "PART_OfficePaleMetal",
+      "material": "PaleMetal",
+      "shadows": true
+    },
+    {
+      "name": "PART_OfficeCardboard",
       "material": "Cardboard",
       "shadows": true
     },
     {
-      "name": "PART_BackDesk",
+      "name": "PART_OfficeCream",
+      "material": "Cream",
+      "shadows": true
+    },
+    {
+      "name": "PART_OfficeWood",
       "material": "Wood",
+      "shadows": true
+    },
+    {
+      "name": "PART_OfficeDark",
+      "material": "Dark",
+      "shadows": true
+    },
+    {
+      "name": "PART_OfficePlaster",
+      "material": "Plaster",
+      "shadows": true
+    },
+    {
+      "name": "PART_OfficeCounterLaminate",
+      "material": "CounterLaminate",
       "shadows": true
     },
     {
@@ -297,6 +417,62 @@
       ]
     },
     {
+      "name": "ANCHOR_AlarmClock",
+      "position": [
+        -3.36,
+        0.87,
+        -3.69
+      ]
+    },
+    {
+      "name": "ANCHOR_RollerSkate",
+      "position": [
+        3.36,
+        0.87,
+        -3.69
+      ]
+    },
+    {
+      "name": "ANCHOR_Crutches",
+      "position": [
+        -3.55,
+        0,
+        -0.74
+      ]
+    },
+    {
+      "name": "ANCHOR_DeskFan",
+      "position": [
+        -2.26,
+        1.019,
+        -1.9
+      ]
+    },
+    {
+      "name": "ANCHOR_Amphora",
+      "position": [
+        3.34,
+        0.18,
+        -0.575
+      ]
+    },
+    {
+      "name": "ANCHOR_PriceCard",
+      "position": [
+        3.187,
+        0.355,
+        -0.973
+      ]
+    },
+    {
+      "name": "ANCHOR_AmphoraLip",
+      "position": [
+        3.34,
+        0.812,
+        -0.575
+      ]
+    },
+    {
       "name": "ANCHOR_LightPublicLeft",
       "position": [
         -1.9,
@@ -315,9 +491,9 @@
     {
       "name": "ANCHOR_LightClerk",
       "position": [
-        0,
-        2.76,
-        1.65
+        -0.4,
+        2.21,
+        1.03
       ]
     },
     {
@@ -556,6 +732,18 @@
       ],
       "texture": "",
       "smoothness": 0.03,
+      "metallic": 0
+    },
+    {
+      "name": "Enamel",
+      "color": [
+        0.78,
+        0.31,
+        0.145,
+        1
+      ],
+      "texture": "SupermarketWallPaint",
+      "smoothness": 0.22,
       "metallic": 0
     }
   ]

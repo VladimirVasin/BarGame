@@ -37,7 +37,10 @@ namespace BarPromenade.Editor
             Vector3 axis = (Marker(donors, "Axis") - centre).normalized;
             Vector3 palm = (Marker(donors, "Palm") - centre).normalized;
             Vector3 thumbBase = Marker(donors, "ThumbBase"), thumbTip = Marker(donors, "ThumbTip");
-            var entries = new List<PlayerVodkaGripCatalog.Entry>(6);
+            Vector3 leftCentre = Marker(donors, "CentreLeft");
+            Vector3 leftAxis = (Marker(donors, "AxisLeft") - leftCentre).normalized;
+            Vector3 leftPalm = (Marker(donors, "PalmLeft") - leftCentre).normalized;
+            var entries = new List<PlayerVodkaGripCatalog.Entry>(12);
             if (!AssetDatabase.IsValidFolder(MeshFolder)) AssetDatabase.CreateFolder("Assets/Player3D/V2/Models", "VodkaGrip");
             foreach (SkinnedMeshRenderer renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
@@ -131,12 +134,12 @@ namespace BarPromenade.Editor
                 }
                 entries.Add(new PlayerVodkaGripCatalog.Entry(source, existing, palmPlane, thumbBaseRing, thumbTipRing));
             }
-            if (entries.Count != 6) throw new InvalidOperationException("Bottle grip must extend precisely the original palm, thumb and four fingers.");
+            if (entries.Count != 12) throw new InvalidOperationException("Both palms, thumbs and all fingers need their authored grips.");
             PlayerVodkaGripCatalog catalog = AssetDatabase.LoadAssetAtPath<PlayerVodkaGripCatalog>(CatalogPath);
             if (catalog == null) { catalog = ScriptableObject.CreateInstance<PlayerVodkaGripCatalog>(); AssetDatabase.CreateAsset(catalog, CatalogPath); }
             // All contact vectors use the same skinned bind-space mapping as
             // the morph. Bone-parented FBX Empty axes are deliberately unused.
-            catalog.Configure(entries.ToArray(), centre, axis, palm);
+            catalog.Configure(entries.ToArray(), centre, axis, palm, leftCentre, leftAxis, leftPalm);
             EditorUtility.SetDirty(catalog); AssetDatabase.SaveAssets();
         }
         private static float HandWeight(BoneWeight weight, int hand) =>
@@ -151,7 +154,9 @@ namespace BarPromenade.Editor
         }
         private static int HandBone(SkinnedMeshRenderer renderer)
         {
-            for (int i = 0; i < renderer.bones.Length; i++) if (renderer.bones[i].name == "hand.R") return i;
+            string bone = renderer.name.EndsWith(".L", StringComparison.Ordinal) ||
+                renderer.name.EndsWith("Left", StringComparison.Ordinal) ? "hand.L" : "hand.R";
+            for (int i = 0; i < renderer.bones.Length; i++) if (renderer.bones[i].name == bone) return i;
             throw new InvalidOperationException("The original hand bone was lost: " + renderer.name);
         }
         private static Vector3 Point(SkinnedMeshRenderer renderer, int hand, Vector3 vertex) =>

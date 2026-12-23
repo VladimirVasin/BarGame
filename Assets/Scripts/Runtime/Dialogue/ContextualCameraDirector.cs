@@ -43,7 +43,7 @@ namespace BarPromenade
         private NarrativeCameraMode objectMode;
         private float maximumObjectCameraHeight;
         private bool authoredObjectBoundsOnly;
-        private bool cutObjectTransitions;
+        private bool cutTransitions;
         private System.IDisposable hiddenObjectHero;
         private Vector3 documentFront, documentUp;
         private Vector3 closeUpCenter, closeUpExtents, closeUpUp;
@@ -68,7 +68,7 @@ namespace BarPromenade
         /// the camera untouched, including a cinematic effect owned elsewhere.
         /// </summary>
         public bool Begin(PlayerCameraFollow cameraFollow, Transform speakerRoot,
-            Transform speakerHead, Transform playerRoot, Transform playerHead)
+            Transform speakerHead, Transform playerRoot, Transform playerHead, bool partitionedCounter = false)
         {
             if (active || activeOwner != null || cameraFollow == null || !cameraFollow.isActiveAndEnabled ||
                 cameraFollow.Camera == null || speakerRoot == null || speakerHead == null ||
@@ -80,6 +80,9 @@ namespace BarPromenade
             if (separation.sqrMagnitude < .25f) return false;
             follow = cameraFollow; camera = cameraFollow.Camera;
             objectShot = false;
+            // A solid service screen separates the two camera positions. Cut
+            // between them without blending a live lens through the grille.
+            cutTransitions = partitionedCounter;
             npcRoot = speakerRoot; npcHead = speakerHead;
             heroRoot = playerRoot; heroHead = playerHead;
             axis = separation.normalized;
@@ -130,7 +133,7 @@ namespace BarPromenade
                 objectMode = mode;
                 maximumObjectCameraHeight = maximumCameraHeight;
                 authoredObjectBoundsOnly = authoredFocusBoundsOnly;
-                cutObjectTransitions = cameraTransition == NarrativeCameraTransition.Cut;
+                cutTransitions = cameraTransition == NarrativeCameraTransition.Cut;
                 // Acquire and cut synchronously after the visible approach. Failed
                 // framing releases before this frame can render the gameplay view.
                 hiddenObjectHero = playerToHide?.AcquireHidden(this);
@@ -163,10 +166,10 @@ namespace BarPromenade
 
         private bool AcquireCamera()
         {
-            CurrentSpeakerIsHero = false;
+            CurrentSpeakerIsHero = !objectShot && cutTransitions;
             if (!CinematicDepthOfField.TryBeginOwned(this, FocusDistance,
                 IsCloseUpShot ? 11f : 5.6f, 45f,
-                cutObjectTransitions ? 0f : authoredShot ? authoredEntrySeconds : objectShot ? InspectionEntrySeconds : CinematicDepthOfField.BlendInSeconds,
+                cutTransitions ? 0f : authoredShot ? authoredEntrySeconds : objectShot ? InspectionEntrySeconds : CinematicDepthOfField.BlendInSeconds,
                 authoredShot ? authoredExitSeconds : objectShot ? InspectionExitSeconds : CinematicDepthOfField.BlendOutSeconds,
                 !authoredShot || authoredSmoothTransitions))
             { ClearReferences(); return false; }
@@ -178,11 +181,10 @@ namespace BarPromenade
             blendStartPose = new Pose(camera.transform.position, camera.transform.rotation);
             blendStartFov = camera.fieldOfView;
             OriginalNearClipPlane = blendStartNearClipPlane = camera.nearClipPlane;
-            CurrentSpeakerIsHero = false;
-            active = true; entering = !cutObjectTransitions; returning = false; elapsed = 0f;
+            active = true; entering = !cutTransitions; returning = false; elapsed = 0f;
             ResolveCurrentShot(out Pose shot, out float fov);
             CurrentShotPose = shot; CurrentShotFieldOfView = fov;
-            if (cutObjectTransitions)
+            if (cutTransitions)
             {
                 Apply(shot, fov);
                 UpdateFocusDistance();
@@ -275,7 +277,7 @@ namespace BarPromenade
         public void BeginExit()
         {
             if (!active || returning) return;
-            if (cutObjectTransitions) { RestoreImmediate(); return; }
+            if (cutTransitions) { RestoreImmediate(); return; }
             if (!ParticipantsExist()) { RestoreImmediate(); return; }
             blendStartPose = new Pose(camera.transform.position, camera.transform.rotation);
             blendStartFov = camera.fieldOfView;
@@ -345,6 +347,11 @@ namespace BarPromenade
             // NPC's wall. The wider variants move sideways, never behind him.
             float forward = hero ? 1.18f : 1.52f;
             float lateral = variant == 0 ? .9f : variant == 1 ? 1.22f : 1.55f;
+            if (cutTransitions)
+            {
+                forward = .95f;
+                lateral = .62f + variant * .21f;
+            }
             if (variant > 0) forward *= .88f;
             Vector3 position = root.position + Vector3.up * (height + .025f) +
                 axis * (hero ? -forward : forward) + side * lateral;
@@ -757,7 +764,7 @@ namespace BarPromenade
             hiddenObjectHero?.Dispose();
             hiddenObjectHero = null;
             authoredShot = false;
-            cutObjectTransitions = false;
+            cutTransitions = false;
             follow = null; camera = null;
             npcRoot = npcHead = heroRoot = heroHead = null;
             secondNpcRoot = secondNpcHead = groupTable = null;

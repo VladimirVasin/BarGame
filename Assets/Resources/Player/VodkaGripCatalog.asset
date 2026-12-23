@@ -13,31 +13,61 @@ MonoBehaviour:
   m_Name: VodkaGripCatalog
   m_EditorClassIdentifier: BarPromenade.Runtime::BarPromenade.PlayerVodkaGripCatalog
   entries:
+  - Source: {fileID: -3311134423243546625, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
+    Extended: {fileID: 4300000, guid: c9baa36b83c20476081e2d292cc578f4, type: 2}
+    PalmPlane:
+    ThumbBaseRing:
+    ThumbTipRing:
   - Source: {fileID: 5896537241196182935, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: 1f8bf251e4dae42b79c37a696f7ee0d2, type: 2}
     PalmPlane: 
     ThumbBaseRing: 
     ThumbTipRing: 
+  - Source: {fileID: -9130921320235146678, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
+    Extended: {fileID: 4300000, guid: 3023d577526bb4c489194047aba5bbdb, type: 2}
+    PalmPlane:
+    ThumbBaseRing:
+    ThumbTipRing:
   - Source: {fileID: 7116938033654778257, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: 6f345908e1f824ae3a37a621c847690a, type: 2}
     PalmPlane: 
     ThumbBaseRing: 
     ThumbTipRing: 
+  - Source: {fileID: -5071647921738110075, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
+    Extended: {fileID: 4300000, guid: ed49bd457723749059874b5cf0e3ca31, type: 2}
+    PalmPlane:
+    ThumbBaseRing:
+    ThumbTipRing:
   - Source: {fileID: 753631431316952164, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: ad2e5e21c8c7343a8a44d14011aefd0a, type: 2}
     PalmPlane: 
     ThumbBaseRing: 
     ThumbTipRing: 
+  - Source: {fileID: 1058641694705605102, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
+    Extended: {fileID: 4300000, guid: a5f60d52cf86c4b77bd92ca34bf0ffb7, type: 2}
+    PalmPlane:
+    ThumbBaseRing:
+    ThumbTipRing:
   - Source: {fileID: 6139442972436102719, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: 544566aaadaf8480b992c8f58c120e79, type: 2}
     PalmPlane: 
     ThumbBaseRing: 
     ThumbTipRing: 
+  - Source: {fileID: -3231362955738116479, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
+    Extended: {fileID: 4300000, guid: 5b3b3ac81ffd44937bb6394971de4af6, type: 2}
+    PalmPlane:
+    ThumbBaseRing:
+    ThumbTipRing:
   - Source: {fileID: -5217224882991408245, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: bc940a55324724e3fade887ab10bfef6, type: 2}
     PalmPlane: 320000003600000037000000i
     ThumbBaseRing: 
     ThumbTipRing: 
+  - Source: {fileID: -2782737338112764924, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
+    Extended: {fileID: 4300000, guid: 0ea19b77e63c24efa9d2ab163fe765b2, type: 2}
+    PalmPlane:
+    ThumbBaseRing:
+    ThumbTipRing:
   - Source: {fileID: 1885554773338887479, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: 1814af01695f343dcbafe7418b07f86e, type: 2}
     PalmPlane: 
@@ -46,3 +76,6 @@ MonoBehaviour:
   centre: {x: 0.015366764, y: 0.03500019, z: 0.025508763}
   axis: {x: -0.8565817, y: 0.00000007450581, z: 0.5160114}
   palm: {x: 0.5160124, y: 0.0000005215413, z: 0.85658115}
+  leftCentre: {x: -0.015366743, y: 0.034999985, z: 0.025508577}
+  leftAxis: {x: 0.85658115, y: -0.0000003725293, z: 0.51601243}
+  leftPalm: {x: -0.51601344, y: 0.0000005215408, z: 0.85658056}
