@@ -69,8 +69,9 @@ namespace BarPromenade
 
         private bool ShowLine(Guest g, bool reply)
         {
-            if (NpcSpeechBubbleView.IsPresentingAt(g.Character.Head) ||
-                !speech.DeclareSpeaker(NpcSpeaker.FromRegistry(g.Body, g.Body.Registry, NpcEarshotProfile.Conversation))) return false;
+            if (NpcSpeechBubbleView.IsPresentingAt(g.Character.Head)) return false;
+            var actor = NpcSpeaker.FromRegistry(g.Body, g.Body.Registry, NpcEarshotProfile.Conversation);
+            if (!speech.DeclareSpeaker(actor.ForRole(DefaultNpcPopulation.MotelGuestId(System.Array.IndexOf(guests, g))))) return false;
             string text = LocalizationService.Get("motel.court." + Topics[topic] + (reply ? ".b" : ".a"));
             float duration = Mathf.Max(NpcSpeechBubbleView.VisibleSeconds,
                 SpeechDelivery.ResolveSpokenDuration(text, SpeechDelivery.ReadingTailSeconds));

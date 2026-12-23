@@ -231,7 +231,8 @@ namespace BarPromenade
         private static DialogueParticipant BindSpeaker(Visit visit)
         {
             CityPedestrianPresentation body = visit.Actor.Presentation;
-            return new DialogueParticipant(NpcSpeaker.FromRegistry(body, body.Registry, NpcEarshotProfile.Conversation),
+            var speaker = NpcSpeaker.FromRegistry(body, body.Registry, NpcEarshotProfile.Conversation);
+            return new DialogueParticipant(speaker.ForRole(QwenSpeechBank.KioskRole(visit.Place)),
                 visit.Actor.transform, visit.Face, SpeechFaceProfile.Foreman);
         }
 

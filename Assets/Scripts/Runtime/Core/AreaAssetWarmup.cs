@@ -156,6 +156,12 @@ namespace BarPromenade
                 case SceneIds.ChurchInterior:
                     AddAsset(ChurchInteriorLayoutPlanner.ModelResourcePath, typeof(GameObject));
                     break;
+                case SceneIds.TheaterInterior:
+                    AddAsset(TheaterWorld.InteriorResource, typeof(GameObject));
+                    AddAsset(TheaterKeeper.ModelPath, typeof(GameObject));
+                    AddAsset(TheaterKeeper.ClothPath, typeof(Texture2D));
+                    AddAsset(CityArchShelterResidentProvider.ResourcePath, typeof(CityArchShelterResidentProvider));
+                    break;
                 case SceneIds.CityHallInterior:
                     AddAsset(CityHallWorld.InteriorResource, typeof(GameObject));
                     break;

@@ -53,8 +53,32 @@ def author(result, grip, side="R"):
                 end = wrist + (distal * .055 - across * .041 + normal * .002) * 1.20
             centres = [local(*v) for v in profiles[index]]
             target = grip._bend(points, start, end, centres)
+        # Extra shapes are deltas from the held index. Leave PistolGrip at full
+        # weight so contact owners can reassert the grip without erasing a pull.
+        if obj.name == "GEO_Finger0.R":
+            for name, profile in (
+                ("TriggerReady", ((29, 25, 7), (27, 29, 32), (17, 29, 49), (0, 28, 53.8))),
+                ("TriggerPressed", ((29, 25, 7), (28, 29, 31), (17, 29, 45), (0, 28, 50.2))),
+            ):
+                bent = grip._bend(points, start, end, [local(*v) for v in profile])
+                grip._shape(obj, matrix, [p + (b-a) for p, a, b in zip(points, target, bent)], name)
+                authored[name] = [[round(v, 7) for v in point] for point in bent]
+        if side == "L":
+            # The cartridge is held along the thumb axis, between the two pads.
+            if obj.name == "GEO_Finger0.L":
+                pinch = ((29, 27, 3), (24, 29, 18), (17, 30, 28), (11, 30, 32))
+            elif obj.name == "GEO_Thumb.L":
+                pinch = ((23, 25, -38), (-9, 31, -12), (-13, 30, 31))
+            else:
+                pinch = None
+            if pinch:
+                shape = grip._bend(points, start, end, [local(*v) for v in pinch])
+            else:
+                shape = [a.lerp(matrix @ b.co, .55) for a, b in zip(points, obj.data.shape_keys.key_blocks["CylindricalGrip"].data)]
+            grip._shape(obj, matrix, shape, "CartridgeGrip")
+            authored["CartridgeGrip" + obj.name] = [[round(v, 7) for v in point] for point in shape]
         grip._shape(obj, matrix, target, SHAPE)
         authored[obj.name] = [[round(v, 7) for v in point] for point in target]
-    if set(authored) != set(grip._names(side)):
+    if not set(grip._names(side)).issubset(authored):
         raise ValueError("Incomplete pistol hand")
     return hashlib.sha256(json.dumps(authored, sort_keys=True).encode()).hexdigest()

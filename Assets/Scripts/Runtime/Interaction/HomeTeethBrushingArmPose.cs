@@ -78,6 +78,10 @@ namespace BarPromenade
         public Transform Effector { get; set; }
         public float ContactError { get; private set; }
         public float ActualBrushTravel { get; private set; }
+        // The shared prop socket is 32 mm in front of the incisors and
+        // 10 mm above the bite. Keep the bristle centre one half-depth out.
+        internal Vector3 BrushCentre => registry.Anchors.Mouth.position -
+            head.rotation * (faceForwardInHead * .027f + faceUpInHead * .010f);
         public float Bend { get; private set; }
         public float ValveLean { get; private set; }
         public float InspectionLean { get; private set; }
@@ -280,8 +284,11 @@ namespace BarPromenade
             Vector3 faceRight = head.rotation * faceRightInHead;
             Vector3 faceUp = head.rotation * faceUpInHead;
             Vector3 faceForward = head.rotation * faceForwardInHead;
-            Vector3 target = registry.Anchors.Mouth.position + faceRight * brushOffset.x +
-                faceUp * brushOffset.y + faceForward * 0.007f;
+            // Follow the arch until the bristles span the canine. Beyond it,
+            // the handle stays outside the cheek at the limits of travel.
+            float dentalArc = Mathf.Clamp(brushOffset.x / .019f, -1f, 1f);
+            Vector3 target = BrushCentre + faceRight * brushOffset.x +
+                faceUp * brushOffset.y - faceForward * (.004f * dentalArc * dentalArc);
             RefreshBody();
             if (Weight > 0f)
             {

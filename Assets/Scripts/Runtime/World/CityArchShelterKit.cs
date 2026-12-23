@@ -117,8 +117,16 @@ namespace BarPromenade
         }
 
         // The quilt is skinned to the same human rig. Don't instantiate the old sleeper or a second skeleton.
-        public void FitQuilt(CityArchShelterResidentAssetRegistry source, Transform model)
+        // The same loop can lie on any level support. Its authored rig origin
+        // sits 22.5 mm above the contact plane. No shelter props are needed.
+        internal static void ApplySleepingLoop(VillageResidentPresentation actor,
+            CityArchShelterResidentAssetRegistry source)
         {
+            actor.SetStationaryIdle(source.IdleClip);
+            actor.transform.localPosition += Vector3.up * .0225f;
+            actor.GetComponent<DefaultNpcAppearance>().SetEyesClosed(true);
+            var model = actor.ModelRoot;
+            var properties = new MaterialPropertyBlock();
             var bones = new Dictionary<string, Transform>();
             foreach (Transform bone in model.GetComponentsInChildren<Transform>(true)) bones[bone.name] = bone;
             foreach (var binding in source.RendererBindings)

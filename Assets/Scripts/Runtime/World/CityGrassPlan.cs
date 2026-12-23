@@ -283,6 +283,7 @@ namespace BarPromenade
                 ReserveRect(dogYard.ApproachBounds);
             }
             if (RidgeRavinePlan.ForLayout(city) is { } ruin) ReserveRect(ruin.Bounds);
+            if (TheaterPlan.ForLayout(city) is { } theater) ReserveRect(theater.Reservation);
             if (RidgeMotelPlan.ForLayout(city) is { } motel) ReserveRect(motel.Court);
             foreach (var bend in CityHillsideStreetPlan.ForLayout(city).SidewalkExtensions)
                 foreach (var piece in bend.Pieces) Reserve(piece.Points, exact: true);

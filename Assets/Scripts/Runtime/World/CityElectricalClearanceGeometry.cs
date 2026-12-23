@@ -289,6 +289,12 @@ namespace BarPromenade
                 Box("pawnshop", f, new(-4f,0f,-4.5f), new(4f,3.65f,4.5f));
                 Box("pawnshop parapet", f, new(-4.10f,3.64f,-4.60f), new(4.10f,4.05f,4.60f));
             }
+            if (TheaterPlan.ForLayout(layout) is { } theater)
+            {
+                var f = Frame(theater.Threshold, Quaternion.identity);
+                Box(TheaterPlan.Id, f, new(-7.5f,-1f,-15f), new(7.5f,8.7f,0f));
+                Box("theater balcony", f, new(-2.75f,3f,0f), new(2.75f,4.3f,1.32f));
+            }
             if (RidgeMotelPlan.ForLayout(layout) is { } motel)
             {
                 var f = Frame(motel.Origin, Quaternion.identity);

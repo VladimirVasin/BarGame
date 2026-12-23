@@ -55,15 +55,8 @@ namespace BarPromenade
             {
                 var source = poses.GetPrefab((CityArchShelterResidentRole)stage)
                     .GetComponentInChildren<CityArchShelterResidentAssetRegistry>(true);
-                actor.SetStationaryIdle(source.IdleClip);
-                if (stage == Stage.Sleeper)
-                {
-                    // The loop was authored with its origin 22.5 mm above the broad
-                    // support surface. Keep the anchor on the cardboard and offset the rig only.
-                    actor.transform.localPosition += Vector3.up * .0225f;
-                    kit.FitQuilt(source, actor.ModelRoot);
-                    actor.GetComponent<DefaultNpcAppearance>().SetEyesClosed(true);
-                }
+                if (stage == Stage.Sleeper) CityArchShelterKit.ApplySleepingLoop(actor, source);
+                else actor.SetStationaryIdle(source.IdleClip);
                 actor.Apply(VillageResidentAction.Walk, 0);
             }
             else CityPortCrew.AlignWorkerModelWithPlacement(actor);

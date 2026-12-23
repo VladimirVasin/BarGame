@@ -47,6 +47,7 @@ namespace BarPromenade
             SceneIds.HomeInterior or SceneIds.StairwellInterior or SceneIds.BarInterior or
                 SceneIds.PawnshopInterior or SceneIds.ChurchInterior or SceneIds.SupermarketInterior or
                 SceneIds.CityHallInterior => Group.Interiors,
+                SceneIds.TheaterInterior => Group.Interiors,
             _ => Group.Common
         };
 

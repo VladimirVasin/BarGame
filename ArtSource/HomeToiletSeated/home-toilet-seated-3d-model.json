@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generator_version": "1.4.0",
-  "source_hero_sha256": "4b8a97f75214b90917ef818d807b60b5beb27828d5269a9b0aca6f92fcadb383",
+  "source_hero_sha256": "aeb1b314ec90961bbf686cdf72232d20c5aa096a1ada3f4b27f623f5ddb5c0c1",
   "hero_corruption": {
     "schema": "hero_corruption_v1",
     "shape_name": "HeroCorruption",
@@ -1173,5 +1173,5 @@
       "diameter": 0.034
     }
   ],
-  "signature": "ae5c31fb042ebd0ceada13b7825883695e3d2906b13343bb5a6e15b3cc3604ea"
+  "signature": "3e0bc8b0f695cc6765f8cc5bfd9147bea37ddbeb3eeb5e090a459f9cea9f1231"
 }

@@ -39,6 +39,7 @@ namespace BarPromenade
             Anchor = anchor;
             DesignId = designId ?? string.Empty;
             VoiceOrdinal = NpcVoiceCatalog.ResolveOrdinal(voiceIdentity, gender);
+            CastRole = voiceIdentity;
             Earshot = earshot;
         }
 
@@ -70,6 +71,15 @@ namespace BarPromenade
         public string DesignId { get; }
 
         public int VoiceOrdinal { get; }
+        internal string CastRole { get; }
+
+        // A visiting actor can be speaking for a particular seat in a shared exchange.
+        internal NpcSpeaker ForRole(string role) => new NpcSpeaker(this, role);
+        private NpcSpeaker(in NpcSpeaker original, string role)
+        {
+            this = original;
+            CastRole = role;
+        }
 
         public NpcEarshotProfile Earshot { get; }
 

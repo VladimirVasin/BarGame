@@ -36,6 +36,7 @@ namespace BarPromenade.Editor
         private const string MothersHouseInteriorScenePath =
             "Assets/Scenes/MothersHouseInterior.unity";
         private const string CombatTestScenePath = "Assets/Scenes/CombatTest.unity";
+        private const string TheaterScenePath = "Assets/Scenes/TheaterInterior.unity";
         private const string CityHallScenePath = "Assets/Scenes/CityHallInterior.unity";
         private const string PawnshopInteriorScenePath = "Assets/Scenes/PawnshopInterior.unity";
         private const string TestBootstrapScenePrefix =
@@ -58,7 +59,8 @@ namespace BarPromenade.Editor
             CombatTestScenePath,
             PawnshopInteriorScenePath,
             CityRidgeScenePath,
-            CityHallScenePath
+            CityHallScenePath,
+            TheaterScenePath
         };
 
         private static SceneAsset mainMenuStartScene;
@@ -121,6 +123,7 @@ namespace BarPromenade.Editor
             EnsureCombatTestScene();
             EnsureEmptyAdditiveScene(CityRidgeScenePath);
             EnsureEmptyAdditiveScene(CityHallScenePath);
+            EnsureEmptyAdditiveScene(TheaterScenePath);
             ConfigureBuildScenes();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -198,6 +201,7 @@ namespace BarPromenade.Editor
             EnsureCombatTestScene();
             EnsureEmptyAdditiveScene(CityRidgeScenePath);
             EnsureEmptyAdditiveScene(CityHallScenePath);
+            EnsureEmptyAdditiveScene(TheaterScenePath);
             ConfigureBuildScenes();
             // Packaging normalizes the internal macOS executable name. Unity
             // otherwise leaves that signed executable beside the next build's
@@ -545,6 +549,13 @@ namespace BarPromenade.Editor
         public static void ConfigurePawnshopScene()
         {
             EnsurePawnshopInteriorScene();
+            ConfigureBuildScenes();
+        }
+
+        [MenuItem("Bar Promenade/Configure Theater Scene")]
+        public static void ConfigureTheaterScene()
+        {
+            EnsureEmptyAdditiveScene(TheaterScenePath);
             ConfigureBuildScenes();
         }
 

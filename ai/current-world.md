@@ -9,7 +9,8 @@ edge/bar;direct map:last leg;Village warm/inhabited;text/portrait/spoiler/newfac
 ## Implemented MVP
 
 Runtime-composed coastal City/MountainRoad/Village/cableway/upper-house;
-modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns.
+modular 3D hero. Home/bar/shop/church/pawnshop have street returns.
+Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 
 
 ### Areas and scenes
@@ -65,8 +66,8 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Late ring, bent 04:59. Hidden body, mouse look, accelerating shaft fall. Slow bedside merge, creak.
   05:00 recoil, guard, scan, sit. Locked view, day centred above bold work line for player. Same strike. E/south stands on first seated frame. Ink scatters as roaches. Clean home/dose.
   Debug 07:40→location (village first) or combat/lab/vocalizer/back.
-  Back keeps time. Closed Bar refuses before reset. Location grants stowed lamp
-  and pawnshop pistol free. AreaLoading for areas, direct interiors.
+  Back keeps time. Closed Bar rejects pre-reset. Free lamp, empty pawnshop pistol,
+  loose round (U loads). AreaLoading or direct interior.
 - Village:lane foot/2m above stationthreshold→mother;Lodge:3m beforeentry→door.
   City/Ridge face the shop/home frontage pipes from their sidewalks. Docks/cannery: clear pedestrian arrivals.
   City-Bar-lodge arrival1x/laterspawns kept. The journal starts empty.
@@ -408,7 +409,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 
 ### City generation and layout
 
-- The Ridge stair view keeps lower City walls and paving until publication.
+- Ridge stairs retain lower walls/paving until publication.
 - Compact City: Industrial west/Residential east/park; OldTown/Nightlife are
   compatibility IDs. `CitySpatialPlan.IsCompactCoastal`:144 lots/`13×12`,26m
   pitch,137186m²/−29.2%; models/vehicles keep metres. Setbacks1.25–1.55m;
@@ -419,7 +420,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   `CityTerraceDistrictPlan` X83..125/Z31..73,5.743→13.423m,entry7.992%.
   Two raised houses/two OpenGround,144 IDs. House11,8 sits3.84m below street,
   roof12.883 below upper eye15.073. Sheltered3m alley under4.8×2.4m bridge,
-  east exit3×2.4m atX126.4. City Hall: southern upper court, two armed guards at grilles, west clock on session minutes, door to vestibule and back. The entrance strip hums at its fixture. Hero/NPC/map use distinct floors.
+  east exit3×2.4m atX126.4. City Hall: south upper court, two armed guards at grilles, west clock on session minutes, vestibule door, humming entrance strip. Hero/NPC/map use distinct floors.
   Twin 7-tier climbs, tiled outer bends. West 3–4 through house, east 2–3 laundry gallery and 3–4 steps. E leans on gallery, garage roof and summit bridge.
   Shielded stair/court lamps, bevelled curbs, ridge zebras stream with roads. Home bench→truss/ravine/roofs. Bins recessed. Workshop deck has side ramps.
   E:3s/fixed view hides hero/dock per day/30% pawnshop. Esc leaves it. Last sip: Finish.
@@ -435,7 +436,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Pigeon/plinth1.98m,rear;side beds;solid/nav clear.
   East return08–23:E $2/glass,$1/can, switch→window/grille, sign/flood fixed. Raised grass-free yard/map outside, spill.12/day≥⅔/Soft/opaque. Graded window/exit asphalt+paved footway.
   Ridge fitted plinths, inset rails. Home soil/wet asphalt/turf/gravel/stone. W drains/E kerbs/scrapers, soffit lamp/timber, E(21,-7) clear.
-  Motel, 3 bays, locked rooms, 2 galleries, 1 flicker. Linen, guest, cleanup, 2 beer tables.
+  Motel 3 bays, locked, 2 galleries/1 flicker, wash, guest, cleanup, 2 beer tables.
   W garage roof/bay arrivals, opal bay/bench/engine/entry on City time. E cellars: sidewalk to parapet, grates, warm crates, neutral steps, lit doors/bend. Home↔table 9–18.
   W `(-23,-7)`: «Хвост и Чешуя», 2 floods. Poles→stairs/bridge walks, covered lamps below, rock/gravel under bearings.
   Kiosk lens/two soft spots→seller/shelves/street; Ridge three canopy spots.
@@ -1550,7 +1551,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   for the same stage. F9 developer selector permits exact reverse
   inspection. No gameplay decay meter or new fiction text.
 - sole `Resources/Player/Player3DV2` in eleven roots;arms/portrait.
-  `1.75 m`:31 body bones/55 actions/sculpted eyes and jaw.
+  `1.75 m`:31 body bones/55 actions. Sculpted face, clean-shaven to bearded.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
   `PlayerWardrobe`:shirt-jacket-trousers-boots-belt/coverage/atomic slots/leases.
   `hero_field_workwear` only; outfits/UI/save Deferred. Swept hair/12 bones;
@@ -2063,9 +2064,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   leases hide hero/cashier renderers,not roots;all exits restore rendering/input/camera/HUD.
 - `PawnshopInterior`:island pavilion8×9m at west turn(-54,-307),door faces the
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
-  Folding tray, radio/tools/hob under glass. `city.pawnshop.clerk`. Zoom + ironic object thought. Quest end→amphora→exit, 9999$→10$.
-  E tray, 3D receipt/quote once. Finds/heirlooms. Player $24, lamp $18, pistol $999 independent of crowbar.
-  City/interior aim/reticle/reload. RMB+LMB, release. Y. Hold 3s/decay 6s, pulse. L stow (first: ink/E/quest), R quip/carry.
+  Folding tray, radio/tools/hob under glass. `city.pawnshop.clerk`. Zoom, low text only. Quest end→amphora→exit, 9999$→10$.
+  E tray, 3D receipt/quote once. Finds/heirlooms. Player $24, lamp $18, empty pistol $999, no bar needed.
+  City/interior aim/reticle/reload. RMB+LMB, release. Y. Hold 3s/decay 6s, pulse. L click→slide lock→stow (first: ink/E/quest), R quip/carry.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
   matte sign,entry/side/rear washes. Hall3HDR24/24/2.65, pendant+fill, one256shadow.
   Office scale, ledger, safe, files. Fitted tray/glass/laminate/lino, finite bounce/reflection;art§7.
@@ -2434,16 +2435,14 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   hero inspects his teeth over `3 s`: `0–0.6 s` lowers the brush and leans
   closer, `0.6–0.9 s` opens his lips, `0.9–1.65 s` turns left,
   `1.65–2.4 s` turns right, and `2.4–3 s` returns to centre and the standing
-  pose. The feet and gameplay root stay at the dock. `TeethInspectHalf` and
-  `TeethInspect` reveal two distinct muted tooth rows on the existing curved
-  face, preserving the weary eyes and straight mouth corners. The eye camera
-  holds the reflection through the head turns, easing FOV from `48°` to
-  `34°` with the lean and back before spit; faucet water keeps flowing.
+  pose. Feet and root stay planted. The eye camera follows the lean from
+  brush lift through inspection and return (`48° → 31° → 26° → 48°`).
+  Lips retract continuously over solid teeth. The lower row moves with
+  the jaw. Eyes stay weary and water keeps flowing.
   Only the reflected head/neck receives a scoped base-colour multiplier
   `1–2.5` following the brushing camera blend. Source hero, shared materials,
   alpha, light/shadow response, room lights and glass are preserved; cleanup
-  restores the ordinary dark reflection. The inspection's tooth rows use
-  muted cream `(210, 204, 181)`.
+  restores the ordinary dark reflection. Enamel is muted cream.
   He then bends and spits for `1.5 s`; mouth-origin foam follows ballistic
   flight into the real hollow Blender basin. The camera stays in the hero's eyes throughout;
   the left hand turns the valve shut after the spit and before camera return.

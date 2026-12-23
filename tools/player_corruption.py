@@ -125,6 +125,12 @@ def author(result, scale: float = 1.) -> list[str]:
                 target.append(inverse @ (point - radial * (.18 * envelope)))
         else:
             target = [inverse @ (field((world @ v.co) / scale) * scale) for v in vertices]
+        if obj.name == "GEO_FaceSurface":
+            from player_face_geometry import grown_points
+            for index, point in grown_points():
+                tip = 1. - smooth(1.497, 1.516, point.z)
+                point.z -= tip * (.012 + .002 * math.sin(point.x * 296))
+                target[index] = inverse @ (field(point) * scale)
         if obj.name.startswith(("CLO_JacketBody","CLO_JacketPlacket","CLO_JacketFlap","CLO_JacketPocket")):
             # The canvas keeps its cut as the trunk shrinks. Ease fades out before
             # the armholes, belt line and hips. Pocket, flap and facing share it.
@@ -205,6 +211,10 @@ def preserved_signature(module, result) -> str:
 def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
     width, height, pixels = source
     canvas = PixelCanvas(width, height)
+    if kind != "BareSkin":
+        from player_face_paint import draw_identity
+        clean = PixelCanvas(64, 64)
+        draw_identity(clean)
     for y in range(height):
         for x in range(width):
             start = (y * width + x) * 4
@@ -212,6 +222,11 @@ def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
             # Features, teeth and the persistent vomit twins retain exact
             # silhouettes and pigments. Only warm skin planes are recoloured.
             skin = r > 100 and r > g + 12 and g > b + 8 and r < 210
+            if kind != "BareSkin" and y % 64 < 3 and 20 <= x % 64 < 24:
+                # Only the authored chestnut pigments. Leave enamel, speech,
+                # stains and eyelids identical in both sets of atlas cells.
+                silver = max(0., amount - .38) * 64
+                r, g, b = round(r + silver*.7), round(g + silver), round(b + silver*1.2)
             if skin:
                 u, v = x % 64, y % 64
                 shadow = 0.
@@ -223,6 +238,30 @@ def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
                 r = round(r * (1. - .20 * amount) - shadow * amount)
                 g = round(g * (1. - .09 * amount) - shadow * amount)
                 b = round(b * (1. - .18 * amount) - shadow * .80 * amount)
+            if kind != "BareSkin" and y % 64 >= 30:
+                # A pixel must still be the original bare skin. Teeth, speech,
+                # soil and all other expression marks therefore win over growth.
+                u, v = x % 64, y % 64
+                d = abs(u - 31.5)
+                # Reserve a softly feathered bare-skin rim beyond both lip
+                # corners. The largest dialogue vowels and inspection get their
+                # own larger clearance, independent of the corruption weight.
+                speech = kind == "Dialogue"
+                column, row = x//64, y//64
+                wide = speech and (row*8 + column) % 32 % 6 != 0
+                rx, ry, cy = (16., 9., 49.) if wide else (13., 6., 47.)
+                rim = smooth(.90, 1.22, math.hypot(d/rx, (v-cy)/ry))
+                cheek = v - 53 + .43*d + .048*max(0., d-16)**2
+                upper = (1.-smooth(1., 3.3, abs(v-40-.018*d*d))) * smooth(.2, 3., d) * (1.-smooth(12., 17., d))
+                idx = (v * 64 + u) * 4
+                if rim and (upper or cheek > -3) and (
+                        pixels[start:start+4] == clean.pixels[idx:idx+4]):
+                    density = ((u*103 + v*571 + u*u*31 + v*v*67) % 193)/193.
+                    edge = rim * max(.87*upper, smooth(-3., 3., cheek))
+                    cover = min(1., amount*(2.04 + .56*density)) * edge
+                    shade = 31 + int(8*density) + (8 if upper else 0)
+                    r, g, b = (round(c + (shade+tint-c)*cover)
+                               for c, tint in ((r, 12), (g, -2), (b, -8)))
             canvas.put(x, y, (max(0, r), max(0, g), max(0, b), alpha))
     return canvas
 
@@ -253,21 +292,21 @@ def textures(output_dir: Path = TEXTURE_DIR, validate_only: bool = False,
     return dict(source_derived=True, preserve_expression_soil_alpha=True, textures=rows)
 
 
-def refresh_face_atlases(manifest_path: Path) -> None:
+def refresh_face_atlases(manifest_path: Path, kind="Face") -> None:
     """A face-only edit updates its derived stages without touching other art."""
     payload = json.loads(manifest_path.read_text(encoding="utf-8"))
     contract = payload.get("hero_corruption")
     if contract is None:
         return
-    source = read_generated_png(SOURCES["Face"])
-    source_hash = hashlib.sha256(SOURCES["Face"].read_bytes()).hexdigest()
+    source = read_generated_png(SOURCES[kind])
+    source_hash = hashlib.sha256(SOURCES[kind].read_bytes()).hexdigest()
     for stage, weight in enumerate(STAGE_WEIGHTS[1:], 2):
-        encoded = texture_pixels("Face", source, weight / 100.).png_bytes()
-        destination = TEXTURE_DIR / f"Face{stage}.png"
+        encoded = texture_pixels(kind, source, weight / 100.).png_bytes()
+        destination = TEXTURE_DIR / f"{kind}{stage}.png"
         destination.parent.mkdir(parents=True, exist_ok=True)
         if not destination.is_file() or destination.read_bytes() != encoded:
             destination.write_bytes(encoded)
-        row = next(item for item in contract["textures"] if item["kind"] == "Face" and item["stage"] == stage)
+        row = next(item for item in contract["textures"] if item["kind"] == kind and item["stage"] == stage)
         row["source_sha256"] = source_hash
         row["sha256"] = hashlib.sha256(encoded).hexdigest()
     manifest_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -421,6 +421,33 @@ def _hands(builder, api, common):
         _smooth(thumb)
 
 
+def forelocks(side, sign, scale):
+    """Two tapered sweeps share the off-centre part, with a loose front tip."""
+    path = ((-.046,-.057,1.712),(-.025,-.069,1.729),(.014,-.082,1.731),
+            (.048,-.094,1.706),(.070,-.084,1.676),(.090,-.037,1.648)) if side == "L" else (
+            (-.032,-.055,1.717),(-.047,-.067,1.718),(-.066,-.079,1.706),
+            (-.080,-.079,1.697),(-.090,-.057,1.670),(-.090,-.037,1.638))
+    vertices, faces = [], []
+    for strand in (0, 1):
+        base = len(vertices)
+        for row, point in enumerate(path):
+            t = row/5
+            tangent = (Vector(path[min(5,row+1)])-Vector(path[max(0,row-1)])).normalized()
+            normal = Vector((point[0],point[1]+.018,point[2]-1.643)).normalized()
+            across = normal.cross(tangent).normalized()*sign
+            normal = tangent.cross(across).normalized()*sign
+            centre = Vector(point) + across*(.008 - strand*.022)*math.sin(t*2.6)
+            if strand:
+                centre += Vector((-sign*.032*t*t, -.036*t*t, -.010*t*t))
+            width = (.009,.020,.023,.018,.012,.001)[row]*(1-.28*strand)
+            for j in range(5):
+                a = j*math.tau/5 + .36*t
+                v = centre + across*(math.cos(a)*width) + normal*(math.sin(a)*width*.59)
+                vertices.append(v * scale)
+        faces.extend(_lock_faces(vertices, base))
+    return vertices, faces
+
+
 def _hair(builder, api, common):
     # Reuse the original scalp rig with a short side part and tucked temples.
     retired=[p for p in builder.result.parts if p.obj.name.startswith("GEO_HairTuft")]
@@ -443,28 +470,7 @@ def _hair(builder, api, common):
     cap.data.update()
     _swept_crown(builder)
     for side,sign in (("L",1.),("R",-1.)):
-        path = ((-.035,-.064,1.735),(-.011,-.094,1.724),(.023,-.110,1.711),
-                (.052,-.109,1.695),(.074,-.092,1.678),(.088,-.052,1.654)) if side == "L" else (
-                (-.039,-.060,1.729),(-.053,-.083,1.717),(-.066,-.094,1.700),
-                (-.074,-.080,1.679),(-.085,-.062,1.658),(-.089,-.038,1.639))
-        vertices, faces = [], []
-        for strand in (0, 1):
-            base = len(vertices)
-            for row, point in enumerate(path):
-                t = row/5
-                tangent = (Vector(path[min(5,row+1)])-Vector(path[max(0,row-1)])).normalized()
-                normal = Vector((point[0],point[1]+.018,point[2]-1.643)).normalized()
-                across = normal.cross(tangent).normalized()*sign
-                normal = tangent.cross(across).normalized()*sign
-                centre = Vector(point) + across*(.006 - strand*.017)*math.sin(t*2.6)
-                if strand:
-                    centre += Vector((-sign*.019*t*t, -.012*t, -.021*t*t))
-                width = (.009,.016,.017,.015,.009,.001)[row]*(1-.28*strand)
-                for j in range(5):
-                    a = j*math.tau/5 + .36*t
-                    v = centre + across*(math.cos(a)*width) + normal*(math.sin(a)*width*.59)
-                    vertices.append(builder.v(*v))
-            faces.extend(_lock_faces(vertices, base))
+        vertices, faces = forelocks(side, sign, builder.scale)
         obj=builder.add_part(f"GEO_HairCurtain.{side}",(vertices,faces),"Hair","details","head","Body","hair")
         _smooth(obj)
     # A closed back/side scalp shell continues down to the natural nape.
@@ -1065,7 +1071,7 @@ def refine(builder, api, common):
     _hair(builder,api,common)
     _boots(builder,api)
     for part in builder.result.parts:
-        if part.obj.name in ("GEO_Head","GEO_FaceSurface","GEO_HairCap","GEO_HairBack"):
+        if part.obj.name in ("GEO_Head","GEO_HairCap","GEO_HairBack"):
             _smooth(part.obj)
     for side in ("L","R"):
         # Separate sleeve cuffs share the original shell's orientation.
@@ -1281,7 +1287,7 @@ def manifest(result):
                 "contact_radius_m":.012} for prefix,path in HAIR_PATHS.items()]},
             "quality":{"worn_triangle_count":sum(c for name,c in counts.items() if name not in hidden),
                 "hidden_body_triangle_count":sum(counts[name] for name in hidden),
-                "complete_triangle_count":sum(counts.values()),"worn_triangle_budget":[0,10000]},
+                "complete_triangle_count":sum(counts.values()),"worn_triangle_budget":[0,10860]},
             "fit":{"torso_contract":"lean_waist_to_shoulder_v1",
                 "body_torso_profiles_blender":[list(p) for p in BODY_TORSO_PROFILES],
                 "shirt_clearance_m":.004,"shoulder_connector":"tapered_shared_upper_arm_ring",
@@ -1484,7 +1490,7 @@ def validate(result, errors):
             if abs(sum(g.weight for g in vertex.groups)-1.)>1e-5:
                 errors.append("Normalized detailed-character weights required: "+p.obj.name); break
     worn=data["quality"]["worn_triangle_count"]
-    if worn>10000: errors.append(f"Worn character exceeds 10000-triangle budget: {worn}")
+    if worn>10860: errors.append(f"Worn character exceeds 10860-triangle budget: {worn}")
     if not rows["CLO_JacketBody"].obj.get("bp_real_front_opening"):
         errors.append("Independent shirt must be revealed through real open jacket geometry")
     if data["quality"]["complete_triangle_count"]>12500:

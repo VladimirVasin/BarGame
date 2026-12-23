@@ -46,6 +46,9 @@ def load_result(module):
 
 def apply_stage(result, stage, originals):
     amount = player_corruption.STAGE_WEIGHTS[stage - 1] / 100.
+    for key in bpy.data.objects["GEO_FaceSurface"].data.shape_keys.key_blocks:
+        if key.name.startswith("Face."):
+            key.value = 0.
     clothing = {material.name for part in result.parts if part.role == "clothing"
                 for material in part.obj.data.materials}
     linear = lambda value: value / 12.92 if value <= .04045 else ((value + .055) / 1.055) ** 2.4
@@ -97,6 +100,8 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=player_corruption.TEXTURE_DIR)
     parser.add_argument("--review-dir", type=Path, default=ROOT / "Captures/hero-corruption-source")
     parser.add_argument("--hair-preview-dir", type=Path, help="Publish matched rear studies of the three hair lengths")
+    parser.add_argument("--publish-base", action="store_true", help="Also refresh the relaxed hero studies")
+    parser.add_argument("--mouth-review", action="store_true", help="Review closed, speaking and exposed teeth at all stages")
     parser.add_argument("--no-portraits", action="store_true")
     parser.add_argument("--no-review", action="store_true")
     args = parser.parse_args(argv)
@@ -107,6 +112,13 @@ def main():
     def apply_hair_after_action(scene, depsgraph=None):
         player_corruption_hair.apply_preview_pose(result, current_stage[0])
     bpy.app.handlers.frame_change_post.append(apply_hair_after_action)
+    if args.publish_base:
+        apply_stage(result, 1, originals)
+        module.render_relaxed_preview(module.DEFAULT_PREVIEW, result)
+        module.render_relaxed_study(module.DEFAULT_HEAD_FRONT, result,
+            Vector((0., -1.28, 1.625)), Vector((0., -.020, 1.565)), 78.)
+        module.render_relaxed_study(module.DEFAULT_HEAD_THREE_QUARTER, result,
+            Vector((.66, -1.22, 1.640)), Vector((0., -.015, 1.555)), 82.)
     if not args.no_review or args.hair_preview_dir:
         for stage in (1, 4, 7):
             current_stage[0] = stage
@@ -119,6 +131,8 @@ def main():
             for name, position, target, lens in (
                 ("front", (0., -3.5, 1.03), (0., 0., .9), 54.),
                 ("side", (3.5, 0., 1.03), (0., 0., .9), 54.),
+                ("profile", (1.26, -.12, 1.61), (0., -.020, 1.565), 78.),
+                ("three-quarter", (.66, -1.22, 1.640), (0., -.015, 1.555), 82.),
                 ("face", (0., -1.28, 1.625), (0., -.020, 1.565), 78.),
             ):
                 module.render_relaxed_study(args.review_dir / f"stage{stage}-{name}.png", result,
@@ -151,7 +165,35 @@ def main():
             camera.location = orientation @ ((lo + hi) * .5 + Vector((0, 0, 2)))
             # Inventory displays the central 192 x 192 square of the 192 x 256 render.
             camera.data.ortho_scale = max(hi.x - lo.x, hi.y - lo.y) * 1.12 * 256 / 192
-            module.common.render_inventory_portrait(args.output_dir / f"Portrait{stage}.png", result)
+            portrait = args.output_dir / f"Portrait{stage}.png"
+            module.common.render_inventory_portrait(portrait, result)
+            if stage == 1 and args.publish_base:
+                module.DEFAULT_PORTRAIT.write_bytes(portrait.read_bytes())
+    if args.mouth_review:
+        surface = bpy.data.objects["GEO_FaceSurface"]
+        layers = surface.data.uv_layers
+        texture = bpy.data.materials["MAT_FaceAtlas"].node_tree.nodes["TEX_PlayerFaceAtlas"]
+        for stage in range(1, 8):
+            current_stage[0] = stage
+            apply_stage(result, stage, originals)
+            for name, kind, col, row, rows, opening in (
+                ("closed", "Face", 0, 0, 4, 0.), ("open", "Dialogue", 2, 0, 8, .66),
+                ("brush", "Face", 2, 2, 4, .12), ("teeth", "Face", 1, 3, 4, .42),
+            ):
+                path = (player_corruption.SOURCES[kind] if stage == 1 else
+                        player_corruption.TEXTURE_DIR / f"{kind}{stage}.png")
+                texture.image = bpy.data.images.load(str(path), check_existing=True)
+                for src, dest in zip(layers["UVMap"].data, layers["UVNeutral"].data):
+                    dest.uv = ((src.uv.x + col)/8, (src.uv.y + rows-row-1)/rows)
+                keys = surface.data.shape_keys.key_blocks
+                keys["Face.Jaw"].value = opening
+                keys["Face.Reveal"].value = {"teeth": 1., "brush": .68}.get(name, 0.)
+                if stage in (1, 4, 7) and name == "teeth":
+                    for side in (-1, 1):
+                        module.render_relaxed_study(args.review_dir / f"turn{stage}-{side}.png", result,
+                            Vector((side*.21, -.737, 1.553)), Vector((0., -.090, 1.53)), 93.)
+                module.render_relaxed_study(args.review_dir / f"mouth{stage}-{name}.png", result,
+                    Vector((0., -.77, 1.553)), Vector((0., -.090, 1.53)), 93.)
     print("HERO CORRUPTION SOURCE REVIEW OK",
           dict(form_studies=not args.no_review, rear_studies=bool(args.hair_preview_dir),
                portraits=not args.no_portraits), flush=True)

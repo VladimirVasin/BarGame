@@ -471,6 +471,8 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator DebugStart_PistolCashAndStreetAim()
         {
             const InventoryItemId pistol = InventoryItemId.CombatPistol;
+            const InventoryItemId cartridge = InventoryItemId.LastCartridge;
+            Assert.That(GameSessionState.HasInventoryItem(cartridge), Is.False);
             Assert.That(GameSessionState.HasInventoryItem(pistol), Is.False);
             Assert.That(NewGameStartService.TryStart(NewGameLocation.Bar, 14 * 60), Is.True);
             float deadline = Time.realtimeSinceStartup + 30f;
@@ -526,19 +528,123 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(InventoryIconLibrary.GetIcon(pistol).GetPixels32(), Has.Some.Matches<Color32>(pixel => pixel.a > 0));
             yield return Frames();
             yield return Capture("debug-start-inventory");
-            Assert.That(bar.Inventory.UseSelected() && bar.Inventory.Close(), Is.True);
             var combat = bar.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
-            deadline = Time.realtimeSinceStartup + 8f;
-            while ((!combat.Actor || !combat.Actor.HasWeaponInHand || combat.Actor.IsSwitchingWeapon) &&
-                Time.realtimeSinceStartup < deadline) yield return null;
+            var actor = combat.Actor;
+            var state = (PistolState)actor.CarriedFirearm(CombatWeaponId.Pistol);
+            Assert.That(state.Rounds + state.ReserveRounds, Is.Zero);
+            Assert.That(state.SlideBack, Is.Zero);
+            var action = actor.GetComponent<PlayerLastCartridge>();
+            Assert.That(action, Is.Not.Null);
+            var hands = actor.GetComponentInChildren<NpcHandPose>();
+            var leftElbow = CityPedestrianHandProps.FindSocket(actor.DamageRigRoot, "forearm.L");
+            var rightElbow = CityPedestrianHandProps.FindSocket(actor.DamageRigRoot, "forearm.R");
+            void CheckWrists()
+            {
+                if (action.Elapsed < .12f || action.Elapsed > 2.32f) return;
+                foreach (var binding in hands.Hands)
+                {
+                    bool left = binding.IsLeft;
+                    Vector3 forearm = binding.Hand.position - (left ? leftElbow : rightElbow).position;
+                    Vector3 fingers = Vector3.ProjectOnPlane(hands.CylinderCentre(left) - binding.Hand.position,
+                        hands.PalmNormal(left));
+                    Assert.That(Vector3.Angle(forearm, fingers), Is.LessThan(35f),
+                        $"Wrist bent at {action.Elapsed} on {binding.Hand.name}");
+                    if (left && action.Elapsed >= 1.15f && action.Elapsed <= 1.40f)
+                        Assert.That(Vector3.Dot(hands.PalmNormal(true), actor.Weapon.transform.up), Is.LessThan(-.80f),
+                            "Left palm must face down across the slide.");
+                }
+            }
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                Assert.That(GameSessionState.GetInventoryItemCount(cartridge), Is.EqualTo(1));
+                index = 0;
+                while (GameSessionState.InventoryItems[index].ItemId != cartridge) index++;
+                if (bar.Inventory.SelectedItemIndex != index)
+                    Assert.That(bar.Inventory.SelectItem(index), Is.True);
+                yield return Frames();
+                Assert.That(bar.Inventory.CanUseSelected, Is.True);
+                if (attempt == 0) yield return Capture("debug-cartridge");
+                yield return KeyPress(Key.U);
+                Assert.That(bar.Inventory.IsOpen, Is.False);
+                deadline = Time.realtimeSinceStartup + 12f;
+                while (action.enabled && action.Elapsed < 1.16f && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return new WaitForEndOfFrame();
+                    CheckWrists();
+                    yield return null;
+                }
+                Assert.That(action.Round.activeInHierarchy, Is.True,
+                    $"No round at {action.Elapsed}, held {actor.HasWeaponInHand}, switching {actor.IsSwitchingWeapon}");
+                Assert.That(state.Rounds, Is.Zero);
+                Assert.That(actor.TriggerContact, Is.Zero);
+                if (attempt == 0)
+                {
+                    yield return Capture("debug-cartridge-lift");
+                    actor.CancelLastCartridge();
+                    yield return Frames();
+                    Assert.That(state.Rounds, Is.Zero);
+                    Assert.That(action.Round.activeSelf, Is.False);
+                    Assert.That(bar.Inventory.Open(), Is.True);
+                }
+                else
+                {
+                    while (action.Elapsed < 1.36f && action.enabled && Time.realtimeSinceStartup < deadline)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        CheckWrists();
+                        yield return null;
+                    }
+                    yield return Capture("debug-cartridge-seat");
+                    while (action.enabled && Time.realtimeSinceStartup < deadline)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        CheckWrists();
+                        yield return null;
+                    }
+                }
+            }
+            Assert.That(state.Rounds, Is.EqualTo(1));
+            Assert.That(state.ReserveRounds, Is.Zero);
+            Assert.That(GameSessionState.HasInventoryItem(cartridge), Is.False);
+            Assert.That(actor.CanLoadLastCartridge, Is.False);
+            Assert.That(action.Round.activeSelf, Is.False);
+            Assert.That(bar.Player.Motor.InputEnabled, Is.True);
             Assert.That(combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, Is.True);
             Assert.That(combat.ShowPistolCrosshair, Is.False);
+            yield return Frames();
             devices.Press(mouse.rightButton, queueEventOnly: true);
             deadline = Time.realtimeSinceStartup + 8f;
             while (!combat.Actor.Pistol.CanFire && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(combat.Actor.Pistol.CanFire, Is.True, "The shoulder aim must settle first.");
             Assert.That(combat.ShowPistolCrosshair, Is.True);
             yield return Capture("debug-start-aim");
+            Assert.That(actor.TriggerContact, Is.EqualTo(1f));
+            Assert.That(actor.TriggerPressure, Is.Zero);
+            // Street choice remains a dry click even after the Debug round is seated.
+            devices.Press(mouse.leftButton, queueEventOnly: true);
+            yield return Frames();
+            var choice = combat.PistolChoice;
+            Assert.That(choice.Active, Is.True);
+            InputSystem.QueueStateEvent(mouse, new MouseState());
+            deadline = Time.realtimeSinceStartup + 12f;
+            while (!choice.Choosing && Time.realtimeSinceStartup < deadline) yield return null;
+            yield return Frames();
+            devices.Press(mouse.leftButton, queueEventOnly: true);
+            while (choice.Choice > -.7f && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(actor.TriggerPressure, Is.InRange(.22f, .82f));
+            yield return Capture("debug-cartridge-press");
+            while (!choice.Exiting && Time.realtimeSinceStartup < deadline) yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.That(choice.Misfire, Is.True);
+            Assert.That(actor.TriggerPressure, Is.EqualTo(1f).Within(.001f));
+            Assert.That(state.Rounds, Is.EqualTo(1));
+            devices.Release(mouse.leftButton, queueEventOnly: true);
+            choice.Cancel();
+            Assert.That(actor.TriggerContact, Is.Zero);
+            combat.enabled = false;
+            state.Reset();
+            combat.enabled = true;
+            Assert.That(state.Rounds, Is.EqualTo(1), "Waking a retained scene must restore the loaded pistol.");
             devices.Release(mouse.rightButton, queueEventOnly: true);
             yield return Frames();
             Assert.That(combat.ShowPistolCrosshair, Is.False);

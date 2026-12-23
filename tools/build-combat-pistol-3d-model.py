@@ -39,7 +39,7 @@ def module(name, filename):
 combat = module("pistol_combat_source", "build-combat-test-3d-model.py")
 kit, common, hero = combat.kit, combat.common, combat.hero
 SURFACES = {"Steel": (.305, .34, .365), "WornSteel": (.475, .49, .485),
-            "Rubber": (.175, .16, .145), "Brass": (.56, .43, .23), "Flash": (1., .64, .22)}
+            "Rubber": (.175, .16, .145), "Brass": (.56, .43, .23), "Copper": (.61, .32, .18), "Flash": (1., .64, .22)}
 kit.SURFACES = SURFACES
 FPS = 100
 CLIPS = (("PistolRest", 4., True), ("PistolRaise", .25, False),
@@ -66,6 +66,7 @@ COLLISION = [dict(center=[0., .079, .080], size=[.044, .068, .236]),
              dict(center=[0., .013, .064], size=[.04, .067, .065])]
 ANCHORS = {"Grip": (0., 0., 0.), "Muzzle": (0., .088, .197),
            "SupportGrip": SUPPORT, "MagazineSeat": (0., .044, .009),
+           "Trigger": (0., .041, .046),
            "Slide": (0., .084, .080), "Barrel": (0., .088, .175),
            "EjectionPort": (.020, .091, .061), "SlidePull": (-.027, .092, -.008)}
 SLIDE_TRAVEL = .038
@@ -129,7 +130,7 @@ def make_items():
     p.add("Steel", (nose, faces), "Slide")
     block("Steel", (0., .064, .073), (.033, .012, .187), .002, "Slide")
     block("Steel", (0., .049, .041), (.032, .018, .110), .003)
-    block("Steel", (0., .034, .020), (.030, .022, .074), .004)
+    block("Steel", (0., .034, .008), (.030, .022, .050), .004)
     block("Steel", (0., .055, -.013), (.032, .012, .028), .003, tilt=12.)
     block("Steel", (0., .053, .118), (.026, .012, .074), .002)
     p.rod("WornSteel", (0., .088, .027), (0., .088, .1965), .009, "Barrel", sides=12)
@@ -159,8 +160,8 @@ def make_items():
     bow = ((.042, .083), (.036, .091), (.013, .088), (.012, .081), (.018, .048), (.024, .026))
     for (y, z), (v, w) in pairwise(bow):
         p.rod("Steel", (0., y, z), (0., v, w), .0035, sides=8)
-    for a, b in (((.041, .058), (.027, .055)), ((.027, .055), (.018, .062))):
-        p.rod("Steel", (0., *a), (0., *b), .003, sides=7)
+    for a, b in (((.041, .046), (.027, .044)), ((.027, .044), (.020, .049))):
+        p.rod("Steel", (0., *a), (0., *b), .003, "Trigger", sides=8)
     for angle in (0., 45.):
         flash = kit.bp.u_rotated(kit.bp.u_box((0., 0., 0.), (.052, .011, .002), .001), (0., 0., angle))
         p.add("Flash", kit.translated(flash, (0., .088, .213)), "MuzzleFlash")
@@ -176,7 +177,13 @@ def make_items():
     bullet.rod("Brass", (0., 0., -.006), (0., 0., .003), .0045, sides=8)
     bullet.add("WornSteel", kit.ellipsoid((0., 0., .003), (.009, .009, .011), 8, 4))
     bullet.anchor("Centre", (0., 0., 0.))
-    return [p, bullet, magazine, make_casing()]
+    round_item = make_casing()
+    round_item.name = "Cartridge"
+    round_item.rod("Brass", (0., 0., -.009), (0., 0., -.0078), .0051, sides=12)
+    round_item.rod("WornSteel", (0., 0., -.0078), (0., 0., -.0072), .00485, sides=12)
+    round_item.rod("Copper", (0., 0., .006), (0., 0., .012), .00445, sides=12)
+    round_item.add("Copper", kit.ellipsoid((0., 0., .012), (.0089, .0089, .012), 12, 6))
+    return [p, bullet, magazine, make_casing(), round_item]
 
 
 def geometry_signature(items):
@@ -193,7 +200,7 @@ def payload(items):
     data.update(generator="tools/build-combat-pistol-3d-model.py", generator_version="1.3.0", test_only=True)
     data["normal_pilot"] = normal_pilot.SETTINGS
     data["models"][0]["collision_shapes"] = dict(space="grip_local_unity_metres", boxes=COLLISION)
-    data["mechanism"] = dict(slide="Slide", barrel="Barrel", slide_back_axis=[0., 0., -1.],
+    data["mechanism"] = dict(trigger="Trigger", trigger_degrees=17., slide="Slide", barrel="Barrel", slide_back_axis=[0., 0., -1.],
                              slide_travel_m=SLIDE_TRAVEL, magazine="Magazine", magazine_seat="MagazineSeat",
                              magazine_grip=list(MAGAZINE_GRIP), magazine_tilt_degrees=12.,
                              ejection_port="EjectionPort", slide_contact="SlidePull",
@@ -296,6 +303,37 @@ def validate_hand_meshes(builder):
         for vertices, faces in solids:
             if right_tree.overlap(BVHTree.FromPolygons(vertices, faces)):
                 raise ValueError(f"Pistol crosses the right hand at {group}/{role}")
+    # Validate the actual morph sweep in the same metric frame as the gun.
+    index = next(row for row in builder.pistol_hand_meshes["R"] if row[0] == "GEO_Finger0.R")
+    obj = bpy.data.objects[index[0]]
+    basis = obj.data.shape_keys.key_blocks
+    matrix = (builder.result.rig.matrix_world.inverted() @ obj.matrix_world).to_3x3()
+    _, axis, palm = builder.hand_frame("R")
+    def delta(shape):
+        offsets = [matrix @ (v.co-b.co) for v, b in zip(basis[shape].data, basis["Basis"].data)]
+        return [Vector((-v.dot(palm), v.dot(axis), v.dot(palm.cross(axis)))) for v in offsets]
+    ready, pressed = delta("TriggerReady"), delta("TriggerPressed")
+    pivot = Vector(ANCHORS["Trigger"])
+    solids = make_items()[0].parts
+    for step in range(21):
+        t = min(1., step / 10.)
+        pull = max(0., step / 10. - 1.)
+        points = [p + a.lerp(b, pull) * t for p, a, b in zip(index[1], ready, pressed)]
+        finger = BVHTree.FromPolygons(points, index[2], all_triangles=True)
+        motion = Matrix.Rotation(math.radians(17 * pull), 3, "X")
+        gap = 1.
+        for (group, role), shapes in solids.items():
+            for vertices, faces in shapes:
+                if group == "Trigger":
+                    vertices = [pivot + motion @ (Vector(v)-pivot) for v in vertices]
+                    gap = min(gap, *(finger.find_nearest(v)[3] for v in vertices))
+                part = BVHTree.FromPolygons(vertices, faces)
+                if group == "Trigger":
+                    gap = min(gap, *(part.find_nearest(v)[3] for v in points))
+                if finger.overlap(part):
+                    raise ValueError(f"Index crosses {group}/{role} at {step}: {vertices[0]}")
+        if step >= 10 and gap > .0015:
+            raise ValueError(f"Index misses trigger at {step}: {gap*1000:.3f} mm")
     left_tree, left_points, left_edges = tree(left)
     intersections = len(right_tree.overlap(left_tree))
     if intersections:
@@ -740,7 +778,7 @@ def verify_mechanism(model_dir):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.fbx(filepath=str(model_dir / "Pistol.fbx"), use_anim=False)
     parts = {obj.name.split(".")[0]: obj for obj in bpy.data.objects if obj.type == "EMPTY"}
-    required = ("Slide", "Barrel", "MagazineSeat", "Magazine", "EjectionPort", "SlidePull", "Muzzle")
+    required = ("Trigger", "Slide", "Barrel", "MagazineSeat", "Magazine", "EjectionPort", "SlidePull", "Muzzle")
     if any(name not in parts for name in required):
         raise ValueError("Pistol exported mechanism is missing a named part")
     for name in ("EjectionPort", "SlidePull"):
@@ -877,7 +915,9 @@ def main():
         from asset_pipeline import publish_files, workspace_temporary_directory
         manifest = args.model_dir / "CombatPistol3D.json"
         previous = json.loads(manifest.read_text(encoding="utf8"))
-        if previous["models"][1:] != data["models"][1:] or previous["models"][0]["anchors"] != data["models"][0]["anchors"]:
+        def fixed_anchors(bank):
+            return [a for a in bank["models"][0]["anchors"] if a["name"] != "Trigger"]
+        if previous["models"][1:4] != data["models"][1:4] or fixed_anchors(previous) != fixed_anchors(data):
             raise ValueError("Model refresh cannot change the separate props or animation contacts")
         bpy.ops.wm.open_mainfile(filepath=str(hero.DEFAULT_OUTPUT))
         config = common.BuildConfig(None, None, None, None, None, None, None, 1.75, 20260919, "apose")
@@ -898,10 +938,12 @@ def main():
                 folder = Path(temporary)
                 common.save_blend(folder / "CombatPistol.blend")
                 kit.export(roots[0], folder / "Pistol.fbx")
-                kit.verify_fbx(folder, {"models": data["models"][:1]})
+                kit.export(roots[4], folder / "Cartridge.fbx")
+                kit.verify_fbx(folder, {"models": [data["models"][i] for i in (0, 4)]})
                 verify_mechanism(folder)
                 (folder / manifest.name).write_text(json.dumps(data, indent=2) + "\n", encoding="utf8")
-                publish_files([(folder / "Pistol.fbx", args.model_dir / "Pistol.fbx"),
+                publish_files([(folder / "Cartridge.fbx", args.model_dir / "Cartridge.fbx"),
+                               (folder / "Pistol.fbx", args.model_dir / "Pistol.fbx"),
                                (folder / "CombatPistol.blend", args.source_dir / "CombatPistol.blend"),
                                (folder / manifest.name, manifest)])
         return

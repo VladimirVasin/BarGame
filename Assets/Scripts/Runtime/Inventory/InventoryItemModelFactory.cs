@@ -196,6 +196,10 @@ namespace BarPromenade
                     return CombatPistolAssetProvider.CreatePistol(parent).transform;
                 case InventoryItemId.CombatShotgun:
                     return CombatShotgunAssetProvider.CreateShotgun(parent).transform;
+                case InventoryItemId.LastCartridge:
+                    Transform cartridge = CombatPistolAssetProvider.CreateCartridge(parent).transform;
+                    if (rootPrefix == "Inventory Preview") cartridge.localScale = Vector3.one * 10f;
+                    return cartridge;
                 case InventoryItemId.CombatPistolAmmo:
                     return CombatPistolAssetProvider.CreateMagazine(parent).transform;
                 case InventoryItemId.CombatShotgunAmmo:

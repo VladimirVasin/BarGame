@@ -202,6 +202,11 @@ namespace BarPromenade
             if (!Firearm.IsAiming) return RejectPistolShot(request, "raising", "commit");
             if (Firearm.Rounds == 0)
             {
+                if (IsPistol)
+                {
+                    Pistol.TryLockEmptySlide();
+                    PoseTrigger(1, 1);
+                }
                 RetroAudio.PlayAt(RetroSfxId.PistolEmpty, PistolMuzzle.position, .65f);
                 return RejectPistolShot(request, "empty", "commit");
             }
@@ -229,6 +234,7 @@ namespace BarPromenade
                 projectiles.TrySpawn(this, position, velocity, unchecked(projectileSequence + 1))))
                 return RejectPistolShot(request, "projectile_spawn", "commit");
             Firearm.TryFire();
+            if (IsPistol) PoseTrigger(1, 1);
             projectileSequence = unchecked(projectileSequence + 1);
             if (hero != null)
             {
@@ -314,6 +320,7 @@ namespace BarPromenade
 
         private void EndPistolAction()
         {
+            PoseTrigger(0, 0);
             CancelPendingPistolShot("action_ended");
             if (Firearm?.IsReloading ?? false) JournalReload("reload_interrupted", 0, "action_ended", true);
             Firearm?.CancelAction();

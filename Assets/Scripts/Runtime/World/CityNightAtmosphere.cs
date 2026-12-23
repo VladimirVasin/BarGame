@@ -291,6 +291,7 @@ namespace BarPromenade
                         industrialRangeLimits[index] = 12f;
                         industrialSpotAngles[index] = 150f;
                         industrialInnerSpotAngles[index] = 100f; break;
+                    case "TheaterEntrance":
                     case "CityHallEntrance":
                         industrialPurposes[index] = CityIndustrialPurpose.CompressorHouse;
                         industrialUseShadows[index] = true;

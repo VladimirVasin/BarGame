@@ -902,6 +902,8 @@ namespace BarPromenade
             bool releasedTransientCarry = CancelWeaponCarry();
             UnregisterWeaponEquipment();
             SuspendNpcAnimation();
+            PoseTrigger(0, 0);
+            CancelLastCartridge();
             CancelPendingPistolShot("disabled");
             Firearm?.CancelAction();
             firearmAimMotion.Reset();

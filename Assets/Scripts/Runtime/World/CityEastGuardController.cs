@@ -252,7 +252,9 @@ namespace BarPromenade
             { pair = candidate; pairStage = 0; replyAt = -1d; pairs.Commit(); }
         }
 
-        private static string PairKey(int index, bool reply) => "city.east.guard.pair." +
+        internal static int PairCount => FirstSpeakers.Length;
+        internal static int FirstSpeaker(int pair) => FirstSpeakers[pair];
+        internal static string PairKey(int index, bool reply) => "city.east.guard.pair." +
             (index + 1).ToString("D2") + (reply ? ".b" : ".a");
 
         private bool ShowLine(int index, string key)

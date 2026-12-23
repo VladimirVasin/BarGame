@@ -12,6 +12,9 @@ namespace BarPromenade
             ("kiosk.dialogue.philosophy.ambient.a", "kiosk.dialogue.philosophy.ambient.b"),
             ("kiosk.dialogue.misogyny.ambient.a", "kiosk.dialogue.misogyny.ambient.b")
         };
+        internal static IReadOnlyList<(string First, string Reply)> SpeechPool => ExchangePool;
+        internal static (string First, string Reply) Opener(int table) => TableOpeners[table];
+
         private NpcSpeechBubbleView speech;
         private BarSpeechVariantDeck exchanges;
         private Visit firstSpeaker, replySpeaker;
@@ -123,7 +126,8 @@ namespace BarPromenade
         {
             var owner = visit.Actor.Presentation;
             if (NpcSpeechBubbleView.IsPresentingAt(visit.Head)) return false;
-            if (!speech.DeclareSpeaker(NpcSpeaker.FromRegistry(owner, owner.Registry, NpcEarshotProfile.Conversation))) return false;
+            var actor = NpcSpeaker.FromRegistry(owner, owner.Registry, NpcEarshotProfile.Conversation);
+            if (!speech.DeclareSpeaker(actor.ForRole(QwenSpeechBank.KioskRole(visit.Place)))) return false;
             string line = LocalizationService.Get(key);
             float duration = Mathf.Max(NpcSpeechBubbleView.VisibleSeconds,
                 SpeechDelivery.ResolveSpokenDuration(line, SpeechDelivery.ReadingTailSeconds));

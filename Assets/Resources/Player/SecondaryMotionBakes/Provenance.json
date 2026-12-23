@@ -188,72 +188,72 @@
     "sources": [
         {
             "path": "Assets/Player3D/V2/Animations/PlayerCharacter3DV2Animations.fbx",
-            "hash": "c14ac17f70f2fc41d25fb3c0b2b56ba2",
+            "hash": "68c7ca8701810cfae9af7efd460d6256",
             "raw": false
         },
         {
             "path": "Assets/Resources/Combat/CombatActions.fbx",
-            "hash": "a77e4635b37e7533f7e82f8315f74cc4",
+            "hash": "d1d9532ce209f65504191510290fd2f8",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatFirearmWalk/Actions.fbx",
-            "hash": "08d494e5e34bf1fa48c264a5389e4c1e",
+            "hash": "6768bd94af775e14022deabe95770825",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatPistol/PistolActions.fbx",
-            "hash": "37d426e382f6b07cfe9ed9626a726150",
+            "hash": "3b519ac17838883d072e574a5666e395",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatShotgun/Pellet.fbx",
-            "hash": "b9b14ded9d26004cc2fc5bff910ccb4d",
+            "hash": "1c77d3f71cbb6bcde37daf486a057530",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatShotgun/Shell.fbx",
-            "hash": "a373f6a9fade4c608ddbcfd23e2caf70",
+            "hash": "0916ac9f823558e71f3fea44622213a5",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatShotgun/Shotgun.fbx",
-            "hash": "06dc07a4b94546114fd8df3480218bfe",
+            "hash": "e2ca6249b0d7b3a836ef593b2b3f4fbf",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatShotgun/ShotgunActions.fbx",
-            "hash": "6eecf9bb8d2d5220222187972d1ed710",
+            "hash": "f0cc5e56769c52d0b5e667bbf09c8c24",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatShotgun/SpentShell.fbx",
-            "hash": "e395f4d29a9d875c1397d43544a424a3",
+            "hash": "de6890203b966da8d2b6126a398e6fa4",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatWeaponCarry/CarryActions.fbx",
-            "hash": "7edc7b90ea041e3462b2bd5b04c1c9a2",
+            "hash": "d78af80176d16d4a6848bd25e5112b76",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatWeaponCarry/CrowbarBeltHolder.fbx",
-            "hash": "5eb0de947761baf467a9a1b4d8340db3",
+            "hash": "c248936bdc49d41d8e2266c1ab1807b4",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatWeaponCarry/PistolHolster.fbx",
-            "hash": "260c460f9458f47d6de6c90a770c3426",
+            "hash": "8bd6cf734c027f06273608d75c70c2ef",
             "raw": false
         },
         {
             "path": "Assets/Resources/CombatWeaponCarry/ShotgunSling.fbx",
-            "hash": "50ae177bfd4da85dd3c5752c64180f07",
+            "hash": "53a841d0f30fd1382933268be9a90e33",
             "raw": false
         },
         {
             "path": "Assets/Resources/Player/Player3DV2.prefab",
-            "hash": "aa09831e1528952efe5b2e88baed0f22",
+            "hash": "d18faac252206d94423a2321b466c12b",
             "raw": false
         },
         {
@@ -292,6 +292,11 @@
             "raw": true
         },
         {
+            "path": "Assets/Scripts/Runtime/Player3D/FallContact.cs",
+            "hash": "26CCD94F028F5F3669A44493E8109538FBF7699E618D70DF8F55F7381D43102F",
+            "raw": true
+        },
+        {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DAssetRegistry.cs",
             "hash": "B624978F435D02960D10DB6030D73D8DC06D371FCFE73DBC9F27163C486BD370",
             "raw": true
@@ -299,6 +304,11 @@
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DBathingAppearance.cs",
             "hash": "CC4E8A08005A6E34DB8B78A9C5D34E43532534B4BDDADD311C2C0D29114D5491",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Alcohol.cs",
+            "hash": "C1F4548EE396343BB784C42EEA643D2B60181BB2D2C170BEE05659FE704C1CC6",
             "raw": true
         },
         {
@@ -313,7 +323,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Cold.cs",
-            "hash": "6115B5A088EFDA67D60641F30BE90762FA775CB329202FA2BA58C11D2E81D5E7",
+            "hash": "1DCC80076A57588D88735A895536ABE5853C21FCC74937C140851BCF951743D1",
             "raw": true
         },
         {
@@ -342,23 +352,38 @@
             "raw": true
         },
         {
+            "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Life.cs",
+            "hash": "C9D5DE5F5CED6FED7BF8D48F0BDAC187045F5A16612B2F96BD0090020ABAD95D",
+            "raw": true
+        },
+        {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Ownership.cs",
             "hash": "422A1DB71F43EC8B516D9113CC65B5B6DEC24CA1B5F938A31179E7B7A38A4FEC",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Performance.cs",
-            "hash": "7F86F0A1AE0840A1D3649009C00715184C7FC4D5EB0B2B7686BE7C401E0BF990",
+            "hash": "C06DEF8FEA9AA5CB02BFB5B910758347FA86F3D94370C9FA89FA5BCB3EFE8464",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Pockets.cs",
+            "hash": "2E46B7AC2E9601A45FB30D64313D9462B3C0F7F762AF5A5EBEF7D73E69457904",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Recovery.cs",
-            "hash": "32E4F59E781FCF059507E6C14A58D0057D5D36D0242EAF16058E4607389D1099",
+            "hash": "342F0F1B54507E07055C593B706EFB98AF581060CF52EA5F366CE76D173FD072",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Seat.cs",
+            "hash": "6C1BE8A353206A3A25F28AFF62C4E7E1B33E5C514168FBE714DAD91862D9C8B3",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.SecondaryMotionBake.cs",
-            "hash": "A8F29AEFDF5C385E242D8831160DAED1FEC21C115C86BD0BEF86D0AD6DDB2C51",
+            "hash": "2E0C5EA1D756AD6DE1D39CE950325720978207ED09632827D5F9AEB1E9DDE5A6",
             "raw": true
         },
         {
@@ -373,7 +398,17 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.SpeechFace.cs",
-            "hash": "BB72F97480400E81CD9D21DE7A429F7BC6CF78EAB9DBECE824A93B66F3F632FF",
+            "hash": "FF246E16B356FF7DC46C69C76CE8698FC1B14A9A7DC100F460B5ABC72A9CC622",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.StreetMotion.cs",
+            "hash": "2172DE04179E9ECCB8222E6290DF251C99F32E34D5C459D2332350233AC9E6FF",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.Stride.cs",
+            "hash": "75F6FDE72B89CFA384DB5403E559E5B2926AECBE58A6125F558BF1200E0A2D32",
             "raw": true
         },
         {
@@ -388,17 +423,17 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DCharacterPresentation.cs",
-            "hash": "4642BC24D51ADB9E14EE7626713DE0F021CE0026DDE2B1A3BFEB3470B8244568",
+            "hash": "F5F2EF015D89D9BA06F77F5983A181CEA0C30E49A22EBA272EE3F91B4C17E7A5",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DFaceAtlasPresenter.cs",
-            "hash": "63E80FFCB924668CB99541F2EF5C36A8567AA2D4D4FEFF0C2ADDCC0D488A18A1",
+            "hash": "EEB109398B5BBBD1E8A5D121FA92958066EFA52B3B55E516048443183BB9C03D",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DFaceDeformation.cs",
-            "hash": "6B55F62B213BB427B8E0CBB4FEE9B0EC9A7A1669785FF298C90AEC92236A5083",
+            "hash": "A93002D899D8D88EC8919912E64201651BBF4BCEA074C6D6AD6ECC0E5D364730",
             "raw": true
         },
         {
@@ -418,7 +453,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DProceduralLocomotionLayer.cs",
-            "hash": "5DDA3AB8DE460FD432C63B1F168DE447CB03A9683232A3C89E6FDFE57FEB4F41",
+            "hash": "922A7A37C635798A86229F6A76AB41A7BEDFB9858A7F8C98C01379EF4A66B50E",
             "raw": true
         },
         {
@@ -443,7 +478,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/Player3DRagdollController.cs",
-            "hash": "D591ABF7BC69DBB050F14AA0C7248B8B18EC6465C1DFB938ECB0AAB35234D069",
+            "hash": "1C840F5E143571478AB0BCCBAF6187598BF27B7D5161C2BDD872648FC480279C",
             "raw": true
         },
         {
@@ -454,6 +489,11 @@
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerBodyBoundsJob.cs",
             "hash": "9B6E908D06C3314274B5EB583CDBF14FAE46D928FE79A3B39F3F5689F469A706",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerBodyDynamics.cs",
+            "hash": "FAAEA08C90B523E369D27EF67158C543F9B429C0BA00A8B9E42E6B2059FB1FAE",
             "raw": true
         },
         {
@@ -513,7 +553,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerCorruptionAppearance.cs",
-            "hash": "AAE8D9576864C9844BCEF0F641C153C94CB572A7F5AE5CE2CCC81390C95B0206",
+            "hash": "5C97FEC875F28B2207AB2238128841E92AD5E265D44BE1E06B065713154EC939",
             "raw": true
         },
         {
@@ -522,8 +562,18 @@
             "raw": true
         },
         {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerFootContactSolver.cs",
+            "hash": "8AA7791055B0AFCC4F0CC513D2F5D28E48067A223BB0DFF114D35DA39C6BF1C6",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerGaitCost.cs",
+            "hash": "1D96B6E60DE5D7A08D909C5DBE89338370D5006C33B604B271D4926BC9D4E6E3",
+            "raw": true
+        },
+        {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerHair.cs",
-            "hash": "7F99F61FF469235205AC673AC56DEB9DA1335E933704F573AC107AF9CF6C8D59",
+            "hash": "49A95F60DDAC60BFDE330D8AEBE31DE443147590701E9E9EC96FC8AFAB607797",
             "raw": true
         },
         {
@@ -533,17 +583,27 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerHairContacts.cs",
-            "hash": "EBCBF8E775582BCF3DBC0136DA3E58E68E1948B72126D041E71E9B6D2AF2558A",
+            "hash": "59F24C9C2A618733BC20EC089442C58698D5611F247C0A7EB854C4F5E7388849",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerHandEquipmentController.cs",
+            "hash": "EB6B51A80DC0064774F4F330B5396F556CABA604EA4222BC7CBAFEAFFB8DF220",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerJacketCloth.cs",
-            "hash": "52D605DC3420B68E207D74E74F8F43F32A76F2168D5EF36328358526E59E87C0",
+            "hash": "072D659C43E81524B81725C66E6D01F4B974248526C749E61C283A7D5F6B465C",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerJacketClothSurface.cs",
-            "hash": "752EAE671255B80ECDE3DA9D3D3B70F480AD1718802677C280F46E48977C9166",
+            "hash": "212C45070E0B4AF3FEE7FA97C99C3CFEC0E5D704E80E1CA7B7EB5FDB663D1716",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerJacketGaitRig.cs",
+            "hash": "FEC94464D211048144EE8B709AD76A3F3B301F6A4356FBDCDE87BEC83FB3F96E",
             "raw": true
         },
         {
@@ -557,8 +617,23 @@
             "raw": true
         },
         {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerLocomotionDatabase.cs",
+            "hash": "7D0346A28B264CC6032EB5BF9B787C9D40B73E02BBFC73F01F957FB5A903B947",
+            "raw": true
+        },
+        {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerPieEatingController.cs",
             "hash": "119B2DF2AEC9B5013EAD1AC415A9BDF9F587C46C540A08B3DEBC94AC71B60661",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerPoseInertializer.cs",
+            "hash": "E81588124F768813C4A165A1D20662DEBE383EF971F3A4FD01E8C0E41B8B598F",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/PlayerPoseMatcher.cs",
+            "hash": "02A7095CE0045DCCAA4FE243700BF7F988E1DBD69B3BA0CAC83E8FBFC537D288",
             "raw": true
         },
         {
@@ -568,12 +643,12 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerScarfBodyContacts.cs",
-            "hash": "8834DEB5201BE7DB9BDC97E33BEEC595520037D06CA4A70EB4291D2168913F88",
+            "hash": "ABDDDD41E2F337DBFB3BF55F6B34449501C6892DC4B2CF1942BA3F577D73215A",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerScarfClothSimulation.cs",
-            "hash": "BE43538E405F98638019BD60CCDB7989ED88296AD7C7D46B719F1ADCFDDE2A93",
+            "hash": "3EF73337DDF724A988B46B7DC168F692A16FCF7005B3A8F88210E9250492EC52",
             "raw": true
         },
         {
@@ -583,7 +658,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerScarfCollisionWorld.cs",
-            "hash": "75B51B0ABF82C49FE624369FC6DCB8C3C8C0677ABF8F393CBC0A44C2E8FF407E",
+            "hash": "B40158D56F7B399C3869D065B2E62F1EE0FE448C9E52B9222C19F1530131E6C3",
             "raw": true
         },
         {
@@ -628,17 +703,17 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerStreetSmokingController.Discard.cs",
-            "hash": "B0F60086CEB9270A3C599CA0F67D08A7C10DC6D42A16F9F14C8941D64D46F01C",
+            "hash": "82E696DCFCDAD484D0E1379903E5FA88774D3DFDC3251A6879A7D14B18EFDEA5",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerStreetSmokingController.Presentation.cs",
-            "hash": "1A8C22838654AAD58689FF400C3EAB6B54C318480BE53CD4DAC2C456D2E30707",
+            "hash": "9BD296CEDC9D56D6EF5B38AB57DE2B69F95DF2B336F5402772C921971B7CFFDB",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerStreetSmokingController.cs",
-            "hash": "B60645EC9AF5055DDB115CCD97E8687F8138BE6D5B3AD048BE1BD1D63F4C555B",
+            "hash": "B10BFF941DF7415890CE7A8D1D240D9584A36290F0526949CDC637B4746C81B0",
             "raw": true
         },
         {
@@ -653,12 +728,12 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerVodkaBottleController.cs",
-            "hash": "81B075DDB8D5204A9A82142EA0C19E1CBB43C7CA4327157EF6C2B4CB406095E2",
+            "hash": "ACF6A79E62246EBCB12108D8682766E14216164FDBAC22E89BDEE01C660F8673",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerVodkaGripCatalog.cs",
-            "hash": "61A1CFA7F314A2F63D88E6F03270DA8290E7AB8D760A940ACD57978B51B14D57",
+            "hash": "3BC88373902DB546DF3C30F1128AD605FBEA591FD776DEF6337FD5BB4F74EFC2",
             "raw": true
         },
         {
@@ -668,12 +743,12 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerWatchController.cs",
-            "hash": "92BA157827C780748A591155AAD2AAB9B65E1E1B5866300610774FD87619C873",
+            "hash": "09245620212B15DB477F48A770596EC9CF290A70F7BA7334947F6F1B59B76FF2",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerWatchPresentation.cs",
-            "hash": "8C61B53B4971801FB0C7E7C5CA1ED7EB7850CE72083B094C559585A95669180F",
+            "hash": "5B61DBFA34F42F35FCFC5CEDFF575CD45CB109E6FC2FFBEF384D409FC54D0F64",
             "raw": true
         },
         {
@@ -689,6 +764,11 @@
         {
             "path": "Assets/Scripts/Runtime/Player3D/SecondaryMotionBakeRuntime.cs",
             "hash": "BD12ED5616E3E940CD019162C623D63916AC12F460740637E3102E8E2D29F179",
+            "raw": true
+        },
+        {
+            "path": "Assets/Scripts/Runtime/Player3D/StrideSupport.cs",
+            "hash": "D14ECCEDB58C373D2304AC25E239EE7C6C8BFA25F7E48DB5962B56695F9845CC",
             "raw": true
         }
     ]

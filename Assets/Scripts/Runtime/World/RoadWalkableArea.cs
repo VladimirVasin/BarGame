@@ -820,6 +820,7 @@ namespace BarPromenade
             }
             if (RidgeCellarPlan.ForLayout(layout) is { } cellars)
                 area.ExcludePolygons(new[] { cellars.LaneLampBase });
+            if (TheaterPlan.ForLayout(layout) is { } theater) area.Exclude(theater.Footprint);
             if (RidgeMotelPlan.ForLayout(layout) is { } motel)
             {
                 area.Add(motel.Court);

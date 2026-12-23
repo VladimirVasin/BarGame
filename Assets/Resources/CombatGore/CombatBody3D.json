@@ -13,7 +13,7 @@
   },
   "models": {
     "Hero": {
-      "source_sha256": "c28eed3a6b789193f6654ac97bef6abb1f07db892ae2d6445044cb9144747bee",
+      "source_sha256": "1a25bde98bf18c641ed6a0c71a60d257b35acde3212ef274022d7ce49d3234b6",
       "coverage": [
         {
           "source": "CLO_Belt",

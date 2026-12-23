@@ -6,7 +6,7 @@ namespace BarPromenade
     internal sealed class Player3DFaceDeformation
     {
         private readonly SkinnedMeshRenderer renderer;
-        private readonly int jaw, lids, wideEyes, brows, purse;
+        private readonly int jaw, lids, wideEyes, brows, purse, reveal;
 
         public Player3DFaceDeformation(Player3DFaceAtlasBinding binding)
         {
@@ -17,11 +17,12 @@ namespace BarPromenade
             wideEyes = Index(mesh, "Face.WideEyes");
             brows = Index(mesh, "Face.Brows");
             purse = Index(mesh, "Face.Purse");
+            reveal = Index(mesh, "Face.Reveal");
         }
 
         private static int Index(Mesh mesh, string name) => mesh != null ? mesh.GetBlendShapeIndex(name) : -1;
 
-        public void Apply(PlayerFacialExpression expression)
+        public void Apply(PlayerFacialExpression expression, float? toothExposure = null)
         {
             switch (expression)
             {
@@ -33,9 +34,15 @@ namespace BarPromenade
                 case PlayerFacialExpression.Glazed: Set(lidWeight: 27f, jawWeight: 9f); break;
                 case PlayerFacialExpression.Slack: Set(lidWeight: 32f, jawWeight: 29f); break;
                 case PlayerFacialExpression.Grimace: Set(lidWeight: 42f, jawWeight: 13f, purseWeight: 25f); break;
-                case PlayerFacialExpression.TeethDisplay: Set(jawWeight: 15f); break;
-                case PlayerFacialExpression.TeethInspectHalf: Set(jawWeight: 41f); break;
-                case PlayerFacialExpression.TeethInspect: Set(jawWeight: 77f); break;
+                case PlayerFacialExpression.TeethDisplay:
+                case PlayerFacialExpression.TeethInspectHalf:
+                case PlayerFacialExpression.TeethInspect:
+                    float exposure = toothExposure ?? (expression == PlayerFacialExpression.TeethDisplay ? .68f :
+                        expression == PlayerFacialExpression.TeethInspectHalf ? .84f : 1f);
+                    // Retract the lips first. The lower incisors follow the jaw.
+                    Set(jawWeight: 12f * Mathf.Clamp01(exposure / .68f) +
+                        30f * Mathf.InverseLerp(.68f, 1f, exposure), revealWeight: 100f * exposure);
+                    break;
                 case PlayerFacialExpression.Spit: Set(jawWeight: 22f, purseWeight: 68f); break;
                 case PlayerFacialExpression.Horror: Set(jawWeight: 100f, eyeWeight: 100f, browWeight: 86f); break;
                 default: Set(); break;
@@ -98,7 +105,7 @@ namespace BarPromenade
         {
             if (renderer == null || target.renderer == null || renderer.sharedMesh != target.renderer.sharedMesh)
                 return;
-            target.Set(Read(jaw), Read(lids), Read(wideEyes), Read(brows), Read(purse));
+            target.Set(Read(jaw), Read(lids), Read(wideEyes), Read(brows), Read(purse), Read(reveal));
         }
 
         internal void SetJaw(float opening) => SetWeight(jaw, opening);
@@ -112,7 +119,7 @@ namespace BarPromenade
         private float Read(int index) => index >= 0 ? renderer.GetBlendShapeWeight(index) : 0f;
 
         private void Set(float jawWeight = 0f, float lidWeight = 0f, float eyeWeight = 0f,
-            float browWeight = 0f, float purseWeight = 0f)
+            float browWeight = 0f, float purseWeight = 0f, float revealWeight = 0f)
         {
             if (renderer == null) return;
             SetWeight(jaw, jawWeight);
@@ -120,6 +127,7 @@ namespace BarPromenade
             SetWeight(wideEyes, eyeWeight);
             SetWeight(brows, browWeight);
             SetWeight(purse, purseWeight);
+            SetWeight(reveal, revealWeight);
         }
 
         private void SetWeight(int index, float weight)

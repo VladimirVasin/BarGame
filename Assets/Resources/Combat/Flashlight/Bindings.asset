@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: BarPromenade.Runtime::BarPromenade.CombatFlashlightBindings
   BoneLocalPosition: {x: 0.00088523864, y: 0.0014248674, z: -0.0013795434}
   BoneLocalRotation: {x: 0.0017442812, y: -0.9995856, z: -0.028731197, w: -0.00010158166}
-  SourceSignature: d94e84b7850d223cea5f84ccaa4f34cab917e4240d5d75d3e37fe614571813a1:a8776583703dbe8c107be7688ef2e161cf251932476517abe13d6d58d51a874e
+  SourceSignature: b8e355679d6e4590d11399c81cb0df79f4c36c9a127f68db03bf9102b9626020:14178a1679afac1b5683205cb638e131e14e7d947da1734e36bc1723e6554451

@@ -367,7 +367,8 @@ namespace BarPromenade
                 bool lastSip = DrinkContainerCatalog.IsLastSip(stack.ItemId);
                 bool cigarettePack = stack.ItemId == InventoryItemId.CigarettePack;
                 bool marked = lastSip || cigarettePack;
-                float iconSize = marked ? 28f : 36f;
+                bool cartridge = stack.ItemId == InventoryItemId.LastCartridge;
+                float iconSize = marked || cartridge ? 28f : 36f;
                 RetroUiTexture.DrawTexture(
                     new Rect(slot.center.x - iconSize * .5f, slot.y + 5f, iconSize, iconSize),
                     InventoryIconLibrary.GetIcon(stack.ItemId),
@@ -394,7 +395,7 @@ namespace BarPromenade
                     InventoryItemCatalog.Get(stack.ItemId)
                         .NameLocalizationKey);
                 GUI.Label(
-                    new Rect(slot.x + 3f, slot.y + (marked ? 43f : 42f), slot.width - 6f, 15f),
+                    new Rect(slot.x + 3f, slot.y + (cartridge ? 31f : marked ? 43f : 42f), slot.width - 6f, cartridge ? 26f : 15f),
                     name,
                     marked ? sipMarkStyle : selected ? selectedItemStyle : itemNameStyle);
                 if (stack.Count > 1)

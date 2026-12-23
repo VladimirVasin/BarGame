@@ -381,7 +381,9 @@ namespace BarPromenade
                 {
                     var actor = crew.GetWorker(role);
                     bubbles.DismissAll();
-                    bubbles.DeclareSpeaker(actor, actor.Head, voices[role], NpcEarshotProfile.Shout);
+                    var waiting = new NpcSpeaker(actor, actor.Head, voices[role], NpcEarshotProfile.Shout);
+                    bubbles.DeclareSpeaker(waiting.ForRole(role == CityPortConversationCatalog.DriverRole
+                        ? DefaultNpcPopulation.DeliveryDriver : DefaultNpcPopulation.PortWorkerId(role)));
                     bubbles.LineDurationSeconds = (float)CityPortConversationSchedule.AccessWaitLineSeconds;
                     bubbles.ShowAt(actor, LocalizationService.Get(AccessWaitLineKey), (float)now);
                     accessLineRole = role;

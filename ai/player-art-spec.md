@@ -3,8 +3,9 @@
 ## Current production lock
 
 - Silhouette: a weary lean adult man, hollow cheeks under a firm brow,
-  stubble, low shoulders and heavy boots. The short dark side part grows
-  out through the seven forms. Hand reach, wrist joints and grip sockets
+  blue-grey eyes, low shoulders and heavy boots. The dark side part grows
+  through seven stages. The hero starts clean-shaven. His beard and moustache
+  grow clear of the lips. Hand reach, wrist joints and grip sockets
   retain their measured geometry.
 - Clothing: faded olive M-65 with four bellows pockets and studded flaps,
   standing collar, shoulder and cuff tabs, open storm placket and a sewn right
@@ -69,7 +70,7 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
 - Geometry: construction; the `256 x 256` Point clothing atlas retains
   seams, weave and wear. Accepted `2026-09-29`: UV0 normal/response companions
   add subtle cloth/leather, skin and directional hair relief/smoothness;
-  M-65 back pleats, elbow and knee folds, leather welts. Up to 10,000 triangles
+  M-65 back pleats, elbow and knee folds, leather welts. Up to 10,860 triangles
   dressed, 12,500 including hidden anatomy and accessories.
 - `PlayerWardrobe`: `shirt/jacket/trousers/boots/belt` in `hero_field_workwear`;
   item renderers/body coverage, shared rig/materials, validated replacements.
@@ -104,8 +105,8 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
   twenty-eight cells: fourteen expressions in columns `c0..c3` and their
   fourteen soiled twins at column `+4`. The five sober faces `Neutral`, `HalfBlink`,
   `ClosedBlink`, `Watchful` and `Tense`
-  (Unity cells `c0r3`, `c1r3`, `c2r3`, `c0r2`, `c1r2`) remain readable without
-  separate 3D features, and the drink's four sit beside them: `Drowsy` (`c2r2`,
+  (Unity cells `c0r3`, `c1r3`, `c2r3`, `c0r2`, `c1r2`) use sculpted features.
+  Drink adds `Drowsy` (`c2r2`,
   lids a pixel high, brows down, the mouth let go), `Glazed` (`c3r2`, one lid
   lower, the pupils drifted apart), `Slack` (`c0r1`, one brow up and one down,
   a dark slit of open mouth) and `Grimace` (`c1r1`, brows knitted, the corners
@@ -113,9 +114,9 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
   slightly parted straight lips and visible muted teeth, without a smile)
   and `Spit` (`c3r1`, a small opening at the same mouth centre). The finishing
   inspection adds `TeethInspectHalf` (`c0r0`, opening lips) and `TeethInspect`
-  (`c1r0`, an open dark mouth with distinct upper and lower muted cream
-  `(210, 204, 181)` tooth rows and sparse tooth divisions). The brighter
-  inspection colour leaves `TeethDisplay` unchanged.
+  (`c1r0`). Solid crowns sit on two arcs behind the split lip seam.
+  `Face.Reveal` exposes them during brushing and inspection. Upper teeth
+  are fixed, lower teeth follow the jaw. Cells carry no painted enamel.
   `Horror` (`c2r0`, twin `c6r0`) opens eyes/mouth only for technical sleep startle.
   Straight mouth corners and the weary eyes
   and brows keep their identity; the inspection is not a smile. Both new
@@ -130,7 +131,7 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
   two darker drips, smears out from both corners of the mouth and sparse
   dark and pale specks over the chin and cheeks; the lips, the Slack mouth
   slit and the eyes are left untouched. Existing cells paint the soil after
-  the mouth; the inspection twins paint their larger mouth over the soil to
+  the mouth; the inspection twins keep the lip seam clear to
   protect both tooth rows and the dark gap. The soil reads at about `85`
   grey against skin at `150` in the monochrome print. The runtime asks for
   the twin by an `(expression, soiled)` pair and falls back to the clean
@@ -141,14 +142,14 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
   width `1/8`, height `1/4`, top row. Preview and runtime must not combine
   two expressions into a duplicated face.
 - `player_face_geometry.py` sculpts brow, eye sockets, cheeks, nose and
-  lips inside the established face UV layout. Five exported shape channels
+  lips inside the established face UV layout. Six exported shape channels
   move jaw, lids, brows and lips using the same expression/speech pose as
   the atlas. Mirrors copy the channels. The mouth socket stays fixed.
 
 During mirror brushing only, the reflected head and neck use a scoped
 base-colour multiplier up to `2.5`, following the eye-camera blend. The source
 hero and shared materials retain their colours; alpha and ordinary shading
-remain active. The inspection eases eye-camera FOV `48° → 34° → 48°` with
+remain active. Brushing and inspection ease FOV `48° → 31° → 26° → 48°` with
 the lean. Completion, cancellation and disable restore the ordinary dark
 reflection. This bounded readability refinement is accepted in
 `architecture-notes.md` on `2026-09-08`.

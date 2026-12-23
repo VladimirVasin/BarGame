@@ -31,7 +31,7 @@ namespace BarPromenade
         // Exit follows the authored gesture. The inspection has its own clock so
         // waiting for a line or a fresh key press never advances the jacket action.
         private const float InspectHold = 4.85f;
-        private bool firstMisfire, acknowledged, keyReleased;
+        private bool firstMisfire, acknowledged, keyReleased, openingSlide;
         private float inspectionTime, titleAge;
         private NpcSpeechBubbleView speech;
         private AudioClip stamp;
@@ -160,7 +160,7 @@ namespace BarPromenade
             clock = exit = held = height = heightTarget = beatPhase = breathPhase = 0;
             pulse.clip = RetroAudioService.EnsureInstalled().GetClip(RetroSfxId.HangoverHeartbeat);
             armed = exiting = stowing = terminal = focused = false;
-            firstMisfire = acknowledged = keyReleased = false;
+            firstMisfire = acknowledged = keyReleased = openingSlide = false;
             titleAge = -1f;
             inspectionTime = 0f;
             blinkIndex = 0;
@@ -277,7 +277,12 @@ namespace BarPromenade
             exiting = true;
             closeVoice.Stop();
             firstMisfire = Misfire && GameSessionState.GetQuestStatus(QuestId.FindAmmunition) == QuestStatus.NotStarted;
-            if (Misfire) PlayClose(RetroSfxId.PistolEmpty, .65f);
+            if (Misfire)
+            {
+                PlayClose(RetroSfxId.PistolEmpty, .65f);
+                openingSlide = actor.Pistol.TryLockEmptySlide();
+                if (openingSlide) GameSessionState.CaptureStoryPistolState(actor);
+            }
         }
 
         private void Speak(string key)
@@ -359,6 +364,14 @@ namespace BarPromenade
                 float fear = held < 0 ? Tension : 0;
                 float flinch = Misfire ? Window(0, .085f, .1f, .36f) : 0;
                 float wipe = Misfire ? Window(5.76f, 6.42f, 7.02f, 7.82f) : 0;
+                // The same signed clock unwinds when released or reversed. Only the
+                // negative branch reaches the break, in the frame of the dry click.
+                float squeeze = Mathf.Max(0, -held);
+                float contact = Ease(0, .6f, squeeze) * (1 - Ease(.82f, 1.38f, exit));
+                float pull = .22f * Ease(.6f, 1.4f, squeeze) + .6f * Ease(1.4f, 2.5f, squeeze) +
+                    .18f * Ease(2.9f, ConfirmSeconds, squeeze);
+                actor.PoseTrigger(contact, pull * (1 - Ease(.32f, .82f, exit)));
+                if (openingSlide) actor.PoseCartridgeSlide(Ease(0, .09f, exit));
                 PoseFace(reach, breath, fear, wipe);
                 if (enter > 0f) PoseBody(enter, reach, breath, fear, flinch, wipe);
             }
@@ -606,6 +619,7 @@ namespace BarPromenade
                 speech.WithdrawSpeaker(this);
                 speech.enabled = false;
             }
+            if (actor) actor.PoseTrigger(0, 0);
             if (stowing && actor) actor.CancelDoorAmbushWeaponStow(this);
             stage.End();
             carriedLeft = null;

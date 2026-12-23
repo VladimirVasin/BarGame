@@ -201,7 +201,9 @@ namespace BarPromenade
         private void DeclareRole(int role)
         {
             if (owners[role] == null || role != BartenderRole && !BarConversationCatalog.CanSpeak(role)) return;
-            if (!View(role).DeclareSpeaker(owners[role], heads[role], voices[role], NpcEarshotProfile.Conversation))
+            var actor = new NpcSpeaker(owners[role], heads[role], voices[role], NpcEarshotProfile.Conversation);
+            string id = role == BartenderRole ? DefaultNpcPopulation.BarBartender : "bar." + BarConversationCatalog.RoleId(role);
+            if (!View(role).DeclareSpeaker(actor.ForRole(id)))
                 throw new InvalidOperationException("The shared bar speech view refused role " + role);
         }
 

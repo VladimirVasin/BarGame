@@ -10,7 +10,7 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed class RussianVocalizerLabPlayModeTests
     {
-        [UnityTest]
+        [UnityTest, Category("QwenRussianSpeech")]
         public IEnumerator MenuLab_PlaysTwelvePresetsComparesGenderedSlotsAndCancelsWithoutLeavingMenu()
         {
             SceneManager.LoadScene(SceneIds.MainMenu, LoadSceneMode.Single);
@@ -30,6 +30,8 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(menu.SelectOption(StartMenuOption.Vocalizer), Is.True);
             Assert.That(menu.ConfirmSelection(), Is.True);
             RussianVocalizerLab lab = menu.VocalizerLab;
+            string testKey = "Vocalizer.Test." + System.Guid.NewGuid().ToString("N");
+            lab.AssignmentKey = testKey;
             try
             {
                 Assert.That(menu.IsVocalizerActive && lab.IsOpen, Is.True);
@@ -133,7 +135,141 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(lab.ComparisonVoiceA, Is.EqualTo(maleIndex));
                 Assert.That(lab.ComparisonVoiceB, Is.EqualTo(femaleIndex));
 
+                // The fixed takes and untuned synth must compare the same text without replacing the draft.
+                string draft = lab.Phrase;
+                lab.Play();
+                lab.ShowQwen();
+                Assert.That(RussianVocalizerLab.AuditionText, Is.EqualTo("Маршрут отменили. Я всё равно жду."));
+                var preview = lab.GetComponentInChildren<AudioSource>();
+                string[] takes = { "Bass", "Dry", "Warm", "Bright" };
+                for (int row = 0; row < takes.Length; row++)
+                {
+                    lab.PlayAudition(row, true);
+                    yield return WaitForLab(lab);
+                    Assert.That(preview.clip.name, Is.EqualTo(takes[row]));
+                    Assert.That(preview.clip.channels, Is.EqualTo(1));
+                    Assert.That(preview.clip.length, Is.InRange(1.5f, 7f));
+                    Assert.That(preview.outputAudioMixerGroup, Is.SameAs(GameAudioMixer.UiGroup));
+                    Assert.That(preview.volume, Is.EqualTo(RussianVocalizerLab.PreviewVolume));
+                    Assert.That(lab.IsPlaying, Is.True);
+                    Assert.That(lab.PlaybackPlan, Is.Null);
+                    yield return null;
+                    if (capture && row == 0) yield return CaptureOptionalScreen(menu.BackdropCamera, Path.Combine(captureDirectory, "qwen.png"));
+                    lab.PlayAudition(row, false);
+                    yield return WaitForLab(lab);
+                    Assert.That(lab.PlaybackPlan.Classic, Is.False);
+                    Assert.That(lab.PlaybackPlan.TextLength, Is.EqualTo(RussianVocalizerLab.AuditionText.Length));
+                    Assert.That(preview.clip.samples, Is.EqualTo(lab.PlaybackPlan.SampleCount));
+                }
+                lab.PlayAudition(0, false);
+                lab.PlayAudition(1, true);
+                yield return WaitForLab(lab);
+                Assert.That(preview.clip.name, Is.EqualTo("Dry"));
+                lab.ShowCasting();
+                Assert.That(lab.Casting && !lab.ComparingQwen, Is.True);
+                Assert.That(preview.clip, Is.Null);
+                Assert.That(RussianVocalizerLab.CastMen, Is.EqualTo(20));
+                Assert.That(RussianVocalizerLab.CastWomen, Is.EqualTo(10));
+                for (int candidate = 0; candidate < RussianVocalizerLab.CastCount; candidate++)
+                {
+                    string id = candidate < 20 ? $"M{candidate + 1:00}" : $"F{candidate - 19:00}";
+                    for (int line = 0; line < 3; line++)
+                    {
+                        lab.PlayCast(candidate, line);
+                        Assert.That(preview.clip, Is.Not.Null, id);
+                        Assert.That(preview.clip.name, Is.EqualTo(id + "_" + (line + 1)));
+                        Assert.That(preview.clip.channels, Is.EqualTo(1));
+                        Assert.That(preview.clip.frequency, Is.EqualTo(24000));
+                        Assert.That(preview.clip.length, Is.InRange(.75f, 6f));
+                        Assert.That(preview.isPlaying, Is.True);
+                    }
+                    yield return null;
+                }
+                if (capture) yield return CaptureOptionalScreen(menu.BackdropCamera, Path.Combine(captureDirectory, "casting.png"));
+                lab.PlayCast(0, 0, true);
+                preview.timeSamples = preview.clip.samples - 128;
+                double deadline = Time.realtimeSinceStartupAsDouble + 3;
+                while (lab.CastLine == 0 && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
+                Assert.That(preview.clip.name, Is.EqualTo("M01_2"));
+                lab.Stop();
+                yield return null;
+                Assert.That(preview.clip, Is.Null);
+                lab.PlayCast(20, 0, true);
+                lab.ShowCharacters();
+                Assert.That(lab.Characters && !lab.Casting && preview.clip == null, Is.True);
+                var registry = lab.Registry;
+                TestContext.WriteLine($"Role inventory {registry.RoleCount} roles, {registry.Lines.Count} keys, {registry.PairCount} pairs");
+                if (capture)
+                {
+                    File.WriteAllText(Path.Combine(captureDirectory, "registry.json"), lab.ExportSheet());
+                    yield return CaptureOptionalScreen(menu.BackdropCamera, Path.Combine(captureDirectory, "characters.png"));
+                }
+                Assert.That(registry.RoleCount, Is.EqualTo(295));
+                Assert.That(registry.Lines.Count, Is.EqualTo(1138));
+                Assert.That(registry.PairCount, Is.EqualTo(6665));
+                Assert.That(registry.Lines.ContainsKey("church.reply.silence"), Is.False);
+                Assert.That(registry.Lines.ContainsKey("kiosk.talk.prompt"), Is.False);
+                Assert.That(registry.Lines[CemeteryWatchmanInteraction.PaidFeedbackKey], Does.Not.Contain("{0}"));
+                var bank = QwenSpeechBank.Current;
+                var sizes = new Dictionary<string, long>();
+                var recordings = new HashSet<(string voice, int offset)>();
+                foreach (var group in registry.Groups)
+                {
+                    var voices = new HashSet<int>();
+                    foreach (var role in group)
+                    {
+                        int voice = lab.AssignedVoice(role);
+                        Assert.That(voice >= RussianVocalizerLab.CastMen, Is.EqualTo(role.Female), role.Id);
+                        if (group.Count <= RussianVocalizerLab.CastWomen)
+                            Assert.That(voices.Add(voice), Is.True, role.Id);
+                        foreach (string key in role.Keys)
+                        {
+                            Assert.That(bank.TryFind(role.Id, registry.Lines[key], out var take), Is.True, key);
+                            Assert.That(take.Voice, Is.EqualTo(bank.VoiceFor(role.Id)), role.Id);
+                            if (!sizes.TryGetValue(take.File, out long bytes))
+                                sizes.Add(take.File, bytes = new FileInfo(take.File).Length);
+                            Assert.That(take.Offset + take.Samples * 2L, Is.LessThanOrEqualTo(bytes), key);
+                            recordings.Add((take.Voice, take.Offset));
+                        }
+                    }
+                }
+                Assert.That(sizes.Count, Is.EqualTo(RussianVocalizerLab.CastCount));
+                Assert.That(recordings.Count, Is.EqualTo(bank.TakeCount));
+                Assert.That(recordings.Count, Is.EqualTo(2156));
+                Assert.That(lab.CurrentRole.Keys, Does.Contain("pawnshop.argument.empty"));
+                Assert.That(lab.CurrentRole.Keys, Does.Not.Contain("pawnshop.argument.hurry"));
+                lab.SelectLine(-1);
+                Assert.That(lab.CurrentLine, Is.EqualTo(registry.Lines[lab.CurrentRole.Keys[^1]]));
+                lab.ReadLine();
+                yield return WaitForLab(lab);
+                Assert.That(lab.PlaybackPlan.TextLength, Is.EqualTo(lab.CurrentLine.Length));
+                Assert.That(preview.clip.name, Does.Contain("М15"));
+                Assert.That(lab.Phrase, Is.EqualTo(draft));
+                lab.PlayCast(29, 1);
+                Assert.That(preview.clip.name, Is.EqualTo("F10_2"));
+                Assert.That(lab.AssignedVoice(lab.CurrentRole), Is.EqualTo(14));
+                lab.AssignVoice(false);
+                Assert.That(PlayerPrefs.GetString(testKey), Does.Contain("F10"));
+                lab.SelectRole(0, 1);
+                Assert.That(lab.CurrentRole.Keys, Does.Contain(MothersHouseMotherQuips.GreetingLineKey));
+                lab.ShowCasting();
+                lab.ShowCharacters();
+                lab.SelectRole(0, 0);
+                Assert.That(lab.CastVoice, Is.EqualTo(29));
+                lab.AssignVoice(true);
+                Assert.That(lab.CastVoice, Is.EqualTo(14));
+                lab.PlayCast(20, 0, true);
+                lab.ShowQwen();
+                Assert.That(lab.Characters, Is.False);
+                Assert.That(lab.Casting, Is.False);
+                Assert.That(preview.clip, Is.Null);
+                lab.ShowCasting();
+                lab.PlayCast(29, 1);
                 lab.ShowTuning(true);
+                Assert.That(lab.Casting, Is.False);
+                Assert.That(preview.clip, Is.Null);
+                Assert.That(lab.ComparingQwen, Is.False);
+                Assert.That(lab.Phrase, Is.EqualTo(draft));
                 lab.Phrase = "Ты открывалку куда дел?";
                 Assert.That(lab.StressPreview, Does.Contain("куда\u0301"));
                 lab.SetDelivery(RussianDelivery.Surprised);
@@ -197,6 +333,8 @@ namespace BarPromenade.Tests.PlayMode
             }
             finally
             {
+                PlayerPrefs.DeleteKey(testKey);
+                PlayerPrefs.Save();
                 if (lab != null) lab.Close();
                 if (menu != null) menu.gameObject.SetActive(true);
             }

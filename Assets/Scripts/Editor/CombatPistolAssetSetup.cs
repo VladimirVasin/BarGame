@@ -88,8 +88,8 @@ namespace BarPromenade.Editor
         {
             if (!File.Exists(ManifestPath)) throw new InvalidOperationException("Missing authored pistol manifest.");
             Manifest manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath));
-            if (manifest == null || !manifest.test_only || manifest.models == null || manifest.models.Length != 4 ||
-                !new[] { "Pistol", "Bullet", "Magazine", "Casing" }.All(name => manifest.models.Count(model => model.name == name) == 1) ||
+            if (manifest == null || !manifest.test_only || manifest.models == null || manifest.models.Length != 5 ||
+                !new[] { "Pistol", "Bullet", "Magazine", "Casing", "Cartridge" }.All(name => manifest.models.Count(model => model.name == name) == 1) ||
                 manifest.actions == null || manifest.actions.root_motion || manifest.actions.animation_events != 0 || !manifest.actions.bone_only)
                 throw new InvalidOperationException("Pistol manifest lost the isolated bone-only contract.");
             if (Mathf.Abs(manifest.actions.support_grip_weight - CombatPistolAssetProvider.SupportGripWeight) > .0001f ||
@@ -102,6 +102,7 @@ namespace BarPromenade.Editor
                     "Pistol" => CombatPistolAssetProvider.CreatePistol(null),
                     "Bullet" => CombatPistolAssetProvider.CreateBullet(null),
                     "Magazine" => CombatPistolAssetProvider.CreateMagazine(null),
+                    "Cartridge" => CombatPistolAssetProvider.CreateCartridge(null),
                     "Casing" => CombatPistolAssetProvider.CreateCasing(null),
                     _ => throw new InvalidOperationException("Unknown pistol model " + entry.name)
                 };

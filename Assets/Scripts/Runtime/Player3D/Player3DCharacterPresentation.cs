@@ -229,6 +229,7 @@ namespace BarPromenade
         private bool mouthSoiled;
         private object contextualFaceOwner;
         private PlayerFacialExpression contextualFaceExpression;
+        private float? contextualToothExposure;
         private bool ragdollPoseActive;
         private bool interactionHandoffLocked;
         private bool releaseInteractionHandoffAfterLateUpdate;
@@ -734,7 +735,8 @@ namespace BarPromenade
         /// </summary>
         public bool TrySetContextualFacialExpression(
             object owner,
-            PlayerFacialExpression expression)
+            PlayerFacialExpression expression,
+            float? toothExposure = null)
         {
             if (owner == null || !isActiveAndEnabled ||
                 !Enum.IsDefined(typeof(PlayerFacialExpression), expression) ||
@@ -746,6 +748,7 @@ namespace BarPromenade
 
             contextualFaceOwner = owner;
             contextualFaceExpression = expression;
+            contextualToothExposure = toothExposure;
             ReapplyFacialPose();
             return true;
         }
@@ -764,6 +767,7 @@ namespace BarPromenade
         private void ClearContextualFacialExpression()
         {
             contextualFaceOwner = null;
+            contextualToothExposure = null;
             contextualFaceExpression = PlayerFacialExpression.Neutral;
         }
 
@@ -3538,7 +3542,7 @@ namespace BarPromenade
             // twin, so an older atlas simply never shows the mess.
             // Clip expression keys cannot overwrite a dialogue's mouth/brow frame.
             if (HasSpeechFace && ApplySpeechFacePose()) return;
-            faceDeformation?.Apply(expression);
+            faceDeformation?.Apply(expression, contextualToothExposure);
             if (freeFace && !glance)
                 faceDeformation?.ApplyBreathing(recoveryBreath * (.24f + .76f * inhale),
                     Mathf.Clamp01(Mathf.Abs(eyeLead) * .23f));

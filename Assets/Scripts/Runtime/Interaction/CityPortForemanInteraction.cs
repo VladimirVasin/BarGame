@@ -18,7 +18,7 @@ namespace BarPromenade
             DialogueNode.Line("accept", DialogueSpeaker.Npc, CityPortConversationController.ForemanAcceptKey, "end"),
             DialogueNode.Line("decline", DialogueSpeaker.Npc, CityPortConversationController.ForemanDeclineKey, "end"),
             DialogueNode.End("end"));
-        private static readonly DialogueGraph closedShift = new DialogueGraph("closed",
+        internal static readonly DialogueGraph closedShift = new DialogueGraph("closed",
             DialogueNode.Line("closed", DialogueSpeaker.Npc, "city.port.foreman.closed", "end"),
             DialogueNode.End("end"));
         private CityPortForeman foreman;

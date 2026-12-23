@@ -50,7 +50,7 @@ namespace BarPromenade
         RidgeGarageRoof = 30,
         WorkshopWalk = 31, CulvertWalk = 32, GableWalk = 33, RidgeMotel = 34, RavineHouse = 35,
         RidgeCellars = 36, CityHall = 37,
-        ThroughHouse = 38, LaundryGallery = 39, CourtSteps = 40
+        ThroughHouse = 38, LaundryGallery = 39, CourtSteps = 40, Theater = 41
     }
 
     public readonly struct CityMapPointOfInterest
@@ -990,6 +990,7 @@ namespace BarPromenade
                     return true;
                 case CityMapPointOfInterestKind.RavineHouse:
                     key = "map.poi.ravine_house"; return true;
+                case CityMapPointOfInterestKind.Theater: key = "map.poi.theater"; return true;
                 case CityMapPointOfInterestKind.RidgeMotel:
                     key = "map.poi.ridge_motel"; return true;
                 case CityMapPointOfInterestKind.RidgeCellars:
@@ -1643,6 +1644,9 @@ namespace BarPromenade
             if (RidgeRavinePlan.ForLayout(Layout) is { } ruin)
                 pointsOfInterest.Add(new CityMapPointOfInterest("ravine-house", CityMapPointOfInterestKind.RavineHouse,
                     CityDistrictKind.Residential, ruin.Arrival, ruin.Bounds, true));
+            if (TheaterPlan.ForLayout(Layout) is { } theater)
+                pointsOfInterest.Add(new CityMapPointOfInterest(TheaterPlan.Id, CityMapPointOfInterestKind.Theater,
+                    CityDistrictKind.Industrial, theater.Arrival, theater.Footprint, true));
             if (RidgeMotelPlan.ForLayout(Layout) is { } motel)
                 pointsOfInterest.Add(new CityMapPointOfInterest(RidgeMotelPlan.Id, CityMapPointOfInterestKind.RidgeMotel,
                     CityDistrictKind.Residential, motel.Arrival + Vector3.up * rootOffset, motel.Court, true));

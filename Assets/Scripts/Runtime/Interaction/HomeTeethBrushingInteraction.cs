@@ -50,8 +50,9 @@ namespace BarPromenade
         protected override string StopPromptKey => StopPromptKeyName;
         protected override Vector3 CameraLocalPosition => EntryEye;
         protected override Vector3 CameraLocalLookAt => EntryEye + Vector3.forward;
-        protected override float CameraFieldOfView => Mathf.Lerp(HomeBrushingFirstPersonView.FieldOfView,
-            HomeBrushingFirstPersonView.InspectionFieldOfView, timeline.InspectionLean);
+        protected override float CameraFieldOfView => HomeBrushingFirstPersonView.FieldOfView +
+            (HomeBrushingFirstPersonView.BrushFieldOfView - HomeBrushingFirstPersonView.FieldOfView) * timeline.BrushFocus +
+            (HomeBrushingFirstPersonView.InspectionFieldOfView - HomeBrushingFirstPersonView.BrushFieldOfView) * timeline.InspectionLean;
         protected override float CameraBlend => timeline.CameraBlend;
         protected override float CameraDriftWeight => 0f;
         protected override bool SceneCompleted => timeline.IsCompleted;
@@ -141,7 +142,7 @@ namespace BarPromenade
             visual.SampleInteractionNeutralPose();
             float bend = pendingSpitSeconds > 0f ? Mathf.Max(0.95f, timeline.SpitBend) : timeline.SpitBend;
             armPose.Apply(progress.Offset, timeline.ArmWeight, bend, timeline.ValveReach,
-                timeline.InspectionLean, timeline.InspectionYaw);
+                timeline.MirrorLean, timeline.InspectionYaw);
             faucet.SetOpen(timeline.FaucetOpen);
             valvePose.ApplyValveGrip(faucet.GripPosition, faucet.GripRotation, timeline.ValveReach);
             PlayValveTurnCue();
@@ -158,18 +159,18 @@ namespace BarPromenade
             }
             toothbrush.SetActive(timeline.ArmWeight > BrushVisibleWeight);
             foam.SetActive(timeline.Phase == HomeTeethBrushingPhase.Brushing && progress.Amount >= 0.1f);
+            if (foam.activeSelf) foam.transform.position = armPose.BrushCentre;
             PlayerFacialExpression expression = timeline.Phase == HomeTeethBrushingPhase.Spit ? PlayerFacialExpression.Spit :
                 timeline.Phase == HomeTeethBrushingPhase.ShowTeeth ? InspectionExpression() :
-                timeline.Phase == HomeTeethBrushingPhase.Brushing ?
-                PlayerFacialExpression.TeethDisplay : previousExpression;
-            visual.TrySetContextualFacialExpression(this, expression);
+                timeline.ToothExposure > 0f ? PlayerFacialExpression.TeethDisplay : previousExpression;
+            visual.TrySetContextualFacialExpression(this, expression, timeline.ToothExposure);
             if (pendingSpitSeconds > 0f)
             {
                 spit.EmitStep(visual.Registry.Anchors.Mouth.position, Home.transform.TransformPoint(BasinTarget), pendingSpitSeconds);
                 pendingSpitSeconds = 0f;
             }
             firstPerson.Present(timeline.CameraBlend, faucet.GripPosition, timeline.ValveReach,
-                Home.transform.TransformPoint(BasinTarget), bend);
+                Home.transform.TransformPoint(BasinTarget), bend, timeline.BrushFocus);
             if (timeline.IsCompleted) ReleasePose();
             bool showPrompt = timeline.Phase == HomeTeethBrushingPhase.Brushing;
             if (showPrompt != brushingPromptVisible)
@@ -185,7 +186,7 @@ namespace BarPromenade
             float reveal = timeline.InspectionMouthReveal;
             if (reveal >= 0.75f) return PlayerFacialExpression.TeethInspect;
             if (reveal > 0.05f) return PlayerFacialExpression.TeethInspectHalf;
-            return timeline.PhaseElapsed < 0.9f ? PlayerFacialExpression.TeethDisplay : previousExpression;
+            return timeline.ToothExposure > 0f ? PlayerFacialExpression.TeethDisplay : previousExpression;
         }
 
         private void PlayValveTurnCue()

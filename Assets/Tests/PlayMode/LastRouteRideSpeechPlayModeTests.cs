@@ -157,7 +157,7 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        [UnityTest]
+        [UnityTest, Category("QwenRussianSpeech")]
         public IEnumerator SharedVocalizer_UsesSpeakerIdentityClockAndPooledCleanup()
         {
             const string phrase = "Маршрут отменили. Я всё равно жду.";
@@ -232,8 +232,17 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(ReadPrefix(femaleSource.clip), Is.Not.EqualTo(npcPrefix),
                     "A female character uses her assigned female preset on the shared playback path.");
 
+                Assert.That(QwenSpeechBank.Current.TryFind(npcSpeaker.CastRole, phrase, out var take), Is.True);
+                Assert.That(take.Voice, Is.EqualTo("M19"));
+                int budget = (int)((window - NpcSpeechVoice.SynthesisWindowReserveSeconds) * RussianVocalizerSynthesis.SampleRate);
+                var expected = take.Read(budget, default);
+                var actual = new float[npcSource.clip.samples];
+                Assert.That(npcSource.clip.GetData(actual, 0), Is.True);
+                Assert.That(actual.Length, Is.EqualTo(expected.Length));
+                for (int i = 0; i < actual.Length; i += 257)
+                    Assert.That(actual[i], Is.EqualTo(expected[i]).Within(.0001f), "The world source must play the bank recording.");
                 RussianVocalizerPlan npcPlan = RussianVocalizerSynthesis.Prepare(phrase,
-                    npcSpeaker.Voice.VocalizerVoice, window - NpcSpeechVoice.SynthesisWindowReserveSeconds);
+                    npcSpeaker.Voice.VocalizerVoice, window - NpcSpeechVoice.SynthesisWindowReserveSeconds).AlignRecording(expected);
                 for (float pause = .05f; pause < npcDuration * .5f - .03f; pause += .01f)
                 {
                     if (npcPlan.IsSpeakingAt(pause) || npcPlan.IsSpeakingAt(pause + .02f)) continue;

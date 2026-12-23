@@ -70,6 +70,8 @@ namespace BarPromenade
             public MovingSoundPath Path;
             public uint Version;
             public string Text;
+            public QwenSpeechBank.Take Take;
+            public int Budget;
             public RussianVocalizerVoice Voice;
             public RussianVocalizerPlan Plan;
             public int VoiceOrdinal;
@@ -88,7 +90,7 @@ namespace BarPromenade
         {
             public int Lease;
             public uint Version;
-            public Task<float[]> Task;
+            public Task<(float[] samples, RussianVocalizerPlan plan)> Task;
             public CancellationTokenSource Cancellation;
         }
 
@@ -233,7 +235,8 @@ namespace BarPromenade
         /// Timing is fitted to the authored window in the synthesizer, so pitch
         /// and character identity do not change when a line needs to be quicker.
         /// </summary>
-        public static void BeginLine(int lease, int voiceOrdinal, string text, float windowSeconds)
+        public static void BeginLine(int lease, int voiceOrdinal, string text, float windowSeconds,
+            string role = null, string recordedText = null)
         {
             NpcSpeechVoice service = instance;
             if (service == null || !service.ValidLease(lease)) return;
@@ -253,6 +256,8 @@ namespace BarPromenade
             line.Plan = RussianVocalizerSynthesis.Prepare(text, voice, budget);
             if (line.Plan.SampleCount == 0) { line.Ready = true; return; }
             line.Voice = line.Plan.Voice;
+            line.Budget = (int)Math.Min(12 * RussianVocalizerSynthesis.SampleRate, budget * RussianVocalizerSynthesis.SampleRate);
+            QwenSpeechBank.Current.TryFind(role, recordedText ?? text, out line.Take);
             line.Text = text;
             service.StartAvailableJobs();
         }
@@ -406,6 +411,7 @@ namespace BarPromenade
             }
             line.Clip = null;
             line.Plan = null;
+            line.Take = default;
             line.Text = null;
             line.Requested = line.Ready = line.HasJob = line.Started = line.Paused = line.Finished = false;
             line.LastClock = -1f;
@@ -428,12 +434,19 @@ namespace BarPromenade
                     SpeechLine line = lines[lease];
                     if (!leased[lease] || !line.Requested || line.Ready || line.HasJob || line.Text == null) continue;
                     RussianVocalizerPlan plan = line.Plan;
+                    var take = line.Take;
+                    int budget = line.Budget;
                     var cancellation = new CancellationTokenSource();
                     CancellationToken token = cancellation.Token;
                     jobs[worker] = new RenderJob
                     {
                         Lease = lease, Version = line.Version, Cancellation = cancellation,
-                        Task = Task.Run(() => RussianVocalizerSynthesis.Render(plan, token), token)
+                        Task = Task.Run(() =>
+                        {
+                            if (take.Samples == 0) return (RussianVocalizerSynthesis.Render(plan, token), plan);
+                            float[] pcm = take.Read(budget, token);
+                            return (pcm, plan.AlignRecording(pcm));
+                        }, token)
                     };
                     line.HasJob = true;
                     break;
@@ -453,9 +466,10 @@ namespace BarPromenade
                 bool accept = leased[job.Lease] && line.Version == job.Version && line.Requested;
                 try
                 {
-                    float[] samples = job.Task.GetAwaiter().GetResult();
+                    var (samples, plan) = job.Task.GetAwaiter().GetResult();
                     if (accept && samples.Length > 0)
                     {
+                        line.Plan = plan;
                         AudioClip clip = AudioClip.Create("Speech_" + NpcVoiceCatalog.ProfileAt(line.VoiceOrdinal).Id,
                             samples.Length, 1, RussianVocalizerSynthesis.SampleRate, false);
                         clip.hideFlags = HideFlags.DontSave;
@@ -625,6 +639,7 @@ namespace BarPromenade
                 return;
             }
 
+            _ = QwenSpeechBank.Current;
             clipLease = NpcSpeechBlipClipCache.Acquire();
             sources = new AudioSource[VoiceCount];
             filters = new AudioLowPassFilter[VoiceCount];

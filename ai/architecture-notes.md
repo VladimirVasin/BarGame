@@ -3,11 +3,11 @@
 ## Current facts
 
 - **2026-12-16, user — pawnshop pistol.** $999, shared 3D receipt/wear/light. Crowbar either order, same rig. Empty third tray, birds still gate. City/interiors aim/reload without projectiles. Combat/travel unchanged.
-- **Accepted exception 2026-12-23, user — story §6/7/21/22, art §15a.** Aim+click, release both. Y height, hold 3s/unwind 6s. Spot, void, sectors, face, focus, pulse. No shot. Refusal keeps pistol, shuffled quip. Misfire stows. First curse, ink, E→quest. Master voice, subtitles. CounterDialogue. «Хуила!» completes quest. Unzip, ambrosia shout, HomeUrineEffect into fake amphora. Shock, swearing, DoorUse. Return 9999$→10$. Inspect only, ironic thoughts below.
+- **Accepted exception 2026-12-23, user — story §6/7/21/22, art §15a.** Aim+click, release both. Y height, hold 3s/unwind 6s. Spot, void, sectors, face, focus, pulse. Sold empty. Dry click locks slide, stows. Refusal keeps pistol, shuffled quip. First curse, ink, E→quest. Master voice, subtitles. CounterDialogue. «Хуила!» completes quest. Unzip, ambrosia shout, HomeUrineEffect into fake amphora. Shock, swearing, DoorUse. Return 9999$→10$. Inspect only, low caption.
 
 - **2026-12-15, user — City street life.** Ridge stairs share routes, terrain cuts, rain, map and Home. The covered west crossing has two street doors. East laundry uses wind and one scheduled creak. Leaning uses the hero rig, both palms and a shoulder view. Clocked visits share one load and solve both grips. Streamed banks own facade work, districts own errands and deliveries. Carriers yield to seated and action contacts. Passing axles feed local spray, leaves and reactions. 24FX keeps City lighting, fog, grading and lens. Local wet marks, steam, glass and wind reuse shared passes. Story §16/21, art §16.
 
-- **Accepted 2026-12-13, user.** Humans ≤10k worn. Hero ≤12.5k total.
+- **Accepted exception 2026-12-23, user.** NPC ≤10k worn. Photo hero ≤10860 worn/12500 total. HeroCorruption grows beard and moustache from clean-shaven.
   Adult breadth, posture, breath and gait follow ID. Face and cranium
   share contours. Free motion precedes gaze and yields to contacts.
   Street and hero stances share planar anchors. Snow keeps its own contacts.
@@ -32,7 +32,7 @@
 
 - **Accepted 2026-11-17, user — hero redesign.** Swept hair and sculpted face.
   Same rig and anchors. Default male
-  anatomy has its own donor. Five facial shapes follow shared speech/status,
+  anatomy has its own donor. Six facial shapes cover speech, status and inspection,
   mirrors copy. Gait counter-rotation and travel weight; contextual torso
   solves onto authored head/wrist targets. Seven forms rederive from new art.
   24FX: existing scene and post owners, matte wear and softened joins.
@@ -837,25 +837,23 @@
   the hero and his approved mutters. Story §6 records the level-0 sound exception;
   pools, text/register, speakers, silent descriptions/pages/choices, lore and
   permissions to speak do not expand. English retains the legacy writing clicks.
-  `NpcSpeechBubbleView`/`SpeechDelivery`/`NpcSpeechVoice` remain the shared owners;
-  `NpcVoiceCatalog` identities, including the hero's exclusive profile, map to
-  twelve source/filter styles with distinct excitation, resonance, melody,
-  pronunciation and rhythm.
-  Male/female assignment is explicit, with separate fallback pools; known female
-  aliases are registered. Shared default male models hash permanent character IDs,
-  retaining model metadata and explicit staged aliases. No new speaker permission.
-  No per-feature service or AudioSource on character assets.
-  Phonetic planning/source-filter synthesis use bounded cancellable background
-  work; clip creation/playback/disposal stay on the main thread. Work and retained
+  `NpcSpeechBubbleView`/`SpeechDelivery`/`NpcSpeechVoice` remain the shared owners.
+- **Accepted exception 2026-12-23 — user requests full Qwen3-TTS casting and playback:**
+  Existing RU lines use offline Base takes from synthetic VoiceDesign references.
+  `QwenCast.csv` assigns permanent actors or visitor seats, reserving M15/F01/M19
+  for hero/mother/ferryman. Index by text and voice. Resolve ambiguous exchanges
+  by seat or identity. Slurred display uses the original utterance. Exclude HUD rewards.
+  `generate-qwen-speech.py` and `pack-qwen-speech.py` consume the lab registry.
+  `QwenSpeechBank` keeps a compact index in Resources. Cancellable workers fetch
+  only the requested PCM16 range from StreamingAssets/QwenRu. Unbanked text retains
+  procedural synthesis. Unity clips stay on the main thread. Work and retained
   audio have fixed bounds; no sentence PCM cache or unbounded queue. A result belongs
   to its active line token: cancellation, cull, dead heads, disable or scene exit
   release it and cannot allow a late completion to restart speech. Pause freezes
   sound together with the owning clock; silent restoration/seek replay nothing.
-  Existing captured line windows and controller schedules stay fixed. Phone
-  durations first reduce optional pauses/drawl, then fit uniformly without shifting
-  pitch. One immutable phone/sample/text plan drives PCM, reveal, scatter and mouths;
-  pause phones close mouths and held final vowels retain articulation. Preparation
-  holds reveal; overdue/unready
+  Fixed windows and schedules. Waveform-similarity overlap/add fits long takes
+  without shifting pitch. PCM energy maps the phone/text timeline onto the recording
+  and closes mouths during pauses. Preparation holds reveal. Overdue/unready
   results cancel rather than replay or extend the window. Speaker position,
   volume and earshot remain shared. The user's further `2026-10-24` decision
   retains audible speech while intoxication strongly slows/breaks speech and
@@ -875,20 +873,19 @@
   their own radio wow/mechanical tape speed, including physical zero; smoking
   shares the rate. Playheads/fades/pause/tails retain their owners. Sobriety/reset
   restores; the menu's UI audition path stays dry. Runtime cost unmeasured.
-  This is synthetic phonetic speech, without recordings, external models/network,
-  extra ambience or new cast. The menu auditions all styles with gender filters,
+  No runtime model or network. The lab auditions procedural styles with filters,
   fixed-volume A/B and free versus existing-window delivery.
-- **Accepted 2026-10-23 — isolated Russian vocalizer laboratory:** The user
-  requested a main-menu mode with typed Russian phrases, expanded on `2026-10-24`
-  to twelve male/female styles, A/B comparison and free/window modes.
-  The non-fiction audition tool owns only its menu input and playback; gameplay
-  speech belongs to the shared owners and the accepted 2026-10-24 decision above.
+- **Accepted 2026-10-23 — isolated Russian vocalizer laboratory:** Typed Russian,
+  12 M/F, A/B, free/window (`2026-10-24`). User 2026-12-23, menu only.
+  Qwen3-TTS VoiceDesign vs stock, synthetic Base 20 M/10 F × 3. Unload on stop.
+  RU registry and game takes. Local favorites and casting drafts with JSON export
+  never alter shipped voices.
   User 2026-12-23: auto delivery. `RussianSpeechPhonetics` links particles.
   Acute and ё precede context, lexicon and fallback. `RussianSpeechProsody`
   selects clause focus and infers tone from words/punctuation. Fit keeps focus
   on its vowel. Lab controls and classic A/B bypass gameplay settings. Speech
   varies pulse shape, stress reduction and releases. Sustain keeps its kernel. Mono PCM is deterministic, synthetic, normalized
-  and peak limited. Caps are 240 characters and 40 seconds. No model, recording,
+  and peak limited. Caps are 240 characters and 40 seconds. No runtime model,
   network or sentence cache.
   `RussianVocalizerLab` runs one cancellable worker and retains only the latest
   replacement; Unity clips/source stay on the main thread and route to dry UI.
@@ -1791,7 +1788,7 @@
   §6/16/21/art§16/legacy waking stay. `NewGameLocationCatalog`/`NewGameStartService`
   consume City/Bar/lodge arrival markers once: City at supermarket, Ridge at home, clear docks/cannery/
   lodge3m before door. Six interiors load directly; Home Normal/Stair StreetDoor,
-  real Bar exit context. 2026-12-23: stowed lamp and pawnshop pistol free on Debug location start.
+  real Bar exit context. 2026-12-23: Debug location gives lamp, empty shop pistol and loose round.
   Shared muzzle reticle outside combat. F9 sets session cash (0–9999) on confirmation. Field owns arrows while focused.
 
 - **Accepted architecture exception — 2026-09-11, cannery shift life:**
@@ -6869,14 +6866,12 @@
   The same-day readability refinement below additionally narrows the lens
   and compensates only the reflected head/neck colour during brushing.
 
-  `TeethDisplay` remains the brushing expression. `TeethInspectHalf` and
-  `TeethInspect` supply intermediate and fully opened lips on the existing
-  curved face, with a dark mouth cavity, separately readable upper and lower
-  muted tooth rows and sparse divisions. The atlas keeps the same resolution
-  and existing cell addresses, adding clean `c0r0`/`c1r0` cells and their
-  `+4` soiled twins. The mouth corners remain straight and the eyes weary;
-  there is no smile. The owner uses the locally clean finishing face as
-  before, and persistent cleaning still waits for completion.
+- **Accepted 2026-12-23, user.** Brush and inspect with solid teeth and a
+  closer eye camera. `Face.Reveal` parts the lip seam continuously, exposing
+  two arches inside the same skinned renderer. Upper teeth stay fixed and
+  `Face.Jaw` moves the lower row. `TeethDisplay`, `TeethInspectHalf` and
+  `TeethInspect` retain the lip pigment and soiled twins. The eyes stay weary,
+  the corners level. Persistent cleaning waits for completion.
 
   Water continues through inspection and spit; the existing left-hand valve
   closure, camera return, backward exit, cancellation and relief ownership
@@ -6887,8 +6882,8 @@
   laws §16 and all nine art-bible acceptance checks remain binding;
   verification evidence belongs in the work log.
 - **Accepted architecture exception — 2026-09-08, user follow-up that the
-  reflected face and mouth remain difficult to see:** The inspection eases
-  FOV `48° → 34° → 48°` with its lean, retaining the actual eye position
+  reflected face and mouth remain difficult to see:** The brush and inspection ease
+  FOV `48° → 31° → 26° → 48°` with the lean, retaining the actual eye position
   and gaze on the reflection. During brushing only, the reflected hero's
   head and neck receive a base-colour multiplier `1–2.5` following
   `CameraBlend`. Their source property blocks are still copied each frame,
@@ -6900,23 +6895,14 @@
   Completion, cancellation and disable release the scoped compensation and
   restore the ordinary dark reflection outside brushing.
 
-  `TeethInspectHalf` and `TeethInspect` use brighter muted cream
-  `(210, 204, 181)` for both tooth rows. `TeethDisplay` keeps its former
-  pixels. The new soiled twins paint the mouth after the soil so neither
-  tooth row nor the dark gap is obscured. The scene remains the accepted
+  Muted cream enamel stays clear of the soil. The scene remains the accepted
   practical teeth inspection without a smile, new story event or fiction
   text; the dated story-bible §6 row bounds this visual correction, and
   verification results belong in the work log.
 
-  A further same-day user report identified the underlying `GEO_Head`
-  protruding through `GEO_FaceSurface` over the upper mouth. The generator
-  moves only the lower face rows at source `z=1.512/1.542 m` outward
-  `5/7 mm`; nose, upper face, UVs and topology counts remain unchanged.
-  `validate_mouth_skull_clearance` measures the real meshes across `12,230`
-  rays at yaw `−18/−9/0/9/18°`, with source minimum clearance `3.63 mm`.
-  The corrected geometry is exported and published; source and Unity
-  inspection frames show no skull overlap over the mouth. This visual
-  result is separate from the focused PlayMode result recorded in the work log.
+  `validate_mouth_skull_clearance` checks the mouth against the skull
+  across the inspection yaw range. `--head-only` also verifies lip closure,
+  opening and progressive beard length on the production rig.
 - **Accepted architecture exception — 2026-09-06, explicit user request —
   first-person naked shower wash:** This replaces bathroom exception (a)
   with a wash seen from the production hero's own eyes and a real bare-skin

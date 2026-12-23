@@ -17,7 +17,8 @@ namespace BarPromenade
         Supermarket = 10,
         Church = 11,
         SkiLodge = 12,
-        Count = 13
+        Theater = 13,
+        Count = 14
     }
 
     /// <summary>Launch choices, independent of travel areas and build indices.</summary>
@@ -61,6 +62,7 @@ namespace BarPromenade
                 case NewGameLocation.Supermarket: return "opening.location.supermarket";
                 case NewGameLocation.Church: return "opening.location.church";
                 case NewGameLocation.SkiLodge: return "opening.location.ski_lodge";
+                case NewGameLocation.Theater: return "opening.location.theater";
                 default: throw new ArgumentOutOfRangeException(nameof(location));
             }
         }
@@ -71,6 +73,7 @@ namespace BarPromenade
             {
                 case NewGameLocation.AlpineVillage:
                 case NewGameLocation.SkiLodge: return SceneIds.AlpineVillage;
+                case NewGameLocation.Theater: return SceneIds.TheaterInterior;
                 case NewGameLocation.MothersHouse: return SceneIds.MothersHouseInterior;
                 case NewGameLocation.City:
                 case NewGameLocation.Ridge:

@@ -38,6 +38,7 @@ namespace BarPromenade
             return result;
         }
         public static GameObject CreateBullet(Transform parent) => Create("Bullet", parent);
+        public static GameObject CreateCartridge(Transform parent) => Create("Cartridge", parent);
         public static GameObject CreateCasing(Transform parent) => Create("Casing", parent);
         public static GameObject CreateMagazine(Transform parent) => Create("Magazine", parent);
 
@@ -105,7 +106,7 @@ namespace BarPromenade
                 // FBX empties retain their source-axis basis even when baked
                 // meshes measure correctly. These contact/shot axes belong to
                 // the metric wrapper, not the imported empty's local rotation.
-                foreach (string anchor in new[] { "Grip", "Muzzle", "SupportGrip", "MagazineSeat", "EjectionPort" })
+                foreach (string anchor in new[] { "Grip", "Muzzle", "SupportGrip", "MagazineSeat", "EjectionPort", "Trigger" })
                     SetAnchorRotation(FindAnchor(wrapper, anchor), wrapper.transform.rotation);
                 // The supporting palm wraps the outside of the firing hand;
                 // sharing its forward normal would interleave both sets of fingers.
@@ -169,6 +170,7 @@ namespace BarPromenade
                 case "Steel": color = new Color(.305f, .34f, .365f); break;
                 case "WornSteel": color = new Color(.475f, .49f, .485f); break;
                 case "Rubber": color = new Color(.175f, .16f, .145f); break;
+                case "Copper": color = new Color(.61f, .32f, .18f); break;
                 case "Brass": color = new Color(.56f, .43f, .23f); break;
                 case "Flash": color = new Color(1f, .64f, .22f); break;
                 default: throw new ArgumentOutOfRangeException(nameof(role));

@@ -166,13 +166,25 @@ namespace BarPromenade
 
             // Service drops are finite and visible. A source only supplies a
             // facade when the whole cable stays outside authoritative solids.
+            if (TheaterPlan.ForLayout(layout) is { } theater)
+            {
+                Vector3 facade = theater.Threshold + new Vector3(0,6.9f,.055f);
+                ConnectFacade(TheaterPlan.Id, null, new[] {
+                    new CityElectricalAttachment(facade + Vector3.left * 6.6f, Vector3.forward),
+                    new CityElectricalAttachment(facade + Vector3.right * 6.6f, Vector3.forward) });
+            }
             for (int i = 0; i < layout.BuildingLots.Count && inlets.Count < 24; i++)
             {
                 BuildingLot lot = layout.BuildingLots[i];
                 if (!lot.IsOrdinaryBuilding || !lot.HasRoadFrontage) continue;
+                ConnectFacade("city:" + lot.Cell.x + ":" + lot.Cell.y, lot, LowerAttachments(lot));
+            }
+
+            void ConnectFacade(string id, BuildingLot lot, CityElectricalAttachment[] pins)
+            {
                 Vector3 end=default;Quaternion inletRotation=Quaternion.identity;
                 int nearest=-1;float distance=40f*40f;
-                foreach(var pin in LowerAttachments(lot))
+                foreach(var pin in pins)
                 {
                     for(int p=0;p<poles.Count;p++)
                     {
@@ -184,10 +196,10 @@ namespace BarPromenade
                         nearest=p;distance=squared;end=pin.Position;inletRotation=Quaternion.LookRotation(pin.Outward);
                     }
                 }
-                if (nearest < 0) continue;
+                if (nearest < 0) return;
                 spans.Add(new CityCoastalCableSpan(poles[nearest] + Vector3.up * PoleCableHeight, end, .25f, true));
                 inlets.Add(end);
-                services.Add(new CityElectricalServiceConnection("city:" + lot.Cell.x + ":" + lot.Cell.y,
+                services.Add(new CityElectricalServiceConnection(id,
                     poles[nearest] + Vector3.up * PoleCableHeight, end, inletRotation, null));
             }
             ExtendToRidge(layout, facilities, clearance, poles, forwards, spans, solids, inlets, services);
@@ -459,6 +471,7 @@ namespace BarPromenade
             internal ClearanceContext(CityLayout layout)
             {
                 Bounds = layout.WorldXZBounds;
+                if (TheaterPlan.ForLayout(layout) is { } theater) Furniture.Add(theater.Reservation);
                 Paving=CityStreetSupportPlan.ForLayout(layout);
                 foreach (Rect footprint in CityBusNetworkFurniture.Reservations(CityDistrictBusPlanner.CreateRoadRouting(layout), layout))
                     Furniture.Add(footprint);

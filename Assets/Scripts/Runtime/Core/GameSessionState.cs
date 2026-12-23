@@ -1069,12 +1069,31 @@ namespace BarPromenade
 
         private static PistolState.Snapshot? storyPistolState;
 
+        internal static void PrepareDebugPistol()
+        {
+            storyPistolState = PistolState.EmptySnapshot();
+            TryCollectWorldItem("debug.last_cartridge", InventoryItemId.LastCartridge);
+        }
+
+        internal static bool TryLoadLastCartridge(CombatActor actor)
+        {
+            var pistol = actor.Pistol;
+            if (!HasInventoryItem(InventoryItemId.CombatPistol) || pistol == null ||
+                !pistol.CanLoadSingleRound || !TryRemoveInventoryItem(InventoryItemId.LastCartridge)) return false;
+            // No callbacks during removal of this non-equippable item.
+            pistol.TryLoadSingleRound();
+            storyPistolState = pistol.Capture();
+            return true;
+        }
+
         internal static void ApplyStoryPistolState(CombatActor actor)
         {
             if (!HasInventoryItem(InventoryItemId.CombatPistol) ||
                 actor?.CarriedFirearm(CombatWeaponId.Pistol) is not PistolState pistol) return;
             if (storyPistolState.HasValue) pistol.Restore(storyPistolState.Value);
             else storyPistolState = pistol.Capture();
+            if (HasInventoryItem(InventoryItemId.LastCartridge))
+                actor.PrepareLastCartridge();
         }
 
         internal static void CaptureStoryPistolState(CombatActor actor)
@@ -1620,6 +1639,7 @@ namespace BarPromenade
 
         public static void EnterPawnshop() => EnterCityInterior("pawnshop_entered");
         internal static void EnterCityHall() => EnterCityInterior("city_hall_entered");
+        internal static void EnterTheater() => EnterCityInterior("theater_entered");
 
         private static void EnterCityInterior(string eventName)
         {
@@ -1709,6 +1729,7 @@ namespace BarPromenade
 
         public static void PreparePawnshopReturn() => PrepareDoorReturn(CityReturnKind.Pawnshop);
         internal static void PrepareCityHallReturn() => PrepareDoorReturn(CityReturnKind.CityHall);
+        internal static void PrepareTheaterReturn() => PrepareDoorReturn(CityReturnKind.Theater);
 
         private static void PrepareDoorReturn(CityReturnKind kind)
         {

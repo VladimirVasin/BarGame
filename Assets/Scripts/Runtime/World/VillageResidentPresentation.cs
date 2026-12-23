@@ -136,6 +136,22 @@ namespace BarPromenade
         /// <summary>The authored clip behind one action; the street pool reads its own idle/walk pair here.</summary>
         public AnimationClip GetClip(VillageResidentAction action) => clips[(int)action];
 
+        // Interior residents can use the outdoor idle slot for a second, rig-compatible rest loop.
+        internal void SetInteriorRest(AnimationClip clip)
+        {
+            if (IsInitialized || !clip) throw new InvalidOperationException("Set the rest loop before graph creation.");
+            outsideIdleClip = clip;
+        }
+
+        internal void ApplyInteriorRest(float seconds, float weight)
+        {
+            PrepareAction(VillageResidentAction.Idle, seconds);
+            mixer.SetInputWeight((int)VillageResidentAction.Idle, 1f - weight);
+            mixer.SetInputWeight(clips.Length, weight);
+            outsideIdlePlayable.SetTime(Mathf.Repeat(seconds, outsideIdleClip.length));
+            graph.Evaluate(0);
+        }
+
         // One instance, one graph. A stationary resident may bring a loop authored on the same rig.
         internal void SetStationaryIdle(AnimationClip clip)
         {

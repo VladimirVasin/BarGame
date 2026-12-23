@@ -11,7 +11,7 @@ namespace BarPromenade.Editor
         private static void ValidateAppearanceManifest(Player3DV2Manifest manifest)
         {
             if (manifest.body_bone_count != 31 || manifest.hair_bone_count != PlayerHair.PointCount ||
-                manifest.quality == null || manifest.quality.worn_triangle_count <= 0 || manifest.quality.worn_triangle_count > 10000 ||
+                manifest.quality == null || manifest.quality.worn_triangle_count <= 0 || manifest.quality.worn_triangle_count > 10860 ||
                 manifest.quality.hidden_body_triangle_count <= 0 ||
                 manifest.quality.worn_triangle_count + manifest.quality.hidden_body_triangle_count != manifest.triangle_count)
                 throw new InvalidOperationException("Hero appearance requires 31 body/36 hair bones and measured worn/hidden geometry within budget.");

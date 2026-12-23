@@ -339,6 +339,13 @@ namespace BarPromenade
                     foreach (var point in cellars.WalkRoute) Point(writer, point);
                     Point(writer, cellars.Arrival);
                 }
+                if (TheaterPlan.ForLayout(layout) is { } theater)
+                {
+                    writer.Write(TheaterPlan.Id);
+                    RectValue(writer, theater.Footprint);
+                    RectValue(writer, theater.Apron);
+                    Point(writer, theater.Arrival);
+                }
                 if (RidgeMotelPlan.ForLayout(layout) is { } motel)
                 {
                     writer.Write(RidgeMotelPlan.Id);

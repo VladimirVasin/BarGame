@@ -35,7 +35,8 @@ namespace BarPromenade.Tests.EditMode
                 "Assets/Scenes/CombatTest.unity",
                 "Assets/Scenes/PawnshopInterior.unity",
                 "Assets/Scenes/CityRidge.unity",
-                "Assets/Scenes/CityHallInterior.unity"
+                "Assets/Scenes/CityHallInterior.unity",
+                "Assets/Scenes/TheaterInterior.unity"
             };
 
             CollectionAssert.AreEqual(expected, actual);

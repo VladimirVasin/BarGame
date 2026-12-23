@@ -36,7 +36,7 @@ namespace BarPromenade
         internal static Rect DebugBackRect =>
             new Rect(218f, 221f, 204f, 22f);
         internal static Rect LocationPanelRect => new Rect(166f, 8f, 308f, 344f);
-        internal static Rect LocationOptionRect(int index) => new Rect(178f, 44f + index * 20f, 284f, 18f);
+        internal static Rect LocationOptionRect(int index) => new Rect(178f, 44f + index * 19f, 284f, 18f);
         internal static Rect StartTimePanelRect => new Rect(166f, 76f, 308f, 208f);
         internal static Rect StartTimeOptionRect(StartTimeOption option) => new Rect(178f,
             option < StartTimeOption.Continue ? 140f + (int)option * 28f :

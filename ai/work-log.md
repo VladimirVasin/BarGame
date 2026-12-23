@@ -5,19 +5,23 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-23
 
-RU speech infers stress, focus and delivery. Lab compares pulse and diction changes. `RussianVocalizerTests`, `RussianVocalizerLabPlayModeTests`.
+Photo head, growing beard, 3D bite, brush lean. `check-hero-corruption-clearance.py`, `Brushing_MirrorSceneGatesReliefPerDay`.
 
-Pass before draw. Right acts. Blender checks both grips. Left thumb curls at neck base. Late grip probes and frames. `TwoHands_PassBeforeDrawSwapAndPromote`.
+Театрал. Blender, `CitySectorBaker`, `Theater_CityOfficeRowsStairsAndReturn`, `Theater_DebugStartWorkerAndBed`. Wrist IK, Roslyn, reach check.
 
-Debug starts with free pistol, icon and lit preview. F9 groups controls, edits cash from blank. Free aim shares reticle. `DebugStart_PistolCashAndStreetAim`, Game view.
+Qwen3-TTS RU cast, bank, prosody. Whisper, `RussianVocalizerTests`, `QwenRussianSpeech`.
 
-Pistol reach, wrist, spot, depth. Hold drives sectors, face, lens, pulse. Stow on misfire. `CombatPistolAssetSetup`, `Pawnshop_PistolPurchaseAndCityAim`. `Pawnshop_PistolStreetReturn` checks grips, close voice, ink, E, quest checkpoint. `Pawnshop_PistolRemarksDoNotRepeat`. UPM EPIPE on exit. Target size avoids graph abort before ZBinning. `ChoiceCaptions_ReadBackBufferAndIntermediateDimensions`. Ironic zoom, clerk lights/office, resident sale. Blender, Game view. `Pawnshop_DisplaysZoomWithoutTrade`. `Pawnshop_ArgumentRequiresQuestAndLastLine` checks misfire focus release, far click, strides, zip, taunt, HomeUrineEffect hits. `LiveCity_RidgeKioskSideWindowKeepsMenuOnRefusedTalk`. `LiveCity_RidgeKioskTradesAndTalksOffTheSummitSidewalk` checks hunger and debit at first bite.
+Pass before draw. Right acts. Blender grips, left thumb, late frames. `TwoHands_PassBeforeDrawSwapAndPromote`.
+
+Debug empty, icon/preview. Blender trigger. U wrist check. Click keeps round. F9 cash. Reticle. `DebugStart_PistolCashAndStreetAim`, Game view.
+
+Reach, wrist, spot, depth, sectors, face, lens, pulse. `Pawnshop_SlideOpensOnlyAtDryClick`. `CombatPistolAssetSetup`, `Pawnshop_PistolPurchaseAndCityAim`. `Pawnshop_PistolStreetReturn` checks grips, close voice, ink, E, quest checkpoint. `Pawnshop_PistolRemarksDoNotRepeat`. UPM EPIPE on exit. Target size avoids graph abort before ZBinning. `ChoiceCaptions_ReadBackBufferAndIntermediateDimensions`. Zoom, low text only, clerk lights, resident sale. Blender, Game view. `Pawnshop_DisplaysZoomWithoutTrade`. `Pawnshop_ArgumentRequiresQuestAndLastLine` checks misfire focus release, far click, strides, zip, taunt, HomeUrineEffect hits. `LiveCity_RidgeKioskSideWindowKeepsMenuOnRefusedTalk`. `LiveCity_RidgeKioskTradesAndTalksOffTheSummitSidewalk` checks hunger and debit at first bite.
 
 TravelBalance counts effort only during travel. Palm drains moving pressure. Hidden limit commits walking falls. Checkpoints keep pressure, ragdoll inherits stride. `Pressure_PaceDoseSupportAndOneShotEvents`, `Pressure_IndependentOfFrameRateAndSwaySeed`, `Pressure_WalkRestPalmCheckpointAndFall`.
 
 Standing excludes motor corrections. Palm counters inward momentum and early falls. Rear wall frees hands. Motion/removal ends support between probes. `Standing_TurnsAndSwayNeverStartAFall`, `Standing_SwayWallAndRelease`, `Standing_CounterUsesOnlyFreeHands`, `LoadedHands_ResistOnlyMotionIntoTheSupport`.
 
-Alcohol response uses achieved travel minus balance drift. Seat acceleration excludes warps. Swallow history follows free recovery and checkpoints. Motion changes nausea rests only. Hand corrections end before grip or ignition. Only hangover supports the sip. Check ownership before fall guards or mouth cover as stored grips can stay registered. Blink and spill reuse the hero atlases. Advance the swallow clock independently of captured frames. `AlcoholMotion_BrakingAndRecoveryRespectRealContacts`, `BrakingAndTurns_OnlyDeflectTheDrunkHeroAndDoNotFeedBack`, `Passenger_RespondsToRealBrakingAndRejectsTeleports`, `RepeatedSipsAndMovement_AffectOnlyTheRestBetweenBouts`, `BalanceDuringSip_DropsBottle`, `BalanceDuringPuff_DropsCigarette`.
+Alcohol uses travel minus drift, seat acceleration minus warps. Swallows persist across recovery/checkpoints on their own clock. Motion changes nausea rests. End corrections before grip/ignition. Only hangover supports sips. Check stored grips before guards or mouth cover. Blink/spill reuse atlases. `AlcoholMotion_BrakingAndRecoveryRespectRealContacts`, `BrakingAndTurns_OnlyDeflectTheDrunkHeroAndDoNotFeedBack`, `Passenger_RespondsToRealBrakingAndRejectsTeleports`, `RepeatedSipsAndMovement_AffectOnlyTheRestBetweenBouts`, `BalanceDuringSip_DropsBottle`, `BalanceDuringPuff_DropsCigarette`.
 
 Rebaked stool transfers against the bevel. Seat support, delayed sway and the free hand determine slips. Pass the seated pose to fall recovery before cleanup. `CounterSeats_SideEntryExitKeepBodyOutsideFurniture`, `SeatSupport_ProtectsSoberAndBusyHeroes`, `CounterSeat_DrunkCatchSlipAndRecoverWithoutBlackout`.
 

@@ -8,6 +8,7 @@ namespace BarPromenade
         Supermarket = 3,
         Church = 4,
         Pawnshop = 5,
-        CityHall = 6
+        CityHall = 6,
+        Theater = 7
     }
 }

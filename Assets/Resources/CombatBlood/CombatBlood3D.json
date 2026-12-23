@@ -6,7 +6,7 @@
   "sources": {
     "Hero": {
       "path": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "sha256": "c28eed3a6b789193f6654ac97bef6abb1f07db892ae2d6445044cb9144747bee"
+      "sha256": "1a25bde98bf18c641ed6a0c71a60d257b35acde3212ef274022d7ce49d3234b6"
     },
     "Npc": {
       "path": "Assets/Resources/VillageLife/StationWorker.fbx",
@@ -330,20 +330,26 @@
       {
         "name": "Wound__GEO_FaceSurface__0",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 270,
-        "polygons": 226
+        "vertices": 705,
+        "polygons": 442
+      },
+      {
+        "name": "Wound__GEO_FaceSurface__1",
+        "source_renderer": "GEO_FaceSurface",
+        "vertices": 455,
+        "polygons": 247
       },
       {
         "name": "Wound__GEO_FaceSurface__2",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 256,
-        "polygons": 213
+        "vertices": 604,
+        "polygons": 340
       },
       {
         "name": "Wound__GEO_FaceSurface__3",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 270,
-        "polygons": 226
+        "vertices": 601,
+        "polygons": 339
       },
       {
         "name": "Wound__GEO_Finger0.L__0",
@@ -648,14 +654,14 @@
       {
         "name": "Wound__GEO_Head__2",
         "source_renderer": "GEO_Head",
-        "vertices": 46,
-        "polygons": 66
+        "vertices": 47,
+        "polygons": 68
       },
       {
         "name": "Wound__GEO_Head__3",
         "source_renderer": "GEO_Head",
-        "vertices": 46,
-        "polygons": 66
+        "vertices": 47,
+        "polygons": 68
       },
       {
         "name": "Wound__GEO_Neck__0",
@@ -3206,81 +3212,107 @@
         },
         {
           "name": "Wound__GEO_FaceSurface__0",
-          "vertices": 270,
-          "polygons": 226,
-          "triangles": 452,
-          "uv_loops": 904,
-          "weighted_vertices": 270,
+          "vertices": 705,
+          "polygons": 442,
+          "triangles": 705,
+          "uv_loops": 1589,
+          "weighted_vertices": 705,
           "bounds_unity_m": {
             "min": [
-              -0.078832,
-              1.49,
-              -0.136775
+              -0.086975,
+              1.507572,
+              -0.139897
             ],
             "max": [
-              0.078832,
-              1.694,
-              -0.05676
+              0.093868,
+              1.751346,
+              -0.026695
             ],
             "size": [
-              0.157665,
-              0.204,
-              0.080015
+              0.180843,
+              0.243774,
+              0.113201
             ]
           },
-          "semantic_sha256": "67a86812c6d6ee4b52ad3ed8e9b70d26e2df7c9870a376abd34201f5b235d28b"
+          "semantic_sha256": "5bd0eb50a2aadd8bc82a1013dd05f609f6d387ba38673d4c074bec98da11baf9"
+        },
+        {
+          "name": "Wound__GEO_FaceSurface__1",
+          "vertices": 455,
+          "polygons": 247,
+          "triangles": 369,
+          "uv_loops": 863,
+          "weighted_vertices": 455,
+          "bounds_unity_m": {
+            "min": [
+              -0.087919,
+              1.499059,
+              -0.128403
+            ],
+            "max": [
+              0.093868,
+              1.751346,
+              -0.017
+            ],
+            "size": [
+              0.181787,
+              0.252287,
+              0.111403
+            ]
+          },
+          "semantic_sha256": "5634d842f2f07c70dd8a1448b879cc354c70f1bd95167cc0f21928cf08c0263d"
         },
         {
           "name": "Wound__GEO_FaceSurface__2",
-          "vertices": 256,
-          "polygons": 213,
-          "triangles": 426,
-          "uv_loops": 852,
-          "weighted_vertices": 256,
+          "vertices": 604,
+          "polygons": 340,
+          "triangles": 550,
+          "uv_loops": 1230,
+          "weighted_vertices": 604,
           "bounds_unity_m": {
             "min": [
-              -0.078832,
-              1.49,
-              -0.136775
+              -0.087919,
+              1.499102,
+              -0.139897
             ],
             "max": [
-              0.078832,
-              1.694,
-              -0.05676
+              0.093868,
+              1.751346,
+              -0.021227
             ],
             "size": [
-              0.157665,
-              0.204,
-              0.080015
+              0.181787,
+              0.252244,
+              0.11867
             ]
           },
-          "semantic_sha256": "03680fd8d913aa4f4278320b2da5a9992f46580bd40e649516269a1edb7b2743"
+          "semantic_sha256": "d9740fd02e9d9b6e05acc28fd877128f41f3d2e40f5886e91a4805dadfd877da"
         },
         {
           "name": "Wound__GEO_FaceSurface__3",
-          "vertices": 270,
-          "polygons": 226,
-          "triangles": 452,
-          "uv_loops": 904,
-          "weighted_vertices": 270,
+          "vertices": 601,
+          "polygons": 339,
+          "triangles": 548,
+          "uv_loops": 1226,
+          "weighted_vertices": 601,
           "bounds_unity_m": {
             "min": [
-              -0.078832,
-              1.49,
-              -0.136775
+              -0.087919,
+              1.499059,
+              -0.139897
             ],
             "max": [
-              0.078832,
-              1.694,
-              -0.05676
+              0.093868,
+              1.751346,
+              -0.021227
             ],
             "size": [
-              0.157665,
-              0.204,
-              0.080015
+              0.181787,
+              0.252287,
+              0.11867
             ]
           },
-          "semantic_sha256": "67a86812c6d6ee4b52ad3ed8e9b70d26e2df7c9870a376abd34201f5b235d28b"
+          "semantic_sha256": "bcc0a7eec7b807a8bdb4c0cb91611b6c73949974dee99edbbacb3fc3babd4fa9"
         },
         {
           "name": "Wound__GEO_Finger0.L__0",
@@ -4539,22 +4571,22 @@
           "weighted_vertices": 45,
           "bounds_unity_m": {
             "min": [
-              -0.088,
+              -0.089,
               1.488,
               -0.112
             ],
             "max": [
-              0.07621,
+              0.077076,
               1.7222,
               -0.021
             ],
             "size": [
-              0.16421,
+              0.166076,
               0.2342,
               0.091
             ]
           },
-          "semantic_sha256": "15780575a66e152579171d963cb3d825734beb461807abb203edd6788d641480"
+          "semantic_sha256": "71920b62d3a2f38f3736abf7f147be61f3901802ec497c69fd03ba759f4606c9"
         },
         {
           "name": "Wound__GEO_Head__1",
@@ -4565,74 +4597,74 @@
           "weighted_vertices": 46,
           "bounds_unity_m": {
             "min": [
-              -0.088,
+              -0.089,
               1.488,
               -0.033
             ],
             "max": [
-              0.07621,
+              0.077076,
               1.7222,
               0.054
             ],
             "size": [
-              0.16421,
+              0.166076,
               0.2342,
               0.087
             ]
           },
-          "semantic_sha256": "237a07645817369bdb020e9cfb44367fda8a713003fe8566acb5ed7ad00e8ec3"
+          "semantic_sha256": "2701c9eefb623f3ee5414b66b3dc3ed146338dfcdff2b71bc0145e12ee4d9f63"
         },
         {
           "name": "Wound__GEO_Head__2",
-          "vertices": 46,
-          "polygons": 66,
-          "triangles": 66,
-          "uv_loops": 198,
-          "weighted_vertices": 46,
+          "vertices": 47,
+          "polygons": 68,
+          "triangles": 68,
+          "uv_loops": 204,
+          "weighted_vertices": 47,
           "bounds_unity_m": {
             "min": [
-              -0.088,
+              -0.089,
               1.488,
               -0.0725
             ],
             "max": [
-              0.044,
+              0.0445,
               1.7222,
               0.054
             ],
             "size": [
-              0.132,
+              0.1335,
               0.2342,
               0.1265
             ]
           },
-          "semantic_sha256": "4d449fb36cdac007c7737ae874759289281b2f8dac442925d15e85a438ac22fb"
+          "semantic_sha256": "adead2253bc050d1e8015f8da25317004922fafc0dcc3bfca9f994eca7fe89ae"
         },
         {
           "name": "Wound__GEO_Head__3",
-          "vertices": 46,
-          "polygons": 66,
-          "triangles": 66,
-          "uv_loops": 198,
-          "weighted_vertices": 46,
+          "vertices": 47,
+          "polygons": 68,
+          "triangles": 68,
+          "uv_loops": 204,
+          "weighted_vertices": 47,
           "bounds_unity_m": {
             "min": [
-              -0.044,
+              -0.0445,
               1.488,
               -0.0725
             ],
             "max": [
-              0.088,
+              0.089,
               1.7222,
               0.054
             ],
             "size": [
-              0.132,
+              0.1335,
               0.2342,
               0.1265
             ]
           },
-          "semantic_sha256": "c23e56f01484ee4c8a6439051e35bd20e31b43c6b548cb830896f6f26b8b7657"
+          "semantic_sha256": "a1a00307be5f4c2d239eb3c367c6b2b20e87d6b631efc9b21e6e06546745d8f5"
         },
         {
           "name": "Wound__GEO_Neck__0",
@@ -4947,8 +4979,8 @@
           "semantic_sha256": "3ce5b5e516ce1b88ac7003ab50bda2012e63683cceb115f9a75ca45c8e676495"
         }
       ],
-      "vertices": 7347,
-      "triangles": 10901,
+      "vertices": 8918,
+      "triangles": 11747,
       "bounds_unity_m": {
         "min": [
           -0.775209,
@@ -4957,16 +4989,16 @@
         ],
         "max": [
           0.777429,
-          1.7222,
+          1.751346,
           0.156
         ],
         "size": [
           1.552638,
-          1.7222,
+          1.751346,
           0.368
         ]
       },
-      "semantic_sha256": "1d67d7f266bae096f68d0c11fd9f37e07f29c4d4dc23749a8ef38b95e7b7a92e"
+      "semantic_sha256": "8bfff9f8508abb4751794bda93ad9f13f703d044b69ab6c1df10fc45bfd67ccb"
     },
     "WoundsNpc": {
       "meshes": [
@@ -9984,7 +10016,7 @@
     }
   },
   "files": {
-    "WoundsHero.fbx": "0f021dd60cc7a160d784027ad30a3b144b8deb240d8e533cf8444d38482016f9",
+    "WoundsHero.fbx": "e5f2742ea465caa9683e6b1d12c5a2bfdc251b6254e033095241db8b4c877f08",
     "WoundsNpc.fbx": "dc354591ea035853321a970670e2d891ea216fdfac74d326fe66b3ef48177156",
     "BloodShapes.fbx": "131015e721f09d1740bda4328232401bef4d22b1fadd36e8d245f9d837941357",
     "BloodSurface.png": "bbc679fe59cc4568522747b943ad8a70448bc3213470bd86a9e0cb8857de7b8d"

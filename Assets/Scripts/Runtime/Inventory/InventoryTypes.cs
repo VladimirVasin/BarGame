@@ -54,7 +54,8 @@ namespace BarPromenade
         CordedWeddingRings = 46,
         HomeBills = 47,
         CassettePlayer = 48,
-        CigarettePack = 49
+        CigarettePack = 49,
+        LastCartridge = 50
     }
 
     public enum InventoryItemCategory
@@ -240,6 +241,8 @@ namespace BarPromenade
                 "inventory.item.combat_pistol.name",
                 "inventory.item.combat_pistol.description",
                 1),
+            new InventoryItemDefinition(InventoryItemId.LastCartridge, InventoryItemCategory.KeyItem,
+                "inventory.item.last_cartridge.name", "inventory.item.last_cartridge.description", 1),
             new InventoryItemDefinition(
                 InventoryItemId.CombatShotgun,
                 InventoryItemCategory.Tool,

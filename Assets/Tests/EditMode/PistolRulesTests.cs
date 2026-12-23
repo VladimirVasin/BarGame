@@ -358,6 +358,31 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(actor.Phase, Is.EqualTo(MeleePhase.Ready));
         }
 
+        [Test]
+        public void LastCartridge_EmptySnapshotLoadsAndFiresExactlyOnce()
+        {
+            var pistol = new PistolState();
+            Assert.That(pistol.TryLoadSingleRound(), Is.False);
+            pistol.Restore(PistolState.EmptySnapshot());
+            Assert.That(pistol.SlideBack, Is.Zero);
+            Assert.That(pistol.TryLockEmptySlide(), Is.True);
+            pistol.Restore(pistol.Capture());
+            Assert.That(pistol.TryLockEmptySlide(), Is.False);
+            Assert.That(pistol.SlideBack, Is.EqualTo(1f));
+            Assert.That(pistol.TryLoadSingleRound(), Is.True);
+            Assert.That(pistol.TryLoadSingleRound(), Is.False);
+            var restored = new PistolState();
+            restored.Restore(pistol.Capture());
+            Assert.That(restored.ReserveRounds, Is.Zero);
+            Assert.That(restored.SlideBack, Is.Zero);
+            restored.SetAim(true);
+            restored.Advance(restored.Settings.RaiseSeconds);
+            Assert.That(restored.TryFire(), Is.True);
+            restored.Advance(1);
+            Assert.That(restored.SlideBack, Is.EqualTo(1f));
+            Assert.That(restored.TryFire(), Is.False);
+        }
+
         private static PistolState AimedPistol(int reserveRounds = 0)
         {
             var pistol = new PistolState();

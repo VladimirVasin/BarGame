@@ -92,6 +92,7 @@ namespace BarPromenade
             foreach (DialogueNode node in content)
                 if (!canEnd.Contains(node.Id)) throw new ArgumentException("Dialogue branch has no exit: " + node.Id);
         }
+        public IEnumerable<DialogueNode> Nodes => nodes.Values;
         public DialogueNode Get(string id) => nodes[id];
         private void RequireNode(string id)
         { if (string.IsNullOrWhiteSpace(id) || !nodes.ContainsKey(id)) throw new ArgumentException("Missing dialogue link: " + id); }

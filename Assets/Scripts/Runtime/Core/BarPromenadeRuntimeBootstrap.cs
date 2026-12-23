@@ -117,6 +117,15 @@ namespace BarPromenade
                     finally { creating = false; }
                 }
             }
+            else if (scene.name == SceneIds.TheaterInterior)
+            {
+                if (Object.FindAnyObjectByType<TheaterInteriorRoot>() == null)
+                {
+                    creating = true;
+                    try { new GameObject("[Bar Promenade] Theater").AddComponent<TheaterInteriorRoot>(); }
+                    finally { creating = false; }
+                }
+            }
             else if (scene.name == SceneIds.PawnshopInterior)
             {
                 EnsurePawnshopInteriorInstalled();
@@ -170,7 +179,7 @@ namespace BarPromenade
                    sceneName == SceneIds.City ||
                    sceneName == SceneIds.BarInterior ||
                    sceneName == SceneIds.SupermarketInterior ||
-                   sceneName == SceneIds.CityHallInterior || sceneName == SceneIds.PawnshopInterior ||
+                   sceneName == SceneIds.TheaterInterior || sceneName == SceneIds.CityHallInterior || sceneName == SceneIds.PawnshopInterior ||
                    sceneName == SceneIds.ChurchInterior ||
                    sceneName == SceneIds.HomeInterior ||
                    sceneName == SceneIds.StairwellInterior ||

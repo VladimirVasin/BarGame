@@ -1929,6 +1929,11 @@ namespace BarPromenade
                 }
                 DrawBoundary(cellars.ShellOutline, ResidentialBuilding);
             }
+            if (TheaterPlan.ForLayout(controller.Layout) is { } theater)
+            {
+                DrawSolidRect(ProjectWorldRect(projection, theater.Apron), PublicPlaceLand);
+                DrawSolidRect(ProjectWorldRect(projection, theater.Footprint), IndustrialBuilding);
+            }
             if (RidgeMotelPlan.ForLayout(controller.Layout) is { } motel)
             {
                 DrawSolidRect(ProjectWorldRect(projection, motel.Court), PublicPlaceLand);
@@ -2843,6 +2848,7 @@ namespace BarPromenade
                     pointOfInterest.Kind != CityMapPointOfInterestKind.RavineHouse &&
                     pointOfInterest.Kind != CityMapPointOfInterestKind.RidgeCellars &&
                     pointOfInterest.Kind != CityMapPointOfInterestKind.CityHall &&
+                    pointOfInterest.Kind != CityMapPointOfInterestKind.Theater &&
                     pointOfInterest.Kind != CityMapPointOfInterestKind.RidgeMotel &&
                     pointOfInterest.Kind != CityMapPointOfInterestKind.GlassReturn &&
                     pointOfInterest.Kind != CityMapPointOfInterestKind.Cobbler &&
@@ -4042,6 +4048,7 @@ namespace BarPromenade
                 case CityMapPointOfInterestKind.GlassReturn:
                 case CityMapPointOfInterestKind.RavineHouse:
                 case CityMapPointOfInterestKind.RidgeCellars:
+                case CityMapPointOfInterestKind.Theater:
                 case CityMapPointOfInterestKind.RidgeMotel:
                 case CityMapPointOfInterestKind.RidgeGarage:
                 case CityMapPointOfInterestKind.RidgeGarageRoof:

@@ -63,6 +63,15 @@ namespace BarPromenade
                 });
         }
 
+        // The casting sheet always uses the original Russian keys, independent of UI language and device.
+        internal static Dictionary<string, string> ReadRussianCatalog()
+        {
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            var catalog = JsonUtility.FromJson<Catalog>(Resources.Load<TextAsset>("Localization/ru").text);
+            foreach (var entry in catalog.entries) result.Add(entry.key, entry.value);
+            return result;
+        }
+
         private static void LoadCatalog(string language)
         {
             TextAsset asset = Resources.Load<TextAsset>(

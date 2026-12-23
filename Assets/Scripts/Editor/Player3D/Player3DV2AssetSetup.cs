@@ -1245,9 +1245,9 @@ namespace BarPromenade.Editor
 
                 ValidateFaceUvRange(faceMesh);
                 if (!(faceRenderer is SkinnedMeshRenderer) || manifest.face_deformation == null ||
-                    manifest.face_deformation.Length != 5 ||
+                    manifest.face_deformation.Length != 6 || !manifest.face_deformation.Contains("Face.Reveal") ||
                     manifest.face_deformation.Any(shape => faceMesh.GetBlendShapeIndex(shape) < 0))
-                    throw new InvalidOperationException("Hero V2 face must import all five sculpted deformation channels.");
+                    throw new InvalidOperationException("Hero V2 face must import all six sculpted deformation channels.");
 
                 Player3DFaceAtlasBinding faceAtlas =
                     BuildFaceAtlasBinding(

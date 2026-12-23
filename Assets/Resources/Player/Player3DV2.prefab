@@ -1209,8 +1209,8 @@ MonoBehaviour:
     localForward: {x: 0, y: 0, z: 1}
   sourceGeneratorVersion: 2.0.0
   sourcePose: apose
-  sourceTriangleCount: 11636
-  buildSignature: 2ad2e90fda4d2f91c1519991ac4ce609
+  sourceTriangleCount: 12476
+  buildSignature: ce7db0286901f922099eaa5fa9625075
   faceAtlas:
     renderer: {fileID: 5003129424709676154}
     texture: {fileID: 2800000, guid: d6f6d740cb0367244abd513c4b15dbea, type: 3}

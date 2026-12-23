@@ -6,7 +6,7 @@ namespace BarPromenade
     [DefaultExecutionOrder(320)]
     internal sealed partial class PawnshopArgument : MonoBehaviour
     {
-        private static readonly DialogueGraph Exchange = new DialogueGraph("empty",
+        internal static readonly DialogueGraph Exchange = new DialogueGraph("empty",
             DialogueNode.Line("empty", DialogueSpeaker.Hero, "pawnshop.argument.empty", "hurry"),
             DialogueNode.Line("hurry", DialogueSpeaker.Npc, "pawnshop.argument.hurry", "enemy"),
             DialogueNode.Line("enemy", DialogueSpeaker.Hero, "pawnshop.argument.enemy", "elsewhere"),

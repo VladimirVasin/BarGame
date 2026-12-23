@@ -60,12 +60,12 @@ required parity/coverage need explicit requests.
 
 - Unity `6000.7.1f1` LTS, URP `17.7.0`, Input System `6.7.0`, AI Navigation `2.0.17`.
 - Runtime composition builds near-empty scenes from validated pure plans.
-- Sixteen `.unity` build scenes under `Assets/Scenes/`, in order:
+- Seventeen `.unity` build scenes under `Assets/Scenes/`, in order:
   `MainMenu` (index `0`), `City`, `DoorTransition`, `BarInterior`,
   `SupermarketInterior`, `StairwellInterior`, `HomeInterior`, `MountainRoad`,
   `AreaLoading`, `ChurchInterior`, `AlpineVillage`, `MothersHouseInterior`,
-  `CombatTest`, `PawnshopInterior`, `CityRidge`, `CityHallInterior`.
-  Twelve gameplay roots exclude MainMenu, DoorTransition, AreaLoading and additive CityRidge; all use
+  `CombatTest`, `PawnshopInterior`, `CityRidge`, `CityHallInterior`, `TheaterInterior`.
+  Thirteen gameplay roots exclude MainMenu, DoorTransition, AreaLoading and additive CityRidge; all use
   `Resources/Player/Player3DV2.prefab` through `PlayerFactory`.
 - `Assets/Scripts/` separates pure Rules, Runtime gameplay and Editor tools.
   `Assets/Tests/{EditMode,PlayMode}/` share `Assets/Tests/Infrastructure/`.

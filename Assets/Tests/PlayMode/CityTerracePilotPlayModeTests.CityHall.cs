@@ -123,7 +123,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Vector3.Angle(light.transform.forward,ray),Is.LessThan(light.spotAngle * .5f),light.name);
         }
 
-        private static IEnumerator UseDoor(PlayerRuntime player, Camera camera, CityHallDoor door, string destination)
+        private static IEnumerator UseDoor(PlayerRuntime player, Camera camera, PublicInteriorDoor door, string destination)
         {
             var eye = player.GameObject.transform.position + new Vector3(0,1.45f,.60f);
             camera.GetComponent<PlayerCameraFollow>().SetFixedPose(eye,Quaternion.LookRotation(door.InteractionPosition-eye),60);

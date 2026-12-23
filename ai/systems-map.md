@@ -45,12 +45,12 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City ground | Height-aware joints, sectors and local grave/sand. | `CityGroundSurfaceSystem`, `GroundJointTopology` | Current |
 | Construction joints | Metric edges and thresholds. | `RuntimePrimitiveFactory`, `interior_kit.py` | Current |
 | City street support | Blender topology joins road, pavement and terrain. | `CityStreetSupportPlan`, `CityTerrainStreetBoundaryPlan`, `CityStreetSurfaceWorldBuilder` | Current |
-| City Blender ordinary buildings | Shift bays, staff entrances, housing lamps, passages and frontages. | `CityIndustrial*`, `CityBuilding*`, `CityCoveredPassage*`, `*ResidentialFrontage*` | Current |
+| City buildings | Shift bays, staff entrances, housing lamps, passages, frontages, theater & resident. | `CityIndustrial*`, `CityBuilding*`, `CityCoveredPassage*`, `*ResidentialFrontage*`, `Theater*` | Current |
 | Residential balcony life | Smokers, chores and towels. Home has its own balcony view. | `City/Balcony/CityBalconySmoker*`, `CityPedestrianHandProps` | Current |
 | Residential laundry | Residual L-shell; silent worker folds/carries the same cloth/basket; enamel sign/shared light/hum. | `CityLaundry{Plan,AssetProvider,Controller,WorldBuilder}`, `build-city-laundry-3d-model.py` | Current |
 | Residential dog park | Residual fenced yard; three articulated dogs, two permanent owners; open entry and local voices. | `CityDogPark{Plan,AssetProvider,Controller,WorldBuilder}`, `CityDogPose`, `CityDogActivity` | Current |
 | City Blender low-rise landmarks | Metric Home03–04, bar, grocery with lit enamel sign. | `CityBarFacadeWorldBuilder`, `CitySupermarketFacadeWorldBuilder` | Current |
-| Unity URP foundation | 16 scenes, PC Neutral/Bloom/Vignette and GTAO. | `6000.7.1f1`, `17.7.0` | Current |
+| Unity URP foundation | 17 scenes, PC Neutral/Bloom/Vignette and GTAO. | `6000.7.1f1`, `17.7.0` | Current |
 | Scene presentation | 16:9/SMAA, City scaling, fixed depth tiles, road history and warehouse SSR. | `City{Render,Shadow}Budget`, `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade` | Current |
 | Village local lighting | Real emitters; bounded air/snow/bounce, metal and spring reflections. | `AlpineVillageLightingPresentation`, `SceneReflectionCapture` | Current |
 | Road lighting | Bounded air/snow/headlights/halos/metal/bounce; station reflections. | `MountainRoad{LightingPresentation,ReflectionController,MetalAppearance}` | Current |
@@ -61,16 +61,16 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Authored enemies | Bottles:glass fracture,flesh UV,held/snapped poses;all six:horror surfaces. | `CombatActor`,`Combat*Appearance`,`CombatZombieBottleDestruction` | Current |
 | Warehouse | Session/seed;fish→Docker/clear;gate/ammo;L3broken/A*;3hawthorn:autoUse/return,+HP/40intox/ghost4s. | `Warehouse*`,`CombatTestRoot` | Current |
 | Body destruction | Enemies:sever/crawl;warehouse:hold/decay/tail;hero wounds;passable remains/rig feet. | `CombatBodyDestruction`,`CombatCorpseTraversal`,`WarehouseCorpseDecay` | Current |
-| New Game/Debug | Loading bar through staged Home/first frame; wake at 05:00. Debug starts with lamp and pistol. | `StartMenu{Root,Model}`, `NewGameStartService`, `SceneTransitionService`, `AreaLoadingRoot` | Current |
+| New Game/Debug | Home loads through first frame, wake 05:00. Debug lamp, empty pistol, loose round. | `StartMenu{Root,Model}`, `NewGameStartService`, `SceneTransitionService`, `AreaLoadingRoot` | Current |
 | Bar hours and crowd | Daily12-02/3-8; warning/grace/safe exit; accepted service and physical cleanup finish. | `BarBusinessHours`, `BarCrowdController`, `BarClosingController` | Current |
-| Russian vocalizer | 12 M/F styles, auto stress/focus, lab A/B, shared text/face timing, bounded jobs/PCM. | `RussianVocalizer{Lab,Synthesis,Voice,Plan,Dsp}`, `RussianSpeech{Phonetics,Prosody,Stress}` | Current |
+| Russian vocalizer | 12 M/F, A/B, Qwen3-TTS lines, face sync, pooled PCM. | `QwenSpeechBank`, `RussianVocalizer{Lab,Synthesis,Voice,Plan,Dsp}`, `RussianSpeech{Registry,Phonetics,Prosody,Stress}` | Current |
 | Free karaoke | LMB/mouse, drunk DSP drift; silent hall gaze, dynamic hero/guest shots, rare WC; cleanup. | `BarKaraoke*`, `KaraokeVoice{,Output}`, `RussianVocalizerSustainOutput` | Current |
 | Opening nightmare | Cage exit title/score, red valley, free fall to bedside. Wake 05:00. | `OpeningNightmareStage`, `OpeningNightmareFoldPass`, `HomeSleepController` | Current |
 | Session clock and day/night rules | Persistent 96-minute day at ×1; four real seconds per game minute. Intoxication preserves its rate. | `GameTimeState`, `GameTimeRuntime` | Current |
 | World time and pause ownership | Alcohol 1→0.88→0.75. Debug preserves physics steps. Pause freezes world and calendar. | `GameTimeScale{State,Runtime}`, `PauseMenuController` | Current |
 | Session day/time displays | Calendar HUD and H wristwatch. Final7 alarm clock can lie. | `HomeAlarmClock`, `InventoryView`, `PlayerWatchController` | Current |
 | Pause / cutscene debug | Pause/replay/timecode;safe hoist→pistol∞reserve/reload→Crane rises/attacks. | `PauseMenu*`,`Cutscene*`,`WarehouseDoorAmbush*` | Current |
-| Hero inventory | Two hands, X swaps. Sip/eat/smoke, finds, empties, mail. | `Inventory*`, `PlayerHandEquipmentController`, `PlayerStreetSmokingController` | Current |
+| Hero inventory | X swaps hands. Food, drinks, smoke, finds, mail, single load. | `Inventory*`, `PlayerHandEquipmentController`, `PlayerStreetSmokingController`, `PlayerLastCartridge` | Current |
 | World item pickup and its found screen | Shared lit 3D turn/owned focus;one take;isolated lights;layers restored. | `WorldItem{PickupPlan,Pickup,PickupModel,FoundScreen,FoundView,InspectionPresenter}` | Current |
 | Hunger, stress, fatigue and consumption | Needs follow the pause-aware calendar; consumption/rest commit relief once. Gap: needs apply no gameplay debuff. | `PlayerNeedsProgressionState`, `PlayerNeedsRules` | Partial |
 | Inventory-backed target interactions | Shared item-backed target menus commit consumption once and refund failed startup. | `InventoryItemRequirement`, `InventoryTargetInteraction{Definition,Model,Controller}` | Current |
@@ -148,7 +148,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Road-edge fences | Planned fences leave road and waterside openings clear. | `RoadFence{Planner,Plan,WorldBuilder}`, `CitySurfaceDescriptor` | Current |
 | Shops | Kiosks show five choices. Shop shelves show prices. Shared browser and 3D receipt. | `RidgeKiosk*`, `IWorldShelfMenu`, `SupermarketShelfShop*` | Current |
 | Kiosk courts | Ridge talks; Residential seats/cleanup; Industrial bottle return. | `RidgeKioskCourt*`, `DistrictKioskCourt*` | Current |
-| Pawnshop | Trade, pistol choice, ink, dispute, exhibits, amphora exit. | `CityPawnshop*`, `Pawnshop{Interior*,TradeController,PistolChoice,Argument}`, `CounterDialogue` | Current |
+| Pawnshop | Trade, dry click, ink, dispute, exhibits, amphora exit. | `CityPawnshop*`, `Pawnshop{Interior*,TradeController,PistolChoice,Argument}`, `CounterDialogue` | Current |
 | Ridge walks | Footpaths, through house, gallery, steps, E rail rests. | `Ridge{FootPlan,PassagePlan,PassageWorld,RailInteraction,AddressDetails}` | Current |
 | Ridge sites | Cobbler 11–20:30, glass 08–23, garages, motel, family flats, cellar sorter 09–18. | `CityCobbler*`, `CityGlassReturn*`, `Ridge{Garage,Motel,Ravine,Cellar}*` | Current |
 
@@ -260,7 +260,7 @@ clock -> day announcement/needs/day-night; weather -> rain/lightning/thunder
 map/travel -> AreaLoading -> destination Single (20%) -> staged composition (80%)
   -> ready -> restore audio/time/input
 
-12 gameplay roots -> PlayerFactory -> Resources/Player/Player3DV2.prefab
+13 gameplay roots -> PlayerFactory -> Resources/Player/Player3DV2.prefab
   -> locomotion/balance/ragdoll/rise/contextual actions/inventory portrait
 interaction -> SceneTransitionService -> DoorTransition -> destination
   -> Bar: seated service; Supermarket: repeatable stock/shared receipt

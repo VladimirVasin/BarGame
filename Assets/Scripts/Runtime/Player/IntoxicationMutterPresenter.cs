@@ -245,7 +245,7 @@ namespace BarPromenade
                 profile.MutterSlurAmount,
                 lineSeed,
                 HeroMutterLines.MaximumSlurredLengthFor(stage));
-            if (!bubbles.ShowAt(this, slurred, Time.unscaledTime))
+            if (!bubbles.ShowAt(this, slurred, Time.unscaledTime, bubbles.LineDurationSeconds, 0f, text))
             {
                 return;
             }

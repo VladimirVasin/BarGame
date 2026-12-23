@@ -169,6 +169,8 @@ namespace BarPromenade
                     SurveyOrdinary(consumer.StableId,consumer.Lot,true,-1,false);
                 else AddBuilding(consumer.StableId,foot,pin.Outward,true);
             }
+            if (TheaterPlan.ForLayout(layout) is { } theater)
+                AddBuilding(TheaterPlan.Id, theater.Threshold + new Vector3(-6.6f,0,0), Vector3.forward);
             foreach (var kiosk in CityKioskSites.ForLayout(layout).Sites)
                 if (!kiosk.IsRidge)
                     AddBuilding(kiosk.StableId,kiosk.Origin+kiosk.Rotation*new Vector3(-CityKioskSitePlan.WallHalfWidth,0f,-.6f),

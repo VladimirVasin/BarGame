@@ -366,6 +366,7 @@ namespace BarPromenade.Editor
                 if (place.HasFootprint && place.Kind != CityMapPointOfInterestKind.Pawnshop &&
                     place.Kind != CityMapPointOfInterestKind.RidgeKiosk && place.Kind != CityMapPointOfInterestKind.GlassReturn &&
                     place.Kind != CityMapPointOfInterestKind.RavineHouse &&
+                    place.Kind != CityMapPointOfInterestKind.Theater &&
                     place.Kind != CityMapPointOfInterestKind.RidgeCellars &&
                     place.Kind != CityMapPointOfInterestKind.PigeonLoft)
                     Box("place:" + place.StableId, "public-ground", place.Footprint);
@@ -393,6 +394,11 @@ namespace BarPromenade.Editor
                 foreach (var ground in cellars.WalkSurfaces)
                     Poly(RidgeCellarPlan.Id + ":ground:" + index++, "sidewalk", ground);
                 Poly(RidgeCellarPlan.Id + ":shell", "building", cellars.ShellOutline);
+            }
+            if (TheaterPlan.ForLayout(layout) is { } theater)
+            {
+                Box(TheaterPlan.Id + ":entrance", "sidewalk", theater.Apron);
+                Box(TheaterPlan.Id, "building", theater.Footprint);
             }
             if (RidgeMotelPlan.ForLayout(layout) is { } motel)
             {

@@ -78,6 +78,8 @@ namespace BarPromenade
         internal const string DreamCabinPartner = "dream.cableway.partner";
         internal const string DreamCabinToast = "dream.cableway.toast";
         internal const string MotelHousekeeper = "zzzzzzzzz.city.motel.housekeeper";
+        internal const string TheaterKeeper = "city.theater.keeper";
+        internal const int TheaterKeeperHeightCm = 172;
         internal const string RidgeCellarKeeper = "city.ridge.cellar-keeper";
         public const string CourtDoorResident = "zzzzzzzz.city.passage-court.resident";
         public const string CourtDoorNeighbour = "zzzzzzzz.city.passage-court.neighbour";
@@ -235,7 +237,7 @@ namespace BarPromenade
                 ItemIds = Array.AsReadOnly((string[])items.Clone()); VisibleSignature = signature;
                 UsesRandomBody = character.UsesRandomBody;
                 // Independent channels never enter the existing face/hair/garment traversal.
-                HeightCm = UsesRandomBody ? minHeightCm + DefaultNpcAppearanceSelection.Index(
+                HeightCm = character.Id == TheaterKeeper ? TheaterKeeperHeightCm : UsesRandomBody ? minHeightCm + DefaultNpcAppearanceSelection.Index(
                     character.Id, "height-cm", maxHeightCm - minHeightCm + 1) : referenceHeightCm;
                 Build = UsesRandomBody ? DefaultNpcAppearanceSelection.Index(character.Id, "body-build", 10001) / 10000f : .5f;
                 bool adult = UsesRandomBody && !DefaultNpcCatalog.IsStreetChild(modelId);
@@ -671,6 +673,15 @@ namespace BarPromenade
                     new SlotConstraint("scarf", new string[] { null }),
                     new SlotConstraint("gloves", new string[] { null }),
                     new SlotConstraint("apron", new string[] { null })));
+            roster.Add(new CharacterDefinition(TheaterKeeper, model, false,
+                new SlotConstraint("shirt", "shirt.everyday"),
+                new SlotConstraint("trousers", "trousers.everyday"),
+                new SlotConstraint("boots", "boots.everyday"),
+                new SlotConstraint("outerwear", new string[] { null }),
+                new SlotConstraint("headwear", new string[] { null }),
+                new SlotConstraint("scarf", new string[] { null }),
+                new SlotConstraint("apron", new string[] { null }),
+                new SlotConstraint("gloves", new string[] { null })));
             return roster.ToArray();
 
             void RegisterCleric(string id, string vestment) =>

@@ -8,7 +8,7 @@ namespace BarPromenade
     {
         private const string PieQuestion = "kiosk.talk.pies";
         private const string BeerQuestion = "kiosk.talk.beer";
-        private static readonly DialogueGraph Conversation = new DialogueGraph("choice",
+        internal static readonly DialogueGraph Conversation = new DialogueGraph("choice",
             DialogueNode.Choice("choice", new DialogueChoice(PieQuestion, "pies"), new DialogueChoice(BeerQuestion, "beer")),
             DialogueNode.Line("pies", DialogueSpeaker.Hero, PieQuestion, "piesReply"),
             DialogueNode.Line("piesReply", DialogueSpeaker.Npc, "kiosk.reply.pies", "end"),

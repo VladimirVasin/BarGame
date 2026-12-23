@@ -3107,6 +3107,16 @@ namespace BarPromenade.Tests.PlayMode
             var visual = (Player3DCharacterPresentation)home.Player.Visual;
             HomeBathroomMirrorWorld mirror = home.BathroomMirror;
             Camera camera = home.CameraFollow.GetComponent<Camera>();
+            void AssertTeeth(float expected)
+            {
+                foreach (var rig in new[] { visual.Registry, mirror.Twin })
+                {
+                    var face = (SkinnedMeshRenderer)rig.FaceAtlas.Renderer;
+                    int reveal = face.sharedMesh.GetBlendShapeIndex("Face.Reveal");
+                    Assert.That(reveal, Is.GreaterThanOrEqualTo(0));
+                    Assert.That(face.GetBlendShapeWeight(reveal), Is.EqualTo(expected).Within(.8f));
+                }
+            }
             int originalPropCount = mirror.RegisteredPropCount;
             int bodyIntersectionFrames = 0;
             int valveContactFrames = 0;
@@ -3227,6 +3237,12 @@ namespace BarPromenade.Tests.PlayMode
             yield return AtPresentation(() =>
             {
                 CaptureToilet("00-brush-contact", "HomeBrushingInspection");
+                Assert.That(camera.fieldOfView, Is.EqualTo(31f).Within(.1f));
+                Assert.That(brushing.ArmPose.InspectionLean, Is.EqualTo(.32f).Within(.01f));
+                AssertTeeth(68f);
+                Vector3 contact = brushing.Toothbrush.transform.Find("Brush Tip").position;
+                Assert.That(Vector3.Distance(contact, visual.Registry.Anchors.Mouth.position),
+                    Is.InRange(.017f, .041f), "The brush must reach behind the shared prop socket.");
                 Assert.That(capturedOpening, Is.True, "The free hand must visibly turn the faucet before manual brushing.");
                 Assert.That(openingSoundHeard, Is.True, "The opening hand turn plays its real spatial valve voice.");
                 Assert.That(home.Soundscape.ValveTurnPlayCount, Is.EqualTo(valveCuesBeforeBrushing + 1));
@@ -3275,13 +3291,13 @@ namespace BarPromenade.Tests.PlayMode
                     // with entry, lowering and spit after the complete cycle.
                 });
             }
-            Vector3 standingEye = default, standingRoot = default, standingLeftFoot = default, standingRightFoot = default;
+            Vector3 brushingEye = default, standingRoot = default, standingLeftFoot = default, standingRightFoot = default;
             Quaternion standingHead = Quaternion.identity;
             yield return AtPresentation(() =>
             {
                 // Compare final posed feet, after the ordinary foot-grounding
                 // layer, rather than this coroutine's earlier graph sample.
-                standingEye = brushing.FirstPersonView.EyePosition;
+                brushingEye = brushing.FirstPersonView.EyePosition;
                 standingRoot = home.Player.GameObject.transform.position;
                 standingHead = visual.Registry.Anchors.Head.rotation;
                 standingLeftFoot = Bone(visual.Registry, Player3DAnatomicalPart.LeftFoot).position;
@@ -3306,9 +3322,10 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(visual.IsMouthSoiledVisible, Is.True, "Clean teeth retain the dirt around the mouth until a shower.");
                 Assert.That(GameSessionState.HeroMouthSoiled, Is.True, "State commits only after the whole action.");
                 Assert.That(visual.CurrentFacialExpression, Is.EqualTo(PlayerFacialExpression.TeethInspect));
-                Assert.That(camera.fieldOfView, Is.EqualTo(34f).Within(0.1f));
+                Assert.That(camera.fieldOfView, Is.EqualTo(26f).Within(0.1f));
+                AssertTeeth(100f);
                 AssertBrushingHeadExposure(2.5f);
-                Assert.That(brushing.FirstPersonView.EyePosition.z - standingEye.z, Is.GreaterThan(0.25f),
+                Assert.That(brushing.FirstPersonView.EyePosition.z - brushingEye.z, Is.GreaterThan(0.15f),
                     "The real head must lean closer, not merely enlarge the face through the lens.");
             });
             foreach (float sampleTime in new[] { 1.45f, 2.25f })
@@ -3334,22 +3351,25 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(brushing.SpitEffect.EmittedCount, Is.Zero);
                     Assert.That(home.Player.Motor.InputEnabled, Is.False);
                     TestContext.WriteLine($"Inspection {(left ? "left" : "right")}: yaw={brushing.ArmPose.InspectionYaw:F1}, " +
-                        $"eye approach={brushing.FirstPersonView.EyePosition.z - standingEye.z:F3} m, mouth viewport={reflectedMouth:F3}.");
+                        $"eye approach={brushing.FirstPersonView.EyePosition.z - brushingEye.z:F3} m, mouth viewport={reflectedMouth:F3}.");
                 });
             }
             yield return WaitUntil(() => brushing.Timeline.PhaseElapsed >= 2.93f, "No inspection return.");
             yield return AtPresentation(() =>
             {
                 CaptureToilet("02c-inspection-return", "HomeBrushingInspection");
-                Assert.That(Vector3.Distance(brushing.FirstPersonView.EyePosition, standingEye), Is.LessThan(0.02f));
+                Assert.That(brushingEye.z - brushing.FirstPersonView.EyePosition.z, Is.GreaterThan(.06f));
                 Assert.That(Quaternion.Angle(standingHead, visual.Registry.Anchors.Head.rotation), Is.LessThan(1f));
-                Assert.That(camera.fieldOfView, Is.InRange(47.5f, 48f),
-                    "The last inspection frames are still easing back to the original lens.");
+                float remainingLean = brushing.Timeline.InspectionLean;
+                Assert.That(remainingLean, Is.InRange(0f, .04f));
+                Assert.That(camera.fieldOfView, Is.EqualTo(Mathf.Lerp(48f, 26f, remainingLean)).Within(.1f),
+                    "The lens must return with the head before the spit.");
             });
             yield return WaitUntil(() => brushing.SpitEffect.EmittedCount > 0, "No visible foam left the mouth.");
             yield return AtPresentation(() =>
             {
                 CaptureToilet("03-spit-flight", "HomeBrushingInspection");
+                AssertTeeth(0f);
                 Assert.That(camera.fieldOfView, Is.EqualTo(48f).Within(0.01f));
                 Assert.That(brushing.ArmPose.Bend, Is.GreaterThan(0.9f));
                 Assert.That(visual.CurrentFacialExpression, Is.EqualTo(PlayerFacialExpression.Spit));
@@ -3429,6 +3449,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(spitVoice.isPlaying, Is.False);
             Assert.That(brushing.ArmPose.InspectionLean, Is.Zero);
             Assert.That(brushing.ArmPose.InspectionYaw, Is.Zero);
+            Assert.That(brushing.Timeline.ToothExposure, Is.Zero);
             Assert.That(mirror.HeadExposure, Is.EqualTo(1f), "Disable restores the mirror tint synchronously.");
             Assert.That(Player3DHeadVisibility.IsHeadDrawn(visual.Registry), Is.True);
             yield return AtPresentation(() => AssertBrushingRestored(true));
@@ -3456,8 +3477,11 @@ namespace BarPromenade.Tests.PlayMode
             clock.CompleteBrushing();
             Assert.That(HomeTeethBrushingTimeline.ShowTeethSeconds, Is.EqualTo(3f));
             Assert.That(clock.InspectionLean, Is.Zero);
+            Assert.That(clock.MirrorLean, Is.EqualTo(.32f).Within(.001f));
             Assert.That(clock.InspectionYaw, Is.Zero);
-            clock.Advance(1.5f);
+            clock.Advance(.75f);
+            Assert.That(clock.ToothExposure, Is.EqualTo(.84f).Within(.001f));
+            clock.Advance(.75f);
             Assert.That(clock.InspectionLean, Is.EqualTo(1f));
             Assert.That(clock.InspectionMouthReveal, Is.EqualTo(1f));
             Assert.That(clock.InspectionYaw, Is.EqualTo(-18f));

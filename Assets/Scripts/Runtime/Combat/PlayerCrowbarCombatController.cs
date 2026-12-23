@@ -176,6 +176,19 @@ namespace BarPromenade
                 Hands?.Tick(canRead, false);
                 return;
             }
+            if (Actor.LoadingLastCartridge)
+            {
+                // The cartridge owns E and movement while the regular carry
+                // controller finishes any hand transfer and draws the pistol.
+                attackRelease = parryRelease = true;
+                if (interaction.IsActive || GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused) return;
+                ReleasePistolAim();
+                Actor.SuspendPistolInput();
+                Hands?.Tick(true, true);
+                if (!Hands || !Hands.HasLeft) ApplyEquipmentRequest(false, false);
+                StepActor();
+                return;
+            }
             if (pendingInteraction != null)
             {
                 Hands?.Tick(true, true);
@@ -323,7 +336,7 @@ namespace BarPromenade
             }
             if (attackRelease || !GameInput.WasPressed(GameInputAction.MeleeAttack, GameInputContext.Gameplay)) return;
             if (allowPistolShots) Actor.RequestPistolShot();
-            else if (choice && aim && cameraFollow && cameraFollow.FreeAimActive && Actor.Pistol.CanFire &&
+            else if (choice && aim && cameraFollow && cameraFollow.FreeAimActive && Actor.Pistol.IsAiming &&
                 GameSessionState.BoughtPawnshopPistol && GameInput.PistolChoiceRequested && choice.TryBegin(cameraFollow))
             {
                 ReleasePistolAim();
@@ -481,6 +494,7 @@ namespace BarPromenade
 
         private void CancelCommands()
         {
+            if (Actor) Actor.CancelLastCartridge();
             if (choice) choice.Cancel();
             queuedReload = false;
             pending = PendingCommand.None;
@@ -504,6 +518,9 @@ namespace BarPromenade
 
         private void OnEnable()
         {
+            // A retained street can wake after a different scene loaded or
+            // fired the same story weapon. Its shoulder and pools still exist.
+            if (Actor && aimShoulder) GameSessionState.ApplyStoryPistolState(Actor);
             equipmentDirty = equipmentRequestPending = true;
             desiredWeapon = EquippedWeapon();
         }
@@ -516,7 +533,8 @@ namespace BarPromenade
         }
         private void OnDestroy()
         {
-            GameSessionState.CaptureStoryPistolState(Actor);
+            // OnDisable already captured this actor. A dormant scene being
+            // evicted must not overwrite the current scene's ammunition.
             GameSessionState.WorldItemsChanged -= OnWorldItemsChanged;
             GameSessionState.InventoryEquipmentChanged -= OnEquipmentChanged;
             CancelCommands();

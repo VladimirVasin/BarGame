@@ -329,6 +329,7 @@ def parse_args():
         type=Path,
         default=DEFAULT_ANIMATION_FBX,
     )
+    parser.add_argument("--head-only", action="store_true", help="Refit the production head on the existing rig.")
     parser.add_argument("--face-atlas", type=Path, default=DEFAULT_FACE_ATLAS)
     parser.add_argument(
         "--face-atlas-only", action="store_true",
@@ -455,6 +456,7 @@ def parse_args():
         None if args.no_previews else resolve_path(args.head_front),
         None if args.no_previews else resolve_path(args.head_three_quarter),
         None if args.no_previews else resolve_path(args.lower_body_closeup),
+        args.head_only,
         args.face_atlas_only,
         args.preview_only,
         args.hand_grip_only,
@@ -487,13 +489,6 @@ SOCKET = (126, 96, 89, 255)
 UNDER_EYE = (111, 82, 78, 255)
 CHEEK = (183, 145, 125, 255)
 LIP = (88, 58, 58, 255)
-# Warm, dull enamel: legible at the mirror without a bright white smile.
-TEETH = (175, 165, 143, 255)
-INSPECTION_TEETH = (210, 204, 181, 255)
-TEETH_SHADOW = (128, 119, 105, 255)
-# What the drink left on his chin: a wet ochre band under the lip, darker
-# where it ran, a few pale crumbs. Skin reads ~150 in luma, the soil ~85, so
-# the band survives the composite's grain at 640x360.
 SOIL = (96, 84, 46, 255)
 SOIL_DARK = (66, 56, 30, 255)
 SOIL_PALE = (150, 140, 84, 255)
@@ -579,21 +574,11 @@ def validate_face_atlas(canvas: PixelCanvas) -> None:
         for y in range(row * ATLAS_CELL_SIZE, row * ATLAS_CELL_SIZE + 44):
             start = (y * ATLAS_WIDTH + column * ATLAS_CELL_SIZE) * 4
             assert canvas.pixels[start:start + ATLAS_CELL_SIZE * 4] == neutral.pixels[start:start + ATLAS_CELL_SIZE * 4]
-    teeth_start = ((2 * ATLAS_CELL_SIZE + 47) * ATLAS_WIDTH + 2 * ATLAS_CELL_SIZE + 25) * 4
-    assert tuple(canvas.pixels[teeth_start:teeth_start + 4]) == TEETH, "Teeth must remain visible"
-    for expression, column, row, soiled in FACE_ATLAS_CELLS:
-        if expression not in ("TeethInspectHalf", "TeethInspect"):
-            continue
-        def pixel(x: int, y: int) -> tuple[int, ...]:
-            offset = ((row * ATLAS_CELL_SIZE + y) * ATLAS_WIDTH + column * ATLAS_CELL_SIZE + x) * 4
-            return tuple(canvas.pixels[offset:offset + 4])
-        assert all(pixel(x, 46) == INSPECTION_TEETH for x in range(24, 41)), "Upper inspection teeth must form a readable row"
-        assert all(pixel(x, 50) == SKIN_DARK for x in range(24, 41)), "Inspection rows need a dark separation"
-        lower_y = 55 if expression == "TeethInspect" else 52
-        assert sum(pixel(x, lower_y) == INSPECTION_TEETH for x in range(24, 41)) >= 14, "Lower inspection teeth must remain visible"
-        assert not any(pixel(x, y) in (SOIL, SOIL_DARK, SOIL_PALE)
-                       for y in range(44, 59 if expression == "TeethInspect" else 56)
-                       for x in range(23, 42)), "Inspection lips and teeth must remain clear in the soiled twin"
+    for expression, column, row, _ in FACE_ATLAS_CELLS:
+        if expression.startswith("Teeth"):
+            for x in range(23, 42):
+                start = ((row*64+47)*ATLAS_WIDTH + column*64+x)*4
+                assert tuple(canvas.pixels[start:start+4]) == player_face_paint.LIP
 
 
 def build_face_atlas(path: Path, expression_sheet_path: Path) -> str:
@@ -1483,18 +1468,7 @@ class HeroV2Builder(common.ProductionPlayerBuilderBase):
         p = self.points
         head_rings = tuple(
             (self.d(z), self.d(rx), self.d(ry), self.d(y_offset))
-            for z, rx, ry, y_offset in (
-                # Lower face keeps its vertical room and jaw taper; the
-                # cranium above the eyes takes most of the X/Y/Z reduction.
-                (1.4880, 0.032, 0.038, -0.002),
-                (1.5060, 0.052, 0.057, -0.007),
-                (1.5360, 0.073, 0.069, -0.012),
-                (1.5790, 0.086, 0.079, -0.015),
-                (1.6230, 0.088, 0.081, -0.013),
-                (1.6720, 0.084, 0.079, -0.007),
-                (1.7090, 0.060, 0.056, -0.003),
-                (1.7222, 0.016, 0.016, 0.000),
-            )
+            for z, rx, ry, y_offset in player_face_geometry.HEAD_RINGS
         )
         self.add_part(
             "GEO_Head",
@@ -1759,14 +1733,21 @@ class HeroV2Builder(common.ProductionPlayerBuilderBase):
             assign_ring_strip_uv(forearm, f"JacketForearm{anatomical}", 10, 3)
             forearm["bp_sleeve_coverage"] = "elbow_to_wrist"
 
-    def _build_face_surface(self) -> None:
-        face, uv_by_vertex = player_face_geometry.author(self)
+    def _build_face_surface(self, existing=None) -> None:
+        face, uv_by_vertex = player_face_geometry.author(self, existing)
         uv_layer = face.data.uv_layers.new(name="UVMap")
-        for loop in face.data.loops:
-            uv_layer.data[loop.index].uv = uv_by_vertex[loop.vertex_index]
+        for poly in face.data.polygons:
+            # Skip the four pigment texels behind each eye on the skin only.
+            skin = poly.index < (len(player_face_geometry.ROWS)-1)*(len(player_face_geometry.COLUMNS)-1)
+            lower = skin and min(uv_by_vertex[i][1] for i in poly.vertices) < 36/64
+            for i in poly.loop_indices:
+                u, v = uv_by_vertex[face.data.loops[i].vertex_index]
+                if skin and v == 36/64:
+                    v = (34.8 if lower else 36.2)/64
+                uv_layer.data[i].uv = (u, v)
         preview_uv_layer = face.data.uv_layers.new(name="UVNeutral")
         for loop in face.data.loops:
-            u, v = uv_by_vertex[loop.vertex_index]
+            u, v = uv_layer.data[loop.index].uv
             preview_uv_layer.data[loop.index].uv = (
                 u / ATLAS_COLUMNS,
                 v / ATLAS_ROWS + (ATLAS_ROWS - 1) / ATLAS_ROWS,
@@ -2503,7 +2484,9 @@ def validate_v2_result(
             uv_values = [entry.uv for entry in uv_layer.data]
             if not uv_values or min(uv.x for uv in uv_values) < -1e-5 or max(uv.x for uv in uv_values) > 1.00001 or min(uv.y for uv in uv_values) < -1e-5 or max(uv.y for uv in uv_values) > 1.00001:
                 errors.append("GEO_FaceSurface UV0 must stay normalized 0..1")
-        average_normal_y = sum(polygon.normal.y for polygon in face.obj.data.polygons) / len(face.obj.data.polygons)
+        # Check the skin grid. Closed solids also have inward-facing backs.
+        grid_size = (len(player_face_geometry.ROWS)-1)*(len(player_face_geometry.COLUMNS)-1)
+        average_normal_y = sum(face.obj.data.polygons[i].normal.y for i in range(grid_size)) / grid_size
         if average_normal_y > -0.65:
             errors.append("GEO_FaceSurface must face source -Y")
         validate_mouth_skull_clearance(face.obj, records["GEO_Head"].obj, config.height / 1.75)
@@ -3232,6 +3215,7 @@ def main() -> None:
         head_front_path,
         head_three_quarter_path,
         lower_body_closeup_path,
+        head_only,
         face_atlas_only,
         preview_only,
         hand_grip_only,
@@ -3245,6 +3229,10 @@ def main() -> None:
         recovery_only,
         dialogue_dir,
     ) = parse_args()
+    if head_only:
+        import player_head_refresh
+        player_head_refresh.refresh(sys.modules[__name__], config)
+        return
     if recovery_only:
         refresh_recovery_actions(config)
         return

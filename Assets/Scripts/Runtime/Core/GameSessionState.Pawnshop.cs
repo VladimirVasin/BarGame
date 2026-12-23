@@ -76,6 +76,7 @@ namespace BarPromenade
         {
             if (PawnshopPurchaseBlocker(offer) != null || !inventory.TryAdd(offer.Item)) return false;
             CashBalance -= offer.Price;
+            if (offer.Item == InventoryItemId.CombatPistol) storyPistolState = PistolState.EmptySnapshot();
             collectedWorldItems.Add(offer.StockId);
             WorldItemsChanged?.Invoke();
             return true;

@@ -25,7 +25,7 @@ namespace BarPromenade
         private UnityEngine.Object pageOwner;
         private string heldPageKey, heldHeadingKey, heldControlsKey;
         private Func<bool> heldPageAction;
-        private bool heldPageCompact;
+        private bool heldPageCompact, heldTextOnly;
         private bool heldPageRequiresRunningGameTime = true;
         private int heldPageFrame;
         private string heldYesKey, heldNoKey;
@@ -74,12 +74,14 @@ namespace BarPromenade
 
         /// <summary>A silent, explicitly released page. Updating prompts/feedback cannot replace its owner.</summary>
         public bool TryHoldPage(UnityEngine.Object owner, string textKey, string headingKey,
-            string controlsKey, Func<bool> advance, bool compact = false, bool requiresRunningGameTime = true)
+            string controlsKey, Func<bool> advance, bool compact = false, bool requiresRunningGameTime = true,
+            bool textOnly = false)
         {
             if (!isActiveAndEnabled || owner == null || string.IsNullOrWhiteSpace(textKey) ||
                 HasHeldPage && pageOwner != owner) return false;
             heldYesKey = heldNoKey = null;
             heldPageCompact = compact;
+            heldTextOnly = textOnly;
             heldPageRequiresRunningGameTime = requiresRunningGameTime;
             pageOwner = owner; heldPageKey = textKey; heldHeadingKey = headingKey;
             heldControlsKey = controlsKey; heldPageAction = advance; heldPageFrame = Time.frameCount;
@@ -112,7 +114,7 @@ namespace BarPromenade
         {
             pageOwner = null; heldPageKey = heldHeadingKey = heldControlsKey = null;
             heldPageAction = null;
-            heldPageCompact = false;
+            heldPageCompact = heldTextOnly = false;
             heldPageRequiresRunningGameTime = true;
             heldYesKey = heldNoKey = null; HeldYesSelected = false;
         }
@@ -289,7 +291,9 @@ namespace BarPromenade
             {
                 EnsureSpokenBubbles();
                 if (!spokenBubbles.DeclareSpeaker(source)) return false;
-                if (!spokenBubbles.ShowAt(source.Owner, composed, unscaledTime, durationSeconds))
+                string recordedText = trimmedKey == CemeteryWatchmanInteraction.PaidFeedbackKey
+                    ? composed.Split('+')[0].TrimEnd() : composed;
+                if (!spokenBubbles.ShowAt(source.Owner, composed, unscaledTime, durationSeconds, 0f, recordedText))
                 {
                     spokenBubbles.WithdrawSpeaker(source.Owner);
                     return false;
@@ -631,28 +635,30 @@ namespace BarPromenade
                 pageHeadingStyle = RetroUiTheme.CreateLabelStyle(10, TextAnchor.MiddleLeft, RetroUiTheme.Text);
                 pageControlsStyle = RetroUiTheme.CreateLabelStyle(10, TextAnchor.MiddleRight, RetroUiTheme.Text);
             }
-            float inset = heldPageCompact ? 8f : 12f;
-            float headingHeight = heldPageCompact ? 0f : 18f;
-            float controlsHeight = heldPageCompact ? 18f : 20f;
+            float inset = heldPageCompact || heldTextOnly ? 8f : 12f;
+            float headingHeight = heldPageCompact || heldTextOnly ? 0f : 18f;
+            float controlsHeight = heldTextOnly ? 0f : heldPageCompact ? 18f : 20f;
             string text = LocalizationService.Get(heldPageKey);
             string heading = string.IsNullOrEmpty(heldHeadingKey) ? string.Empty : LocalizationService.Get(heldHeadingKey);
             string controls = string.IsNullOrEmpty(heldControlsKey) ? string.Empty : LocalizationService.Get(heldControlsKey);
-            float width = heldPageCompact
-                ? Mathf.Clamp(labelStyle.CalcSize(new GUIContent(text)).x + inset * 2f, 220f, 360f)
+            measureContent.text = text;
+            float width = heldPageCompact || heldTextOnly
+                ? Mathf.Clamp(Mathf.Ceil(labelStyle.CalcSize(measureContent).x) + inset * 2f,
+                    220f, heldTextOnly ? MaximumPanelWidth : 360f)
                 : MaximumPanelWidth;
             float textWidth = width - inset * 2f;
-            measureContent.text = text;
             float textHeight = labelStyle.CalcHeight(measureContent, textWidth);
             float height = Mathf.Clamp(Mathf.Ceil(textHeight + headingHeight + controlsHeight + inset * 2f),
-                heldPageCompact ? 52f : 82f, heldPageCompact ? 140f : 220f);
+                heldTextOnly ? 30f : heldPageCompact ? 52f : 82f, heldPageCompact ? 140f : 220f);
             Rect panel = RetroUiTheme.SnapRect(new Rect((RetroUiTheme.LogicalWidth - width) * .5f,
-                RetroUiTheme.LogicalHeight - height - BottomMargin, width, height));
+                RetroUiTheme.LogicalHeight - height - (heldTextOnly ? 6f : BottomMargin), width, height));
             Rect textRect = new Rect(panel.x + inset, panel.y + inset + headingHeight,
                 textWidth, panel.height - inset * 2f - headingHeight - controlsHeight);
             Rect controlsRect = new Rect(panel.x + inset, panel.yMax - inset - controlsHeight,
                 textWidth, controlsHeight);
             RetroUiTheme.DrawPanel(panel, RetroUiTheme.PanelInset, RetroUiTheme.FrameOuter, false, 0f, 1f);
-            GUI.Label(new Rect(panel.x + inset, panel.y + inset, textWidth, headingHeight), heading, pageHeadingStyle);
+            if (headingHeight > 0f)
+                GUI.Label(new Rect(panel.x + inset, panel.y + inset, textWidth, headingHeight), heading, pageHeadingStyle);
             GUI.Label(textRect, text, labelStyle);
             bool confirmation = HasHeldConfirmation;
             if (confirmation)
@@ -668,7 +674,7 @@ namespace BarPromenade
                     { HeldYesSelected = yes; TryInvokePrompt(); break; }
                 }
             }
-            else GUI.Label(controlsRect, controls, pageControlsStyle);
+            else if (!heldTextOnly) GUI.Label(controlsRect, controls, pageControlsStyle);
             LastRenderedText = LastRenderedRevealedText = text;
             LastRenderedPanelRect = panel; LastRenderedTextRect = textRect;
             LastRenderedTextFits = textHeight <= textRect.height + .01f &&
@@ -676,7 +682,7 @@ namespace BarPromenade
                 pageControlsStyle.CalcSize(new GUIContent(controls)).x <= textWidth;
             HasRenderedLayout = true;
             if (!confirmation && Time.frameCount > heldPageFrame && GameInput.CanRead(GameInputContext.Menu) &&
-                RetroUiInput.Button(controlsRect, GUIContent.none, GUIStyle.none)) TryInvokePrompt();
+                RetroUiInput.Button(heldTextOnly ? panel : controlsRect, GUIContent.none, GUIStyle.none)) TryInvokePrompt();
         }
     }
 }

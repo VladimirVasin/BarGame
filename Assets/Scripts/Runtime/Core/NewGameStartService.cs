@@ -74,6 +74,7 @@ namespace BarPromenade
                 StairwellLabyrinthPuzzles.FlashlightSourceId, InventoryItemId.ChestFlashlight);
             GameSessionState.TryCollectWorldItem(
                 GameSessionState.PawnshopPistolStock, InventoryItemId.CombatPistol);
+            GameSessionState.PrepareDebugPistol();
             PrepareInteriorContext(location, bar);
             GameSessionState.TryStartGameTimeAt(minuteOfDay);
 
@@ -119,6 +120,9 @@ namespace BarPromenade
                     break;
                 case NewGameLocation.Supermarket:
                     GameSessionState.EnterSupermarket();
+                    break;
+                case NewGameLocation.Theater:
+                    GameSessionState.EnterTheater();
                     break;
                 case NewGameLocation.Church:
                     GameSessionState.EnterChurch();

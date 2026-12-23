@@ -104,6 +104,16 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(session.CurrentPage.TextKey, Is.EqualTo(key));
                     Assert.That(LocalizationService.Get(key), Is.Not.Empty.And.Not.EqualTo(key));
                     yield return null;
+                    if (!Application.isBatchMode)
+                    {
+                        yield return new WaitForEndOfFrame();
+                        var view = player.Interactor.PromptView;
+                        Assert.That(view.LastRenderedText, Is.EqualTo(LocalizationService.Get(key)));
+                        Assert.That(view.LastRenderedTextFits, Is.True);
+                        Assert.That(view.LastRenderedPanelRect.yMax, Is.GreaterThan(RetroUiTheme.LogicalHeight - 10f));
+                        Assert.That(view.LastRenderedPanelRect.height - view.LastRenderedTextRect.height,
+                            Is.LessThanOrEqualTo(16f), "Caption still reserves a heading or controls row.");
+                    }
                     if (capture) yield return CaptureGameView("argument-" + item.name);
                     yield return TapKey(input, keyboard, item.name.EndsWith("Crutches") ? Key.Escape : Key.E);
                     yield return WaitFor(() => !session.IsActive, "Inspection would not close: " + item.name, 5f);
@@ -112,6 +122,73 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(item.SubjectRoot.gameObject.activeInHierarchy, Is.True);
                     Assert.That(GameSessionState.CashBalance, Is.EqualTo(cash));
                 }
+            }
+            finally
+            {
+                GameSessionState.RestoreCheckpoint(previous);
+                GameCursor.Release(input);
+                Time.captureDeltaTime = step;
+                GameInput.HandleApplicationFocus(focused);
+                input.TearDown();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Pawnshop_SlideOpensOnlyAtDryClick()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var previous = GameSessionState.CaptureCheckpoint();
+            bool focused = GameInput.MovementFocused;
+            float step = Time.captureDeltaTime;
+            try
+            {
+                GameSessionState.BeginNewGame();
+                GameInput.HandleApplicationFocus(true);
+                GameCursor.Capture(input, CursorLockMode.Locked, false, 0);
+                Time.captureDeltaTime = Step;
+                var offer = GameSessionState.PawnshopPurchaseOffers.Single(o => o.Item == InventoryItemId.CombatPistol);
+                Assert.That(GameSessionState.TryBuyPawnshopItem(offer), Is.True);
+                yield return SceneManager.LoadSceneAsync(SceneIds.PawnshopInterior, LoadSceneMode.Single);
+                var shop = Object.FindAnyObjectByType<PawnshopInteriorRoot>();
+                var combat = shop.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
+                yield return WaitFor(() => combat.Actor && combat.PistolChoice, "Pistol not ready.");
+                yield return TapKey(input, keyboard, Key.Digit1);
+                var actor = combat.Actor;
+                yield return WaitFor(() => actor.HasWeaponInHand && !actor.IsSwitchingWeapon, "Draw failed.");
+                var pistol = actor.Pistol;
+                int sequence = pistol.ShotSequence;
+                Assert.That(pistol.Rounds + pistol.ReserveRounds, Is.Zero);
+                Assert.That(pistol.SlideBack, Is.Zero);
+                var slide = CombatPistolAssetProvider.FindAnchor(actor.Weapon, "Slide");
+                float SlideZ() => actor.Weapon.transform.InverseTransformPoint(slide.position).z;
+                float closed = SlideZ();
+                input.Press(mouse.rightButton, queueEventOnly: true);
+                yield return WaitFor(() => shop.CameraFollow.FreeAimActive && pistol.IsAiming, "Aim failed.");
+                input.Press(mouse.leftButton, queueEventOnly: true);
+                var choice = combat.PistolChoice;
+                yield return WaitFor(() => choice.Active, "Choice did not start.");
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                yield return WaitFor(() => choice.Choosing, "Choice did not settle.");
+                yield return null;
+                input.Press(mouse.leftButton, queueEventOnly: true);
+                yield return WaitFor(() => choice.Choice < -.9f, "No trigger pull.");
+                Assert.That(SlideZ(), Is.EqualTo(closed).Within(.0005f));
+                yield return WaitFor(() => choice.Exiting, "Missing click.");
+                Assert.That(choice.Misfire, Is.True);
+                Assert.That(pistol.SlideBack, Is.EqualTo(1f));
+                float click = choice.Elapsed;
+                yield return WaitFor(() => choice.Elapsed > click + .15f, "Slide did not settle.");
+                Assert.That(closed - SlideZ(), Is.EqualTo(CombatActor.PistolSlideTravel).Within(.0005f));
+                Assert.That(pistol.ShotSequence, Is.EqualTo(sequence));
+                choice.Cancel();
+                pistol.Reset();
+                GameSessionState.ApplyStoryPistolState(actor);
+                Assert.That(pistol.SlideBack, Is.EqualTo(1f));
+                Assert.That(pistol.TryLoadSingleRound(), Is.True);
+                Assert.That(pistol.SlideBack, Is.Zero);
             }
             finally
             {
@@ -554,7 +631,7 @@ namespace BarPromenade.Tests.PlayMode
             IFirearmState pistol, string capture, bool misfire = false)
         {
             input.Press(mouse.rightButton, queueEventOnly: true);
-            yield return WaitFor(() => follow.FreeAimActive && pistol.CanFire, "Shoulder aim did not settle.", 8f);
+            yield return WaitFor(() => follow.FreeAimActive && pistol.IsAiming, "Shoulder aim did not settle.", 8f);
             int rounds = pistol.Rounds, sequence = pistol.ShotSequence;
             var choice = combat.PistolChoice;
             Assert.That(choice, Is.Not.Null);

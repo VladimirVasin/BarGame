@@ -9,7 +9,7 @@ Read this file first, then use [ai/README.md](ai/README.md) as the documentation
 - Target 16:9. City scales 3D to a 900p budget. Native UI, saved SMAA/lens/local lights. Legacy 4:3 unsupported.
 - Every scene change/visual task reviews all three groups, including
   post-processing: [effects standard](ai/visual-effects-standard.md).
-- 16 scenes/12 gameplay roots; `CityRidge` is a City-owned additive scene.
+- 17 scenes/13 gameplay roots; `CityRidge` is a City-owned additive scene.
   Roots compose validated plans and use `Resources/Player/Player3DV2.prefab`.
 - City, Mountain Road and Alpine Village are separate travel destinations.
   Area travel keeps its loading overlay until incremental world construction

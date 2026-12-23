@@ -106,7 +106,7 @@ namespace BarPromenade
         public bool HasSelectedUseAction =>
             HasSelection &&
             !HidesUnannouncedQuestFood &&
-            (SelectedStack.ItemId == InventoryItemId.CigarettePack || SelectedIsEquippable || InventoryConsumableCatalog.TryGet(
+            (SelectedStack.ItemId is InventoryItemId.LastCartridge or InventoryItemId.CigarettePack || SelectedIsEquippable || InventoryConsumableCatalog.TryGet(
                 SelectedStack.ItemId, out _));
 
         private bool HidesUnannouncedQuestFood =>
@@ -116,7 +116,8 @@ namespace BarPromenade
 
         public bool CanUseSelected =>
             HasSelectedUseAction &&
-            (SelectedStack.ItemId == InventoryItemId.CigarettePack ? smoking != null && smoking.CanQueue :
+            (SelectedStack.ItemId == InventoryItemId.LastCartridge ? healthActor && healthActor.CanLoadLastCartridge :
+                SelectedStack.ItemId == InventoryItemId.CigarettePack ? smoking != null && smoking.CanQueue :
                 DrinkContainerCatalog.IsLastSip(SelectedStack.ItemId)
                 ? drinkController != null && drinkController.CanQueueLastSip(SelectedStack.ItemId)
                 : SelectedStack.ItemId == InventoryItemId.HawthornTincture
@@ -127,6 +128,8 @@ namespace BarPromenade
         {
             get
             {
+                if (SelectedStack.ItemId == InventoryItemId.LastCartridge)
+                    return LocalizationService.Get("inventory.action.load_cartridge");
                 if (SelectedStack.ItemId == InventoryItemId.CigarettePack)
                     return LocalizationService.Get("inventory.action.cigarette_pack.light");
                 if (HasSelection && SelectedStack.ItemId == InventoryItemId.HawthornTincture)
@@ -316,6 +319,13 @@ namespace BarPromenade
             }
 
             InventoryItemId itemId = SelectedStack.ItemId;
+            if (itemId == InventoryItemId.LastCartridge)
+            {
+                bool queued = healthActor && healthActor.QueueLastCartridge(player, cameraFollow);
+                if (queued) Close("user", false);
+                RetroAudio.Play(queued ? RetroSfxId.UiConfirm : RetroSfxId.UiCancel);
+                return queued;
+            }
             if (itemId == InventoryItemId.CigarettePack)
             {
                 bool queued = smoking != null && smoking.TryQueue();

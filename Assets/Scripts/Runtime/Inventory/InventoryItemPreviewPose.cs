@@ -129,6 +129,8 @@ namespace BarPromenade
                 InventoryItemId.CombatShotgun,
                 Quaternion.Euler(8f, -60f, -15f),
                 .85f),
+            new InventoryItemPreviewPose(InventoryItemId.LastCartridge,
+                Quaternion.Euler(-64f, 18f, -22f), .85f),
             new InventoryItemPreviewPose(
                 InventoryItemId.CombatPistolAmmo,
                 Quaternion.Euler(8f, -35f, -18f),

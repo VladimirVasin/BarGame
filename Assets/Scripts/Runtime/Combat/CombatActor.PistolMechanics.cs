@@ -20,6 +20,40 @@ namespace BarPromenade
         private Vector3 pistolSlideRestPosition;
         private GameObject pistolHandMagazine;
 
+        private Transform trigger;
+        private Quaternion triggerRest;
+        private SkinnedMeshRenderer triggerIndex;
+        private int readyShape, pressedShape;
+        internal float TriggerPressure { get; private set; }
+        internal float TriggerContact { get; private set; }
+
+        // Two additive shapes share the contact trajectory with the hinged trigger.
+        // The underlying PistolGrip is still owned by the weapon, including during IK.
+        internal void PoseTrigger(float contact, float pressure)
+        {
+            if (!trigger || !triggerIndex) return;
+            TriggerContact = Mathf.Clamp01(contact);
+            TriggerPressure = Mathf.Clamp(pressure, 0, TriggerContact);
+            trigger.localRotation = triggerRest * Quaternion.AngleAxis(17f * TriggerPressure, Vector3.right);
+            triggerIndex.SetBlendShapeWeight(readyShape, 100f * (TriggerContact - TriggerPressure));
+            triggerIndex.SetBlendShapeWeight(pressedShape, 100f * TriggerPressure);
+        }
+
+        private void PresentTrigger()
+        {
+            if (!trigger || presentationFrozen || GameTimeScaleRuntime.IsPaused || PauseMenuController.IsAnyPaused) return;
+            if (!IsPistol || weaponDropped || IsSwitchingWeapon || Pistol.ReloadPending ||
+                State.IsDefeated || !BodyDamage.CanUseRightHand || interaction.IsActive)
+            {
+                if (TriggerContact > 0) PoseTrigger(0, 0);
+                return;
+            }
+            float ready = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.34f, .96f, pistolVisualAimProgress));
+            bool held = Pistol.AimRequested && GameInput.IsHeld(GameInputAction.MeleeAttack, GameInputContext.Gameplay);
+            float pull = held ? TriggerPressure : Mathf.MoveTowards(TriggerPressure, 0, Time.deltaTime / .105f);
+            if (ready > 0 || TriggerContact > 0) PoseTrigger(Mathf.Max(ready, pull), pull);
+        }
+
         private void LateUpdate()
         {
             RestoreDeferredDoorAmbushFirearm();
@@ -32,6 +66,7 @@ namespace BarPromenade
                 return;
             }
             BindGroundedFirearm();
+            PresentTrigger();
             // ReleaseWeapon opens both hands for the shared crowbar path. A
             // suspended exchange still has a real magazine in the other palm,
             // including while that hand belongs to the visible ragdoll.
@@ -40,6 +75,16 @@ namespace BarPromenade
 
         private void InitializePistolMechanics()
         {
+            trigger = CombatPistolAssetProvider.FindAnchor(Weapon, "Trigger");
+            triggerRest = trigger.localRotation;
+            foreach (var hand in handPose.Hands)
+                if (!hand.IsLeft)
+                    foreach (var part in hand.Renderers)
+                        if (part.name == "GEO_Finger0.R") triggerIndex = part;
+            if (!triggerIndex ||
+                (readyShape = CharacterJointDeformation.FindShape(triggerIndex.sharedMesh, "TriggerReady")) < 0 ||
+                (pressedShape = CharacterJointDeformation.FindShape(triggerIndex.sharedMesh, "TriggerPressed")) < 0)
+                throw new System.InvalidOperationException("Pistol requires the authored right index shapes.");
             pistolSlide = CombatPistolAssetProvider.FindAnchor(Weapon, "Slide");
             pistolSlideRestPosition = Weapon.transform.InverseTransformPoint(pistolSlide.position);
             pistolMountedMagazine = CombatPistolAssetProvider.FindAnchor(Weapon, "Magazine");
@@ -59,7 +104,7 @@ namespace BarPromenade
             if (Pistol == null || pistolSlide == null || Weapon == null) return;
             // The FBX root retains its unit factor. Move through the metric
             // wrapper instead of treating an imported localPosition as metres.
-            pistolSlide.position = Weapon.transform.TransformPoint(pistolSlideRestPosition - Vector3.forward * (PistolSlideTravel * Pistol.SlideBack));
+            PoseCartridgeSlide(Pistol.SlideBack);
             pistolMountedMagazine.gameObject.SetActive(Pistol.MagazineAttached);
             bool inHand = PistolMagazineInHand;
             if (inHand)

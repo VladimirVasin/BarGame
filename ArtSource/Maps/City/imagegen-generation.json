@@ -1,7 +1,7 @@
 {
   "tool": "built-in image_gen",
-  "intent": "One bend from the checkpoint, cemetery back wall and raised spur",
-  "prompt": "imagegen-inland-wall-prompt.txt",
+  "intent": "Theater in the lower industrial district west of the river",
+  "prompt": "imagegen-theater-prompt.txt",
   "references": [
     "CityMapImage.reference.png",
     "map-reference.json",
@@ -9,30 +9,36 @@
   ],
   "geography": "CityMapImage.accepted-geography.json",
   "image": "CityMapImage.generated.png",
-  "image_sha256": "9fd21b43284d7d92a337d7ab1c27a136fe2f172fae90043d77baf0194dfbfeaa",
-  "runtime_image_sha256": "0283ad65f6a65e7012e1c11c11cf0919906b6d2c36169ee65a0593d2ec7fe563",
-  "previous_image_sha256": "c2c560d651e9cadda0f4415d1647c3936413fedef47004def9b1c9faeddd4e0b",
+  "image_sha256": "f2f5b3cb18e2a9770fd6adb2dca59cc12abdd9626f4eb08ea07a8c257d709918",
+  "runtime_image_sha256": "0a2ae93bc3ecb2a59accb3dc7ee667de078c727d2bebf86cb6da949d8185bf4b",
+  "previous_image_sha256": "0283ad65f6a65e7012e1c11c11cf0919906b6d2c36169ee65a0593d2ec7fe563",
   "registration": {
-    "description": "North-up 4x crop of the atlas with the old return removed. Trace the survey in turquoise from (198, -52) to (234.5, -52), then to the visible burial at (234.5, -168), 3.4 px round. Register to the same crop with a 5.4 px round mask and feather the spur inside the ellipse (1070, 822, 1171, 901). The last submerged-in-rock bays remain in the physical survey.",
+    "description": "Pre-theater atlas with all original streets and court paths. Register the north entry and theater from the 7x survey crop (488,658) size 144 square. Top-left pixel coordinates.",
     "source_size": [
-      916,
-      1717
+      1254,
+      1254
     ],
     "guide_size": [
-      896,
-      1680
+      1008,
+      1008
+    ],
+    "source_region_xyxy": [
+      479,
+      496,
+      777,
+      782
     ],
     "panel_regions_xyxy": [
       [
-        990,
-        508,
-        1214,
-        928
+        541,
+        711,
+        578,
+        749
       ]
     ],
     "filter": "CoreGraphics high"
   },
-  "fingerprint": "945b565ab138c6668e2c2897521a318517cbc065b88db65bd73f24e788408752",
+  "fingerprint": "026e674a817a05012f2d7d142b8e5f3b0cb124e0b944bac9e59c1bd176331bd6",
   "schemaVersion": 2,
   "width": 1214,
   "height": 1342,

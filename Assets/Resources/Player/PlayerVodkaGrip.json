@@ -1,5 +1,5 @@
 {
-  "pistol_grip_signature": "dc51da1a341a7bce19ffe9aa1a756f66f79c20ea173f29c8085ac3557d7d2ebe",
+  "pistol_grip_signature": "a293dca59cc810ed1797b15110fc0ae0af73a52efe0781670e6cdd524c34b43d",
   "surfaces": [
     "GEO_Hand.R",
     "GEO_Thumb.R",
@@ -50,9 +50,9 @@
   "rig": "HeroV2",
   "shape": "BottleGrip",
   "radius_m": 0.0147796875,
-  "source_sha256": "62c0a3daead4f277fbb048ed8a3a0d2af0411c679f54583c9c4e75c1d1a64168",
+  "source_sha256": "aeb1b314ec90961bbf686cdf72232d20c5aa096a1ada3f4b27f623f5ddb5c0c1",
   "left": {
-    "pistol_grip_signature": "426bc4ad7698dc2df4559eaf1f4d6680999dc9e509d3285957ffcb4a66b9bdd6",
+    "pistol_grip_signature": "3ca2157ab63d41fa4b235002d31a8782d9529fccdea66a75d972aec376bddefb",
     "surfaces": [
       "GEO_Hand.L",
       "GEO_Thumb.L",

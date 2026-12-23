@@ -7,7 +7,7 @@ namespace BarPromenade
     public sealed class PistolState : IFirearmState
     {
         private double aimElapsed, reloadElapsed, cooldownRemaining;
-        private bool reloading;
+        private bool reloading, emptySlideClosed;
 
         public PistolState(PistolSettings settings = null)
         {
@@ -15,12 +15,36 @@ namespace BarPromenade
             Reset();
         }
 
+        // The pawnshop pistol gives nothing away until the first dry click.
+        // Firing the last live round still locks the slide normally.
+        public static Snapshot EmptySnapshot() => new PistolState { Rounds = 0, emptySlideClosed = true }.Capture();
+
+        public bool TryLockEmptySlide()
+        {
+            if (!emptySlideClosed || ReloadPending) return false;
+            emptySlideClosed = false;
+            return true;
+        }
+
+        public bool CanLoadSingleRound => !ReloadPending && Rounds == 0 &&
+            !UnlimitedReserve && cooldownRemaining <= .000001d;
+
+        public bool TryLoadSingleRound()
+        {
+            if (!CanLoadSingleRound) return false;
+            emptySlideClosed = false;
+            Rounds = 1;
+            return true;
+        }
+
         public readonly struct Snapshot
         {
             internal readonly int Rounds, ReserveRounds, ShotSequence;
+            internal readonly bool EmptySlideClosed;
             internal readonly double ReloadElapsed, CooldownRemaining;
             internal Snapshot(PistolState state)
             {
+                EmptySlideClosed = state.emptySlideClosed;
                 Rounds = state.Rounds; ReserveRounds = state.ReserveRounds; ShotSequence = state.ShotSequence;
                 ReloadElapsed = state.reloadElapsed; CooldownRemaining = state.cooldownRemaining;
             }
@@ -32,6 +56,7 @@ namespace BarPromenade
         {
             Rounds = Math.Max(0, Math.Min(Settings.MagazineCapacity, snapshot.Rounds));
             ReserveRounds = Math.Max(0, Math.Min(ReserveCapacity, snapshot.ReserveRounds));
+            emptySlideClosed = snapshot.EmptySlideClosed;
             ShotSequence = snapshot.ShotSequence;
             reloadElapsed = Math.Max(0d, Math.Min(Settings.ReloadSeconds, snapshot.ReloadElapsed));
             cooldownRemaining = Math.Max(0d, Math.Min(Settings.FireCooldownSeconds, snapshot.CooldownRemaining));
@@ -63,12 +88,13 @@ namespace BarPromenade
         {
             get
             {
+                bool locked = Rounds == 0 && !emptySlideClosed;
                 float reload = ReloadProgress * 1.8f;
                 if (ReloadPending && reload >= 1.42f)
-                    return reload < 1.5f ? Lerp(Rounds == 0 ? 1f : 0f, 1f, (reload - 1.42f) / .08f) :
+                    return reload < 1.5f ? Lerp(locked ? 1f : 0f, 1f, (reload - 1.42f) / .08f) :
                         Lerp(1f, 0f, (reload - 1.5f) / .08f);
                 if (cooldownRemaining > 0d && ShotElapsed < .035f) return Lerp(0f, 1f, ShotElapsed / .035f);
-                if (Rounds == 0) return 1f;
+                if (locked) return 1f;
                 return cooldownRemaining > 0d ? Lerp(1f, 0f, (ShotElapsed - .035f) / .06f) : 0f;
             }
         }
@@ -135,6 +161,7 @@ namespace BarPromenade
                 int transferred = UnlimitedReserve ? Settings.MagazineCapacity - Rounds :
                     Math.Min(Settings.MagazineCapacity - Rounds, ReserveRounds);
                 Rounds += transferred;
+                emptySlideClosed = false;
                 if (!UnlimitedReserve) ReserveRounds -= transferred;
                 reloading = false;
                 reloadElapsed = aimElapsed = 0d;
@@ -153,6 +180,7 @@ namespace BarPromenade
         public void Reset()
         {
             UnlimitedReserve = false;
+            emptySlideClosed = false;
             Rounds = Settings.MagazineCapacity;
             ReserveRounds = Settings.StartingReserveRounds;
             ShotSequence = unchecked(ShotSequence + 1);

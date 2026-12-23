@@ -9,7 +9,7 @@ namespace BarPromenade
 
     /// <summary>Isolated menu audition: one cancellable worker, one owned clip, no PCM bank.</summary>
     [DisallowMultipleComponent]
-    public sealed class RussianVocalizerLab : MonoBehaviour
+    public sealed partial class RussianVocalizerLab : MonoBehaviour
     {
         public const double GameWindowSeconds = NpcSpeechBubbleView.VisibleSeconds -
             NpcSpeechVoice.SynthesisWindowReserveSeconds;
@@ -22,6 +22,18 @@ namespace BarPromenade
             "Так хорошо всё начиналось…", "Пиво выдохлось. Горечь осталась."
         };
         private static readonly string[] PresetLabels = { "Бармен", "Маршрут", "Рейс", "Куда?", "Сухо?", "Стул", "Пауза", "Пиво" };
+        private static readonly string[] CastTexts = { Presets[5], Presets[4], Presets[6] };
+        // Each row pairs a local VoiceDesign take with the closest untuned lab preset.
+        private static readonly (string Asset, string Label, int Preset)[] Auditions =
+        {
+            ("Bass", "М · Усталый бас", 0),
+            ("Dry", "М · Деловой", 2),
+            ("Warm", "Ж · Тёплый", 3),
+            ("Bright", "Ж · Звонкий", 9)
+        };
+        public static string AuditionText => Presets[1];
+        public bool ComparingQwen { get; private set; }
+        private int qwenRow = -1;
         private static readonly string[] Deliveries =
         {
             "Авто", "Нейтрально", "Устало", "Раздражённо", "Недовольно",
@@ -43,9 +55,11 @@ namespace BarPromenade
         private bool discardGeneration, playbackRequested;
         private RetroUiTextField phraseField;
         private int requestedVoice;
+        private QwenSpeechBank.Take requestedTake;
         private double requestedWindowSeconds;
         private AudioSource source;
         private AudioClip clip;
+        private bool importedTake;
         private Task<RenderedPhrase> generationTask;
         private CancellationTokenSource generationCancellation;
         private GUIStyle titleStyle, hintStyle, statusStyle, buttonStyle, selectedStyle, textStyle, descriptionStyle;
@@ -56,7 +70,7 @@ namespace BarPromenade
             public float[] Samples;
             public int VoiceIndex;
             public string Label;
-            public bool Windowed;
+            public bool Windowed, Recorded;
         }
 
         public bool IsOpen { get; private set; }
@@ -108,6 +122,7 @@ namespace BarPromenade
         public void Close()
         {
             IsOpen = false;
+            ComparingQwen = Casting = Characters = false;
             phraseField?.Close();
             Stop();
         }
@@ -183,7 +198,55 @@ namespace BarPromenade
             if (slot < 0 || slot > 1) throw new ArgumentOutOfRangeException(nameof(slot));
         }
 
-        public void ShowTuning(bool active) => Tuning = active;
+        public void ShowTuning(bool active)
+        {
+            if (ComparingQwen || Casting || Characters)
+            {
+                Stop();
+                ComparingQwen = Casting = Characters = false;
+                phraseField.Open(phrase);
+            }
+            Tuning = active;
+        }
+
+        public void ShowQwen()
+        {
+            if (!IsOpen || ComparingQwen) return;
+            Stop();
+            phraseField.Close();
+            Casting = Characters = false;
+            ComparingQwen = true;
+            Tuning = false;
+            status = "Нажмите на голос в любой колонке.";
+        }
+
+        public void PlayAudition(int row, bool qwen)
+        {
+            if (!ComparingQwen) return;
+            var take = Auditions[row];
+            if (!qwen)
+            {
+                RequestPlayback(take.Preset, "Вокализатор · ", audition: true);
+                return;
+            }
+            Stop();
+            qwenRow = row;
+            PlayTake(take.Asset, take.Label);
+        }
+
+        private void PlayTake(string asset, string label)
+        {
+            clip = Resources.Load<AudioClip>("Audio/QwenLab/" + asset);
+            importedTake = clip != null;
+            if (clip == null)
+            {
+                Stop();
+                status = "Не удалось загрузить пример Qwen3-TTS.";
+                return;
+            }
+            PlayClip();
+            status = "Qwen3-TTS · " + label + " · " + clip.length.ToString("0.00") + " с";
+        }
 
         public void SetDelivery(RussianDelivery delivery)
         {
@@ -227,18 +290,20 @@ namespace BarPromenade
         public void CompareEngine(bool classic) =>
             RequestPlayback(SelectedVoice, classic ? "А · прежний · " : "Б · новый · ", classic);
 
-        private void RequestPlayback(int voiceIndex, string label, bool classic = false, bool levelPitch = false)
+        private void RequestPlayback(int voiceIndex, string label, bool classic = false, bool levelPitch = false,
+            bool audition = false, string line = null, QwenSpeechBank.Take recording = default)
         {
             if (!IsOpen) return;
             Stop();
-            if (string.IsNullOrWhiteSpace(phrase)) { status = "Введите русскую фразу."; return; }
-            requestedText = phrase;
+            if (!audition && string.IsNullOrWhiteSpace(phrase)) { status = "Введите русскую фразу."; return; }
+            requestedText = audition ? line ?? AuditionText : phrase;
             requestedVoice = voiceIndex;
+            requestedTake = recording;
             requestedClassic = classic;
             requestedLevelPitch = levelPitch;
-            requestedProfile = Profile(voiceIndex);
-            requestedDelivery = Delivery;
-            requestedWindowSeconds = GameWindowMode ? GameWindowSeconds : 0d;
+            requestedProfile = audition ? RussianVocalizerSynthesis.LabVoiceAt(voiceIndex) : Profile(voiceIndex);
+            requestedDelivery = audition ? RussianDelivery.Auto : Delivery;
+            requestedWindowSeconds = !audition && GameWindowMode ? GameWindowSeconds : 0d;
             requestedLabel = label;
             playbackRequested = true;
             status = "Подготовка звука…";
@@ -249,6 +314,7 @@ namespace BarPromenade
 
         public void Stop()
         {
+            playSeries = false;
             playbackRequested = false;
             requestedText = requestedLabel = null;
             discardGeneration = true;
@@ -261,6 +327,7 @@ namespace BarPromenade
         {
             string text = requestedText, label = requestedLabel;
             int voice = requestedVoice;
+            var take = requestedTake;
             RussianVocalizerVoice profile = requestedProfile;
             RussianDelivery delivery = requestedDelivery;
             bool classic = requestedClassic, levelPitch = requestedLevelPitch;
@@ -274,9 +341,12 @@ namespace BarPromenade
             {
                 token.ThrowIfCancellationRequested();
                 RussianVocalizerPlan plan = RussianVocalizerSynthesis.Prepare(text, profile, window, delivery, classic);
+                bool recorded = take.Samples > 0;
+                float[] samples = recorded ? take.Read(take.Samples, token) : RussianVocalizerSynthesis.Render(plan, token, levelPitch);
                 return new RenderedPhrase
                 {
-                    Plan = plan, Samples = RussianVocalizerSynthesis.Render(plan, token, levelPitch), VoiceIndex = voice,
+                    Plan = recorded ? plan.AlignRecording(samples) : plan,
+                    Samples = samples, Recorded = recorded, VoiceIndex = voice,
                     Label = label, Windowed = window > 0d
                 };
             }, token);
@@ -288,7 +358,18 @@ namespace BarPromenade
             if (clip != null && !IsPlaying)
             {
                 ReleaseClip();
-                if (IsOpen && generationTask == null) status = "Готово. Сравните другой пресет или нажмите А / Б.";
+                if ((Casting || Characters) && playSeries && CastLine < CastTexts.Length - 1)
+                    PlayCast(CastVoice, CastLine + 1, true);
+                else if (Casting || Characters)
+                {
+                    playSeries = false;
+                    status = Characters
+                        ? "Вверху — реплика из игры. Номера включают пробы Qwen."
+                        : "Готово. Нажмите на другой голос, чтобы сравнить ту же фразу.";
+                }
+                else if (IsOpen && generationTask == null) status = ComparingQwen
+                    ? "Готово. Сравните голоса в той же строке."
+                    : "Готово. Сравните другой пресет или нажмите А / Б.";
             }
             if (generationTask == null || !generationTask.IsCompleted) return;
             Task<RenderedPhrase> completed = generationTask;
@@ -314,7 +395,7 @@ namespace BarPromenade
             if (IsOpen && playbackRequested) StartRequestedGeneration();
         }
 
-        private void BeginPlayback(RenderedPhrase rendered)
+        private void PlayClip()
         {
             if (source == null)
             {
@@ -326,9 +407,16 @@ namespace BarPromenade
                 source.spatialBlend = 0f;
                 source.ignoreListenerPause = true;
                 source.outputAudioMixerGroup = GameAudioMixer.UiGroup;
-                source.volume = PreviewVolume;
             }
-            clip = AudioClip.Create("Russian Vocalizer · " + VoiceLabel(rendered.VoiceIndex),
+            source.volume = PreviewVolume;
+            source.pitch = 1f;
+            source.clip = clip;
+            source.Play();
+        }
+
+        private void BeginPlayback(RenderedPhrase rendered)
+        {
+            clip = AudioClip.Create(rendered.Recorded ? rendered.Label : "Russian Vocalizer · " + VoiceLabel(rendered.VoiceIndex),
                 rendered.Samples.Length, 1, RussianVocalizerSynthesis.SampleRate, false);
             clip.hideFlags = HideFlags.DontSave;
             if (!clip.SetData(rendered.Samples, 0))
@@ -339,22 +427,24 @@ namespace BarPromenade
             }
             PlaybackPlan = rendered.Plan;
             PlayingVoice = rendered.VoiceIndex;
-            source.volume = PreviewVolume;
-            source.pitch = 1f;
-            source.clip = clip;
-            source.Play();
-            status = rendered.Label + VoiceLabel(rendered.VoiceIndex) + " · " +
+            PlayClip();
+            status = rendered.Recorded ? rendered.Label + " · " + rendered.Plan.DurationSeconds.ToString("0.00") + " с" :
+                rendered.Label + VoiceLabel(rendered.VoiceIndex) + " · " +
                 rendered.Plan.DurationSeconds.ToString("0.00") + " с" +
                 (rendered.Windowed ? " · игровое окно до 3,9 с" : " · темп пресета");
         }
 
         private void ReleaseClip()
         {
+            bool imported = importedTake;
+            importedTake = false;
             PlaybackPlan = default;
             PlayingVoice = -1;
             if (source != null) { source.Stop(); source.clip = null; }
+            qwenRow = -1;
             if (clip == null) return;
-            if (Application.isPlaying) Destroy(clip);
+            if (imported) Resources.UnloadAsset(clip);
+            else if (Application.isPlaying) Destroy(clip);
             else DestroyImmediate(clip);
             clip = null;
         }
@@ -381,9 +471,14 @@ namespace BarPromenade
             EnsureStyles();
             RetroUiTheme.DrawPanel(new Rect(24f, 4f, 592f, 352f), RetroUiTheme.PanelInset,
                 RetroUiTheme.FrameOuter, false, 0f, 1f);
-            GUI.Label(new Rect(36f, 12f, 188f, 20f), "Вокализатор", titleStyle);
-            if (DrawButton(new Rect(232f, 12f, 176f, 20f), "Голоса", !Tuning)) ShowTuning(false);
-            if (DrawButton(new Rect(416f, 12f, 188f, 20f), "Подача и синтез", Tuning)) ShowTuning(true);
+            if (DrawButton(new Rect(36f, 12f, 86f, 20f), "Голоса", !Tuning && !ComparingQwen && !Casting && !Characters)) ShowTuning(false);
+            if (DrawButton(new Rect(128f, 12f, 136f, 20f), "Подача и синтез", Tuning)) ShowTuning(true);
+            if (DrawButton(new Rect(270f, 12f, 108f, 20f), "Qwen3-TTS", ComparingQwen)) ShowQwen();
+            if (DrawButton(new Rect(384f, 12f, 96f, 20f), "Кастинг", Casting)) ShowCasting();
+            if (DrawButton(new Rect(486f, 12f, 118f, 20f), "Персонажи", Characters)) ShowCharacters();
+            if (Characters) return DrawCharacters();
+            if (Casting) return DrawCasting();
+            if (ComparingQwen) return DrawAuditions();
             Rect textRect = new Rect(36f, 38f, 568f, 50f);
             RetroUiTheme.DrawPanel(textRect, RetroUiTheme.Ink, RetroUiTheme.BorderMuted, false, 0f, 1f);
             Phrase = phraseField.Draw(new Rect(42f, 44f, 556f, 38f), phrase, textStyle,
@@ -402,6 +497,29 @@ namespace BarPromenade
             if (DrawButton(new Rect(328f, 126f, 276f, 20f), "Игровое окно · до 3,9 с", GameWindowMode)) SetGameWindowMode(true);
             if (Tuning) DrawTuning();
             else DrawVoices();
+            return DrawTransport();
+        }
+
+        private bool DrawAuditions()
+        {
+            if (GameInput.WasPressed(GameInputAction.Cancel)) return true;
+            RetroUiTheme.DrawPanel(new Rect(36f, 44f, 568f, 44f), RetroUiTheme.Ink,
+                RetroUiTheme.BorderMuted, false, 0f, 1f);
+            GUI.Label(new Rect(42f, 48f, 556f, 36f), AuditionText, titleStyle);
+            GUI.Label(new Rect(36f, 92f, 568f, 18f), "Сравните два варианта одной фразы в каждой строке.", statusStyle);
+            GUI.Label(new Rect(36f, 118f, 276f, 20f), "А · Вокализатор", titleStyle);
+            GUI.Label(new Rect(328f, 118f, 276f, 20f), "Б · Qwen3-TTS", titleStyle);
+            for (int row = 0; row < Auditions.Length; row++)
+            {
+                var take = Auditions[row];
+                float y = 146f + row * 32f;
+                if (DrawButton(new Rect(36f, y, 276f, 26f), VoiceLabel(take.Preset), PlayingVoice == take.Preset))
+                    PlayAudition(row, false);
+                if (DrawButton(new Rect(328f, y, 276f, 26f), take.Label, qwenRow == row))
+                    PlayAudition(row, true);
+            }
+            GUI.Label(new Rect(36f, 276f, 568f, 20f),
+                "Темп свободный. Для своего текста откройте «Голоса».", hintStyle);
             return DrawTransport();
         }
 
@@ -463,8 +581,19 @@ namespace BarPromenade
         {
             GUI.Label(new Rect(36f, 304f, 568f, 14f), status, statusStyle);
             bool previousEnabled = GUI.enabled;
-            GUI.enabled = previousEnabled && !string.IsNullOrWhiteSpace(phrase);
-            if (DrawButton(new Rect(36f, 322f, 176f, 22f), "Слушать выбранный")) Play();
+            if (Casting || Characters)
+            {
+                if (DrawButton(new Rect(36f, 322f, 176f, 22f), Characters ? "Слушать пробу Qwen" : "Повторить фразу")) PlayCast(CastVoice, CastLine);
+            }
+            else if (ComparingQwen)
+            {
+                if (DrawButton(new Rect(36f, 322f, 176f, 22f), "К голосам")) ShowTuning(false);
+            }
+            else
+            {
+                GUI.enabled = previousEnabled && !string.IsNullOrWhiteSpace(phrase);
+                if (DrawButton(new Rect(36f, 322f, 176f, 22f), "Слушать выбранный")) Play();
+            }
             GUI.enabled = previousEnabled && (generationTask != null || clip != null || playbackRequested);
             if (DrawButton(new Rect(232f, 322f, 176f, 22f), "Стоп")) Stop();
             GUI.enabled = previousEnabled;

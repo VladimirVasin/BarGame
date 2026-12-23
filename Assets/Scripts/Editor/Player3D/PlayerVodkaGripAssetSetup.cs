@@ -84,6 +84,10 @@ namespace BarPromenade.Editor
                 Append("BottleGrip");
                 var bottle = (Vector3[])mapped.Clone();
                 Append("PistolGrip");
+                bool index = renderer.name == "GEO_Finger0.R";
+                bool left = renderer.name.EndsWith(".L", StringComparison.Ordinal);
+                if (index) { Append("TriggerReady"); Append("TriggerPressed"); }
+                if (left) Append("CartridgeGrip");
                 string path = MeshFolder + "/" + renderer.name + ".asset";
                 Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
                 if (existing == null) { AssetDatabase.CreateAsset(target, path); existing = target; }
@@ -97,7 +101,7 @@ namespace BarPromenade.Editor
                     existing.UploadMeshData(markNoLongerReadable: false);
                     EditorUtility.SetDirty(existing);
                 }
-                if (existing.vertexCount != source.vertexCount || existing.blendShapeCount != source.blendShapeCount + 2)
+                if (existing.vertexCount != source.vertexCount || existing.blendShapeCount != source.blendShapeCount + (index ? 4 : left ? 3 : 2))
                     throw new InvalidOperationException("Bottle grip mesh lost its source layout or shapes: " + path);
                 if (existing.name != Path.GetFileNameWithoutExtension(path))
                     throw new InvalidOperationException("Bottle grip main asset name must match its filename: " + path);

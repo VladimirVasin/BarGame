@@ -6,7 +6,8 @@ namespace BarPromenade
     public sealed class HomeBrushingFirstPersonView : MonoBehaviour
     {
         public const float FieldOfView = 48f;
-        public const float InspectionFieldOfView = 34f;
+        public const float BrushFieldOfView = 31f;
+        public const float InspectionFieldOfView = 26f;
         public const float EyeHeightAboveMouth = 0.068f;
         public const float HeadHideBlend = 0.90f;
         private HomeInteriorRoot home;
@@ -35,10 +36,10 @@ namespace BarPromenade
             eyeOffsetInHead = Quaternion.Inverse(head.rotation) * home.transform.up * EyeHeightAboveMouth;
         }
 
-        public void Present(float blend, Vector3 valve, float valveLook, Vector3 basin, float spitLook)
+        public void Present(float blend, Vector3 valve, float valveLook, Vector3 basin, float spitLook, float brushFocus)
         {
             Position = EyePosition;
-            Vector3 face = home.transform.InverseTransformPoint(registry.Anchors.Mouth.position) + Vector3.up * 0.045f;
+            Vector3 face = home.transform.InverseTransformPoint(registry.Anchors.Mouth.position) + Vector3.up * Mathf.Lerp(.045f, .021f, brushFocus);
             Vector3 target = home.transform.TransformPoint(HomeBathroomMirrorPlane.Reflect(face));
             Quaternion mirrorRotation = Quaternion.LookRotation(target - Position, home.transform.up);
             Quaternion valveRotation = Quaternion.LookRotation(valve - Position, home.transform.up);

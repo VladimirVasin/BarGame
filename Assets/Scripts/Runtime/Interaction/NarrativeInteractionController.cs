@@ -218,16 +218,22 @@ namespace BarPromenade
                 return;
             }
             NarrativePage page = CurrentPage;
-            string heading = page.Compact ? null : !string.IsNullOrWhiteSpace(page.AttributionKey) ? page.AttributionKey :
-                page.Kind == NarrativePageKind.DocumentText ? "narrative.page.document" : "narrative.page.thought";
+            bool thought = page.Kind == NarrativePageKind.HeroThought && !page.Compact &&
+                string.IsNullOrWhiteSpace(page.AttributionKey);
+            string heading = page.Compact || thought ? null : !string.IsNullOrWhiteSpace(page.AttributionKey)
+                ? page.AttributionKey : "narrative.page.document";
             string controls = PageIndex + 1 < Target.Definition.Pages.Count ? "narrative.controls.next" : "narrative.controls.close";
             if (PageIndex + 1 == Target.Definition.Pages.Count && !string.IsNullOrWhiteSpace(Target.CompletionActionKey))
+            {
                 controls = Target.CompletionActionKey;
+                thought = false;
+            }
             bool confirmation = PageIndex + 1 == Target.Definition.Pages.Count && Target.Confirmation != null;
             bool held = confirmation
                 ? view.TryHoldConfirmation(this, page.TextKey, Target.Confirmation.YesKey, Target.Confirmation.NoKey, ChooseAnswer,
                     requiresRunningGameTime: Target.Definition.RequiresRunningGameTime)
-                : view.TryHoldPage(this, page.TextKey, heading, controls, Confirm, compact: page.Compact,
+                : view.TryHoldPage(this, page.TextKey, heading, thought ? null : controls, Confirm, compact: page.Compact,
+                    textOnly: thought,
                     requiresRunningGameTime: Target.Definition.RequiresRunningGameTime);
             if (!held) { Cancel(); return; }
             SelectedAnswerYes = false;

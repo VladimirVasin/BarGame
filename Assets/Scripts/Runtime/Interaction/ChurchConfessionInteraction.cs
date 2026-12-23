@@ -45,7 +45,7 @@ namespace BarPromenade
         internal Rect ChoicesRect => choices.Bounds;
         internal int ChoiceCount => Choosing ? conversation.Current.Choices.Count : 0;
         private static readonly DialogueChoice Leave = new("church.leave", "exit");
-        private static readonly DialogueGraph Conversation = new("listen",
+        internal static readonly DialogueGraph Conversation = new("listen",
             DialogueNode.Line("listen", DialogueSpeaker.Npc, "church.confessor.listen", "start"),
             DialogueNode.Choice("start",
                 new DialogueChoice("church.reply.first", "begin"),

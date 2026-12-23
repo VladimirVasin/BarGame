@@ -1,6 +1,6 @@
 # Mandatory speech presentation standard
 
-Accepted `2026-09-11`; Russian vocalizer `2026-10-24`. Covers ambient speech,
+Accepted `2026-09-11`. Qwen3-TTS `2026-12-23`. Covers ambient speech,
 E replies, dialogue and mutters. Story §§6/16/21 and art canon govern scope.
 
 ## One presentation
@@ -20,20 +20,18 @@ and facial timing.
 
 - `NpcSpeechBubbleView` owns active lines, immutable captured windows and cleanup;
   scenes/channels may own shared views.
-- `SpeechDelivery` owns reveal/duration:immutable Russian phone/sample timeline
-  for PCM/text/mouth. Pause holds text/closes mouths;final vowels articulate.
-  Fit pauses/drawl then uniform timing,no pitch shift. EN:24chars/s,click gap≥.13s,
+- `SpeechDelivery` aligns reveal and face to Russian PCM activity.
+  Silence closes mouths. Fit long takes with pitch-preserving overlap/add. EN:24chars/s,click gap≥.13s,
   default tail2.5s;RU default:remaining window. Optional captured full-text tail
   reserves shared2.5s+caller extra;pause shifts it. StepElapsed advances once/frame
   without epoch subtraction;PCM end=plan duration,not clip length.
   Ambient4.4s,authored windows kept.
   Prep holds reveal;late/unready cancels,no replay/window overrun.
-- `NpcSpeaker` supplies the actual head, declared voice and earshot profile.
-  Explicit male/female `NpcVoiceCatalog` pools retain speaker identity; shared
-  models use permanent character IDs. The hero remains exclusive.
-- `NpcSpeechVoice` owns pooled spatial playback and bounded cancellable background
-  synthesis. Unity clips stay on the main thread. Bound workers, pending requests
-  and retained audio; no sentence PCM cache. Staged prefabs gain no source.
+- `NpcSpeaker` carries head, role and earshot. `QwenCast.csv` binds each
+  actor or seat to a voice. The hero remains exclusive.
+- `NpcSpeechVoice` owns pooled spatial playback. Bounded workers read individual
+  `QwenSpeechBank` ranges or synthesize unbanked text. Clips stay on the main
+  thread. No sentence PCM cache or prefab sources.
   Results belong to live line tokens; late completion never revives a closed line.
   Smoothed intoxication slows RU/EN speech, lowers gain/cutoff and scatters
   wrapped captions. Text/mouth follow slowed PCM inside the same finite window.

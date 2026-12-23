@@ -23,6 +23,7 @@ namespace BarPromenade
         private readonly CityTerraceDistrictPlan terraces;
         private readonly CityHillsideQuarterPlan quarter;
         private readonly RidgeRavinePlan ruin;
+        private readonly TheaterPlan theater;
         private readonly RidgeMotelPlan motel;
         private readonly RidgeGaragePlan garage;
         private readonly List<Rect> obstacleFootprints;
@@ -44,6 +45,9 @@ namespace BarPromenade
                 polygonBuildingObstacles.AddRange(cellars.Solids);
                 polygonBuildingObstacles.Add(cellars.LaneLampBase);
             }
+            theater = TheaterPlan.ForLayout(layout);
+            if (theater != null)
+                polygonBuildingObstacles.Add(CityRoadPolygon.Rectangle(theater.Footprint));
             motel = RidgeMotelPlan.ForLayout(layout);
             garage = RidgeGaragePlan.ForLayout(layout);
             foreach (var wall in CityHillsideAccessPlan.ForLayout(layout).PassageWalls)
@@ -122,6 +126,7 @@ namespace BarPromenade
             RoadWalkableArea mask = EnsureWalkableArea();
             // These supported courts replace their old ground. A rejected
             // edge or gap must never fall through to terrain below the slab.
+            if (theater != null && theater.Footprint.Contains(worldXZ)) return false;
             if (motel != null && motel.Court.Contains(worldXZ))
                 return TryMotelStanding(worldXZ, null, out standingPosition);
             if (garage != null && (garage.Shell.Contains(worldXZ) || garage.Stair.Contains(worldXZ)))
@@ -164,6 +169,7 @@ namespace BarPromenade
             if (quarter.IsExposedRavine(requested, CityGroundTraversalPlanner.MaximumAgentRadius)) return false;
             if (ruin?.ContainsFloor(requested) == true)
                 return TryRavineStanding(requested, arrival.y, out destination);
+            if (theater != null && theater.Footprint.Contains(requested)) return false;
             if (motel != null && motel.Court.Contains(requested))
                 return TryMotelStanding(requested, arrival.y, out destination);
             if (garage != null && (garage.Shell.Contains(requested) || garage.Stair.Contains(requested)))
@@ -254,6 +260,11 @@ namespace BarPromenade
         /// </summary>
         private bool TryResolveSurfaceTop(Vector2 worldXZ, out float top)
         {
+            if (theater != null && theater.Apron.Contains(worldXZ))
+            {
+                top = theater.Threshold.y;
+                return true;
+            }
             if (ruin?.ContainsFloor(worldXZ) == true)
                 return ruin.TryArrivalTop(worldXZ, null, CityGroundTraversalPlanner.MaximumAgentRadius, out top);
             if (RidgeParkingPlan.ForLayout(layout) is { } parking && parking.SurfaceBounds.Contains(worldXZ))

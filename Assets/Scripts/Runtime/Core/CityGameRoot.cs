@@ -963,6 +963,15 @@ namespace BarPromenade
                     spawnSource = "missing_church_return";
                     GameLog.Warning("city", "return_church_missing");
                     return false;
+                case CityReturnKind.Theater:
+                    if (TheaterPlan.ForLayout(Layout) is { } theater)
+                    {
+                        arrival = PlayerDoorArrivalPose.FromDestinationDoor(theater.Arrival, theater.DoorAction);
+                        spawnSource = "theater_return";
+                        return true;
+                    }
+                    spawnSource = "missing_theater_return";
+                    return false;
                 case CityReturnKind.CityHall:
                     var hall = CityTerraceDistrictPlan.ForLayout(Layout).CityHall;
                     if (hall != null)

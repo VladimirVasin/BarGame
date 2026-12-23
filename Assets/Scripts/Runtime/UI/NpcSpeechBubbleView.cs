@@ -318,7 +318,8 @@ namespace BarPromenade
             string text,
             float unscaledTime,
             float durationSeconds,
-            float minimumReadingTailSeconds)
+            float minimumReadingTailSeconds,
+            string recordedText = null)
         {
             if (string.IsNullOrWhiteSpace(text) ||
                 float.IsNaN(unscaledTime) ||
@@ -395,7 +396,7 @@ namespace BarPromenade
                     CitySoundStableHash.String(text)),
                 ScatterCache = scatterCache
             };
-            BeginSynthesizedVoice(ref bubbles[slot]);
+            BeginSynthesizedVoice(ref bubbles[slot], recordedText);
             speakingViews.Add(this);
             return true;
         }
@@ -801,7 +802,7 @@ namespace BarPromenade
             }
         }
 
-        private void BeginSynthesizedVoice(ref Bubble bubble)
+        private void BeginSynthesizedVoice(ref Bubble bubble, string recordedText)
         {
             NpcSpeaker speaker = speakers[bubble.Speaker];
             bubble.UsesSynthesizedVoice = Application.isPlaying && speaker.IsValid &&
@@ -822,7 +823,7 @@ namespace BarPromenade
             }
 
             NpcSpeechVoice.BeginLine(bubble.VoiceLease, speaker.VoiceOrdinal,
-                bubble.Line.Text, bubble.SpeechWindowSeconds);
+                bubble.Line.Text, bubble.SpeechWindowSeconds, speaker.CastRole, recordedText);
         }
 
         private void EnsureVoice(ref Bubble bubble)

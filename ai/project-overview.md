@@ -31,8 +31,9 @@
 | 13 | `PawnshopInterior` | Pawnshop prototype |
 | 14 | `CityRidge` | Additive district |
 | 15 | `CityHallInterior` | Vestibule |
+| 16 | `TheaterInterior` | Hall and stage |
 
-12 gameplay roots use `PlayerFactory`/`Resources/Player/Player3DV2.prefab`:
+13 gameplay roots use `PlayerFactory`/`Resources/Player/Player3DV2.prefab`:
 one rig, sculpted face and civilian workwear; seven drink-dose appearances
 share shape/hair/wear in mirror, arms and portraits. Nine hair guides. Jacket rig-only, CombatTest scarf/sling too.
 Near-empty scenes compose validated plans. Blender/canon: [../AI.md](../AI.md).
@@ -148,5 +149,4 @@ FAST defaults to one relevant check, plus a focused check only for a shared
 framework. Full suites require an explicit release/full-regression request;
 a build request authorizes that build, not extra suites or a smoke.
 [../AGENTS.md](../AGENTS.md) owns the policy; [prompt-templates.md](prompt-templates.md)
-implements it. Record actual execution evidence in the work log, separately
-from these current implementation facts.
+implements it. Record checks separately in the work log.

@@ -234,7 +234,7 @@ namespace BarPromenade
             CenterModel();
             currentItemId = itemId;
             // Dark steel and rubber have no reflection probe on the isolated stage.
-            bool pistol = itemId == InventoryItemId.CombatPistol;
+            bool pistol = itemId is InventoryItemId.CombatPistol or InventoryItemId.LastCartridge;
             keyLight.intensity = pistol ? 18f : 2.6f;
             fillLight.intensity = pistol ? 7f : 1.15f;
             baseRotation = GetBaseRotation(itemId);

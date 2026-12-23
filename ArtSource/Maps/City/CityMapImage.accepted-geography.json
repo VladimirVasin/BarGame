@@ -1,7 +1,7 @@
 {
     "schemaVersion": 1,
     "blueprintId": "default-coastal",
-    "fingerprint": "945b565ab138c6668e2c2897521a318517cbc065b88db65bd73f24e788408752",
+    "fingerprint": "026e674a817a05012f2d7d142b8e5f3b0cb124e0b944bac9e59c1bd176331bd6",
     "citySeed": 20260727,
     "worldBounds": {
         "serializedVersion": "2",
@@ -82981,6 +82981,50 @@
             ]
         },
         {
+            "id": "city-theater:entrance",
+            "role": "sidewalk",
+            "points": [
+                {
+                    "x": -23.799999237060547,
+                    "y": -110.5
+                },
+                {
+                    "x": -20.19999885559082,
+                    "y": -110.5
+                },
+                {
+                    "x": -20.19999885559082,
+                    "y": -109.0
+                },
+                {
+                    "x": -23.799999237060547,
+                    "y": -109.0
+                }
+            ]
+        },
+        {
+            "id": "city-theater",
+            "role": "building",
+            "points": [
+                {
+                    "x": -29.5,
+                    "y": -125.5
+                },
+                {
+                    "x": -14.5,
+                    "y": -125.5
+                },
+                {
+                    "x": -14.5,
+                    "y": -110.5
+                },
+                {
+                    "x": -29.5,
+                    "y": -110.5
+                }
+            ]
+        },
+        {
             "id": "ridge-motel:court",
             "role": "terrace-court",
             "points": [
@@ -145436,10 +145480,29 @@
             }
         },
         {
+            "id": "city-theater",
+            "kind": "Theater",
+            "label": "Театр",
+            "referenceNumber": 34,
+            "position": {
+                "x": -22.0,
+                "y": 4.990768909454346,
+                "z": -109.31999969482422
+            },
+            "hasFootprint": true,
+            "footprint": {
+                "serializedVersion": "2",
+                "x": -29.5,
+                "y": -125.5,
+                "width": 15.0,
+                "height": 15.0
+            }
+        },
+        {
             "id": "ridge-motel",
             "kind": "RidgeMotel",
             "label": "Мотель",
-            "referenceNumber": 34,
+            "referenceNumber": 35,
             "position": {
                 "x": 54.0,
                 "y": 40.10000228881836,
@@ -145458,7 +145521,7 @@
             "id": "ridge-garages",
             "kind": "RidgeGarage",
             "label": "Гаражи на Гребне",
-            "referenceNumber": 35,
+            "referenceNumber": 36,
             "position": {
                 "x": -107.72000122070313,
                 "y": 25.39788055419922,
@@ -145477,7 +145540,7 @@
             "id": "ridge-garages-roof",
             "kind": "RidgeGarageRoof",
             "label": "Проход по крыше гаражей",
-            "referenceNumber": 36,
+            "referenceNumber": 37,
             "position": {
                 "x": -117.5,
                 "y": 28.39788055419922,
@@ -145496,7 +145559,7 @@
             "id": "ridge-cobbler",
             "kind": "Cobbler",
             "label": "Сапожная мастерская",
-            "referenceNumber": 37,
+            "referenceNumber": 38,
             "position": {
                 "x": 65.68205261230469,
                 "y": 31.492918014526367,
@@ -145515,7 +145578,7 @@
             "id": "workshop-loading-walk",
             "kind": "WorkshopWalk",
             "label": "Площадка металлоцеха",
-            "referenceNumber": 38,
+            "referenceNumber": 39,
             "position": {
                 "x": -91.90999603271484,
                 "y": 7.518974781036377,
@@ -145534,7 +145597,7 @@
             "id": "culvert-service-walk",
             "kind": "CulvertWalk",
             "label": "Полка у водовыпуска",
-            "referenceNumber": 39,
+            "referenceNumber": 40,
             "position": {
                 "x": -164.65000915527344,
                 "y": 9.0,
@@ -145553,7 +145616,7 @@
             "id": "west-through-house",
             "kind": "ThroughHouse",
             "label": "Сквозной дом",
-            "referenceNumber": 40,
+            "referenceNumber": 41,
             "position": {
                 "x": -91.0,
                 "y": 20.660531997680664,
@@ -145572,7 +145635,7 @@
             "id": "east-open-gallery",
             "kind": "LaundryGallery",
             "label": "Восточная галерея",
-            "referenceNumber": 41,
+            "referenceNumber": 42,
             "position": {
                 "x": 100.0,
                 "y": 17.924583435058594,
@@ -145591,7 +145654,7 @@
             "id": "east-court-steps",
             "kind": "CourtSteps",
             "label": "Дворовые ступени",
-            "referenceNumber": 42,
+            "referenceNumber": 43,
             "position": {
                 "x": 100.80000305175781,
                 "y": 21.329763412475586,
@@ -145610,7 +145673,7 @@
             "id": "east-gable-court",
             "kind": "GableWalk",
             "label": "Лестница у торца",
-            "referenceNumber": 43,
+            "referenceNumber": 44,
             "position": {
                 "x": 106.64999389648438,
                 "y": 27.66998291015625,
@@ -145629,7 +145692,7 @@
             "id": "east-ridge-cellars",
             "kind": "RidgeCellars",
             "label": "Двор с погребами",
-            "referenceNumber": 44,
+            "referenceNumber": 45,
             "position": {
                 "x": 170.0,
                 "y": 35.59749984741211,

@@ -81,6 +81,12 @@ namespace BarPromenade
             Smooth(phaseElapsed / 0.6f) * (1f - Smooth((phaseElapsed - 2.4f) / 0.6f)) : 0f;
         public float InspectionMouthReveal => Phase == HomeTeethBrushingPhase.ShowTeeth ?
             Smooth((phaseElapsed - 0.6f) / 0.3f) * (1f - Smooth((phaseElapsed - 2.4f) / 0.6f)) : 0f;
+        // Keep the close framing as the brush drops, then back out before
+        // the spit. During cancellation ArmWeight eases out from its actual value.
+        public float BrushFocus => Phase == HomeTeethBrushingPhase.ShowTeeth ?
+            1f - Smooth((phaseElapsed - 2.4f) / .6f) : ArmWeight;
+        public float MirrorLean => .32f * BrushFocus + .68f * InspectionLean;
+        public float ToothExposure => .68f * BrushFocus + .32f * InspectionMouthReveal;
         public float InspectionYaw
         {
             get
