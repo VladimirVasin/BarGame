@@ -1,4 +1,4 @@
-"""Riverside theater. Both metre models start at the door, looking into +Z."""
+"""Riverside theater. House models start at the door, traveller at the seam."""
 
 import argparse
 import importlib.util
@@ -513,22 +513,45 @@ def interior():
     return a.finish()
 
 
+def traveller():
+    a = House("TheaterCurtain")
+    # Double-sided velvet. Subdivide along the drop for the hanging cloth solver.
+    vertices, faces = [], []
+    stride = 19 * 8 + 1
+    for row in range(25):
+        v = row / 24
+        for j in range(stride):
+            u = j / (stride - 1)
+            phase = math.tau * j / 8
+            depth = (0.038 - 0.011 * v) * math.sin(
+                phase + 0.34 * math.sin(phase / 3 + v * 4) * (1 - v)
+            )
+            vertices.append((3.4 * u, 4.75 * v, depth))
+            if row and j:
+                i = len(vertices) - 1
+                faces.append((i - stride - 1, i - stride, i, i - 1))
+    a.group("Velvet").add(vertices, faces, port.ROPE, solid=False)
+    return a.finish()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--model-dir", type=Path, default=ROOT / "Assets/Resources/City/Theater"
     )
     parser.add_argument("--validate-only", action="store_true")
+    parser.add_argument("--curtain", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     args.model_dir.mkdir(parents=True, exist_ok=True)
-    for make in (exterior, interior):
+    for make in ((traveller,) if args.curtain else (exterior, interior, traveller)):
         port.base.reset()
         first = port.describe(make())
         port.base.reset()
         root = make()
         metrics = port.describe(root)
         assert metrics == first and 0 < metrics["triangles"] < 85000
-        assert 14.7 < metrics["bounds_max"][0] - metrics["bounds_min"][0] < 16
+        width = metrics["bounds_max"][0] - metrics["bounds_min"][0]
+        assert 3.39 < width < 3.41 if make is traveller else 14.7 < width < 16
         path = args.model_dir / (root.name + ".json")
         print(
             root.name,

@@ -79,6 +79,9 @@ namespace BarPromenade
         internal const string DreamCabinToast = "dream.cableway.toast";
         internal const string MotelHousekeeper = "zzzzzzzzz.city.motel.housekeeper";
         internal const string TheaterKeeper = "city.theater.keeper";
+        internal const int TheaterSeatCount = 24;
+        internal static string TheaterGuest(int seat) => "city.theater.guest." + seat;
+        internal static bool TheaterGuestFemale(int seat) => seat % 5 is 1 or 3 || seat == 22;
         internal const int TheaterKeeperHeightCm = 172;
         internal const string RidgeCellarKeeper = "city.ridge.cellar-keeper";
         public const string CourtDoorResident = "zzzzzzzz.city.passage-court.resident";
@@ -682,6 +685,10 @@ namespace BarPromenade
                 new SlotConstraint("scarf", new string[] { null }),
                 new SlotConstraint("apron", new string[] { null }),
                 new SlotConstraint("gloves", new string[] { null })));
+            for (int i = 0; i < TheaterSeatCount; ++i)
+                roster.Add(TheaterGuestFemale(i)
+                    ? new CharacterDefinition(TheaterGuest(i), DefaultNpcCatalog.OrdinaryWoman, WomanStreetClothes)
+                    : new CharacterDefinition(TheaterGuest(i), model, WorkerStreetClothes));
             return roster.ToArray();
 
             void RegisterCleric(string id, string vestment) =>

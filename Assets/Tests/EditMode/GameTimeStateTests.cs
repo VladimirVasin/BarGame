@@ -463,47 +463,5 @@ namespace BarPromenade.Tests.EditMode
                 Is.EqualTo(1),
                 "A new session starts in the normal apartment again.");
         }
-
-        [Test]
-        public void Announcement_QueuesDayChangesUntilGameplayCanPresent()
-        {
-            GameDayAnnouncementState state =
-                new GameDayAnnouncementState(false, 1);
-
-            state.Tick(true, 1, false, 0.5f);
-            Assert.That(state.IsVisible, Is.False);
-
-            state.Tick(true, 1, true, 0.5f);
-            Assert.That(state.IsVisible, Is.True);
-            Assert.That(state.DisplayedDayNumber, Is.EqualTo(1));
-            Assert.That(
-                state.RemainingSeconds,
-                Is.EqualTo(
-                    GameDayAnnouncementState.DisplayDurationSeconds));
-
-            state.Tick(true, 7, false, 1f);
-            Assert.That(
-                state.RemainingSeconds,
-                Is.EqualTo(
-                    GameDayAnnouncementState.DisplayDurationSeconds));
-
-            state.Tick(true, 7, true, 1f);
-            Assert.That(state.DisplayedDayNumber, Is.EqualTo(7));
-            Assert.That(
-                state.RemainingSeconds,
-                Is.EqualTo(
-                    GameDayAnnouncementState.DisplayDurationSeconds));
-
-            state.Tick(
-                true,
-                7,
-                true,
-                GameDayAnnouncementState.DisplayDurationSeconds);
-            Assert.That(state.IsVisible, Is.False);
-
-            state.Tick(false, 1, true, 0f);
-            Assert.That(state.IsVisible, Is.False);
-            Assert.That(state.DisplayedDayNumber, Is.Zero);
-        }
     }
 }

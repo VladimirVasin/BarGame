@@ -15,7 +15,7 @@ Qwen3-TTS RU cast, takes, prosody. Whisper, `RussianVocalizerTests`, `QwenRussia
 
 Pass before draw. Right acts. Blender grips, left thumb, late frames. `TwoHands_PassBeforeDrawSwapAndPromote`.
 
-Debug empty, icon/preview. Blender trigger. U wrist check. Click keeps round. F9 cash. Reticle. `DebugStart_PistolCashAndStreetAim`, Game view.
+Debug empty, icon/preview, trigger, wrist, F9, reticle. Loaded → theater, ovation, cloth, menu. Day HUD removed. `DebugStart_PistolCashAndStreetAim`.
 
 Reach, wrist, spot, depth, sectors, face, lens, pulse. `Pawnshop_SlideOpensOnlyAtDryClick`. `CombatPistolAssetSetup`, `Pawnshop_PistolPurchaseAndCityAim`. `Pawnshop_PistolStreetReturn` checks grips, close voice, ink, E, quest checkpoint. `Pawnshop_PistolRemarksDoNotRepeat`. UPM EPIPE on exit. Target size avoids graph abort before ZBinning. `ChoiceCaptions_ReadBackBufferAndIntermediateDimensions`. Zoom, low text only, clerk lights, resident sale. Blender, Game view. `Pawnshop_DisplaysZoomWithoutTrade`. `Pawnshop_ArgumentRequiresQuestAndLastLine` checks misfire focus release, far click, strides, zip, taunt, HomeUrineEffect hits. `LiveCity_RidgeKioskSideWindowKeepsMenuOnRefusedTalk`. `LiveCity_RidgeKioskTradesAndTalksOffTheSummitSidewalk` checks hunger and debit at first bite.
 

@@ -2,9 +2,9 @@
 import argparse
 import json
 import math
-from pathlib import Path
 import random
 import struct
+from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
@@ -15,9 +15,12 @@ parser = argparse.ArgumentParser(description=__doc__)
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument("--hangover", action="store_true", help="Bake the street wake title instead.")
 mode.add_argument("--ammunition", action="store_true", help="Bake the two impressions for the pistol scene.")
+mode.add_argument("--encore", action="store_true", help="Bake the theater ending.")
 args = parser.parse_args()
 wake = args.hangover
 key = "quest.ammunition.title" if args.ammunition else "quest.hangover.title" if wake else "opening.chapter.prologue"
+if args.encore:
+    key = "encore.title"
 word = next(row["value"] for row in entries if row["key"] == key)
 lines = word.upper().split() if args.ammunition else [word.upper() if wake else word]
 font = ImageFont.truetype(str(project / "ArtSource/Home/Roboto-Black.ttf"), 440)
@@ -64,6 +67,8 @@ for time, corners in pieces:
     records.extend(struct.pack("<B8H", rank, *uv))
 out = resources / "Home"
 name = "AmmunitionInk.png" if args.ammunition else "HangoverInk.png" if wake else "PrologueInk.png"
+if args.encore:
+    name = "EncoreInk.png"
 Image.merge("RGB",(ink,rim,order)).save(out/name, optimize=True)
-if not wake and not args.ammunition:
+if not wake and not args.ammunition and not args.encore:
     (out/"ProloguePieces.bytes").write_bytes(records)

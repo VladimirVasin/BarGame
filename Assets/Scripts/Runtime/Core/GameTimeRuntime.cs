@@ -8,8 +8,6 @@ namespace BarPromenade
         private static GameTimeRuntime instance;
         private static int ignoreLoadDeltaThroughFrame = -1;
 
-        public GameDayAnnouncementView DayAnnouncement { get; private set; }
-
         [RuntimeInitializeOnLoadMethod(
             RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics()
@@ -35,17 +33,11 @@ namespace BarPromenade
             instance = this;
             DontDestroyOnLoad(gameObject);
             GameTimeScaleRuntime.EnsureInstalled();
-            DayAnnouncement = GetComponent<GameDayAnnouncementView>();
-            if (DayAnnouncement == null)
-            {
-                DayAnnouncement = gameObject.AddComponent<
-                    GameDayAnnouncementView>();
-            }
         }
 
         private void Update()
         {
-            if (Time.frameCount <= ignoreLoadDeltaThroughFrame) return;
+            if (TheaterEnding.Active || Time.frameCount <= ignoreLoadDeltaThroughFrame) return;
             GameSessionState.AdvanceGameTime(
                 GameTimeScaleRuntime.CalendarDeltaTime);
         }

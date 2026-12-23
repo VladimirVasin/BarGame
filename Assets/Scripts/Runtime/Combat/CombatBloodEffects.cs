@@ -154,6 +154,11 @@ namespace BarPromenade
                 injury.Marks.TryGetProjectilePresentation(index, out presentation);
         }
 
+        internal BoxCollider StageFloor { get; set; }
+        private MaterialPropertyBlock stageFinish;
+
+        private bool ReceivesBlood(Collider surface) => surface is MeshCollider || surface == StageFloor;
+
         public void Initialize(Transform sceneRoot)
         {
             if (IsInitialized) return;
@@ -398,7 +403,7 @@ namespace BarPromenade
                     for (int i = 0; i < count; i++)
                     {
                         RaycastHit hit = hits[i];
-                        if (!(hit.collider is MeshCollider) || hit.collider.GetComponentInParent<CombatActor>() != null || hit.distance >= nearest) continue;
+                        if (!ReceivesBlood(hit.collider) || hit.collider.GetComponentInParent<CombatActor>() != null || hit.distance >= nearest) continue;
                         nearest = hit.distance; contact = hit;
                     }
                     if (!float.IsPositiveInfinity(nearest))
@@ -621,6 +626,16 @@ namespace BarPromenade
             host.transform.SetParent(poolRoot, false);
             host.AddComponent<MeshFilter>().sharedMesh = mesh;
             MeshRenderer renderer = host.AddComponent<MeshRenderer>();
+            if (StageFloor)
+            {
+                if (stageFinish == null)
+                {
+                    stageFinish = new MaterialPropertyBlock();
+                    stageFinish.SetVector("_BaseColor", new Vector4(1.35f,.38f,.28f,1));
+                    stageFinish.SetFloat("_Smoothness",.19f);
+                }
+                renderer.SetPropertyBlock(stageFinish);
+            }
             renderer.sharedMaterial = RequireMaterial(); renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = true; renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
             renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;

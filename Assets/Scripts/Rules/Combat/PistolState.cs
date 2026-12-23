@@ -109,7 +109,15 @@ namespace BarPromenade
         /// <summary>Rejected requests are forgotten. Only this successful command spends a round.</summary>
         public bool TryFire()
         {
-            if (!CanFire) return false;
+            return CanFire && SpendRound();
+        }
+
+        // The contextual gesture owns the arm after shoulder aim has yielded.
+        public bool TryFireLastCartridge() => !ReloadPending && MagazineAttached &&
+            Rounds > 0 && cooldownRemaining <= .000001d && SpendRound();
+
+        private bool SpendRound()
+        {
             Rounds--;
             ShotSequence = unchecked(ShotSequence + 1);
             cooldownRemaining = Settings.FireCooldownSeconds;

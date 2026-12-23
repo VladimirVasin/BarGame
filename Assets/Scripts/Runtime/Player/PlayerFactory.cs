@@ -62,7 +62,7 @@ namespace BarPromenade
             Vector3 position,
             Camera camera,
             IWalkableArea walkableArea,
-            InteractionPromptView promptView)
+            InteractionPromptView promptView, bool ending = false)
         {
             GameObject player = new GameObject("Player");
             player.transform.SetParent(parent, false);
@@ -188,6 +188,16 @@ namespace BarPromenade
 
             PlayerScarfController.Install(runtime);
             PlayerChestFlashlightController.Install(runtime);
+            if (ending)
+            {
+                registry.GetComponent<PlayerJacketCloth>()?.BindRuntime(runtime);
+                registry.GetComponent<PlayerHair>()?.BindRuntime(runtime);
+                motor.SetInputEnabled(false);
+                motor.enabled = false;
+                interactor.SetInputEnabled(false);
+                attention.enabled = false;
+                return runtime;
+            }
             PlayerCrowbarCombatController.Install(runtime, camera);
             PlayerVodkaBottleController.Install(runtime, camera);
             PlayerStreetSmokingController.Install(runtime, animatedInteraction);

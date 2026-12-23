@@ -27,7 +27,8 @@ namespace BarPromenade
         private float held, heightTarget, height, beatPhase, breathPhase;
         internal float HeightOffset => height;
         internal float Choice => held / ConfirmSeconds;
-        internal bool Misfire => exiting && held < 0;
+        private bool firing;
+        internal bool Misfire => exiting && held < 0 && !firing;
         // Exit follows the authored gesture. The inspection has its own clock so
         // waiting for a line or a fresh key press never advances the jacket action.
         private const float InspectHold = 4.85f;
@@ -159,7 +160,7 @@ namespace BarPromenade
             GameAudioMixer.EarCutoff.TryGetDry(out dryCutoff);
             clock = exit = held = height = heightTarget = beatPhase = breathPhase = 0;
             pulse.clip = RetroAudioService.EnsureInstalled().GetClip(RetroSfxId.HangoverHeartbeat);
-            armed = exiting = stowing = terminal = focused = false;
+            firing = armed = exiting = stowing = terminal = focused = false;
             firstMisfire = acknowledged = keyReleased = openingSlide = false;
             titleAge = -1f;
             inspectionTime = 0f;
@@ -197,6 +198,7 @@ namespace BarPromenade
             if (previous < .4f && clock >= .4f)
                 PlayClose(RetroSfxId.JacketStep, .043f);
             if (Choosing) ReadChoice(dt);
+            if (firing) return;
             if (exiting)
             {
                 float before = exit;
@@ -276,6 +278,7 @@ namespace BarPromenade
             held = direction * ConfirmSeconds;
             exiting = true;
             closeVoice.Stop();
+            firing = held < 0 && actor.Pistol.Rounds > 0;
             firstMisfire = Misfire && GameSessionState.GetQuestStatus(QuestId.FindAmmunition) == QuestStatus.NotStarted;
             if (Misfire)
             {
@@ -376,6 +379,20 @@ namespace BarPromenade
                 if (enter > 0f) PoseBody(enter, reach, breath, fear, flinch, wipe);
             }
             else visual.ReleaseSpeechFace(this);
+            if (firing)
+            {
+                // Capture the final IK sample before Restore unwinds the same joints.
+                var shot = new TheaterEnding.Shot(actor, head, Temple);
+                var before = actor.Pistol.Capture();
+                if (actor.Pistol.TryFireLastCartridge())
+                {
+                    if (SceneTransitionService.RequestEnding(shot))
+                        GameSessionState.CaptureStoryPistolState(actor);
+                    else actor.Pistol.Restore(before);
+                }
+                Cancel();
+                return;
+            }
             bool visible = !DebugFreeCamera.IsAnyActive;
             if (visible) FrameFace();
             stage.Sample(visible ? Isolation : 0f, clock, exit, FaceCentre, transform.position,

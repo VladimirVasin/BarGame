@@ -15,6 +15,7 @@ namespace BarPromenade
         internal Pose SofaSupport => new Pose(transform.TransformPoint(-6.43f,
             HomeInteriorWorldBuilder.BedMattressSurfaceHeight,1.49f), transform.rotation * Quaternion.Euler(0,-90,0));
         internal Vector3 SofaApproach => transform.TransformPoint(-5.32f,PlayerFactory.GroundedRootOffset,1.49f);
+        internal BoxCollider Stage { get; private set; }
         public TheaterDoor Exit { get; private set; }
 
         internal TheaterKeeper Keeper { get; private set; }
@@ -34,6 +35,17 @@ namespace BarPromenade
             var ui = new GameObject("Runtime UI");
             ui.transform.SetParent(transform,false);
             var prompt = ui.AddComponent<InteractionPromptView>();
+            if (SceneTransitionService.EndingShot is { } shot)
+            {
+                Player = PlayerFactory.Create(transform, new Vector3(-.62f, .80f + PlayerFactory.GroundedRootOffset, 11.55f),
+                    Camera, bounds, prompt, ending: true);
+                // The lens looks into the house. Spill from the existing proscenium illuminates faces.
+                Spot("Apron bounce",new Vector3(0,3.2f,10.3f),new Vector3(0,1.35f,6.85f),
+                    new Color(1,.87f,.75f),32f,8.3f,145f,false);
+                InstallKeeper(true);
+                gameObject.AddComponent<TheaterEnding>().Prepare(this, shot);
+                return;
+            }
             hud = ui.AddComponent<IntoxicationHudView>();
             Player = PlayerFactory.Create(transform, Spawn, Camera, bounds, prompt);
             var follow = Camera.GetComponent<PlayerCameraFollow>() ?? Camera.gameObject.AddComponent<PlayerCameraFollow>();
@@ -44,10 +56,15 @@ namespace BarPromenade
             ui.AddComponent<JournalController>().Initialize(Player, follow, hud);
             ui.AddComponent<PauseMenuController>().Initialize(Player, follow, hud);
             Exit = TheaterDoor.Build(transform, TheaterPlan.DoorAt(Vector3.zero), false);
+            InstallKeeper(false);
+        }
+
+        private void InstallKeeper(bool ending)
+        {
             var keeper = new GameObject("Театрал");
             keeper.transform.SetParent(transform, false);
             Keeper = keeper.AddComponent<TheaterKeeper>();
-            Keeper.Initialize(this);
+            Keeper.Initialize(this, ending);
         }
 
         private RoadWalkableArea InstallCollision()
@@ -61,7 +78,8 @@ namespace BarPromenade
             Box("Valance",0,5.9f,11.76f,10.2f,1.9f,.32f);
             Ground(Box("Foyer",0,-.1f,1.5f,14.6f,.2f,3), FootstepGroundKind.Tile);
             Ground(Box("Stalls",0,-.11f,8.8f,14.6f,.2f,11.6f), FootstepGroundKind.Wood);
-            Ground(Box("Stage",0,.39f,12.50f,14.6f,.82f,4.20f), FootstepGroundKind.Wood);
+            Stage = Box("Stage",0,.39f,12.50f,14.6f,.82f,4.20f);
+            Ground(Stage,FootstepGroundKind.Wood);
             gameObject.AddComponent<FootstepGroundOverlay>().Initialize(FootstepGroundKind.Carpet,
                 new[] { new RuntimeOrientedBox(new Vector3(0,-.004f,6.675f),Quaternion.identity,new Vector3(1.94f,.014f,7.35f)) });
             Solid("Garderobe",4.55f,.52f,1.66f,4.35f,1.04f,.60f);

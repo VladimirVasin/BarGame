@@ -440,8 +440,6 @@ namespace BarPromenade.Tests.PlayMode
                 Directory.CreateDirectory(folder);
                 var end = new WaitForEndOfFrame();
                 yield return null;
-                var day = Object.FindAnyObjectByType<GameDayAnnouncementView>();
-                yield return WaitFor(() => !day || !day.ShouldRender, "Opening day title clears the sky");
                 yield return end;
                 var point = camera.WorldToViewportPoint(bulb);
                 Debug.Log($"Morning crossing glass {nearest.name} at {bulb}, camera {eye}, viewport {point}");

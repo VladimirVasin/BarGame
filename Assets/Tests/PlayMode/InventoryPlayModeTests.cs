@@ -162,8 +162,6 @@ namespace BarPromenade.Tests.PlayMode
         [UnityTest]
         public IEnumerator Open_ShowsCurrentGameDayAndTimeAndFreezesIt()
         {
-            Assert.That(gameTimeRuntime.DayAnnouncement, Is.Not.Null);
-            Assert.That(gameTimeRuntime.DayAnnouncement.State, Is.Not.Null);
             Assert.That(
                 GameSessionState.TryStartGameTimeFromWake(),
                 Is.True);

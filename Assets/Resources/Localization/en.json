@@ -1756,10 +1756,6 @@
       "value": "DAY {0} · {1}"
     },
     {
-      "key": "day.number",
-      "value": "DAY {0}"
-    },
-    {
       "key": "inventory.action.use",
       "value": "USE"
     },

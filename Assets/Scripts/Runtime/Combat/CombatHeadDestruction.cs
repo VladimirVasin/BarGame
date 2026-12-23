@@ -149,13 +149,13 @@ namespace BarPromenade
             return false;
         }
 
-        internal void Apply(CombatImpact impact, CombatBloodEffects blood)
+        internal void Apply(CombatImpact impact, CombatBloodEffects blood, bool ending = false)
         {
             if (impact.IsGlassContact) return;
             bool crowbar = impact.Kind == CombatImpactKind.Weapon && impact.Source != null &&
                 impact.Source.IsHero && impact.Source.WeaponId == CombatWeaponId.Crowbar;
             if ((!crowbar && impact.Kind != CombatImpactKind.Projectile) || impact.Target == null ||
-                impact.Target.IsHero || impact.Target.IsCraneRegenerating) return;
+                (impact.Target.IsHero && !ending) || impact.Target.IsCraneRegenerating) return;
             if (crowbar && (impact.Result is not (MeleeHitResult.Hit or MeleeHitResult.GuardBroken) ||
                 impact.Location.Region != MeleeBodyRegion.Head || impact.DetachedPart ||
                 impact.BodyRegion.HasValue && impact.BodyRegion != BodyDamageRegion.Head ||

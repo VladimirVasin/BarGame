@@ -467,7 +467,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(menu.SelectedOption, Is.EqualTo(StartMenuOption.NewGame));
         }
 
-        [UnityTest]
+        [UnityTest, Category("TheaterEnding")]
         public IEnumerator DebugStart_PistolCashAndStreetAim()
         {
             const InventoryItemId pistol = InventoryItemId.CombatPistol;
@@ -620,7 +620,6 @@ namespace BarPromenade.Tests.PlayMode
             yield return Capture("debug-start-aim");
             Assert.That(actor.TriggerContact, Is.EqualTo(1f));
             Assert.That(actor.TriggerPressure, Is.Zero);
-            // Street choice remains a dry click even after the Debug round is seated.
             devices.Press(mouse.leftButton, queueEventOnly: true);
             yield return Frames();
             var choice = combat.PistolChoice;
@@ -633,21 +632,62 @@ namespace BarPromenade.Tests.PlayMode
             while (choice.Choice > -.7f && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(actor.TriggerPressure, Is.InRange(.22f, .82f));
             yield return Capture("debug-cartridge-press");
-            while (!choice.Exiting && Time.realtimeSinceStartup < deadline) yield return null;
-            yield return new WaitForEndOfFrame();
-            Assert.That(choice.Misfire, Is.True);
-            Assert.That(actor.TriggerPressure, Is.EqualTo(1f).Within(.001f));
-            Assert.That(state.Rounds, Is.EqualTo(1));
+            while (!SceneTransitionService.IsTransitioning && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(state.Rounds, Is.Zero);
             devices.Release(mouse.leftButton, queueEventOnly: true);
-            choice.Cancel();
-            Assert.That(actor.TriggerContact, Is.Zero);
-            combat.enabled = false;
-            state.Reset();
-            combat.enabled = true;
-            Assert.That(state.Rounds, Is.EqualTo(1), "Waking a retained scene must restore the loaded pistol.");
             devices.Release(mouse.rightButton, queueEventOnly: true);
+            deadline = Time.realtimeSinceStartup + 30;
+            while (SceneTransitionService.IsTransitioning && Time.realtimeSinceStartup < deadline) yield return null;
             yield return Frames();
-            Assert.That(combat.ShowPistolCrosshair, Is.False);
+            var theater = Object.FindAnyObjectByType<TheaterInteriorRoot>();
+            Assert.That(theater, Is.Not.Null);
+            var ending = theater.GetComponent<TheaterEnding>();
+            Assert.That(ending.Remaining, Is.EqualTo(24));
+            Assert.That(ending.Hero.State.IsDefeated && ending.Hero.IsWeaponDropped && ending.Hero.IsRagdollActive);
+            Assert.That(ending.GetComponent<CombatHeadDestruction>().DetachedSectorCountFor(ending.Hero), Is.Positive);
+            Assert.That(SessionCheckpointService.HasCheckpoint, Is.False);
+            Transform view = theater.Camera.transform;
+            var position = view.position;
+            var rotation = view.rotation;
+            yield return Capture("encore-shot");
+            while (ending.TimeOnStage < 3) yield return null;
+            yield return Capture("encore-seated");
+            var stains = ending.GetComponent<CombatBloodEffects>();
+            float firstStain = stains.DefeatPoolAreaFor(ending.Hero);
+            Time.captureDeltaTime = .2f;
+            while (ending.TimeOnStage < 33) yield return null;
+            yield return Capture("encore-standing");
+            Assert.That(stains.DefeatPoolAreaFor(ending.Hero), Is.GreaterThan(firstStain + 1f));
+            while (ending.TimeOnStage < 72) yield return null;
+            yield return Capture("encore-exit");
+            Assert.That(ending.Remaining, Is.InRange(1,23));
+            while (ending.Remaining > 0 && ending.TimeOnStage < 110) yield return null;
+            Assert.That(ending.Remaining, Is.Zero);
+            Assert.That(theater.Keeper.transform.position.z, Is.LessThan(4));
+            while (theater.Keeper.transform.position.z < 9.8f && ending.TimeOnStage < 121) yield return null;
+            Assert.That(theater.Keeper.transform.position.z, Is.GreaterThan(9.7f));
+            float gesture = ending.TimeOnStage + 2.1f;
+            while (ending.TimeOnStage < gesture) yield return null;
+            yield return Capture("encore-keeper");
+            while (ending.CurtainProgress < .43f && ending.TimeOnStage < 155) yield return null;
+            Assert.That(theater.Keeper.Asleep && !ending.MenuReady);
+            Assert.That(ending.HemLag, Is.GreaterThan(.04f), "The hanging cloth must trail its runners.");
+            yield return Capture("encore-curtain");
+            while (!ending.MenuReady && ending.TimeOnStage < 165) yield return null;
+            Assert.That(theater.Keeper.Asleep && ending.MenuReady);
+            Assert.That(ending.CurtainProgress, Is.EqualTo(1));
+            Assert.That(ending.HemLag, Is.EqualTo(0).Within(.01f));
+            Assert.That(view.position, Is.EqualTo(position));
+            Assert.That(view.rotation, Is.EqualTo(rotation));
+            Time.captureDeltaTime = 1f/30f;
+            yield return Capture("encore-title");
+            Assert.That(ending.Hero.Ragdoll.PelvisBody.position.y, Is.LessThan(theater.Stage.bounds.max.y+.32f),
+                "The hips must settle on the boards before the title.");
+            yield return KeyPress(Key.Enter);
+            deadline = Time.realtimeSinceStartup + 20;
+            while (SceneTransitionService.IsTransitioning && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.MainMenu));
+            Assert.That(SessionCheckpointService.HasCheckpoint, Is.False);
         }
 
         private IEnumerator Pointer(Vector2 topLeftPosition, ushort buttons = 0, Vector2 wheel = default)

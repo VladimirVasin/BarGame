@@ -1849,6 +1849,11 @@
     {"key":"interaction.theater.talk","value":"E — поговорить с Театралом"},
     {"key":"interaction.theater.wake","value":"E — тихо разбудить Театрала"},
     {"key":"interaction.theater.seat","value":"E — сесть в кресло"},
+    {"key":"theater.encore","value":"Ну надо же."},
+    {"key":"encore.bravo","value":"Браво!"},
+    {"key":"encore.bis","value":"Бис!"},
+    {"key":"encore.title","value":"КОНЕЦ"},
+    {"key":"encore.menu","value":"Выйти в главное меню"},
     {"key":"theater.welcome","value":"Проходите, пожалуйста. Я как раз начинал."},
     {"key":"theater.seated","value":"А я уж думал, сегодня один. Тогда с самого начала."},
     {"key":"theater.stage","value":"Вам здесь удобнее? Я подвинусь."},
@@ -2308,10 +2313,6 @@
     {
       "key": "inventory.time",
       "value": "ДЕНЬ {0} · {1}"
-    },
-    {
-      "key": "day.number",
-      "value": "ДЕНЬ {0}"
     },
     {
       "key": "inventory.action.use",

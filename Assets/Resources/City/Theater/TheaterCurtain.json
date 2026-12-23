@@ -1,0 +1,25 @@
+{
+  "name": "TheaterCurtain",
+  "bounds_min": [
+    0.0,
+    0.0,
+    -0.03745
+  ],
+  "bounds_max": [
+    3.4,
+    4.75,
+    0.03745
+  ],
+  "anchors": [
+    {
+      "name": "Velvet",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "triangles": 7296,
+  "geometry_signature": "d2e3e6984e8a392a744ee48bf79883f624812f50e200d7bb784869a3d29d596b"
+}

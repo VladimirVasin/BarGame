@@ -2,6 +2,8 @@
 
 ## Current facts
 
+- **Accepted exception 2026-12-23, user — Бис.** §6/15/16/21, art §15a, contextual rig. Loaded give-up ends play. Match head contact and pose across cut to fresh theater. Locked lens, injury, full house, ovation, empty hall, keeper→sofa offscreen. No checkpoint. Ink on simulated velvet as lights fade. Menu only. No day overlay. Staircase unchanged.
+
 - **2026-12-16, user — pawnshop pistol.** $999, shared 3D receipt/wear/light. Crowbar either order, same rig. Empty third tray, birds still gate. City/interiors aim/reload without projectiles. Combat/travel unchanged.
 - **Accepted exception 2026-12-23, user — story §6/7/21/22, art §15a.** Aim+click, release both. Y height, hold 3s/unwind 6s. Spot, void, sectors, face, focus, pulse. Sold empty. Dry click locks slide, stows. Refusal keeps pistol, shuffled quip. First curse, ink, E→quest. Master voice, subtitles. CounterDialogue. «Хуила!» completes quest. Unzip, ambrosia shout, HomeUrineEffect into fake amphora. Shock, swearing, DoorUse. Return 9999$→10$. Inspect only, low caption.
 
@@ -4841,7 +4843,7 @@
   `GameTimeRuntime` persists across Single-mode loads and advances through
   `CalendarDeltaTime` at `0.25` game minute/real second: `5760 s` (`96 min`)/day
   at ×1. Midnight increments the zero-based index; UI exposes one-based
-  `DayNumber`. A top-centre label announces Wake/new days; inventory shows
+  `DayNumber`. Inventory shows
   `DAY N · HH:MM`. F9 selects days `1–7`, preserving hour/running state/needs;
   ordinary days are unbounded.
   Stateful City one-shot audio detects a backward absolute-time jump and

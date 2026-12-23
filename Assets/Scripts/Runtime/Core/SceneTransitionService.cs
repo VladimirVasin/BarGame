@@ -49,6 +49,18 @@ namespace BarPromenade
             DestinationReady = null;
         }
 
+        // A final performance always owns a fresh room, even from a resident theater.
+        internal static TheaterEnding.Shot EndingShot { get; private set; }
+
+        internal static bool RequestEnding(TheaterEnding.Shot shot)
+        {
+            if (!TryReserveTransition(SceneIds.TheaterInterior, CreateOperationId(), "ending", string.Empty))
+                return false;
+            EndingShot = shot;
+            instance.StartCoroutine(instance.ExecuteSafely(instance.LoadDirect(SceneIds.TheaterInterior)));
+            return true;
+        }
+
         public static bool RequestLoad(string sceneName)
         {
             return RequestLoad(sceneName, out _);
@@ -782,7 +794,8 @@ namespace BarPromenade
             Action arrival = activeArrival;
             activeArrival = null;
             if (succeeded) arrival?.Invoke();
-            if (succeeded) SessionCheckpointService.DestinationReady(activeTargetScene);
+            if (succeeded && EndingShot != null) SessionCheckpointService.Clear();
+            else if (succeeded) SessionCheckpointService.DestinationReady(activeTargetScene);
             else SessionCheckpointService.TransitionFailed();
             instance?.ReleasePendingLoad();
             // A destination composition still running here is drained first, so
@@ -914,6 +927,7 @@ namespace BarPromenade
             activeOperationId = string.Empty;
             activeSourceScene = string.Empty;
             activeTargetScene = string.Empty;
+            EndingShot = null;
             activeMode = string.Empty;
             activeDirection = string.Empty;
             activeArrival = null;

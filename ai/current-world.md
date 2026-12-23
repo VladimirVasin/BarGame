@@ -137,7 +137,6 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   one-based DAY N. True pause stops it; intoxication slowdown does not.
   Home and H wristwatch show HH:MM. The backlit wristwatch colon toggles each real second.
   Inventory shows DAY N · HH:MM.
-  Day announced at Wake and midnight;
 - a separately runtime-composed `MountainRoad` area. The hero arrives `6 m`
   inside a `9 m` physical/walkable tunnel. Its open `72 m` visual tail bends
   after `12 m`, hiding the end without a wall or added navigation; materials,
@@ -2066,7 +2065,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
   Folding tray, radio/tools/hob under glass. `city.pawnshop.clerk`. Zoom, low text only. Quest end→amphora→exit, 9999$→10$.
   E tray, 3D receipt/quote once. Finds/heirlooms. Player $24, lamp $18, empty pistol $999, no bar needed.
-  City/interior aim/reticle/reload. RMB+LMB, release. Y. Hold 3s/decay 6s, pulse. L click→slide lock→stow (first: ink/E/quest), R quip/carry.
+  City/interior aim/reticle/reload. RMB+LMB, release. Y. Hold 3s/decay 6s, pulse. L empty→slide lock→stow (first ink/E/quest), loaded→theater ending, ovation, cloth curtain→menu only. R quip/carry.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
   matte sign,entry/side/rear washes. Hall3HDR24/24/2.65, pendant+fill, one256shadow.
   Office scale, ledger, safe, files. Fitted tray/glass/laminate/lino, finite bounce/reflection;art§7.

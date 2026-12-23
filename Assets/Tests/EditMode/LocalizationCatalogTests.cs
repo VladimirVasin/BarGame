@@ -108,7 +108,6 @@ namespace BarPromenade.Tests.EditMode
             "inventory.command",
             "inventory.cash",
             "inventory.time",
-            "day.number",
             "inventory.empty",
             "inventory.action.use",
             "inventory.action.equip",
@@ -493,9 +492,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(
                 valuesByKey["inventory.time"],
                 Does.Contain(" · "));
-            Assert.That(
-                valuesByKey["day.number"],
-                Does.Contain("{0}"));
+            Assert.That(valuesByKey.ContainsKey("day.number"), Is.False);
             Assert.That(
                 valuesByKey["inventory.action.eat"],
                 Does.Contain("{0}"));

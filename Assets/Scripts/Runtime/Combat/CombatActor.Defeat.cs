@@ -81,6 +81,14 @@ namespace BarPromenade
             CombatCorpseTraversal.RefreshActor(this);
         }
 
+        internal void BeginTheaterFall(CombatImpact impact)
+        {
+            State.ReceiveProjectileHit(State.Settings.MaxHealth, impact.Location);
+            BeginProjectileDefeat(impact);
+            Ragdoll.PhysicsController.ChestBody.AddForceAtPosition(
+                impact.Direction * .73f, impact.Point, ForceMode.VelocityChange);
+        }
+
         private void BeginProjectileDefeat(CombatImpact impact)
         {
             if (TryBeginCraneRegeneration()) return;

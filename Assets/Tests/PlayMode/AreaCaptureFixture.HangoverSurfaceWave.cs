@@ -68,7 +68,6 @@ namespace BarPromenade.Tests.PlayMode
                 foreach (var hud in Object.FindObjectsByType<IntoxicationHudView>()) hud.enabled = false;
                 foreach (var hud in Object.FindObjectsByType<JournalNoticeView>()) hud.enabled = false;
                 foreach (var hud in Object.FindObjectsByType<PlayerCoordinatesHud>()) hud.enabled = false;
-                foreach (var hud in Object.FindObjectsByType<GameDayAnnouncementView>()) hud.enabled = false;
                 GraphicsEffectsSettings.IntoxicationLensFxEnabled = true;
                 Time.captureDeltaTime = 1f / 30f;
                 var debug = Object.FindAnyObjectByType<MinigameDebugWindow>();
