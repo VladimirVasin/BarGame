@@ -60,8 +60,9 @@ repository evidence. This does not require running every test layer.
   request. No unlisted substitutes or local randomizers. `NpcWardrobe` owns
   items/coverage; placement/actions stay local. See the accepted `2026-09-15`
   decisions in `ai/architecture-notes.md` and AGENTS.md.
-- [Shared speech](ai/speech-presentation-standard.md): bubbles for ambient/E,
-  subtitles for positioned dialogue. No local UI, reveal, audio or lifetime.
+- Follow [RU line and voice rules](ai/speech-authoring-standard.md) and
+  [shared speech](ai/speech-presentation-standard.md). Ambient/E use bubbles,
+  positioned dialogue uses subtitles. No local UI, reveal, audio or lifetime copies.
 - **Anything the player sees, hears, reads or does in the world is governed by
   two mandatory documents:** `ai/city-zones-art-bible.md` for form and
   `ai/city-story-bible.md` for meaning. Before adding a detail, find the

@@ -100,10 +100,9 @@ required parity/coverage need explicit requests.
   No local randomizers. Keep placement/actions local (see `2026-09-15` in
   `ai/architecture-notes.md`).
 - Schedule NPC lunch breaks only on explicit user request (`2026-11-09`).
-- Speech follows [the standard](ai/speech-presentation-standard.md).
-  Shared bubbles for ambient/E; shared subtitles for positioned dialogue.
-  No local UI/reveal/audio/lifetime copies. Deviations require a user decision
-  recorded in `ai/architecture-notes.md`.
+- Ship new/edited RU speech with [Qwen takes](ai/speech-authoring-standard.md).
+  Use [shared speech](ai/speech-presentation-standard.md) for ambient/E bubbles
+  and dialogue subtitles. No local copies. Log user-approved exceptions in `ai/architecture-notes.md`.
 - Future contextual interactions follow `ai/contextual-animation-standard.md` using the
   continuous modular 3D hero's world rig or a camera-local first-person subset
   of that prefab. Sprite/atlas presentation is retired. Deviations require an

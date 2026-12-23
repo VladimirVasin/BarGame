@@ -2,6 +2,8 @@
 
 Accepted `2026-09-11`. Qwen3-TTS `2026-12-23`. Covers ambient speech,
 E replies, dialogue and mutters. Story §§6/16/21 and art canon govern scope.
+Follow the [authoring standard](speech-authoring-standard.md) for text, cast
+and bank changes. Runtime synthesis cannot substitute for a required RU take.
 
 ## One presentation
 

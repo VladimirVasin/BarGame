@@ -9,7 +9,7 @@ Photo head, growing beard, 3D bite, brush lean. `check-hero-corruption-clearance
 
 Театрал. Blender, `CitySectorBaker`, `Theater_CityOfficeRowsStairsAndReturn`, `Theater_DebugStartWorkerAndBed`. Wrist IK, Roslyn, reach check.
 
-Qwen3-TTS RU cast, bank, prosody. Whisper, `RussianVocalizerTests`, `QwenRussianSpeech`.
+Qwen3-TTS RU cast, bank, prosody. Whisper, `RussianVocalizerTests`, `QwenRussianSpeech`. Line and take workflow. `check-docs.py`.
 
 Pass before draw. Right acts. Blender grips, left thumb, late frames. `TwoHands_PassBeforeDrawSwapAndPromote`.
 

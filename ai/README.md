@@ -32,7 +32,8 @@
 | `debug-log.md` | state | 8000 | Structured diagnostics format, events and support workflow |
 | `player-art-spec.md` | canon | 32000 | Locked player design for the 3D production hero; the 2D atlas contract it once held is retired |
 | `contextual-animation-standard.md` | canon | 8000 | Hero rig, contextual actions, handoffs and tests |
-| `speech-presentation-standard.md` | canon | 4000 | Mandatory shared bubbles for all speech, including E replies; ownership, ordering, pause and cleanup |
+| `speech-authoring-standard.md` | canon | 8000 | RU lines, cast, Qwen takes and checks |
+| `speech-presentation-standard.md` | canon | 4000 | Bubbles, subtitles, playback and cleanup |
 | `item-interaction-standard.md` | canon | 6000 | Mandatory keyed prompts, shared 3D pickup/receipt screen, single credit, input and cleanup |
 | `visual-effects-standard.md` | canon | 6000 | Scene effects and post |
 | `surface-texturing-standard.md` | canon | 7000 | Scale, joints and finish |
