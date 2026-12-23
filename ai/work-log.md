@@ -3,6 +3,10 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-23
+
+Pawnshop pistol outside firing areas. Blender reach follows the temple after rig evaluation. The camera isolates the live hero under a spotlight. Private depth keeps the city out. Perception loses treble while breath stays close. Only the stationary owner may stow through its lock. `Pawnshop_PistolPurchaseAndCityAim`, Blender wrist check, entry/hold/return frames.
+
 ## 2026-12-22
 
 Scoped City upscaling, GTAO, wet reflections, zoom shadows and lights. Baked far pane wash, merged casters. Kept live spills/glass. Removed missing XR pass.

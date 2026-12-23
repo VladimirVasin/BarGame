@@ -46,6 +46,8 @@
     {"key":"pawnshop.trade.unavailable_buy","value":"Покупка недоступна."},
     {"key":"pawnshop.trade.buy_row","value":"{0} · ${1}"},
     {"key":"pawnshop.trade.buy_price","value":"Купить за ${0}"},
+    {"key":"pawnshop.pistol.give_up","value":"К черту всё это"},
+    {"key":"pawnshop.pistol.continue","value":"Еще побарахтаюсь"},
     {"key":"pawnshop.trade.sold_out","value":"Товар продан."},
     {"key":"pawnshop.trade.already_owned","value":"Эта вещь уже есть."},
     {"key":"pawnshop.trade.empty_sell","value":"Нечего продать."},

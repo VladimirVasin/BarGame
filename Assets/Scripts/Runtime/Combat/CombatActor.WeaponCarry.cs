@@ -368,7 +368,8 @@ namespace BarPromenade
                 carryAction.Id != CombatWeaponId.Crowbar && !BodyDamage.CanUseLeftHand ||
                 State.IsDefeated || IsKnockedDown || IsRagdollActive || State.Phase != MeleePhase.Ready ||
                 (ImpactMotion?.IsActive ?? false) || (contextual
-                    ? !isActiveAndEnabled || !hero.CanAcquireClip(this) || interaction.IsActive || IsRestrained
+                    ? !isActiveAndEnabled || !hero.CanAcquireClip(this) || IsRestrained ||
+                        (interaction.IsActive && !interaction.OwnsStationaryAction(externalOwner))
                     : !IsAvailable)))
             { CancelWeaponCarry(); return; }
             if (!IsSwitchingWeapon) { TryBeginPendingWeaponCarry(); return; }

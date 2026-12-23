@@ -267,7 +267,8 @@ namespace BarPromenade.Rendering
                 cameraData.camera, renderingData.lightData.visibleLights);
             if (pass.ShouldRender)
                 renderer.EnqueuePass(pass);
-            EnqueueNameplates(renderer, cameraData, aspectFraction);
+            if (!PistolChoiceStage.Enqueue(renderer, cameraData, aspectFraction, injectionPoint))
+                EnqueueNameplates(renderer, cameraData, aspectFraction);
         }
 
         private void EnqueueNameplates(ScriptableRenderer renderer, CameraData cameraData, float fraction)

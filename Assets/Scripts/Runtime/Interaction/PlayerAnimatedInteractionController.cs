@@ -375,17 +375,22 @@ namespace BarPromenade
             stationaryInput.Restore();
         }
 
+        internal bool OwnsStationaryAction(object owner) =>
+            owner != null && ReferenceEquals(stationaryCleanup?.Target, owner);
+
         internal BarMinigameModalLock StationaryModalFor(Action ownerCleanup) =>
             stationaryCleanup != null && stationaryCleanup == ownerCleanup ? stationaryInput : null;
 
         // Positioned procedural interactions can walk through an opened door with the same
         // motor and modal ownership, then take neutral support at each authored contact.
-        internal bool TryBeginGroundedSequence(PlayerCameraFollow camera, Action cleanup, bool holdNeutral = false)
+        internal bool TryBeginGroundedSequence(PlayerCameraFollow camera, Action cleanup, bool holdNeutral = false,
+            object continuingClipOwner = null)
         {
             if (!isActiveAndEnabled || !IsInitialized || IsActive || externalClockOwner != null ||
                 cleanup == null || !player.Motor.InputEnabled || !player.Motor.IsGrounded ||
-                !player.Interactor.InputEnabled || clipPresentation.IsClipActive ||
-                !GameInput.CanRead(GameInputContext.Gameplay)) return false;
+                !player.Interactor.InputEnabled ||
+                (clipPresentation.IsClipActive && !(player.Visual is Player3DCharacterPresentation rig &&
+                    rig.OwnsClip(continuingClipOwner))) || !GameInput.CanRead(GameInputContext.Gameplay)) return false;
 
             stationaryInput ??= new BarMinigameModalLock();
             if (!stationaryInput.TryCaptureAndDisable(player.Interactor, camera, null,

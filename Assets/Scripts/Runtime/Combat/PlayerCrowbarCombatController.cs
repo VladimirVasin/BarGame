@@ -19,6 +19,8 @@ namespace BarPromenade
         private Camera gameplayCamera;
         private Transform aimShoulder;
         private bool allowPistolShots;
+        private PawnshopPistolChoice choice;
+        internal PawnshopPistolChoice PistolChoice => choice;
         private CombatProjectilePool projectiles;
         private CombatCasingPool casings;
         private readonly CombatActor[] loneParticipant = new CombatActor[1];
@@ -138,6 +140,12 @@ namespace BarPromenade
                 equipmentDirty = true;
                 return;
             }
+            if (hasPistol && !allowPistolShots && choice == null && GameSessionState.BoughtPawnshopPistol &&
+                gameplayCamera && player.Visual is Player3DCharacterPresentation visual)
+            {
+                choice = gameObject.AddComponent<PawnshopPistolChoice>();
+                choice.Prepare(player, visual, interaction, Actor, gameplayCamera, OnChoiceEnded);
+            }
             if (hasPistol && aimShoulder == null)
             {
                 GameSessionState.ApplyStoryPistolState(Actor);
@@ -152,6 +160,11 @@ namespace BarPromenade
 
         private void Update()
         {
+            if (choice && choice.Active)
+            {
+                choice.Advance();
+                return;
+            }
             RefreshEquipment();
             if (Actor == null || !equipmentVisible) return;
             if (pendingInteraction != null)
@@ -272,8 +285,24 @@ namespace BarPromenade
             else { ReleasePistolAim(); Actor.SetPistolAim(false); }
             if (!ready) { attackRelease |= attackHeld; parryRelease |= aimHeld; return; }
             if (GameInput.WasPressed(GameInputAction.CombatReload, GameInputContext.Gameplay)) Actor.TryReloadPistol();
-            if (allowPistolShots && !attackRelease && GameInput.WasPressed(GameInputAction.MeleeAttack, GameInputContext.Gameplay))
-                Actor.RequestPistolShot();
+            if (attackRelease || !GameInput.WasPressed(GameInputAction.MeleeAttack, GameInputContext.Gameplay)) return;
+            if (allowPistolShots) Actor.RequestPistolShot();
+            else if (choice && aim && cameraFollow && cameraFollow.FreeAimActive && Actor.Pistol.CanFire &&
+                GameSessionState.BoughtPawnshopPistol && GameInput.PistolChoiceRequested && choice.TryBegin(cameraFollow))
+            {
+                ReleasePistolAim();
+                cameraFollow.CancelAimTransition();
+                Actor.YieldPistolAim();
+                attackRelease = parryRelease = true;
+            }
+        }
+
+        private void OnChoiceEnded(bool stowed)
+        {
+            attackRelease = parryRelease = true;
+            if (!stowed) return;
+            RecordEquipment(false);
+            equipmentRequestPending = false;
         }
 
         private Vector3 ResolvePistolAim(Ray ray)
@@ -388,6 +417,7 @@ namespace BarPromenade
 
         private void CancelCommands()
         {
+            if (choice) choice.Cancel();
             pending = PendingCommand.None;
             attackRelease = parryRelease = true;
             Actor?.SetBlock(false); Actor?.State.CancelParry();

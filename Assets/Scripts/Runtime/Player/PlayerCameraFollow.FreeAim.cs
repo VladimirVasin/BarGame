@@ -156,7 +156,7 @@ namespace BarPromenade
             aimTransitionActive = true;
         }
 
-        private void CancelAimTransition()
+        internal void CancelAimTransition()
         {
             aimTransitionActive = false;
             aimTransitionElapsed = 0f;

@@ -215,6 +215,14 @@ namespace BarPromenade
             return turn * 100f * Mathf.Max(0f, seconds) + Mathf.Clamp(wheel / 120f, -4f, 4f) * 15f;
         }
 
+        internal static bool PistolChoiceRequested =>
+            Read(Mouse.current?.rightButton, true) && Pressed(Mouse.current?.leftButton);
+
+        internal static bool ChoiceButtonsReleased =>
+            !Read(Mouse.current?.leftButton, true) && !Read(Mouse.current?.rightButton, true);
+
+        internal static bool ChoiceRightPressed => Pressed(Mouse.current?.rightButton);
+
         public static Vector2 ModalPointerPosition => CanRead(GameInputContext.Menu) && Mouse.current != null
             ? Mouse.current.position.ReadValue() : Vector2.zero;
         public static bool ModalPointerPressed => CanRead(GameInputContext.Menu) && Pressed(Mouse.current?.leftButton);

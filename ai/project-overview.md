@@ -117,7 +117,7 @@ Repair/publication: [../tools/README.md](../tools/README.md).
   `CityWorkAudio`; the shared Music bus is reduced by `6 dB`.
 - Diner cast/seat/menu/shelter/light;mountain brink/car/cableway;church garden/service/confession.
   Shop7/stack9;3 kiosks with four wares and distinct courts/Ridge 3 table talks;shared receipt/subtitles.
-- West island pawnshop. Silent clerk, tray sales, cassette player, chest lamp and pistol.
+- West island pawnshop. Silent clerk, tray sales, cassette player, chest lamp, pistol choice.
 - Six named village neighbours; household help persists across visits.
   27 silent RU/EN inspections: props side/bokeh, paper/photos close-up.
   Lodge minibar/chairs; group photo inspect/pickup, shared receipt/session state.

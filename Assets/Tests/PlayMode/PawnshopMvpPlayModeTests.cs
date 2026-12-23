@@ -136,9 +136,8 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.IsInventoryItemEquipped(item), Is.True);
                 var pistol = combat.Actor.CarriedFirearm(CombatWeaponId.Pistol);
                 int rounds = pistol.Rounds;
-                yield return CheckCityAim(input, mouse, shop.CameraFollow, pistol, capture ? "pistol-aim" : null);
-                Assert.That(GameSessionState.TrySetInventoryItemEquipped(item, false), Is.True);
-                yield return WaitFor(() => !combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "Stow stuck.", 8f);
+                yield return CheckCityAim(input, mouse, combat, shop.CameraFollow, pistol, capture ? "pistol-aim" : null);
+                Assert.That(GameSessionState.IsInventoryItemEquipped(item), Is.False);
                 yield return Tap(Key.Digit1);
                 yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "Shortcut draw stuck.", 8f);
                 Assert.That(PlayerCrowbarCombatController.AllowsWorldPistolShots(SceneIds.City, true), Is.False);
@@ -187,21 +186,99 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        private static IEnumerator CheckCityAim(InputTestFixture input, Mouse mouse, PlayerCameraFollow follow,
+        private static IEnumerator CheckCityAim(InputTestFixture input, Mouse mouse, PlayerCrowbarCombatController combat, PlayerCameraFollow follow,
             IFirearmState pistol, string capture)
         {
             input.Press(mouse.rightButton, queueEventOnly: true);
             yield return WaitFor(() => follow.FreeAimActive && pistol.CanFire, "Shoulder aim did not settle.", 8f);
             int rounds = pistol.Rounds, sequence = pistol.ShotSequence;
-            input.Press(mouse.leftButton, queueEventOnly: true);
-            for (int i = 0; i < 10; ++i) yield return null;
-            Assert.That(pistol.AimRequested, Is.True);
-            Assert.That(pistol.Rounds, Is.EqualTo(rounds));
-            Assert.That(pistol.ShotSequence, Is.EqualTo(sequence));
+            var choice = combat.PistolChoice;
+            Assert.That(choice, Is.Not.Null);
+            bool frames = Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PISTOL_CHOICE") == "1";
             if (capture != null) yield return CaptureGameView(capture);
+            input.Press(mouse.leftButton, queueEventOnly: true);
+            yield return WaitFor(() => choice.Active, "Purchased pistol ignored an aimed click.", 2f);
+            var probe = combat.gameObject.AddComponent<WatchLateCapture>();
+            IEnumerator CapturePose(string shot)
+            {
+                if (!Application.isBatchMode) yield return CaptureGameView(shot);
+                else
+                {
+                    // Camera.Render is synchronous in the batch capture path.
+                    probe.Pending = () => CaptureGameView(shot).MoveNext();
+                    yield return WaitFor(() => probe.Pending == null, "Missing late frame for " + shot);
+                }
+            }
+            if (frames)
+            {
+                yield return WaitFor(() => choice.Elapsed >= 1.42f, "Reach stalled.");
+                yield return CapturePose("choice-entry");
+            }
+            yield return WaitFor(() => choice.Choosing, "Choice did not open.");
+            yield return null;
+            Assert.That(pistol.AimRequested || follow.FreeAimActive, Is.False);
+            Assert.That(combat.GetComponent<PlayerMotor>().InputEnabled, Is.False);
+            Assert.That(choice.Choosing, Is.True, "Held aim selected an answer.");
+            Assert.That(combat.GetComponentInChildren<Player3DCharacterPresentation>().HasSpeechFace, Is.True);
+            Assert.That(follow.PresentationSuspended, Is.True);
+            Assert.That(choice.Isolation, Is.EqualTo(1f));
+            Assert.That(choice.Muffle, Is.EqualTo(1f));
+            Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float muffled), Is.True);
+            Assert.That(muffled, Is.LessThanOrEqualTo(421f));
+            if (frames) yield return CapturePose("choice-hold");
+            var mouth = combat.GetComponentInChildren<Player3DAssetRegistry>().Anchors.Mouth;
+            // The coroutine resumes after the additive pose is unwound. Measure
+            // the reacquired palm and the lens together in the completed pose.
+            float contact = float.PositiveInfinity;
+            Vector3 face = default;
+            probe.Pending = () =>
+            {
+                contact = Vector3.Distance(combat.Actor.PistolMuzzle.position, choice.Temple);
+                face = follow.Camera.WorldToViewportPoint(mouth.position);
+            };
+            yield return WaitFor(() => probe.Pending == null, "Missing late pistol pose.");
+            Assert.That(contact, Is.LessThan(.015f));
+            Assert.That(face.z, Is.Positive);
+            Assert.That(face.x, Is.InRange(.35f, .65f));
+            Assert.That(face.y, Is.InRange(.2f, .58f));
             input.Release(mouse.leftButton, queueEventOnly: true);
             input.Release(mouse.rightButton, queueEventOnly: true);
-            yield return WaitFor(() => !follow.FreeAimActive, "Aim retained the camera.", 8f);
+            yield return null;
+            yield return null;
+            input.Press(mouse.leftButton, queueEventOnly: true);
+            yield return null;
+            input.Release(mouse.leftButton, queueEventOnly: true);
+            yield return null;
+            Assert.That(choice.Choosing, Is.True, "The left branch must stay inert.");
+            input.Press(mouse.rightButton, queueEventOnly: true);
+            yield return WaitFor(() => choice.Exiting, "Fresh right click did not leave the choice.", 2f);
+            float start = choice.Elapsed;
+            if (frames)
+            {
+                yield return WaitFor(() => choice.Elapsed >= start + .79f, "Exit stalled.");
+                yield return CapturePose("choice-return");
+            }
+            yield return WaitFor(() => choice.Elapsed >= start + 1.4f, "Street sound never returned.");
+            Assert.That(choice.Muffle, Is.LessThan(choice.Isolation));
+            if (frames)
+            {
+                yield return WaitFor(() => choice.Elapsed >= start + 2.1f, "Street picture never returned.");
+                yield return CapturePose("choice-street");
+            }
+            Object.Destroy(probe);
+            yield return WaitFor(() => !choice.Active, "Pistol choice did not release input.");
+            Assert.That(choice.Isolation, Is.Zero);
+            Assert.That(GameAudioMixer.Mixer.GetFloat(HomeToiletUnderwaterEffect.CutoffParameter, out float clear), Is.True);
+            Assert.That(clear, Is.GreaterThan(muffled));
+            yield return null;
+            Assert.That(combat.Actor.HasWeaponInHand || combat.Actor.IsSwitchingWeapon, Is.False);
+            Assert.That(follow.FreeAimActive || follow.PresentationSuspended, Is.False);
+            Assert.That(combat.GetComponent<PlayerMotor>().InputEnabled, Is.True);
+            Assert.That(combat.GetComponentInChildren<Player3DCharacterPresentation>().HasSpeechFace, Is.False);
+            Assert.That(pistol.Rounds, Is.EqualTo(rounds));
+            Assert.That(pistol.ShotSequence, Is.EqualTo(sequence));
+            input.Release(mouse.rightButton, queueEventOnly: true);
+            yield return null;
         }
 
         [UnityTest]
@@ -239,7 +316,7 @@ namespace BarPromenade.Tests.PlayMode
                 yield return TapKey(input, keyboard, Key.Digit1);
                 yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "City draw stuck.", 8f);
                 bool capture = !Application.isBatchMode && Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PAWNSHOP") == "1";
-                yield return CheckCityAim(input, mouse, city.Camera.GetComponent<PlayerCameraFollow>(),
+                yield return CheckCityAim(input, mouse, combat, city.Camera.GetComponent<PlayerCameraFollow>(),
                     combat.Actor.CarriedFirearm(CombatWeaponId.Pistol), capture ? "pistol-street" : null);
             }
             finally

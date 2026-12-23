@@ -1,0 +1,174 @@
+Shader "Hidden/Bar Promenade/Pistol Choice"
+{
+    Properties
+    {
+        _BaseMap("Albedo", 2D) = "white" {}
+        _BaseColor("Tint", Color) = (1,1,1,1)
+        _DetailAlbedoMap("Contacts", 2D) = "white" {}
+        _DetailAlbedoMapScale("Soil", Float) = 1
+        _DetailNormalMapScale("Finish", Float) = 1
+        _Smoothness("Smoothness", Float) = .25
+        _Metallic("Metal", Float) = 0
+        _Cull("Cull", Float) = 2
+        _PortraitImage("Portrait", 2D) = "black" {}
+        _PortraitDepth("City depth", 2D) = "black" {}
+        _LetterAtlas("Letters", 2D) = "white" {}
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" }
+        Pass
+        {
+            Name "Portrait"
+            Cull [_Cull] ZWrite On ZTest LEqual
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex PortraitVertex
+            #pragma fragment PortraitFragment
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
+            #include "HeroStreetSoil.hlsl"
+            float3 _PortraitKey, _PortraitFace;
+            struct Attributes { float3 position : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; };
+            struct Varyings
+            {
+                float4 position : SV_POSITION;
+                float3 world : TEXCOORD0;
+                float3 normal : TEXCOORD1;
+                float2 uv : TEXCOORD2;
+            };
+            Varyings PortraitVertex(Attributes input)
+            {
+                Varyings o;
+                o.world = TransformObjectToWorld(input.position);
+                o.position = TransformWorldToHClip(o.world);
+                o.normal = TransformObjectToWorldNormal(input.normal);
+                o.uv = TRANSFORM_TEX(input.uv, _BaseMap);
+                return o;
+            }
+            half4 PortraitFragment(Varyings i) : SV_Target
+            {
+                half3 n = normalize(i.normal);
+                half3 v = GetWorldSpaceNormalizeViewDir(i.world);
+                SurfaceData surface;
+                HeroStreetGBufferSurface(i.uv, surface);
+                ApplyCharacterFinish(i.uv, n, surface);
+                half3 light = _PortraitKey;
+                half direct = saturate((dot(n, light) + .16h) * .87h);
+                half3 warm = half3(1, .83, .63);
+                half3 cold = half3(.48, .67, .90);
+                half edge = pow(1 - saturate(dot(n, v)), 3) * saturate(dot(n, -light) + .36h);
+                half shine = pow(saturate(dot(n, normalize(v + light))), 36) * surface.smoothness;
+                float3 relative = i.world - _PortraitFace;
+                half falloff = 1 - .95h * smoothstep(.13, .58, length(relative));
+                falloff *= 1 - .77h * smoothstep(.12, .38, -relative.y);
+                half3 lit = surface.albedo * (.16h * half3(.91,.87,.92) + 1.52h * warm * direct);
+                lit += .38h * cold * edge + .23h * warm * shine;
+                return half4(lit * falloff, 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Darkness"
+            Cull Off ZWrite Off ZTest Always
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex Vert
+            #pragma fragment Darkness
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+            TEXTURE2D_X(_PortraitImage);
+            TEXTURE2D_X_FLOAT(_PortraitDepth);
+            float4 _PortraitFeet;
+            float _Isolation, _PortraitUvUp;
+            float Dust(float2 coord, float clock)
+            {
+                float2 grid = coord * 11 + float2(-.11, .19) * clock;
+                float2 cell = floor(grid);
+                float3 h = frac(cell.xyx * float3(.1031,.11369,.13787));
+                h += dot(h, h.yzx + 19.19);
+                float2 random = frac((h.xx + h.yz) * h.zy);
+                float2 offset = frac(grid) - .16 - .68 * random;
+                offset.x += .08 * sin(clock + 6 * random.y);
+                return smoothstep(.58, .96, random.x) * (1 - smoothstep(.004,.045,length(offset)));
+            }
+            half4 Darkness(Varyings i) : SV_Target
+            {
+                float2 uv = i.texcoord;
+                half3 world = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv).rgb;
+                half4 hero = SAMPLE_TEXTURE2D_X(_PortraitImage, sampler_LinearClamp, uv);
+                float raw = SAMPLE_TEXTURE2D_X(_PortraitDepth, sampler_PointClamp, uv).r;
+                float distance = LinearEyeDepth(raw, _ZBufferParams);
+                float nearField = 1 - smoothstep(.75, 7, distance);
+                float fade = smoothstep(.24 * nearField, .71 + .29 * nearField, _Isolation);
+                float2 p = uv - .5;
+                p.x *= _ScreenParams.x / _ScreenParams.y;
+                p.y *= _PortraitUvUp;
+                float axis = (p.x - p.y * .26) / (.39 - p.y * .31);
+                float shaft = exp2(-axis * axis * 2.5) * smoothstep(-.49, .58, p.y);
+                half3 haze = half3(.001, .0012, .0016) + half3(1, .82, .60) *
+                    shaft * (.046 + .15 * Dust(p, _PortraitFeet.w));
+                // A fleeting pool on the pavement survives the buildings.
+                #if !UNITY_REVERSED_Z
+                    raw = lerp(UNITY_NEAR_CLIP_VALUE, 1, raw);
+                #endif
+                float3 floorPos = ComputeWorldSpacePosition(uv, raw, UNITY_MATRIX_I_VP) - _PortraitFeet.xyz;
+                float pool = (1 - smoothstep(.52, 1.07, length(floorPos.xz))) *
+                    (1 - smoothstep(.025, .14, abs(floorPos.y))) * (1 - smoothstep(.66,1,_Isolation));
+                half3 background = lerp(world, haze + half3(.105,.081,.049) * pool, fade);
+                half3 portrait = lerp(world, hero.rgb, smoothstep(0,.88,_Isolation));
+                return half4(lerp(background, portrait, hero.a), 1);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "Thoughts"
+            Cull Off ZWrite Off ZTest Always
+            Blend SrcAlpha OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma target 3.5
+            #pragma vertex LetterVertex
+            #pragma fragment LetterFragment
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            TEXTURE2D(_LetterAtlas);
+            float4 _ChoiceLayout, _ChoiceFade;
+            struct Attributes { float3 position : POSITION; float4 uv : TEXCOORD0; };
+            struct Varyings { float4 position : SV_POSITION; float4 uv : TEXCOORD0; };
+            Varyings LetterVertex(Attributes i)
+            {
+                float side = i.uv.z;
+                float width = 180 * _ChoiceLayout.x * _ChoiceLayout.y;
+                float2 p = i.position.xy * min(1, width / 307);
+                p.x += side * min(width * .68, 220);
+                p.y += 6 + 1.65 * sin(_ChoiceFade.z * .89 + side * 1.34);
+                if (width < 212) p.y -= 110;
+                Varyings o;
+                o.position = float4(p.x / (180 * _ChoiceLayout.x), p.y * _ChoiceLayout.z / 180, 0, 1);
+                o.uv = i.uv;
+                return o;
+            }
+            half4 LetterFragment(Varyings i) : SV_Target
+            {
+                half alpha = SAMPLE_TEXTURE2D(_LetterAtlas, sampler_LinearClamp, i.uv.xy).a;
+                if (i.uv.w > .5)
+                {
+                    float2 p = (i.uv.xy - .5) * float2(14,20);
+                    float2 q = abs(p) - float2(.75,3.65);
+                    float d = length(max(q, 0)) + min(max(q.x,q.y), 0) - 4.7;
+                    float aa = max(.24, .5 * fwidth(d));
+                    float stroke = 1 - smoothstep(.44 - aa, .44 + aa, abs(d));
+                    float button = min(p.y - .62, p.x * i.uv.z - .48);
+                    float fill = smoothstep(-aa, aa, min(button, -d - .94));
+                    alpha = max(.75 * stroke, fill);
+                }
+                float right = step(0, i.uv.z);
+                half gain = lerp(_ChoiceFade.x, _ChoiceFade.y, right);
+                return half4(half3(.88,.79,.65) + right * _ChoiceFade.w * .11, alpha * gain);
+            }
+            ENDHLSL
+        }
+    }
+}

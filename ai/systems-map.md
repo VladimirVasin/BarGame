@@ -148,7 +148,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Road-edge fences | Planned fences leave road and waterside openings clear. | `RoadFence{Planner,Plan,WorldBuilder}`, `CitySurfaceDescriptor` | Current |
 | Shops | Kiosks show five choices. Shop shelves show prices. Shared browser and 3D receipt. | `RidgeKiosk*`, `IWorldShelfMenu`, `SupermarketShelfShop*` | Current |
 | Kiosk courts | Ridge talks; Residential seats/cleanup; Industrial bottle return. | `RidgeKioskCourt*`, `DistrictKioskCourt*` | Current |
-| Pawnshop | Buys finds and heirlooms. Sells cassette player, lamp and pistol. | `CityPawnshop*`, `PawnshopInterior*`, `PawnshopTradeController`, `GameSessionState.Pawnshop` | Current |
+| Pawnshop | Finds/heirlooms, player, lamp. Pistol choice, spot, low-pass. | `CityPawnshop*`, `PawnshopInterior*`, `PawnshopTradeController`, `PawnshopPistolChoice`, `GameSessionState.Pawnshop` | Current |
 | Ridge walks | Footpaths, through house, gallery, steps, E rail rests. | `Ridge{FootPlan,PassagePlan,PassageWorld,RailInteraction,AddressDetails}` | Current |
 | Ridge sites | Cobbler 11–20:30, glass 08–23, garages, motel, family flats, cellar sorter 09–18. | `CityCobbler*`, `CityGlassReturn*`, `Ridge{Garage,Motel,Ravine,Cellar}*` | Current |
 

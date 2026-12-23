@@ -295,6 +295,15 @@ namespace BarPromenade
             AdvanceGroundedFirearmAim(seconds);
         }
 
+        // Transfer the last presented shoulder pose to the standing recovery
+        // blend. A modal owner cannot step normal combat to lower the weapon.
+        internal void YieldPistolAim()
+        {
+            SuspendPistolInput();
+            pistolVisualAimProgress = 0f;
+            PrepareStandingInspection();
+        }
+
         internal void SuspendPistolInput()
         {
             CancelPendingPistolShot("input_suspended");

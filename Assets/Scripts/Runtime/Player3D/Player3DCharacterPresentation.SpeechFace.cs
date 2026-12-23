@@ -8,13 +8,16 @@ namespace BarPromenade
         public bool HasSpeechFace => speechFaceOwner != null;
         public SpeechFacePose CurrentSpeechFace => speechFacePose;
 
+        internal bool PrepareSpeechFace() => speechFacePresenter.IsConfigured ||
+            registry != null && registry.HasFaceAtlas && speechFacePresenter.Configure(
+                registry.FaceAtlas.Renderer, SpeechFaceAtlasResources.HeroPath, true);
+
         public bool TrySetSpeechFace(object owner, SpeechFacePose pose)
         {
             if (owner == null || !isActiveAndEnabled || registry == null || !registry.HasFaceAtlas ||
                 (speechFaceOwner != null && !ReferenceEquals(speechFaceOwner, owner)) ||
                 (contextualFaceOwner != null && !ReferenceEquals(contextualFaceOwner, owner))) return false;
-            if (!speechFacePresenter.IsConfigured && !speechFacePresenter.Configure(
-                    registry.FaceAtlas.Renderer, SpeechFaceAtlasResources.HeroPath, true)) return false;
+            if (!PrepareSpeechFace()) return false;
             speechFaceOwner = owner; speechFacePose = pose;
             return ApplySpeechFacePose();
         }
@@ -25,6 +28,11 @@ namespace BarPromenade
                 return false;
             faceDeformation?.Apply(speechFacePose);
             return true;
+        }
+
+        internal void ShapeChoiceFace(object owner, float lids, float breath, float reach)
+        {
+            if (ReferenceEquals(speechFaceOwner, owner)) faceDeformation?.ShapeChoice(lids, breath, reach);
         }
 
         public void ReleaseSpeechFace(object owner)

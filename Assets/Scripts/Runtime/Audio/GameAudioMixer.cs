@@ -97,14 +97,14 @@ namespace BarPromenade
         private static AudioMixerSnapshot currentSnapshot;
         private static bool loadAttempted;
         private static bool missingAssetWarningIssued;
-        internal enum EarEffect { Hangover, Submerged, Blackout }
+        internal enum EarEffect { Hangover, Submerged, Blackout, PistolChoice }
 
         // Each temporary mix can release its contribution independently. The lowest
         // cutoff and gain win, including while two presentations overlap.
         internal sealed class EarLimit
         {
             private readonly string parameter;
-            private readonly float?[] requests = new float?[3];
+            private readonly float?[] requests = new float?[(int)EarEffect.PistolChoice + 1];
             private float dryValue;
             private bool held;
 
