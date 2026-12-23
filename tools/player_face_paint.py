@@ -29,33 +29,36 @@ def draw_identity(canvas: PixelCanvas, ox=0, oy=0):
     for y in range(CELL):
         for x in range(CELL):
             light = 5 * _plane(x, y, 27, 16, 22, 22) + 3 * _plane(x, y, 33, 36, 3, 10)
-            cheek = 3 * (_plane(x, y, 15, 36, 9, 7) + _plane(x, y, 49, 36, 9, 7))
+            cheek = 4 * (_plane(x, y, 15, 36, 9, 7) + _plane(x, y, 49, 36, 9, 7))
             hollow = 12 * (_plane(x, y, 11, 45, 7, 9) + _plane(x, y, 53, 45, 7, 9))
-            tired = 23 * (_plane(x, y, 21, 31, 7, 3.5) + _plane(x, y, 43, 32, 7, 3.5))
-            nose = (12 * _plane(abs(x - 31.5), y, 3.8, 30, 1.9, 8)
-                    - 5 * _plane(x, y, 31.5, 31, 1.6, 7))
+            tired = 30 * (_plane(x, y, 21, 31, 7, 3.5) + _plane(x, y, 43, 32, 7, 3.5))
+            nose = (12 * _plane(abs(x - 31.5), y, 3.8, 34, 1.9, 5)
+                    - 5 * _plane(x, y, 31.5, 34, 1.6, 5))
             jaw = (6 * _plane(x, y, 32, 58, 22, 7)
                      + 4 * _plane(abs(x - 32), y, 19, 50, 6, 8))
-            orbit = 9 * _plane(abs(x - 32), y, 11, 25, 9, 4)
-            rim = 6 * _plane(abs(x - 32), y, 13, 34, 8, 1.9)
+            orbit = 25 * _plane(abs(x - 32), y, 11, 25, 9, 4)
+            rim = 3 * _plane(abs(x - 32), y, 13, 34, 8, 1.9)
             temple = 11 * (_plane(x, y, 9, 23, 6, 11) + _plane(x, y, 54, 22, 6, 10))
+            flush = 9 * _plane(x, y, 32, 37, 6, 4) + 4 * _plane(x, y, 32, 47, 10, 5)
+            crease = 12 * _plane(x, y, 32, 53, 8, 1.9) + 8 * _plane(abs(x-32), y, 9, 48, 2, 2)
+            crease += 14 * _plane(abs(x-32), y, 6, 39, 1.8, 2.2)
             grain = int((x * 11 + y * 7) % 17 == 0) - int((x * 7 + y * 13) % 23 == 0)
             # Match the bare cranial material at the UV boundary; the mesh owns its outline.
             edge = min(1., x / 5., (63 - x) / 5.)
-            change = (light + rim - orbit - hollow - tired - nose - jaw - temple + grain) * edge
-            color = tuple(round(v + change + edge * ((cheek * 2 - jaw * .3) if channel == 0 else tired * .18 if channel == 2 else 0))
+            change = (light + rim - crease - orbit - hollow - tired - nose - jaw - temple + grain) * edge
+            color = tuple(round(v + change + edge * ((cheek * 2 + flush - jaw * .3) if channel == 0 else tired * .26 if channel == 2 else 0))
                           for channel, v in enumerate(SKIN[:3])) + (255,)
             canvas.put(ox + x, oy + y, color)
 
 
 def draw_upper_face(canvas: PixelCanvas, expression="Neutral", ox=0, oy=0):
     """Swatches are sampled by solid brows, locks, lids and irises."""
-    pigments = ("452E23", "382622", "2B201E", "372620", "49332A", "594B44",
-                "B6826C", "B67E69", "734838", "975B50", "311F21", "C5B99F", "B2A68F", "A89A83")
+    pigments = ("392823", "452F29", "2B201E", "372620", "49332A", "594B44",
+                "906A5F", "A37868", "613C32", "975B50", "311F21", "C5B99F", "B2A68F", "A89A83", "936E62", "A98679")
     for i, shade in enumerate(pigments):
         canvas.rect(ox+4*i, oy, ox+4*i+4, oy+3, (*bytes.fromhex(shade), 255))
     for side, (x, y) in enumerate(((21, 28), (43, 28))):
-        colors = ("E6D2B9", "526C7B", "221D20", "FAE9CF")
+        colors = ("C2B5A4", "475F70", "241F1D", "D7CEC2")
         if expression == "ClosedBlink":
             colors = ("6B4C42",)*4
         elif expression == "HalfBlink":
@@ -152,10 +155,10 @@ def draw_expression_mouth(canvas, ox, oy, column, expression, soiled):
                 depth = (2.4 + bow if upper else 4.6) * taper
                 weight = min(1., max(0., (depth + 1.2 - abs(y-mouth_y)) / 2.))
                 if weight:
-                    tint = (139, 91, 81) if upper else (158, 99, 89)
+                    tint = (131, 80, 72) if upper else (154, 95, 87)
                     rgb = tuple(round(a + (b-a)*weight) for a, b in zip(SKIN[:3], tint))
                     canvas.put(ox+x, oy+y, (*rgb, 255))
-        canvas.line(ox + 23, oy + mouth_y, ox + 41, oy + mouth_y, SKIN_DARK)
+        canvas.line(ox + 23, oy + mouth_y, ox + 41, oy + mouth_y, (83, 48, 43, 255))
         canvas.line(ox + 24, oy + mouth_y + 1, ox + 40, oy + mouth_y + 1, (126, 78, 68, 255))
     if expression in ("Slack", "Grimace", "Tense", "Drowsy"):
         canvas.put(ox + 21, oy + mouth_y, SKIN_SHADOW)

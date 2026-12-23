@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,6 +12,68 @@ namespace BarPromenade.Tests.EditMode
     {
         private static Type Validator => Type.GetType(
             "BarPromenade.Editor.PlayerBuildAssetValidation, BarPromenade.Editor", true);
+
+        [Test]
+        public void MotionInputs_IgnoreVisualEdits()
+        {
+            Type setup = Type.GetType("BarPromenade.Editor.SecondaryMotionBakeAssetSetup, BarPromenade.Editor", true);
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+            Assert.That(setup.GetMethod("IsCurrent", flags).Invoke(null, null), Is.True);
+            var owner = Object.Instantiate(Player3DResources.LoadPrefab());
+            var rig = owner.GetComponent<Player3DAssetRegistry>();
+            string Key() => (string)setup.GetMethod("RigHash", flags).Invoke(null, new object[] { rig });
+            var copies = new System.Collections.Generic.List<Mesh>();
+            void Sculpt(string name)
+            {
+                var skin = (SkinnedMeshRenderer)rig.MeshBindings.Single(b => b.MeshName == name).Renderer;
+                Mesh copy = Object.Instantiate(skin.sharedMesh);
+                copies.Add(copy);
+                copy.name = skin.sharedMesh.name;
+                var vertices = copy.vertices;
+                vertices[0] += Vector3.right * .002f;
+                copy.vertices = vertices;
+                skin.sharedMesh = copy;
+            }
+            try
+            {
+                string before = Key();
+                using (var data = new UnityEditor.SerializedObject(rig))
+                {
+                    data.FindProperty("buildSignature").stringValue = "new-look";
+                    data.ApplyModifiedPropertiesWithoutUndo();
+                }
+                Sculpt("GEO_FaceSurface");
+                Sculpt("GEO_HairBack");
+                Assert.That(Key(), Is.EqualTo(before));
+                var hair = owner.GetComponent<PlayerHair>();
+                var decode = typeof(SecondaryMotionBakeRuntime).GetMethod("Decode", flags);
+                foreach (string variant in new[] { "no-gear", "stored-shotgun" })
+                {
+                    var bytes = Resources.Load<TextAsset>(SecondaryMotionBakeRuntime.ResourceRoot + variant + "/Idle").bytes;
+                    var clip = (SecondaryMotionBakeRuntime.ClipData)decode.Invoke(null, new object[] { bytes });
+                    Assert.That(clip.Tracks.Single(t => t.Part == SecondaryMotionBakePart.Hair).Signature,
+                        Is.EqualTo(hair.BakedPoseSignature), variant);
+                }
+                using (var data = new UnityEditor.SerializedObject(hair))
+                {
+                    var length = data.FindProperty("longestLengthScale");
+                    float initial = length.floatValue;
+                    length.floatValue = initial + .1f;
+                    data.ApplyModifiedPropertiesWithoutUndo();
+                    Assert.That(Key(), Is.Not.EqualTo(before), "Guide lengths must invalidate motion.");
+                    length.floatValue = initial;
+                    data.ApplyModifiedPropertiesWithoutUndo();
+                }
+                Assert.That(Key(), Is.EqualTo(before));
+                Sculpt("GEO_Head");
+                Assert.That(Key(), Is.Not.EqualTo(before), "Head contacts must invalidate motion.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(owner);
+                foreach (Mesh copy in copies) Object.DestroyImmediate(copy);
+            }
+        }
 
         [Test]
         public void CurrentProject_PassesReadOnlyGate()

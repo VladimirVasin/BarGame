@@ -143,6 +143,9 @@ namespace BarPromenade.Tests.PlayMode
                         ("full", new Vector3(1.8f, 1.05f, 2.8f), .9f),
                         ("profile", new Vector3(2.6f, 1.05f, .15f), .9f),
                         ("jacket", new Vector3(.50f, 1.22f, 1.12f), 1.16f),
+                        ("face-front", new Vector3(0f, 1.61f, .68f), 1.58f),
+                        ("face-profile", new Vector3(.62f, 1.60f, .04f), 1.58f),
+                        // The hair-shadow pair below uses this three-quarter view.
                         ("head", new Vector3(.42f, 1.57f, 1.1f), 1.49f) })
                     {
                         AimHeroAppearance(camera, hero, shot.Item2, shot.Item3);

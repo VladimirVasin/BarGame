@@ -161,7 +161,7 @@ namespace BarPromenade
             // offsets, reconstructing each link at its actual stage length.
             AddFloat(shortestLengthScale);
             AddFloat(longestLengthScale);
-            return registry.BuildSignature + ":hair-guides-v2:" + hash.ToString("x16", CultureInfo.InvariantCulture);
+            return "hair-guides-v2:" + hash.ToString("x16", CultureInfo.InvariantCulture);
 
             void Add(uint value) { unchecked { hash = (hash ^ value) * 1099511628211UL; } }
             void AddFloat(float value) => Add(unchecked((uint)BitConverter.SingleToInt32Bits(value)));

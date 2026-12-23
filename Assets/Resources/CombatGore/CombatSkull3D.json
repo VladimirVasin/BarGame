@@ -9,8 +9,8 @@
   "models": {
     "Hero": {
       "source": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "source_sha256": "37ec79ebb7039b45b6aa2d35f4155d55576d7c6f3a181c7cdae278393e698533",
-      "head_contract_sha256": "4fa77fc04e6a56f7c62b374d2f671302d5b898af420f724036034c3429d560cd",
+      "source_sha256": "e85a93ee495a859ad95a0f7d2d16a06820c6828daa01299426b086543cae0e6a",
+      "head_contract_sha256": "c56815cbeee1e7f74bb9ee4a670d78c4975c6f2e15374b9a886fd671832eee87",
       "head_center_unity_m": [
         0.0,
         1.6051,
@@ -424,7 +424,7 @@
     "Npc": {
       "source": "Assets/Resources/VillageLife/StationWorker.fbx",
       "source_sha256": "caa3a819eb535901d59332fb528f52bd4b241866e7b74d9e1372220d973522e1",
-      "head_contract_sha256": "4fa77fc04e6a56f7c62b374d2f671302d5b898af420f724036034c3429d560cd",
+      "head_contract_sha256": "c56815cbeee1e7f74bb9ee4a670d78c4975c6f2e15374b9a886fd671832eee87",
       "head_center_unity_m": [
         0.0,
         1.6,
@@ -837,7 +837,7 @@
     }
   },
   "files": {
-    "SkullHero.fbx": "fb70fc012a821d9e499eaa60edbe85d787c3aeadf18f0b50643fd99b656d11fd",
+    "SkullHero.fbx": "254c4f9fa9abf1972daba76fbfa4422ed1b12441dd44ed9ff7f385f818558542",
     "SkullNpc.fbx": "a19d425246352bccadc500b4d1bd592815fb16e846946bf0a8b504aba9c3b9e9"
   }
 }

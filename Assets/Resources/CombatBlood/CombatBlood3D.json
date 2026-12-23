@@ -6,7 +6,7 @@
   "sources": {
     "Hero": {
       "path": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "sha256": "37ec79ebb7039b45b6aa2d35f4155d55576d7c6f3a181c7cdae278393e698533"
+      "sha256": "e85a93ee495a859ad95a0f7d2d16a06820c6828daa01299426b086543cae0e6a"
     },
     "Npc": {
       "path": "Assets/Resources/VillageLife/StationWorker.fbx",
@@ -330,26 +330,26 @@
       {
         "name": "Wound__GEO_FaceSurface__0",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 699,
-        "polygons": 434
+        "vertices": 777,
+        "polygons": 463
       },
       {
         "name": "Wound__GEO_FaceSurface__1",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 454,
-        "polygons": 246
+        "vertices": 394,
+        "polygons": 217
       },
       {
         "name": "Wound__GEO_FaceSurface__2",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 610,
-        "polygons": 345
+        "vertices": 628,
+        "polygons": 341
       },
       {
         "name": "Wound__GEO_FaceSurface__3",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 609,
-        "polygons": 345
+        "vertices": 629,
+        "polygons": 341
       },
       {
         "name": "Wound__GEO_Finger0.L__0",
@@ -3212,16 +3212,16 @@
         },
         {
           "name": "Wound__GEO_FaceSurface__0",
-          "vertices": 699,
-          "polygons": 434,
-          "triangles": 691,
-          "uv_loops": 1559,
-          "weighted_vertices": 699,
+          "vertices": 777,
+          "polygons": 463,
+          "triangles": 775,
+          "uv_loops": 1701,
+          "weighted_vertices": 777,
           "bounds_unity_m": {
             "min": [
               -0.086975,
               1.507572,
-              -0.150427
+              -0.142608
             ],
             "max": [
               0.093868,
@@ -3231,23 +3231,23 @@
             "size": [
               0.180843,
               0.243774,
-              0.123732
+              0.115912
             ]
           },
-          "semantic_sha256": "f7cd6f59fef1efa6ee6756cf7231adf58bcea99062fe1815992bf1ab1084daea"
+          "semantic_sha256": "76ea9d7dda6ca1214156b73d3cc778217ccc621c692fa38552f8313597c83fa8"
         },
         {
           "name": "Wound__GEO_FaceSurface__1",
-          "vertices": 454,
-          "polygons": 246,
-          "triangles": 368,
-          "uv_loops": 860,
-          "weighted_vertices": 454,
+          "vertices": 394,
+          "polygons": 217,
+          "triangles": 318,
+          "uv_loops": 752,
+          "weighted_vertices": 394,
           "bounds_unity_m": {
             "min": [
               -0.087919,
               1.499044,
-              -0.128403
+              -0.111783
             ],
             "max": [
               0.093868,
@@ -3257,62 +3257,62 @@
             "size": [
               0.181787,
               0.252302,
-              0.111403
+              0.094783
             ]
           },
-          "semantic_sha256": "e181e454469082beb8f776fedb53b7342f8efed3c9dbf841ea031126e783f798"
+          "semantic_sha256": "edcef5c40294e9ad57bce1d145897503f716bf296be8447331d5d4a3d809fa3a"
         },
         {
           "name": "Wound__GEO_FaceSurface__2",
-          "vertices": 610,
-          "polygons": 345,
-          "triangles": 558,
-          "uv_loops": 1248,
-          "weighted_vertices": 610,
+          "vertices": 628,
+          "polygons": 341,
+          "triangles": 563,
+          "uv_loops": 1245,
+          "weighted_vertices": 628,
           "bounds_unity_m": {
             "min": [
               -0.087919,
               1.499088,
-              -0.150427
+              -0.142608
             ],
             "max": [
               0.093868,
               1.751346,
-              -0.021227
+              -0.017
             ],
             "size": [
               0.181787,
               0.252258,
-              0.1292
+              0.125608
             ]
           },
-          "semantic_sha256": "b27e94feecb27920200b7d136dbe049b93eee087f02ba7fd0126cae9fe5cbcf9"
+          "semantic_sha256": "10c2e11111b7aaa3537390dc907b33f962de1cd9b1088e5e8e8bf654470e7ab1"
         },
         {
           "name": "Wound__GEO_FaceSurface__3",
-          "vertices": 609,
-          "polygons": 345,
-          "triangles": 558,
-          "uv_loops": 1248,
-          "weighted_vertices": 609,
+          "vertices": 629,
+          "polygons": 341,
+          "triangles": 563,
+          "uv_loops": 1245,
+          "weighted_vertices": 629,
           "bounds_unity_m": {
             "min": [
               -0.087919,
               1.499044,
-              -0.150427
+              -0.142608
             ],
             "max": [
               0.093868,
               1.751346,
-              -0.021227
+              -0.017
             ],
             "size": [
               0.181787,
               0.252302,
-              0.1292
+              0.125608
             ]
           },
-          "semantic_sha256": "6273f597cac9a37caae2b999abdf11a179d74abbae10c14299230792242fc1e6"
+          "semantic_sha256": "97971e46f87c19b7b69115977bef9a2e72f495ac196b40f71627abe45d7994c2"
         },
         {
           "name": "Wound__GEO_Finger0.L__0",
@@ -4979,8 +4979,8 @@
           "semantic_sha256": "3ce5b5e516ce1b88ac7003ab50bda2012e63683cceb115f9a75ca45c8e676495"
         }
       ],
-      "vertices": 8934,
-      "triangles": 11769,
+      "vertices": 8990,
+      "triangles": 11813,
       "bounds_unity_m": {
         "min": [
           -0.775209,
@@ -4998,7 +4998,7 @@
           0.368
         ]
       },
-      "semantic_sha256": "d67b1ef5b68652dd6764f16662f60b6bed768c95013b1dee78ecf1cc01ad3f1b"
+      "semantic_sha256": "e0ccf63ea3915dbd1f723a633208561616912ffaf380c04ebd5c13462424c34f"
     },
     "WoundsNpc": {
       "meshes": [
@@ -10016,7 +10016,7 @@
     }
   },
   "files": {
-    "WoundsHero.fbx": "642bf8c592e6f1e8ca787a64342702fad0d0472fe67d255a2dc7cf7fc9ac7497",
+    "WoundsHero.fbx": "2bb2234f92faffa017bcfb5dd13524bf435387edefbfa4b0f78ca5a2f83a1c7d",
     "WoundsNpc.fbx": "dc354591ea035853321a970670e2d891ea216fdfac74d326fe66b3ef48177156",
     "BloodShapes.fbx": "131015e721f09d1740bda4328232401bef4d22b1fadd36e8d245f9d837941357",
     "BloodSurface.png": "bbc679fe59cc4568522747b943ad8a70448bc3213470bd86a9e0cb8857de7b8d"

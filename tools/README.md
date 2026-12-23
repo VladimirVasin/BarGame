@@ -89,7 +89,7 @@ House:`build-mothers-house-interior-3d-model.py` via launcher;
 `python tools/build-player-{clothing,body-hair}-surfaces.py [--check]`: maps/regions/hash; clothing refreshes model binding first.
 `ArtSource/Player/player-{clothing,body-hair}-surfaces.json`.
 
-Close Unity. Hero export → portraits, scarf, lamp and
+Unity closed. Hero → portraits/scarf/lamp,
 `refresh-default-npc-damage.py --hero` → `HeroDerivedAssetSetup.RebuildBatch`.
 Worker: `DefaultMaleAnatomy.blend` → `refresh-default-npc-damage --npc-head`.
 Both rebuild Walks. Staging: `--model-dir` / `--source-dir`.
@@ -147,7 +147,8 @@ Both:ABI/DSP;compile-only keeps temporary output.
 
 `build-player-3d-model-v2.py` `--{head,surfaces,hand-grip,corruption,smoking,bed,strides,recovery}-only`
 `--skip-animation-export --no-previews`;`player_hand_gestures.validate`:FBX.
-`build-player-corruption-portraits.py` `--hair-preview-dir`
+`preview-hero.py [1–7]` → `Captures/HeroPreview`.
+`build-player-corruption-portraits.py --hair-preview-dir`
 `build-player-bar-repeat-actions.py`:wave/wrist;`validate`.
 `build-player-karaoke-actions-3d-model.py` → `PlayerKaraokeActionAssetSetup`.
 `build-player-locomotion-3d-model.py` → StreetMotion. `check-player-motion.py` reads replay CSVs.
@@ -173,14 +174,13 @@ Pistol:`--validate-only -- --normal-pilot-only`;`Slide__Steel` normals only.
 `build-player-flashlight-3d-model.py`:clip/lens/metres;
 `CombatFlashlight{AssetSetup,AssetProvider}`;CombatTest Lchest.
 
-`player_jacket_cloth.py --write` derives hem/cuff metadata only; `--check` verifies it.
-Refresh `Player3DV2` via asset setup. Lower-body changes require
-`build-home-toilet-seated-3d-model.py`: trousers supply fabric, anatomy skin.
+`player_jacket_cloth.py --write` (hem/cuffs), `--check` → refresh `Player3DV2`.
+Leg/seat edits → `build-home-toilet-seated-3d-model.py` (fabric/skin).
 `player_cold_actions.py --refresh-actions --stage-dir Captures/Tooling/cold-actions`:
 endpoint/lower-body/hand/arm/determinism checks; publish with Unity closed,
 keep `.meta`, refresh `Player3DV2`.
-Unity:`Tools/Bar Promenade/Player/Bake secondary motion`:hair/jacket/sling120→30Hz;
-build rejects stale hashes.
+Rebind reuses motion for visual edits. Force via
+`Tools/Bar Promenade/Player/Bake secondary motion` (120→30Hz).
 
 Pipeline rollback:synthetic files/mock Blender;no art/native compile:
 

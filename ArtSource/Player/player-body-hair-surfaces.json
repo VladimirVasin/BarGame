@@ -4,7 +4,7 @@
   "source_model": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.json",
   "surface_bindings_sha256": "2c8a80b67acb068179c8fd2c4d11679d0a1cf53fdf73cabb57126f0f4f1bb677",
   "source_albedos_sha256": {
-    "Assets/Player3D/V2/Textures/PlayerFaceAtlas.png": "0f82e2a71da6a087a8ecf738bc0acdc28255d82be48fcf8993cb80069be7fdcf",
+    "Assets/Player3D/V2/Textures/PlayerFaceAtlas.png": "4759698aec43243c1d0b6852e56b5f022d2bdb0eabe86acf6530c4e5164f9542",
     "Assets/Player3D/V2/Textures/PlayerClothingAtlas.png": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
     "Assets/Resources/Player/PlayerBareSkinAtlas.png": "b5d2f977d580a3a80296842a8b81917b9a39acdcc7373a7c1bf403f4b06ebb0d"
   },

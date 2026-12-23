@@ -32,6 +32,8 @@ def refit(module, builder):
     surface = bpy.data.objects["GEO_FaceSurface"]
     builder._build_face_surface(surface)
     parts.append(next(p for p in result.parts if p.obj == surface))
+    # Refresh the short/long targets on every lock, including the weighted nape.
+    parts.extend(p for p in result.parts if p.role == "hair" and p.obj.name not in points)
     player_corruption.author(SimpleNamespace(parts=parts, rig=result.rig))
 
 

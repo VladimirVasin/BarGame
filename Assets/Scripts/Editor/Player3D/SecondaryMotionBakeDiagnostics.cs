@@ -32,8 +32,7 @@ namespace BarPromenade.Editor
         public static void ValidateOrThrow()
         {
             string json = File.Exists(ManifestPath) ? File.ReadAllText(ManifestPath) : null;
-            string report = Inspect(json, File.Exists, RawHash,
-                path => AssetDatabase.GetAssetDependencyHash(path).ToString());
+            string report = Inspect(json, File.Exists, RawHash, SecondaryMotionBakeAssetSetup.AssetHash);
             if (!string.IsNullOrEmpty(report)) throw new InvalidOperationException(report);
         }
 
@@ -76,7 +75,9 @@ namespace BarPromenade.Editor
                     Add("Unsafe or missing source.path: '" + Display(source?.path) + "'.");
                     continue;
                 }
-                string kind = source.raw ? "raw SHA-256" : "AssetDatabase dependency hash";
+                string kind = source.raw ? "raw SHA-256" :
+                    source.hash?.StartsWith("rig-v1-", StringComparison.Ordinal) == true ? "physical rig" :
+                    source.hash?.StartsWith("clips-v1-", StringComparison.Ordinal) == true ? "imported clips" : "AssetDatabase dependency hash";
                 string label = $"source '{Display(source.path)}' ({kind})";
                 if (string.IsNullOrWhiteSpace(source.hash))
                 {

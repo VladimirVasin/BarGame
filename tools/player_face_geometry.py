@@ -58,33 +58,36 @@ def _point(x, y, grown=False):
     side = x / 32 - 1
     edge = min(1., x / 11, (64 - x) / 11, y / 7, (64 - y) / 6)
     relief = (
-        # A narrow nasal root between the brows widens into the existing tip.
-        .018 * _bell(x, y, 32., 30., 3.8, 8.2)
-        + .005 * _bell(x, y, 32., 23., 5.5, 4.)
-        - .003 * _bell(abs(x - 32), y, 5., 29., 2.4, 5.5)
-        + .017 * _bell(x, y, 31.7, 35.5, 6., 9.) + .0115 * _bell(x, y, 32., 38., 7.5, 3.6)
+        # Brow, recessed nasion at the inner canthi, then the nasal dorsum.
+        .005 * _bell(x, y, 32., 21., 6., 3.2)
+        - .002 * _bell(x, y, 32., 26., 5., 2.4)
+        + .017 * _bell(x, y, 32., 34., 4.1, 5.8)
+        + .011 * _bell(x, y, 32., 36.8, 6., 4.1)
+        + .007 * _bell(x, y, 32., 38., 6., 3.2)
         + .008 * _bell(abs(x - 32), y, 6., 39., 2.8, 2.8)
         + .005 * _bell(x, y, 32., 47.2, 10., 2.5) + .0035 * _bell(x, y, 32., 56., 11., 4.)
     )
-    for eye, offset in ((21, -.6), (43, .3)):
+    # The zygoma slopes from the outer orbit towards the mouth, leaving
+    # a shallow buccal hollow below it. Keep the inner cheek beside the nose.
+    for eye, offset in ((21, -.35), (43, .3)):
+        outward = (x-eye) * (1 if eye > 32 else -1)
         relief += (
-            .007 * _bell(x, y, eye, 22.3 + offset, 8., 3.)
-            - .0065 * _bell(x, y, eye, 28.6 + offset, 8., 3.7)
-            + .003 * _bell(x, y, eye, 26.7 + offset, 6.6, 1.35)
-            + .0075 * _bell(x, y, eye, 34.7 + offset, 8., 3.3)
-            - .006 * _bell(x, y, eye, 41.8 + offset, 6.5, 6.)
+            .009 * _bell(x, y, eye, 21.7 + offset, 8.5, 3.6)
+            - .0055 * _bell(x, y, eye, 28.2 + offset, 7.8, 3.4)
+            + .0024 * _bell(x, y, eye, 31.3 + offset, 6., 1.7)
+            + .006 * _bell(outward, y, 5., 34.-.33*outward, 8., 5.4)
+            - .004 * _bell(outward, y, 7., 42.-.38*outward, 5.8, 6.8)
+            + .005 * _bell(outward, y, -2., 39., 4.5, 5.5)
         )
-    # The lower lid turns in under the eyeball. Carry the zygomatic plane
-    # out toward the temple, leaving the perimeter and the lip socket fixed.
-    for eye, offset in ((21, -.6), (43, .3)):
-        relief += (.0026 * _bell(x, y, eye, 30.3 + offset, 5.8, 1.6)
-                   - .0019 * _bell(x, y, eye, 32.1 + offset, 6., 1.3)
-                   + .0032 * _bell(x, y, eye + (3 if eye > 32 else -3), 35, 7., 4.)
-                   + .0021 * _bell(x, y, eye, 21 + offset, 8., 3.))
-    relief += .003 * _bell(x, y, 33, 56, 9., 3.5)
-    cheek = _bell(abs(x-32), y, 19., 36., 8., 5.)
+    # Break the bridge at the tip and turn the base in above the philtrum.
+    relief += (-.002 * _bell(x, y, 32., 35., 3., 2.)
+               + .004 * _bell(x, y, 32., 38., 4.2, 1.4)
+               - .002 * _bell(x, y, 32., 40., 3.8, 1.8)
+               + .002 * _bell(abs(x-32), y, 2.8, 42., 2., 3.)
+               + .009 * _bell(x, y, 33, 57, 9., 3.5))
+    cheek = _bell(abs(x-32), y, 18., 33., 8., 6.)
     hollow = _bell(abs(x-32), y, 19., 44., 7., 5.)
-    dx = edge * (side * (.004 * cheek - .003 * hollow) + .0015 * _bell(x, y, 32, 55, 10, 4))
+    dx = edge * (side * (.003 * cheek - .0018 * hollow) + .0015 * _bell(x, y, 32, 55, 10, 4))
     # A continuous pair of swept moustache ridges meets the cheek pads.
     # The centre gap leaves the straw, cigarette and drinking contact free.
     d = abs(x - 32)
@@ -104,6 +107,16 @@ def _point(x, y, grown=False):
     py = -.033 - depth * (1 - .34 * side**2) - edge * (relief + ridge)
     py += wrap * (.010 + .038 * abs(side)**9) + .010 * chin**5
     pz = z + .023 * wrap * chin + .0015 * sin(x * .83) * chin
+    if y == 38 and d <= 7:
+        pz += .002 * (1. - d/7)
+    # Tuck the temple into the skull to avoid a free edge casting a
+    # diagonal shadow across the side of the head.
+    if d == 32 and not grown:
+        py = max(py, -.048 - .037 * _bell(y, 0, 10, 0, 12, 1) if y <= 32 else -.042)
+        px *= .94 + .06 * _bell(y, 0, 15, 0, 10, 1)
+    elif d == 21:
+        px += side * (.006 * _bell(y, 0, 12, 0, 9, 1) + .005 * _bell(y, 0, 34, 0, 9, 1))
+        py -= .003 * _bell(y, 0, 32, 0, 6, 1)
     # Fold the last row under the chin into the skull, including with jaw open.
     if y == 64:
         px *= .65
@@ -116,13 +129,13 @@ def _point(x, y, grown=False):
         # two peaks, the lower lip a single, slightly fuller cushion.
         roll = (1. - (d/11)**2)**2
         if y == 44:
-            py -= .0038 * roll
+            py -= .0026 * roll
             pz -= (.0058 - .0016 * _bell(d, 0, 4, 0, 2, 1)) * roll
         elif y == 50:
-            py -= .0044 * roll
+            py -= .0033 * roll
             pz += (.0038 if grown else .0015) * roll
         elif y == 47:
-            pz -= .0016*(d/11)**2
+            pz += .0011 * _bell(d, 0, 4, 0, 2.6, 1) - .0019*(d/11)**2 + .00045 * side
     return Vector((px, py, pz))
 
 
@@ -140,7 +153,7 @@ def _face_delta(name, x, y, lower=False):
         weight = max(0., min(1., (y - 47.) / 7.)) * (1. - abs(x / 32 - 1)**2)
         return Vector((0., .002 * weight, -.005 * weight))
     if name == "Face.Lids":
-        return Vector((0., -.001 * lid, -.004 * lid))
+        return Vector((0., -.0005 * lid, -.0015 * lid))
     if name == "Face.WideEyes":
         return Vector((0., 0., .0034 * lid))
     if name == "Face.Brows":
@@ -172,7 +185,7 @@ def author(builder, existing=None):
         for col in range(width - 1):
             i = row * width + col
             faces.append((i, i+1, split.get(i+1+width, i+1+width), split.get(i+width, i+width)))
-    planes.sculpt(vertices, faces, pixels, controls)
+    eyes = planes.sculpt(vertices, faces, pixels, controls)
     for i, control in enumerate(controls, len(coords)):
         if control and control[0] in ("jaw", "moustache"):
             # Retract the roots and ends under the skin on the clean Basis.
@@ -200,7 +213,9 @@ def author(builder, existing=None):
     # Smooth the continuous skin between planes. The solid features retain
     # their individual facets and crisp ridges.
     for polygon in face.data.polygons:
-        polygon.use_smooth = polygon.index < (len(ROWS)-1)*(width-1)
+        polygon.use_smooth = (polygon.index < (len(ROWS)-1)*(width-1)
+                              or any(controls[i-len(coords)] and controls[i-len(coords)][0] == 'lid'
+                                     for i in polygon.vertices if i >= len(coords)))
     face.shape_key_add(name="Basis", from_mix=False)
     for name in SHAPES:
         key = face.shape_key_add(name=name, from_mix=False)
@@ -209,6 +224,13 @@ def author(builder, existing=None):
             key.data[i].co += _face_delta(name, x, y, i >= skin_count) * builder.scale
         for i, control in enumerate(controls, len(coords)):
             key.data[i].co += planes.corrective(name, vertices[i], control) * builder.scale
+    blink = face.data.shape_keys.key_blocks["Face.Lids"].data
+    basis = face.data.shape_keys.key_blocks["Basis"].data
+    for globe, margins in eyes:
+        if any((blink[i].co - basis[i].co).length > 1e-6 for i in globe):
+            raise RuntimeError("Blink must leave the iris and sclera stationary")
+        if any((blink[i].co - blink[j].co).length > 1e-6 for i, j in margins):
+            raise RuntimeError("Blink must close the entire eyelid seam")
     return face, [(x / 64, 1. - y / 64) for x, y in pixels]
 
 
@@ -218,7 +240,9 @@ def grown_points():
     vertices, controls = [], []
     planes.sculpt(vertices, [], [], controls)
     for i, (x, y) in enumerate(grid):
-        if y >= 36:
+        # The wasted cheek pulls farther inward than the temple. Roll the
+        # outer strip forward to keep the skin ahead of the cranial shell.
+        if y >= 36 or (x in (0, 64) and 17 <= y <= 32):
             yield i, _point(x, y, grown=True)
     for i, (v, control) in enumerate(zip(vertices, controls), len(grid)):
         if control and control[0] in ("jaw", "moustache"):
@@ -226,6 +250,8 @@ def grown_points():
                 # Keep the sideburns on the narrower ramus as the beard grows.
                 v.x *= .84 + .16 * min(1., max(0., (v.z - 1.565) / .06))
                 v.z -= .013 * min(1., max(0., (1.53-v.z)/.04))
+                if control[1] == 'sideburn':
+                    v.y -= .017 * min(1., max(0., (v.z-1.54)/.04))
             yield i, v
 
 
@@ -239,8 +265,11 @@ def validate(face):
 
     cheek_span = point(64, 36).x - point(0, 36).x
     jaw_span = point(64, 47).x - point(0, 47).x
-    bridge = min(point(x, 28).y for x in (28, 36)) - point(32, 28).y
-    if not .74 < jaw_span / cheek_span < .84 or not .085 < bridge / cheek_span < .14:
+    bridge = min(point(x, 32).y for x in (28, 36)) - point(32, 32).y
+    root = point(32, 25).y
+    if root < point(32, 22).y + .002 or point(32, 28).y < point(32, 32).y + .008:
+        raise RuntimeError("Nasal root must turn in below the brow before the bridge projects")
+    if not .74 < jaw_span / cheek_span < .84 or not .060 < bridge / cheek_span < .14:
         raise RuntimeError("Hero face lost its jaw taper or raised nasal bridge")
     if max(point(32, y).y for y in (44, 50)) > point(32, 47).y - .002:
         raise RuntimeError("Lips must project beyond the closed seam")

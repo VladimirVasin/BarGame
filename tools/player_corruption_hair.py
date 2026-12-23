@@ -5,6 +5,7 @@ compensate the uniformly changed chain-rest translations used by PlayerHair;
 the rendered target therefore changes once rather than stretching twice.
 """
 from __future__ import annotations
+
 import hashlib
 import json
 import math
@@ -64,6 +65,36 @@ def desired(point, root, length_scale, chain):
     return out
 
 
+def cropped(point, destination, guide, name, index):
+    """Fit the first haircut to the scalp, preserving the part and pinned roots."""
+    if guide:
+        t = (index % LOCK_VERTICES // LOCK_SIDES) / (LOCK_RINGS - 1)
+        # Keep the roots and shorten the moving tips above the ears and nape.
+        lift = .018 if guide.startswith("HairBack") else .026
+        destination.z += lift * t
+        inset = .17 * smooth(0., .48, t) + .045 * t*t
+        destination.x *= 1. - inset
+        destination.y -= (destination.y + .018) * inset
+    elif name == "GEO_HairNape":
+        side = smooth(.03, .084, abs(point.x))
+        trim = smooth(0., .100, 1.675-point.z)
+        destination.z += (.006 + .016*side) * trim
+        destination.x *= 1. - .035*trim
+    elif name.startswith("GEO_HairCurtain"):
+        t = (index % LOCK_VERTICES // LOCK_SIDES) / (LOCK_RINGS - 1)
+        destination.z += .017 * t*t - .006 * (1.-t)
+        destination.x *= 1. - .10 * t
+        destination.y += .009 * t
+    elif name.startswith("GEO_HairTemple"):
+        destination.z += .016 * smooth(0., .08, 1.675-point.z)
+        destination.x *= .975
+    elif name == "GEO_HairBack":
+        destination.y -= .008 * smooth(1.635, 1.691, point.z)
+    if not guide:
+        destination.z -= .008 * smooth(1.688, 1.75, point.z)
+    return destination
+
+
 def author(result, scale=1.):
     from mathutils import Vector
     from player_detailed_model import HAIR_PATHS
@@ -92,6 +123,8 @@ def author(result, scale=1.):
                     flow = (1 if (i // LOCK_VERTICES) % 2 else -1) * u * u
                     destination.x += .005*flow*(length_scale-1.)
                     destination.y += .008*u*u*(length_scale-1.)
+                if name == SHORT_SHAPE:
+                    destination = cropped(point, destination, guide, obj.name, i)
                 skin_shift=Vector((0.,0.,0.))
                 if chain:
                     for assignment in obj.data.vertices[i].groups:
@@ -111,16 +144,18 @@ def manifest(result):
         obj=part.obj
         keys=obj.data.shape_keys
         if keys is None or keys.key_blocks.get(SHORT_SHAPE) is None:continue
-        row=dict(renderer=obj.name,vertex_count=len(obj.data.vertices))
+        row = {"renderer": obj.name, "vertex_count": len(obj.data.vertices)}
         for name in (SHORT_SHAPE,LONG_SHAPE):
             for vertex in keys.key_blocks[name].data:
                 digest.update(json.dumps([round(float(c),7) for c in vertex.co],separators=(",",":")).encode())
         rows.append(row)
-    return dict(contract="hero_hair_length_v1",short_shape=SHORT_SHAPE,long_shape=LONG_SHAPE,
-        shortest_scale=SHORT_SCALE,longest_scale=LONG_SCALE,
-        short_stage_weights=list(SHORT_WEIGHTS),long_stage_weights=list(LONG_WEIGHTS),
-        rest_translation_compensated=True,root_pins_and_original_bones=True,
-        surfaces=rows,geometry_sha256=digest.hexdigest())
+    return {
+        "contract": "hero_hair_length_v1", "short_shape": SHORT_SHAPE, "long_shape": LONG_SHAPE,
+        "shortest_scale": SHORT_SCALE, "longest_scale": LONG_SCALE,
+        "short_stage_weights": list(SHORT_WEIGHTS), "long_stage_weights": list(LONG_WEIGHTS),
+        "rest_translation_compensated": True, "root_pins_and_original_bones": True,
+        "surfaces": rows, "geometry_sha256": digest.hexdigest(),
+    }
 
 
 def apply_preview_pose(result, stage):

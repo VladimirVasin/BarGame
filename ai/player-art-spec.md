@@ -3,9 +3,9 @@
 ## Current production lock
 
 - Silhouette: a weary lean adult man, hollow cheeks under a firm brow,
-  blue-grey eyes, low shoulders and heavy boots. The dark side part grows
-  through seven stages. The hero starts clean-shaven. His beard and moustache
-  grow clear of the lips. Hand reach, wrist joints and grip sockets
+  blue-grey eyes, low shoulders and heavy boots. The bridge starts at eye level.
+  Lids meet over the iris. A short, dark side part grows in seven stages.
+  Initially clean-shaven. Beard and moustache clear the lips. Hand reach, wrist joints and grip sockets
   retain their measured geometry.
 - Clothing: faded olive M-65 with four bellows pockets and studded flaps,
   standing collar, shoulder and cuff tabs, open storm placket and a sewn right
@@ -40,7 +40,7 @@
 
 ## Production Hero V2
 
-All eleven gameplay roots, prefab-derived first-person subsets and inventory
+All gameplay roots, prefab-derived first-person subsets and inventory
 portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
 
 - Accepted `2026-10-29`: seven irreversible drink-dose appearances on this rig.

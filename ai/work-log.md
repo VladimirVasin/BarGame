@@ -9,21 +9,23 @@ Grip IK, straight brows, F06. `CityCemeteryPlannerTests`, `QwenRussianSpeech`.
 
 Open jacket, soft landing. Blender waist. `WalkingFallAndAllFours_KeepMotionAndJointDirection`.
 
-Slim face, high bridge, full lips, lower ears, beard, 3D bite, scarf. Poppy lids. `PoppyDreamHasContinuousSoil`. `check-hero-corruption-clearance.py`, `Brushing_MirrorSceneGatesReliefPerDay`.
+Lower bridge, lids, cheeks, bite, scarf. Poppy lids. `PoppyDreamHasContinuousSoil`. `check-hero-corruption-clearance.py`, `Brushing_MirrorSceneGatesReliefPerDay`.
+
+Shorter cut. Face/hair reuse motion. `preview-hero.py`, `MotionInputs_IgnoreVisualEdits`, `HeroCorruptionAppearance`.
 
 Duet steps, relay, claps, Qwen, poppy stems, sway. `TheaterEnding`, `Theater_WaitingHandsSeparateAtTheWrist`. Blender, `CitySectorBaker`, `Theater_CityOfficeRowsStairsAndReturn`, `Theater_DebugStartWorkerAndBed`. IK, Roslyn.
 
 Qwen RU, Whisper, `RussianVocalizerTests`, `check-docs.py`. Slow PCM. `SharedVocalizer_UsesSpeakerIdentityClockAndPooledCleanup`.
 
-Pass before draw. Right acts. Blender grips, left thumb, late frames. `TwoHands_PassBeforeDrawSwapAndPromote`.
+Pass first. Right acts. Blender grips, left thumb. `TwoHands_PassBeforeDrawSwapAndPromote`.
 
-Debug empty, icon/preview, trigger, wrist, F9, reticle. Loaded → theater/menu, no day HUD. `DebugStart_PistolCashAndStreetAim`.
+Debug empty pistol, wrist, F9, aim. Loaded → theater/menu, no day HUD. `DebugStart_PistolCashAndStreetAim`.
 
 Reach, wrist, spot, depth, sectors, face, lens, pulse. `Pawnshop_SlideOpensOnlyAtDryClick`. `CombatPistolAssetSetup`, `Pawnshop_PistolPurchaseAndCityAim`. `Pawnshop_PistolStreetReturn` checks grips, close voice, ink, E, quest checkpoint. `Pawnshop_PistolRemarksDoNotRepeat`. UPM EPIPE on exit. Target size avoids graph abort before ZBinning. `ChoiceCaptions_ReadBackBufferAndIntermediateDimensions`. Zoom, low text only, clerk lights, resident sale. Blender, Game view. `Pawnshop_DisplaysZoomWithoutTrade`. `Pawnshop_ArgumentRequiresQuestAndLastLine` checks misfire focus release, far click, strides, zip, taunt, HomeUrineEffect hits. `LiveCity_RidgeKioskSideWindowKeepsMenuOnRefusedTalk`. `LiveCity_RidgeKioskTradesAndTalksOffTheSummitSidewalk` checks hunger and debit at first bite.
 
-TravelBalance effort, palm relief, hidden limit, saved pressure, stride handoff. `Pressure_PaceDoseSupportAndOneShotEvents`, `Pressure_IndependentOfFrameRateAndSwaySeed`, `Pressure_WalkRestPalmCheckpointAndFall`.
+TravelBalance effort, palm relief, saved pressure, stride. `Pressure_PaceDoseSupportAndOneShotEvents`, `Pressure_IndependentOfFrameRateAndSwaySeed`, `Pressure_WalkRestPalmCheckpointAndFall`.
 
-Standing ignores corrections. Palm brakes early falls. Wall frees hands. Motion/removal ends support. `Standing_TurnsAndSwayNeverStartAFall`, `Standing_SwayWallAndRelease`, `Standing_CounterUsesOnlyFreeHands`, `LoadedHands_ResistOnlyMotionIntoTheSupport`.
+Palm brakes falls. Wall frees hands. Moving ends support. `Standing_TurnsAndSwayNeverStartAFall`, `Standing_SwayWallAndRelease`, `Standing_CounterUsesOnlyFreeHands`, `LoadedHands_ResistOnlyMotionIntoTheSupport`.
 
 Alcohol excludes drift and seat warps. Swallows survive recovery/checkpoints. Motion alters nausea pauses. Release before grip/ignition. Hangover sips only. Stored grips precede guards. Blink/spill reuse atlases. `AlcoholMotion_BrakingAndRecoveryRespectRealContacts`, `BrakingAndTurns_OnlyDeflectTheDrunkHeroAndDoNotFeedBack`, `Passenger_RespondsToRealBrakingAndRejectsTeleports`, `RepeatedSipsAndMovement_AffectOnlyTheRestBetweenBouts`, `BalanceDuringSip_DropsBottle`, `BalanceDuringPuff_DropsCigarette`.
 

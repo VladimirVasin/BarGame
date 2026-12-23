@@ -37,24 +37,72 @@ def sculpt(vertices, faces, pixels, controls):
             points.append((x+rx*cos(a), y+tilt*rx*cos(a), z+rz*sin(a)))
         add(points, [(0, j+1, (j+1)%n+1) for j in range(n)], pigment, control)
 
-    for s in (-1, 1):
+    def band(side, low, high, pigment, motion=None):
+        # Order each strip in anatomical coordinates, then restore front winding.
+        count = len(low)
+        quads = [(j, j+1, count+j+1, count+j) for j in range(count-1)]
+        add(low + high, quads if side > 0 else [q[::-1] for q in quads], pigment)
+        if motion:
+            if len(motion) != 2*count:
+                raise ValueError("Missing motion for portrait strip")
+            controls[-2*count:] = motion
+
+    def orbit(s):
         eye = 21 if s < 0 else 43
-        row = 28
-        z = 1598 + s
-        pivot = ('eye', z)
-        oval(32*s, -117, z, 16, 5.9+s*.38, 5, (eye-1.5, row+.5), pivot, .29*s)
-        oval(32*s, -122.1, z, 6.3, 5.6, 1.4, (eye-.5, row+.5), pivot, .23*s)
-        oval(32*s, -123.7, z, 3.7, 4.1, .9, (eye+.5, row+.5), pivot, .19*s, 8)
-        oval(32*s-2, -125.4, z+2, 1.1, 1.15, .35, (eye+1.5, row+.5), pivot, n=6)
-        stroke([(16*s,-122,z), (24*s,-122,z+4), (34*s,-120,z+5),
-                (43*s,-115,z+5), (49*s,-110,z)], [.7,1.6,2,1.7,.4], 1, ('lid', z))
-        stroke([(12*s,-127,1616), (22*s,-129,1619+s), (39*s,-122,1622+s*2),
-                (54*s,-111,1622+s*2), (65*s,-100,1618+s)], [2.2,5.1,5.5,3,1], 2, ('brow', s))
-        stroke([(14*s,-128,1618), (30*s,-127,1623+s), (45*s,-118,1625+s*2)],
-               [.6,1.9,.5], 4, ('brow', s))
-        # Rounded nostril wings tuck into the broad central ridge.
-        oval(12*s,-128,1559,7,5.5,6,7,None,.44*s,8)
-        oval(11*s,-133,1556,4,1.65,1.3,8,None,.30*s,6)
+        z = 1598 + .65*s
+        # The two canthi anchor a shallow corneal arc. The fixed iris sits
+        # behind both rims throughout a blink, even with a raised brow.
+        xs = (16, 21, 26, 32, 38, 44, 49)
+        depths = (111, 116, 117.7, 117, 115, 111, 105)
+        upper = (-1.4, 1.25, 2.9, 3.3+.45*s, 2.8, 1.6, -.6)
+        lower = (-1.4, -2.65, -3.8, -4.1, -3.3, -2., -.6)
+        seam = (-1.4, -2.1, -2.7, -2.9, -2.2, -1.4, -.6)
+
+        def arc(heights, offset=0):
+            return [(s*x, -depth-offset, z+h) for x, depth, h in zip(xs, depths, heights, strict=True)]
+
+        globe = len(vertices)
+        band(s, arc((-1, -4, -6, -6, -6, -4, 0)), arc((0, 4, 6, 6, 6, 4, 1)), (eye-1.5, 28.5))
+        oval(32*s, -117.4, z+.35, 5.8, 5.8, .55, (eye-.5, 28.5), None, .245*s, 9)
+        oval(32*s, -118.25, z+.35, 3.05, 3.05, .25, (eye+.5, 28.5), None, .245*s, 8)
+        oval(32*s-1.65, -118.65-.4*s, z+1.55, .68, .63, .15, (eye+1.5, 28.5), None, n=4)
+        # The lash edge travels with the upper lid. Both edges meet at a
+        # single curve, leaving just the dark contact line on closure.
+        def travel(heights, lift):
+            return [('lid', (closed-h, lift*(hi-lo))) for h, closed, hi, lo
+                    in zip(heights, seam, upper, lower, strict=True)]
+
+        fixed = [None]*len(xs)
+        top, bottom = travel(upper, .45), travel(lower, -.15)
+        # A subtle roll breaks the light just below the eye.
+        fold = [h-w for h, w in zip(lower, (.4, 1.3, 2., 2.2, 2., 1.7, .5))]
+        edge = [h + w for h, w in zip(upper, (.4, 1.15, 1.55, 1.55, 1.6, 1.35, .35))]
+        lash = len(vertices)
+        band(s, arc(upper, 3.1), arc(edge, 3.1), 1, top + top)
+        band(s, arc(edge, 3.1), arc((3, 9, 11, 11, 10, 8, 4), 1.2), 6, top + fixed)
+        rim = len(vertices) + len(xs)
+        band(s, arc(fold, 2.65), arc(lower, 3.1), 14, bottom + bottom)
+        band(s, arc((-4, -9, -13, -14, -13, -9, -4), -.8), arc(fold, 2.65), 15, fixed + bottom)
+
+        # Tapered hair lies against the brow ridge, with a softer broken tail.
+        ridge = [(13, 125.6, 1615), (21, 126.8, 1616), (34, 124.2, 1618+s),
+                 (45, 117, 1620+s), (55, 109, 1619+s), (62, 96, 1616)]
+        brow = [(x*s, -d, h) for x, d, h in ridge]
+        crest = [(x*s, -d-2, h+w) for (x, d, h), w in zip(ridge, (1.2, 5.6, 6.6, 5, 2.6, .35))]
+        band(s, brow, crest, 0, [('brow', s)]*12)
+        # Return the inner brow under the glabella so the hair has no
+        # exposed leading edge when viewed down the side of the nose.
+        roots = [(x, y+inset, h-.4) for (x, y, h), inset in zip(brow, (4, 4, 4, 3, 1, .15))]
+        band(s, roots, brow, 4, [('brow', s)]*12)
+
+        return range(globe, lash), [(lash+i, rim+i) for i in range(len(xs))]
+
+    eyes = []
+    for s in (-1, 1):
+        eyes.append(orbit(s))
+        # Alar wings and the shadow inside each nostril.
+        oval(12*s,-125,1559,6.7,5.5,7.3,7,None,.52*s,8)
+        oval(10*s,-130.5,1556.7,4.4,1.55,2.3,8,None,.38*s,6)
         # The moustache sweeps out from the philtrum and leaves the lips clear.
         stroke([(1*s,-126,1550),(13*s,-125,1549),(25*s,-119,1547),(38*s,-111,1546),
                 (46*s,-103,1543)], [3,5.5,5,3.5,.8], 3, ("moustache", 0), depth=.82)
@@ -65,7 +113,7 @@ def sculpt(vertices, faces, pixels, controls):
         # Sideburns bridge to the ear. Beard follows the jaw, beard tips grow
         # with the same continuous emaciation field as the rest of the face.
         stroke([(83*s,-47,1629),(84*s,-55,1577),(78*s,-63,1546),(65*s,-69,1519)],
-               [4,10,11,5], 2, ('jaw', 0), .93)
+               [4,10,11,5], 2, ('jaw', 'sideburn'), .93)
         for j, (x,y,h,dx,dy,w) in enumerate(((76,-78,1566,14,0,9),(65,-88,1549,15,4,10),
                 (55,-98,1540,14,4,10),(45,-103,1513,11,8,11),
                 (20,-111,1505,2,17,14),(6,-111,1505,1,16,10))):
@@ -113,6 +161,7 @@ def sculpt(vertices, faces, pixels, controls):
         stroke([(-32,-74+11*j,1718),(-57,-83+9*j,1715+4*j),
                 (-77,-73+13*j,1691+5*j),(-87,-45+11*j,1653+6*j)],
                [4,11,12,1], (3,2,4)[j], depth=.78)
+    return eyes
 
 
 def corrective(name, point, control):
@@ -120,14 +169,14 @@ def corrective(name, point, control):
     if control is None:
         return delta
     region, value = control
-    if region in ('eye', 'lid'):
-        height = point.z - value*.001
+    if region == 'lid':
         if name == 'Face.Lids':
-            delta.z = -height*(.93 if region == 'eye' else .78) - .001
+            delta.z = value[0]*.001
         if name == 'Face.WideEyes':
-            delta.z = .52 * height
+            delta.z = value[1]*.001
     if region == 'brow' and name == 'Face.Brows':
-        delta.z = .005 + value*.002
+        delta.z = .0045 + value*.0014
+        delta.y = .001 * (abs(point.x) < .035)
     if region == 'lower' and name == 'Face.Jaw':
         delta.y, delta.z = .0007, -.0042
     if region == 'moustache' and name == 'Face.Jaw':

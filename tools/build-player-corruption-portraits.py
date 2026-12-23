@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Render source-derived corruption portraits and a bounded 1/4/7 art review.
 
 Uses the production source and unchanged original rig; this command never
@@ -11,8 +10,8 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 import bpy
 from mathutils import Vector
@@ -44,7 +43,7 @@ def load_result(module):
     return module.common.BuildResult(rig.parent, rig, {}, {}, parts=parts, actions=actions)
 
 
-def apply_stage(result, stage, originals):
+def apply_stage(result, stage, originals, face_path=None):
     amount = player_corruption.STAGE_WEIGHTS[stage - 1] / 100.
     for key in bpy.data.objects["GEO_FaceSurface"].data.shape_keys.key_blocks:
         if key.name.startswith("Face."):
@@ -91,12 +90,54 @@ def apply_stage(result, stage, originals):
                     base.default_value = target
     face = bpy.data.materials["MAT_FaceAtlas"].node_tree.nodes["TEX_PlayerFaceAtlas"]
     path = player_corruption.SOURCES["Face"] if stage == 1 else player_corruption.TEXTURE_DIR / f"Face{stage}.png"
-    face.image = bpy.data.images.load(str(path), check_existing=True)
+    face.image = bpy.data.images.load(str(face_path or path), check_existing=True)
+
+
+HEAD_VIEWS = (
+    ("face", (0., -1.28, 1.625), (0., -.020, 1.565), 78.),
+    ("three-quarter", (.66, -1.22, 1.640), (0., -.015, 1.555), 82.),
+    ("profile", (1.26, -.12, 1.61), (0., -.020, 1.565), 78.),
+    ("rear", (.33, 1.11, 1.79), (0., 0., 1.575), 78.),
+)
+
+
+def preview_head(module, directory, stage):
+    """Use the current generators, including unexported locks, in a disposable scene."""
+    directory = directory.resolve()
+    if not directory.is_relative_to((ROOT / "Captures").resolve()):
+        raise ValueError("Head previews belong under Captures/")
+    directory.mkdir(parents=True, exist_ok=True)
+    config = module.common.BuildConfig(output=directory / "review.blend", preview=None, portrait=None,
+        manifest=None, glb=None, fbx=None, animation_fbx=None, height=1.75, seed=17301, pose="apose")
+    atlas = directory / "PlayerFaceAtlas.png"
+    module.build_face_atlas(atlas, None)
+    builder = module.HeroV2Builder(config, atlas, module.DEFAULT_CLOTHING_ATLAS)
+    builder.preview_only = True
+    result = builder.build()
+    if stage > 1:
+        source = player_corruption.read_generated_png(atlas)
+        atlas = directory / f"Face{stage}.png"
+        amount = player_corruption.STAGE_WEIGHTS[stage - 1] / 100.
+        player_corruption.texture_pixels("Face", source, amount).write_png(atlas)
+    apply_stage(result, stage, [(m, tuple(m.diffuse_color)) for m in bpy.data.materials], atlas)
+
+    def pose_hair(scene, depsgraph=None):
+        player_corruption_hair.apply_preview_pose(result, stage)
+
+    bpy.app.handlers.frame_change_post.append(pose_hair)
+    try:
+        for name, position, target, lens in HEAD_VIEWS:
+            module.render_relaxed_study(directory / f"stage{stage}-{name}.png", result,
+                                        Vector(position), Vector(target), lens)
+    finally:
+        bpy.app.handlers.frame_change_post.remove(pose_hair)
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--head-preview", nargs="?", type=int, const=1, choices=range(1, 8),
+                        help="Render four head views from current generators, without publishing or baking actions.")
     parser.add_argument("--output-dir", type=Path, default=player_corruption.TEXTURE_DIR)
     parser.add_argument("--review-dir", type=Path, default=ROOT / "Captures/hero-corruption-source")
     parser.add_argument("--hair-preview-dir", type=Path, help="Publish matched rear studies of the three hair lengths")
@@ -106,6 +147,11 @@ def main():
     parser.add_argument("--no-review", action="store_true")
     args = parser.parse_args(argv)
     module = load_module()
+    if args.head_preview:
+        if args.publish_base or args.mouth_review or args.hair_preview_dir or args.no_review:
+            parser.error("--head-preview is a standalone review")
+        preview_head(module, args.review_dir, args.head_preview)
+        return
     result = load_result(module)
     originals = [(m, tuple(m.diffuse_color)) for m in bpy.data.materials]
     current_stage = [1]
@@ -115,10 +161,10 @@ def main():
     if args.publish_base:
         apply_stage(result, 1, originals)
         module.render_relaxed_preview(module.DEFAULT_PREVIEW, result)
-        module.render_relaxed_study(module.DEFAULT_HEAD_FRONT, result,
-            Vector((0., -1.28, 1.625)), Vector((0., -.020, 1.565)), 78.)
-        module.render_relaxed_study(module.DEFAULT_HEAD_THREE_QUARTER, result,
-            Vector((.66, -1.22, 1.640)), Vector((0., -.015, 1.555)), 82.)
+        paths = (module.DEFAULT_HEAD_FRONT, module.DEFAULT_HEAD_THREE_QUARTER,
+                 module.DEFAULT_HEAD_FRONT.with_name("PlayerCharacter3DV2HeadProfile.png"))
+        for path, (_, position, target, lens) in zip(paths, HEAD_VIEWS[:3], strict=True):
+            module.render_relaxed_study(path, result, Vector(position), Vector(target), lens)
     if not args.no_review or args.hair_preview_dir:
         for stage in (1, 4, 7):
             current_stage[0] = stage
@@ -131,9 +177,7 @@ def main():
             for name, position, target, lens in (
                 ("front", (0., -3.5, 1.03), (0., 0., .9), 54.),
                 ("side", (3.5, 0., 1.03), (0., 0., .9), 54.),
-                ("profile", (1.26, -.12, 1.61), (0., -.020, 1.565), 78.),
-                ("three-quarter", (.66, -1.22, 1.640), (0., -.015, 1.555), 82.),
-                ("face", (0., -1.28, 1.625), (0., -.020, 1.565), 78.),
+                *HEAD_VIEWS[:3],
             ):
                 module.render_relaxed_study(args.review_dir / f"stage{stage}-{name}.png", result,
                     Vector(position), Vector(target), lens)
@@ -195,8 +239,8 @@ def main():
                 module.render_relaxed_study(args.review_dir / f"mouth{stage}-{name}.png", result,
                     Vector((0., -.77, 1.553)), Vector((0., -.090, 1.53)), 93.)
     print("HERO CORRUPTION SOURCE REVIEW OK",
-          dict(form_studies=not args.no_review, rear_studies=bool(args.hair_preview_dir),
-               portraits=not args.no_portraits), flush=True)
+          {"form_studies": not args.no_review, "rear_studies": bool(args.hair_preview_dir),
+           "portraits": not args.no_portraits}, flush=True)
 
 
 if __name__ == "__main__":

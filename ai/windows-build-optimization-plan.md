@@ -101,25 +101,23 @@ Bounds:16000 files,2MiB/file,64MiB read total,128 local includes,JSON1MiB;
 instancing/DOTS, Forward+, тени, пробы и отражения. Windows требует своих
 замеров и записей PSO для каждого API.
 
-## 3. Provenance diagnostics — Current; narrowing Deferred
+## 3. Provenance diagnostics — Current
 
-Отдельный `SecondaryMotionBakeDiagnostics` регистрируется через
-`InitializeOnLoadMethod` в `PlayerBuildAssetValidation`. Read-only helper
-называет `source.path`, raw SHA-256 либо AssetDatabase dependency hash,
-saved/current значения, missing manifest/source/recording, malformed schema
-и unsafe path. Вывод: первые12 failures и total, текст поля ограничен384chars.
-Repair: `-executeMethod BarPromenade.Editor.SecondaryMotionBakeAssetSetup.BakeAll`.
+`SecondaryMotionBakeDiagnostics` в `PlayerBuildAssetValidation` проверяет
+файлы, схему, пути и записи без импорта и изменений. Отчёт даёт путь, тип,
+ожидаемое и текущее значения, первые 12 ошибок и итог.
+Исправление через `-executeMethod BarPromenade.Editor.SecondaryMotionBakeAssetSetup.BakeAll`.
 
-Пройдены **11 focused diagnostic cases** в существующем
-`PlayerBuildAssetValidationTests.SecondaryMotionDiagnostics_NamesActualFailureWithoutReadingUnsafePaths`.
-Исходный self-hashed `SecondaryMotionBakeAssetSetup` и реальный gate не изменены;
-helper не импортирует assets, не пишет stamps и не запускает solver/bake.
+`SecondaryMotionBakeAssetSetup` проверяет скелет, привязки, геометрию
+контактов, одежду, направляющие и каналы позы. Для двух FBX с аватаром
+героя сравниваются импортированные клипы. Материалы, атлас, вершины лица
+и прядей не требуют новой симуляции. Проверка префаба остаётся полной.
+Для остальных ассетов сохраняется AssetDatabase dependency hash, для
+исходников симуляции и самого генератора — SHA-256.
 
-Dependency narrowing не реализован. Hash нельзя подменять ради build:
-semantic proof требует geometry/topology/skin/UV/shapes/rig/garments/contacts,
-а secondary motion — clip/pose/collision/solver inputs. Repair-порядок:
-source → stable import/prefab → physical recording → read-only gate → build.
-Rig/cloth/clip/contact drift по-прежнему инвалидирует provenance.
+Проверки в `PlayerBuildAssetValidationTests` включают
+`SecondaryMotionDiagnostics_NamesActualFailureWithoutReadingUnsafePaths`
+и `MotionInputs_IgnoreVisualEdits`.
 
 ## 4. DX11 dev-профиль — Deferred
 

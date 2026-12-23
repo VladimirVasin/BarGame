@@ -2,7 +2,7 @@
   "generator": "tools/build-player-scarf-3d-model.py",
   "version": 1,
   "generator_sha256": "df5bd763e64266081133ab5523bb3d9e71e7ac72d0c1d8618b97d3445164418d",
-  "source_hero_sha256": "5d8e67c875333d83c7ca91f14c9bca655c76fb1b83492fec673a30104d857728",
+  "source_hero_sha256": "fca66fda2267749a37d30d881fc0a74adad71a78554825c35e8e032db369d202",
   "source_hero": "ArtSource/PlayerV2/Blender/PlayerCharacter3DV2.blend",
   "coordinate_space": "Blender hero metres, forward -Y; Unity swaps Y/Z then hero yaw 180",
   "atlas_resource": "MothersHouse/Textures/MothersHousePositiveAtlas",
@@ -13,7 +13,7 @@
     0.045,
     1.0
   ],
-  "minimum_lower_face_clearance_m": 0.0031295,
+  "minimum_lower_face_clearance_m": 0.0095178,
   "skin_bones": [
     "head",
     "neck"

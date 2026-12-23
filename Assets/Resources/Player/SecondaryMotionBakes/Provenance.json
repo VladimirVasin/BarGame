@@ -188,12 +188,12 @@
     "sources": [
         {
             "path": "Assets/Player3D/V2/Animations/PlayerCharacter3DV2Animations.fbx",
-            "hash": "25a82e17feb27e8d78ee5def6821c530",
+            "hash": "clips-v1-a827508a21c9a8e53363f7808abf17ea",
             "raw": false
         },
         {
             "path": "Assets/Resources/Combat/CombatActions.fbx",
-            "hash": "de703db994b9e9f835e7f552ae7a1ff8",
+            "hash": "clips-v1-d0adc0ba46be3e91a1aabc5289f4ec67",
             "raw": false
         },
         {
@@ -253,12 +253,12 @@
         },
         {
             "path": "Assets/Resources/Player/Player3DV2.prefab",
-            "hash": "34160d906749a56e376c6cd7c16189b1",
+            "hash": "rig-v1-3dba9881f0e0b9fe7ee7b9944ae81cd9",
             "raw": false
         },
         {
             "path": "Assets/Scripts/Editor/Player3D/SecondaryMotionBakeAssetSetup.cs",
-            "hash": "6FFDC0E04C90D65BB3CC9F63397491FBC37413B3212E0656C5E22C4AEA2E1604",
+            "hash": "2BFC8A2EE26FD0DDA01AF54387938837C4DEF1E41446C078044FC3E67A718421",
             "raw": true
         },
         {
@@ -573,7 +573,7 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerHair.cs",
-            "hash": "49A95F60DDAC60BFDE330D8AEBE31DE443147590701E9E9EC96FC8AFAB607797",
+            "hash": "4927A861CC2AAADC493EB71D21CE7FB2E4141C45709EB924FDC4E776EEC10108",
             "raw": true
         },
         {
@@ -593,17 +593,17 @@
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerJacketCloth.cs",
-            "hash": "072D659C43E81524B81725C66E6D01F4B974248526C749E61C283A7D5F6B465C",
+            "hash": "DE1B8E316BE3FEA18A421BED3F79DCD1CFB3E5426708A52C6CD09D9F12B27D48",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerJacketClothSurface.cs",
-            "hash": "212C45070E0B4AF3FEE7FA97C99C3CFEC0E5D704E80E1CA7B7EB5FDB663D1716",
+            "hash": "C5C9E5C037A46119DC6C185F6AC196CB8FF58746E1FB7C7A3FF5D5FB6C73EA7F",
             "raw": true
         },
         {
             "path": "Assets/Scripts/Runtime/Player3D/PlayerJacketGaitRig.cs",
-            "hash": "FEC94464D211048144EE8B709AD76A3F3B301F6A4356FBDCDE87BEC83FB3F96E",
+            "hash": "1A169726FA9816DECD5B3A2019BFE20F5A5CE5ACC5991CDE1866FAB9E37BD8F9",
             "raw": true
         },
         {
