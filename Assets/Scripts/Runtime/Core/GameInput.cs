@@ -218,10 +218,8 @@ namespace BarPromenade
         internal static bool PistolChoiceRequested =>
             Read(Mouse.current?.rightButton, true) && Pressed(Mouse.current?.leftButton);
 
-        internal static bool ChoiceButtonsReleased =>
-            !Read(Mouse.current?.leftButton, true) && !Read(Mouse.current?.rightButton, true);
-
-        internal static bool ChoiceRightPressed => Pressed(Mouse.current?.rightButton);
+        internal static bool ChoiceLeftHeld => Read(Mouse.current?.leftButton, true);
+        internal static bool ChoiceRightHeld => Read(Mouse.current?.rightButton, true);
 
         public static Vector2 ModalPointerPosition => CanRead(GameInputContext.Menu) && Mouse.current != null
             ? Mouse.current.position.ReadValue() : Vector2.zero;

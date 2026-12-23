@@ -66,13 +66,13 @@ namespace BarPromenade.Rendering
             current = this;
         }
 
-        internal void Sample(float isolation, float clock, float exit, Vector3 face, Vector3 feet, float title)
+        internal void Sample(float isolation, float clock, float exit, Vector3 face, Vector3 feet, float title, float choice)
         {
             amount = isolation;
             time = clock;
             centre = face;
             ground = feet;
-            captions.SetFade(clock, exit, title);
+            captions.SetFade(clock, exit, title, choice);
         }
 
         internal void End()
@@ -167,7 +167,7 @@ namespace BarPromenade.Rendering
         private void DrawPortrait(RasterGraphContext context)
         {
             var camera = view.transform;
-            Vector3 key = (Vector3.up - camera.forward * .67f + camera.right * .55f).normalized;
+            Vector3 key = (Vector3.up - camera.forward * .94f + camera.right * .45f).normalized;
             context.cmd.SetGlobalVector(LightId, key);
             context.cmd.SetGlobalVector(FaceId, centre);
             foreach (var actor in actors)
@@ -198,6 +198,7 @@ namespace BarPromenade.Rendering
             private string left, right, glyphs;
             private bool dirty;
             private Vector4 fade;
+            private float fill;
             internal float Fraction;
             internal bool Ready => font && mesh;
             internal bool Visible => fade.x > 0f || fade.y > 0f;
@@ -217,10 +218,14 @@ namespace BarPromenade.Rendering
 
             private void Invalidate(Font changed) { if (changed == font) dirty = true; }
 
-            internal void SetFade(float clock, float exit, float title)
+            internal void SetFade(float clock, float exit, float title, float choice)
             {
-                fade = new Vector4(title * Mathf.SmoothStep(1, 0, exit / .23f),
-                    title * Mathf.SmoothStep(1, 0, (exit - .2f) / .43f), clock, Mathf.Clamp01(exit * 6));
+                fill = choice;
+                float active = 1f - Mathf.SmoothStep(0, 1, (exit - .12f) / .36f);
+                float inactive = 1f - Mathf.SmoothStep(0, 1, exit / .19f);
+                float dim = inactive * (1f - .65f * Mathf.Abs(choice));
+                fade = new Vector4(title * (choice < 0 ? active : dim),
+                    title * (choice > 0 ? active : dim), clock, 0);
             }
 
             private void Build()
@@ -254,7 +259,8 @@ namespace BarPromenade.Rendering
                             glyph.uvBottomLeft, glyph.uvBottomRight, glyph.uvTopRight, glyph.uvTopLeft);
                     x += glyph.advance * scale;
                 }
-                Quad(new Rect(-7, -29, 14, 20), side, 1, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                Quad(new Rect(-17, -29, 14, 20), side, 1, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
+                Quad(new Rect(1, -28, 18, 18), side, 2, Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
             }
 
             private void Quad(Rect rect, int side, int icon, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
@@ -295,7 +301,7 @@ namespace BarPromenade.Rendering
                     mat.SetTexture("_LetterAtlas", labels.font.material.mainTexture);
                     mat.SetVector("_ChoiceFade", labels.fade);
                     mat.SetVector("_ChoiceLayout", new Vector4(pass.Aspect, labels.Fraction,
-                        (ctx.GetTextureUVOrigin(pass.Color) == TextureUVOrigin.TopLeft) == SystemInfo.graphicsUVStartsAtTop ? 1f : -1f, 0));
+                        (ctx.GetTextureUVOrigin(pass.Color) == TextureUVOrigin.TopLeft) == SystemInfo.graphicsUVStartsAtTop ? 1f : -1f, labels.fill));
                     ctx.cmd.DrawMesh(labels.mesh, Matrix4x4.identity, mat, 0, 2);
                 });
             }

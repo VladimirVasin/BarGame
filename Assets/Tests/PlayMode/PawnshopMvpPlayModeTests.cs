@@ -187,7 +187,7 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         private static IEnumerator CheckCityAim(InputTestFixture input, Mouse mouse, PlayerCrowbarCombatController combat, PlayerCameraFollow follow,
-            IFirearmState pistol, string capture)
+            IFirearmState pistol, string capture, bool misfire = false)
         {
             input.Press(mouse.rightButton, queueEventOnly: true);
             yield return WaitFor(() => follow.FreeAimActive && pistol.CanFire, "Shoulder aim did not settle.", 8f);
@@ -258,30 +258,85 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(face.z, Is.Positive);
             Assert.That(face.x, Is.InRange(.35f, .65f));
             Assert.That(face.y, Is.InRange(.2f, .58f));
-            input.Release(mouse.leftButton, queueEventOnly: true);
-            input.Release(mouse.rightButton, queueEventOnly: true);
+            // Both mouse buttons share a byte. Two queued bit deltas would each preserve the
+            // other button's old value and leave the initiating left click depressed.
+            InputSystem.QueueStateEvent(mouse, new MouseState());
             yield return null;
             yield return null;
-            input.Press(mouse.leftButton, queueEventOnly: true);
-            yield return null;
-            input.Release(mouse.leftButton, queueEventOnly: true);
-            yield return null;
-            Assert.That(choice.Choosing, Is.True, "The left branch must stay inert.");
-            input.Press(mouse.rightButton, queueEventOnly: true);
-            yield return WaitFor(() => choice.Exiting, "Fresh right click did not leave the choice.", 2f);
+            Assert.That(choice.Choice, Is.Zero);
+            Assert.That(choice.PulseBpm, Is.EqualTo(78));
+            float wideLens = follow.Camera.fieldOfView;
+            if (misfire)
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState { delta = new Vector2(0f, 180f), buttons = 1 });
+                yield return WaitFor(() => choice.Choice <= -.60f, "No left hold.");
+                Assert.That(choice.HeightOffset, Is.InRange(.01f, .0121f));
+                float amount = choice.Choice, time = choice.Elapsed;
+                float lens = follow.Camera.fieldOfView, bpm = choice.PulseBpm;
+                Assert.That(bpm, Is.GreaterThan(110f));
+                Assert.That(lens, Is.LessThan(wideLens));
+                input.Release(mouse.leftButton, queueEventOnly: true);
+                yield return WaitFor(() => choice.Elapsed >= time + .88f, "Release stopped simulation.");
+                Assert.That(choice.Choice, Is.EqualTo(amount + (choice.Elapsed - time) / 6f).Within(.012f));
+                Assert.That(choice.PulseBpm, Is.LessThan(bpm));
+                Assert.That(follow.Camera.fieldOfView, Is.GreaterThan(lens));
+                if (frames) yield return CapturePose("choice-ease");
+                input.Press(mouse.leftButton, queueEventOnly: true);
+                yield return WaitFor(() => choice.Choice <= -.59f, "Left hold failed to resume.");
+                if (frames) yield return CapturePose("choice-fear");
+                input.Press(mouse.rightButton, queueEventOnly: true);
+                amount = choice.Choice;
+                yield return null;
+                yield return null;
+                Assert.That(choice.Choice, Is.GreaterThan(amount), "Two buttons must release tension.");
+                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 1 });
+            }
+            else
+            {
+                input.Press(mouse.leftButton, queueEventOnly: true);
+                yield return WaitFor(() => choice.Choice <= -.16f, "No partial left hold.");
+                InputSystem.QueueStateEvent(mouse, new MouseState { buttons = 2 });
+                yield return null;
+                yield return null;
+                Assert.That(choice.Choice, Is.Negative, "Changing answers must first unwind.");
+                yield return WaitFor(() => choice.Choice >= 0, "No neutral sample between answers.");
+                Assert.That(choice.Choice, Is.Zero);
+            }
+            float remaining = 3 * (1 - Mathf.Abs(choice.Choice));
+            float resume = choice.Elapsed;
+            yield return WaitFor(() => Mathf.Abs(choice.Choice) >= .89f, "Progress stalled.");
+            Assert.That(choice.Choosing, Is.True);
+            if (frames) yield return CapturePose(misfire ? "choice-brace" : "choice-resolve");
+            yield return WaitFor(() => choice.Exiting, "Hold failed to commit.");
             float start = choice.Elapsed;
+            Assert.That(start - resume, Is.EqualTo(remaining).Within(2 * Step));
+            Assert.That(choice.Misfire, Is.EqualTo(misfire));
+            Assert.That(choice.PulseBpm, Is.EqualTo(misfire ? 138 : 116).Within(.1f));
             if (frames)
             {
                 yield return WaitFor(() => choice.Elapsed >= start + .79f, "Exit stalled.");
-                yield return CapturePose("choice-return");
+                yield return CapturePose(misfire ? "choice-still" : "choice-sigh");
+                if (misfire)
+                {
+                    yield return WaitFor(() => choice.Elapsed >= start + 2.5f, "No recovery breath.");
+                    yield return CapturePose("choice-gasp");
+                }
             }
-            yield return WaitFor(() => choice.Elapsed >= start + 1.4f, "Street sound never returned.");
-            Assert.That(choice.Muffle, Is.LessThan(choice.Isolation));
+            yield return WaitFor(() => choice.Elapsed >= start + (misfire ? 4.8f : 3.42f), "No inspection.");
+            CheckGrip();
+            Assert.That(choice.PulseBpm, Is.LessThan(misfire ? 138 : 116));
             if (frames)
             {
-                yield return WaitFor(() => choice.Elapsed >= start + 2.1f, "Street picture never returned.");
-                yield return CapturePose("choice-street");
+                yield return CapturePose(misfire ? "choice-stare" : "choice-look");
+                if (misfire)
+                {
+                    yield return WaitFor(() => choice.Elapsed >= start + 6.55f, "No face wipe.");
+                    yield return CapturePose("choice-wipe");
+                }
             }
+            yield return WaitFor(() => choice.Elapsed >= start + (misfire ? 8f : 5.1f), "Street sound never returned.");
+            Assert.That(choice.Muffle, Is.LessThan(choice.Isolation));
+            if (frames) yield return CapturePose(misfire ? "choice-recover" : "choice-street");
             Object.Destroy(probe);
             yield return WaitFor(() => !choice.Active, "Pistol choice did not release input.");
             Assert.That(choice.Isolation, Is.Zero);
@@ -295,7 +350,8 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(combat.GetComponentInChildren<Player3DCharacterPresentation>().HasSpeechFace, Is.False);
             Assert.That(pistol.Rounds, Is.EqualTo(rounds));
             Assert.That(pistol.ShotSequence, Is.EqualTo(sequence));
-            input.Release(mouse.rightButton, queueEventOnly: true);
+            input.Release(misfire ? mouse.leftButton : mouse.rightButton, queueEventOnly: true);
+            yield return null;
             yield return null;
         }
 
@@ -334,8 +390,13 @@ namespace BarPromenade.Tests.PlayMode
                 yield return TapKey(input, keyboard, Key.Digit1);
                 yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, "City draw stuck.", 8f);
                 bool capture = !Application.isBatchMode && Environment.GetEnvironmentVariable("BAR_PROMENADE_CAPTURE_PAWNSHOP") == "1";
-                yield return CheckCityAim(input, mouse, combat, city.Camera.GetComponent<PlayerCameraFollow>(),
-                    combat.Actor.CarriedFirearm(CombatWeaponId.Pistol), capture ? "pistol-street" : null);
+                var follow = city.Camera.GetComponent<PlayerCameraFollow>();
+                var pistol = combat.Actor.CarriedFirearm(CombatWeaponId.Pistol);
+                yield return CheckCityAim(input, mouse, combat, follow, pistol, capture ? "pistol-street" : null, misfire: true);
+                yield return TapKey(input, keyboard, Key.Digit1);
+                yield return WaitFor(() => combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon,
+                    "Could not draw again after the misfire.", 8f);
+                yield return CheckCityAim(input, mouse, combat, follow, pistol, null);
             }
             finally
             {

@@ -3,7 +3,7 @@
 ## Current facts
 
 - **2026-12-16, user — pawnshop pistol.** $999, shared 3D receipt/wear/light. Crowbar either order, same rig/state. Bought → empty third tray, birds still gate. City/ordinary interiors aim/reload, no shots/pools. Combat and travel unchanged.
-- **Accepted exception 2026-12-23, user — story §6/7/21/22, art §15a.** Bought, nonfiring areas. Aim + click. Live rig, Blender reach to right temple. Spotlight, dark void, floating choice, filtered Perception, close breath. Release both. Left inert, right stows. Sound returns first. No shot or speech.
+- **Accepted exception 2026-12-23, user — story §6/7/21/22, art §15a.** Noncombat aim + click. Live rig, Blender reach/look. Spot, dark void, low-pass. Release both. Mouse Y trims height. Signed hold 3s, unwind 6s through zero. Sectors, face, focus and pulse follow. Left misfires, right sighs. Both stow. Sound first. No shot or speech.
 
 - **2026-12-15, user — City street life.** Ridge stairs share routes, terrain cuts, rain, map and Home. The covered west crossing has two street doors. East laundry uses wind and one scheduled creak. Leaning uses the hero rig, both palms and a shoulder view. Clocked visits share one load and solve both grips. Streamed banks own facade work, districts own errands and deliveries. Carriers yield to seated and action contacts. Passing axles feed local spray, leaves and reactions. 24FX keeps City lighting, fog, grading and lens. Local wet marks, steam, glass and wind reuse shared passes. Story §16/21, art §16.
 

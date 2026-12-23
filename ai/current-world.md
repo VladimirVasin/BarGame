@@ -2065,7 +2065,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
   folded tray, radio/tools and appliance under glass;silent `city.pawnshop.clerk` stands in secure rear room.
   E tray, 3D quote/receipt once. Finds/heirlooms. Cassette player $24, chest lamp $18, pistol $999, no crowbar needed.
-  City/interiors aim/reload. Bought RMB+LMB → temple, spot, low-pass. Release both. Left inert, right stows.
+  City/interiors aim/reload. RMB+LMB → release. Mouse Y. Hold 3s/decay 6s. Pulse. L misfire/R sigh. Both stow.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
   matte sign,entry/side/rear washes. Hall3visible HDRdiffusers/local24/24/18
   lights/one256shadow;ambient/exposure/bloom unchanged. Fitted finishes on tray, glazing, laminate and lino; finite bounce/bounded reflection;art§7.

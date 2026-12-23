@@ -70,7 +70,7 @@ def bake():
         root=rig.parent, rig=rig, collections={}, materials={}, parts=[]
     )
     builder.points = builder.create_pose_points()
-    return [
+    reach = [
         key(builder, *args)
         for args in (
             ((-0.23, -0.22, 0.85), -73.74, 0, 0, (-0.3, -0.4, -1)),
@@ -81,8 +81,11 @@ def bake():
             ((-0.268, -0.154, 1.491), 13, -106, 14, (-1.18, -0.32, -1)),
         )
     ]
+    # A separate resting point for the downward look, outside the return arc.
+    inspect = key(builder, (-0.215, -0.365, 1.31), -10, -55, 28, (-0.86, -0.14, -1))
+    return {"keys": reach, "inspect": inspect}
 
 
 frames = bake()
 path = ROOT / "Assets/Resources/CombatPistol/Choice.json"
-path.write_text(json.dumps({"keys": frames}, ensure_ascii=False, indent=2) + "\n")
+path.write_text(json.dumps(frames, ensure_ascii=False, indent=2) + "\n")

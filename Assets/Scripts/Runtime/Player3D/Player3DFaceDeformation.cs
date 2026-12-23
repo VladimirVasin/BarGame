@@ -65,13 +65,15 @@ namespace BarPromenade
                 pose.Mouth == SpeechMouthPose.Round ? 80f : 0f);
         }
 
-        internal void ShapeChoice(float blink, float breath, float reach)
+        internal void ShapeChoice(float blink, float breath, float reach,
+            float tension, float alarm, float tremor)
         {
             if (!renderer) return;
-            SetWeight(lids, Mathf.Lerp(19f + 4f * breath, 100f, blink));
-            SetWeight(brows, 18f + 7f * reach + 3f * breath);
-            SetWeight(purse, 14f + reach * 18f - 9f * breath);
-            SetWeight(jaw, Mathf.Max(Read(jaw), 4f + 3f * breath));
+            SetWeight(lids, Mathf.Lerp((19f + 4f * breath) * (1 - alarm), 100f, blink));
+            SetWeight(wideEyes, 68f * alarm * (1 - blink));
+            SetWeight(brows, 18f + 7f * reach + 3f * breath + 30f * tension + 19f * alarm);
+            SetWeight(purse, 14f + reach * 18f - 9f * breath + 27f * tension - 14f * alarm + 6f * tremor);
+            SetWeight(jaw, Mathf.Max(Read(jaw), 4f + 3f * breath + 15f * alarm) + 4f * tremor);
         }
 
         public void ApplyBreathing(float breath, float glance)

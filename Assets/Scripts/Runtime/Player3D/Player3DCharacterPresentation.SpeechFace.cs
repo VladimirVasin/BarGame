@@ -30,9 +30,11 @@ namespace BarPromenade
             return true;
         }
 
-        internal void ShapeChoiceFace(object owner, float lids, float breath, float reach)
+        internal void ShapeChoiceFace(object owner, float lids, float breath, float reach,
+            float tension, float alarm, float tremor)
         {
-            if (ReferenceEquals(speechFaceOwner, owner)) faceDeformation?.ShapeChoice(lids, breath, reach);
+            if (ReferenceEquals(speechFaceOwner, owner))
+                faceDeformation?.ShapeChoice(lids, breath, reach, tension, alarm, tremor);
         }
 
         public void ReleaseSpeechFace(object owner)

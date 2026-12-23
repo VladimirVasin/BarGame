@@ -149,7 +149,7 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
                 float2 p = i.position.xy * min(1, width / 307);
                 p.x += side * min(width * .68, 220);
                 p.y += 6 + 1.65 * sin(_ChoiceFade.z * .89 + side * 1.34);
-                if (width < 212) p.y -= 110;
+                p.y -= width < 212 ? 110 : 102 * smoothstep(.05, .91, abs(_ChoiceLayout.w));
                 Varyings o;
                 o.position = float4(p.x / (180 * _ChoiceLayout.x), p.y * _ChoiceLayout.z / 180, 0, 1);
                 o.uv = i.uv;
@@ -158,7 +158,21 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
             half4 LetterFragment(Varyings i) : SV_Target
             {
                 half alpha = SAMPLE_TEXTURE2D(_LetterAtlas, sampler_LinearClamp, i.uv.xy).a;
-                if (i.uv.w > .5)
+                float selected = saturate(i.uv.z * _ChoiceLayout.w);
+                if (i.uv.w > 1.5)
+                {
+                    float2 p = (i.uv.xy - .5) * 18;
+                    float r = length(p);
+                    float aa = max(.22, .5 * fwidth(r));
+                    float ring = 1 - smoothstep(.45 - aa, .45 + aa, abs(r - 7.35));
+                    // Clockwise from twelve. Smooth both radial edges even across the seam.
+                    float angle = atan2(p.x, p.y + .00001) / TWO_PI;
+                    float delta = abs(frac(angle - .5 * selected + .5) - .5);
+                    float edge = (.5 * selected - delta) * TWO_PI * r;
+                    float sector = selected <= 0 ? 0 : selected >= 1 ? 1 : smoothstep(-aa, aa, edge);
+                    alpha = max(.78 * ring, sector * (1 - smoothstep(6.05 - aa, 6.05 + aa, r)));
+                }
+                else if (i.uv.w > .5)
                 {
                     float2 p = (i.uv.xy - .5) * float2(14,20);
                     float2 q = abs(p) - float2(.75,3.65);
@@ -171,7 +185,7 @@ Shader "Hidden/Bar Promenade/Pistol Choice"
                 }
                 float right = step(0, i.uv.z);
                 half gain = lerp(_ChoiceFade.x, _ChoiceFade.y, right);
-                return half4(half3(.88,.79,.65) + right * _ChoiceFade.w * .11, alpha * gain);
+                return half4(half3(.88,.79,.65) + selected * .12, alpha * gain);
             }
             ENDHLSL
         }

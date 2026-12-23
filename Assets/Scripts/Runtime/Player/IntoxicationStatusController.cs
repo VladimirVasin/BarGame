@@ -468,8 +468,10 @@ namespace BarPromenade
                 if (waveDirection.sqrMagnitude < .5f) waveDirection = motor.transform.forward;
                 waveOrigin = motor.transform.position - Vector3.Cross(Vector3.up, waveDirection) * .95f;
                 waveAccent = state.MigraineAmount;
-                RetroAudio.PlayAt(RetroSfxId.HangoverHeartbeat, anchors.Chest.position,
-                    state.Weight * Mathf.Lerp(.47f, 1f, state.MigraineAmount));
+                // The portrait owns the audible pulse only. Keep the street simulation running.
+                if (!motor.TryGetComponent<PawnshopPistolChoice>(out var choice) || !choice.Active)
+                    RetroAudio.PlayAt(RetroSfxId.HangoverHeartbeat, anchors.Chest.position,
+                        state.Weight * Mathf.Lerp(.47f, 1f, state.MigraineAmount));
             }
             lightProbeDelay -= dt;
             if (lightProbeDelay <= 0f)
