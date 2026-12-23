@@ -1216,8 +1216,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   where the `3 x 2` cemetery is walkable ground;
   it requires one street-linked open-area approach and exposes the same data
   to world, fence, navigation, map and deterministic landmark consumers. The
-  cemetery is dressed by its own dedicated plan: a textured gravel alley
-  network from an arched, leaf-open iron gate, hash-varied graves in six
+  cemetery plan reserves the open workshop by the lodge. A seated engraver
+  etches portraits and talks between strokes. Gravel paths run
+  from open arched gates past seeded graves in six
   monument silhouettes (stele, arched stone, Orthodox cross, obelisk, family
   monument, overgrown mound) over three stone tints with оградка enclosures
   on grounded corner posts and offerings, perimeter birches and firs,
@@ -2065,7 +2066,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
   Folding tray, radio/tools/hob under glass. `city.pawnshop.clerk`. Zoom, low text only. Quest end→amphora→exit, 9999$→10$.
   E tray, 3D receipt/quote once. Finds/heirlooms. Player $24, lamp $18, empty pistol $999, no bar needed.
-  City/interior aim/reticle/reload. RMB+LMB, release. Y. Hold 3s/decay 6s, pulse. L empty→slide lock→stow (first ink/E/quest), loaded→theater ending, ovation, cloth curtain→menu only. R quip/carry.
+  City/interior aim/reticle/reload. RMB+LMB, release. Y. Hold 3s/decay 6s, pulse. L empty→slide lock→stow (first ink/E/quest), loaded→cheers, poppies, central exit, breaker, phased blackout, swaying print→menu only. R quip/carry.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
   matte sign,entry/side/rear washes. Hall3HDR24/24/2.65, pendant+fill, one256shadow.
   Office scale, ledger, safe, files. Fitted tray/glass/laminate/lino, finite bounce/reflection;art§7.

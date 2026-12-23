@@ -516,18 +516,93 @@ namespace BarPromenade.Tests.EditMode
                     root.name,
                     Is.EqualTo(CityCemeteryWorldBuilder.RootName));
 
-                // Every lamp descriptor became one night-scaled point
-                // light with a fog halo and an emissive mantle.
+                var site = plan.Workshop;
+                Assert.That(site, Is.Not.Null);
+                Assert.That(plan.GraveCount, Is.EqualTo(26));
+                Assert.That(plan.Plots.Where(plot => site.Reservation.Overlaps(plot.Footprint))
+                    .All(plot => plot.State == CityCemeteryPlotState.Obstructed), Is.True);
+                var room = root.transform.Find(CemeteryEngravingWorkshop.StableId);
+                Assert.That(room.position, Is.EqualTo(site.Origin));
+                Assert.That(Vector3.Distance(site.Approach, CemeteryEngravingWorkshop.ForLayout(layout).Approach),
+                    Is.LessThan(.001f));
+                var body = room.GetComponentsInChildren<MeshRenderer>(true).Single(r => r.name == "Masonry");
+                Assert.That(body.bounds.size.z, Is.EqualTo(4.88f).Within(.005f));
+                var seat = CityPedestrianHandProps.FindSocket(room, "ANCHOR_Seat");
+                var point = CityPedestrianHandProps.FindSocket(room, "ANCHOR_Needle");
+                Assert.That(seat.position.y - site.Origin.y, Is.EqualTo(.52f).Within(.005f));
+                Assert.That(point.position.y - site.Origin.y, Is.EqualTo(1.036f).Within(.005f));
+                var artist = room.GetComponent<CemeteryEngraver>();
+                Assert.That(artist, Is.Not.Null);
+                Transform Socket(string id) => CityPedestrianHandProps.FindSocket(room, id);
+                Vector3 Local(string id) => room.InverseTransformPoint(Socket(id).position);
+                Assert.That(Socket("AnimalSkull").GetComponent<Renderer>().bounds.min.y - site.Origin.y,
+                    Is.EqualTo(.968f).Within(.001f));
+                Assert.That(Socket("EmptyBottles"), Is.Not.Null);
+                var audio = Socket("Engraver").GetComponent<AudioSource>();
+                Assert.That(audio.clip, Is.Not.Null);
+                Assert.That(audio.spatialBlend, Is.EqualTo(1f));
+                var faceBlock = new MaterialPropertyBlock();
+                Socket("GEO_FaceSurface").GetComponent<Renderer>().GetPropertyBlock(faceBlock);
+                Assert.That(faceBlock.GetTexture(BaseMapId), Is.SameAs(Resources.Load<Texture2D>("City/Engraver/ArtistFaces")));
+                var normal = room.TransformDirection(Quaternion.AngleAxis(-36, Vector3.right) * Vector3.up);
+                var first = artist.Needle;
+                var skin = Socket("ArtistBody").GetComponent<SkinnedMeshRenderer>();
+                void AssertGrip(string tool, string shape)
+                {
+                    var centre = Local("ANCHOR_HandGripCentre.R");
+                    var axis = (Local("ANCHOR_HandGripAxis.R") - centre).normalized;
+                    var inward = (Local("ANCHOR_HandGripPalm.R") - centre).normalized;
+                    Assert.That(Vector3.Distance(centre, Local(tool)), Is.LessThan(.012f));
+                    Assert.That(Vector3.Dot(axis, new Vector3(.49f, .66f, -.57f).normalized), Is.LessThan(-.995f));
+                    Assert.That(inward.x, Is.LessThan(-.65f));
+                    Assert.That(skin.GetBlendShapeWeight(skin.sharedMesh.GetBlendShapeIndex(shape)), Is.EqualTo(100));
+                }
+                foreach (float time in new[] { 0f, 2f, 5f, 7.5f, 9f, 11.65f, 14f, 15f, 18.5f, 22.35f, 24f })
+                {
+                    artist.Sample(time);
+                    Assert.That(artist.Cutting, Is.EqualTo(time < 4f || time >= 6f && time <= 10f || time == 24f));
+                    Assert.That(Local("foot.L").y, Is.EqualTo(.1264f).Within(.004f));
+                    Assert.That(Local("foot.R").y, Is.EqualTo(.1264f).Within(.004f));
+                    if (artist.Cutting)
+                    {
+                        Assert.That(Mathf.Abs(Vector3.Dot(artist.Needle - point.position, normal)), Is.LessThan(.001f));
+                        AssertGrip("Engraver", "GripR");
+                    }
+                    else if (time == 5f)
+                        Assert.That(Vector3.Dot(artist.Needle - point.position, normal), Is.GreaterThan(.035f));
+                    else if (time == 14f || time == 15f)
+                        AssertGrip("Brush", "BrushGrip");
+                }
+                Assert.That(Vector3.Distance(artist.Needle, first), Is.LessThan(.001f));
+                artist.Sample(18.5f);
+                Assert.That(room.GetComponentsInChildren<MeshRenderer>().Single(r => r.name == "Engraver")
+                    .bounds.size.z, Is.EqualTo(.31f).Within(.005f));
+                Physics.SyncTransforms();
+                var solids = room.GetComponentsInChildren<BoxCollider>();
+                var floor = solids.Single(c => c.name == "COL_Floor");
+                Assert.That(floor.bounds.max.y, Is.EqualTo(site.Origin.y + .04f).Within(.005f));
+                // A capsule can enter, stand to the left of the chair and leave.
+                for (float z = -3.25f; z <= .4f; z += .1f)
+                {
+                    Vector3 foot = room.TransformPoint(-.5f, .05f, z);
+                    foreach (var hit in Physics.OverlapCapsule(foot + .33f * Vector3.up,
+                                 foot + 1.48f * Vector3.up, .33f))
+                        if (hit.transform.IsChildOf(root.transform))
+                            Assert.That(hit, Is.EqualTo(floor), hit.name);
+                }
+
+                // The workshop casts a narrow pool. Street fixtures remain point lights.
+                Assert.That(room.GetComponentInChildren<Light>().type, Is.EqualTo(LightType.Spot));
                 Light[] lights =
                     root.GetComponentsInChildren<Light>(true);
                 Assert.That(
                     lights,
-                    Has.Length.EqualTo(plan.Lamps.Count));
+                    Has.Length.EqualTo(plan.Lamps.Count + 1));
                 foreach (Light light in lights)
                 {
                     Assert.That(
                         light.type,
-                        Is.EqualTo(LightType.Point));
+                        Is.EqualTo(light.transform.IsChildOf(room) ? LightType.Spot : LightType.Point));
                     Assert.That(
                         light.shadows,
                         Is.EqualTo(LightShadows.None));

@@ -5,17 +5,19 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-23
 
-Open jacket, damped panels through landing. Blender waist tape. `WalkingFallAndAllFours_KeepMotionAndJointDirection`.
+Grip IK, straight brows, F06. `CityCemeteryPlannerTests`, `QwenRussianSpeech`.
+
+Open jacket, soft landing. Blender waist. `WalkingFallAndAllFours_KeepMotionAndJointDirection`.
 
 Slim face, high bridge, full lips, lower ears, beard, 3D bite, scarf. Poppy lids. `PoppyDreamHasContinuousSoil`. `check-hero-corruption-clearance.py`, `Brushing_MirrorSceneGatesReliefPerDay`.
 
-Театрал. Blender, `CitySectorBaker`, `Theater_CityOfficeRowsStairsAndReturn`, `Theater_DebugStartWorkerAndBed`. Wrist IK, Roslyn, reach check.
+Duet steps, relay, claps, Qwen, poppy stems, sway. `TheaterEnding`, `Theater_WaitingHandsSeparateAtTheWrist`. Blender, `CitySectorBaker`, `Theater_CityOfficeRowsStairsAndReturn`, `Theater_DebugStartWorkerAndBed`. IK, Roslyn.
 
-Qwen3-TTS RU cast, takes, prosody. Whisper, `RussianVocalizerTests`, `QwenRussianSpeech`, `check-docs.py`. Dialogue waits for slowed PCM. `SharedVocalizer_UsesSpeakerIdentityClockAndPooledCleanup`.
+Qwen RU, Whisper, `RussianVocalizerTests`, `check-docs.py`. Slow PCM. `SharedVocalizer_UsesSpeakerIdentityClockAndPooledCleanup`.
 
 Pass before draw. Right acts. Blender grips, left thumb, late frames. `TwoHands_PassBeforeDrawSwapAndPromote`.
 
-Debug empty, icon/preview, trigger, wrist, F9, reticle. Loaded → theater, ovation, cloth, menu. Day HUD removed. `DebugStart_PistolCashAndStreetAim`.
+Debug empty, icon/preview, trigger, wrist, F9, reticle. Loaded → theater/menu, no day HUD. `DebugStart_PistolCashAndStreetAim`.
 
 Reach, wrist, spot, depth, sectors, face, lens, pulse. `Pawnshop_SlideOpensOnlyAtDryClick`. `CombatPistolAssetSetup`, `Pawnshop_PistolPurchaseAndCityAim`. `Pawnshop_PistolStreetReturn` checks grips, close voice, ink, E, quest checkpoint. `Pawnshop_PistolRemarksDoNotRepeat`. UPM EPIPE on exit. Target size avoids graph abort before ZBinning. `ChoiceCaptions_ReadBackBufferAndIntermediateDimensions`. Zoom, low text only, clerk lights, resident sale. Blender, Game view. `Pawnshop_DisplaysZoomWithoutTrade`. `Pawnshop_ArgumentRequiresQuestAndLastLine` checks misfire focus release, far click, strides, zip, taunt, HomeUrineEffect hits. `LiveCity_RidgeKioskSideWindowKeepsMenuOnRefusedTalk`. `LiveCity_RidgeKioskTradesAndTalksOffTheSummitSidewalk` checks hunger and debit at first bite.
 

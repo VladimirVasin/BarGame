@@ -204,9 +204,9 @@ namespace BarPromenade.Tests.PlayMode
                     File.WriteAllText(Path.Combine(captureDirectory, "registry.json"), lab.ExportSheet());
                     yield return CaptureOptionalScreen(menu.BackdropCamera, Path.Combine(captureDirectory, "characters.png"));
                 }
-                Assert.That(registry.RoleCount, Is.EqualTo(298));
-                Assert.That(registry.Lines.Count, Is.EqualTo(1141));
-                Assert.That(registry.PairCount, Is.EqualTo(6670));
+                Assert.That(registry.RoleCount, Is.EqualTo(299));
+                Assert.That(registry.Lines.Count, Is.EqualTo(1152));
+                Assert.That(registry.PairCount, Is.EqualTo(6681));
                 Assert.That(registry.Lines.ContainsKey("church.reply.silence"), Is.False);
                 Assert.That(registry.Lines.ContainsKey("kiosk.talk.prompt"), Is.False);
                 Assert.That(registry.Lines[CemeteryWatchmanInteraction.PaidFeedbackKey], Does.Not.Contain("{0}"));
@@ -235,7 +235,7 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 Assert.That(sizes.Count, Is.EqualTo(RussianVocalizerLab.CastCount));
                 Assert.That(recordings.Count, Is.EqualTo(bank.TakeCount));
-                Assert.That(recordings.Count, Is.EqualTo(2161));
+                Assert.That(recordings.Count, Is.EqualTo(2172));
                 Assert.That(lab.CurrentRole.Keys, Does.Contain("pawnshop.argument.empty"));
                 Assert.That(lab.CurrentRole.Keys, Does.Not.Contain("pawnshop.argument.hurry"));
                 lab.SelectLine(-1);

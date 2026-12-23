@@ -361,6 +361,12 @@ namespace BarPromenade
                     foreach (Vector3 p in garage.Path) Point(writer, p);
                     Point(writer, garage.LowerArrival); Point(writer, garage.RoofArrival);
                 }
+                if (CemeteryEngravingWorkshop.ForLayout(layout) is { } workshop)
+                {
+                    writer.Write(CemeteryEngravingWorkshop.StableId);
+                    RectValue(writer, workshop.Footprint);
+                    Point(writer, workshop.Approach);
+                }
                 var cobbler = CityCobblerSitePlan.ForLayout(layout);
                 if (cobbler.IsEnabled)
                 {

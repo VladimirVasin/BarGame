@@ -1,0 +1,14 @@
+{
+  "bounds_min": [
+    -0.20178,
+    -0.031,
+    -0.252
+  ],
+  "bounds_max": [
+    0.25512,
+    0.23038,
+    0.44072
+  ],
+  "triangles": 1158,
+  "geometry_signature": "37029f2384ac50367d3d7fd758887043ea019921fdffd67af6dac00135dd3397"
+}

@@ -1,7 +1,7 @@
 {
     "schemaVersion": 1,
     "blueprintId": "default-coastal",
-    "fingerprint": "026e674a817a05012f2d7d142b8e5f3b0cb124e0b944bac9e59c1bd176331bd6",
+    "fingerprint": "6e2dbfc9ebbf8961d11571bed513ba1fb248bb8f3ba6279f86f7938057ac96aa",
     "citySeed": 20260727,
     "worldBounds": {
         "serializedVersion": "2",
@@ -82299,6 +82299,28 @@
             ]
         },
         {
+            "id": "place:cemetery-engraver",
+            "role": "public-ground",
+            "points": [
+                {
+                    "x": 186.85000610351563,
+                    "y": -131.0500030517578
+                },
+                {
+                    "x": 190.64999389648438,
+                    "y": -131.0500030517578
+                },
+                {
+                    "x": 190.64999389648438,
+                    "y": -126.55000305175781
+                },
+                {
+                    "x": 186.85000610351563,
+                    "y": -126.55000305175781
+                }
+            ]
+        },
+        {
             "id": "place:ridge-cobbler",
             "role": "public-ground",
             "points": [
@@ -83219,6 +83241,28 @@
                 {
                     "x": -105.0,
                     "y": -274.0699768066406
+                }
+            ]
+        },
+        {
+            "id": "cemetery-engraver:building",
+            "role": "shop-building",
+            "points": [
+                {
+                    "x": 186.85000610351563,
+                    "y": -131.0500030517578
+                },
+                {
+                    "x": 190.64999389648438,
+                    "y": -131.0500030517578
+                },
+                {
+                    "x": 190.64999389648438,
+                    "y": -126.55000305175781
+                },
+                {
+                    "x": 186.85000610351563,
+                    "y": -126.55000305175781
                 }
             ]
         },
@@ -145556,10 +145600,29 @@
             }
         },
         {
+            "id": "cemetery-engraver",
+            "kind": "Engraver",
+            "label": "Гравёрная мастерская",
+            "referenceNumber": 38,
+            "position": {
+                "x": 192.0,
+                "y": 9.763077735900879,
+                "z": -128.8000030517578
+            },
+            "hasFootprint": true,
+            "footprint": {
+                "serializedVersion": "2",
+                "x": 186.85000610351563,
+                "y": -131.0500030517578,
+                "width": 3.79998779296875,
+                "height": 4.5
+            }
+        },
+        {
             "id": "ridge-cobbler",
             "kind": "Cobbler",
             "label": "Сапожная мастерская",
-            "referenceNumber": 38,
+            "referenceNumber": 39,
             "position": {
                 "x": 65.68205261230469,
                 "y": 31.492918014526367,
@@ -145578,7 +145641,7 @@
             "id": "workshop-loading-walk",
             "kind": "WorkshopWalk",
             "label": "Площадка металлоцеха",
-            "referenceNumber": 39,
+            "referenceNumber": 40,
             "position": {
                 "x": -91.90999603271484,
                 "y": 7.518974781036377,
@@ -145597,7 +145660,7 @@
             "id": "culvert-service-walk",
             "kind": "CulvertWalk",
             "label": "Полка у водовыпуска",
-            "referenceNumber": 40,
+            "referenceNumber": 41,
             "position": {
                 "x": -164.65000915527344,
                 "y": 9.0,
@@ -145616,7 +145679,7 @@
             "id": "west-through-house",
             "kind": "ThroughHouse",
             "label": "Сквозной дом",
-            "referenceNumber": 41,
+            "referenceNumber": 42,
             "position": {
                 "x": -91.0,
                 "y": 20.660531997680664,
@@ -145635,7 +145698,7 @@
             "id": "east-open-gallery",
             "kind": "LaundryGallery",
             "label": "Восточная галерея",
-            "referenceNumber": 42,
+            "referenceNumber": 43,
             "position": {
                 "x": 100.0,
                 "y": 17.924583435058594,
@@ -145654,7 +145717,7 @@
             "id": "east-court-steps",
             "kind": "CourtSteps",
             "label": "Дворовые ступени",
-            "referenceNumber": 43,
+            "referenceNumber": 44,
             "position": {
                 "x": 100.80000305175781,
                 "y": 21.329763412475586,
@@ -145673,7 +145736,7 @@
             "id": "east-gable-court",
             "kind": "GableWalk",
             "label": "Лестница у торца",
-            "referenceNumber": 44,
+            "referenceNumber": 45,
             "position": {
                 "x": 106.64999389648438,
                 "y": 27.66998291015625,
@@ -145692,7 +145755,7 @@
             "id": "east-ridge-cellars",
             "kind": "RidgeCellars",
             "label": "Двор с погребами",
-            "referenceNumber": 45,
+            "referenceNumber": 46,
             "position": {
                 "x": 170.0,
                 "y": 35.59749984741211,

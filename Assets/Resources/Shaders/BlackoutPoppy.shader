@@ -17,6 +17,7 @@ Shader "BarPromenade/Blackout Poppies"
             CBUFFER_START(UnityPerMaterial)
                 float4 _FieldOrigin;
                 float _BreathTime;
+                float _HouseDim;
             CBUFFER_END
             TEXTURE2D(_SoilMap);
             SAMPLER(sampler_SoilMap);
@@ -52,7 +53,7 @@ Shader "BarPromenade/Blackout Poppies"
                     return half4(earth*edge,1);
                 #else
                     float pool = .35 + .65*(1-smoothstep(1.0,3.7,length(p-float2(-.45,.55))));
-                    return half4(i.paint*half3(.98,.63,.70)*pool*edge,1);
+                    return half4(i.paint*half3(.98,.63,.70)*pool*edge*(1-_HouseDim),1);
                 #endif
             }
             ENDHLSL

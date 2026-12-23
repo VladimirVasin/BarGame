@@ -95,7 +95,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City river and embankments | Banks, bridges, lights, current and sound. | `CityRiver{Plan,DressingPlan,WorldBuilder,Sound}`, `CityQuay{Plan,Art}` | Current |
 | Yard wheelchair rider | One staged yard rider follows its reserved circuit, with authored wheelchair motion and existing local lighting. | `YardWheelchair{Motion,Plan,Presentation,Actor,Factory,Provider}` | Current |
 | Home-yard composition | Original house gap retains tree, wheelchair circuit and fixed cold wall spotlight after Bar relocation. | `CityOpenAreaDecoration{Plan,Planner}`, `CityOpenAreaWorldBuilder` | Current |
-| Cemetery precinct | Deterministic graves, paths, fences and practical lamps dress the separate eastern cemetery. | `CityCemetery{Plan,Planner,WorldBuilder,SurfaceAppearance}`, `CityBenchSitPlan.CreateAll` | Current |
+| Cemetery precinct | Graves, paths, lamps, seated engraver. | `CityCemetery{Plan,Planner,WorldBuilder,SurfaceAppearance}`, `CityBenchSitPlan.CreateAll`, `CemeteryEngrav*` | Current |
 | Residential street fair | 09:00–22:00. Sellers and visitors walk to separate nearby homes. Shared seats and actions. | `CityFair{Plan,World,HomeRoutes,Adults,Children,Interaction}` | Current |
 | Church precinct and interior | Wall garden, shells, service, pew, confession and blackout. | `CityChurch*`, `ChurchInterior*`, `ChurchService*`, `ChurchCast`, `ChurchConfession*`, `ChurchBlackout` | Current |
 | Residential courtyard pockets | Walkable approaches and bounded dressing. | `CityCourtyardPocket{Planner,Geometry}`, `CityCourtyardResident{Plan,Factory,Presentation}` | Current |
@@ -148,7 +148,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Road-edge fences | Planned fences leave road and waterside openings clear. | `RoadFence{Planner,Plan,WorldBuilder}`, `CitySurfaceDescriptor` | Current |
 | Shops | Kiosks show five choices. Shop shelves show prices. Shared browser and 3D receipt. | `RidgeKiosk*`, `IWorldShelfMenu`, `SupermarketShelfShop*` | Current |
 | Kiosk courts | Ridge talks; Residential seats/cleanup; Industrial bottle return. | `RidgeKioskCourt*`, `DistrictKioskCourt*` | Current |
-| Pawnshop | Trade, dispute, exhibits, ending. | `CityPawnshop*`, `Pawnshop{Interior*,TradeController,PistolChoice,Argument}`, `CounterDialogue`, `TheaterEnding` | Current |
+| Pawnshop | Trade, dispute, exhibits, encore duet. | `CityPawnshop*`, `Pawnshop{Interior*,TradeController,PistolChoice,Argument}`, `CounterDialogue`, `TheaterEnding` | Current |
 | Ridge walks | Footpaths, through house, gallery, steps, E rail rests. | `Ridge{FootPlan,PassagePlan,PassageWorld,RailInteraction,AddressDetails}` | Current |
 | Ridge sites | Cobbler 11–20:30, glass 08–23, garages, motel, family flats, cellar sorter 09–18. | `CityCobbler*`, `CityGlassReturn*`, `Ridge{Garage,Motel,Ravine,Cellar}*` | Current |
 

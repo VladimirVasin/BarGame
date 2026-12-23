@@ -37,6 +37,7 @@ namespace BarPromenade
                 sand.AttachWalker(Player.GameObject.transform);
                 Player.Motor.SetFootstepSurface(sand);
             }
+            world.Root.GetComponentInChildren<CemeteryEngraver>(true)?.Bind(SpeechBubbles, Player.GameObject.transform, Camera);
             var kioskCourt = world.Root.GetComponentInChildren<RidgeKioskCourtWorld>();
             if (kioskCourt != null && Pedestrians.Residents.KioskWindowNode >= 0)
             {

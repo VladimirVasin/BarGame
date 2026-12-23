@@ -3,7 +3,7 @@
   "bounds_min": [
     -7.59,
     -0.25,
-    -0.2
+    -3.05
   ],
   "bounds_max": [
     7.59,
@@ -44,6 +44,86 @@
       ]
     },
     {
+      "name": "ExitLeft",
+      "position": [
+        -0.99,
+        0.0,
+        0.05
+      ]
+    },
+    {
+      "name": "Gilt",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Pane",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Timber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Walnut",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "ExitRight",
+      "position": [
+        0.99,
+        0.0,
+        0.05
+      ]
+    },
+    {
+      "name": "Gilt",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Pane",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Timber",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Walnut",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
       "name": "Gilt",
       "position": [
         0.0,
@@ -57,6 +137,38 @@
         0.0,
         0.0,
         0.0
+      ]
+    },
+    {
+      "name": "HouseBreaker",
+      "position": [
+        -1.375,
+        1.36,
+        0.155
+      ]
+    },
+    {
+      "name": "Bakelite",
+      "position": [
+        -1.375,
+        1.36,
+        0.155
+      ]
+    },
+    {
+      "name": "BreakerGrip",
+      "position": [
+        -1.375,
+        1.55,
+        0.216
+      ]
+    },
+    {
+      "name": "Gilt",
+      "position": [
+        -1.375,
+        1.36,
+        0.155
       ]
     },
     {
@@ -76,7 +188,47 @@
       ]
     },
     {
-      "name": "Lamp",
+      "name": "LampChandelier",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "LampFoyer",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "LampFront",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "LampMiddle",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "LampRear",
+      "position": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "LampStage",
       "position": [
         0.0,
         0.0,
@@ -204,6 +356,6 @@
       ]
     }
   ],
-  "triangles": 25760,
-  "geometry_signature": "4da8a3d57a50b6f399ed1332c75306edb023f1b8363ce2150197f060cdb0e6d2"
+  "triangles": 26360,
+  "geometry_signature": "dccadcc568ffe5c4156c17459013df1bbc011253f115c9468d135a2b7cb22620"
 }

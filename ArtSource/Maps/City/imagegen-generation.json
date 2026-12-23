@@ -1,7 +1,7 @@
 {
   "tool": "built-in image_gen",
-  "intent": "Theater in the lower industrial district west of the river",
-  "prompt": "imagegen-theater-prompt.txt",
+  "intent": "Engraving workshop just south of the gate lodge in the cemetery",
+  "prompt": "imagegen-engraver-prompt.txt",
   "references": [
     "CityMapImage.reference.png",
     "map-reference.json",
@@ -9,11 +9,11 @@
   ],
   "geography": "CityMapImage.accepted-geography.json",
   "image": "CityMapImage.generated.png",
-  "image_sha256": "f2f5b3cb18e2a9770fd6adb2dca59cc12abdd9626f4eb08ea07a8c257d709918",
-  "runtime_image_sha256": "0a2ae93bc3ecb2a59accb3dc7ee667de078c727d2bebf86cb6da949d8185bf4b",
-  "previous_image_sha256": "0283ad65f6a65e7012e1c11c11cf0919906b6d2c36169ee65a0593d2ec7fe563",
+  "image_sha256": "dce15df09402f5b3e46156e340942161d9b665848399b29dd3de9e7140380e0f",
+  "runtime_image_sha256": "b0821496e1e553a28aa62e4f670054ff2928e01d191c59e74fc94b5c4465036c",
+  "previous_image_sha256": "0a2ae93bc3ecb2a59accb3dc7ee667de078c727d2bebf86cb6da949d8185bf4b",
   "registration": {
-    "description": "Pre-theater atlas with all original streets and court paths. Register the north entry and theater from the 7x survey crop (488,658) size 144 square. Top-left pixel coordinates.",
+    "description": "Workshop, east-facing door. Previous map crop (965,698), 112 square at 9x. Top-left pixel coordinates.",
     "source_size": [
       1254,
       1254
@@ -23,22 +23,22 @@
       1008
     ],
     "source_region_xyxy": [
-      479,
-      496,
-      777,
-      782
+      560,
+      566,
+      700,
+      728
     ],
     "panel_regions_xyxy": [
       [
-        541,
-        711,
-        578,
-        749
+        1016,
+        748,
+        1027,
+        760
       ]
     ],
     "filter": "CoreGraphics high"
   },
-  "fingerprint": "026e674a817a05012f2d7d142b8e5f3b0cb124e0b944bac9e59c1bd176331bd6",
+  "fingerprint": "6e2dbfc9ebbf8961d11571bed513ba1fb248bb8f3ba6279f86f7938057ac96aa",
   "schemaVersion": 2,
   "width": 1214,
   "height": 1342,

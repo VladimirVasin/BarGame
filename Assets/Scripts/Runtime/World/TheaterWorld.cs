@@ -45,7 +45,7 @@ namespace BarPromenade
                 int split = part.name.IndexOf("__", StringComparison.Ordinal);
                 string finish = part.name.Substring(0,split);
                 block.Clear();
-                if (finish == "Lamp")
+                if (finish.StartsWith("Lamp", StringComparison.Ordinal))
                 {
                     part.sharedMaterial = CityNightResources.EmissiveMaterial;
                     part.shadowCastingMode = ShadowCastingMode.Off;
@@ -55,7 +55,11 @@ namespace BarPromenade
                 }
                 else
                 {
-                    part.sharedMaterial = CityPortAssetProvider.GetSurfaceMaterial(part.name.Substring(split+2));
+                    // Blender numbers duplicate finish groups on the two hinged leaves.
+                    string surface = part.name.Substring(split+2);
+                    int suffix = surface.IndexOf('.');
+                    part.sharedMaterial = CityPortAssetProvider.GetSurfaceMaterial(
+                        suffix < 0 ? surface : surface.Substring(0,suffix));
                     Color tint = finish switch
                     {
                         "Stucco" => new Color(.84f,.77f,.64f),
@@ -64,6 +68,7 @@ namespace BarPromenade
                         "Walnut" => new Color(.54f,.36f,.26f),
                         "Boards" => new Color(.89f,.70f,.50f),
                         "Gilt" => new Color(.95f,.72f,.37f),
+                        "Bakelite" => new Color(.92f,.19f,.09f),
                         "Velvet" => new Color(.80f,.19f,.20f),
                         "Sage" => new Color(.37f,.50f,.41f),
                         "Linen" => new Color(.74f,.69f,.52f),

@@ -654,33 +654,220 @@ namespace BarPromenade.Tests.PlayMode
             yield return Capture("encore-seated");
             var stains = ending.GetComponent<CombatBloodEffects>();
             float firstStain = stains.DefeatPoolAreaFor(ending.Hero);
-            Time.captureDeltaTime = .2f;
-            while (ending.TimeOnStage < 33) yield return null;
+            var keeper = theater.Keeper;
+            var duet = ending.Duet;
+            var artist = duet.Artist;
+            Assert.That(artist.transform.position.x,Is.EqualTo(-keeper.transform.position.x).Within(.01f));
+            Assert.That(artist.transform.position.z,Is.EqualTo(keeper.transform.position.z).Within(.01f));
+            Time.captureDeltaTime = 1f/15f;
+            while (ending.TimeOnStage < 7) yield return null;
+            Assert.That(ending.Clapping,Is.EqualTo(1),"Let the first spectator clap alone");
+            while (ending.TimeOnStage < 9.4f) yield return null;
+            Assert.That(ending.Clapping,Is.EqualTo(2));
+            while (ending.TimeOnStage < 15.3f) yield return null;
+            Assert.That(ending.Clapping,Is.GreaterThan(19));
             yield return Capture("encore-standing");
             Assert.That(stains.DefeatPoolAreaFor(ending.Hero), Is.GreaterThan(firstStain + 1f));
-            while (ending.TimeOnStage < 72) yield return null;
+            while (ending.TimeOnStage < 20.5f) yield return null;
+            yield return Capture("encore-offer");
+            while (ending.TimeOnStage < 21.5f) yield return null;
+            yield return Capture("encore-poppies");
+            var blooms = ending.Bouquet.GetComponentInChildren<MeshRenderer>();
+            var onBoards = blooms.bounds;
+            while (ending.TimeOnStage < 25.1f) yield return null;
+            Assert.That(ending.GuestPosition(0).z,Is.LessThan(5.5f));
+            Assert.That(ending.Clapping,Is.InRange(1,20),"The exit starts during the applause");
+            yield return Capture("encore-believe");
+            while (ending.TimeOnStage < 32.4f) yield return null;
+            Assert.That(ending.AudienceCalls,Is.EqualTo(8));
+            Assert.That(ending.Clapping,Is.Zero);
             yield return Capture("encore-exit");
             Assert.That(ending.Remaining, Is.InRange(1,23));
-            while (ending.Remaining > 0 && ending.TimeOnStage < 110) yield return null;
+            while (ending.Remaining > 0 && ending.TimeOnStage < 45) yield return null;
             Assert.That(ending.Remaining, Is.Zero);
-            Assert.That(theater.Keeper.transform.position.z, Is.LessThan(4));
-            while (theater.Keeper.transform.position.z < 9.8f && ending.TimeOnStage < 121) yield return null;
-            Assert.That(theater.Keeper.transform.position.z, Is.GreaterThan(9.7f));
-            float gesture = ending.TimeOnStage + 2.1f;
-            while (ending.TimeOnStage < gesture) yield return null;
+            for (int i = 0; i < 24; i++)
+            {
+                Vector3 point = ending.GuestPosition(i);
+                Assert.That(Mathf.Abs(point.x),Is.LessThan(.85f));
+                Assert.That(point.z,Is.LessThan(-1f));
+            }
+            Assert.That(keeper.transform.position.z, Is.LessThan(4));
+            while (keeper.transform.position.z < 9.9f && ending.TimeOnStage < 54) yield return null;
+            Assert.That(artist.transform.position.z, Is.GreaterThan(9.85f));
+            float arrival = ending.TimeOnStage;
+            while (ending.TimeOnStage < arrival+.65f) yield return null;
             yield return Capture("encore-keeper");
-            while (ending.CurtainProgress < .43f && ending.TimeOnStage < 155) yield return null;
-            Assert.That(theater.Keeper.Asleep && !ending.MenuReady);
+            while (ending.TimeOnStage < arrival+2.5f) yield return null;
+            Assert.That(keeper.ClosingSpeech.IsShowing(keeper));
+            yield return Capture("encore-glance");
+            while (!keeper.ClosingSpeech.IsShowing(artist) && ending.TimeOnStage < arrival+5f)
+                yield return null;
+            Assert.That(keeper.ClosingSpeech.IsShowing(artist));
+            Assert.That(keeper.ClosingSpeech.IsShowing(keeper), Is.False, "The reply must own the subtitle");
+            Assert.That(keeper.ClosingSpeech.OpacityOf(artist),Is.Positive);
+            yield return Capture("encore-reply");
+            Assert.That(keeper.ClosingSpeech.TryGetSpeechFaceSample(artist,out var reply) &&
+                reply.Text == LocalizationService.Get("encore.engraver"), Is.True);
+            while (!duet.Joined && ending.TimeOnStage < 63) yield return null;
+            Assert.That(duet.Joined);
+            yield return Capture("encore-hands");
+            float maxGap = 0;
+            bool paired = false;
+            Transform handle = duet.BreakerGrip;
+            Vector3 raised = handle.position;
+            var jamb = CityPedestrianHandProps.FindSocket(theater.transform,"ExitLeft");
+            Assert.That(theater.Camera.WorldToViewportPoint(raised).x,
+                Is.GreaterThan(theater.Camera.WorldToViewportPoint(jamb.position).x));
+            Assert.That(raised.z,Is.InRange(.1f,.35f),"Breaker belongs to the entrance wall");
+            float stopped = -1, handError = 0;
+            bool glanced = false;
+            var ankles = new Transform[4];
+            var previousFeet = new Vector3[4];
+            var planted = new int[4];
+            var raisedFeet = new int[4];
+            for (int i=0;i<4;i++)
+                ankles[i] = CityPedestrianHandProps.FindSocket(i<2 ? keeper.Actor.ModelRoot : artist.ModelRoot,
+                    i%2==0 ? "foot.L" : "foot.R");
+            void CheckSteps(int leg)
+            {
+                for (int i=0;i<4;i+=2)
+                {
+                    int sample = leg+i/2;
+                    Vector3 a = ankles[i].position, b = ankles[i+1].position;
+                    if (Mathf.Abs(a.y-b.y) > .04f) raisedFeet[sample]++;
+                    if (Mathf.Min(Vector3.Distance(previousFeet[i],a),Vector3.Distance(previousFeet[i+1],b)) < .012f)
+                        planted[sample]++;
+                    previousFeet[i] = a;
+                    previousFeet[i+1] = b;
+                }
+            }
+            void FeetFrame(string name)
+            {
+                try
+                {
+                    view.SetPositionAndRotation(new Vector3(-.52f,1.14f,2.81f),Quaternion.Euler(10,180,0));
+                    AreaCaptureFixture.CaptureCurrentCamera(theater.Camera,"InputSystemUi",name,960,640);
+                }
+                finally { view.SetPositionAndRotation(position,rotation); }
+            }
+            bool incoming = false, sidestep = false;
+            while (duet.PowerCutAt < 0 && ending.TimeOnStage < 79)
+            {
+                maxGap = Mathf.Max(maxGap,Vector3.Distance(keeper.Actor.LeftGrip.position,artist.RightGrip.position));
+                if (!paired && keeper.transform.position.z < 8)
+                {
+                    paired = true;
+                    yield return Capture("encore-duet");
+                }
+                if (keeper.transform.position.z is > .55f and < 2.5f)
+                {
+                    CheckSteps(0);
+                    if (!incoming && keeper.transform.position.z < 1.23f)
+                    {
+                        incoming = true;
+                        FeetFrame("encore-approach");
+                    }
+                }
+                if (keeper.transform.position.z <= .5f)
+                {
+                    if (stopped < 0) stopped = ending.TimeOnStage;
+                    float pause = ending.TimeOnStage-stopped;
+                    if (pause >= 1.5f)
+                        handError = Mathf.Max(handError,Vector3.Distance(keeper.Actor.RightGrip.position,handle.position));
+                    if (pause >= 2.45f && !glanced)
+                    {
+                        glanced = true;
+                        // Inspect both contacts at full resolution between game frames.
+                        try
+                        {
+                            view.SetPositionAndRotation(new Vector3(-.97f,1.31f,1.78f),Quaternion.Euler(0,180,0));
+                            AreaCaptureFixture.CaptureCurrentCamera(theater.Camera,"InputSystemUi","encore-grip",960,640);
+                        }
+                        finally { view.SetPositionAndRotation(position,rotation); }
+                        yield return Capture("encore-lookback");
+                    }
+                }
+                yield return null;
+            }
+            Assert.That(duet.PowerCutAt,Is.Positive);
+            Assert.That(paired && glanced);
+            yield return Capture("encore-switch");
+            Assert.That(keeper.ClosingSpeech.IsShowing(artist), Is.False);
+            var lights = theater.GetComponentsInChildren<Light>();
+            bool leaving = false, stageOnly = false;
+            while (ending.TimeOnStage < duet.PowerCutAt+7.2f)
+            {
+                float elapsed = ending.TimeOnStage-duet.PowerCutAt;
+                foreach (var lamp in lights)
+                {
+                    int cut = lamp.name switch
+                    {
+                        "Chandelier" => 0,
+                        "Shaded sconce" => Mathf.RoundToInt((lamp.transform.position.z-4.36f)/2.68f)+1,
+                        "Apron bounce" => 3,
+                        "Curtain wash" or "Working light" => 7,
+                        _ => 4
+                    };
+                    Assert.That(lamp.enabled,Is.EqualTo(elapsed < cut),lamp.name);
+                }
+                if (!duet.Exited)
+                    maxGap = Mathf.Max(maxGap,Vector3.Distance(keeper.Actor.LeftGrip.position,artist.RightGrip.position));
+                if (elapsed is > .75f and < 1.97f)
+                {
+                    CheckSteps(2);
+                    if (!sidestep && elapsed > 1.48f)
+                    {
+                        sidestep = true;
+                        FeetFrame("encore-sidestep");
+                    }
+                }
+                if (!leaving && elapsed > 2.22f)
+                {
+                    leaving = true;
+                    yield return Capture("encore-leaving");
+                }
+                if (!stageOnly && elapsed > 5)
+                {
+                    stageOnly = true;
+                    yield return Capture("encore-stage-last");
+                }
+                yield return null;
+            }
+            Assert.That(duet.Exited);
+            foreach (var person in new[] { keeper.transform, artist.transform })
+            {
+                Assert.That(Mathf.Abs(person.position.x),Is.LessThan(.85f));
+                Assert.That(person.position.z,Is.LessThan(-1f));
+            }
+            Assert.That(ending.CurtainProgress,Is.Zero);
+            yield return Capture("encore-dark");
+            while (ending.CurtainProgress < .72f && ending.TimeOnStage < 92) yield return null;
+            Assert.That(!keeper.Asleep && !ending.MenuReady);
             Assert.That(ending.HemLag, Is.GreaterThan(.04f), "The hanging cloth must trail its runners.");
             yield return Capture("encore-curtain");
-            while (!ending.MenuReady && ending.TimeOnStage < 165) yield return null;
-            Assert.That(theater.Keeper.Asleep && ending.MenuReady);
+            while (!ending.MenuReady && ending.TimeOnStage < 96) yield return null;
+            Assert.That(!keeper.Asleep && ending.MenuReady);
+            TestContext.WriteLine($"Menu available at {ending.TimeOnStage:F2}s, max palm gap {maxGap:F3} m, lever error {handError:F3} m");
+            Assert.That(handError,Is.LessThan(.05f),"Palm lost the moving handle");
+            Assert.That(raised.y-handle.position.y,Is.GreaterThan(.28f));
             Assert.That(ending.CurtainProgress, Is.EqualTo(1));
             Assert.That(ending.HemLag, Is.EqualTo(0).Within(.01f));
             Assert.That(view.position, Is.EqualTo(position));
             Assert.That(view.rotation, Is.EqualTo(rotation));
             Time.captureDeltaTime = 1f/30f;
             yield return Capture("encore-title");
+            for (int i=0;i<26;i++) yield return null;
+            yield return Capture("encore-sway");
+            TestContext.WriteLine($"Foot plants {string.Join(",",planted)}, lifts {string.Join(",",raisedFeet)}, bouquet {onBoards}");
+            Assert.That(planted,Is.All.GreaterThan(3));
+            Assert.That(raisedFeet,Is.All.GreaterThan(3));
+            Assert.That(blooms.bounds.center,Is.EqualTo(onBoards.center));
+            Assert.That(onBoards.min.y,Is.EqualTo(theater.Stage.bounds.max.y).Within(.015f));
+            Assert.That(onBoards.min.z,Is.GreaterThan(theater.Stage.bounds.min.z));
+            Assert.That(onBoards.size.x,Is.GreaterThan(onBoards.size.z*1.25f));
+            Assert.That(Vector3.Dot(ending.Bouquet.forward,view.right),Is.GreaterThan(.99f),
+                "Blossoms on screen right, stems visible on the left");
+            Assert.That(maxGap,Is.LessThan(.075f),"Palm anchors separated during the exit");
             Assert.That(ending.Hero.Ragdoll.PelvisBody.position.y, Is.LessThan(theater.Stage.bounds.max.y+.32f),
                 "The hips must settle on the boards before the title.");
             yield return KeyPress(Key.Enter);

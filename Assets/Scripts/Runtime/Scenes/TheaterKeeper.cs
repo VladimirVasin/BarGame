@@ -39,13 +39,7 @@ namespace BarPromenade
             ? new Vector3(-3.8f,1.1f,2.15f) : Actor.Head.position - Vector3.up * .41f;
 
         private bool ending;
-        private int mark;
-        private float pause, step;
-        private static readonly Vector3[] ClosingRoute =
-        {
-            new(0,0,3.96f), new(-.24f,0,9.95f), new(0,0,4.04f), new(0,0,1.7f),
-            new(-2.45f,0,.77f), new(-5.33f,0,.77f), new(-5.48f,0,1.49f)
-        };
+        internal NpcSpeechBubbleView ClosingSpeech => speech;
 
         internal void Initialize(TheaterInteriorRoot owner, bool finalPerformance = false)
         {
@@ -171,67 +165,43 @@ namespace BarPromenade
             yaw = angle;
         }
 
-        internal void PerformEnding(float dt, float empty)
+        internal void PerformEnding(float dt, float waitPose, float speed, float lift, float grin)
         {
             seconds += dt;
-            bool waiting = empty < 3.2f;
-            if (mark == ClosingRoute.Length)
-            {
-                Job = Duty.Sleep;
-                onBranch = true;
-                station = transform.localPosition;
-                Turn(Quaternion.Euler(0,90,0),dt);
-                float last = pose;
-                pose = Mathf.MoveTowards(pose,1,dt*.36f);
-                if (last < .18f && pose >= .18f) RetroAudio.PlayAt(RetroSfxId.HomeBedCloth,station,.63f);
-                if (last < .58f && pose >= .58f) RetroAudio.PlayAt(RetroSfxId.HomeBedCreak,station,.72f);
-                if (last < .94f && pose >= .94f) RetroAudio.PlayAt(RetroSfxId.HomeBedExhale,station,.78f);
-                Present();
-                return;
-            }
-            bool atStage = mark == 2 && pause < 7.5f;
-            bool moving = !waiting && !atStage;
-            if (moving)
-            {
-                if (mark == 2 && speech.IsDeclared(this)) speech.WithdrawSpeaker(this);
-                Vector3 target = ClosingRoute[mark];
-                Vector3 delta = target-transform.position;
-                if (delta.sqrMagnitude > .0001f) Turn(Quaternion.LookRotation(delta),dt);
-                transform.position = Vector3.MoveTowards(transform.position,target,dt*1.06f);
-                if ((step -= dt) <= 0)
-                {
-                    RetroAudio.PlayAt(RetroSfxId.FootstepWood,transform.position,.52f);
-                    step = .54f;
-                }
-                if (transform.position == target) mark++;
-            }
-            else if (atStage)
-            {
-                Turn(Quaternion.identity,dt);
-                if (pause < 4.25f && pause+dt >= 4.25f) Say("encore");
-                pause += dt;
-            }
-            // Present samples the same rig and speech visemes as the usual performance.
-            onBranch = !moving;
+            onBranch = speed <= 0;
             station = transform.localPosition;
             pose = 0;
             Present();
-            if (waiting)
+            if (waitPose > 0)
             {
-                float lean = 1-TheaterEnding.Ease(2.45f,3.2f,empty);
-                spine.rotation = Quaternion.AngleAxis(-12*lean,Vector3.right)*spine.rotation;
-                Actor.Head.rotation = Quaternion.Euler(6*lean,14*lean,0)*Actor.Head.rotation;
-                Actor.ApplyHandContacts(pelvis.position+new Vector3(-.15f,.29f,.19f),
-                    pelvis.position+new Vector3(.15f,.22f,.19f),lean);
+                spine.rotation = Quaternion.AngleAxis(-12*waitPose,Vector3.right)*spine.rotation;
+                Actor.Head.rotation = Quaternion.Euler(6*waitPose,14*waitPose,0)*Actor.Head.rotation;
+                // The left wrist hangs in front of the belt. Rest the right hand
+                // on it instead of sending both hands through the opposite sleeves.
+                Vector3 waist = pelvis.position + transform.forward*.207f + Vector3.up*.166f;
+                Vector3 across = transform.right;
+                Actor.ApplyHandContacts(waist-across*.028f+Vector3.up*.052f+transform.forward*.021f,
+                    waist+across*.032f,
+                    Gesture(rightHand,-across-Vector3.up*.36f+transform.forward*.15f),
+                    Gesture(leftHand,across-Vector3.up*.55f+transform.forward*.23f),waitPose);
             }
-            if (!atStage) return;
-            float lift = TheaterEnding.Ease(1.25f,2.16f,pause)*(1-TheaterEnding.Ease(2.68f,3.5f,pause));
-            float grin = TheaterEnding.Ease(2.74f,3.68f,pause)*(1-TheaterEnding.Ease(5.7f,6.85f,pause));
-            Actor.Head.rotation = Quaternion.Euler(12,0,-7*grin)*Actor.Head.rotation;
-            Vector3 bridge = Actor.Head.position + Actor.Head.up*.105f + transform.forward*.145f;
-            Actor.ApplyHandContacts(bridge+Vector3.right*.04f+Vector3.up*(.02f*lift),null,
-                Gesture(rightHand,Vector3.up+Vector3.forward),null,lift);
-            if (!speech.IsShowing(this)) body.SetBlendShapeWeight(speak,grin*45);
+            if (lift > 0)
+            {
+                Vector3 bridge = Actor.Head.position + Actor.Head.up*.105f + transform.forward*.145f;
+                Actor.ApplyHandContacts(bridge+Vector3.right*.04f+Vector3.up*(.02f*lift),null,
+                    Gesture(rightHand,Vector3.up+Vector3.forward),null,lift);
+            }
+            if (grin > 0 && !speech.IsShowing(this)) body.SetBlendShapeWeight(speak,grin*45);
+        }
+
+        internal void WorkBreaker(Vector3 grip, float hold, float glance, float breath)
+        {
+            // Look over the right shoulder. Solve the hand after the torso has moved.
+            spine.rotation = Quaternion.AngleAxis(5*hold-11*breath,transform.right)*
+                Quaternion.AngleAxis(30*glance,Vector3.up)*spine.rotation;
+            Actor.Head.rotation = Quaternion.AngleAxis(12*hold+66*glance,Vector3.up)*
+                Quaternion.AngleAxis(7*hold-14*glance,transform.right)*Actor.Head.rotation;
+            Actor.ApplyHandContacts(grip,null,Gesture(rightHand,grip-rightShoulder.position),null,hold);
         }
 
         private void LateUpdate()

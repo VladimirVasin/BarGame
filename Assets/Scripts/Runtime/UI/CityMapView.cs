@@ -2863,8 +2863,13 @@ namespace BarPromenade
                     Rect ground = ProjectWorldRect(
                         projection,
                         pointOfInterest.Footprint);
-                    DrawSolidRect(ground, PublicPlaceLand);
-                    DrawOpenPublicPlaceLot(ground, districtColor);
+                    if (pointOfInterest.Kind == CityMapPointOfInterestKind.Engraver)
+                        DrawSolidRect(ground, ResidentialBuilding);
+                    else
+                    {
+                        DrawSolidRect(ground, PublicPlaceLand);
+                        DrawOpenPublicPlaceLot(ground, districtColor);
+                    }
                 }
 
                 Vector2 position = projection.WorldToScreen(
@@ -4052,6 +4057,7 @@ namespace BarPromenade
                 case CityMapPointOfInterestKind.RidgeMotel:
                 case CityMapPointOfInterestKind.RidgeGarage:
                 case CityMapPointOfInterestKind.RidgeGarageRoof:
+                case CityMapPointOfInterestKind.Engraver:
                 case CityMapPointOfInterestKind.Cobbler:
                     RetroUiTheme.StrokeRect(new Rect(center.x - halfSize * .76f, center.y - halfSize * .48f,
                         halfSize * 1.52f, halfSize * 1.4f), width, color);

@@ -20,6 +20,46 @@ namespace BarPromenade.Tests.PlayMode
 
     public sealed partial class CityTerracePilotPlayModeTests
     {
+        [UnityTest]
+        public IEnumerator Theater_WaitingHandsSeparateAtTheWrist()
+        {
+            // Inspect both waiting poses without replaying the pistol sequence.
+            var room = new GameObject("Theater pose check").AddComponent<TheaterInteriorRoot>();
+            room.Keeper.gameObject.SetActive(false);
+            var keeper = new GameObject("Keeper").AddComponent<TheaterKeeper>();
+            keeper.transform.SetParent(room.transform,false);
+            keeper.Initialize(room,true);
+            var pair = new TheaterDuet(keeper);
+            var camera = room.Camera;
+            camera.GetComponent<PlayerCameraFollow>().enabled = false;
+            yield return null;
+            pair.Advance(.05f,25,-1);
+            Frame("house",new Vector3(0,3.16f,14.34f),Quaternion.Euler(25,180,0),48);
+            Portrait("keeper",keeper.transform);
+            Portrait("engraver",pair.Artist.transform);
+
+            var actor = keeper.Actor;
+            var artist = pair.Artist;
+            Assert.That(Vector3.Distance(actor.RightGrip.position,actor.LeftGrip.position),Is.InRange(.045f,.12f));
+            Assert.That(artist.RightGrip.position.y-artist.LeftGrip.position.y,Is.InRange(.095f,.15f));
+            Assert.That(artist.LeftGrip.position.x-artist.RightGrip.position.x,Is.InRange(.25f,.34f));
+            Assert.That(AudioListener.volume,Is.Zero);
+
+            void Portrait(string name,Transform person)
+            {
+                var target = person.position+Vector3.up*1.19f;
+                var eye = target+new Vector3(.18f,.09f,.95f);
+                Frame(name,eye,Quaternion.LookRotation(target-eye),54);
+            }
+
+            void Frame(string name,Vector3 eye,Quaternion pose,float lens)
+            {
+                camera.transform.SetPositionAndRotation(eye,pose);
+                camera.fieldOfView = lens;
+                AreaCaptureFixture.CaptureCurrentCamera(camera,"TheaterPoses",name,1280,720);
+            }
+        }
+
         [UnityTest, Timeout(90000)]
         public IEnumerator Theater_DebugStartWorkerAndBed()
         {

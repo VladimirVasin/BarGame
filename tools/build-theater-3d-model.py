@@ -32,7 +32,7 @@ FINISH = {
     "Walnut": "Timber",
     "Boards": "Timber",
     "Brick": "ConcreteWall",
-    "Lamp": "SteelLight",
+    "Bakelite": "SteelLight",
     "Ink": "Rubber",
     "Paper": "Plaster",
     "Print": "Plaster",
@@ -51,7 +51,7 @@ class House:
     def group(self, key):
         if key not in self.groups:
             g = self.groups[key] = port.Geometry()
-            g.role = FINISH.get(key, key)
+            g.role = "SteelLight" if key.startswith("Lamp") else FINISH.get(key, key)
         return self.groups[key]
 
     def box(self, key, x, y, z, w, h, d, bevel=0.018):
@@ -77,10 +77,12 @@ class House:
         return self.root
 
 
-def entrance(a):
-    b = a.box
-    b("Ink", 0, 1.31, 0.015, 2.1, 2.62, 0.05)
+def entrance(a, hinged=False):
+    if not hinged:
+        a.box("Ink", 0, 1.31, 0.015, 2.1, 2.62, 0.05)
     for sign in (-1, 1):
+        leaf = House("ExitLeft" if sign < 0 else "ExitRight") if hinged else a
+        b = leaf.box
         x = sign * 0.497
         b("Walnut", x, 1.26, 0.05, 0.982, 2.52, 0.086)
         for y, h in ((0.48, 0.67), (1.72, 1.23)):
@@ -88,12 +90,18 @@ def entrance(a):
             b("Walnut" if y < 1 else "Pane", x, y, 0.114, 0.68, h - 0.10, 0.024)
         b("Walnut", x, 1.72, 0.14, 0.037, 1.20, 0.036)
         b("Walnut", x, 1.93, 0.14, 0.76, 0.04, 0.036)
-        b("Timber", sign * 1.06, 1.30, 0.06, 0.115, 2.6, 0.15)
+        a.box("Timber", sign * 1.06, 1.30, 0.06, 0.115, 2.6, 0.15)
         b("Gilt", sign * 0.16, 1.05, 0.107, 0.09, 0.42, 0.027)
         for y in (0.92, 1.18):
-            a.rod("Gilt", (sign * 0.16, y, 0.12), (sign * 0.16, y, 0.19), 0.019)
-        a.rod("Gilt", (sign * 0.16, 0.92, 0.19), (sign * 0.16, 1.18, 0.19), 0.024)
-    b("Timber", 0, 2.58, 0.07, 2.32, 0.15, 0.19)
+            leaf.rod("Gilt", (sign * 0.16, y, 0.12), (sign * 0.16, y, 0.19), 0.019)
+        leaf.rod("Gilt", (sign * 0.16, 0.92, 0.19), (sign * 0.16, 1.18, 0.19), 0.024)
+        if hinged:
+            pivot = leaf.finish()
+            pivot.parent = a.root
+            pivot.location = port.source((sign * 0.99, 0, 0.05))
+            for child in pivot.children:
+                child.location -= pivot.location
+    a.box("Timber", 0, 2.58, 0.07, 2.32, 0.15, 0.19)
 
 
 def bill(a, x, y, z, sign):
@@ -248,6 +256,34 @@ def exterior():
     return a.finish()
 
 
+def house_breaker(a):
+    # The audience looks towards +Z. From the stage this jamb is on the right.
+    x, y = -1.375, 1.36
+    a.rod("SteelDark", (x, y, 0.032), (x, 3.17, 0.032), 0.029)
+    for h in (1.92, 2.84):
+        a.box("Steel", x, h, 0.038, 0.13, 0.045, 0.071)
+    a.box("SteelDark", x, y, 0.044, 0.445, 0.72, 0.096)
+    a.box("Ivory", x, y, 0.096, 0.39, 0.656, 0.024)
+    a.box("Ink", x, y, 0.111, 0.235, 0.524, 0.018)
+    lever = House("HouseBreaker")
+    # Put the palm on the outer curve, leaving its movement independent of the bar thickness.
+    grip_y, grip_z, radius = 0.19, 0.061, 0.04
+    bar_y, bar_z = grip_y - 0.6 * radius, grip_z - 0.8 * radius
+    for sign in (-1, 1):
+        for end in (-1, 1):
+            p = x + sign * 0.16, y + end * 0.29
+            a.rod("SteelDark", (*p, 0.105), (*p, 0.121), 0.018, 6)
+        a.box("Steel", x + sign * 0.14, y, 0.134, 0.046, 0.13, 0.091)
+        dx = sign * 0.098
+        lever.rod("Gilt", (dx, 0, 0), (dx, bar_y, bar_z), 0.023)
+    a.rod("Gilt", (x - 0.17, y, 0.155), (x + 0.17, y, 0.155), 0.036)
+    lever.rod("Bakelite", (-0.158, bar_y, bar_z), (0.158, bar_y, bar_z), radius, 12)
+    port.empty("BreakerGrip", lever.root, (0, grip_y, grip_z))
+    pivot = lever.finish()
+    pivot.parent = a.root
+    pivot.location = port.source((x, y, 0.155))
+
+
 def foyer(a):
     b = a.box
     b("ConcreteWall", 0, -0.14, 1.5, 14.6, 0.22, 3)
@@ -263,9 +299,17 @@ def foyer(a):
                 0.598,
                 0.004,
             )
-    b("Olive", 0, 1.6, -0.1, 14.6, 3.2, 0.2)
+    # Open threshold and a dark return beyond the swinging leaves.
+    for sign in (-1, 1):
+        b("Olive", sign * 4.15, 1.6, -0.1, 6.3, 3.2, 0.2)
+        b("Ink", sign * 1.18, 1.3, -1.5, 0.12, 2.6, 3)
+    b("Olive", 0, 2.88, -0.1, 2.0, 0.64, 0.2)
+    b("Ink", 0, 1.3, -3, 2.4, 2.6, 0.1)
+    b("Ink", 0, -0.05, -1.5, 2.4, 0.1, 3)
+    b("Ink", 0, 2.65, -1.5, 2.4, 0.1, 3)
     b("Ivory", 0, 3.26, 1.5, 14.6, 0.18, 3.12)
-    entrance(a)
+    entrance(a, hinged=True)
+    house_breaker(a)
     for sign in (-1, 1):
         b("Olive", sign * 4.36, 1.61, 3.05, 5.88, 3.22, 0.20)
         b("Walnut", sign * 1.42, 1.4, 3.04, 0.17, 2.8, 0.35)
@@ -278,7 +322,7 @@ def foyer(a):
             bill(a, sign * x, 1.65, 0.048, sign)
         a.rod("Gilt", (sign * 3.34, 2.97, 1.5), (sign * 3.34, 3.19, 1.5), 0.21)
         a.rod(
-            "Lamp", (sign * 3.34, 2.83, 1.5), (sign * 3.34, 2.98, 1.5), 0.22, 12, 0.34
+            "LampFoyer", (sign * 3.34, 2.83, 1.5), (sign * 3.34, 2.98, 1.5), 0.22, 12, 0.34
         )
     b("Olive", 0, 2.96, 3.05, 2.87, 0.53, 0.2)
     b("Walnut", 0, 2.74, 3.05, 3.14, 0.19, 0.37)
@@ -336,7 +380,7 @@ def box_office(a):
     # A separate shaded light behind the counter, switched on over the ticket books.
     a.rod("SteelDark", (-5.07, 2.76, 1.83), (-5.07, 3.18, 1.83), 0.025)
     a.rod("Shade", (-5.07, 2.60, 1.83), (-5.07, 2.77, 1.83), 0.246, 12, 0.09)
-    a.rod("Lamp", (-5.07, 2.56, 1.83), (-5.07, 2.60, 1.83), 0.19, 12)
+    a.rod("LampFoyer", (-5.07, 2.56, 1.83), (-5.07, 2.60, 1.83), 0.19, 12)
     # Sleeping sofa. The long axis runs parallel to the west wall. Same usable
     # dimensions and support plane as the hero's sofa, with both arms clear.
     b("Walnut", -6.56, 0.145, 1.49, 1.06, 0.26, 2.49)
@@ -462,7 +506,7 @@ def stage(a):
     for x in (-3.9, -1.95, 0, 1.95, 3.9):
         b("SteelDark", x, 5.17, 9.7, 0.065, 0.37, 0.072)
         a.rod("SteelDark", (x, 5.15, 9.62), (x, 4.78, 9.96), 0.155, 10, 0.25)
-        a.rod("Lamp" if x == 0 else "Pane", (x, 4.78, 9.96), (x, 4.76, 9.98), 0.17, 12)
+        a.rod("LampStage" if x == 0 else "Pane", (x, 4.78, 9.96), (x, 4.76, 9.98), 0.17, 12)
 
 
 def interior():
@@ -490,12 +534,12 @@ def interior():
             (6.73, 0.68, 0.10),
         ):
             b("Ivory", side * 7.25, y, 8.9, w, h, 11.52)
-        for z in (4.36, 7.04, 9.72):
+        for lamp, z in (("LampRear", 4.36), ("LampMiddle", 7.04), ("LampFront", 9.72)):
             b("Stucco", side * 7.21, 3.49, z, 0.20, 4.49, 0.48)
             b("Gilt", side * 7.08, 2.74, z, 0.12, 0.63, 0.18)
             a.rod("Gilt", (side * 7.08, 2.5, z), (side * 6.83, 2.64, z), 0.036)
             a.rod(
-                "Lamp", (side * 6.83, 2.63, z), (side * 6.83, 2.96, z), 0.09, 8, 0.171
+                lamp, (side * 6.83, 2.63, z), (side * 6.83, 2.96, z), 0.09, 8, 0.171
             )
     seats(a)
     stage(a)
@@ -509,7 +553,7 @@ def interior():
             1.21 * math.sin(k * math.tau / 10) + 6.35,
         )
         a.rod("Gilt", (0, 4.76, 6.35), (x, 4.89, z), 0.032)
-        a.rod("Lamp", (x, 4.89, z), (x, 5.17, z), 0.107, 8, 0.186)
+        a.rod("LampChandelier", (x, 4.89, z), (x, 5.17, z), 0.107, 8, 0.186)
     return a.finish()
 
 
@@ -541,9 +585,11 @@ def main():
     )
     parser.add_argument("--validate-only", action="store_true")
     parser.add_argument("--curtain", action="store_true")
+    parser.add_argument("--interior", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1 :])
     args.model_dir.mkdir(parents=True, exist_ok=True)
-    for make in ((traveller,) if args.curtain else (exterior, interior, traveller)):
+    models = (traveller,) if args.curtain else (exterior, interior, traveller)
+    for make in ((interior,) if args.interior else models):
         port.base.reset()
         first = port.describe(make())
         port.base.reset()

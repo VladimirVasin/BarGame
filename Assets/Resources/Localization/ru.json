@@ -38,6 +38,7 @@
     {"key":"map.poi.court_steps","value":"Дворовые ступени"},
     {"key":"map.poi.gable_walk","value":"Лестница у торца"},
     {"key":"map.poi.ridge_garage_roof","value":"Проход по крыше гаражей"},
+    {"key":"map.poi.engraver","value":"Гравёрная мастерская"},
     {"key":"map.poi.cobbler","value":"Сапожная мастерская"},
     {"key":"pawnshop.trade.prompt","value":"E — обратиться"},
     {"key":"pawnshop.trade.title","value":"Ломбард"},
@@ -1323,6 +1324,30 @@
       "value": "E — заговорить со сторожем"
     },
     {
+      "key": "cemetery.engraver.line.01",
+      "value": "Вдова велела убрать улыбку. При ней он так не улыбался."
+    },
+    {
+      "key": "cemetery.engraver.line.02",
+      "value": "Опять жалоба на портрет. Говорят, покойник как неживой."
+    },
+    {
+      "key": "cemetery.engraver.line.03",
+      "value": "Третий раз ему нос переделываю. При жизни его всё устраивало."
+    },
+    {
+      "key": "cemetery.engraver.line.04",
+      "value": "Просили сделать как живого. Теперь внучка боится к нему ходить."
+    },
+    {
+      "key": "cemetery.engraver.line.05",
+      "value": "Сыну не нравится второй подбородок отца. У самого такой же."
+    },
+    {
+      "key": "cemetery.engraver.line.06",
+      "value": "Теперь жалобы принимаю лично от покойных. Пока тихо."
+    },
+    {
       "key": "cemetery.watchman.line.01",
       "value": "О, живой. Редкость в наших краях."
     },
@@ -1850,8 +1875,13 @@
     {"key":"interaction.theater.wake","value":"E — тихо разбудить Театрала"},
     {"key":"interaction.theater.seat","value":"E — сесть в кресло"},
     {"key":"theater.encore","value":"Ну надо же."},
+    {"key":"encore.engraver","value":"И кто бы мог подумать."},
     {"key":"encore.bravo","value":"Браво!"},
     {"key":"encore.bis","value":"Бис!"},
+    {"key":"encore.expression","value":"Какая экспрессия!"},
+    {"key":"encore.acting","value":"Какая игра!"},
+    {"key":"encore.performance","value":"Вот это перформанс!"},
+    {"key":"encore.believe","value":"Верю! Веееерююю!"},
     {"key":"encore.title","value":"КОНЕЦ"},
     {"key":"encore.menu","value":"Выйти в главное меню"},
     {"key":"theater.welcome","value":"Проходите, пожалуйста. Я как раз начинал."},

@@ -50,7 +50,7 @@ namespace BarPromenade
         RidgeGarageRoof = 30,
         WorkshopWalk = 31, CulvertWalk = 32, GableWalk = 33, RidgeMotel = 34, RavineHouse = 35,
         RidgeCellars = 36, CityHall = 37,
-        ThroughHouse = 38, LaundryGallery = 39, CourtSteps = 40, Theater = 41
+        ThroughHouse = 38, LaundryGallery = 39, CourtSteps = 40, Theater = 41, Engraver = 42
     }
 
     public readonly struct CityMapPointOfInterest
@@ -982,6 +982,9 @@ namespace BarPromenade
                 case CityMapPointOfInterestKind.GlassReturn:
                     key = "map.poi.glass_return";
                     return true;
+                case CityMapPointOfInterestKind.Engraver:
+                    key = "map.poi.engraver";
+                    return true;
                 case CityMapPointOfInterestKind.Cobbler:
                     key = "map.poi.cobbler";
                     return true;
@@ -1658,6 +1661,10 @@ namespace BarPromenade
                     CityDistrictKind.Residential, garage.RoofArrival + Vector3.up * rootOffset));
             }
             yield return new CompositionStep("map_services", progress);
+            if (CemeteryEngravingWorkshop.ForLayout(Layout) is { } workshop)
+                pointsOfInterest.Add(new CityMapPointOfInterest(CemeteryEngravingWorkshop.StableId,
+                    CityMapPointOfInterestKind.Engraver, CityDistrictKind.Cemetery,
+                    workshop.Approach + Vector3.up * rootOffset, workshop.Footprint, true));
             var cobbler = CityCobblerSitePlan.ForLayout(Layout);
             if (cobbler.IsEnabled)
                 pointsOfInterest.Add(new CityMapPointOfInterest(CityCobblerSitePlan.StableId, CityMapPointOfInterestKind.Cobbler,

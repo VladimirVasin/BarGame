@@ -3,7 +3,6 @@ Shader "Hidden/Bar Promenade/Theater Curtain"
     Properties
     {
         _MainTex("Ink", 2D) = "black" {}
-        _Reveal("Ink reveal", Float) = 0
         _InkAspect("Ink aspect", Float) = 1
         _Side("Wing", Float) = 1
     }
@@ -19,7 +18,7 @@ Shader "Hidden/Bar Promenade/Theater Curtain"
             #pragma fragment Fragment
             #include "UnityCG.cginc"
             sampler2D _MainTex;
-            float _Reveal, _InkAspect, _Side;
+            float _InkAspect, _Side;
             // Same lattice as TheaterCurtain. Rows run from track to floor.
             float4 _Cloth[143];
 
@@ -44,6 +43,13 @@ Shader "Hidden/Bar Promenade/Theater Curtain"
                 p.x = abs(p.x)*_Side;
                 o.weave = float3(p.x, p.y, p.z-origin.z);
                 p += delta*float3(_Side,1,1);
+                // A slow draught reaches the loose folds after the runners stop.
+                // Leave the rail and the printed centre seam fixed.
+                float free = smoothstep(.025,.58,abs(o.weave.x)) * (grid.y/12);
+                float wave = sin(_Time.y*1.83 + grid.x*.84 + grid.y*.31 + _Side);
+                float ripple = sin(_Time.y*2.65 - grid.x*1.29 + grid.y*.44);
+                p.z += free * (.021*wave + .009*ripple);
+                p.x += free * .007 * ripple;
                 o.world = p;
                 o.pos = UnityWorldToClipPos(p);
                 return o;
@@ -66,15 +72,14 @@ Shader "Hidden/Bar Promenade/Theater Curtain"
 
                 // Printed into the rest coordinates so that the letters follow
                 // every ripple without sliding when the bottom swings past.
-                float2 print = float2(-cloth.x, (cloth.y-2.84)*.91*_InkAspect)/.79 + .5;
+                float2 print = float2(-_Side * (abs(cloth.x) - .009), (cloth.y-2.84)*.91*_InkAspect)/.79 + .5;
                 half3 ink = tex2D(_MainTex,saturate(print)).rgb;
-                float reveal = smoothstep(.0,.28,_Reveal*1.28 - .61*abs(print.x-.5)*2 - .39*ink.b);
                 float edge = abs(cloth.x);
                 float piping = 1-smoothstep(.0006,.0016, min(abs(edge-.017),abs(edge-.022)));
                 half3 gold = half3(.99,.74,.36) * (.62 + .38*ridge)*nap;
                 velvet = lerp(velvet, gold, piping*.34*key*smoothstep(.12,.19,abs(cloth.y-2.84)));
-                velvet *= 1-.52*ink.g*reveal;
-                return half4(lerp(velvet,gold,ink.r*reveal),1);
+                velvet *= 1-.52*ink.g;
+                return half4(lerp(velvet,gold,ink.r),1);
             }
             ENDCG
         }

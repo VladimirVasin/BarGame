@@ -415,6 +415,8 @@ namespace BarPromenade.Editor
                 Poly("ridge-garages:building", "building", CityRoadPolygon.Rectangle(garage.Shell));
                 Poly("ridge-garages:stairs", "terrace-landing", CityRoadPolygon.Rectangle(garage.Stair));
             }
+            if (CemeteryEngravingWorkshop.ForLayout(layout) is { } workshop)
+                Poly(CemeteryEngravingWorkshop.StableId + ":building", "shop-building", CityRoadPolygon.Rectangle(workshop.Footprint));
             var cobbler = CityCobblerSitePlan.ForLayout(layout);
             if (cobbler.IsEnabled)
                 Poly(CityCobblerSitePlan.StableId + ":building", "shop-building", cobbler.Footprint);

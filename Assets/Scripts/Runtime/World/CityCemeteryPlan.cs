@@ -368,7 +368,8 @@ namespace BarPromenade
             IList<CityCemeteryPlotDescriptor> plotSource,
             Rect grounds,
             float groundTopY,
-            CityChurchCemeteryPassagePlan churchPassage)
+            CityChurchCemeteryPassagePlan churchPassage,
+            CemeteryEngravingWorkshop workshop)
         {
             var partCopy = new List<CityCemeteryPartDescriptor>(
                 partSource);
@@ -406,6 +407,7 @@ namespace BarPromenade
             Grounds = grounds;
             GroundTopY = groundTopY;
             ChurchPassage = churchPassage;
+            Workshop = workshop;
 
             variantGraveCounts = new int[6];
             var seenOrdinals = new HashSet<int>();
@@ -424,6 +426,7 @@ namespace BarPromenade
             GraveCount = seenOrdinals.Count;
         }
 
+        public CemeteryEngravingWorkshop Workshop { get; }
         public IReadOnlyList<CityCemeteryPartDescriptor> Parts => parts;
         public IReadOnlyList<CityCemeteryLampDescriptor> Lamps => lamps;
 

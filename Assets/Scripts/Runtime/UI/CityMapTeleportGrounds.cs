@@ -93,6 +93,11 @@ namespace BarPromenade
             polygonBuildingObstacles.AddRange(CityPawnshopDescentPlan.ForLayout(layout).SolidPolygons);
             polygonBuildingObstacles.AddRange(CityPigeonLoftPlan.ForLayout(layout).SolidPolygons);
             polygonBuildingObstacles.AddRange(CityGlassReturnSitePlan.ForLayout(layout).SolidPolygons);
+            if (CemeteryEngravingWorkshop.ForLayout(layout) is { } workshop)
+            {
+                obstacleFootprints.Add(workshop.Footprint);
+                obstacleFootprints.Add(workshop.OutsideRack);
+            }
             polygonBuildingObstacles.AddRange(CityCobblerSitePlan.ForLayout(layout).SolidPolygons);
             foreach (BuildingLot lot in layout.BuildingMasses)
                 if (lot.HasBuilding && (lot.HasFacadeRotation || courtyardCells.Contains(lot.Cell)))

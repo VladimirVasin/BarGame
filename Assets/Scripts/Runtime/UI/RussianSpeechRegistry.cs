@@ -63,6 +63,7 @@ namespace BarPromenade
             Dialogue(PawnshopArgument.Exchange, clerk);
             Family(Register(city, Npcs.TheaterKeeper, ru["npc.name.theater_keeper"]), "theater.");
             Family(Register(city, Npcs.CityPigeonKeeper, "Голубятник"), "city.pigeon_keeper.line.");
+            Register(city, CemeteryEngraver.Role, "Гравёрша", true).Add(CemeteryEngraver.Lines).Add("encore.engraver");
             Register(city, "cemetery.watchman", "Сторож кладбища").Add(CemeteryWatchmanQuips.LineKeys)
                 .Add(CemeteryWatchmanInteraction.AcceptedFeedbackKey, CemeteryWatchmanInteraction.DeclinedFeedbackKey,
                     CemeteryWatchmanInteraction.PaidFeedbackKey);
@@ -118,9 +119,9 @@ namespace BarPromenade
                     Register("Прохожие", Npcs.AmbientPedestrianId(i, woman),
                         (woman ? "Прохожая " : "Прохожий ") + i.ToString("D2"), woman).Add(CityPedestrianInsultLines.LineKeys);
 
-            Register("Партер", Npcs.TheaterGuest(4), "Зритель у прохода").Add("encore.bravo");
-            Register("Партер", Npcs.TheaterGuest(11), "Зрительница", true).Add("encore.bis");
-            Register("Партер", Npcs.TheaterGuest(17), "Зритель в первом ряду").Add("encore.bravo", "encore.bis");
+            Register("Партер", Npcs.TheaterGuest(4), "Зритель у прохода").Add("encore.bravo", "encore.performance");
+            Register("Партер", Npcs.TheaterGuest(11), "Зрительница", true).Add("encore.bis", "encore.expression", "encore.believe");
+            Register("Партер", Npcs.TheaterGuest(17), "Зритель в первом ряду").Add("encore.bravo", "encore.bis", "encore.acting");
 
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var group in Groups)

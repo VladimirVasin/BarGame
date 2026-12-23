@@ -106,6 +106,7 @@ namespace BarPromenade
                 }
             }
 
+            plan.Workshop?.Build(root);
             return root.gameObject;
         }
 

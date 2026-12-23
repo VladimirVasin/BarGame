@@ -239,6 +239,8 @@ namespace BarPromenade
             }
 
             if (cemetery == null) cemetery = CityCemeteryPlanner.Create(layout, world.ChurchCemeteryPassage);
+            if (cemetery?.Workshop is { } workshop)
+                Add(CemeteryEngravingWorkshop.StableId, workshop.Footprint, result);
             if (cemetery != null)
                 foreach (CityCemeteryPartDescriptor part in cemetery.Parts)
                     if (part.StableId == "cemetery-lodge-base")

@@ -42,6 +42,9 @@ namespace BarPromenade
                 // The lens looks into the house. Spill from the existing proscenium illuminates faces.
                 Spot("Apron bounce",new Vector3(0,3.2f,10.3f),new Vector3(0,1.35f,6.85f),
                     new Color(1,.87f,.75f),32f,8.3f,145f,false);
+                // Spill from the foyer pendants catches the lever and the last glance.
+                Spot("Entrance bounce",new Vector3(-.71f,2.43f,2.56f),new Vector3(-.91f,1.33f,.23f),
+                    new Color(1,.85f,.65f),8.5f,3.8f,63f,false);
                 InstallKeeper(true);
                 gameObject.AddComponent<TheaterEnding>().Prepare(this, shot);
                 return;
@@ -70,7 +73,12 @@ namespace BarPromenade
         private RoadWalkableArea InstallCollision()
         {
             var walk = new RoadWalkableArea(new[] { Rect.MinMaxRect(-7.18f,.10f,7.18f,14.50f) });
-            Box("Front",0,1.6f,0,14.6f,3.2f,.2f);
+            if (SceneTransitionService.EndingShot == null)
+                Box("Front",0,1.6f,0,14.6f,3.2f,.2f);
+            else
+                foreach (float side in new[] {-1f,1f})
+                    Box("Front return",side*4.15f,1.6f,-.1f,6.3f,3.2f,.2f);
+            Box("House breaker",-1.375f,1.36f,.13f,.445f,.72f,.26f);
             Box("Backdrop",0,3.4f,14.61f,14.6f,6.8f,.22f);
             Box("Foyer ceiling",0,3.26f,1.5f,14.6f,.18f,3.12f);
             Box("House ceiling",0,6.89f,8.8f,14.83f,.20f,11.9f);

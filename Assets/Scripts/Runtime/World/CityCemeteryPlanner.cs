@@ -214,6 +214,7 @@ namespace BarPromenade
             // lodge's own eave, well inside the pocket, so it needs no
             // reserved footprint of its own.
             AddLodge(parts, lamps, frame, reserved);
+            var workshop = PlanWorkshop(frame, alleys, reserved, access);
             AddBenches(parts, frame, alleys, reserved, access);
             // The burial lattice divides the whole dressed interior at
             // the grave pitch. Every cell is classified here — buried,
@@ -225,11 +226,13 @@ namespace BarPromenade
                 layout.Seed,
                 alleys,
                 reserved,
-                access);
+                access,
+                workshop);
+            if (workshop != null) reserved.Add(workshop.Reservation);
             AddTrees(
                 parts, frame, layout.Seed, alleys, reserved,
                 plots, access);
-            AddBushes(parts, frame, layout.Seed, alleys, plots, access);
+            AddBushes(parts, frame, layout.Seed, alleys, plots, access, workshop);
             // Vegetation is planted around the standing monuments, not
             // around the empty plots, so a birch or a bush can land on
             // ground the lattice still called free. Demote those last,
@@ -242,7 +245,7 @@ namespace BarPromenade
                 CreatePlotDescriptors(plots),
                 grounds,
                 groundTopY,
-                churchPassage);
+                churchPassage, workshop);
             ValidateOrThrow(layout, plan);
             return plan;
         }
@@ -1334,6 +1337,22 @@ namespace BarPromenade
                 Mathf.Max(pocketNear, pocketFar)));
         }
 
+        private static CemeteryEngravingWorkshop PlanWorkshop(Frame frame, IReadOnlyList<Rect> alleys,
+            IReadOnlyList<Rect> reserved, CityOpenAreaAccessDescriptor access)
+        {
+            float positive = frame.LateralMax - frame.GateLateral;
+            float negative = frame.GateLateral - frame.LateralMin;
+            float side = positive >= negative ? 1f : -1f;
+            var site = new CemeteryEngravingWorkshop(
+                frame.Compose(2.75f, frame.GateLateral + side * 11.8f, frame.GroundTopY),
+                Quaternion.Euler(0f, frame.BaseYawDegrees + 180f, 0f));
+            Rect area = site.Reservation;
+            if (!frame.Grounds.Contains(area.min) || !frame.Grounds.Contains(area.max) ||
+                OverlapsAny(area, alleys, .3f) || OverlapsAny(area, reserved, .2f) ||
+                !IsClearOfAccess(area, access)) return null;
+            return site;
+        }
+
         /// <summary>
         /// One cell of the burial lattice while the plan is still
         /// being built. Its geometry settles the moment the lattice is
@@ -1407,9 +1426,11 @@ namespace BarPromenade
             int seed,
             IReadOnlyList<Rect> alleys,
             IReadOnlyList<Rect> reservedFootprints,
-            CityOpenAreaAccessDescriptor access)
+            CityOpenAreaAccessDescriptor access,
+            CemeteryEngravingWorkshop workshop)
         {
             var plots = new List<PlotSite>(160);
+            var occupied = new List<PlotSite>();
             int ordinal = 0;
             // Rows and columns start deep enough that the perimeter
             // tree ring (footprint half-width 1.1 m at its own inset)
@@ -1493,47 +1514,75 @@ namespace BarPromenade
                         continue;
                     }
 
-                    CityCemeteryStyle stoneStyle =
-                        PickStoneStyle((detailHash >> 24) % 3u);
-                    uint variantHash = StableHash(
-                        seed, column, row, GraveVariantSalt);
-                    // The first six accepted plots cycle through every
-                    // silhouette so the row by the gate shows the whole
-                    // vocabulary and small seeds still carry variety.
-                    CityCemeteryGraveVariant variant = ordinal < 6
-                        ? (CityCemeteryGraveVariant)ordinal
-                        : PickWeightedVariant(variantHash % 100u);
-                    // The rows deepest from the gate are the oldest;
-                    // their monuments lean back up to six degrees.
-                    float tilt =
-                        graveDepth > frame.DepthExtent * 0.55f
-                            ? ((variantHash >> 16) & 0xFFu) / 255f * 6f
-                            : 0f;
-                    bool enclosure =
-                        (variantHash >> 8) % 100u < 35u &&
-                        variant !=
-                            CityCemeteryGraveVariant.FamilyMonument &&
-                        variant !=
-                            CityCemeteryGraveVariant.OvergrownSlab;
-                    bool offering =
-                        (variantHash >> 24) % 100u < 25u &&
-                        variant !=
-                            CityCemeteryGraveVariant.OvergrownSlab;
-
-                    EmitGrave(
-                        parts,
-                        ordinal,
-                        ground,
-                        yaw,
-                        variant,
-                        stoneStyle,
-                        tilt,
-                        enclosure,
-                        offering);
                     site.State = CityCemeteryPlotState.Occupied;
-                    site.GraveOrdinal = ordinal;
-                    ordinal++;
+                    occupied.Add(site);
                 }
+            }
+
+            // Allocate the original graves first. Only displaced plots move,
+            // retaining each monument's ordinal, stone, silhouette and offerings.
+            if (workshop != null)
+                foreach (var plot in plots)
+                    if (Expand(workshop.Reservation, .3f).Overlaps(plot.Footprint))
+                        plot.State = CityCemeteryPlotState.Obstructed;
+
+            foreach (var source in occupied)
+            {
+                var site = source;
+                if (site.State == CityCemeteryPlotState.Obstructed)
+                {
+                    float nearest = float.PositiveInfinity;
+                    foreach (var candidate in plots)
+                    {
+                        if (candidate.State != CityCemeteryPlotState.Vacant) continue;
+                        float distance = (source.Ground - candidate.Ground).sqrMagnitude;
+                        if (distance >= nearest) continue;
+                        nearest = distance;
+                        site = candidate;
+                    }
+                    if (site == source) throw new InvalidOperationException("No burial plot clear of the workshop.");
+                }
+
+                uint detailHash = StableHash(seed, source.Column, source.Row, GraveDetailSalt);
+                CityCemeteryStyle stoneStyle =
+                    PickStoneStyle((detailHash >> 24) % 3u);
+                uint variantHash = StableHash(
+                    seed, source.Column, source.Row, GraveVariantSalt);
+                // The first six accepted plots cycle through every
+                // silhouette so the row by the gate shows the whole
+                // vocabulary and small seeds still carry variety.
+                CityCemeteryGraveVariant variant = ordinal < 6
+                    ? (CityCemeteryGraveVariant)ordinal
+                    : PickWeightedVariant(variantHash % 100u);
+                // The rows deepest from the gate are the oldest;
+                // their monuments lean back up to six degrees.
+                float tilt =
+                    Mathf.Abs((frame.AlongX ? source.Ground.x : source.Ground.z) - frame.GateEdge) > frame.DepthExtent * 0.55f
+                        ? ((variantHash >> 16) & 0xFFu) / 255f * 6f
+                        : 0f;
+                bool enclosure =
+                    (variantHash >> 8) % 100u < 35u &&
+                    variant !=
+                        CityCemeteryGraveVariant.FamilyMonument &&
+                    variant !=
+                        CityCemeteryGraveVariant.OvergrownSlab;
+                bool offering =
+                    (variantHash >> 24) % 100u < 25u &&
+                    variant !=
+                        CityCemeteryGraveVariant.OvergrownSlab;
+                EmitGrave(
+                    parts,
+                    ordinal,
+                    site.Ground,
+                    site.Yaw,
+                    variant,
+                    stoneStyle,
+                    tilt,
+                    enclosure,
+                    offering);
+                site.State = CityCemeteryPlotState.Occupied;
+                site.GraveOrdinal = ordinal;
+                ordinal++;
             }
 
             return plots;
@@ -2141,7 +2190,8 @@ namespace BarPromenade
             int seed,
             IReadOnlyList<Rect> alleys,
             IReadOnlyList<PlotSite> plots,
-            CityOpenAreaAccessDescriptor access)
+            CityOpenAreaAccessDescriptor access,
+            CemeteryEngravingWorkshop workshop)
         {
             int bushCount = 0;
             for (int index = 0;
@@ -2176,6 +2226,7 @@ namespace BarPromenade
                     ground.z - size.z * 0.5f,
                     ground.x + size.x * 0.5f,
                     ground.z + size.z * 0.5f);
+                if (workshop != null && workshop.Reservation.Overlaps(footprint)) continue;
                 Rect interior = Expand(frame.Grounds, -1.0f);
                 if (OverlapsAny(footprint, alleys, 0.3f) ||
                     !IsClearOfAccess(footprint, access) ||

@@ -7,32 +7,38 @@ namespace BarPromenade
     internal sealed class TheaterSpectator
     {
         private readonly VillageResidentPresentation actor;
-        private readonly Transform root, pelvis, spine, right, left;
+        private readonly Transform root, pelvis, spine, right, left, bouquet;
+        // Isolated strikes in the recording, before the rest of the house joins.
+        private static readonly float[] First = { 4.37f,6.05f,7.46f,8.54f,9.44f,10.16f,10.78f,11.24f };
+        private static readonly float[] Answer = { 8.09f,9.68f,10.57f,11.12f,11.63f };
+        private static readonly float[] Last = { 27.85f,28.27f,28.81f,29.44f,29.91f };
+        internal bool Clapping { get; private set; }
         private readonly Transform[] legs = new Transform[6];
         private readonly Quaternion[] ankles = new Quaternion[2];
         private readonly NpcSpeechBubbleView speech;
         private readonly KioskVisitorFace face;
-        private readonly Vector3 seat, aisle, foyer, hidden;
+        private readonly Vector3 seat, aisle, outside, origin;
+        private readonly float toAisle;
         private readonly int index, side;
         private readonly float phase, start, rise, stop, leave;
-        private int leg;
-        private float step, turnDelay;
+        private float step;
+        internal Vector3 Position => root.position;
         private bool gone;
 
-        internal TheaterSpectator(Transform parent, int i, NpcSpeechBubbleView calls)
+        internal TheaterSpectator(Transform parent, int i, NpcSpeechBubbleView calls, Transform flowers)
         {
             index = i;
+            bouquet = flowers;
             int row = i/8, column = i%4;
             side = i%8 < 4 ? -1 : 1;
             phase = i*2.39996f;
             seat = new Vector3(side*(1.47f+.85f*column),.5125f,4.996f+1.85f*row);
             root = new GameObject(DefaultNpcPopulation.TheaterGuest(i)).transform;
             root.SetParent(parent,false);
-            root.position = new Vector3(seat.x,0,seat.z+.61f);
+            origin = root.position = new Vector3(seat.x,0,seat.z+.61f);
             aisle = new Vector3(side*.42f,0,seat.z+.84f);
-            foyer = new Vector3(side*.42f,0,1.64f);
-            // Turn behind the opaque foyer return before retiring the actor.
-            hidden = new Vector3(side*2.21f,0,1.64f);
+            toAisle = Vector3.Distance(origin, aisle)/1.18f;
+            outside = new Vector3(side*.42f,0,-1.93f);
             actor = DefaultNpcFactory.CreateForCharacter(root,root.name,initializeLocomotion:false);
             CityPortCrew.AlignWorkerModelWithPlacement(actor);
             Transform Bone(string name) => CityPedestrianHandProps.FindSocket(actor.ModelRoot,name);
@@ -55,27 +61,49 @@ namespace BarPromenade
                 calls.DeclareSpeaker(new NpcSpeaker(actor,actor.Head,root.name,NpcEarshotProfile.Shout,
                     DefaultNpcPopulation.TheaterGuestFemale(i) ? RussianVocalizerGender.Female : RussianVocalizerGender.Male));
             }
-            start = i == 4 ? 14.9f : i == 11 ? 19.95f : 21.1f + (i*13%23)*.176f;
-            rise = i == 17 ? 21.75f : 23.2f + (i*7%24)*.302f;
-            stop = 49.5f + (i*11%24)*.28f;
-            leave = 54.6f + row*9.75f + column*1.58f + (side>0 ? 1.36f : 0) + .24f*Mathf.Sin(phase);
-            if (i == 23) leave += 2.4f;
-            turnDelay = i == 23 ? 1.55f : .12f;
+            start = i == 4 ? First[0] : i == 11 ? Answer[0] : 10.79f + (i*13%23)*.19f;
+            rise = bouquet ? 17 : i == 17 ? 12.15f : 12.85f + (i*7%24)*.19f;
+            // At the aisle, allow one full stride between consecutive people.
+            leave = 23.65f + row*2.53f + column*.24f + (side>0 ? .38f : 0) + .07f*Mathf.Sin(phase);
+            stop = i == 23 ? Last[^1]+.03f : leave-.88f-(i*11%17)*.139f;
+            if (i == 23) leave = stop+.85f;
             Advance(0,0);
         }
 
-        internal void Call(string key) => speech.Show(actor,LocalizationService.Get(key));
+        internal bool Call(string key,float time,float window) =>
+            speech.ShowAt(actor,LocalizationService.Get(key),time,window);
+
+        private float Spread(float time,float sway)
+        {
+            var strikes = index == 4 ? First : index == 11 ? Answer : null;
+            if (index == 23 && time > 27.6f) strikes = Last;
+            if (strikes != null && time <= strikes[^1])
+            {
+                if (time < strikes[0]) return Ease(strikes[0],strikes[0]-.27f,time);
+                for (int i=1;i<strikes.Length;i++)
+                    if (time <= strikes[i])
+                        return Mathf.Sin(Mathf.PI*Mathf.InverseLerp(strikes[i-1],strikes[i],time));
+            }
+            float beat = (time-(strikes == null ? start : strikes[^1]))*(2.61f+.113f*(index%8));
+            return Mathf.Abs(Mathf.Sin(Mathf.PI*(beat+.095f*sway)));
+        }
 
         internal bool Advance(float time, float dt)
         {
+            Clapping = false;
             if (gone) return false;
             if (time >= leave) return Walk(time,dt);
             float sitting = 1-Ease(rise,rise+1.32f,time);
-            float clap = Ease(start-.56f,start,time)*(1-Ease(stop,stop+.8f,time));
-            float surprise = Ease(.08f,.56f+.09f*(index%5),time)*(1-Ease(start-3,start-.75f,time));
+            float clap = bouquet ? 0 : Ease(start-.56f,start,time)*(1-Ease(stop,stop+.8f,time));
+            Clapping = clap > .5f;
+            float surprise = Ease(.08f,.56f+.09f*(index%5),time)*(1-Ease(start-1.8f,start-.55f,time));
             float sway = Mathf.Sin(time*1.43f+phase);
             actor.transform.localPosition = Vector3.zero;
-            actor.Apply(VillageResidentAction.Idle,time+phase);
+            float approach = bouquet ? Ease(18.62f,19.72f,time)*(1-Ease(23.22f,24.27f,time)) : 0;
+            if (bouquet) root.position = origin+new Vector3(.14f,0,.82f)*approach;
+            float stride = Mathf.Sin(Mathf.PI*approach);
+            if (stride > .001f) actor.ApplyLocomotion(.87f*stride,false,time < 22 ? time : 26-time);
+            else actor.Apply(VillageResidentAction.Idle,time+phase);
             if (sitting > 0)
             {
                 actor.transform.position += (seat + Vector3.up*.099f - pelvis.position)*sitting;
@@ -89,13 +117,12 @@ namespace BarPromenade
             float rocking = (index%4==0 ? -10 : index%4==1 ? 14 : 3)*surprise;
             float push = 22*Ease(rise-.42f,rise+.27f,time)*(1-Ease(rise+.27f,rise+1.28f,time));
             spine.rotation = Quaternion.Euler(rocking+push+1.7f*sway,-side*8,clap*2*sway)*spine.rotation;
-            float glance = index%4==2 ? Ease(4,5,time)*(1-Ease(7,8,time)) : 0;
+            float glance = index%4==2 ? Ease(1,1.65f,time)*(1-Ease(2.65f,3.45f,time)) : 0;
             actor.Head.rotation = Quaternion.Euler(-rocking*.72f-4*surprise,-side*(9+40*glance),3*sway)*actor.Head.rotation;
-            if (clap > 0)
+            if (bouquet) OfferFlowers(time,sitting);
+            else if (clap > 0)
             {
-                float beat = index==4 && time < 20.2f ? (time-15.4f)/1.34f :
-                    (time-start)*(2.61f+.113f*(index%8))+.095f*sway;
-                float separation = .034f + (.125f+.015f*(index%4))*Mathf.Abs(Mathf.Sin(Mathf.PI*beat));
+                float separation = .034f + (.125f+.015f*(index%4))*Spread(time,sway);
                 float high = index%7==2 ? .92f : .33f+.056f*(index%5);
                 Vector3 centre = pelvis.position+new Vector3(.048f*sway,high+.039f*sway,.39f);
                 Vector3 along = Vector3.Lerp(Vector3.forward,Vector3.up,high*.8f);
@@ -123,27 +150,49 @@ namespace BarPromenade
             return false;
         }
 
+        private void OfferFlowers(float time,float sitting)
+        {
+            if (time > 24.27f) return;
+            // Keep the binding in both palms through the bow. The bunch belongs to
+            // the room, so it stays on the lip even after its owner has left.
+            float lay = Ease(19.78f,21.28f,time);
+            float bow = Ease(19.75f,21.22f,time)*(1-Ease(21.94f,23.1f,time));
+            float grip = 1-Ease(21.62f,22.55f,time);
+            spine.rotation = Quaternion.AngleAxis(49*bow,Vector3.right)*spine.rotation;
+            actor.Head.rotation = Quaternion.AngleAxis(14*lay-35*bow,Vector3.right)*actor.Head.rotation;
+            var carry = pelvis.position+new Vector3(.025f,.24f-.1f*sitting,.31f);
+            var rest = new Vector3(-1.33f,.831f,10.685f);
+            var tie = Vector3.Lerp(carry,rest,lay)+Vector3.up*(.13f*Mathf.Sin(Mathf.PI*lay));
+            // Turn the cut ends towards screen left while the flowers are still
+            // raised, then set the whole length parallel to the front board.
+            float turn = Ease(19.23f,20.92f,time);
+            bouquet.SetPositionAndRotation(tie,Quaternion.Euler((-42+18*sitting)*(1-lay),-90*turn,0));
+            var fingers = Vector3.forward-Vector3.up*bow;
+            var spacing = Vector3.right*(.039f+.042f*turn);
+            actor.ApplyHandContacts(tie+spacing,tie-spacing,
+                Aim(right,fingers-Vector3.right*.33f),Aim(left,fingers+Vector3.right*.33f),grip);
+        }
+
         private static Quaternion Aim(Transform hand,Vector3 direction) =>
             Quaternion.FromToRotation(hand.up,direction)*hand.rotation;
 
         private bool Walk(float time,float dt)
         {
-            Vector3 target = leg == 0 ? aisle : leg == 1 ? foyer : hidden;
-            Vector3 delta = target-root.position;
-            bool wait = leg == 1 && turnDelay > 0;
-            if (wait) turnDelay -= dt;
-            if (delta.sqrMagnitude > .0001f)
-                root.rotation = Quaternion.RotateTowards(root.rotation,Quaternion.LookRotation(
-                    wait && index==23 ? Vector3.forward : delta),dt*258);
-            float speed = wait ? 0 : leg==0 ? .94f : 1.18f;
-            root.position = Vector3.MoveTowards(root.position,target,dt*speed);
+            // Use the scene clock through the corner so frame rate cannot bunch the queue.
+            float elapsed = time-leave;
+            bool crossing = elapsed < toAisle;
+            float speed = crossing ? 1.18f : 1.52f;
+            root.position = crossing ? Vector3.Lerp(origin,aisle,elapsed/toAisle) :
+                Vector3.MoveTowards(aisle,outside,speed*(elapsed-toAisle));
+            var facing = crossing ? aisle-origin : Vector3.back;
+            root.rotation = Quaternion.RotateTowards(root.rotation,Quaternion.LookRotation(facing),dt*320);
             actor.ApplyLocomotion(speed,false,time+phase);
-            if (speed>0 && (step -= dt) <= 0)
+            if (root.position.z > 0 && (step -= dt) <= 0)
             {
-                step = .49f+.03f*Mathf.Sin(phase);
+                step = .46f+.03f*Mathf.Sin(phase);
                 RetroAudio.PlayAt(RetroSfxId.FootstepWood,root.position,.16f);
             }
-            if (root.position != target || ++leg < 3) return false;
+            if (root.position != outside) return false;
             gone = true;
             root.gameObject.SetActive(false);
             return true;
