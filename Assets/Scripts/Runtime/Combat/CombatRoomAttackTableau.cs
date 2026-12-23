@@ -10,6 +10,7 @@ namespace BarPromenade
     {
         private readonly GameObject root;
         private readonly Player3DAssetRegistry hero;
+        private readonly PlayerCorruptionAppearance liveAppearance, seatedAppearance;
         private readonly AnimationClip seated;
         private readonly Transform pelvis, forward, camera, lookAt, entryCamera;
         // This channel belongs only to the prepared image. Warehouse lights
@@ -66,6 +67,8 @@ namespace BarPromenade
                 foreach (MeshRenderer surface in room.GetComponentsInChildren<MeshRenderer>(true))
                     if (surface.name == "GEO_RoomAttackOriginalCorridor") surface.enabled = false;
                 hero = Player3DResources.Instantiate(root.transform);
+                liveAppearance = PlayerCorruptionAppearance.Ensure(source);
+                seatedAppearance = PlayerCorruptionAppearance.Ensure(hero);
                 hero.gameObject.name = "Room Inside seated hero image";
                 if (!hero.TryGetAnimation(CityBenchSitInteraction.LoopClipName, out Player3DAnimationBinding binding))
                     throw new InvalidOperationException("Room Inside needs the production seated hero clip.");
@@ -181,6 +184,9 @@ namespace BarPromenade
                 SetLightAmount(0f);
                 memorySound.Stop(); memoryStarted = memoryPaused = false;
             }
+            // The room can be prepared long before the attack. Sync before
+            // OnEnable selects the neutral face from the seated hero's atlas.
+            if (visible) liveAppearance.CopyAppearanceTo(seatedAppearance);
             root.SetActive(visible);
         }
 

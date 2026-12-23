@@ -24,41 +24,58 @@ def _plane(x, y, cx, cy, rx, ry):
     return math.exp(-((x - cx) / rx) ** 2 - ((y - cy) / ry) ** 2)
 
 
+def _stubble(x, y):
+    """Feather a short beard into the cheeks and follow the upper lip."""
+    d = abs(x - 31.5)
+    jaw = min(1., max(0., (y - 48 + .38*d + .042*max(0., d-14)**2) / 8))
+    upper = _plane(d, y, 7, 42.3 + .022*d*d, 10, 2.8)
+    lip = min(1., max(0., (math.hypot(d/9.5, (y-47)/5.25) - .76)*2.6))
+    grain = ((x*103 + y*571 + x*x*31 + y*y*67) % 193)/193.
+    # The underside of the chin shares a long, folded UV strip.
+    grain_weight = max(0., min(1., (62-y)/5))
+    return max(jaw, upper) * lip * (.31 + .19*(grain**2-.33)*grain_weight)
+
+
 def draw_identity(canvas: PixelCanvas, ox=0, oy=0):
     """Soft, stable pigment describes the weary face without contour diagrams."""
     for y in range(CELL):
         for x in range(CELL):
             light = 5 * _plane(x, y, 27, 16, 22, 22) + 3 * _plane(x, y, 33, 36, 3, 10)
             cheek = 4 * (_plane(x, y, 15, 36, 9, 7) + _plane(x, y, 49, 36, 9, 7))
-            hollow = 12 * (_plane(x, y, 11, 45, 7, 9) + _plane(x, y, 53, 45, 7, 9))
-            tired = 30 * (_plane(x, y, 21, 31, 7, 3.5) + _plane(x, y, 43, 32, 7, 3.5))
-            nose = (12 * _plane(abs(x - 31.5), y, 3.8, 34, 1.9, 5)
+            hollow = 9 * (_plane(x, y, 11, 45, 7, 9) + _plane(x, y, 53, 45, 7, 9))
+            tired = 16 * (_plane(x, y, 21, 31, 7, 3.5) + _plane(x, y, 43, 32, 7, 3.5))
+            nose = (11 * _plane(abs(x - 31.5), y, 3.8, 34, 1.9, 5)
                     - 5 * _plane(x, y, 31.5, 34, 1.6, 5))
             jaw = (6 * _plane(x, y, 32, 58, 22, 7)
-                     + 4 * _plane(abs(x - 32), y, 19, 50, 6, 8))
-            orbit = 25 * _plane(abs(x - 32), y, 11, 25, 9, 4)
+                     + 5 * _plane(abs(x - 32), y, 19, 50, 7, 8))
+            orbit = 28 * _plane(abs(x - 32), y, 11, 25, 9, 4.5)
             rim = 3 * _plane(abs(x - 32), y, 13, 34, 8, 1.9)
-            temple = 11 * (_plane(x, y, 9, 23, 6, 11) + _plane(x, y, 54, 22, 6, 10))
-            flush = 9 * _plane(x, y, 32, 37, 6, 4) + 4 * _plane(x, y, 32, 47, 10, 5)
+            temple = 6 * (_plane(x, y, 9, 23, 6, 11) + _plane(x, y, 54, 22, 6, 10))
+            flush = 13 * _plane(x, y, 32, 37, 6, 4) + 4 * _plane(x, y, 32, 47, 10, 5)
             crease = 12 * _plane(x, y, 32, 53, 8, 1.9) + 8 * _plane(abs(x-32), y, 9, 48, 2, 2)
-            crease += 14 * _plane(abs(x-32), y, 6, 39, 1.8, 2.2)
+            crease += 10 * _plane(abs(x-32), y, 6, 39, 1.8, 2.2)
+            # Nasolabial fold fading towards the moving mouth corner.
+            crease += 8 * _plane(abs(x-32), y, 6 + .55*(y-39), 42, 1.7, 4.2)
             grain = int((x * 11 + y * 7) % 17 == 0) - int((x * 7 + y * 13) % 23 == 0)
             # Match the bare cranial material at the UV boundary; the mesh owns its outline.
             edge = min(1., x / 5., (63 - x) / 5.)
             change = (light + rim - crease - orbit - hollow - tired - nose - jaw - temple + grain) * edge
-            color = tuple(round(v + change + edge * ((cheek * 2 + flush - jaw * .3) if channel == 0 else tired * .26 if channel == 2 else 0))
+            color = tuple(round(v + change + edge * ((cheek * 1.25 + flush - jaw * .65) if channel == 0 else tired * .26 if channel == 2 else 0))
                           for channel, v in enumerate(SKIN[:3])) + (255,)
+            if y >= 30:
+                cover = _stubble(x, y) * edge
+                color = tuple(round(a + (b-a)*cover) for a, b in zip(color, (55, 43, 39, 255)))
             canvas.put(ox + x, oy + y, color)
 
 
 def draw_upper_face(canvas: PixelCanvas, expression="Neutral", ox=0, oy=0):
     """Swatches are sampled by solid brows, locks, lids and irises."""
-    pigments = ("392823", "452F29", "2B201E", "372620", "49332A", "594B44",
-                "906A5F", "A37868", "613C32", "975B50", "311F21", "C5B99F", "B2A68F", "A89A83", "936E62", "A98679")
+    pigments = ("402E28", "3D2D27", "2B201E", "372620", "49332A", "594B44",
+                "946C5F", "AA7867", "613C32", "975B50", "311F21", "C5B99F", "B2A68F", "A89A83", "9E7465", "A48172")
     for i, shade in enumerate(pigments):
         canvas.rect(ox+4*i, oy, ox+4*i+4, oy+3, (*bytes.fromhex(shade), 255))
     for side, (x, y) in enumerate(((21, 28), (43, 28))):
-        colors = ("C2B5A4", "475F70", "241F1D", "D7CEC2")
+        colors = ("AC9989", "405364", "241F1D", "F2E5CE")
         if expression == "ClosedBlink":
             colors = ("6B4C42",)*4
         elif expression == "HalfBlink":
@@ -152,10 +169,10 @@ def draw_expression_mouth(canvas, ox, oy, column, expression, soiled):
             bow = .8 * _plane(d, 0, 3, 0, 2, 1)
             for y in (44, 45, 46, 48, 49, 50, 51):
                 upper = y < mouth_y
-                depth = (2.4 + bow if upper else 4.6) * taper
+                depth = (3.2 + bow if upper else 5.4) * taper
                 weight = min(1., max(0., (depth + 1.2 - abs(y-mouth_y)) / 2.))
                 if weight:
-                    tint = (131, 80, 72) if upper else (154, 95, 87)
+                    tint = (136, 82, 78) if upper else (153, 95, 89)
                     rgb = tuple(round(a + (b-a)*weight) for a, b in zip(SKIN[:3], tint))
                     canvas.put(ox+x, oy+y, (*rgb, 255))
         canvas.line(ox + 23, oy + mouth_y, ox + 41, oy + mouth_y, (83, 48, 43, 255))

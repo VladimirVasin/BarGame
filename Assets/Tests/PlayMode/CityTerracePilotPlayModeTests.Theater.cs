@@ -20,6 +20,53 @@ namespace BarPromenade.Tests.PlayMode
 
     public sealed partial class CityTerracePilotPlayModeTests
     {
+        private static readonly int[] TheaterLooks = { HeroCorruptionRules.FirstLevel, HeroCorruptionRules.LastLevel };
+
+        [UnityTest, Category("TheaterEnding"), Timeout(60000)]
+        public IEnumerator Theater_FallenHeroKeepsAppearance([ValueSource(nameof(TheaterLooks))] int level)
+        {
+            Assert.That(GameSessionState.TrySetDebugHeroCorruptionLevel(level), Is.True);
+            var room = new GameObject("Before the cut").AddComponent<TheaterInteriorRoot>();
+            var actor = room.Player.GameObject.AddComponent<CombatActor>();
+            actor.InitializeHero(room.Player, CombatLoadoutSelection.PistolOnly);
+            var head = CityPedestrianHandProps.FindSocket(actor.DamageRigRoot, "head");
+            var shot = new TheaterEnding.Shot(actor, head, head.position);
+            Assert.That(SceneTransitionService.RequestEnding(shot), Is.True);
+            while (SceneTransitionService.IsTransitioning) yield return null;
+            pilotScene = SceneManager.GetActiveScene();
+            var ending = Object.FindAnyObjectByType<TheaterEnding>();
+            Assert.That(ending, Is.Not.Null);
+            while (ending.TimeOnStage < 3f) yield return null;
+            Assert.That(ending.GetComponent<CombatHeadDestruction>().DetachedSectorCountFor(ending.Hero), Is.Positive);
+            Assert.That(ending.Hero.State.IsDefeated, Is.True);
+
+            // Check even disabled pieces, as they supply the detached baked meshes.
+            bool hair = false, face = false, visibleHair = false;
+            foreach (var part in ending.Hero.DamageRigRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!part.name.StartsWith("Fracture Sector", System.StringComparison.Ordinal)) continue;
+                var source = part.transform.parent.GetComponent<SkinnedMeshRenderer>();
+                bool fringe = source.name.StartsWith("GEO_HairCurtain.", System.StringComparison.Ordinal);
+                if (!fringe && source.name != "GEO_FaceSurface") continue;
+                string channel = fringe ? (level == HeroCorruptionRules.FirstLevel ? "HeroHairShort" : "HeroHairLong")
+                    : PlayerCorruptionAppearance.ShapeName;
+                int shape = CharacterJointDeformation.FindShape(part.sharedMesh, channel);
+                Assert.That(shape, Is.GreaterThanOrEqualTo(0), part.name + " lost " + channel);
+                Assert.That(shape, Is.EqualTo(CharacterJointDeformation.FindShape(source.sharedMesh, channel)));
+                float expected = fringe || level == HeroCorruptionRules.LastLevel ? 100f : 0f;
+                Assert.That(part.GetBlendShapeWeight(shape), Is.EqualTo(expected).Within(.001f), part.name);
+                var delta = new Vector3[part.sharedMesh.vertexCount];
+                part.sharedMesh.GetBlendShapeFrameVertices(shape, 0, delta, null, null);
+                if (!delta.Any(v => v.sqrMagnitude > 1e-14f)) continue;
+                if (fringe) { hair = true; visibleHair |= part.enabled; }
+                else face = true;
+            }
+            Assert.That(hair && face && visibleHair, Is.True, "The fallen hero must keep the authored face and fringe.");
+            Assert.That(AudioListener.volume, Is.Zero);
+            AreaCaptureFixture.CaptureCurrentCamera(ending.GetComponent<TheaterInteriorRoot>().Camera,
+                "TheaterHero", "fallen-" + level, 1600, 900);
+        }
+
         [UnityTest]
         public IEnumerator Theater_WaitingHandsSeparateAtTheWrist()
         {

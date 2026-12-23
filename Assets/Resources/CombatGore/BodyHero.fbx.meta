@@ -111,7 +111,7 @@ ModelImporter:
   importBlendShapeDeformPercent: 1
   remapMaterialsIfMaterialImportModeIsNone: 0
   additionalBone: 0
-  userData: BarPromenade.CombatGore.SourceSkinRecipe=2
+  userData: BarPromenade.CombatGore.SourceSkinRecipe=3
   assetBundleName: 
   assetBundleVariant: 
   script: {fileID: 21018, guid: 0000000000000000e000000000000000, type: 0}

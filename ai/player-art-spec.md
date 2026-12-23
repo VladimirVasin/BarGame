@@ -2,10 +2,10 @@
 
 ## Current production lock
 
-- Silhouette: a weary lean adult man, hollow cheeks under a firm brow,
-  blue-grey eyes, low shoulders and heavy boots. The bridge starts at eye level.
-  Lids meet over the iris. A short, dark side part grows in seven stages.
-  Initially clean-shaven. Beard and moustache clear the lips. Hand reach, wrist joints and grip sockets
+- Silhouette: a lean adult man with a firm brow, open blue-grey eyes,
+  low shoulders and heavy boots. The bridge starts at eye level.
+  Lids meet over the iris. Cheeks hollow and dark hair falls across the brow in seven stages.
+  Stubble at first. Beard and moustache clear the lips. Hand reach, wrist joints and grip sockets
   retain their measured geometry.
 - Clothing: faded olive M-65 with four bellows pockets and studded flaps,
   standing collar, shoulder and cuff tabs, open storm placket and a sewn right

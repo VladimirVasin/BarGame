@@ -318,6 +318,7 @@ namespace BarPromenade
                 var skin = host.AddComponent<SkinnedMeshRenderer>();
                 skin.sharedMesh = template.sharedMesh; skin.bones = source.bones; skin.rootBone = source.rootBone;
                 skin.localBounds = source.localBounds; skin.updateWhenOffscreen = true;
+                if (actor.IsHero && !isBrain) CopyHeroShapes(source, skin);
                 skin.sharedMaterials = actor.IsImprint && (isBrain || interior) ? new[] { CombatImprintAssetProvider.LoadBodyMaterial("chalk") } :
                     actor.IsLongExposure && (isBrain || interior) ? new[] { CombatLongExposureAssetProvider.LoadBodyMaterial() } :
                     isBrain ? new[] { RequireMaterial(true) } : interior ? new[] { RequireMaterial(false) } : source.sharedMaterials;
@@ -382,6 +383,16 @@ namespace BarPromenade
             return head;
         }
 
+        private static void CopyHeroShapes(SkinnedMeshRenderer source, SkinnedMeshRenderer skin)
+        {
+            // CombatGoreAssetSetup writes the frames in production mesh order.
+            int count = source.sharedMesh.blendShapeCount;
+            if (skin.sharedMesh.blendShapeCount != count)
+                throw new InvalidOperationException("Hero head shape binding is stale: " + skin.name);
+            for (int i = 0; i < count; i++)
+                skin.SetBlendShapeWeight(i, source.GetBlendShapeWeight(i));
+        }
+
         private static Bounds MeasureInHead(Head head, SkinnedMeshRenderer skin)
         {
             var mesh = new Mesh();
@@ -414,7 +425,22 @@ namespace BarPromenade
                 stamp = System.Diagnostics.Stopwatch.GetTimestamp();
                 sector.Proxy.enabled = true;
                 CombatCorpseTraversal.NotifyColliderEnabled(sector.Proxy);
-                foreach (Piece piece in sector.Pieces) piece.Skin.enabled = TissueVisible(head, piece);
+                foreach (Piece piece in sector.Pieces)
+                {
+                    // Preparation can precede the cut. Freeze the final appearance
+                    // before either showing the retained skin or baking debris.
+                    if (head.Actor.IsHero && !piece.Bone)
+                    {
+                        CopyHeroShapes(piece.Source, piece.Skin);
+                        if (!piece.Interior)
+                        {
+                            piece.Source.GetPropertyBlock(properties);
+                            piece.Skin.SetPropertyBlock(properties);
+                            properties.Clear();
+                        }
+                    }
+                    piece.Skin.enabled = TissueVisible(head, piece);
+                }
                 ActivationVisibilityTicks += System.Diagnostics.Stopwatch.GetTimestamp() - stamp;
             }
             stamp = System.Diagnostics.Stopwatch.GetTimestamp();

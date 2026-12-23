@@ -622,8 +622,10 @@ namespace BarPromenade
                 properties.Clear();
             }
 
-            ApplyNeutralFaceAtlas(properties);
-            GetComponent<PlayerCorruptionAppearance>()?.RefreshPalette();
+            // Reactivating a passive copy resets its expression, but keeps its stage.
+            var appearance = GetComponent<PlayerCorruptionAppearance>();
+            ApplyNeutralFaceAtlas(properties, appearance?.FaceTexture);
+            appearance?.RefreshPalette();
         }
 
         [SerializeField] private Texture2D bareSkinAtlas;
@@ -637,7 +639,7 @@ namespace BarPromenade
         }
 
         private void ApplyNeutralFaceAtlas(
-            MaterialPropertyBlock properties)
+            MaterialPropertyBlock properties, Texture2D stageTexture)
         {
             if (!HasFaceAtlas ||
                 !faceAtlas.TryGetTextureTransform(
@@ -649,9 +651,10 @@ namespace BarPromenade
 
             Renderer target = faceAtlas.Renderer;
             target.GetPropertyBlock(properties);
-            properties.SetTexture(BaseMapId, faceAtlas.Texture);
+            Texture2D texture = stageTexture != null ? stageTexture : faceAtlas.Texture;
+            properties.SetTexture(BaseMapId, texture);
             properties.SetVector(BaseMapTransformId, textureTransform);
-            properties.SetTexture(LegacyMapId, faceAtlas.Texture);
+            properties.SetTexture(LegacyMapId, texture);
             properties.SetVector(LegacyMapTransformId, textureTransform);
             target.SetPropertyBlock(properties);
             properties.Clear();

@@ -50,7 +50,7 @@
   "rig": "HeroV2",
   "shape": "BottleGrip",
   "radius_m": 0.0147796875,
-  "source_sha256": "fca66fda2267749a37d30d881fc0a74adad71a78554825c35e8e032db369d202",
+  "source_sha256": "f0439ee50058708da80199b8df0d549399f52e6052557a17059af8c6ecad84f5",
   "left": {
     "pistol_grip_signature": "3ca2157ab63d41fa4b235002d31a8782d9529fccdea66a75d972aec376bddefb",
     "surfaces": [

@@ -1447,14 +1447,18 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(Vector3.Dot(hand.Bone.rotation * frame.PalmNormalInHand, Vector3.up), Is.GreaterThan(.7f));
         }
 
+        private static readonly int[] PoppyLooks = { HeroCorruptionRules.FirstLevel, 5 };
+
         [UnityTest, Explicit("Inspect the sleeping face, three field shots and the exposed earth under the sleeper.")]
-        public IEnumerator PoppyDreamHasContinuousSoil()
+        public IEnumerator PoppyDreamHasContinuousSoil([ValueSource(nameof(PoppyLooks))] int level)
         {
-            const string frames = "Captures/BlackoutPoppyField";
+            string frames = "Captures/BlackoutPoppyField/" + level;
             Directory.CreateDirectory(frames);
             GameSessionState.BeginNewGame();
+            Assert.That(GameSessionState.TrySetDebugHeroCorruptionLevel(level), Is.True);
             yield return SceneManager.LoadSceneAsync(SceneIds.City);
             var hero = Object.FindAnyObjectByType<Player3DCharacterPresentation>();
+            Assert.That(hero.CorruptionAppearance.AppliedLevel, Is.EqualTo(level));
             Camera street = Camera.main;
             var field = BlackoutPoppyDream.TryCreate(street, hero);
             Assert.That(field, Is.Not.Null);
@@ -1472,6 +1476,7 @@ namespace BarPromenade.Tests.PlayMode
                     field.Tick(seconds);
                     yield return null;
                     SaveBlackoutFrame(frames, $"soil-shot-{(int)seconds}.png");
+                    AssertHeroCorruptionCopy(hero.Registry, sleeper, "Poppy field", level);
                     Assert.That(face.GetBlendShapeWeight(lids), Is.EqualTo(100f),
                         $"The sleeper's 3D eyes must stay closed after sampling the sleep loop at {seconds}s.");
                 }

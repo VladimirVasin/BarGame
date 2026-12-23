@@ -155,6 +155,10 @@ def author(result, scale: float = 1.) -> list[str]:
         obj["bp_corruption_shape"] = VERSION
         changed.append(obj.name)
     player_corruption_hair.author(result, scale)
+    if scale == 1.:
+        for part in result.parts:
+            if part.obj.name.startswith("GEO_HairCurtain."):
+                player_corruption_hair.validate_fringe(part.obj, STAGE_WEIGHTS)
     return changed
 
 
@@ -234,7 +238,11 @@ def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
                     edge = min(1., u / 5., (63 - u) / 5.)
                     eye = bell(v, 33., 4.) * (bell(u, 21., 8.) + bell(u, 43., 8.))
                     hollow = bell(v, 44., 10.) * (bell(u, 12., 7.) + bell(u, 52., 7.))
-                    shadow = (19. * eye + 23. * hollow) * edge
+                    shadow = (42. * eye + 34. * hollow) * edge
+                    # The lid solids read dedicated palette swatches, outside
+                    # the painted sockets. Deepen their shadows in step.
+                    if v < 3:
+                        shadow = {6: 22., 14: 34., 15: 29.}.get(u // 4, 0.)
                 r = round(r * (1. - .20 * amount) - shadow * amount)
                 g = round(g * (1. - .09 * amount) - shadow * amount)
                 b = round(b * (1. - .18 * amount) - shadow * .80 * amount)
@@ -249,7 +257,7 @@ def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
                 speech = kind == "Dialogue"
                 column, row = x//64, y//64
                 wide = speech and (row*8 + column) % 32 % 6 != 0
-                rx, ry, cy = (16., 9., 49.) if wide else (13., 6., 47.)
+                rx, ry, cy = (16., 9., 49.) if wide else (11., 5.8, 47.)
                 rim = smooth(.90, 1.22, math.hypot(d/rx, (v-cy)/ry))
                 cheek = v - 53 + .43*d + .048*max(0., d-16)**2
                 upper = (1.-smooth(1., 3.3, abs(v-40-.018*d*d))) * smooth(.2, 3., d) * (1.-smooth(12., 17., d))
@@ -258,7 +266,7 @@ def texture_pixels(kind: str, source, amount: float) -> PixelCanvas:
                         pixels[start:start+4] == clean.pixels[idx:idx+4]):
                     density = ((u*103 + v*571 + u*u*31 + v*v*67) % 193)/193.
                     edge = rim * max(.87*upper, smooth(-3., 3., cheek))
-                    cover = min(1., amount*(2.04 + .56*density)) * edge
+                    cover = min(1., amount*(1.22 + .46*density)) * edge
                     shade = 31 + int(8*density) + (8 if upper else 0)
                     r, g, b = (round(c + (shade+tint-c)*cover)
                                for c, tint in ((r, 12), (g, -2), (b, -8)))

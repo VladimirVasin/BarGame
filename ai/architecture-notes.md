@@ -11,7 +11,7 @@
 
 - **2026-12-15, user — City street life.** Ridge stairs share routes, terrain cuts, rain, map and Home. The covered west crossing has two street doors. East laundry uses wind and one scheduled creak. Leaning uses the hero rig, both palms and a shoulder view. Clocked visits share one load and solve both grips. Streamed banks own facade work, districts own errands and deliveries. Carriers yield to seated and action contacts. Passing axles feed local spray, leaves and reactions. 24FX keeps City lighting, fog, grading and lens. Local wet marks, steam, glass and wind reuse shared passes. Story §16/21, art §16.
 
-- **Accepted exception 2026-12-23, user.** NPC ≤10k worn. Photo hero ≤10860 worn/12500 total. HeroCorruption grows beard and moustache from clean-shaven.
+- **Accepted exception 2026-12-23, user.** NPC ≤10k worn. Photo hero ≤10860 worn/12500 total. HeroCorruption grows beard and moustache from stubble.
   Adult breadth, posture, breath and gait follow ID. Face and cranium
   share contours. Free motion precedes gaze and yields to contacts.
   Street and hero stances share planar anchors. Snow keeps its own contacts.

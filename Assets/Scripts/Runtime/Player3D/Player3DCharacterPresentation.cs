@@ -3618,7 +3618,7 @@ namespace BarPromenade
         {
             visibleFacialExpression = PlayerFacialExpression.Neutral;
             faceDeformation?.Apply(visibleFacialExpression);
-            if (!faceAtlasPresenter.Apply(visibleFacialExpression))
+            if (!faceAtlasPresenter.Apply(visibleFacialExpression, IsMouthSoiledVisible, corruptionAppearance?.FaceTexture))
             {
                 RestoreFacialBones();
             }

@@ -421,29 +421,22 @@ def _hands(builder, api, common):
         _smooth(thumb)
 
 
-def forelocks(side, sign, scale):
-    """Two tapered sweeps share the off-centre part, with a loose front tip."""
-    path = ((-.046,-.057,1.712),(-.025,-.069,1.729),(.014,-.082,1.731),
-            (.048,-.094,1.706),(.070,-.084,1.676),(.090,-.037,1.648)) if side == "L" else (
-            (-.032,-.055,1.717),(-.047,-.067,1.718),(-.066,-.079,1.706),
-            (-.080,-.079,1.697),(-.090,-.057,1.670),(-.090,-.037,1.638))
+def forelocks(side, sign, scale, length=.36):
+    """Two locks per side, parted at the crown, falling across the forehead."""
+    from player_corruption_hair import fringe_paths
     vertices, faces = [], []
-    for strand in (0, 1):
+    for strand, path in enumerate(fringe_paths(side, length)):
         base = len(vertices)
         for row, point in enumerate(path):
-            t = row/5
-            tangent = (Vector(path[min(5,row+1)])-Vector(path[max(0,row-1)])).normalized()
-            normal = Vector((point[0],point[1]+.018,point[2]-1.643)).normalized()
-            across = normal.cross(tangent).normalized()*sign
+            tangent = (path[min(5, row+1)] - path[max(0, row-1)]).normalized()
+            outward = Vector((point.x*.36, point.y, max(0., point.z-1630))).normalized()
+            across = outward.cross(tangent).normalized()*sign
             normal = tangent.cross(across).normalized()*sign
-            centre = Vector(point) + across*(.008 - strand*.022)*math.sin(t*2.6)
-            if strand:
-                centre += Vector((-sign*.032*t*t, -.036*t*t, -.010*t*t))
-            width = (.009,.020,.023,.018,.012,.001)[row]*(1-.28*strand)
+            width = (8, 17, 18, 13, 7, .8)[row]*(1-.34*strand)
             for j in range(5):
-                a = j*math.tau/5 + .36*t
-                v = centre + across*(math.cos(a)*width) + normal*(math.sin(a)*width*.59)
-                vertices.append(v * scale)
+                a = j*math.tau/5 + .36*row/5
+                v = point + across*(math.cos(a)*width) + normal*(math.sin(a)*width*.55)
+                vertices.append(v * (.001*scale))
         faces.extend(_lock_faces(vertices, base))
     return vertices, faces
 

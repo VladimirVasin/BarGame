@@ -1,6 +1,6 @@
 """Short-to-shoulder hair on nine weighted guides.
 
-The medium Basis and its bind matrices are immutable. Length keys
+The weighted guides retain their bind matrices. Length keys
 compensate the uniformly changed chain-rest translations used by PlayerHair;
 the rendered target therefore changes once rather than stretching twice.
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from itertools import pairwise
 
 SHORT_SHAPE = "HeroHairShort"
 LONG_SHAPE = "HeroHairLong"
@@ -19,6 +20,27 @@ LONG_WEIGHTS = (0., 0., 0., 20., 45., 70., 100.)
 LOCK_SIDES, LOCK_RINGS = 5, 6
 LOCK_VERTICES = LOCK_SIDES * LOCK_RINGS
 GUIDE_VERTICES = 2 * LOCK_VERTICES
+
+
+def fringe_paths(side, length):
+    """Paired short and mature centrelines in mm. Keep both roots at the part."""
+    from mathutils import Vector
+    if side == "L":
+        paths = (
+            (((-36,-77,1711), (-7,-99,1720), (29,-109,1710), (53,-109,1691), (64,-102,1668), (74,-93,1635)),
+             ((-36,-77,1711), (-6,-104,1721), (35,-117,1681), (59,-118,1635), (53,-119,1591), (48,-113,1558))),
+            (((-30,-89,1706), (-5,-109,1708), (19,-124,1689), (40,-125,1669), (44,-122,1651), (39,-122,1636)),
+             ((-30,-89,1706), (-4,-111,1709), (24,-124,1672), (19,-135,1634), (6,-136,1603), (12,-141,1582))),
+        )
+    else:
+        paths = (
+            (((-30,-70,1711), (-50,-89,1714), (-68,-92,1699), (-68,-102,1676), (-66,-108,1652), (-70,-97,1627)),
+             ((-30,-70,1711), (-53,-97,1714), (-72,-104,1673), (-76,-108,1624), (-66,-108,1578), (-54,-103,1536))),
+            (((-29,-80,1707), (-41,-101,1705), (-49,-111,1693), (-52,-119,1666), (-48,-120,1651), (-41,-120,1635)),
+             ((-29,-80,1707), (-41,-106,1705), (-48,-117,1677), (-49,-123,1650), (-37,-129,1629), (-27,-128,1614))),
+        )
+    for short, long in paths:
+        yield [Vector(a).lerp(Vector(b), length) for a, b in zip(short, long, strict=True)]
 
 
 def validate_locks(obj, guides):
@@ -54,9 +76,7 @@ def desired(point, root, length_scale, chain):
         out.x+=long*tip*.010*math.sin(point.x*85.+point.y*13.)
         out.y+=long*tip*.009*math.sin(point.x*61.-point.y*17.)
     else:
-        # The cap/part retain their authored contour. Side bangs are shorter
-        # in the early profile; long bangs frame the face instead of covering
-        # the eyes, while the nape continues into the free shoulder locks.
+        # Keep the cap and part while the nape grows into the free locks.
         root_z=1.675
         freedom=smooth(.002,.040,root_z-point.z)
         front=point.y<-.055 and abs(point.x)<.072
@@ -80,11 +100,6 @@ def cropped(point, destination, guide, name, index):
         trim = smooth(0., .100, 1.675-point.z)
         destination.z += (.006 + .016*side) * trim
         destination.x *= 1. - .035*trim
-    elif name.startswith("GEO_HairCurtain"):
-        t = (index % LOCK_VERTICES // LOCK_SIDES) / (LOCK_RINGS - 1)
-        destination.z += .017 * t*t - .006 * (1.-t)
-        destination.x *= 1. - .10 * t
-        destination.y += .009 * t
     elif name.startswith("GEO_HairTemple"):
         destination.z += .016 * smooth(0., .08, 1.675-point.z)
         destination.x *= .975
@@ -97,7 +112,7 @@ def cropped(point, destination, guide, name, index):
 
 def author(result, scale=1.):
     from mathutils import Vector
-    from player_detailed_model import HAIR_PATHS
+    from player_detailed_model import HAIR_PATHS, forelocks
     rig=result.rig
     for part in result.parts:
         if getattr(part,"role",None)!="hair":continue
@@ -112,6 +127,13 @@ def author(result, scale=1.):
         if keys is None:obj.shape_key_add(name="Basis",from_mix=False)
         for name,length_scale in ((SHORT_SHAPE,SHORT_SCALE),(LONG_SHAPE,LONG_SCALE)):
             key=obj.data.shape_keys.key_blocks.get(name) or obj.shape_key_add(name=name,from_mix=False)
+            if obj.name.startswith("GEO_HairCurtain."):
+                side = obj.name[-1]
+                points, _ = forelocks(side, 1 if side == "L" else -1, scale, float(name == LONG_SHAPE))
+                for vertex, point in zip(key.data, points, strict=True):
+                    vertex.co = inverse @ point
+                key.value = 0.
+                continue
             for i,vertex in enumerate(basis):
                 point=(world@vertex.co)/scale
                 guide = guides[i // GUIDE_VERTICES] if guides else ""
@@ -136,6 +158,28 @@ def author(result, scale=1.):
             key.value=0.
             key.slider_min=0.;key.slider_max=1.
         obj["bp_corruption_hair_lengths"]="hero_hair_length_v1"
+
+
+def validate_fringe(obj, weights):
+    """Read the exported keys together, including the facial wasting field."""
+    from mathutils import Vector
+    keys = obj.data.shape_keys.key_blocks
+    for strand in range(2):
+        # All five vertices of the last ring are on the head bone.
+        end = (strand+1)*LOCK_VERTICES
+        tips = range(end-LOCK_SIDES, end)
+
+        def centre(key, indices=tips):
+            return sum((obj.matrix_world @ key.data[i].co for i in indices), Vector()) / LOCK_SIDES
+
+        base = centre(keys[0])
+        short, long, worn = (centre(keys[k])-base for k in (SHORT_SHAPE, LONG_SHAPE, "HeroCorruption"))
+        stages = [base + (short*a + long*b + worn*c)*.01
+                  for a, b, c in zip(SHORT_WEIGHTS, LONG_WEIGHTS, weights, strict=True)]
+        if any(a.z <= b.z for a, b in pairwise(stages)):
+            raise ValueError("Front lock stopped growing on " + obj.name)
+        if strand and (stages[-1].y > -.12 or abs(stages[-1].x) > .035 or stages[-1].z > 1.62):
+            raise ValueError("Inner lock must fall across the brow on " + obj.name)
 
 
 def manifest(result):

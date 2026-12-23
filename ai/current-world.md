@@ -1551,7 +1551,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   for the same stage. F9 developer selector permits exact reverse
   inspection. No gameplay decay meter or new fiction text.
 - sole `Resources/Player/Player3DV2` in eleven roots;arms/portrait.
-  `1.75 m`:31 body bones/55 actions. Sculpted face, clean-shaven to bearded.
+  `1.75 m`:31 body bones/55 actions. Sculpted face, stubble to beard.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
   `PlayerWardrobe`:shirt-jacket-trousers-boots-belt/coverage/atomic slots/leases.
   `hero_field_workwear` only; outfits/UI/save Deferred. Swept hair/12 bones;

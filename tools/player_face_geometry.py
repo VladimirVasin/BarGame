@@ -52,9 +52,9 @@ def _point(x, y, grown=False):
     if not grown:
         # The clean jaw recedes under the lips. Keep the lip station unchanged.
         t = min(1., max(0., (y - 47.) / 11.))
-        z += .012 * t
-        depth -= .006 * t
-        width -= .009 * t + .006 * _bell(y, 0, 49, 0, 8, 1)
+        z += .006 * t
+        depth += .002 * t
+        width -= .006 * t + .006 * _bell(y, 0, 49, 0, 8, 1)
     side = x / 32 - 1
     edge = min(1., x / 11, (64 - x) / 11, y / 7, (64 - y) / 6)
     relief = (
@@ -85,6 +85,10 @@ def _point(x, y, grown=False):
                - .002 * _bell(x, y, 32., 40., 3.8, 1.8)
                + .002 * _bell(abs(x-32), y, 2.8, 42., 2., 3.)
                + .009 * _bell(x, y, 33, 57, 9., 3.5))
+    # Rounded tip and alae. The turn below the brow stays at eye level.
+    relief += (.004 * _bell(x, y, 32, 33, 3.8, 4.5)
+               + .005 * _bell(abs(x-32), y, 4, 37, 2.4, 3.2)
+               + .003 * _bell(x, y, 32, 40, 2.2, 1.1))
     cheek = _bell(abs(x-32), y, 18., 33., 8., 6.)
     hollow = _bell(abs(x-32), y, 19., 44., 7., 5.)
     dx = edge * (side * (.003 * cheek - .0018 * hollow) + .0015 * _bell(x, y, 32, 55, 10, 4))
@@ -108,7 +112,7 @@ def _point(x, y, grown=False):
     py += wrap * (.010 + .038 * abs(side)**9) + .010 * chin**5
     pz = z + .023 * wrap * chin + .0015 * sin(x * .83) * chin
     if y == 38 and d <= 7:
-        pz += .002 * (1. - d/7)
+        pz -= .0015 * (1. - d/7)
     # Tuck the temple into the skull to avoid a free edge casting a
     # diagonal shadow across the side of the head.
     if d == 32 and not grown:
@@ -129,13 +133,28 @@ def _point(x, y, grown=False):
         # two peaks, the lower lip a single, slightly fuller cushion.
         roll = (1. - (d/11)**2)**2
         if y == 44:
-            py -= .0026 * roll
-            pz -= (.0058 - .0016 * _bell(d, 0, 4, 0, 2, 1)) * roll
+            py -= .004 * roll
+            pz -= (.0031 - .0015 * _bell(d, 0, 4, 0, 2, 1)) * roll
         elif y == 50:
-            py -= .0033 * roll
-            pz += (.0038 if grown else .0015) * roll
+            py -= .0044 * roll
+            pz += (.0018 if grown else -.001) * roll
         elif y == 47:
             pz += .0011 * _bell(d, 0, 4, 0, 2.6, 1) - .0019*(d/11)**2 + .00045 * side
+    if not grown:
+        # Cheek fat softens the planes under the eye and fills the jaw around
+        # the fixed mouth. It wastes away with the beard and temple targets.
+        pad = _bell(d, y, 18, 42, 7, 9)
+        px += side * (.008 * pad + .003 * _bell(d, y, 22, 49, 6, 5))
+        py -= edge * (.004 * pad + .004 * _bell(d, y, 8, 57, 10, 4)
+                      + .004 * _bell(d, y, 0, 58, 10, 2.5)
+                      + .003 * _bell(d, y, 17, 33, 6, 4))
+        py += .001 * _bell(x, y, 32, 36, 4.8, 3.8)
+        pz += .001 * _bell(d, y, 10, 47, 5, 3)
+        pz -= .0045 * _bell(d, y, 0, 58, 14, 4)
+        # Ease the forehead back under the side part. Keep the brow and
+        # nasal root separate, with the break level with the inner canthi.
+        py += .006 * _bell(y, 0, 10, 0, 6, 1)
+        py += .002 * _bell(d, y, 11, 21, 9, 3)
     return Vector((px, py, pz))
 
 
@@ -227,6 +246,9 @@ def author(builder, existing=None):
     blink = face.data.shape_keys.key_blocks["Face.Lids"].data
     basis = face.data.shape_keys.key_blocks["Basis"].data
     for globe, margins in eyes:
+        aperture = max(basis[i].co.z - basis[j].co.z for i, j in margins)
+        if not .009 * builder.scale < aperture < .011 * builder.scale:
+            raise RuntimeError("Clean eye must be open without exposing the full iris")
         if any((blink[i].co - basis[i].co).length > 1e-6 for i in globe):
             raise RuntimeError("Blink must leave the iris and sclera stationary")
         if any((blink[i].co - blink[j].co).length > 1e-6 for i, j in margins):
@@ -238,18 +260,20 @@ def grown_points():
     """Targets in bind space before the common wasting field is sampled."""
     grid = _grid()
     vertices, controls = [], []
-    planes.sculpt(vertices, [], [], controls)
+    planes.sculpt(vertices, [], [], controls, worn=True)
     for i, (x, y) in enumerate(grid):
         # The wasted cheek pulls farther inward than the temple. Roll the
         # outer strip forward to keep the skin ahead of the cranial shell.
         if y >= 36 or (x in (0, 64) and 17 <= y <= 32):
             yield i, _point(x, y, grown=True)
     for i, (v, control) in enumerate(zip(vertices, controls), len(grid)):
-        if control and control[0] in ("jaw", "moustache"):
+        if control and control[0] in ("orbit", "lid", "brow", "fringe"):
+            yield i, v
+        elif control and control[0] in ("jaw", "moustache"):
             if control[0] == "jaw":
                 # Keep the sideburns on the narrower ramus as the beard grows.
                 v.x *= .84 + .16 * min(1., max(0., (v.z - 1.565) / .06))
-                v.z -= .013 * min(1., max(0., (1.53-v.z)/.04))
+                v.z -= .018 * min(1., max(0., (1.53-v.z)/.04))
                 if control[1] == 'sideburn':
                     v.y -= .017 * min(1., max(0., (v.z-1.54)/.04))
             yield i, v

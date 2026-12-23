@@ -6,7 +6,7 @@ from mathutils import Vector
 from player_detailed_model import _lock_faces
 
 
-def sculpt(vertices, faces, pixels, controls):
+def sculpt(vertices, faces, pixels, controls, worn=False):
     # Each small solid samples a pigment inside the current expression cell.
     # Eyes stay on the original per-eye shader coordinates for staggered blinks.
     def add(points, polygons, pigment, control=None):
@@ -49,60 +49,74 @@ def sculpt(vertices, faces, pixels, controls):
 
     def orbit(s):
         eye = 21 if s < 0 else 43
-        z = 1598 + .65*s
+        z = 1603 + .45*s
         # The two canthi anchor a shallow corneal arc. The fixed iris sits
         # behind both rims throughout a blink, even with a raised brow.
-        xs = (16, 21, 26, 32, 38, 44, 49)
-        depths = (111, 116, 117.7, 117, 115, 111, 105)
-        upper = (-1.4, 1.25, 2.9, 3.3+.45*s, 2.8, 1.6, -.6)
-        lower = (-1.4, -2.65, -3.8, -4.1, -3.3, -2., -.6)
-        seam = (-1.4, -2.1, -2.7, -2.9, -2.2, -1.4, -.6)
+        xs = (16, 21, 27, 33, 40, 47, 52)
+        depths = (114, 116, 117.7, 117, 115, 111, 108)
+        upper = (-1.4, 2.2, 4.3, 4.85+.23*s, 4.25, 2.15, .25)
+        lower = (-1.4, -3.25, -4.45, -4.9, -4.05, -2.1, .25)
+        seam = (-1.4, -2.1, -2.7, -2.9, -2.2, -1.4, .25)
 
         def arc(heights, offset=0):
             return [(s*x, -depth-offset, z+h) for x, depth, h in zip(xs, depths, heights, strict=True)]
 
         globe = len(vertices)
         band(s, arc((-1, -4, -6, -6, -6, -4, 0)), arc((0, 4, 6, 6, 6, 4, 1)), (eye-1.5, 28.5))
-        oval(32*s, -117.4, z+.35, 5.8, 5.8, .55, (eye-.5, 28.5), None, .245*s, 9)
-        oval(32*s, -118.25, z+.35, 3.05, 3.05, .25, (eye+.5, 28.5), None, .245*s, 8)
-        oval(32*s-1.65, -118.65-.4*s, z+1.55, .68, .63, .15, (eye+1.5, 28.5), None, n=4)
+        oval(32.6*s, -117.75, z+.55, 7.4, 7.3, .55, (eye-.5, 28.5), None, .245*s, 9)
+        oval(32.6*s, -118.5, z+.55, 3.85, 3.85, .25, (eye+.5, 28.5), None, .245*s, 8)
+        oval(32.6*s-2.05, -119.25-.50*s, z+2.35, .8, .73, .15, (eye+1.5, 28.5), None, n=4)
         # The lash edge travels with the upper lid. Both edges meet at a
         # single curve, leaving just the dark contact line on closure.
         def travel(heights, lift):
             return [('lid', (closed-h, lift*(hi-lo))) for h, closed, hi, lo
                     in zip(heights, seam, upper, lower, strict=True)]
 
-        fixed = [None]*len(xs)
+        fixed = [('orbit', s)]*len(xs)
         top, bottom = travel(upper, .45), travel(lower, -.15)
         # A subtle roll breaks the light just below the eye.
-        fold = [h-w for h, w in zip(lower, (.4, 1.3, 2., 2.2, 2., 1.7, .5))]
-        edge = [h + w for h, w in zip(upper, (.4, 1.15, 1.55, 1.55, 1.6, 1.35, .35))]
+        fold = [h-w for h, w in zip(lower, (.4, 1., 1.45, 1.6, 1.35, 1.2, .5))]
+        edge = [h + w for h, w in zip(upper, (.4, 1.35, 1.85, 1.95, 1.9, 1.45, .35))]
         lash = len(vertices)
         band(s, arc(upper, 3.1), arc(edge, 3.1), 1, top + top)
         band(s, arc(edge, 3.1), arc((3, 9, 11, 11, 10, 8, 4), 1.2), 6, top + fixed)
         rim = len(vertices) + len(xs)
-        band(s, arc(fold, 2.65), arc(lower, 3.1), 14, bottom + bottom)
-        band(s, arc((-4, -9, -13, -14, -13, -9, -4), -.8), arc(fold, 2.65), 15, fixed + bottom)
+        band(s, arc(fold, 2.1), arc(lower, 3.1), 14, bottom + bottom)
+        band(s, arc((-4, -7, -10, -11, -10, -7, -4), 1.15), arc(fold, 2.1), 15, fixed + bottom)
 
         # Tapered hair lies against the brow ridge, with a softer broken tail.
-        ridge = [(13, 125.6, 1615), (21, 126.8, 1616), (34, 124.2, 1618+s),
-                 (45, 117, 1620+s), (55, 109, 1619+s), (62, 96, 1616)]
+        ridge = [(13, 125, 1616), (22, 127, 1616), (34, 124, 1617+.45*s),
+                 (45, 118, 1617.5+.6*s), (55, 110, 1614+s), (61, 100, 1609)]
         brow = [(x*s, -d, h) for x, d, h in ridge]
-        crest = [(x*s, -d-2, h+w) for (x, d, h), w in zip(ridge, (1.2, 5.6, 6.6, 5, 2.6, .35))]
+        crest = [(x*s, -d-2, h+w) for (x, d, h), w in zip(ridge, (2.1, 7.8, 8.8, 7., 3.8, .5))]
         band(s, brow, crest, 0, [('brow', s)]*12)
         # Return the inner brow under the glabella so the hair has no
         # exposed leading edge when viewed down the side of the nose.
         roots = [(x, y+inset, h-.4) for (x, y, h), inset in zip(brow, (4, 4, 4, 3, 1, .15))]
         band(s, roots, brow, 4, [('brow', s)]*12)
 
+        # Carry the whole eye, including both sides of the blink seam, on
+        # the same sagging arc. The inner brow draws down as the lids tire.
+        first = len(vertices) - len(controls)
+        for i in range(globe, len(vertices)):
+            if controls[i-first] is None:
+                controls[i-first] = ('orbit', s)
+            if worn:
+                point = vertices[i]
+                outer = min(1., max(0., (abs(point.x)-.015)/.036))
+                if controls[i-first][0] == 'brow':
+                    point.z -= (.005 + .001*s)*(1.-outer)
+                else:
+                    point.z -= .002 + (.005 + .001*s)*outer
+                    point.y += .002*outer
         return range(globe, lash), [(lash+i, rim+i) for i in range(len(xs))]
 
     eyes = []
     for s in (-1, 1):
         eyes.append(orbit(s))
         # Alar wings and the shadow inside each nostril.
-        oval(12*s,-125,1559,6.7,5.5,7.3,7,None,.52*s,8)
-        oval(10*s,-130.5,1556.7,4.4,1.55,2.3,8,None,.38*s,6)
+        oval(15*s,-126,1560,7.9,6.5,8.6,7,None,.52*s,8)
+        oval(13*s,-134,1556,4.7,1.9,2.25,8,None,.38*s,6)
         # The moustache sweeps out from the philtrum and leaves the lips clear.
         stroke([(1*s,-126,1550),(13*s,-125,1549),(25*s,-119,1547),(38*s,-111,1546),
                 (46*s,-103,1543)], [3,5.5,5,3.5,.8], 3, ("moustache", 0), depth=.82)
@@ -151,16 +165,21 @@ def sculpt(vertices, faces, pixels, controls):
                     tris = [tri[::-1] for tri in tris]
                 add(crown, tris, (11 if upper else 12) if j < 2 else 13, None if upper else ('lower', 0))
     # Offset, broken part. Some ends return into the temple, others lie on the forehead.
-    for j in range(4):
-        t = j/3
-        stroke([(-44,-62+21*t,1713),(-15,-94+52*t,1728+8*t),
-                (25,-105+64*t,1718+17*t),(57+19*t,-99+57*t,1694+16*t),
-                (52+41*t,-109+82*t,1654+18*t)],
-               [5,13,17,13,1], (3,2,4,2,3)[j], depth=.77)
-    for j in range(2):
-        stroke([(-32,-74+11*j,1718),(-57,-83+9*j,1715+4*j),
-                (-77,-73+13*j,1691+5*j),(-87,-45+11*j,1653+6*j)],
-               [4,11,12,1], (3,2,4)[j], depth=.78)
+    stroke([(-42,-82,1706), (-34,-112,1680), (-12,-121,1663),
+            (23,-121,1654), (54,-113,1636)], [7,18,15,12,1], 2, depth=.61)
+    path = [(-38,-83,1712), (-14,-113,1692), (8,-128,1670), (24,-128,1652), (20,-126,1636)]
+    if worn:
+        path = [(-38,-83,1712), (-23,-114,1692), (-11,-134,1660), (-14,-137,1630), (-7,-138,1599)]
+    stroke(path, [4,8,7,4,.65], 2, ('fringe', 1), depth=.68)
+    # Turn the inner tip over the forehead, clear of the temple in a bowed pose.
+    stroke([(-44,-54,1713), (-15,-80,1731), (25,-91,1723), (54,-95,1694),
+            (60,-107,1655)], [5,13,17,13,1], 4, depth=.77)
+    stroke([(-44,-41,1713), (-15,-42,1736), (25,-41,1735), (76,-42,1710),
+            (93,-27,1672)], [5,13,17,13,1], 2, depth=.77)
+    stroke([(-32,-74,1718), (-57,-83,1715), (-75,-84,1687), (-81,-72,1638)],
+           [4,11,12,1], 3, depth=.78)
+    stroke([(-32,-63,1718), (-57,-74,1719), (-77,-60,1696), (-87,-34,1659)],
+           [4,11,12,1], 2, depth=.78)
     return eyes
 
 

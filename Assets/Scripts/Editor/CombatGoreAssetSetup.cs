@@ -13,7 +13,7 @@ namespace BarPromenade.Editor
         private const string HeroSource = "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx";
         private const string NpcSource = "Assets/Resources/VillageLife/StationWorker.fbx";
         internal const string SourceSkinRecipe = "BarPromenade/CombatGore/SourceSkinRecipe";
-        private const int SourceSkinRecipeRevision = 2;
+        private const int SourceSkinRecipeRevision = 3;
         private const string SourceSkinUserDataPrefix = "BarPromenade.CombatGore.SourceSkinRecipe=";
         private static readonly string[] HeroSourceSkins =
             { Folder + "BodyHero.fbx", Folder + "SkullHero.fbx", Folder + "HeadHero.fbx" };
@@ -200,7 +200,8 @@ namespace BarPromenade.Editor
                 int separator = piece.name.IndexOf("__", StringComparison.Ordinal);
                 if (separator < 0) throw new InvalidOperationException("Unclassified head piece " + piece.name);
                 string rendererName = piece.name.Substring(separator + 2);
-                bool inner = rendererName == "Interior" || piece.name.StartsWith("Brain", StringComparison.Ordinal);
+                bool brain = piece.name.StartsWith("Brain", StringComparison.Ordinal);
+                bool inner = rendererName == "Interior" || brain;
                 if (inner) rendererName = "GEO_Head";
                 if (!originals.TryGetValue(rendererName, out SkinnedMeshRenderer original))
                     throw new InvalidOperationException("Head piece has no source renderer: " + piece.name);
@@ -211,28 +212,38 @@ namespace BarPromenade.Editor
                 BoneWeight[] sourceWeights = skin.boneWeights, weights = new BoneWeight[vertices.Length];
                 Matrix4x4 toSource = original.transform.worldToLocalMatrix * piece.transform.localToWorldMatrix;
                 Matrix4x4 normalToSource = toSource.inverse.transpose;
+                // The cut duplicates source vertices. Reuse the skin correspondence
+                // for every stage and expression, including the rim of the cut.
+                int[] indices = sourcePath == HeroSource && !brain && skin.blendShapeCount > 0
+                    ? new int[vertices.Length] : null;
                 for (int i = 0; i < vertices.Length; i++)
                 {
                     Vector3 local = toSource.MultiplyPoint3x4(vertices[i]);
+                    Vector3 normal = normalToSource.MultiplyVector(normals[i]).normalized;
                     float best = float.PositiveInfinity;
                     int closest = -1;
                     for (int j = 0; j < sourceVertices.Length; j++)
                     {
                         float distance = (sourceVertices[j] - local).sqrMagnitude;
-                        if (distance >= best) continue;
+                        if (distance > best) continue;
+                        // Both lips share a position at rest but part in different directions.
+                        if (distance == best && (indices == null || inner ||
+                            Vector3.Dot(sourceNormals[j], normal) <= Vector3.Dot(sourceNormals[closest], normal))) continue;
                         best = distance; closest = j;
                     }
                     float worldDistance = Mathf.Sqrt(best) * original.transform.lossyScale.x;
                     if (closest < 0 || (!inner && worldDistance > .0005f))
                         throw new InvalidOperationException("Head exterior lost source vertices: " + piece.name + ": " + worldDistance);
                     vertices[i] = inner ? local : sourceVertices[closest];
-                    normals[i] = inner ? normalToSource.MultiplyVector(normals[i]).normalized : sourceNormals[closest];
+                    normals[i] = inner ? normal : sourceNormals[closest];
                     weights[i] = sourceWeights[closest];
+                    if (indices != null) indices[i] = closest;
                 }
                 mesh.vertices = vertices;
                 mesh.normals = normals;
                 mesh.boneWeights = weights;
                 mesh.bindposes = skin.bindposes;
+                if (indices != null) RestoreHeroShapes(mesh, skin, indices, inner);
                 if (!inner && (assetPath.EndsWith("Crane.fbx", StringComparison.Ordinal) || assetPath.EndsWith("Room.fbx", StringComparison.Ordinal) ||
                     assetPath.EndsWith("Imprint.fbx", StringComparison.Ordinal) || assetPath.EndsWith("LongExposure.fbx", StringComparison.Ordinal)))
                     RestoreSourceMaterialSlots(mesh, skin);
@@ -245,6 +256,28 @@ namespace BarPromenade.Editor
                 piece.rootBone = original.rootBone != null && bones.TryGetValue(original.rootBone.name, out Transform root)
                     ? root : ordered.Length > 0 ? ordered[0] : null;
                 piece.localBounds = mesh.bounds;
+            }
+        }
+
+        private static void RestoreHeroShapes(Mesh mesh, Mesh source, int[] indices, bool inner)
+        {
+            var positions = new Vector3[source.vertexCount];
+            var normals = new Vector3[source.vertexCount];
+            var delta = new Vector3[indices.Length];
+            var normalDelta = inner ? null : new Vector3[indices.Length];
+            mesh.ClearBlendShapes();
+            // Preserve source order even for a sector unaffected by a given shape.
+            for (int shape = 0; shape < source.blendShapeCount; shape++)
+            for (int frame = 0; frame < source.GetBlendShapeFrameCount(shape); frame++)
+            {
+                source.GetBlendShapeFrameVertices(shape, frame, positions, normals, null);
+                for (int i = 0; i < indices.Length; i++)
+                {
+                    delta[i] = positions[indices[i]];
+                    if (!inner) normalDelta[i] = normals[indices[i]];
+                }
+                mesh.AddBlendShapeFrame(source.GetBlendShapeName(shape), source.GetBlendShapeFrameWeight(shape, frame),
+                    delta, normalDelta, null);
             }
         }
 

@@ -9,9 +9,9 @@ Grip IK, straight brows, F06. `CityCemeteryPlannerTests`, `QwenRussianSpeech`.
 
 Open jacket, soft landing. Blender waist. `WalkingFallAndAllFours_KeepMotionAndJointDirection`.
 
-Lower bridge, lids, cheeks, bite, scarf. Poppy lids. `PoppyDreamHasContinuousSoil`. `check-hero-corruption-clearance.py`, `Brushing_MirrorSceneGatesReliefPerDay`.
+Bridge, lids, cheeks, bite, scarf. `check-hero-corruption-clearance.py`, `Brushing_MirrorSceneGatesReliefPerDay`.
 
-Shorter cut. Face/hair reuse motion. `preview-hero.py`, `MotionInputs_IgnoreVisualEdits`, `HeroCorruptionAppearance`.
+Stubble, fringe. `preview-hero.py`, `MotionInputs_IgnoreVisualEdits`, `HeroCorruptionAppearance`. Stage on enable. `RoomKeepsHeroAppearance`, `PoppyDreamHasContinuousSoil`.
 
 Duet steps, relay, claps, Qwen, poppy stems, sway. `TheaterEnding`, `Theater_WaitingHandsSeparateAtTheWrist`. Blender, `CitySectorBaker`, `Theater_CityOfficeRowsStairsAndReturn`, `Theater_DebugStartWorkerAndBed`. IK, Roslyn.
 
@@ -19,7 +19,7 @@ Qwen RU, Whisper, `RussianVocalizerTests`, `check-docs.py`. Slow PCM. `SharedVoc
 
 Pass first. Right acts. Blender grips, left thumb. `TwoHands_PassBeforeDrawSwapAndPromote`.
 
-Debug empty pistol, wrist, F9, aim. Loaded → theater/menu, no day HUD. `DebugStart_PistolCashAndStreetAim`.
+Pistol → stage, rig shapes kept. `Theater_FallenHeroKeepsAppearance`, `DebugStart_PistolCashAndStreetAim`.
 
 Reach, wrist, spot, depth, sectors, face, lens, pulse. `Pawnshop_SlideOpensOnlyAtDryClick`. `CombatPistolAssetSetup`, `Pawnshop_PistolPurchaseAndCityAim`. `Pawnshop_PistolStreetReturn` checks grips, close voice, ink, E, quest checkpoint. `Pawnshop_PistolRemarksDoNotRepeat`. UPM EPIPE on exit. Target size avoids graph abort before ZBinning. `ChoiceCaptions_ReadBackBufferAndIntermediateDimensions`. Zoom, low text only, clerk lights, resident sale. Blender, Game view. `Pawnshop_DisplaysZoomWithoutTrade`. `Pawnshop_ArgumentRequiresQuestAndLastLine` checks misfire focus release, far click, strides, zip, taunt, HomeUrineEffect hits. `LiveCity_RidgeKioskSideWindowKeepsMenuOnRefusedTalk`. `LiveCity_RidgeKioskTradesAndTalksOffTheSummitSidewalk` checks hunger and debit at first bite.
 

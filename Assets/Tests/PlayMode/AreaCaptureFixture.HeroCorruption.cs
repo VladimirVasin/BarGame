@@ -380,9 +380,41 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(GameSessionState.HeroCorruptionLevel, Is.EqualTo(1));
         }
 
+        [UnityTest, Explicit("Check the prepared Room image after the live hero changes stage.")]
+        public IEnumerator RoomKeepsHeroAppearance()
+        {
+            var owner = new GameObject("Room appearance test");
+            try
+            {
+                var live = Player3DResources.Instantiate(owner.transform);
+                var appearance = PlayerCorruptionAppearance.Ensure(live);
+                using var room = new CombatRoomAttackTableau(owner.transform, live);
+                foreach (int level in new[] { HeroCorruptionRules.LastLevel, HeroCorruptionRules.FirstLevel })
+                {
+                    appearance.ApplyLevel(level);
+                    live.ApplyPalette();
+                    room.SetVisible(true);
+                    room.Sample(.5f);
+                    yield return null;
+                    var properties = new MaterialPropertyBlock();
+                    room.Hero.FaceAtlas.Renderer.GetPropertyBlock(properties);
+                    var texture = level == HeroCorruptionRules.FirstLevel ? live.FaceAtlas.Texture :
+                        Resources.Load<Texture2D>("Player/Corruption/Face" + level);
+                    Assert.That(texture, Is.Not.Null);
+                    Assert.That(properties.GetTexture("_BaseMap"), Is.SameAs(texture));
+                    AssertHeroCorruptionCopy(live, room.Hero, "Room", level);
+                    room.SetVisible(false);
+                }
+            }
+            finally { Object.Destroy(owner); }
+        }
+
         private static void AssertHeroCorruptionCopy(Player3DAssetRegistry source,
             Player3DAssetRegistry copy, string label, int level, bool armsOnly = false)
         {
+            if (!armsOnly)
+                Assert.That(copy.GetComponent<PlayerHair>().LengthScale,
+                    Is.EqualTo(source.GetComponent<PlayerHair>().LengthScale).Within(.001f), label);
             int matched = 0;
             var sourceProperties = new MaterialPropertyBlock();
             var targetProperties = new MaterialPropertyBlock();
