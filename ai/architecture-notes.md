@@ -1792,7 +1792,8 @@
   §6/16/21/art§16/legacy waking stay. `NewGameLocationCatalog`/`NewGameStartService`
   consume City/Bar/lodge arrival markers once: City at supermarket, Ridge at home, clear docks/cannery/
   lodge3m before door. Six interiors load directly; Home Normal/Stair StreetDoor,
-  real Bar exit context.
+  real Bar exit context. 2026-12-23: stowed lamp and pawnshop pistol free on Debug location start.
+  Shared muzzle reticle outside combat. F9 sets session cash (0–9999) on confirmation. Field owns arrows while focused.
 
 - **Accepted architecture exception — 2026-09-11, cannery shift life:**
   §6/§21/art §8: four/shared speech/no-repeat/free gestures; no hero/job/lore/illness.

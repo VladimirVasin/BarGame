@@ -250,7 +250,7 @@ Blender-дом: постоянно тёплое уличное окно;жило
 ### 2.3. Пока общее
 
 Ночь до `06:00`, рассвет `06–07`, день `07–18`, закат `18–19`.
-Старт `05:00` до пробуждения;Debug выбирает час, F9 — погоду; legacy `05:59`. Игровая минута=4с,
+Старт `05:00` до пробуждения;Debug задаёт час, F9 — погоду и деньги. Legacy `05:59`. Игровая минута=4с,
 сутки=96мин ×1. Приборы днём ≥2/3 ночной силы (§20).
 City и балкон: Exp2 `.030`/96 м, Gaussian 16–56 м. До 6,5 м ясны лицо и руки. Объёмная дымка движется с ветром, скрывает дальние силуэты. Меж огней темнее (§6).
 Дорога 120 м, деревня 110 м, свои профили дымки. Дымка деревни дышит (§10g).
@@ -3458,8 +3458,7 @@ E/посадка/осмотр/подбор/ветер/старт/огранич�
 ### Порог и ориентиры
 
 Порог один: кабина канатной дороги; пешком входа сверху/снизу нет.
-Debug-старт (§6 `2026-09-09`/`2026-09-11`): деревня первая; герой у подножия
-улицы без кабины/приезда. Это не новый ход; обычный порог — только канатка.
+Debug (§6 `2026-09-09`/`2026-09-11`) — сначала деревня, низ улицы без приезда. Фонарь и пистолет в сумке.
 Новая игра начинается дома (§6 `2026-10-30`).
 
 Ориентир прибытия виден с платформы станции и с подножия улицы — **дом матери
@@ -4112,7 +4111,7 @@ Shared body/skull/finite wounds/chips;§6.
 `2026-10-15`:toprear prep/trough/cordbulb;3rustfridges/seedfloor/scraps/cream tail-belly-head/redTake→fade-humclick;3:Homeflicker-crackle/mechgrind0/fanlens-vent0/music-tapechew0/exitrestore;pourcans0→flatphys→spasmSFX/die-spitkey/receipt1;key:gchain/holdEgate↑+creak/gallery;key+stairs↓:heat2s/riseSFX/popglass8phys;bulb0/socketcord/restL-lens-amb0/gateRedflicker>0+chest/fog-sky-strobe0/§6.Docker:pale-darkeyes/fusedwarptorso/backhead-kinkneck/asymarms/limphands;skinneck-shldrs-legs/lowwidefeet/kneesfront/stomp-heave/headjerks/gazehero;slats→holes/corefused/fishspill-anyfall/asyncspasm→still/ram-ret.Mimic:user2026-11-01/2src→lastroom-entry→rigburst/planted/gaze/limblag;ram:compress→throw→kneel-rise;fell hero→loadedunevenspasms→rise;wood-wetinhale/stomp/exhale/fall→silence/synced/clearer;Frenzy2SFX/organic
 `2026-10-14`:remains:rig-contourstep/livefall≠corpsephys;coat-scarf-slingrigid/hairkept.
 `2026-10-10`:pistolLundercoat/bar Rbelt/shotgun softsling/Lshldr-frontdiag-back;6stow-draw/rig-model-ammo/Lcoatopen/hair/0hardmount.
-`2026-10-13`:3guns/1held-2stowed;Gun:wornunbrandedmetal/Rpalmgait/2handaim/xflash;Aim:8gaits/facing/Step/uppercam/FOV-gripret.Hero:drift/recoil/overshoot/finger regrip/blink;muzzlereticle/shotguncentre/stablecam/intentlegs.
+`2026-10-13`:3guns/1held-2stowed;Gun:wornunbrandedmetal/Rpalmgait/2handaim/xflash;Aim:8gaits/facing/Step/uppercam/FOV-gripret.Hero:drift/recoil/overshoot/finger regrip/blink;muzzle reticle also outside combat/shotguncentre/stablecam/intentlegs.
 `2026-10-08`:streak/impulse-SFX/terminal→ragdoll.Shotgun:worndarksteel-wood/2barrels/shldr-stock/Lforeend;heavyrecoil/flash-smoke/deepthud;2shots/break/spenteject/load/close.
 `2026-10-12`:Draw Rbarrels↓;Loutside/Lshldr→vertstock/palmdown
 →outershldr/chest→Rgrip/Lforeend;0crossing/stow-rig-sling/2×.

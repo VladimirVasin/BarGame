@@ -7,6 +7,7 @@ namespace BarPromenade.Tests.EditMode
     public sealed class InventoryPresentationTests
     {
         [TestCase(InventoryItemId.ApartmentKeys)]
+        [TestCase(InventoryItemId.CombatPistol)]
         [TestCase(InventoryItemId.Lighter)]
         [TestCase(InventoryItemId.BeerCan)]
         [TestCase(InventoryItemId.WineBottle)]

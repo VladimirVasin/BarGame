@@ -68,10 +68,12 @@ namespace BarPromenade
 
             ResetStatics();
             GameSessionState.BeginNewGame();
-            // Debug starts with the stairwell lamp already in the bag. Use its
-            // original source so the cabinet cannot offer a second copy.
+            // Reserve each unique source without charging or auto-equipping.
+            // The pawnshop source also enables its specific street interaction.
             GameSessionState.TryCollectWorldItem(
                 StairwellLabyrinthPuzzles.FlashlightSourceId, InventoryItemId.ChestFlashlight);
+            GameSessionState.TryCollectWorldItem(
+                GameSessionState.PawnshopPistolStock, InventoryItemId.CombatPistol);
             PrepareInteriorContext(location, bar);
             GameSessionState.TryStartGameTimeAt(minuteOfDay);
 

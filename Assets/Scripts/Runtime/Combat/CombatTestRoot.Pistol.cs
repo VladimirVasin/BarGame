@@ -47,9 +47,8 @@ namespace BarPromenade
 
         // Keep the last movement pixel until standing has fully settled;
         // the separate shot pulse retains its existing pixel rounding.
-        internal float FirearmCrosshairSpread => 1f + (Hero.IsShotgun ? 5f : 0f) +
-            Mathf.Ceil((Hero.IsShotgun ? 10f : 6f) * Hero.FirearmAimMovementAmount) +
-            Mathf.Round(PistolCrosshairExpansion);
+        internal float FirearmCrosshairSpread =>
+            CombatFirearmCrosshair.BaseSpread(Hero) + Mathf.Round(PistolCrosshairExpansion);
 
         private void AdvancePistolCrosshair(float seconds) => pistolCrosshairElapsed = Mathf.Min(
             CrosshairExpandSeconds + CrosshairReturnSeconds, pistolCrosshairElapsed + seconds);
@@ -229,18 +228,7 @@ namespace BarPromenade
             if (Hero.IsFreePistolAiming && CameraFollow.FreeAimActive && GameInput.CanRead(GameInputContext.Gameplay) &&
                 TryGetFirearmCrosshairPoint(out Vector3 aimPoint))
             {
-                Vector3 centre = CameraFollow.Camera.WorldToScreenPoint(aimPoint);
-                Vector2 point = canvas.ScreenToLogical(new Vector2(centre.x, Screen.height - centre.y));
-                Color colour = Hero.PistolBodyAvailable && Hero.Firearm.CanFire && Hero.PistolAimAligned ? RetroUiTheme.Text : RetroUiTheme.Muted;
-                float spread = FirearmCrosshairSpread;
-                point = new Vector2(Mathf.Round(point.x), Mathf.Round(point.y));
-                if (centre.z > 0f && centre.x >= 0f && centre.x < Screen.width && centre.y >= 0f && centre.y < Screen.height)
-                {
-                    RetroUiTheme.FillRect(new Rect(point.x - 2f, point.y - 2f, 4f, 4f), RetroUiTheme.Ink);
-                    DrawPistolCrosshairArms(point, spread, RetroUiTheme.Ink, 1f);
-                    DrawPistolCrosshairArms(point, spread, colour, 0f);
-                    RetroUiTheme.FillRect(new Rect(point.x - 1f, point.y - 1f, 2f, 2f), colour);
-                }
+                CombatFirearmCrosshair.Draw(canvas, CameraFollow.Camera, Hero, aimPoint, FirearmCrosshairSpread);
             }
         }
 
@@ -258,14 +246,6 @@ namespace BarPromenade
             if (Hero.Firearm.IsReloading)
                 RetroUiTheme.FillRect(new Rect(rect.x + 6f, rect.y + rect.height - 2f,
                     (rect.width - 12f) * Hero.Firearm.ReloadProgress, 1f), RetroUiTheme.Text);
-        }
-
-        private static void DrawPistolCrosshairArms(Vector2 point, float spread, Color colour, float rim)
-        {
-            RetroUiTheme.FillRect(new Rect(point.x - 4f - spread - rim, point.y - 1f - rim, 3f + rim * 2f, 2f + rim * 2f), colour);
-            RetroUiTheme.FillRect(new Rect(point.x + 1f + spread - rim, point.y - 1f - rim, 3f + rim * 2f, 2f + rim * 2f), colour);
-            RetroUiTheme.FillRect(new Rect(point.x - 1f - rim, point.y - 4f - spread - rim, 2f + rim * 2f, 3f + rim * 2f), colour);
-            RetroUiTheme.FillRect(new Rect(point.x - 1f - rim, point.y + 1f + spread - rim, 2f + rim * 2f, 3f + rim * 2f), colour);
         }
     }
 }

@@ -1,15 +1,10 @@
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace BarPromenade
 {
-    /// <summary>
-    /// The F9 debug window. The bar minigames it once launched are cut
-    /// from the project; what remains is the debug surface itself:
-    /// intoxication adjustment, game-day/weather/hero-appearance selection, the City map's
-    /// test-teleport toggle, loaded cannery truck and F8 diagnostics, under the same
-    /// modal lock.
-    /// </summary>
+    /// <summary>F9 session controls share one modal lock across locations.</summary>
     [DisallowMultipleComponent]
     public sealed class MinigameDebugWindow : MonoBehaviour
     {
@@ -44,7 +39,12 @@ namespace BarPromenade
         private GUIStyle titleStyle;
         private GUIStyle hintStyle;
         private GUIStyle rowStyle;
-        private GUIStyle weatherStyle;
+        private GUIStyle cashStyle;
+        private GUIStyle sectionStyle;
+        private RetroUiTextField cashField;
+        private string cashDraft;
+        internal static Rect CashFieldRect => new Rect(248f, 59f, 142f, 24f);
+        internal static Rect ApplyCashRect => new Rect(396f, 59f, 140f, 24f);
         private GUIStyle footerStyle;
         private bool weatherIsSnow;
         private int inputUnlockFrame;
@@ -150,6 +150,10 @@ namespace BarPromenade
 
             inputUnlockFrame = Time.frameCount + 1;
             LastLaunchErrorKey = string.Empty;
+            // Keep an extra digit so overlong input cannot become a valid truncated amount.
+            cashField ??= new RetroUiTextField(5, singleLine: true);
+            cashDraft = string.Empty;
+            cashField.Open(cashDraft, autoFocus: false);
             IsOpen = true;
             RetroAudio.Play(RetroSfxId.UiConfirm);
             return true;
@@ -363,6 +367,8 @@ namespace BarPromenade
                 return;
             }
 
+            cashField.Tick();
+            if (cashField.IsFocused) return;
             int intoxicationDelta = ReadIntoxicationDelta();
             if (intoxicationDelta != 0)
             {
@@ -414,6 +420,7 @@ namespace BarPromenade
                 return false;
             }
 
+            cashField.Close();
             IsOpen = false;
             modalLock.Restore();
             if (playSound)
@@ -461,323 +468,144 @@ namespace BarPromenade
                     RetroUiTheme.Backdrop,
                     0.92f));
 
-            Rect panel = new Rect(112f, 12f, 416f, 336f);
-            RetroUiTheme.DrawPanel(
-                panel,
-                RetroUiTheme.Panel,
-                RetroUiTheme.BorderMuted,
-                false,
-                0f,
-                1f);
-            GUI.Label(
-                new Rect(132f, 30f, 376f, 25f),
-                LocalizationService.Get(
-                    "debug.minigames.title"),
-                titleStyle);
-            GUI.Label(
-                new Rect(132f, 58f, 376f, 28f),
-                LocalizationService.Get(
-                    "debug.minigames.hint"),
-                hintStyle);
+            RetroUiTheme.DrawPanel(new Rect(88f, 8f, 464f, 344f), RetroUiTheme.Panel, RetroUiTheme.BorderMuted);
+            GUI.Label(new Rect(104f, 16f, 80f, 24f), LocalizationService.Get("debug.minigames.title"), titleStyle);
+            GUI.Label(new Rect(184f, 16f, 272f, 24f), LocalizationService.Get("debug.minigames.hint"), footerStyle);
+            if (Button(new Rect(460f, 16f, 76f, 22f), "Esc / F9")) { Close(); return; }
+
+            Section(40f, "debug.section.hero");
+            bool cashError = DrawCashControls();
             DrawIntoxicationControls();
-            DrawDayControls();
-            if (cityMap != null)
-            {
-                DrawDebugTeleportControl();
-            }
-            else if (homeCityShortcut != null)
-            {
-                DrawHomeCityShortcutControl();
-            }
+            int appearance = DrawLevels(115f, "debug.hero_corruption", HeroCorruptionRules.FirstLevel,
+                HeroCorruptionRules.LastLevel, CurrentHeroCorruptionLevel);
+            if (appearance >= 0) TrySetHeroCorruptionLevel(appearance);
+            if (Button(new Rect(104f, 143f, 140f, 24f), LocalizationService.Get("debug.nausea.trigger")))
+                TryTriggerNausea();
+            if (Button(new Rect(250f, 143f, 140f, 24f), LocalizationService.Get("debug.vomit.trigger")))
+                TryTriggerVomit();
+            if (Button(new Rect(396f, 143f, 140f, 24f), LocalizationService.Get("debug.hangover.trigger"),
+                enabled: !GameSessionState.BlackoutPending && !GameSessionState.IsHungover))
+                TryTriggerHangover();
 
-            DrawNauseaControl();
-            DrawVomitControl();
-            DrawSpeedSelectionControl();
-            DrawHeroCorruptionControls();
-            DrawCoordinatesControl();
-            DrawHangoverControl();
+            Section(171f, "debug.section.world");
+            int day = DrawLevels(190f, "debug.day", GameSessionState.FirstDebugGameDayNumber,
+                GameSessionState.LastDebugGameDayNumber, CurrentGameDayNumber,
+                GameSessionState.HomeSleepAppearanceActive || HasPendingApartmentDay);
+            if (day >= 0) TrySetGameDayNumber(day);
             DrawWeatherControls();
-            if (cannery != null) DrawCanneryTruckControl();
 
-            if (!string.IsNullOrEmpty(LastLaunchErrorKey))
+            Section(246f, "debug.section.tools");
+            DrawTools();
+            string message = cashError ? "debug.cash.invalid" : LastLaunchErrorKey;
+            if (!string.IsNullOrEmpty(message))
+                GUI.Label(new Rect(104f, 322f, 432f, 20f), LocalizationService.Get(message), footerStyle);
+        }
+
+        private void Section(float y, string key)
+        {
+            GUI.Label(new Rect(104f, y, 96f, 18f), LocalizationService.Get(key), sectionStyle);
+            RetroUiTheme.FillRect(new Rect(204f, y + 9f, 332f, 1f), RetroUiTheme.BorderMuted);
+        }
+
+        private bool Button(Rect rect, string label, bool selected = false, bool enabled = true)
+        {
+            RetroUiTheme.DrawPanel(rect, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
+            RetroUiTheme.DrawSelection(rect, selected);
+            bool previous = GUI.enabled;
+            GUI.enabled = previous && enabled;
+            bool clicked = RetroUiInput.Button(rect, label, rowStyle);
+            GUI.enabled = previous;
+            return clicked;
+        }
+
+        private bool DrawCashControls()
+        {
+            GUI.Label(new Rect(104f, 59f, 140f, 24f),
+                string.Format(LocalizationService.Get("drink_shop.balance"), GameSessionState.CashBalance), hintStyle);
+            RetroUiTheme.DrawPanel(CashFieldRect, RetroUiTheme.Ink,
+                cashField.IsFocused ? RetroUiTheme.AccentPale : RetroUiTheme.BorderMuted);
+            cashDraft = cashField.Draw(CashFieldRect, cashDraft, cashStyle, out bool submit, out _);
+            if (cashDraft.Length == 0 && !cashField.IsFocused)
+                GUI.Label(CashFieldRect, LocalizationService.Get("debug.cash.placeholder"), footerStyle);
+            bool valid = int.TryParse(cashDraft, NumberStyles.None, CultureInfo.InvariantCulture, out int amount)
+                && cashDraft.Length <= 4 && amount <= GameSessionState.MaxDebugCash;
+            bool apply = Button(ApplyCashRect, LocalizationService.Get("debug.cash.apply"), enabled: valid);
+            if ((apply || submit) && valid && IsOpen && !HomeApartmentDayController.IsHomeBusy(home) &&
+                GameSessionState.TrySetDebugCash(amount))
             {
-                GUI.Label(
-                    new Rect(132f, 331f, 376f, 14f),
-                    LocalizationService.Get(LastLaunchErrorKey),
-                    footerStyle);
+                cashDraft = string.Empty;
+                LastLaunchErrorKey = string.Empty;
+                RetroAudio.Play(RetroSfxId.UiConfirm);
             }
+            return !valid && cashDraft.Length != 0;
         }
 
         private void DrawIntoxicationControls()
         {
-            int intoxication = GameSessionState.IntoxicationLevel;
-            Rect decreaseButton = new Rect(132f, 96f, 64f, 24f);
-            Rect valueLabel = new Rect(202f, 96f, 236f, 24f);
-            Rect increaseButton = new Rect(444f, 96f, 64f, 24f);
-
-            DrawIntoxicationButton(
-                decreaseButton,
-                "←  −20",
-                -IntoxicationStep,
-                intoxication > 0);
-            GUI.Label(
-                valueLabel,
-                string.Format(
-                    LocalizationService.Get(
-                        "drinking.intoxication"),
-                    intoxication) + $"   Падение {GameSessionState.FallPressure:0.0}",
-                hintStyle);
-            DrawIntoxicationButton(
-                increaseButton,
-                "+20  →",
-                IntoxicationStep,
-                intoxication < 100);
+            int level = GameSessionState.IntoxicationLevel;
+            if (Button(new Rect(104f, 87f, 76f, 24f), "←  −20", enabled: level > 0))
+                TryAdjustIntoxication(-IntoxicationStep);
+            GUI.Label(new Rect(180f, 87f, 280f, 24f),
+                string.Format(LocalizationService.Get("drinking.intoxication"), level) +
+                $"   Падение {GameSessionState.FallPressure:0.0}", hintStyle);
+            if (Button(new Rect(460f, 87f, 76f, 24f), "+20  →", enabled: level < 100))
+                TryAdjustIntoxication(IntoxicationStep);
         }
 
-        private void DrawSpeedSelectionControl()
+        private int DrawLevels(float y, string key, int first, int last, int current, bool allowRefresh = false)
         {
-            bool enabled = GameTimeScaleRuntime.DebugSpeedSelectionEnabled;
-            Rect button = new Rect(132f, 216f, 376f, 24f);
-            RetroUiTheme.DrawPanel(button, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
-            RetroUiTheme.DrawSelection(button, enabled);
-            string label = (enabled ? "[X] " : "[ ] ") +
-                LocalizationService.Get("debug.speed_selection");
-            if (RetroUiInput.Button(button, label, rowStyle))
+            int selection = -1;
+            GUI.Label(new Rect(104f, y, 86f, 24f), LocalizationService.Get(key), hintStyle);
+            for (int level = first; level <= last; level++)
             {
-                GameTimeScaleRuntime.SetDebugSpeedSelectionEnabled(!enabled);
-                RetroAudio.Play(RetroSfxId.UiMove);
+                var rect = new Rect(190f + (level - first) * 50f, y, 46f, 24f);
+                if (Button(rect, level.ToString(), level == current, level != current || allowRefresh))
+                    selection = level;
             }
-        }
-
-        private void DrawCoordinatesControl()
-        {
-            bool enabled = PlayerCoordinatesHud.CoordinatesEnabled;
-            Rect button = new Rect(132f, 276f, 184f, 24f);
-            RetroUiTheme.DrawPanel(button, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
-            RetroUiTheme.DrawSelection(button, enabled);
-            if (RetroUiInput.Button(button, (enabled ? "[X] " : "[ ] ") +
-                    LocalizationService.Get("debug.player_coordinates"), rowStyle))
-            {
-                PlayerCoordinatesHud.CoordinatesEnabled = !enabled;
-                RetroAudio.Play(RetroSfxId.UiMove);
-            }
-        }
-
-        private void DrawHangoverControl()
-        {
-            Rect button = new Rect(324f, 276f, 184f, 24f);
-            bool previous = GUI.enabled;
-            GUI.enabled = previous && !GameSessionState.BlackoutPending && !GameSessionState.IsHungover;
-            RetroUiTheme.DrawPanel(button, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
-            if (RetroUiInput.Button(button, LocalizationService.Get("debug.hangover.trigger"), rowStyle))
-                TryTriggerHangover();
-            GUI.enabled = previous;
+            return selection;
         }
 
         private void DrawWeatherControls()
         {
-            GUI.Label(new Rect(132f, 306f, 56f, 24f),
-                LocalizationService.Get("debug.weather.title"), hintStyle);
-            WeatherKind? current = GameSessionState.DebugWeatherOverride;
-            bool previousEnabled = GUI.enabled;
+            GUI.Label(new Rect(104f, 218f, 86f, 24f), LocalizationService.Get("debug.weather.title"), hintStyle);
             for (int index = 0; index < WeatherModes.Length; index++)
             {
                 var mode = WeatherModes[index];
-                var button = new Rect(194f + 63f * index, 306f, 62f, 24f);
-                bool selected = mode.Kind == current;
-                RetroUiTheme.DrawPanel(button, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
-                RetroUiTheme.DrawSelection(button, selected);
-                GUI.enabled = previousEnabled && !selected;
-                string key = weatherIsSnow ? mode.SnowKey : mode.RainKey;
-                if (RetroUiInput.Button(button, LocalizationService.Get(key), weatherStyle))
+                bool selected = mode.Kind == GameSessionState.DebugWeatherOverride;
+                var button = new Rect(190f + 70f * index, 218f, 66f, 24f);
+                if (Button(button, LocalizationService.Get(weatherIsSnow ? mode.SnowKey : mode.RainKey), selected, !selected))
                     TrySetWeather(mode.Kind);
-                GUI.enabled = previousEnabled;
             }
         }
 
-        private void DrawNauseaControl()
+        private void DrawTools()
         {
-            Rect button = new Rect(324f, 156f, 184f, 24f);
-            RetroUiTheme.DrawPanel(
-                button,
-                RetroUiTheme.PanelInset,
-                RetroUiTheme.BorderMuted,
-                false,
-                0f,
-                1f);
-            if (RetroUiInput.Button(
-                    button,
-                    LocalizationService.Get("debug.nausea.trigger"),
-                    rowStyle))
+            bool speed = GameTimeScaleRuntime.DebugSpeedSelectionEnabled;
+            if (Button(new Rect(104f, 265f, 213f, 24f),
+                (speed ? "[X] " : "[ ] ") + LocalizationService.Get("debug.speed_selection"), speed))
             {
-                TryTriggerNausea();
+                GameTimeScaleRuntime.SetDebugSpeedSelectionEnabled(!speed);
+                RetroAudio.Play(RetroSfxId.UiMove);
             }
-        }
-
-        private void DrawVomitControl()
-        {
-            Rect button = new Rect(324f, 186f, 184f, 24f);
-            RetroUiTheme.DrawPanel(
-                button,
-                RetroUiTheme.PanelInset,
-                RetroUiTheme.BorderMuted,
-                false,
-                0f,
-                1f);
-            if (RetroUiInput.Button(
-                    button,
-                    LocalizationService.Get("debug.vomit.trigger"),
-                    rowStyle))
+            bool coordinates = PlayerCoordinatesHud.CoordinatesEnabled;
+            if (Button(new Rect(323f, 265f, 213f, 24f),
+                (coordinates ? "[X] " : "[ ] ") + LocalizationService.Get("debug.player_coordinates"), coordinates))
             {
-                TryTriggerVomit();
+                PlayerCoordinatesHud.CoordinatesEnabled = !coordinates;
+                RetroAudio.Play(RetroSfxId.UiMove);
             }
-        }
 
-        private void DrawDebugTeleportControl()
-        {
-            Rect button = new Rect(132f, 156f, 184f, 24f);
-            RetroUiTheme.DrawPanel(
-                button,
-                RetroUiTheme.PanelInset,
-                RetroUiTheme.BorderMuted,
-                false,
-                0f,
-                1f);
-            RetroUiTheme.DrawSelection(
-                button,
-                DebugTeleportEnabled);
-            string label = LocalizationService.Get(
-                DebugTeleportEnabled
-                    ? "debug.teleport.enabled"
-                    : "debug.teleport.disabled");
-            if (RetroUiInput.Button(button, label, rowStyle))
+            var map = new Rect(104f, 293f, cannery != null ? 213f : 432f, 24f);
+            if (cityMap != null)
             {
-                ToggleDebugTeleport();
+                string key = DebugTeleportEnabled ? "debug.teleport.enabled" : "debug.teleport.disabled";
+                if (Button(map, LocalizationService.Get(key), DebugTeleportEnabled)) ToggleDebugTeleport();
             }
-        }
-
-        private void DrawCanneryTruckControl()
-        {
-            Rect button = new Rect(132f, 186f, 184f, 24f);
-            RetroUiTheme.DrawPanel(button, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
-            bool previousEnabled = GUI.enabled;
-            GUI.enabled = previousEnabled && CanSpawnLoadedCanneryTruck;
-            if (RetroUiInput.Button(button, LocalizationService.Get("debug.cannery.spawn_loaded"), rowStyle))
-                TrySpawnLoadedCanneryTruck();
-            GUI.enabled = previousEnabled;
-        }
-
-        private void DrawDayControls()
-        {
-            const float buttonWidth = 39f;
-            const float buttonGap = 3f;
-            GUI.Label(
-                new Rect(132f, 125f, 78f, 24f),
-                LocalizationService.Get("debug.day"),
-                hintStyle);
-
-            for (int dayNumber =
-                     GameSessionState.FirstDebugGameDayNumber;
-                 dayNumber <= GameSessionState.LastDebugGameDayNumber;
-                 dayNumber++)
-            {
-                int buttonIndex =
-                    dayNumber - GameSessionState.FirstDebugGameDayNumber;
-                Rect button = new Rect(
-                    214f + buttonIndex * (buttonWidth + buttonGap),
-                    125f,
-                    buttonWidth,
-                    24f);
-                bool selected = dayNumber == CurrentGameDayNumber;
-                RetroUiTheme.DrawPanel(
-                    button,
-                    RetroUiTheme.PanelInset,
-                    RetroUiTheme.BorderMuted,
-                    false,
-                    0f,
-                    1f);
-                RetroUiTheme.DrawSelection(button, selected);
-
-                bool previousEnabled = GUI.enabled;
-                GUI.enabled = previousEnabled && (!selected || GameSessionState.HomeSleepAppearanceActive ||
-                    HasPendingApartmentDay);
-                if (RetroUiInput.Button(
-                        button,
-                        dayNumber.ToString(),
-                        rowStyle))
-                {
-                    TrySetGameDayNumber(dayNumber);
-                }
-
-                GUI.enabled = previousEnabled;
-            }
-        }
-
-        private void DrawHeroCorruptionControls()
-        {
-            GUI.Label(new Rect(132f, 246f, 78f, 24f),
-                LocalizationService.Get("debug.hero_corruption"), hintStyle);
-            for (int level = HeroCorruptionRules.FirstLevel;
-                 level <= HeroCorruptionRules.LastLevel; level++)
-            {
-                Rect button = new Rect(214f + (level - HeroCorruptionRules.FirstLevel) * 42f,
-                    246f, 39f, 24f);
-                bool selected = level == CurrentHeroCorruptionLevel;
-                RetroUiTheme.DrawPanel(button, RetroUiTheme.PanelInset, RetroUiTheme.BorderMuted);
-                RetroUiTheme.DrawSelection(button, selected);
-                bool previousEnabled = GUI.enabled;
-                GUI.enabled = previousEnabled && !selected;
-                if (RetroUiInput.Button(button, level.ToString(), rowStyle))
-                    TrySetHeroCorruptionLevel(level);
-                GUI.enabled = previousEnabled;
-            }
-        }
-
-        private void DrawHomeCityShortcutControl()
-        {
-            Rect button = new Rect(132f, 156f, 184f, 24f);
-            RetroUiTheme.DrawPanel(
-                button,
-                RetroUiTheme.PanelInset,
-                RetroUiTheme.BorderMuted,
-                false,
-                0f,
-                1f);
-            if (RetroUiInput.Button(
-                    button,
-                    LocalizationService.Get("debug.home.skip_to_city"),
-                    rowStyle))
-            {
+            else if (homeCityShortcut != null && Button(map, LocalizationService.Get("debug.home.skip_to_city")))
                 TrySkipHomeToCityMap();
-            }
-        }
-
-        private void DrawIntoxicationButton(
-            Rect rect,
-            string label,
-            int delta,
-            bool enabled)
-        {
-            RetroUiTheme.DrawPanel(
-                rect,
-                enabled
-                    ? RetroUiTheme.PanelRaised
-                    : RetroUiTheme.PanelInset,
-                enabled
-                    ? RetroUiTheme.AccentPale
-                    : RetroUiTheme.BorderMuted,
-                false,
-                0f,
-                1f);
-
-            bool previousEnabled = GUI.enabled;
-            GUI.enabled = previousEnabled && enabled;
-            if (RetroUiInput.Button(rect, label, rowStyle))
-            {
-                TryAdjustIntoxication(delta);
-            }
-
-            GUI.enabled = previousEnabled;
+            if (cannery != null && Button(new Rect(323f, 293f, 213f, 24f),
+                LocalizationService.Get("debug.cannery.spawn_loaded"), enabled: CanSpawnLoadedCanneryTruck))
+                TrySpawnLoadedCanneryTruck();
         }
 
         private bool TryAdjustIntoxication(int delta)
@@ -809,29 +637,13 @@ namespace BarPromenade
                 return;
             }
 
-            titleStyle = RetroUiTheme.CreateLabelStyle(
-                18,
-                TextAnchor.MiddleCenter,
-                RetroUiTheme.Text,
-                true);
-            hintStyle = RetroUiTheme.CreateLabelStyle(
-                10,
-                TextAnchor.MiddleCenter,
-                RetroUiTheme.Text,
-                false,
-                true);
-            rowStyle = RetroUiTheme.CreateButtonStyle(
-                12,
-                TextAnchor.MiddleCenter,
-                RetroUiTheme.Text,
-                true);
-            weatherStyle = new GUIStyle(rowStyle) { fontSize = 11, padding = new RectOffset(4, 4, 0, 0) };
-            footerStyle = RetroUiTheme.CreateLabelStyle(
-                9,
-                TextAnchor.MiddleCenter,
-                RetroUiTheme.Muted,
-                false,
-                true);
+            titleStyle = RetroUiTheme.CreateLabelStyle(16, TextAnchor.MiddleLeft, RetroUiTheme.Text, true);
+            sectionStyle = RetroUiTheme.CreateLabelStyle(11, TextAnchor.MiddleLeft, RetroUiTheme.AccentPale, true);
+            hintStyle = RetroUiTheme.CreateLabelStyle(11, TextAnchor.MiddleCenter, RetroUiTheme.Text);
+            rowStyle = RetroUiTheme.CreateButtonStyle(11, TextAnchor.MiddleCenter, RetroUiTheme.Text);
+            cashStyle = RetroUiTheme.CreateLabelStyle(12, TextAnchor.MiddleLeft, RetroUiTheme.Text);
+            cashStyle.padding = new RectOffset(8, 8, 0, 0);
+            footerStyle = RetroUiTheme.CreateLabelStyle(10, TextAnchor.MiddleCenter, RetroUiTheme.Muted);
         }
 
         private static bool WasTogglePressed()

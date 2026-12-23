@@ -2482,6 +2482,12 @@
       "key": "debug.minigames.hint",
       "value": "НАСТРОЙКИ ТЕСТОВОЙ СЕССИИ"
     },
+    {"key":"debug.section.hero","value":"ГЕРОЙ"},
+    {"key":"debug.section.world","value":"МИР"},
+    {"key":"debug.section.tools","value":"ИНСТРУМЕНТЫ"},
+    {"key":"debug.cash.apply","value":"Задать сумму"},
+    {"key":"debug.cash.placeholder","value":"От 0 до 9999 $"},
+    {"key":"debug.cash.invalid","value":"Введите от одной до четырёх цифр. Максимум 9999 $."},
     {
       "key": "debug.minigames.unavailable",
       "value": "DEBUG СЕЙЧАС НЕДОСТУПЕН"

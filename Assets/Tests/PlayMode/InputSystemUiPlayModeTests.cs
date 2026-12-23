@@ -467,6 +467,83 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(menu.SelectedOption, Is.EqualTo(StartMenuOption.NewGame));
         }
 
+        [UnityTest]
+        public IEnumerator DebugStart_PistolCashAndStreetAim()
+        {
+            const InventoryItemId pistol = InventoryItemId.CombatPistol;
+            Assert.That(GameSessionState.HasInventoryItem(pistol), Is.False);
+            Assert.That(NewGameStartService.TryStart(NewGameLocation.Bar, 14 * 60), Is.True);
+            float deadline = Time.realtimeSinceStartup + 30f;
+            while (SceneTransitionService.IsTransitioning && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            yield return Frames();
+            var bar = Object.FindAnyObjectByType<BarInteriorRoot>();
+            Assert.That(bar && bar.IsInitialized, Is.True);
+            Assert.That(GameSessionState.GetInventoryItemCount(pistol), Is.EqualTo(1));
+            Assert.That(GameSessionState.BoughtPawnshopPistol, Is.True);
+            Assert.That(GameSessionState.IsInventoryItemEquipped(pistol), Is.False);
+            Assert.That(GameSessionState.CashBalance, Is.EqualTo(GameSessionState.DefaultCash));
+            Assert.That(AudioListener.volume, Is.Zero);
+
+            yield return KeyPress(Key.F9);
+            Assert.That(bar.DebugWindow.IsOpen, Is.True);
+            Vector2 field = LogicalWindowPoint(MinigameDebugWindow.CashFieldRect.center);
+            Vector2 apply = LogicalWindowPoint(MinigameDebugWindow.ApplyCashRect.center);
+            yield return Click(field);
+            foreach (char c in "9999") InputSystem.QueueTextEvent(keyboard, c);
+            yield return Frames();
+            yield return KeyPress(Key.RightArrow);
+            Assert.That(GameSessionState.IntoxicationLevel, Is.Zero);
+            Assert.That(GameSessionState.CashBalance, Is.EqualTo(GameSessionState.DefaultCash));
+            yield return KeyPress(Key.Enter);
+            Assert.That(GameSessionState.CashBalance, Is.EqualTo(9999));
+            yield return Capture("debug-start-balance");
+
+            Key modifier = Application.platform == RuntimePlatform.OSXEditor ? Key.LeftMeta : Key.LeftCtrl;
+            foreach (string invalid in new[] { "-1", "2.5", "10000", "123456" })
+            {
+                yield return KeyPress(modifier, Key.A);
+                foreach (char c in invalid) InputSystem.QueueTextEvent(keyboard, c);
+                yield return KeyPress(Key.Enter);
+                Assert.That(GameSessionState.CashBalance, Is.EqualTo(9999), invalid);
+            }
+            yield return KeyPress(modifier, Key.A);
+            InputSystem.QueueTextEvent(keyboard, '0');
+            yield return Frames();
+            yield return Click(apply);
+            Assert.That(GameSessionState.CashBalance, Is.Zero);
+            yield return Click(field);
+            InputSystem.QueueTextEvent(keyboard, '9');
+            yield return Frames();
+            yield return KeyPress(Key.Escape);
+            Assert.That(bar.DebugWindow.IsOpen, Is.False);
+            Assert.That(GameSessionState.CashBalance, Is.Zero);
+
+            Assert.That(bar.Inventory.Open(), Is.True);
+            int index = 0;
+            while (GameSessionState.InventoryItems[index].ItemId != pistol) index++;
+            Assert.That(bar.Inventory.SelectItem(index), Is.True);
+            Assert.That(InventoryIconLibrary.GetIcon(pistol).GetPixels32(), Has.Some.Matches<Color32>(pixel => pixel.a > 0));
+            yield return Frames();
+            yield return Capture("debug-start-inventory");
+            Assert.That(bar.Inventory.UseSelected() && bar.Inventory.Close(), Is.True);
+            var combat = bar.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
+            deadline = Time.realtimeSinceStartup + 8f;
+            while ((!combat.Actor || !combat.Actor.HasWeaponInHand || combat.Actor.IsSwitchingWeapon) &&
+                Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(combat.Actor.HasWeaponInHand && !combat.Actor.IsSwitchingWeapon, Is.True);
+            Assert.That(combat.ShowPistolCrosshair, Is.False);
+            devices.Press(mouse.rightButton, queueEventOnly: true);
+            deadline = Time.realtimeSinceStartup + 8f;
+            while (!combat.Actor.Pistol.CanFire && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(combat.Actor.Pistol.CanFire, Is.True, "The shoulder aim must settle first.");
+            Assert.That(combat.ShowPistolCrosshair, Is.True);
+            yield return Capture("debug-start-aim");
+            devices.Release(mouse.rightButton, queueEventOnly: true);
+            yield return Frames();
+            Assert.That(combat.ShowPistolCrosshair, Is.False);
+        }
+
         private IEnumerator Pointer(Vector2 topLeftPosition, ushort buttons = 0, Vector2 wheel = default)
         {
             InputSystem.QueueStateEvent(mouse, new MouseState

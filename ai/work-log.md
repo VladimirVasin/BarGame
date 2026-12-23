@@ -5,6 +5,8 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-23
 
+Debug location starts reserve the pawnshop pistol for its street action without charging. Added its missing icon and lit the preview. F9 groups controls and commits cash explicitly. Empty draft avoids appending to the balance. Free aim shares the muzzle reticle. `DebugStart_PistolCashAndStreetAim` and Game view review.
+
 Pawnshop pistol. Blender reach and inspection on live rig, private depth and spot. Reversible hold drives sectors, face, lens and one pulse. Misfire and sigh share a guarded stow. Mouse buttons share a byte, so release both atomically in the fixture. `Pawnshop_PistolPurchaseAndCityAim`, Blender wrist check. Reviewed hold, unwind, gasp, wipe, sigh and inspection frames. Shared pistol keeps its anchors and gets a tapered slide, worn bevels and rubber panels. PistolGrip uses the existing right-hand bank across carry, aim and combat. Blender checks both hands and the weapon surface. Cooler portrait steel and revised elbow arc. `CombatPistolAssetSetup`. `Pawnshop_PistolStreetReturn` passed both outcomes. UPM reported EPIPE on shutdown.
 
 TravelBalance uses requested effort only during achieved travel. A loaded palm drains pressure even in motion. Only the hidden limit commits an ordinary walking fall. Preserve pressure across checkpoints and replay the real stride into ragdoll. `Pressure_PaceDoseSupportAndOneShotEvents`, `Pressure_IndependentOfFrameRateAndSwaySeed`, `Pressure_WalkRestPalmCheckpointAndFall`.

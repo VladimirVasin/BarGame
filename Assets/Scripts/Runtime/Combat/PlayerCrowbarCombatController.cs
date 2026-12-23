@@ -305,7 +305,34 @@ namespace BarPromenade
             equipmentRequestPending = false;
         }
 
-        private Vector3 ResolvePistolAim(Ray ray)
+        internal bool ShowPistolCrosshair => Actor && Actor.IsPistol && Actor.IsFreePistolAiming &&
+            Actor.PistolMuzzle && cameraFollow && cameraFollow.FreeAimActive && !cameraFollow.PresentationSuspended &&
+            !GameSessionState.BlackoutPending && !GameTimeScaleRuntime.IsPaused &&
+            !PauseMenuController.IsAnyPaused && CanReadCommands;
+
+        private void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || !ShowPistolCrosshair) return;
+            // Follow the posed barrel, including sway and nearby obstructions.
+            Transform muzzle = Actor.PistolMuzzle;
+            Vector3 hit = ResolvePistolAim(new Ray(muzzle.position, muzzle.forward), fromMuzzle: true);
+            RetroUiCanvas canvas = RetroUiTheme.CalculateCanvas(Screen.width, Screen.height);
+            Matrix4x4 matrix = RetroUiTheme.BeginCanvas(canvas);
+            int depth = GUI.depth;
+            try
+            {
+                GUI.depth = -50;
+                CombatFirearmCrosshair.Draw(canvas, cameraFollow.Camera, Actor, hit,
+                    CombatFirearmCrosshair.BaseSpread(Actor));
+            }
+            finally
+            {
+                GUI.depth = depth;
+                RetroUiTheme.EndCanvas(matrix);
+            }
+        }
+
+        private Vector3 ResolvePistolAim(Ray ray, bool fromMuzzle = false)
         {
             float distance = CombatProjectilePool.MaximumDistance;
             int count;
@@ -334,7 +361,8 @@ namespace BarPromenade
                     if (target.Hurtboxes.SweepProjectile(ray.origin, ray.GetPoint(distance), 0f, ray.direction, out var hit))
                         distance *= hit.Fraction;
                 }
-            return ray.GetPoint(Mathf.Max(distance, Vector3.Dot(aimShoulder.position - ray.origin, ray.direction) + .5f));
+            return ray.GetPoint(fromMuzzle ? distance :
+                Mathf.Max(distance, Vector3.Dot(aimShoulder.position - ray.origin, ray.direction) + .5f));
         }
 
         private void ReleasePistolAim()

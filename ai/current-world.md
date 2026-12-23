@@ -64,9 +64,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   Red glow peaks at house. WASD/mouse; form seven coasts. Yellow drops rise, eaves frame chair, ridge shifts.
   Late ring, bent 04:59. Hidden body, mouse look, accelerating shaft fall. Slow bedside merge, creak.
   05:00 recoil, guard, scan, sit. Locked view, day centred above bold work line for player. Same strike. E/south stands on first seated frame. Ink scatters as roaches. Clean home/dose.
-  Debug defaults to 07:40, then location (village first), combat/lab/vocalizer/back.
-  Back keeps the time. Closed Bar refuses before reset. Location starts carry
-  the stairwell lamp unequipped. Areas use AreaLoading, interiors load directly.
+  Debug 07:40→location (village first) or combat/lab/vocalizer/back.
+  Back keeps time. Closed Bar refuses before reset. Location grants stowed lamp
+  and pawnshop pistol free. AreaLoading for areas, direct interiors.
 - Village:lane foot/2m above stationthreshold→mother;Lodge:3m beforeentry→door.
   City/Ridge face the shop/home frontage pipes from their sidewalks. Docks/cannery: clear pedestrian arrivals.
   City-Bar-lodge arrival1x/laterspawns kept. The journal starts empty.
@@ -2065,7 +2065,7 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
   folded tray, radio/tools and appliance under glass;silent `city.pawnshop.clerk` stands in secure rear room.
   E tray, 3D quote/receipt once. Finds/heirlooms. Cassette player $24, chest lamp $18, pistol $999, no crowbar needed.
-  City/interiors aim/reload. RMB+LMB → release. Mouse Y. Hold 3s/decay 6s. Pulse. L misfire/R sigh. Both stow.
+  City/interiors aim/reticle/reload. RMB+LMB → release. Mouse Y. Hold 3s/decay 6s. Pulse. L misfire/R sigh. Both stow.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
   matte sign,entry/side/rear washes. Hall3visible HDRdiffusers/local24/24/18
   lights/one256shadow;ambient/exposure/bloom unchanged. Fitted finishes on tray, glazing, laminate and lino; finite bounce/bounded reflection;art§7.
@@ -2624,10 +2624,9 @@ modular 3D hero. Home/bar/shop/church/pawnshop have interiors and street returns
 - `F9` City/Bar/Road/Home/Village: closes map, modal lock; clicks/Left/Right adjust
   intoxication `±20` within `0–100`, keep drink context. «Номер дня» `1–7`
   keeps `HH:MM`/running/needs. Dates uncapped. Sleep locks Home at 7 until
-  any day selection. Arch follows date. City owns teleport. `HomeDebugCityMapShortcut`: City map beside home.
-  Opening/actions/doors/modals block Home debug.
-  Weather presets feed live rain/snow, wind and lightning. Auto reads the
-  current slot. The override survives travel and clears on New Game.
+  day selection. Arch follows date. City teleport. Home→City map by home unless busy.
+  Enter/button sets cash 0–9999. Editing owns arrows.
+  Live rain/snow, wind, lightning. Auto uses current slot. Travel keeps weather, New Game clears.
   Committed drink protected. Default-on speed flag: `F1/F2/F3`
   `×3/×5/×10` across nine scenes/actions; repeat/flag-off→`×1`. Pause/loading
   block keys; transitions retain speed, new game resets `×1`/flag. Readout:

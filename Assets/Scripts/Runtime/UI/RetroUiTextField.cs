@@ -32,6 +32,7 @@ namespace BarPromenade
         };
 
         private readonly int limit;
+        private readonly bool singleLine;
         private readonly StringBuilder pendingText;
         private readonly Queue<KeyCode> pendingShortcuts = new Queue<KeyCode>(MaximumPendingShortcuts);
         private readonly Event keyEvent = new Event { type = EventType.KeyDown };
@@ -47,17 +48,21 @@ namespace BarPromenade
         private string indexedText, indexedComposition;
         private int[] textElements = Array.Empty<int>(), compositionElements = Array.Empty<int>();
 
-        internal RetroUiTextField(int maximumLength)
+        internal bool IsFocused => focused;
+
+        internal RetroUiTextField(int maximumLength, bool singleLine = false)
         {
+            this.singleLine = singleLine;
             limit = Mathf.Max(1, maximumLength);
             pendingText = new StringBuilder(limit, limit);
         }
 
-        internal void Open(string value)
+        internal void Open(string value, bool autoFocus = true)
         {
             Close();
             initialText = value ?? string.Empty;
-            open = focusRequested = true;
+            open = true;
+            focusRequested = autoFocus;
             processedFrame = -1;
         }
 
@@ -115,6 +120,7 @@ namespace BarPromenade
             // and Ctrl+Enter never also insert their text callback.
             if (RetroUiInput.CommandHeld || RetroUiInput.ControlHeld && !RetroUiInput.AltHeld) return;
             if (character == '\r') character = '\n';
+            if (singleLine && character == '\n') return;
             if (char.IsControl(character) && character != '\n') return;
             if (pendingText.Length < limit) pendingText.Append(character);
             composition = string.Empty;
@@ -149,7 +155,7 @@ namespace BarPromenade
                 editor?.OnLostFocus();
                 // Set metrics before assigning text: TextEditor's public text
                 // setter rebuilds its native text handle for this style/rect.
-                editor = new TextEditor { style = style, position = rect, controlID = controlId, isMultiline = true };
+                editor = new TextEditor { style = style, position = rect, controlID = controlId, isMultiline = !singleLine };
                 editor.text = value ?? initialText;
                 if (focused) editor.OnFocus();
                 editor.cursorIndex = cursor;
@@ -178,7 +184,7 @@ namespace BarPromenade
                 processedFrame = Time.frameCount;
                 Keyboard current = Keyboard.current;
                 cancel = current != null && current.escapeKey.wasPressedThisFrame;
-                submit = current != null && RetroUiInput.ControlHeld &&
+                submit = current != null && (singleLine ? focused && composition.Length == 0 : RetroUiInput.ControlHeld) &&
                     (current.enterKey.wasPressedThisFrame || current.numpadEnterKey.wasPressedThisFrame);
                 ReadPointer(rect);
                 if (!cancel && focused && keyboard != null)
@@ -290,6 +296,7 @@ namespace BarPromenade
             int length = Mathf.Min(available, input.Length);
             if (length > 0 && char.IsHighSurrogate(input[length - 1])) length--;
             if (length <= 0) return;
+            if (singleLine && (input.IndexOf('\r', 0, length) >= 0 || input.IndexOf('\n', 0, length) >= 0)) return;
             editor.SaveBackup();
             editor.ReplaceSelection(length == input.Length ? input : input.Substring(0, length));
         }

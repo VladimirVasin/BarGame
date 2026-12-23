@@ -19,7 +19,7 @@ namespace BarPromenade
 
     public static partial class GameSessionState
     {
-        private const string PawnshopPistolStock = "city.pawnshop.pistol";
+        internal const string PawnshopPistolStock = "city.pawnshop.pistol";
         internal static bool BoughtPawnshopPistol => IsWorldItemCollected(PawnshopPistolStock);
 
         internal static IReadOnlyList<PawnshopPurchaseOffer> PawnshopPurchaseOffers { get; } = Array.AsReadOnly(new[]

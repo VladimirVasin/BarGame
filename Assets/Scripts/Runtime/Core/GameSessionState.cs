@@ -90,6 +90,7 @@ namespace BarPromenade
         public const string DefaultCityBlueprintId =
             CityBlueprintCatalog.DefaultBlueprintId;
         public const int DefaultCash = 999;
+        internal const int MaxDebugCash = 9999;
         public const int DefaultHunger = 0;
         public const int DefaultStress = 0;
         public const int DefaultFatigue = 0;
@@ -927,11 +928,19 @@ namespace BarPromenade
             return true;
         }
 
-        /// <summary>
-        /// Pays money into the hero's pocket. The only way cash goes
-        /// up outside a new game, so every earning passes one logged
-        /// gate.
-        /// </summary>
+        internal static bool TrySetDebugCash(int balance)
+        {
+            if (balance < 0 || balance > MaxDebugCash) return false;
+            if (balance == CashBalance) return true;
+            int previousCash = CashBalance;
+            CashBalance = balance;
+            GameLog.Info("session", "debug_cash_set",
+                GameLog.Field("cash_before", previousCash),
+                GameLog.Field("cash_balance", CashBalance));
+            return true;
+        }
+
+        /// <summary>All gameplay earnings pass through this logged gate.</summary>
         public static bool TryEarnCash(int amount, string reason)
         {
             if (amount <= 0)

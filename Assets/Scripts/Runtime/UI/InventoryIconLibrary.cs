@@ -68,6 +68,28 @@ namespace BarPromenade
             Color32 amber = new Color32(190, 121, 48, 255);
             switch (itemId)
             {
+                case InventoryItemId.CombatPistol:
+                    // Steel slide, sights, open trigger guard and raked rubber grip.
+                    painter.FillRect(2, 17, 28, 8, ink);
+                    painter.FillRect(3, 19, 26, 5, metal);
+                    painter.FillRect(4, 23, 24, 1, pale);
+                    painter.FillRect(4, 24, 3, 2, metal);
+                    painter.FillRect(26, 24, 2, 2, metal);
+                    for (int x = 5; x < 11; x += 2)
+                        painter.FillRect(x, 19, 1, 3, ink);
+                    painter.FillRect(7, 16, 20, 2, metal);
+                    painter.OutlineRect(13, 11, 9, 6, metal);
+                    painter.FillRect(16, 14, 1, 2, pale);
+                    painter.Set(17, 13, pale);
+                    for (int y = 5; y <= 17; y++)
+                    {
+                        int left = 2 + (y - 5) / 3;
+                        painter.FillRect(left, y, 9, 1, metal);
+                        painter.FillRect(left + 1, y, 7, 1, ink);
+                        if (y % 3 == 0) painter.FillRect(left + 2, y, 4, 1, metal);
+                    }
+                    painter.FillRect(2, 4, 9, 2, metal);
+                    break;
                 case InventoryItemId.ChestFlashlight:
                     painter.FillRect(10, 5, 12, 19, metal);
                     painter.OutlineRect(9, 4, 14, 21, ink);

@@ -27,6 +27,7 @@ namespace BarPromenade
         private Transform modelPivot;
         private Transform modelRoot;
         private Camera previewCamera;
+        private Light keyLight, fillLight;
         private RenderTexture previewTexture;
         private InventoryItemId currentItemId;
         private Quaternion baseRotation = Quaternion.identity;
@@ -165,16 +166,14 @@ namespace BarPromenade
             cameraData.renderPostProcessing = false;
             cameraData.renderShadows = false;
 
-            BuildPreviewLight(
+            keyLight = BuildPreviewLight(
                 "Inventory 3D Preview Key Light",
                 new Vector3(-1.32f, 1.52f, -1.28f),
-                new Color(1f, .92f, .81f),
-                2.6f);
-            BuildPreviewLight(
+                new Color(1f, .92f, .81f));
+            fillLight = BuildPreviewLight(
                 "Inventory 3D Preview Fill Light",
                 new Vector3(1.34f, .73f, -.26f),
-                new Color(.63f, .77f, .79f),
-                1.15f);
+                new Color(.63f, .77f, .79f));
             SetLayerRecursively(previewStage, PreviewLayer);
             previewStage.gameObject.SetActive(false);
         }
@@ -205,11 +204,10 @@ namespace BarPromenade
             return Mathf.Max(1, SystemInfo.GetRenderTextureSupportedMSAASampleCount(descriptor));
         }
 
-        private void BuildPreviewLight(
+        private Light BuildPreviewLight(
             string lightName,
             Vector3 localPosition,
-            Color color,
-            float intensity)
+            Color color)
         {
             GameObject lightObject = new GameObject(lightName);
             lightObject.transform.SetParent(previewStage, false);
@@ -217,10 +215,10 @@ namespace BarPromenade
             Light previewLight = lightObject.AddComponent<Light>();
             previewLight.type = LightType.Point;
             previewLight.color = color;
-            previewLight.intensity = intensity;
             previewLight.range = 5f;
             previewLight.shadows = LightShadows.None;
             previewLight.cullingMask = 1 << PreviewLayer;
+            return previewLight;
         }
 
         private void BuildSelectedModel(InventoryItemId itemId)
@@ -235,8 +233,12 @@ namespace BarPromenade
             SetLayerRecursively(modelRoot, PreviewLayer);
             CenterModel();
             currentItemId = itemId;
+            // Dark steel and rubber have no reflection probe on the isolated stage.
+            bool pistol = itemId == InventoryItemId.CombatPistol;
+            keyLight.intensity = pistol ? 18f : 2.6f;
+            fillLight.intensity = pistol ? 7f : 1.15f;
             baseRotation = GetBaseRotation(itemId);
-            rotationDegrees = 0f;
+            rotationDegrees = pistol ? -30f : 0f;
             ApplyModelRotation();
             FrameModel();
         }
