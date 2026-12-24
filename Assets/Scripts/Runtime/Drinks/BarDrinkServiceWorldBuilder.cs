@@ -86,6 +86,20 @@ namespace BarPromenade
                     "The authored bar service stream has no renderer.");
             }
 
+            // SetPourStream scales the root by a diameter in metres. The
+            // authored cylinder already has a 26 mm diameter. Normalize its
+            // radial axes once, retaining its two-unit length and FBX basis.
+            Transform model = streamRenderer.transform;
+            Vector3 scale = model.localScale;
+            Vector3 sizes = Vector3.Scale(streamRenderer.localBounds.size, scale);
+            float diameter = Mathf.Min(Mathf.Abs(sizes.x), Mathf.Abs(sizes.y), Mathf.Abs(sizes.z));
+            if (diameter > .0001f)
+            {
+                if (Mathf.Abs(sizes.x) < diameter * 2f) scale.x /= diameter;
+                if (Mathf.Abs(sizes.y) < diameter * 2f) scale.y /= diameter;
+                if (Mathf.Abs(sizes.z) < diameter * 2f) scale.z /= diameter;
+                model.localScale = scale;
+            }
             streamRenderer.sharedMaterial =
                 BarDrinkServiceResources.LiquidMaterial;
             RuntimePrimitiveFactory.SetColor(streamRenderer, Color.white);

@@ -217,11 +217,14 @@ namespace BarPromenade
             ApplyCurrentPresentationPhase();
         }
 
+        private float nextWisp;
+
         private void LateUpdate()
         {
             if (IsInitialized && presentation != null)
             {
                 ApplyCurrentPresentationPhase();
+                if (EmberAmount < .2f) CityContactAir.Smoulder(emberRenderer, ref nextWisp, true);
             }
         }
 
@@ -384,7 +387,7 @@ namespace BarPromenade
             textureSheet.enabled = false;
 
             var renderer = plume.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = CityNightResources.AtmosphereMaterial;
+            renderer.sharedMaterial = CityNightResources.Smoke;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.alignment = ParticleSystemRenderSpace.View;
             renderer.sortMode = ParticleSystemSortMode.Distance;

@@ -363,9 +363,8 @@ namespace BarPromenade
                 ClearUseFeedback();
                 UseFeedbackSucceeded = succeeded;
                 View.RefreshPreview();
-                RetroAudio.Play(succeeded
-                    ? RetroSfxId.UiConfirm
-                    : RetroSfxId.UiCancel);
+                RetroAudio.Play(!succeeded ? RetroSfxId.UiCancel :
+                    itemId == InventoryItemId.ChestFlashlight ? RetroSfxId.LampClick : RetroSfxId.UiConfirm);
                 return succeeded;
             }
 
@@ -381,7 +380,13 @@ namespace BarPromenade
             model.Open(GameSessionState.InventoryItems.Count);
             View.RevealSelectedRow();
             View.RefreshPreview();
-            RetroAudio.Play(RetroSfxId.UiConfirm);
+            if (result.Kind == InventoryConsumableKind.Food)
+            {
+                if (itemId == InventoryItemId.ClosedStewCan) RetroAudio.Play(RetroSfxId.TinPeel);
+                if (itemId == InventoryItemId.InstantNoodles) RetroAudio.Play(RetroSfxId.FoodWrap);
+                RetroAudio.Play(RetroSfxId.EatBite);
+            }
+            else RetroAudio.Play(RetroSfxId.UiConfirm);
             return true;
         }
 

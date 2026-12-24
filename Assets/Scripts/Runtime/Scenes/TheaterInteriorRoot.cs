@@ -155,9 +155,10 @@ namespace BarPromenade
                     Spot("Shaded sconce",new Vector3(side*6.81f,2.59f,z),new Vector3(side*6.2f,.1f,z),
                         amber,4.2f,3.88f,130f,false);
             }
-            Spot("Chandelier",new Vector3(0,4.53f,6.35f),new Vector3(0,0,6.4f),amber,47f,8.9f,144f,true);
-            Spot("Working light", new Vector3(0,4.68f,10.06f),new Vector3(.22f,1.1f,12.88f),
+            var chandelier = Spot("Chandelier",new Vector3(0,4.53f,6.35f),new Vector3(0,0,6.4f),amber,47f,8.9f,144f,true);
+            var stage = Spot("Working light", new Vector3(0,4.68f,10.06f),new Vector3(.22f,1.1f,12.88f),
                 new Color(1,.87f,.68f),96f,8.4f,73f,true);
+            PracticalDust.Bind(transform, chandelier, stage);
             var room = new GameObject("Stalls acoustics");
             room.transform.SetParent(transform,false);
             room.transform.localPosition = new Vector3(0,1.6f,9);
@@ -167,7 +168,7 @@ namespace BarPromenade
             echo.maxDistance = 8f;
         }
 
-        private void Spot(string name,Vector3 source,Vector3 target,Color color,float intensity,float range,
+        private Light Spot(string name,Vector3 source,Vector3 target,Color color,float intensity,float range,
             float angle,bool shadows)
         {
             var light = new GameObject(name).AddComponent<Light>();
@@ -179,7 +180,7 @@ namespace BarPromenade
             light.range = range;
             light.spotAngle = angle;
             light.innerSpotAngle = angle*.55f;
-            if (!shadows) return;
+            if (!shadows) return light;
             light.shadows = LightShadows.Soft;
             light.shadowBias = .018f;
             light.shadowNormalBias = .05f;
@@ -187,6 +188,7 @@ namespace BarPromenade
             var data = light.GetUniversalAdditionalLightData();
             data.usePipelineSettings = false;
             data.additionalLightsShadowResolutionTier = UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierLow;
+            return light;
         }
 
         void IResidentArrival.Resume()

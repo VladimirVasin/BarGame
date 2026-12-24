@@ -95,6 +95,7 @@ namespace BarPromenade
                 ref quipState,
                 lastLineIndex,
                 repertoire);
+            if (presentation && presentation.Portrait != null) presentation.Portrait.StopPrompt = interactor.PromptView;
             string lineKey = repertoire[lastLineIndex];
             interactor.ShowSpokenFeedback(
                 lineKey,

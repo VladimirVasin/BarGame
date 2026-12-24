@@ -96,6 +96,16 @@ controller's stationary ownership. Hold the neutral entry and exit frames,
 solve contacts on the production rig, and use shared cancellation and input
 restoration. The wristwatch uses this path with a reversible timeline.
 
+## Scene doors
+
+User exception 2026-12-24 (architecture notes). Bind each side separately
+with `BindTravel` and a unique `DoorView` in `build-door-shots-3d-model.py`.
+Match leaf, hinge, finish, light and hardware. Add a visible handle if absent.
+Preload during approach. The first settled grip on the closed handle is
+the terminal travel sample. Request once there, without source hinge motion,
+latch audio or neutral recovery before the insert. Refusals recover normally.
+Verify grip, stationary collision and the rendered shot for each direction.
+
 ## Required coverage, not a per-request run list
 
 Shared contextual coverage owns bounded positioning, held-input resistance,

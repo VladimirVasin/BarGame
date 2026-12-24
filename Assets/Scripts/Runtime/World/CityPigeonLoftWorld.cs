@@ -118,8 +118,9 @@ namespace BarPromenade
                     landing.SetPositionAndRotation(target, Quaternion.LookRotation(Vector3.ProjectOnPlane(root.position - target, Vector3.up)));
                     perches.Add(landing);
                 }
-                CityPigeonFlock.Create(root, perches.ToArray(), anchors["FeederPerch"],
+                var flock = CityPigeonFlock.Create(root, perches.ToArray(), anchors["FeederPerch"],
                     anchors["WaterPerch"], () => keeper.PresentationObserver, () => keeper.IsFeeding, bathPerch, bathDrink);
+                keeper.BindBirds(flock, courtyardRoot.Find("Handful"), plan.Courtyard);
             }
             if (live)
             {

@@ -26,7 +26,7 @@ namespace BarPromenade
             var shape = steam.shape;
             shape.enabled = false;
             var renderer = host.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = CityNightResources.AtmosphereMaterial;
+            renderer.sharedMaterial = CityNightResources.Steam;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             steam.Play();

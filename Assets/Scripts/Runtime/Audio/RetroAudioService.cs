@@ -75,6 +75,9 @@ namespace BarPromenade
                 float volumeScale,
                 object presentationOwner)
             {
+                bool detail = RetroSfxLibrary.RecordingOnly(definition.Id);
+                if (detail && definition.Category == RetroSfxCategory.World && WorldSoundListener.Active &&
+                    (WorldSoundListener.Active.Ear - position).sqrMagnitude > 13f * 13f) return false;
                 int activeForEffect = 0;
                 int freeIndex = -1;
                 int stealIndex = -1;
@@ -101,6 +104,8 @@ namespace BarPromenade
                         continue;
                     }
 
+                    if (detail && (presentationOwners[index] != null || sources[index].priority < definition.Priority))
+                        continue;
                     if (voice.EndsAt < earliestEnd)
                     {
                         earliestEnd = voice.EndsAt;

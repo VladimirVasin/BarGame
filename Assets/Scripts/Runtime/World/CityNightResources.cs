@@ -13,6 +13,7 @@ namespace BarPromenade
 
         private static Material emissiveMaterial;
         private static Material atmosphereMaterial;
+        private static Material motes, steam, smoke, beerBubbles;
         private static Material streetFogMaterial;
         private static Material balconySmokeMaterial;
         private static Texture3D streetDensityNoise;
@@ -40,6 +41,59 @@ namespace BarPromenade
 
         public static Material AtmosphereMaterial => SharedMaterial(ref atmosphereMaterial,
             AtmosphereShaderResourcePath, "City Atmosphere Shared", true);
+
+        // Kenney Particle Pack 1.1, CC0. https://kenney.nl/assets/particle-pack
+        // Calinou/kenney-particle-pack @ ab7086639ee73be31abd87feb21bf1402d4e8144.
+        internal static Material Motes => Masked(ref motes, "circle_05", 1f, .06f);
+        // BarDrinkLiquid writes depth at 2990. Draw the submerged bubbles
+        // first, so the liquid tints them and the glass still covers them.
+        internal static Material BeerBubbles
+        {
+            get
+            {
+                if (beerBubbles) return beerBubbles;
+                Masked(ref beerBubbles, "circle_05", 1f, .01f);
+                beerBubbles.renderQueue = 2989;
+                return beerBubbles;
+            }
+        }
+
+        internal static Material Steam => Masked(ref steam, "smoke_07", .74f, .12f);
+        internal static Material Smoke => Masked(ref smoke, "smoke_01", .68f, .16f);
+
+        private static Material Masked(ref Material cache, string sprite, float blend, float softness)
+        {
+            if (cache != null) return cache;
+            var texture = Resources.Load<Texture2D>("Textures/KenneyParticles/" + sprite);
+            if (!texture) throw new InvalidOperationException($"Missing particle mask {sprite}.");
+            SharedMaterial(ref cache, AtmosphereShaderResourcePath, "City Particles " + sprite, true);
+            cache.SetTexture("_ParticleMask", texture);
+            cache.SetFloat("_MaskBlend", blend);
+            cache.SetFloat("_SoftParticleDistance", softness);
+            return cache;
+        }
+
+        internal static ParticleSystem ManualBillboards(GameObject host, int capacity, Material material, float screenLimit)
+        {
+            var particles = host.AddComponent<ParticleSystem>();
+            particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = particles.main;
+            main.playOnAwake = false;
+            main.maxParticles = capacity;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = particles.emission;
+            emission.enabled = false;
+            var shape = particles.shape;
+            shape.enabled = false;
+            var surface = host.GetComponent<ParticleSystemRenderer>();
+            surface.sharedMaterial = material;
+            surface.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            surface.receiveShadows = false;
+            surface.maxParticleSize = screenLimit;
+            particles.Play(false);
+            particles.Pause(false);
+            return particles;
+        }
 
         internal static Material BalconySmokeMaterial
         {
@@ -111,6 +165,11 @@ namespace BarPromenade
             // so with domain reload disabled it must be destroyed or
             // each play session leaks one.
             emissiveMaterial = null;
+            if (motes) UnityEngine.Object.Destroy(motes);
+            if (smoke) UnityEngine.Object.Destroy(smoke);
+            if (steam) UnityEngine.Object.Destroy(steam);
+            if (beerBubbles) UnityEngine.Object.Destroy(beerBubbles);
+            motes = steam = smoke = beerBubbles = null;
             if (atmosphereMaterial != null)
             {
                 UnityEngine.Object.Destroy(atmosphereMaterial);

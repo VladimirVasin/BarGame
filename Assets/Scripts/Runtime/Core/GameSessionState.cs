@@ -152,6 +152,17 @@ namespace BarPromenade
             get;
             private set;
         } = StairwellArrivalKind.StreetDoor;
+        public const int MartensPrice = 100;
+        public static bool OwnsMartens { get; private set; }
+        internal static bool TryBuyMartens()
+        {
+            if (OwnsMartens || CashBalance < MartensPrice) return false;
+            CashBalance -= MartensPrice;
+            OwnsMartens = true;
+            Outfit = new HeroOutfit(Outfit.Jacket, Outfit.Shirt, Outfit.Trousers, HeroOutfit.Martens);
+            return true;
+        }
+
         public static HeroOutfit Outfit { get; internal set; } = HeroOutfit.Workwear;
 
         public static HomeArrivalKind HomeArrival
@@ -685,6 +696,7 @@ namespace BarPromenade
             ActiveBarId = string.Empty;
             ReturnKind = CityReturnKind.None;
             StairwellArrival = StairwellArrivalKind.StreetDoor;
+            OwnsMartens = false;
             Outfit = HeroOutfit.Workwear;
             HomeArrival = HomeArrivalKind.Normal;
             HomeSleepAppearanceActive = false;
@@ -724,6 +736,7 @@ namespace BarPromenade
             dumpsterSearches.Clear();
             inventory.ResetWithStarterItems();
             storyPistolState = null;
+            PistolBeltWorn = false;
             warehouseFishAssembly.Reset();
             warehouseGate.Reset();
             WarehouseDoorAmbushPlayed = false;
@@ -1072,6 +1085,8 @@ namespace BarPromenade
         }
 
         private static PistolState.Snapshot? storyPistolState;
+        // Putting the gun back frees a hand, but leaves its harness on the body.
+        internal static bool PistolBeltWorn { get; private set; }
 
         internal static void PrepareDebugPistol()
         {
@@ -1131,6 +1146,7 @@ namespace BarPromenade
                 return false;
             }
 
+            if (itemId == InventoryItemId.CombatPistol && equipped) PistolBeltWorn = true;
             if (previous != equipped || right != RightHandItem || left != LeftHandItem)
             {
                 if (itemId is InventoryItemId.CombatCrowbar or InventoryItemId.CombatPistol || DrinkContainerCatalog.IsDrink(itemId))
@@ -1516,6 +1532,7 @@ namespace BarPromenade
             dumpsterSearches.Clear();
             inventory.ResetWithStarterItems();
             storyPistolState = null;
+            PistolBeltWorn = false;
             warehouseFishAssembly.Reset();
             warehouseGate.Reset();
             WarehouseDoorAmbushPlayed = false;

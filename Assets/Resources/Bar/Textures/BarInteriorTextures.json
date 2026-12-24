@@ -165,7 +165,7 @@
     {
       "resource": "Bar/Textures/BarInteriorAlbedo",
       "size": 4096,
-      "sha256": "b28706111eb5e8f470b6b08f9060d137cb145d2b9b59d560d7e850bfb1dc0eea",
+      "sha256": "8feb599a30f8889a8264c0ddd4665664e6193178ac2eede3c282b0f054439c37",
       "sRGB": true,
       "wrap": "Clamp",
       "readable": false
@@ -173,7 +173,7 @@
     {
       "resource": "Bar/Textures/BarInteriorResponse",
       "size": 2048,
-      "sha256": "df8784eaed63922d08320e5bac328400be2861476102463086fe65d59de66cc3",
+      "sha256": "fbde55aee0d6e5c13c7a54843ee66774f2a3de21fdb32ad7f39de0abb8f36861",
       "sRGB": false,
       "wrap": "Clamp",
       "readable": false
@@ -183,5 +183,5 @@
   "windows_compression": "BC7",
   "estimated_gpu_bytes": 27962080,
   "gpu_budget_bytes": 29360128,
-  "surface_contract_sha256": "c6549611607415cb992f8b2f09a822fff8ecc40e34a22dd43d5479833b8544f1"
+  "surface_contract_sha256": "03566921b419b67fa3e9e7445133182df1869142f17761e841b6265aca7bd7a3"
 }

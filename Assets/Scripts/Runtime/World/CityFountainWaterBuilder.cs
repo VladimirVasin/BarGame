@@ -123,6 +123,7 @@ namespace BarPromenade
                     BasinSides,
                     CityFountainWaterResources.BasinMaterial);
             basin.transform.localRotation = casting.transform.localRotation;
+            if (Application.isPlaying) basin.AddComponent<FountainMist>().Jets = jets;
             ConfigureRenderer(basin.GetComponent<MeshRenderer>());
             basins.Add(new BoundingSphere(basin.transform.position, BasinInnerRadius));
 

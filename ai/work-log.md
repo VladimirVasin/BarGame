@@ -5,15 +5,25 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
-Mirror copies skin tint. Bare chest hides stowed pistol and holster. `Brushing_MirrorSceneGatesReliefPerDay`.
-SceneComposite shared material buffer and instanced mask. `SceneComposite_IsCompatibleWithSrpBatcher`.
+Door grip→insert. `build-door-shots-3d-model.py`.
 
-Field recordings by place, power and weather. Arm filters before play. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
+Ferryman, felt hat in coat. `LastRouteFerrymanPlayModeTests`.
 
-Ridge seller. Winter kit, gestures, smoke grip. `RidgeSellerWinterTests`.
-Pawnshop. Gloves, smirk, antiques, centred door. `PawnshopClerkTests`, `staff_partition`, Blender review.
+Cobbler, keepsakes, footwear. `CityCobblerMasterTests`.
 
-Publican. Face, apron patch, sewn shoulders. `build-bartender-3d-model.py`, `BarBartenderAssetTests`.
+Widower, loft, perch. `CityPigeonKeeperTests`.
+
+CC0/GTAO/GTG. SurfacePilot2412, Finish/Floor/Facade/ContactPairs2412, WorldTonalReadability. Kenney. `{LocalParticle,ContactAir}Presentation`.
+
+Mirror tint, straps, R grip. `Brushing_MirrorSceneGatesReliefPerDay`, `PistolBeltFollowsOutfit`, `MirrorRehearsalReturnsPistol`.
+Shared buffer/mask instancing. `SceneComposite_IsCompatibleWithSrpBatcher`.
+
+Field beds, CC0 contacts, step returns. Filters first. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
+
+Ridge seller, winter kit, grip. `RidgeSellerWinterTests`.
+Pawnshop gloves, smirk, antiques, door. `PawnshopClerkTests`, `staff_partition`, Blender review.
+
+Publican face, patch, seams. `build-bartender-3d-model.py`, `BarBartenderAssetTests`.
 
 East post. Profiles, kit, thumb over sling. `EastPost_ReciprocalGlanceYieldsToVisitorAndSpeech`, `build-city-east-guards-3d-model.py`.
 
@@ -25,17 +35,17 @@ City radio. Matched facade/tower horns, echo and Qwen. Whisper, `RussianVocalize
 City power. Local motors, dark fair, lodge lamps, PA quiet hours, tape stop. `CityPower_FeedersAndQuietHoursRepeatAcrossDays`, `CityPower_NightTransferAndRestoration`, `CityPower_MusicSnagsParksAndReturns`, `build-city-watch-kit-3d-model.py --validate-only`. Live Home and PA after fixes.
 
 Fisherman. Sewn coat, thumbs up, pipe grip. `SeacoastFishermanTests`, `validate-fisherman-grip.py`.
-Yard rider. Injuries, manual hoops and distance-driven strokes. `YardWheelchairMotionTests`, FBX curve comparison.
+Yard rider. Injuries, manual hoops, strokes by distance. `YardWheelchairMotionTests`, FBX curve comparison.
 
 Receiver. Hair replaces ink. Hat, glasses kept. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
 Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatchLoop`, live City registry.
 
-Men. Hero cut, sculpted faces, polygon tint, same silhouettes. Foreman chin, thumb-up grip and roll. `MaleNpcAppearance` EditMode/PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and imported bite contacts. `CombatBodyAssetSetup` separately reports a hero `CLO_Briefs` torso cell mismatch.
+Men. Hero cut, sculpted faces, tint, silhouettes kept. Foreman chin, thumb up, roll. `MaleNpcAppearance` EditMode/PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and bite contacts. `CombatBodyAssetSetup` reports hero `CLO_Briefs` torso cell mismatch.
 
-Sofa. Staggered legs, breath and gaze. Planted right palm brakes and pushes, camera shows the load. `--bed-only` replaces selected FBX curves. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`. Existing jacket baseline remains. Silent `TryBegin` → `TryStandUp` verified palm, framing and release after reload.
+Sofa. Legs, breath, gaze, right palm brake/push. `--bed-only` curves, jacket kept. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`, `TryBegin`→`TryStandUp` framing/release after reload.
 
-HomeCameraPlan. Fixed mounts, chair/door holds, deeper focus. Silent day/night `AreaCaptureFixture.Home` after runner reload.
-Home wardrobe. Layers persist after bath and seat. Ink under left cuff. Briefs at start, Debug wake. Reshaped rig, garments, seat, grip and combat bindings. Fitting hides holster, zero sole offset. `check-character-joint-export.py`, `HomeWardrobeLayers`, `ast-grep`.
+HomeCameraPlan. Fixed mounts, chair/door holds, deeper focus. Day/night `AreaCaptureFixture.Home`.
+Wardrobe survives bath/seat. Left cuff ink. Start/Debug briefs. Rig, clothes, seat, grip, combat refit. Sole aligned. `check-character-joint-export.py`, `HomeWardrobeLayers`, `ast-grep`.
 
 ## 2026-12-23
 

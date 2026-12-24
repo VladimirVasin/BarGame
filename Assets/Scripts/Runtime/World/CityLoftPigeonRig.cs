@@ -66,16 +66,16 @@ namespace BarPromenade
 
         public void Pose(float seconds, float spread, float flap, float legsFolded, float flare,
             float step, float peck, float preen, bool tucked, bool moving,
-            Vector3? drinkingTarget = null, float drinkContact = 0f)
+            Vector3? drinkingTarget = null, float drinkContact = 0f, float balance = 0f)
         {
             float breath = Mathf.Sin(seconds * 1.9f);
             float stride = Mathf.Sin(seconds * 11f);
             float crouch = peck * .044f + (tucked ? .014f : 0f);
             body.Shift(new Vector3(0f, .0015f * breath - crouch + step * Mathf.Abs(stride) * .004f, 0f));
-            body.Rotate(Quaternion.Euler(26f * peck + 5f * legsFolded - 12f * flare, 0f, 0f));
+            body.Rotate(Quaternion.Euler(26f * peck + 5f * legsFolded - 12f * flare, 0f, balance));
             head.Shift(new Vector3(0f, -.025f * peck, .010f * (step * stride + peck)));
             head.Rotate(Quaternion.Euler(54f * peck + 28f * preen, (moving || drinkingTarget.HasValue ? 0f : Mathf.Sin(seconds * .86f) * 13f) +
-                94f * preen + (tucked ? 46f : 0f), 10f * preen));
+                94f * preen + (tucked ? 46f : 0f), 10f * preen - balance));
             if (drinkingTarget.HasValue && drinkContact > 0f)
             {
                 Vector3 correction = drinkingTarget.Value - BillPosition;

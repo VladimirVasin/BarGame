@@ -73,6 +73,7 @@ namespace BarPromenade
             get;
             private set;
         }
+        public HomeMirrorRehearsal Rehearsal { get; private set; }
         public HomeBathroomMirrorWorld BathroomMirror
         {
             get;
@@ -667,6 +668,7 @@ namespace BarPromenade
                     exitObject.transform.position,
                     transform.TransformPoint(localDock),
                     transform.TransformDirection(Vector3.back)));
+            doorAction.BindTravel(DoorView.FlatOut, transform.TransformPoint(Vector3.back * (Layout.RoomSize.y * .5f)));
         }
 
         private void BuildLockedRoomDoor()
@@ -809,6 +811,11 @@ namespace BarPromenade
                     new Vector3(2.075f, 0.9f, 2.95f),
                     new Vector3(0.95f, 1.8f, 0.9f));
             TeethBrushing.Initialize(this);
+            // The sink remains the only trigger for both actions.
+            var rehearsal = new GameObject("Home Mirror Rehearsal");
+            rehearsal.transform.SetParent(transform, false);
+            Rehearsal = rehearsal.AddComponent<HomeMirrorRehearsal>();
+            Rehearsal.Initialize(this);
         }
 
         private T BuildBathroomScene<T>(

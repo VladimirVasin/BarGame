@@ -29,7 +29,7 @@ namespace BarPromenade
         private PlayerScarfController.MouthAccess mouthAccess;
         private IInteractable pendingInteraction;
         private UnityEngine.Object contextualStowOwner;
-        private float elapsed, displayedMl, beforeSipMl;
+        private float elapsed, displayedMl, beforeSipMl, carryTravel;
         private int bottleId, resumeAfterFrame;
         private (InventoryItemId Item, int Id) queuedLastSip;
         private object medicineRequestOwner;
@@ -371,6 +371,16 @@ namespace BarPromenade
             if (BalancesWhileDrinking && (visual.FightingFall || visual.HandWithdrawal > 0f)) return;
             if (Phase == BottlePhase.Carrying)
             {
+                if (displayedMl > 0f && !IsMedicine && !SeatedEquipment && player.Motor.InputEnabled)
+                {
+                    carryTravel += player.Motor.PlanarVelocity.magnitude * StepSeconds;
+                    if (carryTravel >= 2.1f)
+                    {
+                        carryTravel = 0f;
+                        float fill = Mathf.Clamp01(displayedMl / Profile.FullMl);
+                        RetroAudio.PlayAt(RetroSfxId.Slosh, Bottle.transform.position, .25f + 2.6f * fill * (1f - fill));
+                    }
+                }
                 if (pair && pair.KeepRightDrink(itemId) && !stowRequested && !pendingSeatHandoff)
                 {
                     repeatWhileHeld = false;
@@ -754,7 +764,7 @@ namespace BarPromenade
                 visual.TryAcquireCarryPose(this, PlayerVodkaActions.CarryClip);
             if (!acquired) { Suspend(); return; }
             activeActionClip = PlayerVodkaActions.CarryClip;
-            Phase = BottlePhase.Carrying; elapsed = 0f;
+            Phase = BottlePhase.Carrying; elapsed = carryTravel = 0f;
         }
 
         private float SeatedPoseWeight => !SeatedEquipment ? 0f : interaction.Phase switch
@@ -991,8 +1001,11 @@ namespace BarPromenade
                 bool touching = capProgress >= PlayerVodkaActions.CapContactProgress && capProgress < PlayerVodkaActions.CapReleaseProgress;
                 // Logical openness and the carried cap's visibility have
                 // separate owners while the hand retrieves/replaces it.
+                bool wasOpen = Bottle.IsOpened;
                 Bottle.SetCapPresentation(capProgress >= PlayerVodkaActions.CapOpenProgress,
                     capProgress < PlayerVodkaActions.CapReleaseProgress);
+                if (wasOpen != Bottle.IsOpened && closing == wasOpen)
+                    RetroAudio.PlayAt(closing ? RetroSfxId.Reseal : RetroSfxId.Unscrew, Bottle.Cap.position);
                 GameSessionState.SetDrinkOpened(itemId, bottleId, Bottle.IsOpened);
                 if (touching)
                 {
@@ -1083,6 +1096,8 @@ namespace BarPromenade
             // its actual position; there is no detached screw cap on a can.
             float contact = Smooth(.28f, .44f, progress) * (1f - Smooth(.76f, .92f, progress));
             bool open = progress >= .64f || GameSessionState.DrinkOpened(itemId);
+            if (open && !Bottle.IsOpened && !GameSessionState.DrinkOpened(itemId))
+                RetroAudio.PlayAt(RetroSfxId.CanPull, Bottle.Cap.position);
             Bottle.SetCapPresentation(open, true);
             float lift = Smooth(.44f, .64f, progress) * (1f - Smooth(.70f, .88f, progress));
             Bottle.Cap.localRotation = capRotation * Quaternion.AngleAxis(-70f * lift - (open ? 14f * (1f - lift) : 0f), Vector3.right);
@@ -1109,8 +1124,13 @@ namespace BarPromenade
             presentedProgress = PhaseProgress;
             terminalPresented = presentedProgress >= 1f;
             if (Phase == BottlePhase.CheckingEmpty)
+            {
+                int previous = CompletedEmptyShakes;
                 CompletedEmptyShakes = presentedProgress + .00001f >= PlayerVodkaActions.SecondShakeProgress ? 2 :
                     presentedProgress + .00001f >= PlayerVodkaActions.FirstShakeProgress ? 1 : 0;
+                if (CompletedEmptyShakes > previous && Bottle)
+                    RetroAudio.PlayAt(RetroSfxId.EmptyShake, Bottle.transform.position);
+            }
         }
 
         private void CancelPendingInteraction()

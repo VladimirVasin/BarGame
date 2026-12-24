@@ -206,8 +206,12 @@ namespace BarPromenade
         /// Later registrations are asked first, so a rug laid after the
         /// floor it lies on wins.
         /// </summary>
-        public static bool TryFind(Vector3 feet, out FootstepGroundKind kind)
+        public static bool TryFind(Vector3 feet, out FootstepGroundKind kind) =>
+            TryFind(feet, out kind, out _);
+
+        internal static bool TryFind(Vector3 feet, out FootstepGroundKind kind, out Vector3 contact)
         {
+            contact = feet;
             for (int index = Overlays.Count - 1; index >= 0; index--)
             {
                 FootstepGroundOverlay overlay = Overlays[index];
@@ -218,11 +222,16 @@ namespace BarPromenade
                 }
 
                 if (!overlay.enabled ||
-                    !overlay.gameObject.activeInHierarchy ||
-                    !overlay.IsActiveAt(feet))
+                    !overlay.gameObject.activeInHierarchy)
                 {
                     continue;
                 }
+
+                if (overlay is PuddleFootstepOverlay water)
+                {
+                    if (!water.TryContact(feet, out contact)) continue;
+                }
+                else if (!overlay.IsActiveAt(feet)) continue;
 
                 kind = overlay.Kind;
                 return true;
@@ -324,8 +333,11 @@ namespace BarPromenade
             }
         }
 
-        public override bool IsActiveAt(Vector3 feet)
+        public override bool IsActiveAt(Vector3 feet) => TryContact(feet, out _);
+
+        internal bool TryContact(Vector3 feet, out Vector3 contact)
         {
+            contact = feet;
             float wetness = CityWetSurfaceRegistry.CurrentWetness;
             float edgeBite = CityPuddleWaterResources.EdgeBite;
             IReadOnlyList<RuntimeOrientedBox> patches = Footprint;
@@ -333,6 +345,12 @@ namespace BarPromenade
             {
                 if (IsWetAt(patches[index], feet, wetness, edgeBite))
                 {
+                    // The animation may plant above the film. Splash on the plane
+                    // used by the water mesh, even on sloping streets.
+                    var patch = patches[index];
+                    Vector3 normal = patch.Rotation * Vector3.up;
+                    if (normal.y > .01f)
+                        contact.y += Vector3.Dot(patch.Center - feet, normal) / normal.y;
                     return true;
                 }
             }

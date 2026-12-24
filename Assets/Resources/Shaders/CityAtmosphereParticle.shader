@@ -3,6 +3,8 @@ Shader "Bar Promenade/City Atmosphere Particle"
     Properties
     {
         [HDR] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
+        [NoScaleOffset] _ParticleMask("Particle Mask", 2D) = "white" {}
+        _MaskBlend("Particle Mask Blend", Range(0, 1)) = 0
         _EdgePower("Edge Power", Range(0.5, 6)) = 1.5
         _NoiseStrength("Noise Strength", Range(0, 1)) = 0
         _SoftParticleDistance("Depth Fade Distance", Range(0.01, 4)) = 1
@@ -52,6 +54,7 @@ Shader "Bar Promenade/City Atmosphere Particle"
 
             CBUFFER_START(UnityPerMaterial)
                 half4 _BaseColor;
+                half _MaskBlend;
                 half _EdgePower;
                 half _NoiseStrength;
                 half _SoftParticleDistance;
@@ -60,6 +63,8 @@ Shader "Bar Promenade/City Atmosphere Particle"
                 float4 _RainContactFade;
                 float _OutdoorFogFallback;
             CBUFFER_END
+            TEXTURE2D(_ParticleMask);
+            SAMPLER(sampler_ParticleMask);
             int _OutdoorVolumeActive;
 
             struct Attributes
@@ -133,6 +138,14 @@ Shader "Bar Promenade/City Atmosphere Particle"
                     saturate(0.46h + (firstWave + secondWave) * 0.27h);
                 half shape =
                     envelope * lerp(1.0h, noise, _NoiseStrength);
+
+                // Only local, textured emitters sample the mask. Keep rain, halos
+                // and ambient fog on their original path without extra variants.
+                UNITY_BRANCH if (_MaskBlend > 0)
+                {
+                    half mask = SAMPLE_TEXTURE2D(_ParticleMask, sampler_ParticleMask, input.uv).a;
+                    shape = lerp(shape, mask, _MaskBlend);
+                }
 
                 float2 screenUv =
                     GetNormalizedScreenSpaceUV(input.positionCS);

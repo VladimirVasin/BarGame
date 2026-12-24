@@ -227,7 +227,7 @@ namespace BarPromenade
                 target.PublishImpact(new CombatImpact(source, target, sequence, hit.Point, hit.Normal, direction,
                     health, health, MeleeHitResult.Hit, hit.Location, 0f, hit.Part, hit.LocalPoint,
                     impulse: direction * ShoveImpulse, kind: CombatImpactKind.Shove), phaseBefore);
-                RetroAudio.PlayAt(RetroSfxId.StoneTamp, hit.Point, .65f);
+                RetroAudio.PlayAt(RetroSfxId.HeavyHit, hit.Point, .65f);
                 target.Present();
             }
         }

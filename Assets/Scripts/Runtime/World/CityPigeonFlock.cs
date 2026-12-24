@@ -5,18 +5,19 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>Six resident domestic birds. Each flight reserves one actual free landing surface.</summary>
+    [DefaultExecutionOrder(215)]
     [DisallowMultipleComponent]
-    public sealed class CityPigeonFlock : MonoBehaviour
+    public sealed partial class CityPigeonFlock : MonoBehaviour
     {
         private const int Population = 6;
         private const int AirCapacity = 2;
         private const string Folder = "City/LoftPigeons/";
 
-        private enum SiteKind { Shelf, Perch, Ground, Feeder, Water, Bath, Roof }
+        private enum SiteKind { Shelf, Perch, Ground, Feeder, Water, Bath, Roof, Shoulder }
 
         private sealed class Site
         {
-            public readonly Vector3 Feet, Out;
+            public Vector3 Feet, Out;
             public readonly SiteKind Kind;
             public readonly string Name;
             public readonly Vector3 DrinkTarget;
@@ -24,6 +25,12 @@ namespace BarPromenade
             public bool IsTrough => Kind == SiteKind.Feeder || Kind == SiteKind.Water;
             public bool IsGround => Kind == SiteKind.Ground || Kind == SiteKind.Bath;
             public Quaternion Facing => Quaternion.LookRotation(IsTrough || Kind == SiteKind.Bath ? -Out : Out);
+
+            public Site()
+            {
+                Name = "Keeper shoulder";
+                Kind = SiteKind.Shoulder;
+            }
 
             public Site(Transform anchor, SiteKind kind, Transform frame, Transform drinkTarget = null)
             {
@@ -63,7 +70,7 @@ namespace BarPromenade
             public Collider LastObstacle;
             public Site BlockedDestination;
             public int BlockedSample;
-            public bool LeavesShelf, EntersShelf;
+            public bool LeavesShelf, EntersShelf, LeavesShoulder, EntersShoulder;
             public float DrinkContact;
             public readonly Vector3[] Route = new Vector3[5];
             public readonly float[] SegmentEnd = new float[4];
@@ -255,7 +262,7 @@ namespace BarPromenade
             feeding = !shelter && keeperFeeding != null && keeperFeeding();
         }
 
-        private void Update() => Advance(Time.deltaTime);
+        private void LateUpdate() => Advance(Time.deltaTime);
 
         public void Advance(float deltaSeconds)
         {
@@ -281,6 +288,7 @@ namespace BarPromenade
             }
             sampledObserver = nearby;
             clock += deltaSeconds;
+            FollowShoulder();
             for (int i = 0; i < Population; i++)
             {
                 Bird bird = birds[i];
@@ -290,6 +298,11 @@ namespace BarPromenade
                 bird.Site = bird.Destination;
                 bird.Destination = -1;
                 if (bird.Site == bathSite) BathVisitCount++;
+                if (bird.Site == shoulder)
+                {
+                    ShoulderLandings++;
+                    perchedAt = clock;
+                }
                 bird.NextMove = clock + 5.5f + ((i * 5 + bird.Ordinal * 3) % 9);
                 FlyingCount--;
                 LandingCount++;
@@ -299,6 +312,7 @@ namespace BarPromenade
                 nextDecision = clock + (distanceSquared < 64f ? .085f : nearby ? .22f : 1.1f);
                 ReadConditions();
                 routeBudget = 5;
+                ShoulderDecision(observer, distanceSquared);
                 for (int n = 0; n < Population; n++)
                 {
                     int i = (n + cursor) % Population;
@@ -321,6 +335,7 @@ namespace BarPromenade
             Bird bird = birds[id];
             if (bird.Destination >= 0) return;
             Site current = sites[bird.Site];
+            if (bird.Site == shoulder && !release) return;
             bool flee = false;
             if (current.IsGround && observer && distanceSquared < 36f * 36f)
             {
@@ -339,9 +354,9 @@ namespace BarPromenade
                 nextCall = clock + 3.5f;
             }
             if (FlyingCount == AirCapacity || routeBudget <= 0 || clock < bird.RetryAt || (shelter && current.Kind == SiteKind.Shelf) ||
-                (!flee && !shelter && clock < bird.NextMove)) return;
+                (!flee && !shelter && bird.Site != shoulder && clock < bird.NextMove)) return;
             if (!flee && feeding && current.Kind == SiteKind.Feeder) return;
-            int count = sites.Length;
+            int count = shoulder < 0 ? sites.Length : shoulder;
             int start = (3 * id + 5 * bird.Ordinal + bird.CandidateOffset + 1) % count;
             int attempts = 0;
             for (int step = 0; step <= count; step++)
@@ -357,7 +372,8 @@ namespace BarPromenade
                     target = current.Kind == SiteKind.Roof ? feedSite - 1 : feedSite - 2;
                 Site next = sites[target];
                 if (next.Kind == SiteKind.Roof && (!circuit || step > 0 || current.Kind == SiteKind.Shelf)) continue;
-                if (target == bird.Site || next.Occupant >= 0 || (shelter && next.Kind != SiteKind.Shelf) ||
+                if (target == bird.Site || next.Occupant >= 0 || (target == returnSite && bird.Site != shoulder) ||
+                    (shelter && next.Kind != SiteKind.Shelf) ||
                     (next.Kind == SiteKind.Feeder && !feeding) ||
                     (flee && (next.IsGround || (observer.position - next.Feet).sqrMagnitude < 2.5f * 2.5f)) ||
                     (next.IsGround && observer && (observer.position - next.Feet).sqrMagnitude < 2.25f * 2.25f)) continue;
@@ -369,15 +385,8 @@ namespace BarPromenade
                     if (++attempts == 2 || routeBudget == 0) break;
                     continue;
                 }
-                bird.Destination = target;
-                bird.DepartureRotation = bird.Host.rotation;
-                bird.Elapsed = 0f;
-                bird.Ordinal++;
-                current.Occupant = -1;
-                next.Occupant = id;
-                FlyingCount++;
+                Depart(id, target, distanceSquared);
                 if (flee) nextStartle = clock + .09f + .024f * (id % 4);
-                if (distanceSquared < 18f * 18f) Emit(id, wing, .25f);
                 return;
             }
             bird.RetryAt = clock + .8f;
@@ -387,6 +396,8 @@ namespace BarPromenade
         {
             Site origin = sites[bird.Site];
             bird.LeavesShelf = origin.Kind == SiteKind.Shelf;
+            bird.LeavesShoulder = origin.Kind == SiteKind.Shoulder;
+            bird.EntersShoulder = target.Kind == SiteKind.Shoulder;
             bird.EntersShelf = target.Kind == SiteKind.Shelf;
             Vector3 from = StandingPosition(bird.Site, id);
             // Outside of the open nest front and the opposite feed ledge. Keep the
@@ -460,6 +471,11 @@ namespace BarPromenade
             {
                 if (!Physics.SphereCast(start, radius, direction, out RaycastHit hit, distance,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+                // The keeper's navigation capsule surrounds the sleeve. Only
+                // the last few centimetres of a landing can enter that capsule.
+                if ((bird.EntersShoulder || bird.LeavesShoulder) && keeper &&
+                    hit.collider.transform == keeper.Worker.transform &&
+                    (hit.point - sites[shoulder].Feet).sqrMagnitude < .31f * .31f) return false;
                 bird.LastObstacle = hit.collider;
                 bird.BlockedDestination = target;
                 bird.BlockedSample = sampleIndex;
@@ -507,6 +523,8 @@ namespace BarPromenade
         private static float WingSpread(Bird bird, Vector3 position, float t)
         {
             float spread = Mathf.SmoothStep(0f, 1f, t / .17f) * Mathf.SmoothStep(0f, 1f, (1f - t) / .10f);
+            if (bird.EntersShoulder) spread *= EaseAway(position, bird.Route[4]);
+            if (bird.LeavesShoulder) spread *= EaseAway(position, bird.Route[0]);
             if (bird.LeavesShelf) spread *= OpeningClearance(position, bird.Route[0], bird.Route[1]);
             if (bird.EntersShelf) spread *= OpeningClearance(position, bird.Route[4], bird.Route[3]);
             return spread;
@@ -556,6 +574,13 @@ namespace BarPromenade
             }
             Site site = sites[bird.Site];
             bird.Host.SetPositionAndRotation(StandingPosition(bird.Site,id), site.Facing);
+            if (site.Kind == SiteKind.Shoulder)
+            {
+                float settle = Mathf.Clamp01(1f - (clock - perchedAt) * 2f);
+                bird.Rig.Pose(phaseClock, 0f, 0f, 0f, 0f, 0f, .13f * settle, 0f, false, false,
+                    balance: Mathf.Sin(phaseClock * 2.8f) * 3f + 6f * settle);
+                return;
+            }
             if (site.Kind == SiteKind.Bath)
             {
                 float cycle = Mathf.Repeat(phaseClock / 3.6f, 1f);
@@ -595,6 +620,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            ReleaseShoulder();
             foreach (AudioSource voice in voices) if (voice) voice.Stop();
             audioPaused = sampledObserver = false;
             nextStartle = 0f;

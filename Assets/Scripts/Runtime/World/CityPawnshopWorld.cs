@@ -64,6 +64,7 @@ namespace BarPromenade
                 var trigger = target.AddComponent<SphereCollider>();
                 trigger.isTrigger = true; trigger.radius = 1.05f;
                 target.AddComponent<PlayerDoorActionTarget>().Configure(plan.DoorAction);
+                target.GetComponent<PlayerDoorActionTarget>().BindTravel(DoorView.PawnIn, plan.DoorWorld);
                 target.AddComponent<PawnshopEntrance>().Configure(plan);
             }
             return root;

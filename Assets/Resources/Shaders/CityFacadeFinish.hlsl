@@ -10,7 +10,37 @@ float FacadeVariation(float2 cell)
     return frac((q.x + q.y) * q.z);
 }
 
-void ApplyCityFinish(float3 world, half3 normal, inout SurfaceData surface)
+float _CityFacadeContacts;
+
+// Local metres from city_building_parts.py. Keep the sky contact on the
+// receiver even when the projecting slab leaves the depth buffer.
+half FacadeContact(float3 p, half normalY, float kind, float aa)
+{
+    if (kind > 2.5 || abs(normalY) > .5) return 0;
+    float ground = saturate(1 - abs(p.y) / .43);
+    half contact = .34h * ground * ground;
+    float2 decks = _FacadeDecks.xy;
+    if (decks.y > 0 && kind < 1.5 && abs(p.z - decks.x) < .025)
+    {
+        // The moulding runs across the front. Only the two slab footprints
+        // project further, with a progressively softer penumbra at the sides.
+        float below = 2.56 - p.y;
+        if (below >= 0) contact = max(contact, .23 * pow(saturate(1 - below / .24), 2));
+        float gap = decks.y - p.y;
+        if (gap >= 0)
+        {
+            float drop = frac(gap / 2.8) * 2.8;
+            float edge = abs(abs(p.x) - _FacadeFinish.x * .56) - 1.25;
+            float blur = aa + .06 + .38 * drop;
+            float span = 1 - smoothstep(-blur, blur, edge);
+            float shade = saturate(1 - drop / 1.04);
+            contact = max(contact, .43 * span * shade * shade);
+        }
+    }
+    return contact;
+}
+
+half ApplyCityFinish(float3 world, half3 normal, inout SurfaceData surface)
 {
     half water = saturate(_CityGroundWetness);
     [branch] if (_CityWindGeometry > .5 && (_CityWindGeometry < 1.5 || _CityWindGeometry > 2.5))
@@ -25,7 +55,7 @@ void ApplyCityFinish(float3 world, half3 normal, inout SurfaceData surface)
     float kind = abs(_FacadeFinish.w);
     [branch] if (kind > 9)
     {
-        if (normal.y < .86h) return;
+        if (normal.y < .86h) return 0;
         float coverage = 0;
         float aaRing = clamp(length(fwidth(world.xz)), .0005, .012);
         [unroll] for (int i = 0; i < 4; i++)
@@ -38,9 +68,9 @@ void ApplyCityFinish(float3 world, half3 normal, inout SurfaceData surface)
         }
         surface.albedo *= 1 - coverage * .29;
         surface.smoothness = lerp(surface.smoothness, .88, coverage);
-        return;
+        return 0;
     }
-    [branch] if (kind < .5 || distance(world, GetCameraPositionWS()) > 56) return;
+    [branch] if (kind < .5 || distance(world, GetCameraPositionWS()) > 56) return 0;
     float3 p = TransformWorldToObject(world);
     float3 n = TransformWorldToObjectDir(normal);
     bool wide = abs(n.z) > abs(n.x);
@@ -116,5 +146,6 @@ void ApplyCityFinish(float3 world, half3 normal, inout SurfaceData surface)
     }
     else tone += .09 * normal.y - .09 * streak;
     surface.albedo *= lerp(1, tone, fade);
+    return _CityFacadeContacts * fade * FacadeContact(p, normal.y, kind, aa);
 }
 #endif

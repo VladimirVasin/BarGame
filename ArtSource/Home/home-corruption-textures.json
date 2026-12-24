@@ -183,7 +183,7 @@
       "domain": "stairwell",
       "family": "WallPaint",
       "resource": "Stairwell/Textures/StairwellWallPaintAlbedoV2",
-      "sha256": "0e81307d8ce9ec7e36c097c5e0eca0f27f9a5486ae2969a81711d35e7429ead1"
+      "sha256": "cc541db6f0ec4e34c07ceda1f90f56c964d824f7c9f4d177a9faab760de818ef"
     },
     {
       "domain": "stairwell",
@@ -201,7 +201,7 @@
       "domain": "stairwell",
       "family": "CorrodedMetal",
       "resource": "Stairwell/Textures/StairwellCorrodedMetalAlbedoV2",
-      "sha256": "1dd9b8a27844adcba4fa3802e3c9caba24797fbc2dc045c13e6136798ce072d2"
+      "sha256": "e686a8876981f343839a4c66b9e48bfbb6867aa81572d2e31e25f6337ae9f699"
     },
     {
       "domain": "stairwell",
@@ -239,9 +239,9 @@
       ],
       "sRGB": true,
       "wrap": "Repeat",
-      "sha256": "0df3cc69b205707a50b94401dd1c96e9029acc7f1165411c25c57a4bcb1466c2",
-      "source_sha256": "0e81307d8ce9ec7e36c097c5e0eca0f27f9a5486ae2969a81711d35e7429ead1",
-      "maximum_source_mean_difference": 0.00069
+      "sha256": "4776a0c5589f5b973b23a31aeac59b18300f96b15f651130ead6e461aebebbc9",
+      "source_sha256": "cc541db6f0ec4e34c07ceda1f90f56c964d824f7c9f4d177a9faab760de818ef",
+      "maximum_source_mean_difference": 0.0008
     },
     {
       "domain": "stairwell",

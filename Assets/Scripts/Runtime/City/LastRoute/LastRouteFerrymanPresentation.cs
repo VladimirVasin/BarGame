@@ -220,6 +220,8 @@ namespace BarPromenade
 
         public LastRouteFerrymanBoardingPlan BoardingPlan => boardingPlan;
         public LastRouteFerrymanRigAnchors Rig => rigAnchors;
+        internal LastRouteFerrymanPortrait Portrait { get; set; }
+        private LastRouteFerrymanHat hat;
         public NpcSpeaker Speaker => new NpcSpeaker(this, rigAnchors.HeadAnchor,
             LastRouteFerrymanRigAnchors.VoiceId, NpcEarshotProfile.Conversation);
 
@@ -288,6 +290,7 @@ namespace BarPromenade
             if (anchors.Animator == null || anchors.Pelvis == null)
                 throw new InvalidOperationException("The Ferryman needs a bound default NPC rig.");
 
+            if (Portrait != null) hat = new LastRouteFerrymanHat(anchors);
             AnimationClip wait = anchors.WaitClip;
             AnimationClip walk = anchors.WalkClip;
             AnimationClip board = anchors.BoardClip;
@@ -412,6 +415,7 @@ namespace BarPromenade
             RefreshDriverSeat();
             transform.SetPositionAndRotation(drivePosition, driveRotation);
             doors?.SetDriverOpenness(0f);
+            hat?.Apply(1f);
             return true;
         }
 
@@ -839,8 +843,20 @@ namespace BarPromenade
             // on each Evaluate, so an arm posed earlier in this frame would
             // be silently unposed by the very next line.
             if (hornDriver && IsDriving) streetGlance.Apply(hornDriver.transform, rigAnchors.HeadAnchor);
+            // Duck under the rain gutter on both traversals of the same clip.
+            // Retain the original arm targets and let the door solver run last.
+            if (Phase == LastRouteFerrymanPhase.Boarding || Phase == LastRouteFerrymanPhase.Alighting)
+            {
+                float travel = Phase == LastRouteFerrymanPhase.Boarding ? boarding.SeatTravel : alighting.SeatTravel;
+                float bend = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.18f, .52f, travel)) *
+                             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.98f, .74f, travel));
+                rigAnchors.Spine.rotation = Quaternion.AngleAxis(17f * bend, transform.right) * rigAnchors.Spine.rotation;
+            }
+            Portrait?.Apply(this, step);
             AdvanceSteeringHands(step);
             ApplyDoorHand();
+            hat?.Apply(Phase == LastRouteFerrymanPhase.Boarding ? boarding.PhaseProgress :
+                Phase == LastRouteFerrymanPhase.Alighting ? alighting.ReversedClipPhase : IsDriving ? 1f : 0f);
         }
 
         private void ApplyDoorHand()

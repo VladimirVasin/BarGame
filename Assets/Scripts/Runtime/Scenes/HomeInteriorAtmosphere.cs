@@ -175,6 +175,7 @@ namespace BarPromenade
                 bathroomFixture);
             CreatePostProcessVolume();
             CreateDust();
+            PracticalDust.Bind(transform, MainLight, WindowLight);
             IsInitialized = true;
         }
 

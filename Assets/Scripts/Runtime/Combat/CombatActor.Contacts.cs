@@ -207,7 +207,7 @@ namespace BarPromenade
                         target.RecordWeaponClash(otherSequence, point);
                         source.GetComponentInParent<CombatTestRoot>()?.SparkEffects?.Emit(point, normal, direction);
                     }
-                    RetroAudio.PlayAt(source.IsZombie ? RetroSfxId.SpadeBite : RetroSfxId.SpadeGlance, point, .6f);
+                    RetroAudio.PlayAt(source.IsZombie ? RetroSfxId.FistHit : RetroSfxId.BlockHit, point, .6f);
                     return;
                 }
                 MeleeHitResult result = target.Receive(source, fromFront, attackSequence, point, normal, direction,

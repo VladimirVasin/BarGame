@@ -4,6 +4,7 @@ Shader "Bar Promenade/City Surface Foliage"
     Properties
     {
         [HideInInspector] _FacadeFinish("Facade finish", Vector) = (0,0,0,0)
+        [HideInInspector] _FacadeDecks("Facade deck bounds", Vector) = (0,0,0,0)
         [HideInInspector] _CityWindGeometry("City wind geometry", Float) = 0
         [NoScaleOffset] _SceneMaterialResponse("Physical slopes / roughness / cavity", 2D) = "gray" {}
         _SceneResponseStrength("Physical material response", Range(0,1)) = 0

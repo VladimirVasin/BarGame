@@ -256,6 +256,59 @@ namespace BarPromenade.Tests.PlayMode
                 {
                     LastRouteFerrymanPhase.Dismounting
                 };
+                var brim = HatPart(harness.Ferryman, "Peak");
+                int crease = CharacterJointDeformation.FindShape(brim.sharedMesh, "FeltLift3");
+                Assert.That(crease, Is.GreaterThanOrEqualTo(0));
+                float maxFold = 0f;
+                var pivot = brim.rootBone;
+                var head = harness.Ferryman.Rig.HeadAnchor;
+                var palm = harness.Ferryman.Rig.HandPose.GetAnatomicalFrame(false);
+                var points = InPivotSpace(brim, pivot);
+                var crown = HatPart(harness.Ferryman, "Crown");
+                var band = HatPart(harness.Ferryman, "Band");
+                int contactFrames = 0;
+                int switches = 0;
+                float maximumGap = 0f;
+                bool hidden = false;
+                void SampleHat()
+                {
+                    var rig = harness.Ferryman.Rig;
+                    var centre = rig.RightHand.position + rig.RightHand.rotation * palm.PalmCentreInHand;
+                    Assert.That(crown.forceRenderingOff, Is.EqualTo(brim.forceRenderingOff));
+                    Assert.That(band.forceRenderingOff, Is.EqualTo(brim.forceRenderingOff));
+                    if (hidden != brim.forceRenderingOff)
+                    {
+                        switches++;
+                        hidden = brim.forceRenderingOff;
+                        var chest = (rig.LeftUpperArm.position + rig.RightUpperArm.position) * .5f;
+                        Vector3 toPalm = centre - chest;
+                        Assert.That(Vector3.Dot(toPalm, (chest - rig.Pelvis.position).normalized),
+                            Is.InRange(-.32f, -.08f), "The reveal and hide must both happen at chest height.");
+                        Assert.That(toPalm.magnitude, Is.LessThan(.35f), "Hand must touch the coat.");
+                        Assert.That(rig.HandPose.RightGripWeight, Is.GreaterThan(.3f));
+                    }
+                    if (hidden) return;
+                    maxFold = Mathf.Max(maxFold, brim.GetBlendShapeWeight(crease));
+                    if (Mathf.Abs(rig.HandPose.RightGripWeight - .36f) < .0001f)
+                    {
+                        contactFrames++;
+                        float nearest = float.PositiveInfinity;
+                        foreach (var point in points)
+                            nearest = Mathf.Min(nearest, (centre - pivot.TransformPoint(point)).sqrMagnitude);
+                        maximumGap = Mathf.Max(maximumGap, Mathf.Sqrt(nearest));
+                    }
+                }
+                void CheckCarry(bool inside)
+                {
+                    Assert.That(switches, Is.EqualTo(1));
+                    Assert.That(hidden, Is.EqualTo(inside));
+                    Assert.That(maxFold, Is.GreaterThan(20f), "The felt must give under his grip.");
+                    Assert.That(contactFrames, Is.GreaterThan(10), "Carry the hat between head and lapel.");
+                    Assert.That(maximumGap, Is.LessThan(.043f), "Right palm left the brim.");
+                    switches = contactFrames = 0;
+                    maximumGap = maxFold = 0f;
+                }
+                Assert.That(pivot.parent, Is.SameAs(head));
                 float lowestRoot = float.MaxValue;
                 float peakRock = 0f;
                 float widestDoor = 0f;
@@ -266,6 +319,8 @@ namespace BarPromenade.Tests.PlayMode
                 {
                     yield return null;
                     LastRouteFerrymanPhase phase = harness.Ferryman.Phase;
+                    if (phase == LastRouteFerrymanPhase.Boarding || phase == LastRouteFerrymanPhase.Driving)
+                        SampleHat();
                     if (seen[seen.Count - 1] != phase)
                     {
                         seen.Add(phase);
@@ -297,6 +352,7 @@ namespace BarPromenade.Tests.PlayMode
                     harness.Ferryman.IsDriving,
                     Is.True,
                     "He never arrived behind the wheel.");
+                CheckCarry(true);
                 Assert.That(
                     seen,
                     Is.EqualTo(new[]
@@ -363,6 +419,19 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(
                     coin.transform.GetChild(0).gameObject.activeSelf,
                     Is.False);
+
+                Assert.That(harness.Ferryman.TryBeginAlighting(), Is.True);
+                for (int i = 0; i < BoardingSteps && harness.Ferryman.Phase == LastRouteFerrymanPhase.Alighting; ++i)
+                {
+                    yield return null;
+                    SampleHat();
+                }
+                CheckCarry(false);
+                Assert.That(pivot.localScale, Is.EqualTo(Vector3.one));
+                Assert.That(pivot.parent, Is.SameAs(head));
+                Assert.That(brim.GetBlendShapeWeight(crease), Is.LessThan(.5f), "The brim must relax.");
+                Assert.That(pivot.localPosition.sqrMagnitude, Is.LessThan(.000001f));
+                Assert.That(Quaternion.Angle(pivot.localRotation, Quaternion.identity), Is.LessThan(.01f));
             }
             finally
             {
@@ -873,6 +942,16 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(firstWardrobe.GetEquippedItem("outerwear"), Is.EqualTo(DefaultNpcPopulation.FerrymanCoatItem));
                 Assert.That(firstWardrobe.GetEquippedItem("headwear"), Is.EqualTo("headwear.everyday"));
                 Assert.That(firstWardrobe.GetEquippedItem("boots"), Is.EqualTo("boots.work"));
+                var brim = HatPart(first, "Peak");
+                Assert.That(HatPart(next, "Peak").sharedMesh, Is.SameAs(brim.sharedMesh));
+                var span = new Bounds();
+                foreach (var p in CityPedestrianShoeContacts.SkinWorldVertices(brim))
+                    span.Encapsulate(Quaternion.Inverse(first.transform.rotation) * (p - first.Rig.HeadAnchor.position));
+                Assert.That(span.size.x, Is.InRange(.38f, .46f), "Full brim at both stops");
+                var face = CityPedestrianHandProps.FindSocket(firstActor.ModelRoot, "GEO_FaceSurface")
+                    .GetComponent<SkinnedMeshRenderer>();
+                Assert.That(CharacterJointDeformation.FindShape(face.sharedMesh, "UnderBrim"), Is.GreaterThanOrEqualTo(0));
+                firstActor.GetComponent<DefaultNpcBodyShape>().ValidateBindings();
                 Assert.That(secondActor.Animator.avatar, Is.SameAs(firstActor.Animator.avatar));
                 Assert.That(first.Speaker.DesignId, Is.EqualTo(next.Speaker.DesignId));
                 yield return null;
@@ -881,6 +960,21 @@ namespace BarPromenade.Tests.PlayMode
             {
                 Object.Destroy(root);
             }
+        }
+
+        private static SkinnedMeshRenderer HatPart(LastRouteFerrymanPresentation driver, string part)
+        {
+            var skin = CityPedestrianHandProps.FindSocket(driver.transform, "CLO_Hat_everyday" + part)
+                .GetComponent<SkinnedMeshRenderer>();
+            Assert.That(skin.enabled && !skin.forceRenderingOff, Is.True);
+            return skin;
+        }
+
+        private static Vector3[] InPivotSpace(SkinnedMeshRenderer skin, Transform pivot)
+        {
+            var vertices = CityPedestrianShoeContacts.SkinWorldVertices(skin);
+            for (int i = 0; i < vertices.Length; i++) vertices[i] = pivot.InverseTransformPoint(vertices[i]);
+            return vertices;
         }
 
         // -------------------------------------------------------- harness

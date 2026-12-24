@@ -32,8 +32,9 @@ namespace BarPromenade
             var entrance = AddPractical("Entrance strip", new Vector3(-.96f,3.34f,1.9f), new Vector3(-.42f,.82f,1.14f),
                 new Color(.80f,.89f,.91f), 24f, 5.8f, 123f);
             AddBallast(entrance);
-            AddPractical("Counter hood", new Vector3(.53f,2.64f,6.14f), new Vector3(.53f,1.17f,6.53f),
+            var counter = AddPractical("Counter hood", new Vector3(.53f,2.64f,6.14f), new Vector3(.53f,1.17f,6.53f),
                 new Color(.94f,.93f,.82f), 12f, 3.8f, 114f);
+            PracticalDust.Bind(transform, entrance, counter);
             var ui = new GameObject("Runtime UI");
             ui.transform.SetParent(transform,false);
             var prompt = ui.AddComponent<InteractionPromptView>();

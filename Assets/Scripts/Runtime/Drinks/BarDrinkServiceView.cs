@@ -112,6 +112,8 @@ namespace BarPromenade
             selectedBottle != null ? selectedBottle.DrinkId : DrinkId.None;
         public BarDrinkVesselView ActiveVessel => activeVessel;
         public Transform StreamRoot => streamRoot;
+        internal Color StreamTint { get; private set; }
+        internal Vector3 StreamOrigin { get; private set; }
         public Renderer StreamRenderer => streamRenderer;
         public BarDrinkMenuPresentation MenuPresentation =>
             menuPresentation;
@@ -297,6 +299,7 @@ namespace BarPromenade
             hasAuthoredBeerTapPresentation = beerTapBinding.IsAuthored;
             ConfigureBeerTapRuntime();
             streamProperties = new MaterialPropertyBlock();
+            if (Application.isPlaying) gameObject.AddComponent<BarPourAccents>().Initialize(this);
             initialized = true;
             ResetPresentation();
         }
@@ -659,7 +662,7 @@ namespace BarPromenade
 
             return SetPourStream(
                 CarriedBottleMouthWorldPosition,
-                activeVessel.PourTargetWorldPosition,
+                PourImpact(),
                 color,
                 width);
         }
@@ -873,7 +876,7 @@ namespace BarPromenade
 
             return SetPourStream(
                 BeerTapSpoutWorldPosition,
-                activeVessel.PourTargetWorldPosition,
+                PourImpact(),
                 color,
                 width);
         }
@@ -907,9 +910,19 @@ namespace BarPromenade
 
             return SetPourStream(
                 selectedBottle.MouthWorldPosition,
-                activeVessel.PourTargetWorldPosition,
+                PourImpact(),
                 color,
                 width);
+        }
+
+        private Vector3 PourImpact()
+        {
+            // The rig aligns to a fixed marker. Only the liquid column follows
+            // the changing fill, meeting the exact plane that emits droplets.
+            if (activeVessel.OpeningDirection.y < .94f || !activeVessel.LiquidRoot.gameObject.activeInHierarchy)
+                return activeVessel.PourTargetWorldPosition;
+            Bounds liquid = activeVessel.LiquidRenderer.bounds;
+            return liquid.center + Vector3.up * (liquid.extents.y - .001f);
         }
 
         public bool SetPourStream(
@@ -935,6 +948,8 @@ namespace BarPromenade
                 return false;
             }
 
+            StreamOrigin = startWorld;
+            StreamTint = color;
             Color displayed = color;
             displayed.a = Mathf.Clamp(displayed.a, 0.78f, 0.96f);
             streamRenderer.GetPropertyBlock(streamProperties);

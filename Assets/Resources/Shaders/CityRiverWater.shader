@@ -338,16 +338,19 @@ Shader "Bar Promenade/City River Water"
                 [loop] for (int index = 0; index < _CityRainWaterHitCount; index++)
                 {
                     float4 hit = _CityRainWaterHits[index];
-                    bool hitPuddle = hit.w < 1.0;
+                    bool foot = hit.w >= 2.0;
+                    bool hitPuddle = foot || hit.w < 1.0;
                     if (puddle != hitPuddle || abs(positionWS.y - hit.z) > .16) continue;
                     float2 delta = positionWS.xz - hit.xy;
                     float distanceSquared = dot(delta, delta);
-                    if (distanceSquared > .08) continue;
+                    if (distanceSquared > (foot ? .24 : .08)) continue;
                     float distanceFromHit = sqrt(distanceSquared);
                     float age = frac(hit.w);
-                    float radius = lerp(.016, puddle ? .22 : .16, age);
-                    float width = .013 + .007 * age;
+                    float radius = lerp(.016, foot ? .44 : (puddle ? .22 : .16), age);
+                    float width = (foot ? .026 : .013) + .007 * age;
                     float ring = 1.0 - smoothstep(width * .25, width, abs(distanceFromHit - radius));
+                    if (foot)
+                        ring += .53 * (1.0 - smoothstep(.003, .016, abs(distanceFromHit - radius * .63)));
                     float strength = ring * (1.0 - age) * (1.0 - smoothstep(13.0, 26.0, viewZ));
                     float slope = clamp((distanceFromHit - radius) / width, -1.0, 1.0);
                     wave.xy += strength * slope * delta / max(distanceFromHit, .001);

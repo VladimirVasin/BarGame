@@ -204,6 +204,7 @@ namespace BarPromenade
                 unchecked((uint)GameSessionState.CitySeed) ^ 0x4D4F5448u,
                 atmosphere.HearthBounceLight,
                 atmosphere.FloorLampLight);
+            PracticalDust.Bind(holder.transform, atmosphere.WindowLights[0], atmosphere.WindowLights[1]);
             atmosphere.ConfigureCrackle(
                 world.FireLightAnchor.position,
                 GameSessionState.CitySeed);

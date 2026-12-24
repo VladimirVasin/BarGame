@@ -217,6 +217,7 @@ namespace BarPromenade
         public static Camera EnsureBarInterior()
         {
             Camera camera = EnsureCamera(new Color(0.09f, 0.045f, 0.035f));
+            LocalContactLighting.Install(camera, SceneIds.BarInterior);
             SetPostProcessing(camera, true);
             // The Home readability rule, tuned darker: the bar stays
             // the moodiest interior, but the ambient floor keeps the
@@ -238,6 +239,7 @@ namespace BarPromenade
         {
             Camera camera = EnsureCamera(
                 new Color(0.055f, 0.070f, 0.060f));
+            LocalContactLighting.Install(camera, SceneIds.SupermarketInterior);
             SetPostProcessing(camera, true);
             // The fluorescent practicals of the atmosphere carry the
             // hall; the directional is the fill. The ceiling shadows
@@ -665,6 +667,7 @@ namespace BarPromenade
         {
             Camera camera = EnsureCamera(
                 new Color(0.035f, 0.052f, 0.044f));
+            LocalContactLighting.Install(camera, SceneIds.StairwellInterior);
             SetPostProcessing(camera, true);
             ConfigureDirectionalLighting(
                 new Color(0.50f, 0.62f, 0.55f),

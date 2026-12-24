@@ -205,6 +205,7 @@ namespace BarPromenade
                     released = true;
                     DockIndex = selectedDock;
                     PlaceAtDock(DockIndex);
+                    RetroAudio.PlayAt(RetroSfxId.PotSet, pot.position);
                     ChurchGardenPotSessionState.SetDock(plan.SessionKey, DockIndex);
                 }
                 return;

@@ -55,7 +55,8 @@ namespace BarPromenade
         HomeBills = 47,
         CassettePlayer = 48,
         CigarettePack = 49,
-        LastCartridge = 50
+        LastCartridge = 50,
+        CobblerBoots = 51
     }
 
     public enum InventoryItemCategory
@@ -241,6 +242,8 @@ namespace BarPromenade
                 "inventory.item.combat_pistol.name",
                 "inventory.item.combat_pistol.description",
                 1),
+            new InventoryItemDefinition(InventoryItemId.CobblerBoots, InventoryItemCategory.Clothing,
+                "wardrobe.hero_boots", "cobbler.description", 1),
             new InventoryItemDefinition(InventoryItemId.LastCartridge, InventoryItemCategory.KeyItem,
                 "inventory.item.last_cartridge.name", "inventory.item.last_cartridge.description", 1),
             new InventoryItemDefinition(

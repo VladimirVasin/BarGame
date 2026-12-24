@@ -189,12 +189,22 @@ namespace BarPromenade
         /// <summary>Moves only through a capsule-free sweep; never disables the solid leaf.</summary>
         public bool TrySetOpenFraction(float fraction) => ApplyFraction(fraction, false);
 
+        internal static void PlayMotion(float from, float to, Vector3 at, bool folding = false)
+        {
+            if (from <= .02f && to > .02f || from >= .98f && to < .98f)
+                RetroAudio.PlayAt(RetroSfxId.Handle, at);
+            if (from <= .32f && to > .32f || from >= .68f && to < .68f)
+                RetroAudio.PlayAt(folding ? RetroSfxId.HingeFold : RetroSfxId.PanelMove, at);
+            if (from > .015f && to <= .015f) RetroAudio.PlayAt(RetroSfxId.DoorSeat, at);
+        }
+
         private bool ApplyFraction(float fraction, bool cleanup)
         {
             if (hinge == null || body == null || !cleanup && GameTimeScaleRuntime.IsPaused ||
                 float.IsNaN(fraction) || float.IsInfinity(fraction)) return false;
             fraction = Mathf.Clamp01(fraction);
             if (IntersectsSweep(OpenFraction, fraction, Vector3.zero)) return false;
+            if (!cleanup) PlayMotion(OpenFraction, fraction, outsideHandle ? outsideHandle.position : hinge.position);
             OpenFraction = fraction;
             hinge.localRotation = closedRotation * Quaternion.Euler(0f, angle * fraction, 0f);
             return true;

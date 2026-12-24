@@ -559,9 +559,37 @@ def build():
     return payload,page_bytes,micro_bytes
 
 
+def stairwell_micro_only(validate):
+    """Repaint the repeatable finishes without repacking the shared Home pages."""
+    published = OUTPUT / 'SurfaceDamageManifest.json'
+    if published.read_bytes() != MANIFEST.read_bytes():
+        raise RuntimeError('Home and runtime damage manifests disagree')
+    manifest = json.loads(MANIFEST.read_text(encoding='utf8'))
+    if manifest['source_sha256']['stairwell'] != hashlib.sha256(STAIR.read_bytes()).hexdigest():
+        raise RuntimeError('Stairwell geometry changed, rebuild whole-surface damage')
+    micro, rows = micro_overrides()
+    for row in manifest['original_micro_sources']:
+        if row['domain'] == 'stairwell' and row['family'] in ('WallPaint', 'CorrodedMetal'):
+            source = ROOT / ('Assets/Resources/' + row['resource'] + '.png')
+            row['sha256'] = hashlib.sha256(source.read_bytes()).hexdigest()
+    manifest['micro_overrides'] = rows
+    text = (json.dumps(manifest, indent=2) + '\n').encode()
+    files = {OUTPUT / 'Micro' / (name + '.png'): data for name, data in micro.items()}
+    files.update({MANIFEST: text, published: text})
+    for path, data in files.items():
+        if path.read_bytes() != data:
+            if validate:
+                raise RuntimeError('Stale stairwell micro map or manifest: ' + str(path))
+            path.write_bytes(data)
+    print('Stairwell micro maps and manifests OK')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--stairwell-micro-only', action='store_true')
     parser.add_argument('--validate-only',action='store_true');args=parser.parse_args()
+    if args.stairwell_micro_only:
+        return stairwell_micro_only(args.validate_only)
     payload,pages,micro=build()
     # Second independent build checks random state, packing and encoded bytes.
     again,again_pages,again_micro=build()

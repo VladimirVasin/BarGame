@@ -455,23 +455,29 @@ namespace BarPromenade
         private readonly PlayerJacketCloth sourceJacket;
         private readonly PlayerJacketCloth mirrorJacket;
         private readonly CharacterJointDeformation mirrorJoints;
+        private readonly PlayerWardrobe sourceOutfit, mirrorOutfit;
         private readonly PlayerBootDeformation sourceBoots;
         private readonly PlayerBootDeformation mirrorBoots;
         private readonly PlayerCorruptionAppearance sourceCorruption;
         private readonly PlayerCorruptionAppearance mirrorCorruption;
         private readonly Player3DFaceDeformation sourceFace;
         private readonly Player3DFaceDeformation mirrorFace;
+        private readonly PlayerCrowbarCombatController equipment;
+        private HomeMirrorSubtreeClone holster, pistol;
 
         private HomeMirrorHeroTwin(Player3DAssetRegistry hero, Player3DAssetRegistry twin, Transform homeFrame)
         {
             Registry = twin;
             heroRoot = hero.transform;
+            equipment = hero.GetComponentInParent<PlayerCrowbarCombatController>();
             this.homeFrame = homeFrame;
             sourceHair = hero.GetComponent<PlayerHair>();
             mirrorHair = twin.GetComponent<PlayerHair>();
             sourceJacket = hero.GetComponent<PlayerJacketCloth>();
             mirrorJacket = twin.GetComponent<PlayerJacketCloth>();
             mirrorJoints = twin.GetComponent<CharacterJointDeformation>();
+            sourceOutfit = hero.GetComponent<PlayerWardrobe>();
+            mirrorOutfit = twin.GetComponent<PlayerWardrobe>();
             sourceBoots = hero.GetComponent<PlayerBootDeformation>();
             mirrorBoots = twin.GetComponent<PlayerBootDeformation>();
             sourceCorruption = PlayerCorruptionAppearance.Ensure(hero);
@@ -723,6 +729,8 @@ namespace BarPromenade
             mirrorJoints?.ApplyPose();
             sourceCorruption.CopyAppearanceTo(mirrorCorruption);
             sourceFace.CopyTo(mirrorFace);
+            if (sourceOutfit && mirrorOutfit && sourceOutfit.InSneakers != mirrorOutfit.InSneakers)
+                mirrorOutfit.ChooseFootwear(sourceOutfit.InSneakers);
             sourceBoots?.CopyPoseTo(mirrorBoots);
             if (sourceJacket != null && mirrorJacket != null) sourceJacket.CopyPoseTo(mirrorJacket);
             if (sourceHair != null && mirrorHair != null) sourceHair.CopyPoseTo(mirrorHair);
@@ -742,6 +750,7 @@ namespace BarPromenade
                 sourceScarf.CopyAppearanceTo(mirrorScarf);
                 mirrorScarf.SyncVisibility(anyBody, anyBody);
             }
+            SyncPistol(anyBody, materialOverride);
 
             for (int index = 0; index < sourceRenderers.Count; index++)
             {
@@ -777,6 +786,61 @@ namespace BarPromenade
                 scratch.Clear();
                 source.GetPropertyBlock(scratch);
                 mirror.SetPropertyBlock(scratch);
+            }
+        }
+
+        // The pistol changes parents between the chest and either hand. Keep
+        // one passive mesh copy in hero space, outside the fixed mount copy.
+        private void SyncPistol(bool bodyVisible, Func<Material, Material> materialOverride)
+        {
+            CombatActor actor = equipment ? equipment.Actor : null;
+            Transform dock = actor ? actor.CarryMount(CombatWeaponId.Pistol) : null;
+            GameObject weapon = dock ? actor.CarriedWeapon(CombatWeaponId.Pistol) : null;
+            if (holster != null && (!weapon || holster.Source != dock.parent || pistol.Source != weapon.transform))
+            {
+                holster.Destroy();
+                pistol.Destroy();
+                holster = pistol = null;
+            }
+            if (!weapon) return;
+            if (holster == null)
+            {
+                holster = CopyHolster(dock, Registry.Anchors.Chest);
+                pistol = HomeMirrorSubtreeClone.Create(weapon.transform, Root);
+                PrepareCopy(holster);
+                PrepareCopy(pistol);
+            }
+            SyncCopy(holster);
+            SyncCopy(pistol);
+            Transform source = weapon.transform;
+            pistol.Root.localPosition = heroRoot.InverseTransformPoint(source.position);
+            pistol.Root.localRotation = Quaternion.Inverse(heroRoot.rotation) * source.rotation;
+            Vector3 scale = heroRoot.lossyScale, world = source.lossyScale;
+            pistol.Root.localScale = new Vector3(world.x / scale.x, world.y / scale.y, world.z / scale.z);
+
+            static HomeMirrorSubtreeClone CopyHolster(Transform weaponDock, Transform chest) =>
+                HomeMirrorSubtreeClone.Create(weaponDock.parent, chest, node => node == weaponDock);
+
+            void PrepareCopy(HomeMirrorSubtreeClone copy)
+            {
+                for (int i = 0; i < copy.RendererCount; i++)
+                {
+                    Renderer part = copy.CloneRenderer(i);
+                    part.shadowCastingMode = ShadowCastingMode.Off;
+                    part.gameObject.layer = Root.gameObject.layer;
+                }
+            }
+
+            void SyncCopy(HomeMirrorSubtreeClone copy)
+            {
+                copy.SyncTransforms();
+                copy.SyncRenderers(materialOverride != null, materialOverride: materialOverride);
+                for (int i = 0; i < copy.RendererCount; i++)
+                {
+                    Renderer part = copy.SourceRenderer(i);
+                    copy.CloneRenderer(i).forceRenderingOff = !bodyVisible || !part || part.forceRenderingOff ||
+                        !part.gameObject.activeInHierarchy;
+                }
             }
         }
 

@@ -28,6 +28,7 @@ namespace BarPromenade
         private bool boiler, cobbler, laundry, gutter;
         private float plantOpen = 1680, plantClose = 4080;
         private Transform details, vent, board, flashing, transom, roomFan;
+        private float nextVentDust;
         private ParticleSystem steam;
         private ParticleSystem.Particle[] puffs;
         private float nextFrame;
@@ -349,6 +350,12 @@ namespace BarPromenade
                 float pulse = Mathf.Repeat(t, 23f);
                 float active = laundry ? Ramp(1440,1452,seconds)*Ramp(5280,5274,seconds) :
                     Ramp(plantOpen,plantOpen+8,seconds)*Ramp(plantClose,plantClose-7,seconds);
+                if (vent && active > .2f && rain < .01f && Time.time >= nextVentDust &&
+                    CityPowerGrid.At(vent.position) > 0f)
+                {
+                    nextVentDust = Time.time + .37f;
+                    CityContactAir.Dust(vent.position + transform.forward * .075f, transform.forward * 2f + flow, .17f, 2);
+                }
                 Plume(t, flow, active * (laundry ? .4f : Ramp(0,1,pulse)*Ramp(7,4,pulse)));
             }
         }

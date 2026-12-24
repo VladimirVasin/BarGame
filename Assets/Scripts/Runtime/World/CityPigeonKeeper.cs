@@ -125,6 +125,7 @@ namespace BarPromenade
             spine = Require(Worker.ModelRoot, "spine");
             fingers = Worker.GetComponent<NpcHandPose>() ??
                 throw new InvalidOperationException("The pigeon keeper must use the ordinary hand rig.");
+            FitKeeper();
             bodyCollider = Worker.gameObject.AddComponent<CapsuleCollider>();
             bodyCollider.center = Vector3.up * .87f;
             bodyCollider.height = 1.7f;
@@ -221,7 +222,12 @@ namespace BarPromenade
             {
                 present = show;
                 for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = show && visible[i];
-                if (!show) { Worker.ReleaseAnimation(); heldPoseValid = false; }
+                if (!show)
+                {
+                    ResetKeeperGestures();
+                    Worker.ReleaseAnimation();
+                    heldPoseValid = false;
+                }
             }
             double calendarDelta = double.IsNaN(lastClock) ? 0d : Math.Max(0d, clock - lastClock);
             float activityDelta = GameSessionState.IsGameTimeRunning ? (float)calendarDelta : presentationDelta;
@@ -289,7 +295,11 @@ namespace BarPromenade
             }
             finally
             {
-                if (pose) CaptureStablePose();
+                if (pose)
+                {
+                    Expression(seconds);
+                    CaptureStablePose();
+                }
             }
         }
 
@@ -660,6 +670,7 @@ namespace BarPromenade
         {
             heldPoseValid = false;
             CancelGrief();
+            ResetKeeperGestures();
             dayActive = false;
             CurrentDayTask = null;
             RestoreTools();

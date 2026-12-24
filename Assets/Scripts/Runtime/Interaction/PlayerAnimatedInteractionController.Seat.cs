@@ -166,25 +166,39 @@ namespace BarPromenade
         {
             float t = SeatProgress;
             hero.ApplySeatPose(seatMotion, Phase, t, sideStool, transferLevel, seatPlanted);
-            if (seatMotion.Support == SeatSupport.Passenger) return;
+            if (seatMotion.Support == SeatSupport.Passenger)
+            {
+                if (!seatContact && Phase == PlayerAnimatedInteractionPhase.Entering && t >= .72f)
+                {
+                    seatContact = true;
+                    RetroAudio.PlayAt(RetroSfxId.SeatSpring, hero.Registry.Anchors.Pelvis.position);
+                }
+                if (!bootContact && Phase == PlayerAnimatedInteractionPhase.Exiting && t >= .28f)
+                {
+                    bootContact = true;
+                    RetroAudio.PlayAt(RetroSfxId.SeatSpring, hero.Registry.Anchors.Pelvis.position, .6f);
+                }
+                return;
+            }
             if (Phase == PlayerAnimatedInteractionPhase.Entering)
             {
                 if (sideStool && !palmContact && t >= .45f)
                 {
                     palmContact = true;
-                    RetroAudio.PlayAt(RetroSfxId.BoardPiecePlace, hero.Registry.Anchors.Pelvis.position +
+                    RetroAudio.PlayAt(RetroSfxId.PalmCatch, hero.Registry.Anchors.Pelvis.position +
                         player.GameObject.transform.forward * .4f, .22f);
                 }
                 if (!seatContact && t >= (sideStool ? .58f : seatMotion.Support is SeatSupport.Board or SeatSupport.Chair ? .52f : .96f))
                 {
                     seatContact = true;
-                    RetroAudio.PlayAt(RetroSfxId.HomeBedCloth, hero.Registry.Anchors.Pelvis.position, .45f + transferLevel * .3f);
+                    RetroAudio.PlayAt(RetroSfxId.SeatSpring, hero.Registry.Anchors.Pelvis.position, .45f + transferLevel * .3f);
                 }
             }
             if (Phase == PlayerAnimatedInteractionPhase.Exiting && !bootContact && t >= (sideStool ? .34f : .44f))
             {
                 bootContact = true;
-                RetroAudio.PlayAt(RetroSfxId.Footstep, exitPose.RootPosition, .36f);
+                if (!HeroFootstepGround.TryPlay(exitPose.RootPosition, player.GameObject.transform, hero.BareFeet, .36f))
+                    RetroAudio.PlayAt(hero.BareFeet ? RetroSfxId.BareHard : RetroSfxId.Footstep, exitPose.RootPosition, .36f);
             }
         }
 

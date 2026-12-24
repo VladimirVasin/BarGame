@@ -895,8 +895,22 @@ namespace BarPromenade
                 flags = controller.collisionFlags;
                 groundedAfterMainMove = controller.isGrounded;
                 if (passing) Passing.Finish(transform.position, inertialPlanarVelocity, PassingBalance);
-                if (airborne && groundedAfterMainMove && snowFootPresentation != null)
-                    snowFootPresentation.Land(-verticalSpeed);
+                if (airborne && groundedAfterMainMove)
+                {
+                    if (snowFootPresentation != null) snowFootPresentation.Land(-verticalSpeed);
+                    if (InputEnabled && verticalSpeed < -3.5f)
+                    {
+                        float force = Mathf.InverseLerp(2f, 7f, -verticalSpeed);
+                        RetroAudio.PlayAt(RetroSfxId.LandWeight, transform.position, force);
+                        if (CityContactAir.Live && HeroFootstepGround.TryResolve(
+                            transform.position - Vector3.up * PlayerFactory.GroundedRootOffset, transform, out var ground, out var at))
+                        {
+                            if (ground == FootstepGroundKind.Puddle) CityContactAir.Foot(at, 6f);
+                            if (ground == FootstepGroundKind.Soil)
+                                CityContactAir.Dust(at, Vector3.up * .2f, .16f + .19f * force, 7);
+                        }
+                    }
+                }
             }
 
             float inverseDelta = Time.deltaTime > 0.0001f ? 1f / Time.deltaTime : 0f;
@@ -994,7 +1008,9 @@ namespace BarPromenade
             }
             if (SustainedRun && presentation is Player3DCharacterPresentation body &&
                 body.Registry && body.ColdBodyWeight <= 0f && !body.IsClipActive)
-                RetroAudio.PlayAt(RetroSfxId.RunBreath, body.Registry.Anchors.Mouth.position);
+                RetroAudio.PlayAt(GameSessionState.FatigueLevel >= 65 || GameSessionState.HungerLevel >= 75 ||
+                    GameSessionState.IntoxicationLevel >= 50 || GameSessionState.StressLevel >= 70
+                    ? RetroSfxId.DeepBreath : RetroSfxId.RunBreath, body.Registry.Anchors.Mouth.position);
             runningSeconds = 0f;
         }
 
@@ -1309,10 +1325,12 @@ namespace BarPromenade
             var sample = left ? rig.LeftFootGround : rig.RightFootGround;
             sole.y = sample.HasSurface ? sample.HeelY : transform.position.y - PlayerFactory.GroundedRootOffset;
             if (CityLeafField.HasContactListeners) CityLeafField.Footfall(foot, sole, PlanarVelocity);
-            if (CarriesWater) LeavePrint(sole, left);
+            bool wet = CarriesWater;
+            if (wet) LeavePrint(sole, left);
             EmitFootstep(sole, rig.RunBlend);
-            if (InputEnabled)
-                RetroAudio.PlayAt(RetroSfxId.JacketStep, rig.Registry.Anchors.Chest.position,
+            var clothing = rig.ClothingStep(wet);
+            if (InputEnabled && clothing != RetroSfxId.None)
+                RetroAudio.PlayAt(clothing, rig.Registry.Anchors.Chest.position,
                     Mathf.Lerp(.55f, 1f, rig.RunBlend));
         }
 
@@ -1327,12 +1345,13 @@ namespace BarPromenade
             // No claimant, or one that declined: the floor the builders
             // stamped says what the step is, and only ground nobody
             // stamped keeps the plain footstep.
-            if (HeroFootstepGround.TryPlay(at, transform))
+            bool barefoot = presentation is Player3DCharacterPresentation rig && rig.BareFeet;
+            if (HeroFootstepGround.TryPlay(at, transform, barefoot, speed: PlanarVelocity.magnitude))
             {
                 return;
             }
 
-            RetroAudio.PlayAt(RetroSfxId.Footstep, at);
+            RetroAudio.PlayAt(barefoot ? RetroSfxId.BareHard : RetroSfxId.Footstep, at);
         }
 
         private static void ValidateInteractionPose(

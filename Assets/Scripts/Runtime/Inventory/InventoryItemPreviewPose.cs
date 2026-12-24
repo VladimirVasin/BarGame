@@ -45,6 +45,7 @@ namespace BarPromenade
     {
         private static readonly InventoryItemPreviewPose[] Poses =
         {
+            new InventoryItemPreviewPose(InventoryItemId.CobblerBoots, Quaternion.Euler(-18f, -32f, 0f), 1.05f),
             new InventoryItemPreviewPose(InventoryItemId.CigarettePack, Quaternion.Euler(12f, -24f, -5f), 1.40f),
             new InventoryItemPreviewPose(InventoryItemId.CassettePlayer, Quaternion.Euler(-62f, -18f, -6f), 1.42f),
             new InventoryItemPreviewPose(InventoryItemId.ChildShoeLast, Quaternion.Euler(-38f, -18f, -5f), 1.05f),

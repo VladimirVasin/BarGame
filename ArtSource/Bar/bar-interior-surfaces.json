@@ -119953,9 +119953,9 @@
     "roughness",
     "cavity"
   ],
-  "recipe_sha256": "fa3195f10391c6ad995e8e6786d413592ce68313665b20ede67691f8af0daad8",
+  "recipe_sha256": "580fda85097eccd59dfb94e120ca63963865e8c093e56a37e64aa115660ace22",
   "contact_recipe_sha256": "9c7f19510d09ba5f659e028ee23d90ea93bb99e5e4c608d19b98a8ff6026bae4",
-  "furniture_recipe_sha256": "9a2448fd7869af2799fe1ad196e0da6c2d83c2870003b38866cba6384edfb2bd",
+  "furniture_recipe_sha256": "442c7c5c44fdf8bdf7473b38a347c7131d9d40287bb00f56f667ae87d0ffc889",
   "washroom_recipe_sha256": "2ef42f16d332a14952b37605f02766bcff52365b61107f091d4be2270abba8b9",
   "source_sha256": {
     "AgedBrass": "1c18dbf450ba6f17eaffef99666b19a4ccef1e94ad59f19535a827fe04625d61",

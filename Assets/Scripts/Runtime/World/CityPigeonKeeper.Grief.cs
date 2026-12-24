@@ -99,12 +99,15 @@ namespace BarPromenade
             for (int index = 0; index < griefBones.Length; index++)
                 griefBaseRotations[index] = griefBones[index].localRotation;
             griefPoseApplied = true;
+            float remaining = CryDuration - CryElapsed;
+            float wipe = Window(remaining, 1.8f, 2.35f, 2.8f, 3.7f);
+            float breath = Window(remaining, .06f, .75f, 1.13f, 2.2f);
             float sob = Mathf.Max(0f, Mathf.Sin(CryElapsed * 4.1f + .65f * Mathf.Sin(CryElapsed * .83f)));
-            sob = sob * sob * sob;
+            sob = sob * sob * sob * Window(CryElapsed,1.5f,2.9f,CryDuration-4f,CryDuration-3f);
             Vector3 axis = Worker.transform.right;
             Quaternion headBase = griefBones[2].rotation;
             griefBones[0].rotation = Quaternion.AngleAxis((5f + 1.1f * sob) * CryWeight, axis) * griefBones[0].rotation;
-            griefBones[1].rotation = Quaternion.AngleAxis((10f + 1.6f * sob) * CryWeight, axis) * griefBones[1].rotation;
+            griefBones[1].rotation = Quaternion.AngleAxis((10f + 1.6f * sob) * CryWeight - 6f*breath, axis) * griefBones[1].rotation;
             griefBones[2].rotation = Quaternion.AngleAxis((24f + .7f * Mathf.Sin(CryElapsed * 11.3f)) * CryWeight, axis) * griefBones[2].rotation;
             griefBones[3].rotation = Quaternion.AngleAxis(2.4f * sob * CryWeight, Worker.transform.forward) * griefBones[3].rotation;
             griefBones[4].rotation = Quaternion.AngleAxis(-2.4f * sob * CryWeight, Worker.transform.forward) * griefBones[4].rotation;
@@ -112,12 +115,19 @@ namespace BarPromenade
             Quaternion faceTilt = griefBones[2].rotation * Quaternion.Inverse(headBase);
             Vector3 up = faceTilt * Worker.transform.up;
             Vector3 front = faceTilt * Worker.transform.forward;
-            CryFaceTarget = Worker.Head.position + up * .11f + front * .085f + Worker.transform.right * .045f;
-            Quaternion palmRotation = griefRightAnatomy.ResolveHandRotation(-front, up);
+            Vector3 rightSide = faceTilt * Worker.transform.right;
+            // Slide the cuff past the eye, then lift the back of the hand to
+            // the peak as the shoulders open for the last breath.
+            float cap = Window(remaining,.13f,.93f,1.24f,1.94f);
+            CryFaceTarget = Worker.Head.position + up*(.116f+.024f*wipe+.051f*cap)
+                + front*(.105f+.041f*cap) + rightSide*(.038f-.062f*wipe+.02f*cap);
+            Quaternion palmRotation = griefRightAnatomy.ResolveHandRotation(-front, up - rightSide*wipe);
+            palmRotation = Quaternion.Slerp(palmRotation, griefRightAnatomy.ResolveHandRotation(front,up),cap);
             Vector3 gripInHand = Quaternion.Inverse(griefRightHand.rotation) *
                 (Worker.RightGrip.position - griefRightHand.position);
             Vector3 socket = CryFaceTarget + palmRotation * (gripInHand - griefRightAnatomy.PalmCentreInHand);
-            Worker.ApplyHandContacts(socket, null, palmRotation, null, CryWeight);
+            float reach = Window(CryElapsed,.63f,2f,CryDuration-.88f,CryDuration);
+            Worker.ApplyHandContacts(socket, null, palmRotation, null, reach);
             fingers.SetGrip(false, 0f);
             if (griefKeepsBroom)
             {

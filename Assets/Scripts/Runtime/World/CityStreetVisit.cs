@@ -50,7 +50,11 @@ namespace BarPromenade
                     leftSole = Sole(left,skins,scratch,"Sole.L");
                     rightSole = Sole(right,skins,scratch,"Sole.R");
                 }
-                finally { Object.Destroy(scratch); }
+                finally
+                {
+                    if (Application.isPlaying) Object.Destroy(scratch);
+                    else Object.DestroyImmediate(scratch);
+                }
             }
 
             // Solve from the actual palm pad or finger cylinder, with the

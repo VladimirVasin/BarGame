@@ -45,6 +45,8 @@ namespace BarPromenade
         private bool hasGraph;
 
         private Cloth carpet;
+        private Renderer litTip;
+        private float nextWisp;
         private Vector3 strikeDirection;
         private float previousNormalizedTime;
         private float strikePulseRemaining;
@@ -113,6 +115,8 @@ namespace BarPromenade
             registry.ApplyOutfit(
                 CityBabushkaOutfits.ForYardSlot(stance.PaletteVariant));
             AttachHeldProp(registry, stance.Role);
+            if (heldProp && stance.Role != DryingYardBabushkaRole.CarpetBeater)
+                litTip = heldProp.FindRenderer("ACC_CigaretteEmber");
 
             if (stance.Role == DryingYardBabushkaRole.CarpetBeater)
             {
@@ -192,6 +196,7 @@ namespace BarPromenade
             {
                 AdvanceStrikePulse(step);
             }
+            else CityContactAir.Smoulder(litTip, ref nextWisp, false);
 
             if (strolls)
             {
@@ -239,6 +244,10 @@ namespace BarPromenade
             {
                 strikePulseRemaining = StrikePulseSeconds;
                 StrikeCount++;
+                // The cloth origin is its top seam. Dust leaves the opposite face.
+                Vector3 at = carpet.transform.position - Vector3.up * .46f;
+                CityContactAir.Dust(at + strikeDirection * .04f, strikeDirection * 1.45f, .39f, 10);
+                CityContactAir.Dust(at - strikeDirection * .04f, -strikeDirection, .22f, 4);
                 StrikeOccurred?.Invoke(this);
             }
 

@@ -91,7 +91,7 @@ namespace BarPromenade
         {
             if (!ReferenceEquals(angleOwner, owner) || owner == null)
                 throw new System.InvalidOperationException("The toilet lid angle belongs to its current hand gesture.");
-            angle = targetAngle = Mathf.Clamp(degrees, 0f, OpenDegrees);
+            MoveTo(targetAngle = Mathf.Clamp(degrees, 0f, OpenDegrees));
             open = angle > .01f;
             Apply();
         }
@@ -107,9 +107,16 @@ namespace BarPromenade
         private void Update()
         {
             if (angleOwner != null) return;
-            angle = Mathf.MoveTowards(angle, targetAngle, Time.deltaTime * 300f);
+            MoveTo(Mathf.MoveTowards(angle, targetAngle, Time.deltaTime * 300f));
             Apply();
         }
+        private void MoveTo(float next)
+        {
+            if (angle > 2f && next <= 2f || angle < OpenDegrees - 2f && next >= OpenDegrees - 2f)
+                RetroAudio.PlayAt(RetroSfxId.LidTap, transform.position, next < angle ? 1f : .55f);
+            angle = next;
+        }
+
         private void Apply() => transform.localRotation = Quaternion.Euler(0f, 90f, 0f) *
             Quaternion.AngleAxis(angle, Vector3.right);
     }

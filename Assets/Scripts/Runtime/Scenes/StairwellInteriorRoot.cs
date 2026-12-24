@@ -380,6 +380,7 @@ namespace BarPromenade
             var action = entrance.AddComponent<PlayerDoorActionTarget>();
             action.Configure(PlayerDoorActionPlan.CreateStationary(entrance.transform.position,
                 World.Root.TransformPoint(route.DoorActionRoot), World.Root.TransformDirection(route.DoorForward)));
+            action.BindTravel(DoorView.WarehouseIn, World.WarehouseDoor.position, keepDock: true);
             WarehouseEntrance = entrance.AddComponent<StairwellWarehouseEntrance>();
             WarehouseEntrance.Initialize(action);
         }
@@ -408,6 +409,7 @@ namespace BarPromenade
                         street.transform.position,
                         transform.TransformPoint(streetDockLocal),
                         transform.TransformDirection(Vector3.back)));
+                streetDoorAction.BindTravel(DoorView.StreetOut, World.StreetDoor.position, keepDock: true);
             }
 
             GameObject apartment =
@@ -431,6 +433,7 @@ namespace BarPromenade
                     apartment.transform.position,
                     transform.TransformPoint(apartmentDockLocal),
                     transform.TransformDirection(Vector3.right)));
+            apartmentDoorAction.BindTravel(DoorView.FlatIn, World.ApartmentDoor.position, keepDock: true);
         }
     }
 }

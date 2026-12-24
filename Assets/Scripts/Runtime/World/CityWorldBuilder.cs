@@ -2036,6 +2036,7 @@ namespace BarPromenade
                     entranceObject.transform.position,
                     doorDock,
                     -direction));
+            doorAction.BindTravel(DoorView.BarIn, lot.DoorPosition - direction * .08f);
             bars.Add(entrance);
         }
 
@@ -2091,6 +2092,7 @@ namespace BarPromenade
                     -direction),
                 SupermarketEntranceGeometry
                     .DoorApproachVerticalTolerance);
+            doorAction.BindTravel(DoorView.MarketIn, lot.DoorPosition - direction * .05f);
         }
 
         private static void BuildHomeFront(
@@ -2171,6 +2173,9 @@ namespace BarPromenade
                     entranceObject.transform.position,
                     doorDock,
                     -direction));
+            Vector3 sill = lot.DoorPosition - direction * .07f + tangent * .10f;
+            doorAction.BindTravel(DoorView.StreetIn, sill);
+            doorAction.Shot.MountGrip(parent, sill, Quaternion.LookRotation(direction));
         }
 
         /// <summary>The digit on the hero's lit house-number plaque.</summary>

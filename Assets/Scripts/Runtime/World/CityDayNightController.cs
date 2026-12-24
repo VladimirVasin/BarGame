@@ -44,6 +44,7 @@ namespace BarPromenade
                 {
                     volume.profile.TryGet(out colorAdjustments);
                     tones = Rendering.WorldTonalGrade.Configure(volume.profile, 1f, 1f, 1f);
+                    Rendering.WorldTonalGrade.ApplyLookup(volume.profile, "GTGColorScienceV2", .20f);
                     volume.profile.TryGet(out DepthOfField depth);
                     SceneDepthOfField = depth;
                     break;

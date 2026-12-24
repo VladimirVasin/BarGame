@@ -41,7 +41,7 @@ namespace BarPromenade
             PublishImpact(new CombatImpact(source, this, sequence, point, normal, direction,
                 State.Health, State.Health, result, location, power, part, localPoint, weaponSpeed,
                 impulse: CombatImpactMotion.ResolveImpulse(direction, power, weaponSpeed, result), kind: kind), previous);
-            if (kind != CombatImpactKind.Weapon) RetroAudio.PlayAt(RetroSfxId.SpadeGlance, point, .8f);
+            if (kind != CombatImpactKind.Weapon) RetroAudio.PlayAt(RetroSfxId.BlockHit, point, .8f);
             Present();
             return result;
         }

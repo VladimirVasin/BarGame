@@ -227,6 +227,9 @@ def fields(sheet, u, v, chart):
     cavity = np.clip(.98 - amplitude * (1 - broad) * .10 - handling * .025, .86, 1.)
     pigment = 1. + broad * .035 - handling * .06
     result = height, roughness, cavity, pigment
+    if sheet == "WornPlank" and chart["physical_axes"] == [0, 1] and chart["mesh"] in (
+            "Floor", "Bar Washroom Mirror Source Hall Floor"):
+        return furniture_finishes.floor_fields(u, v, result)
     if furniture_finishes.applies(chart["mesh"]):
         return furniture_finishes.fields(u,v,chart,result)
     return washroom_surfaces.fields(u, v, chart, result) if washroom_surfaces.applies(chart) else result

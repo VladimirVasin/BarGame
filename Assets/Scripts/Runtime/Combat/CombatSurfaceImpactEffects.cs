@@ -86,9 +86,33 @@ namespace BarPromenade
             particles.Pause(false);
         }
 
+        private Collider lastSurface;
+        private RetroSfxId lastImpact;
+
+        private RetroSfxId SurfaceSound(Collider surface)
+        {
+            // A volley often hits a single collider. Resolve that surface only once.
+            if (surface == lastSurface) return lastImpact;
+            lastSurface = surface;
+            var ground = surface.GetComponentInParent<FootstepGround>();
+            if (ground && ground.Kind == FootstepGroundKind.Metal) return lastImpact = RetroSfxId.HitMetal;
+            if (ground && ground.Kind == FootstepGroundKind.Wood) return lastImpact = RetroSfxId.HitWood;
+            string label = surface.name;
+            var renderer = surface.GetComponent<Renderer>();
+            string material = renderer && renderer.sharedMaterial ? renderer.sharedMaterial.name : string.Empty;
+            bool Has(string word) => label.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                material.IndexOf(word, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (Has("Metal") || Has("Steel") || Has("Iron") || Has("Pipe") || Has("Sheet") || Has("Gate"))
+                return lastImpact = RetroSfxId.HitMetal;
+            return lastImpact = Has("Wood") || Has("Timber") || Has("Crate") || Has("Pallet") || Has("Plank")
+                ? RetroSfxId.HitWood : RetroSfxId.HitStone;
+        }
+
         internal void Emit(Collider surface, Vector3 point, Vector3 normal, Vector3 incoming)
         {
-            if (surface == null || particles == null) return;
+            if (surface == null) return;
+            RetroAudio.PlayAt(SurfaceSound(surface), point);
+            if (particles == null) return;
             normal = normal.sqrMagnitude > .5f ? normal.normalized : -incoming.normalized;
             if (normal.sqrMagnitude < .5f) normal = Vector3.up;
             Hole hole = holes[cursor];

@@ -212,8 +212,10 @@ namespace BarPromenade
             armApplied = false;
             if (gestureActive)
             {
+                bool reaching = elapsed < ReachSeconds;
                 if (!PauseMenuController.IsAnyPaused && !SceneTransitionService.IsTransitioning)
                     elapsed = Mathf.Min(GestureSeconds, elapsed + Time.deltaTime);
+                if (reaching && elapsed >= ReachSeconds) RetroAudio.PlayAt(RetroSfxId.ScarfSlide, transform.position + Vector3.up * 1.5f);
                 float pull = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - ReachSeconds) / PullSeconds));
                 Presentation.SetMouthLowered(Mathf.Lerp(startLower, targetLower, pull));
                 ApplyGestureArm();

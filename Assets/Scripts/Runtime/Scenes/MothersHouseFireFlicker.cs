@@ -106,6 +106,8 @@ namespace BarPromenade
 
             originalEmberProperties = new MaterialPropertyBlock();
             embers.GetPropertyBlock(originalEmberProperties);
+            if (Application.isPlaying && sparks == null)
+                sparks = new ContactMotes(transform, "Hearth sparks", CityNightResources.Motes, 4, .018f);
             initialized = true;
             Apply();
         }
@@ -113,7 +115,34 @@ namespace BarPromenade
         private static Vector3 Abs(Vector3 value) =>
             new Vector3(Mathf.Abs(value.x), Mathf.Abs(value.y), Mathf.Abs(value.z));
 
-        private void Update() => Advance(Time.deltaTime);
+        private ContactMotes sparks;
+        private float nextSpark;
+        private int sparkIndex;
+
+        private void Update()
+        {
+            Advance(Time.deltaTime);
+            if (!initialized || sparks == null || GameTimeScaleRuntime.IsPaused) return;
+            if (!fireLight || !fireLight.isActiveAndEnabled || fireLight.intensity <= .01f ||
+                !embers || !embers.enabled || embers.forceRenderingOff)
+            {
+                sparks?.Clear();
+                return;
+            }
+            if (elapsedSeconds >= nextSpark)
+            {
+                float phase = (++sparkIndex % 4096) * 2.4f;
+                nextSpark = elapsedSeconds + .53f + .24f * Mathf.Cos(phase);
+                Vector3 start = embers.bounds.center + transform.right * (.29f * Mathf.Sin(phase));
+                // Rise just in front of the short flame tongues, inside the opening.
+                start += transform.forward * Vector3.Dot(flames[1].bounds.center - start, transform.forward)
+                    - transform.forward * .09f;
+                sparks.Launch(start, Vector3.up * (.97f + .13f * Mathf.Cos(phase)) +
+                    transform.right * (.15f * Mathf.Cos(phase * 3f)),
+                    new Color(1f, .37f, .062f, .98f), .026f, .68f, .68f);
+            }
+            sparks.Draw();
+        }
 
         /// <summary>Uses paused world time; a hitch cannot skip a whole flame beat.</summary>
         public void Advance(float deltaSeconds)
@@ -202,7 +231,11 @@ namespace BarPromenade
                 Apply();
         }
 
-        private void OnDisable() => Restore();
+        private void OnDisable()
+        {
+            sparks?.Clear();
+            Restore();
+        }
 
         private void OnDestroy()
         {

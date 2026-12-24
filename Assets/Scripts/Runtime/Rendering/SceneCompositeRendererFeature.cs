@@ -81,6 +81,9 @@ namespace BarPromenade.Rendering
             if (CityRenderBudget.TryGetActive(camera, out CityRenderBudget budget))
                 budget.PrepareOcclusion(
                     VolumeManager.instance.stack.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>());
+            if (camera.cameraType == CameraType.Game && !camera.orthographic &&
+                camera.TryGetComponent(out LocalContactLighting contacts) && contacts.isActiveAndEnabled)
+                contacts.Prepare(VolumeManager.instance.stack.GetComponent<ScreenSpaceAmbientOcclusionVolumeOverride>());
             CityFacadeBake.Flush();
             CityShadowBudget.Prepare(camera);
         }
@@ -369,6 +372,7 @@ namespace BarPromenade.Rendering
         private sealed class CleanGlobalsPass : ScriptableRenderPass
         {
             private static readonly int CleanEffectsId = Shader.PropertyToID("_WarehouseCleanEffects");
+            private static readonly int FacadeContactsId = Shader.PropertyToID("_CityFacadeContacts");
             private static readonly int InteriorAirCountId = Shader.PropertyToID("_MothersHouseAirSourceCount");
             private static readonly int SurfaceReflectionCountId = Shader.PropertyToID("_SceneSurfaceReflectionCount");
             private Vector4 cleanEffects;
@@ -382,6 +386,7 @@ namespace BarPromenade.Rendering
                 public readonly SceneLocalLightParameters LocalLights = new SceneLocalLightParameters();
                 public int InteriorAirCount;
                 public int SurfaceReflectionCount;
+                public bool FacadeContacts;
             }
 
             public void Setup(Vector4 effects, SceneLocalLightParameters lights, int houseAirCount)
@@ -407,6 +412,9 @@ namespace BarPromenade.Rendering
                 data.LocalLights.ResolveShadowIndices(frameData.Get<UniversalLightData>());
                 data.InteriorAirCount = interiorAirCount;
                 data.SurfaceReflectionCount = surfaceReflectionCount;
+                Camera camera = frameData.Get<UniversalCameraData>().camera;
+                data.FacadeContacts = CityRenderBudget.TryGetActive(camera, out _) &&
+                    camera.TryGetComponent(out LocalContactLighting contacts) && contacts.isActiveAndEnabled;
                 // The pass writes no texture, so the graph would prune it.
                 builder.AllowPassCulling(false);
                 builder.AllowGlobalStateModification(true);
@@ -414,6 +422,7 @@ namespace BarPromenade.Rendering
                     static (PassData passData, UnsafeGraphContext context) =>
                     {
                         context.cmd.SetGlobalVector(CleanEffectsId, passData.CleanEffects);
+                        context.cmd.SetGlobalFloat(FacadeContactsId, passData.FacadeContacts ? 1f : 0f);
                         passData.LocalLights.BindGlobals(context.cmd);
                         context.cmd.SetGlobalInt(InteriorAirCountId, passData.InteriorAirCount);
                         context.cmd.SetGlobalInt(SurfaceReflectionCountId, passData.SurfaceReflectionCount);

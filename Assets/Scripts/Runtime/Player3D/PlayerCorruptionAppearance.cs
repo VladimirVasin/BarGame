@@ -173,6 +173,7 @@ namespace BarPromenade
             float amount = Severity;
             Texture2D bare = BareSkinTexture;
             Texture2D clothing = AppliedLevel == 1 ? originalClothing : ResolveTexture(3) ?? originalClothing;
+            var wardrobe = registry.GetComponent<PlayerWardrobe>();
             foreach (Surface surface in surfaces)
             {
                 if (surface.Renderer == null || !(surface.BareAtlas || surface.FlatSkin || surface.Clothing || surface.Face)) continue;
@@ -199,6 +200,8 @@ namespace BarPromenade
                     : surface.Clothing && !surface.ClothingAtlas
                         ? Color.Lerp(Color.white, new Color(.78f, .77f, .67f), amount) : Color.white;
                 Color tint = surface.Original * multiplier;
+                if (!surface.ClothingAtlas && wardrobe && wardrobe.InSneakers &&
+                    wardrobe.GarmentAtlas(surface.Renderer,null)) tint = multiplier;
                 tint.a = surface.Original.a;
                 properties.SetColor(BaseColorId, tint);
                 properties.SetColor(ColorId, tint);
@@ -209,8 +212,9 @@ namespace BarPromenade
                 }
                 if (surface.ClothingAtlas && clothing != null)
                 {
-                    properties.SetTexture(BaseMapId, clothing);
-                    properties.SetTexture(MainTexId, clothing);
+                    var texture = wardrobe ? wardrobe.GarmentAtlas(surface.Renderer,clothing) : clothing;
+                    properties.SetTexture(BaseMapId, texture);
+                    properties.SetTexture(MainTexId, texture);
                 }
                 surface.Renderer.SetPropertyBlock(properties);
             }

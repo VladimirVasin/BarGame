@@ -56,7 +56,7 @@ namespace BarPromenade
             size.enabled = true;
             size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0,.17f,1,1));
             var renderer = fumes.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = CityNightResources.AtmosphereMaterial;
+            renderer.sharedMaterial = CityNightResources.Smoke;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
         }

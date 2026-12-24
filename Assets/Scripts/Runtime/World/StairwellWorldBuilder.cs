@@ -42,17 +42,17 @@ namespace BarPromenade
                 root,
                 plan.LowerFlight,
                 "Lower",
-                stairColliders);
+                stairColliders, floorColumn: 0);
             BuildFlight(
                 root,
                 plan.ApartmentFlight,
                 "Apartment",
-                stairColliders);
+                stairColliders, floorColumn: 1);
             BuildFlight(
                 root,
                 plan.UpperFlight,
                 "Upper",
-                stairColliders);
+                stairColliders, floorColumn: 2);
             BuildLandings(root, plan);
             BuildRailings(root, plan);
             BuildUnderStairGrille(root);
@@ -207,7 +207,8 @@ namespace BarPromenade
                 new Vector3(width, 0.24f, depth),
                 Concrete,
                 StairwellSurfaceKind.Concrete,
-                StairwellSurfaceProjection.BoxXZ);
+                StairwellSurfaceProjection.BoxXZ,
+                floorChart: new RectInt(8, 8, 584, 656));
             CreateSurfaceBox(
                 "Stairwell Ceiling",
                 root,
@@ -337,7 +338,8 @@ namespace BarPromenade
             Transform root,
             StairwellFlightPlan flight,
             string label,
-            List<Collider> colliders)
+            List<Collider> colliders,
+            int floorColumn = -1)
         {
             float yaw = Mathf.Atan2(
                 flight.Direction.x,
@@ -354,7 +356,9 @@ namespace BarPromenade
                     Stair,
                     StairwellSurfaceKind.StairConcrete,
                     StairwellSurfaceProjection.BoxXZ,
-                    false);
+                    false,
+                    floorChart: floorColumn < 0 ? null :
+                        new RectInt(612 + 140 * floorColumn, 10 + 42 * index, 124, 22));
                 step.transform.localRotation =
                     Quaternion.Euler(0f, yaw, 0f);
                 // The controller walks the hidden ramp below; the tread
@@ -416,19 +420,22 @@ namespace BarPromenade
                 "Middle Landing",
                 root,
                 plan.MiddleLandingBounds,
-                plan.MiddleElevation);
+                plan.MiddleElevation,
+                plan.IsCorrupted ? null : new RectInt(8, 680, 460, 150));
             CreateLanding(
                 "Apartment Landing",
                 root,
                 plan.ApartmentLandingBounds,
-                plan.ApartmentElevation);
+                plan.ApartmentElevation,
+                plan.IsCorrupted ? null : new RectInt(8, 846, 712, 150));
         }
 
         private static void CreateLanding(
             string name,
             Transform root,
             Rect bounds,
-            float elevation)
+            float elevation,
+            RectInt? floorChart)
         {
             CreateSurfaceBox(
                 name,
@@ -443,7 +450,7 @@ namespace BarPromenade
                     bounds.height),
                 Stair,
                 StairwellSurfaceKind.StairConcrete,
-                StairwellSurfaceProjection.BoxXZ);
+                StairwellSurfaceProjection.BoxXZ, floorChart: floorChart);
         }
 
         private static void BuildRailings(
@@ -780,7 +787,8 @@ namespace BarPromenade
             Color color,
             StairwellSurfaceKind surfaceKind,
             StairwellSurfaceProjection projection,
-            bool collider = true)
+            bool collider = true,
+            RectInt? floorChart = null)
         {
             GameObject box = StairwellAuthoredVisualFactory.CreateBox(
                 name,
@@ -793,7 +801,8 @@ namespace BarPromenade
                 box.GetComponent<Renderer>(),
                 surfaceKind,
                 projection,
-                color);
+                color,
+                floorChart);
             return box;
         }
 

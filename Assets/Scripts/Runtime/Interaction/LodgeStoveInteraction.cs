@@ -191,7 +191,8 @@ namespace BarPromenade
                 case LodgeStovePhase.PlacingLog:
                     if (elapsed >= LodgeStovePlan.PlaceSeconds)
                     {
-                        LodgeStoveSessionState.TryPlaceLog();
+                        if (LodgeStoveSessionState.TryPlaceLog())
+                            RetroAudio.PlayAt(RetroSfxId.LogSet, LogModel.position);
                         RestoreLog();
                         Browse();
                     }
@@ -318,7 +319,16 @@ namespace BarPromenade
             LodgeStoveSessionState.HasLog ? "stove.hint.ignite" : "stove.hint.log");
         private void Browse() { props.Hide(); SetPhase(LodgeStovePhase.Browsing); InventoryView.SetHint(Hint()); InventoryView.SetItemsEnabled(true); }
         private void SetPhase(LodgeStovePhase phase) { Phase = phase; elapsed = 0f; }
-        private void SetDoor(float amount) { DoorOpenAmount = Mathf.Clamp01(amount); if (Plan.Door != null) Plan.Door.localRotation = Quaternion.Euler(0f, LodgeStovePlan.DoorAngle * DoorOpenAmount, 0f); }
+        private void SetDoor(float amount)
+        {
+            float previous = DoorOpenAmount;
+            DoorOpenAmount = Mathf.Clamp01(amount);
+            if (!Plan.Door) return;
+            Plan.Door.localRotation = Quaternion.Euler(0f, LodgeStovePlan.DoorAngle * DoorOpenAmount, 0f);
+            if (Phase == LodgeStovePhase.Opening && previous <= .1f && DoorOpenAmount > .1f ||
+                Phase == LodgeStovePhase.Closing && previous > .15f && DoorOpenAmount <= .15f)
+                RetroAudio.PlayAt(RetroSfxId.StoveDoor, Plan.Door.position);
+        }
         private void RestoreLog()
         {
             if (LogModel == null || Plan.LogDock == null) return;

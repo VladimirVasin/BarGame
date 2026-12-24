@@ -267,6 +267,7 @@ namespace BarPromenade
 
         private void CompleteGrip(Vector3 target)
         {
+            RetroAudio.PlayAt(RetroSfxId.HookLock, target);
             SetContact(target);
             aligningPickup = false;
             sway = velocity = Vector3.zero;

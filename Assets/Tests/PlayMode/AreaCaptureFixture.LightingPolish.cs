@@ -58,7 +58,7 @@ namespace BarPromenade.Tests.PlayMode
                     return new[] { street };
                 });
                 Assert.That(renderedGtao, Is.True, "The wet street camera must resolve the live GTAO Volume.");
-                AssertGtaoRasterPass();
+                AssertGtaoRasterPass(new Vector3(1.16f, .52f, .46f));
 
                 captureCamera = null;
                 renderedGtao = false;
@@ -76,7 +76,7 @@ namespace BarPromenade.Tests.PlayMode
                         bar.Room.TransformPoint(new Vector3(-4.51f, .78f, -2.46f)), 66f) };
                 });
                 Assert.That(renderedGtao, Is.True, "The bar camera must resolve the live GTAO Volume.");
-                AssertGtaoRasterPass();
+                AssertGtaoRasterPass(new Vector3(.98f, .34f, .38f));
             }
             finally
             {
@@ -86,7 +86,7 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
-        private static void AssertGtaoRasterPass()
+        private static void AssertGtaoRasterPass(Vector3 expected)
         {
             // RenderGraph owns the occlusion texture lifetime. Read the native pass's
             // raster material, which URP configures when it records the AO pass.
@@ -95,6 +95,12 @@ namespace BarPromenade.Tests.PlayMode
             const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
             object pass = feature.GetType().GetField("m_GTAOPass", flags)?.GetValue(feature);
             Assert.That(pass, Is.Not.Null, "The URP ambient occlusion feature needs a GTAO pass.");
+            // The camera stack is restored by now. Verify what the pass actually
+            // captured instead of reading back the project's shared profile.
+            object settings = pass.GetType().GetField("m_CurrentSettings", flags).GetValue(pass);
+            float Value(string field) => (float)settings.GetType().GetField(field, flags).GetValue(settings);
+            Assert.That(new Vector3(Value("Intensity"), Value("Radius"), Value("DirectLightingStrength")),
+                Is.EqualTo(expected), "The render must use this area's contact lighting.");
             var rasterMaterial = pass.GetType().GetField("m_Material", flags)?.GetValue(pass) as Material;
             Assert.That(rasterMaterial, Is.Not.Null, "The GTAO pass must prepare its raster material.");
             Assert.That(rasterMaterial.IsKeywordEnabled("_GTAO_MODE"), Is.True,

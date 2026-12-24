@@ -181,11 +181,15 @@ namespace BarPromenade
             return cachedTextures[index];
         }
 
+        internal const string FloorWearPath = "Stairwell/Textures/StairwellFloorWear";
+        private static Texture2D floorWear;
+
         public static void Apply(
             Renderer renderer,
             StairwellSurfaceKind kind,
             StairwellSurfaceProjection projection,
-            Color sourceTint)
+            Color sourceTint,
+            RectInt? floorChart = null)
         {
             if (renderer == null)
             {
@@ -196,17 +200,24 @@ namespace BarPromenade
             renderer.sharedMaterial = RuntimePrimitiveFactory.DefaultMaterial;
             var properties = new MaterialPropertyBlock();
             renderer.GetPropertyBlock(properties);
-            properties.SetTexture(BaseMapId, GetTexture(kind));
+            // Unit XZ charts authored by tools/build-stairwell-finishes.py. The
+            // corrupted route keeps its own projection and damage textures.
+            if (floorChart is RectInt rect)
+            {
+                if (!floorWear) floorWear = Resources.Load<Texture2D>(FloorWearPath);
+                if (!floorWear) throw new InvalidOperationException(FloorWearPath);
+                properties.SetTexture(BaseMapId, floorWear);
+                properties.SetVector(BaseMapTransformId,
+                    new Vector4(rect.width, rect.height, rect.x, rect.y) / 1024f);
+            }
+            else
+            {
+                properties.SetTexture(BaseMapId, GetTexture(kind));
+                properties.SetVector(BaseMapTransformId, CreateBaseMapTransform(renderer, kind, projection, recipe));
+            }
             Color displayTint = CreateDisplayTint(sourceTint, recipe);
             properties.SetColor(BaseColorId, displayTint);
             properties.SetColor(ColorId, displayTint);
-            properties.SetVector(
-                BaseMapTransformId,
-                CreateBaseMapTransform(
-                    renderer,
-                    kind,
-                    projection,
-                    recipe));
             properties.SetFloat(SmoothnessId, recipe.Smoothness);
             properties.SetFloat(MetallicId, recipe.Metallic);
             renderer.SetPropertyBlock(properties);
@@ -301,6 +312,7 @@ namespace BarPromenade
         private static void ResetCachedResources()
         {
             cachedTextures = new Texture2D[SurfaceCount];
+            floorWear = null;
         }
     }
 }

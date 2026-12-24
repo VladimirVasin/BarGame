@@ -118,6 +118,9 @@ namespace BarPromenade
                 foot.y += height;
                 float energy = Mathf.Clamp01(height * 3f + wind.Strength01 * .55f);
                 float shade = .82f - .57f * CityNightGlowRegistry.NightFactor;
+                if (energy > .56f)
+                    CityContactAir.Mist(foot + Vector3.up * .21f, drift * 1.3f + Vector3.up * .87f + outward * .28f,
+                        .65f * energy, .19f * shade);
                 for (int i = 0; i < 3; i++)
                 {
                     float spread = Mathf.Sin(time * 13f + foot.z + i * 2.1f);

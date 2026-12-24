@@ -7,6 +7,7 @@ Shader "Bar Promenade/City Facade Array"
         [NoScaleOffset] _FacadeResponseArray("Facade responses", 2DArray) = "" {}
         [HideInInspector] _CityWindGeometry("City wind geometry", Float) = 0
         [HideInInspector] _FacadeFinish("Facade finish", Vector) = (0,0,0,0)
+        [HideInInspector] _FacadeDecks("Facade deck bounds", Vector) = (0,0,0,0)
         [NoScaleOffset] _SceneMaterialResponse("Unique slopes / roughness / cavity", 2D) = "gray" {}
         _SceneResponseStrength("Physical material response", Range(0,1)) = 1
         _SceneNormalStrength("Near material relief", Range(0,1)) = 0

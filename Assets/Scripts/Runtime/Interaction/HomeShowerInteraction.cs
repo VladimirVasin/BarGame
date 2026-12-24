@@ -1328,7 +1328,9 @@ namespace BarPromenade
             {
                 // The previous presentation actually put the entire naked
                 // model outside the parked camera. Only now may clothing swap.
+                bool dressing = lease != null && HasShowerClothing();
                 Redress(false);
+                if (dressing) RetroAudio.PlayAt(RetroSfxId.GarmentRustle, registry.Anchors.Chest.position);
                 timeline.NotifyExitAppearanceReady();
             }
             timeline.Advance(deltaTime);
@@ -1469,6 +1471,12 @@ namespace BarPromenade
             }
         }
 
+        private static bool HasShowerClothing()
+        {
+            HeroOutfit outfit = GameSessionState.Outfit;
+            return outfit.Shirt != null || outfit.Jacket != null || outfit.Trousers != null || outfit.Boots != null;
+        }
+
         private void TryUndress()
         {
             if (lease != null)
@@ -1477,6 +1485,7 @@ namespace BarPromenade
             }
 
             lease = Player3DBathingAppearance.Apply(registry);
+            if (lease != null && HasShowerClothing()) RetroAudio.PlayAt(RetroSfxId.GarmentRustle, registry.Anchors.Chest.position);
             washPose?.SetBridgesShown(true);
         }
 
@@ -1546,7 +1555,11 @@ namespace BarPromenade
                 entryPrivacyFrameRendered = true;
             if (timeline.IsCurtainGesture && presentedGesture == phase)
             {
+                float before = curtainPose.OpeningAmount;
                 curtainPose.Apply(timeline.GestureNormalized);
+                if (before <= .1f && curtainPose.OpeningAmount > .1f ||
+                    before >= .9f && curtainPose.OpeningAmount < .9f)
+                    RetroAudio.PlayAt(RetroSfxId.Curtain, curtain.position);
                 Vector3 scale = curtain.localScale;
                 scale.x = Mathf.Lerp(ClosedCurtainScale, GatheredCurtainScale, curtainPose.OpeningAmount);
                 curtain.localScale = scale;

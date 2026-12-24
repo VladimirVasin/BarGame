@@ -113,7 +113,13 @@ namespace BarPromenade
             // world point survives that split unchanged.
             Vector3 targetDoor = parent.TransformPoint(doorPosition);
             instance.transform.position += targetDoor - doorAnchor.position;
-            if (city) CityWallOcclusion.AttachPub(instance.transform);
+            if (city)
+            {
+                CityWallOcclusion.AttachPub(instance.transform);
+                // Lower front edge of Bar Entrance Canopy, clear of the inset.
+                CityRainDripEdge.Add(instance.transform, new Vector3(1.065f, 2.59f, -1.32f),
+                    new Vector3(1.065f, 2.59f, 1.32f));
+            }
             CityRainRunoffSite.AddLocalOutlet(instance.transform, new Vector3(-.02f, -.003f, -5.86f), Vector3.down, .058f);
             CityRainRunoffSite.AddLocalOutlet(instance.transform, new Vector3(-8.52f, -.003f, 5.88f), Vector3.down, .054f);
             CityRainRunoffSite.AddLocalOutlet(instance.transform, new Vector3(-13.39f, -.003f, -5.18f), Vector3.down, .054f);

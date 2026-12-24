@@ -146,6 +146,7 @@ namespace BarPromenade
                 hitWalker = body;
                 hitHero = null;
             }
+            RetroAudio.PlayAt(RetroSfxId.Bumper, feet + Vector3.up * .7f, Mathf.Clamp(approachSpeed * .28f, .32f, 1f));
             holdingVehicle = driver;
             traffic.ReserveExit(owner, exit, radius);
             return true;

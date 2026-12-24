@@ -545,6 +545,8 @@ namespace BarPromenade
                 LastRouteRideSkipHintView.Create(host.transform);
             controller.RoadSpeech = LastRouteRideSpeechView.Create(host.transform);
             controller.RoadSpeech.BindCamera(carSeat.SeatCamera);
+            if (ferrymanPresentation && ferrymanPresentation.Portrait != null)
+                ferrymanPresentation.Portrait.RoadSpeech = controller.RoadSpeech;
             controller.roadSpeechState = LastRouteRideSpeechSession.State;
             controller.roadSpeaker = ferrymanPresentation != null ? ferrymanPresentation.Speaker : NpcSpeaker.None;
             controller.CabinActions = LastRouteFerrymanCabinActions.Create(

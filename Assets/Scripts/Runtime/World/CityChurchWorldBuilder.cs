@@ -117,6 +117,7 @@ namespace BarPromenade
             PlayerDoorActionTarget doorAction =
                 entranceObject.AddComponent<PlayerDoorActionTarget>();
             doorAction.Configure(plan.DoorAction);
+            doorAction.BindTravel(DoorView.ChurchIn, plan.DoorGroundPosition + Vector3.up * CityChurchPlanner.FoundationTopAboveGround);
 
             walkableArea.Add(plan.ApproachBounds);
             return entrance;

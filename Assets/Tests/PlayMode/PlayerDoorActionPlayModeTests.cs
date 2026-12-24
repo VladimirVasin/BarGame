@@ -260,6 +260,42 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator Travel_GripsEachHandleOnceBeforeRecovery()
+        {
+            using var context = CreateContext("Door travel contact");
+            foreach (DoorView view in System.Enum.GetValues(typeof(DoorView)))
+            {
+                var target = context.Target;
+                DoorShot shot = DoorShot.Get(view);
+                bool measuredDock = view is DoorView.FlatIn or DoorView.StreetOut or DoorView.WarehouseIn;
+                Vector3 sill = Vector3.zero;
+                Vector3 dock = new Vector3(-shot.grip.x - .3017243f, PlayerFactory.GroundedRootOffset,
+                    -shot.grip.z - .6069756f);
+                target.Configure(PlayerDoorActionPlan.CreateStationary(Vector3.forward, dock, Vector3.forward));
+                target.BindTravel(view, sill, measuredDock);
+                context.Player.Motor.Teleport(target.Gesture.EntryRootPosition);
+                context.Player.GameObject.transform.rotation = target.Gesture.EntryRotation;
+                int count = 0;
+                Assert.That(target.TryBegin(context.Player.Interactor, () =>
+                {
+                    count++;
+                    Assert.That(context.Interaction.Phase, Is.EqualTo(PlayerAnimatedInteractionPhase.Looping), shot.id);
+                    Assert.That(context.Controller.AtHandle, Is.True);
+                    Assert.That(Vector3.Distance(context.Controller.RightGrip.position, target.HandlePosition),
+                        Is.LessThan(.015f), shot.id);
+                }), Is.True, shot.id);
+                float deadline = Time.realtimeSinceStartup + TimeoutSeconds;
+                while (count == 0 && context.Controller.IsPlaying && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(count, Is.EqualTo(1), shot.id);
+                target.enabled = false;
+                yield return null;
+                Assert.That(context.Player.Motor.InputEnabled, Is.True);
+                target.enabled = true;
+            }
+        }
+
         private static DoorTestContext CreateContext(string label)
         {
             GameObject cameraObject =
@@ -322,7 +358,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(interaction.Phase, Is.EqualTo(expected));
         }
 
-        private sealed class DoorTestContext
+        private sealed class DoorTestContext : System.IDisposable
         {
             public DoorTestContext(
                 GameObject cameraObject,

@@ -24,6 +24,7 @@
 CBUFFER_START(UnityPerMaterial)
 float _CityWindGeometry;
 float4 _FacadeFinish;
+float4 _FacadeDecks;
 float4 _BaseMap_ST;
 float4 _BaseMap_TexelSize;
 float4 _DetailAlbedoMap_ST;

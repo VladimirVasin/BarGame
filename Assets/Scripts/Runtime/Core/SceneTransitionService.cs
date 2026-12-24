@@ -129,6 +129,19 @@ namespace BarPromenade
             return true;
         }
 
+        // A contact owns its prepared resource only for this synchronous
+        // request. A refusal (closing time, mail, etc.) cannot leak it to a
+        // later trip or an unrelated map/diagnostic load.
+        private static DoorShot contactShot;
+        private static GameObject contactModel;
+        internal static void AtDoorContact(DoorShot shot, GameObject model, Action request)
+        {
+            contactShot = shot;
+            contactModel = model;
+            try { request(); }
+            finally { contactShot = null; contactModel = null; }
+        }
+
         public static bool RequestDoorLoad(
             string sceneName,
             DoorTransitionDirection direction)
@@ -173,6 +186,10 @@ namespace BarPromenade
                 return false;
             }
 
+            if (IsTransitioning) return false;
+            DoorShot view = DoorShot.Get(DoorShot.Route(GetActiveSceneName(), sceneName, direction));
+            if (contactShot != null && contactShot != view)
+                throw new InvalidOperationException($"Door contact {contactShot.id} requested {view.id}");
             if (!TryReserveTransition(
                     sceneName,
                     operationId,
@@ -183,7 +200,7 @@ namespace BarPromenade
             }
 
             instance.StartCoroutine(
-                instance.ExecuteSafely(instance.LoadThroughDoor(sceneName, direction)));
+                instance.ExecuteSafely(instance.LoadThroughDoor(sceneName, direction, view, contactModel)));
             return true;
         }
 
@@ -409,9 +426,11 @@ namespace BarPromenade
 
         private IEnumerator LoadThroughDoor(
             string sceneName,
-            DoorTransitionDirection direction)
+            DoorTransitionDirection direction, DoorShot shot, GameObject prepared)
         {
-            yield return null;
+            // Start the insert clock and additive load in the contact frame.
+            // The first rendered sample is still the hand on the shut door.
+            float started = Time.unscaledTime;
             Scene sourceScene = SceneManager.GetActiveScene();
             ResidentLocation source = LocationResidency.CaptureSource(sourceScene, sceneName);
             AsyncOperation doorLoad = TryStartAdditiveLoad(SceneIds.DoorTransition);
@@ -421,10 +440,9 @@ namespace BarPromenade
                 yield break;
             }
 
-            doorLoad.allowSceneActivation = false;
+            yield return null;
+            blackout = TransitionBlackoutOverlay.Create();
             RequestOutgoingMusicFade(source);
-            yield return WaitForActivationReady(doorLoad);
-            doorLoad.allowSceneActivation = true;
             while (!doorLoad.isDone) yield return null;
 
             Scene doorScene = SceneManager.GetSceneByName(SceneIds.DoorTransition);
@@ -434,11 +452,11 @@ namespace BarPromenade
                 yield break;
             }
 
-            blackout = TransitionBlackoutOverlay.Create();
             if (source != null) LocationResidency.Park(source);
             else yield return LocationResidency.Unload(sourceScene);
 
-            DoorTransitionRoot presentation = InstallDoorPresentation(doorScene, direction);
+            DoorTransitionRoot presentation = InstallDoorPresentation(doorScene, direction, shot, prepared,
+                prepared ? Time.unscaledTime - started : 0f);
             if (presentation == null)
             {
                 yield return FallBackToSingle(sceneName, "door_presentation_initialization_failed");
@@ -561,8 +579,8 @@ namespace BarPromenade
         /// caller decides the fallback.
         /// </summary>
         private static DoorTransitionRoot InstallDoorPresentation(
-            Scene doorScene,
-            DoorTransitionDirection direction)
+            Scene doorScene, DoorTransitionDirection direction,
+            DoorShot shot, GameObject prepared, float elapsed)
         {
             // The caller may already have made the door active; asking
             // again for the active scene answers false, not true.
@@ -587,7 +605,7 @@ namespace BarPromenade
                     return null;
                 }
 
-                presentation.Initialize(direction);
+                presentation.Initialize(direction, shot, prepared, elapsed);
                 return presentation;
             }
             catch (Exception exception)

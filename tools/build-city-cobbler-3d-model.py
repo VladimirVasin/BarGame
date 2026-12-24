@@ -1,14 +1,14 @@
-#!/usr/bin/env python3
 """Build the enterable retired midibus workshop, in Unity metres (+Z windscreen, +X passenger door)."""
 import argparse
 import hashlib
 import importlib.util
 import json
 import math
-from pathlib import Path
 import struct
 import sys
 import zlib
+from itertools import pairwise
+from pathlib import Path
 
 sys.dont_write_bytecode = True
 import bpy
@@ -44,7 +44,7 @@ SWATCH = {
 }
 COLOR = {k: tuple(x / 255 for x in a[:3]) + (1,) for k, a in SWATCH.items()}
 ANCHORS = {
-    "Feet": (-.47, .48, 2.48), "Seat": (-.47, .92, 2.30), "AwlRest": (-.10, 1.215, 3.51), "Mug": (-.94, 1.10, .50),
+    "Feet": (-.47, .48, 2.48), "Seat": (-.47, .92, 2.30), "AwlRest": (-.134, 1.215, 3.213), "Mug": (-.94, 1.10, .50),
     "Workbench": (-.46, 1.19, 3.32),
     "ShoeRest": (-.45, 1.30, 3.04),
     "HandRight": (-.202, 1.342, 3.095), "Lamp": (-.82, 1.84, 3.56),
@@ -264,7 +264,7 @@ def skin(root, m, glass, material):
             points = [z0] + [z for z in (-3.65,-2.37,-1.07,.26,1.60,2.86,3.73) if z0+.12<z<z1-.12] + [z1]
             for z in points:
                 m.box("cream", (sx,1.96,z),(.072,1.24,.065),.009)
-            for a,b in zip(points,points[1:]):
+            for a,b in pairwise(points):
                 if b-a < .18: continue
                 glass.box("glass",(sx,1.967,(a+b)*.5),(.008,1.13,b-a-.074))
                 m.box("rubber",(sx,1.414,(a+b)*.5),(.042,.029,b-a-.052))
@@ -370,6 +370,140 @@ def hanging_last(m, x, z, side, index):
     m.rod("brass",eye-Vector((0,.006,0)),eye,.012,8)
 
 
+def family_pair(root, m):
+    # The only high shelf in the bay behind his chair. Past the last hanger,
+    # above shoulder height and within sight from the open door.
+    x,y,z=-.947,1.858,1.742
+    m.box("wood",(x,y-.014,z),(.332,.028,.44),.006)
+    # Both brackets bolt through a backing board fixed to the old window mullion.
+    m.box("wood",(-1.118,y-.061,z),(.026,.212,.51),.004)
+    for h in (y+.014,y-.143):
+        m.rod("zinc",(-1.107,h,1.60),(-1.10,h,1.60),.007,8)
+    for s in (-1,1):
+        edge=z+s*.17
+        m.box("iron",(-1.098,y-.088,edge),(.016,.156,.025),.003)
+        m.rod("iron",(-1.098,y-.149,edge),(-.83,y-.029,edge),.009,7)
+        m.rod("zinc",(-1.092,y-.066,edge),(-1.086,y-.066,edge),.006,7)
+    m.box("cream",(x,y+.005,z),(.246,.01,.235),.005)
+    for side in (-1,1):
+        centre = (x+.027,y+.010,z+side*.041)
+        angle = 90-side*3
+        point = shoe_point(centre,angle,.566)
+        shoe(m,centre,angle,.566,"oxblood")
+        port.empty("ANCHOR_KeptBoot"+("Left" if side<0 else "Right"),root,centre)
+        # Re-stitched forepart, short stitches in the old holes.
+        for i in range(4,10):
+            a,b = SHOE_OUTLINE[i],SHOE_OUTLINE[i+1]
+            def stitch(t, a=a, b=b, point=point):
+                return point(1.037*(a[0]+t*(b[0]-a[0])),.026,1.012*(a[1]+t*(b[1]-a[1])))
+            for start in (.06,.56):
+                m.rod("straw",stitch(start),stitch(start+.29),.00089,5)
+    # Folded linen starts under the heels and drapes over the backs. Pleated
+    # side flaps are turned away from the toe boxes.
+    def drape(rows):
+        for i in range(len(rows)-1):
+            a,b = rows[i],rows[i+1]
+            # Narrow overlapping hems give the fold a visible underside.
+            for j in range(len(a)-1):
+                top = [a[j],b[j],b[j+1],a[j+1]]
+                shift = (top[1]-top[0]).cross(top[3]-top[0]).normalized()*.002
+                m.rings("cream",[top,[p+shift for p in top]])
+    drape([[Vector((x+u,y+h+.003*math.sin(j*1.75),z-.103+j*.0206))
+            for j in range(11)] for u,h in ((-.09,.008),(-.079,.051),(-.060,.077),
+                (-.028,.072),(.006,.065),(.012,.068))])
+    for side in (-1,1):
+        drape([[Vector((x-.078+j*.019,y+h+.002*math.cos(j*2.2),z+side*w))
+                for j in range(10)] for w,h in ((.113,.007),(.086,.044),(.077,.050),(.069,.042))])
+
+
+def bench_fittings(root, m, glass, mat):
+    family_pair(root,m)
+    # Keep the customer landing, the switch cord, the mat and both hands clear.
+    for x in (-1.035,.175):
+        m.box("wood",(x,1.21,3.45),(.025,.04,.856),.005)
+    m.box("wood",(-.43,1.214,3.856),(1.18,.048,.026),.005)
+    # Pivoting magnifier on the lamp side, parked just clear of the boot collar.
+    links = [(-.983,1.203,3.253),(-.983,1.475,3.253),(-.826,1.581,3.305),(-.703,1.497,3.248)]
+    m.rod("iron",(-.983,1.19,3.253),(-.983,1.218,3.253),.039,10)
+    for a,b in pairwise(links):
+        m.rod("shade",a,b,.01,8)
+        x,y,z=b
+        m.rod("brass",(x,y,z-.015),(x,y,z+.015),.019,9)
+    centre=Vector((-.614,1.497,3.248))
+    across=Vector((1,0,0))
+    axis=Vector((0,.79,-.613)).normalized()
+    edge=axis.cross(across)
+    ring=[centre+.091*(math.cos(i*math.tau/24)*across+math.sin(i*math.tau/24)*edge)
+          for i in range(25)]
+    for a,b in pairwise(ring):
+        m.rod("iron",a,b,.006,6)
+    glass.rod("glass",centre-axis*.003,centre+axis*.003,.089,24)
+    # Old spectacle frames folded flat, beside the tins of nails.
+    for j,z in enumerate((3.343,3.424)):
+        for x in (-.513,-.444):
+            loop=[(x+.031*math.cos(t*math.tau/12),1.194,.023*math.sin(t*math.tau/12)+z)
+                  for t in range(13)]
+            for a,b in pairwise(loop):
+                m.rod("brass" if j else "rubber",a,b,.0026,5)
+            glass.rod("glass",(x,1.193,z),(x,1.195,z),.023,12)
+        m.rod("iron",(-.484,1.194,z),(-.472,1.194,z),.003,5)
+        m.rod("rubber",(-.546,1.196,z),(-.415,1.20,z+.017),.003,6)
+    for j,x in enumerate((-.609,-.51,-.41)):
+        h=1.26+.018*j
+        m.rod("zinc",(x,1.19,3.75),(x,h,3.75),.043,12)
+        m.rod(("red","brass","shade")[j],(x,h,3.75),(x,h+.014,3.75),.046,6+5*j)
+        if j:
+            m.rod("iron",(x,h+.014,3.75),(x,h+.023,3.75),.01*j,7)
+    for i,x in enumerate((-.292,-.218,-.144)):
+        m.rod("wood",(x,1.194,3.76),(x,1.29,3.76),.012)
+        for y in (1.191,1.267):
+            m.rod("last",(x,y,3.76),(x,y+.009,3.76),.034,10)
+        m.rod(("cream","sole","oxblood")[i],(x,1.20,3.76),(x,1.267,3.76),.029,12)
+    # A cast-iron last, rounded toe and narrow waist on a flared post.
+    m.rod("iron",(.066,1.19,3.399),(.066,1.214,3.399),.075,10,.062)
+    m.rod("iron",(.066,1.214,3.399),(.066,1.356,3.399),.042,9,.019)
+    m.rings("iron",[[(.066+x*k,y,3.40+z*k) for x,z in SHOE_OUTLINE]
+                    for k,y in ((.54,1.345),(.79,1.377),(.78,1.392),(.68,1.40))])
+    for j in range(4):
+        y=1.194+j*.009
+        m.box("cut" if j%2 else "leather",(-.77+.012*j,y,3.308),(.173,.008,.134),.003)
+    for x in (-.31,-.253):
+        m.rod("cream",(x,1.208,3.333),(x,1.208,3.459),.017,7,.011)
+        m.rod("red",(x,1.208,3.459),(x,1.208,3.48),.008,6)
+    # Reclaimed boxes, hangers and laces over the existing rear rack.
+    for j in range(5):
+        z=-3.458+j*.392
+        for h in (.741,1.011):
+            m.box("cloth" if j%2 else "wear",(-.89,h+.069,z),(.318,.137,.34),.006)
+            m.box("last" if j%2 else "cream",(-.89,h+.144,z),(.333,.024,.354),.005)
+            m.rod("sole",(-.732,h+.078,z),(-.728,h+.078,z),.014,8)
+        if j<3:
+            for offset in (-.072,.072):
+                shoe(m,(-.89,1.167,z+offset),90,.90,"leather" if j==1 else "oxblood")
+        else:
+            for n in range(4):
+                x=-.969+.039*n
+                m.rod("rubber",(x,1.167,z),(x,1.28,z),.017,7)
+                m.rod("rubber",(x,1.28,z),(x+.078,1.28,z),.006,6)
+                m.rod("rubber",(x+.078,1.28,z),(x+.078,1.167,z),.006,6)
+    for j in range(4):
+        x=.975
+        z=-1.905+j*.155
+        m.rod("brass",(1.114,1.84,z),(x,1.84,z),.008,6)
+        for n in range(3):
+            p=x+.016*n
+            for sign in (-1,1):
+                m.rod("cream" if j%2 else "oxblood",(p,1.841,z),
+                      (p,1.52+.02*n+.044*sign,z+sign*.024),.0035,5)
+    # Contrasting noses and worn rail stay outside the moving door and central aisle.
+    for x,y,h in ((2.113,.16,1.105),(1.275,.48,1.409)):
+        m.rod("iron",(x,y+.017,3.066),(x,h,3.066),.019,9)
+        m.rod("iron",(x,y,3.066),(x,y+.032,3.066),.041,9,.028)
+        collider(root,mat,"RailPost"+str(round(x*100)),(x,(y+h)*.5,3.066),(.04,h-y,.04))
+    m.rod("brass",(2.113,1.105,3.066),(1.275,1.409,3.066),.022,12)
+    m.rod("zinc",(2.035,1.1333,3.066),(1.43,1.3529,3.066),.0229,12)
+
+
 def interior(root, m, mat):
     # Footfall changes at the old lino; the work surface and shoes occupy the bright front third.
     first=len(m.g.faces)
@@ -390,7 +524,7 @@ def interior(root, m, mat):
     port.empty("ANCHOR_Welt",root,WELT_POINT)
     port.empty("ANCHOR_CollarInside",root,work_point(-.018,.137,-.097))
     for i in range(3):
-        x=-.86+i*.09
+        x=-.834+i*.085
         m.rod("wood",(x,1.214,3.44),(x+.028,1.23,3.58),.017,7)
     m.rod("iron",(-.03,1.205,3.49),(.03,1.208,3.68),.009,6)
     m.rod("iron",(.00,1.211,3.64),(.09,1.211,3.63),.018,6)
@@ -415,7 +549,7 @@ def interior(root, m, mat):
             for end in (z-.395,z+.415):
                 m.rod("iron",(x,2.345,end),(x,2.68,end),.007,6)
                 m.rod("iron",(x,2.345,end-.012),(x,2.345,end+.012),.017,8)
-            for n in range(2 if i%2==0 else 1):
+            for n in range(2):
                 at=z-.23+n*.29
                 hanging_last(m,x,at,side,i+n)
             if i%2==0 or side<0:
@@ -464,7 +598,7 @@ def interior(root, m, mat):
         m.rod("zinc",(x,1.205,z+dz),(x,1.208,z+dz),.0045,7)
     cord = [(x,1.198,z+.040),(-.82,1.195,3.059),(-.922,1.195,3.112),
             (-.939,1.195,3.309),(-.892,1.195,3.535),(-.85,1.198,3.624)]
-    for a,b in zip(cord,cord[1:]):
+    for a,b in pairwise(cord):
         m.rod("rubber",a,b,.004,6)
     switch=Parts(port.empty("MOVE_LampSwitch",root,LAMP_SWITCH),mat)
     switch.rod("brass",(0,-.012,0),(0,0,0),.018,10)
@@ -474,7 +608,7 @@ def interior(root, m, mat):
     # A turned pear handle ends at a brass ferrule; the steel tapers to the actual welt.
     axis = AWL_POINT.normalized()
     handle = ((-.041,.011),(-.036,.020),(-.019,.023),(.005,.022),(.030,.017),(.042,.012))
-    for (d,r),(dn,rn) in zip(handle,handle[1:]):
+    for (d,r),(dn,rn) in pairwise(handle):
         awl.rod("handle",axis*d,axis*dn,r,12,rn)
     awl.map_since(0,lambda p: ((p.dot(axis)+.041)/.083,.5+p.z/.057))
     awl.rod("brass",axis*.042,axis*.056,.013,12,.010)
@@ -493,7 +627,7 @@ def access(root,m,mat):
     for tag, x, width, height in (("Tread1",2.065,.35,.16),("Tread2",1.715,.35,.32),("Landing",1.34,.40,.48)):
         m.box("concrete",(x,height*.5,2.47),(width,height,1.25),.012)
         edge = x+width*.5-.016
-        m.box("zinc",(edge,height+.002,2.47),(.029,.006,1.19),.002)
+        m.box("cream",(edge,height+.002,2.47),(.029,.006,1.19),.002)
         m.box("iron",(edge+.014,height-.012,2.47),(.004,.023,1.18),.0015)
         for offset in (.041,.067):
             m.box("rubber",(edge-offset,height+.002,2.47),(.010,.004,1.15),.0015)
@@ -607,10 +741,10 @@ def check_lower_skin(root):
             footprint = [(p.x, p.y) for p in vertices]
             upward = poly.normal.z > 0
             for old_level, old_up, old_foot, label in layers:
-                if old_up == upward and abs(level - old_level) < .0005:
-                    if _convex_intersection_area(footprint, old_foot, 1e-8) > .0005:
-                        raise ValueError(f"Overlapping horizontal bus skins at Y={level:.4f}: "
-                                         f"{obj.name} face {poly.index} / {label}")
+                if (old_up == upward and abs(level - old_level) < .0005
+                        and _convex_intersection_area(footprint, old_foot, 1e-8) > .0005):
+                    raise ValueError(f"Overlapping horizontal bus skins at Y={level:.4f}: "
+                                     f"{obj.name} face {poly.index} / {label}")
             layers.append((level, upward, footprint, f"{obj.name} face {poly.index}"))
 
 
@@ -622,6 +756,7 @@ def generate():
     skin(root,paint,glass,mat)
     access(root,paint,mat)
     interior(root,paint,mat)
+    bench_fittings(root,paint,glass,mat)
     workshop_sign(root,mat)
     paint.seal()
     glass.seal()
@@ -666,7 +801,7 @@ def generate():
     bmin,bmax=model["bounds_min"],model["bounds_max"]
     for got,want in zip(bmin+bmax,[-1.19,-.03,-4.125,2.24,3.05,4.125]):
         if abs(got-want)>.003:raise ValueError("Unexpected exterior dimensions "+str((bmin,bmax)))
-    if model["triangles"]>28000:raise ValueError("Cobbler workshop exceeds art budget")
+    if model["triangles"]>35000:raise ValueError("Cobbler workshop exceeds art budget")
     return root,model
 
 

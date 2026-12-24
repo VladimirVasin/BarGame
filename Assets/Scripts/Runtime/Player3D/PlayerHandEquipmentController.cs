@@ -85,7 +85,10 @@ namespace BarPromenade
             if (!canRead && (!interaction.AllowsHandEquipment || InventoryController.IsAnyOpen)) { BlockDraw = Passing; return; }
             if (Passing)
             {
+                bool beforeTransfer = PassProgress < .5f;
                 PassProgress = Mathf.MoveTowards(PassProgress, 1f, Time.deltaTime / .96f);
+                if (beforeTransfer && PassProgress >= .5f)
+                    RetroAudio.PlayAt(RetroSfxId.HandPass, transform.position + Vector3.up * 1.2f);
                 if (Passing) { BlockDraw = true; return; }
                 hands.ReleaseGrip(this, false);
             }

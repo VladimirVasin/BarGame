@@ -25,7 +25,7 @@ namespace BarPromenade
             }
         }
 
-        /// <summary>Called only after the source door's shared world-rig gesture completes.</summary>
+        /// <summary>Called at the final stair door’s right-hand contact.</summary>
         public static bool TryEnter(CombatActor sourceActor = null)
         {
             if (SceneManager.GetActiveScene().name != SceneIds.StairwellInterior ||

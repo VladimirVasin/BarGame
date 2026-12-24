@@ -1518,10 +1518,7 @@ namespace BarPromenade
             counterMenuHint?.Hide();
             restingMenuGazeArmed = false;
             inputUnlockFrame = Time.frameCount + 1;
-            if (!confirmed)
-            {
-                RetroAudio.Play(RetroSfxId.UiCancel);
-            }
+            PlayMenuPaper();
 
             return true;
         }
@@ -1554,7 +1551,7 @@ namespace BarPromenade
                     counterSeatView.CurrentCameraPosition),
                 BarDrinkMenuPresentation.CameraFocusFieldOfView);
             inputUnlockFrame = Time.frameCount + 1;
-            RetroAudio.Play(RetroSfxId.UiConfirm);
+            PlayMenuPaper();
             return true;
         }
 
@@ -2343,6 +2340,12 @@ namespace BarPromenade
                 menuPresentation.BeginRetrieval();
         }
 
+        private void PlayMenuPaper()
+        {
+            if (menuPresentation && menuPresentation.PropRoot)
+                RetroAudio.PlayAt(RetroSfxId.PaperFold, menuPresentation.PropRoot.position);
+        }
+
         private void CompletePhysicalMenuDelivery()
         {
             if (!UsesPhysicalMenu ||
@@ -2352,6 +2355,7 @@ namespace BarPromenade
             }
 
             menuPresentation.CompleteDelivery();
+            PlayMenuPaper();
             counterMenuModel.Open();
             menuDeliveryElapsedSeconds = 0f;
             menuPresentation.SetSelection(SelectedIndex, false);

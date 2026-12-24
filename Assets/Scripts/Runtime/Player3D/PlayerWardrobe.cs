@@ -16,7 +16,8 @@ namespace BarPromenade
             Boots = boots;
         }
 
-        public static HeroOutfit Workwear => new HeroOutfit("hero_jacket", "hero_shirt", "hero_trousers", "hero_boots");
+        public const string Sneakers = "hero_sneakers", Martens = "hero_boots";
+        public static HeroOutfit Workwear => new HeroOutfit("hero_jacket", "hero_shirt", "hero_trousers", Sneakers);
 
         internal string[] Selection()
         {
@@ -24,7 +25,7 @@ namespace BarPromenade
             if (Shirt != null) items.Add(Shirt);
             if (Jacket != null) items.Add(Jacket);
             items.Add(Trousers ?? "hero_briefs");
-            if (Boots != null) items.Add(Boots);
+            if (Boots != null) items.Add(Boots == Sneakers ? Martens : Boots);
             if (Trousers != null) items.Add("hero_belt");
             return items.ToArray();
         }
@@ -58,7 +59,12 @@ namespace BarPromenade
         public sealed class OutfitSnapshot
         {
             internal readonly string[] Items;
-            internal OutfitSnapshot(string[] items) { Items = (string[])items.Clone(); }
+            internal readonly bool Canvas;
+            internal OutfitSnapshot(string[] items, bool canvas)
+            {
+                Items = (string[])items.Clone();
+                Canvas = canvas;
+            }
         }
 
         [SerializeField] private string outfitId;
@@ -70,6 +76,20 @@ namespace BarPromenade
         private int visibilityLocks;
         private bool sessionPlayer, pendingRestore;
         private readonly HashSet<Renderer> shortSleeves = new HashSet<Renderer>();
+
+        private HeroFootwear footwear;
+        internal bool InSneakers => footwear != null && footwear.Worn;
+        internal Texture2D GarmentAtlas(Renderer surface, Texture2D standard) =>
+            footwear == null ? standard : footwear.TextureFor(surface, standard);
+
+        internal void ChooseFootwear(bool canvas)
+        {
+            if (canvas && footwear == null)
+                footwear = new HeroFootwear(Array.Find(garments,g=>g.Id==HeroOutfit.Martens).Renderers);
+            if (InSneakers == canvas) return;
+            footwear.Change(canvas);
+            if (TryGetComponent<PlayerCorruptionAppearance>(out var appearance)) appearance.RefreshPalette();
+        }
 
         internal void BindSession()
         {
@@ -88,6 +108,7 @@ namespace BarPromenade
             RequireAvailable();
             string[] next = outfit.Selection();
             ValidateSelection(next);
+            ChooseFootwear(outfit.Boots == HeroOutfit.Sneakers);
             equippedItems = next;
             ApplyVisibility();
         }
@@ -139,12 +160,20 @@ namespace BarPromenade
             ValidateSelection(equippedItems);
         }
 
-        public bool IsEquipped(string itemId) => Array.IndexOf(equippedItems, itemId) >= 0;
+        private bool UsesBinding(string id) => Array.IndexOf(equippedItems, id) >= 0;
+
+        public bool IsEquipped(string itemId)
+        {
+            if (InSneakers && itemId == HeroOutfit.Martens) return false;
+            if (itemId == HeroOutfit.Sneakers) return InSneakers && UsesBinding(HeroOutfit.Martens);
+            return UsesBinding(itemId);
+        }
 
         public string GetEquippedItem(string slot)
         {
             foreach (GarmentBinding item in garments)
-                if (item.Slot == slot && IsEquipped(item.Id)) return item.Id;
+                if (item.Slot == slot && UsesBinding(item.Id))
+                    return InSneakers && item.Id == HeroOutfit.Martens ? HeroOutfit.Sneakers : item.Id;
             return null;
         }
 
@@ -152,6 +181,8 @@ namespace BarPromenade
         public void SetSlot(string slot, string itemId)
         {
             RequireAvailable();
+            bool canvas = slot == "boots" && itemId == HeroOutfit.Sneakers;
+            if (canvas) itemId = HeroOutfit.Martens;
             if (string.IsNullOrEmpty(slot)) throw new ArgumentException("A clothing slot is required.", nameof(slot));
             bool slotExists = false;
             GarmentBinding replacement = null;
@@ -164,19 +195,21 @@ namespace BarPromenade
                 throw new ArgumentException("The item must be authored for the selected clothing slot.", nameof(itemId));
             var selected = new List<string>();
             foreach (GarmentBinding item in garments)
-                if (item.Slot != slot && IsEquipped(item.Id)) selected.Add(item.Id);
+                if (item.Slot != slot && UsesBinding(item.Id)) selected.Add(item.Id);
             if (replacement != null) selected.Add(replacement.Id);
+            if (slot == "boots") ChooseFootwear(canvas);
             equippedItems = selected.ToArray();
             ApplyVisibility();
         }
 
-        public OutfitSnapshot CaptureOutfit() => new OutfitSnapshot(equippedItems);
+        public OutfitSnapshot CaptureOutfit() => new OutfitSnapshot(equippedItems, InSneakers);
 
         public void RestoreOutfit(OutfitSnapshot snapshot)
         {
             RequireAvailable();
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
             ValidateSelection(snapshot.Items);
+            ChooseFootwear(snapshot.Canvas);
             equippedItems = (string[])snapshot.Items.Clone();
             ApplyVisibility();
         }
@@ -189,11 +222,11 @@ namespace BarPromenade
             {
                 IReadOnlyList<Renderer> garmentRenderers = item.Renderers;
                 for (int index = 0; index < garmentRenderers.Count; index++)
-                    if (garmentRenderers[index] == renderer) return IsEquipped(item.Id);
+                    if (garmentRenderers[index] == renderer) return UsesBinding(item.Id);
             }
             if (Array.IndexOf(bodyRenderers, renderer) < 0) return renderer != null && renderer.enabled;
             foreach (GarmentBinding item in garments)
-                if (IsEquipped(item.Id))
+                if (UsesBinding(item.Id))
                 {
                     IReadOnlyList<Renderer> coveredRenderers = item.CoveredBodyRenderers;
                     for (int index = 0; index < coveredRenderers.Count; index++)

@@ -31,6 +31,7 @@ namespace BarPromenade
         }
 
         private CarriedWeaponRecord[] carriedWeapons;
+        private PlayerWardrobe carryWardrobe;
         private CarriedWeaponRecord activeCarry, carryAction, interruptedShotgunDraw;
         private CombatWeaponId? requestedCarry;
         private bool carryDraw, carryTransferred, carrySettling, resettingCarry, disposingCarry;
@@ -311,6 +312,7 @@ namespace BarPromenade
             JournalWeaponCarry("begin", record);
             AnimationClip clip = record.CarryClips[draw ? 1 : 0];
             if (!hero.TryAcquireClip(this, clip.name)) { CancelWeaponCarry(); return; }
+            UpdateConcealedEquipment();
             hero.SetOwnedClipLocomotion(this, true);
             visibleClip = clip.name; winnerPresentationReleased = false; freeLocomotionReleased = false;
             BeginPoseBlend(CarrySettleSeconds, force: true);
@@ -379,6 +381,7 @@ namespace BarPromenade
                 bool drew = carryDraw;
                 JournalWeaponCarry("complete", carryAction);
                 carryAction = null;
+                UpdateConcealedEquipment();
                 if (drew)
                 {
                     ReleaseStandingPresentation();
@@ -415,6 +418,7 @@ namespace BarPromenade
                     carryElapsed = contact;
                     PresentWeaponCarry();
                     PlaceShotgunDrawStage(++shotgunDrawStage);
+                    if (shotgunDrawStage == 1) RetroAudio.PlayAt(RetroSfxId.Sling, carryAction.Model.transform.position);
                 }
                 carryElapsed = next;
                 if (next + .000001f >= duration) carryTerminalFrame = Time.frameCount;
@@ -438,6 +442,12 @@ namespace BarPromenade
                     ResetWeaponContacts();
                 }
                 carryTransferred = true;
+                RetroAudio.PlayAt(carryAction.Id switch
+                {
+                    CombatWeaponId.Pistol => RetroSfxId.Holster,
+                    CombatWeaponId.Shotgun => RetroSfxId.Sling,
+                    _ => RetroSfxId.BarDraw
+                }, carryAction.Model.transform.position, carryDraw ? 1f : .8f);
                 JournalWeaponCarry("transfer", carryAction);
                 UpdateConcealedEquipment();
             }
@@ -507,6 +517,7 @@ namespace BarPromenade
                 interruptedShotgunStage = shotgunDrawStage;
             }
             carryAction = null; carryTerminalFrame = -1;
+            if (!lifecycle) UpdateConcealedEquipment();
             // Keep the actual push/catch attachment through the injury. The
             // interrupted draw resumes from this contact after ordinary body
             // recovery; keeping it separate lets knockdown own its own clock.
@@ -631,6 +642,31 @@ namespace BarPromenade
             return record.Model.transform;
         }
 
+        // Borrow the same non-firing record as the off hand. Never bind it to combat input.
+        internal bool PresentRehearsalGrip(float raised, float reach, float lift, float tremor)
+        {
+            if (passiveCarry == null || passiveCarry.Id != CombatWeaponId.Pistol || !passiveCarry.Model) return false;
+            handPose.SetGrip(false, 1f, NpcHandGripKind.Pistol);
+            if (raised > 0f)
+            {
+                Transform shoulder = pistolArmBones[0], elbow = pistolArmBones[1], hand = pistolArmBones[2];
+                Vector3 forward = Quaternion.AngleAxis(tremor - 2f, transform.right) * transform.forward;
+                Vector3 centre = shoulder.position + forward * reach - transform.right * .045f +
+                    transform.up * (lift - .09f);
+                Pose socket = handPose.GetSocketPose(false, centre, Vector3.Cross(forward, transform.right),
+                    -transform.right);
+                Vector3 offset = Quaternion.Inverse(hand.rotation) * (passiveCarry.Grip.position - hand.position);
+                Vector3 wrist = socket.position - socket.rotation * offset;
+                Vector3 hint = shoulder.position + transform.right * .17f - transform.up * .3f;
+                LimbTwoBoneIk.Solve(shoulder, elbow, hand, Vector3.Lerp(hand.position, wrist, raised),
+                    Quaternion.Slerp(hand.rotation, socket.rotation, raised),
+                    Vector3.Lerp(elbow.position, hint, raised), 1f, .989f, true);
+            }
+            PlaceCarriedWeaponInHand(passiveCarry);
+            CommitPassiveWeaponPose();
+            return true;
+        }
+
         internal void CommitPassiveWeaponPose()
         {
             if (passiveCarry == null || !passiveCarry.Body || !passiveCarry.Body.isKinematic) return;
@@ -646,6 +682,12 @@ namespace BarPromenade
             CombatPistolAssetProvider.PlacePistol(Weapon, weaponGrip, handPose);
             weaponBody.position = Weapon.transform.position;
             weaponBody.rotation = Weapon.transform.rotation;
+        }
+
+        internal void ReleaseRehearsalGrip()
+        {
+            if (handPose) handPose.SetGrip(false, 0f);
+            ReturnPassiveWeapon();
         }
 
         internal void ReturnPassiveWeapon()
@@ -669,12 +711,17 @@ namespace BarPromenade
             }
             CarriedWeaponRecord pistol = FindCarriedWeapon(CombatWeaponId.Pistol);
             if (pistol == null || hero == null) return;
-            PlayerWardrobe wardrobe = hero.Registry.GetComponentInParent<PlayerWardrobe>();
-            if (wardrobe == null) wardrobe = hero.Registry.GetComponentInChildren<PlayerWardrobe>();
-            // Only a shirt without a jacket can show the chest rig. A bare torso
-            // has no visible holster, even when the inventory contains a pistol.
-            bool showHolster = hero.FittingWeight <= 0f && wardrobe != null && !wardrobe.HasAppearanceLease &&
-                wardrobe.GetEquippedItem("jacket") == null && wardrobe.GetEquippedItem("shirt") != null;
+            if (!carryWardrobe) carryWardrobe = hero.Registry.GetComponentInParent<PlayerWardrobe>() ??
+                hero.Registry.GetComponentInChildren<PlayerWardrobe>();
+            // Keep the rig through both handoffs. The left hand borrows a
+            // stowed record, while an inventory-only pistol stays off bare skin.
+            bool shirt = carryWardrobe && carryWardrobe.GetEquippedItem("shirt") != null;
+            bool wearing = GameSessionState.PistolBeltWorn || !initiallyStowedCarry ||
+                pistol == carryAction || pistol == passiveCarry ||
+                pistol.Location == CombatWeaponCarryLocation.Held;
+            bool showHolster = (shirt || wearing) && hero.FittingWeight <= 0f && carryWardrobe &&
+                !carryWardrobe.HasAppearanceLease && carryWardrobe.GetEquippedItem("jacket") == null;
+            if (showHolster) pistol.Mount.SetShirtFit(shirt);
             SetConcealedRendering(pistol.ModelRenderers, pistol.ModelForcedOff,
                 !showHolster && pistol != passiveCarry && pistol.Location == CombatWeaponCarryLocation.Stowed);
             SetConcealedRendering(pistol.MountRenderers, pistol.MountForcedOff, !showHolster);

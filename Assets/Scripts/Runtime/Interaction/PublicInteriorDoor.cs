@@ -24,6 +24,13 @@ namespace BarPromenade
             door.Enters = enters;
             door.action = host.AddComponent<PlayerDoorActionTarget>();
             door.action.Configure(plan);
+            if (door is TheaterDoor)
+                door.action.BindTravel(enters ? DoorView.TheaterIn : DoorView.TheaterOut,
+                    plan.InteractionPosition - new Vector3(.16f, 1.05f, .14f));
+            else if (door is CityHallDoor)
+                door.action.BindTravel(enters ? DoorView.HallIn : DoorView.HallOut,
+                    plan.InteractionPosition - new Vector3(.45f, 1.05f, enters ? .41f : .17f));
+            else throw new System.InvalidOperationException("Missing public door shot");
             return door;
         }
 

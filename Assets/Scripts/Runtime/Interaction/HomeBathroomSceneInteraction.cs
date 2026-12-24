@@ -196,7 +196,7 @@ namespace BarPromenade
             IsInitialized = true;
         }
 
-        public bool CanInteract(PlayerInteractor interactor)
+        public virtual bool CanInteract(PlayerInteractor interactor)
         {
             return IsInitialized &&
                    Host.IsAvailableForHero &&

@@ -104,7 +104,11 @@ namespace BarPromenade
             // A short dwell gives the left palm time to hold the sole steady.
             float cycle = (float)(seconds % 3.2d);
             float pulse = cycle < 1.8f ? Mathf.Pow(Mathf.Sin(cycle * Mathf.PI / .9f), 2f) : 0f;
+            // Hold the point clear of the welt while listening. The wrist follows
+            // the ferrule all the way to the table before the fingers open.
+            pulse = Mathf.Lerp(pulse,1f,listen);
             Vector3 working = rightContact.position - toolAxis * (.056f * pulse);
+            grip *= 1f-rest;
             awl.SetPositionAndRotation(Vector3.Lerp(awlRest.position, working, grip),
                 Quaternion.Slerp(awlRest.rotation, awlWorking.rotation, grip));
         }
@@ -116,18 +120,21 @@ namespace BarPromenade
             if (grip <= 0f) return;
             Vector3 right = site.Rotation * Vector3.right;
             Vector3 left = leftContact.position + collarHandRotation * leftSocketFromGrip;
-            Vector3 gripSocket = awl.position + awlHandRotation * rightSocketFromGrip;
+            Quaternion handRotation = awl.rotation * Quaternion.Inverse(awlWorking.rotation) * awlHandRotation;
+            Vector3 gripSocket = awl.position + handRotation * rightSocketFromGrip;
             Quaternion upright = spine.rotation;
             // Real arm and garment dimensions come from the global assignment.
             // Lean from the spine, leaving the supported pelvis and feet in place.
-            for (int tilt = 22; tilt <= 62; tilt += 5)
+            float lean = Mathf.Lerp(39f + 4f*Mathf.Sin(workTime*.74f), 25f, listen);
+            lean = Mathf.Lerp(lean,22f,Window(workTime,160.6f,161.8f,168.3f,169.6f));
+            for (float tilt = lean; tilt <= 65f; tilt += 5f)
             {
                 spine.rotation = Quaternion.AngleAxis(tilt * grip, right) * upright;
-                if (Worker.ApplyHandContacts(gripSocket, left, awlHandRotation, collarHandRotation, grip) || grip < .999f) break;
+                if (Worker.ApplyHandContacts(gripSocket, left, handRotation, collarHandRotation, grip) || grip < .999f) break;
             }
-            fingers.SetGrip(false, grip);
+            fingers.SetGrip(false, grip*(1f-Smooth(.95f,1f,rest)));
             fingers.SetGrip(true, grip);
-            if (grip >= .999f)
+            if (grip >= .999f && rest <= .001f)
                 HandContactError = Mathf.Max(Vector3.Distance(fingers.AnatomicalCylinderCentre(false), awl.position),
                     Vector3.Distance(fingers.AnatomicalCylinderCentre(true), leftContact.position));
         }

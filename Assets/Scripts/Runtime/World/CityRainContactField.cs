@@ -178,6 +178,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            stepCursor = stepCount = 0;
             trackCount = trackCursor = 0;
             CityStreetWake.End(this);
             Fields.Remove(this);
@@ -243,6 +244,7 @@ namespace BarPromenade
         {
             PrepareSurfaces();
             AdvanceRunoff(focus, deltaTime, intensity);
+            Vector3 observer = view.transform.position;
 
             for (int i = active - 1; i >= 0; i--)
             {
@@ -257,6 +259,11 @@ namespace BarPromenade
                 if (!drop.HasLanded)
                 {
                     drop.HasLanded = true;
+                    // The existing rain trace has already rejected sheltered surfaces.
+                    if ((drop.Hit.Kind == CityRainSurfaceKind.Metal || drop.Hit.Kind == CityRainSurfaceKind.Stone) &&
+                        drop.Hit.Normal.y > .72f && drop.Hit.Point.y > observer.y - .85f &&
+                        (drop.Hit.Point - observer).sqrMagnitude < 49f)
+                        CityContactAir.Water(drop.Hit.Point, drop.Hit.Normal, .27f + .23f * intensity, 3);
                     if (drop.Hit.Kind == CityRainSurfaceKind.Glass && drop.Hit.Bus != null &&
                         drop.Hit.Bus.RecordRainHit(drop.Hit.Renderer, drop.Hit.Point))
                     {
@@ -592,6 +599,35 @@ namespace BarPromenade
             mesh.subMeshCount = 1;
         }
 
+        // Keep foot contacts alive on the drying film even after rain stops.
+        private readonly Vector4[] steps = new Vector4[6];
+        private readonly Vector4[] mergedHits = new Vector4[MaximumWaterRings];
+        private int stepCursor, stepCount;
+
+        internal void FootRing(Vector3 point)
+        {
+            steps[stepCursor] = new Vector4(point.x, point.z, point.y, Time.time);
+            stepCursor = (stepCursor + 1) % steps.Length;
+            stepCount = Mathf.Min(stepCount + 1, steps.Length);
+        }
+
+        private int CombineContacts()
+        {
+            int count = 0;
+            for (int i = 0; i < stepCount; i++)
+            {
+                var step = steps[(stepCursor + steps.Length - i - 1) % steps.Length];
+                float age = (Time.time - step.w) / .57f;
+                if (age >= .999f) break;
+                step.w = 2f + age;
+                mergedHits[count++] = step;
+            }
+            stepCount = count;
+            int rainHits = Mathf.Min(waterCount, MaximumWaterRings - count);
+            if (rainHits > 0) Array.Copy(waterHits, 0, mergedHits, count, rainHits);
+            return count + rainHits;
+        }
+
         private void BindSurfaceContacts(ScriptableRenderContext context, Camera camera)
         {
             if (camera != view) return;
@@ -607,11 +643,12 @@ namespace BarPromenade
                 };
                 Graphics.RenderMesh(parameters, mesh, 0, Matrix4x4.identity);
             }
-            Shader.SetGlobalInt(WaterCountId, waterCount);
+            int hits = CombineContacts();
+            Shader.SetGlobalInt(WaterCountId, hits);
             Shader.SetGlobalInt(GrassCountId, grassCount);
-            if (waterCount + grassCount == 0) return;
+            if (hits + grassCount == 0) return;
             Shader.SetGlobalVector(ViewId, camera.transform.position);
-            if (waterCount != 0) Shader.SetGlobalVectorArray(WaterHitsId, waterHits);
+            if (hits != 0) Shader.SetGlobalVectorArray(WaterHitsId, mergedHits);
             if (grassCount != 0) Shader.SetGlobalVectorArray(GrassHitsId, grassHits);
         }
 

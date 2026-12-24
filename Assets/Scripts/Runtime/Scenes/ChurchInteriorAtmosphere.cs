@@ -156,6 +156,7 @@ namespace BarPromenade
                     LightShafts[slot] = ChurchLightShaft.Create(transform, "Lancet Shaft " + name,
                         aperture, sign, ApertureHeight, ApertureWidth);
                 }
+            PracticalDust.Create(transform, DaylightGlows, LightShafts);
             Practicals = new Light[PracticalLightCount];
             WarmLights.CopyTo(Practicals, 0);
             DaylightGlows.CopyTo(Practicals, WarmPracticalCount);

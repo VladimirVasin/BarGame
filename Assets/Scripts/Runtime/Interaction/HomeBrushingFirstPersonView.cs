@@ -46,6 +46,20 @@ namespace BarPromenade
             Quaternion basinRotation = Quaternion.LookRotation(basin - Position, home.transform.up);
             Rotation = Quaternion.Slerp(mirrorRotation, valveRotation, Mathf.Clamp01(valveLook));
             Rotation = Quaternion.Slerp(Rotation, basinRotation, Mathf.Clamp01(spitLook));
+            UpdateVisibility(blend);
+        }
+
+        internal void PresentMirror(float blend, float downwardOffset, float roll)
+        {
+            Position = EyePosition;
+            Vector3 target = home.transform.InverseTransformPoint(Position) - Vector3.up * downwardOffset;
+            Rotation = Quaternion.LookRotation(home.transform.TransformPoint(HomeBathroomMirrorPlane.Reflect(target))
+                - Position, home.transform.up) * Quaternion.AngleAxis(roll, Vector3.forward);
+            UpdateVisibility(blend);
+        }
+
+        private void UpdateVisibility(float blend)
+        {
             if (DebugFreeCamera.IsInspecting(home.Player.GameObject)) blend = 0f;
             if (blend >= HeadHideBlend && hiddenHead == null)
                 hiddenHead = Player3DHeadVisibility.Hide(registry);

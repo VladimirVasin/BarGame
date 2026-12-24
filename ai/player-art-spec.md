@@ -3,14 +3,15 @@
 ## Current production lock
 
 - Silhouette: a lean adult man with a firm brow, open blue-grey eyes,
-  low shoulders and heavy boots. The bridge starts at eye level.
+  low shoulders. The bridge starts at eye level.
   Lids meet over the iris. Cheeks hollow and dark hair falls across the brow in seven stages.
   Stubble at first. Beard and moustache clear the lips. Hand reach, wrist joints and grip sockets
   retain their measured geometry.
 - Clothing: faded olive M-65 with four bellows pockets and studded flaps,
   standing collar, shoulder and cuff tabs, open storm placket and a sewn right
-  sleeve repair. Brown knit and peat trousers tuck into oxblood 1460-style
-  boots. Raised eyestays, heel loops, yellow welt stitches and a recessed sole
+  sleeve repair. Brown knit and peat trousers. Faded torn canvas, mud, fraying,
+  exposed right big toe. The cobbler’s $100 oxblood 1460-style boots share
+  the foot rig and toe roll. Raised eyestays, heel loops, yellow welt stitches and a recessed sole
   profile. Separate webbing belt with a dull buckle.
   Distinct skin, canvas, knit, leather and metal finishes. Left wrist: LCD watch.
 - Accepted `2026-09-09`: optional separate yellow scarf:
@@ -214,7 +215,7 @@ This opt-in applies only during the interaction handoff without an active clip.
   soft knees/low pelvis/Windup plant;shoulders up/chin tucked/stiff grip/awkward;
   NPC calmer. Breath/tremor/flinch keep grips;face/blink/HP/input/costs stay;story0/§6.
 - Accepted `2026-10-10`, CombatTest:pistol under left jacket/holster.
-  Coat hides stored pistol/holster;0cloth;held/dropped visible,holster sans coat.
+  Coat hides pistol in holster. No cloth. Held/drop visible. Twin straps and belt fit shirt or skin after first equip.
   Shotgun softsling/back,0hardmount.6bone-only in-place `Draw/Stow`:
   same rig/model/transfers;torso over gait/Lcoat-open;root-motion/events0.
 - Accepted `2026-10-31`:crowbar inv draw/stow;hidden bar/holder.

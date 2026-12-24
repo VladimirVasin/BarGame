@@ -112,6 +112,7 @@ namespace BarPromenade
                 plan,
                 model,
                 lightingRoot);
+            PracticalDust.Bind(lightingRoot, lights[0], lights[1]);
             MountainRoadCafeSoundscape soundscape =
                 MountainRoadCafeSoundscape.Create(
                     root.transform,

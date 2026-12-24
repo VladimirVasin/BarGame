@@ -51,6 +51,7 @@ namespace BarPromenade
         public float WallSide => wallSide;
         public bool IsLit => meshRenderer != null && meshRenderer.enabled;
         public float Length { get; private set; }
+        internal Vector3 Reach { get; private set; }
 
         public static Material SharedMaterial
         {
@@ -227,6 +228,7 @@ namespace BarPromenade
                 ShortestLength,
                 LongestLength);
             Vector3 reach = localTravel.normalized * Length;
+            Reach = transform.TransformVector(reach);
             for (int index = 0; index < 4; index++)
             {
                 vertices[index + 4] =

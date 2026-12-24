@@ -90,6 +90,24 @@ namespace BarPromenade
 
             switch (itemId)
             {
+                case InventoryItemId.CobblerBoots:
+                    var boots = Resources.Load<GameObject>("Player/CobblerPair");
+                    var hero = Player3DResources.LoadPrefab().GetComponent<Player3DAssetRegistry>();
+                    if (!boots || !hero) throw new InvalidOperationException("Missing cobbler display pair.");
+                    Transform pair = CreateRoot(rootPrefix + " Cobbler boots",parent);
+                    var copy = UnityEngine.Object.Instantiate(boots,pair,false);
+                    foreach (var part in copy.GetComponentsInChildren<MeshRenderer>(true))
+                        foreach (var binding in hero.MeshBindings)
+                            if (part.name == "Pair" + binding.MeshName)
+                            {
+                                part.sharedMaterial = binding.Renderer.sharedMaterial;
+                                var tint = new MaterialPropertyBlock();
+                                tint.SetColor("_BaseColor",binding.BaseColor);
+                                tint.SetColor("_Color",binding.BaseColor);
+                                part.SetPropertyBlock(tint);
+                                break;
+                            }
+                    return pair;
                 case InventoryItemId.CigarettePack:
                     const string cigarettePackPath = "RidgeKiosk/KioskCigarettePack";
                     var cigarettePack = Resources.Load<GameObject>(cigarettePackPath);

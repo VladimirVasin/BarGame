@@ -29,6 +29,7 @@ import struct
 import sys
 import zlib
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
 
@@ -42,12 +43,12 @@ except ImportError as error:  # pragma: no cover - Blender entry point.
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-import interior_kit as kit  # noqa: E402
-from city_building_coplanarity import _convex_intersection_area
 import bar_furniture as fittings
 import bar_parts as bp  # noqa: E402
+import interior_kit as kit  # noqa: E402
 import mountain_road_cafe_surfaces as cafe_surfaces  # noqa: E402
-
+import surface_masks
+from city_building_coplanarity import _convex_intersection_area
 
 GENERATOR_VERSION = "1.4.0"
 DESIGN_ID = "mountain_road_cafe_nighthawks_v1"
@@ -592,6 +593,23 @@ def clamp_byte(value: float) -> int:
     return max(0, min(255, int(round(value))))
 
 
+@lru_cache(maxsize=2)
+def glass_mask(name, size):
+    """Downsample linear coverage in Blender. PNG scan lines start at the top."""
+    import numpy as np
+    image = bpy.data.images.load(str(surface_masks.verified(name)), check_existing=False)
+    try:
+        image.colorspace_settings.name = "Non-Color"
+        if tuple(image.size) != (size * 2, size * 2):
+            raise ValueError(f"Expected a 2x pane mask: {name}")
+        pixels = np.empty(size * size * 16, dtype=np.float32)
+        image.pixels.foreach_get(pixels)
+        red = pixels.reshape(size * 2, size * 2, 4)[::-1, :, 0]
+        return np.rint(red.reshape(size, 2, size, 2).mean((1, 3)) * 255).astype(np.uint8)
+    finally:
+        bpy.data.images.remove(image)
+
+
 def texture_pixel(kind: str, x: int, y: int, size: int) -> tuple[int, int, int, int]:
     u = x / max(1, size - 1)
     v = y / max(1, size - 1)
@@ -645,10 +663,13 @@ def texture_pixel(kind: str, x: int, y: int, size: int) -> tuple[int, int, int, 
             base = (129, 122, 95)
         return *(clamp_byte(channel) for channel in base), 255
     if kind == "CafeGlassDetail":
-        wipe = abs(math.sin(x * 0.021 + math.sin(y * 0.009))) > 0.96
-        condensation = (pixel_hash(x // 3, y // 3, 997) & 255) < 9 and v < 0.56
-        edge = max(0.0, (0.12 - min(u, 1.0 - u, v, 1.0 - v)) * 5.0)
-        alpha = 48 + edge * 50 + (30 if wipe else 0) + (58 if condensation else 0)
+        # The centre is wiped clear. Streaks and beads collect at the stops and sill.
+        streak = max(0, int(glass_mask(surface_masks.SMEARS, size)[y, x]) - 19)
+        beads = int(glass_mask(surface_masks.DROPS, size)[y, x])
+        edge = max(0., 1. - min(u, 1. - u, v, 1. - v) / .20)
+        sill = max(0., (v - .68) / .32)
+        film = .16 + .84 * edge ** 2 + .54 * sill
+        alpha = 48 + min(98, film * (16 + 1.7 * streak) + (.23 + .34 * edge) * beads)
         return 70, 125, 113, clamp_byte(alpha)
     raise ValueError(f"Unknown texture kind {kind!r}.")
 
@@ -669,6 +690,8 @@ def generate_textures(write: bool) -> list[dict]:
         if write and kind == "CafeGlassDetail":
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(payload)
+        elif kind == "CafeGlassDetail" and path.read_bytes() != payload:
+            raise RuntimeError("Stale cafe window coating")
         records.append({
             "sheet": kind,
             "file": f"Assets/Resources/MountainRoad/Cafe/Textures/{filename}",

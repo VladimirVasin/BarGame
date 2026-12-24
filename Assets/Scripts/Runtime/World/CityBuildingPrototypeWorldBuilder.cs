@@ -235,6 +235,14 @@ namespace BarPromenade
         {
             Color facade = CityExteriorAppearance
                 .CreateNightFacadeColor(lot);
+            // Both columns share one wall plane and repeat at the same pitch.
+            // Read the last actual slab so shorter houses never shade an empty bay.
+            Vector4 decks = default;
+            for (int i = 0; i < registry.BalconySlots.Count; i++)
+            {
+                Vector3 underside = registry.BalconySlots[i].LocalDeckBounds.min;
+                if (underside.y > decks.y) decks = new Vector4(underside.z, underside.y, 0, 0);
+            }
             Vector4 finish = default;
             if (lot.District is CityDistrictKind.Residential or CityDistrictKind.Industrial)
             {
@@ -314,7 +322,7 @@ namespace BarPromenade
                     lot.District,
                     surface,
                     ResolveSurfaceTint(surface, facade),
-                    lot.IndustrialPurpose, finish);
+                    lot.IndustrialPurpose, finish, decks);
             }
 
             CityBuildingWindowSlotAppearance.Apply(

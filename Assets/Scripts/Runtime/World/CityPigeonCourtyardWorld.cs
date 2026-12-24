@@ -35,6 +35,13 @@ namespace BarPromenade
                 fenceParts.Add(Place(index == 7 ? "FencePanelRepair" : "FencePanel", start, AlongGround(delta),
                     new Vector3(delta.magnitude, 1f, 1f)));
             }
+            // Same fixed panel as the keeper's inspection. Only the old rail
+            // is rubbed down. The brighter spare projects into the yard too.
+            Vector3 railSpan = plan.FencePosts[2] - plan.FencePosts[1];
+            Vector3 inward = Vector3.Cross(Vector3.up, railSpan).normalized;
+            Vector3 railMount = Vector3.Lerp(plan.FencePosts[1], plan.FencePosts[2], .375f) + Vector3.up * 1.117f;
+            fenceParts.Add(Place("RestingRails", railMount, Quaternion.LookRotation(inward), Vector3.one));
+            if (live) Place("Handful", railMount, Quaternion.identity, Vector3.one).gameObject.SetActive(false);
             CombinePieces(fenceParts, "Courtyard grille", live);
             Vector3 hingeFoot = plan.FencePosts[0];
             Vector3 closedSpan = plan.FencePosts[plan.FencePosts.Count - 1] - hingeFoot;

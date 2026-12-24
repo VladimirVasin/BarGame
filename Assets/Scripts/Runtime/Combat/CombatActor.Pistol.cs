@@ -749,8 +749,7 @@ namespace BarPromenade
             // Physics takes the already visible pose before impact publication freezes
             // it. The shared impact path then applies this anatomical impulse once.
             if (State.IsDefeated && !postmortem && !hit.IsDetached) BeginProjectileDefeat(impact);
-            if (!glassContact) RetroAudio.PlayAt(RetroSfxId.SpadeBite, hit.Point, 1f);
-            RetroAudio.PlayAt(RetroSfxId.StoneTamp, hit.Point, hit.Location.Region == MeleeBodyRegion.Head ? .65f : .45f);
+            if (!glassContact) RetroAudio.PlayAt(RetroSfxId.HeavyHit, hit.Point, 1f);
             PublishImpact(impact, phaseBefore);
             if (State.IsDefeated && !postmortem && !hit.IsDetached) Ragdoll.BeginTerminalConvulsions();
             Present();

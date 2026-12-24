@@ -579,7 +579,7 @@ namespace BarPromenade
                     health, target.State.Health, result, hit.Location, part: hit.Part, localPoint: hit.LocalPoint,
                     impulse: direction * KickImpulse, kind: CombatImpactKind.Kick), before);
                 target.receivedDuringStep = false;
-                RetroAudio.PlayAt(RetroSfxId.StoneTamp, hit.Point, .75f);
+                RetroAudio.PlayAt(RetroSfxId.HeavyHit, hit.Point, .75f);
                 if (target.State.IsDefeated) target.BeginDefeat(direction, hit.Point);
                 target.Present();
             }

@@ -189,7 +189,7 @@ namespace BarPromenade
 
         internal void Tick(float deltaTime)
         {
-            if (hero == null || deltaTime <= 0f || GameTimeScaleRuntime.IsPaused || (AudioListener.pause && !CityLeafField.HasContactListeners))
+            if (hero == null || deltaTime <= 0f || GameTimeScaleRuntime.IsPaused || (AudioListener.pause && !CityLeafField.HasContactListeners && !CityContactAir.Live))
             {
                 return;
             }
@@ -313,6 +313,8 @@ namespace BarPromenade
             bool audible = !AudioListener.pause && now >= nextStepDspTime;
             if (!audible && !CityLeafField.HasContactListeners)
             {
+                if (CityContactAir.Near(feet, 12f) && FootstepGroundOverlay.TryFind(feet, out var overlay, out var film) &&
+                    overlay == FootstepGroundKind.Puddle) CityContactAir.Foot(film, velocity.magnitude);
                 return;
             }
 
@@ -325,6 +327,7 @@ namespace BarPromenade
                 return;
             }
 
+            if (kind == FootstepGroundKind.Puddle) CityContactAir.Foot(contact, velocity.magnitude);
             CityLeafField.Footfall(foot, contact, velocity);
             if (!audible) return;
             StepsResolved++;

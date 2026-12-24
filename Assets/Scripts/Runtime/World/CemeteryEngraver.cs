@@ -33,7 +33,7 @@ namespace BarPromenade
         private AudioSource sound;
         private CityWorkSoundPath soundPath;
         private Camera observer;
-        private float nextSample;
+        private float nextSample, nextPowder;
         public bool Cutting { get; private set; }
         public Vector3 Needle => machine.Tip;
 
@@ -126,6 +126,15 @@ namespace BarPromenade
             nextSample = Time.time + (distance > 64 ? .1f : 0f);
             AdvanceSpeech();
             Sample(Time.time);
+            bool brushing = Mathf.Repeat(Time.time, Cycle) is > 14f and < 16f;
+            if ((Cutting || brushing) && Time.time >= nextPowder)
+            {
+                nextPowder = Time.time + (brushing ? .085f : .155f);
+                Vector3 normal = transform.TransformDirection(new Vector3(0f, .809f, -.588f));
+                Vector3 point = (brushing ? brush.Tip : Needle) + normal * .008f;
+                CityContactAir.Dust(point, normal + Vector3.up * .35f,
+                    brushing ? .082f : .056f, 2, stone: true);
+            }
             if (!Cutting || distance > 100) Silence();
             else
             {

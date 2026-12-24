@@ -367,6 +367,9 @@ namespace BarPromenade
             weaponBody.isKinematic = false;
             weaponBody.linearVelocity = linearVelocity;
             weaponBody.angularVelocity = angularVelocity;
+            if (!weaponBody.TryGetComponent<WeaponDropSound>(out var sound))
+                sound = weaponBody.gameObject.AddComponent<WeaponDropSound>();
+            sound.Arm(weaponBody);
             weaponDropped = true;
             if (activeCarry != null) activeCarry.Location = CombatWeaponCarryLocation.Dropped;
             RefreshShotgunSling();

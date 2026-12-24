@@ -114,6 +114,7 @@ namespace BarPromenade
                     committed = transfer();
                     if (!committed) { failed = true; return false; }
                 }
+                if (previous < Contact) RetroAudio.PlayAt(RetroSfxId.BottleOnWood, targetBase, .78f);
             }
 
             if (elapsed < End) return false;

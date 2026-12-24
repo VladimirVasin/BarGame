@@ -16,10 +16,20 @@ namespace BarPromenade
         private float wallDistance, nextWallProbe;
         private double nextReflection;
         private bool foundWall;
+        private float reflectionGain, wallRange, reflectionDelay;
 
         private void OnEnable()
         {
             Active = this;
+            // One specular return from a real wall. The warehouse mixer owns its own tail.
+            (reflectionGain, wallRange, reflectionDelay) = gameObject.scene.name switch
+            {
+                SceneIds.ChurchInterior or SceneIds.TheaterInterior => (1.24f, 7f, .026f),
+                SceneIds.StairwellInterior or SceneIds.CityHallInterior => (1.10f, 5f, .016f),
+                SceneIds.HomeInterior or SceneIds.MothersHouseInterior => (.52f, 3f, .006f),
+                SceneIds.BarInterior or SceneIds.PawnshopInterior => (.68f, 4f, .009f),
+                _ => (.86f, 4.5f, .012f)
+            };
             nextWallProbe = 0f;
             nextReflection = 0d;
             foundWall = false;
@@ -38,7 +48,7 @@ namespace BarPromenade
             nextWallProbe = Time.time + RefreshSeconds;
             probedEar = Ear;
             foundWall = false;
-            wallDistance = 4.5f;
+            wallDistance = wallRange;
             ProbeWall(Vector3.left);
             ProbeWall(Vector3.right);
             ProbeWall(Vector3.forward);
@@ -128,11 +138,11 @@ namespace BarPromenade
             voice.transform.position = ear.reflectionPoint = ear.wall;
             float returnDistance = travelToWall + Vector3.Distance(ear.wall, ear.Ear);
             float extraTravel = Mathf.Max(0f, returnDistance - Vector3.Distance(contact, ear.Ear));
-            voice.volume = directGain * Mathf.Lerp(.24f, .09f, Mathf.Clamp01(returnDistance / 9f));
+            voice.volume = directGain * ear.reflectionGain * Mathf.Lerp(.24f, .09f, Mathf.Clamp01(returnDistance / 9f));
             voice.pitch = pitch;
             voice.clip = clip;
             double now = AudioSettings.dspTime;
-            voice.PlayScheduled(now + .012d + extraTravel / 343d);
+            voice.PlayScheduled(now + ear.reflectionDelay + extraTravel / 343d);
             ear.nextReflection = now + clip.length / Mathf.Max(.2f, pitch) + .04d;
         }
     }

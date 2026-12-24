@@ -115,6 +115,8 @@ namespace BarPromenade
 
         private void OnPhase(PlayerAnimatedInteractionPhase phase)
         {
+            if (phase == PlayerAnimatedInteractionPhase.Looping)
+                RetroAudio.PlayAt(RetroSfxId.RailTouch, rest.Feet + Vector3.up + rest.Facing * .42f);
             if (phase == PlayerAnimatedInteractionPhase.Exiting && framing && follow)
                 street = follow.ResolveReleasePose();
             if (phase == PlayerAnimatedInteractionPhase.Idle) Release();

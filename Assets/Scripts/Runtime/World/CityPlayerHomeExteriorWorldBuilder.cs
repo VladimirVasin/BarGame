@@ -99,6 +99,11 @@ namespace BarPromenade
                     continue;
                 }
 
+                // The lot is solid up to the front edge of the porch. Seat
+                // the leaf and lining together at the reachable end of the sill.
+                if (binding.SourceName is "Player Home Entrance Door" or "Player Home Entrance Door Frame")
+                    renderer.transform.position += direction * .875f;
+
                 if (!PlayerHomeExteriorSurfaceAppearance.TryResolveSheet(
                         binding.Sheet,
                         out PlayerHomeExteriorSurfaceKind surface))

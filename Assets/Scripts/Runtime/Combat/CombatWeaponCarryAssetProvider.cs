@@ -15,7 +15,27 @@ namespace BarPromenade
             public GameObject Root { get; }
             public Transform WeaponDock { get; }
             public CombatWeaponCarryBindings.Slot Binding { get; internal set; }
+            private GameObject bareBelt, shirtBelt;
             internal Mount(GameObject root, Transform dock) { Root = root; WeaponDock = dock; }
+
+            internal void AttachBelt()
+            {
+                GameObject model = InstantiateModel("PistolBelt", Root.transform);
+                foreach (Transform part in model.GetComponentsInChildren<Transform>(true))
+                {
+                    if (part.name == "Bare") bareBelt = part.gameObject;
+                    if (part.name == "Shirt") shirtBelt = part.gameObject;
+                }
+                if (!bareBelt || !shirtBelt) throw new InvalidOperationException("Missing pistol belt fit.");
+                SetShirtFit(false);
+            }
+
+            internal void SetShirtFit(bool shirt)
+            {
+                if (shirtBelt.activeSelf == shirt) return;
+                bareBelt.SetActive(!shirt);
+                shirtBelt.SetActive(shirt);
+            }
         }
 
         private static readonly Dictionary<string, AnimationClip> Clips = new Dictionary<string, AnimationClip>();
@@ -76,6 +96,7 @@ namespace BarPromenade
             result.Binding = slot;
             result.Root.transform.localPosition = slot.BoneLocalPosition;
             result.Root.transform.localRotation = slot.BoneLocalRotation;
+            if (id == CombatWeaponId.Pistol) result.AttachBelt();
             return result;
         }
 
@@ -83,27 +104,34 @@ namespace BarPromenade
         public static Mount CreateUnboundMount(CombatWeaponId id, Transform parent)
         {
             string name = MountName(id);
-            GameObject template = Resources.Load<GameObject>(ResourceFolder + name);
-            if (template == null) throw new InvalidOperationException("Missing authored weapon body mount " + name);
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
             if (parent != null) root.transform.localScale = InverseScale(parent.lossyScale);
-            // Imported geometry retains its FBX unit factor; the wrapper owns metres.
-            UnityEngine.Object.Instantiate(template, root.transform, false);
-            foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
-            {
-                int separator = renderer.name.LastIndexOf("__", StringComparison.Ordinal);
-                if (separator < 0) throw new InvalidOperationException("Weapon mount lacks a surface role: " + renderer.name);
-                renderer.sharedMaterial = Surface(renderer.name.Substring(separator + 2));
-                renderer.shadowCastingMode = ShadowCastingMode.On;
-                renderer.receiveShadows = true;
-                renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
-            }
+            InstantiateModel(name, root.transform);
             // The authored model is grip-local. This ordinary transform avoids
             // depending on the empty's source-axis basis after FBX import.
             var dock = new GameObject("WeaponDock");
             dock.transform.SetParent(root.transform, false);
             return new Mount(root, dock.transform);
+        }
+
+        private static GameObject InstantiateModel(string name, Transform parent)
+        {
+            GameObject template = Resources.Load<GameObject>(ResourceFolder + name);
+            if (template == null) throw new InvalidOperationException("Missing authored weapon body mount " + name);
+            // Imported geometry retains its FBX unit factor; the wrapper owns metres.
+            GameObject model = UnityEngine.Object.Instantiate(template, parent, false);
+            foreach (MeshRenderer renderer in model.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                int separator = renderer.name.LastIndexOf("__", StringComparison.Ordinal);
+                if (separator < 0) throw new InvalidOperationException("Weapon mount lacks a surface role: " + renderer.name);
+                string role = renderer.name.Substring(separator + 2);
+                renderer.sharedMaterial = Surface(name is "PistolBelt" or "PistolHolster" ? "Pistol" + role : role);
+                renderer.shadowCastingMode = ShadowCastingMode.On;
+                renderer.receiveShadows = true;
+                renderer.reflectionProbeUsage = ReflectionProbeUsage.Off;
+            }
+            return model;
         }
 
         public static void PlaceOnMount(GameObject weapon, Transform dock)
@@ -191,15 +219,20 @@ namespace BarPromenade
                 "Leather" => new Color(.16f, .17f, .13f),
                 "Webbing" => new Color(.22f, .23f, .16f),
                 "Steel" => new Color(.24f, .255f, .23f),
+                "PistolLeather" => new Color(.265f, .192f, .133f),
+                "PistolWebbing" => new Color(.345f, .278f, .185f),
+                "PistolSteel" => new Color(.48f, .45f, .39f),
                 _ => throw new ArgumentOutOfRangeException(nameof(role))
             };
             Shader shader = Resources.Load<Shader>("Shaders/Lit");
             if (shader == null) throw new InvalidOperationException("Weapon mounts require the shared Lit shader.");
             var material = new Material(shader) { name = "Weapon Carry " + role + " Shared", hideFlags = HideFlags.HideAndDontSave };
             material.SetTexture("_BaseMap", Texture2D.whiteTexture);
-            material.SetColor("_BaseColor", color.linear);
-            material.SetFloat("_Smoothness", .08f);
-            material.SetFloat("_Metallic", role == "Steel" ? .3f : 0f);
+            // Lit imports its colour property as sRGB. Preserve the original
+            // sling and bar finishes while using the belt's authored swatches.
+            material.SetColor("_BaseColor", role.StartsWith("Pistol", StringComparison.Ordinal) ? color : color.linear);
+            material.SetFloat("_Smoothness", role == "PistolSteel" ? .32f : role == "PistolLeather" ? .18f : .08f);
+            material.SetFloat("_Metallic", role is "Steel" or "PistolSteel" ? .3f : 0f);
             Materials[role] = material;
             return material;
         }

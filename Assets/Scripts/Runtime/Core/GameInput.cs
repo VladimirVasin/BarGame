@@ -29,6 +29,13 @@ namespace BarPromenade
             if (!focused) MovementAwaitingNeutral = true;
         }
 
+        internal static bool AlternateInteractPressed => CanRead(GameInputContext.Contextual) &&
+            Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
+        internal static bool RehearseDrawPressed => CanRead(GameInputContext.Contextual) &&
+            Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+        internal static bool RehearseLowerPressed => CanRead(GameInputContext.Contextual) &&
+            Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+
         public static bool CanRead(GameInputContext context)
         {
             if (!AlcoholBlackout.AllowInput(context)) return false;

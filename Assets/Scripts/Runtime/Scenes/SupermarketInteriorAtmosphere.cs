@@ -211,6 +211,7 @@ namespace BarPromenade
                 4.4f);
 
             atmosphere.Practicals = lights;
+            PracticalDust.Bind(root.transform, lights[FlickerRowIndex], lights[4]);
             RecordedFoley.Room(root.transform, "RoomMarket");
             atmosphere.cooler = RecordedFoley.Room(root.transform, "MarketCooler",
                 coldShelf.RootPosition + new Vector3(0f, .19f, -.33f));

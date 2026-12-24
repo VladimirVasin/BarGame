@@ -186,13 +186,17 @@ namespace BarPromenade
             }
 
             SetActive(FindClosestInteractable());
-            if (Time.frameCount != inputRestoredFrame && WasInteractPressed())
-            {
-                TryInteractActive();
-            }
+            if (Time.frameCount == inputRestoredFrame) return;
+            if (WasInteractPressed()) TryInteractActive();
+            else if (activeInteractable is IContextualInteractionOverride choice &&
+                     GameInput.AlternateInteractPressed && choice.PrimaryOverride != null)
+                TryInteract(activeInteractable);
         }
 
-        private bool TryInteractActive()
+        private bool TryInteractActive() =>
+            TryInteract((activeInteractable as IContextualInteractionOverride)?.PrimaryOverride ?? activeInteractable);
+
+        private bool TryInteract(IInteractable target)
         {
             if (!InputEnabled ||
                 DebugFreeCamera.BlocksWorldInput ||
@@ -200,22 +204,22 @@ namespace BarPromenade
                 SceneTransitionService.IsTransitioning ||
                 (promptView != null &&
                  promptView.IsFeedbackVisible) ||
-                activeInteractable == null ||
-                (activeInteractable is UnityEngine.Object unityObject &&
+                target == null ||
+                (target is UnityEngine.Object unityObject &&
                  unityObject == null) ||
-                !PassesInteractionFilters(activeInteractable) ||
-                !activeInteractable.CanInteract(this))
+                !PassesInteractionFilters(target) ||
+                !target.CanInteract(this))
             {
                 return false;
             }
 
             var smoking = GetComponent<PlayerStreetSmokingController>();
-            if (smoking != null && smoking.TryPrepareInteraction(activeInteractable)) return true;
+            if (smoking != null && smoking.TryPrepareInteraction(target)) return true;
             var bottle = GetComponent<PlayerVodkaBottleController>();
-            if (bottle != null && bottle.TryPrepareInteraction(activeInteractable)) return true;
+            if (bottle != null && bottle.TryPrepareInteraction(target)) return true;
             var crowbar = GetComponent<PlayerCrowbarCombatController>();
-            if (crowbar != null && crowbar.TryPrepareInteraction(activeInteractable)) return true;
-            activeInteractable.Interact(this);
+            if (crowbar != null && crowbar.TryPrepareInteraction(target)) return true;
+            target.Interact(this);
             return true;
         }
 

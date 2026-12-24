@@ -241,6 +241,26 @@ namespace BarPromenade
                 CharacterId = character.Id; ModelId = modelId; FaceId = face; HairColorId = hairColor;
                 ItemIds = Array.AsReadOnly((string[])items.Clone()); VisibleSignature = signature;
                 UsesRandomBody = character.UsesRandomBody;
+                if (character.Id == CityCobbler)
+                {
+                    HeightCm = 169;
+                    Build = .23f;
+                    Breadth = .30f;
+                    Posture = ResidentPosture.Tired;
+                    Gait = ResidentGait.Careful;
+                    BreathPhase = 1.7f;
+                    return;
+                }
+                if (character.Id == CityPigeonKeeper)
+                {
+                    HeightCm = 175;
+                    Build = .23f;
+                    Breadth = .35f;
+                    Posture = ResidentPosture.Tired;
+                    Gait = ResidentGait.Careful;
+                    BreathPhase = 3.7f;
+                    return;
+                }
                 if (character.Id == RidgeKioskSeller)
                 {
                     HeightCm = 171;
@@ -519,6 +539,8 @@ namespace BarPromenade
                 new SlotConstraint("scarf", new string[] { null }),
                 new SlotConstraint("apron", new string[] { null })));
             roster.Add(new CharacterDefinition(CityPigeonKeeper, model,
+                new SlotConstraint("shirt", "shirt.warm"),
+                new SlotConstraint("trousers", "trousers.work"),
                 new SlotConstraint("outerwear", "outerwear.work"),
                 new SlotConstraint("boots", "boots.work"),
                 new SlotConstraint("headwear", "headwear.everyday"),
@@ -532,7 +554,8 @@ namespace BarPromenade
                 new SlotConstraint("gloves", new string[] { null }),
                 new SlotConstraint("scarf", new string[] { null }),
                 new SlotConstraint("apron", "apron.work")));
-            roster.Add(new CharacterDefinition(CityCobbler, model, false,
+            roster.Add(new CharacterDefinition(CityCobbler, model,
+                new SlotConstraint("trousers", "trousers.work"),
                 new SlotConstraint("outerwear", "outerwear.cardigan"),
                 new SlotConstraint("boots", "boots.work"),
                 new SlotConstraint("gloves", new string[] { null }),
@@ -1099,6 +1122,9 @@ namespace BarPromenade
                 BarBartender => BarBartenderFittings.Dyes,
                 PawnshopClerk => PawnshopClerkPresentation.Dyes,
                 RidgeKioskSeller => RidgeSellerWinter.Dyes,
+                CityPigeonKeeper => BarPromenade.CityPigeonKeeper.Dyes,
+                CityCobbler => CityCobblerWorker.Dyes,
+                LastRouteFerryman => LastRouteFerrymanPortrait.Dyes,
                 Severin => CarpenterDyes, Marta => SeamstressDyes,
                 CityJanitorFirst or CityJanitorSecond => JanitorDyes,
                 _ => ArchDyes.TryGetValue(assignment.CharacterId, out var dyes) ? dyes : null

@@ -75,7 +75,12 @@
     {"key":"wardrobe.hero_jacket","value":"Куртка М-65"},
     {"key":"wardrobe.hero_shirt","value":"Тёмная"},
     {"key":"wardrobe.hero_trousers","value":"Джинсы"},
-    {"key":"wardrobe.hero_boots","value":"Мартенсы"},
+    {"key":"wardrobe.hero_boots","value":"Бордовые мартенсы"},
+    {"key":"wardrobe.hero_sneakers","value":"Рваные кеды"},
+    {"key":"interaction.cobbler_boots","value":"E — посмотреть ботинки"},
+    {"key":"cobbler.description","value":"Бордовая кожа, восемь пар люверсов. Жёлтая строчка на ранте."},
+    {"key":"cobbler.received","value":"Ботинки впору."},
+    {"key":"cobbler.refused","value":"На ботинки не хватило."},
     {"key":"wardrobe.empty","value":"Снято"},
     {"key":"wardrobe.clear","value":"Снять всё"},
     {"key":"wardrobe.apply","value":"Готово"},
@@ -1267,6 +1272,14 @@
     {
       "key": "interaction.stop_shower",
       "value": "E — выключить воду"
+    },
+    {
+      "key": "interaction.mirror_rehearse",
+      "value": "E — порепетировать   Q — почистить зубы"
+    },
+    {
+      "key": "interaction.mirror_finish",
+      "value": "ЛКМ — достать   ПКМ — убрать   E — закончить"
     },
     {
       "key": "interaction.brush_teeth",

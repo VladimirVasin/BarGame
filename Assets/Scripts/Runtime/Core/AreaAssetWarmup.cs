@@ -136,6 +136,7 @@ namespace BarPromenade
             {
                 case SceneIds.City:
                     Plans.Add(sceneName);
+                    AddAsset(LastRouteFerrymanPortrait.ModelPath, typeof(GameObject));
                     menuPaths ??= CollectMenuWarmupPaths();
                     for (int index = 2; index < menuPaths.Count; index++)
                         AddAsset(menuPaths[index], typeof(GameObject));
@@ -170,6 +171,7 @@ namespace BarPromenade
                     break;
                 case SceneIds.MountainRoad:
                     Plans.Add(sceneName);
+                    AddAsset(LastRouteFerrymanPortrait.ModelPath, typeof(GameObject));
                     AddAsset(MountainRoadStructureDetails.ResourcePath, typeof(GameObject));
                     break;
                 case SceneIds.AlpineVillage:

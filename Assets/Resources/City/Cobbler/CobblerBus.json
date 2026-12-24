@@ -14,9 +14,9 @@
     {
       "name": "ANCHOR_AwlRest",
       "position": [
-        -0.1,
+        -0.134,
         1.215,
-        3.51
+        3.213
       ]
     },
     {
@@ -65,6 +65,22 @@
         -0.202,
         1.342,
         3.095
+      ]
+    },
+    {
+      "name": "ANCHOR_KeptBootLeft",
+      "position": [
+        -0.92,
+        1.868,
+        1.701
+      ]
+    },
+    {
+      "name": "ANCHOR_KeptBootRight",
+      "position": [
+        -0.92,
+        1.868,
+        1.783
       ]
     },
     {
@@ -276,8 +292,8 @@
       ]
     }
   ],
-  "triangles": 21736,
-  "geometry_signature": "dd62dfad74e2f612fb860a68786a7160556dabafac0403d09e0a93a2e1a6162b",
+  "triangles": 34208,
+  "geometry_signature": "5664f67f117da27bdc5a2251f58f3fd1f8a13a8184cbdc74bf33198a9ff8d69f",
   "coordinateSystem": "Unity metres, +Z nose, +X passenger side, Y=0 ground",
   "bodySize": [
     2.38,
@@ -388,6 +404,32 @@
         0.41,
         0.54,
         2.22
+      ]
+    },
+    {
+      "name": "COL_RailPost127",
+      "center": [
+        1.275,
+        0.9445,
+        3.066
+      ],
+      "size": [
+        0.04,
+        0.929,
+        0.04
+      ]
+    },
+    {
+      "name": "COL_RailPost211",
+      "center": [
+        2.113,
+        0.6325,
+        3.066
+      ],
+      "size": [
+        0.04,
+        0.945,
+        0.04
       ]
     },
     {

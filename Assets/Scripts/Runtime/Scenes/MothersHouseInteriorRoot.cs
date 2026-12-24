@@ -380,6 +380,7 @@ namespace BarPromenade
                     exitObject.transform.position,
                     World.Root.TransformPoint(localDock),
                     World.Root.TransformDirection(Vector3.back)));
+            doorAction.BindTravel(DoorView.MotherOut, World.Root.TransformPoint(Vector3.back * (Layout.RoomSize.y * .5f)));
         }
     }
 }

@@ -88,6 +88,7 @@ URP_LIGHT_ACCUM3 FacadeFog(URP_LIGHT_ACCUM3 color, float4 positionCS,
 // Limit the substitutions to the finish include. Its original object
 // frame was lost in batching. Source.w selects X (wide) or Z (narrow).
 #define _FacadeFinish facadeFinish
+#define _FacadeDecks float2(facadeTint.a, facadeSheet.z)
 #define _CityWindGeometry 0
 #define TransformWorldToObject(world) facadeSource.xyz
 #define TransformWorldToObjectDir(normal) float3(1.0 - facadeSource.w, 0.0, facadeSource.w)
@@ -95,6 +96,7 @@ URP_LIGHT_ACCUM3 FacadeFog(URP_LIGHT_ACCUM3 color, float4 positionCS,
 #undef TransformWorldToObjectDir
 #undef TransformWorldToObject
 #undef _FacadeFinish
+#undef _FacadeDecks
 #undef _CityWindGeometry
 
 #define ApplySceneMaterialNormal(world, uv, slope, normal)
@@ -168,14 +170,16 @@ def outputs():
             'Shader "Bar Promenade/Mothers House Surface"', 'Shader "Bar Promenade/City Surface"')
         if name == "CitySurfaceInput.hlsl":
             value = source.once(value, "CBUFFER_START(UnityPerMaterial)",
-                                "CBUFFER_START(UnityPerMaterial)\nfloat _CityWindGeometry;\nfloat4 _FacadeFinish;")
+                                "CBUFFER_START(UnityPerMaterial)\nfloat _CityWindGeometry;\nfloat4 _FacadeFinish;\nfloat4 _FacadeDecks;")
         if name == "CitySurfaceLit.shader":
-            value = source.once(value, '    Properties\n    {', '    Properties\n    {\n        [HideInInspector] _CityWindGeometry("City wind geometry", Float) = 0\n        [HideInInspector] _FacadeFinish("Facade finish", Vector) = (0,0,0,0)')
+            value = source.once(value, '    Properties\n    {', '    Properties\n    {\n        [HideInInspector] _CityWindGeometry("City wind geometry", Float) = 0\n        [HideInInspector] _FacadeFinish("Facade finish", Vector) = (0,0,0,0)\n        [HideInInspector] _FacadeDecks("Facade deck bounds", Vector) = (0,0,0,0)')
         if name == "CitySurfaceForwardPass.hlsl":
             value = source.once(value, '#include "CitySurfaceInput.hlsl"',
                                 '#include "CitySurfaceInput.hlsl"\n#include "CityFacadeFinish.hlsl"')
             normal = "    ApplySceneMaterialNormal(input.positionWS, input.uv, sceneMaterialHeightSlope, inputData.normalWS);"
-            value = source.once(value, normal, normal + "\n    ApplyCityFinish(input.positionWS, inputData.normalWS, surfaceData);")
+            value = source.once(value, normal, normal + "\n    half contact = ApplyCityFinish(input.positionWS, inputData.normalWS, surfaceData);")
+            fog = "    color.rgb = ClampExposed("
+            value = source.once(value, fog, "    color.rgb *= 1.0h - contact;\n" + fog)
         result[SHADERS/name] = header+value
     foliage = (SHADERS/"LitFoliage.shader").read_text(encoding="utf8")
     foliage = foliage[foliage.index('Shader "'):]
@@ -184,6 +188,7 @@ def outputs():
     foliage = source.once(foliage,'    Properties\n    {','''    Properties
     {
         [HideInInspector] _FacadeFinish("Facade finish", Vector) = (0,0,0,0)
+        [HideInInspector] _FacadeDecks("Facade deck bounds", Vector) = (0,0,0,0)
         [HideInInspector] _CityWindGeometry("City wind geometry", Float) = 0
         [NoScaleOffset] _SceneMaterialResponse("Physical slopes / roughness / cavity", 2D) = "gray" {}
         _SceneResponseStrength("Physical material response", Range(0,1)) = 0

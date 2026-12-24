@@ -291,6 +291,16 @@ namespace BarPromenade
             float credited = washingProgress.Credit(soapPose.CurrentRegion,
                 active ? commandedTravel : 0f, soapPose.ContactTravelMetres,
                 active && soapPose.IsContacting, step);
+            if (active && soapPose.IsContacting)
+            {
+                scrubTravel += Mathf.Min(commandedTravel, soapPose.ContactTravelMetres);
+                if (scrubTravel >= .09f)
+                {
+                    RetroAudio.PlayAt(RetroSfxId.SoapRub, soap.position);
+                    scrubTravel = 0f;
+                }
+            }
+            else scrubTravel = 0f;
             previousStrokeTarget = target;
             if (target.IsValid)
             {
@@ -304,12 +314,16 @@ namespace BarPromenade
             SetSoapPhase(HomeShowerSoapPhase.PutDown);
         }
 
+        private float scrubTravel;
+
         private void PresentSoapTransfer(bool pickup)
         {
             float duration = pickup ? HomeShowerSoapPose.PickupSeconds : HomeShowerSoapPose.PutDownSeconds;
             float normalized = soapStartRendered ? Mathf.Clamp01(soapPhaseElapsed / duration) : 0f;
+            bool held = SoapHeld;
             if (pickup) soapPose.ApplyPickup(normalized);
             else soapPose.ApplyPutDown(normalized);
+            if (held != SoapHeld) RetroAudio.PlayAt(RetroSfxId.SoapDish, soap.position);
             // Hitches cannot skip either visible endpoint or the actual contact completion.
             soapEndRendered = normalized >= 1f && soapPose.IsTransferComplete;
             soapStartRendered = true;

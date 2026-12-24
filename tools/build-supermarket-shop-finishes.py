@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+import surface_masks as masks
 import supermarket_floor_rolls as rolls
 import supermarket_shop_charts as charts
 
@@ -35,6 +36,27 @@ def path_wear(x, z, points, radius):
     return np.exp(-dist/(radius*radius))
 
 
+def shoe_scuffs(x, z, grit):
+    # Only fragments survive mopping. Contacts in metres, not a repeating trail.
+    result = np.zeros_like(grit)
+    for cx, cz, angle, amount in (
+            (-.28, -4.94, -.21, .86), (.06, -4.52, .13, .70), (-.14, -4.06, .18, .54),
+            (.34, -3.74, 1.11, .45), (.86, -3.48, 1.35, .33), (-1.18, -2.33, .3, .37),
+            (3.97, -2.92, .91, .35), (4.41, -2.64, 1.2, .54), (4.59, -2.34, 1.4, .46)):
+        i = np.flatnonzero(abs(x[0] - cx) < .21)
+        j = np.flatnonzero(abs(z[:, 0] - cz) < .21)
+        region = np.ix_(j, i)
+        dx, dz = x[:, i] - cx, z[j] - cz
+        across = dx*np.cos(angle) - dz*np.sin(angle)
+        along = dz*np.cos(angle) + dx*np.sin(angle)
+        heel = np.hypot(across/.046, (along+.087)/.042)
+        sole = np.hypot(across/.054, (along-.055)/.084)
+        ribs = np.clip(.65+.64*np.sin(along*300+abs(across)*96), 0, 1)
+        rubber = np.maximum(np.clip((1-sole)*5, 0, 1)*ribs, np.exp(-((heel-.78)/.26)**2))
+        result[region] = amount*rubber*np.clip(.79 + grit[region], 0, 1)
+    return result
+
+
 def floor_maps(rng):
     shape = (2048, 2048)
     x = ((np.arange(shape[1], dtype=np.float32)[None, :]+.5)/shape[1]-.5)*16
@@ -57,8 +79,15 @@ def floor_maps(rng):
     veins = np.exp(-((mottling + .47*base)/.19)**2)
     inclusions = np.maximum(abs(streak)-.43, 0) * np.sign(fleck)
     marbling = 5*base + 7*fleck + 5*streak + 20*inclusions + 8*mottling - 8*veins
-    return maps((113,119,103), marbling+1.5*shade+9*wear-25*weld,
-                .23*fleck+.75*weld, 187+7*base-54*wear-12*weld, 249-14*weld)
+    film = masks.normalized(masks.grey(masks.SMEARS, shape)).astype(np.float32).clip(-2, 2)
+    grime = masks.normalized(masks.grey(masks.CONCRETE_ROUGH, shape)).astype(np.float32).clip(-2, 2)
+    shoe = shoe_scuffs(x, z, fleck + .5*streak)
+    tracked = np.exp(-((z + 5.35)/1.36)**2 - (x/.98)**2)
+    dirt = tracked * np.clip(.58 - .27*grime + .31*base, 0, 1)
+    wiped = film * (.17 + .83*wear)
+    return maps((113,119,103), marbling+1.5*shade+14*wear-25*weld+9*wiped-36*dirt-71*shoe,
+                .23*fleck+.75*weld+.12*dirt, 187+7*base-64*wear-12*weld-29*wiped+42*dirt+45*shoe,
+                249-14*weld-12*dirt)
 
 
 def fixture_maps(rng):
@@ -119,8 +148,11 @@ def fixture_maps(rng):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--floor-only", action="store_true")
     args = parser.parse_args()
     for name, generate, seed in (("FloorRolls",floor_maps,723),("Fittings",fixture_maps,941)):
+        if args.floor_only and name != "FloorRolls":
+            continue
         for channel, image in zip(("Albedo","Response"),generate(np.random.default_rng(seed))):
             file = DEST / f"Supermarket{name}{channel}.png"
             if args.check:

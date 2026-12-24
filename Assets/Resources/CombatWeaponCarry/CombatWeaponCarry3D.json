@@ -2,7 +2,7 @@
   "generator": "tools/build-combat-weapon-carry-3d-model.py",
   "generator_version": "1.1.0",
   "blender_version": "5.0.1",
-  "build_signature": "f68b2469e649137f88f133a2d6185e2c0e9750fa131c9c354860f42530ddb49d",
+  "build_signature": "aebf573ab73aa7c9598612ab805f8928f9b6d4bf4ed155e4563de61e52d8402d",
   "units": "metres",
   "unity_forward": "+Z",
   "unity_up": "+Y",
@@ -11,7 +11,7 @@
   "exported_fbx_validation": "mesh and anchor world metres after FBX round trip",
   "signed_volumes": "every solid positive before and after axis swap",
   "determinism": "two independent geometry builds match",
-  "triangle_count": 1480,
+  "triangle_count": 1452,
   "materials": {
     "Leather": [
       0.16,
@@ -69,18 +69,18 @@
     {
       "name": "PistolHolster",
       "bounds_min": [
-        -0.025,
-        0.008,
-        -0.002
+        -0.0235,
+        0.0035,
+        0.0455
       ],
       "bounds_max": [
-        0.025,
-        0.116,
-        0.222
+        0.022,
+        0.1165,
+        0.17
       ],
-      "triangle_count": 248,
-      "solid_count": 18,
-      "mesh_count": 18,
+      "triangle_count": 220,
+      "solid_count": 17,
+      "mesh_count": 2,
       "anchors": [
         {
           "name": "GripContact",
@@ -445,17 +445,17 @@
         "points_requiring_side_drape": 0
       },
       "PistolHolster": {
-        "vertices": 160,
-        "minimum_body_clearance_m": 0.004603913519531488,
+        "vertices": 144,
+        "minimum_body_clearance_m": 0.013213439844548702,
         "maximum_body_penetration_m": 0.0,
-        "maximum_front_back_drape_m": 0.03895881026983261,
+        "maximum_front_back_drape_m": 0.03629189357161522,
         "maximum_side_drape_m": 0.0,
-        "points_requiring_front_back_drape": 158,
+        "points_requiring_front_back_drape": 144,
         "points_requiring_side_drape": 0
       }
     },
     "extraction_vertical_travel_m": 0.19999999999999996,
-    "muzzle_exit_clearance_m": 0.02649999463558192,
+    "muzzle_exit_clearance_m": 0.048999988198280275,
     "jacket_access_hand": [
       0.16,
       -0.16,

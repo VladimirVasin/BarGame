@@ -71,7 +71,7 @@ namespace BarPromenade
         {
             // Skip resource lookups for deliberately synthesized cues.
             RetroSfxId id = cue.Id;
-            if (!RetroSfxLibrary.IsGroundStep(id) && id is not (
+            if (!RetroSfxLibrary.RecordingOnly(id) && !RetroSfxLibrary.IsGroundStep(id) && id is not (
                 RetroSfxId.JacketStep or RetroSfxId.BodyDrop or RetroSfxId.GetUp or
                 RetroSfxId.JukeboxSwitch or RetroSfxId.InventoryOpen or RetroSfxId.ItemStow or
                 RetroSfxId.WrappedPurchase or RetroSfxId.Till or RetroSfxId.LiftGrille or

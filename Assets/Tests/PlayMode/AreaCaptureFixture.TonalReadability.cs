@@ -31,6 +31,7 @@ namespace BarPromenade.Tests.PlayMode
                 Vector3 eye = stair.World.Root.TransformPoint(foot - forward * .75f + Vector3.up * EyeHeight);
                 CompareTonalWalk(stair.Atmosphere.PostProcessVolume.profile, "stair",
                     eye, rail - Vector3.up * .32f, stair.World.Root.TransformDirection(forward) * .33f);
+                Assert.That(VolumeManager.instance.stack.GetComponent<ColorLookup>().IsActive(), Is.False);
 
                 GameSessionState.EnterBar(barId);
                 yield return SceneManager.LoadSceneAsync(SceneIds.BarInterior);
@@ -42,6 +43,7 @@ namespace BarPromenade.Tests.PlayMode
                 CompareTonalWalk(bar.Atmosphere.PostProcessVolume.profile, "bar",
                     bar.Room.TransformPoint(new Vector3(-.32f, EyeHeight, .26f)),
                     Vector3.Lerp(face, pendant, .36f), bar.Room.right * .30f);
+                AssertSceneLookup("GTGColorScience", .10f);
 
                 yield return SceneManager.LoadSceneAsync(SceneIds.City);
                 CityGameRoot city = null;
@@ -64,6 +66,8 @@ namespace BarPromenade.Tests.PlayMode
                 eye = ground.point + Vector3.up * EyeHeight + alongStreet * 5.8f + lamp.forward * .6f;
                 CompareTonalWalk(volume.profile, "street", eye,
                     ground.point + Vector3.up * 1.95f, -alongStreet * .45f);
+                AssertSceneLookup("GTGColorScienceV2", .20f);
+                Assert.That(volume.sharedProfile.TryGet(out ColorLookup _), Is.False);
 
                 volume.profile.TryGet(out ShadowsMidtonesHighlights night);
                 Assert.That(night.shadows.value.w, Is.Zero, "Unlit gaps retain unit shadow gain.");
@@ -75,6 +79,19 @@ namespace BarPromenade.Tests.PlayMode
             }
             finally { GameSessionState.BeginNewGame(); }
             yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu);
+        }
+
+        private static void AssertSceneLookup(string name, float contribution)
+        {
+            var lookup = VolumeManager.instance.stack.GetComponent<ColorLookup>();
+            Assert.That(lookup.IsActive(), Is.True);
+            Assert.That(lookup.contribution.value, Is.EqualTo(contribution).Within(.0001f));
+            var texture = (Texture2D)lookup.texture.value;
+            Assert.That(texture.name, Is.EqualTo(name));
+            Assert.That(texture.height, Is.EqualTo(32));
+            Assert.That(texture.mipmapCount, Is.EqualTo(1));
+            Assert.That(texture.filterMode, Is.EqualTo(FilterMode.Bilinear));
+            Assert.That(texture.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
         }
 
         private static void CompareTonalWalk(VolumeProfile profile, string scene, Vector3 eye, Vector3 target, Vector3 stride)

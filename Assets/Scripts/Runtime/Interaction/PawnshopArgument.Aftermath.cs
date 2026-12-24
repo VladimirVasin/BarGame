@@ -111,10 +111,10 @@ namespace BarPromenade
                     ChangeAct(Act.Door);
                     controller.EndStationaryAction(ReleaseAction);
                     shop.Exit.Interact(listener);
-                    if (!shop.EntranceDoor.OwnsActiveInteraction) StopAftermath();
+                    if (!shop.Exit.GetComponent<PlayerDoorActionTarget>().IsPerforming) StopAftermath();
                     break;
                 case Act.Door:
-                    if (!shop.EntranceDoor.OwnsActiveInteraction) StopAftermath();
+                    if (!shop.Exit.GetComponent<PlayerDoorActionTarget>().IsPerforming) StopAftermath();
                     break;
             }
         }

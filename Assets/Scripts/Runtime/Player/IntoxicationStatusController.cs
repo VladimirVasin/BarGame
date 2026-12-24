@@ -721,6 +721,7 @@ namespace BarPromenade
                 return;
             }
 
+            RetroAudio.PlayAt(RetroSfxId.ShoeSkid, transform.position);
             BeginFall();
         }
 

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Metric kit for the inhabited Ridge pigeon courtyard, using the shared loft atlas."""
 import argparse
 import hashlib
@@ -6,8 +5,8 @@ import importlib.util
 import json
 import math
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
 import bpy
@@ -88,6 +87,72 @@ def post():
     return m
 
 
+def bench_details(m):
+    # Under the lamp a short shelf carries two mismatched cups. The discoloured
+    # one is set back, clear of the vice travel and the keeper's turning elbow.
+    y = .8525
+    m.box("tar",(-.30,y+.013,-.175),(1.05,.026,.206),.003)
+    for x,r,h,color in ((-.464,.047,.092,"enamel"),(-.305,.041,.082,"moss")):
+        z = -.162 if x<-.4 else -.216
+        m.turned(color,(x,y+.026,z),[(r*.83,0),(r,.007),(r,h),(r-.004,h),(r-.004,.009)],12)
+        m.collar("iron",(x,y+.026+h-.004,z),[(r-.003,0),(r+.001,0),(r+.001,.005),(r-.003,.005)],12)
+        pts = [(x+r*.94,y+.026+h*t,z) for t in (.24,.82)]
+        a,b = [(px+.029,py,z) for px,py,z in pts]
+        for start,end in ((pts[0],a),(a,b),(b,pts[1])):
+            m.bar(color,start,end,.009,.012,.001)
+    m.turned("sage",(-.715,y+.026,-.169),[(.055,0),(.062,.013),(.062,.211),(.04,.24)],12)
+    m.turned("zinc",(-.715,y+.266,-.169),[(.044,0),(.048,.009),(.048,.062),(.043,.065)],12)
+    m.collar("iron",(-.715,y+.047,-.169),[(.060,0),(.064,0),(.064,.021),(.060,.021)],12)
+    # A tin for special feed, three differently filled grain jars and a wire coil.
+    for i,color in enumerate(("grain","straw","perch")):
+        x = -.12+i*.122
+        m.turned(color,(x,y+.026,-.174),[(.049,0),(.051,.008),(.051,.082+.02*i),(.039,.094+.02*i)],10)
+        m.disk(("zinc","rust","iron")[i],(x,y+.128+.02*i,-.174),.045,.018,10)
+    m.box("zinc",(-.25,y+.026,.23),(.213,.052,.132),.005)
+    m.box("rust",(-.25,y+.058,.23),(.221,.012,.137),.002)
+    for i in range(3):
+        m.collar("iron" if i!=1 else "rust",(.194,y+.011*i,.183),
+                 [(.066,0),(.078,0),(.078,.010),(.066,.010)],12)
+    # Hammer and pliers hung on pins through the mesh frame.
+    for x in (-.342,.075):
+        m.pin("zinc",(x,1.345,-.482),(x,1.345,-.381),.006,6)
+    m.box("iron",(-.342,1.374,-.402),(.169,.047,.042),.005)
+    m.bar("bare",(-.37,1.374,-.40),(-.384,1.07,-.328),.026,.026,.003)
+    for s in (-1,1):
+        m.bar("iron",(.075+.016*s,1.372,-.401),(.075,1.287,-.384),.014,.015,.001)
+        m.bar("rust",(.075,1.287,-.384),(.075-.036*s,1.132,-.343),.015,.016,.001)
+    # One open stool, its cleaner mate folded behind it on the bottom shelf.
+    for s in (-1,1):
+        for dx in (-1,1):
+            x = .038+.104*s+.011*dx
+            m.bar("tar",(x,.247,.115+dx*.111),(x,.565,.115-dx*.112),.021,.023,.002)
+        m.bar("fade",(.44+.103*s,.247,-.225),(.44+.103*s,.675,-.29),.024,.022,.002)
+        m.bar("bare",(.44+.13*s,.247,-.261),(.44+.13*s,.638,-.227),.022,.022,.002)
+    for i in range(4):
+        m.box("tar" if i==1 else "bare",(.038,.573,.002+.075*i),(.286,.024,.068),.003)
+        m.box("sage",(.44,.408+.064*i,-.214-.007*i),(.275,.056,.021),.003)
+    m.bar("bare",(.31,.26,-.241),(.57,.26,-.241),.026,.024,.003)
+
+
+def resting_rails():
+    m = Assembly()
+    for x,color in ((-.26,"bare"),(.26,"tar")):
+        for offset in (-.15,.15):
+            m.bar("iron",(x+offset,-.14,0),(x+offset,0,.127),.023,.025,.002)
+            m.bar("iron",(x+offset,0,-.02),(x+offset,0,.15),.023,.025,.002)
+        m.box(color,(x,.024,.125),(.465,.033,.081),.005)
+    return m
+
+
+def kernels():
+    m = Assembly()
+    for i in range(15):
+        r = .0044*math.sqrt(i)
+        x,z = math.cos(2.4*i)*r,math.sin(2.4*i)*r
+        m.box("grain" if i%3 else "straw",(x,.001+.002*(i<4),z),(.003,.0025,.005),0)
+    return m
+
+
 def workbench():
     m = Assembly()
     for i in range(5):
@@ -142,6 +207,7 @@ def workbench():
               (-.37+math.cos(a)*.13,.385+math.sin(a)*.13,.15),.006,.006,0)
     m.box("bare",(.33,.285,-.12),(.50,.044,.055),.003)
     m.box("fade",(.33,.332,-.16),(.43,.045,.043),.003)
+    bench_details(m)
     return m, at_pivot(handle, PIVOTS["ViceHandle"])
 
 
@@ -239,7 +305,7 @@ def build():
     lamp, glass = hand_lamp()
     bench, handle = workbench()
     grain, lid = grain_store()
-    pieces={"FencePanel":fence(1),"FencePanelRepair":fence(1,repaired=True),"FencePost":post(),
+    pieces={"RestingRails":resting_rails(),"Handful":kernels(),"FencePanel":fence(1),"FencePanelRepair":fence(1,repaired=True),"FencePost":post(),
             "Gate":fence(1.45,gate=True),"Workbench":bench,"ViceHandle":handle,
             "GrainStore":grain,"GrainLid":lid,
             "Bath":basin,"BathWater":water,"GravelPatch":gravel_patch(),
@@ -261,9 +327,9 @@ def build():
         hit = tree.ray_cast(centre + Vector((0,.035,0)),Vector((0,-1,0)),.035)[0]
         assert hit is not None and .008 < hit.y-centre.y < .015, (name, "grip", hit)
     assert record["pieces"]["GrainStore"]["triangles"] < 1900
-    for child in PIVOTS:
+    for child, pivot in PIVOTS.items():
         for surface, solid in pieces[child].solids:
-            restored = kit.translated(solid, PIVOTS[child])
+            restored = kit.translated(solid, pivot)
             assert parts.signed_volume(restored) > 0, (child, surface)
     grain_tree = BVHTree.FromPolygons(*kit.merge_all(solid for _, solid in grain.solids))
     for dx, dz in ((0, 0), (.08, 0), (0, .08), (-.08, -.08)):
@@ -280,7 +346,8 @@ def build():
     x,y,z=ANCHORS["Bath"]["BathDrink"]
     hit=water_tree.ray_cast(Vector((x,y+.03,z)),Vector((0,-1,0)),.05)[0]
     assert hit is not None and abs(hit.y-y)<.001, ("Bath bill contact",hit)
-    assert sum(piece["triangles"] for piece in record["pieces"].values())<15000
+    total = sum(piece["triangles"] for piece in record["pieces"].values())
+    assert total < 15000, total
     return pieces,record
 
 

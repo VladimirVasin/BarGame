@@ -175,8 +175,7 @@ namespace BarPromenade
             if (firstResponse)
             {
                 reaction = null; reactionClock = 0f; ShotgunVolleyResponseCount++;
-                if (!summary.IsGlassContact) RetroAudio.PlayAt(RetroSfxId.SpadeBite, representative.Hit.Point);
-                RetroAudio.PlayAt(RetroSfxId.StoneTamp, representative.Hit.Point, .7f);
+                if (!summary.IsGlassContact) RetroAudio.PlayAt(RetroSfxId.HeavyHit, representative.Hit.Point);
             }
             float allocatedHealth = health;
             for (int n = 0; n < hits.Count; n++)

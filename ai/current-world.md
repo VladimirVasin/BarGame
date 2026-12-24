@@ -423,7 +423,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Twin 7-tier climbs, tiled outer bends. West 3–4 through house, east 2–3 laundry gallery and 3–4 steps. E leans on gallery, garage roof and summit bridge.
   Shielded stair/court lamps, bevelled curbs, ridge zebras stream with roads. Home bench→truss/ravine/roofs. Bins recessed. Workshop deck has side ramps.
   E:3s/fixed view hides hero/dock per day/30% pawnshop. Esc leaves it. Last sip: Finish.
-  Loft/kiosk booths: finger dial, Esc/Q exits.
+  Loft/kiosk booths: finger dial, Esc/Q exits. A resident pigeon lands on the keeper's shoulder while he offers grain. Two stools and cups at the vice.
   West Lane6: (-24,-8)/4fl/X-99.2; (-25,-8)/3fl/X-84.
   `CityHillsideBenchPocketPlan`:pawnshop≤45mXZ;origins fixed;West11/13 face+Z/new docks.
   Plaza/stone1.6m по грунту с мягким краем→footways;West landing:AsphaltRoad/Concrete.
@@ -440,7 +440,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   W `(-23,-7)`: «Хвост и Чешуя», 2 floods. Poles→stairs/bridge walks, covered lamps below, rock/gravel under bearings.
   Kiosk lens/two soft spots→seller/shelves/street; Ridge three canopy spots.
   Cobbler68.8,-307/250°,home21,-6,11–20:30. Steps/.48 deck,
-  shoe/awl,desk switch,sign fixed. Gravel/E seat/scraper/lilac/wheel pile/kerbs/wall cable.
+  shoe/awl,desk switch,sign fixed. Near-blind father, child’s pair on top shelf.
+  Wardrobe starts with torn sneakers only. E $100 Martens once, equip on purchase. Both pairs then available. Checkpoint saves ownership.
+  Gravel/E seat/scraper/lilac/wheel pile/kerbs/wall cable.
   `10×6 m` rear wings retain padded clearance/`2.4 m` court gap. `3.6 m` through openings
   keep their collision/route, height `3.2 m` (`4.2 m` Industrial). City/Home share
   `CityCoveredPassagePlan/World`: independent occupied/vacant wall slots for matte graffiti, repairs and Blender utilities.
@@ -1550,7 +1552,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `1.75 m`:31 body bones/55 actions. Sculpted face, stubble to beard.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
   `PlayerWardrobe`:Home UI/session/checkpoint. Shirt/jacket/jeans+belt/boots.
-  Story/Debug Home in briefs. E wakes Debug. Bare chest hides holster and stowed pistol. Left wrist ink. Swept hair/12 bones.
+  Story/Debug Home in briefs. E wakes Debug. Pistol belt, both shoulder straps and compact holster over shirt or on skin after first equip. Stowing keeps pistol inside. Jacket hides gear. Mirrors follow. Left wrist ink. Swept hair/12 bones.
   Rigged elbow folds, pocket bulge, rain hunch. No live or baked cloth.
   Editor authoring/scarf-sling policy stay;garment folds/joint volume.
   Hair:bounded motion/contacts/pause-reset/mirrors;arms copy jacket;hair→scarf.
@@ -1580,13 +1582,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   untouched. Run weight progressively releases downward grounding, and at full
   Run it only lifts sole penetration instead of pulling both airborne boots
   down to the floor;
-- one shared source-scene action for all ten ordinary bar, supermarket,
-  home, stairwell and mother's-house location doors. After the existing interact command, the
-  constrained motor guides the visible hero to an explicit grounded dock and
-  facing, holds a neutral frame, then plays the planted
-  `DoorUseEnter/Loop/Exit` lean and short physical-right-hand press. Only the
-  terminal neutral completion may request the separate scene transition. The
-  City supermarket entrance alone opts into a calculated `0.242 m` initial
+- scene doors guide the visible hero to a grounded approach, hold neutral,
+  then align the right hand to the mounted handle. Contact starts travel.
+  The source leaf stays shut. Refused attempts recover through DoorUseExit.
+  The City supermarket entrance opts into a calculated `0.242 m` initial
   vertical tolerance covering the complete road/curb/graded prompt reach;
   every other door retains the common `0.02 m` default;
 - ordinary URP mesh shadows cast from the real character geometry in every
@@ -1886,7 +1885,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   climbed and a grain of city, all measured from the tunnel mouth's own
   height and lit after dark with no Light at all. One mercury practical burns
   over the freight dock and the brink stays dark. At both stops the Ferryman
-  wears a long dark coat, cap and work boots and drives the two-door sedan.
+  wears a dark coat, work boots and wide soft felt hat. Hat inside coat in transit, back on at exit.
   On the summit he uses a second repertoire offering nothing. While driving, ten
   ordinary road lines use shared bubbles/clicks, turning his head to the passenger.
   The shuffle persists across scenes, with no round/seam repeats. First line:
@@ -1926,10 +1925,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   camera initializes, so the leaf is behind him and the first outdoor frame
   is already an over-shoulder view. This covers bar, home, supermarket,
   church and the mother's house without encoding geometry in transition enums;
-- a dedicated `1.6 s` `DoorTransition` scene after that source-scene gesture:
-  an unscaled fixed-camera handle/door sequence opens the leaf outward toward
-  the camera against a solid black doorway while the destination preloads,
-  then activates only after the final blackout;
+- `DoorTransition` plays a separate Blender door, grip motion, swing and camera
+  for each approach. The unscaled 1.6 s shot opens onto black during destination
+  preload. Activation waits for blackout;
 - `StairwellInterior`:sleep keeps lower shell,breaks roof/seals descent.
   Domestic→shaft/machines/loops/abyss;gravity/3P,fixed below. E:weave/delivery/birds/mounted levers;hero hidden,
   rig/grips/UI margins kept. A/D/←→ select;E queues1 short action;Q exits.
@@ -2420,8 +2418,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   frame, with no extra actor turn. The static left curtain overlaps all
   the way to the tile. Only full progress grants shower relief and mouth
   cleaning; waiting without starting a stroke or leaving early does not.
-  The third scene is first-person teeth brushing through the
-  real mirror. The left hand opens an authored faucet valve before brushing;
+  Visible holstered pistol at Home mirror: E rehearses/exits, LMB draws right-handed, RMB stows, Q brushes. Otherwise E brushes. First-person mirror. The left hand opens an authored faucet valve before brushing;
   its stream and local water sound follow the valve. Opening and closing
   each play one local mechanical cue, including a reversed turn on cancellation.
   Mouse or right-stick X/Y

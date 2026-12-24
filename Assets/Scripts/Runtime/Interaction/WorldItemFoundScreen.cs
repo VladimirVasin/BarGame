@@ -225,7 +225,9 @@ namespace BarPromenade
             InventoryItemId itemId, Transform model, string buyLabel, string receiptFeedback, string refusal,
             Func<bool> buy, Action<bool> onFinished)
         {
-            if (!TryPresentWithin(outerModal, interactor, itemId, model, buy, onFinished)) return false;
+            // A direct merchant offer owns the lock. Nested shop menus already own it.
+            if (outerModal != null && !outerModal.IsLocked) return false;
+            if (!TryPresentCore(interactor, itemId, model, buy, onFinished, outerModal)) return false;
             formattedAction = buyLabel;
             purchaseReceiptFeedbackKey = receiptFeedback;
             refusalKey = refusal;

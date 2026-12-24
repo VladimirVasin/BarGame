@@ -468,9 +468,85 @@
     "BSB3181": [
       "Joseph Sardin",
       "https://bigsoundbank.com/thunder-8-s3181.html"
+    ],
+    "BSB181": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/footsteps-barefoot-on-wooden-stairs-s0181.html"
+    ],
+    "BSB179": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/steps-slipper-on-tiling-s0179.html"
+    ],
+    "BSB1104": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/synthetic-coat-rubbed-s1104.html"
+    ],
+    "BSB1656": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/wash-hands-s1656.html"
+    ],
+    "BSB663": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/rubbing-hands-s0663.html"
+    ],
+    "BSB1103": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/breathless-man-s1103.html"
+    ],
+    "BSB116": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/can-of-soda-opening-s0116.html"
+    ],
+    "BSB2132": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/cigarette-1-s2132.html"
+    ],
+    "BSB2195": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/man-breathing-s2195.html"
+    ],
+    "BSB575": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/belt-buckle-s0575.html"
+    ],
+    "BSB530": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/paintball-tirs-impacts-futs-metalliques-s0530.html"
+    ],
+    "BSB529": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/paintball-tirs-impacts-bois-s0529.html"
+    ],
+    "BSB2459": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/punch-4-s2459.html"
+    ],
+    "BSB2462": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/punch-7-s2462.html"
+    ],
+    "BSB2468": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/punch-13-s2468.html"
+    ],
+    "BSB444": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/punches-s0444.html"
+    ],
+    "BSB399": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/tent-or-curtain-shower-s0399.html"
+    ],
+    "BSB2518": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/squeaky-wheelbarrow-3-s2518.html"
+    ],
+    "BSB140": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/roue-arriere-de-velo-s0140.html"
     ]
   },
-  "format": "Mono PCM16 WAV, equal-length variants in playback order. Each field take lists its source offset, passband and optional relative gain. Edited for dynamics, contacts and loop seams. Long beds play directly from compressed Unity imports. Source-specific licenses override the CC0 default.",
+  "format": "Mono PCM16 WAV, equal-length variants in playback order. Action banks BareWood through MoneyRustle use a 64 Hz high-pass per layer. @ marks the source offset and x the relative gain after peak normalization. Other field takes list their passband where applicable. Edited for dynamics, contacts and loop seams. Long beds play directly from compressed Unity imports. Source-specific licenses override the CC0 default.",
   "banks": {
     "Footstep": [
       "Nox/Footsteps_DirtyGround_Walk_04.wav",
@@ -1222,6 +1298,264 @@
     ],
     "HomeRadio": [
       "FS872737/44.000s 215-705Hz + FS497421/48.000s 156-578Hz + FS478115/90.000s 208-675Hz"
+    ],
+    "BareWood": [
+      "BSB181/0181.wav @0.025s",
+      "BSB181/0181.wav @0.600s",
+      "BSB181/0181.wav @2.095s",
+      "BSB181/0181.wav @4.770s"
+    ],
+    "BareHard": [
+      "BSB181/0181.wav @1.600s + BSB179/0179.wav @0.060s x.27",
+      "BSB181/0181.wav @2.510s + BSB179/0179.wav @2.920s x.28",
+      "BSB181/0181.wav @5.530s + BSB179/0179.wav @5.800s x.28"
+    ],
+    "BareSoft": [
+      "BSB181/0181.wav @4.190s + Home/Cloth_05.wav @0.056s x.36",
+      "BSB181/0181.wav @6.000s + Home/Cloth_04.wav @0.128s x.4",
+      "BSB181/0181.wav @7.270s + Home/Cloth_03.wav @0.216s x.38"
+    ],
+    "ShirtMove": [
+      "Fabric/rustling.ogg @4.000s",
+      "Fabric/rustling.ogg @5.700s",
+      "Fabric/rustling.ogg @11.450s"
+    ],
+    "DenimMove": [
+      "Home/Cloth_03.wav @0.216s",
+      "Home/Cloth_04.wav @0.128s",
+      "Home/Cloth_07.wav @0.105s"
+    ],
+    "WetCloth": [
+      "BSB1104/1104.wav @0.380s + BSB1656/1656.wav @7.870s x.18",
+      "BSB1104/1104.wav @3.430s + BSB1656/1656.wav @6.170s x.20"
+    ],
+    "Pocket": [
+      "BSB1104/1104.wav @1.450s",
+      "BSB1104/1104.wav @4.500s"
+    ],
+    "PalmCatch": [
+      "BSB663/0663.wav @3.730s + Materials/wood_hit_03.ogg @0.000s x.4",
+      "BSB663/0663.wav @5.290s + Materials/wood_hit_08.ogg @0.003s x.36"
+    ],
+    "ShoeSkid": [
+      "Sfx2/sfx100v2_stones_01.ogg @0.004s + BSB1104/1104.wav @0.400s x.45",
+      "Sfx2/sfx100v2_stones_02.ogg @0.007s + BSB1104/1104.wav @3.400s x.5"
+    ],
+    "LandWeight": [
+      "Home/Cloth_01.wav @0.468s + Materials/wood_hit_05.ogg @0.039s x.7",
+      "Home/Cloth_07.wav @0.105s + Materials/wood_hit_08.ogg @0.003s x.65"
+    ],
+    "DeepBreath": [
+      "BSB1103/1103.wav @1.210s",
+      "BSB1103/1103.wav @4.090s",
+      "BSB1103/1103.wav @7.030s"
+    ],
+    "CanPull": [
+      "BSB116/0116.wav @0.021s"
+    ],
+    "Unscrew": [
+      "Drink/bottle-open-02.flac @0.000s",
+      "Drink/bottle-open-01.flac @0.295s"
+    ],
+    "Reseal": [
+      "Drink/bottle-close-01.flac @0.007s",
+      "Drink/bottle-close-03.flac @0.250s"
+    ],
+    "Slosh": [
+      "Drink/bottle-shake-01.flac @0.000s",
+      "Drink/bottle-shake-03.flac @0.010s",
+      "Drink/bottle-shake-04.flac @0.006s"
+    ],
+    "EmptyShake": [
+      "Drink/bottle-shake-02.flac @0.033s + Home/Cloth_01.wav @0.468s x.14",
+      "Drink/bottle-shake-05.flac @0.065s + Home/Cloth_07.wav @0.105s x.13"
+    ],
+    "HandPass": [
+      "BSB663/0663.wav @5.930s + Home/Cloth_02.wav @0.129s x.38",
+      "BSB663/0663.wav @14.920s + Home/Cloth_06.wav @0.254s x.46"
+    ],
+    "LampClick": [
+      "Sfx2/sfx100v2_switch_01.ogg @0.000s",
+      "Sfx2/sfx100v2_switch_02.ogg @0.000s"
+    ],
+    "Puff": [
+      "BSB2132/2132.wav @0.060s",
+      "BSB2132/2132.wav @0.520s"
+    ],
+    "SmokeOut": [
+      "BSB2195/2195.wav @26.730s",
+      "BSB2195/2195.wav @30.410s"
+    ],
+    "ScarfSlide": [
+      "Fabric/rustling.ogg @2.320s",
+      "Fabric/rustling.ogg @18.450s"
+    ],
+    "Holster": [
+      "Foley/quiver-leather-squeeze-01.wav @0.070s + Home/Cloth_06.wav @0.254s x.4",
+      "Foley/quiver-leather-squeeze-02.wav @0.128s + Home/Cloth_07.wav @0.105s x.5"
+    ],
+    "BarDraw": [
+      "Materials/metal_hit_03.ogg @0.013s x.52 + BSB1104/1104.wav @1.390s",
+      "Materials/metal_hit_01.ogg @0.003s x.52 + BSB1104/1104.wav @0.390s"
+    ],
+    "Sling": [
+      "BSB1104/1104.wav @3.310s + BSB575/0575.wav @2.650s x.68",
+      "BSB1104/1104.wav @5.790s + BSB575/0575.wav @4.910s x.64"
+    ],
+    "WeaponDrop": [
+      "Materials/metal_falling_01.ogg @0.190s + Materials/wood_hit_01.ogg @0.000s x.42",
+      "Materials/metal_falling_02.ogg @0.180s + Materials/wood_hit_06.ogg @0.000s x.55"
+    ],
+    "HitMetal": [
+      "BSB530/0530.wav @1.560s",
+      "BSB530/0530.wav @2.890s",
+      "BSB530/0530.wav @4.450s"
+    ],
+    "HitWood": [
+      "BSB529/0529.wav @1.700s",
+      "BSB529/0529.wav @2.200s",
+      "BSB529/0529.wav @3.320s"
+    ],
+    "HitStone": [
+      "Sfx2/sfx100v2_stones_03.ogg @0.000s + Materials/wood_hit_08.ogg @0.003s x.45",
+      "Sfx2/sfx100v2_stones_02.ogg @0.007s + Materials/wood_hit_06.ogg @0.000s x.38",
+      "Sfx2/sfx100v2_stones_01.ogg @0.004s + Materials/wood_hit_05.ogg @0.039s x.42"
+    ],
+    "FistHit": [
+      "BSB2459/2459.wav @0.040s",
+      "BSB2462/2462.wav @0.000s",
+      "BSB2468/2468.wav @0.024s"
+    ],
+    "HeavyHit": [
+      "BSB444/0444.wav @0.130s + Home/Cloth_01.wav @0.468s x.35",
+      "BSB444/0444.wav @1.080s + Home/Cloth_04.wav @0.128s x.39",
+      "BSB444/0444.wav @3.150s + Home/Cloth_02.wav @0.129s x.46"
+    ],
+    "BlockHit": [
+      "Materials/metal_hit_02.ogg @0.000s + BSB444/0444.wav @2.160s x.46",
+      "Materials/metal_hit_05.ogg @0.001s + BSB444/0444.wav @5.250s x.42"
+    ],
+    "SwingAir": [
+      "Sfx2/sfx100v2_air_01.ogg @0.000s",
+      "Sfx2/sfx100v2_air_02.ogg @0.007s"
+    ],
+    "Bumper": [
+      "BSB444/0444.wav @6.340s + Materials/metal_sheet_02.ogg @0.000s x.66",
+      "BSB444/0444.wav @7.370s + Materials/metal_sheet_03.ogg @0.000s x.62"
+    ],
+    "Handle": [
+      "Mechanism/lightclunk1.wav @0.090s",
+      "Mechanism/lightclunk2.wav @0.022s"
+    ],
+    "PanelMove": [
+      "Materials/wood_squeak_01.ogg @0.079s",
+      "Materials/wood_squeak_02.ogg @0.091s"
+    ],
+    "DoorSeat": [
+      "Materials/wood_close_01.ogg @0.000s",
+      "Materials/wood_close_02.ogg @0.000s"
+    ],
+    "WardrobeBelt": [
+      "BSB575/0575.wav @0.490s",
+      "BSB575/0575.wav @3.920s"
+    ],
+    "FittingCloth": [
+      "Fabric/rustling.ogg @13.820s",
+      "BSB1104/1104.wav @5.830s",
+      "Home/Cloth_02.wav @0.129s"
+    ],
+    "Curtain": [
+      "BSB399/0399.wav @5.940s",
+      "BSB399/0399.wav @16.340s",
+      "BSB399/0399.wav @22.040s"
+    ],
+    "SoapRub": [
+      "BSB1656/1656.wav @6.150s",
+      "BSB1656/1656.wav @7.380s",
+      "BSB1656/1656.wav @12.190s"
+    ],
+    "SoapDish": [
+      "Materials/wood_hit_04.ogg @0.000s x.5 + BSB1656/1656.wav @7.900s",
+      "Materials/wood_hit_05.ogg @0.039s x.6 + BSB1656/1656.wav @9.150s"
+    ],
+    "MailLid": [
+      "Materials/metal_open_01.ogg @0.052s",
+      "Materials/metal_close_01.ogg @0.049s"
+    ],
+    "LidTap": [
+      "Materials/wood_hit_04.ogg @0.000s + Mechanism/lightclunk1.wav @0.090s x.35",
+      "Materials/wood_hit_02.ogg @0.000s + Mechanism/lightclunk2.wav @0.022s x.25"
+    ],
+    "HookLock": [
+      "Winch/winch - Marker #6.wav @0.105s + Materials/metal_hit_04.ogg @0.005s x.65",
+      "Winch/winch - Marker #7.wav @0.013s + Materials/metal_hit_05.ogg @0.001s x.65"
+    ],
+    "WheelTurn": [
+      "BSB2518/2518.wav @2.230s + BSB140/0140.wav @8.420s x.28",
+      "BSB2518/2518.wav @6.520s + BSB140/0140.wav @12.270s x.33",
+      "BSB2518/2518.wav @3.010s + BSB140/0140.wav @15.070s x.28"
+    ],
+    "CoinFlip": [
+      "Objects/coinflip-01.wav @0.014s",
+      "Objects/coinflip-02.wav @0.017s"
+    ],
+    "StoveDoor": [
+      "Materials/metal_open_01.ogg @0.052s + Materials/wood_squeak_01.ogg @0.079s x.45",
+      "Materials/metal_close_01.ogg @0.049s + Materials/wood_squeak_02.ogg @0.091s x.35"
+    ],
+    "LogSet": [
+      "Materials/wood_falling_01.ogg @0.000s",
+      "Materials/wood_falling_02.ogg @0.000s"
+    ],
+    "PotSet": [
+      "Home/Kitchen_09.wav @0.018s + Materials/wood_hit_07.ogg @0.000s x.5",
+      "Home/Kitchen_09.wav @0.018s + Materials/wood_hit_02.ogg @0.000s x.5"
+    ],
+    "RailTouch": [
+      "BSB663/0663.wav @4.170s + Materials/metal_hit_03.ogg @0.013s x.25",
+      "BSB663/0663.wav @6.000s + Materials/metal_hit_01.ogg @0.003s x.25"
+    ],
+    "SeatSpring": [
+      "Home/Cloth_07.wav @0.105s + Materials/wood_squeak_01.ogg @0.079s x.23",
+      "Home/Cloth_04.wav @0.128s + Materials/wood_squeak_02.ogg @0.091s x.21"
+    ],
+    "PaperFold": [
+      "Foley/book-page-01.wav @0.858s",
+      "Foley/book-page-02.wav @0.156s"
+    ],
+    "FoodWrap": [
+      "Foley/cover-paper-tear-01.wav @0.291s",
+      "Foley/cover-paper-tear-02.wav @0.422s"
+    ],
+    "TinPeel": [
+      "Materials/metal_open_01.ogg @0.052s + Materials/metal_sheet_03.ogg @0.000s x.3",
+      "Materials/metal_close_01.ogg @0.049s + Materials/metal_sheet_04.ogg @0.000s x.37"
+    ],
+    "EatBite": [
+      "FS867611/Biting Food (PieBite take 1) @0.004s",
+      "FS867611/Biting Food (PieBite take 2) @0.019s",
+      "FS867611/Biting Food (PieBite take 3) @0.008s"
+    ],
+    "WardrobeBoot": [
+      "Foley/boots-leather-step-01.wav @0.019s",
+      "Foley/boots-leather-jump-01.wav @0.016s"
+    ],
+    "HingeFold": [
+      "Materials/wood_squeak_02.ogg @0.091s + Mechanism/lightclunk2.wav @0.022s x.4",
+      "Materials/wood_squeak_01.ogg @0.079s + Mechanism/lightclunk1.wav @0.090s x.4"
+    ],
+    "RainSleeve": [
+      "BSB1104/1104.wav @2.650s + BSB1656/1656.wav @12.210s x.22",
+      "BSB1104/1104.wav @7.280s + BSB1656/1656.wav @8.000s x.16"
+    ],
+    "GarmentRustle": [
+      "Home/Cloth_05.wav @0.056s",
+      "Home/Cloth_03.wav @0.216s",
+      "Fabric/rustling.ogg @13.890s"
+    ],
+    "MoneyRustle": [
+      "Home/Money_01.wav @0.376s",
+      "Home/Money_02.wav @0.000s"
     ]
   },
   "licenseOverrides": {

@@ -166,7 +166,7 @@ namespace BarPromenade
                 new[] { new GradientAlphaKey(0f,0f),new GradientAlphaKey(.32f,.17f),new GradientAlphaKey(0f,1f) });
             fade.color=gradient;
             var renderer=plume.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial=CityNightResources.AtmosphereMaterial; renderer.shadowCastingMode=ShadowCastingMode.Off;
+            renderer.sharedMaterial=CityNightResources.Steam; renderer.shadowCastingMode=ShadowCastingMode.Off;
             renderer.receiveShadows=false; plume.Play();
         }
         private void Update()

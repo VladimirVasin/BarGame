@@ -63,7 +63,7 @@ namespace BarPromenade
             out Vector3 contact)
         {
             contact = feet;
-            if (FootstepGroundOverlay.TryFind(feet, out kind))
+            if (FootstepGroundOverlay.TryFind(feet, out kind, out contact))
             {
                 return true;
             }
@@ -129,11 +129,20 @@ namespace BarPromenade
             return true;
         }
 
+        internal static RetroSfxId BareStep(FootstepGroundKind kind) => kind switch
+        {
+            FootstepGroundKind.Wood => RetroSfxId.BareWood,
+            FootstepGroundKind.Carpet => RetroSfxId.BareSoft,
+            FootstepGroundKind.Tile or FootstepGroundKind.Concrete or FootstepGroundKind.Stone or
+                FootstepGroundKind.Metal => RetroSfxId.BareHard,
+            _ => ToSfx(kind)
+        };
+
         /// <summary>
         /// Plays the step of the floor under the feet. False when no floor
         /// is known there, so the caller plays the plain footstep.
         /// </summary>
-        public static bool TryPlay(Vector3 feet, Transform hero)
+        public static bool TryPlay(Vector3 feet, Transform hero, bool barefoot = false, float gain = 1f, float speed = 1f)
         {
             if (!TryResolve(
                     feet,
@@ -144,7 +153,8 @@ namespace BarPromenade
                 return false;
             }
 
-            RetroAudio.PlayAt(ToSfx(kind), contact);
+            if (kind == FootstepGroundKind.Puddle) CityContactAir.Foot(contact, speed);
+            RetroAudio.PlayAt(barefoot ? BareStep(kind) : ToSfx(kind), contact, gain);
             return true;
         }
     }

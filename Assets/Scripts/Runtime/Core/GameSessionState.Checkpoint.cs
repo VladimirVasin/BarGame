@@ -20,6 +20,7 @@ namespace BarPromenade
             internal readonly StairwellArrivalKind StairwellArrival;
             internal readonly HomeArrivalKind HomeArrival;
             internal readonly HeroOutfit Outfit;
+            internal readonly bool OwnsMartens;
             internal readonly bool HomeSleepAppearanceActive;
             internal readonly AlpineVillageArrivalKind AlpineVillageArrival;
             internal readonly int AlcoholLoad;
@@ -66,6 +67,7 @@ namespace BarPromenade
             internal readonly string[] CollectedItems;
             internal readonly GameDayEventId[] FiredEvents;
             internal readonly PistolState.Snapshot? Pistol;
+            internal readonly bool BeltWorn;
             internal readonly float IntoxicationRecoveryElapsed, QuestNoticeAge;
 
             internal CheckpointSnapshot()
@@ -77,6 +79,7 @@ namespace BarPromenade
                 StairwellArrival = GameSessionState.StairwellArrival;
                 HomeArrival = GameSessionState.HomeArrival;
                 Outfit = GameSessionState.Outfit;
+                OwnsMartens = GameSessionState.OwnsMartens;
                 HomeSleepAppearanceActive = GameSessionState.HomeSleepAppearanceActive;
                 AlpineVillageArrival = GameSessionState.AlpineVillageArrival;
                 AlcoholLoad = GameSessionState.AlcoholLoad;
@@ -123,6 +126,7 @@ namespace BarPromenade
                 CollectedItems = new string[collectedWorldItems.Count]; collectedWorldItems.CopyTo(CollectedItems);
                 FiredEvents = new GameDayEventId[firedDayEvents.Count]; firedDayEvents.CopyTo(FiredEvents);
                 Pistol = storyPistolState;
+                BeltWorn = PistolBeltWorn;
                 IntoxicationRecoveryElapsed = intoxicationRecoveryElapsed;
                 QuestNoticeAge = Mathf.Max(0f, UnityEngine.Time.unscaledTime - LastQuestActivatedUnscaledTime);
             }
@@ -159,6 +163,7 @@ namespace BarPromenade
             StairwellArrival = saved.StairwellArrival;
             HomeArrival = saved.HomeArrival;
             Outfit = saved.Outfit;
+            OwnsMartens = saved.OwnsMartens;
             HomeSleepAppearanceActive = saved.HomeSleepAppearanceActive;
             AlpineVillageArrival = saved.AlpineVillageArrival;
             AlcoholLoad = saved.AlcoholLoad;
@@ -206,6 +211,7 @@ namespace BarPromenade
             collectedWorldItems.Clear(); collectedWorldItems.UnionWith(saved.CollectedItems);
             firedDayEvents.Clear(); firedDayEvents.UnionWith(saved.FiredEvents);
             storyPistolState = saved.Pistol;
+            PistolBeltWorn = saved.BeltWorn;
             intoxicationRecoveryElapsed = saved.IntoxicationRecoveryElapsed;
             LastQuestActivatedUnscaledTime = UnityEngine.Time.unscaledTime - saved.QuestNoticeAge;
             GameLog.SetCitySeed(CitySeed);

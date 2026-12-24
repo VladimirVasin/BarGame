@@ -666,6 +666,9 @@ namespace BarPromenade
                     exit.transform.position,
                     transform.TransformPoint(exitDock),
                     transform.TransformDirection(Vector3.back)));
+            Vector3 sill = BarInteriorLayoutPlanner.EntranceDoorColliderCenter;
+            sill.y = 0f;
+            doorAction.BindTravel(DoorView.BarOut, transform.TransformPoint(sill - Vector3.forward * .0225f));
 
             if (Room.Find("Exit Header") == null)
             {

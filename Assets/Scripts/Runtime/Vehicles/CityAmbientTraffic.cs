@@ -41,6 +41,7 @@ namespace BarPromenade
         private CharacterController hero;
         private Transform heroTransform;
         private Car passingCar;
+        private CityTrafficExhaust exhaust;
         private float passByCountdown;
         private uint passBySequence;
         private Bounds ferrymanBounds;
@@ -132,6 +133,7 @@ namespace BarPromenade
             root.transform.SetParent(city.transform, false);
             var traffic = root.AddComponent<CityAmbientTraffic>();
             traffic.city = city;
+            traffic.exhaust = new CityTrafficExhaust(root.transform);
             traffic.heroTransform = city.Player.GameObject.transform;
             traffic.hero = traffic.heroTransform.GetComponent<CharacterController>();
             traffic.BindFerryman(ferryman);
@@ -316,6 +318,7 @@ namespace BarPromenade
             }
             AdvancePassBy(simulatedTime);
             UpdatePresentation(deltaTime);
+            exhaust.Advance(city, this, eye, simulatedTime);
         }
 
         private uint NextPassByHash() => CityPedestrianStableHash.Combine(unchecked((uint)city.Layout.Seed), ++passBySequence);
@@ -770,6 +773,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            exhaust?.Clear();
             if (gameObject.activeInHierarchy && HasActivePassBy) ReleasePassBy();
             for (int i = 0; i < Count; i++)
             {

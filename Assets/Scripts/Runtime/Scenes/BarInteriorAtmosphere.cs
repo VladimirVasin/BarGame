@@ -126,6 +126,9 @@ namespace BarPromenade
 
             CreatePostProcessVolume();
             CreateDust();
+            var pendants = practicalLights.FindAll(light =>
+                light.name.StartsWith("counter-pendant-", StringComparison.Ordinal));
+            PracticalDust.Bind(transform, pendants.ToArray());
         }
 
         private Light CreateLight(BarPracticalLightSpec spec)
@@ -209,6 +212,7 @@ namespace BarPromenade
             color.postExposure.Override(0.30f);
             color.contrast.Override(5f);
             Rendering.WorldTonalGrade.Configure(runtimeProfile, shadowGain: 1.10f, midtoneGain: 1.23f, highlightGain: .90f);
+            Rendering.WorldTonalGrade.ApplyLookup(runtimeProfile, "GTGColorScience", .10f);
             color.saturation.Override(-4f);
             color.colorFilter.Override(
                 new Color(1f, 0.94f, 0.88f, 1f));

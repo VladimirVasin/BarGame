@@ -4,9 +4,24 @@ using UnityEngine.Rendering.Universal;
 
 namespace BarPromenade.Rendering
 {
-    /// <summary>Neutral luminance gains in the gameplay camera's existing URP grading LUT.</summary>
+    /// <summary>Scene-local tone and colour grading in the existing URP post-processing pass.</summary>
     internal static class WorldTonalGrade
     {
+        // Bind once on the scene's runtime profile. Day/night updates only change the tonal gains.
+        internal static void ApplyLookup(VolumeProfile profile, string name, float contribution)
+        {
+            var texture = Resources.Load<Texture2D>("Textures/" + name);
+            if (!texture)
+            {
+                Debug.LogError($"Missing colour grading LUT '{name}'.");
+                return;
+            }
+            if (!profile.TryGet(out ColorLookup lookup))
+                lookup = profile.Add<ColorLookup>();
+            lookup.texture.Override(texture);
+            lookup.contribution.Override(contribution);
+        }
+
         internal static ShadowsMidtonesHighlights Configure(
             VolumeProfile profile, float shadowGain, float midtoneGain, float highlightGain)
         {

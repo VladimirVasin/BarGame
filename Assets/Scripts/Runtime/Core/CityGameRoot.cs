@@ -643,6 +643,7 @@ namespace BarPromenade
                     GameWeatherRules.EvaluateCurrent().RainIntensity));
             Rain.EnableSurfaceContacts(camera, transform, Player.GameObject.transform, vehicles);
             Rain.Contacts?.BindAmbient(AmbientTraffic);
+            CityContactAir.Create(this);
             Rain.Contacts?.BindRidgeDeck(CityHillsideQuarterPlan.ForLayout(Layout));
             GameObject rainSoundObject =
                 new GameObject("City Rain Sound");

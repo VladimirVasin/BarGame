@@ -60,6 +60,14 @@ namespace BarPromenade
                     plan,
                     registry);
                 DisableAuthoredColliders(model.transform);
+                // The former permanently parked panel includes the knob. Bring
+                // the entire authored assembly back into its south-wall frame.
+                foreach (var part in registry.Parts)
+                {
+                    if (part.SourceName != "FIX_Door.OpenLeaf") continue;
+                    part.Renderer.transform.position += root.TransformVector(new Vector3(-1.245f, 0f, -.18f));
+                    break;
+                }
                 root.gameObject.AddComponent<MothersHouseWindowCutaway>()
                     .Configure(registry, root);
 

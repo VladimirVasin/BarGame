@@ -142,6 +142,7 @@ namespace BarPromenade
             var target = exit.AddComponent<PlayerDoorActionTarget>();
             target.Configure(PlayerDoorActionPlan.CreateStationary(exit.transform.position,
                 World.Root.TransformPoint(Layout.DoorDock), World.Root.TransformDirection(Vector3.back)));
+            target.BindTravel(DoorView.PawnOut, World.Root.TransformPoint(new Vector3(0f, 0f, Layout.DoorPivot.z)));
 
             Transform Handle(string name, Vector3 point)
             {
@@ -166,6 +167,7 @@ namespace BarPromenade
             // The shorter pendant throw needs less power than the ceiling fittings.
             Practical("LightClerk", new Color(.94f, .87f, .74f), 2.65f, 6.2f, false,
                 new Vector3(.25f, -1f, .78f));
+            PracticalDust.Bind(transform, lights.ToArray());
             if (lightDiffusers.Count != 3)
                 throw new System.InvalidOperationException("Pawnshop ceiling lights require three visible authored diffusers.");
             var volumeHost = new GameObject("Pawnshop Interior Grade");

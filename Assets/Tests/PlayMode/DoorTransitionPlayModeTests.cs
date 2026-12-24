@@ -121,12 +121,10 @@ namespace BarPromenade.Tests.PlayMode
             Renderer[] renderers =
                 root.GetComponentsInChildren<Renderer>(true);
             Assert.That(renderers, Is.Not.Empty);
-            Assert.That(root.DoorPivot.localPosition, Is.EqualTo(new Vector3(-.87f, .08f, 0f)));
-            Assert.That(root.HandlePivot.localPosition, Is.EqualTo(new Vector3(1.46f, 1.40f, -.105f)));
-            Transform leaf = root.DoorPivot.Find("Door Leaf");
-            Assert.That(leaf.GetComponent<MeshFilter>().sharedMesh.name, Does.StartWith("StairwellPart_"));
-            Assert.That(leaf.GetComponent<Renderer>().bounds.size.y, Is.EqualTo(2.84f).Within(.001f));
-            Assert.That(leaf.childCount, Is.Zero, "The authored inset panels travel as one leaf.");
+            Assert.That(root.ShotId, Is.EqualTo("BarIn"));
+            Assert.That(root.DoorPivot.localPosition.x, Is.EqualTo(.725f).Within(.001f));
+            Assert.That(root.HandlePivot.localPosition.y, Is.EqualTo(1.13f).Within(.001f));
+            Assert.That(root.HandlePivot.childCount, Is.Positive);
 
             Assert.That(
                 root.GetComponentsInChildren<Collider>(true),
@@ -195,8 +193,10 @@ namespace BarPromenade.Tests.PlayMode
                 SceneIds.DoorTransition, "authored-door-enter");
             yield return root.Play();
 
+            Vector3 openLeaf = Vector3.ProjectOnPlane(
+                root.HandlePivot.position - root.DoorPivot.position, Vector3.up);
             Assert.That(
-                Vector3.Dot(root.DoorPivot.right, Vector3.back),
+                Vector3.Dot(openLeaf.normalized, Vector3.back),
                 Is.GreaterThan(0.95f),
                 "The door leaf must swing toward the camera/player.");
 
@@ -218,6 +218,47 @@ namespace BarPromenade.Tests.PlayMode
                     FindObjectsInactive.Include),
                 Has.Length.EqualTo(1));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator Catalog_AllDoorSidesHaveMovingHardwareAndMeasuredLeaves()
+        {
+            DoorTransitionRoot root = null;
+            yield return LoadSceneAndWaitForRoot(found => root = found);
+            var ids = new System.Collections.Generic.HashSet<string>();
+            foreach (DoorView view in Enum.GetValues(typeof(DoorView)))
+            {
+                var shot = DoorShot.Get(view);
+                Assert.That(ids.Add(shot.Resource), Is.True);
+                if (!root) root = new GameObject(RootName).AddComponent<DoorTransitionRoot>();
+                root.Initialize(shot.id.EndsWith("In", StringComparison.Ordinal)
+                    ? DoorTransitionDirection.EnterBar : DoorTransitionDirection.ExitBar, shot, null, 0f);
+                yield return null;
+                Assert.That(root.ShotId, Is.EqualTo(view.ToString()));
+                Assert.That(root.GetComponentInChildren<Collider>(), Is.Null);
+                var grip = root.HandlePivot.GetComponentInChildren<Renderer>();
+                Assert.That(grip, Is.Not.Null);
+                Vector3 point = root.DoorPivot.parent.TransformPoint(shot.grip);
+                Assert.That(Vector3.Distance(grip.bounds.ClosestPoint(point), point), Is.LessThan(.01f), shot.id);
+                float height = 0f;
+                foreach (var part in root.DoorPivot.GetComponentsInChildren<Renderer>())
+                    height = Mathf.Max(height, part.bounds.size.y);
+                Assert.That(height, Is.EqualTo(shot.height - .036f).Within(.006f), shot.id);
+                foreach (float time in new[] { .24f, .76f })
+                {
+                    root.ApplyPose(DoorTransitionTimeline.Evaluate(time));
+                    if (Environment.GetEnvironmentVariable("BP_DOOR_REVIEW") == "1")
+                    {
+                        string name = shot.id + (time < .3f ? "-latch" : "-swing");
+                        LogAssert.Expect(LogType.Log, new Regex("Area capture wrote .*" + name));
+                        AreaCaptureFixture.CaptureCurrentCamera(root.Camera, "DoorReview", name, 640, 360);
+                    }
+                }
+                Assert.That(Quaternion.Angle(root.DoorPivot.localRotation, Quaternion.identity), Is.GreaterThan(10f));
+                Assert.That(Vector3.Distance(point, grip.bounds.center), Is.GreaterThan(.1f), shot.id);
+                UnityEngine.Object.Destroy(root.gameObject);
+                yield return null;
+            }
         }
 
         private static AudioListener AssertSingleActiveCameraListener(

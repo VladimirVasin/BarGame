@@ -7,67 +7,21 @@ namespace BarPromenade
         IInteractable
     {
         private InteriorHingedDoorInteraction door;
-        private PlayerInteractor pendingInteractor;
-
-        public void Initialize(InteriorHingedDoorInteraction configuredDoor)
-        {
-            if (door != null) door.InteractionFinished -= DoorFinished;
-            door = configuredDoor;
-            if (door != null) door.InteractionFinished += DoorFinished;
-        }
-
-        private void DoorFinished(bool completed)
-        {
-            PlayerInteractor interactor = pendingInteractor;
-            pendingInteractor = null;
-            if (completed && interactor != null && !CompleteDoorAction(interactor))
-                door.TrySetOpenFraction(0f);
-        }
-
-        private void OnDisable()
-        {
-            pendingInteractor = null;
-            door?.Cancel();
-        }
-        private void OnDestroy()
-        {
-            if (door != null) door.InteractionFinished -= DoorFinished;
-        }
-
         public string PromptKey => "interaction.exit_supermarket";
         public Vector3 InteractionPosition => transform.position;
+        public void Initialize(InteriorHingedDoorInteraction entranceDoor) => door = entranceDoor;
 
-        public bool CanInteract(PlayerInteractor interactor)
-        {
-            if (door != null) return !SceneTransitionService.IsTransitioning && door.CanInteract(interactor);
-            PlayerDoorActionTarget doorAction =
-                GetComponent<PlayerDoorActionTarget>();
-            return !SceneTransitionService.IsTransitioning &&
-                   doorAction != null &&
-                   doorAction.CanInteract(interactor);
-        }
+        public bool CanInteract(PlayerInteractor interactor) =>
+            isActiveAndEnabled && (!door || (door.IsClosed && door.CanInteract(interactor))) &&
+            TryGetComponent(out PlayerDoorActionTarget target) && target.CanInteract(interactor);
 
         public void Interact(PlayerInteractor interactor)
         {
-            if (!CanInteract(interactor))
-            {
-                return;
-            }
-
-            if (door != null)
-            {
-                pendingInteractor = interactor;
-                if (!door.Begin()) pendingInteractor = null;
-                return;
-            }
-            PlayerDoorActionTarget doorAction =
-                GetComponent<PlayerDoorActionTarget>();
-            doorAction.TryBegin(
-                interactor,
-                () => CompleteDoorAction(interactor));
+            if (CanInteract(interactor))
+                GetComponent<PlayerDoorActionTarget>().TryBegin(interactor, () => CompleteDoorAction(interactor));
         }
 
-        private static bool CompleteDoorAction(
+        private static void CompleteDoorAction(
             PlayerInteractor interactor)
         {
             PlayerMotor motor = interactor == null
@@ -92,7 +46,6 @@ namespace BarPromenade
                 "supermarket_exit_result",
                 GameLog.Field("accepted", accepted),
                 GameLog.Field("operation_id", operationId));
-            return accepted;
         }
     }
 }

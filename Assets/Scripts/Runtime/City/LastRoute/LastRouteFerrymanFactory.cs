@@ -84,10 +84,12 @@ namespace BarPromenade
             instance.transform.SetPositionAndRotation(stance.Position, Quaternion.LookRotation(stance.Facing, Vector3.up));
             ValidatePassivePresentation(instance);
             actor.ReleaseAnimation();
+            var portrait = new LastRouteFerrymanPortrait(actor);
 
             var anchors = instance.AddComponent<LastRouteFerrymanRigAnchors>();
             anchors.Bind(actor);
             var presentation = instance.AddComponent<LastRouteFerrymanPresentation>();
+            presentation.Portrait = portrait;
             presentation.Initialize(anchors, stance, car);
             NpcNameplateTarget.Attach(instance, "npc.name.ferryman", anchors.HeadAnchor, "ferryman")
                 .SetInteractionRoot(root).SetHeadClearance(.5f);

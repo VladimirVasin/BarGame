@@ -103,10 +103,11 @@ required parity/coverage need explicit requests.
 - Ship new/edited RU speech with [Qwen takes](ai/speech-authoring-standard.md).
   Use [shared speech](ai/speech-presentation-standard.md) for ambient/E bubbles
   and dialogue subtitles. No local copies. Log user-approved exceptions in `ai/architecture-notes.md`.
-- Future contextual interactions follow `ai/contextual-animation-standard.md` using the
-  continuous modular 3D hero's world rig or a camera-local first-person subset
-  of that prefab. Sprite/atlas presentation is retired. Deviations require an
-  explicit user decision recorded as an accepted architecture exception.
+- Follow `ai/contextual-animation-standard.md`. Use the modular 3D hero's world rig
+  or its camera-local FPS subset. No sprites or atlases. Record explicit user
+  exceptions in architecture notes.
+- Each new scene door needs its own shot per side. Add missing handles.
+  Start on grip contact. Only the shot opens the leaf.
 
 ## Optimization from the start
 

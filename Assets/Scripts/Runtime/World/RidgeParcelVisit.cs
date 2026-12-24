@@ -128,13 +128,14 @@ namespace BarPromenade
             return new RidgeParcelVisit(parent, "shoes", 0, points);
         }
 
+        internal const float ShoeVisitSeconds = 228f;
         internal float Shoes(float elapsed, out Vector3 inspect)
         {
             // The same local resident returns for her pair. The original boot
             // under the awl is a separate job, left on its mat for the whole shift.
-            float second = Mathf.Repeat(elapsed, 456f);
-            bool collecting = second >= 228f;
-            float t = second % 228f - 52f;
+            float second = Mathf.Repeat(elapsed, 2f * ShoeVisitSeconds);
+            bool collecting = second >= ShoeVisitSeconds;
+            float t = second % ShoeVisitSeconds - 52f;
             bool atDesk = Approach(t);
             float carry = collecting ? Ease(t, 8, 10) : 1f - Ease(t, 1, 3);
             float check = Ease(t, 3.5f, 4.8f) * (1f - Ease(t, 6.3f, 7.6f));
@@ -144,7 +145,7 @@ namespace BarPromenade
             Show(load, true);
             Vector3 spot = new(.016f, 1.192f, 3.105f);
             Vector3 centre = Vector3.Lerp(spot, feet + face * new Vector3(0, .98f, .31f), carry);
-            centre += new Vector3(-.095f, .125f, -.046f) * check + Vector3.up * (.36f * carry * (1f - carry));
+            centre += new Vector3(-.333f, .297f, -.258f) * check + Vector3.up * (.36f * carry * (1f - carry));
             load.SetLocalPositionAndRotation(centre,
                 Quaternion.Slerp(Quaternion.Euler(0, 14 * check, -15 * check), face, carry));
             inspect = root.TransformPoint(centre + load.localRotation * new Vector3(-.06f, .075f, -.07f));

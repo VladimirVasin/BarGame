@@ -122,11 +122,13 @@ namespace BarPromenade
 
         private void FinishInspection(bool taken)
         {
+            if (taken) RetroAudio.Play(RetroSfxId.MoneyRustle);
             activeScreen = null;
         }
 
         private IEnumerator MoveLid(float start, float end)
         {
+            if (!SceneTransitionService.IsTransitioning) RetroAudio.Play(RetroSfxId.MailLid);
             for (float elapsed = 0f; elapsed < LidTravelSeconds; elapsed += Time.unscaledDeltaTime)
             {
                 SetLidAngle(Mathf.SmoothStep(start, end, elapsed / LidTravelSeconds));

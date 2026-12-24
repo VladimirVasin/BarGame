@@ -36,6 +36,7 @@ URP_LIGHT_ACCUM3 FacadeFog(URP_LIGHT_ACCUM3 color, float4 positionCS,
 // Limit the substitutions to the finish include. Its original object
 // frame was lost in batching. Source.w selects X (wide) or Z (narrow).
 #define _FacadeFinish facadeFinish
+#define _FacadeDecks float2(facadeTint.a, facadeSheet.z)
 #define _CityWindGeometry 0
 #define TransformWorldToObject(world) facadeSource.xyz
 #define TransformWorldToObjectDir(normal) float3(1.0 - facadeSource.w, 0.0, facadeSource.w)
@@ -43,6 +44,7 @@ URP_LIGHT_ACCUM3 FacadeFog(URP_LIGHT_ACCUM3 color, float4 positionCS,
 #undef TransformWorldToObjectDir
 #undef TransformWorldToObject
 #undef _FacadeFinish
+#undef _FacadeDecks
 #undef _CityWindGeometry
 
 #define ApplySceneMaterialNormal(world, uv, slope, normal)

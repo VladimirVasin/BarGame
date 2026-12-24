@@ -239,6 +239,7 @@ namespace BarPromenade
         private int approachWaypointIndex;
         private float approachArrivalRadius = ApproachWaypointArrivalRadius;
         private PlayerRuntime player;
+        internal PlayerRuntime Actor => player;
         private IPlayerClipPresentation clipPresentation;
         private PlayerAnimatedInteractionTimeline timeline;
         private PlayerAnimatedInteractionTimeline nestedLoopAction;

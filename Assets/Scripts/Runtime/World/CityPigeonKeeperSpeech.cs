@@ -84,15 +84,37 @@ namespace BarPromenade
             if (!declared) declared = bubbles.DeclareSpeaker(Speaker);
             if (!declared) return;
             if (cursor == order.Length) Refill();
-            int candidate = order[cursor];
+            int slot = ContextSlot();
+            int candidate = order[slot];
             string key = Keys[candidate];
             if (!bubbles.ShowAt(Speaker.Owner, LocalizationService.Get(key), Time.unscaledTime,
                 NpcSpeechBubbleView.VisibleSeconds)) return;
+            (order[cursor], order[slot]) = (order[slot], order[cursor]);
             previous = candidate;
             cursor++;
             LastLineKey = key;
+            keeper.ReactToLine(candidate + 1);
             quietAfterSpeech = QuietGapSeconds;
             SilenceRemaining = random.Next(120, 181);
+        }
+
+        // Prefer a fitting line only when it is still in the shuffled bag.
+        // Neither a missed gesture nor a busy speech view spends a line.
+        private int ContextSlot()
+        {
+            float t = keeper.DayTaskTime;
+            int line = keeper.CurrentDayTask switch
+            {
+                CityPigeonKeeperDayTask.Gate when t < 9f => 6,
+                CityPigeonKeeperDayTask.GrainStore when t >= keeper.CurrentDayWorkSeconds - 8f => 1,
+                CityPigeonKeeperDayTask.GrainStore => 4,
+                CityPigeonKeeperDayTask.Sweep when t >= 10f && t < 21f => 5,
+                CityPigeonKeeperDayTask.DeckRail => 3,
+                _ => 0
+            };
+            if (line == 0 || cursor == 0 && line - 1 == previous) return cursor;
+            int slot = Array.IndexOf(order, line - 1, cursor);
+            return slot < 0 ? cursor : slot;
         }
 
         private bool HasWorkWindow()

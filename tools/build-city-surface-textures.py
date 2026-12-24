@@ -19,7 +19,9 @@ import uuid
 import numpy as np
 from PIL import Image, ImageFilter
 
+import city_facade_weathering as weathering
 import city_surface_authoring as art
+import surface_masks as masks
 
 ROOT, OUTPUT = art.ROOT, art.OUTPUT
 PREFIX = "City/Surfaces/"
@@ -89,6 +91,27 @@ def coordinates(row, u, v):
     return u * actual, v * actual, actual, actual
 
 
+def asphalt_wear(size):
+    # Break up only the fine fissures of the scan. The road frame still owns
+    # paving courses, wheel tracks, tar repairs, curbs and weather.
+    source = masks.grey(masks.ASPHALT, (1024, 1024))
+    smooth = sum(np.roll(source, k, axis=0) for k in range(-3, 4)) / 7
+    smooth = sum(np.roll(smooth, k, axis=1) for k in range(-2, 3)) / 5
+    cuts = np.clip((65 - smooth) / 28, 0, 1).astype(np.float32)
+    # Integer winding with periodic drift closes all edges of the 12 m tile.
+    out = np.empty((2048, 2048), np.float32)
+    u = (np.arange(2048, dtype=np.float32)[None, :] + .5) / 2048
+    for start in range(0, 2048, 128):
+        v = (np.arange(start, start + 128, dtype=np.float32)[:, None] + .5) / 2048
+        drift = .045 * np.sin(math.tau * (u + 2*v)) + .021 * np.cos(math.tau * (3*u - v))
+        i = np.floor(1024 * (2*u + v + drift)).astype(int) % 1024
+        j = np.floor(1024 * (2*v - u)).astype(int) % 1024
+        broken = np.clip(.58 + .64*np.sin(math.tau*(u-3*v)) + .25*np.cos(13*math.tau*v), 0, 1)
+        out[start:start + 128] = cuts[j, i] * broken
+    block = 2048 // size
+    return out.reshape(size, block, size, block).mean(axis=(1, 3))
+
+
 def granular_ground_response(row, size):
     """Metric aggregate with many directions and a seamless texture repeat."""
     metres = row["meters_per_tile"]
@@ -102,6 +125,12 @@ def granular_ground_response(row, size):
     height = GROUND_GRAIN_HEIGHT[family] * np.tanh(grain / grain.std())
     roughness = art.spec(family)[3] - .025 * np.tanh(height / .00035)
     cavity = 1. - np.clip(.965 + .025 * np.tanh(height / .00025), .9, 1.)
+    if row["family"] == "CityRoadAsphalt":
+        cracks = asphalt_wear(size)
+        film = masks.normalized(masks.grey(masks.SMEARS, (size, size)))[::-1]
+        height -= .00039 * cracks
+        cavity += .19 * cracks
+        roughness += .022 * cracks - .014 * np.clip(film, -1.9, 1.9)
     return np.stack((np.clip((1. - roughness) / .1, .2, 1.),
                      .5 + height / .0015, cavity, np.ones_like(height)), axis=-1)
 
@@ -132,6 +161,8 @@ def sample_sheet(row, size, ground=False):
         else:
             values = response
         result[start:stop] = values
+    if weathering.applies(row):
+        weathering.apply(row, result, physical=True)
     return result
 
 
@@ -186,6 +217,10 @@ def render_albedo(row):
             result[start:stop] *= (1. + .12 * kiln * (1. - mortar))[..., None]
             lime = .32 * binder + 2.4 * np.dot(binder, LUMA)
             result[start:stop] += mortar[..., None] * (lime - result[start:stop])
+    if row["family"] == "CityRoadAsphalt":
+        result *= (1. - .76 * asphalt_wear(size))[..., None]
+    if weathering.applies(row):
+        weathering.apply(row, result, physical=False)
     # Keep existing authored tint/compensation valid for all shared consumers.
     target_mean = row.get("target_linear_luminance", source_mean)
     for _ in range(4):
@@ -257,7 +292,8 @@ def check_physics():
 
 
 def authoring_recipe_hash():
-    return sha(Path(art.__file__).read_bytes() + Path(__file__).read_bytes())
+    return sha(Path(art.__file__).read_bytes() + Path(__file__).read_bytes() +
+               Path(weathering.__file__).read_bytes())
 
 
 def publish_ground_grain(check):

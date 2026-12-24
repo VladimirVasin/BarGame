@@ -30,6 +30,8 @@ namespace BarPromenade
         private Quaternion attendantAuthoredRotation;
         private MountainRoadCafeServiceFrame lastFrame;
         private bool hasFrame;
+        private ParticleSystem steam;
+        private ParticleSystem.Particle[] wisps;
 
         public bool IsConfigured { get; private set; }
         public bool IncludesHeroCup => false;
@@ -160,6 +162,13 @@ namespace BarPromenade
                 authoredStreamLocalDirection =
                     pourStream.InverseTransformDirection(
                         centerOffset.normalized).normalized;
+            }
+            if (Application.isPlaying && !steam)
+            {
+                var host = new GameObject("Coffee steam");
+                host.transform.SetParent(transform, false);
+                wisps = new ParticleSystem.Particle[16];
+                steam = CityNightResources.ManualBillboards(host, wisps.Length, CityNightResources.Steam, .085f);
             }
             IsConfigured = true;
             SetPourStreamVisible(false, null);
@@ -302,6 +311,41 @@ namespace BarPromenade
                 // anchor the stream after them so it starts at this frame's
                 // measured pot-spout position rather than one frame behind.
                 UpdatePourStream(lastFrame);
+                if (steam && !GameTimeScaleRuntime.IsPaused) UpdateCoffeeSteam();
+            }
+        }
+
+        private void UpdateCoffeeSteam()
+        {
+            var camera = Camera.main;
+            if (!camera) return;
+            Vector3 eye = camera.transform.position;
+            int count = 0;
+            Sample(pairManCup, .31f);
+            Sample(pairWomanCup, .83f);
+            if (count > 0 || steam.particleCount > 0) steam.SetParticles(wisps, count);
+
+            void Sample(MountainRoadCafeCupView cup, float offset)
+            {
+                // Keep the rim, hand and face clear during each authored sip.
+                if (cup.Fill01 <= .02f || !cup.LiquidRenderer.enabled || lastFrame.IsDrinking(cup.Role)) return;
+                Vector3 start = cup.PourTarget.position;
+                float gain = Mathf.InverseLerp(36f, 4f, (start - eye).sqrMagnitude) *
+                    Mathf.Clamp01(cup.Fill01 * 2f);
+                if (gain <= 0f) return;
+                float time = Time.time;
+                for (int i = 0; i < 8; ++i)
+                {
+                    float age = Mathf.Repeat(time * .79f + offset + i * .125f, 1f);
+                    float roll = time * 2.1f + age * 5f + offset * 13f;
+                    wisps[count++] = new ParticleSystem.Particle
+                    {
+                        position = start + age * new Vector3(.034f * Mathf.Sin(roll), .19f, .022f * Mathf.Cos(roll)),
+                        startSize = .038f + .099f * age, rotation = i * 137f + age * 76f,
+                        startColor = new Color(.84f, .80f, .69f, .18f * gain * (1f - age) * Mathf.Clamp01(age * 8f)),
+                        startLifetime = 1, remainingLifetime = 1
+                    };
+                }
             }
         }
 
@@ -317,6 +361,7 @@ namespace BarPromenade
             SnapAttendantTo(attendantDock);
             SetPourStreamVisible(false, null);
             hasFrame = false;
+            if (steam) steam.Clear(false);
         }
 
         private void SetAttendantFrame(

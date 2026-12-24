@@ -1,0 +1,55 @@
+{
+  "generator": "tools/build-pistol-belt-3d-model.py",
+  "generator_version": "1.0",
+  "blender_version": "5.2.3 LTS",
+  "build_signature": "d01927dd3796ccd9a90927bf1bfd887ece613374aac0aa0d47cb86fea637b052",
+  "units": "metres",
+  "unity_forward": "+Z",
+  "unity_up": "+Y",
+  "passive": true,
+  "fbx_bake_space_transform": false,
+  "exported_fbx_validation": "mesh and anchor world metres after FBX round trip",
+  "signed_volumes": "every solid positive before and after axis swap",
+  "determinism": "two independent geometry builds match",
+  "triangle_count": 3496,
+  "materials": {
+    "Leather": [
+      0.265,
+      0.192,
+      0.133
+    ],
+    "Webbing": [
+      0.345,
+      0.278,
+      0.185
+    ],
+    "Steel": [
+      0.48,
+      0.45,
+      0.39
+    ]
+  },
+  "models": [
+    {
+      "name": "PistolBelt",
+      "bounds_min": [
+        -0.026,
+        -0.041242,
+        -0.121672
+      ],
+      "bounds_max": [
+        0.276175,
+        0.301201,
+        0.11367
+      ],
+      "triangle_count": 3496,
+      "solid_count": 28,
+      "mesh_count": 6,
+      "anchors": []
+    }
+  ],
+  "fits": [
+    "Bare",
+    "Shirt"
+  ]
+}

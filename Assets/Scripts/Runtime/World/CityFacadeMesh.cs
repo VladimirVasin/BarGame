@@ -13,7 +13,7 @@ namespace BarPromenade
         private static readonly int Tint = Shader.PropertyToID("_BaseColor");
         private static readonly int TransformST = Shader.PropertyToID("_BaseMap_ST");
         private static readonly int Metallic = Shader.PropertyToID("_Metallic");
-        private static readonly int Smoothness = Shader.PropertyToID("_Smoothness");
+        private static readonly int Decks = Shader.PropertyToID("_FacadeDecks");
         private static readonly int FinishId = Shader.PropertyToID("_FacadeFinish");
 
         // One interleaved upload. Keep the original object position for mortar,
@@ -132,7 +132,7 @@ namespace BarPromenade
             int bakeIndex, bool buildShadow)
         {
             if (!source || layer < 0 || props == null || !props.HasProperty(Tint) ||
-                !props.HasProperty(Metallic) || !props.HasProperty(Smoothness)) return false;
+                !props.HasProperty(Metallic)) return false;
             float determinant = toBatch.determinant;
             if (!float.IsFinite(determinant) || determinant <= 0f) return false;
             if (!sources.TryGetValue(source, out var data))
@@ -144,12 +144,16 @@ namespace BarPromenade
 
             // CityBuildingSurfaceAppearance writes sRGB via SetColor. A UV
             // channel reaches the shader verbatim, unlike a color property.
+            // Opaque batches ignore tint alpha and read smoothness from the
+            // response array. Reuse both channels without widening the vertex.
+            Vector4 decks = props.GetVector(Decks);
             Color color = props.GetColor(Tint);
+            color.a = decks.x;
             Vector4 st = props.HasProperty(TransformST) ? props.GetVector(TransformST) : new Vector4(1f, 1f, 0f, 0f);
             var vertex = new Vertex
             {
                 Tint = linear ? color.linear : color,
-                Sheet = new Vector4(layer, props.GetFloat(Metallic), props.GetFloat(Smoothness), bakeIndex),
+                Sheet = new Vector4(layer, props.GetFloat(Metallic), decks.y, bakeIndex),
                 Finish = props.GetVector(FinishId)
             };
             Matrix4x4 normalMatrix = toBatch.inverse.transpose;

@@ -13,7 +13,7 @@ namespace BarPromenade
     {
         private YardWheelchairPresentation presentation;
         private YardWheelchairPlan plan;
-        private float distance;
+        private float distance, roll;
 
         public YardWheelchairPlan Plan => plan;
         public float Distance => distance;
@@ -25,7 +25,7 @@ namespace BarPromenade
         {
             plan = circuit;
             presentation = wheelchairPresentation;
-            distance = 0f;
+            distance = roll = 0f;
             IsInitialized = plan.IsPresent && presentation != null;
             if (IsInitialized)
             {
@@ -60,6 +60,16 @@ namespace BarPromenade
             YardWheelchairPose pose = YardWheelchairMotion.Sample(
                 plan,
                 distance);
+            if (!immediate && deltaTime > 0f)
+            {
+                roll += Vector3.Distance(transform.position, pose.Position);
+                if (roll >= 1.45f)
+                {
+                    roll = 0f;
+                    if (WorldSoundListener.Active && (WorldSoundListener.Active.Ear - pose.Position).sqrMagnitude < 81f)
+                        RetroAudio.PlayAt(RetroSfxId.WheelTurn, pose.Position);
+                }
+            }
             transform.SetPositionAndRotation(pose.Position, pose.Rotation);
             presentation.Advance(
                 immediate ? 0f : deltaTime,

@@ -361,7 +361,7 @@ namespace BarPromenade
                 GroundContactSurface = surface;
                 // The first actual body landing owns one dull thud. Recontacts
                 // and the settled body remain silent until the next round.
-                RetroAudio.PlayAt(RetroSfxId.StoneTamp, GroundContactPoint, .8f);
+                RetroAudio.PlayAt(RetroSfxId.BodyDrop, GroundContactPoint, .8f);
                 return;
             }
         }

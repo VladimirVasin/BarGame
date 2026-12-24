@@ -537,6 +537,7 @@ namespace BarPromenade
                     false));
             CreatePostProcessVolume();
             CreateDust();
+            PracticalDust.Bind(transform, practicalLights.ToArray());
             IsInitialized = true;
         }
 

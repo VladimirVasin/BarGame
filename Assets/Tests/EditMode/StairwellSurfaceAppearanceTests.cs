@@ -370,6 +370,52 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void OrdinaryStairwell_EachWalkingSurfaceHasItsOwnChart()
+        {
+            var parent = new GameObject("Stairwell Floor Test");
+            try
+            {
+                var root = StairwellWorldBuilder.Build(parent.transform, StairwellLayoutPlanner.Generate()).Root;
+                var floor = Resources.Load<Texture2D>(StairwellSurfaceAppearance.FloorWearPath);
+                Assert.That(floor, Is.Not.Null);
+                Assert.That(floor.width, Is.EqualTo(1024));
+                Assert.That(floor.height, Is.EqualTo(1024));
+                Assert.That(floor.wrapMode, Is.EqualTo(TextureWrapMode.Clamp));
+                Assert.That(floor.mipmapCount, Is.GreaterThan(1));
+                var charts = new List<Rect>();
+                var properties = new MaterialPropertyBlock();
+                void Check(string name)
+                {
+                    var part = root.Find(name);
+                    Assert.That(part, Is.Not.Null, name);
+                    part.GetComponent<Renderer>().GetPropertyBlock(properties);
+                    Assert.That(properties.GetTexture(BaseMapId), Is.SameAs(floor), name);
+                    Vector4 uv = properties.GetVector(BaseMapTransformId);
+                    var rect = new Rect(uv.z, uv.w, uv.x, uv.y);
+                    Assert.That(rect.width, Is.Positive, name);
+                    Assert.That(rect.height, Is.Positive, name);
+                    Assert.That(rect.xMin, Is.GreaterThanOrEqualTo(0f), name);
+                    Assert.That(rect.yMin, Is.GreaterThanOrEqualTo(0f), name);
+                    Assert.That(rect.xMax, Is.LessThanOrEqualTo(1f), name);
+                    Assert.That(rect.yMax, Is.LessThanOrEqualTo(1f), name);
+                    Assert.That(charts.Exists(previous => previous.Overlaps(rect)), Is.False, name);
+                    charts.Add(rect);
+                }
+
+                Check("Stairwell Ground Floor");
+                Check("Middle Landing");
+                Check("Apartment Landing");
+                foreach (string flight in new[] { "Lower", "Apartment", "Upper" })
+                    for (int i = 1; i <= StairwellLayoutPlanner.StepsPerFlight; i++)
+                        Check($"{flight} Stair {i:00}");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(parent);
+            }
+        }
+
+        [Test]
         public void WorldBuilder_TexturesEveryEnabledOrdinaryRenderer()
         {
             var parent = new GameObject("Stairwell Appearance Test");
@@ -381,10 +427,12 @@ namespace BarPromenade.Tests.EditMode
                 var expectedTextures = new HashSet<Texture>();
                 foreach (StairwellSurfaceKind kind in AllSurfaceKinds())
                 {
+                    if (kind == StairwellSurfaceKind.StairConcrete) continue;
                     expectedTextures.Add(
                         StairwellSurfaceAppearance.GetTexture(kind));
                 }
 
+                expectedTextures.Add(Resources.Load<Texture2D>(StairwellSurfaceAppearance.FloorWearPath));
                 var seenTextures = new HashSet<Texture>();
                 int ordinaryRendererCount = 0;
                 Renderer[] renderers =

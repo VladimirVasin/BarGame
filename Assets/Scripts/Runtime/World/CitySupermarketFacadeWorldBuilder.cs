@@ -129,6 +129,8 @@ namespace BarPromenade
             // localPosition would move the shop by a factor of one hundred.
             Vector3 targetDoor = parent.TransformPoint(doorPosition);
             instance.transform.position += targetDoor - doorAnchor.position;
+            CityRainDripEdge.Add(instance.transform, new Vector3(-4.54f, 4.09f, 7.76f),
+                new Vector3(4.54f, 4.09f, 7.76f));
             CityRainRunoffSite.AddLocalOutlet(instance.transform, new Vector3(-7.705f, .237f, -5.72f), Vector3.down, .033f);
             CityRainRunoffSite.AddLocalOutlet(instance.transform, new Vector3(7.705f, .237f, -5.72f), Vector3.down, .033f);
 
@@ -139,6 +141,11 @@ namespace BarPromenade
                 {
                     continue;
                 }
+
+                // Move the complete entrance assembly to the front of the
+                // existing solid footprint. The two pulls stay on the rails.
+                if (binding.SourceName is "Double Door And Transom Glass" or "Double Door Frame" or "Double Door Pulls")
+                    renderer.transform.position += direction * .465f;
 
                 if (!SupermarketExteriorSurfaceAppearance.TryResolveSheet(
                         binding.Sheet,

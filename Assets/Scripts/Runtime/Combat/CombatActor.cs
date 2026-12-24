@@ -394,7 +394,7 @@ namespace BarPromenade
             if (previousPhase == MeleePhase.Windup && State.Phase != MeleePhase.Windup && State.IsAttacking &&
                 sequence == State.AttackSequence)
             {
-                if (!IsZombie) RetroAudio.PlayAt(RetroSfxId.SpadeToss, strikeTip.position, .35f);
+                if (!IsZombie) RetroAudio.PlayAt(RetroSfxId.SwingAir, strikeTip.position, .35f);
             }
             if (!IsZombieFrenzied && ((State.IsAttacking && !IsRecoil(reaction)) || (elapsed.HasActiveWindow && !elapsed.IsKick)))
             {
@@ -479,23 +479,21 @@ namespace BarPromenade
             switch (result)
             {
                 case MeleeHitResult.Hit:
-                    if (!glassContact) RetroAudio.PlayAt(RetroSfxId.SpadeBite, point, Mathf.Lerp(.8f, 1f, power));
+                    if (!glassContact) RetroAudio.PlayAt(unarmed && power < .7f ? RetroSfxId.FistHit : RetroSfxId.HeavyHit, point, Mathf.Lerp(.8f, 1f, power));
                     if (!postmortem && !detachedPart) reaction = null;
                     break;
                 case MeleeHitResult.GuardBroken:
-                    if (!glassContact) RetroAudio.PlayAt(RetroSfxId.SpadeBite, point, 1f);
-                    RetroAudio.PlayAt(RetroSfxId.StoneTamp, transform.position + Vector3.up, .6f);
+                    if (!glassContact) RetroAudio.PlayAt(RetroSfxId.HeavyHit, point, 1f);
                     reaction = null;
                     break;
                 case MeleeHitResult.Blocked:
                     if (!glassContact || !unarmed)
-                        RetroAudio.PlayAt(unarmed ? RetroSfxId.SpadeBite : RetroSfxId.SpadeGlance, point, .55f);
+                        RetroAudio.PlayAt(unarmed ? RetroSfxId.FistHit : RetroSfxId.BlockHit, point, .55f);
                     source.Shove(-direction, .04f, .12f);
                     reaction = guardImpact;
                     break;
                 case MeleeHitResult.Parried:
-                    RetroAudio.PlayAt(RetroSfxId.SpadeGlance, point, 1f);
-                    RetroAudio.PlayAt(RetroSfxId.StoneTamp, point, .9f);
+                    RetroAudio.PlayAt(RetroSfxId.BlockHit, point, 1f);
                     reaction = guardImpact;
                     break;
             }

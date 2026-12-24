@@ -6,7 +6,7 @@ namespace BarPromenade
 {
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(260)]
-    public sealed class HomeTeethBrushingInteraction : HomeBathroomSceneInteraction
+    public sealed class HomeTeethBrushingInteraction : HomeBathroomSceneInteraction, IContextualInteractionOverride
     {
         public const string BrushPromptKey = "interaction.brush_teeth";
         public const string StopPromptKeyName = "interaction.stop_brushing";
@@ -45,7 +45,7 @@ namespace BarPromenade
         public GameObject Toothbrush => toothbrush;
         public HomeBrushingSpitEffect SpitEffect => spit;
         public bool GaugeVisible => OwnsScene && timeline.Phase == HomeTeethBrushingPhase.Brushing;
-        public override string PromptKey => OwnsScene ? string.Empty : BrushPromptKey;
+        public override string PromptKey => OwnsScene ? string.Empty : PrimaryOverride?.PromptKey ?? BrushPromptKey;
         protected override string StopPromptKey => StopPromptKeyName;
         protected override Vector3 CameraLocalPosition => EntryEye;
         protected override Vector3 CameraLocalLookAt => EntryEye + Vector3.forward;
@@ -57,6 +57,9 @@ namespace BarPromenade
         protected override bool SceneCompleted => timeline.IsCompleted;
         protected override bool StopPromptVisible => timeline.Phase == HomeTeethBrushingPhase.Brushing;
         protected override bool WalkOutBackward => true;
+
+        public IInteractable PrimaryOverride => Home && Home.Rehearsal &&
+            Home.Rehearsal.CanInteract(Home.Player.Interactor) ? Home.Rehearsal : null;
 
         public void Initialize(HomeInteriorRoot homeRoot)
         {

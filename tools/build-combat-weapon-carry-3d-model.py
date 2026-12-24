@@ -49,7 +49,7 @@ PISTOL_LIFT = (.175, -.072, 1.54)
 PISTOL_EXIT = (.175, -.205, 1.54)
 PISTOL_CONTACT_POLE = (-.95, -.25, -.1)
 PISTOL_EXTRACT_POLE = (-.45, -.35, -.85)
-PISTOL_POCKET_LIP = .024
+PISTOL_POCKET_LIP = .046
 LOWER = ("root", "pelvis", "thigh.L", "thigh.R", "shin.L", "shin.R", "foot.L", "foot.R")
 SLING_STOCK = (.036, .062, -.300)
 SLING_FOREEND = (.036, .072, .310)
@@ -109,21 +109,22 @@ def sling_ribbon():
 def make_items():
     kit.SURFACES = SURFACES
     pistol_mount = kit.Item("PistolHolster")
-    # The grip-local barrel is centred at Y=.088m. Follow that real profile;
-    # a plate at Y=0 below the trigger would form an empty, protruding box.
-    # Short separately bounded sections also keep the cloth contact OBB tight.
-    sections = ((.024, .050, .022, .012, .061, .111, .113),
-                (.050, .100, .022, .061, .064, .113, .113),
-                (.100, .160, .022, .064, .064, .113, .113),
-                (.160, .218, .020, .064, .064, .113, .113))
-    for i, (z0, z1, half, back0, back1, front0, front1) in enumerate(sections):
-        pistol_mount.add("Leather", tapered_box(z0, z1, -half, half, back0-.003, back0, back1-.003, back1), "PocketBack"+str(i))
-        pistol_mount.add("Leather", tapered_box(z0, z1, -half, half, front0, front0+.003, front1, front1+.003), "PocketFront"+str(i))
-        for side in (-1, 1):
-            x0, x1 = (half, half+.003) if side == 1 else (-half-.003, -half)
-            pistol_mount.add("Leather", tapered_box(z0, z1, x0, x1, back0-.003, front0+.003, back1-.003, front1+.003), "PocketSide"+str(i)+str(side))
-    pistol_mount.box("Leather", (0., .0885, .220), (.043, .055, .004), "PocketBottom", chamfer=.001)
-    pistol_mount.box("Webbing", (0., .010, .013), (.026, .004, .030), "ChestTabs", chamfer=.001)
+    # Open-bottom pancake holster. Cover the trigger bow and slide, then
+    # taper under the bow. The muzzle and grip protrude at opposite ends.
+    sections = ((PISTOL_POCKET_LIP, .095, .0195, .006, .006, .114, .114),
+                (.095, .107, .0195, .006, .043, .114, .114),
+                (.107, .148, .0195, .043, .043, .114, .114),
+                (.148, .170, .0195, .043, .054, .114, .114))
+    for z0, z1, half, back0, back1, front0, front1 in sections:
+        for low, high, low1, high1 in (
+                (back0 - .0025, back0, back1 - .0025, back1),
+                (front0, front0 + .0025, front1, front1 + .0025)):
+            pistol_mount.add("Leather", tapered_box(z0, z1, -half, half, low, high, low1, high1), "Pocket")
+        for x in (-half - .0025, half):
+            pistol_mount.add("Leather", tapered_box(z0, z1, x, x + .0025, back0 - .0025,
+                             front0 + .0025, back1 - .0025, front1 + .0025), "Pocket")
+    # Rolled outer lip, always outside the extraction channel.
+    pistol_mount.box("Webbing", (-.022, .060, .050), (.003, .113, .009), "Pocket", chamfer=.0006)
     pistol_mount.anchor("GripContact", (0., 0., 0.))
 
     bar_mount = kit.Item("CrowbarBeltHolder")
@@ -747,7 +748,7 @@ def metric_model_vertices(path):
     return points
 
 
-def validate_pistol_body_fit(model_dir, source_dir):
+def validate_pistol_body_fit(model_dir, source_dir, *, holster_only=False):
     """Measure real meshes; wardrobe owns the outward drape around this gear."""
     models = {"Pistol": metric_model_vertices(ROOT / "Assets/Resources/CombatPistol/Pistol.fbx"),
               "PistolHolster": metric_model_vertices(model_dir / "PistolHolster.fbx")}
@@ -776,6 +777,8 @@ def validate_pistol_body_fit(model_dir, source_dir):
     right = forward.cross(up)
     records = {}
     for name, vertices in models.items():
+        if holster_only and name == "Pistol":
+            continue
         penetration = outside = side = 0.
         minimum_clearance = float("inf")
         exposed_count = side_count = 0
@@ -911,12 +914,46 @@ def preview(model_dir, source_dir, destination):
                 print("CARRY REVIEW " + weapon + "/" + label + "/" + view, flush=True)
 
 
+def export_mounts(args, items, only):
+    kit.SURFACES = SURFACES
+    roots = kit.build_objects(items)
+    for root in roots:
+        if root.name != "ShotgunSling": continue
+        ribbon = next(obj for obj in root.children_recursive if obj.type == "MESH" and obj.name.startswith("Ribbon__"))
+        thickness = ribbon.data.uv_layers.new(name="Thickness")
+        for loop in ribbon.data.loops:
+            index = loop.vertex_index
+            ribbon.data.uv_layers["UVMap"].data[loop.index].uv = (index // 4 / SLING_SEGMENTS, (-1., 1., 1., -1.)[index % 4])
+            thickness.data[loop.index].uv = ((-1., -1., 1., 1.)[index % 4], 0.)
+    common.save_blend(args.source_dir / "WeaponCarryMounts.blend")
+    for item, root in zip(items, roots):
+        if only is None or item.name == only:
+            kit.export(root, args.model_dir / (item.name + ".fbx"))
+
+
+def publish_holster(args, items):
+    published = ROOT / "Assets/Resources/CombatWeaponCarry"
+    data = json.loads((published / "CombatWeaponCarry3D.json").read_text(encoding="utf8"))
+    model = next(item for item in items if item.name == "PistolHolster")
+    entry = kit.manifest([model], geometry_signature([model]))["models"][0]
+    export_mounts(args, items, model.name)
+    kit.verify_fbx(args.model_dir, {"models": [entry]})
+    data["models"] = [entry if old["name"] == model.name else old for old in data["models"]]
+    data["triangle_count"] = sum(row["triangle_count"] for row in data["models"])
+    data["build_signature"] = geometry_signature(items)
+    fit = validate_pistol_body_fit(args.model_dir, ROOT / "ArtSource/Combat", holster_only=True)
+    data["pistol_body_fit"]["stowed"].update(fit["stowed"])
+    data["pistol_body_fit"]["muzzle_exit_clearance_m"] = fit["muzzle_exit_clearance_m"]
+    (args.model_dir / "CombatWeaponCarry3D.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf8")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model-dir", type=Path, default=ROOT / "Assets/Resources/CombatWeaponCarry")
     parser.add_argument("--source-dir", type=Path, default=ROOT / "ArtSource/Combat")
     parser.add_argument("--validate-only", action="store_true")
     parser.add_argument("--actions-only", action="store_true", help="Regenerate clips against unchanged published mount geometry.")
+    parser.add_argument("--holster-only", action="store_true", help="Keep the published actions and other mounts.")
     parser.add_argument("--shotgun-only", action="store_true", help="Publish the revised sling and carry bank while retaining other mount FBX files.")
     parser.add_argument("--preview-only", action="store_true")
     parser.add_argument("--preview-dir", type=Path)
@@ -930,6 +967,11 @@ def main():
     items = make_items()
     if geometry_signature(items) != geometry_signature(make_items()):
         raise ValueError("Weapon carry independent geometry builds differ")
+    if args.holster_only:
+        if args.validate_only or args.actions_only or args.shotgun_only:
+            raise ValueError("Use --holster-only on its own")
+        publish_holster(args, items)
+        return
     builder, neutral, rests, contacts = author_actions(shotgun_draw_only=args.probe_shotgun_draw)
     print("CARRY AUTHORED: validating sampled contacts, endpoints and body clearance", flush=True)
     if args.probe_shotgun_draw:
@@ -959,19 +1001,7 @@ def main():
         common.export_animation_fbx(args.model_dir / "CarryActions.fbx", builder.result)
         common.save_blend(args.source_dir / "WeaponCarryActions.blend")
         if not args.actions_only:
-            kit.SURFACES = SURFACES
-            roots = kit.build_objects(items)
-            for root in roots:
-                if root.name != "ShotgunSling": continue
-                ribbon = next(obj for obj in root.children_recursive if obj.type == "MESH" and obj.name.startswith("Ribbon__"))
-                thickness = ribbon.data.uv_layers.new(name="Thickness")
-                for loop in ribbon.data.loops:
-                    index = loop.vertex_index
-                    ribbon.data.uv_layers["UVMap"].data[loop.index].uv = (index // 4 / SLING_SEGMENTS, (-1., 1., 1., -1.)[index % 4])
-                    thickness.data[loop.index].uv = ((-1., -1., 1., 1.)[index % 4], 0.)
-            common.save_blend(args.source_dir / "WeaponCarryMounts.blend")
-            for item, root in zip(items, roots):
-                if not args.shotgun_only or item.name == "ShotgunSling": kit.export(root, args.model_dir / (item.name + ".fbx"))
+            export_mounts(args, items, "ShotgunSling" if args.shotgun_only else None)
     if args.shotgun_only:
         kit.verify_fbx(geometry_dir, dict(models=[model for model in data["models"] if model["name"] == "ShotgunSling"]))
         kit.verify_fbx(ROOT / "Assets/Resources/CombatWeaponCarry", dict(models=[model for model in data["models"] if model["name"] != "ShotgunSling"]))

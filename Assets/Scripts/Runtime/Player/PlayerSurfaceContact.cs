@@ -160,6 +160,9 @@ namespace BarPromenade
             Strength = Mathf.Max(la, lb);
             if (la > 0 && lb > 0 && Vector3.Dot(left.Support, right.Support) > .65f)
                 Strength = Mathf.Min(.92f, Strength + .62f * Mathf.Min(la, lb));
+            if (!Loaded && Strength > 0f)
+                RetroAudio.PlayAt(Primary.Gesture == SurfaceGesture.Rail ? RetroSfxId.RailTouch : RetroSfxId.PalmCatch,
+                    root + Vector3.up * 1.15f, Mathf.Clamp(.32f + approachSpeed * .18f, .32f, 1f));
             Loaded = Strength > 0f;
             Catching = !Loaded && (firstRight ? r : l).Distance <= .60f &&
                 SupportNormal.sqrMagnitude > .5f && Primary.Active;

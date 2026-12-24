@@ -10,6 +10,12 @@ namespace BarPromenade
         void Interact(PlayerInteractor interactor);
     }
 
+    // A temporary E action can leave the original action on Q at the same trigger.
+    internal interface IContextualInteractionOverride
+    {
+        IInteractable PrimaryOverride { get; }
+    }
+
     /// <summary>
     /// The nearest eligible target chooses a shared family identity, then
     /// its highest-priority action. Null keeps distance-only selection.

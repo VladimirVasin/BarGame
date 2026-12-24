@@ -62,6 +62,7 @@ namespace BarPromenade
         private int nextLightingCue;
         private bool lightingAudioPaused;
         private float thumbStrikeWeight;
+        private bool drawHeard;
         private bool firstExhalePending, playingFirstExhale, playingDraw, lit, pursingLips, cigaretteInPackPose;
 
         internal bool PackVisible => cigarettePack != null && cigarettePack.activeSelf;
@@ -223,6 +224,7 @@ namespace BarPromenade
             {
                 drawVariant = next;
                 playingDraw = true;
+                drawHeard = false;
                 nextExhalePuff = 0;
             }
         }
@@ -259,6 +261,11 @@ namespace BarPromenade
             else if (playingDraw && controller.NestedLoopActionPhase == PlayerAnimatedInteractionPhase.Entering)
             {
                 lipWeight = ContactWeight(controller.NestedLoopActionClipProgress, .36f, .47f, .70f, .82f);
+                if (!drawHeard && lipWeight > .72f)
+                {
+                    drawHeard = true;
+                    RetroAudio.PlayAt(RetroSfxId.Puff, mouthContact.position);
+                }
             }
 
             if (lipWeight > 0f)
@@ -418,6 +425,7 @@ namespace BarPromenade
                 var puff = ExhalePuffs[nextExhalePuff];
                 if (!exhaleEffect.EmitManualPuff(puff.Count, nextExhalePuff == 0, puff.Strength))
                     return;
+                if (nextExhalePuff == 0) RetroAudio.PlayAt(RetroSfxId.SmokeOut, mouthContact.position);
                 nextExhalePuff++;
             }
         }

@@ -167,8 +167,9 @@ namespace BarPromenade
                 motorForTurn.MoveTowardsInteractionPose(stand, transform.rotation * Quaternion.Euler(0, yaw, 0), dt);
         }
 
-        private void Animate(float value)
+        private void Animate(float value, bool silent = false)
         {
+            if (!silent) InteriorHingedDoorInteraction.PlayMotion(amount, value, left.position);
             bool changeCoverage = (amount > 0f) != (value > 0f);
             amount = value;
             if (visual) visual.FittingWeight = Mathf.SmoothStep(0f, 1f, value);
@@ -199,7 +200,7 @@ namespace BarPromenade
             if (apply) GameSessionState.Outfit = preview;
             else if (!closing || confirm) SetOriginal();
             if (home && home.Player.Motor) home.Player.Motor.CancelInteractionPoseMove();
-            if (left && right) Animate(0);
+            if (left && right) Animate(0, silent: true);
             else if (visual) visual.FittingWeight = 0f;
             modal.Restore();
             if (home && home.FixedCamera) home.FixedCamera.RestoreGameplayCamera();
@@ -207,6 +208,20 @@ namespace BarPromenade
 
         private void Cycle(int slot, int step)
         {
+            if (slot == 3)
+            {
+                int choices = GameSessionState.OwnsMartens ? 3 : 2;
+                int worn = items[3] == null ? 0 : items[3] == HeroOutfit.Sneakers ? 1 : 2;
+                items[3] = ((worn + step + choices) % choices) switch
+                {
+                    1 => HeroOutfit.Sneakers,
+                    2 => HeroOutfit.Martens,
+                    _ => null
+                };
+                RetroAudio.Play(RetroSfxId.WardrobeBoot);
+                SetPreview(new HeroOutfit(items[0],items[1],items[2],items[3]));
+                return;
+            }
             // Empty is one choice. The base garment is never offered as an item.
             int count = 1, current = 0;
             foreach (var item in clothes.Garments)
@@ -223,13 +238,20 @@ namespace BarPromenade
                     items[slot] = item.Id;
                     break;
                 }
+            if (count > 1)
+                RetroAudio.Play(slot == 2 ? RetroSfxId.WardrobeBelt : RetroSfxId.FittingCloth);
             SetPreview(new HeroOutfit(items[0], items[1], items[2], items[3]));
         }
 
         private void Activate(int index)
         {
             if (index < 4) Cycle(index, 1);
-            else if (index == 4) SetPreview(default);
+            else if (index == 4)
+            {
+                if (items[0] != null || items[1] != null || items[2] != null || items[3] != null)
+                    RetroAudio.Play(RetroSfxId.FittingCloth);
+                SetPreview(default);
+            }
             else Close(index == 5);
         }
 

@@ -2,6 +2,34 @@
   "design": "ridge_pigeon_courtyard_v1",
   "units": "Unity metres; props face +Z; fences extend +X",
   "pieces": {
+    "RestingRails": {
+      "min": [
+        -0.4925,
+        -0.14705,
+        -0.02
+      ],
+      "max": [
+        0.4925,
+        0.0405,
+        0.1655
+      ],
+      "triangles": 280,
+      "sha256": "abc7d112f8b045bf5e87355f4589cffaa3e4a894621b4466a0d1a50140bb0ca9"
+    },
+    "Handful": {
+      "min": [
+        -0.01468,
+        -0.00025,
+        -0.0151
+      ],
+      "max": [
+        0.017,
+        0.00425,
+        0.01643
+      ],
+      "triangles": 180,
+      "sha256": "6b5365cf0c1c2c88b8662555219a7a64c3fde73c9e0b515f222579f6c76d6327"
+    },
     "FencePanel": {
       "min": [
         0.0,
@@ -66,11 +94,11 @@
       ],
       "max": [
         0.96,
-        1.39464,
+        1.3975,
         0.455
       ],
-      "triangles": 2212,
-      "sha256": "a3802cff804a1fbe24116428decfd02bad0b07c0ec86d97bacb2f80ac1db1262"
+      "triangles": 4524,
+      "sha256": "3c3c28c8b0b20ea3019f7daa475e439a83a35d390c6b8faac9b877b22d3ea3d4"
     },
     "ViceHandle": {
       "min": [

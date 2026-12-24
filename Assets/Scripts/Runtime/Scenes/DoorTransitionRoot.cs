@@ -7,17 +7,14 @@ namespace BarPromenade
     [DisallowMultipleComponent]
     public sealed class DoorTransitionRoot : MonoBehaviour
     {
-        private const float OpenAngle = 86f;
-        private const float HandleAngle = -34f;
-        private const float CameraPushDistance = 0.38f;
+        private DoorShot shot;
+        private float startOffset;
+        public string ShotId => shot?.id;
         // Not the proportional 0.42 s: DoorCreak lasts 0.48 s with one voice,
         // so an earlier second creak is dropped, not overlapped.
         private const float SecondCreakDelay = 0.50f;
 
-        private readonly Vector3 cameraStartPosition =
-            new Vector3(-0.04f, 1.52f, -4.25f);
-        private readonly Vector3 cameraLookTarget =
-            new Vector3(0f, 1.46f, 0.12f);
+        private Vector3 cameraStartPosition, cameraLookTarget;
 
         private Light thresholdLight;
         private float thresholdLightIntensity;
@@ -35,7 +32,10 @@ namespace BarPromenade
         public float BlackOpacity => blackOpacity;
         public DoorTransitionPose CurrentPose { get; private set; }
 
-        public void Initialize(DoorTransitionDirection direction)
+        public void Initialize(DoorTransitionDirection direction) =>
+            Initialize(direction, DoorShot.Get(DoorShot.Preview(direction)), null, 0f);
+
+        internal void Initialize(DoorTransitionDirection direction, DoorShot view, GameObject prepared, float elapsed)
         {
             if (IsInitialized)
             {
@@ -45,9 +45,14 @@ namespace BarPromenade
             GameAudioMixer.ApplyProfile(
                 GameAudioProfile.DoorTransition);
             Direction = direction;
+            shot = view;
+            startOffset = Mathf.Clamp(elapsed, 0f, DoorTransitionTimeline.HandleStartTime);
+            cameraStartPosition = new Vector3(view.eye, view.height * .55f,
+                -view.height * .62f / Mathf.Tan(view.lens * Mathf.Deg2Rad * .5f));
+            cameraLookTarget = new Vector3(0f, view.height * .51f, 0f);
             Camera = RuntimeSceneSetup.EnsureDoorTransition();
             ConfigureEnvironment(direction);
-            BuildPresentation(direction);
+            BuildPresentation(direction, prepared);
             IsInitialized = true;
             IsComplete = false;
             ApplyPose(DoorTransitionTimeline.Evaluate(0f));
@@ -74,9 +79,9 @@ namespace BarPromenade
             bool latchPlayed = false;
             bool firstCreakPlayed = false;
             bool secondCreakPlayed = false;
-            float elapsedTime = 0f;
+            float elapsedTime = startOffset;
 
-            ApplyPose(DoorTransitionTimeline.Evaluate(0f));
+            ApplyPose(DoorTransitionTimeline.Evaluate(elapsedTime));
             try
             {
                 while (elapsedTime < DoorTransitionTimeline.TotalDuration)
@@ -149,8 +154,7 @@ namespace BarPromenade
             DynamicGI.UpdateEnvironment();
         }
 
-        private void BuildPresentation(
-            DoorTransitionDirection direction)
+        private void BuildPresentation(DoorTransitionDirection direction, GameObject prepared)
         {
             Transform presentation =
                 new GameObject("Door Transition Presentation").transform;
@@ -159,7 +163,12 @@ namespace BarPromenade
             BuildCamera(presentation);
             BuildLights(presentation, direction);
             BuildVoid(presentation);
-            BuildDoor(presentation);
+            var facing = new GameObject(shot.id).transform;
+            facing.SetParent(presentation, false);
+            facing.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            shot.Build(facing, out Transform leaf, out Transform handle, prepared);
+            DoorPivot = leaf;
+            HandlePivot = handle;
         }
 
         private void BuildCamera(Transform parent)
@@ -173,7 +182,7 @@ namespace BarPromenade
             Camera.tag = "MainCamera";
             Camera.clearFlags = CameraClearFlags.SolidColor;
             Camera.backgroundColor = Color.black;
-            Camera.fieldOfView = 42f;
+            Camera.fieldOfView = shot.lens;
             Camera.nearClipPlane = 0.05f;
             Camera.farClipPlane = 18f;
             Camera.allowHDR = true;
@@ -200,7 +209,7 @@ namespace BarPromenade
             Light keyLight = keyObject.AddComponent<Light>();
             keyLight.type = LightType.Directional;
             keyLight.color = keyColor;
-            keyLight.intensity = 0.78f;
+            keyLight.intensity = 1.32f;
             keyLight.shadows = LightShadows.Hard;
             keyLight.shadowStrength = 0.58f;
             RenderSettings.sun = keyLight;
@@ -231,7 +240,7 @@ namespace BarPromenade
             CreateBox(
                 "Black Void",
                 parent,
-                new Vector3(0f, 1.55f, 1.35f),
+                new Vector3(0f, 1.55f, 2.15f),
                 new Vector3(8f, 6f, 0.20f),
                 new Color(0.002f, 0.002f, 0.002f));
             BuildBlackOpening(parent);
@@ -258,7 +267,7 @@ namespace BarPromenade
                 new GameObject("Black Door Opening");
             opening.transform.SetParent(parent, false);
             opening.transform.localPosition =
-                new Vector3(0f, 1.47f, 0.82f);
+                new Vector3(0f, 1.47f, 1.9f);
             opening.transform.localScale =
                 new Vector3(1.82f, 2.86f, 1f);
 
@@ -276,99 +285,31 @@ namespace BarPromenade
                 MotionVectorGenerationMode.ForceNoMotion;
         }
 
-        private void BuildDoor(Transform parent)
+        internal void ApplyPose(DoorTransitionPose pose)
         {
-            Color frameColor = new Color(0.105f, 0.040f, 0.025f);
-            Color frameEdgeColor = new Color(0.050f, 0.020f, 0.014f);
-            Color doorColor = new Color(0.205f, 0.070f, 0.043f);
-            Color brassColor = new Color(0.58f, 0.39f, 0.12f);
-
-            CreateBox(
-                "Left Door Frame",
-                parent,
-                new Vector3(-1f, 1.54f, 0f),
-                new Vector3(0.24f, 3.08f, 0.27f),
-                frameColor);
-            CreateBox(
-                "Right Door Frame",
-                parent,
-                new Vector3(1f, 1.54f, 0f),
-                new Vector3(0.24f, 3.08f, 0.27f),
-                frameColor);
-            CreateBox(
-                "Door Lintel",
-                parent,
-                new Vector3(0f, 3.01f, 0f),
-                new Vector3(2.24f, 0.28f, 0.31f),
-                frameColor);
-            CreateBox(
-                "Door Threshold",
-                parent,
-                new Vector3(0f, 0.035f, -0.01f),
-                new Vector3(1.82f, 0.07f, 0.34f),
-                frameEdgeColor);
-
-            DoorPivot = new GameObject("Door Pivot").transform;
-            DoorPivot.SetParent(parent, false);
-            DoorPivot.localPosition = new Vector3(-0.87f, 0.08f, 0f);
-
-            CreateBox(
-                "Door Leaf",
-                DoorPivot,
-                new Vector3(0.87f, 1.43f, 0f),
-                new Vector3(1.73f, 2.84f, 0.14f),
-                doorColor);
-            BuildHandle(brassColor);
-        }
-
-        private void BuildHandle(Color brassColor)
-        {
-            HandlePivot = new GameObject("Handle Pivot").transform;
-            HandlePivot.SetParent(DoorPivot, false);
-            HandlePivot.localPosition = new Vector3(1.46f, 1.40f, -0.105f);
-
-            GameObject spindle = StairwellAuthoredVisualFactory.CreateCylinder(
-                "Handle Spindle",
-                HandlePivot,
-                Vector3.zero,
-                new Vector3(0.105f, 0.055f, 0.105f),
-                brassColor,
-                false);
-            spindle.transform.localRotation =
-                Quaternion.Euler(90f, 0f, 0f);
-            DisableCollider(spindle);
-
-            CreateBox(
-                "Handle Lever",
-                HandlePivot,
-                new Vector3(-0.16f, 0f, -0.015f),
-                new Vector3(0.34f, 0.065f, 0.075f),
-                brassColor);
-        }
-
-        private void ApplyPose(DoorTransitionPose pose)
-        {
-            CurrentPose = pose;
+            float t = Mathf.InverseLerp(DoorTransitionTimeline.DoorOpenStartTime, shot.finish, pose.ElapsedTime);
+            float open = t * t * t * (10f + t * (6f * t - 15f));
+            float turn = pose.HandleTurn * (1f - Mathf.SmoothStep(0f, 1f, t * 2.6f));
+            CurrentPose = new DoorTransitionPose(pose.ElapsedTime, pose.NormalizedTime, turn,
+                open, pose.CameraPush, pose.BlackOpacity, pose.IsComplete);
             blackOpacity = pose.BlackOpacity;
-
-            DoorPivot.localRotation = Quaternion.Euler(
-                0f,
-                OpenAngle * pose.DoorOpen,
-                0f);
-            HandlePivot.localRotation = Quaternion.Euler(
-                0f,
-                0f,
-                HandleAngle * pose.HandleTurn);
-
-            Camera.transform.localPosition =
-                cameraStartPosition +
-                Vector3.forward *
-                (CameraPushDistance * pose.CameraPush);
-            Camera.transform.LookAt(cameraLookTarget);
-
-            thresholdLight.intensity =
-                thresholdLightIntensity *
-                Mathf.Lerp(0.24f, 1f, pose.DoorOpen);
+            DoorPivot.localRotation = Quaternion.Euler(0f, shot.swing * open, 0f);
+            float press = shot.motion switch
+            {
+                "lever" => 32f * Mathf.Sign(shot.spindle),
+                "latch" => 17f * Mathf.Sign(shot.spindle),
+                "knob" => -40f,
+                _ => 0f
+            };
+            HandlePivot.localRotation = Quaternion.Euler(shot.motion == "ring" ? 34f * turn : 0f, 0f, press * turn);
+            float push = pose.CameraPush;
+            var destination = new Vector3(-shot.hinge * (Mathf.Sign(shot.hinge) == Mathf.Sign(shot.grip.x) ? .46f : -.18f), shot.grip.y + .31f, .28f);
+            Camera.transform.localPosition = Vector3.Lerp(cameraStartPosition, destination, push);
+            Vector3 aim = Vector3.Lerp(cameraLookTarget, destination + Vector3.forward, push);
+            Camera.transform.localRotation = Quaternion.LookRotation(aim - Camera.transform.localPosition);
+            Camera.transform.Rotate(0f, 0f, shot.roll * Mathf.Sin(open * Mathf.PI) * (1f - push));
+            Camera.fieldOfView = shot.lens + 4f * push;
+            thresholdLight.intensity = thresholdLightIntensity * Mathf.Lerp(.24f, 1f, open);
         }
 
         private static GameObject CreateBox(

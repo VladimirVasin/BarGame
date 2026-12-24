@@ -142,7 +142,7 @@ namespace BarPromenade
             GameObject coin = LastRouteCoinAsset.CreateSingle(transform);
             coinTransform = coin.transform;
             IsInitialized = true;
-            WritePose();
+            WritePose(silent: true);
         }
 
         /// <summary>
@@ -178,7 +178,7 @@ namespace BarPromenade
             WritePose();
         }
 
-        private void WritePose()
+        private void WritePose(bool silent = false)
         {
             // Only during the wait. Once he is boarding or driving the coin
             // has been pocketed - the alternative is a coin hanging in the
@@ -200,8 +200,12 @@ namespace BarPromenade
             }
 
             float normalizedTime = presentation.NormalizedTime;
+            bool airborne = IsAirborne;
             IsAirborne = LastRouteFerrymanPresentation.IsCoinAirborneAt(
                 normalizedTime);
+            if (!silent && airborne != IsAirborne && WorldSoundListener.Active &&
+                (WorldSoundListener.Active.Ear - palmAnchor.position).sqrMagnitude < 36f)
+                RetroAudio.PlayAt(IsAirborne ? RetroSfxId.CoinFlip : RetroSfxId.PalmCatch, palmAnchor.position, .58f);
             float flight = IsAirborne
                 ? LastRouteFerrymanPresentation.TossFlightPhaseAt(
                     normalizedTime)

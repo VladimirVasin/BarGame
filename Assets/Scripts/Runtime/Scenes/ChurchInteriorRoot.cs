@@ -213,6 +213,12 @@ namespace BarPromenade
                     exit.transform.position,
                     World.Root.TransformPoint(localDock),
                     World.Root.TransformDirection(Vector3.back)));
+            Vector3 sill = World.Root.TransformPoint(Vector3.forward * ChurchInteriorLayoutPlanner.DoorPlaneZ);
+            doorAction.BindTravel(DoorView.ChurchOut, sill);
+            doorAction.Shot.MountGrip(World.Root, sill, World.Root.rotation);
+            // Match the fixed leaf in the insert. Only the active pull owns the action.
+            Vector3 otherSill = sill - World.Root.right * (2f * doorAction.Shot.grip.x);
+            doorAction.Shot.MountGrip(World.Root, otherSill, World.Root.rotation);
         }
     }
 }

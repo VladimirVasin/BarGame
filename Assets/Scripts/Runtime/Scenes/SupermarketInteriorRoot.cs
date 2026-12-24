@@ -388,8 +388,8 @@ namespace BarPromenade
             fixedLeaf.SetParent(World.Root, false);
             fixedLeaf.localPosition = new Vector3(.55f, 1.455f, -5.49f);
             fixedLeaf.gameObject.AddComponent<BoxCollider>().size = new Vector3(1.08f, 2.85f, .075f);
-            // The shared door controller owns hand contact, swept collision and
-            // the complete neutral/enter/open/exit sequence. One E then travels.
+            // Keep the solid hinge available to local actors. Player travel
+            // only reaches for the stationary inside pull.
             var owner = new GameObject("Supermarket Entrance Door Action");
             owner.transform.SetParent(World.Root, false);
             EntranceDoor = owner.AddComponent<InteriorHingedDoorInteraction>();
@@ -413,6 +413,7 @@ namespace BarPromenade
                     exit.transform.position,
                     World.Root.TransformPoint(localDock),
                     World.Root.TransformDirection(Vector3.back)));
+            doorAction.BindTravel(DoorView.MarketOut, World.Root.TransformPoint(new Vector3(0f, 0f, -5.49f)));
         }
 
         private int CountProducts()

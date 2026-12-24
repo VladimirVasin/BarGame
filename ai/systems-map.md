@@ -41,7 +41,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City diner menu | Physical menu selection/rest/reopen works. Gap: no order, payment, food/drink or story consequence. | `MountainRoadCafeMenu{Model,Controller,Presentation,HintView}`, `CounterMenu*` | Partial |
 | City Blender misc catalog | Street, cinema, last-route island, park, river, coast. Plans own placement/collision. | `CityMiscAssetProvider{,.LateCatalog}`, `CityMiscAssetSetup`, `city_cinema_model.py` | Current |
 | Nightlife arch shelter | Days 1–7. Entry chained from day 2. Tea, radio, tent. Solo ignores entry. Group hush and gaze. | `CityArchShelter{Planner,Validator,WorldBuilder,DayController,Actor,Kit,Tea,Presentation,Conversation*}` | Current |
-| City rain drainage | Roof jets arc to ground. Pavement runoff collects at open kerb grates. | `CityDecorationPlanner`, `CityRainRunoffSite`, `CityRainContactField` | Current |
+| City rain drainage | Roof jets, canopy drips and kerb grates. | `CityDecorationPlanner`, `CityRainRunoffSite`, `CityRainContactField` | Current |
 | City ground | Height-aware joints, sectors and local grave/sand. | `CityGroundSurfaceSystem`, `GroundJointTopology` | Current |
 | Construction joints | Metric edges and thresholds. | `RuntimePrimitiveFactory`, `interior_kit.py` | Current |
 | City street support | Blender topology joins road, pavement and terrain. | `CityStreetSupportPlan`, `CityTerrainStreetBoundaryPlan`, `CityStreetSurfaceWorldBuilder` | Current |
@@ -51,7 +51,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Residential dog park | Residual fenced yard; three articulated dogs, two permanent owners; open entry and local voices. | `CityDogPark{Plan,AssetProvider,Controller,WorldBuilder}`, `CityDogPose`, `CityDogActivity` | Current |
 | City Blender low-rise landmarks | Metric Home03–04, bar, grocery with lit enamel sign. | `CityBarFacadeWorldBuilder`, `CitySupermarketFacadeWorldBuilder` | Current |
 | Unity URP foundation | 17 scenes, PC Neutral/Bloom/Vignette and GTAO. | `6000.7.1f1`, `17.7.0` | Current |
-| Scene presentation | 16:9/SMAA, City scaling, fixed depth tiles, road history and warehouse SSR. | `City{Render,Shadow}Budget`, `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade` | Current |
+| Scene presentation | 16:9/SMAA, City scaling, depth tiles, road history, warehouse SSR, `CityContactAir`, `BarPourAccents`. | `City{Render,Shadow}Budget`, `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade`, `PracticalDust` | Current |
 | Village local lighting | Real emitters; bounded air/snow/bounce, metal and spring reflections. | `AlpineVillageLightingPresentation`, `SceneReflectionCapture` | Current |
 | Road lighting | Bounded air/snow/headlights/halos/metal/bounce; station reflections. | `MountainRoad{LightingPresentation,ReflectionController,MetalAppearance}` | Current |
 | Depth of field tiers | City Gaussian 8–28 m, interiors radius 0.55. Owned inspection Bokeh. | `RuntimeSceneSetup`, `DepthOfFieldSettingsBinder`, `CinematicDepthOfField` | Current |
@@ -151,7 +151,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Kiosk courts | Ridge talks; Residential seats/cleanup; Industrial bottle return. | `RidgeKioskCourt*`, `DistrictKioskCourt*` | Current |
 | Pawnshop | Trade, dispute, exhibits, encore duet. | `CityPawnshop*`, `Pawnshop{Interior*,Clerk*,Trade*,PistolChoice,Argument}`, `CounterDialogue`, `TheaterEnding` | Current |
 | Ridge walks | Footpaths, through house, gallery, steps, E rail rests. | `Ridge{FootPlan,PassagePlan,PassageWorld,RailInteraction,AddressDetails}` | Current |
-| Ridge sites | Cobbler 11–20:30, glass 08–23, garages, motel, family flats, cellar sorter 09–18. | `CityCobbler*`, `CityGlassReturn*`, `Ridge{Garage,Motel,Ravine,Cellar}*` | Current |
+| Ridge sites | Cobbler $100 11–20:30, glass 08–23, garages, motel, flats, cellar 09–18. | `CityCobbler*`, `CityGlassReturn*`, `Ridge{Garage,Motel,Ravine,Cellar}*` | Current |
 
 | Supermarket cashier | Till, snacks, planted palms, sculpted face, darting gaze, tremor. | `SupermarketCashier{Provider,AssetRegistry,Factory,Presentation,Actor,SurveillanceState,BlinkState,Interaction}` | Current |
 | Supermarket CCTV corner cameras | Four tracking feeds on two till monitors. | `SupermarketInteriorAssetRegistry`, `SupermarketSecurity{Camera,CameraWorldBuilder,Monitors}` | Current |
@@ -165,7 +165,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Common audio mix | 48 kHz stereo, dry UI, intoxication. Speech lowers music. | `GameAudioMixer`,`CombatWarehouseAmbiencePlayer` | Current |
 | Local work audio | Walls filter active machinery and contacts. Arrival horn has a longer tail. | `CityWorkAudio`, `CityPortSound`, `CityCanneryController.{Sound,ProcessSound}`, `CityLaundryController` | Current |
 | Intoxication sound perception | Separate eased audio persists across scenes; speech/music→0.25× over VHS, caption scatter. Sober restores. | `IntoxicationPerceptionRules`, `NpcSpeechVoice`, `SceneMusicPlayer`, `IntoxicationAudioDriver` | Current |
-| Retro SFX and ambience | Recorded beds, PCM cues, bounded pools and fallback. | `RecordedFoley`, `RetroSfx`, `RetroAudioService` | Current |
+| Retro SFX and ambience | Recorded beds and contacts, room reflections, bounded pools. | `RecordedFoley`, `RetroSfx`, `RetroAudioService` | Current |
 | Footsteps | Foot contacts, sole stamps and nearby walls shape steps. | `HeroFootstepGround`, `NpcFootstepDirector`, `WorldSoundListener` | Current |
 | City soundscape | District/day air, weather, walls, PA 07–24. Grid off 00–04, towers on reserve. | `CityAmbiencePlayer`, `CitySoundscapeDirector`, `CityWeatherSoundscape`, `CityBroadcast*`, `CityPowerGrid` | Current |
 | Home alarm clock | Prepared05:00/legacy05:59→06:00; final7 impossible readouts; actual time stays. | `HomeAlarmClock{Plan,Builder,Synthesis}`, `HomeAlarmClock` | Current |
@@ -185,10 +185,10 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Continuous 3D player interactions | Positioned entry/exit/contact continuity; optional exit hold/tail timing; owned presentation/input cleanup. | `PlayerAnimatedInteraction{Timeline,Controller}`, `PlayerDoorAction{Plan,Controller,Target}` | Current |
 | Sofa sleep and wake | Two hand-supported pelvis steps with seated stops; domed pillow dents and recovers. | `HomeBedInteraction{,Plan}`, `PlayerAnimatedInteractionPelvisPath` | Current |
 | City bench and park game-table seats | Shared sit/rest/stand; owning seat retains E/prompt and nested handlers through cleanup. | `CityParkBenchPlanner`, `CityBenchSit{Plan,WorldBuilder}` | Current |
-| City sedans and parking | Traffic, impact, lots, delivery. | `CityAmbientTraffic`, `CityRoadVehicleFeedback`, `{Ridge,District}Parking*`, `CityParkingLife` | Current |
+| City sedans and parking | Traffic, exhaust, impact, lots, delivery. | `CityTrafficExhaust`, `CityAmbientTraffic`, `CityRoadVehicleFeedback`, `{Ridge,District}Parking*`, `CityParkingLife` | Current |
 | Ferryman radio and road speech | Three stations, playheads and cabin reactions persist; passenger exit switches the radio off. | `LastRouteRadioMusicPlayer`, `LastRouteRideSpeech{Session,View}` | Current |
 | Ferryman coin | One authored coin supplies the toss and contained glovebox pile; shared material, no pickups. | `LastRouteCoinAsset`, `LastRouteGloveboxCoins` | Current |
-| The last route | Shared Ferryman identity and outfit; ride stages, blackouts, arrivals, drunkenness refusal. | `DefaultNpcPopulation`, `LastRouteFerrymanFactory`, `LastRouteRideController`, `LastRouteFerrymanRideRules` | Current |
+| The last route | Shared Ferryman sculpt, felt hat and coat, ride stages, blackouts, arrivals, drunkenness refusal. | `DefaultNpcPopulation`, `LastRouteFerrymanFactory`, `LastRouteRideController`, `LastRouteFerrymanRideRules` | Current |
 | Home sofa sleep | Support→face→7. Wake shows palms and boots, then seated breath→E stand. | `HomeBedInteraction`, `HomeSleep{Controller,AudioCue}` | Current |
 | Home balcony | Pack/light/draw and ash flick; mouse look; E folding door, final7 waits if outside. | `HomeBalconySmoking*`, `HomeBalconyWorldBuilder`, `HomeBalcony{FoldingDoorInteraction,CorruptionBarrier}` | Current |
 | Shared refrigerator | Hand-free Home/warehouse;entry/chest aim;atomic Take/Back. Gap: `Use` hidden/unimplemented. | `HomeRefrigerator*`, `RefrigeratorInteractionContext`, `WorldItemInspectionPresenter` | Partial |
@@ -205,7 +205,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Map arrival ground | Area-owned ground; City lot/XYZ arrivals re-sample land Y and move occupied markers to a clear street. | `ICityMapTeleportGround`, `CityMap{City,MountainRoad}TeleportGround` | Current |
 | Scene transition | Guarded loads/cleanup; closed entrance leaves stay solid and door-action docks clear. | `PlayerDoorAction{Plan,Controller,Target}`, `ApartmentEntranceDoor`, `CityGameRoot` | Current |
 | Area loading | Baked sectors. Gap: district-wide scenery at start. | `AreaTravelService`, `LocationResidency`, `AreaAssetWarmup`, `CityBankStreaming` | Partial |
-| Door transition presentation | Deterministic1.6s/unscaled door shot:black void,warm entry/cold exit. | `DoorTransition{Root,Timeline,Direction}`, `RuntimeSceneSetup` | Current |
+| Door transition presentation | Grip starts a per-side shot. Black at activation. | `DoorShot`, `DoorTransition{Root,Timeline,Direction}` | Current |
 | Session state / checkpoint | Latest scene-entry RAM snapshot; pause restores progress/world. New Game/exit clears; no disk save. | `GameSessionState`, `SessionCheckpointService`, `CheckpointWorldState` | Current |
 | Bar drink service | Menu/repeat/receipt;beer/wine three portions,full wine;guest FIFO/look/nod. | `BarDrink*`, `BarRepeatGesture`, `BarBartenderServiceQueue` | Current |
 | Intoxication and hangover | Sway, falls, poppy, ringing, shared HP, −5 HP/spasm until sip. | `AlcoholBlackout`, `BlackoutHearing`, `HangoverState`, `IntoxicationStatusController` | Current |
@@ -225,7 +225,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Mailbox | Take bills to enter. | `HomeMailbox`, `HomeEntrance` | Current |
 | Home exterior context | Same-seed64m city around Home, rear included; no collision. Balcony gates residents/atmosphere. | `HomeExteriorContext{Plan,Planner}`, `HomeExteriorViewBuilder`, `CityHomeGroundWorldBuilder` | Current |
 | Player home atmosphere | Clock drives six local lights; Balcony borrows/restores City. | `HomeInteriorAtmosphere`, `HomeDayNightController` | Current |
-| Mirror brushing | First-person X/Y brushing ends with a three-second close teeth inspection, then spit and faucet closure. | `HomeTeethBrushing*`, `HomeBrushingFirstPersonView`, `HomeSinkFaucet` | Current |
+| Mirror actions | First-person brushing, inspection, faucet. Holstered pistol enables silent rehearsal. | `HomeTeethBrushing*`, `HomeBrushingFirstPersonView`, `HomeSinkFaucet`, `HomeMirrorRehearsal` | Current |
 | Toilet choice and seated action | Shared real-hand lid actions; large branch seats, inspects and flushes. Dressing overlaps camera return; no relief. | `HomeToiletChoiceInteraction`, `HomeToilet{PlungeInteraction,SeatedTimeline,ActorPresentation}` | Current |
 | Toilet body and bowl contact | Original-rig garment/anatomy module; emitted solid, once-only water contact and isolated local bowl fill. | `HomeToilet{SeatedAppearance,BowelEffect,BowlLighting}` | Current |
 | Toilet solid in water | Fixed-step buoyancy, drift and rotation; flush forces drain inside the bowl, with camera clearance and pause/restore. | `HomeToiletFloatingBody`, `HomeToiletBowelEffect` | Current |

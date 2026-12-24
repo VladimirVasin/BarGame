@@ -49,6 +49,7 @@ namespace BarPromenade
             Worker.name = "Ridge cobbler";
             Worker.transform.SetPositionAndRotation(CommutePlan.HomeDoor, plan.Rotation);
             CityPortCrew.AlignWorkerModelWithPlacement(Worker);
+            FitMaster(shell);
             body = Worker.gameObject.AddComponent<CapsuleCollider>();
             body.radius = .2f; body.height = 1.7f; body.center = Vector3.up * .85f;
             skins = Worker.GetComponentsInChildren<Renderer>(true);
@@ -56,6 +57,7 @@ namespace BarPromenade
             for (int i = 0; i < skins.Length; i++) enabledSkins[i] = skins[i].enabled;
             ConfigureRig(shell);
             ConfigureLampSwitch(shell);
+            Worker.gameObject.AddComponent<CobblerBootSale>().Bind(this);
             ApplyAt(Clock());
         }
 
@@ -166,16 +168,21 @@ namespace BarPromenade
                 grip *= 1f - inspect;
             }
             else Customer.Hide();
+            HandsAtRest(seconds,(float)(day-opening),seek);
             SampleTool(seconds, grip);
             // A pair of withdrawals returns the awl to the welt at .9 and 1.8 s.
-            if (!seek && !hidden && grip >= .99f && sqrDistance < 16f &&
+            if (!seek && !hidden && grip >= .99f && sqrDistance < 16f && rest == 0f && listen == 0f &&
                 seconds > lastAwlSample && seconds - lastAwlSample < .5d &&
                 AwlContacts(seconds) > AwlContacts(lastAwlSample))
                 RetroAudio.PlayAt(RetroSfxId.AwlInLeather, rightContact.position);
-            lastAwlSample = grip >= .99f ? seconds : double.NaN;
+            lastAwlSample = grip >= .99f && rest == 0f && listen == 0f ? seconds : double.NaN;
             if (!hidden)
             {
-                if (walking > 0f) Worker.ApplyLocomotion(walking, false, (float)(seconds % 1200d));
+                if (walking > 0f)
+                {
+                    Worker.ApplyLocomotion(walking, false, (float)(seconds % 1200d));
+                    spine.rotation = Quaternion.AngleAxis(11f,Worker.transform.right)*spine.rotation;
+                }
                 else Worker.Apply(VillageResidentAction.Idle, (float)(seconds % 1200d), inspect > 0f ? collar : null);
                 ApplyRig(seat, grip);
                 if (inspect > 0f)
@@ -185,6 +192,7 @@ namespace BarPromenade
                     fingers.SetGrip(false, .8f * inspect);
                 }
                 if (IsUsingLampSwitch) ApplyLampSwitchPose();
+                LookAndFeel(seconds, walking, morning, inspect, collar);
                 CapturePose();
             }
             else HandContactError = SoleContactError = 0f;

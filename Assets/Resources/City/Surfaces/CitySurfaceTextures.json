@@ -782,11 +782,11 @@
       "source_sha256": "3ba93d67163c4c7666e251338160cb2b500b191d6e367702049713e6e7247964",
       "source_mean_linear_luminance": 0.07297181,
       "albedo": "City/Surfaces/CityRoadAsphaltAlbedo",
-      "albedo_sha256": "088e5b67805ba6d18ba32492405553205009edc66ad5275842d902210dd36f89",
-      "mean_linear_luminance": 0.07297877,
+      "albedo_sha256": "c956891d504ee8ba70de9f2105410f832f1d59e715e0ca7c3324d185569b07da",
+      "mean_linear_luminance": 0.07299316,
       "response": "City/Surfaces/CityRoadAsphaltResponse",
       "response_sha256": "d8b4016fd739172fd830e07834d0b17831bd95674deb3b04fa4c41b26734125c",
-      "ground_response_sha256": "c37d9fff21b2266d90ff0aba3797fd8dda338f27549305752c02a25f42caaa61"
+      "ground_response_sha256": "5faa06b7e8d0fcc85d328f8d15b65d454f05d1595ec27661a6455d22d74d73a8"
     },
     {
       "family": "CityRoadMarking",
@@ -1036,17 +1036,17 @@
       "reference_dimensions_m": [
         15.0,
         11.5,
-        16.2
+        13.4
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        12.6
+        10.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        18.0
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1058,10 +1058,10 @@
       "source_sha256": "fdd97f1de82fda5f69c5234beaa089346a789bf0dc62e5bc41284f1ad9e7ef52",
       "source_mean_linear_luminance": 0.34971604,
       "albedo": "City/Surfaces/BuildingOldTownFacadePrimaryAlbedo",
-      "albedo_sha256": "846bd5dd857808142a0d205237ad44569944492b5cb48155c8e140c1d1748700",
-      "mean_linear_luminance": 0.34971213,
+      "albedo_sha256": "c873050c34e208e592db3a6f0a1df3ab509b1a25579eae8776aafb027bbd0810",
+      "mean_linear_luminance": 0.34971702,
       "response": "City/Surfaces/BuildingOldTownFacadePrimaryResponse",
-      "response_sha256": "2a73a6d22ff611968deca48a8800601d5196fd0a3ad50a574d032513d41c6934"
+      "response_sha256": "5956a883ef64c4e80d49f1a431f03bfa60975608e999360ac3d8fc26cd33dc0f"
     },
     {
       "family": "BuildingOldTownFacadeSecondary",
@@ -1075,17 +1075,17 @@
       "reference_dimensions_m": [
         15.0,
         11.5,
-        16.2
+        13.4
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        12.6
+        10.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        18.0
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1097,10 +1097,10 @@
       "source_sha256": "78d76be23326fe4cc19a473d7afa0be60d2495ee6f8faa7d82be1dbf77946535",
       "source_mean_linear_luminance": 0.34968749,
       "albedo": "City/Surfaces/BuildingOldTownFacadeSecondaryAlbedo",
-      "albedo_sha256": "10bf75a880f55c65afd588d07936a6cac9918ae34d66f1696e758410c914b72b",
-      "mean_linear_luminance": 0.34970087,
+      "albedo_sha256": "951f5a5ce8c8f64c0c4db1e04238cf45f30e27ac64ee5e737f1d3a33a34d3b2b",
+      "mean_linear_luminance": 0.34968919,
       "response": "City/Surfaces/BuildingOldTownFacadeSecondaryResponse",
-      "response_sha256": "529db1b6aadfa2b7e8d84b3ab391c97a54a26290b295384c35889fd2e6e94277"
+      "response_sha256": "33de1f7dce7c13e09c6e90c13a187fdbcf20533d119b2fca74b1131ad11473f8"
     },
     {
       "family": "BuildingOldTownPlinth",
@@ -1119,12 +1119,12 @@
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        12.6
+        10.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        18.0
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1136,10 +1136,10 @@
       "source_sha256": "550ba31c8b2805159cc2eb67d96a25e4bc87e621854a56d987f427992403ceb6",
       "source_mean_linear_luminance": 0.34995991,
       "albedo": "City/Surfaces/BuildingOldTownPlinthAlbedo",
-      "albedo_sha256": "ce184df6f4318ad23a7386b6c660c4c77f1514dd33055f4eaaebf1cbe4bb9671",
-      "mean_linear_luminance": 0.34996033,
+      "albedo_sha256": "3b145ee0f475fc0a6bc9dca547dd022a90e4e59178b2f438321f4c5e059cf612",
+      "mean_linear_luminance": 0.34996074,
       "response": "City/Surfaces/BuildingOldTownPlinthResponse",
-      "response_sha256": "ee780e86710b26ff663f3bf74e5d55b7a264f218220fcb2c83f1042a2dc3dbb0"
+      "response_sha256": "01d561670cea006c7cc32d0cfd2e3c2d31c6099f1abac3e80a8aa30e9e5c3b6d"
     },
     {
       "family": "BuildingOldTownRoof",
@@ -1316,17 +1316,17 @@
       "reference_dimensions_m": [
         15.0,
         11.5,
-        14.4
+        13.4
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        11.8
+        10.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        15.6
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1338,10 +1338,10 @@
       "source_sha256": "a97f1c11e4b8f290355853ba8807c8ac52d3285866f4ba011aca9cd7a7064d80",
       "source_mean_linear_luminance": 0.34984481,
       "albedo": "City/Surfaces/BuildingResidentialFacadePrimaryAlbedo",
-      "albedo_sha256": "5258dc6349913adaebb8a2a44a3a19c4815244b3f4069764def51b14d1ee615e",
-      "mean_linear_luminance": 0.34984666,
+      "albedo_sha256": "f3d7679b74913a9aa05c5c4f8af15d3a201127d76de7196921e3df7e51c47837",
+      "mean_linear_luminance": 0.34984624,
       "response": "City/Surfaces/BuildingResidentialFacadePrimaryResponse",
-      "response_sha256": "8ce3b8dac1fb1e57e258eda853354df3043b03a907864043b4ad3a3014018d07"
+      "response_sha256": "0bba81332b381118feb3c03c69c8f037b8c109ac309a60ae87820b76aa0d593c"
     },
     {
       "family": "BuildingResidentialFacadeSecondary",
@@ -1355,17 +1355,17 @@
       "reference_dimensions_m": [
         15.0,
         11.5,
-        14.4
+        13.4
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        11.8
+        10.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        15.6
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1377,10 +1377,10 @@
       "source_sha256": "b01ece268f8dac52433578a8d4d465a0a3ff02948d82fdcb97df288c9e72f29c",
       "source_mean_linear_luminance": 0.35003555,
       "albedo": "City/Surfaces/BuildingResidentialFacadeSecondaryAlbedo",
-      "albedo_sha256": "5e838c733055556e19689b455e598350dec63acdf8703ac3ef8abedb07d7d649",
-      "mean_linear_luminance": 0.35003793,
+      "albedo_sha256": "474715602a76bcd4238751ff6fdefc18637fbd13a64f977f5d126fdf2b5b90ea",
+      "mean_linear_luminance": 0.35003656,
       "response": "City/Surfaces/BuildingResidentialFacadeSecondaryResponse",
-      "response_sha256": "8ce3b8dac1fb1e57e258eda853354df3043b03a907864043b4ad3a3014018d07"
+      "response_sha256": "0bba81332b381118feb3c03c69c8f037b8c109ac309a60ae87820b76aa0d593c"
     },
     {
       "family": "BuildingResidentialPlinth",
@@ -1399,12 +1399,12 @@
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        11.8
+        10.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        15.6
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1416,10 +1416,10 @@
       "source_sha256": "ac2211ea1a6254069e3bdc9ccfe48a40959870402be9b9f364f0b5952fa9feef",
       "source_mean_linear_luminance": 0.34988546,
       "albedo": "City/Surfaces/BuildingResidentialPlinthAlbedo",
-      "albedo_sha256": "116cef4b98bfd982e25c7bc9784011c5b8765f71cff9810500cd4f77e5f7266f",
-      "mean_linear_luminance": 0.34988874,
+      "albedo_sha256": "c252b25a543d56a3011f81461f136ca9fefbc2bbff8dfee6d35e4b949e24f841",
+      "mean_linear_luminance": 0.34988606,
       "response": "City/Surfaces/BuildingResidentialPlinthResponse",
-      "response_sha256": "565ad0845562b7f73b25d4b09d7d255ab3bc0a431c007fb0eafd9bce8ab3c76e"
+      "response_sha256": "014ddeb71cd0c75530a3b42d8c941eded8ffd44c3b0582852c7929d2f16f5690"
     },
     {
       "family": "BuildingResidentialRoof",
@@ -1594,19 +1594,19 @@
       "layout": "building_side_atlas",
       "size": 1024,
       "reference_dimensions_m": [
-        15.0,
-        11.5,
-        8.4
+        14.5,
+        12.5,
+        7.8
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        6.9
+        6.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        10.0
+        8.6
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1618,10 +1618,10 @@
       "source_sha256": "d44f37a979aeb8f029e1494c91f0ca1ecbc49439972745ef23e81e95d94987c6",
       "source_mean_linear_luminance": 0.34985706,
       "albedo": "City/Surfaces/BuildingIndustrialFacadePrimaryAlbedo",
-      "albedo_sha256": "9ea1172c8198d907ec30755e2523d959edc2bc265d5b88ff5cb4b03e50ae3e2a",
-      "mean_linear_luminance": 0.34983906,
+      "albedo_sha256": "0e706b5a815558ffb86d1472ecdd6d8b25c2f819727979474dec78af5aeb053d",
+      "mean_linear_luminance": 0.34985721,
       "response": "City/Surfaces/BuildingIndustrialFacadePrimaryResponse",
-      "response_sha256": "63a87d2751b8ecf2869acdd3402e8bc75811e08b5ca49dca0ae71ccc0c304ca3"
+      "response_sha256": "6c5b104517e9553e0bf20a0f4afbba8527a2e8b297e89806b330cb54c81b3926"
     },
     {
       "family": "BuildingIndustrialFacadeSecondary",
@@ -1633,19 +1633,19 @@
       "layout": "building_side_atlas",
       "size": 1024,
       "reference_dimensions_m": [
-        15.0,
-        11.5,
-        8.4
+        14.5,
+        12.5,
+        7.8
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        6.9
+        6.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        10.0
+        8.6
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1657,10 +1657,10 @@
       "source_sha256": "c68877a4ede5f78b41fc7d58427006812297d2c3311c7bbc9c6dbb436df0945a",
       "source_mean_linear_luminance": 0.34991947,
       "albedo": "City/Surfaces/BuildingIndustrialFacadeSecondaryAlbedo",
-      "albedo_sha256": "3c70341a7ed14d44c9e71ba93dd4109fe425cbefed8f028051b09e613fff26b3",
-      "mean_linear_luminance": 0.34991848,
+      "albedo_sha256": "91986268e1d43d088b44c5ec65d790306a4dd34a59d5e4d7aab71c50ec98f07b",
+      "mean_linear_luminance": 0.3499212,
       "response": "City/Surfaces/BuildingIndustrialFacadeSecondaryResponse",
-      "response_sha256": "8fc8f8a2c0bdff5cd03808e7697ac59963dd0a11eca8d5db45d2b64966268a58"
+      "response_sha256": "348b65518620bb49ea131508c77b0d816f3aae0e16e0ee021d1988275ae035d9"
     },
     {
       "family": "BuildingIndustrialPlinth",
@@ -1672,19 +1672,19 @@
       "layout": "full_face",
       "size": 1024,
       "reference_dimensions_m": [
-        15.0,
-        11.5,
-        0.7
+        14.5,
+        12.5,
+        0.58
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        6.9
+        6.0
       ],
       "owner_dimensions_max_m": [
-        22.0,
+        15.5,
         14.0,
-        10.0
+        8.6
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1696,10 +1696,10 @@
       "source_sha256": "e479aa31719dfbcd0b8bba90409cea9fdc80c6fe2826528d011ad9d95b9b9aa5",
       "source_mean_linear_luminance": 0.34977141,
       "albedo": "City/Surfaces/BuildingIndustrialPlinthAlbedo",
-      "albedo_sha256": "915e2deba4768ae3054b7480952ea20b2267feb08d8480e7a9a6d8df7c1b88e3",
-      "mean_linear_luminance": 0.3497732,
+      "albedo_sha256": "c6deb6ab34a7a27fd7b03dfba5090dc441606928bfe206d23947961c089dc33f",
+      "mean_linear_luminance": 0.34977263,
       "response": "City/Surfaces/BuildingIndustrialPlinthResponse",
-      "response_sha256": "565ad0845562b7f73b25d4b09d7d255ab3bc0a431c007fb0eafd9bce8ab3c76e"
+      "response_sha256": "7e8b082abbc73d2972797fdc2253d03ad56fd9c916fd307a03ce3bb64a524501"
     },
     {
       "family": "BuildingIndustrialRoof",
@@ -1875,18 +1875,18 @@
       "size": 1024,
       "reference_dimensions_m": [
         15.0,
-        9.5,
-        24.6
+        11.5,
+        12.8
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        18.6
+        10.0
       ],
       "owner_dimensions_max_m": [
-        17.0,
+        15.5,
         14.0,
-        27.0
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1898,10 +1898,10 @@
       "source_sha256": "04f0599e7198a77ce430d83afeffb77525236a0a74d9e8794e992e1c2bf158d0",
       "source_mean_linear_luminance": 0.34988579,
       "albedo": "City/Surfaces/BuildingNightlifeFacadePrimaryAlbedo",
-      "albedo_sha256": "294cd294eec0ebe11490cad60199ea1da4ab3ac56c08ddd4f893d42fdc6b20fb",
-      "mean_linear_luminance": 0.34989509,
+      "albedo_sha256": "6c0c109478685837d7324d584cd9d731d9e74f5c3651fe8942525208d886b640",
+      "mean_linear_luminance": 0.34988838,
       "response": "City/Surfaces/BuildingNightlifeFacadePrimaryResponse",
-      "response_sha256": "b7ebc0ce963f52afc14bc98ef0d018189905b4396df799e94a21954323d3d7d6"
+      "response_sha256": "e52699a86bd1e512b54e07ddf49efe84bcb15d26a296e63f2c810403dc11dfc0"
     },
     {
       "family": "BuildingNightlifeFacadeSecondary",
@@ -1914,18 +1914,18 @@
       "size": 1024,
       "reference_dimensions_m": [
         15.0,
-        9.5,
-        24.6
+        11.5,
+        12.8
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        18.6
+        10.0
       ],
       "owner_dimensions_max_m": [
-        17.0,
+        15.5,
         14.0,
-        27.0
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1937,10 +1937,10 @@
       "source_sha256": "713edaf11fd78a4f8596ff5fad99906a2eea6308627f0c26bbffd5db00b58543",
       "source_mean_linear_luminance": 0.34996372,
       "albedo": "City/Surfaces/BuildingNightlifeFacadeSecondaryAlbedo",
-      "albedo_sha256": "34b626a59517e52804b9c25c2f9d31f64bedf9ebff0322349ef63909b3986df1",
-      "mean_linear_luminance": 0.34996632,
+      "albedo_sha256": "3ecae3417ce644c0566bf6a758aa208d0e5b55c9cb43ffceca05588c3d71cfef",
+      "mean_linear_luminance": 0.34996769,
       "response": "City/Surfaces/BuildingNightlifeFacadeSecondaryResponse",
-      "response_sha256": "31fd42dad3fd2b73346e50e4cc8c09ab0812a5bbe8691805726f42d24b89fef0"
+      "response_sha256": "b19312c18dd0607b6af5723d243c5ce1aa774f9dedd95cc976d5c293c785e54f"
     },
     {
       "family": "BuildingNightlifePlinth",
@@ -1953,18 +1953,18 @@
       "size": 1024,
       "reference_dimensions_m": [
         15.0,
-        9.5,
+        11.5,
         0.7
       ],
       "owner_dimensions_min_m": [
         10.0,
         6.0,
-        18.6
+        10.0
       ],
       "owner_dimensions_max_m": [
-        17.0,
+        15.5,
         14.0,
-        27.0
+        15.8
       ],
       "metric_contract": "Shared atlas sampled over district median prototype; variable-size owners retain original UV0, not uniform texel density.",
       "unique_uv": false,
@@ -1976,10 +1976,10 @@
       "source_sha256": "60077a71c549eaa8baf27fe8f24c7f7cc6106b3c2db0ba58c6382ae94a941ae9",
       "source_mean_linear_luminance": 0.35011244,
       "albedo": "City/Surfaces/BuildingNightlifePlinthAlbedo",
-      "albedo_sha256": "772d0e69143bcf6ad33062d6213ae3e449d25ba0248087c80dbdef8d577366fc",
-      "mean_linear_luminance": 0.35011646,
+      "albedo_sha256": "a0574980c1c54ff2d7e688750a25cc1238bd6293a51602600d1ed2677db26602",
+      "mean_linear_luminance": 0.35011482,
       "response": "City/Surfaces/BuildingNightlifePlinthResponse",
-      "response_sha256": "c3600bb8b47bbbe0f932ee2564d9fcd421480e313efb5b804af9a8c62da283cf"
+      "response_sha256": "6a980816a500dd38166f84e5ab7a313d0062a3dbac50361f5a8cdf4f27d567dc"
     },
     {
       "family": "BuildingNightlifeRoof",
@@ -2931,5 +2931,5 @@
     }
   ],
   "additional_maps": [],
-  "authoring_recipe_sha256": "f41a4083618823ef9836b113b348d6eef7ff437c68c8e8f7c50252eea37ee875"
+  "authoring_recipe_sha256": "36f66dbe2400c76435daace12f639f3f2eefbf821ae522f17d15e352439d7649"
 }

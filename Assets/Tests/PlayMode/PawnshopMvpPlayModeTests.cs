@@ -416,8 +416,9 @@ namespace BarPromenade.Tests.PlayMode
                         exitFrame = true;
                         shot = "walk";
                     }
-                    if (!door && shop.EntranceDoor.OpenFraction > .55f)
+                    if (!door && shop.Exit.GetComponent<PlayerDoorActionTarget>().IsPerforming)
                     {
+                        Assert.That(shop.EntranceDoor.IsClosed, Is.True);
                         door = true;
                         shot = "door";
                     }

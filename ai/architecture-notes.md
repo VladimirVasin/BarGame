@@ -68,9 +68,8 @@
 
 - **Accepted exception 2026-12-10 (§6).** Buses/sedans creep to contact. NPCs and the walking hero yield into reserved space, fall and recover without injury.
 
-- **Accepted 2026-11-15, user — Ferryman and sedan.** Default reserved
-  `last-route.ferryman`: long coat/cap/work boots at both stops. Two-door sedan,
-  sprung seat/hand anchors, two cabin action banks; shared FX/LOD/bounded exhaust.
+- **Accepted 2026-11-15** `last-route.ferryman` reserved. Coat, work boots, two-door sedan, sprung seat/hand anchors, two action banks, shared FX/LOD, capped exhaust.
+  **User exception 2026-12-24** Bespoke face. Wide felt hat hides/returns at lapel like hero's pistol.
 
 - **Accepted 2026-11-14/15, user — kiosk dialogue and subtitles:** sealed
   gifts transfer on tabletop contact. Guests toss drinks/pick gifts in a wide
@@ -133,6 +132,10 @@
   rounds/upper feed-water;fitted pre17/21 cycle;local preE/calendar held.
   Moving tools/hollow bin;shared speech/ground crying retain rig/feet/tools,
   bounded active cooldowns,gap,pause/cull/cleanup;cry has no sound/camera/control/music.
+  Accepted 2026-12-24, user. Bespoke keeper on the worker rig. One of the six
+  reserves his right shoulder during a sweeping pause. Check wings on approach
+  and departure. Feet follow the fitted sleeve. Chores resume after silent grief.
+  Preserve the seven lines. No new intervention or camera.
   Own wife's loss/suicidal struggle veiled as birdkeeping;§17/21 exception.
   No methods/romantic death/crime/water/Cat/exposition;ordinary0–5;§16/art9;
   [24FX](city-multilevel-plan.md).
@@ -201,6 +204,7 @@
   outer+.75m(R13)/+.90m(R9). Shared terrain/route/home/map;original cave/tunnel.
   Lower bridge+7.68m/sheltered3m alley;first104m rise3.84m;dog yard/Lower Court.
   Bus8.25×2.38@68.8,-307/250°,home21,-6,11–20:30 continuous.
+  User 2026-12-24. Bereaved father. E $100 Martens→equip. Keep sneakers.
   §20:cord 1s/2s→desk3.1 AM on/PM off. Sign.3 fixed/day≥⅔.
   Steps/grips/XYZ/safe POI,§16/21/art9,[FX](city-multilevel-plan.md)
 
@@ -222,8 +226,8 @@
   Runtime grades:day `-24`→night `-30`, shared dawn/dusk/fractional clock.
   Cached parameter;City reuses sun sample;fixtures keep minute gates.
   Authored/Home indoor profiles unchanged;balcony weight/cleanup restores indoors.
-  Pause follows clock. All 24FX reviewed:grade only;no new pass/LUT/TAA,
-  recurring search/allocation;cost unmeasured. CityNightSaturation;frames reviewed.
+  Pause follows clock. 2026-12-24 GTG 32³ per scene. City v2 20%, bar v1 10%.
+  Same pass. Cost unmeasured. CityNightSaturation, WorldTonalReadability.
 
 - **Accepted exception 2026-11-03,user — session checkpoint:**
   `SessionCheckpointService`:1RAM/deep progress+world;successful gameplay arrival
@@ -1186,21 +1190,20 @@
   shader source check and `MothersHouseNativeLighting` prove source/import,
   response pairs, authored views/closeups, scarf and presentation lifecycle.
 - **Accepted exception 2026-10-20, mother's house local lighting — explicit user decision:**
-  Art §10g/§15a; story §6: own house profile, native scene effects and saved
-  `graphics.clean_*`. Bloom/halation retain detail on 24 physical emitters; helper
-  washes/bounces are not emitters. Registry Sheet/Role selects metal, preserving
-  house surfaces and exact NPC-kettle. Four validated floor patches transport
-  source energy without recounting chair-local `HearthBounceLight`.
-  Weak air: two visible-room Lights, 320x180/ten steps, physical room/floor/
-  partition support even during cutaway, eight CPU-pruned blockers per source
-  and existing furniture/hero shadow maps. No new shadow render/dust/particles/
-  Light/global fog/warehouse darkness. Two finite living/tea and bathroom zones
-  use filtered 256 HDR cubes, one pending; complete-wall static captures omit
-  people/flames/mirror feedback. Fire on/off or semantic zone state may invalidate,
-  never live intensity/colour/pose/flame time; direct light/air remain live.
-  Mother stays in half-shadow; mirror passive. Rooms/cameras/source hierarchy/
-  speech/story stay. Excluded/foreign/cube cameras clear receiver/air parameters;
-  Teardown restores material/properties/releases captures;Village atmosphere0;cost unmeasured.
+  Art §10g/15a, story §6. Native house profile, saved `graphics.clean_*`.
+  Bloom/halation keep 24 real emitters detailed, excluding washes/bounces.
+  Sheet/Role metal keeps finishes, exact NPC-kettle. Four validated floor
+  patches exclude repeat `HearthBounceLight`. Weak air uses two visible-room
+  Lights, 320x180/ten steps, room/floor/partitions even in cutaway, eight
+  CPU-pruned blockers/source, existing hero/furniture shadows. No new shadow
+  render/Light/global fog/warehouse darkness. Living/tea and bathroom zones
+  use filtered 256 HDR cubes, one pending. Full walls, no people/flames/mirror.
+  Fire toggle/zone changes invalidate, never intensity/colour/pose/flame time.
+  Live light/air. Mother in half-shadow, mirror passive. Same rooms/cameras/
+  source order/speech/story. Foreign/excluded/cube cameras clear receiver/air.
+  Restore materials/properties, release captures. No Village air. Cost unmeasured.
+- **Accepted exception 2026-12-24, mother's house particles — explicit user decision:**
+  «в доме матери разрешаю частицы тоже». Hearth sparks and window dust (story §6).
 - **Accepted exception 2026-10-20, Alpine Village local lighting — explicit user decision:**
   Native warehouse effects;user permits window/garland light on nearby air/snow
   (art§10g/story§6);new Light/global fog/prologue/story0.
@@ -4833,12 +4836,12 @@
   `GameTimeState.Advance` also returns the actually elapsed
   game minutes so `GameSessionState` advances clock and needs from one delta;
   any owner that sets `timeScale` to zero naturally freezes both.
-- **Accepted — Separate classic door transition:** Grounded
-  `DoorUseEnter/Loop/Exit` reserves source→door→destination at neutral.
-  The 1.6s unscaled warm/cold void overlaps preload; activate at black.
-  Missing presentation falls through. Direct exits sleep with camera,
-  collision and input off. Wake rebinds the authored dock, atmosphere, sound
-  and rides. Trim outside scope. Menu/checkpoint clear at a Single boundary.
+- **Accepted exception 2026-12-24, user — Separate classic door transition.**
+  Grounded DoorUse commits at handle contact. Only the per-side DoorShot
+  opens. Refusal recovers. Preload during 1.6s unscaled void, activate at black.
+  Missing shot falls through. Direct exits sleep without camera, collision
+  or input. Wake restores dock, atmosphere, sound and rides. Trim beyond.
+  Menu/checkpoint clear on Single.
 - **Accepted — City streaming (2026-11-23/28):** City owns hero, map and
   buses. Routes/bridges stay shared. Four bank scenes own buildings and
   terrain; eviction caches fitted geometry and rebuilds local dressing.
@@ -6257,7 +6260,9 @@
   into owned clips or blends them with synthesized audio at construction.
   Pigeons and panting dogs borrow masters. Speech softens scene music by
   up to a quarter without changing fade position or vocalizer samples.
-  Sources in `ArtSource/RecordedFoley.json`.
+  Sources in `ArtSource/RecordedFoley.json`. Recorded-only contacts use
+  pose or physical transitions. Detail cues respect priority. Step returns
+  use the nearest sampled wall and a room profile.
   `RetroAudioService` bounds dry UI, World and Gameplay pools and cooldowns.
   Config changes invalidate native banks. Lazy repair checks samples/length
   and bounds retries without replaying interrupted sounds.
@@ -7254,10 +7259,9 @@
   out. No light is mirrored, so the reflection remains deliberately darker
   outside the scoped head/neck compensation during brushing accepted on
   `2026-09-08`; the room reflection keeps that dark baseline throughout.
-  The story bible's mirror test
-  is narrowed by the dated §6 rows: only brushing sustains the face as part of
-  an action, now through the actual reflection, and other appearances of that
-  reflection do not become a separate scene.
+- **Accepted exception 2026-12-24, user.** Story §6/22, art §7. Home mirror holds
+  the face for brushing and silent pistol rehearsal. Shared bathroom approach,
+  Idle + right arm, passive grip. No shots.
 - **Accepted — Shower stall rebuild:** The stall keeps its footprint,
   tray collider and pinned names while gaining an L-rail, a
   four-fold entrance curtain group (closed at scale `1`, gathered by hand

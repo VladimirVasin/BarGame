@@ -249,6 +249,7 @@ namespace BarPromenade
                 ref quipState,
                 lastLineIndex,
                 repertoire);
+            if (presentation.Portrait != null) presentation.Portrait.StopPrompt = interactor.PromptView;
             interactionDefinition = BuildDefinition(
                 repertoire[lastLineIndex]);
             return targetInteraction.Open(

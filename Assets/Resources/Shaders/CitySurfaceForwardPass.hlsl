@@ -285,7 +285,7 @@ void LitPassFragment(
     InputData inputData;
     InitializeInputData(input, surfaceData.normalTS, inputData);
     ApplySceneMaterialNormal(input.positionWS, input.uv, sceneMaterialHeightSlope, inputData.normalWS);
-    ApplyCityFinish(input.positionWS, inputData.normalWS, surfaceData);
+    half contact = ApplyCityFinish(input.positionWS, inputData.normalWS, surfaceData);
     SETUP_DEBUG_TEXTURE_DATA(inputData, UNDO_TRANSFORM_TEX(input.uv, _BaseMap));
 
 #if defined(_DBUFFER)
@@ -298,6 +298,7 @@ void LitPassFragment(
     URP_LIGHT_ACCUM4 color = UniversalFragmentPBR(inputData, surfaceData,
         IsSpecularSetup(), UseSpecularHighlights(), UseAlphaPremultiply(),
         UseClearCoat() || UseClearCoatMap(), ReceiveShadows(), IsSurfaceTypeTransparent(), UseEnvironmentReflections());
+    color.rgb *= 1.0h - contact;
     color.rgb = ClampExposed(inputData.preExposureMultiplier * BlendDistanceFog(color.rgb, input.positionCS));
 #if defined(_TRANSPARENT_RECEIVE_FOG)
     if (IsSurfaceTypeTransparent())

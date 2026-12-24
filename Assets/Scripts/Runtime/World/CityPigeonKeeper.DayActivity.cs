@@ -114,6 +114,7 @@ namespace BarPromenade
             DayTaskTime = -1f;
             CurrentDayWorkSeconds = 0f;
             dayActive = false;
+            ResetKeeperGestures();
             dayElapsed = dayStepDelta = 0f;
             scheduledUpperCoveredUntil = double.NegativeInfinity;
             previousDayScoopPhase = -1f;
@@ -297,13 +298,16 @@ namespace BarPromenade
             switch (stop.Task)
             {
                 case CityPigeonKeeperDayTask.GrainStore:
-                    float lift = Window(elapsed, 3f, 5f, workSeconds - 6f, workSeconds - 3f);
+                    float lift = Window(elapsed, 3f, 5f, workSeconds - 10f, workSeconds - 7f);
                     grainLid.SetPositionAndRotation(lidRest.position + Vector3.up * (.16f * lift),
                         Quaternion.AngleAxis(10f * lift, stop.Facing * Vector3.right) * lidRest.rotation);
                     rightHand = fingers.GetSocketPose(false, grainLidHandle.position, stop.Facing * Vector3.right, Vector3.down);
                     break;
                 case CityPigeonKeeperDayTask.Workbench:
                     float working = Window(elapsed, 2f, 4f, workSeconds - 4f, workSeconds - 2f);
+                    float pause = Window(elapsed,17.4f,18f,22.6f,23.3f) + Window(elapsed,37.4f,38f,43.4f,44f);
+                    working *= 1f - pause;
+                    lean *= 1f - Window(elapsed,18f,19.6f,21.3f,22.6f);
                     viceHandle.rotation = Quaternion.AngleAxis(22f * Mathf.Sin(elapsed * 1.6f) * working,
                         dayWorkbench.forward) * viceRest.rotation;
                     rightHand = fingers.GetSocketPose(false, viceGrip.position, viceHandle.right, -(stop.Facing * Vector3.forward));
@@ -311,6 +315,9 @@ namespace BarPromenade
                 case CityPigeonKeeperDayTask.Bath:
                 case CityPigeonKeeperDayTask.Sweep:
                     float brush = Window(elapsed, 3f, 5f, workSeconds - 5f, workSeconds - 3f);
+                    if (stop.Task == CityPigeonKeeperDayTask.Sweep)
+                        brush *= 1f - Window(elapsed, 8f, 10f, 26f, 28f);
+                    else brush *= 1f - Window(elapsed, 11.5f, 13f, 16.4f, 18f);
                     Vector3 target = Vector3.Lerp(stop.RightContact, stop.LeftContact, .5f + .5f * Mathf.Sin(elapsed * 1.8f));
                     Quaternion brushRotation = Quaternion.AngleAxis(12f, Worker.transform.right) *
                         Worker.transform.rotation * Quaternion.Inverse(facing) * broomRest.rotation;
@@ -325,8 +332,10 @@ namespace BarPromenade
                     rightHand = fingers.GetSocketPose(false, stop.RightContact, Vector3.up, Worker.transform.forward);
                     break;
             }
-            if (pose) DayHands(rightHand, contact, leftWeight, lean,
+            if (!pose) return;
+            DayHands(rightHand, contact, leftWeight, lean,
                 stop.Task == CityPigeonKeeperDayTask.Bath || stop.Task == CityPigeonKeeperDayTask.Sweep ? contact : 0f);
+            if (!IsCrying) YardGesture(stop, elapsed);
         }
 
         private Pose DayBroomCarryPose() => new Pose(Worker.transform.TransformPoint(new Vector3(-.24f, 1.10f, .12f)),

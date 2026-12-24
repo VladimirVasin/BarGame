@@ -106,10 +106,12 @@ namespace BarPromenade
             return true;
         }
 
+        private bool drawHeard;
+
         private bool StartDraw()
         {
             if (!AcquireClip(DeepDrawClip)) return false;
-            exhaled = false;
+            drawHeard = exhaled = false;
             StartPhase(SmokingPhase.Drawing);
             return true;
         }
@@ -160,6 +162,11 @@ namespace BarPromenade
             if (!lighting || progress >= .93f)
                 SolveCarry((1f - clipWeight) * (lighting ? Ease(.93f, 1f, progress) : 1f));
             lip *= 1f - visual.HandWithdrawal;
+            if (allowEvents && Phase == SmokingPhase.Drawing && !drawHeard && lip > .72f)
+            {
+                drawHeard = true;
+                RetroAudio.PlayAt(RetroSfxId.Puff, cigarette.position);
+            }
             if (lip > 0f)
             {
                 Quaternion aimed = Quaternion.FromToRotation(cigarette.up, mouth.up) * wrist.rotation;
@@ -184,6 +191,7 @@ namespace BarPromenade
             {
                 WindSample wind = CityWindField.Gust(GameWeatherRules.EvaluateCurrentWind(), Time.time);
                 exhale.ApplyBalconyWind(wind.HorizontalDirection * (wind.Strength01 * 4f));
+                RetroAudio.PlayAt(RetroSfxId.SmokeOut, cigarette.position);
                 exhale.EmitManualBurst();
                 exhaled = true;
                 PuffCount++;

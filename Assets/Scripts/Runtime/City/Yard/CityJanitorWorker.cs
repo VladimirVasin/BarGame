@@ -86,6 +86,8 @@ namespace BarPromenade
             PoseAt(sweepTime, tucked);
         }
 
+        private float nextDust;
+
         internal void PoseAt(float time, float tuck)
         {
             // Three broad strokes, two short finishing strokes and a pause on the planted shaft.
@@ -120,6 +122,11 @@ namespace BarPromenade
             Quaternion baseRotation = Body.transform.rotation * broomBasis;
             Broom.SetPositionAndRotation(target, Quaternion.FromToRotation(Vector3.up, shaft) * baseRotation);
             Broom.position += target - Bristles.position;
+            if (work > .7f && wave > .12f && wave < .48f && Time.time >= nextDust)
+            {
+                nextDust = Time.time + .13f;
+                CityContactAir.Dust(Bristles.position, Body.transform.right, .14f, 2);
+            }
             // Hands slide up the shaft as the back straightens between bouts.
             float gripSlide = Mathf.Clamp(Vector3.Dot(gripLine - Broom.position, shaft), .29f, .425f);
             Vector3 upper = Broom.position + shaft * gripSlide, lower = lowerGrip.position + shaft * gripSlide;

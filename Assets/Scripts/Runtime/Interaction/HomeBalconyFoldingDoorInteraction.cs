@@ -206,7 +206,9 @@ namespace BarPromenade
             float step = Mathf.Max(0f, Time.deltaTime);
             motionTime += step;
             float next = Mathf.Lerp(initialFraction, targetFraction, Smooth(motionTime / MoveSeconds));
+            float previous = OpenFraction;
             if (!TrySetOpenFraction(next)) { Cancel(); return; }
+            InteriorHingedDoorInteraction.PlayMotion(previous, OpenFraction, InsideHandle.position, true);
             if (Mathf.Abs(OpenFraction - targetFraction) < .001f)
             {
                 exitRequested = true;

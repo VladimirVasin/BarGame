@@ -78,6 +78,7 @@ namespace BarPromenade
             rest = new CityRailRestPose(body.Registry);
             rest.PrepareSmoking();
             HeldCigarette.ApplyPaletteVariant(descriptor.PaletteVariant);
+            litTip = HeldCigarette.FindRenderer("ACC_CigaretteEmber");
             HeldCigarette.gameObject.SetActive(false);
             burstTimeSeconds = CalculateFrameStartSeconds(definition, HomeBalconySmokingExhaleEffect.ExhaleStartLoopFrame);
             smokingSeconds = (float)definition.LoopDurationSeconds * (descriptor.AnimationPhase01 < .5f ? 2 : 3);
@@ -257,7 +258,13 @@ namespace BarPromenade
                 ExhaleEffect.EmitManualBurst();
         }
 
-        private void LateUpdate() => Advance(Time.deltaTime);
+        private Renderer litTip;
+        private float nextWisp;
+        private void LateUpdate()
+        {
+            Advance(Time.deltaTime);
+            CityContactAir.Smoulder(litTip, ref nextWisp, false);
+        }
 
         private void OnEnable()
         {

@@ -269,6 +269,7 @@ namespace BarPromenade
                 Body.linearDamping = 2f; Body.angularDamping = 1.5f;
                 RetroAudio.PlayAt(RetroSfxId.FootstepPuddle, contact);
                 view.BeginWaterRipple(contact);
+                CityContactAir.Water(contact, Vector3.up, 1.32f, 17);
             }
             if (IsSubmerged) Body.AddForce(-Physics.gravity * .82f, ForceMode.Acceleration);
             previousWaterPoint = current;

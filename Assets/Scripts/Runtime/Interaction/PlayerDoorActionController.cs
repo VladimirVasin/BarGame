@@ -5,10 +5,10 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// Owns the source-scene door gesture and invokes the scene transaction
-    /// only after the terminal neutral pose has been presented.
+    /// Travel commits on the visible grip. Local attempts (e.g. locked
+    /// doors) still complete their full recovery before reporting a result.
     /// </summary>
-    [DefaultExecutionOrder(210)]
+    [DefaultExecutionOrder(300)]
     [DisallowMultipleComponent]
     public sealed class PlayerDoorActionController : MonoBehaviour
     {
@@ -25,6 +25,12 @@ namespace BarPromenade
         private int loopPresentedFrame = -1;
         private float loopElapsedSeconds;
         private bool ownsAction;
+        private VillageWorkroomHandContacts hands;
+        private PlayerDoorActionTarget travel;
+        private ResourceRequest preparation;
+        private bool attempted;
+        public bool AtHandle { get; private set; }
+        public Transform RightGrip => hands?.RightGrip;
 
         public bool IsInitialized { get; private set; }
         public bool IsPlaying => ownsAction;
@@ -154,6 +160,12 @@ namespace BarPromenade
                 ClearOwnership();
             }
 
+            if (accepted && owner is PlayerDoorActionTarget target && target.Shot != null)
+            {
+                travel = target;
+                hands ??= new VillageWorkroomHandContacts(transform, GetComponentInChildren<Player3DAssetRegistry>());
+                preparation = Resources.LoadAsync<GameObject>(target.Shot.Resource);
+            }
             return accepted;
         }
 
@@ -181,6 +193,7 @@ namespace BarPromenade
                 return;
             }
 
+            if (travel && !attempted) return;
             loopElapsedSeconds += Mathf.Max(0f, Time.deltaTime);
             if (loopElapsedSeconds < definition.LoopDurationSeconds)
             {
@@ -188,6 +201,38 @@ namespace BarPromenade
             }
 
             interaction.RequestExit();
+        }
+
+        private void LateUpdate()
+        {
+            if (!travel || !ownsAction || SceneTransitionService.IsTransitioning) return;
+            bool loop = interaction.Phase == PlayerAnimatedInteractionPhase.Looping;
+            bool exiting = interaction.Phase == PlayerAnimatedInteractionPhase.Exiting;
+            if (!loop && !exiting && interaction.Phase != PlayerAnimatedInteractionPhase.Entering) return;
+            VillageWorkroomHandContacts.RefreshPresentation(interaction.Actor, interaction);
+            float weight = loop ? 1f : Mathf.SmoothStep(0f, 1f, interaction.PhaseProgress);
+            if (exiting) weight = 1f - weight;
+            // Keep a small gap until the measured contact sample, including
+            // the rare cold load that lasts beyond the approach.
+            bool ready = loop && preparation.isDone;
+            Vector3 contact = travel.HandlePosition;
+            if (!ready && !attempted)
+                contact -= travel.Plan.EntryFacingDirection * .035f;
+            hands.Apply(contact, null, weight);
+            if (!ready || attempted) return;
+
+            // Only the actual grip may start travel. A refused request returns
+            // through DoorUseExit, just like a locked door. Never fire twice.
+            attempted = true;
+            var commit = completion;
+            completion = null;
+            if (!preparation.asset || (RightGrip.position - travel.HandlePosition).sqrMagnitude > .000225f)
+            {
+                Debug.LogError($"Door contact failed at {travel.Shot.id}: {RightGrip.position} / {travel.HandlePosition}");
+                return;
+            }
+            AtHandle = true;
+            SceneTransitionService.AtDoorContact(travel.Shot, (GameObject)preparation.asset, commit);
         }
 
         private void OnDisable()
@@ -251,6 +296,9 @@ namespace BarPromenade
 
         private void ClearOwnership()
         {
+            travel = null;
+            preparation = null;
+            attempted = AtHandle = false;
             activeOwner = null;
             ownsAction = false;
             completion = null;

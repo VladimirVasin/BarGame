@@ -132,6 +132,66 @@ namespace BarPromenade
         WingBeat,
         FurBrush,
         RainOnGlass,
+        BareWood,
+        BareHard,
+        BareSoft,
+        ShirtMove,
+        DenimMove,
+        WetCloth,
+        Pocket,
+        PalmCatch,
+        ShoeSkid,
+        LandWeight,
+        DeepBreath,
+        CanPull,
+        Unscrew,
+        Reseal,
+        Slosh,
+        EmptyShake,
+        HandPass,
+        LampClick,
+        Puff,
+        SmokeOut,
+        ScarfSlide,
+        Holster,
+        BarDraw,
+        Sling,
+        WeaponDrop,
+        HitMetal,
+        HitWood,
+        HitStone,
+        FistHit,
+        HeavyHit,
+        BlockHit,
+        SwingAir,
+        Bumper,
+        Handle,
+        PanelMove,
+        DoorSeat,
+        WardrobeBelt,
+        FittingCloth,
+        Curtain,
+        SoapRub,
+        SoapDish,
+        MailLid,
+        LidTap,
+        HookLock,
+        WheelTurn,
+        CoinFlip,
+        StoveDoor,
+        LogSet,
+        PotSet,
+        RailTouch,
+        SeatSpring,
+        PaperFold,
+        FoodWrap,
+        TinPeel,
+        EatBite,
+        WardrobeBoot,
+        HingeFold,
+        RainSleeve,
+        GarmentRustle,
+        MoneyRustle,
         Count
     }
 
@@ -1002,12 +1062,82 @@ namespace BarPromenade
             new RetroSfxDefinition(RetroSfxId.FurBrush, RetroSfxCategory.World,
                 .22f, .092f, 1f, 1, .35f, 1, 4096, 3700f, .04f, 105, 2),
             new RetroSfxDefinition(RetroSfxId.RainOnGlass, RetroSfxCategory.World,
-                .11f, .24f, 1f, 2, .04f, 1, 4096, 5500f, .10f, 160, 3)
+                .11f, .24f, 1f, 2, .04f, 1, 4096, 5500f, .10f, 160, 3),
+            Foley(RetroSfxId.BareWood, 0.32f, 0.320f, 0.090f, 4, 103, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.BareHard, 0.30f, 0.300f, 0.090f, 3, 103, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.BareSoft, 0.28f, 0.220f, 0.090f, 3, 103, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.ShirtMove, 0.24f, 0.085f, 0.460f, 3, 135, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.DenimMove, 0.29f, 0.084f, 0.440f, 3, 135, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.WetCloth, 0.32f, 0.094f, 0.440f, 2, 135, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.Pocket, 0.38f, 0.150f, 0.350f, 2, 103, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.PalmCatch, 0.24f, 0.260f, 0.250f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.ShoeSkid, 0.33f, 0.240f, 0.460f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.LandWeight, 0.36f, 0.360f, 0.360f, 2, 76, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.DeepBreath, 1.06f, 0.140f, 3.200f, 3, 105, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.CanPull, 0.76f, 0.360f, 0.340f, 1, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.Unscrew, 0.47f, 0.320f, 0.250f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.Reseal, 0.48f, 0.270f, 0.250f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.Slosh, 0.24f, 0.170f, 0.480f, 3, 128, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.EmptyShake, 0.19f, 0.210f, 0.110f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.HandPass, 0.25f, 0.180f, 0.210f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.LampClick, 0.22f, 0.280f, 0.090f, 2, 103, 1, RetroSfxCategory.Ui),
+            Foley(RetroSfxId.Puff, 0.90f, 0.170f, 1.100f, 2, 103, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.SmokeOut, 1.08f, 0.160f, 1.100f, 2, 103, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.ScarfSlide, 0.48f, 0.140f, 0.350f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.Holster, 0.38f, 0.320f, 0.190f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.BarDraw, 0.36f, 0.290f, 0.180f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.Sling, 0.48f, 0.290f, 0.230f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.WeaponDrop, 0.48f, 0.450f, 0.120f, 2, 103, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.HitMetal, 0.38f, 0.380f, 0.055f, 3, 78, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.HitWood, 0.30f, 0.350f, 0.055f, 3, 78, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.HitStone, 0.33f, 0.350f, 0.055f, 3, 78, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.FistHit, 0.42f, 0.460f, 0.055f, 3, 64, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.HeavyHit, 0.44f, 0.500f, 0.080f, 3, 62, 2, RetroSfxCategory.World),
+            Foley(RetroSfxId.BlockHit, 0.33f, 0.360f, 0.080f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.SwingAir, 0.30f, 0.210f, 0.120f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.Bumper, 0.53f, 0.480f, 0.380f, 2, 56, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.Handle, 0.23f, 0.250f, 0.200f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.PanelMove, 0.68f, 0.230f, 0.520f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.DoorSeat, 0.40f, 0.310f, 0.180f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.WardrobeBelt, 0.43f, 0.240f, 0.160f, 2, 103, 1, RetroSfxCategory.Ui),
+            Foley(RetroSfxId.FittingCloth, 0.33f, 0.210f, 0.120f, 3, 103, 1, RetroSfxCategory.Ui),
+            Foley(RetroSfxId.Curtain, 0.84f, 0.260f, 0.570f, 3, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.SoapRub, 0.44f, 0.210f, 0.380f, 3, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.SoapDish, 0.21f, 0.230f, 0.200f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.MailLid, 0.41f, 0.260f, 0.180f, 2, 103, 1, RetroSfxCategory.Ui),
+            Foley(RetroSfxId.LidTap, 0.30f, 0.240f, 0.350f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.HookLock, 0.56f, 0.380f, 0.220f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.WheelTurn, 0.64f, 0.145f, 0.600f, 3, 143, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.CoinFlip, 0.26f, 0.160f, 0.450f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.StoveDoor, 0.53f, 0.290f, 0.370f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.LogSet, 0.36f, 0.290f, 0.290f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.PotSet, 0.35f, 0.240f, 0.250f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.RailTouch, 0.24f, 0.180f, 0.460f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.SeatSpring, 0.42f, 0.210f, 0.520f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.PaperFold, 0.32f, 0.230f, 0.240f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.FoodWrap, 0.45f, 0.200f, 0.180f, 2, 103, 1, RetroSfxCategory.Ui),
+            Foley(RetroSfxId.TinPeel, 0.44f, 0.250f, 0.160f, 2, 103, 1, RetroSfxCategory.Ui),
+            Foley(RetroSfxId.EatBite, 0.48f, 0.240f, 0.270f, 3, 103, 1, RetroSfxCategory.Ui),
+            Foley(RetroSfxId.WardrobeBoot, 0.39f, 0.230f, 0.250f, 2, 103, 1, RetroSfxCategory.Ui),
+            Foley(RetroSfxId.HingeFold, 0.43f, 0.220f, 0.310f, 2, 103, 1, RetroSfxCategory.World),
+            Foley(RetroSfxId.RainSleeve, 0.25f, 0.082f, 0.510f, 2, 135, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.GarmentRustle, 0.32f, 0.120f, 0.270f, 3, 128, 1, RetroSfxCategory.Bar),
+            Foley(RetroSfxId.MoneyRustle, 0.32f, 0.220f, 0.210f, 2, 103, 1, RetroSfxCategory.Ui)
         };
+
+        private static RetroSfxDefinition Foley(RetroSfxId id, float duration, float volume,
+            float cooldown, int variants, int priority, int voices, RetroSfxCategory category) =>
+            new RetroSfxDefinition(id, category, duration, volume,
+                category == RetroSfxCategory.Ui ? 0f : category == RetroSfxCategory.Bar ? .70f : 1f,
+                voices, cooldown, 1, 4096, 9000f, .04f, priority, variants);
+
+        internal static bool RecordingOnly(RetroSfxId id) =>
+            id >= RetroSfxId.BareWood && id <= RetroSfxId.MoneyRustle;
 
         public static int Count => definitions.Length - 1;
 
         internal static bool IsGroundStep(RetroSfxId id) =>
+            id is RetroSfxId.BareWood or RetroSfxId.BareHard or RetroSfxId.BareSoft ||
             id == RetroSfxId.Footstep || id == RetroSfxId.FootstepSnow || id == RetroSfxId.FootstepSoil ||
             id == RetroSfxId.FootstepMetal || id >= RetroSfxId.FootstepConcrete && id <= RetroSfxId.FootstepPuddle;
 
@@ -1115,6 +1245,10 @@ namespace BarPromenade
                 throw new ArgumentOutOfRangeException(nameof(variant));
             }
 
+            if (RecordingOnly(id))
+                return RecordedFoley.Shared(definition, variant) ??
+                    new float[Mathf.CeilToInt(definition.Duration * SampleRate)];
+
             if (HomeBedSoundSynthesis.IsBedCue(id) || id is RetroSfxId.ColdExhale or RetroSfxId.RunBreath)
                 return HomeBedSoundSynthesis.GenerateSamples(definition, variant, SampleRate);
             if (id == RetroSfxId.HawthornHealingSwell)
@@ -1178,7 +1312,8 @@ namespace BarPromenade
 
         internal static AudioClip CreateRuntimeClip(RetroSfxId id, int variant)
         {
-            float[] samples = RecordedFoley.Shared(GetDefinition(id), variant) ?? GenerateSamples(id, variant);
+            float[] samples = RecordingOnly(id) ? GenerateSamples(id, variant) :
+                RecordedFoley.Shared(GetDefinition(id), variant) ?? GenerateSamples(id, variant);
             AudioClip clip = AudioClip.Create(
                 variant == 0
                     ? "RetroSfx_" + id

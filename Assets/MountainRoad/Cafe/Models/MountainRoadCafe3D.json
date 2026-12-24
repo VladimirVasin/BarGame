@@ -166,7 +166,7 @@
       "width": 512,
       "height": 512,
       "wrap": "Clamp",
-      "sha256": "f86058499b25c72b6d12c2e642241ea8f94dc44e35d4a248dc3ad96d2511b1a5",
+      "sha256": "bd82acfd14eccbdb189f833788eafcf79f492a05160a97af612c371559c06c3f",
       "base_surface": "PaintedMetal"
     },
     {
@@ -3933,5 +3933,5 @@
       ]
     }
   ],
-  "build_signature": "79d572a98abaaf62e5375a3fbd779114cb2e23dd355c19d938ebc88f07eaf691"
+  "build_signature": "4a1d57a6a82b9aebeb17a1b167f8c9a587166cdba5e819af77b6aefd57d3f0e9"
 }

@@ -75,7 +75,7 @@ namespace BarPromenade
             var emission=steam.emission; emission.enabled=false;
             var shape=steam.shape; shape.enabled=false;
             var rendererComponent=host.GetComponent<ParticleSystemRenderer>();
-            rendererComponent.sharedMaterial=CityNightResources.AtmosphereMaterial;
+            rendererComponent.sharedMaterial=CityNightResources.Steam;
             rendererComponent.shadowCastingMode=ShadowCastingMode.Off;
             rendererComponent.receiveShadows=false;
             steam.Play(); steam.Pause();
@@ -203,7 +203,9 @@ namespace BarPromenade
                     steamParticles[count++]=new ParticleSystem.Particle
                     {
                         position=Anchor("SteamOutlet")+Plan.Forward*(age*.32f)+Vector3.up*(age*.46f)+Plan.Right*(Mathf.Sin(i*2.3f+age)*.07f),
-                        startSize=.11f+progress*.38f,startColor=new Color(.65f,.69f,.66f,.16f*Mathf.Sin(progress*Mathf.PI)),
+                        rotation = i * 137f + progress * 64f,
+                        startSize = .12f + progress * .49f,
+                        startColor = new Color(.65f,.69f,.66f,.29f * Mathf.Sin(progress * Mathf.PI)),
                         startLifetime=1,remainingLifetime=1,randomSeed=(uint)(i+1)
                     };
                 }

@@ -26,6 +26,7 @@ namespace BarPromenade
             if (!camera.TryGetComponent(out CityShadowBudget shadows))
                 shadows = camera.gameObject.AddComponent<CityShadowBudget>();
             budget.Shadows = shadows;
+            LocalContactLighting.Install(camera, SceneIds.City);
         }
 
         internal static float Scale(int width, int height, float configured)

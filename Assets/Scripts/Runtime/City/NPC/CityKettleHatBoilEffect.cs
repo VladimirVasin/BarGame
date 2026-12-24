@@ -569,7 +569,7 @@ namespace BarPromenade
         private void ConfigureRenderer()
         {
             var renderer = steam.GetComponent<ParticleSystemRenderer>();
-            renderer.sharedMaterial = CityNightResources.AtmosphereMaterial;
+            renderer.sharedMaterial = CityNightResources.Steam;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
             renderer.alignment = ParticleSystemRenderSpace.View;
             renderer.sortMode = ParticleSystemSortMode.Distance;

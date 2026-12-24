@@ -2382,6 +2382,7 @@ namespace BarPromenade
                     interaction,
                     dock,
                     -house.Facing));
+            doorAction.BindTravel(DoorView.MotherIn, house.DoorGroundPosition + house.Facing * .07f);
             return entrance;
         }
 
