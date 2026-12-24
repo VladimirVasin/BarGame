@@ -230,6 +230,7 @@ namespace BarPromenade
         // shader. No per-pane objects or duplicate random selection are needed.
         internal ulong GroundedWindowMask { get; set; }
         internal ulong RailFlowerBoxMask { get; set; }
+        internal int WindowCircuit { get; set; } = -1;
         internal ulong LitWindowMask { get; set; }
         internal ulong GuaranteedWindowMask { get; set; }
         internal ulong OptionalWindowMask { get; set; }

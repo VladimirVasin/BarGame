@@ -295,6 +295,7 @@ namespace BarPromenade
 
         internal bool ExitAvailable(Transform owner, Vector3 point, float radius)
         {
+            if (Street && !Street.ClearOfPatrol(owner, point, radius)) return false;
             foreach (var entry in exits)
                 if (entry.owner != owner && entry.owner != null && Near(entry.feet, entry.radius)) return false;
             for (int i = 0; residents != null && i < residents.Count; i++)

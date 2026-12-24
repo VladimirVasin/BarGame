@@ -452,7 +452,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 - `CityCoastalInfrastructurePlan`: substation 5×4×3.7 m, municipal works
   7.4×4.2×4.4 m, port workshop 6×4.4×4.2 m. Sites clear paths/works; grade spread ≤0.24 m.
   `CityWaterNetwork` feeds both banks and Ridge along façades, stairs and bridges. Roads have only large sewer lids. Sewers reach the grated beach outfall.
-  Substation feeds lower City and every Ridge building. Ridge drops prefer a wired
+  City/Ridge mains cut 00–04. Tower backups. PA silent 00–07. Ridge drops prefer a wired
   neighbour; house (21,-6) feeds the cobbler. Upper pole axes stay 2 m from buildings; shafts and crossarms clear geometry;
   lower offset 5.35 m. Wires clear roads by 7 m and avoid bays, galleries and roofs
   along all 16 mesh segments. At most 64 poles/192 spans; one shared-material cable
@@ -490,7 +490,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   stepped formwork wings, two-post cantilever/crown floodlight), caged floodworks/gauge.
   Four measured sheets: compacted forefield, aggregate, board-formed concrete,
   old masonry. Four emissive practicals stay outside the combined geometry;
-  `CityNightAtmosphere` gives each supported anchor a permanent Light. The tunnel
+  `CityNightAtmosphere` binds fixed lamps to the grid. The tunnel
   Spot stays at its faulty second ceiling fixture, keeps the §20 day floor
   and shares the lens's sparse flicker. Four more emissive-only
   fixtures continue into the bend; the faulty ballast owns a positional
@@ -533,9 +533,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   across the inland frontage. Road, traffic, lamps and land keep real depth.
   2 cars: exported lanes/session phase/pause/time guard;
   no gameplay/Light/physics/shadow/audio;
-- `CityEastGuardDuty`: one home, one three-point out-and-back patrol; swap
-  on return. Senior/Junior: own rigs/faces/clothes, separate shoulder rifles
-  (`EastGuardActor`), body-aware grounded movement. Speech/modals hold duty.
+- City/Ridge: 6 urban towers with static wired petrol generators, 6 posts, 4 walking pairs. Wall alone tracks.
+  `CityEastGuardDuty`: swap on return from three points. `EastGuardActor`: distinct kits, shoulder rifles, grounded. Speech/modals hold.
   Six RU/EN pairs/four E replies share one no-repeat bubble/face clock.
   A whole pair precedes one pending E; no input lock, cancel/distance clears it.
   Personal pairs/glances wait beyond `4 m`, hearing `13 m`; E restores
@@ -579,7 +578,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   ordinary houses `(12,6)` and `(11,6)`, retained when Bar moves north and
   distinct from the five typed fringe
   `Yard` areas. A worn 24-segment ring surrounds the dead tree and
-  carries the pipe-backed wheelchair rider. One fixed cold near-white Spot on
+  carries the injured rider in a manual wheelchair. Both hands drive the rims. One fixed cold near-white Spot on
   the neighbouring house's yard-facing wall runs at intensity `240`, twenty times the `12`-intensity
   street practical. Its bright inner cone contains the complete circuit with
   only `6°` total feather, while range is the greater of `1.5x` the sampled
@@ -814,19 +813,16 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   bouquet is the same prefab placed on the slab. The six prop-bearing
   bodies exclude their skinned prop parts. The accepted `2026-09-29` ordinary
   refinement shapes anatomy, separate fingers, clothes and shoes on four models:
-  fisherman `45` meshes / `7,760` triangles; mother `49` / `7,872`;
+  fisherman `40` meshes / `10,512` triangles; mother `49` / `7,872`;
   cashier uses its measured manifest; driver `56` / `7,196`. Fisherman/mother retain
   generator `4.5.2`; cashier `3.1.0`, driver `3.1.1`. Three share the palette-neutral `256 px`
   `OrdinaryCharacterDetailAtlas`; the cashier retains his own garment atlas.
   The mother's original expression grid remains, with its surface ahead of
-  the skull. Shared rig/sockets remain; both fishing clips bring the left grip closer.
-  Fisherman grips the rod with curled fingers; sleeves stay separate, the small reel sits below.
-  PNG features cover the shaped
-  head; fitted 3D moustache/beard/small hollow pipe and exhale meet the raised mouth. The closed
-  hood clears the skull. Ember/light show
-  only on inhale; shared mouth exhale follows clip phase. PNG faces are the Normal/default standard;
-  remaining solid Normal features await migration,except the cashier
-  whose separate3D face is retained by user decision2026-11-03.
+  the skull. The fisherman wears one weighted raincoat from shoulder to hem.
+  Both thumbs point up the rod. Curled fingers clear the reel throughout the draw.
+  His sculpted face answers around the pipe, holding its stem still. The hood clears
+  the skull. Ember and light follow inhalation, smoke leaves the lips on exhalation.
+  The cashier retains his separate 3D face by user decision 2026-11-03.
   The inactive Watcher cashier (`2.2.0`,
   `2.05 m`, `44` meshes / `1,588` triangles) remain unchanged.
   Every modular `SkinnedMeshRenderer` is governed by
@@ -1157,10 +1153,10 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Side/public + west/staff openings; machines/glass stay.
   `CityCanneryPlan`: ten Blender parts; fittings atlas, wash tile, resin, brushed steel, fifteen cans/
   three cartons/four workers/driver. `CanneryReceiverActor`: athletic `1.96 m`,
-  Hat/3D glasses/painted face/arm ink/5 clips; free-hand adjustment.
+  Hat/3D glasses/sculpted face/hairy arms/5 clips; free-hand adjustment.
   Unload→two-hand carry→outdoor scales→release/settle/nod→support; empty=0.
   Three approvals/put-aways/clearance gate loading.
-  Receiver/seamer: fixed `NpcWardrobe`; body/ink/face/hair/glasses independent.
+  Receiver/seamer: fixed `NpcWardrobe`; body/face/hair/glasses independent.
   `ordinary-worker-v1`:fair/port/factory/driver/station/bar;144 street men.
   Hero body,160–185cm;4faces/3hair colors/21skinned items.
   `ordinary-woman-v1`:48 street IDs,155–178cm,4faces/3styles/3colors.
@@ -2276,8 +2272,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   props, partner animation and contact shadow through owned cleanup;
 - one reachable sleeping-sofa interaction on its east long side:
   `E` walks/turns the hero opposite the sleeping pelvis, settles neutral for
-  one frame and plays `5 s` `BedEnter` on the continuous rig. Eased pelvis/
-  spine/chest/head keys lower him under hand support; the head settles last.
+  one frame before `5 s` `BedEnter`. He sinks onto the edge, gathers L→R
+  legs, braces on his right palm and lowers his head last on the continuous rig.
   Two authored `7 cm` pelvis lifts alternate planted hands/full seated stops;
   support changes before reclining. The deterministic `BedSleepLoop` holds
   closed eyes as the owned camera pushes to the face, then holds `3 s`.
@@ -2285,14 +2281,14 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Cut entry plays one5.2s nonverbal `HomeSleepStartle` via2D Gameplay SFX.
   The2.1s cut/cool overlay previews forms toward7; opaque1.92s commits dose/room.
   Precommit cancel restores the session form; a.65s `Horror` close-up follows.
-  `BedExit` preserves contacts/R→L boots; minimum3s recovery at.87/bow/breath,
+  `BedExit` extends the planted right arm before R→L boots, minimum3s recovery at.87/bow/breath,
   then6.8s camera return while that landmark stays held. `AwaitingStandUp` waits
   indefinitely with owned breath/shoulder/head idle+blink; palms IK/feet/pelvis
   remain fixed. Shared `interaction.stand_up` uses fresh E; held E does nothing.
   Bed-only interaction filter enables the prompt; motor/modal stay locked. E
   releases the shared hold into2.8s stand in default camera; cleanup removes filter.
-  Camera shows support→face38°, then eases room-space wake to42°; skull roll
-  never drives lens. Opening views glide2.4s; montage holds one axis/lens.
+  Room axes keep the lens steady. Support→face38°→hands/boots45°→face42°.
+  Opening glide2.4s, montage holds one axis/lens.
   Clip contacts drive cloth/cushion/timber/boots; cloth/breath are quiet/low-passed.
   Breath follows chest, spaced≥6s; no wide return/idle loop; calm has no gasp.
   Camera/DOF return to the current gameplay shot; motor/modal lock lasts through stand.
@@ -2347,11 +2343,11 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   runtime volume, at most 12 sparse dust motes, a calm room bed, spatial
   refrigerator/balcony layers, sparse domestic details and a short damped
   reverb snapshot without echo;
-- one Main Camera switches entry/sofa/kitchen shots with bounded pan and
-  activation/hold hysteresis; bathroom/balcony shots stay. Fixed positions
-  ignore orbit; tank movement/contextual ownership and quarter-strength
-  intoxication/balance/fall rotation stay. Pendant/light `Y=2.35`; bounded dust
-  stays below the lower ceiling. Existing light/post-processing budgets remain;
+- `HomeCameraPlan` cuts at the chair, kitchen partition and doorways.
+  Entry/sofa/kitchen/bath pan within limits. Balcony looks along the rail.
+  Gaussian depth 10.5–21 m. Fixed views ignore orbit, retain action handoffs,
+  tank movement and quarter-strength intoxication/balance/fall rotation.
+  Pendant/light `Y=2.35`, dust below ceiling;
 - a lived-in bathroom: a rebuilt shower stall (hand-operated entrance curtain on an
   L-rail, mixer, rusty pipe, tilted head, soap shelf); the green hose segments
   alongside the pipe are removed. Its red/blue cross valves share the sink's

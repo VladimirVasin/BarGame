@@ -2,7 +2,7 @@
 
 Source metres and named renderers remain those of the shared service rig. Face
 features are deliberately separate solids: this clerk keeps his raised brows
-and protruding eyes instead of adopting the normal crowd's painted face.
+and protruding eyes with lids following his unusually large eyes.
 """
 from __future__ import annotations
 
@@ -45,6 +45,13 @@ def _head(base):
                   for a in (math.pi*.12, math.pi*.30, math.pi*.50,
                             math.pi*.70, math.pi*.88)]
         lower_lids.extend(_path(points, .0032))
+        # Raised upper lid and crease follow the bulging eye, stopping
+        # below his characteristic raised brow.
+        for elevation, radius in ((.026, .0037), (.031, .0019)):
+            arc = [(x + width*math.cos(a), -.108 - .010*math.sin(a),
+                    z + elevation*math.sin(a))
+                   for a in (math.pi*t/6 for t in range(7))]
+            lower_lids.extend(_path(arc, radius))
     return base.combine_geometry(skull, *lower_lids)
 
 

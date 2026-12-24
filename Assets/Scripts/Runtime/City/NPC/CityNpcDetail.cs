@@ -293,7 +293,7 @@ namespace BarPromenade
                 if (oldest == null) return;
                 oldest.ReleaseCrowd();
             }
-            crowd = new CityNpcCrowd(registry ? registry.transform : wardrobe.transform, appearance, sources);
+            crowd = new CityNpcCrowd(registry ? registry.transform : wardrobe.transform, sources);
             incompatible = !crowd.Ready;
             if (incompatible) { ReleaseCrowd(); return; }
             Retained.Add(this);

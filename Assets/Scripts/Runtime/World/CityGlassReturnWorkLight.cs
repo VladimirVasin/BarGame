@@ -75,7 +75,7 @@ namespace BarPromenade
 
         private void Apply()
         {
-            float factor = IsPowered ? fixtureFactor : 0f;
+            float factor = IsPowered ? fixtureFactor * CityPowerGrid.At(transform.position) : 0f;
             bool active = isActiveAndEnabled && gameObject.activeInHierarchy;
             if (PooledLight)
             {

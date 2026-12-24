@@ -313,6 +313,8 @@ namespace BarPromenade
 
         private void Update()
         {
+            if (ventilationSource) ventilationSource.volume = VentilationVolume * CityPowerGrid.Room;
+            if (electricalSource) electricalSource.volume = ElectricalVolume * CityPowerGrid.Room;
             AdvanceSoundscape(Time.unscaledDeltaTime);
         }
 

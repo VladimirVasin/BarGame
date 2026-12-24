@@ -1318,10 +1318,9 @@ def measure(builder):
 
 
 def atlas(variant):
-    # Reuse the authored worker's UV layout and textiles. The dead face and
-    # skin are new pixels; no face geometry or joint surface is replaced.
-    source = ROOT / ("Assets/Resources/VillageLife/StationWorkerAtlas.png" if variant == 0 else
-        f"Assets/Resources/VillageLife/StationWorkerFace{variant+1:02d}Atlas.png")
+    # One textile atlas for all three sculpts. The worker's flat swatches
+    # supply the pigment of each eye, mouth and skin polygon.
+    source = ROOT / "Assets/Resources/VillageLife/StationWorkerAtlas.png"
     width, height, pixels = read_generated_png(source)
     canvas = PixelCanvas(width, height)
     canvas.pixels[:] = pixels
@@ -1332,25 +1331,12 @@ def atlas(variant):
             dirt = 16*math.exp(-((x%128-48-variant*13)/31.)**2-((y-163)/40.)**2)
             worn = max(95, round(n*.90-dirt))
             canvas.put(x, y, (worn, max(85,worn-5), max(80,worn-8), 255))
-    # Face square sits in the bottom right exactly like the original atlas.
-    for y in range(128):
-        for x in range(128):
-            i = ((y+384)*width+x+384)*4
-            rgb = canvas.pixels[i:i+3]
-            n = (rgb[0]*.3+rgb[1]*.5+rgb[2]*.2)
-            canvas.put(x+384, y+384, (min(210,round(n*.94+22)), min(207,round(n*.99+19)), min(203,round(n*.93+19)), 255))
-    for side, cx in enumerate((41+variant,87-variant)):
-        canvas.ellipse(384+cx, 384+58+side, 13, 8, (71,76,72,255))
-        canvas.ellipse(384+cx, 384+57+side, 8, 2, (130,136,124,255))
-        canvas.line(384+cx-9,384+49+side,384+cx+8,384+48+side,(80,82,75,255),2)
-        canvas.line(384+cx-9,384+66+side,384+cx+8,384+65+side,(122,129,119,255))
-    canvas.line(435,484,463,485,(76,77,69,255),2)
-    canvas.line(438,489,460,489,(126,129,116,255))
-    # Local wounds remain muted and small, with a different side per variant.
-    x = (415,470,443)[variant]
-    y = (464,476,419)[variant]
-    canvas.line(x,y,x+6,y+13,(105,79,72,255),2)
-    canvas.line(x+1,y+1,x+7,y+12,(127,102,86,255))
+    for y in range(384, 400):
+        for x in range(384, 512):
+            i = (y*width+x)*4
+            r, g, b = canvas.pixels[i:i+3]
+            n = r*.3+g*.5+b*.2
+            canvas.put(x, y, (round(n*.94+17), round(n*.99+14), round(n*.93+14), 255))
     from combat_zombie_horror_surfaces import porter
     return porter(canvas, variant)
 

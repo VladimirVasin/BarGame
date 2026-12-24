@@ -108,8 +108,8 @@ Repair/publication: [../tools/README.md](../tools/README.md).
   existing canopy. Driver talks only to docker; idle is pause-aware.
   Moving grips, vessel horn/echo and warm shadowed searchlight share the scene.
   First crate starts FIFO at twice authored speed; same cans fill three cartons.
-  The athletic `1.96 m` receiver wears 3D glasses; he weighs/nods/stores before
-  loading. He and the chestnut-haired seamer have painted faces/own actions.
+  The athletic `1.96 m` receiver has a sculpted face and round glasses. He weighs,
+  nods and stores before loading. The seamer retains her painted face.
   Four wait/talk outside, queue through doors; side doors reach the public aisle,
   west staff opening the work aisle. Grips win; pause freezes life. Fittings/light
   and fan/contact/pressure sounds follow activity. Distant meshes sleep while

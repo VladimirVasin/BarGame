@@ -323,7 +323,7 @@ namespace BarPromenade
             grain.response.Override(0.74f);
 
             RuntimeSceneSetup.AddIndoorGaussianDepthOfField(
-                runtimeProfile, 5f, 14f);
+                runtimeProfile, 10.5f, 21f); // Keep the full entrance-to-balcony sight line sharp.
             volumeObject
                 .AddComponent<DepthOfFieldSettingsBinder>()
                 .Initialize(runtimeProfile);

@@ -5,6 +5,23 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
+City watch. Reserve plots before siting posts and patrols. Clear grass, preserve checkpoint archive order. Moved bend post and extended cemetery corbel. `CityWatch_DutyAndPublicAccess` covered approaches and boarding. Bus yields varied with walkers.
+
+City radio. Qwen, timed PA and facade returns. Moved feeds off windows, ducts and gallery. Matched mouths at facades and towers. Whisper, `RussianVocalizerLabPlayModeTests`, `CityWatch_BroadcastFollowsTheFacadeAndCalendar`. Earlier repeat hit missing rider renderers.
+
+City power. Branch transfer, indoor loads, local motors, start/stop sound, silent radio hours. `CityPower_FeedersAndQuietHoursRepeatAcrossDays`, `CityPower_NightTransferAndRestoration`, `build-city-watch-kit-3d-model.py --validate-only`. Fixed bathroom flicker override and PA slot drift. Verified Home lamp recovery, bulletin clock and recording lookup in live Play.
+
+Fisherman. Continuous coat, thumbs up, lip around stem. `SeacoastFishermanTests`, `validate-fisherman-grip.py`.
+Yard rider. Injuries, manual hoops and distance-driven strokes. `YardWheelchairMotionTests`, FBX curve comparison.
+
+Receiver. Hair replaces tattoos. Kept hat and glasses. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
+Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatchLoop`, live City registry.
+
+Male NPCs. Hero-derived tailoring and sculpted expressions with solid polygon colours. Retained population choices and individual silhouettes. The foreman's animated double chin shares the head mesh. Rebuilt his palm and solved forearm roll around the carrot to keep the thumb up. Verified `MaleNpcAppearance` in EditMode and PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and imported bite contacts. `CombatBodyAssetSetup` separately reports a hero `CLO_Briefs` torso cell mismatch.
+
+Sofa. Staggered legs, breath and gaze. Planted right palm brakes and pushes, camera shows the load. `--bed-only` replaces selected FBX curves. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`. Existing jacket baseline remains. Silent Play `HomeSleepController.TryBegin` → `TryStandUp` verified the palm, framing and movement release after NPC reload interrupted `SleepMvp_AutomaticCutAndCleanup`.
+
+HomeCameraPlan. Fixed mounts, chair and doorway holds, deeper indoor focus. Reviewed day and night via `AreaCaptureFixture.Home` in silent Play after concurrent reload interrupted the runner.
 Home wardrobe. Session/checkpoint own confirmed layers across bathing and seated poses. Left forearm ink under cuff. Story and Debug Home start in briefs. Debug uses the bed loop at the chosen time. Reshaped torso, shoulders, limbs and clothing on the existing rig. Rebound seat, grip and combat surfaces. `check-character-joint-export.py` and `HomeWardrobeLayers` verified the model and Debug wake. Fitting subsequently hides the holster and removes sole clearance. C# syntax checked with `ast-grep`.
 
 ## 2026-12-23

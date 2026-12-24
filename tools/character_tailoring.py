@@ -97,13 +97,15 @@ def frame_shape(obj):
 
 
 def head_shapes(parts):
-    """Two continuous rest contours for the existing face paintings.
+    """Two continuous rest contours for the head and fitted facial hair.
     The front patch and skull share this function, including both open seams.
     Pin the crown, ears, neck and oral contact position.
     """
     for part in parts:
         obj = part.obj
-        if obj.name not in ("GEO_FaceSurface", "GEO_Head"):
+        facial_hair = (obj.name == "HAIR_Chin" and obj.data.shape_keys and
+                       "Face.Whiskers" in obj.data.shape_keys.key_blocks)
+        if not facial_hair and obj.name not in ("GEO_FaceSurface", "GEO_Head"):
             continue
         if obj.data.shape_keys is None:
             obj.shape_key_add(name="Basis", from_mix=False)

@@ -69,7 +69,7 @@ namespace BarPromenade
 
         public void ApplyTime(float unscaledTime)
         {
-            bool shouldBeLit = EvaluateLit(unscaledTime, phaseOffset);
+            bool shouldBeLit = CityPowerGrid.At(transform.position) > .5f && EvaluateLit(unscaledTime, phaseOffset);
             if (stateApplied && IsLit == shouldBeLit)
             {
                 return;

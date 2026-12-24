@@ -30,7 +30,7 @@
     },
     "Npc": {
       "path": "Assets/Resources/VillageLife/StationWorker.fbx",
-      "sha256": "caa3a819eb535901d59332fb528f52bd4b241866e7b74d9e1372220d973522e1",
+      "sha256": "5ff369df357e8978410c26c2aa351c125e1181bae554e7f7dc0d27c6d9c93512",
       "renderers": [
         "CLO_Hat_everydayBand",
         "CLO_Hat_everydayCrown",
@@ -61,6 +61,7 @@
         "GEO_EarFold.R",
         "GEO_FaceSurface",
         "GEO_Head",
+        "HAIR_Chin",
         "HAIR_Crown",
         "HAIR_Sides"
       ]
@@ -2975,12 +2976,12 @@
             0,
             0,
             12,
-            14,
-            14,
+            16,
+            16,
             12,
             10,
-            12,
-            12,
+            10,
+            10,
             10
           ]
         },
@@ -3040,10 +3041,10 @@
             0,
             0,
             0,
-            8,
-            8,
-            10,
-            8,
+            7,
+            9,
+            11,
+            7,
             8,
             8,
             8,
@@ -3066,10 +3067,10 @@
             0,
             0,
             0,
-            6,
-            26,
-            26,
-            6
+            8,
+            24,
+            24,
+            8
           ]
         },
         {
@@ -3084,36 +3085,36 @@
             0,
             0,
             0,
-            18,
-            23,
-            23,
-            18,
-            10,
+            16,
+            27,
+            27,
+            16,
+            8,
             5,
             5,
-            10
+            8
           ]
         },
         {
           "name": "CLO_Hat_warmEarFlap.L",
           "polygons": 72,
           "sector_polygons": [
-            30,
+            34,
             0,
             0,
             0,
             0,
             0,
             0,
-            6,
-            30,
+            2,
+            34,
             0,
             0,
             0,
             0,
             0,
             0,
-            6
+            2
           ]
         },
         {
@@ -3123,16 +3124,16 @@
             0,
             0,
             0,
-            30,
-            6,
+            34,
+            2,
             0,
             0,
             0,
             0,
             0,
             0,
-            30,
-            6,
+            34,
+            2,
             0,
             0,
             0
@@ -3230,22 +3231,22 @@
           "name": "CLO_ParkDiscTempleHair",
           "polygons": 84,
           "sector_polygons": [
-            6,
-            6,
-            6,
-            6,
-            0,
-            0,
-            0,
-            0,
-            23,
-            2,
-            2,
-            23,
+            5,
+            7,
+            7,
             5,
             0,
             0,
-            5
+            0,
+            0,
+            25,
+            2,
+            2,
+            25,
+            3,
+            0,
+            0,
+            3
           ]
         },
         {
@@ -3260,10 +3261,10 @@
             0,
             0,
             0,
-            2,
             1,
-            4,
-            3,
+            2,
+            5,
+            2,
             1,
             1,
             2,
@@ -3282,13 +3283,13 @@
             0,
             0,
             0,
-            1,
+            2,
             3,
             4,
             2,
             1,
             1,
-            2,
+            1,
             2
           ]
         },
@@ -3414,10 +3415,10 @@
             0,
             0,
             0,
+            1,
+            9,
             2,
-            8,
-            1,
-            1,
+            0,
             0,
             0,
             0,
@@ -3436,14 +3437,14 @@
             0,
             0,
             0,
-            24,
+            26,
             2,
             2,
-            24,
-            7,
+            26,
+            5,
             0,
             0,
-            7
+            5
           ]
         },
         {
@@ -3536,46 +3537,68 @@
         },
         {
           "name": "GEO_FaceSurface",
-          "polygons": 132,
+          "polygons": 496,
           "sector_polygons": [
             0,
             0,
             0,
             0,
-            15,
-            15,
-            15,
-            15,
+            52,
+            110,
+            112,
+            50,
             3,
-            6,
-            6,
+            4,
+            4,
             3,
-            15,
-            12,
-            12,
-            15
+            17,
+            62,
+            63,
+            16
           ]
         },
         {
           "name": "GEO_Head",
           "polygons": 154,
           "sector_polygons": [
-            15,
             16,
             16,
-            15,
-            4,
+            16,
+            16,
+            3,
             0,
             0,
-            4,
-            16,
+            3,
+            17,
             25,
             25,
-            16,
-            1,
+            17,
             0,
             0,
-            1
+            0,
+            0
+          ]
+        },
+        {
+          "name": "HAIR_Chin",
+          "polygons": 421,
+          "sector_polygons": [
+            5,
+            0,
+            0,
+            6,
+            103,
+            95,
+            109,
+            103,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
           ]
         },
         {
@@ -3602,7 +3625,7 @@
         },
         {
           "name": "HAIR_Sides",
-          "polygons": 72,
+          "polygons": 90,
           "sector_polygons": [
             4,
             0,
@@ -3612,10 +3635,10 @@
             0,
             0,
             1,
-            13,
-            17,
-            17,
-            13,
+            16,
+            23,
+            23,
+            16,
             1,
             0,
             0,
@@ -3626,13 +3649,13 @@
       "head_center_unity_m": [
         0.0,
         1.6,
-        -0.035519
+        -0.038341
       ],
       "head_bounds_unity_m": {
         "min": [
           -0.104894,
           1.465,
-          -0.147039
+          -0.152683
         ],
         "max": [
           0.104894,
@@ -3642,27 +3665,27 @@
         "size": [
           0.209788,
           0.27,
-          0.223039
+          0.228683
         ]
       },
       "band_height_unity_m": 1.6108,
       "shell_volumes_m3": {
-        "0": 0.000182383,
-        "1": 0.0001856992,
-        "2": 0.0001863411,
-        "3": 0.0001828205,
-        "4": 0.0001852982,
-        "5": 0.000135719,
-        "6": 0.0001354509,
-        "7": 0.0001859912,
-        "8": 0.0002453424,
-        "9": 0.0003080041,
-        "10": 0.0003079652,
-        "11": 0.0002454392,
-        "12": 0.000157307,
-        "13": 0.0001153956,
-        "14": 0.0001178603,
-        "15": 0.0001573217
+        "0": 0.0001952373,
+        "1": 0.0001896384,
+        "2": 0.0001902803,
+        "3": 0.0001956411,
+        "4": 0.0001846139,
+        "5": 0.0001367508,
+        "6": 0.0001370582,
+        "7": 0.000185115,
+        "8": 0.0002751268,
+        "9": 0.0003122914,
+        "10": 0.000312252,
+        "11": 0.0002751291,
+        "12": 0.0001185112,
+        "13": 9.67972e-05,
+        "14": 9.67207e-05,
+        "15": 0.0001179792
       },
       "brain": {
         "partition": "eight matching closed octants of one filled cranial hull",
@@ -3670,41 +3693,41 @@
         "center_unity_m": [
           0.0,
           1.6432,
-          -0.035519
+          -0.038341
         ],
         "bounds_unity_m": {
           "min": [
-            -0.075467,
+            -0.073432,
             1.5838,
-            -0.098077
+            -0.100214
           ],
           "max": [
-            0.073466,
-            1.700181,
-            0.047894
+            0.071256,
+            1.698395,
+            0.044273
           ],
           "size": [
-            0.148933,
-            0.116381,
-            0.145971
+            0.144688,
+            0.114595,
+            0.144487
           ]
         },
-        "volume_m3": 0.0011771,
+        "volume_m3": 0.0011018903,
         "piece_volumes_m3": {
-          "0": 0.0001439885,
-          "1": 0.0001433729,
-          "2": 0.0001925597,
-          "3": 0.0001914654,
-          "4": 7.06531e-05,
-          "5": 7.01478e-05,
-          "6": 0.0001822021,
-          "7": 0.0001827096
+          "0": 0.0001319282,
+          "1": 0.0001314472,
+          "2": 0.0001929635,
+          "3": 0.0001918634,
+          "4": 5.32077e-05,
+          "5": 5.2926e-05,
+          "6": 0.000173625,
+          "7": 0.0001739299
         },
         "shared_cap_triangle_pairs": 96,
-        "partition_volume_error_m3": 8.63e-10,
-        "minimum_skull_clearance_m": 0.002373,
+        "partition_volume_error_m3": 6.33e-10,
+        "minimum_skull_clearance_m": 0.00318,
         "source_end_rings_closed_for_containment": 2,
-        "submillimetre_source_seams_closed_for_containment": 2,
+        "submillimetre_source_seams_closed_for_containment": 0,
         "containment": "vertices, edge midpoints and triangle centers inside actual inward source skull"
       },
       "meshes": [
@@ -3715,22 +3738,22 @@
           "triangles": 144,
           "bounds_unity_m": {
             "min": [
-              -0.072908,
+              -0.069593,
               1.5838,
-              -0.098077
+              -0.100214
             ],
             "max": [
               0.0,
               1.6432,
-              -0.035519
+              -0.038341
             ],
             "size": [
-              0.072908,
+              0.069593,
               0.0594,
-              0.062558
+              0.061873
             ]
           },
-          "semantic_sha256": "120b481ddc2cca28b07046d653c593387579fb7d0e615077e8dfaaebf7f64353"
+          "semantic_sha256": "a14828a01394206c29d2b804aeb87e542bf00abe71d6a8acada766f2877a8b31"
         },
         {
           "name": "Brain01__GEO_Head",
@@ -3741,20 +3764,20 @@
             "min": [
               0.0,
               1.5838,
-              -0.098077
+              -0.100214
             ],
             "max": [
-              0.072904,
+              0.069589,
               1.6432,
-              -0.035519
+              -0.038341
             ],
             "size": [
-              0.072904,
+              0.069589,
               0.0594,
-              0.062558
+              0.061873
             ]
           },
-          "semantic_sha256": "bf69e09f3d7a788000a255c7ca92f693e2d972e3668cbb7dfb0d82c44e7ee7d3"
+          "semantic_sha256": "616fbd723b23cb31868d81ca9261d56b70e0e0db6006030f58098822da7a964f"
         },
         {
           "name": "Brain02__GEO_Head",
@@ -3763,22 +3786,22 @@
           "triangles": 144,
           "bounds_unity_m": {
             "min": [
-              -0.075467,
+              -0.073432,
               1.5838,
-              -0.035519
+              -0.038341
             ],
             "max": [
               0.0,
               1.6432,
-              0.047894
+              0.044273
             ],
             "size": [
-              0.075467,
+              0.073432,
               0.0594,
-              0.083413
+              0.082614
             ]
           },
-          "semantic_sha256": "af7061c81f5f5ca28dcaec7c6f56c298a083a8c27f6d06f1a4f21cb52155c995"
+          "semantic_sha256": "f931ce24df9c314d61d3ac9eedc00e63f65af30bab6ee1c706ee0fa3380104d6"
         },
         {
           "name": "Brain03__GEO_Head",
@@ -3789,20 +3812,20 @@
             "min": [
               0.0,
               1.5838,
-              -0.035519
+              -0.038341
             ],
             "max": [
-              0.073466,
+              0.071256,
               1.6432,
-              0.047894
+              0.044273
             ],
             "size": [
-              0.073466,
+              0.071256,
               0.0594,
-              0.083413
+              0.082614
             ]
           },
-          "semantic_sha256": "dd7a162668e6c146a27185bf871cf2978166d43a3d50f8af6731c61de4984fe5"
+          "semantic_sha256": "143e45c7751977961a0a577c010aeaa80aac2932d66975bb6b0d87c30fc5f5a8"
         },
         {
           "name": "Brain04__GEO_Head",
@@ -3811,22 +3834,22 @@
           "triangles": 144,
           "bounds_unity_m": {
             "min": [
-              -0.068302,
+              -0.065048,
               1.6432,
-              -0.086418
+              -0.084039
             ],
             "max": [
               0.0,
-              1.696415,
-              -0.035519
+              1.692313,
+              -0.038341
             ],
             "size": [
-              0.068302,
-              0.053215,
-              0.050899
+              0.065048,
+              0.049113,
+              0.045698
             ]
           },
-          "semantic_sha256": "5c4c07b58373873e04625c1de1eedc11049f7fddd70de719eb702986231988a9"
+          "semantic_sha256": "7b714d761274611556bdb9b215e26a90d70f26ffecd20ef9aa6775c31da35341"
         },
         {
           "name": "Brain05__GEO_Head",
@@ -3837,20 +3860,20 @@
             "min": [
               0.0,
               1.6432,
-              -0.086418
+              -0.084039
             ],
             "max": [
-              0.068298,
-              1.696415,
-              -0.035519
+              0.065045,
+              1.692313,
+              -0.038341
             ],
             "size": [
-              0.068298,
-              0.053215,
-              0.050899
+              0.065045,
+              0.049113,
+              0.045698
             ]
           },
-          "semantic_sha256": "2f22346b678e4fd3b67ae38349e023337ad8e5776e55e4c3cbae643195ec7b7a"
+          "semantic_sha256": "231c20315a27e42b3ef2109da7821cb07321ee72f82d0dcb202645cfd786b6c5"
         },
         {
           "name": "Brain06__GEO_Head",
@@ -3859,22 +3882,22 @@
           "triangles": 144,
           "bounds_unity_m": {
             "min": [
-              -0.073464,
+              -0.070785,
               1.6432,
-              -0.035519
+              -0.038341
             ],
             "max": [
               0.0,
-              1.700083,
-              0.047894
+              1.698395,
+              0.044273
             ],
             "size": [
-              0.073464,
-              0.056883,
-              0.083413
+              0.070785,
+              0.055195,
+              0.082614
             ]
           },
-          "semantic_sha256": "17f85722188204a9a45b9b20fa2461beea6a19bef4351ecc4eab494430ce44ac"
+          "semantic_sha256": "39fdf81821dc07ed73919ded74acd856c5f2d2c9f4f58cc3527f5db43c6e60db"
         },
         {
           "name": "Brain07__GEO_Head",
@@ -3885,31 +3908,31 @@
             "min": [
               0.0,
               1.6432,
-              -0.035519
+              -0.038341
             ],
             "max": [
-              0.073466,
-              1.700181,
-              0.047894
+              0.070785,
+              1.698395,
+              0.044273
             ],
             "size": [
-              0.073466,
-              0.056981,
-              0.083413
+              0.070785,
+              0.055195,
+              0.082614
             ]
           },
-          "semantic_sha256": "7e2a3e62b65e09cb6735835fd13003aba5d2f3bdd937656b0b27e1493fe60bf1"
+          "semantic_sha256": "29fce44ccc6fde9a92e06a8883add0d985b97206aae2b58f5e8081b220cccaaf"
         },
         {
           "name": "Sector00__CLO_Hat_warmEarFlap.L",
-          "vertices": 33,
-          "polygons": 30,
-          "triangles": 48,
+          "vertices": 36,
+          "polygons": 34,
+          "triangles": 56,
           "bounds_unity_m": {
             "min": [
               0.088,
               1.533,
-              -0.04475
+              -0.051827
             ],
             "max": [
               0.138,
@@ -3919,34 +3942,34 @@
             "size": [
               0.05,
               0.068,
-              0.10675
+              0.113827
             ]
           },
-          "semantic_sha256": "624d19b2641f2a96b5305958c1c3e8121604effa3775f35ce3a598421e077938"
+          "semantic_sha256": "57f3d3c7fc705dc3ab1ddf45c598b7d19801639b986e3b667a3e00da4c763758"
         },
         {
           "name": "Sector00__CLO_ParkDiscTempleHair",
-          "vertices": 20,
-          "polygons": 6,
-          "triangles": 16,
+          "vertices": 16,
+          "polygons": 5,
+          "triangles": 14,
           "bounds_unity_m": {
             "min": [
               0.085742,
-              1.559805,
+              1.581282,
               -0.010432
             ],
             "max": [
               0.122258,
               1.640055,
-              0.08723
+              0.047235
             ],
             "size": [
               0.036516,
-              0.08025,
-              0.097662
+              0.058773,
+              0.057667
             ]
           },
-          "semantic_sha256": "6f0ca553de8c059e7778a95b89830b23cd980ab58d93c016bb180ede05a96949"
+          "semantic_sha256": "8b16688dbdef3353ef6c34586df5ebb4abd6d28049d45a8441bf7bd397477fb9"
         },
         {
           "name": "Sector00__CLO_ParkKingTempleHair",
@@ -4022,14 +4045,14 @@
         },
         {
           "name": "Sector00__GEO_Head",
-          "vertices": 25,
-          "polygons": 15,
-          "triangles": 30,
+          "vertices": 26,
+          "polygons": 16,
+          "triangles": 32,
           "bounds_unity_m": {
             "min": [
               0.030821,
               1.465,
-              -0.042541
+              -0.047867
             ],
             "max": [
               0.104894,
@@ -4039,10 +4062,34 @@
             "size": [
               0.074073,
               0.133,
-              0.085192
+              0.090518
             ]
           },
-          "semantic_sha256": "97a523c65aedd3eea4033a3aa4f6b055dded0f73df48e6c185961779476953f2"
+          "semantic_sha256": "5e2faf9f3ff8f46ced32389194b9ef28919e636e5f48ce3037ca6328e6ed302b"
+        },
+        {
+          "name": "Sector00__HAIR_Chin",
+          "vertices": 12,
+          "polygons": 5,
+          "triangles": 10,
+          "bounds_unity_m": {
+            "min": [
+              0.044936,
+              1.491234,
+              -0.04833
+            ],
+            "max": [
+              0.071684,
+              1.528759,
+              -0.023609
+            ],
+            "size": [
+              0.026748,
+              0.037525,
+              0.024721
+            ]
+          },
+          "semantic_sha256": "61de020e6fee9985f693b934d42bbbd1763b9bb20500fe5e4a04bb4cf757069f"
         },
         {
           "name": "Sector00__HAIR_Sides",
@@ -4056,28 +4103,28 @@
               -0.041086
             ],
             "max": [
-              0.109881,
-              1.627812,
-              0.044334
+              0.10928,
+              1.624375,
+              0.043942
             ],
             "size": [
-              0.02692,
-              0.06484,
-              0.08542
+              0.026319,
+              0.061403,
+              0.085028
             ]
           },
-          "semantic_sha256": "2b8d66564432607962b8e82129aa71c7b4f9f4f06f923e7b9897b26463941328"
+          "semantic_sha256": "99b6ddda6ba664cede2d0584053f9be1b54eab60d361e5ed90525d00bd02e581"
         },
         {
           "name": "Sector00__Interior",
-          "vertices": 50,
-          "polygons": 33,
-          "triangles": 66,
+          "vertices": 52,
+          "polygons": 34,
+          "triangles": 68,
           "bounds_unity_m": {
             "min": [
               0.02404,
               1.465,
-              -0.042541
+              -0.047867
             ],
             "max": [
               0.104894,
@@ -4087,16 +4134,16 @@
             "size": [
               0.080854,
               0.13344,
-              0.085192
+              0.090518
             ]
           },
-          "semantic_sha256": "0773f277301ada3589fe0b2714849c33d6229dacf61e56cfe425c955be8138c5"
+          "semantic_sha256": "d4a842a035557ef910fdc0441ea230aa16197c752fa0510e4301b65a101849c4"
         },
         {
           "name": "Sector01__CLO_ParkDiscTempleHair",
           "vertices": 12,
-          "polygons": 6,
-          "triangles": 14,
+          "polygons": 7,
+          "triangles": 16,
           "bounds_unity_m": {
             "min": [
               0.083995,
@@ -4114,7 +4161,7 @@
               0.049461
             ]
           },
-          "semantic_sha256": "430f2e0153a8909a660a782016e684f66ebc202f2b184c5ae57b31a46e47e24e"
+          "semantic_sha256": "81be9abd80e52094f52d88d4a7b7360166f977fee4e35889c7352a0c696adcf6"
         },
         {
           "name": "Sector01__CLO_ParkKingTempleHair",
@@ -4173,7 +4220,7 @@
             "min": [
               0.0,
               1.465,
-              -0.007931
+              -0.008552
             ],
             "max": [
               0.075893,
@@ -4183,16 +4230,16 @@
             "size": [
               0.075893,
               0.13344,
-              0.079931
+              0.080552
             ]
           },
-          "semantic_sha256": "7b7cac04fd5f4a82340b6324d137daafda57e829d69d0dcf5774a163ff5f2c61"
+          "semantic_sha256": "a89f3942c9284512b62fd9279eecf3ab88785210ac1a198c52383416320ee8e7"
         },
         {
           "name": "Sector02__CLO_ParkDiscTempleHair",
           "vertices": 12,
-          "polygons": 6,
-          "triangles": 14,
+          "polygons": 7,
+          "triangles": 16,
           "bounds_unity_m": {
             "min": [
               -0.122272,
@@ -4210,7 +4257,7 @@
               0.049461
             ]
           },
-          "semantic_sha256": "1c7eba1b41ed7ef1aba81f413505e5b51c2d9372ba093d5100e467418eeeaa41"
+          "semantic_sha256": "722943d45e4fbb1f73c9de9c1a5e2923eaf1512c005ec2e18a80d2e28b2d4ce5"
         },
         {
           "name": "Sector02__CLO_ParkKingTempleHair",
@@ -4269,7 +4316,7 @@
             "min": [
               -0.075893,
               1.465,
-              -0.007931
+              -0.008552
             ],
             "max": [
               0.0,
@@ -4279,21 +4326,21 @@
             "size": [
               0.075893,
               0.13344,
-              0.079931
+              0.080552
             ]
           },
-          "semantic_sha256": "47274ad4894fb4c7df5db2df94da607e240c9e4392d5446f95b37ce23a70497a"
+          "semantic_sha256": "049adceaaff0984b8993dfd5fed702dfb086e39217e4e54e9e1e74cc47c7530a"
         },
         {
           "name": "Sector03__CLO_Hat_warmEarFlap.R",
-          "vertices": 33,
-          "polygons": 30,
-          "triangles": 48,
+          "vertices": 36,
+          "polygons": 34,
+          "triangles": 56,
           "bounds_unity_m": {
             "min": [
               -0.138,
               1.533,
-              -0.04475
+              -0.051827
             ],
             "max": [
               -0.088,
@@ -4303,34 +4350,34 @@
             "size": [
               0.05,
               0.068,
-              0.10675
+              0.113827
             ]
           },
-          "semantic_sha256": "4c8f68ddac57cedca3b7dde0e7f49eca13c4848494695392f5505060a756f4af"
+          "semantic_sha256": "d01d7ab2e1e12c9ddb9bb38172c782df04c2491176090b814321a2997edf40a9"
         },
         {
           "name": "Sector03__CLO_ParkDiscTempleHair",
-          "vertices": 20,
-          "polygons": 6,
-          "triangles": 16,
+          "vertices": 16,
+          "polygons": 5,
+          "triangles": 14,
           "bounds_unity_m": {
             "min": [
               -0.122258,
-              1.559805,
+              1.581282,
               -0.010432
             ],
             "max": [
               -0.085742,
               1.640055,
-              0.08723
+              0.047235
             ],
             "size": [
               0.036516,
-              0.08025,
-              0.097662
+              0.058773,
+              0.057667
             ]
           },
-          "semantic_sha256": "ddd423b9efd216e86e85d43879f44d20f8d1e8673f222d1a0e8e236108c7c67e"
+          "semantic_sha256": "64603ec0bca4fe0e762e694f783214c41afe5c2fc95064644870c8af4034da14"
         },
         {
           "name": "Sector03__CLO_ParkKingTempleHair",
@@ -4406,14 +4453,14 @@
         },
         {
           "name": "Sector03__GEO_Head",
-          "vertices": 25,
-          "polygons": 15,
-          "triangles": 30,
+          "vertices": 26,
+          "polygons": 16,
+          "triangles": 32,
           "bounds_unity_m": {
             "min": [
               -0.104894,
               1.465,
-              -0.042541
+              -0.047867
             ],
             "max": [
               -0.030821,
@@ -4423,10 +4470,34 @@
             "size": [
               0.074073,
               0.133,
-              0.085192
+              0.090518
             ]
           },
-          "semantic_sha256": "71f71e0c6c88c5ebddf59e028d7a208b89df04bc7bd4cf9353c996f244474656"
+          "semantic_sha256": "d45d3ae4982d6ad20cd446f21d8f91e102510905a84b581c143548ed0093eec7"
+        },
+        {
+          "name": "Sector03__HAIR_Chin",
+          "vertices": 14,
+          "polygons": 6,
+          "triangles": 12,
+          "bounds_unity_m": {
+            "min": [
+              -0.071636,
+              1.485341,
+              -0.04824
+            ],
+            "max": [
+              -0.036659,
+              1.528784,
+              -0.023831
+            ],
+            "size": [
+              0.034977,
+              0.043443,
+              0.024409
+            ]
+          },
+          "semantic_sha256": "95239271ddd7bd033d2eb393293f16edf9017081b245c9baff7565ad4bd79f59"
         },
         {
           "name": "Sector03__HAIR_Sides",
@@ -4435,33 +4506,33 @@
           "triangles": 8,
           "bounds_unity_m": {
             "min": [
-              -0.109577,
+              -0.109167,
               1.571615,
               -0.040944
             ],
             "max": [
-              -0.080493,
-              1.629196,
-              0.042342
+              -0.081087,
+              1.625297,
+              0.042172
             ],
             "size": [
-              0.029084,
-              0.057581,
-              0.083286
+              0.02808,
+              0.053682,
+              0.083116
             ]
           },
-          "semantic_sha256": "1ea9019f1502ab04d8c4711829472b7feff52654a5e4f0388f24bc5ab706ed59"
+          "semantic_sha256": "91401b8978558f8a53781cb9cbb607ea5adab0aebe4e5a79634f877dac0201f0"
         },
         {
           "name": "Sector03__Interior",
-          "vertices": 50,
-          "polygons": 33,
-          "triangles": 66,
+          "vertices": 52,
+          "polygons": 34,
+          "triangles": 68,
           "bounds_unity_m": {
             "min": [
               -0.104894,
               1.465,
-              -0.042541
+              -0.047867
             ],
             "max": [
               -0.02404,
@@ -4471,82 +4542,106 @@
             "size": [
               0.080854,
               0.13344,
-              0.085192
+              0.090518
             ]
           },
-          "semantic_sha256": "d7f3b5f12bb76cb783969b1b02b99ce6e3af34ffdadd6b6ae2ed8650b57cada9"
+          "semantic_sha256": "66def29ad0a2ad68fd104503cfb185b228373ad7bc395d62a4e2bd6ef8e138c8"
         },
         {
           "name": "Sector04__CLO_Hat_warmEarFlap.R",
-          "vertices": 13,
-          "polygons": 6,
-          "triangles": 12,
+          "vertices": 6,
+          "polygons": 2,
+          "triangles": 4,
           "bounds_unity_m": {
             "min": [
-              -0.134651,
-              1.54211,
+              -0.1255,
+              1.567,
               -0.06
             ],
             "max": [
-              -0.091349,
+              -0.1005,
               1.601,
-              -0.025413
+              -0.04475
             ],
             "size": [
-              0.043302,
-              0.05889,
-              0.034587
+              0.025,
+              0.034,
+              0.01525
             ]
           },
-          "semantic_sha256": "ddb0971478b128bb37294d11a826a21f9b03598166a4d0c579e5cccb2a1e989b"
+          "semantic_sha256": "edc170a4f8545c895364d070ac5bffd1b0a0ef022bad53e4774afdf9560e4fb1"
         },
         {
           "name": "Sector04__GEO_FaceSurface",
-          "vertices": 24,
-          "polygons": 15,
-          "triangles": 30,
+          "vertices": 55,
+          "polygons": 52,
+          "triangles": 77,
           "bounds_unity_m": {
             "min": [
               -0.099861,
               1.465,
-              -0.105046
+              -0.108635
             ],
             "max": [
-              -0.020572,
-              1.598,
+              -0.017985,
+              1.617,
               -0.034596
             ],
             "size": [
-              0.079289,
-              0.133,
-              0.07045
+              0.081876,
+              0.152,
+              0.074039
             ]
           },
-          "semantic_sha256": "a569cfc1279920afb1d57977dd591d681d5713a247d69a461780f5e5c9ad0ded"
+          "semantic_sha256": "a894bfa247929c5b873c8ff606e0dc59ecbd54214c5fbbb3da7c3e19e3b72144"
         },
         {
           "name": "Sector04__GEO_Head",
-          "vertices": 10,
-          "polygons": 4,
-          "triangles": 8,
+          "vertices": 8,
+          "polygons": 3,
+          "triangles": 6,
           "bounds_unity_m": {
             "min": [
               -0.104894,
-              1.486,
+              1.512,
               -0.053738
             ],
             "max": [
-              -0.053259,
+              -0.07228,
               1.598,
-              -0.026692
+              -0.027262
             ],
             "size": [
-              0.051635,
-              0.112,
-              0.027046
+              0.032614,
+              0.086,
+              0.026476
             ]
           },
-          "semantic_sha256": "3fc7c5ba3449bf72d70a38be4ea8ccc141b7df323fe5d7c60d1fedd5369f11c0"
+          "semantic_sha256": "b5b00236db407aa263c2e5566e9e4bec79b1aed41f6e353cf69bd7522967c369"
+        },
+        {
+          "name": "Sector04__HAIR_Chin",
+          "vertices": 193,
+          "polygons": 103,
+          "triangles": 176,
+          "bounds_unity_m": {
+            "min": [
+              -0.07219,
+              1.473198,
+              -0.082703
+            ],
+            "max": [
+              -0.009201,
+              1.568406,
+              -0.032387
+            ],
+            "size": [
+              0.062989,
+              0.095208,
+              0.050316
+            ]
+          },
+          "semantic_sha256": "6fd338770c037bc0acfc654c0483a4e450cc19f28b9460d2f979a364390ca54e"
         },
         {
           "name": "Sector04__HAIR_Sides",
@@ -4555,214 +4650,286 @@
           "triangles": 2,
           "bounds_unity_m": {
             "min": [
-              -0.10665,
+              -0.106495,
               1.572649,
               -0.060957
             ],
             "max": [
-              -0.098354,
-              1.615615,
-              -0.037822
+              -0.098734,
+              1.616243,
+              -0.037564
             ],
             "size": [
-              0.008296,
-              0.042966,
-              0.023135
+              0.007761,
+              0.043594,
+              0.023393
             ]
           },
-          "semantic_sha256": "428ac37e3e8fef8cf90fb22f393dacca3333fd4b9b1fec0fc1f07d01f5940df5"
+          "semantic_sha256": "06267238bba790800673a1dd91b368bf4d2912920a262208b8722f2fa22ae816"
         },
         {
           "name": "Sector04__Interior",
-          "vertices": 62,
-          "polygons": 43,
-          "triangles": 86,
+          "vertices": 118,
+          "polygons": 88,
+          "triangles": 149,
           "bounds_unity_m": {
             "min": [
               -0.104894,
               1.465,
-              -0.105046
+              -0.108635
             ],
             "max": [
-              -0.016047,
-              1.59844,
-              -0.026692
+              -0.014029,
+              1.617,
+              -0.027262
             ],
             "size": [
-              0.088847,
-              0.13344,
-              0.078354
+              0.090865,
+              0.152,
+              0.081373
             ]
           },
-          "semantic_sha256": "0a9e361b0350c4f35181ab9f375e8fb7b5c3b2a70d22c6f260286bbb9303664c"
+          "semantic_sha256": "6dcc3528fcf33f80074e8daae16e05c1f31d55ed54ec17fc3c0f9e917b3e75f2"
         },
         {
           "name": "Sector05__GEO_FaceSurface",
-          "vertices": 24,
-          "polygons": 15,
-          "triangles": 30,
+          "vertices": 133,
+          "polygons": 110,
+          "triangles": 211,
           "bounds_unity_m": {
             "min": [
-              -0.061717,
+              -0.062,
               1.465,
-              -0.147039
+              -0.152683
             ],
             "max": [
               0.0,
-              1.598,
-              -0.056596
+              1.61267,
+              -0.058748
             ],
             "size": [
-              0.061717,
-              0.133,
-              0.090443
+              0.062,
+              0.14767,
+              0.093935
             ]
           },
-          "semantic_sha256": "a10c0352d52e05437a4d1f7583ea097cc5b88d7aae8189e3ce40ed9dadf4ec3d"
+          "semantic_sha256": "edc1946224662c327302f1357b372006137e3380c2ddf9f68dfe3703458be1f8"
+        },
+        {
+          "name": "Sector05__HAIR_Chin",
+          "vertices": 158,
+          "polygons": 95,
+          "triangles": 174,
+          "bounds_unity_m": {
+            "min": [
+              -0.045071,
+              1.472291,
+              -0.112478
+            ],
+            "max": [
+              0.0,
+              1.55539,
+              -0.036144
+            ],
+            "size": [
+              0.045071,
+              0.083099,
+              0.076334
+            ]
+          },
+          "semantic_sha256": "297b16733a9bd2df357988f08b215748ceb9d36180a4939e3e31240194f314c4"
         },
         {
           "name": "Sector05__Interior",
-          "vertices": 48,
-          "polygons": 31,
-          "triangles": 62,
+          "vertices": 266,
+          "polygons": 163,
+          "triangles": 317,
           "bounds_unity_m": {
             "min": [
-              -0.061717,
+              -0.062,
               1.465,
-              -0.147039
+              -0.152683
             ],
             "max": [
               0.0,
-              1.59844,
-              -0.05196
+              1.61267,
+              -0.054258
             ],
             "size": [
-              0.061717,
-              0.13344,
-              0.095079
+              0.062,
+              0.14767,
+              0.098425
             ]
           },
-          "semantic_sha256": "8ce5e57fc898eb065f40c211c9fa6e3d4f66f2800ff95318f6599cba5d5caee6"
+          "semantic_sha256": "5871237eb33052079b1cb05e34ca7b4e8c39d56293b57258a5e4829a202bbb6a"
         },
         {
           "name": "Sector06__GEO_FaceSurface",
-          "vertices": 24,
-          "polygons": 15,
-          "triangles": 30,
+          "vertices": 133,
+          "polygons": 112,
+          "triangles": 211,
           "bounds_unity_m": {
             "min": [
               0.0,
               1.465,
-              -0.147039
+              -0.152683
             ],
             "max": [
-              0.061717,
-              1.598,
-              -0.056596
+              0.062,
+              1.61267,
+              -0.058748
             ],
             "size": [
-              0.061717,
-              0.133,
-              0.090443
+              0.062,
+              0.14767,
+              0.093935
             ]
           },
-          "semantic_sha256": "23431df1f01382db8719ceedade740ffedd7c0901b550bea303dd214fc71d8ad"
+          "semantic_sha256": "5649c7820f61001699fc74022acaf2cd0e9e8f23a6f45182258f6a49b3b67bdd"
+        },
+        {
+          "name": "Sector06__HAIR_Chin",
+          "vertices": 200,
+          "polygons": 109,
+          "triangles": 188,
+          "bounds_unity_m": {
+            "min": [
+              -0.000699,
+              1.472291,
+              -0.113479
+            ],
+            "max": [
+              0.045226,
+              1.555186,
+              -0.035277
+            ],
+            "size": [
+              0.045925,
+              0.082895,
+              0.078202
+            ]
+          },
+          "semantic_sha256": "f3ef940a44d516b7976bcd9a7fd1ffe980a7011b1961f1b21fef48eeaf38e0d9"
         },
         {
           "name": "Sector06__Interior",
-          "vertices": 48,
-          "polygons": 31,
-          "triangles": 62,
+          "vertices": 266,
+          "polygons": 165,
+          "triangles": 317,
           "bounds_unity_m": {
             "min": [
               0.0,
               1.465,
-              -0.147039
+              -0.152683
             ],
             "max": [
-              0.061717,
-              1.59844,
-              -0.05196
+              0.062,
+              1.61267,
+              -0.054258
             ],
             "size": [
-              0.061717,
-              0.13344,
-              0.095079
+              0.062,
+              0.14767,
+              0.098425
             ]
           },
-          "semantic_sha256": "57991ce511a904a727ad276492b86ba11e070339f6748ca88e6ef7bf0ea4b96e"
+          "semantic_sha256": "c9fcf6ed1e392342339762b23e32fa7da7870440a3d04338af6929b0fae3d114"
         },
         {
           "name": "Sector07__CLO_Hat_warmEarFlap.L",
-          "vertices": 13,
-          "polygons": 6,
-          "triangles": 12,
+          "vertices": 6,
+          "polygons": 2,
+          "triangles": 4,
           "bounds_unity_m": {
             "min": [
-              0.091349,
-              1.54211,
+              0.1005,
+              1.567,
               -0.06
             ],
             "max": [
-              0.134651,
+              0.1255,
               1.601,
-              -0.025413
+              -0.04475
             ],
             "size": [
-              0.043302,
-              0.05889,
-              0.034587
+              0.025,
+              0.034,
+              0.01525
             ]
           },
-          "semantic_sha256": "0fc5e35d15d0ae1b2321c1e3f7d52551ce70ba78cce7d89e30a03c521cebaa8e"
+          "semantic_sha256": "7a0c4573cdfdef271bdbbc46518845bfd7e1cdfb0b80fc632031cca7a6791635"
         },
         {
           "name": "Sector07__GEO_FaceSurface",
-          "vertices": 24,
-          "polygons": 15,
-          "triangles": 30,
+          "vertices": 55,
+          "polygons": 50,
+          "triangles": 77,
           "bounds_unity_m": {
             "min": [
-              0.020572,
+              0.017985,
               1.465,
-              -0.105046
+              -0.108635
             ],
             "max": [
               0.099861,
-              1.598,
+              1.617,
               -0.034596
             ],
             "size": [
-              0.079289,
-              0.133,
-              0.07045
+              0.081876,
+              0.152,
+              0.074039
             ]
           },
-          "semantic_sha256": "a303f41167599f8596d7b7d3b0c30f837d49ca098c9dab51e269833536a0d30d"
+          "semantic_sha256": "89b2f169ac43caa289c39096d5758931d9fb86e370051e89cddf9e04fd6348b2"
         },
         {
           "name": "Sector07__GEO_Head",
-          "vertices": 10,
-          "polygons": 4,
-          "triangles": 8,
+          "vertices": 8,
+          "polygons": 3,
+          "triangles": 6,
           "bounds_unity_m": {
             "min": [
-              0.053259,
-              1.486,
+              0.07228,
+              1.512,
               -0.053738
             ],
             "max": [
               0.104894,
               1.598,
-              -0.026692
+              -0.027262
             ],
             "size": [
-              0.051635,
-              0.112,
-              0.027046
+              0.032614,
+              0.086,
+              0.026476
             ]
           },
-          "semantic_sha256": "09ab8e7b8371ea330ea81dcc8e7c42bc174273a790285b7928f72eba62abc38e"
+          "semantic_sha256": "e609b2061126e587ac867ba3f388bdd69898faae54de9ff958fea0ae0fcbddd9"
+        },
+        {
+          "name": "Sector07__HAIR_Chin",
+          "vertices": 191,
+          "polygons": 103,
+          "triangles": 177,
+          "bounds_unity_m": {
+            "min": [
+              0.009153,
+              1.473386,
+              -0.082155
+            ],
+            "max": [
+              0.072236,
+              1.568386,
+              -0.031371
+            ],
+            "size": [
+              0.063083,
+              0.095,
+              0.050784
+            ]
+          },
+          "semantic_sha256": "5bc1d209ff6434080c9e69f442784286fce1e27575bf48fd50080e17976a8511"
         },
         {
           "name": "Sector07__HAIR_Sides",
@@ -4776,41 +4943,41 @@
               -0.060588
             ],
             "max": [
-              0.109881,
-              1.621824,
-              -0.038668
+              0.10928,
+              1.620383,
+              -0.038234
             ],
             "size": [
-              0.009934,
-              0.05279,
-              0.02192
+              0.009333,
+              0.051349,
+              0.022354
             ]
           },
-          "semantic_sha256": "6208dabdce9b6b76e473a8e038ab8255f2185b36d753162fd96409e20484f4ce"
+          "semantic_sha256": "ae5a882fc3552dcf3f57eada33c44c3c7edfd4f9718460fafc4c55e81886c473"
         },
         {
           "name": "Sector07__Interior",
-          "vertices": 62,
-          "polygons": 43,
-          "triangles": 86,
+          "vertices": 118,
+          "polygons": 86,
+          "triangles": 149,
           "bounds_unity_m": {
             "min": [
-              0.016047,
+              0.014029,
               1.465,
-              -0.105046
+              -0.108635
             ],
             "max": [
               0.104894,
-              1.59844,
-              -0.026692
+              1.617,
+              -0.027262
             ],
             "size": [
-              0.088847,
-              0.13344,
-              0.078354
+              0.090865,
+              0.152,
+              0.081373
             ]
           },
-          "semantic_sha256": "d8fa8a1522d0c7d8fd55cacd0d6237718041eac34452f5768ebbea4741ed1748"
+          "semantic_sha256": "f87c715d4b41f84df1ac017596b77d54c91cdcb13fe33155b8c6a6d6c2342ff4"
         },
         {
           "name": "Sector08__CLO_Hat_everydayBand",
@@ -4845,7 +5012,7 @@
             "min": [
               0.0,
               1.662,
-              -0.046257
+              -0.064746
             ],
             "max": [
               0.116,
@@ -4855,10 +5022,10 @@
             "size": [
               0.116,
               0.098,
-              0.118595
+              0.137084
             ]
           },
-          "semantic_sha256": "8451af3bdf1ac9eb993ea55b4517a3b6156bd8377e2cad0a97d514075abe0721"
+          "semantic_sha256": "db95cbe03f7fbd7ad2617e1ac134f32ffcb5d542ebb46fadccd7d91676394739"
         },
         {
           "name": "Sector08__CLO_Hat_transitBand",
@@ -4886,12 +5053,12 @@
         },
         {
           "name": "Sector08__CLO_Hat_transitCrown",
-          "vertices": 15,
-          "polygons": 8,
-          "triangles": 16,
+          "vertices": 14,
+          "polygons": 7,
+          "triangles": 14,
           "bounds_unity_m": {
             "min": [
-              0.051619,
+              0.065761,
               1.67,
               -0.021
             ],
@@ -4901,23 +5068,23 @@
               0.069267
             ],
             "size": [
-              0.062381,
+              0.048239,
               0.079,
               0.090267
             ]
           },
-          "semantic_sha256": "2b0959a763d57cff269a846a605a4a10c1c6109a497a715c9b4471e1779037f4"
+          "semantic_sha256": "790bdd0db7c671e80c7778b0adf6484e3f807f9e6c5bfde1d125f5201ad1619b"
         },
         {
           "name": "Sector08__CLO_Hat_warmCrown",
           "vertices": 26,
-          "polygons": 18,
+          "polygons": 16,
           "triangles": 28,
           "bounds_unity_m": {
             "min": [
               0.0,
               1.646,
-              -0.050066
+              -0.06434
             ],
             "max": [
               0.113092,
@@ -4927,21 +5094,21 @@
             "size": [
               0.113092,
               0.13,
-              0.096837
+              0.111111
             ]
           },
-          "semantic_sha256": "13e89d30ac1dc4b707523ac242ad9f8efde58553b89adb38262a5268c065da5b"
+          "semantic_sha256": "e740e24f448e2926091828208e588ff66d53fed05383393ef867e65783da77e4"
         },
         {
           "name": "Sector08__CLO_Hat_warmEarFlap.L",
-          "vertices": 33,
-          "polygons": 30,
-          "triangles": 48,
+          "vertices": 36,
+          "polygons": 34,
+          "triangles": 56,
           "bounds_unity_m": {
             "min": [
               0.088,
               1.601,
-              -0.04475
+              -0.051827
             ],
             "max": [
               0.138,
@@ -4951,10 +5118,10 @@
             "size": [
               0.05,
               0.068,
-              0.10675
+              0.113827
             ]
           },
-          "semantic_sha256": "3f2b4ef03a43e195d792386f4aeda461ed08b7e3f0d0e86c8cb5a243e7d2618a"
+          "semantic_sha256": "91850fa7188fe8951367f23d5b860f2b86453b1b9492bc9e911269bb092a0c12"
         },
         {
           "name": "Sector08__CLO_Hat_workCrown",
@@ -5030,9 +5197,9 @@
         },
         {
           "name": "Sector08__CLO_ParkDiscTempleHair",
-          "vertices": 42,
-          "polygons": 23,
-          "triangles": 50,
+          "vertices": 44,
+          "polygons": 25,
+          "triangles": 54,
           "bounds_unity_m": {
             "min": [
               0.084055,
@@ -5050,55 +5217,55 @@
               0.125035
             ]
           },
-          "semantic_sha256": "f470f6e19e13a93d933ed7f2b946504bcbd191fd9beaf5f3cc3cb233ba35af40"
+          "semantic_sha256": "fbc1de969a6c1ffccb182b492a9cf6973cae9fa681ba03cab2b8e550d4fce349"
         },
         {
           "name": "Sector08__CLO_ParkDiscTurn0",
-          "vertices": 6,
-          "polygons": 2,
-          "triangles": 4,
-          "bounds_unity_m": {
-            "min": [
-              0.073712,
-              1.654223,
-              -0.017536
-            ],
-            "max": [
-              0.142524,
-              1.687362,
-              0.085481
-            ],
-            "size": [
-              0.068812,
-              0.033139,
-              0.103017
-            ]
-          },
-          "semantic_sha256": "0c862bd1f220f74e8cae80fad9c9cfafe944005313fbdd237f80df14a53a53fd"
-        },
-        {
-          "name": "Sector08__CLO_ParkDiscTurn1",
           "vertices": 4,
           "polygons": 1,
           "triangles": 2,
           "bounds_unity_m": {
             "min": [
-              0.115686,
-              1.67058,
-              -0.014778
+              0.117365,
+              1.66329,
+              -0.017536
             ],
             "max": [
               0.142524,
-              1.697958,
+              1.687362,
+              0.039221
+            ],
+            "size": [
+              0.025159,
+              0.024072,
+              0.056757
+            ]
+          },
+          "semantic_sha256": "e5e70a7a64972146f0b624877d817c0e8c53f2550b08084b8b1cfc69675d2167"
+        },
+        {
+          "name": "Sector08__CLO_ParkDiscTurn1",
+          "vertices": 6,
+          "polygons": 2,
+          "triangles": 4,
+          "bounds_unity_m": {
+            "min": [
+              0.115686,
+              1.67058,
+              -0.065819
+            ],
+            "max": [
+              0.142524,
+              1.717499,
               0.040137
             ],
             "size": [
               0.026838,
-              0.027378,
-              0.054915
+              0.046919,
+              0.105956
             ]
           },
-          "semantic_sha256": "c4ea1e464a8a4a78dfc063c26792f7eed134f07184b39a8035f69c8fbedeec95"
+          "semantic_sha256": "bdad40367f454e8ce89bec2d8fad4990f561596c850658ee5ae8d236350bed9a"
         },
         {
           "name": "Sector08__CLO_ParkDiscTurn2",
@@ -5222,12 +5389,12 @@
         },
         {
           "name": "Sector08__CLO_ParkKingCross",
-          "vertices": 6,
-          "polygons": 2,
-          "triangles": 4,
+          "vertices": 4,
+          "polygons": 1,
+          "triangles": 2,
           "bounds_unity_m": {
             "min": [
-              -0.0225,
+              0.0445,
               1.7935,
               -0.0255
             ],
@@ -5237,23 +5404,23 @@
               -0.0025
             ],
             "size": [
-              0.067,
+              0.0,
               0.015,
               0.023
             ]
           },
-          "semantic_sha256": "2fda8f23021f122ca15a1521f34dcc853260baf7d25ce50729890a5040eda91b"
+          "semantic_sha256": "5f49cb6b7386777b761fbdde87322793c209446db6efaffdfb17686742771d4c"
         },
         {
           "name": "Sector08__CLO_ParkKingTempleHair",
-          "vertices": 42,
-          "polygons": 24,
-          "triangles": 52,
+          "vertices": 44,
+          "polygons": 26,
+          "triangles": 56,
           "bounds_unity_m": {
             "min": [
               0.084055,
               1.590044,
-              -0.042641
+              -0.0465
             ],
             "max": [
               0.122216,
@@ -5263,10 +5430,10 @@
             "size": [
               0.038161,
               0.094729,
-              0.119043
+              0.122902
             ]
           },
-          "semantic_sha256": "c1ca4c6e690b308253d5d3dcde7ba8e5948e331c84ea9a28b779aa010d8720ba"
+          "semantic_sha256": "6cc358519eea9431a33ddd1433b397afde17d703c3b66cf74307003a2f006972"
         },
         {
           "name": "Sector08__GEO_Ear.L",
@@ -5323,9 +5490,9 @@
           "triangles": 6,
           "bounds_unity_m": {
             "min": [
-              0.031212,
+              0.021582,
               1.684,
-              -0.049
+              -0.058477
             ],
             "max": [
               0.088448,
@@ -5333,23 +5500,23 @@
               -0.009051
             ],
             "size": [
-              0.057236,
+              0.066866,
               0.044,
-              0.039949
+              0.049426
             ]
           },
-          "semantic_sha256": "7085507a94f6a7b6fc571e906b1dc153789fb280e7e140d184582a15584416f4"
+          "semantic_sha256": "13f0197d99e8c8f523f06d978ad6b7fa92fe27b1165075fb5b65b8bae7966b24"
         },
         {
           "name": "Sector08__GEO_Head",
-          "vertices": 26,
-          "polygons": 16,
-          "triangles": 32,
+          "vertices": 27,
+          "polygons": 17,
+          "triangles": 34,
           "bounds_unity_m": {
             "min": [
               0.039944,
               1.598,
-              -0.049047
+              -0.052356
             ],
             "max": [
               0.104894,
@@ -5359,10 +5526,10 @@
             "size": [
               0.06495,
               0.13,
-              0.097714
+              0.101023
             ]
           },
-          "semantic_sha256": "605827e925d72f970d4be4b85581d8b45dc3b0a457281e909d3a0165dead28af"
+          "semantic_sha256": "274e1232c7b4e3eb49825afb1c353c065a1006ec11c018784a82023065d3ad1c"
         },
         {
           "name": "Sector08__HAIR_Crown",
@@ -5371,57 +5538,57 @@
           "triangles": 24,
           "bounds_unity_m": {
             "min": [
-              0.024099,
-              1.673969,
-              -0.047592
+              0.025275,
+              1.668931,
+              -0.051734
             ],
             "max": [
-              0.082,
-              1.737132,
-              0.039413
+              0.086,
+              1.740668,
+              0.036722
             ],
             "size": [
-              0.057901,
-              0.063163,
-              0.087005
+              0.060725,
+              0.071737,
+              0.088456
             ]
           },
-          "semantic_sha256": "7e101b06263671ed60996448bd187501295701e0685d1dcb08f1f847c0ad1d96"
+          "semantic_sha256": "56020b5eb0ca5cc6da23a0cc6028165d45898ee3cb1b86b1945d996de3f8f60b"
         },
         {
           "name": "Sector08__HAIR_Sides",
-          "vertices": 22,
-          "polygons": 13,
-          "triangles": 26,
+          "vertices": 26,
+          "polygons": 16,
+          "triangles": 32,
           "bounds_unity_m": {
             "min": [
-              0.042272,
-              1.603979,
-              -0.049349
+              0.044299,
+              1.608486,
+              -0.05056
             ],
             "max": [
-              0.109881,
+              0.10928,
               1.727,
-              0.046829
+              0.047386
             ],
             "size": [
-              0.067609,
-              0.123021,
-              0.096178
+              0.064981,
+              0.118514,
+              0.097946
             ]
           },
-          "semantic_sha256": "cd65a61525693168b0723d666a0509acdd6f245e97ee012bc070232674af78bc"
+          "semantic_sha256": "b3e519c25239dcbe2af5d33f520041179fdd967101d882e8ef70bb3502f2a46e"
         },
         {
           "name": "Sector08__Interior",
-          "vertices": 62,
-          "polygons": 41,
-          "triangles": 82,
+          "vertices": 64,
+          "polygons": 42,
+          "triangles": 84,
           "bounds_unity_m": {
             "min": [
-              0.024345,
+              0.016834,
               1.598,
-              -0.049047
+              -0.058477
             ],
             "max": [
               0.104894,
@@ -5429,12 +5596,12 @@
               0.048667
             ],
             "size": [
-              0.080549,
+              0.08806,
               0.13,
-              0.097714
+              0.107144
             ]
           },
-          "semantic_sha256": "6ebf7079690725879e7b68ea66ad37cb5bbfeeb776616eaaf48504b0b4973d3c"
+          "semantic_sha256": "cfce18adb7a8841c6ad0b4e1dc657b43c538ac1df69f828b10141ca2f7c4d8bb"
         },
         {
           "name": "Sector09__CLO_Hat_everydayBand",
@@ -5462,9 +5629,9 @@
         },
         {
           "name": "Sector09__CLO_Hat_everydayCrown",
-          "vertices": 19,
-          "polygons": 14,
-          "triangles": 22,
+          "vertices": 21,
+          "polygons": 16,
+          "triangles": 26,
           "bounds_unity_m": {
             "min": [
               0.0,
@@ -5472,17 +5639,17 @@
               -0.021
             ],
             "max": [
-              0.082024,
+              0.092812,
               1.76,
               0.111
             ],
             "size": [
-              0.082024,
+              0.092812,
               0.098,
               0.132
             ]
           },
-          "semantic_sha256": "ae71d8baa6a5ba671b03b7e8b13309cf2f9e7ac2a0115e19d3693212cad6dbd6"
+          "semantic_sha256": "41c10a46fce698f7b91abd5e98a5a10cb2fc569a5740b11d11f17092fb49e558"
         },
         {
           "name": "Sector09__CLO_Hat_transitBand",
@@ -5510,38 +5677,38 @@
         },
         {
           "name": "Sector09__CLO_Hat_transitCrown",
-          "vertices": 15,
-          "polygons": 8,
-          "triangles": 16,
+          "vertices": 17,
+          "polygons": 9,
+          "triangles": 18,
           "bounds_unity_m": {
             "min": [
               0.0,
               1.67,
-              0.041933
+              0.013059
             ],
             "max": [
-              0.08061,
+              0.085921,
               1.749,
               0.105
             ],
             "size": [
-              0.08061,
+              0.085921,
               0.079,
-              0.063067
+              0.091941
             ]
           },
-          "semantic_sha256": "7207da870d04517d79169caa7d7ae49c820f7d8af8594a8ff404b4cd089c4de7"
+          "semantic_sha256": "fa068aa6e3fe2000ed0243cc736eee23af3b96e348e6b198c9099db6956914a0"
         },
         {
           "name": "Sector09__CLO_Hat_warmCrown",
-          "vertices": 28,
-          "polygons": 23,
-          "triangles": 38,
+          "vertices": 34,
+          "polygons": 27,
+          "triangles": 42,
           "bounds_unity_m": {
             "min": [
               0.0,
               1.646,
-              0.002
+              -0.050066
             ],
             "max": [
               0.104483,
@@ -5551,10 +5718,10 @@
             "size": [
               0.104483,
               0.13,
-              0.116992
+              0.169058
             ]
           },
-          "semantic_sha256": "4ae7128bb2343ef77741ab814a02a06ea56dbd6204d3924b89f9f97b74bfa441"
+          "semantic_sha256": "902291a959b8e001891a397cbdcc6f43a73a2c4061e111cad8b71189fc18edf3"
         },
         {
           "name": "Sector09__CLO_Hat_workCrown",
@@ -5654,27 +5821,27 @@
         },
         {
           "name": "Sector09__CLO_ParkDiscTurn0",
-          "vertices": 4,
-          "polygons": 1,
-          "triangles": 2,
+          "vertices": 6,
+          "polygons": 2,
+          "triangles": 4,
           "bounds_unity_m": {
             "min": [
               0.014865,
               1.654223,
-              0.080068
+              0.035032
             ],
             "max": [
-              0.077331,
-              1.661267,
+              0.122172,
+              1.67058,
               0.114842
             ],
             "size": [
-              0.062466,
-              0.007044,
-              0.034774
+              0.107307,
+              0.016357,
+              0.07981
             ]
           },
-          "semantic_sha256": "aa22a783a93441fa923cc4206056cb315159fa1e55b10b20e1f7da20ed3b412b"
+          "semantic_sha256": "8b7fa35322d3efc9a652ccc8eb9e564324cbe7cb150af509e39e3d4e8a70206e"
         },
         {
           "name": "Sector09__CLO_ParkDiscTurn1",
@@ -5823,8 +5990,8 @@
         {
           "name": "Sector09__CLO_ParkKingCross",
           "vertices": 16,
-          "polygons": 8,
-          "triangles": 16,
+          "polygons": 9,
+          "triangles": 18,
           "bounds_unity_m": {
             "min": [
               -0.0225,
@@ -5842,7 +6009,7 @@
               0.025
             ]
           },
-          "semantic_sha256": "661b6c5fef978d4cef6ead86af4b18a0ca1ce5b33033975d5f0bd89d593d4400"
+          "semantic_sha256": "76df4ccfe8e8dceb4fd8201088b42552a47ccdec17311338a6cd5d299ed2193b"
         },
         {
           "name": "Sector09__CLO_ParkKingTempleHair",
@@ -5870,9 +6037,9 @@
         },
         {
           "name": "Sector09__GEO_FaceSurface",
-          "vertices": 14,
-          "polygons": 6,
-          "triangles": 12,
+          "vertices": 10,
+          "polygons": 4,
+          "triangles": 8,
           "bounds_unity_m": {
             "min": [
               0.0,
@@ -5890,7 +6057,7 @@
               0.039146
             ]
           },
-          "semantic_sha256": "18dd5e4a9c1ff284bca7e08ee9de57c78fe3b6606946a45823f498893efd33f1"
+          "semantic_sha256": "71a6ba247440cdb831f20623771e7d7d6599797834ed97ed67b92c8490b05e06"
         },
         {
           "name": "Sector09__GEO_Head",
@@ -5924,56 +6091,56 @@
           "bounds_unity_m": {
             "min": [
               0.0,
-              1.67,
-              -0.028399
+              1.664011,
+              -0.032735
             ],
             "max": [
-              0.077987,
-              1.738,
-              0.094
+              0.081791,
+              1.742,
+              0.092
             ],
             "size": [
-              0.077987,
-              0.068,
-              0.122399
+              0.081791,
+              0.077989,
+              0.124735
             ]
           },
-          "semantic_sha256": "cb3a8906ea221dbaccd6c989d05ee32219b70c2f76d68520c1ee7bd1a987be18"
+          "semantic_sha256": "0c81b00b20880c4906709f3462e56f7f56990d580cd3853b9a962a6d1c163172"
         },
         {
           "name": "Sector09__HAIR_Sides",
-          "vertices": 27,
-          "polygons": 17,
-          "triangles": 34,
+          "vertices": 35,
+          "polygons": 23,
+          "triangles": 46,
           "bounds_unity_m": {
             "min": [
               0.0,
               1.594749,
-              0.023543
+              0.01456
             ],
             "max": [
-              0.08313,
+              0.084138,
               1.727,
-              0.077515
+              0.077381
             ],
             "size": [
-              0.08313,
+              0.084138,
               0.132251,
-              0.053972
+              0.062821
             ]
           },
-          "semantic_sha256": "da91ff3fc4025a5470a4131d3df5d95dae02ce90e5883d3816148181581cb54e"
+          "semantic_sha256": "4582d079732236189ed8cf02a08aac303932cece4bfed2ac64258994015e837d"
         },
         {
           "name": "Sector09__Interior",
-          "vertices": 102,
-          "polygons": 69,
-          "triangles": 138,
+          "vertices": 94,
+          "polygons": 63,
+          "triangles": 126,
           "bounds_unity_m": {
             "min": [
               0.0,
               1.598,
-              -0.036
+              -0.036515
             ],
             "max": [
               0.081895,
@@ -5983,10 +6150,10 @@
             "size": [
               0.081895,
               0.137,
-              0.112
+              0.112515
             ]
           },
-          "semantic_sha256": "a790f31df540bdac6b36062cb27f2afdfbef4148bd8bcb362d321413d099ea2d"
+          "semantic_sha256": "12e6628f2cbe295b7cd3d2a2c136941ecca7074edaae8a086350c6a0865205d0"
         },
         {
           "name": "Sector10__CLO_Hat_everydayBand",
@@ -6014,12 +6181,12 @@
         },
         {
           "name": "Sector10__CLO_Hat_everydayCrown",
-          "vertices": 19,
-          "polygons": 14,
-          "triangles": 22,
+          "vertices": 21,
+          "polygons": 16,
+          "triangles": 26,
           "bounds_unity_m": {
             "min": [
-              -0.082024,
+              -0.092812,
               1.662,
               -0.021
             ],
@@ -6029,12 +6196,12 @@
               0.111
             ],
             "size": [
-              0.082024,
+              0.092812,
               0.098,
               0.132
             ]
           },
-          "semantic_sha256": "efe615ed3443ad3bd9e12a5ec39bbdc05028618fef9a6a4593ee734bee87db1a"
+          "semantic_sha256": "7bb43726f82cd9e4983b9314da6cf57265f3a353cac05c25d6b93e68ea1d4bdd"
         },
         {
           "name": "Sector10__CLO_Hat_transitBand",
@@ -6062,9 +6229,9 @@
         },
         {
           "name": "Sector10__CLO_Hat_transitCrown",
-          "vertices": 41,
-          "polygons": 10,
-          "triangles": 44,
+          "vertices": 42,
+          "polygons": 11,
+          "triangles": 46,
           "bounds_unity_m": {
             "min": [
               -0.107,
@@ -6082,18 +6249,18 @@
               0.232
             ]
           },
-          "semantic_sha256": "71ce5c77bf107c6ec34deb10601492a4dcca409456e6a12323865e6b541caf75"
+          "semantic_sha256": "d222c634f8dc0f6e644fbd064d6449e2bcc448525beb9fcf3b466bcae17e2f2c"
         },
         {
           "name": "Sector10__CLO_Hat_warmCrown",
-          "vertices": 28,
-          "polygons": 23,
-          "triangles": 38,
+          "vertices": 34,
+          "polygons": 27,
+          "triangles": 42,
           "bounds_unity_m": {
             "min": [
               -0.104483,
               1.646,
-              0.002
+              -0.050066
             ],
             "max": [
               0.0,
@@ -6103,10 +6270,10 @@
             "size": [
               0.104483,
               0.13,
-              0.116992
+              0.169058
             ]
           },
-          "semantic_sha256": "eac35ce4aa6b0192a8b8b8d8d618dfaecd3af8057e3dde836466a5312604f4e0"
+          "semantic_sha256": "c2b05e5e076a7dc40855128a0e2041989dae74833c63205ca5f6412bd8797dea"
         },
         {
           "name": "Sector10__CLO_Hat_workCrown",
@@ -6207,8 +6374,8 @@
         {
           "name": "Sector10__CLO_ParkDiscTurn0",
           "vertices": 28,
-          "polygons": 4,
-          "triangles": 28,
+          "polygons": 5,
+          "triangles": 30,
           "bounds_unity_m": {
             "min": [
               -0.145461,
@@ -6226,7 +6393,7 @@
               0.242666
             ]
           },
-          "semantic_sha256": "a78051c84f22b0c051d700c05c4ecfb70442788bb69791b80f26384c1a9f4855"
+          "semantic_sha256": "b0b0ae5b2a177dfb176822e55df068e90aace7079ffe653e784f4518db71bece"
         },
         {
           "name": "Sector10__CLO_ParkDiscTurn1",
@@ -6374,12 +6541,12 @@
         },
         {
           "name": "Sector10__CLO_ParkKingCross",
-          "vertices": 4,
-          "polygons": 1,
-          "triangles": 2,
+          "vertices": 8,
+          "polygons": 2,
+          "triangles": 4,
           "bounds_unity_m": {
             "min": [
-              -0.0115,
+              -0.0225,
               1.762,
               -0.0255
             ],
@@ -6389,12 +6556,12 @@
               -0.0005
             ],
             "size": [
-              0.02,
+              0.031,
               0.062,
               0.025
             ]
           },
-          "semantic_sha256": "69ccfb5ca727bbd6fb68786df03162686f09dfc87d82bf81ecb1d3728182110a"
+          "semantic_sha256": "c7195029d26b48784e18b362cae6841734d55a553d1efba55a74640398a1e9aa"
         },
         {
           "name": "Sector10__CLO_ParkKingTempleHair",
@@ -6422,9 +6589,9 @@
         },
         {
           "name": "Sector10__GEO_FaceSurface",
-          "vertices": 14,
-          "polygons": 6,
-          "triangles": 12,
+          "vertices": 10,
+          "polygons": 4,
+          "triangles": 8,
           "bounds_unity_m": {
             "min": [
               -0.039944,
@@ -6442,7 +6609,7 @@
               0.039146
             ]
           },
-          "semantic_sha256": "1019a84c1e0849116bba49cc4c8e9a97c77b28946b0df4f00964e400d2874296"
+          "semantic_sha256": "d6b7d7f89064ef64691f67d40e76eb5347c3e3462a970a8f23d47bb5b2b1da91"
         },
         {
           "name": "Sector10__GEO_Head",
@@ -6475,57 +6642,57 @@
           "triangles": 56,
           "bounds_unity_m": {
             "min": [
-              -0.077987,
-              1.67,
-              -0.028399
+              -0.081791,
+              1.664011,
+              -0.032735
             ],
             "max": [
               0.0,
-              1.738,
-              0.094
+              1.742,
+              0.092
             ],
             "size": [
-              0.077987,
-              0.068,
-              0.122399
+              0.081791,
+              0.077989,
+              0.124735
             ]
           },
-          "semantic_sha256": "1e0817865fdd95328ba280132a577bbe65ce5c1707bc8149f47df93e1d59d009"
+          "semantic_sha256": "043de8d175c9c1eb0fe6d9be2892bd9dcf68b17ac5a687fe0bb3f6aed666b400"
         },
         {
           "name": "Sector10__HAIR_Sides",
-          "vertices": 27,
-          "polygons": 17,
-          "triangles": 34,
+          "vertices": 35,
+          "polygons": 23,
+          "triangles": 46,
           "bounds_unity_m": {
             "min": [
-              -0.083111,
+              -0.084624,
               1.596594,
-              0.023543
+              0.01456
             ],
             "max": [
               0.0,
               1.727,
-              0.078504
+              0.079556
             ],
             "size": [
-              0.083111,
+              0.084624,
               0.130406,
-              0.054961
+              0.064996
             ]
           },
-          "semantic_sha256": "b6b03a848c0fe13948573336f90daf4938559495335eb3d441db0e7c3bac82ec"
+          "semantic_sha256": "23599a431f4523467b2ad4e6cdc97aa9ecb3c21dde28ca8afaf92777cee21a23"
         },
         {
           "name": "Sector10__Interior",
-          "vertices": 102,
-          "polygons": 69,
-          "triangles": 138,
+          "vertices": 94,
+          "polygons": 63,
+          "triangles": 126,
           "bounds_unity_m": {
             "min": [
               -0.081895,
               1.598,
-              -0.036
+              -0.036515
             ],
             "max": [
               0.0,
@@ -6535,10 +6702,10 @@
             "size": [
               0.081895,
               0.137,
-              0.112
+              0.112515
             ]
           },
-          "semantic_sha256": "96c092ec2627484d3976333cf6abbd3bf911b4a4435e80bc1f2fd5c65e932947"
+          "semantic_sha256": "0c604930479199e5b11bc712daf048bc85d42a6f55f24140302d938fac9fb6a3"
         },
         {
           "name": "Sector11__CLO_Hat_everydayBand",
@@ -6573,7 +6740,7 @@
             "min": [
               -0.116,
               1.662,
-              -0.046257
+              -0.064746
             ],
             "max": [
               0.0,
@@ -6583,10 +6750,10 @@
             "size": [
               0.116,
               0.098,
-              0.118595
+              0.137084
             ]
           },
-          "semantic_sha256": "764455dfe1a8065d389b354bf1f4b75dc2beb267b745c33ea08544abc8ea1c71"
+          "semantic_sha256": "3adf8f2233af9288716ed32b728d0f7f93be7b52436ba172ae84546789856f6e"
         },
         {
           "name": "Sector11__CLO_Hat_transitBand",
@@ -6614,9 +6781,9 @@
         },
         {
           "name": "Sector11__CLO_Hat_transitCrown",
-          "vertices": 15,
-          "polygons": 8,
-          "triangles": 16,
+          "vertices": 14,
+          "polygons": 7,
+          "triangles": 14,
           "bounds_unity_m": {
             "min": [
               -0.114,
@@ -6624,28 +6791,28 @@
               -0.021
             ],
             "max": [
-              -0.051619,
+              -0.065761,
               1.749,
               0.069267
             ],
             "size": [
-              0.062381,
+              0.048239,
               0.079,
               0.090267
             ]
           },
-          "semantic_sha256": "cc1c1260bf7ddcaf903f7033ada63ae2756fba9f5b14f66bbefad21e84683b8a"
+          "semantic_sha256": "3e30d8d48c756dd15aa326ab441f85360b077e2c018e392f6b2b22107a770e9b"
         },
         {
           "name": "Sector11__CLO_Hat_warmCrown",
           "vertices": 26,
-          "polygons": 18,
+          "polygons": 16,
           "triangles": 28,
           "bounds_unity_m": {
             "min": [
               -0.113092,
               1.646,
-              -0.050066
+              -0.06434
             ],
             "max": [
               0.0,
@@ -6655,21 +6822,21 @@
             "size": [
               0.113092,
               0.13,
-              0.096837
+              0.111111
             ]
           },
-          "semantic_sha256": "ea61ffac45262293b429aa2a5f797b23219f69c87cf4e4319bd7a32c9a2bd038"
+          "semantic_sha256": "ce1bf40b0377ffa6e550b3f605b153c9f9e274c808f45dac080a35780b23cb98"
         },
         {
           "name": "Sector11__CLO_Hat_warmEarFlap.R",
-          "vertices": 33,
-          "polygons": 30,
-          "triangles": 48,
+          "vertices": 36,
+          "polygons": 34,
+          "triangles": 56,
           "bounds_unity_m": {
             "min": [
               -0.138,
               1.601,
-              -0.04475
+              -0.051827
             ],
             "max": [
               -0.088,
@@ -6679,10 +6846,10 @@
             "size": [
               0.05,
               0.068,
-              0.10675
+              0.113827
             ]
           },
-          "semantic_sha256": "08c2dbf6d497b78a686330ef6dbcb6fa0d8cbd9e69152a5a9d5c943ee4486f5b"
+          "semantic_sha256": "1483776cfda71731824210a91545b3975f3b2680b24a4dd777c080639822e7e9"
         },
         {
           "name": "Sector11__CLO_Hat_workCrown",
@@ -6758,9 +6925,9 @@
         },
         {
           "name": "Sector11__CLO_ParkDiscTempleHair",
-          "vertices": 42,
-          "polygons": 23,
-          "triangles": 50,
+          "vertices": 44,
+          "polygons": 25,
+          "triangles": 54,
           "bounds_unity_m": {
             "min": [
               -0.122272,
@@ -6778,31 +6945,31 @@
               0.125035
             ]
           },
-          "semantic_sha256": "105e1d8e968a83853c62e841c5af4fe09e0402489f322a19864dedbf868fcdfc"
+          "semantic_sha256": "06793d55369f60cc9f9bb04e9b52107f23a796985e531d7f06583bc572205a5a"
         },
         {
           "name": "Sector11__CLO_ParkDiscTurn0",
-          "vertices": 8,
-          "polygons": 3,
-          "triangles": 6,
+          "vertices": 6,
+          "polygons": 2,
+          "triangles": 4,
           "bounds_unity_m": {
             "min": [
               -0.145461,
-              1.679627,
+              1.7,
               -0.041032
             ],
             "max": [
-              -0.101088,
+              -0.123365,
               1.745998,
-              0.104101
+              0.066126
             ],
             "size": [
-              0.044373,
-              0.066371,
-              0.145133
+              0.022096,
+              0.045998,
+              0.107158
             ]
           },
-          "semantic_sha256": "1261a57b7307f933e044b8ff9b7d75af6e315bc4174a2e586dfa30aae56257ac"
+          "semantic_sha256": "b51ff996c92637bcefbcf9bd73c41bdf4049f68a207b1a61fe9bc23aaee6f9c2"
         },
         {
           "name": "Sector11__CLO_ParkDiscTurn1",
@@ -6925,39 +7092,15 @@
           "semantic_sha256": "bde8eb2e6f07091eb020b76d8a1a95c99beed1091555a6f1589961e5ed9cd55d"
         },
         {
-          "name": "Sector11__CLO_ParkKingCross",
-          "vertices": 4,
-          "polygons": 1,
-          "triangles": 2,
-          "bounds_unity_m": {
-            "min": [
-              -0.0225,
-              1.7935,
-              -0.0255
-            ],
-            "max": [
-              -0.0225,
-              1.8085,
-              -0.0025
-            ],
-            "size": [
-              0.0,
-              0.015,
-              0.023
-            ]
-          },
-          "semantic_sha256": "e307f63249e1ccaca27845c7407269ea3c49ef3b2727abfc01735e6db21ac8cc"
-        },
-        {
           "name": "Sector11__CLO_ParkKingTempleHair",
-          "vertices": 42,
-          "polygons": 24,
-          "triangles": 52,
+          "vertices": 44,
+          "polygons": 26,
+          "triangles": 56,
           "bounds_unity_m": {
             "min": [
               -0.122216,
               1.590044,
-              -0.042641
+              -0.0465
             ],
             "max": [
               -0.084055,
@@ -6967,10 +7110,10 @@
             "size": [
               0.038161,
               0.094729,
-              0.119043
+              0.122902
             ]
           },
-          "semantic_sha256": "5a24f612b6a419c73640bdf7a61456b3cf6d873f74d97f7e8e61c97f667adb4d"
+          "semantic_sha256": "f9270adec7f0745023169844730657b4fdfdab6ff656daa38750dc2f21b0cfa0"
         },
         {
           "name": "Sector11__GEO_Ear.R",
@@ -7029,31 +7172,31 @@
             "min": [
               -0.088448,
               1.684,
-              -0.049
+              -0.058477
             ],
             "max": [
-              -0.031212,
+              -0.021582,
               1.728,
               -0.009051
             ],
             "size": [
-              0.057236,
+              0.066866,
               0.044,
-              0.039949
+              0.049426
             ]
           },
-          "semantic_sha256": "a02e3be4418cd0c04cb435c16883178bee585e21397f93955252a6878bdbeb2e"
+          "semantic_sha256": "28a5cd570065c23bc91b7d4ba64f58d0d64ea58ac09c29e8fc055867444a5e00"
         },
         {
           "name": "Sector11__GEO_Head",
-          "vertices": 26,
-          "polygons": 16,
-          "triangles": 32,
+          "vertices": 27,
+          "polygons": 17,
+          "triangles": 34,
           "bounds_unity_m": {
             "min": [
               -0.104894,
               1.598,
-              -0.049047
+              -0.052356
             ],
             "max": [
               -0.039944,
@@ -7063,10 +7206,10 @@
             "size": [
               0.06495,
               0.13,
-              0.097714
+              0.101023
             ]
           },
-          "semantic_sha256": "29ff9fd924122d5591accb36546b82914a24f4d0995f49749ef79faeb5d9d9b4"
+          "semantic_sha256": "9e3c36bcec3ddad854b1a4ff28e0c7f09fcb5e328131329784e7e26f5f3ee7cf"
         },
         {
           "name": "Sector11__HAIR_Crown",
@@ -7075,70 +7218,70 @@
           "triangles": 24,
           "bounds_unity_m": {
             "min": [
-              -0.082,
-              1.67087,
-              -0.045496
+              -0.086,
+              1.666472,
+              -0.049666
             ],
             "max": [
-              -0.024099,
-              1.733836,
-              0.039413
+              -0.025275,
+              1.736818,
+              0.036722
             ],
             "size": [
-              0.057901,
-              0.062966,
-              0.084909
+              0.060725,
+              0.070346,
+              0.086388
             ]
           },
-          "semantic_sha256": "6e24ff244ea889fabd9bfa274e8e9830482ff7f21e2b7daba2baa90cc96ebfd5"
+          "semantic_sha256": "1c76dcb2b71efad3b38f326cb200e1c0ed6081f90730af54b74795e926c91854"
         },
         {
           "name": "Sector11__HAIR_Sides",
-          "vertices": 22,
-          "polygons": 13,
-          "triangles": 26,
+          "vertices": 26,
+          "polygons": 16,
+          "triangles": 32,
           "bounds_unity_m": {
             "min": [
-              -0.109577,
-              1.610461,
-              -0.049639
+              -0.109167,
+              1.612808,
+              -0.049409
             ],
             "max": [
-              -0.042272,
+              -0.044299,
               1.727,
-              0.04562
+              0.046036
             ],
             "size": [
-              0.067305,
-              0.116539,
-              0.095259
+              0.064868,
+              0.114192,
+              0.095445
             ]
           },
-          "semantic_sha256": "339052892cc7a6b1378a90f661f3755f34780e3351d0f2400fd362a97f357060"
+          "semantic_sha256": "6f48416c921bbd92331cb0202697f2a2f7cf486c34a2b88029b24f46d428d608"
         },
         {
           "name": "Sector11__Interior",
-          "vertices": 62,
-          "polygons": 41,
-          "triangles": 82,
+          "vertices": 64,
+          "polygons": 42,
+          "triangles": 84,
           "bounds_unity_m": {
             "min": [
               -0.104894,
               1.598,
-              -0.049047
+              -0.058477
             ],
             "max": [
-              -0.024345,
+              -0.016834,
               1.728,
               0.048667
             ],
             "size": [
-              0.080549,
+              0.08806,
               0.13,
-              0.097714
+              0.107144
             ]
           },
-          "semantic_sha256": "c603fae1e92e23c6faa399eb747b579f62e0fd2b84beefe735baa2037dd602a9"
+          "semantic_sha256": "e08c2e95b0c3b18e593010ec815fd9b61e7926978fc088f91ae0424e710e1348"
         },
         {
           "name": "Sector12__CLO_Hat_everydayBand",
@@ -7168,7 +7311,7 @@
           "name": "Sector12__CLO_Hat_everydayCrown",
           "vertices": 17,
           "polygons": 10,
-          "triangles": 18,
+          "triangles": 16,
           "bounds_unity_m": {
             "min": [
               -0.116,
@@ -7186,7 +7329,7 @@
               0.093338
             ]
           },
-          "semantic_sha256": "e742d6b1e3d939281011f0083d34948dbb033be69b10301d8d19b4bf8fd7917b"
+          "semantic_sha256": "c144ebd7786996b467dc37a1890750ea3d15bfe79c13018149038b16f64546c2"
         },
         {
           "name": "Sector12__CLO_Hat_everydayPeak",
@@ -7262,9 +7405,9 @@
         },
         {
           "name": "Sector12__CLO_Hat_transitPeak",
-          "vertices": 12,
-          "polygons": 6,
-          "triangles": 12,
+          "vertices": 15,
+          "polygons": 8,
+          "triangles": 16,
           "bounds_unity_m": {
             "min": [
               -0.092,
@@ -7272,23 +7415,23 @@
               -0.121
             ],
             "max": [
-              -0.024895,
+              0.0,
               1.674364,
-              -0.044318
+              -0.038
             ],
             "size": [
-              0.067105,
+              0.092,
               0.012728,
-              0.076682
+              0.083
             ]
           },
-          "semantic_sha256": "3e83304bb50cba61441603f37b012fcd7d07971b7acf27be521f02f9e76819df"
+          "semantic_sha256": "7f5ac80e7bba33b1c173e09b3ea84eb541175fbae30f7eafccb5031c3e2ae117"
         },
         {
           "name": "Sector12__CLO_Hat_warmCrown",
-          "vertices": 18,
-          "polygons": 10,
-          "triangles": 20,
+          "vertices": 16,
+          "polygons": 8,
+          "triangles": 16,
           "bounds_unity_m": {
             "min": [
               -0.104483,
@@ -7298,39 +7441,39 @@
             "max": [
               -0.019261,
               1.769563,
-              -0.017924
+              -0.033903
             ],
             "size": [
               0.085222,
               0.117126,
-              0.088162
+              0.072183
             ]
           },
-          "semantic_sha256": "a8f0894788d506b6efae62bc230b1a7a7a3219e6b512271edf30d069e724f5ce"
+          "semantic_sha256": "c91e506eb756e020fd9013ea7cb831c06d6c7bea87e90486d5a8ec01d442d8c4"
         },
         {
           "name": "Sector12__CLO_Hat_warmEarFlap.R",
-          "vertices": 13,
-          "polygons": 6,
-          "triangles": 12,
+          "vertices": 6,
+          "polygons": 2,
+          "triangles": 4,
           "bounds_unity_m": {
             "min": [
-              -0.134651,
+              -0.1255,
               1.601,
               -0.06
             ],
             "max": [
-              -0.091349,
-              1.65989,
-              -0.025413
+              -0.1005,
+              1.635,
+              -0.04475
             ],
             "size": [
-              0.043302,
-              0.05889,
-              0.034587
+              0.025,
+              0.034,
+              0.01525
             ]
           },
-          "semantic_sha256": "d8d633bf8b783706e3a736d667c00df71f70fac5ba549d6ff0683f373689cb96"
+          "semantic_sha256": "16e5cc6b81ca29b46ffd65f8ddcf68c7c1f181605eb3b620bf1d78c84092c0de"
         },
         {
           "name": "Sector12__CLO_Hat_warmFrontFold",
@@ -7430,9 +7573,9 @@
         },
         {
           "name": "Sector12__CLO_ParkDiscTempleHair",
-          "vertices": 11,
-          "polygons": 5,
-          "triangles": 12,
+          "vertices": 9,
+          "polygons": 3,
+          "triangles": 8,
           "bounds_unity_m": {
             "min": [
               -0.122187,
@@ -7442,15 +7585,15 @@
             "max": [
               -0.084055,
               1.684773,
-              -0.027942
+              -0.029999
             ],
             "size": [
               0.038132,
               0.053273,
-              0.024058
+              0.022001
             ]
           },
-          "semantic_sha256": "dc735890e16d9f2f1c5b5df1a0ee13f26bf5bf3422e95d23a316d813c1e82fac"
+          "semantic_sha256": "f4b9d8521e4006afb9fb1e30679f27fecd1168d4679e1a577feb778f47b33dfb"
         },
         {
           "name": "Sector12__CLO_ParkDiscTurn0",
@@ -7598,9 +7741,9 @@
         },
         {
           "name": "Sector12__CLO_ParkKingTempleHair",
-          "vertices": 14,
-          "polygons": 7,
-          "triangles": 16,
+          "vertices": 12,
+          "polygons": 5,
+          "triangles": 12,
           "bounds_unity_m": {
             "min": [
               -0.122187,
@@ -7610,63 +7753,39 @@
             "max": [
               -0.084055,
               1.684773,
-              -0.027358
+              -0.029875
             ],
             "size": [
               0.038132,
               0.08094,
-              0.024642
+              0.022125
             ]
           },
-          "semantic_sha256": "90e0171b20666ac0c5c54353affb78061f36acfd5eb27630034884f9a215cd2d"
+          "semantic_sha256": "ce48507244f6e381b38ac4152191b5c6c589a1aa7485ba427ffb5ad2d91402da"
         },
         {
           "name": "Sector12__GEO_FaceSurface",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 30,
+          "vertices": 25,
+          "polygons": 17,
+          "triangles": 27,
           "bounds_unity_m": {
             "min": [
               -0.099861,
               1.598,
-              -0.099856
+              -0.102659
             ],
             "max": [
-              -0.008732,
+              -0.010562,
               1.728,
-              -0.023096
+              -0.030457
             ],
             "size": [
-              0.091129,
+              0.089299,
               0.13,
-              0.07676
+              0.072202
             ]
           },
-          "semantic_sha256": "853ead8fe948e41c74668a75ef8d66509823dc249026b8e96342f700b7b57192"
-        },
-        {
-          "name": "Sector12__GEO_Head",
-          "vertices": 4,
-          "polygons": 1,
-          "triangles": 2,
-          "bounds_unity_m": {
-            "min": [
-              -0.104894,
-              1.598,
-              -0.052356
-            ],
-            "max": [
-              -0.09891,
-              1.625,
-              -0.024217
-            ],
-            "size": [
-              0.005984,
-              0.027,
-              0.028139
-            ]
-          },
-          "semantic_sha256": "89ee150e6832193828a2c150cee538cbf0d886cb44f035201c2f44d640cc143b"
+          "semantic_sha256": "9ed365bd605876e5ef8dfacd084b46d19b37fad372e5271f42eff33fb9f0811e"
         },
         {
           "name": "Sector12__HAIR_Crown",
@@ -7675,22 +7794,22 @@
           "triangles": 16,
           "bounds_unity_m": {
             "min": [
-              -0.066339,
-              1.672017,
-              -0.065286
+              -0.069575,
+              1.665124,
+              -0.069173
             ],
             "max": [
               0.0,
-              1.734301,
-              -0.017942
+              1.737053,
+              -0.021637
             ],
             "size": [
-              0.066339,
-              0.062284,
-              0.047344
+              0.069575,
+              0.071929,
+              0.047536
             ]
           },
-          "semantic_sha256": "a1ed0275cbec0cf272b2e3e9ba68f177d098035c0d540ad713ff7236cb5c699a"
+          "semantic_sha256": "56ad86f375de6e4cc6ae6252fb0186989080a05ac2e2ff8c7b3641e9ba4e9926"
         },
         {
           "name": "Sector12__HAIR_Sides",
@@ -7699,46 +7818,46 @@
           "triangles": 2,
           "bounds_unity_m": {
             "min": [
-              -0.10665,
-              1.611237,
-              -0.057034
+              -0.106495,
+              1.613325,
+              -0.057118
             ],
             "max": [
-              -0.094472,
-              1.652743,
-              -0.031702
+              -0.094437,
+              1.654,
+              -0.030815
             ],
             "size": [
-              0.012178,
-              0.041506,
-              0.025332
+              0.012058,
+              0.040675,
+              0.026303
             ]
           },
-          "semantic_sha256": "120ea64440d70454dd086374ed85e1fc5e866ba7331fe0e2b51f1c16b8099d38"
+          "semantic_sha256": "5a00a63f6a91a3ee36e6f6d978ec188bc397400285fb5bb3594524edb6b366ad"
         },
         {
           "name": "Sector12__Interior",
-          "vertices": 56,
+          "vertices": 50,
           "polygons": 38,
-          "triangles": 76,
+          "triangles": 69,
           "bounds_unity_m": {
             "min": [
-              -0.104894,
+              -0.099861,
               1.598,
-              -0.099856
+              -0.102659
             ],
             "max": [
-              -0.006811,
+              -0.008238,
               1.728,
-              -0.023096
+              -0.030457
             ],
             "size": [
-              0.098083,
+              0.091623,
               0.13,
-              0.07676
+              0.072202
             ]
           },
-          "semantic_sha256": "ee61b6d5c8270b3cd549cd6b8838aee4418630e59bbe99570fb85a09a9175967"
+          "semantic_sha256": "49ad9b5c81bf783dcfad0833a8aca334be33e1727820edace05d57b11f8895eb"
         },
         {
           "name": "Sector13__CLO_Hat_everydayBand",
@@ -7767,8 +7886,8 @@
         {
           "name": "Sector13__CLO_Hat_everydayCrown",
           "vertices": 17,
-          "polygons": 12,
-          "triangles": 20,
+          "polygons": 10,
+          "triangles": 18,
           "bounds_unity_m": {
             "min": [
               -0.082024,
@@ -7786,7 +7905,7 @@
               0.132
             ]
           },
-          "semantic_sha256": "2c63bb4258bed5e957aa37d27eca44e7e0cc20eea0710e45464a2d6c4e1d122b"
+          "semantic_sha256": "894a2dc84cf6cf2d5481bb14ee6fda0e89cbe4b666769f52491415f5476480b3"
         },
         {
           "name": "Sector13__CLO_Hat_everydayPeak",
@@ -7862,9 +7981,9 @@
         },
         {
           "name": "Sector13__CLO_Hat_transitPeak",
-          "vertices": 27,
-          "polygons": 26,
-          "triangles": 36,
+          "vertices": 25,
+          "polygons": 24,
+          "triangles": 32,
           "bounds_unity_m": {
             "min": [
               -0.092,
@@ -7874,15 +7993,15 @@
             "max": [
               0.0,
               1.677,
-              -0.038
+              -0.06231
             ],
             "size": [
               0.092,
               0.018,
-              0.166
+              0.14169
             ]
           },
-          "semantic_sha256": "ad731a519cdba9587d96af64292ba6f53a384bf171b33f2bb9e9bda321a14da2"
+          "semantic_sha256": "a1a79cdf413899998c08cab1c27494a20ccedba7396046d66d39d99b057be41e"
         },
         {
           "name": "Sector13__CLO_Hat_warmCrown",
@@ -8126,27 +8245,27 @@
         },
         {
           "name": "Sector13__GEO_FaceSurface",
-          "vertices": 21,
-          "polygons": 12,
-          "triangles": 24,
+          "vertices": 74,
+          "polygons": 62,
+          "triangles": 115,
           "bounds_unity_m": {
             "min": [
-              -0.061717,
-              1.598,
-              -0.135
+              -0.054,
+              1.607,
+              -0.123874
             ],
             "max": [
               0.0,
               1.728,
-              -0.035147
+              -0.034746
             ],
             "size": [
-              0.061717,
-              0.13,
-              0.099853
+              0.054,
+              0.121,
+              0.089128
             ]
           },
-          "semantic_sha256": "f17588321ac22ce8e1fd496f7eacb14ff9a7b4fdf0d256dc6d400fdded33a1b8"
+          "semantic_sha256": "55d5418905bf42cdd1bc3819a005804c9ab8c91d00114e4bad61ad705931d77f"
         },
         {
           "name": "Sector13__HAIR_Crown",
@@ -8155,46 +8274,46 @@
           "triangles": 4,
           "bounds_unity_m": {
             "min": [
-              -0.025339,
-              1.68411,
-              -0.072739
+              -0.026575,
+              1.677196,
+              -0.076774
             ],
             "max": [
               0.0,
-              1.722793,
-              -0.053923
+              1.723622,
+              -0.057576
             ],
             "size": [
-              0.025339,
-              0.038683,
-              0.018816
+              0.026575,
+              0.046426,
+              0.019198
             ]
           },
-          "semantic_sha256": "baad63349c2a268a8cac42ba97be83777ac54d9015c192c21e493211602f77a9"
+          "semantic_sha256": "8642552f5459c786cdab939cf0d94cff6de32be9a61f9b44061fdb0c531ac679"
         },
         {
           "name": "Sector13__Interior",
-          "vertices": 42,
-          "polygons": 28,
-          "triangles": 56,
+          "vertices": 148,
+          "polygons": 93,
+          "triangles": 177,
           "bounds_unity_m": {
             "min": [
-              -0.061717,
-              1.598,
-              -0.135
+              -0.054,
+              1.60546,
+              -0.123874
             ],
             "max": [
               0.0,
               1.728,
-              -0.035147
+              -0.034746
             ],
             "size": [
-              0.061717,
-              0.13,
-              0.099853
+              0.054,
+              0.12254,
+              0.089128
             ]
           },
-          "semantic_sha256": "15a7b62ede43c3a2e09faf558f1ce003f02c12af9045efdcd7f894be8f472028"
+          "semantic_sha256": "e3944140ab0c5f153f5cf51c1ef72a30d53180f87eb20bdf1a8f112f31b670f3"
         },
         {
           "name": "Sector14__CLO_Hat_everydayBand",
@@ -8223,8 +8342,8 @@
         {
           "name": "Sector14__CLO_Hat_everydayCrown",
           "vertices": 17,
-          "polygons": 12,
-          "triangles": 20,
+          "polygons": 10,
+          "triangles": 18,
           "bounds_unity_m": {
             "min": [
               0.0,
@@ -8242,7 +8361,7 @@
               0.132
             ]
           },
-          "semantic_sha256": "d735d505c9b2bff6a2e598aac3462bc5466c61fdb23927eafc32581bf6e65c93"
+          "semantic_sha256": "e5ae4eec34f4914ec04e2325608381ea9809f632271904653f763d360f4167e7"
         },
         {
           "name": "Sector14__CLO_Hat_everydayPeak",
@@ -8318,9 +8437,9 @@
         },
         {
           "name": "Sector14__CLO_Hat_transitPeak",
-          "vertices": 27,
-          "polygons": 26,
-          "triangles": 36,
+          "vertices": 25,
+          "polygons": 24,
+          "triangles": 32,
           "bounds_unity_m": {
             "min": [
               0.0,
@@ -8330,15 +8449,15 @@
             "max": [
               0.092,
               1.677,
-              -0.038
+              -0.06231
             ],
             "size": [
               0.092,
               0.018,
-              0.166
+              0.14169
             ]
           },
-          "semantic_sha256": "cd1043410e16b4322bd9bc5aec579b3f34031ebb20f7a948138c2c62a42dd21c"
+          "semantic_sha256": "c4235242bb027c7e20292fcc69440d581c5204473797e06d01548119381ec072"
         },
         {
           "name": "Sector14__CLO_Hat_warmCrown",
@@ -8486,27 +8605,27 @@
         },
         {
           "name": "Sector14__CLO_ParkDiscTurn1",
-          "vertices": 6,
-          "polygons": 2,
-          "triangles": 4,
+          "vertices": 4,
+          "polygons": 1,
+          "triangles": 2,
           "bounds_unity_m": {
             "min": [
               -0.01982,
-              1.729216,
+              1.745998,
               -0.121179
             ],
             "max": [
-              0.099288,
+              0.044263,
               1.761408,
-              -0.093405
+              -0.103435
             ],
             "size": [
-              0.119108,
-              0.032192,
-              0.027774
+              0.064083,
+              0.01541,
+              0.017744
             ]
           },
-          "semantic_sha256": "524a09a220dfdb0cb31227362ccd7e4c43b31b4ba382a8da773c65b3da96f392"
+          "semantic_sha256": "8ddea520eac413cb1e8d71269f39bcc0bf09528ae48ff5a196e9498f1eb524e9"
         },
         {
           "name": "Sector14__CLO_ParkDiscTurn2",
@@ -8606,27 +8725,27 @@
         },
         {
           "name": "Sector14__GEO_FaceSurface",
-          "vertices": 21,
-          "polygons": 12,
-          "triangles": 24,
+          "vertices": 74,
+          "polygons": 63,
+          "triangles": 115,
           "bounds_unity_m": {
             "min": [
               0.0,
-              1.598,
-              -0.135
+              1.607,
+              -0.123874
             ],
             "max": [
-              0.061717,
+              0.054,
               1.728,
-              -0.035147
+              -0.034746
             ],
             "size": [
-              0.061717,
-              0.13,
-              0.099853
+              0.054,
+              0.121,
+              0.089128
             ]
           },
-          "semantic_sha256": "cd53aaf0116cf0d93c7e676530952dfbcce36cdbcd590f101435a087f71155f3"
+          "semantic_sha256": "744fa6cbef6ea7c56b37a69be44460cb7dce6f4c8a3aa6673a61d4748364c938"
         },
         {
           "name": "Sector14__HAIR_Crown",
@@ -8636,45 +8755,45 @@
           "bounds_unity_m": {
             "min": [
               0.0,
-              1.686012,
-              -0.072739
+              1.685462,
+              -0.076774
             ],
             "max": [
-              0.025339,
-              1.722793,
-              -0.053074
+              0.026575,
+              1.725269,
+              -0.056903
             ],
             "size": [
-              0.025339,
-              0.036781,
-              0.019665
+              0.026575,
+              0.039807,
+              0.019871
             ]
           },
-          "semantic_sha256": "994a1d7e4d876c6dc5492c4f3a155b0bd8e74978933504051607fbce47cecaf2"
+          "semantic_sha256": "0e9668f0a081ca35f8d2b47699030e50e7d948135bbb94b741118e708c2d17ce"
         },
         {
           "name": "Sector14__Interior",
-          "vertices": 42,
-          "polygons": 28,
-          "triangles": 56,
+          "vertices": 148,
+          "polygons": 94,
+          "triangles": 177,
           "bounds_unity_m": {
             "min": [
               0.0,
-              1.598,
-              -0.135
+              1.60546,
+              -0.123874
             ],
             "max": [
-              0.061717,
+              0.054,
               1.728,
-              -0.035147
+              -0.034746
             ],
             "size": [
-              0.061717,
-              0.13,
-              0.099853
+              0.054,
+              0.12254,
+              0.089128
             ]
           },
-          "semantic_sha256": "172edbe58a1caf4b4666f2e2fb08b6151f2011ae3b571eaf83622c2ed1e530a4"
+          "semantic_sha256": "89e35a963d059ebbe7228987496815b08f22a2e7307ee7a9e4393efd73257a9b"
         },
         {
           "name": "Sector15__CLO_Hat_everydayBand",
@@ -8704,7 +8823,7 @@
           "name": "Sector15__CLO_Hat_everydayCrown",
           "vertices": 17,
           "polygons": 10,
-          "triangles": 18,
+          "triangles": 16,
           "bounds_unity_m": {
             "min": [
               0.0,
@@ -8722,7 +8841,7 @@
               0.093338
             ]
           },
-          "semantic_sha256": "81e1d67d789aa19c58f47aed7b6d73dd7a0fe80d01480c2527a5b274225dea42"
+          "semantic_sha256": "5f824a71743f3e4a9ab33b94b0da85437d36bc55f5c2298c41eac39d7d1d4214"
         },
         {
           "name": "Sector15__CLO_Hat_everydayPeak",
@@ -8798,33 +8917,33 @@
         },
         {
           "name": "Sector15__CLO_Hat_transitPeak",
-          "vertices": 12,
-          "polygons": 6,
-          "triangles": 12,
+          "vertices": 15,
+          "polygons": 8,
+          "triangles": 16,
           "bounds_unity_m": {
             "min": [
-              0.024895,
+              0.0,
               1.661636,
               -0.121
             ],
             "max": [
               0.092,
               1.674364,
-              -0.044318
+              -0.038
             ],
             "size": [
-              0.067105,
+              0.092,
               0.012728,
-              0.076682
+              0.083
             ]
           },
-          "semantic_sha256": "3c7df8853dea0237f5e1ee38488d7b9f776614dc2e4daea684ca2ddce01e5d47"
+          "semantic_sha256": "3fbb77a259c2eb2a7820c296d75e7b92e705fbff8f82d1024c17162b2633c5fa"
         },
         {
           "name": "Sector15__CLO_Hat_warmCrown",
-          "vertices": 18,
-          "polygons": 10,
-          "triangles": 20,
+          "vertices": 16,
+          "polygons": 8,
+          "triangles": 16,
           "bounds_unity_m": {
             "min": [
               0.019261,
@@ -8834,39 +8953,39 @@
             "max": [
               0.104483,
               1.769563,
-              -0.017924
+              -0.033903
             ],
             "size": [
               0.085222,
               0.117126,
-              0.088162
+              0.072183
             ]
           },
-          "semantic_sha256": "b3b7ee202e23d89b8cf1f4d062a40c22cb7c2602ec1225c12aa5e4b1214d5e57"
+          "semantic_sha256": "890618560491003c3c3fb200f9bcee94413a653346f6037af6da4ea659cee402"
         },
         {
           "name": "Sector15__CLO_Hat_warmEarFlap.L",
-          "vertices": 13,
-          "polygons": 6,
-          "triangles": 12,
+          "vertices": 6,
+          "polygons": 2,
+          "triangles": 4,
           "bounds_unity_m": {
             "min": [
-              0.091349,
+              0.1005,
               1.601,
               -0.06
             ],
             "max": [
-              0.134651,
-              1.65989,
-              -0.025413
+              0.1255,
+              1.635,
+              -0.04475
             ],
             "size": [
-              0.043302,
-              0.05889,
-              0.034587
+              0.025,
+              0.034,
+              0.01525
             ]
           },
-          "semantic_sha256": "5bdcd59283b9df37c8083cc20f5f532e07bd6aa80d88537e3520c11042e3334f"
+          "semantic_sha256": "e433d846bf8807b44dca7aa2e67fdc3c5af9a054014d8ccab6d78bbdd7fc9598"
         },
         {
           "name": "Sector15__CLO_Hat_warmFrontFold",
@@ -8966,9 +9085,9 @@
         },
         {
           "name": "Sector15__CLO_ParkDiscTempleHair",
-          "vertices": 11,
-          "polygons": 5,
-          "triangles": 12,
+          "vertices": 9,
+          "polygons": 3,
+          "triangles": 8,
           "bounds_unity_m": {
             "min": [
               0.084055,
@@ -8978,15 +9097,15 @@
             "max": [
               0.122187,
               1.684773,
-              -0.027942
+              -0.029999
             ],
             "size": [
               0.038132,
               0.053273,
-              0.024058
+              0.022001
             ]
           },
-          "semantic_sha256": "b8de6d281651b25c46a6a21eb5abd68031ecfe186e02fa560b113dce93dad7a4"
+          "semantic_sha256": "7ef96b8847e4a2dd2d0329d59a603d3b240d787dea4e315a16695b2ad37ca072"
         },
         {
           "name": "Sector15__CLO_ParkDiscTurn0",
@@ -9019,22 +9138,22 @@
           "triangles": 4,
           "bounds_unity_m": {
             "min": [
-              0.094318,
-              1.687362,
-              -0.103793
+              0.042937,
+              1.708289,
+              -0.121179
             ],
             "max": [
-              0.142524,
-              1.73704,
-              -0.010285
+              0.134357,
+              1.752711,
+              -0.057946
             ],
             "size": [
-              0.048206,
-              0.049678,
-              0.093508
+              0.09142,
+              0.044422,
+              0.063233
             ]
           },
-          "semantic_sha256": "feabc6b95ff082f0561400c70fbfabd08a705553b329b9f92e2d39600c69bf0d"
+          "semantic_sha256": "c583d26931097bec121e3b20122af3965cb12a3902f693a5a3078e5cf5f0deef"
         },
         {
           "name": "Sector15__CLO_ParkDiscTurn2",
@@ -9134,9 +9253,9 @@
         },
         {
           "name": "Sector15__CLO_ParkKingTempleHair",
-          "vertices": 14,
-          "polygons": 7,
-          "triangles": 16,
+          "vertices": 12,
+          "polygons": 5,
+          "triangles": 12,
           "bounds_unity_m": {
             "min": [
               0.084055,
@@ -9146,63 +9265,39 @@
             "max": [
               0.122187,
               1.684773,
-              -0.027358
+              -0.029875
             ],
             "size": [
               0.038132,
               0.08094,
-              0.024642
+              0.022125
             ]
           },
-          "semantic_sha256": "f48bda070ff498a0085ff858dd9987f6c2c8aa4ae1c0506f4d29d3145c5a8589"
+          "semantic_sha256": "a49018c83da55bd9734fd6c2b16b3da80a29fef7a82ca29ddc542ad20e6fd249"
         },
         {
           "name": "Sector15__GEO_FaceSurface",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 30,
+          "vertices": 25,
+          "polygons": 16,
+          "triangles": 27,
           "bounds_unity_m": {
             "min": [
-              0.008732,
+              0.010562,
               1.598,
-              -0.099856
+              -0.102659
             ],
             "max": [
               0.099861,
               1.728,
-              -0.023096
+              -0.030457
             ],
             "size": [
-              0.091129,
+              0.089299,
               0.13,
-              0.07676
+              0.072202
             ]
           },
-          "semantic_sha256": "a0546ac24541b62234cda27a38945710b387eed2ab6679f4937a5c21ab41406b"
-        },
-        {
-          "name": "Sector15__GEO_Head",
-          "vertices": 4,
-          "polygons": 1,
-          "triangles": 2,
-          "bounds_unity_m": {
-            "min": [
-              0.09891,
-              1.598,
-              -0.052356
-            ],
-            "max": [
-              0.104894,
-              1.625,
-              -0.024217
-            ],
-            "size": [
-              0.005984,
-              0.027,
-              0.028139
-            ]
-          },
-          "semantic_sha256": "5b336f824a76221bb3ab8d224160b3774441cd555ed3d2979852f5e355f4049d"
+          "semantic_sha256": "bee913aff41e997e92876a0a1a8ba82a2800fc954927b2942f96e89b29211577"
         },
         {
           "name": "Sector15__HAIR_Crown",
@@ -9212,21 +9307,21 @@
           "bounds_unity_m": {
             "min": [
               0.0,
-              1.673969,
-              -0.063425
+              1.670257,
+              -0.067426
             ],
             "max": [
-              0.066339,
-              1.736341,
-              -0.018183
+              0.069575,
+              1.740668,
+              -0.021768
             ],
             "size": [
-              0.066339,
-              0.062372,
-              0.045242
+              0.069575,
+              0.070411,
+              0.045658
             ]
           },
-          "semantic_sha256": "ee79bb1f126e91772f660b5f26ef6aa866fa090200a51e9bfacf374a18cab736"
+          "semantic_sha256": "74111c373b3ed0bd6fa3a965160e7094528c12637ba7d0b8db8d42666fcb9f39"
         },
         {
           "name": "Sector15__HAIR_Sides",
@@ -9235,54 +9330,54 @@
           "triangles": 2,
           "bounds_unity_m": {
             "min": [
-              0.096044,
-              1.608525,
-              -0.057308
+              0.097287,
+              1.611517,
+              -0.057512
             ],
             "max": [
-              0.109881,
-              1.656883,
-              -0.032532
+              0.10928,
+              1.654,
+              -0.031393
             ],
             "size": [
-              0.013837,
-              0.048358,
-              0.024776
+              0.011993,
+              0.042483,
+              0.026119
             ]
           },
-          "semantic_sha256": "a7d2947d9596850187619d9d9f37998c2f6b4a8b397136cd930da2d28cd363ab"
+          "semantic_sha256": "6b7747115c378bc35a36cfb0650cb036e234264b8e0828fa7b471be0abfa7da6"
         },
         {
           "name": "Sector15__Interior",
-          "vertices": 56,
-          "polygons": 38,
-          "triangles": 76,
+          "vertices": 50,
+          "polygons": 37,
+          "triangles": 69,
           "bounds_unity_m": {
             "min": [
-              0.006811,
+              0.008238,
               1.598,
-              -0.099856
+              -0.102659
             ],
             "max": [
-              0.104894,
+              0.099861,
               1.728,
-              -0.023096
+              -0.030457
             ],
             "size": [
-              0.098083,
+              0.091623,
               0.13,
-              0.07676
+              0.072202
             ]
           },
-          "semantic_sha256": "c2b06d00234cbc848566584f80665247c336f204c94ba0646955d3b4870bf8df"
+          "semantic_sha256": "ec05f9cf71408500d66cb2ea26536cbb685b38f06de246774db8292f297ded90"
         }
       ],
-      "semantic_sha256": "86b802eedc3f702e71d3025b8e2b1778c18ee66800f9db8758008f5676c9ec70"
+      "semantic_sha256": "7abee84e0f28afd73eda5b6a9d07939d33628f162f4d8a539ab0eaa0eaf7586e"
     }
   },
   "files": {
     "HeadHero.fbx": "ace08d1c867e03b2a12c4353bb628331920ba7ad2fd1bc89779d5a4bbc7cc9f2",
-    "HeadNpc.fbx": "505c8822b3ed11453ed228c9584e33f3b31135cf04a27edd230516bb78c7dc97",
+    "HeadNpc.fbx": "59c06115a5c410409df85fe8ac43530e495f31bdf3785c5a281cfaaeff1a14a1",
     "FleshSurface.png": "11d604f03ee50cc95d82731ef81b95b9bba688b5b62d96418b133020736f1bd0",
     "BrainSurface.png": "2c2168ef409cde0259e4aa27c3f318ff778870b01f5b56ef376ba464849f61d7"
   }

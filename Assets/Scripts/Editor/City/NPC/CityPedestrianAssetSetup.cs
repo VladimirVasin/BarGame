@@ -155,8 +155,6 @@ namespace BarPromenade.Editor
         private const string RightWheelPivotName = "PIVOT_Wheel.R";
         private const string LeftCasterPivotName = "PIVOT_Caster.L";
         private const string RightCasterPivotName = "PIVOT_Caster.R";
-        private const string BellowsPivotName = "PIVOT_Bellows";
-        private const string PipeBankPivotName = "PIVOT_PipeBank";
         private const string LeftWheelRendererName = "ACC_WheelTyre.L";
         private const string RightWheelRendererName = "ACC_WheelTyre.R";
         private const string SeatRendererName = "ACC_SeatCushion";
@@ -294,8 +292,8 @@ namespace BarPromenade.Editor
                 "PipebackRoll",
                 3f,
                 2f,
-                1400,
-                2400,
+                9000,
+                18000,
                 isStaged: true,
                 isWheelchair: true),
             // The drying-yard babushka: the idle slot carries the
@@ -393,7 +391,7 @@ namespace BarPromenade.Editor
                 6f,
                 1.5f,
                 1800,
-                2400,
+                11000,
                 isStaged: true,
                 sitClipName: "WatchmanSit",
                 sitDuration: 2.9f,
@@ -420,10 +418,9 @@ namespace BarPromenade.Editor
                 "FishermanTrudge",
                 8f,
                 1.5f,
-                // The body retains separate hand props and now shares
-                // the principal ordinary cast's shaped garment budget.
-                4500,
-                8000,
+                // Continuous weighted oilskin and both fitted grips.
+                7500,
+                15000,
                 isStaged: true,
                 ambientIdleClipName: "FishermanStreetIdle",
                 ambientWalkClipName: "FishermanStreetWalk",
@@ -837,24 +834,16 @@ namespace BarPromenade.Editor
                 RequireTransform(
                     transforms,
                     RightCasterPivotName,
-                    "wheelchair prefab"),
-                RequireTransform(
-                    transforms,
-                    BellowsPivotName,
-                    "wheelchair prefab"),
-                RequireTransform(
-                    transforms,
-                    PipeBankPivotName,
                     "wheelchair prefab")
             };
+            if (transforms.ContainsKey("PIVOT_Bellows") || transforms.ContainsKey("PIVOT_PipeBank"))
+                throw new InvalidOperationException("The yard rider uses a standard manual wheelchair.");
             Transform[] registeredPivots =
             {
                 wheelchairRegistry.LeftWheelPivot,
                 wheelchairRegistry.RightWheelPivot,
                 wheelchairRegistry.LeftCasterPivot,
-                wheelchairRegistry.RightCasterPivot,
-                wheelchairRegistry.BellowsPivot,
-                wheelchairRegistry.PipeBankPivot
+                wheelchairRegistry.RightCasterPivot
             };
             for (int index = 0; index < expectedPivots.Length; index++)
             {
@@ -1862,25 +1851,28 @@ namespace BarPromenade.Editor
         }
 
         /// <summary>Read-only proof of both optional-face branches, without rebuilding
-        /// the pedestrian bank: a legacy solid face and the declared fisherman PNG.</summary>
+        /// the pedestrian bank: a legacy solid face and the expressive fisherman sculpt.</summary>
         public static void ValidateFaceAtlasesOrThrow()
         {
             foreach (PedestrianDescriptor descriptor in new[]
             {
                 Descriptors.Single(candidate => candidate.ModelPath == ModelPath),
+                Descriptors.Single(candidate => candidate.IsWheelchair),
+                Descriptors.Single(candidate => candidate.ModelPath == CemeteryWatchmanModelPath),
                 Descriptors.Single(candidate => candidate.ModelPath == LakeFishermanModelPath)
             })
             {
                 CityPedestrianManifest manifest = LoadAndValidateManifest(descriptor);
-                bool expectedPng = descriptor.ModelPath == LakeFishermanModelPath;
-                if ((manifest.face_atlas != null) != expectedPng)
+                bool expectedSculpt = descriptor.IsWheelchair || descriptor.ModelPath == LakeFishermanModelPath ||
+                                      descriptor.ModelPath == CemeteryWatchmanModelPath;
+                if ((manifest.facial_sculpt != null) != expectedSculpt)
                     throw new InvalidOperationException($"'{descriptor.DesignId}' optional face declaration changed.");
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(descriptor.PrefabPath);
                 CityPedestrianAssetRegistry registry = prefab != null
                     ? prefab.GetComponent<CityPedestrianAssetRegistry>() : null;
                 if (registry == null)
                     throw new InvalidOperationException($"'{descriptor.PrefabPath}' has no pedestrian registry.");
-                CityPedestrianFaceAtlas.Validate(registry, manifest.face_atlas);
+                CityPedestrianSculpt.Validate(registry, manifest.facial_sculpt);
             }
         }
 
@@ -1948,7 +1940,7 @@ namespace BarPromenade.Editor
 
             ValidateKettleRigBindings(prefab, registry, descriptor);
             ValidateDetailAtlasBindings(registry, descriptor, manifest);
-            CityPedestrianFaceAtlas.Validate(registry, manifest.face_atlas);
+            CityPedestrianSculpt.Validate(registry, manifest.facial_sculpt);
             ValidateWheelchairBindings(prefab, registry, descriptor);
             if (descriptor.IsWheelchair)
             {
@@ -2249,8 +2241,8 @@ namespace BarPromenade.Editor
             // Inline serializable classes can be materialized as empty objects
             // even when the JSON omits them. Only an absent key means no atlas;
             // an explicitly declared empty/broken atlas still reaches validation.
-            if (manifest != null && !Regex.IsMatch(json, @"""face_atlas""\s*:"))
-                manifest.face_atlas = null;
+            if (manifest != null && !Regex.IsMatch(json, @"""facial_sculpt""\s*:"))
+                manifest.facial_sculpt = null;
             if (manifest == null ||
                 manifest.parts == null ||
                 manifest.bones == null ||
@@ -2361,14 +2353,12 @@ namespace BarPromenade.Editor
                      LeftWheelPivotName,
                      RightWheelPivotName,
                      LeftCasterPivotName,
-                     RightCasterPivotName,
-                     BellowsPivotName,
-                     PipeBankPivotName
+                     RightCasterPivotName
                  })))
             {
                 throw new InvalidOperationException(
                     "The staged wheelchair manifest must declare its " +
-                    "0.30 m wheels and six mechanism pivots in stable " +
+                    "0.30 m wheels and four wheel pivots in stable " +
                     "order.");
             }
 
@@ -2445,7 +2435,7 @@ namespace BarPromenade.Editor
         }
 
         /// <summary>
-        /// Authored anchors are explicit: the fisherman's painted mouth,
+        /// Authored anchors are explicit: the fisherman's sculpted mouth,
         /// or the kettle's lid pivot and spout. Referenced mesh parts must
         /// exist because the kettle build measures their imported geometry.
         /// </summary>
@@ -3328,7 +3318,7 @@ namespace BarPromenade.Editor
                         renderersByName);
                 }
 
-                CityPedestrianFaceAtlas.Configure(registry, manifest.face_atlas);
+                CityPedestrianSculpt.Configure(registry, manifest.facial_sculpt);
 
                 if (descriptor.CarriesBoilingKettle)
                 {
@@ -3365,14 +3355,6 @@ namespace BarPromenade.Editor
                         RequireTransform(
                             transformsByName,
                             RightCasterPivotName,
-                            "wheelchair prefab"),
-                        RequireTransform(
-                            transformsByName,
-                            BellowsPivotName,
-                            "wheelchair prefab"),
-                        RequireTransform(
-                            transformsByName,
-                            PipeBankPivotName,
                             "wheelchair prefab"));
                 }
 
@@ -4115,7 +4097,7 @@ namespace BarPromenade.Editor
 
         internal static bool IsVariantPalette(string paletteName)
         {
-            return !paletteName.EndsWith("_face_atlas", StringComparison.Ordinal) &&
+            return paletteName != "fisher_sculpt" && paletteName != "watch_sculpt" && paletteName != "roller_face" && !paletteName.EndsWith("_face_atlas", StringComparison.Ordinal) &&
                    !string.Equals(
                        paletteName,
                        "void",
@@ -4361,7 +4343,7 @@ namespace BarPromenade.Editor
             public string[] signature_effects;
             public CityPedestrianManifestRigAnchor[] rig_anchors;
             public CityPedestrianManifestTextureBinding[] texture_bindings;
-            public CityPedestrianFaceAtlas.Source face_atlas;
+            public CityPedestrianSculpt.Source facial_sculpt;
         }
 
         [Serializable]

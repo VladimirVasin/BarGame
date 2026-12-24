@@ -333,7 +333,7 @@ namespace BarPromenade
                 float open = Ramp(0, 3f, f)*Ramp(63, 58f, f) * (1f-Ramp(.48f, .88f, rain)) *
                     Ramp(1440, 1480, seconds)*Ramp(5280, 5240, seconds);
                 transom.localRotation = Quaternion.Euler(-24f*open, 0, 0);
-                if (roomFan)
+                if (roomFan && CityPowerGrid.At(transform.position) > 0)
                     roomFan.localRotation = Quaternion.Euler(0, 0, RotorAngle(seconds, 1680, 5040, 310));
             }
             if (balcony) SampleBalcony(seconds, rain, flow, distance);
@@ -342,7 +342,7 @@ namespace BarPromenade
             if (board) board.localRotation = Quaternion.Euler(0, 0,
                 (Vector3.Dot(flow, transform.forward)*11f + Mathf.Sin(seconds*3.7f)*flow.magnitude*5f));
             if (flashing) flashing.localRotation = Quaternion.Euler(8f*Mathf.Abs(gust)*(.5f+.5f*Mathf.Sin(t*6.2f)), 0, 0);
-            if (vent) vent.localRotation = Quaternion.Euler(0, 0, RotorAngle(seconds, laundry ? 1440 : plantOpen,
+            if (vent && CityPowerGrid.At(transform.position) > 0) vent.localRotation = Quaternion.Euler(0, 0, RotorAngle(seconds, laundry ? 1440 : plantOpen,
                 laundry ? 5280 : plantClose, 193));
             if (steam)
             {

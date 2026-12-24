@@ -17,7 +17,7 @@ SCHEMA = "default_npc_surfaces_v1"
 
 # A tile is (structure, peak relief in texels, smoothness, wear). Each is a
 # separate finish, even where two pieces touch. The last atlas quarter
-# contains the worker's existing face and blink cells.
+# reserves a strip for flat polygon colours.
 FINISHES = {
     "skin": ("skin", .16, .40, .14),
     "shortHair": ("hair", .46, .49, .10),

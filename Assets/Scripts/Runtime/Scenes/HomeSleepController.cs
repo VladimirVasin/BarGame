@@ -195,8 +195,6 @@ namespace BarPromenade
                     break;
                 case HomeSleepPhase.LyingDown:
                     if (home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Positioning) return;
-                    if (!cameraAcquired && home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Entering &&
-                        home.AnimatedInteraction.PhaseProgress < .2f) return;
                     if (!UpdateFaceCamera(dt)) { Restore(true); return; }
                     if (cameraDirector.IsSettled && home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Looping)
                     {
@@ -212,7 +210,9 @@ namespace BarPromenade
                     break;
                 case HomeSleepPhase.Nightmare:
                     elapsed += dt;
-                    float nightmare = Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / NightmareSeconds));
+                    float tension = elapsed / NightmareSeconds;
+                    float nightmare = Mathf.SmoothStep(0f, 1f, tension / .62f) *
+                        (1f - .7f * Mathf.SmoothStep(0f, 1f, (tension - .78f) / .22f));
                     if (!SetBody(nightmare, 0f, elapsed) || !UpdateFaceCamera(dt)) { Restore(true); return; }
                     if (elapsed >= NightmareSeconds)
                     {
@@ -264,23 +264,22 @@ namespace BarPromenade
                     if (committed && elapsed >= CutSeconds)
                     {
                         Phase = HomeSleepPhase.Startle; elapsed = 0f;
+                        wakeStartOffset = cameraDirector.CurrentShotPose.position - trackedFace;
+                        wakeStartUp = cameraDirector.CurrentShotPose.up;
                         if (!SetFace(PlayerFacialExpression.Horror) || !SetBody(0f, 0f, 0f))
                         { Restore(true); return; }
                     }
                     break;
                 case HomeSleepPhase.Startle:
                     elapsed += dt;
-                    float startle = Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / .24f));
-                    if (!SetBody(0f, 0f, elapsed, startle) || !UpdateFaceCamera(dt))
+                    float startle = Mathf.SmoothStep(0f, 1f, elapsed / .10f) *
+                        (1f - Mathf.SmoothStep(0f, 1f, (elapsed - .14f) / (StartleSeconds - .14f)));
+                    if (!SetBody(0f, 0f, elapsed, startle) || !UpdateFaceCamera(dt, waking: true))
                     { Restore(true); return; }
                     if (elapsed >= StartleSeconds)
                     {
                         if (!home.Bed.RequestStartledWake()) { Restore(true); return; }
                         SetFace(AwakeExpression);
-                        // The lens belongs to the room, not to the animated
-                        // skull: a flinch must not roll or whip the camera.
-                        wakeStartOffset = cameraDirector.CurrentShotPose.position - trackedFace;
-                        wakeStartUp = cameraDirector.CurrentShotPose.up;
                         Phase = HomeSleepPhase.Waking; elapsed = wakeElapsed = 0f;
                     }
                     break;
@@ -292,12 +291,13 @@ namespace BarPromenade
                     {
                         Phase = HomeSleepPhase.Recovering;
                         float recovery = home.Bed.WakeRecoveryProgress;
-                        elapsed = recovery * (normalOpening ? HomeBedInteraction.OpeningWakeRecoverySeconds :
-                            HomeBedInteraction.WakeRecoveryHoldSeconds);
-                        float envelope = Mathf.SmoothStep(0f, 1f, recovery / .18f) *
-                            (1f - Mathf.SmoothStep(0f, 1f, (recovery - .78f) / .22f));
+                        float recoverySeconds = normalOpening ? HomeBedInteraction.OpeningWakeRecoverySeconds :
+                            HomeBedInteraction.WakeRecoveryHoldSeconds;
+                        elapsed = recovery * recoverySeconds;
+                        float envelope = Mathf.SmoothStep(0f, 1f, recovery / .24f) *
+                            (1f - Mathf.SmoothStep(0f, 1f, (recovery - .53f) / .47f));
                         if (!SetBody(0f, envelope, wakeElapsed)) { Restore(true); return; }
-                        SetFace(recovery > .30f && recovery < .43f
+                        SetFace(recovery > .30f && recovery < .30f + .32f / recoverySeconds
                             ? PlayerFacialExpression.ClosedBlink : AwakeExpression);
                     }
                     else
@@ -443,7 +443,10 @@ namespace BarPromenade
         {
             Vector3 footward = home.Room.TransformDirection(home.BedInteractionPlan.HeadToFootAxis).normalized;
             Vector3 roomSide = home.Room.right;
-            float reframe = waking ? SmoothCameraProgress(wakeElapsed / (normalOpening ? 6.4f : 1.2f)) : 0f;
+            // Pull back after the gasp so the hand is visible before it takes weight.
+            float pull = (Phase == HomeSleepPhase.Startle ? Mathf.Min(elapsed, StartleSeconds)
+                : StartleSeconds + wakeElapsed) - .16f;
+            float reframe = !waking ? 0f : SmoothCameraProgress(normalOpening ? wakeElapsed / 6.4f : pull / .85f);
             Vector3 target = head.position + Vector3.up * .065f;
             Transform mouth = hero.Registry.Anchors.Mouth;
             if (waking && mouth != null)
@@ -467,14 +470,30 @@ namespace BarPromenade
                 position = trackedFace + offset;
                 focus = trackedFace + wakeFocusOffset * (1f - reframe);
                 fov = Mathf.Lerp(normalOpening ? OpeningNightmareStage.ContactFov : 38f, 42f, reframe);
-                if (normalOpening && home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Exiting)
+                if (!normalOpening)
                 {
-                    // Ease back as he sits so both lines fit above his shoulders at the strike.
-                    float seated = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.28f,
-                        HomeBedInteractionPlan.ExitSeatArrivalProgress, home.AnimatedInteraction.ClipProgress));
-                    position += (roomSide * 1.65f + Vector3.up * .24f) * seated;
+                    // Keep the lens steady across the two pushes and boot landings.
+                    // Return to the face during the first seated breath.
+                    float wide = reframe *
+                        (1f - SmoothCameraProgress(home.Bed.WakeRecoveryProgress / .36f));
+                    Vector3 seat = home.Room.TransformPoint(home.BedInteractionPlan.SeatHipPosition);
+                    Vector3 framing = seat + Vector3.up * .18f;
+                    position = Vector3.Lerp(position, framing + roomSide * 2.38f +
+                        Vector3.up * .66f - footward * .86f, wide);
+                    focus = Vector3.Lerp(focus, framing, wide);
+                    fov = Mathf.Lerp(fov, 45f, wide);
+                }
+                else if (wakeElapsed > OpeningAftershockSeconds - 1.2f)
+                {
+                    float push = SmoothCameraProgress((wakeElapsed - OpeningAftershockSeconds + 1.2f) / 2f);
+                    float seated = home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Exiting
+                        ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.28f,
+                            HomeBedInteractionPlan.ExitSeatArrivalProgress, home.AnimatedInteraction.ClipProgress)) : 0f;
+                    // The titles need space above his shoulders only once he is sitting.
+                    position += (roomSide * 1.65f + Vector3.up * .24f) * push;
+                    focus += (footward * .28f - Vector3.up * .18f) * (push - seated);
                     focus += Vector3.up * (.32f * seated);
-                    fov = Mathf.Lerp(fov, 48f, seated);
+                    fov = Mathf.Lerp(fov, 48f, push);
                 }
                 pose = new Pose(position, Quaternion.LookRotation(focus - position,
                     Vector3.Slerp(wakeStartUp, Vector3.up, reframe)));
@@ -485,8 +504,9 @@ namespace BarPromenade
                 // the shoulders settle. Both moves fit the existing BedEnter.
                 Vector3 bed = home.Room.TransformPoint(home.BedInteractionPlan.ActionHipPosition);
                 Vector3 mediumFocus = bed + Vector3.up * .24f;
-                Vector3 mediumPosition = bed + roomSide * 2.35f + Vector3.up * 1.15f - footward * .25f;
-                float close = SmoothCameraProgress((home.AnimatedInteraction.ClipProgress - .70f) / .30f);
+                Vector3 mediumPosition = bed + roomSide * 2.42f + Vector3.up * 1.05f - footward * .72f;
+                float close = home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Looping
+                    ? 1f : SmoothCameraProgress((home.AnimatedInteraction.ClipProgress - .72f) / .28f);
                 focus = Vector3.Lerp(mediumFocus, focus, close);
                 position = Vector3.Lerp(mediumPosition, position, close);
                 pose = new Pose(position, Quaternion.LookRotation(focus - position,

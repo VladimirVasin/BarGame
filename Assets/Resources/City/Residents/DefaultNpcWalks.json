@@ -5,18 +5,18 @@
   "root_motion": false,
   "clips": {
     "OrdinaryWorkerWalk": {
-      "minimum_sole_m": -0.00162,
+      "minimum_sole_m": -0.0016,
       "maximum_lower_sole_m": 0.0053,
       "maximum_midstance_knee_flex_degrees": 24.38,
       "source": "ArtSource/VillageLife/StationWorker.blend",
-      "source_sha256": "728ff7d5618afc50902e71e1331f4cf7969c29a473d74dfaf382c7c0df4575c9"
+      "source_sha256": "b239a0c7be20cf1fbdc69505c14788885ecc8b10ff88dd42143104b5aa52082d"
     },
     "OrdinaryWomanWalk": {
       "minimum_sole_m": -0.0014,
       "maximum_lower_sole_m": 0.00071,
       "maximum_midstance_knee_flex_degrees": 22.18,
       "source": "ArtSource/City/Residents/OrdinaryWoman.blend",
-      "source_sha256": "bc7077f2aa367e05eeea2bb9d1d6da9e01e5ff68b1aed318ab805b011495bf2d"
+      "source_sha256": "31b9e06961c0ba954d4dda562de275db516ee2f63cada2f3054874dcae133280"
     }
   }
 }

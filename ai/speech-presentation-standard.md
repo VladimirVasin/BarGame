@@ -7,7 +7,7 @@ and bank changes. Runtime synthesis cannot substitute for a required RU take.
 
 ## One presentation
 
-Every spoken line uses `NpcSpeechBubbleView`. Ambient speech and
+Actors use `NpcSpeechBubbleView`. City PA is audio only (2026-12-24). Ambient and
 `ShowSpokenFeedback` project above the speaker. User decision `2026-11-14`:
 `DialogueSessionController` uses centered bottom subtitles with the whole line.
 The last question holds above the choices until selection. Descriptions,

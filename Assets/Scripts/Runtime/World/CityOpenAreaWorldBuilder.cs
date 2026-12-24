@@ -504,6 +504,7 @@ namespace BarPromenade
                 1.80f,
                 MultiplyRgb(descriptor.Color, 4.2f, 0.18f),
                 MultiplyRgb(descriptor.Color, 2.1f, 0.05f));
+            CityNightSiteLightRegistry.Register(light, descriptor.Intensity, descriptor.Intensity, halo);
         }
 
         private static bool TryBuildImportedFixture(

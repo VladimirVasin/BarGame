@@ -26,6 +26,7 @@ namespace BarPromenade
             { "SteelDark", new SurfaceDefinition("PortPaintedSteelAlbedo", new Color(.235f,.275f,.26f)) },
             { "SteelService", new SurfaceDefinition("PortPaintedSteelAlbedo", new Color(.49f,.54f,.50f)) },
             { "SteelLight", new SurfaceDefinition("PortPaintedSteelAlbedo", new Color(.60f,.615f,.57f)) },
+            { "SteelOxide", new SurfaceDefinition("PortPaintedSteelAlbedo", new Color(.49f,.20f,.12f)) },
             { "SteelRust", new SurfaceDefinition("PortPaintedSteelAlbedo", new Color(.34f,.245f,.20f)) },
             { "Plaster", new SurfaceDefinition("PortWarehousePlasterAlbedo", new Color(.60f,.615f,.57f)) },
             { "Timber", new SurfaceDefinition("PortTimberAlbedo", new Color(.32f,.28f,.23f)) },
@@ -206,6 +207,7 @@ namespace BarPromenade
                 case "SteelDark": return new Color(.38f,.46f,.43f);
                 case "SteelService": return new Color(.69f,.75f,.70f);
                 case "SteelLight": return new Color(.84f,.88f,.82f);
+                case "SteelOxide": return new Color(.81f,.35f,.21f);
                 case "SteelRust": return new Color(.59f,.44f,.35f);
                 case "Plaster": return new Color(.85f,.90f,.84f);
                 case "Timber": return new Color(.74f,.65f,.55f);

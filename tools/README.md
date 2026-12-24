@@ -53,7 +53,7 @@ Port ImageGen 512px: `ArtSource/City/Port/Textures/generation.json`; asphalt 12m
 `trawler_finishes.py [--check]`: 2K paint/response before Blender export.
 `build-city-port-foreman-3d-model.py`: `Foreman/PortForeman` mesh, actions,
 atlas, chin/jowls and mouth checks.
-`dialogue_face_atlas.py [--validate-only]`:face PNGs/manifest;no Blender.
+`dialogue_face_atlas.py [--validate-only]`:hero PNG and manifest.
 
 Sedan/coin/actions: `build-last-route-{car,coin}-3d-model.py`,
 `build-last-route-cabin-actions.py` (`--validate-only`); `LastRouteCabinAssetSetup`.

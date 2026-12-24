@@ -113,11 +113,6 @@ namespace BarPromenade
                 ["helmet_lamp_hopper_v1"] = NpcDesignAppearance.Bizarre,
 
                 // --- Staged residents ------------------------------------
-                // Decided in `ai/architecture-notes.md`, the accepted entry that
-                // makes `pipeback_roller_v1` "a complete passive presentation
-                // asset": the strangeness is the chair's organ pipes and
-                // bellows, never the rider's disability. The rider is an
-                // ordinary seated man.
                 ["pipeback_roller_v1"] = NpcDesignAppearance.Normal,
 
                 ["yard_babushka_v1"] = NpcDesignAppearance.Normal,

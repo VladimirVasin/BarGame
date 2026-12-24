@@ -151,8 +151,13 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(
                 wheelchairRegistry.RightCasterPivot,
                 Is.Not.Null);
-            Assert.That(wheelchairRegistry.BellowsPivot, Is.Not.Null);
-            Assert.That(wheelchairRegistry.PipeBankPivot, Is.Not.Null);
+            var parts = provider.StagedPrefab.GetComponentsInChildren<Renderer>(true);
+            Assert.That(parts.Any(r => r.name.Contains("OrganPipe") || r.name.Contains("Bellows") ||
+                r.name.Contains("PushLever") || r.name.Contains("Manifold")), Is.False);
+            foreach (string part in new[] { "ACC_EyePatch", "ACC_PatchStrap", "ACC_Splint", "GEO_Thumb.L", "GEO_Thumb.R" })
+                Assert.That(parts.Any(r => r.name == part), Is.True, part);
+            var face = (SkinnedMeshRenderer)parts.Single(r => r.name == "GEO_FaceSurface");
+            Assert.That(CharacterJointDeformation.FindShape(face.sharedMesh, "Face.Blink"), Is.GreaterThanOrEqualTo(0));
 
             CityPedestrianAssetRegistry pedestrianRegistry =
                 wheelchairRegistry.PedestrianRegistry;
@@ -432,6 +437,67 @@ namespace BarPromenade.Tests.EditMode
             }
             finally
             {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
+        [Test]
+        public void Rider_GripsBothHoopsAndRecoversAtTheSameDistanceAfterASeek()
+        {
+            var instance = Object.Instantiate(YardWheelchairProvider.Load().StagedPrefab);
+            var baked = new Mesh();
+            try
+            {
+                var registry = instance.GetComponent<CityWheelchairNpcAssetRegistry>();
+                var body = registry.PedestrianRegistry;
+                var presentation = instance.AddComponent<YardWheelchairPresentation>();
+                presentation.Initialize(registry);
+                body.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var plan = new YardWheelchairPlan(Vector3.zero, 5f, 0f, true);
+                Vector3[] Points(string name)
+                {
+                    var skin = (SkinnedMeshRenderer)body.Renderers.Single(r => r.name == name);
+                    skin.BakeMesh(baked, true);
+                    return baked.vertices.Select(skin.transform.TransformPoint).ToArray();
+                }
+
+                Vector3[] Sample(float phase)
+                {
+                    float distance = phase * YardWheelchairMotion.PushDistance;
+                    presentation.Advance(0f, YardWheelchairMotion.Sample(plan, distance), distance, true);
+                    foreach (string side in new[] { "L", "R" })
+                    {
+                        var centre = (side == "L" ? registry.LeftWheelPivot : registry.RightWheelPivot).position;
+                        centre.x += Mathf.Sign(centre.x) * .045f;
+                        var points = Points("GEO_Hand." + side);
+                        Assert.That(points.Length, Is.GreaterThan(150));
+                        float gap = points.Min(point =>
+                        {
+                            var v = point - centre;
+                            float radial = Mathf.Sqrt(v.y * v.y + v.z * v.z) - .25f;
+                            return Mathf.Sqrt(radial * radial + v.x * v.x);
+                        });
+                        if (phase <= YardWheelchairMotion.PushStrokeFraction)
+                            Assert.That(gap, Is.LessThan(.018f), side + " grip at " + phase);
+                        else
+                            Assert.That(gap, Is.GreaterThan(.025f), side + " release");
+                        Assert.That(Points("ACC_ShoeSole." + side).Min(p => p.y), Is.EqualTo(.054f).Within(.005f));
+                    }
+                    return Points("GEO_Hand.L");
+                }
+
+                var catchPose = Sample(0f);
+                Sample(.12f);
+                var release = Sample(.24f);
+                Assert.That(release.Average(p => p.z) - catchPose.Average(p => p.z), Is.GreaterThan(.20f));
+                Sample(.62f);
+                var again = Sample(0f);
+                Assert.That(Vector3.Distance(again[0], catchPose[0]), Is.LessThan(.001f));
+                presentation.Shutdown();
+            }
+            finally
+            {
+                Object.DestroyImmediate(baked);
                 Object.DestroyImmediate(instance);
             }
         }

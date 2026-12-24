@@ -39,7 +39,7 @@ namespace BarPromenade
 
         private void Apply(float contact)
         {
-            float factor = GameTimeDayNightRules.FixtureFactor(CityNightGlowRegistry.NightFactor) * contact;
+            float factor = GameTimeDayNightRules.FixtureFactor(CityNightGlowRegistry.NightFactor) * contact * CityPowerGrid.At(transform.position);
             if (factor == previous || !source || !lens) return;
             previous = factor;
             source.intensity = strength * factor;

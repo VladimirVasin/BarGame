@@ -3,14 +3,13 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>Painted expressions read the shared delivery; the factory owns every clock and gesture.</summary>
+    /// <summary>Sculpted expressions read the shared delivery; the factory owns every clock and gesture.</summary>
     [DisallowMultipleComponent]
     public sealed class CanneryReceiverPresentation : MonoBehaviour, ISpeechFaceActor
     {
         public const int WorkerSlot = 0;
         public const int SmirkCell = 30, GrinCell = 31;
         public const string WorkwearId = "cannery_receiver_workwear";
-        public const string FaceResourcePath = "City/Cannery/Receiver/CanneryReceiverFaceAtlas";
         [SerializeField] private VillageResidentPresentation motion;
         [SerializeField] private Renderer faceRenderer;
         [SerializeField] private Transform glassesRoot;
@@ -27,9 +26,9 @@ namespace BarPromenade
         public int CurrentFaceCell { get; private set; }
         public bool IsFaceReady => face.IsConfigured;
 
-        public void Configure(VillageResidentPresentation body, Renderer illustratedFace, Transform glasses)
+        public void Configure(VillageResidentPresentation body, Renderer sculptedFace, Transform glasses)
         {
-            motion = body; faceRenderer = illustratedFace; glassesRoot = glasses;
+            motion = body; faceRenderer = sculptedFace; glassesRoot = glasses;
             wardrobe = GetComponent<NpcWardrobe>();
             Initialize();
         }
@@ -37,12 +36,9 @@ namespace BarPromenade
         public void Initialize()
         {
             if (motion == null || faceRenderer == null || glassesRoot == null ||
-                !face.Configure(faceRenderer, FaceResourcePath, false))
-                throw new InvalidOperationException("The receiver needs his authored rig, glasses and 512 x 256 painted face atlas.");
-            var block = new MaterialPropertyBlock();
-            faceRenderer.GetPropertyBlock(block);
-            block.SetColor("_BaseColor", Color.white); block.SetColor("_Color", Color.white);
-            faceRenderer.SetPropertyBlock(block);
+                !face.ConfigureSculpt(faceRenderer))
+                throw new InvalidOperationException("The receiver needs his authored rig, glasses and facial blend shapes.");
+            SculptSwatches.Apply(faceRenderer, SculptSwatches.Design.Receiver);
             ApplyFaceAt(lastSeconds);
         }
 

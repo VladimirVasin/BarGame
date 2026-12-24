@@ -63,11 +63,29 @@ namespace BarPromenade
             // consumes the completed City plans. Low ground stems clear the
             // paving while authored shrubs, trees and garden plants stay.
             CityBuildingPerimeterPlan perimeter = CityBuildingPerimeterPlan.ForLayout(exit.Layout);
+            var clearGround = new CityEastWatchPlan(exit).ClearGround;
             foreach (CityEastExitDressingPart part in plan.Parts)
             {
                 if (IsEmbeddedGroundPart(part)) continue;
                 if ((part.Assembly == "MattedGrass" || part.Assembly == "TallWeeds" || part.Assembly == "DryGrass") &&
                     perimeter.Overlaps(part.Footprint)) continue;
+                // The archive is sequential. Retain all authoring records when exporting,
+                // and consume omitted foliage without creating scene objects or GPU meshes.
+                bool planting = part.Assembly is "CreepingScrub" or "BranchShrub" or "MattedGrass"
+                    or "TallWeeds" or "LowShrub" or "DryGrass";
+#if UNITY_EDITOR
+                planting &= export == null;
+#endif
+                if (planting && Array.Exists(clearGround, area => area.Overlaps(part.Footprint)))
+                {
+                    if (baked != null)
+                        foreach (var filter in templates[part.Assembly].GetComponentsInChildren<MeshFilter>(true))
+                        {
+                            CheckRecord(baked, part, filter);
+                            CitySectorMesh.Skip(baked);
+                        }
+                    continue;
+                }
                 if (!groups.TryGetValue(part.GroupId, out Transform group))
                 {
                     group = new GameObject(part.GroupId).transform;
@@ -91,8 +109,7 @@ namespace BarPromenade
                 {
                     foreach (var filter in placed.GetComponentsInChildren<MeshFilter>(true))
                     {
-                        string name = part.Id + " Ground Fitted " + filter.sharedMesh.name;
-                        if (baked.ReadString() != name) throw new InvalidDataException("Unknown checkpoint mesh " + name);
+                        string name = CheckRecord(baked, part, filter);
                         Mesh mesh = CitySectorMesh.Read(baked).Create(name);
                         if (AddsSheet(part, filter.name) || part.Assembly == "EarthBank" || part.Assembly == "GroundRidge")
                         {
@@ -195,6 +212,13 @@ namespace BarPromenade
                 yield return step;
             yield return new CompositionStep("east_exit_trees", .398f);
             completed(rainShelter);
+        }
+
+        private static string CheckRecord(BinaryReader reader, CityEastExitDressingPart part, MeshFilter filter)
+        {
+            string name = part.Id + " Ground Fitted " + filter.sharedMesh.name;
+            if (reader.ReadString() != name) throw new InvalidDataException("Unknown checkpoint mesh " + name);
+            return name;
         }
 
         private static void RegisterGround(Transform placed, CityEastExitDressingPart part)

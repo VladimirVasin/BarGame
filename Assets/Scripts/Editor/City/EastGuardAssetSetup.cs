@@ -40,7 +40,6 @@ namespace BarPromenade.Editor
             if (avatar == null || !avatar.isValid) throw new InvalidOperationException(name + " lacks his own valid Generic Avatar.");
             ConfigureModel(actionPath, true, avatar, true);
             ConfigureTexture(Folder + name + "Atlas.png");
-            ConfigureTexture(Folder + name + "FaceAtlas.png");
             Manifest source = ReadManifest(index);
             AnimationClip[] own = LoadClips(actionPath);
             AnimationClip Own(string action) => own.Single(clip => clip.name == name + action);
@@ -165,8 +164,12 @@ namespace BarPromenade.Editor
                     actor.Motion.Animator.applyRootMotion || actor.Motion.Animator.runtimeAnimatorController != null)
                     throw new InvalidOperationException(name + " lost his bone-only presentation, face or wardrobe.");
                 actor.Wardrobe.ValidateBindings();
+                if (actor.FaceRenderer is not SkinnedMeshRenderer skin ||
+                    CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Blink") < 0 ||
+                    CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Open") < 0)
+                    throw new InvalidOperationException("The face must retain eyelid and speech shapes.");
                 if (actor.Wardrobe.CurrentOutfitId != source.outfit.id || actor.Wardrobe.Owns(actor.FaceRenderer))
-                    throw new InvalidOperationException(name + " must keep clothing separate from his permanent painted face.");
+                    throw new InvalidOperationException(name + " must keep clothing separate from his permanent sculpted face.");
                 foreach (NpcWardrobe.GarmentBinding garment in actor.Wardrobe.Garments)
                     if (!IsGarment(source.parts.Single(part => part.name == garment.Renderer.name)))
                         throw new InvalidOperationException(name + " put skin, hair or rifle sling into a clothing slot.");
@@ -177,9 +180,6 @@ namespace BarPromenade.Editor
                     if (actor.Wardrobe.Owns(sling) || !actor.CarrySocket.IsChildOf(FindOrThrow(actor.Motion.ModelRoot, source.carry.bone)))
                         throw new InvalidOperationException(name + " lost his permanent shoulder sling or chest-owned carry socket.");
                 }
-                Texture2D face = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + name + "FaceAtlas.png");
-                if (face == null || face.width != 512 || face.height != 256 || face.filterMode != FilterMode.Point)
-                    throw new InvalidOperationException(name + " face must retain the shared painted 8 x 4 atlas.");
                 AnimationClip[] clips = LoadClips(Folder + name + "Actions.fbx");
                 if (clips.Length != Actions.Length || Actions.Any(action => clips.All(clip => clip.name != name + action)))
                     throw new InvalidOperationException(name + " needs exactly his own Idle/Walk/Listen/Break actions.");
@@ -297,7 +297,7 @@ namespace BarPromenade.Editor
         {
             string name = EastGuardAssetProvider.Name(index);
             Manifest value = JsonUtility.FromJson<Manifest>(File.ReadAllText(Folder + name + ".json"));
-            if (value == null || value.mesh_count < 8 || value.triangle_count < 3000 || value.triangle_count > 10000 ||
+            if (value == null || value.mesh_count < 8 || value.triangle_count < 3000 || value.triangle_count > 11000 ||
                 value.height_scale <= 0f || value.bone_count != 31 || value.parts == null ||
                 Mathf.Abs(value.height_m - (index == 0 ? 1.82f : 1.90f)) > .04f ||
                 value.bounds_min?.Length != 3 || value.bounds_max?.Length != 3)
@@ -333,7 +333,7 @@ namespace BarPromenade.Editor
             importer.importAnimation = animate; importer.globalScale = 1f; importer.useFileScale = true;
             importer.bakeAxisConversion = true; importer.preserveHierarchy = true; importer.optimizeGameObjects = false;
             importer.isReadable = true; importer.importCameras = false; importer.importLights = false;
-            importer.addCollider = false; importer.importBlendShapes = false;
+            importer.addCollider = false; importer.importBlendShapes = rigged && !animate;
             importer.materialImportMode = ModelImporterMaterialImportMode.None;
             importer.animationCompression = ModelImporterAnimationCompression.Off; importer.meshCompression = ModelImporterMeshCompression.Off;
             importer.importNormals = ModelImporterNormals.Import; importer.importTangents = ModelImporterTangents.None;

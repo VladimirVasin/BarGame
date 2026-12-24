@@ -3,25 +3,21 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    // Both counters use the worker's own wardrobe atlas and the hero's standing dialogue clips.
+    // Both counters use the worker's sculpted face and the hero's standing dialogue clips.
     internal sealed class CounterDialogue : ISpeechFaceActor
     {
         internal DialogueSessionController Session { get; }
         private readonly DialogueParticipant seller;
         internal NpcSpeaker SellerSpeech => seller.Speech;
         private readonly SpeechFaceAtlasPresenter facePresenter = new();
-        private readonly MaterialPropertyBlock ordinaryFace = new();
         private readonly Renderer face;
         private object faceOwner;
 
         internal CounterDialogue(Component host, VillageResidentPresentation actor, string characterId)
         {
             face = CityPedestrianHandProps.FindSocket(actor.ModelRoot, "GEO_FaceSurface").GetComponent<Renderer>();
-            face.GetPropertyBlock(ordinaryFace);
-            string atlas = actor.GetComponent<DefaultNpcAppearance>().CurrentAtlas.name;
-            if (!facePresenter.Configure(face, "Dialogue/Faces/Workers/" + atlas, false,
-                    new Rect(.75f, 0, .25f, .25f)))
-                throw new InvalidOperationException("Missing counter speech face for " + atlas);
+            if (!facePresenter.ConfigureSculpt(face))
+                throw new InvalidOperationException("Missing counter speech shapes for " + characterId);
             Session = host.gameObject.AddComponent<DialogueSessionController>();
             seller = new DialogueParticipant(new NpcSpeaker(host, actor.Head, characterId, NpcEarshotProfile.Conversation),
                 actor.transform, this, SpeechFaceProfile.Foreman);
@@ -53,7 +49,7 @@ namespace BarPromenade
         public void ReleaseSpeechFace(object owner)
         {
             if (!ReferenceEquals(owner, faceOwner)) return;
-            if (face != null) face.SetPropertyBlock(ordinaryFace);
+            facePresenter.ReleaseWorker();
             faceOwner = null;
         }
     }

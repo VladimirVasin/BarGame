@@ -42,6 +42,7 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        [Category("MaleNpcAppearance")]
         public IEnumerator Parish_WardrobeAndSixFacesRemainSeparateFromTheStreet()
         {
             host = new GameObject("Parish catalog regression");
@@ -68,6 +69,38 @@ namespace BarPromenade.Tests.PlayMode
                 actor.gameObject.SetActive(true);
                 Assert.That(wardrobe.Items.Single(item => item.Id == expected).Parts
                     .All(part => part.Renderer.enabled && part.MaterialOverride != null), Is.True);
+                if (assigned.ModelId == DefaultNpcCatalog.StreetChild)
+                {
+                    var head = CityFairChildAssetProvider.FindPart(actor.gameObject, CityFairChildAssetProvider.FaceRendererName)
+                        .GetComponent<SkinnedMeshRenderer>();
+                    float Weight(string shape)
+                    {
+                        int key = CharacterJointDeformation.FindShape(head.sharedMesh, shape);
+                        Assert.That(key, Is.GreaterThanOrEqualTo(0), shape);
+                        return head.GetBlendShapeWeight(key);
+                    }
+                    int row = Array.IndexOf(choirIds, id) / 2;
+                    Assert.That(Weight("Boy.Broad"), Is.EqualTo(row == 1 ? 100f : 0f));
+                    Assert.That(Weight("Boy.Taper"), Is.EqualTo(row == 2 ? 100f : 0f));
+                    Assert.That(Weight("Boy.Choir"), Is.EqualTo(100f));
+                    var block = new MaterialPropertyBlock();
+                    CityFairChildAssetProvider.SetFace(head, block, 3, choir: true);
+                    Assert.That(Weight("Boy.Sing"), Is.EqualTo(100f));
+                    head.GetPropertyBlock(block);
+                    Assert.That(block.GetTexture("_BaseMap").height, Is.EqualTo(1));
+                    Assert.That(block.HasVector("_BaseMap_ST"), Is.False);
+                    CityFairChildAssetProvider.SetFace(head, block, 2, choir: true);
+                    Assert.That(Weight("Boy.Sing"), Is.Zero);
+                    Assert.That(Weight("Boy.Blink"), Is.EqualTo(100f));
+                    CityFairChildAssetProvider.SetFace(head, block, 0, choir: true);
+                    Assert.That(Weight("Boy.Blink"), Is.Zero);
+                    var appearance = actor.GetComponent<DefaultNpcAppearance>();
+                    appearance.SetEyesClosed(true);
+                    appearance.RestoreFace();
+                    Assert.That(Weight("Boy.Blink"), Is.EqualTo(100f));
+                    appearance.SetEyesClosed(false);
+                    Assert.That(Weight("Boy.Blink"), Is.Zero);
+                }
             }
             yield return null;
         }
@@ -226,6 +259,33 @@ namespace BarPromenade.Tests.PlayMode
             AssertRegisteredOnce(shared);
         }
 
+        [Test, Category("MaleNpcAppearance")]
+        [PrebuildSetup(typeof(DefaultNpcCatalogAssetsSetup))]
+        public void MaleFaces_KeepIdentityAndArticulationOnTheSameSkin()
+        {
+            host = new GameObject("Male NPC facial geometry");
+            var actor = DefaultNpcFactory.Create(host.transform);
+            AssertStableAppearanceSelection(actor, DefaultNpcFactory.Create(host.transform));
+            AssertWorkerFaceVolumes(actor.GetComponent<DefaultNpcAppearance>());
+            var prefab = Resources.Load<GameObject>(CityPortForeman.ResourcePath);
+            var foreman = Object.Instantiate(prefab, host.transform);
+            var parts = foreman.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            Assert.That(parts.Any(p => p.name.StartsWith("GEO_ForemanJowl") || p.name == "GEO_ForemanChin"), Is.False);
+            var skin = parts.Single(p => p.name == "GEO_FaceSurface");
+            var speech = new SpeechFaceAtlasPresenter();
+            Assert.That(speech.ConfigureSculpt(skin), Is.True);
+            int chin = CharacterJointDeformation.FindShape(skin.sharedMesh, "ChinDrop");
+            Assert.That(chin, Is.GreaterThanOrEqualTo(0));
+            skin.SetBlendShapeWeight(chin, 80f);
+            foreach (SpeechMouthPose mouth in Enum.GetValues(typeof(SpeechMouthPose)))
+            {
+                Assert.That(speech.Apply(new SpeechFacePose(mouth, SpeechFaceExpression.Blink)), Is.True);
+                Assert.That(skin.GetBlendShapeWeight(chin), Is.EqualTo(80f));
+                Assert.That(skin.GetBlendShapeWeight(CharacterJointDeformation.FindShape(skin.sharedMesh,
+                    "Face.Blink")), Is.EqualTo(100f));
+            }
+        }
+
         [UnityTest]
         [PrebuildSetup(typeof(DefaultNpcWardrobeAssetsSetup))]
         public IEnumerator OrdinaryWorker_ModularOutfitsCoverLayersAndSurviveVisibilityChanges()
@@ -247,6 +307,7 @@ namespace BarPromenade.Tests.PlayMode
                 appearance.Faces.Select(f => f.Id));
             CollectionAssert.AreEquivalent(new[] { "gray", "brunette", "blond" }, appearance.HairColors.Select(h => h.Id));
             AssertStableAppearanceSelection(actor, other);
+            AssertWorkerFaceVolumes(appearance);
 
             var meshes = actor.GetComponentsInChildren<Renderer>(true).ToDictionary(r => r, SharedMesh);
             yield return AssertBodyShapeVariants(actor);
@@ -304,13 +365,13 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(appearance.CurrentHairColorId, Is.EqualTo(hair.Id));
                     Assert.That(appearance.CurrentFaceId, Is.EqualTo(face.Id), "Hair colour does not select a different face.");
                     CollectionAssert.AreEqual(beforeFaceSelection, wardrobe.EquippedItemIds, "Hair colour preserves every garment.");
-                    Assert.That(appearance.CurrentAtlas, Is.SameAs(face.GetAtlas(hair.Id)));
+                    Assert.That(appearance.CurrentAtlas, Is.SameAs(face.Atlas));
                     Assert.That(wardrobe.Atlas, Is.SameAs(appearance.CurrentAtlas));
                     faceHairAtlases.Add(appearance.CurrentAtlas);
                 }
             }
-            Assert.That(faceHairAtlases.Count, Is.EqualTo(appearance.Faces.Count * appearance.HairColors.Count),
-                "Every face and hair-colour pairing has its authored shared atlas.");
+            Assert.That(faceHairAtlases.Count, Is.EqualTo(1),
+                "Profiles and hair colours must share the same surface texture.");
             string selectedFace = appearance.CurrentFaceId;
             string selectedHair = appearance.CurrentHairColorId;
             Texture2D selectedAtlas = appearance.CurrentAtlas;
@@ -425,6 +486,56 @@ namespace BarPromenade.Tests.PlayMode
             wardrobe.Randomize("clothes-only-key");
             Assert.That(appearance.CurrentFaceId, Is.EqualTo(face), "Clothing randomization is independent of face selection.");
             Assert.That(appearance.CurrentHairColorId, Is.EqualTo(hair), "Clothing randomization is independent of hair colour.");
+        }
+
+        private static void AssertWorkerFaceVolumes(DefaultNpcAppearance appearance)
+        {
+            var skin = appearance.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Single(part => part.name == "GEO_FaceSurface");
+            float Weight(string key)
+            {
+                int index = CharacterJointDeformation.FindShape(skin.sharedMesh, key);
+                Assert.That(index, Is.GreaterThanOrEqualTo(0), key);
+                return skin.GetBlendShapeWeight(index);
+            }
+
+            var hair = appearance.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Single(part => part.name == "HAIR_Chin");
+            float HairWeight(string key) => hair.GetBlendShapeWeight(CharacterJointDeformation.FindShape(hair.sharedMesh, key));
+            string original = appearance.CurrentFaceId;
+            foreach (string key in new[] { "Face.Blink", "Face.Open", "Face.Round", "Face.Wide",
+                         "Face.Teeth", "Face.Raise", "Face.Frown" })
+                Assert.That(Weight(key), Is.Zero, key + " must import at rest.");
+            foreach (var face in appearance.Faces)
+            {
+                appearance.ApplyFace(face.Id);
+                Assert.That(HairWeight(DefaultNpcAppearance.StubbleShape), Is.EqualTo(face.Id is "face-01" or "face-05" ? 100f : 0f));
+                Assert.That(HairWeight(DefaultNpcAppearance.WhiskersShape), Is.EqualTo(face.Id is "face-02" or "face-03" or "face-06" ? 100f : 0f));
+                Assert.That(HairWeight(DefaultNpcAppearance.BeardShape), Is.EqualTo(face.Id == "face-03" ? 100f : 0f));
+                Assert.That(Weight(DefaultNpcAppearance.TransitShape), Is.EqualTo(face.TransitOnly ? 100f : 0f));
+                Assert.That(Weight(DefaultNpcAppearance.BeardShape), Is.EqualTo(face.Id == "face-03" ? 100f : 0f));
+                var block = new MaterialPropertyBlock();
+                skin.GetPropertyBlock(block);
+                Vector4 tile = block.GetVector("_BaseMap_ST");
+                appearance.SetEyesClosed(true);
+                skin.GetPropertyBlock(block);
+                Assert.That(block.GetVector("_BaseMap_ST"), Is.EqualTo(tile));
+                Assert.That(Weight("Face.Blink"), Is.EqualTo(100f));
+                appearance.SetEyesClosed(false);
+                Assert.That(Weight("Face.Blink"), Is.Zero);
+            }
+            appearance.ApplyFace(original);
+            var speech = new SpeechFaceAtlasPresenter();
+            Assert.That(speech.ConfigureSculpt(skin), Is.True);
+            Assert.That(speech.Apply(new SpeechFacePose(SpeechMouthPose.Teeth, SpeechFaceExpression.HalfBlink)), Is.True);
+            Assert.That(Weight("Face.Teeth"), Is.EqualTo(100f));
+            Assert.That(Weight("Face.Blink"), Is.EqualTo(50f));
+            var properties = new MaterialPropertyBlock();
+            skin.GetPropertyBlock(properties);
+            Assert.That(properties.GetTexture("_BaseMap"), Is.SameAs(appearance.CurrentAtlas));
+            speech.ReleaseWorker();
+            Assert.That(Weight("Face.Teeth"), Is.Zero);
+            Assert.That(Weight("Face.Blink"), Is.Zero);
         }
 
         private static IEnumerator AssertBodyShapeVariants(VillageResidentPresentation actor)
@@ -647,7 +758,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             int triangles = actor.GetComponentsInChildren<Renderer>().Where(r => r.enabled)
                 .Select(SharedMesh).Where(mesh => mesh != null).Sum(mesh => mesh.triangles.Length / 3);
-            Assert.That(triangles, Is.InRange(1, 10000), "The budget applies to the worn set, not the stored wardrobe.");
+            Assert.That(triangles, Is.InRange(1, 11000), "The budget applies to the worn set, not the stored wardrobe.");
         }
 
         private static void SampleAndCompare(VillageResidentPresentation existing, VillageResidentPresentation shared)

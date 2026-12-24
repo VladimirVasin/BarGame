@@ -64,15 +64,9 @@ PIPEBACK_PIVOT_NAMES = (
     "PIVOT_Wheel.R",
     "PIVOT_Caster.L",
     "PIVOT_Caster.R",
-    "PIVOT_Bellows",
-    "PIVOT_PipeBank",
+
 )
-PIPEBACK_WHEEL_CENTERS = {
-    "L": (0.315, 0.105, 0.300),
-    "R": (-0.315, 0.105, 0.300),
-}
-PIPEBACK_PUSH_RIM_RADIUS = 0.238
-PIPEBACK_SEAT_TOP_M = 0.705
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "tools"))
@@ -81,7 +75,9 @@ sys.dont_write_bytecode = True
 import atlas_kit  # noqa: E402  (after the sys.path fix)
 import principal_npc_detail  # noqa: E402
 import npc_detail_atlas  # noqa: E402
+import yard_rider  # noqa: E402
 import fisherman_detail  # noqa: E402
+import staged_male_anatomy  # noqa: E402
 import npc_joint_surfaces  # noqa: E402
 
 # A design may dress a few of its parts with one small detail atlas. The
@@ -540,7 +536,7 @@ ARCHETYPES = {
         "pipeback_roller", "pipeback_roller_v1", "Pipeback Roller", 631907,
         "PipebackRoller3D.blend", "PipebackRoller3D",
         "PipebackRoller3D.png", "PipebackIdle", "PipebackRoll",
-        (1400, 2400),
+        (9000, 18000),
         wheel_radius_m=0.30,
         staged=True,
         pool_eligible=False,
@@ -636,7 +632,7 @@ ARCHETYPES = {
         "cemetery_watchman", "cemetery_watchman_v1", "Cemetery Watchman", 963201,
         "CemeteryWatchman3D.blend", "CemeteryWatchman3D",
         "CemeteryWatchman3D.png", "WatchmanWatch", "WatchmanShuffle",
-        (1800, 2400),
+        (1800, 11000),
         sit_clip="WatchmanSit", seated_clearance_m=(0.84, 0.99),
         staged=True,
         pool_eligible=False,
@@ -657,8 +653,7 @@ ARCHETYPES = {
         "LakeFisherman3D.blend", "LakeFisherman3D",
         "LakeFisherman3D.png", "FishermanLean", "FishermanTrudge",
         # Detailed ordinary body; rod and pipe remain separate hand props.
-        (4500, 8000),
-        face_atlas=fisherman_detail.FACE_ATLAS_NAME,
+        (7500, 15000),
         rig_anchors=(RigAnchorSpec("ANCHOR_FishermanExhale", "head", "anchor", ()),),
         # The street pair stays authored and bound: he had them when he
         # roamed, nothing plays them now, and stripping them would move the
@@ -862,6 +857,8 @@ class ValidationReport:
 
 
 PALETTE = {
+    "staged_iris": (.54, .49, .40, 1.),
+    "staged_lip": (.275, .125, .086, 1.),
     "coat": (0.080, 0.155, 0.122, 1.0),
     "coat_light": (0.120, 0.215, 0.165, 1.0),
     "coat_dark": (0.040, 0.085, 0.068, 1.0),
@@ -925,24 +922,22 @@ PALETTE = {
     "miner_rubber": (0.048, 0.044, 0.040, 1.0),
     "miner_cable": (0.062, 0.058, 0.056, 1.0),
     "lamp_lens": (0.880, 0.820, 0.640, 1.0),
-    # Pipeback Roller. The person is sober oxblood and charcoal; all visual
-    # absurdity belongs to the tarnished organ-chair mechanism behind them.
+    # Yard rider in oxblood and charcoal.
     "roller_coat": (0.205, 0.055, 0.070, 1.0),
     "roller_coat_light": (0.300, 0.090, 0.100, 1.0),
     "roller_coat_dark": (0.075, 0.025, 0.032, 1.0),
     "roller_trousers": (0.055, 0.060, 0.065, 1.0),
     "roller_skin": (0.405, 0.285, 0.215, 1.0),
-    "roller_skin_dark": (0.235, 0.155, 0.115, 1.0),
+    "pipe_ivory": (0.585, 0.555, 0.465, 1.0),  # Shared cigarette paper.
     "chair_frame": (0.060, 0.066, 0.068, 1.0),
     "chair_frame_light": (0.135, 0.145, 0.145, 1.0),
     "chair_tyre": (0.018, 0.021, 0.020, 1.0),
     "chair_rim": (0.250, 0.225, 0.170, 1.0),
     "chair_seat": (0.090, 0.040, 0.045, 1.0),
-    "pipe_brass": (0.390, 0.285, 0.105, 1.0),
-    "pipe_brass_light": (0.570, 0.435, 0.180, 1.0),
-    "pipe_brass_dark": (0.155, 0.105, 0.042, 1.0),
-    "pipe_ivory": (0.585, 0.555, 0.465, 1.0),
-    "bellows": (0.170, 0.075, 0.055, 1.0),
+    "roller_face": (1.,1.,1.,1.),
+    "roller_tape": (.58,.516,.399,1.),
+    "roller_scar": (.255,.097,.076,1.),
+    "roller_hair": (.084,.069,.054,1.),
     # Yard Babushka. A muted mauve housecoat over a dark skirt, a rust
     # headscarf, and the one loud note every Soviet yard remembers: the
     # bright plastic carpet beater in her right hand.
@@ -1025,6 +1020,7 @@ PALETTE = {
     # Cemetery Watchman. A worn olive-grey telogreika over an old
     # shirt, an aerodrome flat cap, kirza boots and grey whiskers:
     # nothing bright, nothing official — the smirk is the uniform.
+    "watch_sculpt": (1., 1., 1., 1.),
     "watch_coat": (0.140, 0.130, 0.095, 1.0),
     "watch_coat_light": (0.200, 0.190, 0.140, 1.0),
     "watch_coat_dark": (0.070, 0.065, 0.048, 1.0),
@@ -1045,7 +1041,7 @@ PALETTE = {
     "oilskin_trousers": (0.175, 0.140, 0.055, 1.0),
     "boot_rubber": (0.055, 0.058, 0.052, 1.0),
     "fisher_skin": (0.395, 0.265, 0.190, 1.0),
-    "fisher_face_atlas": (1.0, 1.0, 1.0, 1.0),
+    "fisher_sculpt": (1.0, 1.0, 1.0, 1.0),
     "fisher_grey": (0.395, 0.390, 0.372, 1.0),
     "pipe_briar": (0.165, 0.098, 0.055, 1.0),
     "pipe_briar_dark": (0.082, 0.048, 0.028, 1.0),
@@ -1377,6 +1373,10 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--no-preview", action="store_true")
+    parser.add_argument("--fisherman-clip-only", action="store_true",
+                        help="Rekey only the leaning fisherman in the city action bank.")
+    parser.add_argument("--wheelchair-clips-only", action="store_true",
+                        help="Rekey only the yard rider in the checked-in city action bank.")
     parser.add_argument("--models-only", action="store_true",
                         help="Rebuild selected bodies without unchanged animation/hand-prop banks")
     parser.add_argument(
@@ -2829,11 +2829,8 @@ class PedestrianBuilder:
             and role == "signature_silhouette"
         ):
             return source_point
-        if (
-            self.anatomy_profile_key == "pipeback_roller"
-            and role == "signature_silhouette"
-        ):
-            return source_point
+        if self.anatomy_profile_key == "pipeback_roller":
+            return source_point  # Authored directly on Hero V2.
         if bone_name == "root":
             return source_point
         if bone_name == "head" or bone_name.startswith("face."):
@@ -2848,6 +2845,7 @@ class PedestrianBuilder:
         role: str,
         palette_name: str,
         origin: Sequence[float] | None = None,
+        *, bind_space: bool = False,
     ) -> bpy.types.Object:
         if self.result is None:
             raise RuntimeError("Build has not been initialized")
@@ -2861,7 +2859,7 @@ class PedestrianBuilder:
         vertices, faces = geometry
         origin_vector = v(origin or BONE_BY_NAME[bone_name].head)
         remapped_vertices = [
-            self.remap_geometry_point(vertex, bone_name, role, name)
+            v(vertex) if bind_space else self.remap_geometry_point(vertex, bone_name, role, name)
             for vertex in vertices
         ]
         mesh = bpy.data.meshes.new(f"{name}_Mesh")
@@ -2990,354 +2988,11 @@ class PedestrianBuilder:
         obj["bp_pivot"] = pivot_name
         return obj
 
-    def build_pipeback_roller_body(self) -> None:
-        """Build the sober seated rider around the unchanged Player rig.
+    def build_pipeback_roller_body(self):
+        yard_rider.body(self, sys.modules[__name__])
 
-        The source model remains in the canonical A-pose so it can copy the
-        production Avatar exactly. PipebackIdle/PipebackRoll fold that body
-        into the chair; the chair itself is rooted independently.
-        """
-
-        self.add_part(
-            "GEO_Head",
-            make_ellipsoid((0, -0.045, 1.545), (0.105, 0.090, 0.132), 12, 6),
-            "head", "body", "roller_skin",
-        )
-        self.add_part(
-            "GEO_Neck",
-            make_frustum_between(
-                (0, -0.008, 1.322), (0, -0.024, 1.438), 0.070, 0.061, 8
-            ),
-            "neck", "body", "roller_skin_dark",
-        )
-        self.add_part(
-            "GEO_Torso",
-            make_tapered_box(
-                (0, 0.010, 0.805), (0, -0.002, 1.330),
-                (0.300, 0.185, 0), (0.350, 0.205, 0),
-            ),
-            "chest", "body", "roller_coat_dark",
-        )
-        self.add_part(
-            "GEO_Pelvis",
-            make_tapered_box(
-                (0, 0.012, 0.670), (0, 0.010, 0.855),
-                (0.310, 0.205, 0), (0.325, 0.205, 0),
-            ),
-            "pelvis", "body", "roller_coat",
-        )
-        arm_points = {
-            "L": (
-                (0.208, -0.004, 1.292), (0.470, -0.010, 1.175),
-                (0.680, -0.018, 1.075), (0.755, -0.022, 1.035),
-            ),
-            "R": (
-                (-0.208, 0.004, 1.292), (-0.470, -0.010, 1.175),
-                (-0.680, -0.018, 1.075), (-0.755, -0.022, 1.035),
-            ),
-        }
-        leg_points = {
-            "L": ((0.083, 0.012, 0.750), (0.103, -0.012, 0.354), (0.112, -0.026, 0.095)),
-            "R": ((-0.083, -0.004, 0.750), (-0.103, 0.012, 0.354), (-0.112, 0.018, 0.095)),
-        }
-        for side in ("L", "R"):
-            shoulder, elbow, wrist, hand = arm_points[side]
-            hip, knee, ankle = leg_points[side]
-            sign = 1.0 if side == "L" else -1.0
-            self.add_part(
-                f"GEO_UpperArm.{side}",
-                make_frustum_between(shoulder, elbow, 0.075, 0.060, 8),
-                f"upper_arm.{side}", "body", "roller_coat",
-            )
-            self.add_part(
-                f"GEO_Forearm.{side}",
-                make_frustum_between(wrist, elbow, 0.050, 0.062, 8),
-                f"forearm.{side}", "body", "roller_coat_light",
-            )
-            self.add_part(
-                f"GEO_Hand.{side}",
-                make_ellipsoid(hand, (0.070, 0.050, 0.060), 8, 4),
-                f"hand.{side}", "hand", "roller_skin",
-            )
-            self.add_part(
-                f"GEO_Thigh.{side}",
-                make_frustum_between(hip, knee, 0.093, 0.073, 10),
-                f"thigh.{side}", "body", "roller_trousers",
-            )
-            self.add_part(
-                f"GEO_Shin.{side}",
-                make_frustum_between(knee, ankle, 0.072, 0.058, 10),
-                f"shin.{side}", "body", "roller_trousers",
-            )
-            self.add_part(
-                f"GEO_Foot.{side}",
-                make_tapered_box(
-                    (sign * 0.112, -0.090, 0.0),
-                    (sign * 0.112, -0.065, 0.135),
-                    (0.155, 0.245, 0), (0.130, 0.180, 0),
-                ),
-                f"foot.{side}", "foot", "shoe",
-            )
-            self.add_part(
-                f"ACC_ShoeSole.{side}",
-                make_box((sign * 0.112, -0.090, 0.010), (0.162, 0.252, 0.020)),
-                f"foot.{side}", "footwear_detail", "sole",
-            )
-
-        for side, x in (("L", 0.082), ("R", -0.082)):
-            self.add_part(
-                f"CLO_CoatFront.{side}",
-                make_tapered_box(
-                    (x, -0.110, 0.820), (x * 0.88, -0.112, 1.302),
-                    (0.158, 0.036, 0), (0.175, 0.042, 0),
-                ),
-                "chest", "clothing",
-                "roller_coat_light" if side == "L" else "roller_coat",
-            )
-        self.add_part(
-            "CLO_CoatBack",
-            make_tapered_box(
-                (0, 0.110, 0.815), (0, 0.108, 1.305),
-                (0.310, 0.040, 0), (0.350, 0.044, 0),
-            ),
-            "chest", "clothing", "roller_coat_dark",
-        )
-        self.add_part(
-            "CLO_Collar",
-            make_box((0, -0.014, 1.322), (0.325, 0.225, 0.052)),
-            "chest", "clothing_detail", "roller_coat_light",
-        )
-        self.add_part(
-            "ACC_Hair",
-            make_tapered_box(
-                (0, 0.010, 1.575), (0, -0.008, 1.700),
-                (0.195, 0.175, 0), (0.155, 0.145, 0),
-            ),
-            "head", "clothing_detail", "roller_coat_dark",
-        )
-        for side, x in (("L", 0.052), ("R", -0.052)):
-            self.add_part(
-                f"ACC_Eye.{side}",
-                make_box((x, -0.135, 1.572), (0.040, 0.018, 0.024)),
-                "head", "face_detail", "void",
-            )
-        self.add_part(
-            "ACC_Nose",
-            make_tapered_box(
-                (0, -0.145, 1.500), (0, -0.132, 1.548),
-                (0.048, 0.056, 0), (0.035, 0.040, 0),
-            ),
-            "head", "face_detail", "roller_skin_dark",
-        )
-        self.add_part(
-            "ACC_Mouth",
-            make_box((0, -0.132, 1.472), (0.074, 0.022, 0.018)),
-            "head", "face_detail", "void",
-        )
-
-    def build_pipeback_roller_chair(self) -> None:
-        """Build the manual wheelchair and its impossible organ mechanism."""
-
-        wheel_centers = PIPEBACK_WHEEL_CENTERS
-        caster_centers = {
-            "L": (0.205, -0.455, 0.065),
-            "R": (-0.205, -0.455, 0.065),
-        }
-        for side in ("L", "R"):
-            self.create_pivot(f"PIVOT_Wheel.{side}", wheel_centers[side])
-        for side in ("L", "R"):
-            self.create_pivot(f"PIVOT_Caster.{side}", caster_centers[side])
-        self.create_pivot("PIVOT_Bellows", (0, 0.255, 0.650))
-        self.create_pivot("PIVOT_PipeBank", (0, 0.292, 1.080))
-
-        for side, center in wheel_centers.items():
-            sign = 1.0 if side == "L" else -1.0
-            pivot = f"PIVOT_Wheel.{side}"
-            self.add_pivot_part(
-                f"ACC_WheelTyre.{side}",
-                make_torus_x(center, 0.272, 0.028, 12, 4),
-                pivot, "root", "wheel_tyre", "chair_tyre",
-            )
-            self.add_pivot_part(
-                f"ACC_PushRim.{side}",
-                make_torus_x(
-                    (center[0] + sign * 0.030, center[1], center[2]),
-                    PIPEBACK_PUSH_RIM_RADIUS, 0.009, 10, 4,
-                ),
-                pivot, "root", "wheel_rim", "chair_rim",
-            )
-            spokes = []
-            for index in range(6):
-                angle = 2.0 * math.pi * index / 6
-                end = (
-                    center[0],
-                    center[1] + math.cos(angle) * 0.250,
-                    center[2] + math.sin(angle) * 0.250,
-                )
-                spokes.append(
-                    make_frustum_between(center, end, 0.006, 0.004, 4, 1.0)
-                )
-            spokes.append(
-                make_frustum_between(
-                    (center[0] - 0.035, center[1], center[2]),
-                    (center[0] + 0.035, center[1], center[2]),
-                    0.030, 0.030, 8, 1.0,
-                )
-            )
-            self.add_pivot_part(
-                f"ACC_WheelSpokes.{side}",
-                combine_geometry(*spokes),
-                pivot, "root", "wheel_mechanism", "chair_frame_light",
-            )
-
-        for side, center in caster_centers.items():
-            pivot = f"PIVOT_Caster.{side}"
-            self.add_pivot_part(
-                f"ACC_CasterTyre.{side}",
-                make_torus_x(center, 0.052, 0.013, 10, 4),
-                pivot, "root", "caster", "chair_tyre",
-            )
-            self.add_pivot_part(
-                f"ACC_CasterHub.{side}",
-                make_frustum_between(
-                    (center[0] - 0.022, center[1], center[2]),
-                    (center[0] + 0.022, center[1], center[2]),
-                    0.022, 0.022, 8, 1.0,
-                ),
-                pivot, "root", "caster", "chair_frame_light",
-            )
-
-        frame_geometry = combine_geometry(
-            make_frustum_between((-0.235, 0.170, 0.330), (-0.235, 0.205, 1.030), 0.020, 0.020, 8),
-            make_frustum_between((0.235, 0.170, 0.330), (0.235, 0.205, 1.030), 0.020, 0.020, 8),
-            make_frustum_between((-0.235, 0.155, 0.635), (-0.205, -0.455, 0.145), 0.018, 0.014, 8),
-            make_frustum_between((0.235, 0.155, 0.635), (0.205, -0.455, 0.145), 0.018, 0.014, 8),
-            make_frustum_between((-0.235, 0.175, 0.620), (0.235, 0.175, 0.620), 0.016, 0.016, 8),
-            make_frustum_between((-0.235, -0.255, 0.315), (0.235, -0.255, 0.315), 0.014, 0.014, 8),
-        )
-        self.add_part(
-            "ACC_ChairFrame", frame_geometry,
-            "root", "wheelchair_frame", "chair_frame",
-            origin=(0, 0.02, 0.60),
-        )
-        self.add_part(
-            "ACC_SeatCushion",
-            make_tapered_box(
-                (0, -0.030, 0.635), (0, -0.020, 0.705),
-                (0.440, 0.430, 0), (0.420, 0.410, 0),
-            ),
-            "root", "seat", "chair_seat", origin=(0, -0.025, 0.67),
-        )
-        self.add_part(
-            "ACC_Backrest",
-            make_tapered_box(
-                (0, 0.215, 0.705), (0, 0.235, 1.055),
-                (0.420, 0.055, 0), (0.385, 0.055, 0),
-            ),
-            "root", "seat", "chair_seat", origin=(0, 0.225, 0.88),
-        )
-        self.add_part(
-            "ACC_Armrests",
-            combine_geometry(
-                make_box((0.255, -0.015, 0.825), (0.055, 0.410, 0.045)),
-                make_box((-0.255, -0.015, 0.825), (0.055, 0.410, 0.045)),
-            ),
-            "root", "wheelchair_frame", "chair_frame_light",
-            origin=(0, -0.015, 0.825),
-        )
-        self.add_part(
-            "ACC_Footrests",
-            combine_geometry(
-                make_box((0.120, -0.505, 0.195), (0.190, 0.210, 0.030)),
-                make_box((-0.120, -0.505, 0.195), (0.190, 0.210, 0.030)),
-            ),
-            "root", "footrest", "chair_frame_light",
-            origin=(0, -0.505, 0.195),
-        )
-        self.add_part(
-            "ACC_FootrestStems",
-            combine_geometry(
-                make_frustum_between((0.205, -0.240, 0.350), (0.120, -0.470, 0.220), 0.014, 0.012, 6),
-                make_frustum_between((-0.205, -0.240, 0.350), (-0.120, -0.470, 0.220), 0.014, 0.012, 6),
-            ),
-            "root", "wheelchair_frame", "chair_frame",
-            origin=(0, -0.35, 0.28),
-        )
-        self.add_part(
-            "ACC_PushLevers",
-            combine_geometry(*(
-                geometry
-                for sign in (1.0, -1.0)
-                for geometry in (
-                    make_frustum_between(
-                        (sign * 0.395, -0.080, 0.750),
-                        (sign * 0.250, 0.230, 1.000),
-                        0.014, 0.014, 4, 1.0,
-                    ),
-                    make_frustum_between(
-                        (sign * 0.250, 0.230, 1.000),
-                        (sign * 0.720, 0.220, 1.180),
-                        0.022, 0.020, 4, 1.0,
-                    ),
-                )
-            )),
-            "root", "drive_lever", "chair_rim",
-            origin=(0, 0.10, 0.92),
-        )
-
-        bellows = combine_geometry(*(
-            make_tapered_box(
-                (0, 0.242 + index * 0.012, 0.555 + index * 0.035),
-                (0, 0.242 + index * 0.012, 0.580 + index * 0.035),
-                (0.300 - index * 0.018, 0.100, 0),
-                (0.270 - index * 0.018, 0.092, 0),
-            )
-            for index in range(4)
-        ))
-        self.add_pivot_part(
-            "ACC_Bellows", bellows, "PIVOT_Bellows",
-            "pelvis", "bellows", "bellows",
-        )
-
-        pipe_specs = (
-            (-0.205, 1.420, "pipe_brass_dark"),
-            (-0.125, 1.610, "pipe_ivory"),
-            (-0.040, 1.750, "pipe_brass_light"),
-            (0.050, 1.560, "pipe_brass"),
-            (0.135, 1.680, "pipe_ivory"),
-            (0.215, 1.470, "pipe_brass_dark"),
-        )
-        for index, (x, top, palette) in enumerate(pipe_specs, start=1):
-            bend = x + (0.022 if index % 2 == 0 else -0.018)
-            geometry = combine_geometry(
-                make_frustum_between(
-                    (x * 0.72, 0.275, 0.760),
-                    (bend, 0.305, 1.080),
-                    0.025, 0.030, 8, 1.0,
-                ),
-                make_frustum_between(
-                    (bend, 0.305, 1.080),
-                    (x, 0.305, top - 0.090),
-                    0.030, 0.032, 8, 1.0,
-                ),
-                make_frustum_between(
-                    (x, 0.305, top - 0.090),
-                    (x, 0.305, top),
-                    0.052, 0.040, 10, 1.0,
-                ),
-            )
-            self.add_pivot_part(
-                f"ACC_OrganPipe.{index:02d}", geometry,
-                "PIVOT_PipeBank", "chest", "signature_silhouette", palette,
-            )
-        self.add_pivot_part(
-            "ACC_PipeManifold",
-            make_tapered_box(
-                (0, 0.285, 0.720), (0, 0.300, 0.825),
-                (0.470, 0.130, 0), (0.420, 0.120, 0),
-            ),
-            "PIVOT_PipeBank", "chest", "pipe_manifold", "pipe_brass_dark",
-        )
+    def build_pipeback_roller_chair(self):
+        yard_rider.chair(self, sys.modules[__name__])
 
     def build_body(self) -> None:
         # A dark interior head exists only to give the open hood real depth.
@@ -5097,132 +4752,10 @@ class PedestrianBuilder:
             foot_part_name="Boot",
             shoe_shape=(0.94, 1.12, 1.34),
         )
-        # The open collar shows a sliver of the old shirt underneath.
-        self.add_part(
-            "CLO_Collar",
-            make_frustum_between((0, -0.008, 1.330), (0, -0.014, 1.392), 0.102, 0.086, 10),
-            "neck", "clothing", "watch_coat_dark",
-        )
-        self.add_part(
-            "ACC_ShirtV",
-            self.make_trunk_patch((1.238, 1.320), 0.0, (0.060, 0.026), 0.014),
-            "chest", "surface_detail", "watch_shirt",
-        )
-        for side, sign in (("L", 1.0), ("R", -1.0)):
-            self.add_part(
-                f"CLO_SleeveCuff.{side}",
-                make_frustum_between(
-                    (sign * 0.630, -0.016, 1.100),
-                    (sign * 0.694, -0.019, 1.068),
-                    0.048, 0.043, 8,
-                ),
-                f"forearm.{side}", "clothing", "watch_coat_dark",
-            )
-        # The wide aerodrome flat cap owns the silhouette and the
-        # exact 1.75 m envelope: a shallow dome over a band with a
-        # broad visor pushed slightly up — he looks at you from under
-        # it anyway.
-        self.add_part(
-            "CLO_CapDome",
-            make_ellipsoid((0, 0.000, 1.652), (0.146, 0.150, 0.076), 12, 6),
-            "head", "signature_silhouette", "watch_cap",
-        )
-        self.add_part(
-            "CLO_CapBand",
-            make_frustum_between((0, -0.006, 1.566), (0, -0.004, 1.622), 0.116, 0.124, 12),
-            "head", "clothing", "watch_cap",
-        )
-        self.add_part(
-            "CLO_CapCrown",
-            make_tapered_box((0, 0.002, 1.716), (0, 0.004, 1.750), (0.088, 0.092, 0), (0.034, 0.036, 0)),
-            "head", "signature_silhouette", "watch_cap",
-        )
-        self.add_part(
-            "CLO_CapVisor",
-            make_tapered_box((0, -0.196, 1.586), (0, -0.116, 1.612), (0.128, 0.088, 0), (0.144, 0.104, 0)),
-            "head", "signature_silhouette", "watch_cap",
-        )
-        # The permanent smirk: narrowed eyes, one raised grey brow,
-        # a big nose, grey whiskers and a mouth pulled off centre.
-        self.add_part(
-            "ACC_Eye.L",
-            make_box((0.045, -0.124, 1.560), (0.034, 0.018, 0.014)),
-            "head", "face_detail", "void",
-        )
-        self.add_part(
-            "ACC_Eye.R",
-            make_box((-0.045, -0.124, 1.562), (0.034, 0.018, 0.012)),
-            "head", "face_detail", "void",
-        )
-        self.add_part(
-            "ACC_Brow.L",
-            make_box((0.048, -0.128, 1.584), (0.044, 0.016, 0.014)),
-            "head", "face_detail", "watch_grey",
-        )
-        self.add_part(
-            "ACC_Brow.R",
-            make_box((-0.050, -0.128, 1.600), (0.046, 0.016, 0.016)),
-            "head", "face_detail", "watch_grey",
-        )
-        self.add_part(
-            "ACC_Nose",
-            make_tapered_box((0, -0.148, 1.502), (0, -0.126, 1.546), (0.044, 0.052, 0), (0.030, 0.040, 0)),
-            "head", "face_detail", "skin",
-        )
-        self.add_part(
-            "ACC_Moustache",
-            make_box((0.004, -0.140, 1.482), (0.080, 0.024, 0.022)),
-            "head", "face_detail", "watch_grey",
-        )
-        self.add_part(
-            "ACC_Mouth",
-            make_box((0.020, -0.128, 1.462), (0.048, 0.018, 0.012)),
-            "head", "face_detail", "void",
-        )
 
     def build_cemetery_watchman_details(self) -> None:
-        """Quilt ridges, buttons and the whiskered chin.
-
-        No hand props: both hands stay clasped behind the back in
-        every authored loop, and no authority markers — the smirk is
-        the whole uniform.
-        """
-
-        # Horizontal quilt ridges read as the telogreika's padding. They
-        # ring the trunk, since a straight bar leaves the shelled coat at
-        # the ribs and stands off it in front.
-        for index, height in enumerate(
-            (1.280, 1.180, 1.080, 0.980, 0.895), start=1
-        ):
-            self.add_part(
-                f"ACC_QuiltSeam.{index:02d}",
-                self.make_trunk_band(height, 0.016),
-                "chest" if height > 1.1 else "spine",
-                "surface_detail", "watch_coat_dark",
-            )
-        for index, (offset_x, height) in enumerate(
-            ((0.060, 1.230), (0.058, 1.110), (0.056, 0.990)), start=1
-        ):
-            self.add_part(
-                f"ACC_CoatButton.{index:02d}",
-                make_box(
-                    (
-                        offset_x,
-                        self.trunk_surface_y(height, offset_x, 0.006),
-                        height,
-                    ),
-                    (0.022, 0.016, 0.022),
-                ),
-                "chest" if height > 1.09 else "spine",
-                "surface_detail", "button",
-            )
-        # Grey stubble on the chin closes the whiskered face.
-        self.add_part(
-            "ACC_Stubble",
-            make_tapered_box((0, -0.108, 1.436), (0, -0.120, 1.472), (0.096, 0.052, 0), (0.106, 0.062, 0)),
-            "head", "surface_detail", "watch_grey",
-        )
-
+        import watchman_detail
+        watchman_detail.build(self, sys.modules[__name__])
 
     def build_lake_fisherman_body(self) -> None:
         """Hooded man in a yellow oilskin; the fishing lives in the clips.
@@ -5250,34 +4783,6 @@ class PedestrianBuilder:
             "GEO_Neck",
             make_frustum_between((0, -0.010, 1.318), (0, -0.024, 1.468), 0.066, 0.056, 10),
             "neck", "body", "fisher_skin",
-        )
-        # The slicker: boxier and squarer than any cloth coat on the
-        # library, because proofed canvas holds its own shape.
-        self.add_part(
-            "CLO_SlickerChest",
-            make_tapered_box((0, 0.008, 1.075), (0, -0.004, 1.345), (0.418, 0.258, 0), (0.428, 0.272, 0)),
-            "chest", "body", "slicker",
-        )
-        self.add_part(
-            "CLO_SlickerWaist",
-            make_tapered_box((0, 0.014, 0.870), (0, 0.010, 1.095), (0.410, 0.262, 0), (0.420, 0.264, 0)),
-            "spine", "body", "slicker",
-        )
-        # The hem stops at mid-thigh on purpose. A stiff skirt is bound
-        # to the pelvis and cannot follow a knee, so a full-length one
-        # would cut through the leading leg every time he takes a step
-        # or braces against the board.
-        self.add_part(
-            "CLO_SlickerHem",
-            make_tapered_box((0, 0.018, 0.581), (0, 0.016, 0.895), (0.455, 0.300, 0), (0.415, 0.266, 0)),
-            "pelvis", "clothing", "slicker_dark",
-        )
-        # The storm yoke: the doubled cape across the shoulders that
-        # says oilskin rather than raincoat at any distance.
-        self.add_part(
-            "CLO_StormYoke",
-            make_tapered_box((0, 0.004, 1.140), (0, -0.004, 1.330), (0.470, 0.300, 0), (0.430, 0.276, 0)),
-            "chest", "signature_silhouette", "slicker_light",
         )
         for side, sign in (("L", 1.0), ("R", -1.0)):
             shoulder = (sign * 0.208, sign * -0.004, 1.292)
@@ -5366,10 +4871,9 @@ class PedestrianBuilder:
             make_frustum_between((0, 0.000, 1.328), (0, -0.006, 1.424), 0.132, 0.120, 12),
             "neck", "clothing", "slicker_dark",
         )
-        # Features are painted on one curved skin surface, as on the default
-        # residents. Only the beard/moustache and the separate pipe stay 3D.
-        self.add_part(FACE_SURFACE_PART, fisherman_detail.face_surface(),
-                      "head", "facial_atlas", "fisher_face_atlas")
+        # The expression mesh meets the rear skull around a common seam.
+        self.add_part(FACE_SURFACE_PART, ([], []), "head", "facial_sculpt", "fisher_sculpt")
+        staged_male_anatomy.fitted_head(self.result, fisherman=True)
         self.add_part(
             "ACC_Beard",
             make_tapered_box((0, -0.100, 1.408), (0, -0.124, 1.480), (0.128, 0.086, 0), (0.112, 0.070, 0)),
@@ -5382,51 +4886,7 @@ class PedestrianBuilder:
         )
 
     def build_lake_fisherman_details(self) -> None:
-        """Slicker seams, the hood cord and the clasps.
-
-        The pipe and the rod used to be hard-mounted here, on the
-        grounds that he has exactly one role and never puts either
-        down. Since 2026-09-05 they are HAND_PROPS (`smoking_pipe` on
-        SOCKET_Mouth, `fishing_rod` on SOCKET_Grip.R), authored against
-        this design so they land exactly where the body carried them;
-        the pier attaches both. The fitted two-hand pose in
-        `fisherman_base_pose` still holds the rod's authored axis.
-        """
-
-        self.add_part(
-            "ACC_SlickerSeam.01",
-            make_box((0, -0.142, 1.262), (0.400, 0.014, 0.014)),
-            "chest", "surface_detail", "slicker_dark",
-        )
-        self.add_part(
-            "ACC_SlickerSeam.02",
-            make_box((0, -0.136, 1.036), (0.392, 0.014, 0.014)),
-            "spine", "surface_detail", "slicker_dark",
-        )
-        self.add_part(
-            "ACC_SlickerSeam.03",
-            make_box((0, -0.140, 0.898), (0.406, 0.014, 0.014)),
-            "spine", "surface_detail", "slicker_dark",
-        )
-        self.add_part(
-            "ACC_HoodCord",
-            make_box((0, -0.146, 1.372), (0.176, 0.018, 0.016)),
-            "neck", "surface_detail", "slicker_dark",
-        )
-        self.add_part(
-            "ACC_SlickerClasp.01",
-            make_box((0.052, -0.150, 1.196), (0.024, 0.018, 0.026)),
-            "chest", "surface_detail", "rod_reel",
-        )
-        self.add_part(
-            "ACC_SlickerClasp.02",
-            make_box((0.050, -0.146, 1.086), (0.024, 0.018, 0.026)),
-            "chest", "surface_detail", "rod_reel",
-        )
-
-
-
-
+        fisherman_detail.build_slicker(self, sys.modules[__name__])
 
     def build_weigh_attendant_body(self) -> None:
         """Tired industrial worker in a quilted jacket and a knit cap.
@@ -7158,7 +6618,6 @@ def paint_detail_atlas(spec: ArchetypeSpec, path: Path) -> AtlasReport:
 
 FACE_ATLAS_PAINTERS = {
     MOTHER_FACE_ATLAS_NAME: paint_mother_face_atlas,
-    fisherman_detail.FACE_ATLAS_NAME: fisherman_detail.paint_face_atlas,
 }
 
 
@@ -7712,7 +7171,7 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
     # Preview seated designs on their authored support.
     preview_pose = None
     if spec.wheel_radius_m is not None:
-        preview_pose = pipeback_base_pose()
+        preview_pose = yard_rider.pose(sys.modules[__name__], .135)
     elif spec.perch_seat_height_m is not None:
         # NO FALLBACK. This used to default to the chess player's pose,
         # and the default is worse than the crash it replaced: a design
@@ -7730,6 +7189,8 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
                 "convincing lie"
             )
         preview_pose = PERCH_PREVIEW_POSES[spec.key]()
+    elif spec.key == "cemetery_watchman":
+        preview_pose = watchman_base_pose()
     elif spec.key == "lake_fisherman":
         preview_pose = fisherman_base_pose()
         fisherman_detail.add_preview_props(result, presentation, sys.modules[__name__])
@@ -7742,6 +7203,7 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
         bpy.context.view_layer.update()
     if (
         spec.perch_seat_height_m is not None
+        or spec.key == "cemetery_watchman"
         or spec.key in SHELTER_PREVIEW_POSES
     ):
         # A perched design's boots stop above the plane the preview
@@ -7763,7 +7225,7 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
         "kettle_hat": (2.55, -4.25, 1.90),
         "long_arm": (2.60, -4.35, 2.05),
         "helmet_lamp": (2.70, -4.30, 1.95),
-        "pipeback_roller": (2.80, -4.65, 1.82),
+        "pipeback_roller": (1.61, -2.55, 1.49),
         # From his own right, and from lower down. The rod leaves the
         # right fist along -Y, so the library's usual left-front camera
         # would look straight down two metres of it and see a dot.
@@ -7775,12 +7237,31 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
         "shelter_sleeping_resident": (0.60, -4.00, 1.12),
     }.get(spec.key, (2.65, -4.40, 2.10))
     target = {
+        "pipeback_roller": Vector((0,-.12,.72)),
         "lake_fisherman": Vector((0, -.30, .90)),
         "shelter_seated_resident": Vector((0, 0, 0.62)),
         "shelter_sleeping_resident": Vector((0.08, -0.12, 0.23)),
     }.get(spec.key, Vector((0, 0, 0.84 if posed_preview else 0.88)))
     camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
     camera_data.lens = 56
+    rear_view = []
+    if spec.key == "cemetery_watchman":
+        # Show the clasp and the smirk together without posing the FBX.
+        offset = Matrix.Translation((.75, .27, 0)) @ Matrix.Rotation(math.radians(184), 4, "Z")
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        for part in result.parts:
+            posed = part.obj.evaluated_get(depsgraph)
+            mesh = bpy.data.meshes.new_from_object(posed)
+            duplicate = bpy.data.objects.new("WatchmanRearReview", mesh)
+            duplicate.color = part.obj.color
+            duplicate.matrix_world = offset @ posed.matrix_world
+            presentation.objects.link(duplicate)
+            rear_view.append(duplicate)
+        camera_data.type = "ORTHO"
+        camera_data.ortho_scale = 2.06
+        target = Vector((.37, .135, .865))
+        camera.location = target + Vector((1.45, -4.1, .34))
+        camera.rotation_euler = (target - camera.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = camera
 
     for name, location, energy, color, radius in (
@@ -7789,7 +7270,7 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
         ("Warm", (-1.0, -1.7, 1.0), 280.0, (0.85, 0.53, 0.25), 1.4),
     ):
         light_data = bpy.data.lights.new(f"LIGHT_{name}", "AREA")
-        light_data.energy = energy
+        light_data.energy = energy * (.42 if rear_view or spec.key == "pipeback_roller" else 1.)
         light_data.color = color
         light_data.shape = "DISK"
         light_data.size = radius
@@ -7829,7 +7310,16 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
         links.new(coord.outputs["UV"],mapping.inputs[0]); links.new(mapping.outputs[0],tex.inputs["Vector"])
         links.new(tex.outputs["Color"],shader.inputs["Base Color"])
         face.data.materials[0] = preview_face_material
+    elif spec.key in ("lake_fisherman", "cemetery_watchman", "pipeback_roller"):
+        palette = {"lake_fisherman": 3, "cemetery_watchman": 4, "pipeback_roller": 5}
+        preview_face_material = staged_male_anatomy.preview_sculpt(face, palette[spec.key])
     bpy.ops.render.render(write_still=True)
+    if spec.key == "pipeback_roller":
+        yard_rider.review(sys.modules[__name__], result.rig, camera, scene, path)
+    for duplicate in rear_view:
+        mesh = duplicate.data
+        bpy.data.objects.remove(duplicate, do_unlink=True)
+        bpy.data.meshes.remove(mesh)
     if preview_face_material is not None:
         face.data.materials[0] = result.material
     if posed_preview:
@@ -8096,14 +7586,18 @@ def write_manifest(
             "uv_origin": "bottom_left",
             "material_tint_hex": "FFFFFF",
             "uv_contract": "local_0_1_runtime_cell_scale_offset",
-            "cells": (fisherman_detail.face_cells() if spec.key == "lake_fisherman"
-                      else mother_face_cells()),
+            "cells": mother_face_cells(),
         }
-        if spec.key == "lake_fisherman":
-            payload["face_atlas"]["mouth_lift_m"] = fisherman_detail.MOUTH_RAISE
-            payload["face_atlas"]["mouth_position_m"] = fisherman_detail.mouth_position(result)
-            payload["face_atlas"]["pipe_mount_offset_m"] = fisherman_detail.pipe_mount_offset(result)
-            payload["face_atlas"]["pipe_scale"] = fisherman_detail.PIPE_SCALE
+    if spec.key in ("cemetery_watchman", "pipeback_roller"):
+        payload["facial_sculpt"] = {"renderer": FACE_SURFACE_PART}
+    if spec.key == "lake_fisherman":
+        payload["facial_sculpt"] = {
+            "renderer": FACE_SURFACE_PART,
+            "mouth_lift_m": fisherman_detail.MOUTH_RAISE,
+            "mouth_position_m": fisherman_detail.mouth_position(result),
+            "pipe_mount_offset_m": fisherman_detail.pipe_mount_offset(result),
+            "pipe_scale": fisherman_detail.PIPE_SCALE,
+        }
     if spec.key in principal_npc_detail.KEYS:
         detail_path = REPO_ROOT / "Assets/Pedestrians/Textures" / npc_detail_atlas.ATLAS_NAME
         payload["detail_version"] = principal_npc_detail.VERSION
@@ -8259,12 +7753,12 @@ ACTION_SPECS = (
     ActionSpec(
         "PipebackIdle", "pipeback_roller_v1", 3.0, 72,
         "self-propelled seated posture, feet planted on twin footrests",
-        "still head over a slow breath that pumps bellows under the pipe load",
+        "quiet breath and small gaze change, hands at the hoop crowns",
     ),
     ActionSpec(
         "PipebackRoll", "pipeback_roller_v1", 2.0, 48,
-        "self-propelled seated posture, hands following both raised push levers",
-        "two-handed lever push, release and recovery under a swaying pipe load",
+        "self-propelled seated posture, hands on the two push rims",
+        "weighted drive, release, outward recovery and a new catch",
     ),
     ActionSpec(
         "BabushkaSmoke", "yard_babushka_v1", 4.0, 96,
@@ -8766,25 +8260,6 @@ def create_action(
     return action
 
 
-def offset_pipeback_hands(
-    pose: dict[str, BonePose],
-    left_x: float,
-    right_x: float,
-    y: float,
-    z: float,
-) -> dict[str, BonePose]:
-    """Document a rim target while preserving the connected Player hands.
-
-    The exact Player rig ignores translation on its connected hand bones, so
-    the reachable rim path is authored with the shoulder/forearm rotations.
-    Keeping the target in this helper makes that deliberate limitation visible
-    beside the pose instead of looking like an omitted IK pass.
-    """
-
-    _ = left_x, right_x, y, z
-    return dict(pose)
-
-
 def lampshade_base_pose() -> dict[str, BonePose]:
     return {
         "pelvis": BonePose(rotation_degrees=(10.0, 0.0, -2.0), location_m=(0, 0.025, -0.055)),
@@ -8916,35 +8391,6 @@ def helmet_lamp_base_pose() -> dict[str, BonePose]:
         "shin.R": BonePose(rotation_degrees=(88.0, 0.0, 0.0)),
         "foot.R": BonePose(rotation_degrees=(-32.0, 0.0, 0.0)),
     }
-
-
-def pipeback_base_pose() -> dict[str, BonePose]:
-    """Stable manual-chair posture with the hands resting on both rims."""
-
-    return offset_pipeback_hands({
-        "pelvis": BonePose(
-            rotation_degrees=(0.0, 0.0, 0.0),
-            location_m=(0.0, -0.130, 0.0),
-        ),
-        "spine": BonePose(rotation_degrees=(5.0, 0.0, 0.0)),
-        "chest": BonePose(rotation_degrees=(4.0, 0.0, 0.0)),
-        "neck": BonePose(rotation_degrees=(-6.0, 0.0, 0.0)),
-        "head": BonePose(rotation_degrees=(4.0, 0.0, 0.0)),
-        "clavicle.L": BonePose(rotation_degrees=(2.0, -4.0, 6.0)),
-        "clavicle.R": BonePose(rotation_degrees=(2.0, 4.0, -6.0)),
-        "upper_arm.L": BonePose(rotation_degrees=(20.0, 8.0, 38.0)),
-        "upper_arm.R": BonePose(rotation_degrees=(20.0, -8.0, -38.0)),
-        "forearm.L": BonePose(rotation_degrees=(-96.0, 4.0, -20.0)),
-        "forearm.R": BonePose(rotation_degrees=(-96.0, -4.0, 20.0)),
-        "hand.L": BonePose(rotation_degrees=(-12.0, -4.0, 4.0)),
-        "hand.R": BonePose(rotation_degrees=(-12.0, 4.0, -4.0)),
-        "thigh.L": BonePose(rotation_degrees=(-79.0, 0.0, 3.0)),
-        "shin.L": BonePose(rotation_degrees=(83.0, 0.0, 0.0)),
-        "foot.L": BonePose(rotation_degrees=(4.0, 0.0, 0.0)),
-        "thigh.R": BonePose(rotation_degrees=(-79.0, 0.0, -3.0)),
-        "shin.R": BonePose(rotation_degrees=(83.0, 0.0, 0.0)),
-        "foot.R": BonePose(rotation_degrees=(4.0, 0.0, 0.0)),
-    }, 0.345, -0.345, 0.090, 0.515)
 
 
 def babushka_base_pose() -> dict[str, BonePose]:
@@ -9098,12 +8544,12 @@ def watchman_base_pose() -> dict[str, BonePose]:
         "clavicle.R": BonePose(rotation_degrees=(1.0, 4.0, -5.0)),
         # Hands clasped behind the back: the arms swing rearward and
         # the forearms fold in toward the lumbar.
-        "upper_arm.L": BonePose(rotation_degrees=(-20.0, 12.0, 44.0)),
-        "upper_arm.R": BonePose(rotation_degrees=(-20.0, -12.0, -44.0)),
-        "forearm.L": BonePose(rotation_degrees=(-36.0, 16.0, -22.0)),
-        "forearm.R": BonePose(rotation_degrees=(-36.0, -16.0, 22.0)),
-        "hand.L": BonePose(rotation_degrees=(2.0, -6.0, 4.0)),
-        "hand.R": BonePose(rotation_degrees=(2.0, 6.0, -4.0)),
+        "upper_arm.L": BonePose(rotation_degrees=(.72, 6.82, 50.39)),
+        "forearm.L": BonePose(rotation_degrees=(-65.43, 35.93, 1.11)),
+        "hand.L": BonePose(rotation_degrees=(-100.64, 57.67, -82.27)),
+        "upper_arm.R": BonePose(rotation_degrees=(1.24, -6.64, -53.67)),
+        "forearm.R": BonePose(rotation_degrees=(-55.83, -34.33, -4.72)),
+        "hand.R": BonePose(rotation_degrees=(-114.06, -37.18, 85.05)),
         "thigh.L": BonePose(rotation_degrees=(-4.0, 0.0, 3.0)),
         "shin.L": BonePose(rotation_degrees=(8.0, 0.0, 0.0)),
         "foot.L": BonePose(rotation_degrees=(-4.0, 0.0, 0.0)),
@@ -9839,7 +9285,6 @@ def animation_keys() -> dict[str, tuple[tuple[float, dict[str, BonePose]], ...]]
     kettle = kettle_base_pose()
     long_arm = long_arm_base_pose()
     helmet = helmet_lamp_base_pose()
-    pipeback = pipeback_base_pose()
     lamp_idle_left = merge_pose(lampshade, {
         "pelvis": BonePose(rotation_degrees=(11.0, 1.0, -4.0), location_m=(0, 0.025, -0.058)),
         "spine": BonePose(rotation_degrees=(19.5, 0.0, 4.5)),
@@ -10114,47 +9559,6 @@ def animation_keys() -> dict[str, tuple[tuple[float, dict[str, BonePose]], ...]]
         "foot.R": BonePose(rotation_degrees=(-22.0, 0.0, 0.0)),
         "upper_arm.L": BonePose(rotation_degrees=(26.0, 8.0, 42.0)),
         "upper_arm.R": BonePose(rotation_degrees=(26.0, -8.0, -42.0)),
-    })
-    pipeback_idle_inhale = merge_pose(pipeback, {
-        "pelvis": BonePose(rotation_degrees=(-6.0, 0.8, -0.6), location_m=(0, -0.126, 0.008)),
-        "spine": BonePose(rotation_degrees=(6.5, -0.5, 0.8)),
-        "chest": BonePose(rotation_degrees=(5.5, 0.8, -1.0)),
-        # The neck cancels the body drift so the face stays unnaturally level.
-        "neck": BonePose(rotation_degrees=(-7.5, -0.8, 0.8)),
-        "head": BonePose(rotation_degrees=(3.0, 0.0, 0.0)),
-    })
-    pipeback_idle_exhale = merge_pose(pipeback, {
-        "pelvis": BonePose(rotation_degrees=(-8.0, -0.8, 0.6), location_m=(0, -0.133, 0.002)),
-        "spine": BonePose(rotation_degrees=(3.5, 0.5, -0.8)),
-        "chest": BonePose(rotation_degrees=(2.5, -0.8, 1.0)),
-        "neck": BonePose(rotation_degrees=(-4.5, 0.8, -0.8)),
-        "head": BonePose(rotation_degrees=(5.0, 0.0, 0.0)),
-    })
-    pipeback_push = merge_pose(pipeback, {
-        "pelvis": BonePose(rotation_degrees=(-2.0, 0.0, 0.0), location_m=(0, -0.148, 0.008)),
-        "spine": BonePose(rotation_degrees=(11.0, 0.0, 0.0)),
-        "chest": BonePose(rotation_degrees=(9.0, 0.0, 0.0)),
-        "neck": BonePose(rotation_degrees=(-15.0, 0.0, 0.0)),
-        "head": BonePose(rotation_degrees=(5.0, 0.0, 0.0)),
-        "upper_arm.L": BonePose(rotation_degrees=(28.0, 7.0, 35.0)),
-        "upper_arm.R": BonePose(rotation_degrees=(28.0, -7.0, -35.0)),
-        "forearm.L": BonePose(rotation_degrees=(-84.0, 4.0, -18.0)),
-        "forearm.R": BonePose(rotation_degrees=(-84.0, -4.0, 18.0)),
-        "hand.L": BonePose(rotation_degrees=(-20.0, -4.0, 4.0)),
-        "hand.R": BonePose(rotation_degrees=(-20.0, 4.0, -4.0)),
-    })
-    pipeback_release = merge_pose(pipeback, {
-        "pelvis": BonePose(rotation_degrees=(-9.0, 0.0, 0.0), location_m=(0, -0.124, 0.003)),
-        "spine": BonePose(rotation_degrees=(2.0, 0.0, 0.0)),
-        "chest": BonePose(rotation_degrees=(1.0, 0.0, 0.0)),
-        "neck": BonePose(rotation_degrees=(-3.0, 0.0, 0.0)),
-        "head": BonePose(rotation_degrees=(4.0, 0.0, 0.0)),
-        "upper_arm.L": BonePose(rotation_degrees=(28.0, 9.0, 41.0)),
-        "upper_arm.R": BonePose(rotation_degrees=(28.0, -9.0, -41.0)),
-        "forearm.L": BonePose(rotation_degrees=(-108.0, 4.0, -22.0)),
-        "forearm.R": BonePose(rotation_degrees=(-108.0, -4.0, 22.0)),
-        "hand.L": BonePose(rotation_degrees=(-6.0, -4.0, 4.0)),
-        "hand.R": BonePose(rotation_degrees=(-6.0, 4.0, -4.0)),
     })
     # Seated loops. Each keeps the design's own upper body over one shared
     # seated leg shape, then breathes between two settled poses so the clip
@@ -10685,6 +10089,14 @@ def animation_keys() -> dict[str, tuple[tuple[float, dict[str, BonePose]], ...]]
         "head": BonePose(rotation_degrees=(-10.0, 0.0, 2.0)),
         "clavicle.L": BonePose(rotation_degrees=(6.0, -7.0, 9.0)),
         "clavicle.R": BonePose(rotation_degrees=(6.0, 7.0, -9.0)),
+        # Counter the clavicle shrug at the elbows and wrists. Keep both
+        # palms nested at the same offsets relative to the jacket.
+        "upper_arm.L": BonePose(rotation_degrees=(-2.46, 15.14, 51.70)),
+        "forearm.L": BonePose(rotation_degrees=(-61.51, 32.79, 1.88)),
+        "hand.L": BonePose(rotation_degrees=(-99.92, 55.82, -79.67)),
+        "upper_arm.R": BonePose(rotation_degrees=(-1.84, -15.13, -54.75)),
+        "forearm.R": BonePose(rotation_degrees=(-52.78, -31.13, -4.74)),
+        "hand.R": BonePose(rotation_degrees=(-113.32, -35.68, 82.36)),
         "chest": BonePose(rotation_degrees=(3.0, 0.0, 0.5)),
     })
 
@@ -10728,44 +10140,27 @@ def animation_keys() -> dict[str, tuple[tuple[float, dict[str, BonePose]], ...]]
     # rather than expressive.
     fisher = fisherman_base_pose()
 
-    def fisher_breath(amount: float) -> dict[str, BonePose]:
-        """One inhale, as a fraction of the full draw on the pipe.
+    def fisher_breath(draw, lift=0., glance=0., sway=0.):
+        # Move both arms on their common parent. Legs and pelvis keep the
+        # stance, while the gaze leads the rod and follows it back down.
+        return merge_pose(fisher, {
+            "spine": BonePose(rotation_degrees=(16.-1.35*draw-4.6*lift, sway, 0.)),
+            "chest": BonePose(rotation_degrees=(10.-2.45*draw-3.9*lift, 0., -1.3*lift)),
+            "neck": BonePose(rotation_degrees=(7.+.9*draw-1.6*glance, -.5*sway, -2.4*glance)),
+            "head": BonePose(rotation_degrees=(5.+.45*draw-1.2*glance, -.5*sway, -2.*glance)),
+        })
 
-        Only the spine chain moves, and that is a rule rather than a
-        simplification. Both clavicles hang off the chest, so breathing
-        on the chest swings both arms and the rod together and the
-        two-handed grip survives untouched; a breath authored on the
-        clavicles would open his hands off the stick once per lap.
-        """
-
-        return {
-            "spine": BonePose(rotation_degrees=(16.0 - 2.6 * amount, 0.0, 0.0)),
-            "chest": BonePose(rotation_degrees=(10.0 - 3.4 * amount, 0.0, 0.0)),
-            "neck": BonePose(rotation_degrees=(7.0 + 1.2 * amount, 0.0, 0.0)),
-            "head": BonePose(rotation_degrees=(5.0 - 1.6 * amount, 0.0, 0.0)),
-        }
-
-    fisher_lean = fisher
-    fisher_inhale = merge_pose(fisher, fisher_breath(1.0))
-    # The one thing that happens in eight seconds: on the third breath
-    # he comes off the board, lifts the tip and looks down the line,
-    # then tips back onto it. Authored on the spine and the neck for
-    # the same reason the breath is - the rod has to come up with both
-    # hands still on it, and the only way to guarantee that is to move
-    # everything above the waist as one piece.
-    fisher_lift = merge_pose(fisher, {
-        "pelvis": BonePose(rotation_degrees=(3.0, 0.0, 0.0), location_m=(0, 0.008, -0.026)),
-        "spine": BonePose(rotation_degrees=(9.5, 0.0, 0.0)),
-        "chest": BonePose(rotation_degrees=(5.0, 0.0, -1.5)),
-        "neck": BonePose(rotation_degrees=(3.0, 0.0, -4.0)),
-        "head": BonePose(rotation_degrees=(2.0, 0.0, -3.0)),
-    })
-    fisher_lift_inhale = merge_pose(fisher_lift, {
-        "spine": BonePose(rotation_degrees=(6.9, 0.0, 0.0)),
-        "chest": BonePose(rotation_degrees=(1.6, 0.0, -1.5)),
-        "neck": BonePose(rotation_degrees=(4.2, 0.0, -4.0)),
-        "head": BonePose(rotation_degrees=(0.4, 0.0, -3.0)),
-    })
+    fisher_loop = (
+        (0., fisher), (.0625, fisher_breath(.53, sway=.18)),
+        (.125, fisher_breath(.90, sway=.31)), (.1875, fisher_breath(.36, sway=.24)),
+        (.25, fisher_breath(0., sway=.14)), (.3125, fisher_breath(.46)),
+        (.375, fisher_breath(.76, sway=-.20)), (.4375, fisher_breath(.34, glance=.27, sway=-.31)),
+        (.50, fisher_breath(0., .12, .74, -.40)), (.5625, fisher_breath(.56, .72, 1., -.55)),
+        (.625, fisher_breath(1., 1., .92, -.65)), (.6875, fisher_breath(.42, .67, .52, -.42)),
+        (.75, fisher_breath(0., .08, .09, -.16)), (.8125, fisher_breath(.35)),
+        (.875, fisher_breath(.72, sway=.16)), (.9375, fisher_breath(.3, sway=.09)),
+        (1., fisher),
+    )
 
     def fisher_trudge_legs(
         left_forward: float,
@@ -11732,31 +11127,10 @@ def animation_keys() -> dict[str, tuple[tuple[float, dict[str, BonePose]], ...]]
             (0.66, babushka_beat_lift),
             (1.0, babushka_beat_windup),
         ),
-        "PipebackIdle": (
-            (0.0, pipeback),
-            (0.25, pipeback_idle_inhale),
-            (0.5, pipeback),
-            (0.75, pipeback_idle_exhale),
-            (1.0, pipeback),
-        ),
-        "PipebackRoll": (
-            (0.0, pipeback),
-            (0.32, pipeback_push),
-            (0.62, pipeback_release),
-            (1.0, pipeback),
-        ),
+        "PipebackIdle": yard_rider.keys(sys.modules[__name__], False),
+        "PipebackRoll": yard_rider.keys(sys.modules[__name__], True),
         # Quarter-loop breath grid; see LakeFishermanPresentation.
-        "FishermanLean": (
-            (0.0, fisher_lean),
-            (0.125, fisher_inhale),
-            (0.25, fisher_lean),
-            (0.375, fisher_inhale),
-            (0.5, fisher_lift),
-            (0.625, fisher_lift_inhale),
-            (0.75, fisher_lean),
-            (0.875, fisher_inhale),
-            (1.0, fisher_lean),
-        ),
+        "FishermanLean": fisher_loop,
         "FishermanTrudge": (
             (0.0, fisher_step_l),
             (0.25, fisher_step_pr),
@@ -12205,7 +11579,6 @@ def validate_wheelchair_clips(
     result: BuildResult,
     actions: dict[str, bpy.types.Action],
     archetype: ArchetypeSpec,
-    authored_keys: dict[str, tuple[tuple[float, dict[str, BonePose]], ...]],
 ) -> dict[str, dict[str, object]]:
     """Prove wheelchair support, rider clearance and manual rim reach.
 
@@ -12252,7 +11625,7 @@ def validate_wheelchair_clips(
     animation_data = rig.animation_data_create()
     reports: dict[str, dict[str, object]] = {}
     for action_name, action in actions.items():
-        animation_data.action = None
+        animation_data.action = action
         tyre_samples: list[float] = []
         foot_samples: list[float] = []
         hand_rim_samples: list[float] = []
@@ -12260,19 +11633,6 @@ def validate_wheelchair_clips(
         seat_samples: list[float] = []
         for frame in range(round(action.frame_start), round(action.frame_end) + 1):
             normalized = frame / max(1, round(action.frame_end))
-            keyframes = authored_keys[action_name]
-            active_pose = keyframes[-1][1]
-            for index in range(len(keyframes) - 1):
-                start_time, start_pose = keyframes[index]
-                end_time, end_pose = keyframes[index + 1]
-                if normalized <= end_time:
-                    blend = 0.0 if end_time == start_time else (
-                        normalized - start_time
-                    ) / (end_time - start_time)
-                    active_pose = interpolate_pose(start_pose, end_pose, blend)
-                    break
-            reset_pose(rig)
-            apply_pose(rig, active_pose)
             scene.frame_set(frame)
             bpy.context.view_layer.update()
             depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -12284,32 +11644,12 @@ def validate_wheelchair_clips(
                         for part in footwear[side]
                     )
                 )
-                # The long connected Player arms meet the chair's two raised
-                # push levers. The manifest keeps the historic `rim_hand`
-                # field name because both lever bases drive conventional rims
-                # at the hubs.
-                hand_bone = rig.pose.bones[f"hand.{side}"]
-                hand_center = rig.matrix_world @ (
-                    (hand_bone.head + hand_bone.tail) * 0.5
-                )
-                sign = 1.0 if side == "L" else -1.0
-                elbow = Vector((sign * 0.250, 0.230, 1.000))
-                distance = min(
-                    point_segment_distance(
-                        hand_center,
-                        Vector((sign * 0.395, -0.080, 0.750)),
-                        elbow,
-                    ),
-                    point_segment_distance(
-                        hand_center,
-                        elbow,
-                        Vector((sign * 0.720, 0.220, 1.180)),
-                    ),
-                )
+                hand = rig.pose.bones[f"hand.{side}"]
+                distance = yard_rider.gap(hand, 1 if side == "L" else -1)
+                if (action_name == "PipebackIdle" or normalized <= .24) and distance > .004:
+                    raise RuntimeError(f"{action_name} missed {side} rim at frame {frame}: {distance:.4f}")
                 hand_rim_samples.append(distance)
-                hand_rim_details.append(
-                    (distance, frame, side, hand_center)
-                )
+                hand_rim_details.append((distance, frame, side, hand.head.copy()))
             pelvis_anchor_z = (
                 rig.matrix_world @ rig.pose.bones["pelvis"].head
             ).z
@@ -12319,7 +11659,7 @@ def validate_wheelchair_clips(
         wheel_gap = max(abs(value) for value in tyre_samples)
         foot_clearance = min(foot_samples)
         rim_distance = max(hand_rim_samples)
-        seat_gap = max(abs(value - PIPEBACK_SEAT_TOP_M) for value in seat_samples)
+        seat_gap = max(abs(value - yard_rider.HIPS) for value in seat_samples)
         if wheel_min < -0.002:
             raise RuntimeError(
                 f"{action_name} tyres penetrate ground at {wheel_min:.4f} m"
@@ -12328,9 +11668,9 @@ def validate_wheelchair_clips(
             raise RuntimeError(
                 f"{action_name} tyres lose contact by {wheel_gap:.4f} m"
             )
-        if foot_clearance < 0.030:
+        if abs(foot_clearance - yard_rider.FOOTREST) > .003:
             raise RuntimeError(
-                f"{action_name} feet leave their rests and approach the ground "
+                f"{action_name} shoes miss their rests "
                 f"at {foot_clearance:.4f} m"
             )
         if rim_distance > 0.100:
@@ -12340,7 +11680,7 @@ def validate_wheelchair_clips(
                 f"({worst_side}, frame {worst_frame}, nearest hand vertex "
                 f"{tuple(round(value, 4) for value in worst_vertex)})"
             )
-        if seat_gap > 0.080:
+        if seat_gap > 0.003:
             raise RuntimeError(
                 f"{action_name} rider loses seat contact by {seat_gap:.4f} m"
             )
@@ -12375,7 +11715,6 @@ def validate_animated_grounding(
             result,
             actions,
             archetype,
-            animation_keys(),
         )
 
     scene = bpy.context.scene
@@ -13139,6 +12478,45 @@ def apply_pelvis_track(
     animation_data.action = None
     scene.frame_set(0)
     reset_pose(rig)
+
+
+def write_selected_clips(config, archetype, names):
+    """Keep every other action and its existing measurements in the shared bank."""
+    import json
+
+    from player_motion_authoring import export_action_curves
+
+    stem = "CityPedestrianLocomotion"
+    old = json.loads((REPO_ROOT / ANIMATION_SOURCE).with_suffix(".json").read_text())
+    spec = ARCHETYPES[archetype]
+    keys = animation_keys()
+    authored = {name: keys[name] for name in names}
+    tracks, reports = ground_actions_per_archetype(keys, [spec])
+    bpy.ops.wm.open_mainfile(filepath=str(REPO_ROOT / "ArtSource/Pedestrians/Blender" / (stem + ".blend")))
+    root = bpy.data.objects["ROOT_Player"]
+    rig = bpy.data.objects["RIG_Player"]
+    rig.animation_data_create().action = None
+    for name, frames in authored.items():
+        bpy.data.actions.remove(bpy.data.actions[name])
+        action = create_action(rig, ACTION_BY_NAME[name], frames)
+        if spec.wheel_radius_m is None:
+            apply_pelvis_track(rig, action, tracks[name])
+    specs = [ACTION_BY_NAME[item["name"]] for item in old["clips"]]
+    actions = {s.name: bpy.data.actions[s.name] for s in specs}
+    for item in old["clips"]:
+        if item["name"] not in authored:
+            reports[item["name"]] = item
+    signature, clips = validate_animation_library(rig, actions, reports, specs)
+    if [c for c in clips if c["name"] not in authored] != [
+        c for c in old["clips"] if c["name"] not in authored
+    ]:
+        raise RuntimeError("Unrelated city clip was changed")
+    result = BuildResult(root, rig, root.users_collection[0], None)
+    export_action_curves(
+        REPO_ROOT / ANIMATION_SOURCE, config.animation_dir / (stem + ".fbx"), result, sys.modules[__name__], authored
+    )
+    write_animation_manifest(config.animation_dir / (stem + ".json"), signature, clips)
+    save_blend(config.source_dir / (stem + ".blend"))
 
 
 def ground_actions_per_archetype(
@@ -14461,6 +13839,12 @@ def main() -> None:
         return
     if config.personal_space_only:
         build_personal_space_animation_library(config)
+        return
+    if config.wheelchair_clips_only:
+        write_selected_clips(config, "pipeback_roller", ("PipebackIdle", "PipebackRoll"))
+        return
+    if config.fisherman_clip_only:
+        write_selected_clips(config, "lake_fisherman", ("FishermanLean",))
         return
     if config.locomotion_only:
         print("CITY PEDESTRIAN ART BUILD")

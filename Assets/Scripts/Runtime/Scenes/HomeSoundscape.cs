@@ -326,6 +326,8 @@ namespace BarPromenade
         private void Update()
         {
             AdvanceSoundscape(Time.unscaledDeltaTime);
+            ApplyRefrigeratorDoorAudio();
+            if (bathroomLightCrackleSource) bathroomLightCrackleSource.mute = CityPowerGrid.Room <= 0;
         }
 
         private void OnEnable()
@@ -572,14 +574,14 @@ namespace BarPromenade
             if (refrigeratorSource != null)
             {
                 refrigeratorSource.volume =
-                    ClosedRefrigeratorVolume *
+                    ClosedRefrigeratorVolume * CityPowerGrid.Room *
                     ClosedRefrigeratorMixWeight;
             }
 
             if (openRefrigeratorSource != null)
             {
                 openRefrigeratorSource.volume =
-                    OpenRefrigeratorVolume *
+                    OpenRefrigeratorVolume * CityPowerGrid.Room *
                     OpenRefrigeratorMixWeight;
             }
         }

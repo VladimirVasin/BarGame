@@ -84,7 +84,8 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City mountain boundary | Districts own their cliffs and talus. Lower City owns the river cave and south portal. | `CityMountain{Boundary*,Talus*}`, `CityRockface*`, `CityFringeYard*`, `CitySouthTunnelArt` | Current |
 | Eastern wall | Surf to ridge. Ruins, sentries and night glare. | `CityEastExit*`, `CityEastWatch*`, `CityEastRoadProfile`, `CityEastDistance*`, `CityCemeteryRavinePlan` | Current |
 | City litter | 36 Blender variants off roads; dense east/no near repeats; solids block; finite shared palette per root. | `CityLitterCatalog`, `CityLitter{Plan,Planner,WorldBuilder,Instancer}`, `CityEastLitter*` | Current |
-| Eastern checkpoint guards | Distinct guards alternate physical patrols; shared pair/E bubbles, passive shoulder rifles, pause/cleanup. | `CityEastGuard{Duty,Plan,Controller}`, `EastGuardActor` | Current |
+| City watch | Patrols, posts, towers and facade surveillance. | `CityMilitaryDuty`, `CityWatch*`, `CityEastWatch` | Current |
+| Eastern checkpoint guards | Alternating patrol, pair/E bubbles and shoulder rifles. | `CityEastGuard{Duty,Plan,Controller}`, `EastGuardActor` | Current |
 | South tunnel travel stub | Walking triggers the authored refusal/return. Gap: no pedestrian transition to Mountain Road. | `CityTunnelTravel{Plan,Planner,Controller,CrossingModel}`, `InteractionPromptView` | Partial |
 | Mountain Road area | Tunnel/hairpins/bridge/brink/cableway; forest 48m chunks. | `MountainRoad*`, `MountainRoadBridge*` | Current |
 | Mountain crafted slots | Shared imported drive/cabin/support and structural profiles retain bounds/pivots/collision. | `MountainCablewayCraftedGeometry`, `MountainRoadStructureDetails` | Current |
@@ -93,7 +94,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Mother's house interior | Wing/bath, two bedrooms/stairs/five shots; unique4K+2K/aux1K; room effects/depth repair/two cubes; passive mirror. | `MothersHouse{Interior,Lighting,Reflection,Surface}*` | Current |
 | The cableway carries | Both arrivals approach aboard, dock and exit with a working safety bar; ride leases release on completion/teardown. | `AlpineCableway{RidePlan,CabinSeat,RideController,RideFactory}` | Current |
 | City river and embankments | Banks, bridges, lights, current and sound. | `CityRiver{Plan,DressingPlan,WorldBuilder,Sound}`, `CityQuay{Plan,Art}` | Current |
-| Yard wheelchair rider | One staged yard rider follows its reserved circuit, with authored wheelchair motion and existing local lighting. | `YardWheelchair{Motion,Plan,Presentation,Actor,Factory,Provider}` | Current |
+| Yard wheelchair rider | Injured rider grips manual push rims. One distance clock drives arms and wheels. | `YardWheelchair{Motion,Plan,Presentation,Actor,Factory,Provider}` | Current |
 | Home-yard composition | Original house gap retains tree, wheelchair circuit and fixed cold wall spotlight after Bar relocation. | `CityOpenAreaDecoration{Plan,Planner}`, `CityOpenAreaWorldBuilder` | Current |
 | Cemetery precinct | Graves, paths, lamps, seated engraver. | `CityCemetery{Plan,Planner,WorldBuilder,SurfaceAppearance}`, `CityBenchSitPlan.CreateAll`, `CemeteryEngrav*` | Current |
 | Residential street fair | 09:00–22:00. Sellers and visitors walk to separate nearby homes. Shared seats and actions. | `CityFair{Plan,World,HomeRoutes,Adults,Children,Interaction}` | Current |
@@ -105,7 +106,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Drying yard babushkas | Staged drying-yard residents share authored domestic actions and local speech/prop ownership. | `DryingYardBabushka{Provider,Plan,Presentation,Factory}`, `CityPedestrianHandProps` | Current |
 | Cannery and fish deliveries | FIFO/weighing gate loading; driver lunches on bench; shared speech/clear routes. Gap: empty-tare return. | `CityCannery*`, `CityFishSupply{Cycle,Session}`, `WorldDistancePresentation` | Partial |
 | Cannery woman | Seamer/painted face/actions; hair contacts 8→2 afar with continuous time; camera/near keeps full; speech/pause. | `CanneryWoman{AssetProvider,Presentation,Hair,Wardrobe}`, `CanneryWomanAssetSetup` | Current |
-| Cannery receiver | Athletic 1.96 m actor/ski hat/3D glasses/painted face; own actions, shared contacts/speech/pause. | `CanneryReceiver{AssetProvider,Presentation}`, `CanneryReceiverAssetSetup` | Current |
+| Cannery receiver | Athletic 1.96 m actor/ski hat/round glasses/3D face; own actions, shared contacts/speech/pause. | `CanneryReceiver{AssetProvider,Presentation}`, `CanneryReceiverAssetSetup` | Current |
 | Authored NPC outfits | Fixed outfits and modular items/slots/coverage/presets; editor selection. Gameplay clothing UI/save Deferred. | `NpcWardrobe`, `CanneryWomanWardrobe`, `NpcWardrobeEditor` | Current |
 | Global default NPCs | Face, breadth, posture and eight gaits by ID. Nearby hair sways. | `DefaultNpc{Catalog,Population,Factory,Appearance,BodyShape,HairMotion}` | Current |
 | Hand poses | Independent grips, surface contact, release and open-palm shielding from beams. | `NpcHandPose`, `NpcGlareReaction`, `CityCanneryController.DriverHands` | Current |
@@ -126,7 +127,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Sea water | Shared water drive owns sea swell, foam and uneven shore swash. | `CitySeaResources`, `CityWaterResources` | Current |
 | Beach sand | Deterministic shallow relief and compressible foot trails over a coarser fixed collider. | `CityBeachSandPlan`, `CitySandTreading` | Current |
 | Lighthouse island | The fishing pier reveals the island, rotating beacon and sea glint. | `CityLighthouseIsland{Plan,Planner,MeshFactory,WorldBuilder,Resources}` | Current |
-| Seacoast fisherman | Close two-hand grip, raised PNG face/beard volume; clip-driven ember/shared exhale. | `SeacoastFisherman*`, `HomeBalconySmokingExhaleEffect` | Current |
+| Seacoast fisherman | Close two-hand grip, sculpted face and beard; clip-driven ember/shared exhale. | `SeacoastFisherman*`, `HomeBalconySmokingExhaleEffect` | Current |
 | Park chess gazebo | Plank deck, two default residents, playable boards, one central pendant and rain shelter. | `CityParkGazebo*`, `CityParkFurniture*`, `ParkChessPlayer*` | Current |
 | Park chess-set men | Imported chess and draught pieces retain the measured table and opening-layout contracts. | `CityChessBoardGeometry`, `CityChessSetPlan` | Current |
 | Park board games | Both boards are playable. | `ChessRules`, `ChessEngine` | Current |
@@ -138,7 +139,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City streets | Waves, gusts, loads, umbrellas, chores. | `CityStreet{Day,Errands,Carrier,Wake,Greetings,Gusts}` | Current |
 | Pedestrian street insults | Same adult at 81–100. District odds, session shuffle. | `CityPedestrianInsult{Rules,Lines,Walk,SessionState,Controller}`, `CityPedestrianPersonalSpaceController` | Current |
 | City/Home pedestrians | 192 commutes. City ≤36 + ≤12 ambient (≤2 children) + ≤2 janitors. Home 5/2. Shared detours. | `City{ResidentJourneyDirector,AmbientPedestrians,Footway*,PlaygroundVisit,JanitorDirector}`, `RidgeBasketballCourt` | Current |
-| NPC Human V2 anatomy, appearance and visibility | Shared rigs; joint fields/volume and shaped hands/clothes retain UVs. | `NpcHumanV2AssetSetup`, `NpcDesignAppearanceCatalog`, `CharacterJointDeformation` | Current |
+| NPC Human V2 anatomy, appearance and visibility | Shared rigs, joint volume, tailored clothes and sculpted male faces. | `NpcHumanV2AssetSetup`, `NpcDesignAppearanceCatalog`, `CharacterJointDeformation` | Current |
 | City district buses | Two/ring, transfers, right turns. Gap:Home service/live buses. | `CityBus{Director,Actor,Timetable,Planner}`, `City{District,Hillside}BusPlanner` | Partial |
 | Midibus | Sedan lights, sliding leaves, fixed NPCs. | `CityBus{Presentation,DriverRig}` | Current |
 | Bus stop lighting | City/Home lit strip/apron;fixed daylight;soft shadows fade 12–24 m. | `CityBusStopLighting`, `CityNightAtmosphere` | Current |
@@ -166,12 +167,12 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Intoxication sound perception | Separate eased audio persists across scenes; speech/music→0.25× over VHS, caption scatter. Sober restores. | `IntoxicationPerceptionRules`, `NpcSpeechVoice`, `SceneMusicPlayer`, `IntoxicationAudioDriver` | Current |
 | Retro SFX and ambience | CC0 takes share pools and bounded recovery with synthesis. | `RecordedFoley`, `RetroSfx`, `RetroAudioService` | Current |
 | Footsteps | Foot contacts, sole stamps and nearby walls shape steps. | `HeroFootstepGround`, `NpcFootstepDirector`, `WorldSoundListener` | Current |
-| City soundscape | District air crossfades. One local pool, occlusion and weather. | `CityAmbiencePlayer`, `CitySoundscapeDirector`, `CityWeatherSoundscape` | Current |
+| City soundscape | Air, weather, occlusion, PA 07–24. Grid off 00–04, towers on reserve. | `CityAmbiencePlayer`, `CitySoundscapeDirector`, `CityWeatherSoundscape`, `CityBroadcast*`, `CityPowerGrid` | Current |
 | Home alarm clock | Prepared05:00/legacy05:59→06:00; final7 impossible readouts; actual time stays. | `HomeAlarmClock{Plan,Builder,Synthesis}`, `HomeAlarmClock` | Current |
 | Road, park and ground navigation | Masks follow physical bounds; exclusions retain corner overlap, safe eastern street margins stay open. | `RoadWalkableArea`, `CityGroundTraversalPlan{,ner}`, `CityRoadGroundBoundaryPlanner` | Current |
 | Player motor | Inertial tank gait, sprint launch, pace stops, foot contacts. Aim, snow and air. | `PlayerMotor`, `PlayerPoseMatcher`, `PlayerBodyDynamics` | Current |
 | Third-person chase camera | Orbit/RMB;.5m right/1.9m back/aim1.4;physical body follows;collision/dolly/fixed-modal. | `PlayerCameraFollow`, `IntoxicationDollyZoomModel` | Current |
-| Home camera | Entry/sofa/kitchen zones + bathroom/balcony; pan/hold and contextual ownership. | `HomeFixedCameraController`, `FixedCameraFocus` | Current |
+| Home camera | Five fixed views, bounded pan, threshold holds and action returns. | `HomeCameraPlan`, `HomeFixedCameraController`, `FixedCameraFocus` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
 | Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
 | Hero wardrobe | Fitting pose, briefs, jeans+belt, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction` | Current |
@@ -188,7 +189,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Ferryman radio and road speech | Three stations, playheads and cabin reactions persist; passenger exit switches the radio off. | `LastRouteRadioMusicPlayer`, `LastRouteRideSpeech{Session,View}` | Current |
 | Ferryman coin | One authored coin supplies the toss and contained glovebox pile; shared material, no pickups. | `LastRouteCoinAsset`, `LastRouteGloveboxCoins` | Current |
 | The last route | Shared Ferryman identity and outfit; ride stages, blackouts, arrivals, drunkenness refusal. | `DefaultNpcPopulation`, `LastRouteFerrymanFactory`, `LastRouteRideController`, `LastRouteFerrymanRideRules` | Current |
-| Home sofa sleep | Supported hands/body→face; stable wake/foley/breath; forms→7, seated return→E stand. | `HomeBedInteraction`, `HomeSleep{Controller,AudioCue}` | Current |
+| Home sofa sleep | Support→face→7. Wake shows palms and boots, then seated breath→E stand. | `HomeBedInteraction`, `HomeSleep{Controller,AudioCue}` | Current |
 | Home balcony | Pack/light/draw and ash flick; mouse look; E folding door, final7 waits if outside. | `HomeBalconySmoking*`, `HomeBalconyWorldBuilder`, `HomeBalcony{FoldingDoorInteraction,CorruptionBarrier}` | Current |
 | Shared refrigerator | Hand-free Home/warehouse;entry/chest aim;atomic Take/Back. Gap: `Use` hidden/unimplemented. | `HomeRefrigerator*`, `RefrigeratorInteractionContext`, `WorldItemInspectionPresenter` | Partial |
 | Player shadows | Real mesh shadows and an analytic contact patch follow hero/contextual visibility ownership. | `Player3DCharacterPresentation`, `Player3DRagdollController` | Current |

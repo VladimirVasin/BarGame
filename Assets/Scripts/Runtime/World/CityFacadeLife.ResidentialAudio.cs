@@ -77,6 +77,7 @@ namespace BarPromenade
                 roomPath = new CityWorkSoundPath(roomVoice,roomTone);
             }
             float aperture = Mathf.Clamp01(Quaternion.Angle(Quaternion.identity,transom.localRotation)/24f);
+            roomVoice.mute = !drip && CityPowerGrid.At(transform.position) <= 0;
             roomPath.Apply(drip ? .094f : (fan ? .042f : .09f)*(.29f+.71f*aperture),transform);
             if (!roomVoice.isPlaying)
             {

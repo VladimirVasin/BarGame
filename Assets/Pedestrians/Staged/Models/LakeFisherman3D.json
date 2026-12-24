@@ -14,20 +14,20 @@
           "CLO_SleeveLower.L"
         ],
         "vertices_a": [
-          70,
-          71,
-          72,
-          73,
-          74,
-          75,
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167
         ],
         "vertices_b": [
           0,
@@ -286,20 +286,20 @@
           "CLO_SleeveLower.R"
         ],
         "vertices_a": [
-          70,
-          71,
-          72,
-          73,
-          74,
-          75,
-          76,
-          77,
-          78,
-          79,
-          80,
-          81,
-          82,
-          83
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164,
+          165,
+          166,
+          167
         ],
         "vertices_b": [
           0,
@@ -647,6 +647,72 @@
           "head",
           "neck"
         ]
+      },
+      {
+        "name": "CLO_Slicker",
+        "bones": [
+          "chest",
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "CLO_SlickerPlacket",
+        "bones": [
+          "chest",
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_SlickerClasps",
+        "bones": [
+          "chest",
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "CLO_SlickerPocket.L",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "CLO_SlickerPocketFlap.L",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_HoodCord.L",
+        "bones": [
+          "chest",
+          "spine"
+        ]
+      },
+      {
+        "name": "CLO_SlickerPocket.R",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "CLO_SlickerPocketFlap.R",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_HoodCord.R",
+        "bones": [
+          "chest",
+          "spine"
+        ]
       }
     ],
     "attachments": [
@@ -741,32 +807,32 @@
   "rest_pelvis_height_m": 0.835,
   "shoulder_joint_width_m": 0.418,
   "hip_joint_width_m": 0.184,
-  "head_height_m": 0.235292,
-  "head_width_m": 0.16856,
-  "heads_tall": 7.437576,
-  "shoulder_to_head_width": 2.479829,
+  "head_height_m": 0.22885,
+  "head_width_m": 0.172027,
+  "heads_tall": 7.646934,
+  "shoulder_to_head_width": 2.429857,
   "signature_anatomy": [],
   "pose": "apose",
   "forward_axis": "-Y",
   "anatomical_left_axis": "+X",
-  "mesh_count": 45,
-  "triangle_count": 7760,
+  "mesh_count": 40,
+  "triangle_count": 10512,
   "triangle_budget": [
-    4500,
-    8000
+    7500,
+    15000
   ],
   "staged": true,
   "pool_eligible": false,
   "wheel_radius_m": 0.0,
   "pivot_names": [],
   "bounds_min": [
-    -0.766162,
+    -0.768063,
     -0.21767,
     0.0
   ],
   "bounds_max": [
-    0.798174,
-    0.181111,
+    0.811877,
+    0.202235,
     1.75
   ],
   "material_asset": "Assets/Player3D/Materials/Player3DLit.mat",
@@ -791,7 +857,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "251a0e441674ae535af358e08df05ae8029c53d905fe76a9f48802f5b1e89a5b",
+  "build_signature": "e53b41cb23789915b8f569b0a35266ecb9182fd4c7b918930dfa1af82c5e32e8",
   "bones": [
     {
       "name": "root",
@@ -1366,9 +1432,9 @@
       "atlas_region": "ACC_BeardLock2.R:hair"
     },
     {
-      "name": "ACC_HoodCord",
+      "name": "ACC_HoodCord.L",
       "role": "surface_detail",
-      "bone": "neck",
+      "bone": "chest",
       "palette_name": "slicker_dark",
       "base_color": [
         0.235,
@@ -1376,9 +1442,24 @@
         0.024,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12,
-      "atlas_region": "ACC_HoodCord:skin_white"
+      "vertices": 40,
+      "triangles": 76,
+      "atlas_region": "ACC_HoodCord.L:skin_white"
+    },
+    {
+      "name": "ACC_HoodCord.R",
+      "role": "surface_detail",
+      "bone": "chest",
+      "palette_name": "slicker_dark",
+      "base_color": [
+        0.235,
+        0.158,
+        0.024,
+        1.0
+      ],
+      "vertices": 40,
+      "triangles": 76,
+      "atlas_region": "ACC_HoodCord.R:skin_white"
     },
     {
       "name": "ACC_Moustache",
@@ -1396,9 +1477,9 @@
       "atlas_region": "ACC_Moustache:hair"
     },
     {
-      "name": "ACC_SlickerClasp.01",
-      "role": "surface_detail",
-      "bone": "chest",
+      "name": "ACC_SlickerClasps",
+      "role": "clothing_detail",
+      "bone": "spine",
       "palette_name": "rod_reel",
       "base_color": [
         0.128,
@@ -1406,69 +1487,9 @@
         0.13,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12,
-      "atlas_region": "ACC_SlickerClasp.01:skin_white"
-    },
-    {
-      "name": "ACC_SlickerClasp.02",
-      "role": "surface_detail",
-      "bone": "chest",
-      "palette_name": "rod_reel",
-      "base_color": [
-        0.128,
-        0.132,
-        0.13,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12,
-      "atlas_region": "ACC_SlickerClasp.02:skin_white"
-    },
-    {
-      "name": "ACC_SlickerSeam.01",
-      "role": "surface_detail",
-      "bone": "chest",
-      "palette_name": "slicker_dark",
-      "base_color": [
-        0.235,
-        0.158,
-        0.024,
-        1.0
-      ],
-      "vertices": 120,
-      "triangles": 200,
-      "atlas_region": "ACC_SlickerSeam.01:cloth"
-    },
-    {
-      "name": "ACC_SlickerSeam.02",
-      "role": "surface_detail",
-      "bone": "spine",
-      "palette_name": "slicker_dark",
-      "base_color": [
-        0.235,
-        0.158,
-        0.024,
-        1.0
-      ],
-      "vertices": 120,
-      "triangles": 200,
-      "atlas_region": "ACC_SlickerSeam.02:cloth"
-    },
-    {
-      "name": "ACC_SlickerSeam.03",
-      "role": "surface_detail",
-      "bone": "spine",
-      "palette_name": "slicker_dark",
-      "base_color": [
-        0.235,
-        0.158,
-        0.024,
-        1.0
-      ],
-      "vertices": 120,
-      "triangles": 200,
-      "atlas_region": "ACC_SlickerSeam.03:cloth"
+      "vertices": 180,
+      "triangles": 336,
+      "atlas_region": "ACC_SlickerClasps:skin_white"
     },
     {
       "name": "CLO_BootShaft.L",
@@ -1511,8 +1532,8 @@
         0.08,
         1.0
       ],
-      "vertices": 96,
-      "triangles": 176,
+      "vertices": 72,
+      "triangles": 140,
       "atlas_region": "CLO_HoodBrim:cloth"
     },
     {
@@ -1571,8 +1592,8 @@
         0.045,
         1.0
       ],
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 168,
+      "triangles": 332,
       "atlas_region": "CLO_Sleeve.L:cloth"
     },
     {
@@ -1586,8 +1607,8 @@
         0.045,
         1.0
       ],
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 168,
+      "triangles": 332,
       "atlas_region": "CLO_Sleeve.R:cloth"
     },
     {
@@ -1631,8 +1652,8 @@
         0.045,
         1.0
       ],
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 126,
+      "triangles": 248,
       "atlas_region": "CLO_SleeveLower.L:cloth"
     },
     {
@@ -1646,14 +1667,14 @@
         0.045,
         1.0
       ],
-      "vertices": 84,
-      "triangles": 164,
+      "vertices": 126,
+      "triangles": 248,
       "atlas_region": "CLO_SleeveLower.R:cloth"
     },
     {
-      "name": "CLO_SlickerChest",
-      "role": "body",
-      "bone": "chest",
+      "name": "CLO_Slicker",
+      "role": "signature_silhouette",
+      "bone": "spine",
       "palette_name": "slicker",
       "base_color": [
         0.455,
@@ -1661,24 +1682,24 @@
         0.045,
         1.0
       ],
-      "vertices": 112,
-      "triangles": 220,
-      "atlas_region": "CLO_SlickerChest:cloth"
+      "vertices": 736,
+      "triangles": 1468,
+      "atlas_region": "CLO_Slicker:cloth"
     },
     {
-      "name": "CLO_SlickerHem",
-      "role": "clothing",
-      "bone": "pelvis",
-      "palette_name": "slicker_dark",
+      "name": "CLO_SlickerPlacket",
+      "role": "clothing_detail",
+      "bone": "spine",
+      "palette_name": "slicker_light",
       "base_color": [
-        0.235,
-        0.158,
-        0.024,
+        0.585,
+        0.425,
+        0.08,
         1.0
       ],
-      "vertices": 112,
-      "triangles": 220,
-      "atlas_region": "CLO_SlickerHem:cloth"
+      "vertices": 126,
+      "triangles": 248,
+      "atlas_region": "CLO_SlickerPlacket:cloth"
     },
     {
       "name": "CLO_SlickerPocket.L",
@@ -1691,8 +1712,8 @@
         0.045,
         1.0
       ],
-      "vertices": 112,
-      "triangles": 220,
+      "vertices": 72,
+      "triangles": 140,
       "atlas_region": "CLO_SlickerPocket.L:cloth"
     },
     {
@@ -1706,59 +1727,14 @@
         0.045,
         1.0
       ],
-      "vertices": 112,
-      "triangles": 220,
+      "vertices": 72,
+      "triangles": 140,
       "atlas_region": "CLO_SlickerPocket.R:cloth"
     },
     {
       "name": "CLO_SlickerPocketFlap.L",
       "role": "clothing_detail",
       "bone": "spine",
-      "palette_name": "slicker_dark",
-      "base_color": [
-        0.235,
-        0.158,
-        0.024,
-        1.0
-      ],
-      "vertices": 112,
-      "triangles": 220,
-      "atlas_region": "CLO_SlickerPocketFlap.L:cloth"
-    },
-    {
-      "name": "CLO_SlickerPocketFlap.R",
-      "role": "clothing_detail",
-      "bone": "spine",
-      "palette_name": "slicker_dark",
-      "base_color": [
-        0.235,
-        0.158,
-        0.024,
-        1.0
-      ],
-      "vertices": 112,
-      "triangles": 220,
-      "atlas_region": "CLO_SlickerPocketFlap.R:cloth"
-    },
-    {
-      "name": "CLO_SlickerWaist",
-      "role": "body",
-      "bone": "spine",
-      "palette_name": "slicker",
-      "base_color": [
-        0.455,
-        0.315,
-        0.045,
-        1.0
-      ],
-      "vertices": 112,
-      "triangles": 220,
-      "atlas_region": "CLO_SlickerWaist:cloth"
-    },
-    {
-      "name": "CLO_StormYoke",
-      "role": "signature_silhouette",
-      "bone": "chest",
       "palette_name": "slicker_light",
       "base_color": [
         0.585,
@@ -1766,9 +1742,24 @@
         0.08,
         1.0
       ],
-      "vertices": 112,
-      "triangles": 220,
-      "atlas_region": "CLO_StormYoke:cloth"
+      "vertices": 36,
+      "triangles": 68,
+      "atlas_region": "CLO_SlickerPocketFlap.L:cloth"
+    },
+    {
+      "name": "CLO_SlickerPocketFlap.R",
+      "role": "clothing_detail",
+      "bone": "spine",
+      "palette_name": "slicker_light",
+      "base_color": [
+        0.585,
+        0.425,
+        0.08,
+        1.0
+      ],
+      "vertices": 36,
+      "triangles": 68,
+      "atlas_region": "CLO_SlickerPocketFlap.R:cloth"
     },
     {
       "name": "CLO_TrouserUpper.L",
@@ -1811,8 +1802,8 @@
         0.052,
         1.0
       ],
-      "vertices": 112,
-      "triangles": 220,
+      "vertices": 128,
+      "triangles": 252,
       "atlas_region": "GEO_Boot.L:leather"
     },
     {
@@ -1826,8 +1817,8 @@
         0.052,
         1.0
       ],
-      "vertices": 112,
-      "triangles": 220,
+      "vertices": 128,
+      "triangles": 252,
       "atlas_region": "GEO_Boot.R:leather"
     },
     {
@@ -1862,17 +1853,17 @@
     },
     {
       "name": "GEO_FaceSurface",
-      "role": "facial_atlas",
+      "role": "facial_sculpt",
       "bone": "head",
-      "palette_name": "fisher_face_atlas",
+      "palette_name": "fisher_sculpt",
       "base_color": [
         1.0,
         1.0,
         1.0,
         1.0
       ],
-      "vertices": 49,
-      "triangles": 72
+      "vertices": 464,
+      "triangles": 888
     },
     {
       "name": "GEO_Hand.L",
@@ -1885,8 +1876,8 @@
         0.19,
         1.0
       ],
-      "vertices": 220,
-      "triangles": 416,
+      "vertices": 462,
+      "triangles": 900,
       "atlas_region": "GEO_Hand.L:skin_white"
     },
     {
@@ -1900,8 +1891,8 @@
         0.19,
         1.0
       ],
-      "vertices": 208,
-      "triangles": 392,
+      "vertices": 462,
+      "triangles": 900,
       "atlas_region": "GEO_Hand.R:skin_white"
     },
     {
@@ -1915,8 +1906,8 @@
         0.19,
         1.0
       ],
-      "vertices": 62,
-      "triangles": 120,
+      "vertices": 180,
+      "triangles": 308,
       "atlas_region": "GEO_Head:skin_white"
     },
     {
@@ -1947,61 +1938,18 @@
       "axis_from": ""
     }
   ],
-  "face_atlas": {
-    "texture_asset": "Assets/Pedestrians/Textures/LakeFishermanFaceAtlas.png",
+  "facial_sculpt": {
     "renderer": "GEO_FaceSurface",
-    "columns": 4,
-    "rows": 4,
-    "cell_size_px": 64,
-    "width_px": 256,
-    "height_px": 256,
-    "sha256": "5467bd27851d21056666f35a4bccfdbd89fed9136432f4dc85a93b8d06e16cb8",
-    "color_space": "sRGB",
-    "filter_mode": "Point",
-    "wrap_mode": "Clamp",
-    "mipmaps": false,
-    "compression": "Uncompressed",
-    "uv_channel": 0,
-    "uv_origin": "bottom_left",
-    "material_tint_hex": "FFFFFF",
-    "uv_contract": "local_0_1_runtime_cell_scale_offset",
-    "cells": [
-      {
-        "expression": "Neutral",
-        "column": 0,
-        "row": 3
-      },
-      {
-        "expression": "HalfBlink",
-        "column": 1,
-        "row": 3
-      },
-      {
-        "expression": "ClosedBlink",
-        "column": 2,
-        "row": 3
-      },
-      {
-        "expression": "Watchful",
-        "column": 0,
-        "row": 2
-      },
-      {
-        "expression": "Tense",
-        "column": 1,
-        "row": 2
-      }
-    ],
     "mouth_lift_m": 0.075,
     "mouth_position_m": [
       0.0,
-      -0.098551326,
-      1.575974107
+      -0.110898696,
+      1.576600075
     ],
     "pipe_mount_offset_m": [
       0.0013664,
-      0.027949542,
-      0.069182038
+      0.0113535,
+      0.069808006
     ],
     "pipe_scale": 0.72
   },
@@ -2082,8 +2030,16 @@
           "height_px": 128
         },
         {
-          "name": "ACC_HoodCord:skin_white",
-          "renderer": "ACC_HoodCord",
+          "name": "ACC_HoodCord.L:skin_white",
+          "renderer": "ACC_HoodCord.L",
+          "x_px": 0,
+          "y_px": 0,
+          "width_px": 128,
+          "height_px": 128
+        },
+        {
+          "name": "ACC_HoodCord.R:skin_white",
+          "renderer": "ACC_HoodCord.R",
           "x_px": 0,
           "y_px": 0,
           "width_px": 128,
@@ -2098,42 +2054,10 @@
           "height_px": 128
         },
         {
-          "name": "ACC_SlickerClasp.01:skin_white",
-          "renderer": "ACC_SlickerClasp.01",
+          "name": "ACC_SlickerClasps:skin_white",
+          "renderer": "ACC_SlickerClasps",
           "x_px": 0,
           "y_px": 0,
-          "width_px": 128,
-          "height_px": 128
-        },
-        {
-          "name": "ACC_SlickerClasp.02:skin_white",
-          "renderer": "ACC_SlickerClasp.02",
-          "x_px": 0,
-          "y_px": 0,
-          "width_px": 128,
-          "height_px": 128
-        },
-        {
-          "name": "ACC_SlickerSeam.01:cloth",
-          "renderer": "ACC_SlickerSeam.01",
-          "x_px": 0,
-          "y_px": 128,
-          "width_px": 128,
-          "height_px": 128
-        },
-        {
-          "name": "ACC_SlickerSeam.02:cloth",
-          "renderer": "ACC_SlickerSeam.02",
-          "x_px": 0,
-          "y_px": 128,
-          "width_px": 128,
-          "height_px": 128
-        },
-        {
-          "name": "ACC_SlickerSeam.03:cloth",
-          "renderer": "ACC_SlickerSeam.03",
-          "x_px": 0,
-          "y_px": 128,
           "width_px": 128,
           "height_px": 128
         },
@@ -2234,16 +2158,16 @@
           "height_px": 128
         },
         {
-          "name": "CLO_SlickerChest:cloth",
-          "renderer": "CLO_SlickerChest",
+          "name": "CLO_Slicker:cloth",
+          "renderer": "CLO_Slicker",
           "x_px": 0,
           "y_px": 128,
           "width_px": 128,
           "height_px": 128
         },
         {
-          "name": "CLO_SlickerHem:cloth",
-          "renderer": "CLO_SlickerHem",
+          "name": "CLO_SlickerPlacket:cloth",
+          "renderer": "CLO_SlickerPlacket",
           "x_px": 0,
           "y_px": 128,
           "width_px": 128,
@@ -2276,22 +2200,6 @@
         {
           "name": "CLO_SlickerPocketFlap.R:cloth",
           "renderer": "CLO_SlickerPocketFlap.R",
-          "x_px": 0,
-          "y_px": 128,
-          "width_px": 128,
-          "height_px": 128
-        },
-        {
-          "name": "CLO_SlickerWaist:cloth",
-          "renderer": "CLO_SlickerWaist",
-          "x_px": 0,
-          "y_px": 128,
-          "width_px": 128,
-          "height_px": 128
-        },
-        {
-          "name": "CLO_StormYoke:cloth",
-          "renderer": "CLO_StormYoke",
           "x_px": 0,
           "y_px": 128,
           "width_px": 128,

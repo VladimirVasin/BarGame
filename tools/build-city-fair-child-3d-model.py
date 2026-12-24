@@ -19,17 +19,19 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "tools"))
 import bar_parts as bp
 import interior_kit as kit
 import atlas_kit
+import boy_sculpt
 import default_npc_surfaces as surfaces
 
 _fair_spec = importlib.util.spec_from_file_location("fair_geometry", ROOT / "tools/build-city-fair-3d-model.py")
 fair = importlib.util.module_from_spec(_fair_spec)
 _fair_spec.loader.exec_module(fair)
 
-VERSION = "2.0.0"
+VERSION = "3.1.0"
 HEIGHT = 1.30
 MODEL_DIR = ROOT / "Assets/Resources/City/FairChild"
 SOURCE_DIR = ROOT / "ArtSource/City/FairChild"
@@ -207,6 +209,8 @@ class Part:
     def __init__(self,name,texture,outfit=None,visible=False):
         self.name,self.texture,self.outfit,self.visible=name,texture,outfit,visible
         self.components=[]
+        self.shapes = {}
+        self.pigments = []
 
     def add(self,geometry,bone,tile=0,uv=None):
         volume=bp.signed_volume(geometry)
@@ -293,19 +297,24 @@ def hair_surface(outfit):
     return vertices, faces
 
 
-def make_body():
+def make_body(*, sculpted=False):
     parts = []
     def part(name, texture="ChildSkin", visible=False):
         p = Part(name, texture, visible=visible)
         parts.append(p)
         return p
-    head, uv = head_surface()
-    part("GEO_Head", "ChildFace", True).add(head, "head", uv=uv)
+    face = part("GEO_Head", "BoyPigments" if sculpted else "StreetGirlFace", True)
+    if sculpted:
+        head, face.pigments, face.shapes = boy_sculpt.head(HEAD_PROFILE, loft)
+        uv = None
+    else:
+        head, uv = head_surface()
+    face.add(head, "head", uv=uv)
     ears = part("GEO_Ears", visible=True)
     for sign in (-1, 1):
-        ear = fair.ellipsoid((sign*.097, 1.170, .002), (.027, .054, .029), 12, 8)
+        ear = fair.ellipsoid((sign*.097, 1.170, .002), (.027, .054, .029), *((10, 6) if sculpted else (12, 8)))
         ears.add(bp.u_rotated_about(ear, (0, 0, sign*12), (sign*.097, 1.170, .002)), "head")
-        ears.ball((sign*.104, 1.168, .010), (.012, .031, .017), "head", 0, 10, 6)
+        ears.ball((sign*.104, 1.168, .010), (.012, .031, .017), "head", 0, *((8, 5) if sculpted else (10, 6)))
     part("GEO_Neck", visible=True).add(loft([
         (1.015,.034,.030,.002), (1.035,.030,.028,.003), (1.055,.029,.027,.004),
         (1.075,.031,.028,.004), (1.091,.034,.030,.003)], 18), "neckblend")
@@ -506,15 +515,9 @@ def triangle_count(parts):
     return sum(kit.triangle_count(component[0]) for part in parts for component in part.components)
 
 
-def face_atlas(faces=None):
+def face_atlas(faces):
     canvas = atlas_kit.PixelCanvas(512,512)
     canvas.rect(0,0,512,512,(*SKIN,255))
-    if faces is None:
-        faces = [
-            (43,85,64,83,5,18, (91,76,47), 1, True),
-            (44,84,62,82,4,15, (78,87,73), -1, False),
-            (41,87,65,84,5,16, (103,78,50), 0, True),
-        ]
     for row,(left,right,nose,mouth,eye_height,mouth_width,iris,tilt,freckles) in enumerate(faces):
         for expression in range(4):
             ox,oy = expression*128,row*128
@@ -536,7 +539,7 @@ def face_atlas(faces=None):
                     ellipse(pupil,58,1,max(1,h-2),(51,43,35))
                     if h>2:
                         canvas.put(ox+pupil-1,oy+57,(231,220,196,255))
-            # Nose and lips are paint on the same closed head surface.
+            # Pigment for the bridge, nostrils and lip line shares the expression tiles.
             ellipse(nose,69,3,6,(193,152,121))
             ellipse(nose,75,7,3,(173,127,103))
             ellipse(nose,74,4,2,(202,155,125))
@@ -553,8 +556,6 @@ def face_atlas(faces=None):
 
 
 def paint_texture(name):
-    if name=="ChildFace":
-        return face_atlas()
     if name in FINISHES:
         canvas = surfaces.albedo()
         for finish,pigment in dict(FINISHES[name]).items():
@@ -586,15 +587,20 @@ def paint_texture(name):
     return canvas
 
 
-TEXTURES=("ChildSkin","ChildFace","RaincoatAtlas","QuiltedAtlas","VestAtlas","ToyWood")
+TEXTURES=("ChildSkin","RaincoatAtlas","QuiltedAtlas","VestAtlas","ToyWood")
 
 
 def create_material(texture,path):
     mat=bpy.data.materials.new("FairChild_"+texture);mat.use_nodes=True
     shader=mat.node_tree.nodes.get("Principled BSDF");shader.inputs["Roughness"].default_value=.80
+    if texture == "BoyPigments":
+        node = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+        node.layer_name = "Pigment"
+        mat.node_tree.links.new(node.outputs["Color"], shader.inputs["Base Color"])
+        return mat
     node=mat.node_tree.nodes.new("ShaderNodeTexImage");node.image=bpy.data.images.load(str(path/(texture+".png")),check_existing=True)
-    node.interpolation="Closest" if texture in ("ChildFace","StreetGirlFace","ToyWood") else "Linear"
-    if texture in ("ChildFace", "StreetGirlFace"):
+    node.interpolation="Closest" if texture in ("StreetGirlFace","ToyWood") else "Linear"
+    if texture == "StreetGirlFace":
         coord=mat.node_tree.nodes.new("ShaderNodeTexCoord")
         mapping=mat.node_tree.nodes.new("ShaderNodeVectorMath");mapping.operation="MULTIPLY_ADD"
         mapping.inputs[1].default_value=(.25,.25,1)
@@ -703,11 +709,14 @@ def make_mesh(part,rig,material,specs):
         if any(abs(sum(w.values())-1.)>1e-6 or len(w)>4 for w in weights[start:]):
             raise RuntimeError("Invalid child skin weights: "+part.name)
         bounds = kit.bounds(geom)
-        for face in converted[1]:
+        for facet, face in enumerate(converted[1]):
             faces.append(tuple(start+i for i in face))
             smooth.append(len(face) <= 4)
             points = [geom[0][i] for i in face]
-            if custom is not None:
+            if part.pigments:
+                u = (part.pigments[facet] + .5) / len(boy_sculpt.PIGMENTS)
+                uvs.append([(u, .5)] * len(face))
+            elif custom is not None:
                 chart = [custom[i] for i in face]
                 # Rear head seam has identical pigment on both sides.
                 if len(face)<=4 and max(u for u,_ in chart)-min(u for u,_ in chart)>.5:
@@ -726,6 +735,13 @@ def make_mesh(part,rig,material,specs):
         polygon.use_smooth = rounded_faces
         for loop,point in zip(polygon.loop_indices,chart):
             uv.data[loop].uv = point
+    if part.pigments:
+        colour = mesh.color_attributes.new(name="Pigment", type="BYTE_COLOR", domain="CORNER")
+        for polygon, index in zip(mesh.polygons, part.pigments, strict=True):
+            rgb = boy_sculpt.PIGMENTS[index]
+            tint = tuple(((rgb >> shift) & 255) / 255 for shift in (16, 8, 0)) + (1.,)
+            for loop in polygon.loop_indices:
+                colour.data[loop].color_srgb = tint
     mesh.materials.append(material)
     obj = bpy.data.objects.new(part.name,mesh)
     bpy.context.collection.objects.link(obj)
@@ -738,13 +754,20 @@ def make_mesh(part,rig,material,specs):
                 obj.vertex_groups[name].add([i],value,"REPLACE")
     modifier=obj.modifiers.new("ChildSkeleton","ARMATURE");modifier.object=rig
     obj["bp_outfit"]=part.outfit or "shared_body";obj["bp_texture"]=part.texture
+    if part.shapes:
+        obj.shape_key_add(name="Basis", from_mix=False)
+        for name, positions in part.shapes.items():
+            key = obj.shape_key_add(name=name, from_mix=False)
+            key.value = 0.
+            for vertex, position in zip(key.data, positions, strict=True):
+                vertex.co = source(position)
     obj["bp_visible_body"]=part.visible
     return obj
 
 
 def build_model(parts,path,materials=None):
     root,rig=create_rig()
-    materials=materials or {name:create_material(name,path) for name in TEXTURES}
+    materials=materials or {name:create_material(name,path) for name in (*TEXTURES, "BoyPigments")}
     specs={bone["name"]:bone for bone in bone_specs()}
     objects=[make_mesh(part,rig,materials[part.texture],specs) for part in parts]
     bpy.context.view_layer.update()
@@ -830,7 +853,7 @@ def manifest(parts,props,textures,outfits=OUTFITS,generator=None,version=VERSION
     for outfit in outfits:
         visible=[p for p in parts if p.visible or p.outfit==outfit]
         low,high=part_bounds(visible);count=triangle_count(visible)
-        if count>10000:raise RuntimeError(f"Child {outfit} exceeds the visible triangle ceiling: {count}")
+        if count > (12000 if outfits == OUTFITS else 10000):raise RuntimeError(f"Child {outfit} exceeds the visible triangle ceiling: {count}")
         if abs(high[1]-HEIGHT)>.002 or abs(low[1])>.003:raise RuntimeError("Child height/ground contract differs")
         variants.append(dict(name=outfit,visible_triangles=count,visible_parts=[p.name for p in visible],bounds_min=rounded(low),bounds_max=rounded(high)))
     prop_records=[]
@@ -841,8 +864,15 @@ def manifest(parts,props,textures,outfits=OUTFITS,generator=None,version=VERSION
     signature_data=dict(version=version,bones=bone_specs(),parts=[dict(name=p.name,components=[
         dict(binding=c[1],tile=c[2],vertices=[rounded(v) for v in c[0][0]],faces=c[0][1],uv=c[3]) for c in p.components]) for p in parts],
         textures={name:hashlib.sha256(canvas.png_bytes()).hexdigest() for name,canvas in textures.items()})
+    for part, record in zip(parts, signature_data["parts"]):
+        if part.shapes:
+            record["pigments"] = part.pigments
+            signature_data["boy_pigments"] = boy_sculpt.PIGMENTS
+            record["shapes"] = {name: [rounded(pos) for pos in positions]
+                                for name, positions in part.shapes.items()}
     checksum=hashlib.sha256(json.dumps(signature_data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
     return dict(generator=generator or "tools/build-city-fair-child-3d-model.py",generator_version=version,blender_version=bpy.app.version_string,
+        **({"boy_pigments": boy_sculpt.PIGMENTS} if outfits == OUTFITS else {}),
         build_signature=checksum,height_m=HEIGHT,bone_count=len(bone_specs()),forward="Unity +Z / Blender +Y",anatomical_left="-X",
         shared_body_triangles=triangle_count([p for p in parts if p.outfit is None]),
         shared_visible_body_triangles=triangle_count([p for p in parts if p.visible]),
@@ -864,6 +894,18 @@ def verify_fbx(path,payload,verify_props=True,model_name="FairChild"):
     for part in payload["parts"]:
         obj=objects.get(part["name"])
         if obj is None or obj.type!="MESH":raise RuntimeError("Child exported mesh missing: "+part["name"])
+        if model_name == "FairChild" and part["name"] == "GEO_Head":
+            swatches = {round(loop.uv.x * len(boy_sculpt.PIGMENTS) - .5)
+                        for loop in obj.data.uv_layers.active.data}
+            if swatches != set(range(len(boy_sculpt.PIGMENTS))):
+                raise RuntimeError("Boy face lost its polygon pigments")
+            keys = obj.data.shape_keys
+            for name in boy_sculpt.SHAPES:
+                if not keys or name not in keys.key_blocks:
+                    raise RuntimeError("Missing boy expression or contour: " + name)
+                if max((v.co - b.co).length for v, b in zip(keys.key_blocks[name].data,
+                                                             obj.data.vertices)) < .001:
+                    raise RuntimeError("Empty boy expression or contour: " + name)
         points=[obj.matrix_world@v.co for v in obj.data.vertices]
         low=[min(source(p)[i] for p in points) for i in range(3)]
         high=[max(source(p)[i] for p in points) for i in range(3)]
@@ -892,9 +934,8 @@ def render_preview(parts,path,root,objects,materials,prop_roots,output):
     for index,outfit in enumerate(OUTFITS[1:]):
         other,other_rig,meshes,_=build_model(parts,path,materials);rigs.append(other_rig)
         other.location.x=index*.72;select_outfit(meshes,parts,outfit)
-        face_material = materials["ChildFace"].copy()
-        next(node for node in face_material.node_tree.nodes if node.type=="VECT_MATH").inputs[2].default_value=(0,.5-index*.25,0)
-        next(obj for obj in meshes if obj.name.startswith("GEO_Head")).data.materials[0]=face_material
+        face = next(obj for obj in meshes if obj.name.startswith("GEO_Head"))
+        face.data.shape_keys.key_blocks[boy_sculpt.SHAPES[index]].value = 1.
     prop_roots[0].location=(1.38,0,0)
     prop_roots[1].location=(1.35,.02,.553)
     scene=bpy.context.scene;scene.render.engine="BLENDER_EEVEE"
@@ -921,6 +962,15 @@ def render_preview(parts,path,root,objects,materials,prop_roots,output):
         bpy.ops.render.render(write_still=True)
 
 
+def boy_model():
+    parts = make_body(sculpted=True) + [p for outfit in OUTFITS for p in make_outfit(outfit)]
+    boy_sculpt.tailor(parts)
+    for part in parts:
+        if any(bp.signed_volume(geometry) <= 1e-12 for geometry, *_ in part.components):
+            raise RuntimeError("Inverted tailored solid: " + part.name)
+    return parts
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-dir",type=Path,default=MODEL_DIR)
@@ -930,18 +980,22 @@ def main():
     parser.add_argument("--no-preview",action="store_true")
     parser.add_argument("--body-only",action="store_true",help="Publish the child without re-exporting the passive toys.")
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
-    parts=make_body()+[p for outfit in OUTFITS for p in make_outfit(outfit)]
+    parts=boy_model()
     props=make_props();textures={name:paint_texture(name) for name in TEXTURES}
     payload=manifest(parts,props,textures)
-    repeat=manifest(make_body()+[p for outfit in OUTFITS for p in make_outfit(outfit)],make_props(),
+    repeat=manifest(boy_model(),make_props(),
                     {name:paint_texture(name) for name in TEXTURES})
     if payload["build_signature"]!=repeat["build_signature"]:raise RuntimeError("Child generation is not deterministic")
     if args.verify_fbx:verify_fbx(args.model_dir,payload,not args.body_only);return
     if not args.validate_only:
         args.model_dir.mkdir(parents=True,exist_ok=True);args.source_dir.mkdir(parents=True,exist_ok=True)
-        for name,canvas in textures.items():canvas.write_png(args.model_dir/(name+".png"))
+        # A staged geometry-only export can keep the live shared image paths.
+        reuse = args.body_only and all((MODEL_DIR / (name + ".png")).is_file() and
+            (MODEL_DIR / (name + ".png")).read_bytes() == canvas.png_bytes() for name, canvas in textures.items())
+        if not reuse:
+            for name,canvas in textures.items():canvas.write_png(args.model_dir/(name+".png"))
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        root,rig,objects,materials=build_model(parts,args.model_dir)
+        root,_,objects,materials=build_model(parts,MODEL_DIR if reuse else args.model_dir)
         prop_roots=build_props(props,materials["ToyWood"])
         export_model(root,args.model_dir/"FairChild.fbx")
         if not args.body_only:

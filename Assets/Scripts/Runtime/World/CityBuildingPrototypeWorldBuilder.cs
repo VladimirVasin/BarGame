@@ -48,6 +48,7 @@ namespace BarPromenade
             CityResidentialFrontages.Build(registry, lot, citySeed, pose, layout);
             AddFacadeRunoff(registry.transform, lot);
             CityFacadeLife.Attach(registry, layout, lot);
+            CityWatchKit.Dress(registry,layout,lot);
             CityGroundSurfaceSystem.RegisterFacade(registry, lot, citySeed);
             BuildFoundation(
                 parent,
@@ -166,7 +167,7 @@ namespace BarPromenade
             return registry;
         }
 
-        private static CityBuildingAssetRegistry GetSourceRegistry(
+        internal static CityBuildingAssetRegistry GetSourceRegistry(
             BuildingLot lot)
         {
             return GetSourceRegistry(

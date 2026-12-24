@@ -107,6 +107,7 @@ namespace BarPromenade
             jets.sharedMaterial = CityFountainWaterResources.JetsMaterial;
             ConfigureRenderer(stone);
             ConfigureRenderer(jets);
+            CityPowerGrid.Pump(jets);
             // In flight a droplet moves at most .20 m outward from the impact.
             var bounds = jets.localBounds;
             bounds.Expand(.46f / jets.transform.lossyScale.x);

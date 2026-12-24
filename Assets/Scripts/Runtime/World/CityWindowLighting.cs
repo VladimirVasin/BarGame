@@ -52,6 +52,7 @@ namespace BarPromenade
         private CityBuildingAssetRegistry[] buildings = Array.Empty<CityBuildingAssetRegistry>();
         private Camera viewCamera;
         private Func<bool> exteriorActive;
+        private int gridRevision = -1;
         private float nextBuildingRefresh, lastFixtureFactor = -1f;
         private bool initialized, renderingActive;
         internal CityWindowShadowCache ShadowCache { get; private set; }
@@ -199,7 +200,7 @@ namespace BarPromenade
             if (!renderingActive) { ApplySources(); return; }
             if (GameTimeScaleRuntime.IsPaused) return;
             float factor = GameTimeDayNightRules.FixtureFactor(CityWindowAppearance.NightFactor);
-            if (factor != lastFixtureFactor || Time.unscaledTime >= nextBuildingRefresh) ApplySources();
+            if (gridRevision != CityPowerGrid.Revision || factor != lastFixtureFactor || Time.unscaledTime >= nextBuildingRefresh) ApplySources();
         }
 
         private bool IsEligible() => initialized && isActiveAndEnabled && viewCamera != null &&
@@ -220,18 +221,22 @@ namespace BarPromenade
             if (stateChanged) unchecked { StateGeneration++; }
             float factor = GameTimeDayNightRules.FixtureFactor(CityWindowAppearance.NightFactor);
             float intensity = BaseIntensity * factor;
-            bool intensityChanged = factor != lastFixtureFactor;
+            bool intensityChanged = factor != lastFixtureFactor || gridRevision != CityPowerGrid.Revision;
+            gridRevision = CityPowerGrid.Revision;
             for (int i = 0; i < lights.Length; i++)
             {
                 Light light = lights[i];
                 if (light == null) continue;
+                var registry = sources[i].Registry;
+                float grid = registry && registry.WindowCircuit >= 0 ? CityPowerGrid.Supply(registry.WindowCircuit) :
+                    CityPowerGrid.At(sources[i].Center);
                 if (intensityChanged)
                 {
-                    light.intensity = intensity;
-                    facadeLights[i].intensity = FacadeIntensity * factor;
+                    light.intensity = intensity * grid;
+                    facadeLights[i].intensity = FacadeIntensity * factor * grid;
                 }
                 CityBuildingAssetRegistry building = sources[i].Registry;
-                bool enabledSource = building != null && building.gameObject.activeInHierarchy &&
+                bool enabledSource = grid > 0 && building != null && building.gameObject.activeInHierarchy &&
                     (building.LitWindowMask & sources[i].PaneMask) != 0;
                 if (light.enabled != enabledSource) light.enabled = enabledSource;
                 if (panes[i] != null) panes[i].Present(enabledSource);

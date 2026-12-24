@@ -114,6 +114,7 @@ namespace BarPromenade
             renderer.GetPropertyBlock(properties);
             properties.SetFloat(AddressId, housing ? (address.Key % 4093u) + 1f : 0f);
             properties.SetFloatArray(WindowStatesId, states);
+            registry.WindowCircuit = CityPowerGrid.Window(renderer, lot.Center, properties);
             renderer.SetPropertyBlock(properties);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;

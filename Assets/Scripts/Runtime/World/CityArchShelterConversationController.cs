@@ -32,6 +32,7 @@ namespace BarPromenade
         public bool IsInitialized { get; private set; }
         public double LifeSeconds { get; private set; }
         public bool AutoAdvance { get; set; } = true;
+        internal bool PatrolPassing { get; set; }
         public NpcSpeechBubbleView Bubbles => bubbles;
         public CityArchShelterConversationSchedule Schedule => schedule;
         public string LastLineKey { get; private set; } = string.Empty;
@@ -152,7 +153,7 @@ namespace BarPromenade
                 ? available != 0 && (heads[CityArchShelterConversationCatalog.StandingRole].position -
                     listener.position).sqrMagnitude <= mutterRange * mutterRange
                 : (available & (available - 1)) != 0;
-            bool audible = inRange &&
+            bool audible = inRange && !PatrolPassing &&
                 !BarMinigameModalLock.IsAnyLocked && !SceneTransitionService.IsTransitioning;
 
             // The schedule owns order and timing; the shared delivery owns how

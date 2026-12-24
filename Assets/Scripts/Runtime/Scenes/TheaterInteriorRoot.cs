@@ -22,6 +22,7 @@ namespace BarPromenade
 
         private void Awake()
         {
+            CityPowerGrid.Install(this);
             GameLog.SetScene(SceneIds.TheaterInterior);
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             Camera = RuntimeSceneSetup.EnsureSmallPublicInterior();

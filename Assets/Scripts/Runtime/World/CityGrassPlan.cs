@@ -96,6 +96,26 @@ namespace BarPromenade
         private Rect cemetery;
         internal readonly HomeExteriorContextPlan Home;
         private PlantingIndex resident;
+        // The streamed planting index predates street equipment. Apply the clearings
+        // in city coordinates after loading it, including the home balcony projection.
+        private readonly List<Rect> watchClearings = new();
+        private Rect watchChunk;
+
+        private bool IsWatchClearing(Vector2 p)
+        {
+            if (!watchChunk.Contains(p))
+            {
+                const float size = CityGrassPlan.ChunkSize;
+                watchChunk = new Rect(Mathf.Floor(p.x / size) * size, Mathf.Floor(p.y / size) * size, size, size);
+                watchClearings.Clear();
+                foreach (var area in CityWatchPlan.ForLayout(layout).ClearGround)
+                    if (area.Overlaps(watchChunk)) watchClearings.Add(area);
+            }
+            foreach (var area in watchClearings)
+                if (area.Contains(p)) return true;
+            return false;
+        }
+
         internal int FaceCount => (resident?.Faces.Length ?? 0) + faces.Count;
         private Face GetFace(int index) => resident == null ? faces[index] :
             index < resident.Faces.Length ? resident.Faces[index] : faces[index - resident.Faces.Length];
@@ -411,6 +431,7 @@ namespace BarPromenade
             bool classify)
         {
             root=default; normal=Vector3.up; habitat=CityGrassHabitat.Fringe;
+            if (classify && IsWatchClearing(p)) return false;
             if(!Sample(p,out Face face,out float height) || !Eligible(face.Kind)) return false;
             if(excavation!=null)foreach(Rect mouth in excavation.Cuts)
             {

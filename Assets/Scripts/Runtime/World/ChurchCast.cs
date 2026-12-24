@@ -464,7 +464,7 @@ namespace BarPromenade
                 float glance = lift * Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Sin(t * .85f) + 1));
                 rig.ApplyLook(Vector3.Lerp(score.position, root.TransformPoint(0, 1.2f, 3), glance), 1 - moving);
                 int cell = rig.FaceCell == 2 ? 2 : !singing ? 0 : Mathf.Sin(t * 4.3f) > .18f ? 3 : 1;
-                CityFairChildAssetProvider.SetFace(face, block, cell);
+                CityFairChildAssetProvider.SetFace(face, block, cell, choir: true);
             }
         }
 

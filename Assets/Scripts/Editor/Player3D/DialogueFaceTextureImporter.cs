@@ -24,17 +24,15 @@ namespace BarPromenade.Editor
 
         public static void ValidateOrThrow()
         {
-            foreach (string resource in new[] { SpeechFaceAtlasResources.HeroPath, SpeechFaceAtlasResources.ForemanPath })
-            {
-                string path = "Assets/Resources/" + resource + ".png";
-                var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-                int height = resource == SpeechFaceAtlasResources.HeroPath ? 512 : 256;
-                if (texture == null || texture.width != 512 || texture.height != height || importer == null ||
-                    texture.filterMode != FilterMode.Point || importer.mipmapEnabled ||
-                    importer.textureCompression != TextureImporterCompression.Uncompressed)
-                    throw new InvalidOperationException("Dialogue face import contract failed: " + path);
-            }
+            const string resource = SpeechFaceAtlasResources.HeroPath;
+            string path = "Assets/Resources/" + resource + ".png";
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            const int height = 512;
+            if (texture == null || texture.width != 512 || texture.height != height || importer == null ||
+                texture.filterMode != FilterMode.Point || importer.mipmapEnabled ||
+                importer.textureCompression != TextureImporterCompression.Uncompressed)
+                throw new InvalidOperationException("Dialogue face import contract failed: " + path);
         }
     }
 }

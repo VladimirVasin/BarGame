@@ -44,7 +44,7 @@ namespace BarPromenade
         {
             PowerMultiplier = isActiveAndEnabled && Fixture.IsFaulty
                 ? CityCoveredPassageFlickerEvaluator.Evaluate(absoluteSeconds, Fixture.Seed) : 1f;
-            AppliedFactor = Mathf.Clamp01(fixtureFactor) * PowerMultiplier;
+            AppliedFactor = Mathf.Clamp01(fixtureFactor) * PowerMultiplier * CityPowerGrid.At(transform.position);
             if (previousFactor.Equals(AppliedFactor)) return;
             previousFactor = AppliedFactor;
             if (LensRenderer != null && properties != null)

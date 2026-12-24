@@ -402,6 +402,7 @@ namespace BarPromenade
                 false);
             if (!faulty)
             {
+                CityNightGlowRegistry.Register(lens.GetComponent<Renderer>(), StableLensColor);
                 return;
             }
 
@@ -465,17 +466,18 @@ namespace BarPromenade
             bool allowCrackle)
         {
             appliedPowerMultiplier = sample.PowerMultiplier;
-            ApplyFaultyLens(sample.PowerMultiplier);
+            float supply = faultyLens ? CityPowerGrid.At(faultyLens.transform.position) : 1;
+            ApplyFaultyLens(sample.PowerMultiplier * supply);
             nightAtmosphere.SetTunnelPracticalFlickerMultiplier(
                 sample.PowerMultiplier);
             if (ballastSource != null)
             {
                 ballastSource.volume =
-                    BallastVolume *
+                    BallastVolume * supply *
                     Mathf.Lerp(0.55f, 1f, sample.PowerMultiplier);
             }
 
-            if (!allowCrackle)
+            if (!allowCrackle || supply <= 0)
             {
                 if (sample.HasDipEdge)
                 {

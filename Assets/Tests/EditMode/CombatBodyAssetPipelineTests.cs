@@ -103,6 +103,33 @@ namespace BarPromenade.Tests.EditMode
             }
         }
 
+        [Test, Category("MaleNpcAppearance")]
+        public void NpcHead_SectorsPreserveFaceAndFacialHairShapes()
+        {
+            var source = Resources.Load<GameObject>("VillageLife/StationWorker");
+            var cut = Resources.Load<GameObject>("CombatGore/HeadNpc");
+            Assert.That(source, Is.Not.Null);
+            Assert.That(cut, Is.Not.Null);
+            var originals = new Dictionary<string, Mesh>();
+            foreach (var skin in source.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (skin.name is "GEO_FaceSurface" or "GEO_Head" or "HAIR_Chin")
+                    originals.Add(skin.name, skin.sharedMesh);
+            var covered = new HashSet<string>();
+            foreach (var piece in cut.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!piece.name.StartsWith("Sector", StringComparison.Ordinal)) continue;
+                string name = piece.name.Substring(piece.name.IndexOf("__", StringComparison.Ordinal) + 2);
+                if (!originals.TryGetValue(name, out Mesh skin)) continue;
+                covered.Add(name);
+                Mesh fragment = piece.sharedMesh;
+                Assert.That(skin.blendShapeCount, Is.Positive, name);
+                Assert.That(fragment.blendShapeCount, Is.EqualTo(skin.blendShapeCount), piece.name);
+                for (int i = 0; i < skin.blendShapeCount; i++)
+                    Assert.That(fragment.GetBlendShapeName(i), Is.EqualTo(skin.GetBlendShapeName(i)), piece.name);
+            }
+            CollectionAssert.AreEquivalent(new[] { "GEO_FaceSurface", "GEO_Head", "HAIR_Chin" }, covered);
+        }
+
         [Test]
         public void NpcBody_ReimportPreservesCardiganTorsoCellFrames()
         {

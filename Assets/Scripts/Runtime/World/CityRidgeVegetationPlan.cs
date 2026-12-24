@@ -52,46 +52,7 @@ namespace BarPromenade
             var nearby = new List<CityStreetSupportPatch>();
             var cellars = RidgeCellarPlan.ForLayout(layout);
             var bendSidewalks = CityHillsideStreetPlan.ForLayout(layout).SidewalkExtensions;
-            foreach (var house in houses)
-            {
-                occupied.Add(house.Lot.IsPlayerHome ? Expanded(house.FoundationBounds, 3.5f) : house.FoundationBounds);
-                occupied.Add(house.CourtBounds);
-                occupied.Add(house.ApproachBounds);
-            }
-            foreach (var site in CityHillsideSiteDetails.ForLayout(layout)) occupied.Add(site.Bounds);
-            foreach (var walk in RidgeFootPlan.For(layout)) occupied.AddRange(walk.Reservations);
-            occupied.AddRange(CityHillsideAccessPlan.ForLayout(layout).PassageWalls);
-            foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
-                occupied.AddRange(stair.WalkableBounds);
-            foreach (var bridge in quarter.Links) occupied.Add(bridge.Bounds);
-            foreach (var item in CityHillsideFurniturePlan.ForLayout(layout).Placements)
-                occupied.Add(item.AccessBounds);
-            occupied.AddRange(CityBusNetworkFurniture.Reservations(CityDistrictBusPlanner.CreateRoadRouting(layout), layout));
-            if (RidgeRavinePlan.ForLayout(layout) is { } ruin) occupied.Add(ruin.Bounds);
-            if (RidgeMotelPlan.ForLayout(layout) is { } motel) occupied.Add(motel.Court);
-            if (RidgeGaragePlan.ForLayout(layout) is { } garage) occupied.Add(garage.Bounds);
-            if (RidgeParkingPlan.ForLayout(layout) is { } parking) occupied.Add(parking.SurfaceBounds);
-            if (RidgeKioskSitePlan.TryCreate(layout, out var kiosk))
-            {
-                occupied.Add(kiosk.ReservedBounds);
-                if (kiosk.Court != null) occupied.AddRange(kiosk.Court.Reservations);
-            }
-            if (CityPawnshopPlan.TryCreate(layout, out var pawnshop))
-            {
-                occupied.Add(pawnshop.Bounds);
-                occupied.Add(CityRoadPolygon.Bounds(pawnshop.ApproachFootprint));
-            }
-            foreach (var pocket in CityHillsideBenchPocketPlan.ForLayout(layout).Pockets)
-                foreach (var path in pocket.SurfacePolygons) occupied.Add(CityRoadPolygon.Bounds(path));
-            foreach (var path in CityPawnshopBenchTerracePlan.ForLayout(layout).Footprints)
-                occupied.Add(CityRoadPolygon.Bounds(path));
-            foreach (var path in CityPawnshopDescentPlan.ForLayout(layout).Footprints)
-                occupied.Add(CityRoadPolygon.Bounds(path));
-            var loft = CityPigeonLoftPlan.ForLayout(layout);
-            if (loft.IsEnabled) occupied.Add(loft.Courtyard.Bounds);
-            if (layout.HasSummitHome) occupied.Add(CityGlassReturnSitePlan.LandReservation);
-            var cobbler = CityCobblerSitePlan.ForLayout(layout);
-            if (cobbler.IsEnabled) occupied.Add(cobbler.Bounds);
+            ReserveGround(layout, occupied);
 
             foreach (var bank in CityHillsideStreetPlan.ForLayout(layout).Routes)
             for (int tier = CityHillsideStreetRoute.LaneCount - 1; tier >= 0; tier--)
@@ -224,6 +185,53 @@ namespace BarPromenade
             float low = (4f * span.Sag - (span.End.y - span.Start.y)) / Mathf.Max(.001f, 8f * span.Sag);
             low = Mathf.Clamp(low, Mathf.Clamp01(t - reach), Mathf.Clamp01(t + reach));
             return span.Sample(low).y <= top + .25f;
+        }
+
+        // Project the existing land uses before placing either plants or watch stations.
+        internal static void ReserveGround(CityLayout layout, List<Rect> occupied)
+        {
+            var houses = CityHillsideNeighborhoodPlan.ForLayout(layout).AllBuildings;
+            var quarter = CityHillsideQuarterPlan.ForLayout(layout);
+            foreach (var house in houses)
+            {
+                occupied.Add(house.Lot.IsPlayerHome ? Expanded(house.FoundationBounds, 3.5f) : house.FoundationBounds);
+                occupied.Add(house.CourtBounds);
+                occupied.Add(house.ApproachBounds);
+            }
+            foreach (var site in CityHillsideSiteDetails.ForLayout(layout)) occupied.Add(site.Bounds);
+            foreach (var walk in RidgeFootPlan.For(layout)) occupied.AddRange(walk.Reservations);
+            occupied.AddRange(CityHillsideAccessPlan.ForLayout(layout).PassageWalls);
+            foreach (var stair in CityHillsideAccessPlan.ForLayout(layout).AllStairs)
+                occupied.AddRange(stair.WalkableBounds);
+            foreach (var bridge in quarter.Links) occupied.Add(bridge.Bounds);
+            foreach (var item in CityHillsideFurniturePlan.ForLayout(layout).Placements)
+                occupied.Add(item.AccessBounds);
+            occupied.AddRange(CityBusNetworkFurniture.Reservations(CityDistrictBusPlanner.CreateRoadRouting(layout), layout));
+            if (RidgeRavinePlan.ForLayout(layout) is { } ruin) occupied.Add(ruin.Bounds);
+            if (RidgeMotelPlan.ForLayout(layout) is { } motel) occupied.Add(motel.Court);
+            if (RidgeGaragePlan.ForLayout(layout) is { } garage) occupied.Add(garage.Bounds);
+            if (RidgeParkingPlan.ForLayout(layout) is { } parking) occupied.Add(parking.SurfaceBounds);
+            if (RidgeKioskSitePlan.TryCreate(layout, out var kiosk))
+            {
+                occupied.Add(kiosk.ReservedBounds);
+                if (kiosk.Court != null) occupied.AddRange(kiosk.Court.Reservations);
+            }
+            if (CityPawnshopPlan.TryCreate(layout, out var pawnshop))
+            {
+                occupied.Add(pawnshop.Bounds);
+                occupied.Add(CityRoadPolygon.Bounds(pawnshop.ApproachFootprint));
+            }
+            foreach (var pocket in CityHillsideBenchPocketPlan.ForLayout(layout).Pockets)
+                foreach (var path in pocket.SurfacePolygons) occupied.Add(CityRoadPolygon.Bounds(path));
+            foreach (var path in CityPawnshopBenchTerracePlan.ForLayout(layout).Footprints)
+                occupied.Add(CityRoadPolygon.Bounds(path));
+            foreach (var path in CityPawnshopDescentPlan.ForLayout(layout).Footprints)
+                occupied.Add(CityRoadPolygon.Bounds(path));
+            var loft = CityPigeonLoftPlan.ForLayout(layout);
+            if (loft.IsEnabled) occupied.Add(loft.Courtyard.Bounds);
+            if (layout.HasSummitHome) occupied.Add(CityGlassReturnSitePlan.LandReservation);
+            var cobbler = CityCobblerSitePlan.ForLayout(layout);
+            if (cobbler.IsEnabled) occupied.Add(cobbler.Bounds);
         }
 
         private static Rect Expanded(Rect rect, float amount) => Rect.MinMaxRect(

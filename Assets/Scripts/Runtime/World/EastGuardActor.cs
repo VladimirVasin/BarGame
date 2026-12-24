@@ -29,11 +29,11 @@ namespace BarPromenade
         public bool IsFaceReady => face.IsConfigured;
         public SpeechFaceProfile FaceProfile => index == 0 ? SpeechFaceProfile.EastGuardSenior : SpeechFaceProfile.EastGuardJunior;
 
-        public void Configure(int guardIndex, VillageResidentPresentation body, Renderer illustratedFace,
+        public void Configure(int guardIndex, VillageResidentPresentation body, Renderer sculptedFace,
             Transform socket, Transform rifle, float authoredHeight, float authoredGroundOffset)
         {
             if (guardIndex < 0 || guardIndex > 1) throw new ArgumentOutOfRangeException(nameof(guardIndex));
-            index = guardIndex; motion = body; faceRenderer = illustratedFace;
+            index = guardIndex; motion = body; faceRenderer = sculptedFace;
             wardrobe = GetComponent<NpcWardrobe>(); carrySocket = socket; rifleRoot = rifle;
             height = authoredHeight; groundOffset = authoredGroundOffset;
             Initialize();
@@ -42,12 +42,9 @@ namespace BarPromenade
         public void Initialize()
         {
             if (motion == null || faceRenderer == null || wardrobe == null || carrySocket == null || rifleRoot == null ||
-                !face.Configure(faceRenderer, EastGuardAssetProvider.Folder + EastGuardAssetProvider.Name(index) + "FaceAtlas", false))
-                throw new InvalidOperationException("East guard requires his own rig, outfit, slung rifle and painted face.");
-            var block = new MaterialPropertyBlock();
-            faceRenderer.GetPropertyBlock(block);
-            block.SetColor("_BaseColor", Color.white); block.SetColor("_Color", Color.white);
-            faceRenderer.SetPropertyBlock(block);
+                !face.ConfigureSculpt(faceRenderer))
+                throw new InvalidOperationException("East guard requires his own rig, outfit, slung rifle and sculpted face.");
+            SculptSwatches.Apply(faceRenderer, index == 0 ? SculptSwatches.Design.Senior : SculptSwatches.Design.Junior);
             ApplyFaceAt(lastSeconds);
         }
 

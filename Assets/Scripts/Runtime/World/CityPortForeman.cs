@@ -42,7 +42,7 @@ namespace BarPromenade
         private object speechFaceOwner;
         private SpeechFacePose speechFacePose;
         public bool HasSpeechFace => speechFaceOwner != null;
-        public bool UsesSpriteFace => facePresenter.IsConfigured;
+        public bool UsesSculptedFace => facePresenter.IsConfigured;
         public SpeechFacePose CurrentSpeechFace { get; private set; }
         public Transform ModelRoot => modelRoot;
         public Transform Head { get; private set; }
@@ -123,9 +123,8 @@ namespace BarPromenade
                 properties.SetTexture("_BaseMap", atlas); properties.SetTexture("_MainTex", atlas);
                 renderers[i].SetPropertyBlock(properties);
             }
-            if (!facePresenter.Configure(Find("GEO_FaceSurface").GetComponent<Renderer>(),
-                    SpeechFaceAtlasResources.ForemanPath, false))
-                throw new InvalidOperationException("The foreman requires his authored dialogue face atlas.");
+            if (!facePresenter.ConfigureSculpt(Find("GEO_FaceSurface").GetComponent<Renderer>()))
+                throw new InvalidOperationException("The foreman requires his authored speech shapes.");
             InitializeChin();
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;

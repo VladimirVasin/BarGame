@@ -280,6 +280,7 @@ namespace BarPromenade
         private void SetLoop(int index, float target, float delta)
         {
             bool visible = index == 0 ? port.VesselPresentationActive : port.ShorePresentationActive;
+            if (index != 0) target *= CityPowerGrid.At(loops[index].transform.position);
             if (!visible || !Audible(loops[index], loops[index].transform.position))
             {
                 loops[index].Stop(); loops[index].volume = 0f;

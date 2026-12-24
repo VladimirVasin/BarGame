@@ -22,6 +22,7 @@ CAST = SOURCE / "Pedestrians/Blender/MountainRoadCafeCast.blend"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "tools"))
 from asset_pipeline import publish_files
+from default_male_face import select_worker
 
 spec = importlib.util.spec_from_file_location("city_pedestrian", ROOT / "tools/build-city-pedestrian-3d-model.py")
 pedestrian = importlib.util.module_from_spec(spec)
@@ -51,9 +52,8 @@ def set_look(model, material, clothes, face, hair):
         obj.hide_render = obj.name in covered or (obj.name in all_clothes and obj.name not in visible)
         obj.color = hair_color if obj.name.startswith("HAIR_") else part["color"]
         obj.data.materials[0] = material
-    face = next(entry for entry in model["faces"]["items"] if entry["id"] == face)
-    key = "texture" if hair == "gray" else hair + "_texture"
-    material.node_tree.nodes["Face atlas"].image = bpy.data.images.load(str(RESIDENTS / face[key]))
+    select_worker((bpy.data.objects[part["name"]] for part in model["parts"]), face)
+    material.node_tree.nodes["Clothing"].image = bpy.data.images.load(str(RESIDENTS / model["clothing_atlas"]))
 
 
 def actor_material():
@@ -64,7 +64,7 @@ def actor_material():
     shader.inputs["Roughness"].default_value = .9
     tint = tree.nodes.new("ShaderNodeObjectInfo")
     atlas = tree.nodes.new("ShaderNodeTexImage")
-    atlas.name = "Face atlas"
+    atlas.name = "Clothing"
     mix = tree.nodes.new("ShaderNodeMixRGB")
     mix.blend_type = "MULTIPLY"
     mix.inputs[0].default_value = 1

@@ -68,8 +68,12 @@ namespace BarPromenade
             Material shared = wardrobe.Garments[0].Renderer.sharedMaterial;
             wardrobe.ConfigureModular(DefaultNpcCatalog.OrdinaryWorker, atlas, shared, permanent, items,
                 new[] { new NpcWardrobe.OutfitPreset("corpse", Outfits[variant]) }, "corpse");
-            face.Configure(new[] { new DefaultNpcAppearance.FaceBinding("corpse", atlas) }, "corpse",
-                new[] { new DefaultNpcAppearance.HairColorBinding("gray", new Color(.24f,.25f,.21f)) }, hair.ToArray());
+            // Each porter palette comes from the same worker contour and
+            // facial hair. The combat slot remains fixed across pool reuse.
+            string faceId = variant switch { 0 => "face-01", 1 => "face-02", _ => "face-03" };
+            face.Configure(new[] { new DefaultNpcAppearance.FaceBinding(faceId, atlas) }, faceId,
+                new[] { new DefaultNpcAppearance.HairColorBinding("gray", new Color(.24f,.25f,.21f)) }, hair.ToArray(),
+                eyelidSurface: body.Find(part => part.name == "GEO_FaceSurface"));
             GetComponent<NpcHandPose>()?.ResetGrip();
             Restore();
         }

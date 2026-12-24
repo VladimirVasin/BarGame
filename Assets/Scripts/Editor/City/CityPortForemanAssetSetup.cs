@@ -15,10 +15,6 @@ namespace BarPromenade.Editor
         public static void BuildOrThrow()
         {
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-            foreach (string resource in new[] { SpeechFaceAtlasResources.HeroPath, SpeechFaceAtlasResources.ForemanPath })
-                AssetDatabase.ImportAsset("Assets/Resources/" + resource + ".png",
-                    ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
-            DialogueFaceTextureImporter.ValidateOrThrow();
             Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(CityPedestrianAssetSetup.PlayerModelPath)
                 .OfType<Avatar>().FirstOrDefault();
             if (avatar == null || !avatar.isValid) throw new InvalidOperationException("Foreman requires the shared Generic avatar.");
@@ -87,6 +83,7 @@ namespace BarPromenade.Editor
                     throw new InvalidOperationException("The foreman's stem pail lost its authored metre scale.");
                 var pailBody = root.AddComponent<BoxCollider>();
                 pailBody.center = pailBounds.center; pailBody.size = pailBounds.size;
+                CharacterJointDeformation.Configure(root);
                 root.AddComponent<CityPortForemanInteraction>();
                 PrefabUtility.SaveAsPrefabAsset(root, Folder + "PortForemanActor.prefab");
                 AssetDatabase.SaveAssets();

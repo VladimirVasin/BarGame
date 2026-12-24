@@ -61,6 +61,7 @@ namespace BarPromenade
         private static Texture2D texture;
         private static Material[] litMaterials;
         private static float nightFactor = 1f;
+        private static int gridRevision = -1;
 
         public static float NightFactor => nightFactor;
 
@@ -163,11 +164,12 @@ namespace BarPromenade
             Shader.SetGlobalFloat(
                 GlobalFixtureFactorId,
                 GameTimeDayNightRules.FixtureFactor(clamped));
-            if (clamped.Equals(nightFactor))
+            if (clamped.Equals(nightFactor) && gridRevision == CityPowerGrid.Revision)
             {
                 return;
             }
 
+            gridRevision = CityPowerGrid.Revision;
             nightFactor = clamped;
             if (litMaterials == null)
             {
@@ -293,7 +295,7 @@ namespace BarPromenade
             // keeps two thirds of its evening warmth - the overcast never
             // lets the day put it out.
             float fixtureFactor =
-                GameTimeDayNightRules.FixtureFactor(nightFactor);
+                GameTimeDayNightRules.FixtureFactor(nightFactor) * CityPowerGrid.Room;
             Color litColor = ResolveLitColor(family);
             Color color = Color.Lerp(
                 DayGlass,

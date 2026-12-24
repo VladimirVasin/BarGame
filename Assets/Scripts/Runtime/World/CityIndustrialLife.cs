@@ -131,6 +131,11 @@ namespace BarPromenade
                 return;
             refresh = false;
             nextSample = now + (range < 14*14 || Carrier ? 0 : range < 24*24 ? .04f : .12f);
+            if (CityPowerGrid.At(transform.position) <= .05f)
+            {
+                Silence();
+                return;
+            }
             if (fans != null) Cool(seconds, range, paused);
             if (Carrier) Transport(eye, minute, seconds, paused);
             if (Station && near) SampleStation(minute, seconds, range, wind, paused);

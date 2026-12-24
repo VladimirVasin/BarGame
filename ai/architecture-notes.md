@@ -2,6 +2,14 @@
 
 ## Current facts
 
+- **Accepted exception 2026-12-24, user — city watch.** Story §5/6/16/21, art §4/8/10e. City/Ridge patrols, posts, CCTV, portraits predate illness. Only wall tracks hero. No sanctions. PA is audio-only Qwen on city time. Daily outage replaces the permanent fixture rule during transfer (story §20, art §4). CityPowerGrid samples game time and utility connections. Cut from midnight, return from 04:00. Power is distinct from demand and sky. Urban lamps transfer to local petrol sets. The wall uses checkpoint backup. Silence all PA from midnight until 07:00, including inside. No change to illness, weather, player light, road or village.
+
+- **Accepted exception 2026-12-24, user — art §15, story §6/16/18.**
+  Male NPCs retain silhouettes and rigs. Solid polygon colours and sculpted
+  features, facial hair and motion replace PNG faces. Visible limits 11k men
+  and 12k boys. Hero V2 rest donor, tailored clothes and stable ID choices.
+  One skinned head carries the stout foreman's cheeks and double chin.
+
 - **Accepted exception 2026-12-23, user.** §6/21. Engraver ambient lines.
 
 - **Accepted exception 2026-12-23, user — Бис.** §6/15/16/21, art §15a, contextual rig. Loaded cut matches pose/contact. Fixed lens, injury, staggered claps, cheers, poppies. Duo talk, join hands. Keeper looks back, sighs, trips lever. Central exit. Relays 1s apart, stage +3s. КОНЕЦ split on swaying velvet. Menu only. No save/day HUD. Stairs unchanged.
@@ -266,7 +274,7 @@
   Opaque can shows fill via opening/inventory;glass via gravity surface.
   Aluminium never fractures or owns glass audio;bounded metal/surface impact cues.
   Existing rig/input/wardrobe/weapon/seat/cleanup owners retained.
-  Normal-face exception:cashier has separate protruding3D eyes/brows/nose/mouth;
+  Cashier has separate protruding3D eyes/brows/nose/mouth;
   ordinary stature/fixed neck/28°gaze/blink/identity kept.
   Shop surfaces use bounded shared response/normal maps and local reflection;
   six practical lights/cold hall/warm checkout retained. All24FX reviewed:
@@ -437,18 +445,15 @@
   post0;unmeasured;§6/16/21/art9.
 
 - **Accepted exception 2026-10-30 — Home ceiling, stove wall and room shots:**
-  User: lower ceiling/three room views/close stove's side gap.
-  Shell `12×8×2.9 m`, clear ceiling `2.86 m`; sealed-room bounds/area stay.
-  West wall→`X=-3.28` meets the unchanged kitchen; front/skirting/collision agree.
-  Upper storage/utensils descend at original
-  scale; flue shortens, pendant/light share `Y=2.35`, dust stays below ceiling.
-  Entry/sofa/kitchen shots reuse activation/hold hysteresis and bounded pan;
-  bathroom/balcony/contextual ownership and tank movement stay.
-  All24 reviewed: ambient/SSAO/hard spots/grade, materials/water/bevels/
-  damage/rig/outline owners and Bloom/DOF/SMAA/vignette/grain/state lens stay;
-  no new GI/SSR/volume/fog/flare/blur provider. Six lights/particle cap unchanged,
-  bounded shot lookup; costs unmeasured. Art§7/story§6/§16/§21/nine checks;
-  fiction/text/actions/door contents stay.
+  Shell 12×8×2.9 m, clear 2.86 m. West wall X=-3.28 meets unchanged stove,
+  skirting and collision. Sealed area stays. Storage and utensils lower at
+  scale, shorter flue, pendant/light Y=2.35, dust below ceiling. Three room views.
+  Art §7, story §6/16/21. Six lights, particle cap and effect owners stay.
+
+- **2026-12-24, user — apartment framing.** `HomeCameraPlan` owns five fixed
+  lenses and hold bands. South mounts cut by the chair. Bath tilts at the sill.
+  Indoor Gaussian 10.5–21 m keeps the distant hero clear. Same action owners,
+  movement and bounded selector. No extra pass. Costs unmeasured.
 
 - **Accepted 2026-10-30 — surrounding Home city view:**
   User: extend the smoking view behind Home. Passive seeded64m ring pads48m
@@ -563,10 +568,9 @@
   Motor/modal/filter persist through stand; owned cleanup removes the filter.
   Cut entry `HomeSleepStartle`:5.2s/2D Gameplay SFX voice/pause/cancel.
   User2026-10-31: physical sofa contacts, smooth camera and complete bed foley.
-  Entry shows body support before face38; waking eases room-space framing to42
-  instead of skull roll. Return targets the current gameplay shot; montage
-  retains one lens/axis. Same total
-  action/hold times; shared camera/DOF and saved settings.
+  Right arm brakes and pushes. Slower push, faster shuffle, same hold and total.
+  Face38 → hands/R→L boots45 → seated face42 → current shot. Room axes,
+  fixed montage lens, shared camera/DOF restore.
   `HomeSleepAudioCue.Sequence`: sampled clip contacts and existing body clocks
   drive cached cloth/weight/timber/breath/gasp and wooden footsteps. Finite
   pooled voices share pause/cancel/scene cleanup; hitches discard old contacts.
@@ -1451,9 +1455,7 @@
 
 
 - **Accepted — 2026-09-29, Normal NPC faces and fisherman:**
-  User: Normal/default eyes/brows/nose/mouth are PNG on shaped heads, no solid
-  doubles; hair/beards/props stay 3D. Only fisherman now; other solid Normal features
-  await migration. Hero/bizarre outside scope. Fisherman's raised face reduces
+  Fisherman's raised face reduces
   forehead; beard wraps jaw/chin, moustache hugs upper lip, hood clears skull.
   Hollow pipe/exhale meet lips. Hands grip 11–13 cm apart; left elbow stays left,
   sleeves separate. `FishermanLean`/`FishermanTrudge` reuse the bank/rig.
@@ -1475,7 +1477,7 @@
   Skin/hair gain UVs; atlas palettes, direct specular only. UV-less parts flat.
   `build-player-{clothing,body-hair}-surfaces.py`; player art spec.
   `2026-11-18`: both defaults share a padded 512px normal/response pair, one Lit
-  material, garment charts and painted faces. Fixed rig/IDs, posed elbow/knee correctives. Story §16/art9.
+  material and garment charts. Fixed rig/IDs, posed elbow/knee correctives. Story §16/art9.
 
 - **Accepted — 2026-09-29, exterior ground layers:**
   User approved City/MountainRoad/AlpineVillage ground and retaining surfaces.
@@ -1750,18 +1752,18 @@
   Session/checkpoint ids. Left forearm ink. Art §2/story §7.
 
 - **Accepted — 2026-09-13, cannery receiver:**
-  Slot `0`, art §8/story §18: own rig/Avatar/five clips, painted face/3D glasses;
+  Slot `0`, art §8/story §18: own rig/Avatar/five clips, sculpted face/3D glasses;
   shared motion/speech/lifecycle. `work.06.b`/`wait.06.b` cause a smirk;
   wait/rest reserve the free hand against speech/entry for glasses adjustment.
   Direct goods-door paths; `LimbTwoBoneIk` fits glasses fingertip/ramp soles.
   Both NPCs' hands corrected; finger/palm geometry drives hand frames
   to carton edges before contact stance.
-  Role/logistics/channel and factory geometry/collision stay.
+  User `2026-12-24` kept his build, hat and glasses. Dense arm hair replaces tattoos.
 
 - **Accepted — 2026-09-13, shared NPC wardrobe:**
   `NpcWardrobe.Configure` validates before garment replacement; invalid input
   preserves the outfit. Thin `CanneryWomanWardrobe` keeps serialized bindings.
-  Body/skin ink/face/hair/glasses independent; one outfit each. Receiver's
+  Body/face/hair/glasses independent; one outfit each. Receiver's
   `cannery_receiver_workwear` includes headwear; extra outfits/UI/save Deferred.
 
 - **Accepted architecture exception — 2026-09-13, seamer:**
@@ -1832,10 +1834,10 @@
   camera `.3 s` together. Same root/pelvis/feet; no parent-loop wait; terminal cleanup.
 
 - **Accepted architecture exception — 2026-09-11, expressive dialogue faces:**
-  §6/art §10d: weary hero/soil twins/grumbling foreman; `64 px`, `6 × 5` mouth/eyes.
-  `SpeechFaceAnimation`: bubble RU/EN reveal, punctuation/tail close; shared UV/
-  property blocks, paint replaces geometry/mouth hollow. `ForemanChinDynamics`:
-  Blender chin/jowl speech/head inertia/pinned seams; end settle/pause freeze/
+  §6/art §10d. The weary hero has soiled twins. The grumbling foreman uses
+  sculpted speech. `SpeechFaceAnimation` follows RU/EN reveal and closes the
+  mouth on punctuation and tails. `ForemanChinDynamics` drives the submental
+  fold with speech and head inertia. End settle/pause freeze/
   seek reset/cancel restore. Rig/snack/speech stay.
 
 - **Accepted — 2026-09-11, nearby NPC role labels:**
@@ -3854,7 +3856,7 @@
   Custom multiple bars retain weighted street/park-path separation.
 - **Accepted 2026-11-04 — Player home on the summit street:** The compact city's
   one Home entrance opens onto Ridge Street west of its upper bridge, near 03-04.
-  The balcony opens to the approved fixed 70° frame behind the hero: truss bridge left, ravine below, concrete return at right. `HomeSummitOutlook`
+  Balcony looks along the rail at 62° with bridge, ravine and park in view. `HomeSummitOutlook`
   places the lower city at its surveyed coordinates. The shared City fog profile keeps the bridge legible.
   The lower residential site retains its neighbourhood courtyard and platform 02-02. Other layouts prefer a residential lot across the bar,
   then a deterministic fallback within `48 m` traversable distance. Home is
@@ -3982,10 +3984,10 @@
   Side numbers sit between the rub rail and the painted stripe.
   Round lenses share sedan tooling and City dipped beam profile from lens
   anchors. Two shadowless heads and two warm cabin Spots retain the light cap.
-  Six permanent NPC IDs use reserved face tiles, dark uniform/cap and tie.
+  Six permanent NPC IDs use reserved facial shapes, dark uniform/cap and tie.
   Default hands close on the rim; index works the 12 mm button, boots meet
-  both drawn pedals. Door look and bounded focus remain. Blink uses shared
-  atlas tiles; distant cab poses sample at 10 Hz and hide fine dial marks.
+  both drawn pedals. Door look and bounded focus remain. Eyelids close on
+  the mesh. Distant cab poses sample at 10 Hz and hide fine dial marks.
   Driver identity, neutral contacts, rain and lights reset with the pool.
   Suspension visual keeps .045 m heave/.8° pitch/1° roll; wheels and collider
   retain route pose. Legacy model sources removed; dedicated sedan takes stay.
@@ -4537,40 +4539,14 @@
   fisherman never had — his elbows rest on a fixed board, and every degree at
   the chest slides them about five millimetres across it.
 - **Accepted — A staged wheelchair NPC is not a production archetype:**
-  `pipeback_roller_v1` is a complete passive presentation asset, but it lives
-  under `Assets/Pedestrians/Staged/` rather than `Resources`. Its strangeness
-  belongs to the chair's asymmetrical organ-pipe back and breathing bellows,
-  not to the rider's disability. The seated rider preserves the exact
-  production 31-bone Generic skeleton contract, and the whole model reuses the
-  `Player3DLit` material;
-  the non-deforming `PIVOT_Wheel.L/R`, `PIVOT_Caster.L/R`, `PIVOT_Bellows`
-  and `PIVOT_PipeBank` transforms declare future procedural anchors without
-  changing the Avatar. Its current `PipebackIdle` and `PipebackRoll` loops are
-  exact 31-bone, in-place skeletal clips: the raised levers frame the hand
-  path, the root-bound chair stays planted, and the bellows/pipe load follows
-  pelvis/chest motion. No auxiliary pivot curves or distance-driven wheel
-  motion are claimed at this staged milestone. The prefab can be inspected and
-  sampled through its `CityPedestrianAssetRegistry` and passive
-  `CityWheelchairNpcAssetRegistry` bindings without acquiring a runtime actor,
-  collider, light, audio source, interaction or persistence.
-  Isolation is structural rather than conventional:
-  `CityPedestrianResources.OrderedArchetypes` remains the roaming catalog (see
-  the promotion note below for the second table beside it, which the Pipeback
-  Roller is also absent from), no directory scan discovers staged prefabs, and
-  City/Home admit only default catalog models. Consequently the
-  Pipeback Roller cannot
-  roam either exterior, wait at a stop or occupy Route 01 merely because its
-  imported asset exists.
-  **Deferred — production wheelchair locomotion:** registration requires an
-  accessible graph that excludes stairs and proves curb/turn clearances, a
-  chair footprint instead of the ordinary `0.35 m` pedestrian capsule, and
-  wheel-contact presentation that derives independent drive-wheel rotation and
-  caster steering from actual motion instead of grounding a pair of shoes.
-  Route 01 also needs an explicit accessible boarding and securement design;
-  the ordinary pelvis-to-seat passenger transfer is not applicable to a rider
-  who remains in their chair. Until those contracts exist, moving the prefab
-  into `Resources`, adding it to the catalog or declaring a seated ride is an
-  architecture change, not an asset toggle.
+  User `2026-12-24` replaced the organ and bellows with a manual chair.
+  The injured rider keeps the yard circuit and silent role. The left eye
+  patch, dressings, scars and shin splint imply no cause or new story event.
+  `pipeback_roller_v1` remains the staged asset ID. The shared rig drives
+  grip and release from distance, with a longer sweep on the outside hoop.
+  Four pivots carry drive wheels and casters. Feet remain on the two plates.
+  `--wheelchair-clips-only` replaces just `PipebackIdle` and `PipebackRoll`.
+  Roaming and Route 01 remain deferred pending accessible paths and boarding.
 - **Accepted — Seven staged residents promoted to the street (2026-09-02):**
   the architecture change the rule above describes, made deliberately and on
   request. Four of the five roaming designs were `bizarre` — the faceless

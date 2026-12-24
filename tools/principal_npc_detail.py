@@ -114,51 +114,50 @@ def geometry(key,name,original,api,builder=None):
     if key=="mother" and name.startswith("ACC_Thumb."):
         return detail.hand((sign*.672,-.018,1.078),(sign*.752,-.022,1.038),side,.90)["thumb"]
     if key=="lake_fisherman":
-        if name=="CLO_HoodBrim":
-            # Bind the upper hood opening with a narrow sewn edge. Even a
-            # thin projecting visor becomes an opaque rectangle when this
-            # working head tips down, concealing the painted eyes below it.
-            points=[Vector((-.093,-.073,1.662)),Vector((-.066,-.087,1.687)),
-                    Vector((0,-.093,1.707)),Vector((.066,-.087,1.687)),
-                    Vector((.093,-.073,1.662))]
-            return combine([detail.segment(a,b,((0,.006,1),(.5,.0065,1),(1,.006,1)),8)
-                            for a,b in zip(points,points[1:])])
-        if name=="CLO_HoodShell":
-            return open_shell(((1.425,.116,.115,.010),(1.480,.147,.145,.012),
-                               (1.580,.150,.154,.012),(1.655,.126,.131,.018),
-                               (1.688,.094,.130,.012),(1.713,.068,.105,.010),
-                               (1.746,.026,.040,.020)),
-                              gap=(.82,.82,.82,.68,.40,0,0),thickness=.009,sides=20)
+        if name in ("CLO_HoodShell","CLO_HoodBrim"):
+            shell = open_shell(((1.425,.116,.115,.010),(1.480,.147,.145,.012),
+                                (1.580,.150,.154,.012),(1.655,.135,.148,.000),
+                                (1.688,.115,.144,-.004),(1.713,.083,.119,-.004),
+                                (1.746,.026,.040,.020)),
+                               gap=(.82,.82,.82,.68,.34,0,0),thickness=.009,sides=20)
+            if name=="CLO_HoodShell":
+                return shell
+            # Pipe the continuous edge of the actual opening.
+            from fisherman_detail import _tube
+            edge = [shell[0][i*21] for i in range(1,6)]
+            edge += [shell[0][i*21+20] for i in range(4,0,-1)]
+            return _tube(edge, [.0045]*len(edge), Vector((0,1,0)))
         if name=="CLO_HoodCollar":
             return open_shell(((1.328,.132,.132,0),(1.370,.127,.130,-.003),
                                (1.424,.120,.122,-.006)),gap=.55,thickness=.008,sides=16)
         if name.startswith("CLO_Sleeve."):
             return detail.segment((sign*.208,sign*-.004,1.292),(sign*.470,-.010,1.175),
-                ((0,.070,.90),(.18,.081,.94),(.46,.076,.94),(.74,.073,.92),(.90,.066,.92),(1,.064,.9)),14)
+                ((-.18,.027,.95),(-.12,.053,.93),(-.05,.069,.94),(.04,.076,.96),
+                 (.15,.080,.95),(.32,.079,.95),(.56,.074,.94),(.69,.076,.92),
+                 (.75,.071,.92),(.81,.073,.92),(.93,.065,.92),(1,.064,.9)),14)
         if name.startswith("CLO_SleeveLower."):
             return detail.segment((sign*.470,-.010,1.175),(sign*.680,-.018,1.075),
-                ((0,.064,.90),(.18,.066,.91),(.42,.060,.90),(.67,.056,.88),(.89,.051,.88),(1,.046,.85)),14)
+                ((0,.064,.90),(.12,.067,.91),(.28,.064,.93),(.54,.057,.91),
+                 (.70,.053,.90),(.75,.055,.90),(.81,.048,.9),(.88,.049,.89),(.94,.040,.88)),14)
         if name.startswith("CLO_SleeveCuff."):
             return detail.segment((sign*.628,-.016,1.102),(sign*.696,-.019,1.066),
-                ((0,.053,.9),(.16,.055,.9),(.72,.049,.9),(.88,.050,.9),(1,.046,.9)),14)
+                ((.30,.050,.9),(.38,.052,.9),(.69,.045,.9),(.74,.046,.9),(.79,.043,.9)),14)
         if name.startswith("CLO_TrouserUpper."):
             return detail.segment((sign*.094,.004,.740),(sign*.103,-.012,.362),
                 ((0,.091,.96),(.20,.090,.98),(.50,.080,.91),(.77,.072,.88),(1,.069,.90)),14)
         if name.startswith("CLO_BootShaft."):
             return detail.segment((sign*.103,-.012,.356),(sign*.112,-.022,.100),
                 ((0,.083,.88),(.07,.087,.88),(.15,.083,.88),(.46,.079,.87),(.81,.067,.84),(1,.066,.84)),14)
-        if name in ("CLO_SlickerChest","CLO_SlickerWaist","CLO_SlickerHem","CLO_StormYoke",
-                    "CLO_HoodPeak","CLO_HoodBrim"):
-            return cloth_volume(original,.025 if name=="CLO_SlickerHem" else .009)
-        if name.startswith(("GEO_Boot.","GEO_BootSole.")):
+        if name=="CLO_HoodPeak":
+            return cloth_volume(original,.009)
+        if name.startswith("GEO_Boot."):
+            # Rounded toe box, raised instep and narrow rubber ankle.
+            points, faces = detail.shell(((.022,.054,.132,-.088),(.035,.056,.135,-.088),
+                (.054,.056,.133,-.087),(.069,.055,.124,-.081),(.077,.053,.106,-.067),
+                (.095,.052,.082,-.049),(.118,.054,.065,-.030),(.146,.055,.058,-.023)),16)
+            return [v+Vector((sign*.112,0,0)) for v in points], faces
+        if name.startswith("GEO_BootSole."):
             return cloth_volume(original,0,16)
-        if name.startswith("ACC_SlickerSeam."):
-            # The existing crosswise seams become a narrow curved welt.
-            ps=[Vector(p) for p in original[0]]
-            z=sum(p.z for p in ps)/len(ps); y=sum(p.y for p in ps)/len(ps)
-            width=max(p.x for p in ps)-min(p.x for p in ps)
-            points=[(-width/2+width*j/10,y+.040*(abs(-1+2*j/10)**3),z) for j in range(11)]
-            return combine([detail.segment(points[i],points[i+1],((0,.0045,1),(1,.0045,1)),6) for i in range(10)])
     else:
         if name=="CLO_Cardigan":
             return open_shell(((1.062,.202,.139,.012),(1.115,.208,.145,.008),
@@ -190,11 +189,6 @@ def add_details(builder,api):
     """Small constructed garment features, each belonging to existing clothing."""
     if builder.spec.key=="lake_fisherman":
         for side,sign in (("L",1),("R",-1)):
-            for label,z,height in (("Pocket",.968,.085),("PocketFlap",1.014,.024)):
-                g=api.make_tapered_box((sign*.126,-.122,z-height/2),(sign*.126,-.126,z+height/2),
-                                      (.126,.017,0),(.122,.016,0))
-                builder.add_part("CLO_Slicker"+label+"."+side,cloth_volume(g),"spine","clothing_detail",
-                                 "slicker_dark" if label=="PocketFlap" else "slicker")
             for i in range(3):
                 # Fine sculpted beard bundles stay inside the established grey
                 # chin, without assigning a new face or biographical mark.

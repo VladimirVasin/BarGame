@@ -35,7 +35,11 @@ namespace BarPromenade
                         name.EndsWith(DefaultNpcBodyShape.ChubbyShapeName, StringComparison.Ordinal) ||
                         name.EndsWith(DefaultNpcBodyShape.BroadShapeName, StringComparison.Ordinal) ||
                         name.EndsWith(DefaultNpcAppearance.AngularShape, StringComparison.Ordinal) ||
-                        name.EndsWith(DefaultNpcAppearance.FullShape, StringComparison.Ordinal);
+                        name.EndsWith(DefaultNpcAppearance.FullShape, StringComparison.Ordinal) ||
+                        name.EndsWith(DefaultNpcAppearance.TransitShape, StringComparison.Ordinal) ||
+                        name.EndsWith(DefaultNpcAppearance.WhiskersShape, StringComparison.Ordinal) ||
+                        name.EndsWith(DefaultNpcAppearance.BeardShape, StringComparison.Ordinal) ||
+                        name.EndsWith(DefaultNpcAppearance.StubbleShape, StringComparison.Ordinal);
                     Weight = mesh.GetBlendShapeFrameWeight(index, 0);
                     Point = new Vector3[mesh.vertexCount];
                     Normal = new Vector3[mesh.vertexCount];

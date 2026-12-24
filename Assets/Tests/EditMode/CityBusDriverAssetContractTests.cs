@@ -24,7 +24,7 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(driver.ModelId, Is.EqualTo(DefaultNpcCatalog.OrdinaryWorker));
                 Assert.That(driver.ItemIds, Does.Contain("outerwear.transit").And.Contain("headwear.transit"));
                 Assert.That(driver.ItemIds.All(id => wardrobe.Items.Any(item => item.Id == id)), Is.True);
-                Assert.That(faces.Single(face => face.Id == driver.FaceId).HasBlinkTile, Is.True);
+                Assert.That(faces.Single(face => face.Id == driver.FaceId).TransitOnly, Is.True);
                 Assert.That(assignments.Count(a => a.VisibleSignature == driver.VisibleSignature), Is.EqualTo(1));
             }
 

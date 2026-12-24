@@ -38,6 +38,8 @@ namespace BarPromenade
         }
 
         internal readonly Station[] Stations = new Station[Count];
+        // Used by both the grass scatter and the authored border weeds.
+        internal readonly Rect[] ClearGround = new Rect[Count + 1];
         private readonly Vector2 shore, corner, post, bend, end;
         private readonly float front;
 
@@ -55,15 +57,17 @@ namespace BarPromenade
 
             const float arm = 3.45f;
             Add(0, new Vector2(exit.NorthYardBounds.xMax - 7f, north - arm), Vector3.forward);
-            for (int i = 1; i <= 4; i++)
-            {
-                float z = Mathf.Lerp(north - 12f, exit.CheckpointPosition.z + 15f, (i - 1) / 3f);
-                Add(i, new Vector2(front + arm, z), Vector3.left);
-            }
-            float offset = arm / Mathf.Sqrt(2f);
-            Add(5, bend + Vector2.one * offset, new Vector3(-1f, 0f, -1f), ground);
+            // Leave the spoil banks, shed entrance and its approach trace open.
+            Add(1, new Vector2(front + arm, north - 25f), Vector3.left);
+            Add(2, new Vector2(front + arm, north - 68f), Vector3.left);
+            Add(3, new Vector2(front + arm, exit.CheckpointPosition.z + 84f), Vector3.left);
+            Add(4, new Vector2(front + arm, exit.CheckpointPosition.z + 26f), Vector3.left);
+            // Before the mainland road curves south. The old corner lies on its shoulder.
+            Add(5, new Vector2(front + 10f, south + 4f), Vector3.back);
             // The last pad is keyed into the outside of the cemetery wall.
             Add(6, new Vector2(rear + arm, end.y + 39f), Vector3.left, ground);
+
+            ClearGround[Count] = new Rect(exit.BoothPosition.x - 4f, exit.BoothPosition.z - 4.2f, 8f, 8.4f);
 
             void Add(int index, Vector2 foot, Vector3 facing, float? level = null)
             {
@@ -71,6 +75,7 @@ namespace BarPromenade
                 if (!exit.ClosedGroundBounds.Contains(foot) && !exit.InlandClosedBounds.Contains(foot))
                     throw new InvalidOperationException("East watch must stand outside the public wall.");
                 Stations[index] = new Station(position, facing, index);
+                ClearGround[index] = new Rect(foot.x - 4.6f, foot.y - 4.6f, 9.2f, 9.2f);
             }
         }
 

@@ -26,7 +26,7 @@ namespace BarPromenade.Tests.EditMode
                 string[] chairWords =
                 {
                     "Wheel", "Caster", "Chair", "Frame", "Armrest",
-                    "Backrest", "Seat", "Bellows", "Pipe", "Footplate",
+                    "Backrest", "Seat", "Handles", "Splint", "Footplate",
                     "Rim", "Axle"
                 };
                 Renderer[] chairParts = renderers
@@ -56,8 +56,7 @@ namespace BarPromenade.Tests.EditMode
                     $"[pipeback] pivots wheelL={registry.LeftWheelPivot?.name} " +
                     $"wheelR={registry.RightWheelPivot?.name} " +
                     $"casterL={registry.LeftCasterPivot?.name} " +
-                    $"bellows={registry.BellowsPivot?.name} " +
-                    $"pipeBank={registry.PipeBankPivot?.name}");
+                    $"casterR={registry.RightCasterPivot?.name}");
 
                 Bounds total = renderers[0].bounds;
                 foreach (Renderer part in renderers)

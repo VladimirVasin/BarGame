@@ -11,7 +11,7 @@ namespace BarPromenade.Editor
         private const string Folder = CityFairChildAssetSetup.ModelFolder;
 
         [MenuItem("Bar Promenade/City Fair/Build Street Child")]
-        public static void BuildOrThrow() => Build("StreetChildActor", "FairChild", "street-child", "ChildFace",
+        public static void BuildOrThrow() => Build("StreetChildActor", "FairChild", "street-child", null,
             CityFairChildAssetProvider.OutfitNames, blink: false);
 
         [MenuItem("Bar Promenade/City Fair/Build Street Girls")]
@@ -60,7 +60,8 @@ namespace BarPromenade.Editor
                 var presets = items.Select(item => new NpcWardrobe.OutfitPreset(item.Id, new[] { item.Id })).ToArray();
                 root.AddComponent<NpcWardrobe>().ConfigureModular(lookId, Load<Texture2D>("ChildSkin.png"),
                     detail, skin.Append(face).ToArray(), items, presets, presets[0].Id);
-                Texture2D faces = Load<Texture2D>(faceAtlasName + ".png");
+                Texture2D faces = faceAtlasName == null ? CityFairChildAssetSetup.EnsureBoyPigments()
+                    : Load<Texture2D>(faceAtlasName + ".png");
                 var faceBindings = items.Select((_, index) =>
                     new DefaultNpcAppearance.FaceBinding(lookId + "-" + (index + 1), faces, index, blink)).ToArray();
                 root.AddComponent<DefaultNpcAppearance>().Configure(faceBindings,

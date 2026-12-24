@@ -17,16 +17,16 @@
     "ZombieDecayStanding0.fbx": "9c8147d73d35e0ff383f9ab11f8b8ae4c95798fa3f8caf583d4f96e4a395a11a",
     "ZombieDecayStanding1.fbx": "d032d7699d72048a10215de8f3db0b52c05a4e97c915224094a1ab0e03b35814",
     "ZombieDecayStanding2.fbx": "c92b1d9ce2f687650c465e14eecae29ac69b7c2d4926a166e43cf6c35400e21f",
-    "Assets/Resources/VillageLife/StationWorkerAtlas.png": "01c1b577931563cfb18b8af9aea80a3a36cb99e7cf0d0b84f6f9d2814141205b",
-    "ArtSource/VillageLife/StationWorker.blend": "552ca4d4b6475b6dad558df45180ca64bd883c02c566d7b8ea51f01ba54bfb32"
+    "Assets/Resources/VillageLife/StationWorkerAtlas.png": "dcda0f18044ece8930125df5e18d85a7228a119298fd259147732ee83497e65e",
+    "ArtSource/VillageLife/StationWorker.blend": "0173d105d590fa8cc2de3c349a045d96f8cf97b116380054e61bffc4c8842799"
   },
   "output_sha256": {
     "ZombieDecayBody0Atlas.png": "d679c4a0c6ca311aeb15fd9089b76480abce8dcf13bc595735101e77d1787da5",
     "ZombieDecayBody1Atlas.png": "1fec2de16afcc33b4a37c2299a51800651c8e3d6de6678bdb166d8b656021a9b",
     "ZombieDecayBody2Atlas.png": "20ae365925d7210d8d8af91875e66f5748215eabecd062190a08993108a2adab",
-    "ZombieFace1.png": "5fe5ca6c49f86b01513d98ef7a985e151a3d49b73127849596c673247ef08095",
-    "ZombieFace2.png": "69b72be023d6ca200c5eab8386427f2961d5a215a8860bddb35ed6cc8a1febdc",
-    "ZombieFace3.png": "a1e9085e38bac6c4d9219d93c9574eefda9d75b49bbb99787797853143c70291",
+    "ZombieFace1.png": "6a98b431c9166188926f8dce7af9a2c9a4fc02704e011eb2a6f0771c02b9b358",
+    "ZombieFace2.png": "358c3840d69d55d3bc350888da6767d98316b0635d4d8e8c8432ec6ed9938d93",
+    "ZombieFace3.png": "d566cd7ab9ace0786fb2b07448d03d10edaef28e7e41b2c390966547bbd6b7d7",
     "ZombieCrateAtlas.png": "2747c83174eba8a79f75333653e463ed00e6ee12b1ca42ba15cee6d236db901f"
   },
   "material_tiles": [

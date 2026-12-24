@@ -3278,6 +3278,7 @@ namespace BarPromenade.Tests.PlayMode
         [UnityTest]
         [PrebuildSetup(typeof(HomeInteriorCaptureAssetsSetup))]
         [Explicit("Capture, not a test. Run one area at a time.")]
+        [Category("HomeCameraComposition")]
         public IEnumerator Home()
         {
             GameSessionState.BeginNewGame("Home ceiling and camera compositions");
@@ -3293,6 +3294,9 @@ namespace BarPromenade.Tests.PlayMode
             }, "Home camera composition");
             Camera camera = Camera.main;
             Assert.That(camera, Is.Not.Null);
+            Assert.That(AudioListener.volume, Is.Zero);
+            float previousAspect = camera.aspect;
+            camera.aspect = 16f / 9f;
             Vector3 initialPosition = home.Player.GameObject.transform.position;
             Quaternion initialRotation = home.Player.GameObject.transform.rotation;
             bool input = home.Player.Motor.InputEnabled;
@@ -3310,48 +3314,75 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(home.Room.Find(fixture).GetComponent<Renderer>().bounds.max.y,
                         Is.LessThanOrEqualTo(ceiling.min.y + .015f), fixture);
 
-                // Walk across both overlap bands and back using the live
-                // selector: a small reverse step must retain the new shot.
-                var boundaryPoints = new[] { new Vector2(-1.27f, -.3f), new Vector2(-1.08f, -.3f),
-                    new Vector2(-.93f, -.3f), new Vector2(-1.12f, -.3f),
-                    new Vector2(-4.5f, .9f), new Vector2(-4.5f, 1.32f),
-                    new Vector2(-4.5f, 1.14f), new Vector2(-4.5f, .98f) };
-                var boundaryKinds = new[] { HomeCameraShotKind.HomeSofa, HomeCameraShotKind.HomeSofa,
-                    HomeCameraShotKind.MainRoom, HomeCameraShotKind.MainRoom,
-                    HomeCameraShotKind.HomeSofa, HomeCameraShotKind.HomeKitchen,
-                    HomeCameraShotKind.HomeKitchen, HomeCameraShotKind.HomeSofa };
-                for (int index = 0; index < boundaryPoints.Length; index++)
+                // Traverse both sides of each cut using the live Update loop. The
+                // reverse step inside the overlap must not replay the cut.
+                const HomeCameraShotKind main = HomeCameraShotKind.MainRoom;
+                const HomeCameraShotKind sofa = HomeCameraShotKind.HomeSofa;
+                const HomeCameraShotKind kitchen = HomeCameraShotKind.HomeKitchen;
+                const HomeCameraShotKind bath = HomeCameraShotKind.Bathroom;
+                const HomeCameraShotKind balcony = HomeCameraShotKind.Balcony;
+                var crossings = new[]
                 {
-                    Vector2 point = boundaryPoints[index];
-                    home.Player.Motor.Teleport(home.Room.TransformPoint(new Vector3(point.x, .12f, point.y)));
-                    home.FixedCamera.ReapplyActiveShot();
-                    Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(boundaryKinds[index]));
-                    Assert.That(home.Player.GameObject.transform.rotation, Is.EqualTo(initialRotation));
+                    (new Vector2(-1.30f, -1.95f), Vector2.left, main, sofa),
+                    (new Vector2(-4.50f, .82f), Vector2.up, sofa, kitchen),
+                    (new Vector2(2.10f, .76f), Vector2.up, main, bath),
+                    (new Vector2(5.25f, -.50f), Vector2.right, main, balcony)
+                };
+                foreach (var (center, direction, before, after) in crossings)
+                {
+                    foreach (var (distance, expected) in new[]
+                    {
+                        (-.32f, before), (.32f, after), (0f, after), (-.32f, before), (0f, before)
+                    })
+                    {
+                        Vector2 point = center + direction * distance;
+                        home.Player.Motor.Teleport(home.Room.TransformPoint(new Vector3(
+                            point.x, PlayerFactory.GroundedRootOffset, point.y)));
+                        yield return null;
+                        yield return null;
+                        Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(expected), point.ToString());
+                        Assert.That(Quaternion.Angle(home.Player.GameObject.transform.rotation, initialRotation),
+                            Is.LessThan(.05f), "Cuts preserve heading");
+                        Assert.That(camera.transform.position, Is.EqualTo(home.FixedCamera.ActiveShot.Position));
+                    }
                 }
 
-                var positions = new[]
+                var views = new[]
                 {
-                    new Vector3(0f, .12f, -2.15f),
-                    new Vector3(-4.65f, .12f, -.30f),
-                    new Vector3(-4.52f, .12f, 1.80f),
-                    new Vector3(-1.925f, .12f, -1.10f),
-                    new Vector3(3.2f, .12f, -1.50f)
+                    (0f, -2.15f, main), (-4.65f, -.30f, sofa), (-4.52f, 1.80f, kitchen),
+                    (-1.925f, -1.10f, sofa), (3.2f, -1.50f, main), (2.4f, 1.30f, bath),
+                    (2.1f, 2.78f, bath), (6.65f, -.50f, balcony)
                 };
-                var kinds = new[] { HomeCameraShotKind.MainRoom, HomeCameraShotKind.HomeSofa,
-                    HomeCameraShotKind.HomeKitchen, HomeCameraShotKind.HomeSofa, HomeCameraShotKind.MainRoom };
                 foreach (int day in new[] { 1, 7 })
                 {
-                    if (day != 1) Assert.That(GameSessionState.TrySetDebugGameDay(day), Is.True);
-                    for (int index = 0; index < positions.Length; index++)
+                    if (day == 7)
                     {
-                        home.Player.Motor.Teleport(home.Room.TransformPoint(positions[index]));
-                        home.Player.GameObject.transform.rotation = Quaternion.identity;
-                        home.FixedCamera.ReapplyActiveShot();
-                        home.CameraFollow.Snap();
+                        home.Player.Motor.Teleport(initialPosition);
+                        Assert.That(GameSessionState.TrySetDebugGameDay(day), Is.True);
+                        home.ApartmentDays.RefreshImmediate();
+                        Assert.That(home.ApartmentDays.AppliedDayNumber, Is.EqualTo(day));
+                        Assert.That(home.BalconyDoor.IsSealed, Is.True);
+                        GameSessionState.AdvanceGameTime((float)((22 * 60 - GameSessionState.GameTimeOfDayMinutes)
+                            / GameTimeState.GameMinutesPerRealSecond));
+                        home.DayNight.RefreshImmediate();
+                    }
+                    for (int index = 0; index < views.Length; index++)
+                    {
+                        var (x, z, kind) = views[index];
+                        if (day == 7 && kind == balcony) continue; // Sealed on the last day.
+                        home.Player.Motor.Teleport(home.Room.TransformPoint(new Vector3(x, PlayerFactory.GroundedRootOffset, z)));
+                        home.Player.GameObject.transform.rotation = kind == balcony ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+                        yield return null;
+                        // A temporary camera owner must return the correct lens, tilt and mount.
+                        home.CameraFollow.SetFixedPose(camera.transform.position, Quaternion.identity, 35f);
+                        Assert.That(home.FixedCamera.RestoreGameplayCamera(), Is.True);
                         Physics.SyncTransforms();
                         for (int frame = 0; frame < SettleFrames; frame++) yield return null;
-                        Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(kinds[index]));
+                        Assert.That(home.FixedCamera.ActiveShotKind, Is.EqualTo(kind));
+                        Assert.That(camera.fieldOfView, Is.EqualTo(home.FixedCamera.ActiveShot.FieldOfView).Within(.01f));
                         Assert.That(camera.transform.position.y, Is.LessThan(ceiling.min.y));
+                        Assert.That(Physics.CheckSphere(camera.transform.position, .08f, ~0,
+                            QueryTriggerInteraction.Ignore), Is.False, kind.ToString());
                         Vector3 feet = camera.WorldToViewportPoint(home.Player.GameObject.transform.position);
                         Vector3 head = camera.WorldToViewportPoint(home.Player.GameObject.transform.position + Vector3.up * 1.75f);
                         Assert.That(feet.z, Is.GreaterThan(0f));
@@ -3359,7 +3390,7 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(head.x, Is.InRange(.02f, .98f));
                         Assert.That(feet.y, Is.InRange(.02f, .98f));
                         Assert.That(head.y, Is.InRange(.02f, .98f));
-                        CaptureCurrentCamera(camera, SceneIds.HomeInterior, $"day{day}-room-{index}-{kinds[index]}");
+                        CaptureCurrentCamera(camera, SceneIds.HomeInterior, $"day{day}-room-{index}-{kind}");
                     }
                 }
                 // Read the authored seam and lowered storage without replacing
@@ -3372,6 +3403,7 @@ namespace BarPromenade.Tests.PlayMode
             }
             finally
             {
+                camera.aspect = previousAspect;
                 home.CameraFollow.enabled = true;
                 home.Player.Motor.Teleport(initialPosition);
                 home.Player.GameObject.transform.rotation = initialRotation;

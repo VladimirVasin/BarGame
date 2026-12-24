@@ -621,14 +621,14 @@ namespace BarPromenade
                 if (source != null) source.SetFixtureFactor(fixtureFactor);
             for (int index = 0; index < industrialFixtureHalos.Length; index++)
                 if (industrialFixtureHalos[index] != null && !industrialIsCoveredPassage[index])
-                    industrialFixtureHalos[index].SetIntensityFactor(ShiftPower(index, fixtureFactor));
+                    industrialFixtureHalos[index].SetIntensityFactor(ShiftPower(index, fixtureFactor) * CityPowerGrid.At(industrialFixtureHalos[index].transform.position));
             for (int index = 0; index < barLights.Length; index++)
             {
-                barLights[index].intensity =
-                    BarLightIntensity * fixtureFactor;
-                barLights[index].enabled = isActiveAndEnabled;
+                float supply = CityPowerGrid.At(barLights[index].transform.position);
+                barLights[index].intensity = BarLightIntensity * fixtureFactor * supply;
+                barLights[index].enabled = isActiveAndEnabled && supply > 0;
                 barLightHalos[index].SetVisible(isActiveAndEnabled);
-                barLightHalos[index].SetIntensityFactor(fixtureFactor);
+                barLightHalos[index].SetIntensityFactor(fixtureFactor * supply);
             }
 
             for (int index = 0; index < streetLightPool.Length; index++)
@@ -1133,7 +1133,8 @@ namespace BarPromenade
             {
                 if (practicalAnchors[index].Kind != CityFringeYardKind.SouthTunnelForecourt) continue;
                 int slot = practicalLightStart + index;
-                float factor = GetPracticalIntensityFactor(practicalAnchors[index].Kind);
+                float factor = GetPracticalIntensityFactor(practicalAnchors[index].Kind) *
+                    CityPowerGrid.At(streetLightPool[slot].transform.position);
                 Light light = streetLightPool[slot];
                 light.intensity = pooledLightBaseIntensities[slot] * factor;
                 light.enabled = isActiveAndEnabled && practicalAnchors[index].Anchor != null && factor > VisibleFactorThreshold;
@@ -1151,7 +1152,10 @@ namespace BarPromenade
         private float ShiftPower(int task, float floor) =>
             workShifts[task]?.Working(GameSessionState.GameTimeOfDayMinutes) == true ? Mathf.Min(1f, floor*1.35f) : floor;
 
-        private float GetPooledIntensityFactor(int poolIndex)
+        private float GetPooledIntensityFactor(int poolIndex) =>
+            RequestedPower(poolIndex) * CityPowerGrid.At(streetLightPool[poolIndex].transform.position);
+
+        private float RequestedPower(int poolIndex)
         {
             if (!IsActivePracticalPoolIndex(poolIndex))
             {

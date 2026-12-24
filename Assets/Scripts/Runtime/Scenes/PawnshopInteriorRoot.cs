@@ -52,6 +52,7 @@ namespace BarPromenade
 
         private void Awake()
         {
+            CityPowerGrid.Install(this);
             GameLog.SetScene(gameObject.scene.name);
             GameLog.SetCitySeed(GameSessionState.CitySeed);
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
@@ -235,6 +236,7 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
+            if (ventilation) ventilation.volume = .055f * CityPowerGrid.Room;
             bool paused = GameTimeScaleRuntime.IsPaused || SceneTransitionService.IsTransitioning;
             if (ventilation != null && ventilationPaused != paused)
             {

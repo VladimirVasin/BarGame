@@ -57,24 +57,24 @@ namespace BarPromenade
             {
                 new Contact(.13f, RetroSfxId.HomeBedCloth, Anchor.LeftHand, .7f),
                 new Contact(.22f, RetroSfxId.HomeBedSettle),
-                new Contact(.30f, RetroSfxId.HomeBedCreak, Anchor.LeftHand, .8f),
+                new Contact(.34f, RetroSfxId.HomeBedCreak, Anchor.LeftHand, .8f),
                 new Contact(.44f, RetroSfxId.HomeBedSettle, gain: .75f),
                 new Contact(.51f, RetroSfxId.HomeBedCreak, Anchor.RightHand, .75f),
                 new Contact(.61f, RetroSfxId.HomeBedSettle, gain: .7f),
-                new Contact(.72f, RetroSfxId.HomeBedCloth, Anchor.RightHand, .85f),
+                new Contact(.68f, RetroSfxId.HomeBedCloth, Anchor.RightHand, .85f),
                 new Contact(.84f, RetroSfxId.HomeBedCreak, gain: .65f),
                 new Contact(.97f, RetroSfxId.HomeBedSettle, Anchor.Head, .5f)
             };
             private static readonly Contact[] ExitContacts =
             {
-                new Contact(.14f, RetroSfxId.HomeBedCloth, Anchor.RightHand),
+                new Contact(.105f, RetroSfxId.HomeBedCloth, Anchor.RightHand),
                 new Contact(.29f, RetroSfxId.HomeBedCreak, gain: .8f),
                 new Contact(.43f, RetroSfxId.HomeBedSettle, gain: .75f),
                 new Contact(.49f, RetroSfxId.HomeBedCloth, Anchor.RightHand, .8f),
                 new Contact(.57f, RetroSfxId.HomeBedSettle, gain: .8f),
                 new Contact(.70f, RetroSfxId.FootstepWood, Anchor.RightFoot, .65f),
                 new Contact(.80f, RetroSfxId.FootstepWood, Anchor.LeftFoot, .6f),
-                new Contact(.91f, RetroSfxId.HomeBedCreak, gain: .65f)
+                new Contact(.90f, RetroSfxId.HomeBedCreak, gain: .65f)
             };
 
             private PlayerAnimatedInteractionPhase previousAction;

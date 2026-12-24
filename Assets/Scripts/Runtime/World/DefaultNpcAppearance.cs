@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>One selected face atlas and clothing selection on the shared ordinary body.</summary>
+    /// <summary>Stable head profile, hair and clothing on the shared ordinary body.</summary>
     [DisallowMultipleComponent]
     public sealed class DefaultNpcAppearance : MonoBehaviour
     {
@@ -12,35 +12,33 @@ namespace BarPromenade
         {
             [SerializeField] private string id;
             [SerializeField] private Texture2D atlas;
-            [SerializeField] private Texture2D brunetteAtlas;
-            [SerializeField] private Texture2D blondAtlas;
+            [SerializeField] private bool transitOnly;
             [SerializeField] private bool hasBlinkTile;
             [SerializeField] private bool usesChildTiles;
             [SerializeField] private int childRow;
             public string Id => id;
             public Texture2D Atlas => atlas;
-            public bool HasBlinkTile => hasBlinkTile;
-            public FaceBinding(string id, Texture2D atlas) : this(id, atlas, atlas, atlas) { }
-            public FaceBinding(string id, Texture2D atlas, int childRow, bool hasBlinkTile = false)
-                : this(id, atlas, atlas, atlas, hasBlinkTile)
+            public bool TransitOnly => transitOnly;
+            internal bool HasBlinkTile => usesChildTiles && hasBlinkTile;
+            public FaceBinding(string id, Texture2D atlas, bool transitOnly = false)
             {
-                usesChildTiles = true;
+                this.id = id;
+                this.atlas = atlas;
+                this.transitOnly = transitOnly;
+            }
+            public FaceBinding(string id, Texture2D atlas, int childRow, bool hasBlinkTile = false)
+                : this(id, atlas)
+            {
+                // The boy mesh takes a single row of polygon pigments. Only
+                // the girls have two-dimensional portrait/expression tiles.
+                usesChildTiles = atlas != null && atlas.height > 1;
                 this.childRow = childRow;
+                this.hasBlinkTile = usesChildTiles && hasBlinkTile;
             }
             internal bool UsesChildTiles => usesChildTiles;
+            internal bool UsesBoyPigments => !usesChildTiles && atlas && atlas.height == 1;
+            internal int ChildRow => childRow;
             internal Vector4 ChildTile => new Vector4(.25f, .25f, 0f, .75f - .25f * childRow);
-            public FaceBinding(string id, Texture2D atlas, Texture2D brunetteAtlas, Texture2D blondAtlas)
-                : this(id, atlas, brunetteAtlas, blondAtlas, false) { }
-            public FaceBinding(string id, Texture2D atlas, Texture2D brunetteAtlas, Texture2D blondAtlas, bool hasBlinkTile)
-            {
-                this.id = id; this.atlas = atlas; this.brunetteAtlas = brunetteAtlas; this.blondAtlas = blondAtlas;
-                this.hasBlinkTile = hasBlinkTile;
-            }
-            public Texture2D GetAtlas(string hairColorId) => hairColorId switch
-            {
-                "gray" => atlas, "brunette" => brunetteAtlas, "blond" => blondAtlas,
-                _ => throw new ArgumentException("Unknown authored hair color: " + hairColorId, nameof(hairColorId))
-            };
         }
 
         [Serializable] public sealed class HairColorBinding
@@ -67,11 +65,17 @@ namespace BarPromenade
         private bool blinkClosed;
         public const string AngularShape = "Identity.Angular";
         public const string FullShape = "Identity.Full";
+        internal const string TransitShape = "Face.Transit";
+        internal const string WhiskersShape = "Face.Whiskers";
+        internal const string BeardShape = "Face.Beard";
+        internal const string StubbleShape = "Face.Stubble";
         private string appliedContour;
+        private int lidShape = -1;
 
         private void RestoreContour()
         {
             if (appliedContour == currentFaceId) return;
+            lidShape = -1;
             // The same blend is applied on both sides of the open UV boundary.
             // Child and bespoke meshes have no adult contour channels.
             var (angular, full) = currentFaceId switch
@@ -87,28 +91,36 @@ namespace BarPromenade
             foreach (Renderer part in permanentRenderers)
             {
                 if (!(part is SkinnedMeshRenderer skin) ||
-                    (part.name != "GEO_FaceSurface" && part.name != "GEO_Head")) continue;
+                    (part.name != "GEO_FaceSurface" && part.name != "GEO_Head" && part.name != "HAIR_Chin")) continue;
                 int jaw = CharacterJointDeformation.FindShape(skin.sharedMesh, AngularShape);
                 int cheeks = CharacterJointDeformation.FindShape(skin.sharedMesh, FullShape);
                 if (jaw < 0 || cheeks < 0) continue;
                 skin.SetBlendShapeWeight(jaw, angular);
                 skin.SetBlendShapeWeight(cheeks, full);
+                if (separateFaceRenderer || !blinkSurface) continue;
+                void Set(string name, float value)
+                {
+                    int index = CharacterJointDeformation.FindShape(skin.sharedMesh, name);
+                    if (index >= 0) skin.SetBlendShapeWeight(index, value);
+                }
+                Set(WhiskersShape, currentFaceId is "face-02" or "face-03" or "face-06" ? 100f : 0f);
+                Set(BeardShape, currentFaceId == "face-03" ? 100f : 0f);
+                Set(StubbleShape, currentFaceId is "face-01" or "face-05" ? 100f : 0f);
+                if (skin != blinkSurface) continue;
+                lidShape = CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Blink");
+                if (lidShape < 0) continue;
+                Set(TransitShape, currentFaceId is "face-05" or "face-06" ? 100f : 0f);
+                skin.SetBlendShapeWeight(lidShape, blinkClosed ? 100f : 0f);
             }
             appliedContour = currentFaceId;
         }
         public IReadOnlyList<FaceBinding> Faces => faces;
         internal IReadOnlyList<Renderer> PermanentRenderers => permanentRenderers;
-        // StationWorker variants differ only inside the two reserved facial
-        // tiles. Fabric, skin and hair charts come from the same surface atlas.
-        // The painted face still uses its own atlas, UV transform and blink.
-        internal Texture StreetSurfaceAtlas(Texture original) =>
-            !separateFaceRenderer && blinkSurface && wardrobe && original == wardrobe.Atlas && faces.Length > 0
-                ? faces[0].Atlas : original;
         public string CurrentFaceId => currentFaceId;
         public string AppearanceKey => appearanceKey;
         public IReadOnlyList<HairColorBinding> HairColors => hairColors;
         public string CurrentHairColorId => currentHairColorId;
-        public Texture2D CurrentAtlas => RequireFace(currentFaceId).GetAtlas(currentHairColorId);
+        public Texture2D CurrentAtlas => RequireFace(currentFaceId).Atlas;
 
         public void Configure(FaceBinding[] bindings, string defaultFaceId)
             => Configure(bindings, defaultFaceId, new[] { new HairColorBinding("gray", Color.white),
@@ -131,8 +143,6 @@ namespace BarPromenade
             {
                 if (color == null || string.IsNullOrWhiteSpace(color.Id) || !hairIds.Add(color.Id))
                     throw new ArgumentException("Hair colors require unique IDs.", nameof(colors));
-                foreach (FaceBinding face in bindings)
-                    if (face.GetAtlas(color.Id) == null) throw new ArgumentException("Every face needs an atlas for each hair color.");
             }
             if (!hairIds.Contains("gray")) throw new ArgumentException("The initial gray hair color is required.", nameof(colors));
             NpcWardrobe nextWardrobe = GetComponent<NpcWardrobe>();
@@ -173,7 +183,6 @@ namespace BarPromenade
         public void ApplyHairColor(string id)
         {
             RequireHairColor(id);
-            if (RequireFace(currentFaceId).GetAtlas(id) == null) throw new ArgumentException("The selected face has no hair-color atlas.", nameof(id));
             currentHairColorId = id;
             RestoreFace();
         }
@@ -200,9 +209,8 @@ namespace BarPromenade
         public void ApplySelection(string stableIdentity, string faceId, string hairColorId, IReadOnlyList<string> itemIds)
         {
             if (string.IsNullOrWhiteSpace(stableIdentity)) throw new ArgumentException("A stable character ID is required.", nameof(stableIdentity));
-            FaceBinding face = RequireFace(faceId);
+            RequireFace(faceId);
             RequireHairColor(hairColorId);
-            if (face.GetAtlas(hairColorId) == null) throw new ArgumentException("The assigned face has no hair-color atlas.");
             wardrobe.ApplyItems(itemIds);
             SetEyesClosed(false);
             appearanceKey = stableIdentity; currentFaceId = faceId; currentHairColorId = hairColorId;
@@ -229,12 +237,17 @@ namespace BarPromenade
             if (string.IsNullOrEmpty(currentFaceId)) return;
             RestoreContour();
             FaceBinding face = RequireFace(currentFaceId);
-            Texture2D texture = face.GetAtlas(currentHairColorId);
+            Texture2D texture = face.Atlas;
             properties ??= new MaterialPropertyBlock();
             Color hairColor = RequireHairColor(currentHairColorId).Color;
             if (separateFaceRenderer != null)
             {
+                if (face.UsesBoyPigments)
+                    CityFairChildAssetProvider.SetHeadRow(separateFaceRenderer, face.ChildRow,
+                        face.Id.StartsWith(DefaultNpcPopulation.ChurchChoirPrefix, StringComparison.Ordinal));
                 RestoreFaceTexture(separateFaceRenderer, texture, face.UsesChildTiles ? face.ChildTile : null);
+                if ((face.UsesChildTiles || face.UsesBoyPigments) && blinkClosed)
+                    CityFairChildAssetProvider.SetFace(separateFaceRenderer, properties, 2);
                 wardrobe.SetHairColor(hairColor);
                 return;
             }
@@ -264,21 +277,21 @@ namespace BarPromenade
             renderer.SetPropertyBlock(properties); properties.Clear();
         }
 
-        /// <summary>Samples the authored closed-eye tile on the same face mesh.</summary>
+        /// <summary>Male eyelids move without changing material or UV coordinates.</summary>
         internal void SetEyesClosed(bool closed)
         {
-            if (blinkSurface == null || closed == blinkClosed) return;
+            if (closed == blinkClosed || (blinkSurface == null && separateFaceRenderer == null)) return;
             FaceBinding face = RequireFace(currentFaceId);
-            if (closed && !face.HasBlinkTile) return;
+            if (separateFaceRenderer && (face.UsesChildTiles || face.UsesBoyPigments))
+            {
+                blinkClosed = closed;
+                properties ??= new MaterialPropertyBlock();
+                CityFairChildAssetProvider.SetFace(separateFaceRenderer, properties, closed ? 2 : 0);
+                return;
+            }
+            if (lidShape < 0 || !(blinkSurface is SkinnedMeshRenderer skin)) return;
+            skin.SetBlendShapeWeight(lidShape, closed ? 100f : 0f);
             blinkClosed = closed;
-            properties ??= new MaterialPropertyBlock();
-            blinkSurface.GetPropertyBlock(properties);
-            Vector4 tile = face.UsesChildTiles
-                ? face.ChildTile + new Vector4(0f, 0f, closed ? .5f : 0f, 0f)
-                : new Vector4(1f, 1f, closed ? -.25f : 0f, 0f);
-            properties.SetVector(BaseMapTransform, tile);
-            blinkSurface.SetPropertyBlock(properties);
-            properties.Clear();
         }
 
         private void OnEnable() { appliedContour = null; RestoreFace(); }

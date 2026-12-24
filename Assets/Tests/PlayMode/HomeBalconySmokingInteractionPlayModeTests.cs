@@ -941,7 +941,7 @@ namespace BarPromenade.Tests.PlayMode
                 Is.EqualTo(0f));
             Assert.That(
                 home.CameraFollow.FixedBaseFieldOfView,
-                Is.EqualTo(70f).Within(0.01f));
+                Is.EqualTo(62f).Within(0.01f));
             Assert.That(
                 Vector3.Distance(
                     home.CameraFollow.FixedBasePosition,

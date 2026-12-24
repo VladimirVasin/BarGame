@@ -47,8 +47,8 @@ namespace BarPromenade
                     properties.Clear();
                     if (name == FaceRendererName)
                     {
-                        renderer.sharedMaterial = GetMaterial("ChildFace");
-                        properties.SetVector(BaseMapTransform, new Vector4(.25f, .25f, 0f, .75f - .25f * outfitIndex));
+                        renderer.sharedMaterial = GetMaterial("BoyPigments");
+                        SetHeadRow(renderer, outfitIndex);
                     }
                     else properties.SetTexture(BaseMap, skin);
                     renderer.SetPropertyBlock(properties);
@@ -101,11 +101,56 @@ namespace BarPromenade
             throw new InvalidOperationException($"Child model '{model.name}' lacks '{name}'.");
         }
 
-        internal static void SetFace(Renderer face, MaterialPropertyBlock properties, int expression)
+        // All boys share one mesh. Resolve the shape indices once, including
+        // on a fresh mesh import when domain reload is disabled.
+        private static Mesh boyHead;
+        private static int broad, taper, blink, sing, chorister, look;
+
+        internal static void SetHeadRow(Renderer face, int row, bool choir = false)
         {
+            if (!(face is SkinnedMeshRenderer skin) || !skin.sharedMesh || skin.sharedMesh.blendShapeCount == 0)
+                throw new InvalidOperationException("A boy requires the sculpted head and expression shapes.");
+            if (boyHead != skin.sharedMesh)
+            {
+                int Index(string name)
+                {
+                    int key = CharacterJointDeformation.FindShape(skin.sharedMesh, name);
+                    return key >= 0 ? key : throw new InvalidOperationException("Missing boy face shape " + name);
+                }
+                broad = Index("Boy.Broad"); taper = Index("Boy.Taper");
+                blink = Index("Boy.Blink"); sing = Index("Boy.Sing");
+                chorister = Index("Boy.Choir"); look = Index("Boy.Look");
+                boyHead = skin.sharedMesh;
+            }
+            SetShape(skin, broad, row == 1 ? 100f : 0f);
+            SetShape(skin, taper, row == 2 ? 100f : 0f);
+            SetShape(skin, chorister, choir ? 100f : 0f);
+            SetShape(skin, blink, 0f);
+            SetShape(skin, sing, 0f);
+            SetShape(skin, look, 0f);
+        }
+
+        private static void SetShape(SkinnedMeshRenderer skin, int index, float weight)
+        {
+            if (skin.GetBlendShapeWeight(index) != weight)
+                skin.SetBlendShapeWeight(index, weight);
+        }
+
+        internal static void SetFace(Renderer face, MaterialPropertyBlock properties, int expression, bool choir = false)
+        {
+            int cell = Mathf.Clamp(expression, 0, 3);
+            if (face is SkinnedMeshRenderer skin && boyHead && skin.sharedMesh == boyHead)
+            {
+                SetShape(skin, blink, cell == 2 ? 100f : !choir && cell == 1 ? 50f : 0f);
+                SetShape(skin, sing, choir && cell == 3 ? 100f : choir && cell == 1 ? 55f : 0f);
+                SetShape(skin, look, !choir && cell == 3 ? 100f : 0f);
+                return;
+            }
+            // Girls retain the original expression tiles.
             face.GetPropertyBlock(properties);
             Vector4 atlas = properties.GetVector(BaseMapTransform);
-            atlas.z = Mathf.Clamp(expression, 0, 3) * .25f;
+            if (atlas.z == cell * .25f) return;
+            atlas.z = cell * .25f;
             properties.SetVector(BaseMapTransform, atlas);
             face.SetPropertyBlock(properties);
         }
@@ -127,7 +172,7 @@ namespace BarPromenade
             material = new Material(shader) { name = "Fair Child " + textureName + " Shared", hideFlags = HideFlags.HideAndDontSave };
             material.SetTexture("_BaseMap", texture);
             material.SetColor("_BaseColor", Color.white);
-            material.SetFloat("_Smoothness", textureName == "ChildFace" ? .16f : .08f);
+            material.SetFloat("_Smoothness", textureName == "BoyPigments" ? .16f : .08f);
             Materials[textureName] = material;
             return material;
         }

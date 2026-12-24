@@ -68,7 +68,7 @@ namespace BarPromenade
             Source.maxDistance = Mathf.Max(
                 MinimumDistance + 0.1f,
                 maximumDistance);
-            Source.volume = OutputVolume * NormalizedGain;
+            Source.volume = OutputVolume * NormalizedGain * CityPowerGrid.Room;
 
             if (cabinetSource != null)
             {
@@ -119,11 +119,11 @@ namespace BarPromenade
             cabinetExitTailScale = MeasureLinearAttenuation(
                 cabinetSource,
                 listenerPosition);
-            Source.volume = OutputVolume * NormalizedGain;
+            Source.volume = OutputVolume * NormalizedGain * CityPowerGrid.Room;
             if (cabinetSource != null)
             {
                 cabinetSource.volume = ActiveClip != null
-                    ? CabinetOutputVolume * jukeboxGain *
+                    ? CabinetOutputVolume * CityPowerGrid.Room * jukeboxGain *
                       cabinetExitTailScale * NormalizedGain
                     : 0f;
             }
@@ -227,7 +227,7 @@ namespace BarPromenade
             }
 
             cabinetSource.volume = ActiveClip != null
-                ? CabinetOutputVolume * jukeboxGain *
+                ? CabinetOutputVolume * CityPowerGrid.Room * jukeboxGain *
                   cabinetExitTailScale * NormalizedGain
                 : 0f;
             if (ActiveClip != null &&

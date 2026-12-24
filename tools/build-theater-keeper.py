@@ -109,6 +109,9 @@ def portrait():
         eyes.extend(oval((x-.002,-.118,1.606),(.002,.001,.002),"FFF3D3"))
         eyes.extend(line([(s*.019,-.114,1.603),(x,-.117,1.612),(s*.062,-.107,1.604)],
                          [.001,.002,.001],hair))
+        eyes.extend(line([(s*.019,-.114,1.602),(x,-.116,1.595),(s*.062,-.107,1.604)],
+                         [.001,.0025,.001],rose))
+        oval((s*.05,-.095,1.578),(.028,.012,.016),skin)
         line([(s*.013,-.123,1.634),(s*.038,-.119,1.636),(s*.061,-.104,1.634),
               (s*.075,-.094,1.628)],[.003,.005,.004,.001],hair)
         line([(s*.001,-.115,1.54),(s*.018,-.114,1.538),(s*.033,-.109,1.532),
@@ -116,7 +119,7 @@ def portrait():
         oval((s*.015,-.128,1.558),(.01,.01,.007),rose)
     shells([(1.549,.009,.009,-.129),(1.561,.017,.02,-.131),(1.572,.014,.021,-.125),
             (1.621,.009,.013,-.111)],skin,"head")
-    oval((0,-.11,1.514),(.022,.005,.005),rose)
+    lips.extend(oval((0,-.11,1.517),(.022,.005,.004),rose))
     lips.extend(line([(-.032,-.107,1.528),(-.016,-.114,1.521),(0,-.116,1.52),
                       (.016,-.114,1.521),(.032,-.107,1.528)],[.001,.002,.0025,.002,.001],"66362D"))
     oval((0,-.111,1.497),(.018,.006,.008),"634133")
@@ -140,6 +143,10 @@ def costume():
             (1.032,.146,.097,0),(1.108,.131,.09,0),(1.23,.153,.103,0),
             (1.31,.167,.108,-.006),(1.368,.19,.094,-.005),(1.4,.204,.081,0),
             (1.436,.169,.069,-.005),(1.46,.065,.058,-.01)]
+    # The shirt, suspenders and button strip share the same rib and yoke
+    # contour so they stay together while he reads or reaches for tickets.
+    rows = [(z,rx,ry+.012*math.exp(-((z-1.314)/.072)**2),y) for z,rx,ry,y in rows]
+    start = len(points)
     shells(rows,violet,trunk)
     shells([(1.406,.083,.072,-.016),(1.464,.065,.063,-.012)],lilac,"chest")
     line([(0,y-ry,z) for z,_,ry,y in rows],.009,fold,trunk,.38)
@@ -159,6 +166,9 @@ def costume():
     oval((0,-.115,1.41),(.015,.012,.016),"3C223D","chest")
     line([(0,y+ry,z) for z,_,ry,y in rows[:6]],.014,ink,trunk,.45)
     oval((0,.106,1.225),(.019,.006,.023),"65412F",trunk)
+    for p in points[start:]:
+        p.z -= .030*(p.x/.20)**2*math.exp(-((p.z-1.411)/.048)**2)
+        p.x *= 1.-.045*math.exp(-((p.z-1.13)/.104)**2)
     shells([(.823,.139,.086,.012),(.893,.155,.102,.009),(.958,.14,.099,.006),
             (.971,.139,.098,.006)],denim,"pelvis")
     shells([(.943,.144,.102,.006),(.966,.144,.102,.006)],"283654","pelvis")
@@ -169,14 +179,15 @@ def limbs(side, s):
     a,b,c,d,e,f = [Vector(base.BONE_BY_NAME[n].head) for n in (upper,arm,hand,thigh,shin,foot)]
     # Blend the sleeve head into the yoke even with raised arms.
     shoulder = lambda p: {upper:.65, "chest":.35}
-    oval(a-Vector((s*.026,0,.016)),(.083,.074,.056),violet,shoulder)
-    oval(a,(.065,.069,.06),violet,upper)
-    line([a.lerp(b,t) for t in (0,.28,.66,.79,.85,.93)],[.063,.06,.051,.058,.053,.051],violet,upper)
+    oval(a-Vector((s*.026,0,.022)),(.083,.074,.056),violet,shoulder)
+    oval(a-Vector((0,0,.010)),(.065,.069,.056),violet,upper)
+    line([a.lerp(b,t) for t in (0,.28,.66,.79,.85,.93)],[.060,.065,.049,.058,.053,.051],violet,upper)
     for t,color in [(.804,fold),(.84,lilac),(.903,"9462B0")]:
         line([a.lerp(b,t+u) for u in (0,.009,.07,.078)],[.055,.059,.057,.053],color,upper)
     oval(b,(.041,.039,.04),skin,arm)
     line([a.lerp(b,.916),b],[.041,.039],skin,upper)
-    line([a.lerp(b,.91),b,b.lerp(c,.27),b.lerp(c,.84),c],[.04,.039,.04,.026,.024],skin,arm)
+    line([a.lerp(b,.91),b,b.lerp(c,.27),b.lerp(c,.62),b.lerp(c,.84),c],
+         [.04,.039,.043,.033,.025,.024],skin,arm)
     along = (Vector(base.BONE_BY_NAME[hand].tail)-c).normalized()
     across = Vector((s*.55,0,.84))
     line([c,c+along*.052,c+along*.09],[.023,.038,.033],skin,hand,.56)
@@ -191,7 +202,7 @@ def limbs(side, s):
         knee=min(1,max(0,(.552-p.z)/.124))
         return {"pelvis":hip,thigh:1-hip-knee,shin:knee}
     line([d.lerp(e,t) for t in (-.14,.18,.64,.91,1)]+[e.lerp(f,t) for t in (.12,.37,.79,.84,.95,1)],
-         [.069,.076,.062,.052,.054,.052,.054,.039,.044,.038,.042],denim,leg,1.09,12)
+         [.069,.08,.063,.052,.054,.052,.059,.038,.044,.038,.042],denim,leg,1.09,12)
     for t,w in ([(.95,.041),(.86,.024)] if s==1 else [(1.08,.036),(.74,.026),(.79,.021)]):
         x,y,z = d.lerp(e,t)
         y -= .058 if t>.84 else .067
@@ -300,6 +311,7 @@ def export(folder):
     obj.shape_key_add(name="Basis")
     for name, indices, pivot, scale in [("Blink",eyes,1.603,.09),("Speak",lips,1.524,2.6)]:
         key = obj.shape_key_add(name=name,from_mix=False)
+        key.value = 0.
         for j in indices:
             p = key.data[j].co
             p.z += (p.z + obj.location.z - pivot)*(scale-1)

@@ -27,6 +27,7 @@ namespace BarPromenade
 
         private static readonly List<Entry> entries = new List<Entry>();
         private static float nightFactor = 1f;
+        private static int gridRevision = -1;
 
         public static float NightFactor => nightFactor;
         public static int Count => entries.Count;
@@ -67,11 +68,12 @@ namespace BarPromenade
         public static void SetNightFactor(float factor)
         {
             float clamped = Mathf.Clamp01(factor);
-            if (clamped.Equals(nightFactor))
+            if (clamped.Equals(nightFactor) && gridRevision == CityPowerGrid.Revision)
             {
                 return;
             }
 
+            gridRevision = CityPowerGrid.Revision;
             nightFactor = clamped;
             for (int index = entries.Count - 1; index >= 0; index--)
             {
@@ -96,19 +98,20 @@ namespace BarPromenade
             // only as a calling convention.
             float lawFloor = entry.NightIntensity *
                              GameTimeDayNightRules.DayFixtureFloor;
-            entry.Light.intensity = Mathf.Lerp(
+            float supply = CityPowerGrid.At(entry.Light.transform.position);
+            entry.Light.intensity = supply * Mathf.Lerp(
                 Mathf.Max(entry.DayIntensity, lawFloor),
                 entry.NightIntensity,
                 nightFactor);
-            entry.Light.enabled = true;
+            entry.Light.enabled = supply > 0;
             if (entry.Halo != null)
             {
                 // "И туманный ореол вокруг него не снимается никогда."
                 // It was fog-follows-the-night-factor here, and the law
                 // repealed that: the fog is there at noon too.
                 entry.Halo.SetIntensityFactor(
-                    GameTimeDayNightRules.FixtureFactor(nightFactor));
-                entry.Halo.SetVisible(true);
+                    GameTimeDayNightRules.FixtureFactor(nightFactor) * supply);
+                entry.Halo.SetVisible(supply > 0);
             }
         }
 

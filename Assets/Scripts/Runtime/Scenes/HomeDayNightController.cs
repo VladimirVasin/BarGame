@@ -99,8 +99,14 @@ namespace BarPromenade
             Refresh(true);
         }
 
+        private int gridRevision = -1;
         private void Refresh(bool force)
         {
+            if (gridRevision != CityPowerGrid.Revision)
+            {
+                gridRevision = CityPowerGrid.Revision;
+                force = true;
+            }
             if (!IsInitialized)
             {
                 return;
@@ -180,7 +186,7 @@ namespace BarPromenade
                 windowColor,
                 DuskWindowLightColor,
                 duskWeight * DuskWindowBlend);
-            windowLight.intensity = Mathf.Lerp(
+            windowLight.intensity = CityPowerGrid.Room * Mathf.Lerp(
                 HomeInteriorAtmosphere.NightWindowLightIntensity,
                 DayWindowLightIntensity,
                 WindowDayFactor);
@@ -190,7 +196,7 @@ namespace BarPromenade
             Light mainLamp = interiorAtmosphere.MainLight;
             if (mainLamp != null)
             {
-                mainLamp.intensity = Mathf.Lerp(
+                mainLamp.intensity = CityPowerGrid.Room * Mathf.Lerp(
                     NightMainLampIntensity,
                     DayMainLampIntensity,
                     WindowDayFactor);
@@ -203,7 +209,7 @@ namespace BarPromenade
             Light kitchenLamp = interiorAtmosphere.KitchenLight;
             if (kitchenLamp != null)
             {
-                kitchenLamp.intensity = Mathf.Lerp(
+                kitchenLamp.intensity = CityPowerGrid.Room * Mathf.Lerp(
                     NightKitchenLampIntensity,
                     DayKitchenLampIntensity,
                     WindowDayFactor);
@@ -216,7 +222,7 @@ namespace BarPromenade
             Light entryLight = interiorAtmosphere.EntryDoorLight;
             if (entryLight != null)
             {
-                entryLight.intensity = Mathf.Lerp(
+                entryLight.intensity = CityPowerGrid.Room * Mathf.Lerp(
                     NightEntryLightIntensity,
                     DayEntryLightIntensity,
                     WindowDayFactor);

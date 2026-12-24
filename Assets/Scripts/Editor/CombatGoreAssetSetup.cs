@@ -13,6 +13,7 @@ namespace BarPromenade.Editor
         private const string HeroSource = "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx";
         private const string NpcSource = "Assets/Resources/VillageLife/StationWorker.fbx";
         internal const string SourceSkinRecipe = "BarPromenade/CombatGore/SourceSkinRecipe";
+        private const string WorkerHeadRecipe = "BarPromenade/CombatGore/WorkerHeadRecipe";
         private const int SourceSkinRecipeRevision = 3;
         private const string SourceSkinUserDataPrefix = "BarPromenade.CombatGore.SourceSkinRecipe=";
         private static readonly string[] HeroSourceSkins =
@@ -59,6 +60,7 @@ namespace BarPromenade.Editor
             if (AssetDatabase.IsAssetImportWorkerProcess()) return;
             // Register outside import callbacks. The local recipe changes only
             // these derivative keys, leaving Unity's global FBX version frozen.
+            AssetDatabase.RegisterCustomDependency(WorkerHeadRecipe, Hash128.Compute("worker-head-shapes:1"));
             AssetDatabase.RegisterCustomDependency(SourceSkinRecipe,
                 Hash128.Compute("combat-source-skin-recipe:" + SourceSkinRecipeRevision));
             foreach (string path in HeroSourceSkins)
@@ -164,6 +166,7 @@ namespace BarPromenade.Editor
             // We consume imported vertices, normals and bind poses, not just
             // source bytes. An artifact dependency also covers source importer changes.
             context.DependsOnCustomDependency(SourceSkinRecipe);
+            if (SourceFor(assetPath) == NpcSource) context.DependsOnCustomDependency(WorkerHeadRecipe);
             context.DependsOnArtifact(SourceFor(assetPath));
             importer.globalScale = 1f;
             importer.useFileScale = true;
@@ -214,7 +217,9 @@ namespace BarPromenade.Editor
                 Matrix4x4 normalToSource = toSource.inverse.transpose;
                 // The cut duplicates source vertices. Reuse the skin correspondence
                 // for every stage and expression, including the rim of the cut.
-                int[] indices = sourcePath == HeroSource && !brain && skin.blendShapeCount > 0
+                bool workerProfile = sourcePath == NpcSource && !inner &&
+                    CharacterJointDeformation.FindShape(skin, DefaultNpcAppearance.AngularShape) >= 0;
+                int[] indices = (sourcePath == HeroSource || workerProfile) && !brain && skin.blendShapeCount > 0
                     ? new int[vertices.Length] : null;
                 for (int i = 0; i < vertices.Length; i++)
                 {
@@ -243,7 +248,7 @@ namespace BarPromenade.Editor
                 mesh.normals = normals;
                 mesh.boneWeights = weights;
                 mesh.bindposes = skin.bindposes;
-                if (indices != null) RestoreHeroShapes(mesh, skin, indices, inner);
+                if (indices != null) RestoreSourceShapes(mesh, skin, indices, inner);
                 if (!inner && (assetPath.EndsWith("Crane.fbx", StringComparison.Ordinal) || assetPath.EndsWith("Room.fbx", StringComparison.Ordinal) ||
                     assetPath.EndsWith("Imprint.fbx", StringComparison.Ordinal) || assetPath.EndsWith("LongExposure.fbx", StringComparison.Ordinal)))
                     RestoreSourceMaterialSlots(mesh, skin);
@@ -259,7 +264,7 @@ namespace BarPromenade.Editor
             }
         }
 
-        private static void RestoreHeroShapes(Mesh mesh, Mesh source, int[] indices, bool inner)
+        private static void RestoreSourceShapes(Mesh mesh, Mesh source, int[] indices, bool inner)
         {
             var positions = new Vector3[source.vertexCount];
             var normals = new Vector3[source.vertexCount];

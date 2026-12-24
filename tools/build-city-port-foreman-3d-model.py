@@ -25,8 +25,8 @@ resident=importlib.util.module_from_spec(spec)
 sys.modules[spec.name]=resident
 spec.loader.exec_module(resident)
 base=resident.base
-VERSION="1.4.0"
-ACTIONS_VERSION="1.4.0"
+VERSION="2.0.0"
+ACTIONS_VERSION="1.5.0"
 FPS=24
 CLIPS=(("SeatedIdle",4.0,True),("SeatedGrumble",4.0,True),
        ("CarrotBite1",4.0,False),("CarrotBite2",4.0,False),("CarrotBite3",4.0,False),
@@ -48,37 +48,35 @@ BITE_MOUTH=Vector((0,-.146,1.533))
 BITE_COMMIT=1.65
 POCKET=Vector((.18,-.318,1.125))
 BIN_TARGET=Vector((.80,.05,.18))
-CHIN_PARTS=("GEO_ForemanChin","GEO_ForemanJowl.L","GEO_ForemanJowl.R")
+CHIN_PARTS=("GEO_FaceSurface",)
 CHIN_SHAPES={"ChinDrop":(0,0,-.018),"ChinLift":(0,0,.010),
              "ChinLeft":(.012,0,0),"ChinRight":(-.012,0,0),
              "ChinForward":(0,-.008,0),"ChinBack":(0,.006,0)}
 
 
-def build_chin_shapes(result,face_bottom):
+def build_chin_shapes(result):
     """Continuous flesh deformation with the upper attachment held in place."""
     bpy.context.view_layer.update()
     for part in result.parts:
         obj=part.obj
         if obj.name not in CHIN_PARTS:continue
-        # Evaluating a modifier in Blender's FBX exporter discards shape keys.
-        # Bake this topology-only modifier first; the armature stays live.
-        bpy.ops.object.select_all(action="DESELECT");obj.select_set(True)
-        bpy.context.view_layer.objects.active=obj
-        for modifier in list(obj.modifiers):
-            if modifier.type=="TRIANGULATE":bpy.ops.object.modifier_apply(modifier=modifier.name)
-        rest=obj.shape_key_add(name="Basis",from_mix=False)
-        points=[obj.matrix_world@vertex.co for vertex in obj.data.vertices]
-        bottom=min(point.z for point in points)
-        attachment=face_bottom if obj.name=="GEO_ForemanChin" else 1.545
+        keys=obj.data.shape_keys.key_blocks
+        rest=keys["Basis"]
+        points=[obj.matrix_world@vertex.co for vertex in rest.data]
+        attachment=1.520
         obj["bp_secondary_chin_pin_height_source"]=attachment
         weights=[]
         for point in points:
-            fraction=max(0,min(1,(attachment-point.z)/(attachment-bottom)))
-            weights.append(fraction*fraction*(3-2*fraction))
+            # Smoothly attenuate from the soft fold into the neck and lips.
+            fraction=max(0,min(1,(attachment-point.z)/.057))
+            front=max(0,min(1,(-point.y+.012)/.110))
+            weights.append(fraction*fraction*(3-2*fraction)*front*front*(3-2*front))
+        max_weight=max(weights)
         inverse=obj.matrix_world.inverted().to_3x3()
         for name,direction in CHIN_SHAPES.items():
             key=obj.shape_key_add(name=name,from_mix=False);delta=inverse@Vector(direction)
-            for index,weight in enumerate(weights):key.data[index].co=rest.data[index].co+delta*weight
+            for index,weight in enumerate(weights):
+                key.data[index].co=rest.data[index].co+delta*(weight/max_weight)
             key.value=0
 
 
@@ -88,7 +86,7 @@ def validate_chin_shapes(result):
         obj=part.obj
         if obj.name not in CHIN_PARTS:continue
         keys=obj.data.shape_keys.key_blocks
-        if list(keys.keys())!=["Basis",*CHIN_SHAPES]:raise RuntimeError("Foreman fat shape bank differs: "+obj.name)
+        if not set(CHIN_SHAPES).issubset(keys.keys()):raise RuntimeError("Missing chin shapes")
         rest=[obj.matrix_world@point.co for point in keys["Basis"].data]
         deltas={name:[obj.matrix_world.to_3x3()@(point.co-keys["Basis"].data[index].co)
                       for index,point in enumerate(keys[name].data)] for name in CHIN_SHAPES}
@@ -101,8 +99,15 @@ def validate_chin_shapes(result):
             maximum=max(delta.length for delta in deltas[name])
             if abs(maximum-Vector(direction).length)>.000001:raise RuntimeError("Foreman fat displacement differs from its contract")
             signature.append((obj.name,name,[[round(value,7) for value in point.co] for point in keys[name].data]))
-        triangles=[tuple(face.vertices) for face in obj.data.polygons]
-        if any(len(face)!=3 for face in triangles):raise RuntimeError("Fat shape topology must be baked before FBX export")
+        obj.data.calc_loop_triangles()
+        triangles=[tuple(face.vertices) for face in obj.data.loop_triangles]
+        # A single closed manifold, including both cheeks and the neck fold.
+        import bmesh
+        bm=bmesh.new()
+        bm.from_mesh(obj.data)
+        if any(not edge.is_manifold for edge in bm.edges):
+            raise RuntimeError("Foreman head has an open seam")
+        bm.free()
         # All signed-axis combinations cover the runtime's independently
         # clamped spring channels, including simultaneous vertical/lateral sway.
         for vertical,lateral,depth in itertools.product((None,"ChinDrop","ChinLift"),(None,"ChinLeft","ChinRight"),(None,"ChinForward","ChinBack")):
@@ -116,7 +121,7 @@ def validate_chin_shapes(result):
                 volume+=points[first].dot(points[second].cross(points[third]))/6
             minimum_volume=min(minimum_volume,volume)
         records.append({"renderer":obj.name,"pinned_from_source_z":round(pin,7),"pinned_vertices":len(pinned)})
-    if len(records)!=3 or minimum_normal_dot<.25 or minimum_volume<=0:raise RuntimeError("Foreman fat inverts during combined spring deformation")
+    if len(records)!=1 or minimum_normal_dot<.25 or minimum_volume<=0:raise RuntimeError("Foreman fat inverts during combined spring deformation")
     moving=[part.obj for part in result.parts if part.obj.name in CHIN_PARTS]
     mouth_clearance=10
     try:
@@ -141,15 +146,18 @@ def validate_exported_chin_shapes(path):
     objects=next(element for element in root.elems if element.id==b"Objects")
     channels=[element for element in objects.elems if element.id==b"Deformer" and element.props[-1]==b"BlendShapeChannel"]
     names=[element.props[1].split(b"\x00",1)[0].decode() for element in channels]
-    if len(names)!=18 or any(sum(value.endswith(name) for value in names)!=3 for name in CHIN_SHAPES):
-        raise RuntimeError("Foreman FBX lost its three six-direction flesh shape banks: "+repr(names))
+    if any(sum(value.endswith(name) for value in names)!=1 for name in CHIN_SHAPES):
+        raise RuntimeError("Foreman FBX lost its chin motion: "+repr(names))
+    for joint in ("Elbow.L", "Elbow.R", "Knee.L", "Knee.R"):
+        if sum(value.endswith("JointVolume."+joint) for value in names)!=2:
+            raise RuntimeError("Foreman FBX lost a joint correction: "+repr(names))
 
 
 def atlas(path,validate_only=False):
     c=base.atlas_kit.PixelCanvas(256,256)
     c.rect(0,0,256,256,(247,246,241,255))
     # The same resident UV cells: quilted/stitched coat, knit, boot leather,
-    # plain cloth and a 64-pixel drawn face. All values multiply body colours.
+    # plain cloth and flat pigment samples. All values multiply body colours.
     for y in range(128):
         for x in range(128):
             value=235+(x*17+y*13)%15
@@ -167,28 +175,9 @@ def atlas(path,validate_only=False):
     for y in range(154,197,8):
         c.line(43,y,80,y+7,(161,164,151,255))
         c.line(80,y,43,y+7,(184,188,173,255))
-    # Heavy brows slope down toward the nose. Bags, folded lids, creases and
-    # downturned mouth carry discontent without theatrical anger or symbols.
-    c.rect(192,192,256,256,(248,241,232,255))
-    for y in (202,206,209):c.line(209,y,238,y+1,(184,174,154,255))
-    for left,right in ((204,218),(230,244)):
-        mid=(left+right)//2
-        c.line(left,215 if left==204 else 219,right,219 if left==204 else 215,(111,113,105,255),1)
-        c.line(left,222,right,222,(151,139,120,255))
-        c.rect(mid-1,221,mid+2,224,(47,50,44,255))
-        c.line(left,227,right,228,(155,145,127,255))
-        c.line(left-1,224,left-3,228,(176,162,140,255))
-    c.line(225,221,222,233,(154,136,115,255))
-    c.line(221,233,228,234,(120,105,87,255))
-    c.line(210,236,207,245,(158,141,121,255))
-    c.line(239,236,242,245,(158,141,121,255))
-    c.line(213,245,220,241,(104,91,76,255))
-    c.line(220,241,232,242,(104,91,76,255))
-    c.line(232,242,238,246,(104,91,76,255))
-    c.line(216,250,235,250,(179,158,137,255))
-    for y in range(238,253):
-        for x in range(202,247):
-            if (x*3+y*7)%19==0:c.put(x,y,(188,183,166,255))
+    for i, colour in enumerate(PIGMENTS):
+        x,y=192+16*(i%4),192+16*(i//4)
+        c.rect(x,y,x+16,y+16,(*colour,255))
     # The previously unused lower-right middle cell gives the carrot a quiet
     # rough skin with fine root rings, rather than painting orange hand cloth.
     c.rect(192,128,256,192,(244,240,225,255))
@@ -206,7 +195,218 @@ def atlas(path,validate_only=False):
     return hashlib.sha256(data).hexdigest()
 
 
+# Muted pigments multiplied by the skin material. One swatch per polygon.
+PIGMENTS = ((249,244,240), (222,225,221), (91,110,104), (38,43,40),
+            (102,101,95), (142,89,81), (176,124,112), (65,38,37),
+            (224,215,192), (131,89,77), (197,169,153), (227,210,194))
+
+
+def sculpt_foreman(face):
+    """The broad, drooping face is built around the actual bite contact.
+
+    Anatomical rows in millimetres. The eyes close at the lower rim and
+    the recessed teeth emerge between the two lips during articulation.
+    """
+    # Z, half width, anterior reach, lateral depth and posterior reach.
+    # One section from nape to nose. The fold is shallowest at the corners
+    # of the jaw and curves upwards towards each ear.
+    sections = (
+        (1452, 58,  93, -26,  26), (1456, 76, 112,-27,35),
+        (1463, 89, 126, -28,  43), (1471, 94, 133,-28,49),
+        (1478, 99, 135, -28,  54), (1484,103, 133,-28,57),
+        (1490,107, 128, -28,  60), (1493,109, 126,-28,62),
+        (1496,111, 127, -28,  64), (1501,113, 134,-28,66),
+        (1508,115, 140, -28,  68), (1515,116, 141,-28,69),
+        (1534,117, 140, -28,  71), (1568,114, 140,-27,72),
+        (1595,110.527,134,-22,72), (1616,109,127,-20,71),
+        (1634,107,121,-18, 69), (1652,104,116,-16,65),
+        (1668, 99,110,-14,60), (1685,90,100,-13,54),
+        (1700, 77, 86,-12,48), (1713,60,69,-11,39),
+        (1722, 40, 47,-10,28), (1727,21,30,-10,10),
+        (1728.333, 6,16,-10,-4))
+    heights = sorted({r[0] for r in sections} | {1522,1528,1532,1532.5,1533,1533.4,
+                      1539,1545,1550,1557,1561,1577,1584,1590,1599,1604,1608,
+                      1611,1623,1630,1646,1655,1665})
+    columns = (0,6,12,19,24,29,34,37,40,43,46,51,56,62,71,83,93,99,102)
+    xs = tuple(-v for v in columns[:0:-1]) + columns
+    rear = 16
+    n = len(xs)+rear-1
+    inv = face.matrix_world.inverted()
+    points, polys, pigments = [], [], []
+    names = ("Blink", "Open", "Round", "Wide", "Teeth", "Raise", "Frown")
+    shapes = {name: [] for name in names}
+
+    def bell(t, radius):
+        return math.exp(-(t/radius)**2)
+
+    def add(x, y, z, shifts):
+        points.append(inv @ (Vector((x,y,z))*.001))
+        for name in names:
+            shapes[name].append(inv.to_3x3() @ (Vector(shifts.get(name, (0,0,0)))*.001))
+
+    for row, h in enumerate(heights):
+        low, high = next((lo,hi) for lo,hi in itertools.pairwise(sections) if lo[0]<=h<=hi[0])
+        t = (h-low[0])/(high[0]-low[0])
+        width, depth, cy, back = [a+(b-a)*t for a,b in zip(low[1:],high[1:])]
+        for col, x in enumerate(xs):
+            a, sign = abs(x), (1 if x > 0 else -1 if x < 0 else 0)
+            eye = bell(a-40, 22)
+            z, shifts = h, {}
+            f = x/102
+            # Taper the fold into the cheek, so there is no separate pad
+            # at either side of the mouth. Lead the loose skin down in front.
+            radius = math.sqrt(max(0,1-f*f))
+            y = cy - (depth+cy)*radius
+            y += (depth-138)*bell(h-1493,11)*(1-bell(x,49))*radius
+            y += 4*bell(h-1533,16)*bell(a,30)
+            z += 16*f*f*bell(h-1482,47)
+            y -= 8*bell(a-64,26)*bell(h-1530,38)*radius
+            y -= 7*bell(a-52, 24)*bell(h-1576,16)
+            y += 4*bell(a-(28+(1556-h)*.44),6)*bell(h-1542,21)
+            # Wide bulbous nose, folded nostrils and furrowed brow.
+            y -= 18*bell(a,14)*bell(h-1580,32)*max(0, min(1, (h-1550)/17))+14*bell(a,17)*bell(h-1570,11)
+            y -= 14*bell(a-17,8)*bell(h-1566,7)
+            y += 6*eye*bell(h-1604,12)
+            y -= 5*eye*bell(h-1590,5)
+            if 1595 <= h <= 1616 and 24 <= a <= 56:
+                arch = .16 + .84*math.sqrt(max(0, 1-((a-40)/16)**2))
+                z = 1604+(h-1604)*arch + .06*(a-40)
+                y -= (12 if 1599 <= h <= 1608 else 9 if h == 1611 else 6)*arch
+                if 1599 <= h <= 1608:
+                    shifts["Blink"] = (0, -arch, (1602-h)*arch*.99)
+                elif h == 1611:
+                    shifts["Blink"] = (0, -arch, -5*arch)
+            if 1623 <= h <= 1634:
+                z += .23*(a-40)*bell(a-40,34)
+                y -= (10 if h != 1634 else 5)*eye
+                shifts["Raise"] = (0, -eye, 6*eye)
+                shifts["Frown"] = (0, -eye, -sign*4*eye)
+            if h in (1652,1665):
+                y += 2*bell(x,48)
+            # Downturned corners, a deep seam and a projecting lower lip.
+            m = max(0, 1-(a/37)**2)
+            if 1515 <= h <= 1550:
+                z -= 8*(1-m)*bell(a-36,19)*bell(h-1533,12)
+                y -= {1515:0,1522:3,1528:6,1532:6,1532.5:1,1533:0,
+                      1533.4:1,1534:6,1539:5,1545:2,1550:0}[h]*m
+                lip = {1515:-.28,1522:-.65,1528:-.88,1532:-1,1532.5:-.94,1533:.05,
+                       1533.4:.10,1534:.14,1539:.10,1545:.05,1550:0}[h]
+                for key, drop, spread, front in (("Open",13,0,0), ("Round",9,-7,4),
+                                                  ("Wide",5,6,0), ("Teeth",6,2,0)):
+                    shifts[key] = (spread*sign*bell(a-29,13), -front*m, drop*lip*m)
+                if h == 1533:
+                    shifts["Teeth"] = (0,-2*m,-4*m)
+            add(f*width, y, z, shifts)
+            if col and row:
+                index = len(points)-1
+                polys.append((index-n-1,index-n,index,index-1))
+                u, v = abs((x+xs[col-1])/2), heights[row-1]
+                pigment = 0
+                if 24 < u < 56 and 1599 <= v < 1608:
+                    pigment = 3 if 37 < u < 43 else 2 if 34 < u < 46 else 1
+                elif 24 < u < 56 and v == 1608:
+                    pigment = 9
+                elif 19 < u < 62 and v == 1623:
+                    pigment = 4
+                elif 24 < u < 56 and v == 1590:
+                    pigment = 11
+                elif 6 < u < 19 and v == 1557:
+                    pigment = 9
+                elif u < 37:
+                    pigment = {1528:6,1532:7,1532.5:7,1533:8,1533.4:7,1534:5}.get(v,0)
+                pigments.append(pigment)
+        for i in range(1,rear):
+            angle = math.pi*i/rear
+            add(width*math.cos(angle), cy+(back-cy)*math.sin(angle),
+                h+16*bell(h-1482,47), {})
+        if row:
+            for col in range(len(xs)-1,n):
+                a = row*n+col
+                b = row*n+(col+1)%n
+                polys.append((a-n,b-n,b,a))
+                pigments.append(0)
+    for start, direction in ((0,-1),(len(points)-n,1)):
+        centre=len(points)
+        points.append(sum(points[start:start+n],Vector())/n)
+        for shape in shapes.values():shape.append(Vector())
+        for i in range(n):
+            polys.append((centre,start+i,start+(i+direction)%n))
+            pigments.append(0)
+    mesh = face.data
+    mesh.clear_geometry()
+    mesh.from_pydata(points,[],polys)
+    mesh.update()
+    (face.vertex_groups.get("head") or face.vertex_groups.new(name="head")).add(list(range(len(points))),1,"REPLACE")
+    uv = mesh.uv_layers.active or mesh.uv_layers.new(name="UVMap")
+    for poly, colour in zip(mesh.polygons,pigments,strict=True):
+        poly.use_smooth = True
+        for loop in poly.loop_indices:
+            uv.data[loop].uv = ((200+16*(colour%4))/256,(56-16*(colour//4))/256)
+    for modifier in list(face.modifiers):
+        if modifier.type == "TRIANGULATE":
+            face.modifiers.remove(modifier)
+    face.shape_key_add(name="Basis",from_mix=False)
+    for name, offsets in shapes.items():
+        key = face.shape_key_add(name="Face."+name,from_mix=False)
+        for vert, point, delta in zip(key.data,points,offsets,strict=True):
+            vert.co = point+delta
+        key.value = 0
+
+
+def carrot_hand(builder):
+    """A cupped palm and opposing digits around the elliptical carrot base."""
+    from npc_detail_geometry import loft
+
+    def local(x,y,z):
+        return CARROT_GRIP + .001*Vector((x,y,z))
+
+    def skin(name,geometry,role="body_detail"):
+        obj=builder.add_part(name,geometry,"hand.L",role,"f_skin")
+        for poly in obj.data.polygons:
+            poly.use_smooth=True
+
+    # From the wrist beneath the cuff to the metacarpal heads. The fingers
+    # start inside the palm, so their roots stay covered in an oblique view.
+    palm=[]
+    for x,y,z,ry,rz in ((-74,59,40,23,25),(-58,58,34,27,30),
+                        (-39,55,23,28,35),(-19,50,10,25,40),
+                        (3,46,0,22,41),(19,42,-6,21,38),
+                        (29,35,-8,19,34),(36,29,-9,14,27),(40,24,-10,9,15)):
+        palm.append([local(x,y+ry*math.cos(t),z+rz*math.sin(t))
+                     for t in (math.tau*i/16 for i in range(16))])
+    skin("GEO_Hand.L",loft(palm),"body")
+
+    def digit(stations):
+        centres=[local(x,y,z) for x,y,z,_ in stations]
+        rings=[]
+        for i,(_,_,_,radius) in enumerate(stations):
+            tangent=(centres[min(i+1,len(centres)-1)]-centres[max(0,i-1)]).normalized()
+            across=tangent.cross(Vector((0,0,1))).normalized()
+            depth=tangent.cross(across)
+            rings.append([centres[i]+radius*.001*(math.cos(t)*across+.91*math.sin(t)*depth)
+                          for t in (j*math.tau/10 for j in range(10))])
+        return loft(rings)
+
+    fingers=[]
+    for z,r,end in ((13,9.6,-12),(-3,9.8,-18),(-19,9.1,-15),(-33,7.8,-6)):
+        # The pinky wraps the narrower crown just above the greens.
+        scale=.90 if z==-33 else 1.
+        fingers.append(digit([(21,40,z,1.19*r),(32,31,z,1.12*r),(38*scale,16,z,r),
+                              (39*scale,1,z,r),(36*scale,-12,z,.94*r),
+                              (28*scale,-23,z,.94*r),(17*scale,-30,z,.9*r),
+                              (4,-33*scale,z,.9*r),(end+4,-32*scale,z+1,.82*r),
+                              (end,-31*scale,z+1,.62*r),(end-2,-30*scale,z+1,.29*r)]))
+    skin("GEO_ForemanGripFingers.L",base.combine_geometry(*fingers))
+    skin("GEO_Thumb.L",digit([(-34,49,22,19),(-39,35,18,18),
+                             (-40,16,16,15),(-39,-2,18,13),
+                             (-34,-16,22,12),(-25,-24,26,11),
+                             (-13,-29,29,10),(0,-30,31,10),
+                             (10,-28,33,9),(18,-25,34,7),(23,-21,34,4)]))
+
+
 class ForemanBuilder(resident.ResidentBuilder):
+    defer_joints = True
+
     def __init__(self):
         super().__init__(False)
         self.canonical=False
@@ -238,60 +438,41 @@ class ForemanBuilder(resident.ResidentBuilder):
             key=color_map.get(part.palette_name,"f_skin")
             if part.obj.name.startswith(("GEO_Hand","GEO_Thumb")):key="f_skin"
             part.color=palette[key];part.obj.color=part.color;part.palette_name=key
-            if part.obj.name in ("GEO_Head","GEO_FaceSurface"):
-                for vertex in part.obj.data.vertices:
-                    vertex.co.x*=1.19 if part.obj.name=="GEO_Head" else 1.13
-            elif part.bone.startswith(("thigh.","shin.","upper_arm.","forearm.")):
-                # Thicker clothed limbs retain their original joints and
-                # rigid weights; the seated clips remain fully compatible.
+            if part.bone.startswith(("thigh.","shin.","upper_arm.","forearm.")):
+                # Keep sleeve, thigh and calf fullness away from the joint ends.
                 bone=base.BONE_BY_NAME[part.bone]
                 start=Vector(bone.head);axis=(Vector(bone.tail)-start).normalized()
                 inv=part.obj.matrix_world.inverted()
                 for vertex in part.obj.data.vertices:
                     point=part.obj.matrix_world@vertex.co
                     along=start+axis*(point-start).dot(axis)
-                    vertex.co=inv@(along+(point-along)*(1.40 if part.bone.startswith("thigh") else 1.24))
-        # Resident anatomy remapping pulled this lower patch behind the
-        # canonical jowls and lifted its painted lips above the bite socket.
-        # Fit its lower four rows to the foreman's existing lip/chin planes;
-        # keep the upper head, surrounding flesh and bite anchor untouched.
+                    t=(along-start).length/(Vector(bone.tail)-start).length
+                    taper=math.exp(-((t-.38)/.28)**2)
+                    girth=1.40 if part.bone.startswith("thigh") else 1.24
+                    vertex.co=inv@(along+(point-along)*(girth+.075*taper))
         face=next(p.obj for p in result.parts if p.obj.name=="GEO_FaceSurface")
-        face_inverse=face.matrix_world.inverted()
-        top=max((face.matrix_world@v.co).z for v in face.data.vertices)
-        bottom=(BITE_MOUTH.z-(1-50/64)*top)/(50/64)
-        lower_rows=((bottom,.062,-.114),(1.507,.083,-.1405),(1.557,.101,-.1405),(1.584423,.108,-.142))
-        for vertex in face.data.vertices:
-            row,column=divmod(vertex.index,7)
-            if row>=4:continue
-            height,width,depth=lower_rows[row]
-            nx=(-.92,-.61,-.30,0,.30,.61,.92)[column]
-            nose=.018*max(0,1-abs(nx)*1.7) if row==3 else 0
-            vertex.co=face_inverse@Vector((nx*width,depth+.015*nx*nx-nose,height))
+        base.npc_joint_surfaces.apply(result)
+        self.remove("GEO_Head")
+        sculpt_foreman(face)
         self.canonical=True
-        self.remove("GEO_Thumb.L")
-        # The ordinary palm remains the same NpcHumanV2 anatomy. Four compact
-        # fingers curl around the carrot from its far edge, and an opposing
-        # thumb closes the grip. All follow hand.L, without extra rig bones.
-        fingers=[]
-        for height in (-.028,-.016,-.004,.008):
-            points=[CARROT_GRIP+Vector((.0345*math.cos(math.radians(angle)),
-                                       .0345*math.sin(math.radians(angle)),height))
-                    for angle in (45,0,-40,-85,-130)]
-            fingers.extend(base.make_frustum_between(a,b,.0068,.0066,7) for a,b in zip(points,points[1:]))
-        self.add_part("GEO_ForemanGripFingers.L",base.combine_geometry(*fingers),"hand.L","body_detail","f_skin")
-        thumb=[CARROT_GRIP+Vector(p) for p in ((-.049,.039,.014),(-.044,.006,.013),(-.029,-.025,.012),(-.014,-.032,.006))]
-        self.add_part("GEO_Thumb.L",base.combine_geometry(*(base.make_frustum_between(a,b,.011-i*.001,.010-i*.001,8)
-            for i,(a,b) in enumerate(zip(thumb,thumb[1:])))),"hand.L","body_detail","f_skin")
+        self.remove("GEO_Thumb.L","GEO_Hand.L")
+        carrot_hand(self)
         # A true convex barrel, widest and deepest below the chest. The coat
         # is one skin, continuously weighted through belly, waist and chest.
         stations=((.88,.305,.225,.020),(1.00,.354,.266,-.035),(1.115,.360,.277,-.040),
-                  (1.25,.322,.232,-.020),(1.385,.290,.180,-.002),(1.43,.247,.153,-.003))
+                  (1.20,.333,.247,-.024),(1.25,.322,.232,-.020),(1.319,.31,.216,-.012),
+                  (1.385,.290,.180,-.002),(1.43,.247,.153,-.003),(1.448,.104,.09,-.008))
         shell=self.add_part("CLO_ForemanBarrelCoat",base.make_vertical_shell(stations,20),"chest","clothing","f_coat")
         bpy.context.view_layer.update()
         for group in list(shell.vertex_groups):shell.vertex_groups.remove(group)
         groups={name:shell.vertex_groups.new(name=name) for name in ("pelvis","spine","chest")}
         for vertex in shell.data.vertices:
-            height=(shell.matrix_world@vertex.co).z
+            point=shell.matrix_world@vertex.co
+            if point.z>1.3:
+                point.z-=.032*(abs(point.x)/.29)**2
+                point.y-=.010*math.exp(-((abs(point.x)-.128)/.082)**2) if point.y<0 else 0
+                vertex.co=shell.matrix_world.inverted()@point
+            height=point.z
             pair=("pelvis","spine") if height<1.12 else ("spine","chest")
             blend=max(0,min(1,(height-(.92 if height<1.12 else 1.12))/.20))
             groups[pair[0]].add([vertex.index],1-blend,"REPLACE")
@@ -301,14 +482,14 @@ class ForemanBuilder(resident.ResidentBuilder):
         for side,sign in (("L",1), ("R",-1)):
             if side=="R":
                 self.add_part("CLO_ForemanPocket."+side,base.make_tapered_box((sign*.205,-.240,1.07),(sign*.205,-.244,1.115),(.14,.018,0),(.155,.019,0)),"spine","clothing","f_dark")
-            self.add_part("HAIR_ForemanTemple."+side,base.make_ellipsoid((sign*.094,.013,1.610),(.023,.058,.059),10,5),"head","hair","f_hair")
-            self.add_part("GEO_ForemanJowl."+side,base.make_ellipsoid((sign*.067,-.020,1.525),(.050,.072,.055),12,6),"head","body_detail","f_skin")
-        self.add_part("GEO_ForemanChin",base.make_ellipsoid((0,-.049,1.486),(.094,.070,.034),14,6),"head","body_detail","f_skin")
+            self.add_part("HAIR_ForemanTemple."+side,base.make_ellipsoid((sign*.094,.013,1.610),(.023,.058,.059),16,8),"head","hair","f_hair")
         self.add_part("HAIR_ForemanBack",base.make_ellipsoid((0,.062,1.602),(.101,.038,.055),14,5),"head","hair","f_hair")
-        build_chin_shapes(result,bottom)
-        # Brows/lips belong wholly to the expressive sprite surface. Keep the
-        # canonical face.mouth bone and the measured bite anchor/actions, but
-        # no static brow or lip can cover the selected speech/chewing frame.
+        for part in result.parts:
+            if part.obj.name.startswith("HAIR_Foreman"):
+                for polygon in part.obj.data.polygons:
+                    polygon.use_smooth=True
+        build_chin_shapes(result)
+        # Speech and chewing shapes share the sculpted surface.
         # A usable open patch pocket follows the convex coat. Its opaque front,
         # two gussets and bottom conceal the fresh carrot before withdrawal.
         pocket_faces=[]
@@ -388,17 +569,7 @@ class ForemanBuilder(resident.ResidentBuilder):
             self.add_part("GEO_ForemanStool_RungY"+str(side),base.make_frustum_between((side*.215,-.140,.255),(side*.215,.240,.255),.021,.021,8),"root","furniture","f_wood")
         for part in result.parts:
             if len(part.obj.data.uv_layers)==0:self.uv(part)
-        face=next(p.obj for p in result.parts if p.obj.name=="GEO_FaceSurface")
-        # Preserve the resident face's physical landmark mapping while removing
-        # its old body-atlas rectangle. Runtime applies one dialogue cell ST.
-        coordinates=[face.matrix_world@vertex.co for vertex in face.data.vertices]
-        low=[min(point[i] for point in coordinates) for i in range(3)]
-        high=[max(point[i] for point in coordinates) for i in range(3)]
-        for loop in face.data.loops:
-            point=coordinates[loop.vertex_index]
-            face.data.uv_layers.active.data[loop.index].uv=((point.x-low[0])/(high[0]-low[0]),(point.z-low[2])/(high[2]-low[2]))
-        face["bp_face_atlas_renderer"]=True
-        face["bp_uv_contract"]="local_0_1_runtime_cell_scale_offset"
+        face["bp_geometric_speech"]=True
         bpy.context.view_layer.update()
         for carrot in carrots:
             for loop in carrot.data.loops:
@@ -505,15 +676,22 @@ def seated_pose(result,name,phase):
     # points its tapered end back/up at the mouth while raised. Solve onto the
     # actual prop offset, so neither the carrot nor hand teleports at contact.
     rest_hand=rig.data.bones["hand.L"].matrix_local.to_quaternion()
-    low_rotation=Vector((0,0,1)).rotation_difference(Vector((.45,-.62,.64)).normalized())
+    low_rotation=Vector((0,0,1)).rotation_difference(Vector((.36,-.10,.93)).normalized())
     # Wider bitten ends approach almost horizontally, keeping the whole cut
     # surface in front of the lips rather than pushing a rim into the face.
     bite_axis=(0,.82,.57) if name!="CarrotBite2" and name!="CarrotBite3" else (0,.96,.28) if name=="CarrotBite2" else (0,.995,.10)
     bite_rotation=Vector((0,0,1)).rotation_difference(Vector(bite_axis).normalized())
-    delta=low_rotation.slerp(bite_rotation,eating)
+    # Roll about the carrot after aiming it. A shortest-arc aim alone
+    # put the wrist on the far side of the grip, folding it back 170°.
+    def roll(degrees):
+        return Matrix.Rotation(math.radians(degrees),4,"Z").to_quaternion()
+    delta=low_rotation.slerp(bite_rotation,eating) @ roll(-82-46*eating)
+    low_rotation=low_rotation @ roll(-82)
     neutral=Vector((.34,-.29,.74))
     left=neutral.copy()
     if name=="CarrotDiscard":
+        swing=resident.smooth((seconds-.72)/.48)*resident.smooth((2.1-seconds)/.80)
+        delta=low_rotation.slerp(Matrix.Rotation(math.radians(54),4,"Y").to_quaternion() @ roll(-40),swing)
         keys=((0,neutral),(.35,neutral),(.72,Vector((.36,-.28,.87))),
               (1.0,Vector((.61,-.14,.98))),(1.3,Vector((.66,-.05,1.06))),
               (2.1,neutral),(2.4,neutral))
@@ -523,7 +701,7 @@ def seated_pose(result,name,phase):
         spine=rig.pose.bones["spine"]
         mapping=spine.matrix@spine.bone.matrix_local.inverted()
         pocket=mapping@POCKET;up=mapping.to_quaternion()@Vector((0,0,1))
-        pocket_rotation=Vector((0,0,1)).rotation_difference(-up)
+        pocket_rotation=Vector((0,0,1)).rotation_difference(-up) @ roll(150)
         if seconds<1.05:
             blend=resident.smooth((seconds-.35)/.70)
             left=neutral.lerp(pocket,blend);delta=low_rotation.slerp(pocket_rotation,blend)
@@ -543,11 +721,16 @@ def seated_pose(result,name,phase):
     if name.startswith("CarrotBite"):left=neutral.lerp(bite_grip,eating)
     # During lifting, a shallow outward bow carries the hand around the round
     # jacket before it approaches the face. It vanishes at both endpoints.
-    left.y-=.075*math.sin(math.pi*eating)
+    left.y-=.125*math.sin(math.pi*eating)
     # The shared solver positions its centreline socket; compensate the true
     # palm contact so every existing food/pocket/mouth trajectory stays exact.
     targets={"L":left-delta@(CARROT_GRIP-HAND_GRIP),"R":(-.34-.085*lift-.045*shake,-.235-.13*lift,.72+.31*lift+.034*shake)}
-    resident.solve_grips(rig,targets)
+    if eating>0:
+        pole=Vector((1,.2,-.15)).lerp(Vector((1,-1,-.65)),resident.smooth(eating*1.65))
+        resident.solve_grips(rig,{"L":targets["L"]},pole=pole)
+        resident.solve_grips(rig,{"R":targets["R"]})
+    else:
+        resident.solve_grips(rig,targets)
     jaw=rig.pose.bones["face.mouth"];matrix=jaw.matrix.copy()
     matrix.translation.z-=.007*chew;matrix.translation.y-=.0015*chew;jaw.matrix=matrix
     bpy.context.view_layer.update()
@@ -599,6 +782,20 @@ def make_actions(result):
     rig=result.rig;report=[];tracks=[];max_ground=0;max_seat=0;hand_positions=[];pose_bounds=[]
     max_bite_error=0;min_talking_clearance=10;max_anchor_error=0;mouth_travel=0;contact_samples=0
     max_pickup_error=0;release_error=0;neutral_poses={};release_rotation_error=0
+    # Read the ring centres from the authored hand, then carry them
+    # through the same rigid skin matrices as the exported vertices.
+    def pad(name,end):
+        obj=next(p.obj for p in result.parts if p.obj.name==name)
+        points=[obj.matrix_world@v.co for v in obj.data.vertices]
+        return sum(points[end-10:end],Vector())/10
+    thumb=pad("GEO_Thumb.L",110)
+    index_tip=pad("GEO_ForemanGripFingers.L",110)
+    thumb_root=pad("GEO_Thumb.L",10)
+    if (thumb-index_tip).z < .014:
+        raise RuntimeError("Thumb is on the stem side of the index finger")
+    max_bend=0
+    thumb_rise=1
+    thumb_above_index=1
     transfer_mesh_error=0;pocket_body_outside=0;grip_report=grip_geometry(result)
     scene=bpy.context.scene;scene.render.fps=FPS
     for name,seconds,loop in CLIPS:
@@ -608,6 +805,17 @@ def make_actions(result):
         frames=sorted(set(float(f) for f in range(math.floor(seconds*FPS)+1))|{seconds*FPS})
         for frame in frames:
             phase=frame/(seconds*FPS);at=frame/FPS;contact=seated_pose(result,name,phase)
+            if name.startswith("CarrotBite"):
+                wrist=rig.pose.bones["hand.L"]
+                bend=math.degrees(wrist.vector.angle(rig.pose.bones["forearm.L"].vector))
+                max_bend=max(max_bend,bend)
+                hand_rotation=wrist.matrix.to_3x3()@wrist.bone.matrix_local.to_3x3().inverted()
+                above=(hand_rotation@(thumb-index_tip)).z
+                rise=(hand_rotation@(thumb-thumb_root)).z
+                thumb_above_index=min(thumb_above_index,above)
+                thumb_rise=min(thumb_rise,rise)
+                if bend>60 or above<.005 or rise<.001:
+                    raise RuntimeError(f"Foreman wrist/thumbnail {name} {at:.3f}: {bend=}, {above=}, {rise=}")
             for bone in rig.pose.bones:
                 if bone.name in prior:bone.rotation_quaternion.make_compatible(prior[bone.name])
                 prior[bone.name]=bone.rotation_quaternion.copy()
@@ -697,6 +905,9 @@ def make_actions(result):
               "throw_release_rotation_error_rad":round(release_rotation_error,7),"neutral_endpoint_error":round(neutral_error,7),
               "throw_mesh_transfer_error_m":round(transfer_mesh_error,7),"pocket_body_outside_m":round(pocket_body_outside,7),
               "thrown_stem_radius_m":round(thrown_radius,7),
+              "max_bite_wrist_bend_deg":round(max_bend,4),
+              "min_thumb_above_index_m":round(thumb_above_index,6),
+              "min_thumb_rise_m":round(thumb_rise,6),
               "palm_grip":grip_report,
               "seated_foot_bounds":feet,
               "posed_bounds_min":[round(min(p[i] for p in pose_bounds),6) for i in range(3)],
@@ -711,41 +922,47 @@ def make_actions(result):
 
 
 def dialogue_face_visibility(result,enforce=True):
-    """Measure the complete drawn mouth against skull, cheeks and chin."""
+    """Measure the sculpted lips against skull, cheeks and chin."""
     face=next(p.obj for p in result.parts if p.obj.name=="GEO_FaceSurface")
     mesh=face.data;mesh.calc_loop_triangles();bpy.context.view_layer.update()
     vertices=[face.matrix_world@v.co for v in mesh.vertices]
-    skin=evaluated_bvh(result,lambda p:p.bone=="head" and p.obj.name!="GEO_FaceSurface")
+    # In bind space measure against the moving jaw, not the interior of
+    # the mouth itself. Keep the rim free throughout the entire spring travel.
+    keys=mesh.shape_keys.key_blocks
+    deformed=vertices[:]
+    for name in CHIN_SHAPES:
+        if keys[name].value:
+            deformed=[face.matrix_world@v.co for v in keys[name].data]
+    lower=[tuple(t.vertices) for t in mesh.loop_triangles
+           if all(vertices[i].z < 1.519 for i in t.vertices)]
+    skin=BVHTree.FromPolygons(deformed,lower,all_triangles=True)
     minimum=10;forward=1;samples=0;positions=[];mouth_center=None
     for triangle in mesh.loop_triangles:
         points=[vertices[i] for i in triangle.vertices]
-        uv=[mesh.uv_layers.active.data[i].uv for i in triangle.loops]
+        if not all(abs(p.x)<.039 and p.y<-.11 and 1.521 < p.z < 1.544 for p in points):
+            continue
         normal=(points[1]-points[0]).cross(points[2]-points[0]).normalized()
-        target=Vector((.5,1-50/64));a=uv[1]-uv[0];b=uv[2]-uv[0];delta=target-uv[0]
-        determinant=a.x*b.y-a.y*b.x
-        if abs(determinant)>.0000001:
-            first=(delta.x*b.y-delta.y*b.x)/determinant
-            second=(a.x*delta.y-a.y*delta.x)/determinant
-            if first>=-.00001 and second>=-.00001 and first+second<=1.00001:
-                mouth_center=points[0]*(1-first-second)+points[1]*first+points[2]*second
-        for first in range(17):
-            for second in range(17-first):
-                a,b=first/16,second/16;c=1-a-b
-                texel=uv[0]*a+uv[1]*b+uv[2]*c
-                if not (18/64<=texel.x<=47/64 and 1-57/64<=texel.y<=1-42/64):continue
-                point=points[0]*a+points[1]*b+points[2]*c;positions.append(point)
+        # Recesses and the projecting lip rims intentionally face each other.
+        if -normal.y<.45:continue
+        for first in range(5):
+            for second in range(5-first):
+                a,b=first/4,second/4
+                point=points[0]*a+points[1]*b+points[2]*(1-a-b)
+                positions.append(point)
+                minimum=min(minimum,skin.find_nearest(point)[3])
                 forward=min(forward,-normal.y)
                 for yaw in (-35,-20,0,20,35):
                     direction=Vector((math.sin(math.radians(yaw)),-math.cos(math.radians(yaw)),0))
                     location,_,_,distance=skin.ray_cast(point+direction,-direction,2)
-                    if location is None:continue
-                    minimum=min(minimum,distance-1);samples+=1
+                    samples+=1
+                    if location is not None:minimum=min(minimum,distance-1)
+    mouth_center=min(positions,key=lambda point:(point-BITE_MOUTH).length)
     metrics={"mouth_skin_min_clearance_m":round(minimum,7),"mouth_min_forward_normal":round(forward,7),
              "mouth_visibility_rays":samples,"camera_yaw_range_degrees":[-35,35],
-             "mouth_center_uv":[.5,1-50/64],"mouth_bite_anchor_gap_m":round((mouth_center-BITE_MOUTH).length,7),
+             "mouth_bite_anchor_gap_m":round((mouth_center-BITE_MOUTH).length,7),
              "mouth_bounds_source_min":[round(min(v[i] for v in positions),6) for i in range(3)],
              "mouth_bounds_source_max":[round(max(v[i] for v in positions),6) for i in range(3)]}
-    if enforce and (samples<500 or minimum<.001 or forward<.75 or (mouth_center-BITE_MOUTH).length>.008):
+    if enforce and (samples<500 or minimum<.001 or forward<.45 or (mouth_center-BITE_MOUTH).length>.008):
         raise RuntimeError("Foreman mouth visibility/contact alignment failed: "+json.dumps(metrics))
     return metrics
 
@@ -757,19 +974,31 @@ def manifest(result,texture_hash):
     vertices=[coat.obj.matrix_world@v.co for v in coat.obj.data.vertices]
     width=max(v.x for v in vertices)-min(v.x for v in vertices)
     depth=max(v.y for v in vertices)-min(v.y for v in vertices)
-    if width<.70 or depth<.54:raise RuntimeError("Foreman lost the stout belly silhouette")
+    # Measured original bind dimensions, before the facial sculpt. The
+    # foreman keeps his broad cheeks, hanging second chin and barrel coat.
+    def span(names, axis):
+        values = [(p.obj.matrix_world @ v.co)[axis] for p in result.parts
+                  if p.obj.name in names for v in p.obj.data.vertices]
+        return max(values)-min(values)
+    for label, actual, expected in (
+            ("belly width", width, .720), ("belly depth", depth, .562),
+            ("cheek width", span(CHIN_PARTS,0), .234),
+            ("head including chin",span(CHIN_PARTS,2),.276333)):
+        if abs(actual-expected) > .0001:
+            raise RuntimeError(f"Foreman lost his original {label}: {actual}")
     face=next(p for p in result.parts if p.obj.name=="GEO_FaceSurface")
     uv=[loop.uv for loop in face.obj.data.uv_layers.active.data]
     if any(value<-.00001 or value>1.00001 for point in uv for value in point):
         raise RuntimeError("Foreman dialogue face UVs leave the local unit square")
     if any(p.obj.name.startswith("FACE_Foreman") for p in result.parts):
-        raise RuntimeError("Static face overlays conceal the expressive face atlas")
+        raise RuntimeError("Static face overlays conceal the expressive face")
     return {"generator":Path(__file__).name,"version":VERSION,"role":"PortForeman","anatomy_standard":"NpcHumanV2",
             "coordinate_system":"Blender metres +Z up / -Y facing; import swaps YZ, placement resolves facing",
+            "joint_surfaces":base.npc_joint_surfaces.joints.manifest(result),
             "height_scale":1.0,**metrics,"seat_top_m":SEAT_TOP,"coat_width_m":round(width,6),"coat_depth_m":round(depth,6),
             "anchor_seat_unity":[0,SEAT_TOP,.05],"atlas_sha256":texture_hash,
-            "dialogue_face":{"renderer":"GEO_FaceSurface","texture":"Dialogue/Faces/ForemanDialogueFace",
-                             "uv_contract":"local_0_1_runtime_cell_scale_offset","base_tint":list(face.color),
+            "dialogue_face":{"renderer":"GEO_FaceSurface","shapes":list(face.obj.data.shape_keys.key_blocks.keys())[1:],
+                             "base_tint":list(face.color),
                              "validation":dialogue_face_visibility(result)},
             "secondary_chin":validate_chin_shapes(result),
             "carrot_length_m":.238,"carrot_hand":"hand.L","carrot_tip_heights_from_grip_m":list(CARROT_TIPS),

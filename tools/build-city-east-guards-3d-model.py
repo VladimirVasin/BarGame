@@ -2,7 +2,7 @@
 """Two authored east-post duty characters and one separate shoulder-carried prop.
 
 Uses the production NpcHumanV2/hero geometry, rig, export and contact helpers.
-Each character has measured anatomy, its own drawn face/outfit and four
+Each character has measured anatomy, its own sculpted face/outfit and four
 bone-only in-place loops. The carried rifle has no gameplay components.
 """
 from __future__ import annotations
@@ -95,88 +95,6 @@ def write_metas(directory):
             meta.write_text("fileFormatVersion: 2\nguid: " + key + "\n", encoding="utf8")
 
 
-def face_tile(person, expression=0, mouth=0, private=0):
-    """Different painted adult faces, retaining the shared 32-cell expression map."""
-    c = PixelCanvas(64, 64)
-    skin = tuple(bytes.fromhex(person.palette["skin"]))
-    senior = person.age == 40
-    for y in range(64):
-        for x in range(64):
-            cheek = 4 * math.exp(-((x - (25 if senior else 28)) / 21)**2 - ((y - 30) / 24)**2)
-            edge = (7 if senior else 11) * (abs(x - 31.5) / 32)**2
-            grain = ((x * 11 + y * 7) % 19 == 0) - ((x * 7 + y * 13) % 23 == 0)
-            c.put(x, y, tuple(max(0, min(255, round(v + cheek - edge + grain))) for v in skin) + (255,))
-    hair = tuple(bytes.fromhex(person.palette["hair"])) + (255,)
-    for x in range(64):
-        line = (4 + round(max(0, abs(x - 32) - 18) * .43) if senior else
-                5 + round(max(0, 31 - x) * .13) + round(1.4 * math.sin(x * .16)))
-        for y in range(line):
-            c.put(x, y, hair)
-    brow = (74, 68, 57, 255) if senior else (84, 69, 50, 255)
-    shadow = (143, 121, 101, 255) if senior else (151, 127, 105, 255)
-    for index, cx in enumerate((20, 43)):
-        by = 20 + (index if senior else 0) + (1 if expression == 4 else 0)
-        if expression == 3:
-            by -= 1 + index
-        c.line(cx - 7, by + (1 if senior else 0), cx - 1, by - 1, brow, 2 if senior else 1)
-        c.line(cx - 1, by - 1, cx + 6, by, brow, 2 if senior else 1)
-        ey = 28 + index
-        if expression == 2:
-            c.line(cx - 6, ey, cx + 5, ey + 1, brow)
-        else:
-            h = 1 if expression in (1, 4) else 2
-            c.ellipse(cx, ey, 6, h, (193, 186, 168, 255))
-            eye = (108, 120, 112, 255) if senior else (115, 105, 74, 255)
-            c.ellipse(cx + (1 if not senior else 0), ey, 2, h, eye)
-            c.line(cx, ey - h, cx, ey + h, (54, 58, 48, 255))
-            c.put(cx - 1, ey - 1, (208, 204, 181, 255))
-            c.line(cx - 6, ey - 2, cx + 5, ey - 2, shadow)
-        c.line(cx - 5, ey + 4, cx + 5, ey + 4, shadow)
-        if senior:
-            c.line(cx + (-8 if index == 0 else 6), ey + 1, cx + (-10 if index == 0 else 9), ey + 4, shadow)
-    # Broad blunt nose versus a narrower bridge: all features remain drawings.
-    c.line(31, 29, 28 if senior else 30, 39, shadow)
-    c.line(34, 30, 36 if senior else 35, 39, (190, 161, 133, 255))
-    c.ellipse(32, 40, 5 if senior else 3, 2, (175, 139, 110, 255))
-    c.line(27 if senior else 29, 41, 30, 41, (113, 92, 73, 255))
-    c.line(35, 41, 37 if senior else 35, 40, (113, 92, 73, 255))
-    if senior:
-        # Sparse stubble follows the jaw and upper lip, leaving cheeks legible.
-        for y in range(44, 63):
-            for x in range(6, 59):
-                if (y > 53 or abs(x - 32) > 17 or 44 <= y < 47 and 22 < x < 43) and (x * 7 + y * 11) % 7 == 0:
-                    c.put(x, y, (116, 105, 90, 255))
-        for y in (10, 13):
-            c.line(21, y, 42, y + 1, (163, 141, 120, 255))
-    else:
-        c.line(14, 37, 16, 44, (171, 148, 124, 255))
-        c.line(49, 37, 47, 44, (171, 148, 124, 255))
-    lip, dark = (154, 118, 101, 255), (85, 65, 52, 255)
-    if mouth == 0:
-        offset = (-1 if private == 1 else 1 if private == 2 else 0)
-        c.line(24 if senior else 26, 50, 32, 50, dark)
-        c.line(32, 50, 41 if senior else 39, 50 + offset, dark)
-        c.line(28, 52, 37, 52, lip)
-    else:
-        rx, ry = ((7, 2), (6, 4), (4, 4), (8, 3), (7, 2))[mouth - 1]
-        c.ellipse(32, 50, rx + 1, ry + 1, lip)
-        c.ellipse(32, 50, rx, ry, dark)
-        if mouth in (2, 4, 5):
-            c.line(32 - rx + 2, 49 - ry // 2, 32 + rx - 2, 49 - ry // 2, (202, 192, 171, 255))
-    return c
-
-
-def paint_face(person, path, validate_only):
-    atlas = PixelCanvas(512, 256)
-    tiles = [face_tile(person, i // 6, i % 6) for i in range(30)]
-    tiles += [face_tile(person, private=1), face_tile(person, expression=3, private=2)]
-    for i, tile in enumerate(tiles):
-        for y in range(64):
-            start = (((i // 8) * 64 + y) * 512 + (i % 8) * 64) * 4
-            atlas.pixels[start:start + 256] = tile.pixels[y * 256:(y + 1) * 256]
-    return publish(path, atlas.png_bytes(), validate_only)
-
-
 def paint_outfit(person, path, validate_only):
     atlas = PixelCanvas(256, 256)
     atlas.rect(0, 0, 256, 256, (255, 255, 255, 255))
@@ -211,6 +129,7 @@ def paint_outfit(person, path, validate_only):
 
 class GuardBuilder(receiver.ReceiverBuilder):
     def __init__(self, person):
+        self.beard_depth = .0014 if person.age == 40 else 0.
         super().__init__()
         self.person = person
         self.carry = None
@@ -346,7 +265,7 @@ class GuardBuilder(receiver.ReceiverBuilder):
             (1.603, .184, .105, -.010), (1.627, .112, .090, -.012),
             (1.65, .099, .088, -.012))
         vertices, faces = base.make_vertical_shell(stations, 32)
-        shell = [cuts.panel(Vector(p), .8, 1.12) for p in vertices]
+        shell = [receiver.staged_male_anatomy.fit_cloth(cuts.panel(Vector(p), .8, 1.12), 1.12, .6) for p in vertices]
         coat = self.add("CLO_DutyJacket", (shell, faces), "chest", "coat")
         self.weight_height(coat, ((1.11, "pelvis"), (1.27, "spine"), (1.48, "chest")))
         # Closed, sewn front versus a quiet open-neck insert with two turned collars.
@@ -402,6 +321,10 @@ class GuardBuilder(receiver.ReceiverBuilder):
             obj = part.obj
             points = [self.map_point(obj.matrix_world @ vertex.co) for vertex in obj.data.vertices]
             origin = self.map_point(obj.matrix_world.translation)
+            if obj.data.shape_keys:
+                for key in obj.data.shape_keys.key_blocks:
+                    for point in key.data:
+                        point.co = self.map_point(obj.matrix_world @ point.co) - origin
             obj.location = origin
             for vertex, point in zip(obj.data.vertices, points):
                 vertex.co = point - origin
@@ -613,11 +536,11 @@ def build_actions(builder):
                           "max_loop_endpoint_error":round(max_loop,7), "curve_signature":digest(curves)}}
 
 
-def model_manifest(builder, atlas_hash, face_hash):
+def model_manifest(builder, atlas_hash):
     result, person = builder.result, builder.person
     base.reset_pose(result.rig)
     metrics = resident.measured(result)
-    if not 7500 <= metrics["triangle_count"] <= 10000:
+    if not 7500 <= metrics["triangle_count"] <= 11000:
         raise RuntimeError("Guard body detail budget changed: " + str(metrics["triangle_count"]))
     closed, inward = [], []
     uv_records = []
@@ -650,16 +573,15 @@ def model_manifest(builder, atlas_hash, face_hash):
     payload = {"generator":Path(__file__).name, "version":VERSION, "role":person.name,
         "anatomy_standard":"NpcHumanV2", "height_m":person.height, "height_scale":1.0,
         "bone_count":len(result.rig.data.bones), "body_bone_count":31, **metrics,
-        "triangle_budget":[7500,10000], "closed_mesh_count":len(closed),
+        "triangle_budget":[7500,11000], "closed_mesh_count":len(closed),
         "profile":{"age":person.age,"width_factor":person.width,"head_width_factor":person.head_width,
                    "hair_length_source_m":person.hair_length},
-        "atlas_sha256":atlas_hash, "face_atlas_sha256":face_hash,
+        "atlas_sha256":atlas_hash,
         "surface_signature":digest(uv_records), "geometry_signature":resident.geometry_signature(result),
         "outfit":{"id":"east_guard_"+("senior" if person.age==40 else "junior")+"_duty", "atlas":person.name+"Atlas.png",
                   "parts":[{"slot":slot,"renderers":names} for slot,names in slots.items() if names]},
-        "face":{"renderer":"GEO_FaceSurface", "texture":person.name+"FaceAtlas.png",
-                "width":512,"height":256,"columns":8,"rows":4,"cell_size":64,
-                "uv_contract":"local_0_1_runtime_cell_scale_offset"},
+        "face":{"renderer":"GEO_FaceSurface", "uv_contract":"solid_swatches",
+                "shapes":list(receiver.default_male_face.NAMES[:7])},
         "carry":{"socket":"SOCKET_ShoulderCarry", "bone":"chest", "prop":"EastGuardRifle",
                  "prop_anchor":"ANCHOR_Carry", "socket_rest_blender":[round(v,7) for v in builder.carry],
                  "socket_source_rotation_xyzw":[0,0,0,1], "sling_renderers":["GEO_WeaponSling","GEO_SlingBuckle"],
@@ -790,14 +712,7 @@ def preview(builder, model_dir, source_dir, selected_views=None):
     mix=nodes.new("ShaderNodeMixRGB");mix.blend_type="MULTIPLY";mix.inputs[0].default_value=1
     links.new(texture.outputs["Color"],mix.inputs[1]);links.new(info.outputs["Color"],mix.inputs[2]);links.new(mix.outputs[0],shader.inputs["Base Color"])
     face=next(p.obj for p in result.parts if p.obj.name=="GEO_FaceSurface")
-    material=result.material.copy();material.name="PREVIEW_Face"
-    nodes=material.node_tree.nodes;links=material.node_tree.links
-    tex=nodes.new("ShaderNodeTexImage");tex.image=bpy.data.images.load(str(model_dir/(person.name+"FaceAtlas.png")));tex.interpolation="Closest"
-    coords=nodes.new("ShaderNodeTexCoord");mapping=nodes.new("ShaderNodeVectorMath");mapping.operation="MULTIPLY_ADD"
-    mapping.inputs[1].default_value=(.125,.25,1);mapping.inputs[2].default_value=(0,.75,0)
-    links.new(coords.outputs["UV"],mapping.inputs[0]);links.new(mapping.outputs["Vector"],tex.inputs["Vector"])
-    links.new(tex.outputs["Color"],next(n for n in nodes if n.type=="BSDF_PRINCIPLED").inputs["Base Color"])
-    face.data.materials.clear();face.data.materials.append(material)
+    receiver.staged_male_anatomy.preview_sculpt(face,0 if person.age==40 else 1)
     socket=result.anchors["SOCKET_ShoulderCarry"]
     for role,geometry in rifle_geometry().items():
         mesh=bpy.data.meshes.new("PREVIEW_Rifle"+role);mesh.from_pydata(geometry[0],[],geometry[1]);mesh.update()
@@ -845,14 +760,13 @@ def main():
         if args.actor and args.actor!=person.name:
             continue
         atlas=args.model_dir/(person.name+"Atlas.png")
-        face=args.model_dir/(person.name+"FaceAtlas.png")
-        ah=paint_outfit(person,atlas,args.validate_only);fh=paint_face(person,face,args.validate_only)
+        ah=paint_outfit(person,atlas,args.validate_only)
         builder=GuardBuilder(person)
         result=builder.build()
         if args.preview_only:
             preview(builder,args.model_dir,args.source_dir,args.preview_views)
             continue
-        manifest=model_manifest(builder,ah,fh)
+        manifest=model_manifest(builder,ah)
         print(person.name+" geometry: "+str(manifest["triangle_count"])+" triangles",flush=True)
         publish_json(args.model_dir/(person.name+".json"),manifest,args.validate_only)
         if not args.validate_only:

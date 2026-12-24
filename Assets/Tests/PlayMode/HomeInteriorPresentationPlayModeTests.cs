@@ -50,6 +50,7 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        [Category("HomeCameraComposition")]
         public IEnumerator
             HomeScene_BuildsBathroomAtmosphereAndThreeStableFixedShots()
         {
@@ -295,8 +296,8 @@ namespace BarPromenade.Tests.PlayMode
             float mainFov =
                 home.CameraFollow.FixedBaseFieldOfView;
             Rect mainHold = home.FixedCamera.ActiveShot.HoldBounds;
-            Assert.That(mainFov, Is.EqualTo(56f).Within(0.001f));
-            Assert.That(mainPosition.y, Is.EqualTo(2.25f).Within(0.001f));
+            Assert.That(mainFov, Is.EqualTo(52f).Within(0.001f));
+            Assert.That(mainPosition.y, Is.EqualTo(2.4f).Within(0.001f));
             Assert.That(
                 home.Layout.TryGetFurniture(
                     HomeFurnitureKind.Bookcase,
@@ -399,7 +400,7 @@ namespace BarPromenade.Tests.PlayMode
                 Is.EqualTo(HomeCameraShotKind.Bathroom));
             Assert.That(
                 home.CameraFollow.FixedBaseFieldOfView,
-                Is.EqualTo(92f).Within(0.001f));
+                Is.EqualTo(78f).Within(0.001f));
             AssertEmitterVisible(camera, bathroomEmitter);
             AssertPlayerPresentationInFrame(
                 camera,
@@ -412,7 +413,7 @@ namespace BarPromenade.Tests.PlayMode
                 Is.LessThan(0.001f));
             AssertPlayerVisible(camera, home.Player.GameObject.transform);
             Quaternion bathroomRotation =
-                home.CameraFollow.FixedBaseRotation;
+                home.CameraFollow.FixedFocusedRotation;
             Assert.That(
                 Quaternion.Angle(playerHeading,
                     home.Player.GameObject.transform.rotation),
@@ -935,13 +936,8 @@ namespace BarPromenade.Tests.PlayMode
 
         /// <param name="requireWholeBody">
         /// True where the shot is composed to hold a standing man whole.
-        /// False for a close shot that cannot: the bathroom camera sits
-        /// inside a room barely two metres across and looks at the hero
-        /// from about seventy-five centimetres, so his boots leave the
-        /// bottom of a 92-degree frame from every position he can stand
-        /// in. That is the shot, not a defect - what still has to hold
-        /// there is that he is on screen, head included, and reads as
-        /// upright.
+        /// In the bathroom doorway, the player passes directly below
+        /// the camera. Allow a close crop while keeping the head visible.
         /// </param>
         private static void AssertPlayerPresentationInFrame(
             Camera camera,

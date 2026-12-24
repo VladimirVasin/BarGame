@@ -13,6 +13,8 @@ namespace BarPromenade.Tests.PlayMode
     {
         private const float TimeoutSeconds = 15f;
         private const float FastTimeScale = 20f;
+        private static readonly bool CaptureSilentSleep =
+            System.Environment.GetEnvironmentVariable("BP_CAPTURE_SILENT_SLEEP") == "1";
         private static float ReviewTimeScale => AreaCaptureFixture.CaptureHomeBedEnabled ? 1f : FastTimeScale;
         private const float GuidedMoveSpeed = 2.6f;
         private const float GuidedStartOffset = 0.22f;
@@ -562,9 +564,8 @@ namespace BarPromenade.Tests.PlayMode
             yield return WaitForSleepPhase(HomeSleepPhase.Waking);
             AssertContinuous3DPresentation(home, "BedExit");
             Assert.That(home.Sleep.IsCameraReturning, Is.False);
-            AssertSleepFaceCameraHeld(hero);
+            AssertWakeFraming(hero.Registry.Anchors.Head, hero.Registry.Anchors.RightGrip);
             yield return WaitForSleepPhase(HomeSleepPhase.Recovering);
-            AssertSleepFaceCameraHeld(hero);
             AssertSeatedOnDoorSideEdge(home);
             Assert.That(home.Sleep.BedAudio.BreathCueCount, Is.GreaterThan(0),
                 "Breathing follows the sleeping/waking body rather than a silent face close-up.");
@@ -587,7 +588,7 @@ namespace BarPromenade.Tests.PlayMode
                 hero.ReapplyLatePresentationPose();
                 Assert.That(home.AnimatedInteraction.ClipProgress,
                     Is.EqualTo(HomeBedInteraction.WakeRecoveryClipProgress).Within(.0001f));
-                AssertSleepFaceCameraHeld(hero);
+                if (home.Bed.WakeRecoveryProgress >= .38f) AssertSleepFaceCameraHeld(hero);
                 Assert.That(home.Player.Motor.InputEnabled, Is.False);
                 Assert.That(Vector3.Distance(previousCamera, home.CameraFollow.FixedBasePosition),
                     Is.LessThan(.1f + Mathf.Max(previousCameraStep, Time.deltaTime) * 10f),
@@ -1402,7 +1403,9 @@ namespace BarPromenade.Tests.PlayMode
                     if (home.AnimatedInteraction.Phase != PlayerAnimatedInteractionPhase.Entering) break;
                     float progress = home.AnimatedInteraction.ClipProgress;
                     AssertHandsClearActualBedding($"BedEnter at {progress:P1}");
-                    if (progress >= .70f && progress <= .84f)
+                    if (CaptureSilentSleep && supportSamples == 0 && progress >= .685f)
+                        CaptureSleepFrame("00b-brace");
+                    if (progress >= .685f && progress <= .84f)
                     {
                         Vector3 grip = hero.Registry.Anchors.RightGrip.position;
                         if (supportSamples++ == 0) plantedRightGrip = grip;
@@ -1762,17 +1765,51 @@ namespace BarPromenade.Tests.PlayMode
 
         private IEnumerator WaitForSleepPhase(HomeSleepPhase phase)
         {
-            float deadline = Time.realtimeSinceStartup + (AreaCaptureFixture.CaptureHomeBedEnabled ? 45f : 5f);
+            bool sawBoots = false, sawPush = false;
+            Vector3 planted = default;
+            float initialChestHeight = 0f, lift = 0f;
+            float deadline = Time.realtimeSinceStartup + (AreaCaptureFixture.CaptureHomeBedEnabled ? 45f :
+                CaptureSilentSleep ? 12f : 5f);
             while (home.Sleep.Phase != phase && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
                 if (home.AnimatedInteraction.Phase == PlayerAnimatedInteractionPhase.Exiting)
                 {
-                    AssertHandsClearActualBedding($"BedExit at {home.AnimatedInteraction.ClipProgress:P1}");
+                    float progress = home.AnimatedInteraction.ClipProgress;
+                    AssertHandsClearActualBedding($"BedExit at {progress:P1}");
+                    if (phase == HomeSleepPhase.Recovering && progress >= .115f && progress <= .21f)
+                    {
+                        var anchors = ((Player3DCharacterPresentation)home.Player.Visual).Registry.Anchors;
+                        if (!sawPush)
+                        {
+                            planted = anchors.RightGrip.position;
+                            initialChestHeight = anchors.Chest.position.y;
+                            sawPush = true;
+                            CaptureSleepFrame("02a-palm");
+                        }
+                        Assert.That(Vector3.Distance(planted, anchors.RightGrip.position), Is.LessThan(.016f),
+                            $"The right palm must stay planted during the push at {progress:P1}.");
+                        AssertWakeFraming(anchors.Head, anchors.RightGrip);
+                        float rise = anchors.Chest.position.y - initialChestHeight;
+                        if (lift < .12f && rise >= .12f) CaptureSleepFrame("02a-push");
+                        lift = Mathf.Max(lift, rise);
+                    }
+                    if (phase == HomeSleepPhase.Recovering && progress >= .70f && progress <= .82f)
+                    {
+                        var anchors = ((Player3DCharacterPresentation)home.Player.Visual).Registry.Anchors;
+                        AssertWakeFraming(anchors.Head, anchors.LeftGrip, anchors.RightGrip, anchors.LeftFoot, anchors.RightFoot);
+                        if (!sawBoots) CaptureSleepFrame("02a-boots");
+                        sawBoots = true;
+                    }
                     AreaCaptureFixture.CaptureHomeBedMotionFrame(home, "BedExit", (float)Time.timeAsDouble);
                 }
             }
             Assert.That(home.Sleep.Phase, Is.EqualTo(phase));
+            if (phase == HomeSleepPhase.Recovering)
+            {
+                Assert.That(lift, Is.GreaterThan(.08f), "The chest must rise over the planted right palm.");
+                Assert.That(sawBoots, Is.True);
+            }
         }
 
         private void AssertSleepGameplayCamera()
@@ -1784,6 +1821,18 @@ namespace BarPromenade.Tests.PlayMode
                 Is.LessThan(.01f));
             Assert.That(home.CameraFollow.FixedBaseFieldOfView,
                 Is.EqualTo(home.FixedCamera.ZoomFieldOfView).Within(.001f));
+        }
+
+        private static void AssertWakeFraming(params Transform[] anchors)
+        {
+            Camera camera = Camera.main;
+            foreach (Transform anchor in anchors)
+            {
+                Vector3 point = camera.WorldToViewportPoint(anchor.position);
+                Assert.That(point.z, Is.GreaterThan(camera.nearClipPlane));
+                Assert.That(point.x, Is.InRange(.03f, .97f), anchor.name);
+                Assert.That(point.y, Is.InRange(.03f, .97f), anchor.name);
+            }
         }
 
         private void AssertSleepFaceCameraHeld(Player3DCharacterPresentation hero)
@@ -1941,6 +1990,12 @@ namespace BarPromenade.Tests.PlayMode
 
         private static void CaptureSleepFrame(string name)
         {
+            if (CaptureSilentSleep)
+            {
+                Assert.That(AudioListener.volume, Is.Zero);
+                AreaCaptureFixture.CaptureCurrentCamera(Camera.main, "HomeSleepSilent", name, 768, 432);
+                return;
+            }
             if (AreaCaptureFixture.CaptureHomeBedEnabled)
                 AreaCaptureFixture.CaptureCurrentCamera(Camera.main, "HomeSleep", name);
         }

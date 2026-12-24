@@ -319,6 +319,62 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
+        public void Watchman_SculptAndClaspSurviveTheWatchLoop()
+        {
+            var root = new GameObject("Watchman pose check");
+            var mesh = new Mesh();
+            try
+            {
+                var plan = CemeteryWatchmanPlan.Create(GenerateCemetery().Item2);
+                var actor = CemeteryWatchmanFactory.Create(root.transform, plan, Seed);
+                var registry = actor.GetComponentInChildren<CityPedestrianAssetRegistry>(true);
+                registry.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                Assert.That(registry.HasFaceAtlas, Is.False);
+                SkinnedMeshRenderer Skin(string name) =>
+                    (SkinnedMeshRenderer)registry.Renderers.Single(r => r.name == name);
+                var face = Skin("GEO_FaceSurface");
+                var block = new MaterialPropertyBlock();
+                face.GetPropertyBlock(block);
+                var swatches = block.GetTexture("_BaseMap");
+                Assert.That((swatches.width, swatches.height), Is.EqualTo((12, 1)));
+                int Shape(string key) => CharacterJointDeformation.FindShape(face.sharedMesh, "Face." + key);
+                foreach (string key in new[] { "Blink", "Raise", "Frown", "Open", "Round", "Wide", "Teeth" })
+                    Assert.That(Shape(key), Is.GreaterThanOrEqualTo(0), key);
+
+                var left = Skin("GEO_Hand.L");
+                var right = Skin("GEO_Hand.R");
+                Vector3[] Points(SkinnedMeshRenderer skin)
+                {
+                    skin.BakeMesh(mesh, true);
+                    return mesh.vertices.Select(skin.transform.TransformPoint).ToArray();
+                }
+
+                bool blinked = false;
+                int blink = Shape("Blink"), open = Shape("Open");
+                for (int i = 0; i < 160; i++)
+                {
+                    actor.Advance(.05f);
+                    blinked |= face.GetBlendShapeWeight(blink) > 49f;
+                    Assert.That(face.GetBlendShapeWeight(open), Is.Zero);
+                    if (i % 4 != 0) continue;
+                    var a = Points(left);
+                    var b = Points(right);
+                    Assert.That(a.Length, Is.GreaterThan(150), "Palm and four fingers");
+                    Assert.That(a.All(p => Vector3.Dot(p - plan.Stance.Position, plan.Stance.Facing) < 0f),
+                        Is.True, "Hands stay behind his back.");
+                    Assert.That(a.Any(p => b.Any(q => (p - q).sqrMagnitude < .015f * .015f)),
+                        Is.True, $"Palms separate on watch step {i}.");
+                }
+                Assert.That(blinked, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void Presentation_TurnsHisHeadAfterTheHeroInFrontAndNotBehind()
         {
             // The old man looks back: the hero's own notice rule run from

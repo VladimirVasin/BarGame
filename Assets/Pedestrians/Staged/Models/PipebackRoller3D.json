@@ -14,24 +14,32 @@
           "GEO_Forearm.L"
         ],
         "vertices_a": [
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95
+        ],
+        "vertices_b": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
           8,
           9,
           10,
-          11,
-          12,
-          13,
-          14,
-          15
-        ],
-        "vertices_b": [
-          4,
-          3,
-          2,
-          1,
-          0,
-          7,
-          6,
-          5
+          11
         ],
         "bones": [
           "upper_arm.L",
@@ -39,44 +47,64 @@
         ],
         "points_blender": [
           {
-            "x": 0.45696312189102173,
-            "y": 0.041964273899793625,
-            "z": 1.2500571012496948
+            "x": 0.4561958611011505,
+            "y": 0.04197874665260315,
+            "z": 1.2490699291229248
           },
           {
-            "x": 0.4755898714065552,
-            "y": 0.02543383464217186,
-            "z": 1.274761438369751
+            "x": 0.4726119935512543,
+            "y": 0.03474696725606918,
+            "z": 1.2705069780349731
           },
           {
-            "x": 0.48215532302856445,
-            "y": -0.013024840503931046,
-            "z": 1.2849608659744263
+            "x": 0.4843091070652008,
+            "y": 0.014989372342824936,
+            "z": 1.2864493131637573
           },
           {
-            "x": 0.47281360626220703,
-            "y": -0.05088318511843681,
-            "z": 1.274680733680725
+            "x": 0.4881528317928314,
+            "y": -0.012000001035630703,
+            "z": 1.292625069618225
           },
           {
-            "x": 0.453036904335022,
-            "y": -0.06596428155899048,
-            "z": 1.2499428987503052
+            "x": 0.48311325907707214,
+            "y": -0.03898937255144119,
+            "z": 1.2873793840408325
           },
           {
-            "x": 0.4344101846218109,
-            "y": -0.049433834850788116,
-            "z": 1.225238561630249
+            "x": 0.47054076194763184,
+            "y": -0.05874696373939514,
+            "z": 1.2721179723739624
           },
           {
-            "x": 0.4278447926044464,
-            "y": -0.010975159704685211,
-            "z": 1.2150392532348633
+            "x": 0.4538041651248932,
+            "y": -0.06597874313592911,
+            "z": 1.2509300708770752
           },
           {
-            "x": 0.43718641996383667,
-            "y": 0.02688317745923996,
-            "z": 1.225319266319275
+            "x": 0.43738803267478943,
+            "y": -0.05874696373939514,
+            "z": 1.2294930219650269
+          },
+          {
+            "x": 0.4256909191608429,
+            "y": -0.03898937255144119,
+            "z": 1.2135506868362427
+          },
+          {
+            "x": 0.4218471944332123,
+            "y": -0.011999999172985554,
+            "z": 1.207374930381775
+          },
+          {
+            "x": 0.42688676714897156,
+            "y": 0.014989371411502361,
+            "z": 1.2126206159591675
+          },
+          {
+            "x": 0.43945926427841187,
+            "y": 0.03474696725606918,
+            "z": 1.2278820276260376
           }
         ],
         "band_m": 0.07,
@@ -92,10 +120,10 @@
             135.0
           ],
           "section_area_ratios": [
-            0.999999,
             1.0,
             1.0,
-            0.999999
+            1.000001,
+            1.000001
           ],
           "seam_tolerance_m": 2e-06
         }
@@ -108,16 +136,18 @@
           "GEO_Shin.L"
         ],
         "vertices_a": [
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          16,
-          17,
-          18,
-          19
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71
         ],
         "vertices_b": [
           0,
@@ -129,7 +159,9 @@
           6,
           7,
           8,
-          9
+          9,
+          10,
+          11
         ],
         "bones": [
           "thigh.L",
@@ -137,54 +169,64 @@
         ],
         "points_blender": [
           {
-            "x": 0.16550731658935547,
-            "y": 0.035857364535331726,
-            "z": 0.485567182302475
+            "x": 0.08803069591522217,
+            "y": 0.058984652161598206,
+            "z": 0.483503520488739
           },
           {
-            "x": 0.17471946775913239,
-            "y": -0.01101172249764204,
-            "z": 0.4867175817489624
+            "x": 0.12196443974971771,
+            "y": 0.04920656234025955,
+            "z": 0.4844001829624176
           },
           {
-            "x": 0.15080773830413818,
-            "y": -0.05902223289012909,
-            "z": 0.4872119128704071
+            "x": 0.14679744839668274,
+            "y": 0.02249232493340969,
+            "z": 0.48545756936073303
           },
           {
-            "x": 0.10290558636188507,
-            "y": -0.08983577787876129,
-            "z": 0.48686137795448303
+            "x": 0.15587571263313293,
+            "y": -0.014000000432133675,
+            "z": 0.4863923490047455
           },
           {
-            "x": 0.04930999130010605,
-            "y": -0.09168262779712677,
-            "z": 0.4857998490333557
+            "x": 0.1467667520046234,
+            "y": -0.05049232393503189,
+            "z": 0.4869540333747864
           },
           {
-            "x": 0.01049268338829279,
-            "y": -0.06385736912488937,
-            "z": 0.4844328463077545
+            "x": 0.12191127240657806,
+            "y": -0.0772065594792366,
+            "z": 0.4869921803474426
           },
           {
-            "x": 0.0012805317528545856,
-            "y": -0.016988277435302734,
-            "z": 0.4832824468612671
+            "x": 0.08796930313110352,
+            "y": -0.08698464930057526,
+            "z": 0.4864965081214905
           },
           {
-            "x": 0.0251922607421875,
-            "y": 0.03102223016321659,
-            "z": 0.4827881157398224
+            "x": 0.05403555557131767,
+            "y": -0.0772065594792366,
+            "z": 0.4855998456478119
           },
           {
-            "x": 0.07309441268444061,
-            "y": 0.06183578073978424,
-            "z": 0.48313865065574646
+            "x": 0.029202554374933243,
+            "y": -0.05049232393503189,
+            "z": 0.48454245924949646
           },
           {
-            "x": 0.12669000029563904,
-            "y": 0.06368263065814972,
-            "z": 0.4842001795768738
+            "x": 0.020124278962612152,
+            "y": -0.014000000432133675,
+            "z": 0.483607679605484
+          },
+          {
+            "x": 0.02923325076699257,
+            "y": 0.02249232493340969,
+            "z": 0.4830459952354431
+          },
+          {
+            "x": 0.05408872291445732,
+            "y": 0.04920656234025955,
+            "z": 0.48300784826278687
           }
         ],
         "band_m": 0.08,
@@ -216,24 +258,32 @@
           "GEO_Forearm.R"
         ],
         "vertices_a": [
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95
+        ],
+        "vertices_b": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
           8,
           9,
           10,
-          11,
-          12,
-          13,
-          14,
-          15
-        ],
-        "vertices_b": [
-          4,
-          3,
-          2,
-          1,
-          0,
-          7,
-          6,
-          5
+          11
         ],
         "bones": [
           "upper_arm.R",
@@ -241,44 +291,64 @@
         ],
         "points_blender": [
           {
-            "x": -0.45103687047958374,
-            "y": -0.06196428835391998,
-            "z": 1.2439428567886353
+            "x": -0.45419585704803467,
+            "y": 0.045978743582963943,
+            "z": 1.2430698871612549
           },
           {
-            "x": -0.4708135724067688,
-            "y": -0.04688318073749542,
-            "z": 1.2686806917190552
+            "x": -0.437459260225296,
+            "y": 0.03874696418642998,
+            "z": 1.2218819856643677
           },
           {
-            "x": -0.4801552891731262,
-            "y": -0.009024839848279953,
-            "z": 1.2789608240127563
+            "x": -0.4248867630958557,
+            "y": 0.01898937299847603,
+            "z": 1.2066205739974976
           },
           {
-            "x": -0.47358983755111694,
-            "y": 0.0294338371604681,
-            "z": 1.268761396408081
+            "x": -0.41984719038009644,
+            "y": -0.007999999448657036,
+            "z": 1.201374888420105
           },
           {
-            "x": -0.45496314764022827,
-            "y": 0.045964278280735016,
-            "z": 1.244057059288025
+            "x": -0.42369091510772705,
+            "y": -0.0349893718957901,
+            "z": 1.2075506448745728
           },
           {
-            "x": -0.43518638610839844,
-            "y": 0.030883178114891052,
-            "z": 1.219319224357605
+            "x": -0.4353879988193512,
+            "y": -0.05474696680903435,
+            "z": 1.223492980003357
           },
           {
-            "x": -0.4258447289466858,
-            "y": -0.006975163705646992,
-            "z": 1.2090392112731934
+            "x": -0.45180416107177734,
+            "y": -0.061978746205568314,
+            "z": 1.2449300289154053
           },
           {
-            "x": -0.4324101507663727,
-            "y": -0.04543383792042732,
-            "z": 1.219238519668579
+            "x": -0.468540757894516,
+            "y": -0.05474696680903435,
+            "z": 1.2661179304122925
+          },
+          {
+            "x": -0.4811132550239563,
+            "y": -0.0349893718957901,
+            "z": 1.2813793420791626
+          },
+          {
+            "x": -0.4861528277397156,
+            "y": -0.008000001311302185,
+            "z": 1.2866250276565552
+          },
+          {
+            "x": -0.48230910301208496,
+            "y": 0.01898937299847603,
+            "z": 1.2804492712020874
+          },
+          {
+            "x": -0.4706120193004608,
+            "y": 0.03874696418642998,
+            "z": 1.2645069360733032
           }
         ],
         "band_m": 0.07,
@@ -294,9 +364,9 @@
             135.0
           ],
           "section_area_ratios": [
-            0.999999,
             1.0,
-            0.999999,
+            1.0,
+            1.000001,
             1.0
           ],
           "seam_tolerance_m": 2e-06
@@ -310,16 +380,18 @@
           "GEO_Shin.R"
         ],
         "vertices_a": [
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          16,
-          17,
-          18,
-          19
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71
         ],
         "vertices_b": [
           0,
@@ -331,7 +403,9 @@
           6,
           7,
           8,
-          9
+          9,
+          10,
+          11
         ],
         "bones": [
           "thigh.R",
@@ -339,54 +413,64 @@
         ],
         "points_blender": [
           {
-            "x": -0.13911393284797668,
-            "y": -0.06668614596128464,
-            "z": 0.4852619767189026
+            "x": -0.08798465132713318,
+            "y": 0.08299615979194641,
+            "z": 0.48574838042259216
           },
           {
-            "x": -0.16630251705646515,
-            "y": -0.027408180758357048,
-            "z": 0.4862225353717804
+            "x": -0.054048843681812286,
+            "y": 0.0732165277004242,
+            "z": 0.4849519431591034
           },
           {
-            "x": -0.1635821908712387,
-            "y": 0.026158420369029045,
-            "z": 0.4867161512374878
+            "x": -0.029210224747657776,
+            "y": 0.04649808257818222,
+            "z": 0.4841684103012085
           },
           {
-            "x": -0.13199204206466675,
-            "y": 0.07355304807424545,
-            "z": 0.48655423521995544
+            "x": -0.020124271512031555,
+            "y": 0.009999999776482582,
+            "z": 0.483607679605484
           },
           {
-            "x": -0.08359844237565994,
-            "y": 0.09667259454727173,
-            "z": 0.4857986867427826
+            "x": -0.02922557294368744,
+            "y": -0.026498081162571907,
+            "z": 0.4834200441837311
           },
           {
-            "x": -0.0368860699236393,
-            "y": 0.08668612688779831,
-            "z": 0.4847380518913269
+            "x": -0.05407542735338211,
+            "y": -0.05321653187274933,
+            "z": 0.48365575075149536
           },
           {
-            "x": -0.009697489440441132,
-            "y": 0.04740818589925766,
-            "z": 0.4837774932384491
+            "x": -0.0880153477191925,
+            "y": -0.06299616396427155,
+            "z": 0.48425164818763733
           },
           {
-            "x": -0.012417800724506378,
-            "y": -0.006158420816063881,
-            "z": 0.4832838773727417
+            "x": -0.1219511553645134,
+            "y": -0.05321653187274933,
+            "z": 0.4850480854511261
           },
           {
-            "x": -0.04400795325636864,
-            "y": -0.05355305224657059,
-            "z": 0.48344579339027405
+            "x": -0.1467897742986679,
+            "y": -0.026498081162571907,
+            "z": 0.485831618309021
           },
           {
-            "x": -0.09240155667066574,
-            "y": -0.07667259126901627,
-            "z": 0.4842013418674469
+            "x": -0.15587572753429413,
+            "y": 0.009999999776482582,
+            "z": 0.4863923490047455
+          },
+          {
+            "x": -0.14677442610263824,
+            "y": 0.04649808257818222,
+            "z": 0.4865799844264984
+          },
+          {
+            "x": -0.12192457169294357,
+            "y": 0.0732165277004242,
+            "z": 0.48634427785873413
           }
         ],
         "band_m": 0.08,
@@ -507,6 +591,14 @@
           "head",
           "neck"
         ]
+      },
+      {
+        "name": "GEO_Torso",
+        "bones": [
+          "chest",
+          "pelvis",
+          "spine"
+        ]
       }
     ],
     "attachments": [
@@ -601,21 +693,21 @@
   "rest_pelvis_height_m": 0.835,
   "shoulder_joint_width_m": 0.418,
   "hip_joint_width_m": 0.184,
-  "head_height_m": 0.247867,
-  "head_width_m": 0.1806,
-  "heads_tall": 7.060248,
-  "shoulder_to_head_width": 2.314507,
+  "head_height_m": 0.24678,
+  "head_width_m": 0.186712,
+  "heads_tall": 7.091339,
+  "shoulder_to_head_width": 2.238744,
   "signature_anatomy": [
     "wheelchair_support"
   ],
   "pose": "apose",
   "forward_axis": "-Y",
   "anatomical_left_axis": "+X",
-  "mesh_count": 52,
-  "triangle_count": 2388,
+  "mesh_count": 60,
+  "triangle_count": 13028,
   "triangle_budget": [
-    1400,
-    2400
+    9000,
+    18000
   ],
   "staged": true,
   "pool_eligible": false,
@@ -624,18 +716,16 @@
     "PIVOT_Wheel.L",
     "PIVOT_Wheel.R",
     "PIVOT_Caster.L",
-    "PIVOT_Caster.R",
-    "PIVOT_Bellows",
-    "PIVOT_PipeBank"
+    "PIVOT_Caster.R"
   ],
   "bounds_min": [
-    -0.837595,
-    -0.61,
+    -0.78572,
+    -0.6165,
     0.0
   ],
   "bounds_max": [
-    0.839595,
-    0.405,
+    0.78772,
+    0.336,
     1.75
   ],
   "material_asset": "Assets/Player3D/Materials/Player3DLit.mat",
@@ -658,7 +748,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "5ed8870d2bed1567d578267a399c8b3de0880e11a2b7f53899f036e1c36e0649",
+  "build_signature": "7400583aa6948a9640c41e65e98ed18d3daa03936af87ed745f76aa7145e3f03",
   "bones": [
     {
       "name": "root",
@@ -1128,20 +1218,6 @@
   ],
   "parts": [
     {
-      "name": "ACC_Armrests",
-      "role": "wheelchair_frame",
-      "bone": "root",
-      "palette_name": "chair_frame_light",
-      "base_color": [
-        0.135,
-        0.145,
-        0.145,
-        1.0
-      ],
-      "vertices": 16,
-      "triangles": 24
-    },
-    {
       "name": "ACC_Backrest",
       "role": "seat",
       "bone": "root",
@@ -1152,22 +1228,8 @@
         0.045,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_Bellows",
-      "role": "bellows",
-      "bone": "pelvis",
-      "palette_name": "bellows",
-      "base_color": [
-        0.17,
-        0.075,
-        0.055,
-        1.0
-      ],
-      "vertices": 32,
-      "triangles": 48
+      "vertices": 80,
+      "triangles": 156
     },
     {
       "name": "ACC_CasterHub.L",
@@ -1180,8 +1242,8 @@
         0.145,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 28,
+      "triangles": 52
     },
     {
       "name": "ACC_CasterHub.R",
@@ -1194,8 +1256,8 @@
         0.145,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 28,
+      "triangles": 52
     },
     {
       "name": "ACC_CasterTyre.L",
@@ -1208,8 +1270,8 @@
         0.02,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 80
+      "vertices": 120,
+      "triangles": 240
     },
     {
       "name": "ACC_CasterTyre.R",
@@ -1222,68 +1284,12 @@
         0.02,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 80
+      "vertices": 120,
+      "triangles": 240
     },
     {
       "name": "ACC_ChairFrame",
       "role": "wheelchair_frame",
-      "bone": "root",
-      "palette_name": "chair_frame",
-      "base_color": [
-        0.06,
-        0.066,
-        0.068,
-        1.0
-      ],
-      "vertices": 96,
-      "triangles": 168
-    },
-    {
-      "name": "ACC_Eye.L",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "void",
-      "base_color": [
-        0.008,
-        0.01,
-        0.009,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_Eye.R",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "void",
-      "base_color": [
-        0.008,
-        0.01,
-        0.009,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_FootrestStems",
-      "role": "wheelchair_frame",
-      "bone": "root",
-      "palette_name": "chair_frame",
-      "base_color": [
-        0.06,
-        0.066,
-        0.068,
-        1.0
-      ],
-      "vertices": 24,
-      "triangles": 40
-    },
-    {
-      "name": "ACC_Footrests",
-      "role": "footrest",
       "bone": "root",
       "palette_name": "chair_frame_light",
       "base_color": [
@@ -1292,162 +1298,148 @@
         0.145,
         1.0
       ],
+      "vertices": 512,
+      "triangles": 952
+    },
+    {
+      "name": "ACC_CheekTape",
+      "role": "dressing",
+      "bone": "head",
+      "palette_name": "roller_tape",
+      "base_color": [
+        0.58,
+        0.516,
+        0.399,
+        1.0
+      ],
       "vertices": 16,
-      "triangles": 24
+      "triangles": 28
     },
     {
-      "name": "ACC_Hair",
-      "role": "clothing_detail",
+      "name": "ACC_EyePatch",
+      "role": "dressing",
       "bone": "head",
-      "palette_name": "roller_coat_dark",
+      "palette_name": "chair_tyre",
       "base_color": [
-        0.075,
-        0.025,
-        0.032,
+        0.018,
+        0.021,
+        0.02,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 60,
+      "triangles": 116
     },
     {
-      "name": "ACC_Mouth",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "void",
-      "base_color": [
-        0.008,
-        0.01,
-        0.009,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_Nose",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "roller_skin_dark",
-      "base_color": [
-        0.235,
-        0.155,
-        0.115,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_OrganPipe.01",
-      "role": "signature_silhouette",
-      "bone": "chest",
-      "palette_name": "pipe_brass_dark",
-      "base_color": [
-        0.155,
-        0.105,
-        0.042,
-        1.0
-      ],
-      "vertices": 52,
-      "triangles": 92
-    },
-    {
-      "name": "ACC_OrganPipe.02",
-      "role": "signature_silhouette",
-      "bone": "chest",
-      "palette_name": "pipe_ivory",
-      "base_color": [
-        0.585,
-        0.555,
-        0.465,
-        1.0
-      ],
-      "vertices": 52,
-      "triangles": 92
-    },
-    {
-      "name": "ACC_OrganPipe.03",
-      "role": "signature_silhouette",
-      "bone": "chest",
-      "palette_name": "pipe_brass_light",
-      "base_color": [
-        0.57,
-        0.435,
-        0.18,
-        1.0
-      ],
-      "vertices": 52,
-      "triangles": 92
-    },
-    {
-      "name": "ACC_OrganPipe.04",
-      "role": "signature_silhouette",
-      "bone": "chest",
-      "palette_name": "pipe_brass",
-      "base_color": [
-        0.39,
-        0.285,
-        0.105,
-        1.0
-      ],
-      "vertices": 52,
-      "triangles": 92
-    },
-    {
-      "name": "ACC_OrganPipe.05",
-      "role": "signature_silhouette",
-      "bone": "chest",
-      "palette_name": "pipe_ivory",
-      "base_color": [
-        0.585,
-        0.555,
-        0.465,
-        1.0
-      ],
-      "vertices": 52,
-      "triangles": 92
-    },
-    {
-      "name": "ACC_OrganPipe.06",
-      "role": "signature_silhouette",
-      "bone": "chest",
-      "palette_name": "pipe_brass_dark",
-      "base_color": [
-        0.155,
-        0.105,
-        0.042,
-        1.0
-      ],
-      "vertices": 52,
-      "triangles": 92
-    },
-    {
-      "name": "ACC_PipeManifold",
-      "role": "pipe_manifold",
-      "bone": "chest",
-      "palette_name": "pipe_brass_dark",
-      "base_color": [
-        0.155,
-        0.105,
-        0.042,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_PushLevers",
-      "role": "drive_lever",
+      "name": "ACC_Footplate.L",
+      "role": "wheelchair_frame",
       "bone": "root",
-      "palette_name": "chair_rim",
+      "palette_name": "chair_tyre",
       "base_color": [
-        0.25,
-        0.225,
-        0.17,
+        0.018,
+        0.021,
+        0.02,
         1.0
       ],
       "vertices": 32,
-      "triangles": 48
+      "triangles": 60
+    },
+    {
+      "name": "ACC_Footplate.R",
+      "role": "wheelchair_frame",
+      "bone": "root",
+      "palette_name": "chair_tyre",
+      "base_color": [
+        0.018,
+        0.021,
+        0.02,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_Hair",
+      "role": "hair",
+      "bone": "head",
+      "palette_name": "roller_hair",
+      "base_color": [
+        0.084,
+        0.069,
+        0.054,
+        1.0
+      ],
+      "vertices": 224,
+      "triangles": 444
+    },
+    {
+      "name": "ACC_Handles",
+      "role": "wheelchair_frame",
+      "bone": "root",
+      "palette_name": "chair_tyre",
+      "base_color": [
+        0.018,
+        0.021,
+        0.02,
+        1.0
+      ],
+      "vertices": 40,
+      "triangles": 72
+    },
+    {
+      "name": "ACC_NeckWrap",
+      "role": "dressing",
+      "bone": "neck",
+      "palette_name": "roller_tape",
+      "base_color": [
+        0.58,
+        0.516,
+        0.399,
+        1.0
+      ],
+      "vertices": 80,
+      "triangles": 156
+    },
+    {
+      "name": "ACC_PalmTape.L",
+      "role": "dressing",
+      "bone": "hand.L",
+      "palette_name": "roller_tape",
+      "base_color": [
+        0.58,
+        0.516,
+        0.399,
+        1.0
+      ],
+      "vertices": 24,
+      "triangles": 44
+    },
+    {
+      "name": "ACC_PalmTape.R",
+      "role": "dressing",
+      "bone": "hand.R",
+      "palette_name": "roller_tape",
+      "base_color": [
+        0.58,
+        0.516,
+        0.399,
+        1.0
+      ],
+      "vertices": 24,
+      "triangles": 44
+    },
+    {
+      "name": "ACC_PatchStrap",
+      "role": "dressing",
+      "bone": "head",
+      "palette_name": "chair_tyre",
+      "base_color": [
+        0.018,
+        0.021,
+        0.02,
+        1.0
+      ],
+      "vertices": 104,
+      "triangles": 204
     },
     {
       "name": "ACC_PushRim.L",
@@ -1460,8 +1452,8 @@
         0.17,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 80
+      "vertices": 240,
+      "triangles": 480
     },
     {
       "name": "ACC_PushRim.R",
@@ -1474,8 +1466,22 @@
         0.17,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 80
+      "vertices": 240,
+      "triangles": 480
+    },
+    {
+      "name": "ACC_Scars",
+      "role": "dressing",
+      "bone": "head",
+      "palette_name": "roller_scar",
+      "base_color": [
+        0.255,
+        0.097,
+        0.076,
+        1.0
+      ],
+      "vertices": 52,
+      "triangles": 88
     },
     {
       "name": "ACC_SeatCushion",
@@ -1488,36 +1494,92 @@
         0.045,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_ShinWrap.L",
+      "role": "clothing",
+      "bone": "shin.L",
+      "palette_name": "roller_tape",
+      "base_color": [
+        0.58,
+        0.516,
+        0.399,
+        1.0
+      ],
+      "vertices": 132,
+      "triangles": 260
     },
     {
       "name": "ACC_ShoeSole.L",
-      "role": "footwear_detail",
+      "role": "body",
       "bone": "foot.L",
-      "palette_name": "sole",
+      "palette_name": "chair_tyre",
       "base_color": [
         0.018,
-        0.019,
-        0.017,
+        0.021,
+        0.02,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 68,
+      "triangles": 128
     },
     {
       "name": "ACC_ShoeSole.R",
-      "role": "footwear_detail",
+      "role": "body",
       "bone": "foot.R",
-      "palette_name": "sole",
+      "palette_name": "chair_tyre",
       "base_color": [
         0.018,
-        0.019,
-        0.017,
+        0.021,
+        0.02,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 68,
+      "triangles": 128
+    },
+    {
+      "name": "ACC_Splint",
+      "role": "body",
+      "bone": "shin.L",
+      "palette_name": "chair_frame_light",
+      "base_color": [
+        0.135,
+        0.145,
+        0.145,
+        1.0
+      ],
+      "vertices": 16,
+      "triangles": 28
+    },
+    {
+      "name": "ACC_SplintStrap0.L",
+      "role": "clothing",
+      "bone": "shin.L",
+      "palette_name": "chair_tyre",
+      "base_color": [
+        0.018,
+        0.021,
+        0.02,
+        1.0
+      ],
+      "vertices": 24,
+      "triangles": 44
+    },
+    {
+      "name": "ACC_SplintStrap1.L",
+      "role": "clothing",
+      "bone": "shin.L",
+      "palette_name": "chair_tyre",
+      "base_color": [
+        0.018,
+        0.021,
+        0.02,
+        1.0
+      ],
+      "vertices": 24,
+      "triangles": 44
     },
     {
       "name": "ACC_WheelSpokes.L",
@@ -1530,8 +1592,8 @@
         0.145,
         1.0
       ],
-      "vertices": 64,
-      "triangles": 100
+      "vertices": 360,
+      "triangles": 636
     },
     {
       "name": "ACC_WheelSpokes.R",
@@ -1544,8 +1606,8 @@
         0.145,
         1.0
       ],
-      "vertices": 64,
-      "triangles": 100
+      "vertices": 360,
+      "triangles": 636
     },
     {
       "name": "ACC_WheelTyre.L",
@@ -1558,8 +1620,8 @@
         0.02,
         1.0
       ],
-      "vertices": 48,
-      "triangles": 96
+      "vertices": 320,
+      "triangles": 640
     },
     {
       "name": "ACC_WheelTyre.R",
@@ -1572,11 +1634,39 @@
         0.02,
         1.0
       ],
-      "vertices": 48,
-      "triangles": 96
+      "vertices": 320,
+      "triangles": 640
     },
     {
-      "name": "CLO_CoatBack",
+      "name": "ACC_WristWrap.L",
+      "role": "clothing",
+      "bone": "forearm.L",
+      "palette_name": "roller_tape",
+      "base_color": [
+        0.58,
+        0.516,
+        0.399,
+        1.0
+      ],
+      "vertices": 108,
+      "triangles": 212
+    },
+    {
+      "name": "ACC_WristWrap.R",
+      "role": "clothing",
+      "bone": "forearm.R",
+      "palette_name": "roller_tape",
+      "base_color": [
+        0.58,
+        0.516,
+        0.399,
+        1.0
+      ],
+      "vertices": 108,
+      "triangles": 212
+    },
+    {
+      "name": "CLO_BreastPocket",
       "role": "clothing",
       "bone": "chest",
       "palette_name": "roller_coat_dark",
@@ -1586,40 +1676,82 @@
         0.032,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 32,
+      "triangles": 60
     },
     {
-      "name": "CLO_CoatFront.L",
+      "name": "CLO_Buttons",
       "role": "clothing",
       "bone": "chest",
-      "palette_name": "roller_coat_light",
+      "palette_name": "chair_rim",
       "base_color": [
-        0.3,
-        0.09,
-        0.1,
+        0.25,
+        0.225,
+        0.17,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "CLO_CoatFront.R",
-      "role": "clothing",
-      "bone": "chest",
-      "palette_name": "roller_coat",
-      "base_color": [
-        0.205,
-        0.055,
-        0.07,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 102,
+      "triangles": 192
     },
     {
       "name": "CLO_Collar",
-      "role": "clothing_detail",
+      "role": "clothing",
+      "bone": "chest",
+      "palette_name": "roller_coat_dark",
+      "base_color": [
+        0.075,
+        0.025,
+        0.032,
+        1.0
+      ],
+      "vertices": 100,
+      "triangles": 196
+    },
+    {
+      "name": "CLO_Cuff.L",
+      "role": "clothing",
+      "bone": "forearm.L",
+      "palette_name": "roller_coat_dark",
+      "base_color": [
+        0.075,
+        0.025,
+        0.032,
+        1.0
+      ],
+      "vertices": 48,
+      "triangles": 92
+    },
+    {
+      "name": "CLO_Cuff.R",
+      "role": "clothing",
+      "bone": "forearm.R",
+      "palette_name": "roller_coat_dark",
+      "base_color": [
+        0.075,
+        0.025,
+        0.032,
+        1.0
+      ],
+      "vertices": 48,
+      "triangles": 92
+    },
+    {
+      "name": "CLO_JacketPlacket",
+      "role": "clothing",
+      "bone": "chest",
+      "palette_name": "roller_coat_dark",
+      "base_color": [
+        0.075,
+        0.025,
+        0.032,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "CLO_PocketFlap",
+      "role": "clothing",
       "bone": "chest",
       "palette_name": "roller_coat_light",
       "base_color": [
@@ -1628,95 +1760,11 @@
         0.1,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 32,
+      "triangles": 60
     },
     {
-      "name": "GEO_Foot.L",
-      "role": "foot",
-      "bone": "foot.L",
-      "palette_name": "shoe",
-      "base_color": [
-        0.045,
-        0.038,
-        0.032,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "GEO_Foot.R",
-      "role": "foot",
-      "bone": "foot.R",
-      "palette_name": "shoe",
-      "base_color": [
-        0.045,
-        0.038,
-        0.032,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "GEO_Forearm.L",
-      "role": "body",
-      "bone": "forearm.L",
-      "palette_name": "roller_coat_light",
-      "base_color": [
-        0.3,
-        0.09,
-        0.1,
-        1.0
-      ],
-      "vertices": 16,
-      "triangles": 28
-    },
-    {
-      "name": "GEO_Forearm.R",
-      "role": "body",
-      "bone": "forearm.R",
-      "palette_name": "roller_coat_light",
-      "base_color": [
-        0.3,
-        0.09,
-        0.1,
-        1.0
-      ],
-      "vertices": 16,
-      "triangles": 28
-    },
-    {
-      "name": "GEO_Hand.L",
-      "role": "hand",
-      "bone": "hand.L",
-      "palette_name": "roller_skin",
-      "base_color": [
-        0.405,
-        0.285,
-        0.215,
-        1.0
-      ],
-      "vertices": 26,
-      "triangles": 48
-    },
-    {
-      "name": "GEO_Hand.R",
-      "role": "hand",
-      "bone": "hand.R",
-      "palette_name": "roller_skin",
-      "base_color": [
-        0.405,
-        0.285,
-        0.215,
-        1.0
-      ],
-      "vertices": 26,
-      "triangles": 48
-    },
-    {
-      "name": "GEO_Head",
+      "name": "GEO_Ear.L",
       "role": "body",
       "bone": "head",
       "palette_name": "roller_skin",
@@ -1730,23 +1778,65 @@
       "triangles": 120
     },
     {
-      "name": "GEO_Neck",
+      "name": "GEO_Ear.R",
       "role": "body",
-      "bone": "neck",
-      "palette_name": "roller_skin_dark",
+      "bone": "head",
+      "palette_name": "roller_skin",
       "base_color": [
-        0.235,
-        0.155,
-        0.115,
+        0.405,
+        0.285,
+        0.215,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 62,
+      "triangles": 120
     },
     {
-      "name": "GEO_Pelvis",
+      "name": "GEO_FaceSurface",
+      "role": "facial_sculpt",
+      "bone": "head",
+      "palette_name": "roller_face",
+      "base_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "vertices": 464,
+      "triangles": 888
+    },
+    {
+      "name": "GEO_Foot.L",
       "role": "body",
-      "bone": "pelvis",
+      "bone": "foot.L",
+      "palette_name": "roller_hair",
+      "base_color": [
+        0.084,
+        0.069,
+        0.054,
+        1.0
+      ],
+      "vertices": 84,
+      "triangles": 164
+    },
+    {
+      "name": "GEO_Foot.R",
+      "role": "body",
+      "bone": "foot.R",
+      "palette_name": "roller_hair",
+      "base_color": [
+        0.084,
+        0.069,
+        0.054,
+        1.0
+      ],
+      "vertices": 84,
+      "triangles": 164
+    },
+    {
+      "name": "GEO_Forearm.L",
+      "role": "clothing",
+      "bone": "forearm.L",
       "palette_name": "roller_coat",
       "base_color": [
         0.205,
@@ -1754,12 +1844,96 @@
         0.07,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 96,
+      "triangles": 188
+    },
+    {
+      "name": "GEO_Forearm.R",
+      "role": "clothing",
+      "bone": "forearm.R",
+      "palette_name": "roller_coat",
+      "base_color": [
+        0.205,
+        0.055,
+        0.07,
+        1.0
+      ],
+      "vertices": 96,
+      "triangles": 188
+    },
+    {
+      "name": "GEO_Hand.L",
+      "role": "hand",
+      "bone": "hand.L",
+      "palette_name": "roller_skin",
+      "base_color": [
+        0.405,
+        0.285,
+        0.215,
+        1.0
+      ],
+      "vertices": 200,
+      "triangles": 380
+    },
+    {
+      "name": "GEO_Hand.R",
+      "role": "hand",
+      "bone": "hand.R",
+      "palette_name": "roller_skin",
+      "base_color": [
+        0.405,
+        0.285,
+        0.215,
+        1.0
+      ],
+      "vertices": 200,
+      "triangles": 380
+    },
+    {
+      "name": "GEO_Head",
+      "role": "body",
+      "bone": "head",
+      "palette_name": "roller_skin",
+      "base_color": [
+        0.405,
+        0.285,
+        0.215,
+        1.0
+      ],
+      "vertices": 180,
+      "triangles": 308
+    },
+    {
+      "name": "GEO_Neck",
+      "role": "body",
+      "bone": "neck",
+      "palette_name": "roller_skin",
+      "base_color": [
+        0.405,
+        0.285,
+        0.215,
+        1.0
+      ],
+      "vertices": 64,
+      "triangles": 124
+    },
+    {
+      "name": "GEO_Pelvis",
+      "role": "body",
+      "bone": "pelvis",
+      "palette_name": "roller_trousers",
+      "base_color": [
+        0.055,
+        0.06,
+        0.065,
+        1.0
+      ],
+      "vertices": 64,
+      "triangles": 124
     },
     {
       "name": "GEO_Shin.L",
-      "role": "body",
+      "role": "clothing",
       "bone": "shin.L",
       "palette_name": "roller_trousers",
       "base_color": [
@@ -1768,12 +1942,12 @@
         0.065,
         1.0
       ],
-      "vertices": 20,
-      "triangles": 36
+      "vertices": 72,
+      "triangles": 140
     },
     {
       "name": "GEO_Shin.R",
-      "role": "body",
+      "role": "clothing",
       "bone": "shin.R",
       "palette_name": "roller_trousers",
       "base_color": [
@@ -1782,12 +1956,12 @@
         0.065,
         1.0
       ],
-      "vertices": 20,
-      "triangles": 36
+      "vertices": 72,
+      "triangles": 140
     },
     {
       "name": "GEO_Thigh.L",
-      "role": "body",
+      "role": "clothing",
       "bone": "thigh.L",
       "palette_name": "roller_trousers",
       "base_color": [
@@ -1796,12 +1970,12 @@
         0.065,
         1.0
       ],
-      "vertices": 20,
-      "triangles": 36
+      "vertices": 72,
+      "triangles": 140
     },
     {
       "name": "GEO_Thigh.R",
-      "role": "body",
+      "role": "clothing",
       "bone": "thigh.R",
       "palette_name": "roller_trousers",
       "base_color": [
@@ -1810,26 +1984,54 @@
         0.065,
         1.0
       ],
-      "vertices": 20,
-      "triangles": 36
+      "vertices": 72,
+      "triangles": 140
+    },
+    {
+      "name": "GEO_Thumb.L",
+      "role": "hand",
+      "bone": "hand.L",
+      "palette_name": "roller_skin",
+      "base_color": [
+        0.405,
+        0.285,
+        0.215,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "GEO_Thumb.R",
+      "role": "hand",
+      "bone": "hand.R",
+      "palette_name": "roller_skin",
+      "base_color": [
+        0.405,
+        0.285,
+        0.215,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
     },
     {
       "name": "GEO_Torso",
-      "role": "body",
+      "role": "clothing",
       "bone": "chest",
-      "palette_name": "roller_coat_dark",
+      "palette_name": "roller_coat",
       "base_color": [
-        0.075,
-        0.025,
-        0.032,
+        0.205,
+        0.055,
+        0.07,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 220,
+      "triangles": 436
     },
     {
       "name": "GEO_UpperArm.L",
-      "role": "body",
+      "role": "clothing",
       "bone": "upper_arm.L",
       "palette_name": "roller_coat",
       "base_color": [
@@ -1838,12 +2040,12 @@
         0.07,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 96,
+      "triangles": 188
     },
     {
       "name": "GEO_UpperArm.R",
-      "role": "body",
+      "role": "clothing",
       "bone": "upper_arm.R",
       "palette_name": "roller_coat",
       "base_color": [
@@ -1852,8 +2054,11 @@
         0.07,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 96,
+      "triangles": 188
     }
-  ]
+  ],
+  "facial_sculpt": {
+    "renderer": "GEO_FaceSurface"
+  }
 }

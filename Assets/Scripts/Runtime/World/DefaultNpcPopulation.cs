@@ -88,6 +88,8 @@ namespace BarPromenade
         public const string CourtDoorNeighbour = "zzzzzzzz.city.passage-court.neighbour";
         public const string CityHallGuardLeft = "city.hall.guard.left";
         public const string CityHallGuardRight = "city.hall.guard.right";
+        internal static string CityMilitaryId(int slot) => "zzzzzzzzzz.city.duty." + slot;
+        internal static string CityTowerId(int station) => "zzzzzzzzzz.city.tower." + station;
         internal static string EastWatchId(int station) => "city.east.watch." + station;
         public const string CityCobbler = "city.ridge.cobbler";
         public const string CityLaundryWorker = "zzzz.city.laundry.worker";
@@ -622,6 +624,16 @@ namespace BarPromenade
                     new SlotConstraint("headwear", "headwear.work"),
                     new SlotConstraint("scarf", new string[] { null }),
                     new SlotConstraint("apron", new string[] { null })));
+            for (int i = 0; i < 8 + CityWatchPlan.PostSlots + CityWatchPlan.TowerSlots; i++)
+            {
+                int tower = i - 8 - CityWatchPlan.PostSlots;
+                roster.Add(new CharacterDefinition(tower < 0 ? CityMilitaryId(i) : CityTowerId(tower), model, false,
+                    new SlotConstraint("outerwear", "outerwear.work"),
+                    new SlotConstraint("boots", "boots.work"),
+                    new SlotConstraint("headwear", "headwear.work"),
+                    new SlotConstraint("scarf", new string[] { null }),
+                    new SlotConstraint("apron", new string[] { null })));
+            }
             // Dream passengers allocate last, after all waking-world identities.
             roster.Add(new CharacterDefinition(DreamCabinDrinker, model, false,
                 new SlotConstraint("shirt", "shirt.everyday"), new SlotConstraint("outerwear", "outerwear.overshirt"),
@@ -961,7 +973,7 @@ namespace BarPromenade
             {
                 if (face == null || string.IsNullOrWhiteSpace(face.Id) || face.Atlas == null || !faceIds.Add(face.Id))
                     throw new InvalidOperationException("Population faces require unique IDs and atlases: " + modelId);
-                (face.HasBlinkTile ? transitFaces : faces).Add(face.Id);
+                (face.TransitOnly ? transitFaces : faces).Add(face.Id);
             }
             model.Faces = new List<string>(faces).ToArray();
             model.TransitFaces = new List<string>(transitFaces).ToArray();
@@ -970,8 +982,6 @@ namespace BarPromenade
             {
                 if (hair == null || string.IsNullOrWhiteSpace(hair.Id) || !hairColors.Add(hair.Id))
                     throw new InvalidOperationException("Population hair colors require unique IDs: " + modelId);
-                foreach (DefaultNpcAppearance.FaceBinding face in appearance.Faces)
-                    if (face.GetAtlas(hair.Id) == null) throw new InvalidOperationException("Population face/hair atlas is missing: " + modelId);
             }
             if (hairColors.Count == 0) throw new InvalidOperationException("Population model has no hair colors: " + modelId);
             model.HairColors = new List<string>(hairColors).ToArray();

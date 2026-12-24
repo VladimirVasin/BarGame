@@ -337,7 +337,26 @@
           -0.04
         ]
       }
-    ]
+    ],
+    "supported_sofa": {
+      "minimum_arm_mattress_clearance_m": 0.005506,
+      "minimum_padded_margin_m": 0.005502,
+      "minimum_arm_back_clearance_m": 0.007504,
+      "recline_palm_drift_m": 0.0,
+      "wake_palm_drift_m": 0.0,
+      "sofa_depth_m": 1.15,
+      "surface": "bounded actual pressure skirts; all bed phases and body forms",
+      "local_import_sampling_margin_m": 0.004,
+      "recline_palm_hold": [
+        0.68,
+        0.84
+      ],
+      "wake_palm_hold": [
+        0.105,
+        0.215
+      ],
+      "exact_full_rig_seams": true
+    }
   },
   "actions": [
     {
@@ -3130,7 +3149,7 @@
     "action_count": 55,
     "preserves_authored_contacts": true
   },
-  "content_signature_sha256": "5b115edd1cfaeea78f3e7f7e841739f9789f666a480906b320949e0b2980678c",
+  "content_signature_sha256": "f8046fffe7a54db7d5002aca82591673daa0816cbf7e73db86ccbbd2144a0461",
   "material_palette": {
     "MAT_FaceAtlas": "FFFFFF",
     "MAT_JacketAtlas": "FFFFFF",
@@ -8113,5 +8132,6 @@
     "generator": "tools/player_body_hair_surfaces.py",
     "version": "1.1.0",
     "sha256": "db5d31d2bddc731e330dbd4141a76f97c815511a871c10306b8e8df771d122c2"
-  }
+  },
+  "bed_authoring_sha256": "00ac5b298716064aedb3cd5b2a881b278f2fd6542b39a5adab0b9613802c9c75"
 }

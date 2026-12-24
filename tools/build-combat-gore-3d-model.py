@@ -259,6 +259,9 @@ def brain(source, skull_sources, centre, half_extent):
     if nearest is None or normal.dot(origin - nearest) >= 0:
         raise RuntimeError("Filled brain origin is not inside its source cranial surface")
     radii = Vector((half_extent.x * .76, half_extent.y * .76, half_extent.z * .44))
+    # The worker's eye sockets now recess into the front skull. An oblique
+    # ray through the orbital rim needs more margin than its normal distance.
+    ray_margin = .0065 if len(skull_sources) > 1 else BRAIN_CLEARANCE_M
     outer = []
 
     def point(latitude, angle):
@@ -270,7 +273,7 @@ def brain(source, skull_sources, centre, half_extent):
                 direction[axis] = 0
         direction.normalize()
         hit, _, _, exit_distance = cavity.ray_cast(origin, direction, .5)
-        if hit is None or exit_distance <= BRAIN_CLEARANCE_M:
+        if hit is None or exit_distance <= ray_margin:
             raise RuntimeError("Brain ray is outside the cranial cavity: " +
                                str((unity(origin), rounded(direction), exit_distance, source.name)))
         ellipse_distance = 1 / math.sqrt(sum((direction[axis] / radii[axis]) ** 2
@@ -279,7 +282,7 @@ def brain(source, skull_sources, centre, half_extent):
         # pieces. Muted tissue colour/flat facets preserve the low-poly vocabulary.
         ridge = .5 + .5 * math.cos(angle * 10 + math.sin(latitude * 6) * 1.8)
         fold = 1 - .055 * ridge * math.sin(latitude) ** 2
-        radius = min(ellipse_distance, exit_distance - BRAIN_CLEARANCE_M) * fold
+        radius = min(ellipse_distance, exit_distance - ray_margin) * fold
         return origin + direction * radius
 
     outer.append(point(0, 0))

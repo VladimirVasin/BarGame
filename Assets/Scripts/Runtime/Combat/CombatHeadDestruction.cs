@@ -17,7 +17,7 @@ namespace BarPromenade
             internal Mesh Baked, SoftMesh;
             internal CombatBrainTissue Tissue;
             internal Bounds Bounds;
-            internal bool Visible, Anatomical, Detached, Interior, Bone, TissueEmitted;
+            internal bool Visible, Anatomical, Detached, Interior, Bone, TissueEmitted, FollowsProfile;
             internal int TissuePatch;
         }
         private sealed class Sector
@@ -318,7 +318,11 @@ namespace BarPromenade
                 var skin = host.AddComponent<SkinnedMeshRenderer>();
                 skin.sharedMesh = template.sharedMesh; skin.bones = source.bones; skin.rootBone = source.rootBone;
                 skin.localBounds = source.localBounds; skin.updateWhenOffscreen = true;
-                if (actor.IsHero && !isBrain) CopyHeroShapes(source, skin);
+                // Alternate monster anatomy can occupy the same rig, with its
+                // own mesh and no corresponding worker expression channels.
+                bool workerProfile = !interior && !isBrain && source.enabled && skin.sharedMesh.blendShapeCount > 0 &&
+                    CharacterJointDeformation.FindShape(source.sharedMesh, DefaultNpcAppearance.AngularShape) >= 0;
+                if (actor.IsHero && !isBrain || workerProfile) CopySourceShapes(source, skin);
                 skin.sharedMaterials = actor.IsImprint && (isBrain || interior) ? new[] { CombatImprintAssetProvider.LoadBodyMaterial("chalk") } :
                     actor.IsLongExposure && (isBrain || interior) ? new[] { CombatLongExposureAssetProvider.LoadBodyMaterial() } :
                     isBrain ? new[] { RequireMaterial(true) } : interior ? new[] { RequireMaterial(false) } : source.sharedMaterials;
@@ -326,7 +330,7 @@ namespace BarPromenade
                 skin.shadowCastingMode = ShadowCastingMode.On; skin.receiveShadows = true;
                 bool sourceVisible = source.enabled;
                 var piece = new Piece { Skin = skin, Source = source, Visible = interior || isBrain || sourceVisible && source.gameObject.activeInHierarchy,
-                    Interior = interior, Anatomical = interior || CombatHurtboxes.IsHeadFlesh(sourceName) };
+                    Interior = interior, FollowsProfile = workerProfile, Anatomical = interior || CombatHurtboxes.IsHeadFlesh(sourceName) };
                 skin.enabled = false;
                 Player3DHeadVisibility.RegisterDerived(source, skin);
                 if (isBrain)
@@ -383,12 +387,12 @@ namespace BarPromenade
             return head;
         }
 
-        private static void CopyHeroShapes(SkinnedMeshRenderer source, SkinnedMeshRenderer skin)
+        private static void CopySourceShapes(SkinnedMeshRenderer source, SkinnedMeshRenderer skin)
         {
             // CombatGoreAssetSetup writes the frames in production mesh order.
             int count = source.sharedMesh.blendShapeCount;
             if (skin.sharedMesh.blendShapeCount != count)
-                throw new InvalidOperationException("Hero head shape binding is stale: " + skin.name);
+                throw new InvalidOperationException("Head shape binding is stale: " + skin.name);
             for (int i = 0; i < count; i++)
                 skin.SetBlendShapeWeight(i, source.GetBlendShapeWeight(i));
         }
@@ -429,9 +433,9 @@ namespace BarPromenade
                 {
                     // Preparation can precede the cut. Freeze the final appearance
                     // before either showing the retained skin or baking debris.
-                    if (head.Actor.IsHero && !piece.Bone)
+                    if (head.Actor.IsHero && !piece.Bone || piece.FollowsProfile)
                     {
-                        CopyHeroShapes(piece.Source, piece.Skin);
+                        CopySourceShapes(piece.Source, piece.Skin);
                         if (!piece.Interior)
                         {
                             piece.Source.GetPropertyBlock(properties);

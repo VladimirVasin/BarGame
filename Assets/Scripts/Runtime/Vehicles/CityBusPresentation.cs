@@ -45,6 +45,7 @@ namespace BarPromenade
         private const float CabinLightInnerSpotAngle = 68f;
         private const float VisibleLightFactorThreshold = 0.0001f;
         private bool hasAppliedNightFactor;
+        private float supply = 1;
         private const string SuspensionVisualName = "Suspension Visual";
 
         private static readonly int EmissionColorId =
@@ -471,12 +472,14 @@ namespace BarPromenade
             // equality early-out would skip the refresh, and the plafond -
             // which §20 keeps burning by day - would stay dark until the
             // next dusk edge.
-            if (hasAppliedNightFactor &&
+            float line = CityPowerGrid.At(transform.position);
+            if (hasAppliedNightFactor && line == supply &&
                 Mathf.Approximately(next, NightFactor))
             {
                 return;
             }
 
+            supply = line;
             NightFactor = next;
             hasAppliedNightFactor = true;
             RefreshLights();
@@ -1288,10 +1291,10 @@ namespace BarPromenade
         {
             SetEmission(
                 registry.Headlights,
-                HeadlightEmission * NightFactor);
+                HeadlightEmission * NightFactor * supply);
             SetEmission(
                 registry.TailLights,
-                TailLightEmission * Mathf.Max(
+                TailLightEmission * supply * Mathf.Max(
                     NightFactor * 0.55f,
                     brakeFactor));
             // The cabin plafond is a FIXTURE - the §20 law's own list
@@ -1301,14 +1304,14 @@ namespace BarPromenade
             // lights stay on their own logic: canon excludes them as
             // events, not fixtures.
             float cabinFactor =
-                GameTimeDayNightRules.FixtureFactor(NightFactor);
+                GameTimeDayNightRules.FixtureFactor(NightFactor) * supply;
             SetEmission(
                 registry.CabinLights,
                 CabinLightEmission * cabinFactor);
             SetRuntimeLightFactor(
                 headlightLights,
                 CityRoadHeadlightProfile.Intensity,
-                NightFactor);
+                NightFactor * supply);
             SetRuntimeLightFactor(
                 cabinLights,
                 CabinLightBaseIntensity,

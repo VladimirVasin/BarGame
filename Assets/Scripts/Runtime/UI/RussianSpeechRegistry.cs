@@ -123,6 +123,9 @@ namespace BarPromenade
             Register("Партер", Npcs.TheaterGuest(11), "Зрительница", true).Add("encore.bis", "encore.expression", "encore.believe");
             Register("Партер", Npcs.TheaterGuest(17), "Зритель в первом ряду").Add("encore.bravo", "encore.bis", "encore.acting");
 
+            Family(Register("Городское радио", "broadcast.f", "Диктор", true), "broadcast.f.");
+            Family(Register("Городское радио", "broadcast.m", "Дежурный"), "broadcast.m.");
+
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (var group in Groups)
             foreach (Role role in group)

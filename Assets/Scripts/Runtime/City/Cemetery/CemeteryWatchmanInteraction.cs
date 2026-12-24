@@ -60,6 +60,7 @@ namespace BarPromenade
         public const float ReadingTailSeconds = SpeechDelivery.ReadingTailSeconds;
 
         private Vector3 standPosition;
+        internal InteractionPromptView SpeechView { get; private set; }
         private NpcSpeaker speaker = NpcSpeaker.None;
         private uint quipState;
         private int lastLineIndex = -1;
@@ -127,6 +128,7 @@ namespace BarPromenade
                 return;
             }
 
+            SpeechView = interactor.PromptView;
             if (IsOffering)
             {
                 Accept(interactor);

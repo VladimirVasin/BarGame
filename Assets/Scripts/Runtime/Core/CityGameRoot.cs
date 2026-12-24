@@ -416,6 +416,7 @@ namespace BarPromenade
                 Layout = CityLayoutCache.GetOrGenerate(blueprint, settings, GameSessionState.CitySeed);
             }
             GameLogPhases.Report("city", "layout_generation", phaseTimer);
+            CityPowerGrid.Install(this, Layout);
             ReportLayout(Layout);
             yield return new CompositionStep("layout", 0.10f);
 

@@ -205,7 +205,7 @@ namespace BarPromenade.Tests.PlayMode
                 "The toilet never restored the player.");
             yield return null;
             Assert.That(GameSessionState.StressLevel, Is.EqualTo(40 - HomeToiletInteraction.StressRelief));
-            Assert.That(home.CameraFollow.FixedBaseFieldOfView, Is.EqualTo(92f).Within(0.01f));
+            Assert.That(home.CameraFollow.FixedBaseFieldOfView, Is.EqualTo(78f).Within(0.01f));
             Assert.That(home.ToiletScene.FirstPerson.IsActive, Is.False);
             Assert.That(home.ToiletScene.FirstPerson.Dynamics.MotionMagnitude, Is.Zero);
             Assert.That(home.Player.Visual.InteractionHandoffLocked, Is.False);
@@ -230,7 +230,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(home.Player.Motor.InputEnabled, Is.True);
             Assert.That(home.ToiletScene.FirstPerson.IsActive, Is.False);
             Assert.That(home.Player.Visual.InteractionHandoffLocked, Is.False);
-            Assert.That(home.CameraFollow.FixedBaseFieldOfView, Is.EqualTo(92f).Within(0.01f));
+            Assert.That(home.CameraFollow.FixedBaseFieldOfView, Is.EqualTo(78f).Within(0.01f));
             Assert.That(home.ToiletScene.Urine.ResidueCount, Is.GreaterThanOrEqualTo(residueCount));
         }
 
@@ -1338,7 +1338,7 @@ namespace BarPromenade.Tests.PlayMode
             AssertRigRestored(before, registry);
             Assert.That(Player3DHeadVisibility.IsHeadDrawn(registry), Is.True, "The head is back once the lens has left.");
             Assert.That(shower.View.IsActive, Is.False);
-            Assert.That(home.CameraFollow.FixedBaseFieldOfView, Is.EqualTo(92f).Within(0.01f), "The camera is home.");
+            Assert.That(home.CameraFollow.FixedBaseFieldOfView, Is.EqualTo(78f).Within(0.01f), "The camera is home.");
             Assert.That(home.PlayerOcclusion.enabled, Is.True);
             Assert.That(home.Soundscape.ShowerWaterAmount, Is.Zero.Within(0.001f));
             Assert.That(shower.WaterEffect.IsDripping, Is.False);

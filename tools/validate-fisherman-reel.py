@@ -48,4 +48,4 @@ for frame,pose in api.animation_keys()['FishermanLean']:
         clearance=min(clearance,min(hand.find_nearest(p)[3] for p in probes),
                       min(reel.find_nearest(p)[3] for p in hand_points))
 if clearance<.003: raise RuntimeError(f'Reel is too close to the skin/sleeve: {clearance}')
-print(f'PASS: all 9 Lean keys have no reel/hand/sleeve intersections; sampled clearance {clearance*1000:.2f} mm')
+print(f'PASS: all Lean keys have no reel/hand/sleeve intersections; sampled clearance {clearance*1000:.2f} mm')

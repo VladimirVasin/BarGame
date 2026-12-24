@@ -33,7 +33,6 @@ namespace BarPromenade.Editor
                 throw new InvalidOperationException("The cannery receiver's own broad rig requires its generated Generic Avatar.");
             ConfigureModel(ActionPath, true, avatar);
             ConfigureTexture(Folder + "CanneryReceiverAtlas.png");
-            ConfigureTexture(Folder + "CanneryReceiverFaceAtlas.png");
             AnimationClip[] own = LoadClips(ActionPath);
             AnimationClip[] ordinary = new[] { VillageResidentAssetSetup.AnimationPath,
                 VillageResidentAssetSetup.LifeAnimationPath, VillageResidentAssetSetup.WorkroomAnimationPath,
@@ -110,8 +109,12 @@ namespace BarPromenade.Editor
             if (receiver.Wardrobe == null || receiver.Wardrobe.CurrentOutfitId != CanneryReceiverPresentation.WorkwearId)
                 throw new InvalidOperationException("Cannery receiver lost the explicit current outfit binding.");
             receiver.Wardrobe.ValidateBindings();
+            if (receiver.FaceRenderer is not SkinnedMeshRenderer skin ||
+                new[] { "Blink", "Open", "Round", "Wide", "Teeth", "Raise", "Frown", "Smirk", "Grin" }
+                    .Any(name => CharacterJointDeformation.FindShape(skin.sharedMesh, "Face." + name) < 0))
+                throw new InvalidOperationException("The receiver needs eyelids, speech and both stages of his smirk.");
             if (receiver.Wardrobe.Owns(receiver.FaceRenderer))
-                throw new InvalidOperationException("The painted face cannot belong to a clothing outfit.");
+                throw new InvalidOperationException("The sculpted face cannot belong to a clothing outfit.");
             Manifest source = ReadManifest();
             foreach (NpcWardrobe.GarmentBinding garment in receiver.Wardrobe.Garments)
                 if (!IsGarment(source.parts.Single(part => part.name == garment.Renderer.name)))
@@ -119,9 +122,6 @@ namespace BarPromenade.Editor
             foreach (string joint in RequiredJoints)
                 if (CityPedestrianHandProps.FindSocket(receiver.Motion.ModelRoot, joint) == null)
                     throw new InvalidOperationException("Cannery receiver lost joint/socket " + joint);
-            Texture2D face = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "CanneryReceiverFaceAtlas.png");
-            if (face == null || face.width != 512 || face.height != 256 || face.filterMode != FilterMode.Point)
-                throw new InvalidOperationException("Cannery receiver face must retain the shared 8 x 4 painted atlas contract.");
             AnimationClip[] clips = LoadClips(ActionPath);
             if (clips.Length != RequiredActions.Length || RequiredActions.Any(name => !clips.Any(clip => clip.name == name)))
                 throw new InvalidOperationException("Cannery receiver must retain his five authored actions.");
@@ -186,9 +186,9 @@ namespace BarPromenade.Editor
         private static Manifest ReadManifest()
         {
             Manifest manifest = JsonUtility.FromJson<Manifest>(File.ReadAllText(Folder + "CanneryReceiver.json"));
-            if (manifest == null || manifest.triangle_count < 6000 || manifest.triangle_count > 10000 ||
+            if (manifest == null || manifest.triangle_count < 6000 || manifest.triangle_count > 13000 ||
                 manifest.height_scale <= 0f || Mathf.Abs(manifest.height_m - 1.96f) > .001f || manifest.parts == null)
-                throw new InvalidOperationException("Cannery receiver source violates the 6,000–10,000 triangle budget.");
+                throw new InvalidOperationException("Cannery receiver source violates the 6,000–13,000 triangle budget.");
             if (manifest.outfit == null || manifest.outfit.id != CanneryReceiverPresentation.WorkwearId ||
                 string.IsNullOrEmpty(manifest.outfit.atlas) || manifest.outfit.parts == null || manifest.outfit.parts.Length == 0)
                 throw new InvalidOperationException("Cannery receiver source needs its one explicit outfit contract.");
@@ -219,8 +219,9 @@ namespace BarPromenade.Editor
                     Vector3 point = renderer.transform.TransformPoint(vertex);
                     low = Vector3.Min(low, point); high = Vector3.Max(high, point);
                 }
-                if (renderer.name == "GEO_FaceSurface" && mesh.uv.Any(uv => uv.x < -.001f || uv.x > 1.001f || uv.y < -.001f || uv.y > 1.001f))
-                    throw new InvalidOperationException("The painted curved face must retain face-local 0–1 UVs.");
+                if (renderer.name == "GEO_FaceSurface" && mesh.uv.Any(uv =>
+                    Mathf.Abs(uv.y - .9375f) > .001f || Mathf.Abs(uv.x * 12f % 1f - .5f) > .01f))
+                    throw new InvalidOperationException("The sculpted face must retain solid swatch UVs.");
             }
             Vector3 expected = new Vector3(manifest.bounds_max[0] - manifest.bounds_min[0],
                 manifest.bounds_max[2] - manifest.bounds_min[2], manifest.bounds_max[1] - manifest.bounds_min[1]) * manifest.height_scale;

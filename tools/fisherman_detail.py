@@ -1,6 +1,6 @@
-"""The fisherman's painted face and two physical grips on his existing rod.
+"""The fisherman's sculpted face and two physical grips on his existing rod.
 
-The face uses the established 4x4 expression atlas contract. Grip construction
+Grip construction
 uses the authored FishermanLean pose, then returns every vertex to its own
 canonical hand's bind space; neither the shared rig nor the prop moves.
 """
@@ -9,112 +9,21 @@ from __future__ import annotations
 import math
 from mathutils import Vector
 
-import atlas_kit
 import npc_detail_geometry as detail
 
-FACE_ATLAS_NAME = "LakeFishermanFaceAtlas.png"
 MOUTH_RAISE = .075  # Metres in the final model/head bind space.
-BEARD_DROP = .018  # The accepted moustache stays fixed above the painted lip.
+BEARD_DROP = .018  # The accepted moustache stays fixed above the sculpted lip.
 PIPE_INLET_BIND = (.00688, -.1212, 1.5016)  # Existing shared smoking_pipe stem.
 PIPE_SOCKET_BIND = (.002, -.141, 1.538)
 PIPE_SCALE = .72
-FACE_CELLS = ((0, 0, "Neutral"), (1, 0, "HalfBlink"),
-              (2, 0, "ClosedBlink"), (0, 1, "Watchful"), (1, 1, "Tense"))
-
-
-def face_cells():
-    return [dict(expression=expression, column=column, row=3-row)
-            for column, row, expression in FACE_CELLS]
-
-
-def paint_face_atlas():
-    canvas = atlas_kit.PixelCanvas(256, 256)
-    expressions = {(column, row): expression for column, row, expression in FACE_CELLS}
-    skin = (169, 141, 121, 255)
-    shadow = (139, 113, 96, 255)
-    deep = (102, 84, 73, 255)
-    highlight = (182, 154, 132, 255)
-    brow = (113, 108, 96, 255)
-    pupil = (45, 43, 38, 255)
-    eye = (145, 143, 126, 255)
-    for row in range(4):
-        for col in range(4):
-            expression = expressions.get((col, row), "Neutral")
-            ox, oy = col*64, row*64
-            def rect(x0, y0, x1, y1, color):
-                canvas.rect(ox+x0, oy+y0, ox+x1, oy+y1, color)
-            def line(x0, y0, x1, y1, color, thickness=1):
-                canvas.line(ox+x0, oy+y0, ox+x1, oy+y1, color, thickness)
-            rect(0, 0, 64, 64, skin)
-            for x in range(64):
-                edge = abs(x-31.5)/31.5
-                for y in range(64):
-                    grain = ((x*7 + y*13) % 5)-2
-                    shade = int(max(0, edge-.62)*35)
-                    canvas.put(ox+x, oy+y, tuple(max(0, c-shade+grain) for c in skin[:3])+(255,))
-            line(19, 14, 41, 13, shadow)
-            line(21, 18, 43, 17, shadow)
-            line(24, 19, 38, 19, highlight)
-            for side, cx in enumerate((20, 43)):
-                by = 22 + (1 if side else 0)
-                if expression == "Watchful": by -= 1
-                if expression == "Tense": by += 1
-                line(cx-7, by, cx+6, by-1, brow, 1)
-                line(cx-6, by+1, cx+4, by, deep)
-                eyelid = 27 + (1 if side else 0)
-                if expression == "ClosedBlink":
-                    line(cx-6, eyelid, cx+5, eyelid, deep)
-                else:
-                    opening = 1 if expression == "HalfBlink" else (4 if expression == "Watchful" else 3)
-                    rect(cx-6, eyelid, cx+6, eyelid+opening, eye)
-                    rect(cx-1, eyelid, cx+2, eyelid+opening, pupil)
-                    line(cx-6, eyelid-1, cx+5, eyelid-1, deep)
-                    line(cx-5, eyelid+opening, cx+4, eyelid+opening, shadow)
-                line(cx-7, 33, cx+5, 34, shadow)
-                line(cx-6, 35, cx+3, 36, highlight)
-                outward = -1 if side == 0 else 1
-                line(cx+outward*9, 27, cx+outward*12, 26, shadow)
-                line(cx+outward*9, 30, cx+outward*12, 32, shadow)
-            # Nose, lids, eyes and brows are entirely pixels on this surface.
-            line(30, 30, 28, 40, highlight)
-            line(35, 31, 37, 40, shadow)
-            line(28, 41, 31, 42, deep)
-            line(35, 42, 38, 41, deep)
-            rect(31, 39, 35, 42, highlight)
-            line(25, 43, 22, 50, shadow)
-            line(39, 43, 42, 50, shadow)
-            line(27, 50, 37, 50, deep)
-            line(29, 52, 35, 52, highlight)
-    return canvas
-
-
-def face_surface():
-    """A curved skin patch, with no separately modelled facial features."""
-    vertices = []
-    # The old short patch put the eyes near the bottom of the hood opening.
-    # Distribute the same complete 0..1 expression grid over the full face,
-    # keeping the forehead short and the painted mouth at final z~1.576.
-    rows = (1.475, 1.521, 1.574, 1.614, 1.646, 1.662, 1.673)
-    for z in rows:
-        height = (z-1.552)/.122
-        radius = .098*math.sqrt(max(.001, 1-height*height))
-        for j in range(7):
-            x = (j/6*2-1)*radius*.94
-            skull_x = x*.80/.86
-            y = -.034-.092*math.sqrt(max(.001, 1-(skull_x/.098)**2-height*height))-.002
-            vertices.append(Vector((x, y, z)))
-    faces = [(r*7+j, r*7+j+1, (r+1)*7+j+1, (r+1)*7+j)
-             for r in range(6) for j in range(6)]
-    return vertices, faces
 
 
 def mouth_position(result):
-    """Painted lip centre, sampled on the actual remapped 7x7 surface."""
+    """Sample the lip centre where the pipe and smoke meet the sculpt."""
     face = next(part.obj for part in result.parts if part.obj.name == "GEO_FaceSurface")
-    fraction = 6*(1-50.5/64)-1
-    a = face.matrix_world @ face.data.vertices[10].co
-    b = face.matrix_world @ face.data.vertices[17].co
-    return [round(value, 9) for value in a.lerp(b, fraction)]
+    points = [face.matrix_world @ v.co for v in face.data.vertices]
+    lip = min(points, key=lambda p: abs(p.x)+abs(p.z-1.5766))
+    return [round(value, 9) for value in lip]
 
 
 def pipe_mount_offset(result):
@@ -125,7 +34,7 @@ def pipe_mount_offset(result):
     z=mouth_position(result)[2]+.005
     for polygon in face.data.polygons:
         ids=polygon.vertices
-        for corners in ((ids[0],ids[1],ids[2]),(ids[0],ids[2],ids[3])):
+        for corners in ((ids[0], ids[j], ids[j+1]) for j in range(1, len(ids)-1)):
             a,b,c=(points[i] for i in corners)
             det=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z)
             if abs(det)<1e-12: continue
@@ -138,7 +47,7 @@ def pipe_mount_offset(result):
                 socket=Vector(PIPE_SOCKET_BIND)
                 scaled_inlet=socket+PIPE_SCALE*(Vector(PIPE_INLET_BIND)-socket)
                 return [round(value,9) for value in target-scaled_inlet]
-    raise RuntimeError("Pipe inlet target lies outside the painted lip surface")
+    raise RuntimeError("Pipe inlet target lies outside the sculpted lip surface")
 
 
 def beard_geometry(name, result):
@@ -153,9 +62,13 @@ def beard_geometry(name, result):
         import bpy
         bpy.context.view_layer.update()
         head=next(part.obj for part in result.parts if part.obj.name == "GEO_Head")
-        skull=[head.matrix_world @ vertex.co for vertex in head.data.vertices]
-        triangles=[(polygon.vertices[0],polygon.vertices[i],polygon.vertices[i+1])
-                   for polygon in head.data.polygons for i in range(1,len(polygon.vertices)-1)]
+        face = next(part.obj for part in result.parts if part.obj.name == "GEO_FaceSurface")
+        skull, triangles = [], []
+        for obj in (head, face):
+            start = len(skull)
+            skull.extend(obj.matrix_world @ v.co for v in obj.data.vertices)
+            triangles.extend((start+p.vertices[0], start+p.vertices[i], start+p.vertices[i+1])
+                             for p in obj.data.polygons for i in range(1,len(p.vertices)-1))
         def skull_width(z):
             intersections=[]
             for a,b in ((skull[edge.vertices[0]],skull[edge.vertices[1]]) for edge in head.data.edges):
@@ -231,7 +144,7 @@ def beard_geometry(name, result):
         def skin_y(x,z):
             for polygon in face.data.polygons:
                 ids=polygon.vertices
-                for corners in ((ids[0],ids[1],ids[2]),(ids[0],ids[2],ids[3])):
+                for corners in ((ids[0], ids[j], ids[j+1]) for j in range(1, len(ids)-1)):
                     a,b,c=(skin_points[i] for i in corners)
                     det=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z)
                     if abs(det)<1e-12: continue
@@ -408,41 +321,48 @@ def rod_reel_geometry(api):
     return detail.outward(([origin+along*p.x+down*p.y+across*p.z for p in points],faces))
 
 
-def _supporting_hand_geometry(wrist, center, axis, radius, api):
-    """A full palm with opposed thumb, closed about the left support contact."""
-    radial=wrist-center
-    radial-=axis*radial.dot(axis)
-    radial.normalize()
-    around=axis.cross(radial).normalized()
-    knuckles=center+radial*(radius+.008)
-    direction=(knuckles-wrist).normalized()
-    palm_length=(knuckles-wrist).length
-    if not .050<=palm_length<=.085:
-        raise RuntimeError(f"Left support requires an anatomical palm length, got {palm_length}")
-    across=(axis-direction*axis.dot(direction)).normalized()
-    depth_axis=direction.cross(across).normalized()
-    rings=[]
-    # Wrist to metacarpals: a long palm, narrower at the cuff, not a short
-    # round pad. Distal palm overlaps all four proximal finger segments.
-    for t,width,depth in ((-.10,.020,.013),(0,.021,.013),(.25,.027,.015),
-                          (.65,.034,.0145),(1,.032,.011)):
-        c=wrist.lerp(knuckles,t)
-        rings.append([c+across*width*math.cos(math.tau*j/12)+
-                      depth_axis*depth*math.sin(math.tau*j/12) for j in range(12)])
-    pieces=[detail.loft(rings)]
-    for index,(offset,end_angle) in enumerate(((.024,2.08),(.008,2.25),(-.008,2.18),(-.023,1.92))):
-        size=(1.,1.03,.97,.86)[index]
-        r=radius+.0065*size
-        angles=(-.23,.48,1.24,end_angle)
-        centers=[center+axis*offset+r*(radial*math.cos(a)+around*math.sin(a)) for a in angles]
-        pieces.append(_tube(centers,tuple(r*size for r in (.0075,.008,.0068,.0054)),axis))
-    # The fleshy thumb root belongs to the palm. Its two short phalanges
-    # oppose the curled fingers rather than forming an arch above the rod.
-    thumb=[wrist.lerp(knuckles,.38)+axis*.019-around*.004,
-           wrist.lerp(knuckles,.73)+axis*.034-around*.010,
-           center+axis*.035+radial*(radius+.002)-around*(radius+.008),
-           center+axis*.021+radial*.001-around*(radius+.005)]
-    pieces.append(_tube(thumb,(.012,.011,.009,.007),axis))
+def _gripping_hand(side, wrist, center, axis, radius, api):
+    """Palm against the flank, fingers under the cane, thumb pointing up it."""
+    up = Vector((0,0,1))
+    up = (up - axis*axis.dot(up)).normalized()
+    outside = axis.cross(up) * (1 if side == "R" else -1)
+    if (wrist-center).dot(outside) < .040:
+        raise RuntimeError("Fisherman's wrist is on the wrong side of the handle")
+    knuckles = center + outside*(radius+.009) - up*.003
+    direction = (knuckles-wrist).normalized()
+    across = (axis-direction*axis.dot(direction)).normalized()
+    normal = direction.cross(across).normalized()
+    rings = []
+    for t,width,depth in ((-.43,.022,.017),(-.1,.022,.016),(.16,.025,.016),
+                          (.53,.032,.017),(.85,.035,.015),(1,.032,.011)):
+        c = wrist.lerp(knuckles,t)
+        edge = across.lerp(axis,max(0.,t)).normalized()
+        rings.append([c+edge*width*math.cos(math.tau*j/12)+normal*depth*math.sin(math.tau*j/12)
+                      for j in range(12)])
+    pieces = [detail.loft(rings)]
+    for index, offset in enumerate((.025,.008,-.009,-.024)):
+        size = (1.,1.04,.96,.84)[index]
+        # The little finger of the forward hand straddles the wider cork.
+        r = (.019 if side=="L" and index==3 else radius) + .0069*size
+        angles = (-.20,.38,.82,1.40,1.95,(2.55,2.70,2.59,2.38)[index])
+        angles += (angles[-1]+.15, angles[-1]+.24)
+        path = [center+axis*offset+(r-max(0,i-4)*.0008)*(outside*math.cos(a)-up*math.sin(a))
+                for i,a in enumerate(angles)]
+        pieces.append(_tube(path,tuple(size*v for v in (.0084,.0086,.0077,.0076,.0069,.006,.004,.002)),axis,10))
+    # The thenar pad leads onto the upper quadrant. Neither thumb hooks
+    # back over the index finger. Keep the last rings available to QA.
+    # The near wrist is high and close to the cork. Start its pad
+    # slightly behind the knuckle line to avoid bending the thumb down.
+    root = wrist.lerp(knuckles,.40)
+    root += axis*((-.002 if side=="R" else -.014) - axis.dot(root-center))
+    thumb = [root+up*.004,
+             center+axis*.017+outside*(radius+.011)+up*(radius+.001),
+             center+axis*.033+outside*(radius*.74)+up*(radius+.005),
+             center+axis*.046+outside*.007+up*(radius+.008),
+             center+axis*.055+outside*.004+up*(radius+.008),
+             center+axis*.060+outside*.003+up*(radius+.007),
+             center+axis*.062+outside*.003+up*(radius+.0065)]
+    pieces.append(_tube(thumb,(.015,.014,.011,.010,.009,.006,.003),up,10))
     return api.combine_geometry(*pieces)
 
 
@@ -468,44 +388,15 @@ def fit_grips(builder, api):
         wrist = deltas[side] @ Vector(bone.head)
         preferred = deltas[side] @ Vector(bone.head).lerp(Vector(bone.tail), .55)
         center = rod_origin + axis*(.12 if side=="L" else (preferred-rod_origin).dot(axis))
-        radial = wrist-center
-        radial -= axis*radial.dot(axis)
-        radial.normalize()
-        around = axis.cross(radial).normalized()
-        # The cork is wider at the right palm; the supporting left palm meets
-        # the same continuing handle/cane, never an imaginary parallel rod.
         along = (center-rod_origin).dot(axis)
-        radius = .0195 if along < .105 else .013
-        palm_end = center + radial*(radius+.010)
-        direction = (palm_end-wrist).normalized()
-        across = (axis-direction*axis.dot(direction)).normalized()
-        thickness = direction.cross(across).normalized()
-        rings=[]
-        for t, width, depth in ((0,.021,.014),(.28,.026,.016),(.65,.033,.015),(1,.031,.013)):
-            c=wrist.lerp(palm_end,t)
-            rings.append([c+across*width*math.cos(math.tau*j/12)+thickness*depth*math.sin(math.tau*j/12)
-                          for j in range(12)])
-        pieces=[detail.loft(rings)]
-        for index, offset in enumerate((-.024,-.008,.009,.025)):
-            r=radius+.0070
-            # Curl three phalanges around the actual cylinder. Four broad
-            # knuckles read separately; tips finish below the handle.
-            angles=(-.18,.62,1.45,2.18 if index<3 else 1.95)
-            points=[center+axis*offset+r*(radial*math.cos(a)+around*math.sin(a)) for a in angles]
-            pieces.append(_tube(points,(.008,.0083,.0073,.0058),axis))
-        thumb_points=[wrist.lerp(palm_end,.58)+axis*.028,
-                      center+axis*.038+radial*(radius+.011),
-                      center+axis*.034+radial*(radius*.63)-around*(radius+.006),
-                      center+axis*.020-radial*.003-around*(radius+.007)]
-        pieces.append(_tube(thumb_points,(.011,.011,.0095,.0075),axis))
-        geometry = (_supporting_hand_geometry(wrist,center,axis,radius,api)
-                    if side=="L" else api.combine_geometry(*pieces))
+        radius = .0195 if side=="R" else .013
+        geometry = _gripping_hand(side,wrist,center,axis,radius,api)
         inverse = deltas[side].inverted()
         replacements[side]=([inverse@p for p in geometry[0]],geometry[1])
         contact_centers[side]=inverse@center
         measurements.append((side,round(along,5),round((wrist-center).length,5)))
     largest_error = 0.0
-    # The nine authored breath/lift keys move both grips with the chest. Prove
+    # The authored breath/lift keys move both grips with the chest. Prove
     # that the real second contact never drifts off the right-hand rod axis.
     for _, pose in api.animation_keys()["FishermanLean"]:
         api.reset_pose(rig)
@@ -523,6 +414,9 @@ def fit_grips(builder, api):
     for side, geometry in replacements.items():
         obj=next(p.obj for p in builder.result.parts if p.obj.name==f"GEO_Hand.{side}")
         detail.replace_mesh(obj,geometry)
+        for polygon in obj.data.polygons:
+            polygon.use_smooth = len(polygon.vertices)==4
+        obj["bp_thumb_rings"] = (7,10)
         obj["bp_grip_axis"]="fishing_rod"
         obj["bp_grip_closed_fingers"]=4
     print(f"  Fisherman grip stations/wrist reaches: {measurements}; contact error={largest_error:.7f}m; face look Z={look.z:.5f}")
@@ -551,3 +445,93 @@ def add_preview_props(result, presentation, api):
             obj.data.materials.append(result.material)
             obj.vertex_groups.new(name=prop.bone).add(list(range(len(points))),1.,"REPLACE")
             obj.modifiers.new("PreviewRig","ARMATURE").object=result.rig
+
+def build_slicker(builder, api):
+    """A single cut from hem through the storm flap to the neck, in bind metres."""
+    from staged_male_anatomy import fit_cloth
+
+    # Height, radii, back offset. The outward turn below the shoulder
+    # blades is the folded edge of the yoke, part of the same surface.
+    stations = (
+        (.728,.243,.172,.018), (.735,.248,.175,.018), (.748,.249,.175,.018),
+        (.759,.246,.172,.018), (.835,.239,.169,.017), (.910,.231,.163,.015),
+        (.972,.222,.158,.012), (1.015,.218,.154,.010), (1.064,.214,.150,.008),
+        (1.095,.213,.149,.007), (1.125,.216,.153,.006), (1.151,.215,.151,.006),
+        (1.195,.220,.155,.005), (1.245,.226,.158,.002), (1.250,.233,.167,.002),
+        (1.260,.234,.168,.002), (1.273,.233,.165,.002), (1.324,.236,.163,.002),
+        (1.376,.232,.153,.001), (1.410,.228,.144,.000), (1.439,.202,.129,.000),
+        (1.458,.146,.104,.000), (1.466,.083,.079,.000))
+    for part in builder.result.parts:
+        if part.obj.name.startswith(("CLO_Sleeve", "CLO_HoodShell", "CLO_BootShaft", "GEO_Boot.")):
+            for polygon in part.obj.data.polygons:
+                polygon.use_smooth = len(polygon.vertices)==4
+    sides = 32
+    rings = []
+    for z, rx, ry, cy in stations:
+        ring = []
+        for j in range(sides):
+            angle = math.tau * j / sides
+            x, back = math.sin(angle), -math.cos(angle)
+            skirt = max(0., min(1., (1.10-z)/.28))
+            fold = .022*math.cos(8*angle+.35+1.4*(z-.8)) + .012*math.sin(5*angle-.7)
+            ripple = 1 + fold*(.34 + skirt + .48*max(0., back))
+            # Bias the gathered hem and draw the flap down over the spine.
+            height = z + skirt*(.006*math.cos(4*angle+.6)-.012*back)
+            height -= .037*max(0.,back)**4*math.exp(-((z-1.25)/.066)**2)
+            height += .013*x*math.exp(-((z-1.11)/.071)**2)
+            p = Vector((rx*x*ripple, cy+ry*back*ripple, height))
+            ring.append(fit_cloth(p, padding=.48))
+        rings.append(ring)
+
+    def sew(name, geometry, palette, bone="spine", role="clothing_detail"):
+        obj = builder.add_part(name, geometry, bone, role, palette, bind_space=True)
+        obj["bp_joint_surface"] = True
+        obj.vertex_groups.clear()
+        groups = [obj.vertex_groups.new(name=b) for b in ("pelvis", "spine", "chest")]
+        for v in obj.data.vertices:
+            z = (v.co + obj.location).z
+            hip = min(1., max(0., (1.114-z)/.22))
+            chest = min(1., max(0., (z-1.108)/.20))
+            for group, weight in zip(groups, (hip, 1-hip-chest, chest)):
+                if weight > .000001:
+                    group.add([v.index], weight, "REPLACE")
+        for polygon in obj.data.polygons:
+            polygon.use_smooth = len(polygon.vertices) == 4
+        return obj
+
+    coat = sew("CLO_Slicker", detail.loft(rings), "slicker", role="signature_silhouette")
+    # Keep a crisp downturn on the storm flap and hem.
+    for edge in coat.data.edges:
+        a,b = edge.vertices
+        if a//sides == b//sides and a//sides in (1, 13, 14):
+            edge.use_edge_sharp = True
+
+    def front(u, row, depth):
+        j = math.floor(u)
+        p = rings[row][j].lerp(rings[row][j+1], u-j)
+        return p + Vector((0,-depth,0))
+
+    # Sample every seam from the actual shell. The placket, snaps and
+    # pocket bellows share its weights through both bending zones.
+    def strip(rows, start, end, inset, relief):
+        steps = max(2, math.ceil(end-start)*2)
+        columns = [start+(end-start)*j/steps for j in range(steps+1)]
+        return detail.loft([[front(u, i, relief) for u in columns] +
+                            [front(u, i, inset) for u in reversed(columns)] for i in rows])
+
+    sew("CLO_SlickerPlacket", strip(range(1,22), -.36, .54, -.004, .007), "slicker_light")
+    snaps = []
+    for row in (4, 6, 9, 12, 17, 19):
+        p = front(.11,row,.006)
+        snaps.append(detail.segment(p, p+Vector((0,-.005,0)),
+                                    ((0,.008,1),(.64,.008,1),(1,.006,1)),10))
+    sew("ACC_SlickerClasps", api.combine_geometry(*snaps), "rod_reel")
+    for side, sign in (("L",1),("R",-1)):
+        lo,hi = sorted((sign*1.65,sign*5.0))
+        sew("CLO_SlickerPocket."+side, strip(range(5,9),lo,hi,-.005,.011), "slicker")
+        sew("CLO_SlickerPocketFlap."+side, strip((7,8),lo-.08,hi+.08,-.003,.017), "slicker_light")
+        cord = [Vector((sign*.063,-.103,1.465)), Vector((sign*.062,-.130,1.421)),
+                front(sign*1.32,18,.012), front(sign*1.48,17,.013),
+                front(sign*1.65,16 if sign>0 else 15,.013)]
+        sew("ACC_HoodCord."+side, _tube(cord,(.005,.004,.004,.004,.006),Vector((1,0,0))),
+            "slicker_dark", "chest", "surface_detail")

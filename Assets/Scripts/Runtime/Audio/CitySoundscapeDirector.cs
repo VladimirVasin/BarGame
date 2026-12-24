@@ -188,6 +188,13 @@ namespace BarPromenade
             var lots = new List<BuildingLot>(layout.BuildingMasses);
             foreach (var house in CityHillsideNeighborhoodPlan.ForLayout(layout).AllBuildings) lots.Add(house.Lot);
             occlusionGeometry = CitySoundOcclusion.Capture(lots);
+            if (CityWatchPlan.Applies(layout) && transform.parent &&
+                transform.parent.TryGetComponent<CityGameRoot>(out var city))
+            {
+                var field = new CityBroadcastAcoustics(layout, lots, occlusionGeometry,
+                    city.World?.PortPlan ?? CitySeacoastPlanner.CreatePortPlan(layout));
+                CityBroadcastDirector.Street(city, field);
+            }
             weighbridgeNeedle = needle;
             nightFactorProvider = nightProvider;
             previousWeighbridgeDeflection =
@@ -526,6 +533,9 @@ namespace BarPromenade
                     voice.OcclusionBlockers = occlusion.BlockerCount;
                 }
 
+                if (voice.Descriptor.Cue is CitySourceSoundId.IndustrialWeighbridgeMechanismLoop or
+                    CitySourceSoundId.LastRouteRelayLoop or CitySourceSoundId.ParkFountainLoop or CitySourceSoundId.WindowTelevision)
+                    drive *= CityPowerGrid.At(voice.Descriptor.WorldPosition);
                 float targetVolume = shouldPlay
                     ? voice.Definition.Volume *
                       drive *

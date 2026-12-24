@@ -9,11 +9,6 @@ namespace BarPromenade
         // At the upper street the first lower-city rooflines are nearly 200 m away.
         private const float SceneryRadius = 410f;
 
-        // Authored from the approved 16:9 gameplay frame, in apartment space.
-        // The balcony uses this fixed lens and pose each time the hero steps outside.
-        internal static readonly Vector3 CameraPosition = new Vector3(5.58f, 2.02f, .22f);
-        internal static readonly Quaternion CameraRotation = Quaternion.Euler(26.61676f, 128.17090f, 0f);
-
         // Static, collider-free distant silhouettes at their surveyed positions. Closer
         // structures keep their imported models. Distant lots retain their actual
         // stepped slab and wing footprints; there is no second active city.

@@ -51,7 +51,8 @@ namespace BarPromenade
         {
             if (!headSurfaceCache.TryGetValue(skin, out HeadSurface surface))
             {
-                headSurfaceCache.Add(skin, surface = new HeadSurface(skin));
+                bool profile = CharacterJointDeformation.FindShape(skin.sharedMesh, DefaultNpcAppearance.AngularShape) >= 0;
+                headSurfaceCache.Add(skin, surface = new HeadSurface(skin, captureBlendShapes: profile, fixedHead: profile));
                 HeadSurfaceSnapshotBuilds++;
             }
             return surface;
@@ -201,13 +202,16 @@ namespace BarPromenade
             internal Bounds Bounds;
             internal bool Active;
 
+            private readonly bool fixedHead;
+
             internal HeadSurface(SkinnedMeshRenderer source, bool mutable = false, bool captureBlendShapes = false,
                 bool mutableTopology = false, uint? initialGeometryVersion = null, int? initialTopologyVersion = null,
-                Mesh authoredMesh = null, Func<Mesh, bool> preservesSkinBinding = null)
+                Mesh authoredMesh = null, Func<Mesh, bool> preservesSkinBinding = null, bool fixedHead = false)
             {
                 this.source = source;
                 this.preservesSkinBinding = preservesSkinBinding;
                 this.mutableTopology = mutableTopology;
+                this.fixedHead = fixedHead;
                 Mesh mesh = source.sharedMesh;
                 brain = source.GetComponent<CombatBrainTissue>();
                 vertices = mesh.vertices; weights = mesh.boneWeights; bind = mesh.bindposes;
@@ -331,6 +335,7 @@ namespace BarPromenade
             private bool CaptureVertices(uint? geometryVersion, int? topologyVersion)
             {
                 if (deformed == null) return false;
+                if (fixedHead) geometryVersion = 0; // Only the blend weights vary on the worker skin.
                 if (!geometryVersion.HasValue && brain != null && brain.OwnsMesh(source.sharedMesh))
                     geometryVersion = brain.GeometryVersion;
                 bool meshChanged = capturedGeometryMesh != source.sharedMesh;

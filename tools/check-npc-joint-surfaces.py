@@ -81,7 +81,7 @@ def check_npcs():
                 module.validate(builder, module.wardrobe(builder))
                 module.hand_grip_manifest(builder)
             else:
-                module.manifest(result, "source-check", "source-check")
+                module.manifest(result, "source-check")
             reports.append((name, module.resident.measured(result)["triangle_count"], len(joints.manifest(result)["seams"])))
             print("NPC joints:", reports[-1], flush=True)
         except (RuntimeError, ValueError) as error:

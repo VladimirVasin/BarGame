@@ -129,19 +129,20 @@ namespace BarPromenade
                 MaximumFactor);
             bool changed = appliedFactor != CurrentFactor;
             CurrentFactor = appliedFactor;
+            float supplied = CityPowerGrid.Room * CurrentFactor;
             if (bathroomLight != null)
             {
                 bathroomLight.intensity =
-                    bathroomBaseIntensity * CurrentFactor;
+                    bathroomBaseIntensity * supplied;
             }
 
             if (spillLight != null)
             {
                 spillLight.intensity =
-                    spillBaseIntensity * CurrentFactor;
+                    spillBaseIntensity * supplied;
             }
 
-            fixture?.SetFactor(CurrentFactor);
+            fixture?.SetFactor(supplied);
             if (changed)
             {
                 AppliedFactorChanged?.Invoke(CurrentFactor);

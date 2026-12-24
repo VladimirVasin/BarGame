@@ -318,7 +318,7 @@ namespace BarPromenade
         private void Apply()
         {
             if (shaft == null || glass == null) return;
-            float factor = GameTimeDayNightRules.FixtureFactor(CityNightSiteLightRegistry.NightFactor);
+            float factor = GameTimeDayNightRules.FixtureFactor(CityNightSiteLightRegistry.NightFactor) * CityPowerGrid.At(transform.position);
             if (Mathf.Approximately(factor, appliedFactor)) return;
             appliedFactor = factor;
             // The finite shaft fades along its authored UV.x. The lens shares

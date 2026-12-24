@@ -12,7 +12,7 @@ namespace BarPromenade.Tests.EditMode
     public sealed class CityPedestrianRuntimeTests
     {
         [Test]
-        public void ProductionFaces_ValidateOptionalLegacyAndDeclaredPngContracts()
+        public void ProductionFaces_ValidateSolidAndSculptedGeometry()
         {
             Type setup = Type.GetType("BarPromenade.Editor.CityPedestrianAssetSetup, BarPromenade.Editor", true);
             MethodInfo validate = setup.GetMethod("ValidateFaceAtlasesOrThrow");
@@ -626,7 +626,7 @@ namespace BarPromenade.Tests.EditMode
                 Is.EqualTo(PipebackRollerDesignId));
             Assert.That(
                 modelManifest.triangle_budget,
-                Is.EqualTo(new[] { 1400, 2400 }));
+                Is.EqualTo(new[] { 9000, 18000 }));
             Assert.That(modelManifest.staged, Is.True);
             Assert.That(modelManifest.pool_eligible, Is.False);
             Assert.That(
@@ -638,9 +638,7 @@ namespace BarPromenade.Tests.EditMode
                     "PIVOT_Wheel.L",
                     "PIVOT_Wheel.R",
                     "PIVOT_Caster.L",
-                    "PIVOT_Caster.R",
-                    "PIVOT_Bellows",
-                    "PIVOT_PipeBank"
+                    "PIVOT_Caster.R"
                 },
                 modelManifest.pivot_names);
             Assert.That(
@@ -658,9 +656,7 @@ namespace BarPromenade.Tests.EditMode
                 wheelchairRegistry.LeftWheelPivot,
                 wheelchairRegistry.RightWheelPivot,
                 wheelchairRegistry.LeftCasterPivot,
-                wheelchairRegistry.RightCasterPivot,
-                wheelchairRegistry.BellowsPivot,
-                wheelchairRegistry.PipeBankPivot
+                wheelchairRegistry.RightCasterPivot
             };
             Assert.That(pivots.All(pivot => pivot != null), Is.True);
             CollectionAssert.AreEqual(
@@ -669,9 +665,7 @@ namespace BarPromenade.Tests.EditMode
                     "PIVOT_Wheel.L",
                     "PIVOT_Wheel.R",
                     "PIVOT_Caster.L",
-                    "PIVOT_Caster.R",
-                    "PIVOT_Bellows",
-                    "PIVOT_PipeBank"
+                    "PIVOT_Caster.R"
                 },
                 pivots.Select(pivot => pivot.name).ToArray());
             Assert.That(

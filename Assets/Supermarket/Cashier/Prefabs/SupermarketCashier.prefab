@@ -389,10 +389,10 @@ MonoBehaviour:
   localBounds:
     m_Center: {x: -0.0010001063, y: 0.875, z: 0.0019824505}
     m_Extent: {x: 0.7775245, y: 0.875, z: 0.24938846}
-  sourceTriangleCount: 9088
+  sourceTriangleCount: 9568
   sourceGeneratorVersion: 3.1.0
   designId: supermarket_cashier_v1
-  buildSignature: 162dda9902eeb59100e8fe0d617a01619a98ffc6bf7c01814312200363581859
+  buildSignature: ed212a2838b73be7c005a453eb2409e11713867b2aaf3837fb9461168800d41d
 --- !u!114 &5539476462886449851
 MonoBehaviour:
   m_ObjectHideFlags: 0

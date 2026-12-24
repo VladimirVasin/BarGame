@@ -2196,13 +2196,13 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(fog.FogRenderer.renderMode, Is.EqualTo(ParticleSystemRenderMode.Mesh));
             Assert.That(fog.Particles.particleCount, Is.Positive);
             var chosen = new Pose(camera.transform.position, camera.transform.rotation);
-            Assert.That(Vector3.Distance(chosen.position, room.TransformPoint(new Vector3(5.58f, 2.02f, .22f))), Is.LessThan(.005f));
-            Assert.That(camera.fieldOfView, Is.EqualTo(70f).Within(.01f));
-            Assert.That(Quaternion.Angle(chosen.rotation, room.rotation * Quaternion.Euler(26.61676f, 128.17090f, 0f)), Is.LessThan(.04f));
+            Assert.That(Vector3.Distance(chosen.position, room.TransformPoint(new Vector3(5.49f, 2.72f, 2.37f))), Is.LessThan(.005f));
+            Assert.That(camera.fieldOfView, Is.EqualTo(62f).Within(.01f));
+            Assert.That(Quaternion.Angle(chosen.rotation, room.rotation * Quaternion.Euler(25f, 139f, 0f)), Is.LessThan(.04f));
             Debug.Log($"Home balcony framing: position {chosen.position:F4}, rotation {chosen.rotation.eulerAngles:F6}, FOV {camera.fieldOfView:F2}.");
             var outward = room.TransformDirection(Vector3.right);
             Assert.That(RenderSettings.fog && camera.GetUniversalAdditionalCameraData().renderPostProcessing, Is.True);
-            Assert.That(Vector3.Dot(camera.transform.forward, outward), Is.GreaterThan(.64f));
+            Assert.That(Vector3.Dot(camera.transform.forward, outward), Is.GreaterThan(.58f));
             var bridge = CityHillsideQuarterPlan.ForLayout(home.ExteriorContext.Layout).Bridges[1];
             foreach (Vector3 landmark in new[] { bridge.DeckCenterWorld, home.ExteriorContext.Layout.Park.Center })
             {

@@ -285,7 +285,7 @@ namespace BarPromenade.Tests.PlayMode
                         var visible = wardrobe.Items.Where(item => wardrobe.IsEquipped(item.Id))
                             .SelectMany(item => item.Parts).Where(part => part.Renderer.enabled).Select(part => part.Renderer).ToArray();
                         Assert.That(visible.All(renderer => renderer.sharedMaterial.IsKeywordEnabled("_NORMALMAP")), Is.True);
-                        Assert.That(DefaultNpcVisibleTriangles(actor.GetComponentsInChildren<Renderer>(true)), Is.InRange(1, 10000));
+                        Assert.That(DefaultNpcVisibleTriangles(actor.GetComponentsInChildren<Renderer>(true)), Is.InRange(1, 11000));
                         remaining.RemoveWhere(item => item.Parts.Any(part => visible.Contains(part.Renderer)));
                         Frame(actor.transform.position + Vector3.up * .88f, new Vector3(i == 0 ? -.8f : .8f, .2f, 2.5f),
                             44f, prefix + "-" + name);
@@ -1179,7 +1179,7 @@ namespace BarPromenade.Tests.PlayMode
                     DefaultNpcFrame(camera, report, "03-head-" + view, target + offset, target, 35f, actors[0]);
                 }
                 DefaultNpcAppearance faceAppearance = actors[0].GetComponent<DefaultNpcAppearance>();
-                Assert.That(faceAppearance.Faces.Count(face => !face.HasBlinkTile), Is.EqualTo(4));
+                Assert.That(faceAppearance.Faces.Count(face => !face.TransitOnly), Is.EqualTo(4));
                 string originalFace = faceAppearance.CurrentFaceId;
                 string originalHair = faceAppearance.CurrentHairColorId;
                 foreach (DefaultNpcAppearance.FaceBinding face in faceAppearance.Faces)
@@ -1396,7 +1396,7 @@ namespace BarPromenade.Tests.PlayMode
                 string modelId = string.IsNullOrEmpty(appearance.AppearanceKey) ? DefaultNpcCatalog.OrdinaryWorker :
                     DefaultNpcPopulation.GetAssignment(appearance.AppearanceKey).ModelId;
                 int triangles = DefaultNpcVisibleTriangles(actor.GetComponentsInChildren<Renderer>(true));
-                Assert.That(triangles, Is.InRange(1, 10000), name + " worn triangles");
+                Assert.That(triangles, Is.InRange(1, 11000), name + " worn triangles");
                 report.actors.Add(new DefaultNpcWardrobeSnapshot
                 {
                     frame = name, actor = actor.name, outfit = wardrobe.CurrentOutfitId,

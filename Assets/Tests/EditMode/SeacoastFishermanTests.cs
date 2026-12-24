@@ -297,13 +297,20 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(
                 registry.DesignId,
                 Is.EqualTo(SeacoastFishermanProvider.DesignId));
-            Assert.That(registry.SourceTriangleCount, Is.InRange(4500, 8000));
+            Assert.That(registry.SourceTriangleCount, Is.InRange(7500, 15000));
             Assert.That(registry.DetailAtlas, Is.Not.Null,
                 "The shaped raincoat and boots use the shared ordinary character surface atlas.");
-            Assert.That(registry.HasFaceAtlas, Is.True);
-            Assert.That(registry.FaceAtlas.Renderer.name, Is.EqualTo("GEO_FaceSurface"));
-            Assert.That(registry.FaceAtlas.Texture.name, Is.EqualTo("LakeFishermanFaceAtlas"));
-            Assert.That(registry.FaceAtlas.Texture, Is.Not.SameAs(registry.DetailAtlas));
+            var coat = registry.Renderers.Single(r => r.name == "CLO_Slicker") as SkinnedMeshRenderer;
+            Assert.That(coat, Is.Not.Null);
+            Assert.That(coat.bones.Select(b => b.name), Is.SupersetOf(new[] { "pelvis", "spine", "chest" }),
+                "The whole coat must follow both bends of the torso.");
+            Assert.That(registry.Renderers.Any(r => r.name == "CLO_SlickerWaist" ||
+                r.name == "CLO_SlickerHem" || r.name == "CLO_SlickerChest"), Is.False);
+            Assert.That(registry.HasFaceAtlas, Is.False);
+            var sculpt = registry.Renderers.Single(r => r.name == "GEO_FaceSurface") as SkinnedMeshRenderer;
+            Assert.That(sculpt, Is.Not.Null);
+            foreach (string shape in new[] { "Face.Blink", "Face.Raise", "Face.Frown", "Face.Open", "Face.Round", "Face.Wide", "Face.Teeth" })
+                Assert.That(CharacterJointDeformation.FindShape(sculpt.sharedMesh, shape), Is.GreaterThanOrEqualTo(0), shape);
             Assert.That(registry.Renderers.Any(renderer => renderer.name == "ACC_Eye.L" ||
                 renderer.name == "ACC_Eye.R" || renderer.name == "ACC_Nose"), Is.False);
             Assert.That(registry.IdleClip, Is.Not.Null);

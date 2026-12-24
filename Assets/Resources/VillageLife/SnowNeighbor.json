@@ -624,7 +624,7 @@
   },
   "height_scale": 0.96,
   "mesh_count": 42,
-  "triangle_count": 2716,
+  "triangle_count": 3644,
   "bounds_min": [
     -0.784455,
     -0.252703,
@@ -635,8 +635,8 @@
     0.17606,
     1.7554
   ],
-  "atlas_sha256": "cb1ab0e481c7f87320573e2875bd769baadbd286c18a75247073fe274c6319e7",
-  "geometry_signature": "5346989e3cc252b407e1e5f7c697ff5f3ae4039382a5be8a79769326e6eae725",
+  "atlas_sha256": "757b92a7833218a1f774d4abd8d906818da8af695a5ffef41ddae3e7e4d9c39e",
+  "geometry_signature": "eca318e8c35a7538e3380a5ec202360ea9b4017066c7ea46e1e7cf7654320cd6",
   "parts": [
     {
       "name": "GEO_Head",

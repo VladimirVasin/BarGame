@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -5,6 +6,51 @@ namespace BarPromenade.Tests.EditMode
 {
     public sealed class CityCanneryWakeTests
     {
+        [Test]
+        public void Receiver_HairyArmsAndSculptedReplyYieldToSpeech()
+        {
+            var root = new GameObject("Receiver portrait");
+            try
+            {
+                var actor = CanneryReceiverAssetProvider.Create(root.transform);
+                actor.Apply(VillageResidentAction.Idle, 0f);
+                var skins = actor.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                foreach (string side in new[] { "L", "R" })
+                {
+                    var arm = skins.Single(renderer => renderer.name == "GEO_Arm." + side);
+                    var uv = arm.sharedMesh.uv;
+                    var indices = arm.sharedMesh.triangles;
+                    int hairs = 0;
+                    for (int i = 0; i < indices.Length; i += 3)
+                    {
+                        Vector2 swatch = uv[indices[i]];
+                        if (swatch != uv[indices[i + 1]] || swatch != uv[indices[i + 2]])
+                            Assert.Fail("The receiver's arms must use solid skin and hair swatches.");
+                        if (swatch == new Vector2(.005f, .995f)) continue;
+                        Assert.That(swatch.y, Is.EqualTo(2f / 256f).Within(.00001f));
+                        hairs++;
+                    }
+                    Assert.That(hairs, Is.GreaterThan(500), side);
+                }
+
+                var receiver = actor.GetComponent<CanneryReceiverPresentation>();
+                var face = (SkinnedMeshRenderer)receiver.FaceRenderer;
+                float Weight(string name) => face.GetBlendShapeWeight(
+                    CharacterJointDeformation.FindShape(face.sharedMesh, "Face." + name));
+                receiver.ObserveReply(0, "city.cannery.work.06.b", 0d, .8d);
+                receiver.ApplyFaceAt(1d);
+                Assert.That(Weight("Smirk"), Is.EqualTo(100f));
+                receiver.ApplyFaceAt(1.6d);
+                Assert.That(Weight("Smirk"), Is.Zero);
+                Assert.That(Weight("Grin"), Is.EqualTo(100f));
+                Assert.That(receiver.TrySetSpeechFace(this,
+                    new SpeechFacePose(SpeechMouthPose.Open, SpeechFaceExpression.Emphasis)), Is.True);
+                Assert.That(Weight("Grin"), Is.Zero);
+                Assert.That(Weight("Open"), Is.GreaterThan(90f));
+            }
+            finally { Release(root); }
+        }
+
         [Test]
         public void Crew_OneHiddenGraphPerFrameAndFullVisibilityOnSeek()
         {

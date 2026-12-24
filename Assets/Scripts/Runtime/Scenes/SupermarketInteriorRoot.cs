@@ -112,6 +112,7 @@ namespace BarPromenade
 
         private void Awake()
         {
+            CityPowerGrid.Install(this);
             Initialize();
         }
 

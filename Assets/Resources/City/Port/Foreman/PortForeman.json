@@ -1,12 +1,631 @@
 {
   "generator": "build-city-port-foreman-3d-model.py",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "role": "PortForeman",
   "anatomy_standard": "NpcHumanV2",
   "coordinate_system": "Blender metres +Z up / -Y facing; import swaps YZ, placement resolves facing",
+  "joint_surfaces": {
+    "contract": "character_joint_surfaces_v1",
+    "source_space": "blender_z_up_minus_y_forward",
+    "max_influences": 4,
+    "seams": [
+      {
+        "id": "elbow.L",
+        "bone": "forearm.L",
+        "renderers": [
+          "CLO_SleeveUpper.L",
+          "CLO_SleeveLower.L"
+        ],
+        "vertices_a": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "vertices_b": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "bones": [
+          "upper_arm.L",
+          "forearm.L"
+        ],
+        "points_blender": [
+          {
+            "x": 0.4709455370903015,
+            "y": 0.06204250827431679,
+            "z": 1.2671165466308594
+          },
+          {
+            "x": 0.4901095926761627,
+            "y": 0.03280593827366829,
+            "z": 1.2930926084518433
+          },
+          {
+            "x": 0.49614888429641724,
+            "y": -0.0135529525578022,
+            "z": 1.3029767274856567
+          },
+          {
+            "x": 0.4867578148841858,
+            "y": -0.05932952091097832,
+            "z": 1.2929950952529907
+          },
+          {
+            "x": 0.4655221104621887,
+            "y": -0.08704140782356262,
+            "z": 1.2669588327407837
+          },
+          {
+            "x": 0.4405515491962433,
+            "y": -0.08610250800848007,
+            "z": 1.2348109483718872
+          },
+          {
+            "x": 0.4213840663433075,
+            "y": -0.05686795338988304,
+            "z": 1.2088305950164795
+          },
+          {
+            "x": 0.4153428375720978,
+            "y": -0.010503344237804413,
+            "z": 1.1989437341690063
+          },
+          {
+            "x": 0.4247362017631531,
+            "y": 0.03527875989675522,
+            "z": 1.208928108215332
+          },
+          {
+            "x": 0.4459752142429352,
+            "y": 0.06298838555812836,
+            "z": 1.234968662261963
+          }
+        ],
+        "band_m": 0.07,
+        "loose": false,
+        "corrective_shape": "JointVolume.Elbow.L",
+        "corrective_angle_degrees": 135.0,
+        "weight_curve": "inverse_half_angle_cosine",
+        "validation": {
+          "angles_degrees": [
+            0,
+            45,
+            90,
+            135.0
+          ],
+          "section_area_ratios": [
+            1.0,
+            1.0,
+            1.0,
+            0.999999
+          ],
+          "seam_tolerance_m": 2e-06
+        }
+      },
+      {
+        "id": "knee.L",
+        "bone": "shin.L",
+        "renderers": [
+          "CLO_Thigh.L",
+          "CLO_Shin.L"
+        ],
+        "vertices_a": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "vertices_b": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "bones": [
+          "thigh.L",
+          "shin.L"
+        ],
+        "points_blender": [
+          {
+            "x": 0.18332453072071075,
+            "y": 0.029989052563905716,
+            "z": 0.4860530495643616
+          },
+          {
+            "x": 0.18169066309928894,
+            "y": -0.028729496523737907,
+            "z": 0.4872240126132965
+          },
+          {
+            "x": 0.14429834485054016,
+            "y": -0.08122818171977997,
+            "z": 0.48753389716148376
+          },
+          {
+            "x": 0.08543651551008224,
+            "y": -0.10746512562036514,
+            "z": 0.4868646562099457
+          },
+          {
+            "x": 0.027578597888350487,
+            "y": -0.09742968529462814,
+            "z": 0.4854719936847687
+          },
+          {
+            "x": -0.007188026327639818,
+            "y": -0.054951246827840805,
+            "z": 0.4838874638080597
+          },
+          {
+            "x": -0.0055818320252001286,
+            "y": 0.0037582763470709324,
+            "z": 0.4827161133289337
+          },
+          {
+            "x": 0.03179747238755226,
+            "y": 0.05627848953008652,
+            "z": 0.48240554332733154
+          },
+          {
+            "x": 0.09067890048027039,
+            "y": 0.08253775537014008,
+            "z": 0.48307469487190247
+          },
+          {
+            "x": 0.1485619693994522,
+            "y": 0.07249458134174347,
+            "z": 0.4844680726528168
+          }
+        ],
+        "band_m": 0.08,
+        "loose": false,
+        "corrective_shape": "JointVolume.Knee.L",
+        "corrective_angle_degrees": 135.0,
+        "weight_curve": "inverse_half_angle_cosine",
+        "validation": {
+          "angles_degrees": [
+            0,
+            45,
+            90,
+            135.0
+          ],
+          "section_area_ratios": [
+            1.0,
+            0.999998,
+            0.999994,
+            0.99999
+          ],
+          "seam_tolerance_m": 2e-06
+        }
+      },
+      {
+        "id": "elbow.R",
+        "bone": "forearm.R",
+        "renderers": [
+          "CLO_SleeveUpper.R",
+          "CLO_SleeveLower.R"
+        ],
+        "vertices_a": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "vertices_b": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "bones": [
+          "upper_arm.R",
+          "forearm.R"
+        ],
+        "points_blender": [
+          {
+            "x": -0.4635221064090729,
+            "y": -0.08304140716791153,
+            "z": 1.2609587907791138
+          },
+          {
+            "x": -0.48475784063339233,
+            "y": -0.05532951280474663,
+            "z": 1.2869950532913208
+          },
+          {
+            "x": -0.4941488802433014,
+            "y": -0.009552952833473682,
+            "z": 1.2969766855239868
+          },
+          {
+            "x": -0.4881095886230469,
+            "y": 0.03680594265460968,
+            "z": 1.2870925664901733
+          },
+          {
+            "x": -0.46894553303718567,
+            "y": 0.06604252010583878,
+            "z": 1.2611165046691895
+          },
+          {
+            "x": -0.44397521018981934,
+            "y": 0.06698837131261826,
+            "z": 1.228968620300293
+          },
+          {
+            "x": -0.42273619771003723,
+            "y": 0.03927876427769661,
+            "z": 1.202928066253662
+          },
+          {
+            "x": -0.41334280371665955,
+            "y": -0.006503344047814608,
+            "z": 1.1929436922073364
+          },
+          {
+            "x": -0.41938403248786926,
+            "y": -0.05286794900894165,
+            "z": 1.2028305530548096
+          },
+          {
+            "x": -0.43855154514312744,
+            "y": -0.08210249990224838,
+            "z": 1.2288109064102173
+          }
+        ],
+        "band_m": 0.07,
+        "loose": false,
+        "corrective_shape": "JointVolume.Elbow.R",
+        "corrective_angle_degrees": 135.0,
+        "weight_curve": "inverse_half_angle_cosine",
+        "validation": {
+          "angles_degrees": [
+            0,
+            45,
+            90,
+            135.0
+          ],
+          "section_area_ratios": [
+            0.999999,
+            1.0,
+            1.0,
+            0.999999
+          ],
+          "seam_tolerance_m": 2e-06
+        }
+      },
+      {
+        "id": "knee.R",
+        "bone": "shin.R",
+        "renderers": [
+          "CLO_Thigh.R",
+          "CLO_Shin.R"
+        ],
+        "vertices_a": [
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39
+        ],
+        "vertices_b": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "bones": [
+          "thigh.R",
+          "shin.R"
+        ],
+        "points_blender": [
+          {
+            "x": -0.027607176452875137,
+            "y": -0.11184914410114288,
+            "z": 0.4825114607810974
+          },
+          {
+            "x": -0.08557958155870438,
+            "y": -0.12186021357774734,
+            "z": 0.4835979640483856
+          },
+          {
+            "x": -0.14449046552181244,
+            "y": -0.09552660584449768,
+            "z": 0.4850764572620392
+          },
+          {
+            "x": -0.1817721277475357,
+            "y": -0.042979929596185684,
+            "z": 0.4863801598548889
+          },
+          {
+            "x": -0.18323948979377747,
+            "y": 0.015640562400221825,
+            "z": 0.48701149225234985
+          },
+          {
+            "x": -0.14846524596214294,
+            "y": 0.05803803727030754,
+            "z": 0.48673301935195923
+          },
+          {
+            "x": -0.09056185930967331,
+            "y": 0.06802346557378769,
+            "z": 0.48564767837524414
+          },
+          {
+            "x": -0.03172003850340843,
+            "y": 0.04175419732928276,
+            "z": 0.4841712415218353
+          },
+          {
+            "x": 0.005579247605055571,
+            "y": -0.010682953521609306,
+            "z": 0.4828683137893677
+          },
+          {
+            "x": 0.007203565910458565,
+            "y": -0.06934938579797745,
+            "z": 0.48223328590393066
+          }
+        ],
+        "band_m": 0.08,
+        "loose": false,
+        "corrective_shape": "JointVolume.Knee.R",
+        "corrective_angle_degrees": 135.0,
+        "weight_curve": "inverse_half_angle_cosine",
+        "validation": {
+          "angles_degrees": [
+            0,
+            45,
+            90,
+            135.0
+          ],
+          "section_area_ratios": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "seam_tolerance_m": 2e-06
+        }
+      }
+    ],
+    "surfaces": [
+      {
+        "name": "CLO_SleeveUpper.L",
+        "bones": [
+          "chest",
+          "forearm.L",
+          "upper_arm.L"
+        ]
+      },
+      {
+        "name": "CLO_SleeveLower.L",
+        "bones": [
+          "forearm.L",
+          "upper_arm.L"
+        ]
+      },
+      {
+        "name": "CLO_Thigh.L",
+        "bones": [
+          "pelvis",
+          "shin.L",
+          "thigh.L"
+        ]
+      },
+      {
+        "name": "CLO_Shin.L",
+        "bones": [
+          "shin.L",
+          "thigh.L"
+        ]
+      },
+      {
+        "name": "GEO_Hand.L",
+        "bones": [
+          "forearm.L",
+          "hand.L"
+        ]
+      },
+      {
+        "name": "GEO_Shoe.L",
+        "bones": [
+          "foot.L",
+          "shin.L"
+        ]
+      },
+      {
+        "name": "CLO_SleeveUpper.R",
+        "bones": [
+          "chest",
+          "forearm.R",
+          "upper_arm.R"
+        ]
+      },
+      {
+        "name": "CLO_SleeveLower.R",
+        "bones": [
+          "forearm.R",
+          "upper_arm.R"
+        ]
+      },
+      {
+        "name": "CLO_Thigh.R",
+        "bones": [
+          "pelvis",
+          "shin.R",
+          "thigh.R"
+        ]
+      },
+      {
+        "name": "CLO_Shin.R",
+        "bones": [
+          "shin.R",
+          "thigh.R"
+        ]
+      },
+      {
+        "name": "GEO_Hand.R",
+        "bones": [
+          "forearm.R",
+          "hand.R"
+        ]
+      },
+      {
+        "name": "GEO_Shoe.R",
+        "bones": [
+          "foot.R",
+          "shin.R"
+        ]
+      },
+      {
+        "name": "GEO_Neck",
+        "bones": [
+          "chest",
+          "head",
+          "neck"
+        ]
+      }
+    ],
+    "attachments": [
+      {
+        "id": "shoulder.L",
+        "name": "CLO_SleeveUpper.L",
+        "bone": "upper_arm.L",
+        "parent_bone": "chest",
+        "band_m": 0.08,
+        "endpoint": "start"
+      },
+      {
+        "id": "hip.L",
+        "name": "CLO_Thigh.L",
+        "bone": "thigh.L",
+        "parent_bone": "pelvis",
+        "band_m": 0.09,
+        "endpoint": "start"
+      },
+      {
+        "id": "wrist.L",
+        "name": "GEO_Hand.L",
+        "bone": "hand.L",
+        "parent_bone": "forearm.L",
+        "band_m": 0.025,
+        "endpoint": "start"
+      },
+      {
+        "id": "ankle.L",
+        "name": "GEO_Shoe.L",
+        "bone": "foot.L",
+        "parent_bone": "shin.L",
+        "band_m": 0.04,
+        "endpoint": "start"
+      },
+      {
+        "id": "shoulder.R",
+        "name": "CLO_SleeveUpper.R",
+        "bone": "upper_arm.R",
+        "parent_bone": "chest",
+        "band_m": 0.08,
+        "endpoint": "start"
+      },
+      {
+        "id": "hip.R",
+        "name": "CLO_Thigh.R",
+        "bone": "thigh.R",
+        "parent_bone": "pelvis",
+        "band_m": 0.09,
+        "endpoint": "start"
+      },
+      {
+        "id": "wrist.R",
+        "name": "GEO_Hand.R",
+        "bone": "hand.R",
+        "parent_bone": "forearm.R",
+        "band_m": 0.025,
+        "endpoint": "start"
+      },
+      {
+        "id": "ankle.R",
+        "name": "GEO_Shoe.R",
+        "bone": "foot.R",
+        "parent_bone": "shin.R",
+        "band_m": 0.04,
+        "endpoint": "start"
+      },
+      {
+        "id": "neck.base",
+        "name": "GEO_Neck",
+        "bone": "neck",
+        "parent_bone": "chest",
+        "band_m": 0.035,
+        "endpoint": "start"
+      },
+      {
+        "id": "neck.head",
+        "name": "GEO_Neck",
+        "bone": "neck",
+        "parent_bone": "head",
+        "band_m": 0.03,
+        "endpoint": "end"
+      }
+    ]
+  },
   "height_scale": 1.0,
-  "mesh_count": 66,
-  "triangle_count": 4720,
+  "mesh_count": 62,
+  "triangle_count": 10288,
   "bounds_min": [
     -0.784455,
     -0.3755,
@@ -25,11 +644,24 @@
     0.5,
     0.05
   ],
-  "atlas_sha256": "e26907509a9cd59e6d70dc4fba4dbea37d8e4a9335b01bc008d1279d8528bcde",
+  "atlas_sha256": "92c15dc9813712b595022c28cc82144b2022b71785208b9de4bf04b40f802eef",
   "dialogue_face": {
     "renderer": "GEO_FaceSurface",
-    "texture": "Dialogue/Faces/ForemanDialogueFace",
-    "uv_contract": "local_0_1_runtime_cell_scale_offset",
+    "shapes": [
+      "Face.Blink",
+      "Face.Open",
+      "Face.Round",
+      "Face.Wide",
+      "Face.Teeth",
+      "Face.Raise",
+      "Face.Frown",
+      "ChinDrop",
+      "ChinLift",
+      "ChinLeft",
+      "ChinRight",
+      "ChinForward",
+      "ChinBack"
+    ],
     "base_tint": [
       0.61,
       0.47,
@@ -37,46 +669,32 @@
       1
     ],
     "validation": {
-      "mouth_skin_min_clearance_m": 0.0437075,
-      "mouth_min_forward_normal": 0.7878007,
-      "mouth_visibility_rays": 5380,
+      "mouth_skin_min_clearance_m": 0.006197,
+      "mouth_min_forward_normal": 0.4724975,
+      "mouth_visibility_rays": 7425,
       "camera_yaw_range_degrees": [
         -35,
         35
       ],
-      "mouth_center_uv": [
-        0.5,
-        0.21875
-      ],
-      "mouth_bite_anchor_gap_m": 0.0055,
+      "mouth_bite_anchor_gap_m": 0.0039878,
       "mouth_bounds_source_min": [
-        -0.043312,
-        -0.142937,
-        1.510125
+        -0.038989,
+        -0.142707,
+        1.521455
       ],
       "mouth_bounds_source_max": [
-        0.046562,
-        -0.135712,
-        1.560428
+        0.038989,
+        -0.131281,
+        1.543636
       ]
     }
   },
   "secondary_chin": {
     "renderers": [
       {
-        "renderer": "GEO_ForemanJowl.L",
-        "pinned_from_source_z": 1.545,
-        "pinned_vertices": 25
-      },
-      {
-        "renderer": "GEO_ForemanJowl.R",
-        "pinned_from_source_z": 1.545,
-        "pinned_vertices": 25
-      },
-      {
-        "renderer": "GEO_ForemanChin",
-        "pinned_from_source_z": 1.483545,
-        "pinned_vertices": 43
+        "renderer": "GEO_FaceSurface",
+        "pinned_from_source_z": 1.52,
+        "pinned_vertices": 1890
       }
     ],
     "shapes_source_metres": {
@@ -112,10 +730,10 @@
       ]
     },
     "default_weight": 0,
-    "minimum_deformed_normal_dot": 0.9273881,
-    "minimum_signed_volume_m3": 0.0006589,
-    "minimum_mouth_clearance_during_shapes_m": 0.0437075,
-    "shape_signature": "2d0e19291592bf47e105b63d8c17dd112ceed4eb75c78948c3603b306e2e12a3"
+    "minimum_deformed_normal_dot": 0.9183652,
+    "minimum_signed_volume_m3": 0.007697555,
+    "minimum_mouth_clearance_during_shapes_m": 0.006006,
+    "shape_signature": "dcc3ebaf5fab1ed4d2fccd960c29d857a07392a07c23b745fb1d009e19dea4d1"
   },
   "carrot_length_m": 0.238,
   "carrot_hand": "hand.L",
@@ -152,16 +770,6 @@
     0.18000000715255737
   ],
   "parts": [
-    {
-      "name": "GEO_Head",
-      "bone": "head",
-      "color": [
-        0.61,
-        0.47,
-        0.385,
-        1
-      ]
-    },
     {
       "name": "GEO_Ear.L",
       "bone": "head",
@@ -209,16 +817,6 @@
         0.205,
         0.275,
         0.25,
-        1
-      ]
-    },
-    {
-      "name": "GEO_Hand.L",
-      "bone": "hand.L",
-      "color": [
-        0.61,
-        0.47,
-        0.385,
         1
       ]
     },
@@ -413,6 +1011,16 @@
       ]
     },
     {
+      "name": "GEO_Hand.L",
+      "bone": "hand.L",
+      "color": [
+        0.61,
+        0.47,
+        0.385,
+        1
+      ]
+    },
+    {
       "name": "GEO_ForemanGripFingers.L",
       "bone": "hand.L",
       "color": [
@@ -473,16 +1081,6 @@
       ]
     },
     {
-      "name": "GEO_ForemanJowl.L",
-      "bone": "head",
-      "color": [
-        0.61,
-        0.47,
-        0.385,
-        1
-      ]
-    },
-    {
       "name": "CLO_ForemanPocket.R",
       "bone": "spine",
       "color": [
@@ -499,26 +1097,6 @@
         0.46,
         0.47,
         0.415,
-        1
-      ]
-    },
-    {
-      "name": "GEO_ForemanJowl.R",
-      "bone": "head",
-      "color": [
-        0.61,
-        0.47,
-        0.385,
-        1
-      ]
-    },
-    {
-      "name": "GEO_ForemanChin",
-      "bone": "head",
-      "color": [
-        0.61,
-        0.47,
-        0.385,
         1
       ]
     },
@@ -813,5 +1391,5 @@
       ]
     }
   ],
-  "geometry_signature": "af09892b8be71e6815255d44f9ea7533a69ecf76087c0cefbb3e9a8db8cd1c1f"
+  "geometry_signature": "601387dd1ca170b57505991dcf56cc44b229d1f7989679ac7f127eae4e956669"
 }

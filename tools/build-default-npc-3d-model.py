@@ -27,13 +27,13 @@ sys.modules[spec.name] = resident
 spec.loader.exec_module(resident)
 base = resident.base
 from player_3d_model_common import hex_to_linear_rgba
-from atlas_kit import PixelCanvas, read_generated_png
 import hand_bowl_grip
 import default_npc_body
 import character_tailoring as cuts
 import default_npc_surfaces as surfaces
+import default_male_face as sculpt
 
-VERSION = "3.2.0"
+VERSION = "3.4.0"
 HAND_SIZE_SCALE = 1.20
 HAND_GIRTH_SCALE = .85
 HAND_GRIP_SHAPE = "CylindricalGrip"
@@ -74,7 +74,6 @@ ITEM_FINISHES = {
     "headwear.transit": "uniform", "scarf.warm": "scarf", "gloves.work": "glove", "apron.work": "apron",
 }
 HAIR_COLORS = {"gray":"64625A", "brunette":"423023", "blond":"AE9668"}
-HAIR_MASKS = {}
 
 
 def digest(value):
@@ -134,130 +133,10 @@ def cloth_panel(geometry, thickness=.002):
     return outward((vertices+inside,output))
 
 
-def atlas(path, verify, face_index=0, hair_id="gray"):
-    c = surfaces.albedo()
-    # A 128 px face: an ordinary older worker, quiet eyes, receding grey hair,
-    # fuller cheek and blunt nose. No hero hair, scar, tattoo, slogan or symbol.
-    f=PixelCanvas(128,128);hair=PixelCanvas(128,128)
-    skin=(173,140,116)
-    for y in range(128):
-        for x in range(128):
-            edge = math.sin(x / 127 * math.pi) * math.sin(y / 127 * math.pi)
-            cheek = math.exp(-((abs(x - 64) - 29) / 18)**2 - ((y - 82) / 17)**2)
-            temple = math.exp(-((abs(x - 64) - 44) / 15)**2 - ((y - 54) / 23)**2)
-            light = 7 * math.exp(-((x - 54) / 37)**2 - ((y - 45) / 38)**2) + 4 * cheek
-            eye = (39,40,42,40,38,39)[face_index]
-            age = (1., .52, .76, 1.3, .83, .67)[face_index]
-            socket = math.exp(-((abs(x-64)-(64-eye))/14)**2-((y-59)/9)**2)
-            hollow = math.exp(-((abs(x-64)-36)/10)**2-((y-89)/14)**2)
-            light += 5 * math.exp(-((abs(x-64)-24)/14)**2-((y-70)/4)**2)
-            shade = 8 * temple + 8 * math.exp(-((y - 116) / 12)**2) + (9+age*6)*socket + age*11*hollow
-            grain = ((x * 17 + y * 7) % 23 == 0) - ((x * 3 + y * 13) % 19 == 0)
-            f.put(x, y, tuple(round(v + edge * (light - shade + grain + warmth*cheek)) for v,warmth in zip(skin,(7,0,-1))) + (255,))
-    for y in ((27,32) if face_index != 3 else (24,29,34)):
-        f.line(43,y,84,y-1,(158,126,103,255))
-    transit=face_index >= 4
-    eye_centres=((41,87),(40,88),(42,86),(40,88),(38,89),(39,88))[face_index]
-    eye_skin=bytes(f.pixels) if transit else None
-    for side,cx in enumerate(eye_centres):
-        y=57+side
-        brow=((94,87,71,255),(100,87,67,255),(81,75,65,255),(107,106,94,255),
-              (88,83,70,255),(83,79,66,255))[face_index]
-        arch=(2,4,0,3,2,4)[face_index];thickness=(2,1,3,2,2,2)[face_index]
-        reach=3 if transit else 0
-        hair.line(cx-12-reach,47+side,cx-1,47-arch+side,brow,thickness)
-        hair.line(cx-1,47-arch+side,cx+10+reach,47+side,brow,thickness)
-        eye_height=(3,3,2,2,4,3)[face_index];eye_width=(9,8,10,9,16,15)[face_index]
-        f.ellipse(cx,y,eye_width,eye_height,(199,190,159,255) if transit else (175,167,143,255))
-        iris=((99,112,100,255),(110,92,64,255),(90,103,104,255),(119,123,106,255),
-              (76,91,81,255),(90,84,66,255))[face_index]
-        f.ellipse(cx,y,3,eye_height,iris);f.line(cx,y-eye_height+1,cx,y+eye_height-1,(48,57,49,255))
-        f.put(cx-1,y-1,(196,191,164,255))
-        f.line(cx-10,y-3,cx+9,y-2,(113,91,73,255))
-        f.line(cx-9,y+7,cx+8,y+6,(148,115,93,255))
-        f.line(cx-8,y+10,cx+7,y+9,(163,129,105,255))
-        sx=-1 if side==0 else 1
-        f.line(cx+sx*12,y+3,cx+sx*16,y+6,(155,120,95,255))
-        if transit:
-            f.line(cx-15,y-2,cx-6,y-4,(107,82,67,255))
-            f.line(cx-6,y-4,cx+10,y-3,(107,82,67,255))
-            f.line(cx-14,y+6,cx+11,y+7,(141,109,85,255))
-            f.line(cx+sx*14,y+2,cx+sx*20,y+5,(148,115,91,255))
-    bridge, width, tip, lip = ((63,10,80,15),(65,8,82,17),(64,11,79,14),
-                               (63,10,80,17),(64,9,83,16),(65,8,79,14))[face_index]
-    f.line(bridge-4,61,bridge-width+2,tip-2,(148,110,86,255))
-    f.line(bridge+4,61,bridge+width-2,tip-2,(184,150,122,255))
-    f.ellipse(bridge,tip,width,5,(172,127,103,255))
-    for sign in (-1,1):
-        f.line(bridge+sign*width,tip+1,bridge+sign*(width-4),tip+3,(108,75,60,255))
-    f.line(bridge-4,tip-3,bridge+3,tip-3,(193,155,121,255))
-    f.line(50,84,46,95,(154,118,94,255));f.line(78,84,82,96,(154,118,94,255))
-    f.line(64-lip,100,65,101 if face_index!=1 else 100,(113,76,58,255));f.line(65,101 if face_index!=1 else 100,64+lip,99 if face_index!=3 else 101,(113,76,58,255))
-    f.line(55,104,74,104,(170,117,94,255));f.line(57,111,74,110,(154,120,94,255))
-    for y in range(99,124):
-        for x in range(26,103):
-            if (x*7+y*17)%31==0: hair.put(x,y,(145,126,105,255))
-    if face_index==1:
-        # Fine brown-grey moustache, narrower eyes and a clean chin.
-        for x in range(45,84):
-            centre=64;top=90+int(abs(x-centre)/12);bottom=96+int(abs(x-centre)/15)
-            for y in range(top,bottom):
-                if abs(x-64)>2:hair.put(x,y,(106+(x+y)%11,94+(x+y)%10,74+(x+y)%8,255))
-        hair.line(45,96,49,94,(115,98,78,255));hair.line(79,94,83,96,(115,98,78,255))
-    elif face_index==2:
-        # Short, uneven greying beard belongs to an ordinary worker. The
-        # lip and cheek notches stay readable rather than a painted mask.
-        for y in range(84,126):
-            for x in range(24,105):
-                edge=84+round(19*math.exp(-((x-64)/23)**2))+(x*7)%3
-                if y>=edge and not (49<x<82 and 97<y<105):
-                    n=(x*7+y*11)%13 + round(5*math.cos(.88*x+.27*y))
-                    hair.put(x,y,(110+n,103+n,87+n,255))
-        for x in range(47,82):
-            for y in range(91,96):
-                if abs(x-64)>2:hair.put(x,y,(94+(x+y)%12,90+(x+y)%12,78+(x+y)%12,255))
-    elif face_index==3:
-        # Weathered clean-shaven face: paler brows, fine crow's feet and a
-        # blunt reddish nose, with no scars or narrative marks.
-        f.ellipse(64,80,8,3,(175,123,101,255))
-        for side,cx in enumerate(eye_centres):
-            sign=-1 if side==0 else 1
-            for offset in (0,4,8):f.line(cx+sign*11,60+offset,cx+sign*18,63+offset,(155,120,98,255))
-        f.line(38,86,34,99,(153,119,96,255));f.line(91,86,95,99,(153,119,96,255))
-        f.line(48,106,45,113,(152,116,94,255));f.line(83,105,86,113,(152,116,94,255))
-    elif face_index==5:
-        for x in range(47,83):
-            if abs(x-64)>2:
-                hair.line(x,91+abs(x-64)//11,x,94+abs(x-64)//12,(115,101,83,255))
-    # Only explicitly authored hair pixels take the hair palette. Skin,
-    # freckles/creases, eye colour and every textile pixel stay identical.
-    tint=tuple(int(HAIR_COLORS[hair_id][i:i+2],16) for i in (0,2,4))
-    mask=[]
-    for i in range(128*128):
-        offset=i*4
-        if not hair.pixels[offset+3]:continue
-        rgb=tuple(hair.pixels[offset:offset+3]);mask.append(i)
-        if hair_id!="gray":
-            shade=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)/98
-            rgb=tuple(max(20,min(220,round(v*shade))) for v in tint)
-        f.put(i%128,i//128,rgb+(255,))
-    HAIR_MASKS[face_index]=set(mask)
-    for y in range(128):
-        offset=((384+y)*512+384)*4
-        c.pixels[offset:offset+512]=f.pixels[y*512:(y+1)*512]
-    if transit:
-        # Same face and hair palette. Only the actual eyelid area differs.
-        for side,cx in enumerate(eye_centres):
-            cy=57+side
-            for y in range(cy-5,cy+5):
-                start=(y*128+cx-17)*4
-                f.pixels[start:start+35*4]=eye_skin[start:start+35*4]
-            f.line(cx-14,cy+1,cx-4,cy+3,(111,86,69,255))
-            f.line(cx-4,cy+3,cx+12,cy+1,(111,86,69,255))
-        for y in range(128):
-            offset=((384+y)*512+256)*4
-            c.pixels[offset:offset+512]=f.pixels[y*512:(y+1)*512]
-    return publish(path,c.png_bytes(),verify)
+def atlas(path, verify):
+    chart = surfaces.albedo()
+    sculpt.palette(chart, 384, 384, 128)
+    return publish(path, chart.png_bytes(), verify)
 
 
 class WorkerBuilder(base.PedestrianBuilder):
@@ -420,7 +299,11 @@ class WorkerBuilder(base.PedestrianBuilder):
             vertices=[];faces=[];n=10
             for along,width,depth in stations:
                 for j in range(n):
-                    angle=j*math.tau/n;vertices.append(local(along,width*factor*math.cos(angle),depth*factor*math.sin(angle)))
+                    angle=j*math.tau/n
+                    # The thumb pad thickens the palm on the radial side.
+                    # Taper the back towards the little finger, pin the wrist.
+                    pad = 1. - .14 * math.cos(angle) * cuts.bell(along, .034, .024) if along>0 else 1.
+                    vertices.append(local(along,width*factor*math.cos(angle),depth*factor*math.sin(angle)*pad))
             faces=[tuple(reversed(range(n)))]+[(r*n+j,r*n+(j+1)%n,(r+1)*n+(j+1)%n,(r+1)*n+j) for r in range(3) for j in range(n)]
             faces.append(tuple(30+j for j in range(n)))
             palm=self.add(prefix+"Palm."+side,(vertices,faces),bone,color,"clothing" if gloves else "body")
@@ -474,42 +357,25 @@ class WorkerBuilder(base.PedestrianBuilder):
                 self.hand_bowl_segments.append((shape_name,obj.name,points,closed_points,radii,8))
 
     def head(self):
-        # A single adjoining face/back surface, not floating eyes on a skull.
-        rows=((1.465,.035,.044,-.021),(1.486,.056,.060,-.024),(1.512,.076,.074,-.025),
-              (1.541,.092,.084,-.026),(1.570,.102,.093,-.025),(1.598,.105,.095,-.023),
-              (1.625,.104,.094,-.020),(1.654,.101,.091,-.015),(1.684,.093,.082,-.008),
-              (1.710,.074,.067,-.001),(1.728,.042,.039,.003),(1.735,.005,.006,.005))
-        def surface(angles,face):
-            vertices=[]
-            for r,(z,rx,ry,cy) in enumerate(rows):
-                for angle in angles:
-                    x=rx*math.sin(angle);y=cy-ry*math.cos(angle)
-                    if face:
-                        nose=(.004,.002,.008,.023,.029,.017,.004,0,0,0,0,0)[r]
-                        y-=nose*max(0,1-abs(math.sin(angle))/.38)**1.5
-                        if r in (3,4): y-=.005*math.exp(-((abs(x)-.055)/.025)**2)
-                    vertices.append((x,y,z))
-            n=len(angles);faces=[(r*n+j,r*n+j+1,(r+1)*n+j+1,(r+1)*n+j) for r in range(len(rows)-1) for j in range(n-1)]
-            return vertices,faces
-        face_angles=[math.radians(-72+i*144/12) for i in range(13)]
-        rear_angles=[math.radians(72+i*216/14) for i in range(15)]
-        face=self.add("GEO_FaceSurface",surface(face_angles,True),"head","white","facial_atlas")
-        uv=face.data.uv_layers.new(name="UVMap")
-        for loop in face.data.loops:
-            row=loop.vertex_index//13;col=loop.vertex_index%13
-            # Face painting has a rectangular forehead-to-chin layout. The
-            # tiny cranial cap above its top fades into scalp instead.
-            height=(rows[row][0]-rows[0][0])/(rows[-1][0]-rows[0][0])
-            uv.data[loop.index].uv=((385+col/12*126)/512,(1+height*126)/512)
-        rear=self.add("GEO_Head",surface(rear_angles,False),"head","skin","body")
-        # The face and rear skull share positions and boundary normals. They
-        # are separate renderers only for appearance ownership, not two shells
-        # whose lighting makes a visible glued-on face seam.
-        for obj,count in ((face,13),(rear,15)):
+        rows=sculpt.ROWS
+        geometry, uvs, expressions = sculpt.build()
+        # These are two open patches with known winding. Their absolute
+        # signed volume depends on the origin and cannot determine normals.
+        face = self.add_part("GEO_FaceSurface", geometry, "head", "facial_atlas", "white")
+        sculpt.bind(face, sculpt.flat_uv(uvs), expressions, (.75, 0., .25, .25))
+        angles=[math.radians(72+i*216/14) for i in range(15)]
+        vertices=[(rx*math.sin(a),cy-ry*math.cos(a),z) for z,rx,ry,cy in rows for a in angles]
+        faces=[(i,i+1,i+16,i+15) for i in range(len(vertices)-15) if i%15<14]
+        rear=self.add_part("GEO_Head",(vertices,faces),"head","body","skin")
+        # Share seam normals so both sides read as a continuous head.
+        for obj in (face,rear):
+            for poly in obj.data.polygons:
+                poly.use_smooth=True
+            obj.data.update()
             normals=[]
             for vertex in obj.data.vertices:
-                row=vertex.index//count;column=vertex.index%count
-                if obj==rear or column in (0,count-1):
+                if obj==rear or vertex.index>=len(obj.data.vertices)-2*len(rows):
+                    row=vertex.index//15 if obj==rear else (vertex.index-len(obj.data.vertices))%len(rows)
                     point=vertex.co+obj.location;z,rx,ry,cy=rows[row]
                     normals.append(Vector((point.x/max(.005,rx),(point.y-cy)/max(.005,ry),(z-1.602)/.15)).normalized())
                 else:normals.append(vertex.normal.copy())
@@ -525,22 +391,31 @@ class WorkerBuilder(base.PedestrianBuilder):
         # Cropped greying hair has receding temples and a shaped back edge.
         angles=[math.radians(68+i*224/18) for i in range(19)]
         vertices=[]
-        for r in range(5):
-            t=r/4
+        for r in range(6):
+            t=r/5
             for angle in angles:
-                lower=1.564+.052*abs(math.cos(angle))+.005*math.sin(7*angle+.4);z=lower+(1.727-lower)*t
+                lower=1.564+.052*abs(math.cos(angle))+.005*math.sin(7*angle+.4)
+                z=(lower, (lower+1.654)*.5, 1.654, 1.684, 1.710, 1.727)[r]
                 lo,hi=next((lo,hi) for lo,hi in zip(rows,rows[1:]) if lo[0]<=z<=hi[0])
                 s=(z-lo[0])/(hi[0]-lo[0]);rx=lo[1]+(hi[1]-lo[1])*s+.004;ry=lo[2]+(hi[2]-lo[2])*s+.004;cy=lo[3]+(hi[3]-lo[3])*s
                 lock = (.003 * math.sin(6 * angle - t * 1.9) + .001*math.cos(9*angle)) * math.sin(math.pi * t)
                 vertices.append(((rx + lock) * math.sin(angle), cy - (ry + lock) * math.cos(angle), z))
-        faces=[(r*19+j,r*19+j+1,(r+1)*19+j+1,(r+1)*19+j) for r in range(4) for j in range(18)]
-        self.add("HAIR_Sides",(vertices,faces),"head","hair","hair")
-        crown = self.add("HAIR_Crown",base.make_ellipsoid((0,.015,1.704),(.082,.079,.034),20,6),"head","hair","hair")
+        faces=[(r*19+j,r*19+j+1,(r+1)*19+j+1,(r+1)*19+j) for r in range(5) for j in range(18)]
+        sides = self.add_part("HAIR_Sides", (vertices, faces), "head", "hair", "hair")
+        for poly in sides.data.polygons:
+            poly.use_smooth = True
+        # Caps can replace the temple locks without hiding the facial hair.
+        hair, volumes = sculpt.facial_hair(face)
+        chin = self.add_part("HAIR_Chin", hair, "head", "hair", "hair")
+        for poly in chin.data.polygons:
+            poly.use_smooth = True
+        sculpt.bind_hair(chin, volumes)
+        crown = self.add("HAIR_Crown",base.make_ellipsoid((0,.012,1.703),(.086,.080,.039),20,6),"head","hair","hair")
         for v in crown.data.vertices:
             x,y,z = v.co+crown.location
             a = math.atan2(y-.015,x)
             sweep = math.sin(7*a+30*(z-1.69))*cuts.fade(math.hypot(x,y-.015)/.058)
-            v.co.z += .003*sweep + .034*x
+            v.co.z += .002*sweep + .028*x - .005*math.cos(3*a)*cuts.fade(-y/.05)
             v.co.y -= (.006+.003*sweep)*cuts.fade(-y/.05)
         crown.data.update()
 
@@ -646,7 +521,10 @@ class WorkerBuilder(base.PedestrianBuilder):
                 toe_corner=.82 if outfit=="work" else .65
                 points=((-width*toe_corner,front),(-width,front+.032),(-width,cy+rear*.55),(-width*.65,cy+rear),
                         (width*.65,cy+rear),(width,cy+rear*.55),(width,front+.032),(width*toe_corner,front))
-                vertices.extend((x+xx,yy,z) for xx,yy in points)
+                # Ease the toe box towards the outer toes on both lasts.
+                # Leave the shaft seam and contact patch exactly on their rings.
+                vertices.extend((x+xx,yy+.009*cuts.fade(sign*xx/.04)*cuts.fade((cy-yy-.10)/.065),z)
+                                for xx,yy in points)
             faces=[tuple(reversed(range(8)))]+[(r*8+j,r*8+(j+1)%8,(r+1)*8+(j+1)%8,(r+1)*8+j) for r in range(4) for j in range(8)]
             faces.append(tuple(32+j for j in range(8)))
             shoe=self.add(prefix+"Shoe."+side,(vertices,faces),"foot."+side,color,"body" if skin else "clothing")
@@ -1099,6 +977,7 @@ class WorkerBuilder(base.PedestrianBuilder):
         self.accessories()
         self.park_players()
         self.active_item=None
+        default_npc_body.tailor_clothes(self)
         for part in self.result.parts:self.uv(part)
         bpy.context.view_layer.update()
         base.npc_joint_surfaces.correct_continuous(self.result)
@@ -1174,7 +1053,7 @@ def validate(builder,data):
         selected=[i for i in combination if i]
         count=sum(triangles[n] for n in visible_names(result,data,selected))
         if count>max_triangles:max_triangles=count;max_items=selected
-    if max_triangles>10000:raise RuntimeError(f"Visible wardrobe budget exceeded: {max_triangles} {max_items}")
+    if max_triangles>11000:raise RuntimeError(f"Visible wardrobe budget exceeded: {max_triangles} {max_items}")
     return {"outfit_triangle_counts":outfit_triangles,"maximum_visible_triangles":max_triangles,
             "maximum_visible_items":max_items,"unchanged_bind_bones":31,"unique_mesh_data":True,
             "normalized_skin_weights":True,"outward_solid_winding":True,"all_combinations_measured":True,
@@ -1396,22 +1275,21 @@ def previews(result,data,texture,face_data):
     cam.location=(.9,-2.7,1.70);cam.rotation_euler=(Vector((0,-.035,1.60))-cam.location).to_track_quat("-Z","Y").to_euler();camera.ortho_scale=.47
     scene.render.resolution_x=700;scene.render.resolution_y=700
     for face in face_data["items"]:
-        tex.image=bpy.data.images.load(str(ASSETS/face["texture"]))
+        sculpt.select_worker((part.obj for part in result.parts), face["id"])
         scene.render.filepath=str(SOURCE/(MODEL+"_"+face["id"]+".png"));bpy.ops.render.render(write_still=True)
-    # A bare-headed bearded face makes both the mesh hair and painted facial
-    # hair visible in the same pose, so colour agreement is reviewable.
+    # Hair and beard share the same tint and mesh.
     visible=visible_names(result,data,[i for i in combinations["everyday"] if not i.startswith("headwear.")])
     for part in result.parts:part.obj.hide_render=part.obj.name not in visible
-    bearded=face_data["items"][2]
+    sculpt.select_worker((part.obj for part in result.parts), "face-03")
     for hair_id,color in HAIR_COLORS.items():
-        key="texture" if hair_id=="gray" else hair_id+"_texture"
-        tex.image=bpy.data.images.load(str(ASSETS/bearded[key]))
         for part in result.parts:
             if part.obj.name.startswith("HAIR_"):part.obj.color=hex_to_linear_rgba(color)
         scene.render.filepath=str(SOURCE/(MODEL+"_hair-"+hair_id+".png"));bpy.ops.render.render(write_still=True)
     for part in result.parts:
         if part.obj.name.startswith("HAIR_"):part.obj.color=part.color
-    tex.image=bpy.data.images.load(str(texture))
+    for part in result.parts:
+        if part.obj.name in ("GEO_Head", "GEO_FaceSurface", "HAIR_Chin"):
+            for shape in part.obj.data.shape_keys.key_blocks[1:]: shape.value = 0.
     base.reset_pose(result.rig)
     visible=visible_names(result,data,next(o["items"] for o in data["outfits"] if o["id"]=="warm"))
     for part in result.parts:part.obj.hide_render=part.obj.name not in visible
@@ -1470,59 +1348,19 @@ def main():
     builder=WorkerBuilder();result=builder.build();data=wardrobe(builder);checks=validate(builder,data)
     map_hashes=surfaces.publish_maps(ASSETS,args.validate_only,publish)
     texture=ASSETS/(MODEL+"Atlas.png");texture_hash=atlas(texture,args.validate_only)
-    face_data={"default_face_id":"face-01","items":[]}
-    face_hashes=[]
-    for i in range(6):
-        name=MODEL+("" if i==0 else "Face"+str(i+1).zfill(2))+"Atlas.png"
-        hashed=texture_hash if i==0 else atlas(ASSETS/name,args.validate_only,i)
-        face={"id":"face-"+str(i+1).zfill(2),"texture":name}
-        if i >= 4:
-            face["has_blink_tile"]=True
-        for hair_id in ("brunette","blond"):
-            variant=MODEL+"Face"+str(i+1).zfill(2)+hair_id.title()+"Atlas.png"
-            face[hair_id+"_texture"]=variant
-            atlas(ASSETS/variant,args.validate_only,i,hair_id)
-        face_data["items"].append(face)
-        face_hashes.append(hashed)
-    if len(set(face_hashes))!=len(face_hashes):raise RuntimeError("All authored faces must differ")
-    reference=read_generated_png(texture)[2]
-    for face in face_data["items"][1:]:
-        width,height,pixels=read_generated_png(ASSETS/face["texture"])
-        if (width,height)!=(512,512):raise RuntimeError("Face atlas dimensions differ")
-        for y in range(512):
-            end=(256 if face.get("has_blink_tile") else 384) if y>=384 else 512
-            start=y*512*4
-            if pixels[start:start+end*4]!=reference[start:start+end*4]:
-                raise RuntimeError("Face variant changes clothing or body pixels")
-    hair_hashes=[]
-    for index,face in enumerate(face_data["items"]):
-        reference=read_generated_png(ASSETS/face["texture"])[2]
-        for hair_id in ("brunette","blond"):
-            path=ASSETS/face[hair_id+"_texture"];width,height,pixels=read_generated_png(path)
-            if (width,height)!=(512,512):raise RuntimeError("Hair atlas dimensions differ")
-            changed=0
-            for i in range(512*512):
-                if pixels[i*4:i*4+4]==reference[i*4:i*4+4]:continue
-                x=i%512-384;y=i//512-384
-                if face.get("has_blink_tile") and -128<=x<0:
-                    x+=128
-                if not 0<=x<128 or not 0<=y<128 or y*128+x not in HAIR_MASKS[index]:
-                    raise RuntimeError("Hair palette changes a non-hair pixel")
-                changed+=1
-            if not changed:raise RuntimeError("Hair palette must visibly differ")
-            hair_hashes.append({"face_id":face["id"],"hair_id":hair_id,"sha256":hashlib.sha256(path.read_bytes()).hexdigest()})
+    face_data={"default_face_id":"face-01",
+               "items":[{"id":f"face-{i+1:02d}","transit_only":i>=4} for i in range(6)]}
     metrics=resident.measured(result)
     payload={"generator":Path(__file__).name,"version":VERSION,"role":MODEL,"catalog_model_id":"ordinary-worker-v1","anatomy_standard":"NpcHumanV2",
              "joint_surfaces":base.npc_joint_surfaces.joints.manifest(result),
              "height_scale":HEIGHT_SCALE,**metrics,"atlas_sha256":texture_hash,"atlas_size":[512,512],"palette_encoding":"linear",
              "body_shape":builder.body_shape,
-             "parts":[{"name":p.obj.name,"color":list(p.color)} for p in result.parts],"wardrobe":data,"faces":face_data,"face_atlas_sha256":face_hashes,
+             "parts":[{"name":p.obj.name,"color":list(p.color)} for p in result.parts],"wardrobe":data,"faces":face_data,"clothing_atlas":texture.name,
              "geometry_signature":resident.geometry_signature(result),"validation":checks}
     payload["hair_colors"]=[{"id":name,"color":list(hex_to_linear_rgba(color))} for name,color in HAIR_COLORS.items()]
     payload["hand_size_scale"]=HAND_SIZE_SCALE
     payload["hand_girth_scale"]=HAND_GIRTH_SCALE
     payload["hand_grip"]=hand_grip_manifest(builder)
-    payload["hair_atlas_sha256"]=hair_hashes
     payload["uv_signature"]=digest([(p.obj.name,[[round(float(v),7) for v in uv.uv] for uv in p.obj.data.uv_layers[0].data]) for p in result.parts])
     payload["surfaces"]=surfaces.manifest(result,data["items"],ITEM_FINISHES,map_hashes)
     payload["signature"]=digest(payload)

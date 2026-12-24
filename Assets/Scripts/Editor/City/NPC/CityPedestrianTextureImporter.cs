@@ -1,4 +1,3 @@
-using System;
 using UnityEditor;
 
 namespace BarPromenade.Editor
@@ -30,8 +29,7 @@ namespace BarPromenade.Editor
                 return;
             }
 
-            if (!CityPedestrianAssetSetup.IsDetailAtlasPath(assetPath) &&
-                !string.Equals(assetPath, CityPedestrianFaceAtlas.FishermanPath, StringComparison.OrdinalIgnoreCase))
+            if (!CityPedestrianAssetSetup.IsDetailAtlasPath(assetPath))
             {
                 return;
             }

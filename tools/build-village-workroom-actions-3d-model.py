@@ -348,8 +348,7 @@ def dress_preview(v, result, repair):
     model = v.ROOT / "Assets/Resources" / stem
     data = json.loads(model.with_suffix(".json").read_text())
     palette = {part["name"]: part["color"] for part in data["parts"]}
-    faces = data["faces"]["items"] if repair else data["faces"]
-    face_map = faces[0]["texture"]
+    face_map = data["clothing_atlas"] if repair else data["faces"][0]["texture"]
     clothing_map = data.get("clothing_atlas", face_map)
     atlases = {}
     for part in result.parts:

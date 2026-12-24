@@ -25,7 +25,7 @@ namespace BarPromenade.Tests.PlayMode
     public sealed partial class AreaCaptureFixture
     {
         [UnityTest]
-        [Explicit("Fisherman PNG face, rod grip and shared smoking cycle in the production scene.")]
+        [Explicit("Fisherman sculpted face, rod grip and shared smoking cycle in the production scene.")]
         [PrebuildSetup(typeof(FishermanAssetsSetup))]
         public IEnumerator FishermanFaceGripAndSmoke()
         {
@@ -48,9 +48,11 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(fisher, Is.Not.Null);
                         Assert.That(pipe, Is.Not.Null);
                         var body = fisher.Registry;
-                        Assert.That(body.HasFaceAtlas, Is.True);
-                        Assert.That(body.FaceAtlas.Texture.name, Is.EqualTo("LakeFishermanFaceAtlas"));
-                        Assert.That(body.FaceAtlas.Texture, Is.Not.SameAs(body.DetailAtlas));
+                        Assert.That(body.HasFaceAtlas, Is.False);
+                        var skin = body.Renderers.Single(r => r.name == "GEO_FaceSurface") as SkinnedMeshRenderer;
+                        Assert.That(skin, Is.Not.Null);
+                        int blink = CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Blink");
+                        Assert.That(blink, Is.GreaterThanOrEqualTo(0));
                         Assert.That(body.Renderers.Any(renderer => renderer.name == "ACC_Nose" ||
                             renderer.name == "ACC_Eye.L" || renderer.name == "ACC_Eye.R"), Is.False);
                         body.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
@@ -70,16 +72,21 @@ namespace BarPromenade.Tests.PlayMode
                         Mesh stemMesh = stem.GetComponent<MeshFilter>().sharedMesh;
                         Assert.That(stemMesh.vertices.Min(vertex => Vector3.Distance(stem.transform.TransformPoint(vertex),
                             pipe.ExhaleEffect.MouthAnchor.position)), Is.LessThan(.012f),
-                            "The shared exhale must begin at the painted mouth and pipe inlet, not the old socket.");
+                            "The shared exhale must begin at the sculpted mouth and pipe inlet, not the old socket.");
                         paused = GameTimeScaleRuntime.AcquirePause();
 
                         VerifyFishermanSmokeCycle(fisher, pipe);
                         MoveFishermanToBreathPhase(fisher, pipe, .3f);
+                        Assert.That(fisher.SetExpression(PlayerFacialExpression.ClosedBlink), Is.True);
+                        Assert.That(skin.GetBlendShapeWeight(blink), Is.EqualTo(100f));
                         Assert.That(fisher.SetExpression(PlayerFacialExpression.Neutral), Is.True);
+                        Assert.That(skin.GetBlendShapeWeight(blink), Is.Zero);
                         var faceProperties = new MaterialPropertyBlock();
-                        body.FaceAtlas.Renderer.GetPropertyBlock(faceProperties);
-                        Assert.That(faceProperties.GetTexture("_BaseMap"), Is.SameAs(body.FaceAtlas.Texture));
-                        Assert.That(faceProperties.GetColor("_BaseColor"), Is.EqualTo(Color.white));
+                        skin.GetPropertyBlock(faceProperties);
+                        var swatches = faceProperties.GetTexture("_BaseMap");
+                        Assert.That(swatches, Is.Not.Null);
+                        Assert.That(swatches.width, Is.EqualTo(12));
+                        Assert.That(swatches.height, Is.EqualTo(1));
 
                         Vector3 face = body.HeadAnchor.position + Vector3.up * .13f;
                         Transform frame = body.transform;

@@ -146,6 +146,7 @@ namespace BarPromenade
             if (CityPawnshopPlan.TryCreate(context.Layout, out var pawnshop) && window.Overlaps(pawnshop.Bounds))
                 CityPawnshopWorld.Build(frame, pawnshop, false);
             HomeSummitOutlook.Build(frame, context, window);
+            CityWatchKit.BuildOutlook(frame, context.Layout, window);
             frame.SetParent(parent, false);
             frame.localPosition = PlayerHomeBalconyGeometry.ToHomeLocal(home, Vector3.zero);
             frame.localRotation = Quaternion.LookRotation(PlayerHomeBalconyGeometry.ToHomeLocalDirection(home, Vector3.forward));

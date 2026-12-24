@@ -8,7 +8,7 @@
   "bone_count": 31,
   "body_bone_count": 31,
   "mesh_count": 78,
-  "triangle_count": 9692,
+  "triangle_count": 10360,
   "bounds_min": [
     -0.753359,
     -0.19448,
@@ -16,12 +16,12 @@
   ],
   "bounds_max": [
     0.770021,
-    0.14608,
+    0.146485,
     1.9
   ],
   "triangle_budget": [
     7500,
-    10000
+    11000
   ],
   "closed_mesh_count": 75,
   "profile": {
@@ -31,9 +31,8 @@
     "hair_length_source_m": 0.033
   },
   "atlas_sha256": "812010cdac0865ba7d05239464383fe34debfa180df47a9108994e07d0d2ca04",
-  "face_atlas_sha256": "83ee06abc03e683106da90552da4035a6524b4e68684d882fe16b893a15618c1",
-  "surface_signature": "b6ee112bb7556ea55b4dcdb895b1ab5c657be6b86d314eaf26ac5aec5830f22a",
-  "geometry_signature": "e4fa0f727ae3f9ac195ae2cd941c83fd42f6a8dbc802f501cb30255b95097a14",
+  "surface_signature": "860a54e5a11bc15e26fe77fec48f0d916ff0a8d892feb9ddcd0b463b1bbc529a",
+  "geometry_signature": "5366d5ba966593ca39c96d316d75b9cede1171fbf59e8ace04f246cb32381e6f",
   "outfit": {
     "id": "east_guard_junior_duty",
     "atlas": "EastGuardJuniorAtlas.png",
@@ -108,13 +107,16 @@
   },
   "face": {
     "renderer": "GEO_FaceSurface",
-    "texture": "EastGuardJuniorFaceAtlas.png",
-    "width": 512,
-    "height": 256,
-    "columns": 8,
-    "rows": 4,
-    "cell_size": 64,
-    "uv_contract": "local_0_1_runtime_cell_scale_offset"
+    "uv_contract": "solid_swatches",
+    "shapes": [
+      "Face.Blink",
+      "Face.Open",
+      "Face.Round",
+      "Face.Wide",
+      "Face.Teeth",
+      "Face.Raise",
+      "Face.Frown"
+    ]
   },
   "carry": {
     "socket": "SOCKET_ShoulderCarry",
@@ -184,14 +186,14 @@
   "parts": [
     {
       "name": "GEO_FaceSurface",
-      "role": "facial_atlas",
+      "role": "facial_sculpt",
       "color": [
         1.0,
         1.0,
         1.0,
         1.0
       ],
-      "triangles": 220
+      "triangles": 888
     },
     {
       "name": "GEO_Head",
@@ -1041,5 +1043,5 @@
       "triangles": 28
     }
   ],
-  "signature": "7141350f267105c7014876b47026626c9beef69c74bd7fca7d00e29262030ef6"
+  "signature": "7c00e7d11bddcd00897e7949a076982c3f228848d197e5d63585ac6be3aa41a7"
 }

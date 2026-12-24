@@ -586,7 +586,7 @@ namespace BarPromenade
                 strength *= Mathf.Clamp01(Mathf.Max(tint.r, Mathf.Max(tint.g, tint.b)));
             }
             else if (emitter.Light == null && Atmosphere != null)
-                strength *= GameTimeDayNightRules.FixtureFactor(Atmosphere.NightFactor);
+                strength *= GameTimeDayNightRules.FixtureFactor(Atmosphere.NightFactor) * CityPowerGrid.At(position);
             int slot = HalationSourceCount;
             while (slot > 0 && distance < haloDistances[slot - 1]) slot--;
             if (slot >= MaximumHalationSources || strength <= .001f) return;

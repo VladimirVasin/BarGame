@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import atlas_kit  # noqa: E402
 from service_npc_detail import geometry_for, validate_hands  # noqa: E402
+import staged_male_anatomy  # noqa: E402
 import supermarket_cashier_geometry as cashier_geometry  # noqa: E402
 from supermarket_cashier_detail_atlas import (  # noqa: E402
     CASHIER_ATLAS_REGIONS,
@@ -436,6 +437,8 @@ class CashierBuilder(base.PedestrianBuilder):
         # mapper reads WORLD-space normals, so parenting has to be
         # resolved first.
         bpy.context.view_layer.update()
+        if self.variant.key == NORMAL_VARIANT.key:
+            staged_male_anatomy.fit_coat(self.result, .82)
         self.assign_atlas_uvs()
         base.npc_joint_surfaces.apply(self.result)
         if self.variant.key == NORMAL_VARIANT.key:

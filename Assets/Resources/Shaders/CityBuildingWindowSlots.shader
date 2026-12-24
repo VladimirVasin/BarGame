@@ -62,9 +62,11 @@ Shader "Bar Promenade/City Building Window Slots"
             CBUFFER_END
 
             float _CityWindowFixtureFactor;
+            float _CityGridLoss;
             float _CityBuildingWindowStates[64];
             float4 _CityWind;
             float4 _CityHouseClock; // local seconds, calendar day, daytime, rain
+            float4 _WatchUpper, _WatchLower;
             #define CITY_WINDOW_SLOT_DIVISOR 256.0
 
             struct Attributes
@@ -86,6 +88,7 @@ Shader "Bar Promenade/City Building Window Slots"
                 nointerpolation float encodedState : TEXCOORD4;
                 nointerpolation float draft : TEXCOORD5;
                 nointerpolation float3 roomLife : TEXCOORD6;
+                half drawn : TEXCOORD7;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -126,6 +129,9 @@ Shader "Bar Promenade/City Building Window Slots"
                     float draft = (balconyDraft ? 1 : .21) * _CityWind.z;
                     output.draft = draft * sin(_CityWind.w * 3.2 + offset);
                     float proximity = 1 - smoothstep(18,31,distance(positionInputs.positionWS,_WorldSpaceCameraPos));
+                    float4 watch = positionInputs.positionWS.z < -180 ? _WatchUpper : _WatchLower;
+                    float3 separation = positionInputs.positionWS - watch.xyz;
+                    output.drawn = watch.w * (1 - smoothstep(3, 15, dot(separation,separation)));
                     output.roomLife = float3(t, proximity * _CityHouseClock.z, frac(offset * .618));
                 }
                 output.encodedState = _BalconyLeafState >= 0 ? _BalconyLeafState : _CityBuildingWindowStates[slot];
@@ -142,7 +148,7 @@ Shader "Bar Promenade/City Building Window Slots"
                 int variant = encoded - family * 4;
                 half variantFactor =
                     0.88h + ((half)variant) * 0.04h;
-                half fixture = saturate(_CityWindowFixtureFactor);
+                half fixture = saturate(_CityWindowFixtureFactor) * (1 - saturate(_CityGridLoss));
                 half3 litColor = _WarmColor.rgb;
                 half3 glass = family == 0
                     ? _OffColor.rgb * variantFactor
@@ -150,6 +156,7 @@ Shader "Bar Promenade/City Building Window Slots"
                         _DayColor.rgb,
                         litColor * variantFactor,
                         fixture);
+                glass = lerp(glass, _OffColor.rgb * variantFactor, saturate(_CityGridLoss));
                 half2 tileOrigin = half2(
                     (variant & 1) * 0.5h,
                     ((variant >> 1) & 1) * 0.5h);
@@ -193,7 +200,8 @@ Shader "Bar Promenade/City Building Window Slots"
                     film *= 1-.68*wipe;
                     attenuation += .06*wipe - .58*activity.y*shadow;
                 }
-                half drape = 1.0h - smoothstep(.06h, .23h + .055h * variant,
+                half close = input.drawn * .67h + (variant == 3 && _CityHouseAddress > 0 ? .17h : 0);
+                half drape = 1.0h - smoothstep(.06h + close, .23h + close + .055h * variant,
                     (variant & 1) == 0 ? room.x : 1.0 - room.x);
                 half recess = (1.0h - .21h * bevel - .19h * drape) * attenuation;
                 glass *= panePattern * recess * lerp(1.0h, 1.09h, film);

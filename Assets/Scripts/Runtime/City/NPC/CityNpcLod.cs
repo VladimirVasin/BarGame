@@ -124,8 +124,8 @@ namespace BarPromenade
                 source.GetIndexCount(0) > count * 9 || source.blendShapeCount > 32)
                 return source;
             string name = part.name;
-            // Keep atlas faces, grip contours and the entire foot contact patch.
-            if (name == "GEO_FaceSurface" || name.StartsWith("GEO_Hand", StringComparison.Ordinal) ||
+            // Keep facial contours, movable locks, grip contours and the entire foot contact patch.
+            if (name is "GEO_FaceSurface" or "HAIR_Chin" || name.StartsWith("GEO_Hand", StringComparison.Ordinal) ||
                 name.StartsWith("CLO_Glove", StringComparison.Ordinal) ||
                 name.StartsWith("GEO_Foot", StringComparison.Ordinal) ||
                 name.Contains("Sole"))

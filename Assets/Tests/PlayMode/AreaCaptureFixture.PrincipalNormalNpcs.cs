@@ -45,7 +45,7 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(fisher, Is.Not.Null);
                         var body = fisher.GetComponent<CityPedestrianAssetRegistry>();
                         Assert.That(body.DesignId, Is.EqualTo("lake_fisherman_v1"));
-                        Assert.That(body.SourceTriangleCount, Is.InRange(4500, 8000));
+                        Assert.That(body.SourceTriangleCount, Is.InRange(4500, 9000));
                         body.Animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                         var city = Object.FindAnyObjectByType<CityGameRoot>();
                         // The production bus is pooled outside the player's view.

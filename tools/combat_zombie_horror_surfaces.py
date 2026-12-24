@@ -112,7 +112,6 @@ def porter(canvas, variant):
     light = cloth @ np.array((.299, .587, .114))
     wear = np.clip(1. + (light - light.mean()) * 2.45, .43, 1.32)
     pixels[:256, :384, :3] *= wear[..., None]
-    _face(pixels, variant)
     return _finish(canvas, pixels)
 
 

@@ -499,7 +499,7 @@
       "one_shot": false,
       "in_place": true,
       "authored_posture": "self-propelled seated posture, feet planted on twin footrests",
-      "gait": "still head over a slow breath that pumps bellows under the pipe load",
+      "gait": "quiet breath and small gaze change, hands at the hoop crowns",
       "keyed_bone_count": 31,
       "loop_max_error": 1e-06,
       "root_translation_range_m": [
@@ -509,20 +509,20 @@
       ],
       "wheel_ground_min_m": 0.0,
       "wheel_ground_max_contact_gap_m": 0.0,
-      "footrest_min_clearance_m": 0.142284,
-      "rim_hand_max_distance_m": 0.080388,
-      "seat_contact_max_gap_m": 0.003853,
+      "footrest_min_clearance_m": 0.054384,
+      "rim_hand_max_distance_m": 0.000234,
+      "seat_contact_max_gap_m": 0.0,
       "animated_local_xz_min_m": [
-        -0.72715,
-        -0.437726
+        -0.404263,
+        -0.336
       ],
       "animated_local_xz_max_m": [
-        0.72715,
-        0.635557
+        0.404355,
+        0.63632
       ],
       "animated_local_xz_size_m": [
-        1.4543,
-        1.073283
+        0.808618,
+        0.97232
       ]
     },
     {
@@ -534,10 +534,10 @@
       "loop": true,
       "one_shot": false,
       "in_place": true,
-      "authored_posture": "self-propelled seated posture, hands following both raised push levers",
-      "gait": "two-handed lever push, release and recovery under a swaying pipe load",
+      "authored_posture": "self-propelled seated posture, hands on the two push rims",
+      "gait": "weighted drive, release, outward recovery and a new catch",
       "keyed_bone_count": 31,
-      "loop_max_error": 0.0,
+      "loop_max_error": 6e-06,
       "root_translation_range_m": [
         0.0,
         0.0,
@@ -545,20 +545,20 @@
       ],
       "wheel_ground_min_m": 0.0,
       "wheel_ground_max_contact_gap_m": 0.0,
-      "footrest_min_clearance_m": 0.142284,
-      "rim_hand_max_distance_m": 0.079949,
-      "seat_contact_max_gap_m": 0.017715,
+      "footrest_min_clearance_m": 0.054384,
+      "rim_hand_max_distance_m": 0.081361,
+      "seat_contact_max_gap_m": 0.0,
       "animated_local_xz_min_m": [
-        -0.72715,
-        -0.453514
+        -0.454068,
+        -0.336
       ],
       "animated_local_xz_max_m": [
-        0.72715,
-        0.645082
+        0.452626,
+        0.63632
       ],
       "animated_local_xz_size_m": [
-        1.4543,
-        1.098596
+        0.906695,
+        0.97232
       ]
     },
     {
@@ -1012,21 +1012,21 @@
         0.0
       ],
       "seated": true,
-      "seated_headroom_m": 0.909434,
-      "seated_drop_m": 0.379678,
-      "seated_contact_m": 0.061926,
+      "seated_headroom_m": 0.909972,
+      "seated_drop_m": 0.379278,
+      "seated_contact_m": 0.075369,
       "seated_floor_drop_limit_m": 0.41,
       "animated_local_xz_min_m": [
-        -0.295779,
-        -0.194016
+        -0.335386,
+        -0.333126
       ],
       "animated_local_xz_max_m": [
-        0.301974,
-        0.433681
+        0.349955,
+        0.431722
       ],
       "animated_local_xz_size_m": [
-        0.597753,
-        0.627697
+        0.685341,
+        0.764848
       ]
     },
     {
@@ -1050,16 +1050,16 @@
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
       "animated_local_xz_min_m": [
-        -0.309133,
-        -0.183552
+        -0.327337,
+        -0.177586
       ],
       "animated_local_xz_max_m": [
-        0.335198,
-        0.180579
+        0.346524,
+        0.167229
       ],
       "animated_local_xz_size_m": [
-        0.64433,
-        0.364131
+        0.673861,
+        0.344815
       ]
     },
     {
@@ -1083,16 +1083,16 @@
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
       "animated_local_xz_min_m": [
-        -0.31024,
-        -0.54043
+        -0.328955,
+        -0.544496
       ],
       "animated_local_xz_max_m": [
-        0.312409,
-        0.486299
+        0.333453,
+        0.481273
       ],
       "animated_local_xz_size_m": [
-        0.622648,
-        1.026729
+        0.662408,
+        1.02577
       ]
     },
     {
@@ -1116,16 +1116,16 @@
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
       "animated_local_xz_min_m": [
-        -0.328695,
-        -0.186402
+        -0.359188,
+        -0.32761
       ],
       "animated_local_xz_max_m": [
-        0.319584,
-        0.299017
+        0.369275,
+        0.285483
       ],
       "animated_local_xz_size_m": [
-        0.648279,
-        0.485418
+        0.728463,
+        0.613092
       ]
     },
     {
@@ -1140,7 +1140,7 @@
       "authored_posture": "rounded old shoulders, chin up under the cap, hands clasped behind the back",
       "gait": "short heavy shuffling steps with no arm swing and a mild capped-head bob",
       "keyed_bone_count": 31,
-      "loop_max_error": 1e-06,
+      "loop_max_error": 0.0,
       "root_translation_range_m": [
         0.0,
         0.0,
@@ -1149,16 +1149,16 @@
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
       "animated_local_xz_min_m": [
-        -0.305338,
-        -0.430372
+        -0.346588,
+        -0.436253
       ],
       "animated_local_xz_max_m": [
-        0.306779,
-        0.308625
+        0.356623,
+        0.304112
       ],
       "animated_local_xz_size_m": [
-        0.612117,
-        0.738997
+        0.70321,
+        0.740365
       ]
     },
     {
@@ -1239,7 +1239,7 @@
       "authored_posture": "tipped forward over the end board, weight on the front foot, both hands on the rod",
       "gait": "four slow breaths under the hood, one rod correction and a look down the line",
       "keyed_bone_count": 31,
-      "loop_max_error": 1e-06,
+      "loop_max_error": 2e-06,
       "root_translation_range_m": [
         0.0,
         0.0,
@@ -1248,16 +1248,16 @@
       "ground_min_m": 0.0,
       "ground_max_contact_gap_m": 0.0,
       "animated_local_xz_min_m": [
-        -0.354021,
-        -0.220188
+        -0.363223,
+        -0.242641
       ],
       "animated_local_xz_max_m": [
-        0.298568,
-        0.589797
+        0.305992,
+        0.583785
       ],
       "animated_local_xz_size_m": [
-        0.652589,
-        0.809986
+        0.669215,
+        0.826426
       ]
     },
     {
@@ -1378,5 +1378,5 @@
       "perched": true
     }
   ],
-  "build_signature": "3b6f9671e2f40391b75ed36397b521947bc17f9272d4cae4b7cbb669b4ccaa84"
+  "build_signature": "6379e4e99eb64bf0b8d94b070458bdc972fd02aee052016e779e781e3cd801f8"
 }

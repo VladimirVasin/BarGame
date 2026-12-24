@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using Stopwatch = System.Diagnostics.Stopwatch;
 
@@ -230,6 +229,7 @@ namespace BarPromenade
             if (ready != null) yield return ready;
             ExteriorContext = CityLayoutCache.GetOrCreateHomeExteriorContext(
                 CityLayoutCache.GetOrGenerate(blueprint, settings, citySeed));
+            CityPowerGrid.Install(this, ExteriorContext.Layout);
             GameLogPhases.Report("home", "exterior_context_plan", phaseTimer);
             yield return new CompositionStep("exterior_context", 0.30f);
             phaseTimer.Restart();
@@ -332,6 +332,8 @@ namespace BarPromenade
             AnimatedInteraction.Initialize(Player, camera);
             BalconyDoor = Balcony.GetComponentInChildren<HomeBalconyFoldingDoorInteraction>();
             BalconyDoor.BindPlayer(Player, AnimatedInteraction);
+            CityBroadcastDirector.Interior(transform,
+                transform.TransformPoint(BalconyLayout.WindowCenter), this);
 
             CameraFollow =
                 camera.GetComponent<PlayerCameraFollow>();
@@ -355,9 +357,7 @@ namespace BarPromenade
             FixedCamera.Initialize(
                 CameraFollow,
                 Player.GameObject.transform,
-                CreateCameraShots(
-                    Layout,
-                    BalconyLayout, ExteriorContext));
+                HomeCameraPlan.Create(Layout, BalconyLayout));
             DiningSeat = HomeDiningSeatPlan.Build(Room, Layout, Player, camera);
             Painting = HomeWallPainting.Build(Room);
             Wardrobe = Room.GetComponentInChildren<HomeWardrobeInteraction>();
@@ -641,120 +641,6 @@ namespace BarPromenade
                 Player.Visual,
                 OcclusionRegistry,
                 FixedCamera);
-        }
-
-        /// <summary>
-        /// Each living-area shot holds its composition until the hero
-        /// reaches its edge. Separate activation and hold bounds keep
-        /// footsteps near a cut from repeatedly changing the view.
-        /// </summary>
-        private const float MainRoomFocusYawDegrees = 18f;
-        private const float MainRoomFocusPitchDegrees = 9f;
-
-        private static IReadOnlyList<HomeCameraShot>
-            CreateCameraShots(
-                HomeInteriorLayoutPlan plan,
-                HomeBalconyLayoutPlan balcony, HomeExteriorContextPlan context)
-        {
-            bool summitHome = context.Layout.HasSummitHome;
-            Vector3 balconyEye = summitHome ? HomeSummitOutlook.CameraPosition : new Vector3(5.28f, 3.05f, -3.12f);
-            Quaternion balconyFacing = summitHome ? HomeSummitOutlook.CameraRotation : Quaternion.Euler(36f, 32f, 0f);
-            Rect walkable = plan.WalkableBounds;
-            Rect bathroom = plan.BathroomBounds;
-            const float livingDivisionX = -1.10f;
-            const float kitchenDivisionZ = 1.15f;
-            const float cutHoldMargin = 0.16f;
-            var mainActivation = new Rect(
-                livingDivisionX,
-                walkable.yMin,
-                walkable.xMax - livingDivisionX,
-                bathroom.yMin -
-                walkable.yMin +
-                0.10f);
-            var mainHold = new Rect(
-                livingDivisionX - cutHoldMargin,
-                walkable.yMin,
-                walkable.xMax - livingDivisionX + cutHoldMargin,
-                bathroom.yMin -
-                walkable.yMin +
-                0.18f);
-            Rect sofaActivation = Rect.MinMaxRect(
-                walkable.xMin, walkable.yMin,
-                livingDivisionX, kitchenDivisionZ);
-            Rect sofaHold = Rect.MinMaxRect(
-                walkable.xMin, walkable.yMin,
-                livingDivisionX + cutHoldMargin,
-                kitchenDivisionZ + cutHoldMargin);
-            Rect kitchenActivation = Rect.MinMaxRect(
-                walkable.xMin, kitchenDivisionZ,
-                livingDivisionX, walkable.yMax);
-            Rect kitchenHold = Rect.MinMaxRect(
-                walkable.xMin, kitchenDivisionZ - cutHoldMargin,
-                livingDivisionX + cutHoldMargin, walkable.yMax);
-            var bathroomActivation = new Rect(
-                bathroom.xMin + 0.14f,
-                bathroom.yMin + 0.24f,
-                bathroom.width - 0.28f,
-                bathroom.height - 0.36f);
-            var bathroomHold = new Rect(
-                bathroom.xMin + 0.06f,
-                bathroom.yMin + 0.08f,
-                bathroom.width - 0.12f,
-                bathroom.height - 0.14f);
-            Rect balconyActivation =
-                balcony.BalconyCameraActivationBounds;
-            Rect balconyHold = Rect.MinMaxRect(
-                PlayerHomeBalconyGeometry.HomeFacadeX - 0.12f,
-                balcony.BalconyBounds.yMin + 0.04f,
-                balcony.BalconyBounds.xMax - 0.08f,
-                balcony.BalconyBounds.yMax - 0.04f);
-
-            return new[]
-            {
-                new HomeCameraShot(
-                    HomeCameraShotKind.MainRoom,
-                    mainActivation,
-                    mainHold,
-                    new Vector3(-4.35f, 2.25f, -1.95f),
-                    Quaternion.LookRotation(new Vector3(5.90f, -1.25f, 0.60f)),
-                    56f)
-                    .WithFocus(
-                        FixedCameraFocus.Bounded(
-                            MainRoomFocusYawDegrees,
-                            MainRoomFocusPitchDegrees)),
-                new HomeCameraShot(
-                    HomeCameraShotKind.HomeSofa,
-                    sofaActivation,
-                    sofaHold,
-                    new Vector3(1.05f, 2.25f, -3.45f),
-                    Quaternion.LookRotation(new Vector3(-5.05f, -1.30f, 3.20f)),
-                    60f)
-                    .WithFocus(FixedCameraFocus.Bounded(
-                        MainRoomFocusYawDegrees, MainRoomFocusPitchDegrees)),
-                new HomeCameraShot(
-                    HomeCameraShotKind.HomeKitchen,
-                    kitchenActivation,
-                    kitchenHold,
-                    new Vector3(-4.70f, 2.25f, -0.85f),
-                    Quaternion.LookRotation(new Vector3(0f, -1.10f, 3.40f)),
-                    58f)
-                    .WithFocus(FixedCameraFocus.Bounded(
-                        MainRoomFocusYawDegrees, MainRoomFocusPitchDegrees)),
-                new HomeCameraShot(
-                    HomeCameraShotKind.Bathroom,
-                    bathroomActivation,
-                    bathroomHold,
-                    new Vector3(1.82f, 2.20f, 0.86f),
-                    new Vector3(30f, 38f, 0f),
-                    92f),
-                new HomeCameraShot(
-                    HomeCameraShotKind.Balcony,
-                    balconyActivation,
-                    balconyHold,
-                    balconyEye,
-                    balconyFacing,
-                    70f)
-            };
         }
 
         private void BuildExit()

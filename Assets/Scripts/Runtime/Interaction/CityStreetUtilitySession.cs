@@ -372,7 +372,7 @@ namespace BarPromenade
         internal bool Use()
         {
             if (Phase != Step.Inspect || Time.frameCount <= firstFrame || GameTimeScaleRuntime.IsPaused) return false;
-            if (model.Phone && Mathf.Abs(yaw) <= 75f)
+            if (model.Phone && CityPowerGrid.At(model.transform.position) > .5f && Mathf.Abs(yaw) <= 75f)
             {
                 feedback = false;
                 nextClick = 0;

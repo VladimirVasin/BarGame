@@ -36,7 +36,7 @@ def atlas(path, female, validate_only=False, role=None):
     c = base.atlas_kit.PixelCanvas(256, 256)
     c.rect(0, 0, 256, 256, (255, 255, 255, 255))
     # Four grayscale material cells: woven cloth, joined coat front, worn boot,
-    # knit. Distinct faces occupy the bottom-right 64 pixels, at hero texel density.
+    # knit. The last square holds the visitor painting or solid material colours.
     for y in range(128):
         for x in range(128):
             value = 242 + ((x * 13 + y * 19) % 11)
@@ -64,16 +64,16 @@ def atlas(path, female, validate_only=False, role=None):
     for y in range(150, 206, 9):
         c.line(42, y, 82, y + 8, (152, 147, 129, 255), 1)
         c.line(82, y, 42, y + 8, (177, 172, 155, 255), 1)
-    skin = (245, 238, 229, 255)
-    c.rect(192, 192, 256, 256, skin)
-    c.ellipse(224, 224, 26, 31, skin)
-    for x in (208, 235):
-        c.line(x - 5, 214, x + 5, 213 if female else 215, (65, 54, 45, 255), 1)
-        c.line(x - 5, 220, x + 5, 220, (112, 89, 75, 255))
-        c.line(x - 3, 219, x + 3, 219, (183, 163, 131, 255))
-        c.rect(x - 1, 218, x + 2, 221, (36, 36, 30, 255))
-        c.line(x - 5, 224, x + 5, 225, (131, 102, 86, 255))
-    if female:
+    if female and role is None:
+        skin = (245, 238, 229, 255)
+        c.rect(192, 192, 256, 256, skin)
+        c.ellipse(224, 224, 26, 31, skin)
+        for x in (208, 235):
+            c.line(x - 5, 214, x + 5, 213, (65, 54, 45, 255), 1)
+            c.line(x - 5, 220, x + 5, 220, (112, 89, 75, 255))
+            c.line(x - 3, 219, x + 3, 219, (183, 163, 131, 255))
+            c.rect(x - 1, 218, x + 2, 221, (36, 36, 30, 255))
+            c.line(x - 5, 224, x + 5, 225, (131, 102, 86, 255))
         c.rect(197,208,249,227,skin)
         for x in (211,233):
             c.line(x-5,215,x-1,213,(93,79,65,255))
@@ -81,53 +81,36 @@ def atlas(path, female, validate_only=False, role=None):
             c.line(x-4,221,x+4,221,(166,145,118,255))
             c.rect(x-1,219,x+2,222,(43,45,35,255))
             c.line(x-5,224,x+4,225,(170,142,118,255))
-    c.line(224, 220, 221, 231, (125, 93, 76, 255))
-    c.line(221, 232, 226, 232, (102, 77, 64, 255))
-    c.line(213, 240, 232, 240, (100, 71, 62, 255))
-    c.line(214, 242, 231, 242, (167, 127, 112, 255))
-    if not female:
-        for y in range(237, 252):
-            for x in range(202, 244):
-                if (x + 3 * y) % 7 == 0:
-                    c.put(x, y, (115, 101, 84, 255))
-        c.line(211, 205, 233, 205, (132, 99, 82, 255))
-    else:
+        c.line(224, 220, 221, 231, (125, 93, 76, 255))
+        c.line(221, 232, 226, 232, (102, 77, 64, 255))
+        c.line(213, 240, 232, 240, (100, 71, 62, 255))
+        c.line(214, 242, 231, 242, (167, 127, 112, 255))
         c.line(204, 228, 208, 234, (127, 94, 81, 255))
         c.line(239, 228, 235, 234, (127, 94, 81, 255))
-    # The face is a neutral detail sheet multiplied by the same skin as the head.
-    for y in range(192,256):
-        for x in range(192,256):
-            offset=(y*256+x)*4
-            r,g,b,a=c.pixels[offset:offset+4]
-            if (r,g,b)!=(245,238,229):
-                value=min(255,round(r*1.35))
-                c.put(x,y,(value,value,value,255))
+        # The face is a neutral detail sheet multiplied by the same skin as the head.
+        for y in range(192,256):
+            for x in range(192,256):
+                offset=(y*256+x)*4
+                r,g,b,a=c.pixels[offset:offset+4]
+                if (r,g,b)!=(245,238,229):
+                    value=min(255,round(r*1.35))
+                    c.put(x,y,(value,value,value,255))
     c.rect(128,128,192,256,(245,243,236,255))
     for y in range(132,253,3):
         for x in range(130,190,3):
             c.put(x,y,(237,236,229,255))
-    if role is not None:
-        # Each new face and garment has its own drawing, not a palette swap.
+    if role=="BasketVisitor":
         c.rect(192,192,256,256,(245,238,229,255))
-        profiles={"SnowNeighbor":(208,236,218,240),"BasketVisitor":(212,233,219,240)}
-        first,last,eye,mouth=profiles[role]
-        for x in (first,last):
+        for x in (212,233):
             brow=(75,75,75,255)
-            c.line(x-5,eye-5,x,eye-7 if role=="BasketVisitor" else eye-6,brow)
-            c.line(x,eye-7 if role=="BasketVisitor" else eye-6,x+4,eye-5,brow)
-            c.line(x-4,eye,x+4,eye,(187,187,180,255))
-            c.rect(x-1,eye-1,x+2,eye+2,(46,48,43,255))
-            if role!="BasketVisitor":
-                c.line(x-6,eye+5,x+4,eye+6,(183,183,176,255))
-                c.line(x-7,eye+2,x-9,eye+4,(168,168,159,255))
-        nose=224
-        c.line(nose,eye+1,nose-2,233,(184,179,170,255))
-        c.line(nose-3,234,nose+3,234,(122,118,111,255))
-        c.line(214,mouth,231,mouth,(125,117,108,255))
-        if role=="SnowNeighbor":
-            for y in range(238,253):
-                for x in range(203,244):
-                    if (x*3+y*7)%11==0:c.put(x,y,(175,173,160,255))
+            c.line(x-5,214,x,212,brow)
+            c.line(x,212,x+4,214,brow)
+            c.line(x-4,219,x+4,219,(187,187,180,255))
+            c.rect(x-1,218,x+2,221,(46,48,43,255))
+        c.line(224,220,222,233,(184,179,170,255))
+        c.line(221,234,227,234,(122,118,111,255))
+        c.line(214,240,231,240,(125,117,108,255))
+    if role is not None:
         c.rect(55,2,73,125,(242,241,234,255))
         if role=="BasketVisitor":
             c.line(39,8,76,116,(146,147,137,255),1)
@@ -135,6 +118,11 @@ def atlas(path, female, validate_only=False, role=None):
         else:
             for y in range(20,122,22):c.line(10,y,119,y,(209,207,196,255))
             c.line(63,5,63,120,(129,133,126,255))
+    if role == "SnowNeighbor":
+        import default_male_face
+        # The common face shader multiplies this fixed tile by the skin tint.
+        c.rect(192,192,256,256,(255,255,255,255))
+        default_male_face.palette(c,192,192,64,index=4,skin=(255,255,255))
     if validate_only:
         if path.read_bytes()!=c.png_bytes(): raise RuntimeError("Deterministic atlas differs: "+str(path))
     else:
@@ -144,6 +132,8 @@ def atlas(path, female, validate_only=False, role=None):
 
 
 class ResidentBuilder(base.PedestrianBuilder):
+    defer_joints = False
+
     def __init__(self, female):
         super().__init__(None)
         self.female = female
@@ -254,7 +244,8 @@ class ResidentBuilder(base.PedestrianBuilder):
                 part.obj.color = base.PALETTE["v_glove"]
                 part.color = base.PALETTE["v_glove"]
             self.uv(part)
-        base.npc_joint_surfaces.apply(self.result)
+        if not self.defer_joints:
+            base.npc_joint_surfaces.apply(self.result)
         return self.result
 
     def uv(self, part):
@@ -340,6 +331,12 @@ class LifeResidentBuilder(ResidentBuilder):
             self.add_part("HAIR_SideLock",base.make_frustum_between((.047,-.102,1.658),(.083,-.109,1.567),.027,.013,10),"head","hair","life_hair")
             self.add_part("CLO_ScarfShoulder",base.make_frustum_between((-.06,.032,1.39),(-.222,.018,1.32),.075,.055,12),"chest","clothing","life_knit")
             self.add_part("CLO_ScarfSideTail",base.make_tapered_box((-.224,.046,1.03),(-.221,.026,1.32),(.082,.026,0),(.102,.030,0)),"chest","clothing","life_knit")
+        if role == "SnowNeighbor":
+            import staged_male_anatomy
+            staged_male_anatomy.fitted_head(result, fisherman=False)
+            shell = next(p.obj for p in result.parts if p.obj.name == "CLO_WinterCoat")
+            for vertex in shell.data.vertices:
+                vertex.co = staged_male_anatomy.fit_cloth(vertex.co + shell.location, padding=.55) - shell.location
         # Refresh weights after the hem's deliberate change. A long coat bends
         # continuously through the waist instead of splitting into rigid boxes.
         shell=next(p.obj for p in result.parts if p.obj.name=="CLO_WinterCoat")

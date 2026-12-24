@@ -7,7 +7,7 @@ namespace BarPromenade
     /// presentation contract. This component is asset metadata only: it does
     /// not add the NPC to the ambient catalog or drive any runtime behaviour.
     /// Pipeback's current bespoke loops remain exact 31-bone skeletal clips;
-    /// these mechanism pivots are reserved for a future procedural driver.
+    /// the four wheel pivots are driven by distance in the yard.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CityWheelchairNpcAssetRegistry : MonoBehaviour
@@ -17,8 +17,6 @@ namespace BarPromenade
         [SerializeField] private Transform rightWheelPivot;
         [SerializeField] private Transform leftCasterPivot;
         [SerializeField] private Transform rightCasterPivot;
-        [SerializeField] private Transform bellowsPivot;
-        [SerializeField] private Transform pipeBankPivot;
 
         public CityPedestrianAssetRegistry PedestrianRegistry =>
             pedestrianRegistry;
@@ -26,25 +24,19 @@ namespace BarPromenade
         public Transform RightWheelPivot => rightWheelPivot;
         public Transform LeftCasterPivot => leftCasterPivot;
         public Transform RightCasterPivot => rightCasterPivot;
-        public Transform BellowsPivot => bellowsPivot;
-        public Transform PipeBankPivot => pipeBankPivot;
 
         public void Configure(
             CityPedestrianAssetRegistry configuredPedestrianRegistry,
             Transform configuredLeftWheelPivot,
             Transform configuredRightWheelPivot,
             Transform configuredLeftCasterPivot,
-            Transform configuredRightCasterPivot,
-            Transform configuredBellowsPivot,
-            Transform configuredPipeBankPivot)
+            Transform configuredRightCasterPivot)
         {
             pedestrianRegistry = configuredPedestrianRegistry;
             leftWheelPivot = configuredLeftWheelPivot;
             rightWheelPivot = configuredRightWheelPivot;
             leftCasterPivot = configuredLeftCasterPivot;
             rightCasterPivot = configuredRightCasterPivot;
-            bellowsPivot = configuredBellowsPivot;
-            pipeBankPivot = configuredPipeBankPivot;
         }
     }
 }

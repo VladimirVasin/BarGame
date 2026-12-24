@@ -1,0 +1,1559 @@
+{
+  "signature": "89c50eaddac22839b5a3e11977df2335b1237bff2a30b503c77eb21f01a0d8ea",
+  "units": "Unity local metres",
+  "assemblies": [
+    {
+      "name": "Booth",
+      "bounds_min_unity": [
+        -1.25,
+        -0.256,
+        -1.15
+      ],
+      "bounds_max_unity": [
+        1.25,
+        2.5745,
+        1.461
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Booth_Concrete",
+          "role": "Concrete",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -1.13,
+            -0.256,
+            -1.03
+          ],
+          "bounds_max_unity": [
+            1.13,
+            0.0,
+            1.03
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_Steel",
+          "role": "Steel",
+          "vertex_count": 256,
+          "triangle_count": 448,
+          "bounds_min_unity": [
+            -1.1,
+            0.0,
+            -1.0
+          ],
+          "bounds_max_unity": [
+            1.1,
+            2.4,
+            1.073
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 592,
+          "triangle_count": 1036,
+          "bounds_min_unity": [
+            -1.165,
+            -0.001907,
+            -1.12
+          ],
+          "bounds_max_unity": [
+            1.165,
+            2.5745,
+            1.42
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_Roof",
+          "role": "Roof",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -1.25,
+            2.4,
+            -1.15
+          ],
+          "bounds_max_unity": [
+            1.25,
+            2.56,
+            1.45
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 192,
+          "triangle_count": 336,
+          "bounds_min_unity": [
+            -1.22,
+            0.0415,
+            -1.033
+          ],
+          "bounds_max_unity": [
+            1.22,
+            2.4205,
+            1.461
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_SteelService",
+          "role": "SteelService",
+          "vertex_count": 200,
+          "triangle_count": 352,
+          "bounds_min_unity": [
+            -1.204,
+            0.017,
+            -1.089
+          ],
+          "bounds_max_unity": [
+            1.204,
+            2.067,
+            1.0565
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_SteelLight",
+          "role": "SteelLight",
+          "vertex_count": 160,
+          "triangle_count": 280,
+          "bounds_min_unity": [
+            -1.053,
+            0.09,
+            0.993
+          ],
+          "bounds_max_unity": [
+            1.053,
+            2.287,
+            1.1335
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_Glow",
+          "role": "Glow",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.165,
+            2.284,
+            1.1285
+          ],
+          "bounds_max_unity": [
+            0.165,
+            2.342,
+            1.2915
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_Rubber",
+          "role": "Rubber",
+          "vertex_count": 224,
+          "triangle_count": 392,
+          "bounds_min_unity": [
+            -0.4505,
+            -0.04,
+            -1.029
+          ],
+          "bounds_max_unity": [
+            0.795,
+            2.386,
+            1.221
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_Timber",
+          "role": "Timber",
+          "vertex_count": 56,
+          "triangle_count": 100,
+          "bounds_min_unity": [
+            -0.963,
+            0.42,
+            -0.896
+          ],
+          "bounds_max_unity": [
+            0.935,
+            0.8625,
+            -0.149
+          ]
+        },
+        {
+          "mesh": "EEX_Booth_Plaster",
+          "role": "Plaster",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.438,
+            0.843,
+            -0.81
+          ],
+          "bounds_max_unity": [
+            -0.056,
+            0.857,
+            -0.564
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CameraMount",
+      "bounds_min_unity": [
+        -0.097,
+        -0.157,
+        0.0
+      ],
+      "bounds_max_unity": [
+        0.097,
+        0.157,
+        0.537
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_CameraMount_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.097,
+            -0.157,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.097,
+            0.157,
+            0.05
+          ]
+        },
+        {
+          "mesh": "EEX_CameraMount_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.036,
+            -0.034,
+            0.0325
+          ],
+          "bounds_max_unity": [
+            0.036,
+            0.034,
+            0.4755
+          ]
+        },
+        {
+          "mesh": "EEX_CameraMount_Steel",
+          "role": "Steel",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.0215,
+            -0.137138,
+            0.041489
+          ],
+          "bounds_max_unity": [
+            0.0215,
+            -0.003862,
+            0.376511
+          ]
+        },
+        {
+          "mesh": "EEX_CameraMount_SteelService",
+          "role": "SteelService",
+          "vertex_count": 24,
+          "triangle_count": 44,
+          "bounds_min_unity": [
+            -0.077,
+            0.018,
+            0.383
+          ],
+          "bounds_max_unity": [
+            0.077,
+            0.12,
+            0.537
+          ]
+        },
+        {
+          "mesh": "EEX_CameraMount_Rubber",
+          "role": "Rubber",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            0.02971,
+            -0.083643,
+            0.039213
+          ],
+          "bounds_max_unity": [
+            0.066648,
+            0.065409,
+            0.445701
+          ]
+        },
+        {
+          "mesh": "EEX_CameraMount_SteelLight",
+          "role": "SteelLight",
+          "vertex_count": 64,
+          "triangle_count": 112,
+          "bounds_min_unity": [
+            -0.085,
+            -0.131,
+            0.0475
+          ],
+          "bounds_max_unity": [
+            0.085,
+            0.131,
+            0.0585
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CameraHead",
+      "bounds_min_unity": [
+        -0.1245,
+        -0.0005,
+        -0.2565
+      ],
+      "bounds_max_unity": [
+        0.1245,
+        0.2465,
+        0.3345
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_CameraHead_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 40,
+          "triangle_count": 72,
+          "bounds_min_unity": [
+            -0.089,
+            -0.0005,
+            -0.058
+          ],
+          "bounds_max_unity": [
+            0.089,
+            0.208,
+            0.237
+          ]
+        },
+        {
+          "mesh": "EEX_CameraHead_SteelService",
+          "role": "SteelService",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.1025,
+            0.03,
+            -0.229
+          ],
+          "bounds_max_unity": [
+            0.1025,
+            0.228,
+            0.229
+          ]
+        },
+        {
+          "mesh": "EEX_CameraHead_SteelLight",
+          "role": "SteelLight",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            -0.1245,
+            0.133,
+            -0.2565
+          ],
+          "bounds_max_unity": [
+            0.1245,
+            0.2465,
+            0.3345
+          ]
+        },
+        {
+          "mesh": "EEX_CameraHead_Rubber",
+          "role": "Rubber",
+          "vertex_count": 48,
+          "triangle_count": 88,
+          "bounds_min_unity": [
+            -0.067,
+            0.056,
+            0.232
+          ],
+          "bounds_max_unity": [
+            0.067,
+            0.19,
+            0.3015
+          ]
+        },
+        {
+          "mesh": "EEX_CameraHead_Steel",
+          "role": "Steel",
+          "vertex_count": 24,
+          "triangle_count": 44,
+          "bounds_min_unity": [
+            -0.044,
+            0.079,
+            0.2875
+          ],
+          "bounds_max_unity": [
+            0.044,
+            0.167,
+            0.2965
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Horn",
+      "bounds_min_unity": [
+        -0.296,
+        -0.296,
+        0.0
+      ],
+      "bounds_max_unity": [
+        0.296,
+        0.296,
+        0.744
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Horn_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 40,
+          "triangle_count": 72,
+          "bounds_min_unity": [
+            -0.089,
+            -0.14,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.089,
+            0.14,
+            0.5225
+          ]
+        },
+        {
+          "mesh": "EEX_Horn_Steel",
+          "role": "Steel",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.045,
+            -0.0965,
+            0.04
+          ],
+          "bounds_max_unity": [
+            0.045,
+            -0.0315,
+            0.3
+          ]
+        },
+        {
+          "mesh": "EEX_Horn_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 24,
+          "triangle_count": 44,
+          "bounds_min_unity": [
+            -0.117,
+            -0.117,
+            0.1355
+          ],
+          "bounds_max_unity": [
+            0.117,
+            0.117,
+            0.3385
+          ]
+        },
+        {
+          "mesh": "EEX_Horn_SteelService",
+          "role": "SteelService",
+          "vertex_count": 112,
+          "triangle_count": 220,
+          "bounds_min_unity": [
+            -0.296,
+            -0.296,
+            0.33
+          ],
+          "bounds_max_unity": [
+            0.296,
+            0.296,
+            0.744
+          ]
+        },
+        {
+          "mesh": "EEX_Horn_Rubber",
+          "role": "Rubber",
+          "vertex_count": 72,
+          "triangle_count": 128,
+          "bounds_min_unity": [
+            -0.075,
+            -0.192349,
+            0.015243
+          ],
+          "bounds_max_unity": [
+            0.075,
+            0.075,
+            0.361
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HandLight",
+      "bounds_min_unity": [
+        -0.048,
+        -0.048,
+        -0.12
+      ],
+      "bounds_max_unity": [
+        0.048,
+        0.048,
+        0.14
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_HandLight_Rubber",
+          "role": "Rubber",
+          "vertex_count": 20,
+          "triangle_count": 36,
+          "bounds_min_unity": [
+            -0.025,
+            -0.023776,
+            -0.12
+          ],
+          "bounds_max_unity": [
+            0.025,
+            0.023776,
+            0.052
+          ]
+        },
+        {
+          "mesh": "EEX_HandLight_Steel",
+          "role": "Steel",
+          "vertex_count": 20,
+          "triangle_count": 36,
+          "bounds_min_unity": [
+            -0.028,
+            -0.02663,
+            -0.12
+          ],
+          "bounds_max_unity": [
+            0.028,
+            0.02663,
+            -0.1
+          ]
+        },
+        {
+          "mesh": "EEX_HandLight_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 24,
+          "triangle_count": 44,
+          "bounds_min_unity": [
+            -0.045,
+            -0.045,
+            0.039
+          ],
+          "bounds_max_unity": [
+            0.045,
+            0.045,
+            0.119
+          ]
+        },
+        {
+          "mesh": "EEX_HandLight_SteelService",
+          "role": "SteelService",
+          "vertex_count": 24,
+          "triangle_count": 44,
+          "bounds_min_unity": [
+            -0.048,
+            -0.048,
+            0.1075
+          ],
+          "bounds_max_unity": [
+            0.048,
+            0.048,
+            0.1345
+          ]
+        },
+        {
+          "mesh": "EEX_HandLight_Glow",
+          "role": "Glow",
+          "vertex_count": 24,
+          "triangle_count": 44,
+          "bounds_min_unity": [
+            -0.04,
+            -0.04,
+            0.13
+          ],
+          "bounds_max_unity": [
+            0.04,
+            0.04,
+            0.14
+          ]
+        },
+        {
+          "mesh": "EEX_HandLight_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.008,
+            0.021,
+            0.003
+          ],
+          "bounds_max_unity": [
+            0.008,
+            0.029,
+            0.029
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Mailbox",
+      "bounds_min_unity": [
+        -0.225,
+        -0.32,
+        0.0
+      ],
+      "bounds_max_unity": [
+        0.225,
+        0.32,
+        0.216877
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Mailbox_Steel",
+          "role": "Steel",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.2145,
+            -0.32,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.2145,
+            0.308,
+            0.176
+          ]
+        },
+        {
+          "mesh": "EEX_Mailbox_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 32,
+          "triangle_count": 56,
+          "bounds_min_unity": [
+            -0.225,
+            0.1565,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.225,
+            0.32,
+            0.212
+          ]
+        },
+        {
+          "mesh": "EEX_Mailbox_SteelService",
+          "role": "SteelService",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.192,
+            -0.293,
+            0.1665
+          ],
+          "bounds_max_unity": [
+            0.192,
+            0.111,
+            0.1875
+          ]
+        },
+        {
+          "mesh": "EEX_Mailbox_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            -0.203,
+            -0.2545,
+            0.163123
+          ],
+          "bounds_max_unity": [
+            0.187,
+            0.224016,
+            0.216877
+          ]
+        },
+        {
+          "mesh": "EEX_Mailbox_SteelLight",
+          "role": "SteelLight",
+          "vertex_count": 20,
+          "triangle_count": 36,
+          "bounds_min_unity": [
+            0.098,
+            -0.111727,
+            0.174
+          ],
+          "bounds_max_unity": [
+            0.15,
+            -0.062273,
+            0.202
+          ]
+        },
+        {
+          "mesh": "EEX_Mailbox_Rubber",
+          "role": "Rubber",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            0.121,
+            -0.099,
+            0.201
+          ],
+          "bounds_max_unity": [
+            0.127,
+            -0.075,
+            0.207
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Portrait",
+      "bounds_min_unity": [
+        -1.5,
+        -2.0,
+        0.0
+      ],
+      "bounds_max_unity": [
+        1.5,
+        2.0,
+        0.105
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Portrait_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 96,
+          "triangle_count": 168,
+          "bounds_min_unity": [
+            -1.467,
+            -1.96,
+            0.0
+          ],
+          "bounds_max_unity": [
+            1.467,
+            1.96,
+            0.105
+          ]
+        },
+        {
+          "mesh": "EEX_Portrait_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 32,
+          "triangle_count": 56,
+          "bounds_min_unity": [
+            -1.465,
+            -1.8835,
+            0.033
+          ],
+          "bounds_max_unity": [
+            1.465,
+            1.8835,
+            0.061
+          ]
+        },
+        {
+          "mesh": "EEX_Portrait_Paper",
+          "role": "Paper",
+          "vertex_count": 314,
+          "triangle_count": 112,
+          "bounds_min_unity": [
+            -1.5,
+            -2.0,
+            0.058
+          ],
+          "bounds_max_unity": [
+            1.5,
+            2.0,
+            0.096
+          ]
+        },
+        {
+          "mesh": "EEX_Portrait_Shade",
+          "role": "Shade",
+          "vertex_count": 552,
+          "triangle_count": 184,
+          "bounds_min_unity": [
+            -1.41,
+            -1.88,
+            0.096
+          ],
+          "bounds_max_unity": [
+            1.44,
+            1.8,
+            0.096
+          ]
+        },
+        {
+          "mesh": "EEX_Portrait_Ink",
+          "role": "Ink",
+          "vertex_count": 744,
+          "triangle_count": 248,
+          "bounds_min_unity": [
+            -1.38,
+            -1.0,
+            0.096
+          ],
+          "bounds_max_unity": [
+            1.38,
+            1.8,
+            0.096
+          ]
+        },
+        {
+          "mesh": "EEX_Portrait_Crimson",
+          "role": "Crimson",
+          "vertex_count": 138,
+          "triangle_count": 46,
+          "bounds_min_unity": [
+            -1.38,
+            -1.0,
+            0.096
+          ],
+          "bounds_max_unity": [
+            1.38,
+            1.88,
+            0.096
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Poster",
+      "bounds_min_unity": [
+        -0.42,
+        -0.57,
+        0.0
+      ],
+      "bounds_max_unity": [
+        0.42,
+        0.57,
+        0.02452
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Poster_Timber",
+          "role": "Timber",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.42,
+            -0.57,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.42,
+            0.57,
+            0.008
+          ]
+        },
+        {
+          "mesh": "EEX_Poster_Paper",
+          "role": "Paper",
+          "vertex_count": 350,
+          "triangle_count": 124,
+          "bounds_min_unity": [
+            -0.42,
+            -0.57,
+            0.004
+          ],
+          "bounds_max_unity": [
+            0.42,
+            0.57,
+            0.022
+          ]
+        },
+        {
+          "mesh": "EEX_Poster_Crimson",
+          "role": "Crimson",
+          "vertex_count": 183,
+          "triangle_count": 61,
+          "bounds_min_unity": [
+            -0.3864,
+            -0.285,
+            0.022
+          ],
+          "bounds_max_unity": [
+            0.3864,
+            0.5358,
+            0.022
+          ]
+        },
+        {
+          "mesh": "EEX_Poster_Shade",
+          "role": "Shade",
+          "vertex_count": 588,
+          "triangle_count": 196,
+          "bounds_min_unity": [
+            -0.3948,
+            -0.513,
+            0.022
+          ],
+          "bounds_max_unity": [
+            0.4116,
+            0.5586,
+            0.022
+          ]
+        },
+        {
+          "mesh": "EEX_Poster_Ink",
+          "role": "Ink",
+          "vertex_count": 711,
+          "triangle_count": 237,
+          "bounds_min_unity": [
+            -0.3864,
+            -0.285,
+            0.022
+          ],
+          "bounds_max_unity": [
+            0.3864,
+            0.513,
+            0.022
+          ]
+        },
+        {
+          "mesh": "EEX_Poster_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 64,
+          "triangle_count": 112,
+          "bounds_min_unity": [
+            -0.41076,
+            -0.55704,
+            0.01948
+          ],
+          "bounds_max_unity": [
+            0.41076,
+            0.55704,
+            0.02452
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bars",
+      "bounds_min_unity": [
+        -0.46,
+        -0.925,
+        0.0
+      ],
+      "bounds_max_unity": [
+        0.46,
+        0.925,
+        0.144
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Bars_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 144,
+          "triangle_count": 252,
+          "bounds_min_unity": [
+            -0.46,
+            -0.925,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.46,
+            0.925,
+            0.144
+          ]
+        },
+        {
+          "mesh": "EEX_Bars_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 208,
+          "triangle_count": 364,
+          "bounds_min_unity": [
+            -0.4265,
+            -0.891,
+            0.008
+          ],
+          "bounds_max_unity": [
+            0.4265,
+            0.891,
+            0.131
+          ]
+        },
+        {
+          "mesh": "EEX_Bars_SteelService",
+          "role": "SteelService",
+          "vertex_count": 80,
+          "triangle_count": 140,
+          "bounds_min_unity": [
+            -0.375,
+            -0.88,
+            0.0195
+          ],
+          "bounds_max_unity": [
+            0.375,
+            0.88,
+            0.136
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Conduit",
+      "bounds_min_unity": [
+        -0.1195,
+        0.0,
+        0.0
+      ],
+      "bounds_max_unity": [
+        0.1195,
+        3.6,
+        0.1445
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Conduit_Steel",
+          "role": "Steel",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.1115,
+            0.0,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.1115,
+            0.298,
+            0.114
+          ]
+        },
+        {
+          "mesh": "EEX_Conduit_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 36,
+          "triangle_count": 64,
+          "bounds_min_unity": [
+            -0.1195,
+            0.0,
+            0.015979
+          ],
+          "bounds_max_unity": [
+            0.1195,
+            3.144,
+            0.1305
+          ]
+        },
+        {
+          "mesh": "EEX_Conduit_SteelService",
+          "role": "SteelService",
+          "vertex_count": 64,
+          "triangle_count": 112,
+          "bounds_min_unity": [
+            -0.1035,
+            0.015,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.1035,
+            2.9935,
+            0.1375
+          ]
+        },
+        {
+          "mesh": "EEX_Conduit_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 144,
+          "triangle_count": 256,
+          "bounds_min_unity": [
+            -0.094,
+            0.044,
+            0.009321
+          ],
+          "bounds_max_unity": [
+            0.094,
+            3.1555,
+            0.1445
+          ]
+        },
+        {
+          "mesh": "EEX_Conduit_Rubber",
+          "role": "Rubber",
+          "vertex_count": 96,
+          "triangle_count": 168,
+          "bounds_min_unity": [
+            -0.0095,
+            3.137312,
+            0.010321
+          ],
+          "bounds_max_unity": [
+            0.09983,
+            3.6,
+            0.07522
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ShortConduit",
+      "bounds_min_unity": [
+        -0.1195,
+        0.0,
+        0.0
+      ],
+      "bounds_max_unity": [
+        0.1195,
+        1.5,
+        0.1445
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_ShortConduit_Steel",
+          "role": "Steel",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.1115,
+            0.0,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.1115,
+            0.298,
+            0.114
+          ]
+        },
+        {
+          "mesh": "EEX_ShortConduit_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 36,
+          "triangle_count": 64,
+          "bounds_min_unity": [
+            -0.1195,
+            0.0,
+            0.015979
+          ],
+          "bounds_max_unity": [
+            0.1195,
+            1.044,
+            0.1305
+          ]
+        },
+        {
+          "mesh": "EEX_ShortConduit_SteelService",
+          "role": "SteelService",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            -0.1035,
+            0.015,
+            0.0
+          ],
+          "bounds_max_unity": [
+            0.1035,
+            0.8935,
+            0.1375
+          ]
+        },
+        {
+          "mesh": "EEX_ShortConduit_SteelRust",
+          "role": "SteelRust",
+          "vertex_count": 104,
+          "triangle_count": 184,
+          "bounds_min_unity": [
+            -0.094,
+            0.044,
+            0.009321
+          ],
+          "bounds_max_unity": [
+            0.094,
+            1.0555,
+            0.1445
+          ]
+        },
+        {
+          "mesh": "EEX_ShortConduit_Rubber",
+          "role": "Rubber",
+          "vertex_count": 96,
+          "triangle_count": 168,
+          "bounds_min_unity": [
+            -0.0095,
+            1.037312,
+            0.010321
+          ],
+          "bounds_max_unity": [
+            0.09983,
+            1.5,
+            0.07522
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Patch",
+      "bounds_min_unity": [
+        -0.95,
+        -0.35,
+        0.006
+      ],
+      "bounds_max_unity": [
+        0.95,
+        0.35,
+        0.006
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Patch_Paper",
+          "role": "Paper",
+          "vertex_count": 135,
+          "triangle_count": 45,
+          "bounds_min_unity": [
+            -0.95,
+            -0.322,
+            0.006
+          ],
+          "bounds_max_unity": [
+            0.912,
+            0.322,
+            0.006
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Crimson",
+          "role": "Crimson",
+          "vertex_count": 42,
+          "triangle_count": 14,
+          "bounds_min_unity": [
+            -0.912,
+            -0.231,
+            0.006
+          ],
+          "bounds_max_unity": [
+            -0.57,
+            0.28,
+            0.006
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Concrete",
+          "role": "Concrete",
+          "vertex_count": 345,
+          "triangle_count": 115,
+          "bounds_min_unity": [
+            -0.893,
+            -0.294,
+            0.006
+          ],
+          "bounds_max_unity": [
+            0.893,
+            0.28,
+            0.006
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Plaster",
+          "role": "Plaster",
+          "vertex_count": 81,
+          "triangle_count": 27,
+          "bounds_min_unity": [
+            -0.779,
+            -0.217,
+            0.006
+          ],
+          "bounds_max_unity": [
+            0.836,
+            0.238,
+            0.006
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Shade",
+          "role": "Shade",
+          "vertex_count": 90,
+          "triangle_count": 30,
+          "bounds_min_unity": [
+            0.453954,
+            -0.35,
+            0.006
+          ],
+          "bounds_max_unity": [
+            0.95,
+            0.35,
+            0.006
+          ]
+        },
+        {
+          "mesh": "EEX_Patch_Ink",
+          "role": "Ink",
+          "vertex_count": 12,
+          "triangle_count": 4,
+          "bounds_min_unity": [
+            0.76,
+            -0.140977,
+            0.006
+          ],
+          "bounds_max_unity": [
+            0.874,
+            0.04116,
+            0.006
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Generator",
+      "bounds_min_unity": [
+        -1.485,
+        -0.21,
+        1.362835
+      ],
+      "bounds_max_unity": [
+        0.26,
+        11.5665,
+        3.30112
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_Generator_Concrete",
+          "role": "Concrete",
+          "vertex_count": 16,
+          "triangle_count": 28,
+          "bounds_min_unity": [
+            -0.98,
+            -0.21,
+            1.46
+          ],
+          "bounds_max_unity": [
+            0.26,
+            0.1,
+            2.36
+          ]
+        },
+        {
+          "mesh": "EEX_Generator_Rubber",
+          "role": "Rubber",
+          "vertex_count": 400,
+          "triangle_count": 736,
+          "bounds_min_unity": [
+            -1.383,
+            0.1,
+            1.472
+          ],
+          "bounds_max_unity": [
+            0.195,
+            11.564269,
+            3.30112
+          ]
+        },
+        {
+          "mesh": "EEX_Generator_SteelLight",
+          "role": "SteelLight",
+          "vertex_count": 248,
+          "triangle_count": 448,
+          "bounds_min_unity": [
+            -1.467,
+            0.152,
+            1.362835
+          ],
+          "bounds_max_unity": [
+            0.2,
+            9.8,
+            2.225
+          ]
+        },
+        {
+          "mesh": "EEX_Generator_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 456,
+          "triangle_count": 848,
+          "bounds_min_unity": [
+            -1.485,
+            0.157,
+            1.4195
+          ],
+          "bounds_max_unity": [
+            0.158,
+            8.6605,
+            2.252987
+          ]
+        },
+        {
+          "mesh": "EEX_Generator_SteelOxide",
+          "role": "SteelOxide",
+          "vertex_count": 72,
+          "triangle_count": 128,
+          "bounds_min_unity": [
+            -1.366,
+            0.439,
+            1.631
+          ],
+          "bounds_max_unity": [
+            0.105,
+            1.137,
+            2.2685
+          ]
+        },
+        {
+          "mesh": "EEX_Generator_SteelService",
+          "role": "SteelService",
+          "vertex_count": 48,
+          "triangle_count": 84,
+          "bounds_min_unity": [
+            -0.362,
+            11.5135,
+            1.753
+          ],
+          "bounds_max_unity": [
+            -0.294,
+            11.5665,
+            3.117
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PetrolMotor",
+      "bounds_min_unity": [
+        -0.78,
+        0.254,
+        1.6105
+      ],
+      "bounds_max_unity": [
+        0.203248,
+        0.6735,
+        2.184
+      ],
+      "parts": [
+        {
+          "mesh": "EEX_PetrolMotor_SteelLight",
+          "role": "SteelLight",
+          "vertex_count": 152,
+          "triangle_count": 272,
+          "bounds_min_unity": [
+            -0.78,
+            0.269418,
+            1.646
+          ],
+          "bounds_max_unity": [
+            0.203248,
+            0.6605,
+            2.184
+          ]
+        },
+        {
+          "mesh": "EEX_PetrolMotor_SteelDark",
+          "role": "SteelDark",
+          "vertex_count": 344,
+          "triangle_count": 612,
+          "bounds_min_unity": [
+            -0.745,
+            0.263622,
+            1.616
+          ],
+          "bounds_max_unity": [
+            0.0565,
+            0.6735,
+            2.177
+          ]
+        },
+        {
+          "mesh": "EEX_PetrolMotor_SteelOxide",
+          "role": "SteelOxide",
+          "vertex_count": 32,
+          "triangle_count": 60,
+          "bounds_min_unity": [
+            -0.303,
+            0.254,
+            2.074
+          ],
+          "bounds_max_unity": [
+            0.043,
+            0.6,
+            2.158
+          ]
+        },
+        {
+          "mesh": "EEX_PetrolMotor_Rubber",
+          "role": "Rubber",
+          "vertex_count": 208,
+          "triangle_count": 372,
+          "bounds_min_unity": [
+            -0.478889,
+            0.292,
+            1.6105
+          ],
+          "bounds_max_unity": [
+            0.202737,
+            0.6365,
+            2.165
+          ]
+        }
+      ]
+    }
+  ],
+  "triangle_count": 11987,
+  "generator": "build-city-watch-kit-3d-model.py",
+  "anchors": {
+    "PetrolMotor": {
+      "Exhaust": [
+        0.193,
+        0.443,
+        1.68
+      ]
+    },
+    "Generator": {
+      "Outlet": [
+        -0.68,
+        0.525,
+        2.33
+      ],
+      "TowerFeed": [
+        -0.66,
+        9.8,
+        1.39
+      ]
+    },
+    "Booth": {
+      "Door": [
+        0,
+        0,
+        1
+      ],
+      "Bulb": [
+        0,
+        2.29,
+        1.21
+      ]
+    },
+    "CameraMount": {
+      "Pivot": [
+        0,
+        0.12,
+        0.46
+      ]
+    },
+    "HandLight": {
+      "Lens": [
+        0,
+        0,
+        0.14
+      ]
+    },
+    "Portrait": {
+      "PortraitCaption": [
+        0,
+        -1.46,
+        0.101
+      ]
+    },
+    "Poster": {
+      "PosterCaption": [
+        0,
+        -0.4161,
+        0.026
+      ]
+    }
+  }
+}

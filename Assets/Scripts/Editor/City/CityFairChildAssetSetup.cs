@@ -15,7 +15,7 @@ namespace BarPromenade.Editor
         private static readonly string[] Models = { "FairChild", "LowTable", "WoodenCar" };
         private static readonly string[] Textures =
         {
-            "ChildFace", "ChildSkin", "ToyWood",
+            "ChildSkin", "ToyWood",
             "RaincoatAtlas", "QuiltedAtlas", "VestAtlas"
         };
         private static readonly string[] GirlTextures =
@@ -41,7 +41,8 @@ namespace BarPromenade.Editor
             importer.importAnimation = false;
             importer.importCameras = false;
             importer.importLights = false;
-            importer.importBlendShapes = false;
+            importer.importBlendShapes = body && !IsGirlModel;
+            if (importer.importBlendShapes) importer.importBlendShapeNormals = ModelImporterNormals.Calculate;
             importer.addCollider = false;
             importer.importNormals = ModelImporterNormals.Import;
             importer.importTangents = body ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None;
@@ -75,13 +76,38 @@ namespace BarPromenade.Editor
             importer.textureShape = TextureImporterShape.Texture2D;
             importer.sRGBTexture = true;
             importer.alphaSource = TextureImporterAlphaSource.None;
-            bool face = name == "ChildFace" || name == "StreetGirlFace";
+            bool face = name == "StreetGirlFace";
             importer.filterMode = face || name == "ToyWood" ? FilterMode.Point : FilterMode.Bilinear;
             importer.mipmapEnabled = !face;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.maxTextureSize = 512;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
+        }
+
+        // Each polygon addresses a single material pigment. The one-dimensional
+        // lookup is shared by every boy, including the choir and passers-by.
+        internal static Texture2D EnsureBoyPigments()
+        {
+            const string path = ModelFolder + "BoyPigments.asset";
+            int[] rgb = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath)).boy_pigments;
+            Require(rgb != null && rgb.Length == 11, "Missing sculpted boy material colours.");
+            var colours = rgb.Select(value => new Color32((byte)(value >> 16),
+                (byte)(value >> 8), (byte)value, 255)).ToArray();
+            Texture2D lookup = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (lookup != null && lookup.width == colours.Length && lookup.height == 1 &&
+                lookup.filterMode == FilterMode.Point && lookup.GetPixels32().SequenceEqual(colours)) return lookup;
+            bool create = lookup == null;
+            if (create) lookup = new Texture2D(colours.Length, 1, TextureFormat.RGBA32, false) { name = "BoyPigments" };
+            else lookup.Reinitialize(colours.Length, 1, TextureFormat.RGBA32, false);
+            lookup.filterMode = FilterMode.Point;
+            lookup.wrapMode = TextureWrapMode.Clamp;
+            lookup.SetPixels32(colours);
+            lookup.Apply(false, false);
+            if (create) AssetDatabase.CreateAsset(lookup, path);
+            else EditorUtility.SetDirty(lookup);
+            AssetDatabase.SaveAssetIfDirty(lookup);
+            return lookup;
         }
 
         [MenuItem("Bar Promenade/City Fair/Validate Child Models")]
@@ -114,7 +140,7 @@ namespace BarPromenade.Editor
                 string name = CityFairChildAssetProvider.OutfitNames[i];
                 Outfit outfit = manifest.outfits.SingleOrDefault(entry => entry.name == name);
                 Require(outfit != null && outfit.visible_parts != null && outfit.visible_triangles > 0 &&
-                    outfit.visible_triangles <= 10000, "Invalid equipped child outfit: " + name);
+                    outfit.visible_triangles <= 12000, "Invalid equipped child outfit: " + name);
                 GameObject actor = CityFairChildAssetProvider.Create(i, null);
                 var baked = new Mesh();
                 try
@@ -150,10 +176,20 @@ namespace BarPromenade.Editor
                         bool face = part.name == CityFairChildAssetProvider.FaceRendererName;
                         renderer.GetPropertyBlock(properties);
                         if (face)
+                        {
                             Require(renderer.sharedMaterial != detail && renderer.sharedMaterial.GetTexture("_BaseMap") ==
-                                AssetDatabase.LoadAssetAtPath<Texture2D>(ModelFolder + "ChildFace.png") &&
-                                properties.GetVector("_BaseMap_ST") == new Vector4(.25f, .25f, 0f, .75f - .25f * i),
-                                "Child head lost its identity row: " + name);
+                                AssetDatabase.LoadAssetAtPath<Texture2D>(ModelFolder + "BoyPigments.asset") &&
+                                !properties.HasVector("_BaseMap_ST"), "Boy head uses a face tile: " + name);
+                            Require(renderer is SkinnedMeshRenderer, "The fair child head must retain its face shapes.");
+                            foreach (string shape in new[] { "Boy.Broad", "Boy.Taper", "Boy.Blink", "Boy.Sing", "Boy.Choir", "Boy.Look" })
+                            {
+                                int key = CharacterJointDeformation.FindShape(source, shape);
+                                float expected = (shape == "Boy.Broad" && i == 1) || (shape == "Boy.Taper" && i == 2)
+                                    ? 100f : 0f;
+                                Require(key >= 0 && ((SkinnedMeshRenderer)renderer).GetBlendShapeWeight(key) == expected,
+                                    "Missing or incorrect child facial contour: " + name + "/" + shape);
+                            }
+                        }
                         else
                         {
                             Require(renderer.sharedMaterial == detail && source.tangents.Length == source.vertexCount,
@@ -180,8 +216,8 @@ namespace BarPromenade.Editor
                         high = Vector3.Max(high, partHigh);
                     }
                     Require(visible.SetEquals(outfit.visible_parts), "Equipped child parts differ: " + name);
-                    Require(triangles == outfit.visible_triangles && triangles <= 10000,
-                        $"Equipped child {name}: {triangles} visible triangles, expected {outfit.visible_triangles} with a 10000 ceiling.");
+                    Require(triangles == outfit.visible_triangles && triangles <= 12000,
+                        $"Equipped child {name}: {triangles} visible triangles, expected {outfit.visible_triangles} with a 12000 ceiling.");
                     Near(low, outfit.bounds_min, name + " equipped minimum");
                     Near(high, outfit.bounds_max, name + " equipped maximum");
                     ValidateTrouserContinuity(name, actualParts, partBounds, baked);
@@ -202,11 +238,11 @@ namespace BarPromenade.Editor
         {
             Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             int width = name == "ToyWood" ? 256 : 512;
-            var filter = name == "ChildFace" || name == "ToyWood" ? FilterMode.Point : FilterMode.Bilinear;
+            var filter = name == "ToyWood" ? FilterMode.Point : FilterMode.Bilinear;
             Require(texture != null && texture.width == width && texture.height == width && texture.filterMode == filter,
                 "Child texture dimensions/filter differ: " + path);
             var importer = AssetImporter.GetAtPath(path) as TextureImporter;
-            Require(importer != null && importer.sRGBTexture && importer.mipmapEnabled == (name != "ChildFace") &&
+            Require(importer != null && importer.sRGBTexture && importer.mipmapEnabled &&
                 importer.textureCompression == TextureImporterCompression.Uncompressed && texture.wrapMode == TextureWrapMode.Clamp,
                 "Child texture import differs: " + path);
         }
@@ -353,7 +389,7 @@ namespace BarPromenade.Editor
 
         [Serializable] private sealed class Manifest
         {
-            public float height_m; public int bone_count; public Bone[] bones;
+            public int[] boy_pigments; public float height_m; public int bone_count; public Bone[] bones;
             public Part[] parts; public Outfit[] outfits; public Prop[] props;
         }
         [Serializable] private sealed class Bone { public string name, parent; public float[] head, tail; public bool deform; }

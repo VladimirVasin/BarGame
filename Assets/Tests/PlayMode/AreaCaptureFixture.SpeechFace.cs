@@ -9,9 +9,7 @@ namespace BarPromenade.Tests.PlayMode
     {
         private static void AssertForemanMouthPlacement(Renderer face, Transform biteAnchor)
         {
-            // All authored mouth frames share pixel (32,50). Check the actual deformed
-            // imported surface there: the old resident UV/patch put the mouth above the hollow.
-            Vector2 mouthUV = new Vector2(.5f, 1f - 50f / 64f);
+            // The two vermilion swatches identify actual moving lip vertices.
             var mesh = new Mesh();
             try
             {
@@ -19,25 +17,15 @@ namespace BarPromenade.Tests.PlayMode
                 ((SkinnedMeshRenderer)face).BakeMesh(mesh, true);
                 Vector2[] uv = mesh.uv;
                 Vector3[] vertices = mesh.vertices;
-                int[] triangles = mesh.triangles;
-                bool found = false;
-                for (int i = 0; i < triangles.Length; i += 3)
+                float closest = float.PositiveInfinity;
+                for (int i = 0; i < vertices.Length; i++)
                 {
-                    int a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
-                    Vector2 ab = uv[b] - uv[a], ac = uv[c] - uv[a], target = mouthUV - uv[a];
-                    float determinant = ab.x * ac.y - ab.y * ac.x;
-                    if (Mathf.Abs(determinant) < .000001f) continue;
-                    float vb = (target.x * ac.y - target.y * ac.x) / determinant;
-                    float vc = (ab.x * target.y - ab.y * target.x) / determinant;
-                    if (vb < -.00001f || vc < -.00001f || vb + vc > 1.00001f) continue;
-                    Vector3 point = face.localToWorldMatrix.MultiplyPoint3x4(
-                        vertices[a] * (1f - vb - vc) + vertices[b] * vb + vertices[c] * vc);
-                    Assert.That(Vector3.Distance(point, biteAnchor.position), Is.LessThan(.01f),
-                        "The drawn mouth must occupy the lip/contact hollow, not the nose or upper face.");
-                    found = true;
-                    break;
+                    if (Mathf.Abs(uv[i].y - 40f / 256f) > .001f ||
+                        Mathf.Abs(uv[i].x - 224f / 256f) > .035f) continue;
+                    var point = face.localToWorldMatrix.MultiplyPoint3x4(vertices[i]);
+                    closest = Mathf.Min(closest, Vector3.Distance(point, biteAnchor.position));
                 }
-                Assert.That(found, Is.True, "The continuous face surface must extend through the mouth UV.");
+                Assert.That(closest, Is.LessThan(.01f), "The moving lips meet the bite contact.");
             }
             finally { Object.Destroy(mesh); }
         }

@@ -200,7 +200,7 @@ namespace BarPromenade.Tests.PlayMode
                     Time.captureDeltaTime = .025f;
                     yield return Until(() => foreman.HasSpeechFace && foreman.CurrentSpeechFace.Mouth != SpeechMouthPose.Closed, 30);
                     yield return new WaitForEndOfFrame();
-                    AssertFacePixels(false);
+                    AssertFacePose(false);
                     CaptureTalkingFace(branch == 0 ? "dialogue-ru-01-foreman-speaking" : "dialogue-en-01-foreman-speaking");
 
                     if (branch == 0)
@@ -225,7 +225,7 @@ namespace BarPromenade.Tests.PlayMode
                             Assert.That(foreman.CurrentSpeechFace.AtlasCell, Is.EqualTo(foremanCell));
                             Assert.That(visual.CurrentSpeechFace.AtlasCell, Is.EqualTo(heroCell));
                             Assert.That(foreman.ChinDisplacement, Is.EqualTo(chin), "Pause freezes the physical chin with speech.");
-                            AssertFacePixels(false);
+                            AssertFacePose(false);
                         }
                     }
                     yield return Until(() => foreman.ChinDisplacement.sqrMagnitude > .0025f, 30);
@@ -273,13 +273,13 @@ namespace BarPromenade.Tests.PlayMode
                     Time.captureDeltaTime = .0125f;
                     yield return Until(() => visual.HasSpeechFace && visual.CurrentSpeechFace.Mouth != SpeechMouthPose.Closed, 30);
                     yield return new WaitForEndOfFrame();
-                    AssertFacePixels(true);
+                    AssertFacePose(true);
                     CaptureTalkingFace(branch == 0 ? "dialogue-ru-03-hero-speaking" : "dialogue-en-03-hero-speaking");
                     SpeechMouthPose firstHeroMouth = visual.CurrentSpeechFace.Mouth;
                     yield return Until(() => visual.CurrentSpeechFace.Mouth != firstHeroMouth &&
                         visual.CurrentSpeechFace.Mouth != SpeechMouthPose.Closed, 55);
                     yield return new WaitForEndOfFrame();
-                    AssertFacePixels(true);
+                    AssertFacePose(true);
                     CaptureTalkingFace(branch == 0 ? "dialogue-ru-03-hero-articulation" : "dialogue-en-03-hero-articulation");
                     yield return Until(() => session.Bubbles.RevealedTextOf(hero) == LocalizationService.Get(session.CurrentNode.TextKey), 90);
                     yield return new WaitForEndOfFrame();
@@ -449,20 +449,30 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(BarMinigameModalLock.IsAnyLocked || follow.FixedPoseActive || CinematicDepthOfField.IsActive, Is.False);
                 Assert.That(hero.InputEnabled && motor.InputEnabled && follow.OrbitInputEnabled, Is.True);
             }
-            void AssertFacePixels(bool playerSpeaking)
+            void AssertFacePose(bool playerSpeaking)
             {
-                Assert.That(visual.HasSpeechFace && foreman.HasSpeechFace && foreman.UsesSpriteFace, Is.True);
+                Assert.That(visual.HasSpeechFace && foreman.HasSpeechFace && foreman.UsesSculptedFace, Is.True);
                 var face = playerSpeaking ? registry.FaceAtlas.Renderer : foremanFaceRenderer;
                 var properties = new MaterialPropertyBlock(); face.GetPropertyBlock(properties);
-                var texture = Resources.Load<Texture2D>(playerSpeaking ? SpeechFaceAtlasResources.HeroPath : SpeechFaceAtlasResources.ForemanPath);
-                var pose = playerSpeaking ? visual.CurrentSpeechFace : foreman.CurrentSpeechFace;
-                int rows = playerSpeaking ? 8 : 4;
-                int cell = pose.AtlasCell + (playerSpeaking && visual.IsMouthSoiledVisible ? 32 : 0);
-                Assert.That(properties.GetTexture("_BaseMap"), Is.SameAs(texture));
-                Assert.That(properties.GetVector("_BaseMap_ST"), Is.EqualTo(new Vector4(.125f, 1f / rows,
-                    cell % 8 * .125f, (rows - 1 - cell / 8) / (float)rows)));
+                if (playerSpeaking)
+                {
+                    var texture = Resources.Load<Texture2D>(SpeechFaceAtlasResources.HeroPath);
+                    int cell = visual.CurrentSpeechFace.AtlasCell + (visual.IsMouthSoiledVisible ? 32 : 0);
+                    Assert.That(properties.GetTexture("_BaseMap"), Is.SameAs(texture));
+                    Assert.That(properties.GetVector("_BaseMap_ST"), Is.EqualTo(new Vector4(.125f, .125f,
+                        cell % 8 * .125f, (7 - cell / 8) * .125f)));
+                }
+                else
+                {
+                    var skin = (SkinnedMeshRenderer)face;
+                    var mouth = foreman.CurrentSpeechFace.Mouth;
+                    string key = mouth == SpeechMouthPose.Narrow ? "Open" : mouth.ToString();
+                    if (mouth != SpeechMouthPose.Closed)
+                        Assert.That(skin.GetBlendShapeWeight(CharacterJointDeformation.FindShape(skin.sharedMesh,
+                            "Face." + key)), Is.GreaterThan(0f));
+                    AssertForemanMouthPlacement(face, foreman.Mouth);
+                }
                 Assert.That(face.sharedMaterial, Is.SameAs(playerSpeaking ? heroFaceMaterial : foremanFaceMaterial));
-                if (!playerSpeaking) AssertForemanMouthPlacement(face, foreman.Mouth);
                 Assert.That(playerSpeaking ? foreman.CurrentSpeechFace.Mouth : visual.CurrentSpeechFace.Mouth,
                     Is.EqualTo(SpeechMouthPose.Closed), "The listener never mouths the other speaker's line.");
             }
@@ -471,9 +481,9 @@ namespace BarPromenade.Tests.PlayMode
                 int fleshParts = 0;
                 foreach (SkinnedMeshRenderer skin in foreman.ModelRoot.GetComponentsInChildren<SkinnedMeshRenderer>())
                 {
-                    if (skin.name != "GEO_ForemanChin" && !skin.name.StartsWith("GEO_ForemanJowl.", StringComparison.Ordinal)) continue;
+                    if (skin.name != "GEO_FaceSurface") continue;
                     fleshParts++;
-                    Assert.That(skin.sharedMesh.blendShapeCount, Is.EqualTo(6));
+                    Assert.That(skin.sharedMesh.blendShapeCount, Is.EqualTo(13));
                     for (int shape = 0; shape < skin.sharedMesh.blendShapeCount; shape++)
                         Assert.That(skin.GetBlendShapeWeight(shape), Is.InRange(0f, 100f));
                     if (!requireDeformation) continue;
@@ -484,7 +494,9 @@ namespace BarPromenade.Tests.PlayMode
                     try
                     {
                         skin.BakeMesh(moving, true);
-                        for (int i = 0; i < weights.Length; i++) skin.SetBlendShapeWeight(i, 0f);
+                        for (int i = 0; i < weights.Length; i++)
+                            if (skin.sharedMesh.GetBlendShapeName(i).Contains("Chin"))
+                                skin.SetBlendShapeWeight(i, 0f);
                         skin.BakeMesh(rest, true);
                         Vector3[] moved = moving.vertices, original = rest.vertices;
                         float largest = 0f;
@@ -498,7 +510,7 @@ namespace BarPromenade.Tests.PlayMode
                         Object.Destroy(moving); Object.Destroy(rest);
                     }
                 }
-                Assert.That(fleshParts, Is.EqualTo(3), "The chin and both cheek folds retain their original skinned ownership.");
+                Assert.That(fleshParts, Is.EqualTo(1), "Cheeks and chin are continuous with the face.");
             }
             void AssertShot(bool player)
             {

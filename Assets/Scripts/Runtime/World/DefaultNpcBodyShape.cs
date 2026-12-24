@@ -12,7 +12,9 @@ namespace BarPromenade
         public const string ChubbyShapeName = "BodyShape.Chubby";
         public const string BroadShapeName = "BodyShape.Broad";
         private static readonly string[] ContactShapes = { SlimShapeName, ChubbyShapeName, BroadShapeName,
-            DefaultNpcAppearance.AngularShape, DefaultNpcAppearance.FullShape };
+            DefaultNpcAppearance.AngularShape, DefaultNpcAppearance.FullShape,
+            DefaultNpcAppearance.TransitShape, DefaultNpcAppearance.WhiskersShape, DefaultNpcAppearance.BeardShape,
+            DefaultNpcAppearance.StubbleShape };
         public const int MinimumHeightCm = 160;
         public const int MaximumHeightCm = 185;
 

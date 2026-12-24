@@ -113,6 +113,8 @@ namespace BarPromenade
             standingPosition = default;
             if (!CityTerracePilotPlan.Finite(worldXZ.x) || !CityTerracePilotPlan.Finite(worldXZ.y))
                 return false;
+            if (CityWatchPlan.Applies(layout) &&
+                CityWatchPlan.ForLayout(layout).Occupied(worldXZ, CityGroundTraversalPlanner.MaximumAgentRadius)) return false;
             CityEastExitPlan eastExit = CityEastExitPlanner.Create(layout);
             if (eastExit.IsEnabled && (eastExit.ClosedGroundBounds.Contains(worldXZ) ||
                 eastExit.InlandClosedBounds.Contains(worldXZ) ||
@@ -171,6 +173,8 @@ namespace BarPromenade
             destination = default;
             if (!CityTerracePilotPlan.Finite(arrival)) return false;
             var requested = new Vector2(arrival.x, arrival.z);
+            if (CityWatchPlan.Applies(layout) &&
+                CityWatchPlan.ForLayout(layout).Occupied(requested, CityGroundTraversalPlanner.MaximumAgentRadius)) return false;
             if (quarter.IsExposedRavine(requested, CityGroundTraversalPlanner.MaximumAgentRadius)) return false;
             if (ruin?.ContainsFloor(requested) == true)
                 return TryRavineStanding(requested, arrival.y, out destination);

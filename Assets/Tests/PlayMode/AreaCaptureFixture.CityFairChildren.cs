@@ -139,11 +139,13 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(wardrobe, Is.Not.Null);
                 wardrobe.ValidateBindings();
                 Assert.That(outfitIds.Add(wardrobe.CurrentOutfitId), Is.True, "All three outfits must be worn simultaneously.");
-                var head = CityFairChildAssetProvider.FindPart(actor.gameObject, CityFairChildAssetProvider.FaceRendererName).GetComponent<Renderer>();
+                var head = CityFairChildAssetProvider.FindPart(actor.gameObject, CityFairChildAssetProvider.FaceRendererName).GetComponent<SkinnedMeshRenderer>();
                 actor.Sample(CityFairChildAction.Idle, 2.57f);
                 head.GetPropertyBlock(faceProperties);
-                Assert.That(faceProperties.GetVector("_BaseMap_ST"), Is.EqualTo(new Vector4(.25f, .25f, .5f, .75f - i * .25f)),
-                    "Blinking selects the closed-eye cell in this child's own row.");
+                Assert.That(faceProperties.HasVector("_BaseMap_ST"), Is.False);
+                int blink = CharacterJointDeformation.FindShape(head.sharedMesh, "Boy.Blink");
+                Assert.That(blink, Is.GreaterThanOrEqualTo(0));
+                Assert.That(head.GetBlendShapeWeight(blink), Is.EqualTo(100f));
                 actor.ResetPose();
                 var hair = CityFairChildAssetProvider.FindPart(actor.gameObject,
                     "OUTFIT_" + CityFairChildAssetProvider.OutfitNames[i] + "_Hair").GetComponent<SkinnedMeshRenderer>();
@@ -160,7 +162,7 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(mesh, Is.SameAs(commonHead), "Outfits must share the authored child, not separately rebuilt bodies.");
                     }
                 }
-                Assert.That(triangles, Is.InRange(1, 10000), wardrobe.CurrentOutfitId + " actually visible triangles");
+                Assert.That(triangles, Is.InRange(1, 12000), wardrobe.CurrentOutfitId + " actually visible triangles");
                 report.child_visible_triangles[i] = triangles;
                 Assert.That(Vector3.Distance(actor.transform.lossyScale, Vector3.one), Is.LessThan(.00001f), "Child dimensions belong to its own model.");
                 Assert.That(children.Route(i).All(fair.Plan.Contains), Is.True);

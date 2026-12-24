@@ -299,19 +299,8 @@ namespace BarPromenade
         }
 
         /// <summary>
-        /// Hands this design the hero's runtime-switched facial atlas.
-        ///
-        /// A DIFFERENT thing from <see cref="ConfigureDetailAtlas"/>, and the
-        /// two must not be confused. A detail atlas is a grey multiply mask
-        /// whose UV is baked into a sub-rect, so the face it carries is one
-        /// drawing forever; that is what every other NPC in the game wears.
-        /// This is the full-colour 4x4 expression grid `_BaseMap_ST` selects
-        /// a cell of at runtime, and it is the whole difference between a
-        /// painted face and a face that can change.
-        ///
-        /// Optional by construction: a design that never calls this keeps a
-        /// null binding, and `Player3DFaceAtlasPresenter.Apply` simply
-        /// returns false for it.
+        /// Optional binding used by the mother. Sculpted pedestrians keep
+        /// their facial colours fixed and animate the mesh itself.
         /// </summary>
         public void ConfigureFaceAtlas(Player3DFaceAtlasBinding binding)
         {
@@ -349,6 +338,17 @@ namespace BarPromenade
 
                 Renderer target = binding.Renderer;
                 target.GetPropertyBlock(properties);
+                if (binding.PaletteName is "fisher_sculpt" or "watch_sculpt" or "roller_face")
+                {
+                    SculptSwatches.Apply(target, binding.PaletteName switch
+                    {
+                        "roller_face" => SculptSwatches.Design.Rider,
+                        "watch_sculpt" => SculptSwatches.Design.Watchman,
+                        _ => SculptSwatches.Design.Fisherman
+                    }, properties);
+                    properties.Clear();
+                    continue;
+                }
                 Color color =
                     outfit != null &&
                     outfit.TryGetColor(binding.PaletteName, out Color dressed)

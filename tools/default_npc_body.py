@@ -119,6 +119,53 @@ def _limb_axis(point, bone):
     return bone.head_local + direction * fraction, fraction
 
 
+def tailor_clothes(builder):
+    """Shape outer layers and their fasteners in the same rest-space field.
+
+    StationWorker always wears trousers and a shirt. The visible silhouette
+    comes from their cut even when the body underneath is completely culled.
+    """
+    bell, fade = cuts.bell, cuts.fade
+    for part in builder.result.parts:
+        obj = part.obj
+        name = obj.name
+        if not name.startswith("CLO_"):
+            continue
+        sleeve = "Sleeve." in name
+        upper = name.startswith(("CLO_Shirt", "CLO_Outer", "CLO_Ferryman", "CLO_Transit", "CLO_Apron"))
+        leg = name.startswith("CLO_Trousers")
+        if not (upper or sleeve or leg):
+            continue
+        for vertex in obj.data.vertices:
+            p = vertex.co + obj.location
+            u, y, z = abs(p.x), p.y, p.z
+            if sleeve:
+                # Round off the deltoid into the hanging sleeve. Leave the
+                # elbow and wrist rings in their original contact frames.
+                bone = builder.result.rig.data.bones["upper_arm." + name[-1]]
+                axis, t = _limb_axis(p, bone)
+                p += (p - axis) * (.075 * bell(t, .28, .18) - .055 * bell(t, .70, .15))
+                p.z -= .009 * bell(t, .12, .16) * fade((u - .17) / .08)
+            elif leg:
+                # The kneecap pushes the crease forward. Shape the calf behind
+                # the shin and round the seat without moving its bottom edge.
+                front = fade(-y / .045)
+                p.y -= front * (.006 * bell(z, .486, .044) + .010 * bell(z, .684, .119))
+                p.y += fade(y / .05) * (.007 * bell(z, .355, .055)
+                                         + .013 * bell(z, .87, .073) * bell(u, .09, .078))
+                p.x += math.copysign(.006, p.x) * fade((u - .105) / .055) * bell(z, .728, .114)
+            else:
+                # Narrow the waist, bridge the sternum and turn the shoulder
+                # down outboard of the clavicle. Pin the neck and coat tails.
+                rib = bell(z, 1.306, .085)
+                p.x *= 1. - .060 * bell(z, 1.107, .118) + .012 * rib
+                p.z += (.016 - .038 * fade((u - .09) / .116)) * bell(z, 1.397, .052)
+                p.y -= fade(-y / .070) * (.007 + .007 * bell(u, .075, .054)) * rib
+                p.y += fade(y / .066) * .008 * bell(u, .085, .07) * rib
+            vertex.co = p - obj.location
+        obj.data.update()
+
+
 def shaped_point(point, kind, rig, weights):
     """One continuous field for skin, sewn layers and attached surface details."""
     p = Vector(point)
@@ -136,6 +183,8 @@ def shaped_point(point, kind, rig, weights):
             # Keep the sleeve and wrist tailored as the trunk and thighs fill out.
             maximum = .065 if name.startswith(("upper_arm.", "forearm.")) else .10
             amount = maximum if chubby else -.10
+            if name.startswith(("upper_arm.", "thigh.")):
+                amount *= .65 + .65 * cuts.bell(fraction, .43, .32)
             if name.startswith("forearm."):
                 amount *= 1. - _smooth((fraction - .65) / .35)
             if name.startswith("shin."):
@@ -153,7 +202,11 @@ def shaped_point(point, kind, rig, weights):
         amount = .12 if chubby else -.10
         amount += (.045 if chubby else -.024) * math.exp(-((p.z-.937)/.088)**2)
         p.x += p.x * amount * torso_weight
+        chest = cuts.bell(p.z, 1.278, .086)
+        seat = cuts.bell(p.z, .915, .090)
         p.y += ((-.054 if chubby else .018) * front * belly
+                + (-.014 if chubby else .008) * front * chest
+                + (.013 if chubby else -.006) * (1. - front) * seat
                 + (.012 if chubby else -.008) * (1. - front)) * torso_weight
     return p
 

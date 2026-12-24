@@ -10,8 +10,7 @@ namespace BarPromenade
     /// supermarket sign, the home porch light, the site lamps. Builders
     /// register each renderer with its lit colour, and the same
     /// night-factor path that drives the lamp bulbs breathes them
-    /// between the §20 day floor and full glow. Nothing electric ever
-    /// reads dead: the city is overcast and foggy at noon too, and the
+    /// between the §20 day floor and full glow. Outside scheduled outages the city is overcast and foggy at noon too, and the
     /// law says the day takes a third off a fixture, no more. Working
     /// instruments (traffic signals, the weighbridge indicator) and the
     /// authored always-on yard spotlight stay outside the registry on
@@ -40,6 +39,7 @@ namespace BarPromenade
         private static readonly MaterialPropertyBlock properties =
             new MaterialPropertyBlock();
         private static float nightFactor = 1f;
+        private static int gridRevision = -1;
 
         public static float NightFactor => nightFactor;
         public static int Count => entries.Count;
@@ -80,11 +80,12 @@ namespace BarPromenade
         public static void SetNightFactor(float factor)
         {
             float clamped = Mathf.Clamp01(factor);
-            if (clamped.Equals(nightFactor))
+            if (clamped.Equals(nightFactor) && gridRevision == CityPowerGrid.Revision)
             {
                 return;
             }
 
+            gridRevision = CityPowerGrid.Revision;
             nightFactor = clamped;
             CityWaterResources.SetNightFactor(nightFactor);
             for (int index = entries.Count - 1; index >= 0; index--)
@@ -110,7 +111,7 @@ namespace BarPromenade
                     continue;
                 }
 
-                halos[index].SetIntensityFactor(haloFactor);
+                halos[index].SetIntensityFactor(haloFactor * CityPowerGrid.At(halos[index].transform.position));
             }
         }
 
@@ -121,13 +122,15 @@ namespace BarPromenade
                 entry.LitColor.g * DeadGlowFraction,
                 entry.LitColor.b * DeadGlowFraction,
                 entry.LitColor.a);
-            Color color = Color.Lerp(dead, entry.LitColor, nightFactor);
+            float supply = CityPowerGrid.At(entry.Renderer.bounds.center);
+            Color color = Color.Lerp(new Color(.065f, .07f, .066f, dead.a),
+                Color.Lerp(dead, entry.LitColor, nightFactor), supply);
             properties.Clear();
             entry.Renderer.GetPropertyBlock(properties);
             if (entry.BakedLight)
             {
                 // A diffuse light bake modulates only its contribution, leaving the ink and ambient response intact.
-                properties.SetVector(EmissionColorId, (Vector4)entry.LitColor.linear *
+                properties.SetVector(EmissionColorId, (Vector4)entry.LitColor.linear * supply *
                     GameTimeDayNightRules.FixtureFactor(nightFactor));
             }
             else

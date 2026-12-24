@@ -14,10 +14,10 @@ NAMES = ("BedEnter", "BedSleepLoop", "BedExit")
 ARMS = tuple(f"{bone}.{side}" for side in ("L", "R") for bone in ("upper_arm", "forearm", "hand"))
 MATTRESS_HALF_DEPTH = 1.57 * 1.15 / 1.75 / 2
 BACK_FRONT = (.380+.375-.08)*1.15/1.75
-# The loaded torso raises a local rim under the reclining palm. Unity's
-# measured surface reaches .5754 m there; retain one planted wrist while
-# clearing that rim instead of lifting every hand or weakening collision proof.
-RECLINE_WRIST_HEIGHT = .606
+# Contact is in sofa coordinates. The elbow folds towards the pillow on
+# entry and opens on exit before the left palm takes the first seated push.
+BRACES = {"BedEnter": (.62, .68, .84, .93), "BedExit": (.025, .105, .215, .30)}
+BRACE_XY = (-.15, -.29)
 PRESSURE_PARTS = ("GEO_Pelvis", "GEO_Torso", "GEO_Thigh.L", "GEO_Thigh.R", "GEO_Foot.L", "GEO_Foot.R")
 
 
@@ -157,20 +157,29 @@ def bake_contacts(builder,common):
     result.bed_rim_envelope=rim
     shared_sleep_rim = np.maximum.reduce((rim.grid("BedEnter", 1.), rim.grid("BedSleepLoop", 0.),
                                           rim.grid("BedSleepLoop", 1.), rim.grid("BedExit", 0.)))
-    # Select one fixed wrist height from the palm's own posed shape and the
-    # loaded interval. Forearm deficits belong to the elbow pole, never this
-    # target. A neighbouring grid hump outside the hand cannot raise it.
-    sample(result,"BedEnter",.74)
-    planted_hand=rig.pose.bones["hand.R"]
-    rest=planted_hand.bone.matrix_local.to_quaternion()
-    flat=(planted_hand.bone.tail_local-planted_hand.bone.head_local).normalized().rotation_difference(Vector((0,-1,0))) @ rest
-    inverse=planted_hand.matrix.to_quaternion().inverted()
-    hand_offsets=[flat @ (inverse @ (point-planted_hand.head)) for point in arm_vertices(result,"R",("hand",))]
-    # The jacket cuff surrounds the fixed wrist: retain a small local garment
-    # allowance here rather than moving a loaded wrist during the action.
-    recline_height=max(RECLINE_WRIST_HEIGHT,max(rim.height(-.04+p.x,-.24+p.y,rim.grid("BedEnter",t))+.010-p.z
-        for t in np.linspace(.70,.84,29) for p in hand_offsets))
-    print(f"Bed fixed reclining wrist height: {recline_height:.6f} m",flush=True)
+    # Map both anatomical axes. A shortest arc on the fingers alone
+    # leaves the heel of the palm tilted off the upholstery.
+    from player_hand_grip import _frame
+    sample(result, "BedEnter", .74)
+    hand = rig.pose.bones["hand.R"]
+    _, fingers, across, palm = _frame(result, "R")
+    distal = Vector((.82, -.57, 0.)).normalized()
+    down = Vector((0., 0., -1.))
+    source = Matrix((fingers, across, palm))
+    target = Matrix((distal, down.cross(distal), down))
+    flat = (target.transposed() @ source).to_quaternion() @ hand.bone.matrix_local.to_quaternion()
+    inverse = hand.matrix.to_quaternion().inverted()
+    offsets = [flat @ (inverse @ (point - hand.head)) for point in arm_vertices(result, "R", ("hand",))]
+    # A fixed wrist clears the highest pressure rim under that palm during
+    # the loaded interval. Keep the elbow independent of that height.
+    contacts = {}
+    x, y = BRACE_XY
+    for name, (_, start, end, _) in BRACES.items():
+        clearance = .011 if name == "BedExit" else .006
+        height = max(rim.height(x + p.x, y + p.y, rim.grid(name, t)) + clearance - p.z
+                     for t in np.linspace(start, end, 33) for p in offsets)
+        contacts[name] = Vector((x, y, height))
+        print(f"{name} right palm support: wrist {height:.6f} m", flush=True)
     resting_arms = {}
     for name in ("BedSleepLoop", "BedEnter", "BedExit"):
         record=result.actions[name]; raw=record.action
@@ -201,14 +210,15 @@ def bake_contacts(builder,common):
                 upper=rig.pose.bones[f"upper_arm.{side}"]; lower=rig.pose.bones[f"forearm.{side}"]; hand=rig.pose.bones[f"hand.{side}"]
                 wrist=hand.head.copy(); rotation=hand.matrix.to_quaternion().copy()
                 hint=lower.head.copy()
-                weight=(smooth((t-.64)/.06)*(1-smooth((t-.84)/.08))) if name=="BedEnter" and side=="R" else 0.
-                if weight>0:
-                    planted=pelvis-support+Vector((-.04,-.24,recline_height))
-                    wrist=wrist.lerp(planted,weight)
-                    rest=hand.bone.matrix_local.to_quaternion()
-                    flat=(hand.bone.tail_local-hand.bone.head_local).normalized().rotation_difference(Vector((0,-1,0))) @ rest
-                    rotation=rotation.slerp(flat,weight)
-                    hint+=Vector((-.12,-.05,.25))*weight
+                weight = 0.
+                if side == "R" and name in BRACES:
+                    reach, start, end, release = BRACES[name]
+                    weight = smooth((t - reach) / (start - reach)) * smooth((release - t) / (release - end))
+                if weight > 0.:
+                    origin = pelvis - support
+                    wrist = wrist.lerp(origin + contacts[name], weight)
+                    rotation = rotation.slerp(flat, weight)
+                    hint = hint.lerp(origin + Vector((-.48, -.53, .69)), weight)
                 for attempt in range(24):
                     solve_chain(upper,lower,hand,wrist,rotation,hint)
                     hand_points=[p-pelvis+support for p in arm_vertices(result,side,("hand",))]
@@ -302,7 +312,9 @@ def validate_contacts(result, common):
     if rim is None:
         rim=MattressRimEnvelope(result,common)
         result.bed_rim_envelope=rim
-    minimum=math.inf; physical_minimum=math.inf; back_clearance=math.inf; planted=[]; worst=None
+    minimum=math.inf; physical_minimum=math.inf; back_clearance=math.inf; worst=None
+    planted = {name: [] for name in BRACES}
+    extension = {name: [] for name in BRACES}
     for name in NAMES:
         steps=round(result.actions[name].action.frame_end*2)
         for index in range(steps+1):
@@ -322,9 +334,19 @@ def validate_contacts(result, common):
                         back_clearance=min(back_clearance,BACK_FRONT-p.y)
                         if p.y>BACK_FRONT+.002:
                             raise RuntimeError(f"{name} at {t:.5f}: {side} arm penetrates solid sofa back by {p.y-BACK_FRONT:.5f} m")
-                if name=="BedEnter" and side=="R" and .70<=t<=.84:
-                    planted.append(result.rig.pose.bones["hand.R"].head+offset)
-    drift=max((point-planted[0]).length for point in planted)
+                if side == "R" and name in BRACES and BRACES[name][1] <= t <= BRACES[name][2]:
+                    bones = result.rig.pose.bones
+                    wrist = bones["hand.R"].head
+                    planted[name].append(wrist + offset)
+                    extension[name].append((bones["upper_arm.R"].head - wrist).length)
+    drift = {name: max((point - path[0]).length for point in path) for name, path in planted.items()}
+    for name, path in planted.items():
+        travel = extension[name][-1] - extension[name][0]
+        print(f"{name} loaded right palm drift {drift[name]:.5f} m, arm extension change {travel:+.5f} m", flush=True)
+        if drift[name] > .015 or max(p.z for p in path) > .64:
+            raise RuntimeError(f"{name} right palm lost mattress support")
+        if (travel if name == "BedExit" else -travel) < .065:
+            raise RuntimeError(f"{name} right elbow must carry the torso through the push")
     if physical_minimum<.002:
         raise RuntimeError(f"Bed arm lacks 2mm physical rim clearance: {physical_minimum:.6f}m")
     # The four-millimetre import reserve is separate from physical cloth.
@@ -332,7 +354,6 @@ def validate_contacts(result, common):
     # that reserve; the actual rig must retain positive physical clearance.
     if minimum<-.001:
         raise RuntimeError(f"Bed arm consumes too much import reserve: {-minimum:.6f}m; worst={worst}")
-    if drift>.015: raise RuntimeError(f"BedEnter loaded recline palm drifts {drift:.6f}m")
     # All world-rig handoffs remain exact even though the narrower sofa
     # requires a corrected resting forearm, shared by all three takes.
     seams=(("Relaxed",0.,"BedEnter",0.),("BedEnter",1.,"BedSleepLoop",0.),
@@ -347,10 +368,11 @@ def validate_contacts(result, common):
     proof={"minimum_arm_mattress_clearance_m":round(physical_minimum,6),
            "minimum_padded_margin_m":round(minimum,6),
            "minimum_arm_back_clearance_m":round(back_clearance,6),
-           "recline_palm_drift_m":round(drift,6),"sofa_depth_m":1.15,
+           "recline_palm_drift_m":round(drift["BedEnter"],6),
+           "wake_palm_drift_m":round(drift["BedExit"],6),"sofa_depth_m":1.15,
            "surface":"bounded actual pressure skirts; all bed phases and body forms",
            "local_import_sampling_margin_m":.004,
-           "recline_palm_hold":[.70,.84],"exact_full_rig_seams":True}
+           "recline_palm_hold":BRACES["BedEnter"][1:3],"wake_palm_hold":BRACES["BedExit"][1:3],"exact_full_rig_seams":True}
     print("HOME_BED_CONTACTS_OK "+json.dumps(proof),flush=True)
     return proof
 
@@ -423,7 +445,10 @@ def refresh(module,config):
     original["bed_authoring_sha256"]=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     original["content_signature_sha256"]=first
     result.root["bp_content_signature_sha256"]=first;bpy.context.scene["bp_content_signature_sha256"]=first
-    module.common.export_animation_fbx(config.animation_fbx,result)
+    import player_motion_authoring
+    player_motion_authoring.export_action_curves(
+        module.DEFAULT_ANIMATION_FBX, config.animation_fbx, result, module.common, set(NAMES),
+        procedural_bones=[bone for chain in original["hair"]["chains"] for bone in chain["bones"]])
     result.rig.animation_data.action=None;builder._reset_pose()
     module.common.save_blend(config.output)
     config.manifest.parent.mkdir(parents=True,exist_ok=True)

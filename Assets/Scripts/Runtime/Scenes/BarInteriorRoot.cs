@@ -79,6 +79,7 @@ namespace BarPromenade
 
         private void Awake()
         {
+            CityPowerGrid.Install(this);
             Initialize();
         }
 
@@ -139,6 +140,8 @@ namespace BarPromenade
             Ambience =
                 ambienceObject.AddComponent<BarAmbiencePlayer>();
             BuildSoundscape();
+            CityBroadcastDirector.Interior(transform, transform.TransformPoint(
+                BarInteriorLayoutPlanner.EntranceDoorColliderCenter + Vector3.up * .96f));
             GameLogPhases.Report("bar", "environment_build", phaseTimer);
 
             phaseTimer.Restart();

@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 
 namespace BarPromenade
 {
-    /// <summary>One lower-district clock for the seven searchlights and their operators.</summary>
+    /// <summary>One clock per loaded watch. Only the original seven can follow the player.</summary>
     [DefaultExecutionOrder(120)]
     internal sealed class CityEastWatch : MonoBehaviour
     {
@@ -14,7 +14,13 @@ namespace BarPromenade
         private static readonly float Outer = Mathf.Cos(HalfAngle * Mathf.Deg2Rad);
         private static readonly float Inner = Mathf.Cos(CoreAngle * Mathf.Deg2Rad);
         private static readonly Color LightTint = new Color(1f, .975f, .87f);
-        private readonly Tower[] towers = new Tower[CityEastWatchPlan.Count];
+        private Tower[] towers = Array.Empty<Tower>();
+        private CityEastWatchPlan.Station[] stations;
+        private bool balcony;
+        private Camera homeCamera;
+        private int drapeId;
+        private float nextHit, drawnUntil;
+        private Vector3 lastWindow;
         private MaterialPropertyBlock lensColor;
         private CityGameRoot city;
         private Transform hero;
@@ -36,7 +42,8 @@ namespace BarPromenade
             internal Renderer Glass;
             internal CityLightHalo Halo;
             internal Light Light;
-            internal float NextPose, Distance;
+            internal float NextPose, Distance, Voltage = 1;
+            internal CityPetrolGenerator Generator;
             internal bool Lit;
         }
 
@@ -47,17 +54,85 @@ namespace BarPromenade
             hero = city.Player.GameObject.transform;
             body = city.Player.Visual as Player3DCharacterPresentation;
             plan = new CityEastWatchPlan(exit);
+            return BuildStations(plan.Stations, null);
+        }
+
+        internal IEnumerator BuildStreet(CityGameRoot root, CityWatchPlan.Site[] sites)
+        {
+            city = root;
+            balcony = root == null;
+            lensColor = new MaterialPropertyBlock();
+            var sweep = new CityEastWatchPlan.Station[sites.Length];
+            for (int i = 0; i < sites.Length; i++)
+            {
+                var site = sites[i];
+                sweep[i] = new CityEastWatchPlan.Station(site.Position, site.Facing * Vector3.forward,
+                    site.Index + CityEastWatchPlan.Count);
+            }
+            drapeId = Shader.PropertyToID(sites[0].Ridge ? "_WatchUpper" : "_WatchLower");
+            return BuildStations(sweep, sites);
+        }
+
+        private IEnumerator BuildStations(CityEastWatchPlan.Station[] list, CityWatchPlan.Site[] sites)
+        {
+            stations = list;
+            towers = new Tower[list.Length];
             var model = Resources.Load<GameObject>("City/EastExit/CityEastTower3D");
             if (!model) throw new InvalidOperationException("Missing east watch kit.");
             var parts = model.GetComponentsInChildren<Transform>(true);
             for (int i = 0; i < towers.Length; i++)
             {
-                var station = plan.Stations[i];
+                var station = stations[i];
                 var tower = new Tower { Mount = Child(transform, "Watchtower " + (i + 1)) };
                 towers[i] = tower;
                 tower.Mount.SetPositionAndRotation(station.Base, station.Facing);
                 Transform watch = Place(tower.Mount, "Watch");
-                if (i == towers.Length - 1) Place(tower.Mount, "Return");
+                if (sites == null && i == towers.Length - 1)
+                {
+                    // The outboard wall has no terrain behind it. Extend its stone corbel
+                    // to the ladder landing and below all four pier toes, keyed into the wall.
+                    var landing = Child(tower.Mount, "Cemetery landing");
+                    landing.localScale = new Vector3(1.5f, 2.1f, 1.8f);
+                    landing.localPosition = new Vector3(0, -1.03f, -2.66f);
+                    Place(landing, "Return");
+                }
+                // The urban towers share the same local feed through the front left leg
+                // in City, Ridge and the apartment view. Wall towers keep the original assembly.
+                if (sites != null)
+                {
+                    var set = CityWatchKit.Place(tower.Mount, "Generator");
+                    tower.Generator = set.gameObject.AddComponent<CityPetrolGenerator>();
+                    tower.Generator.Prepare(tower.Mount, sites[i].Index);
+                    if (CityWatchKit.TowerHorn(sites[i]))
+                    {
+                        var plate = CityWatchKit.Mount(tower.Mount, "Tower speaker",
+                            CityWatchKit.TowerPlate, Quaternion.Euler(0, 180, 0));
+                        CityWatchKit.Place(plate, "Horn");
+                    }
+                }
+                if (sites != null && !balcony)
+                {
+                    var pad = tower.Mount.gameObject.AddComponent<BoxCollider>();
+                    pad.center = CityWatchPlan.Site.PadCenter;
+                    pad.size = CityWatchPlan.Site.PadSize;
+                    var set = tower.Mount.gameObject.AddComponent<BoxCollider>();
+                    set.center = new Vector3(-.36f, .49f, 1.91f);
+                    set.size = new Vector3(1.04f, .78f, .68f);
+                    // Cross-bracing closes the four bays. Keep the ladder on the rear face.
+                    var box = tower.Mount.gameObject.AddComponent<BoxCollider>();
+                    box.center = new Vector3(0, 4.3f, 0);
+                    box.size = new Vector3(2.93f, 9.6f, 2.93f);
+                    var ladder = tower.Mount.gameObject.AddComponent<BoxCollider>();
+                    ladder.center = new Vector3(0, 5.02f, -1.68f);
+                    ladder.size = new Vector3(.7f, 10.15f, .43f);
+                    for (int x = -1; x <= 1; x += 2)
+                        for (int z = -1; z <= 1; z += 2)
+                        {
+                            var footing = tower.Mount.gameObject.AddComponent<BoxCollider>();
+                            footing.center = new Vector3(1.34f*x, -.48f, 1.34f*z);
+                            footing.size = new Vector3(.65f, 2.18f, .65f);
+                        }
+                }
                 tower.Yaw = Child(tower.Mount, "Pendant");
                 tower.Yaw.position = watch.Find("Swivel").position;
                 Place(tower.Yaw, "Fork");
@@ -85,7 +160,8 @@ namespace BarPromenade
                 tower.Halo = CityLightHalo.CreateAlwaysBurning(source, Vector3.zero, .78f, 2.5f,
                     new Color(1f,.96f,.83f,.38f), new Color(1f,.98f,.88f,.08f));
                 SetLit(tower, false);
-                var guard = tower.Guard = DefaultNpcFactory.CreateForCharacter(tower.Mount, DefaultNpcPopulation.EastWatchId(i));
+                var guard = tower.Guard = DefaultNpcFactory.CreateForCharacter(tower.Mount,
+                    sites == null ? DefaultNpcPopulation.EastWatchId(i) : DefaultNpcPopulation.CityTowerId(sites[i].Index));
                 guard.name = "Wall sentry " + (i + 1);
                 guard.transform.SetPositionAndRotation(watch.Find("Deck").position, station.Facing);
                 CityPortCrew.AlignWorkerModelWithPlacement(guard);
@@ -131,8 +207,8 @@ namespace BarPromenade
         private void SetLit(Tower tower, bool lit)
         {
             tower.Light.enabled = tower.Lit = lit;
-            tower.Halo.SetIntensityFactor(lit ? 1f : 0f);
-            Color tint = lit ? LightTint * 5f : new Color(.18f,.22f,.21f);
+            tower.Halo.SetIntensityFactor(lit ? tower.Voltage : 0f);
+            Color tint = lit ? LightTint * (5f * tower.Voltage) : new Color(.18f,.22f,.21f);
             lensColor.SetColor("_BaseColor", tint);
             lensColor.SetColor("_Color", tint);
             tower.Glass.SetPropertyBlock(lensColor);
@@ -145,17 +221,19 @@ namespace BarPromenade
 
         internal void Advance(float dt)
         {
-            if (!city || !city.IsInitialized || towers[towers.Length - 1]?.Guard == null ||
-                !isActiveAndEnabled || city.IsDormant ||
+            if ((!balcony && (!city || !city.IsInitialized || city.IsDormant)) ||
+                towers.Length == 0 || towers[towers.Length - 1]?.Guard == null || !isActiveAndEnabled ||
                 !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused || dt <= 0f) return;
             dt = Mathf.Min(dt, .1f);
             seconds += dt;
             bool night = GameTimeDayNightRules.IsNight(GameSessionState.GameTimeOfDayMinutes);
-            Transform view = city.Camera.transform;
+            if (balcony && !homeCamera) homeCamera = Camera.main;
+            if (balcony && !homeCamera) return;
+            Transform view = balcony ? homeCamera.transform : city.Camera.transform;
             Vector3 eyes = default, face = default;
-            if (night)
+            if (night) sweepSeconds += dt;
+            if (night && plan != null)
             {
-                sweepSeconds += dt;
                 if (body != null && body.TryGetSightline(out Ray gaze))
                 {
                     face = gaze.direction;
@@ -175,7 +253,7 @@ namespace BarPromenade
             {
                 Tower tower = towers[i];
                 tower.Distance = Vector3.Distance(tower.Yaw.position, view.position);
-                if (!night) continue;
+                if (!night || tower.Generator && tower.Generator.Output <= .001f) continue;
                 if (first < 0 || tower.Distance < towers[first].Distance)
                 { second = first; first = i; }
                 else if (second < 0 || tower.Distance < towers[second].Distance) second = i;
@@ -184,21 +262,33 @@ namespace BarPromenade
             for (int i = 0; i < towers.Length; i++)
             {
                 Tower tower = towers[i];
-                if (tower.Lit != night) SetLit(tower, night);
+                float voltage = tower.Generator ? tower.Generator.Output : 1f;
+                bool available = night && voltage > .001f;
+                if (tower.Lit != available || tower.Voltage != voltage)
+                {
+                    tower.Voltage = voltage;
+                    SetLit(tower, available);
+                }
                 Light lamp = tower.Light;
                 bool lit = night && lamp.isActiveAndEnabled;
                 bool far = tower.Distance > 150f && i != Focus;
                 if (lit && (!far || seconds >= tower.NextPose))
                 {
-                    Vector3 target = i == Focus ? lastAim - tower.Yaw.position : plan.Stations[i].Sweep(sweepSeconds);
+                    Vector3 target = i == Focus ? lastAim - tower.Yaw.position : stations[i].Sweep(sweepSeconds);
+                    if (plan == null)
+                    {
+                        // Sweep a street and the lower windows opposite it, never acquire a target.
+                        target = tower.Mount.rotation * Quaternion.Inverse(stations[i].Facing) * target;
+                        target.y += 2.9f + 2.7f * Mathf.Sin(sweepSeconds * .23f + stations[i].Phase * 6.28f);
+                    }
                     Aim(i, target, dt, far);
                 }
                 if (seconds >= tower.NextPose) PoseGuard(i);
                 if (!lit) continue;
-                bool shadows = (i == first || i == second) && tower.Distance < 65f;
+                bool shadows = (i == first || (plan != null && i == second)) && tower.Distance < 65f;
                 LightShadows mode = shadows ? LightShadows.Soft : LightShadows.None;
                 if (lamp.shadows != mode) lamp.shadows = mode;
-                if (far) continue;
+                if (far || plan == null) continue;
                 Vector3 toLens = lamp.transform.position - eyes;
                 float distance = toLens.magnitude;
                 if (distance >= lamp.range || distance < .01f) continue;
@@ -220,6 +310,11 @@ namespace BarPromenade
                 glare = Mathf.Max(glare, hit * (.025f + .30f * look * look));
                 if (hit > strongest) { strongest = hit; side = Vector3.Dot(hero.right, toward); }
             }
+            if (plan == null)
+            {
+                UpdateCurtain(first);
+                return;
+            }
             Exposure = strongest;
             Glare = Mathf.MoveTowards(Glare, glare, dt * (glare > Glare ? 1.35f : 2.4f));
             // Even a glancing pass should finish lifting the hand once the
@@ -231,6 +326,26 @@ namespace BarPromenade
                 body.WatchGlare = shield;
                 body.WatchGlareSide = Mathf.MoveTowards(body.WatchGlareSide, side, dt * 4f);
             }
+        }
+
+        // At most one local curtain per district. One occluded beam sample, no per-window updates.
+        private void UpdateCurtain(int nearest)
+        {
+            if (!balcony && nearest >= 0 && seconds >= nextHit && towers[nearest].Distance < 58f)
+            {
+                nextHit = seconds + .35f;
+                Transform lens = towers[nearest].Light.transform;
+                if (Physics.Raycast(lens.position, lens.forward, out var hit, 44f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.normal.y) < .12f)
+                {
+                    lastWindow = hit.point;
+                    drawnUntil = seconds + 11f;
+                    nextHit = drawnUntil + 3f;
+                }
+            }
+            float left = drawnUntil - seconds;
+            float weight = nearest < 0 ? 0 : Mathf.SmoothStep(0, 1, Mathf.Min(left, 11f-left) * .7f);
+            Shader.SetGlobalVector(drapeId, new Vector4(lastWindow.x, lastWindow.y, lastWindow.z, weight));
         }
 
         private void Track(Vector3 eyes, float dt)
@@ -284,7 +399,7 @@ namespace BarPromenade
             // Keep steep, close passes from bleaching the entire patch of ground.
             float throwMetres = Mathf.Clamp(10.77f / Mathf.Max(.2f, -tower.Pitch.forward.y), 9f, 48f);
             float power = Mathf.Lerp(2.2f, 5.2f, Mathf.InverseLerp(14f, 30f, throwMetres));
-            tower.Light.intensity = power * throwMetres * throwMetres;
+            tower.Light.intensity = tower.Voltage * power * throwMetres * throwMetres;
         }
 
         private void PoseGuard(int index)
@@ -298,6 +413,7 @@ namespace BarPromenade
         private void OnDisable()
         {
             ClearFocus();
+            if (drapeId != 0) Shader.SetGlobalVector(drapeId, Vector4.zero);
             Exposure = Glare = shield = 0;
             if (body != null) body.WatchGlare = body.WatchGlareSide = 0;
             foreach (Tower tower in towers)

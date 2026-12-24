@@ -20,9 +20,11 @@ namespace BarPromenade
         public const int BedEnterFrameCount = 60;
         public const int BedExitFrameCount = 72;
         public const float BedTransitionFramesPerSecond = 12f;
-        public const int FullExhaleLoopFrameOffset = 3;
+        // Holds apply at the end of a frame. Rest after the long exhale,
+        // with the short catch between the two chest keys at .32 and .43.
+        public const int FullExhaleLoopFrameOffset = 14;
         public const float FullExhaleExtraHoldSeconds = 0.75f;
-        public const int FullInhaleLoopFrameOffset = 10;
+        public const int FullInhaleLoopFrameOffset = 5;
         public const float FullInhaleExtraHoldSeconds = 0.25f;
         public const float AbruptWakeClipSplit = 0.3f;
         public const float AbruptWakeStartSeconds = 0.35f;
@@ -232,9 +234,14 @@ namespace BarPromenade
         /// <summary>The same authored wake pauses at its supported, feet-down seated landmark.</summary>
         public bool RequestStartledWake() => RequestSeatedWake(true);
 
-        public bool RequestSeatedWake(bool startled) => RequestSeatedWake(
-            startled ? AbruptWakeStartSeconds : NormalWakeStartSeconds, AbruptWakeRemainingSeconds,
-            WakeRecoveryHoldSeconds);
+        public bool RequestSeatedWake(bool startled)
+        {
+            // Transfer .57 s from the seated shuffle to the right-arm push.
+            // The .87 hold still starts at .92 + 3.5 * .57 / .7 = 3.77 s.
+            return startled
+                ? RequestSeatedWake(.92f, 3.5f, WakeRecoveryHoldSeconds)
+                : RequestSeatedWake(NormalWakeStartSeconds, AbruptWakeRemainingSeconds, WakeRecoveryHoldSeconds);
+        }
 
         public bool RequestOpeningNightmareRise() => RequestSeatedWake(2.6f, 7.8f, OpeningWakeRecoverySeconds);
 

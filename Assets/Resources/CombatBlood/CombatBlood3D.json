@@ -10,7 +10,7 @@
     },
     "Npc": {
       "path": "Assets/Resources/VillageLife/StationWorker.fbx",
-      "sha256": "caa3a819eb535901d59332fb528f52bd4b241866e7b74d9e1372220d973522e1"
+      "sha256": "5ff369df357e8978410c26c2aa351c125e1181bae554e7f7dc0d27c6d9c93512"
     }
   },
   "patches": {
@@ -836,8 +836,8 @@
       {
         "name": "Wound__CLO_Boot_everydayShoe.L__0",
         "source_renderer": "CLO_Boot_everydayShoe.L",
-        "vertices": 22,
-        "polygons": 13
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_everydayShoe.L__1",
@@ -848,20 +848,20 @@
       {
         "name": "Wound__CLO_Boot_everydayShoe.L__2",
         "source_renderer": "CLO_Boot_everydayShoe.L",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_everydayShoe.L__3",
         "source_renderer": "CLO_Boot_everydayShoe.L",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 27,
+        "polygons": 16
       },
       {
         "name": "Wound__CLO_Boot_everydayShoe.R__0",
         "source_renderer": "CLO_Boot_everydayShoe.R",
-        "vertices": 22,
-        "polygons": 13
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_everydayShoe.R__1",
@@ -872,14 +872,14 @@
       {
         "name": "Wound__CLO_Boot_everydayShoe.R__2",
         "source_renderer": "CLO_Boot_everydayShoe.R",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 27,
+        "polygons": 16
       },
       {
         "name": "Wound__CLO_Boot_everydayShoe.R__3",
         "source_renderer": "CLO_Boot_everydayShoe.R",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_everydaySole.L__0",
@@ -1028,8 +1028,8 @@
       {
         "name": "Wound__CLO_Boot_warmShoe.L__0",
         "source_renderer": "CLO_Boot_warmShoe.L",
-        "vertices": 22,
-        "polygons": 13
+        "vertices": 26,
+        "polygons": 15
       },
       {
         "name": "Wound__CLO_Boot_warmShoe.L__1",
@@ -1040,20 +1040,20 @@
       {
         "name": "Wound__CLO_Boot_warmShoe.L__2",
         "source_renderer": "CLO_Boot_warmShoe.L",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_warmShoe.L__3",
         "source_renderer": "CLO_Boot_warmShoe.L",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 27,
+        "polygons": 16
       },
       {
         "name": "Wound__CLO_Boot_warmShoe.R__0",
         "source_renderer": "CLO_Boot_warmShoe.R",
-        "vertices": 22,
-        "polygons": 13
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_warmShoe.R__1",
@@ -1064,14 +1064,14 @@
       {
         "name": "Wound__CLO_Boot_warmShoe.R__2",
         "source_renderer": "CLO_Boot_warmShoe.R",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 27,
+        "polygons": 16
       },
       {
         "name": "Wound__CLO_Boot_warmShoe.R__3",
         "source_renderer": "CLO_Boot_warmShoe.R",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_warmSole.L__0",
@@ -1232,8 +1232,8 @@
       {
         "name": "Wound__CLO_Boot_workShoe.L__2",
         "source_renderer": "CLO_Boot_workShoe.L",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_workShoe.L__3",
@@ -1244,8 +1244,8 @@
       {
         "name": "Wound__CLO_Boot_workShoe.R__0",
         "source_renderer": "CLO_Boot_workShoe.R",
-        "vertices": 24,
-        "polygons": 14
+        "vertices": 21,
+        "polygons": 12
       },
       {
         "name": "Wound__CLO_Boot_workShoe.R__1",
@@ -1262,8 +1262,8 @@
       {
         "name": "Wound__CLO_Boot_workShoe.R__3",
         "source_renderer": "CLO_Boot_workShoe.R",
-        "vertices": 26,
-        "polygons": 15
+        "vertices": 25,
+        "polygons": 14
       },
       {
         "name": "Wound__CLO_Boot_workSole.L__0",
@@ -1604,26 +1604,26 @@
       {
         "name": "Wound__CLO_Outer_workBody__0",
         "source_renderer": "CLO_Outer_workBody",
-        "vertices": 180,
-        "polygons": 154
+        "vertices": 177,
+        "polygons": 150
       },
       {
         "name": "Wound__CLO_Outer_workBody__1",
         "source_renderer": "CLO_Outer_workBody",
-        "vertices": 180,
-        "polygons": 154
+        "vertices": 179,
+        "polygons": 153
       },
       {
         "name": "Wound__CLO_Outer_workBody__2",
         "source_renderer": "CLO_Outer_workBody",
         "vertices": 181,
-        "polygons": 145
+        "polygons": 144
       },
       {
         "name": "Wound__CLO_Outer_workBody__3",
         "source_renderer": "CLO_Outer_workBody",
-        "vertices": 173,
-        "polygons": 137
+        "vertices": 182,
+        "polygons": 145
       },
       {
         "name": "Wound__CLO_Outer_workSleeve.L__0",
@@ -1646,8 +1646,8 @@
       {
         "name": "Wound__CLO_Outer_workSleeve.L__3",
         "source_renderer": "CLO_Outer_workSleeve.L",
-        "vertices": 125,
-        "polygons": 101
+        "vertices": 126,
+        "polygons": 102
       },
       {
         "name": "Wound__CLO_Outer_workSleeve.R__0",
@@ -1670,7 +1670,7 @@
       {
         "name": "Wound__CLO_Outer_workSleeve.R__3",
         "source_renderer": "CLO_Outer_workSleeve.R",
-        "vertices": 126,
+        "vertices": 127,
         "polygons": 96
       },
       {
@@ -1724,92 +1724,92 @@
       {
         "name": "Wound__CLO_Trousers_workUpper__0",
         "source_renderer": "CLO_Trousers_workUpper",
-        "vertices": 310,
-        "polygons": 244
+        "vertices": 313,
+        "polygons": 248
       },
       {
         "name": "Wound__CLO_Trousers_workUpper__1",
         "source_renderer": "CLO_Trousers_workUpper",
         "vertices": 302,
-        "polygons": 238
+        "polygons": 237
       },
       {
         "name": "Wound__CLO_Trousers_workUpper__2",
         "source_renderer": "CLO_Trousers_workUpper",
-        "vertices": 275,
-        "polygons": 220
+        "vertices": 274,
+        "polygons": 219
       },
       {
         "name": "Wound__CLO_Trousers_workUpper__3",
         "source_renderer": "CLO_Trousers_workUpper",
-        "vertices": 267,
-        "polygons": 215
+        "vertices": 272,
+        "polygons": 218
       },
       {
         "name": "Wound__GEO_FaceSurface__0",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 141,
-        "polygons": 118
+        "vertices": 391,
+        "polygons": 365
       },
       {
         "name": "Wound__GEO_FaceSurface__2",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 141,
-        "polygons": 117
+        "vertices": 391,
+        "polygons": 365
       },
       {
         "name": "Wound__GEO_FaceSurface__3",
         "source_renderer": "GEO_FaceSurface",
-        "vertices": 141,
-        "polygons": 117
+        "vertices": 389,
+        "polygons": 362
       },
       {
         "name": "Wound__GEO_FootShoe.L__0",
         "source_renderer": "GEO_FootShoe.L",
-        "vertices": 20,
-        "polygons": 11
+        "vertices": 31,
+        "polygons": 19
       },
       {
         "name": "Wound__GEO_FootShoe.L__1",
         "source_renderer": "GEO_FootShoe.L",
-        "vertices": 6,
-        "polygons": 2
+        "vertices": 29,
+        "polygons": 17
       },
       {
         "name": "Wound__GEO_FootShoe.L__2",
         "source_renderer": "GEO_FootShoe.L",
-        "vertices": 18,
-        "polygons": 10
+        "vertices": 30,
+        "polygons": 19
       },
       {
         "name": "Wound__GEO_FootShoe.L__3",
         "source_renderer": "GEO_FootShoe.L",
-        "vertices": 18,
-        "polygons": 10
+        "vertices": 30,
+        "polygons": 18
       },
       {
         "name": "Wound__GEO_FootShoe.R__0",
         "source_renderer": "GEO_FootShoe.R",
-        "vertices": 20,
-        "polygons": 11
+        "vertices": 31,
+        "polygons": 19
       },
       {
         "name": "Wound__GEO_FootShoe.R__1",
         "source_renderer": "GEO_FootShoe.R",
-        "vertices": 6,
-        "polygons": 2
+        "vertices": 29,
+        "polygons": 17
       },
       {
         "name": "Wound__GEO_FootShoe.R__2",
         "source_renderer": "GEO_FootShoe.R",
-        "vertices": 18,
-        "polygons": 10
+        "vertices": 30,
+        "polygons": 18
       },
       {
         "name": "Wound__GEO_FootShoe.R__3",
         "source_renderer": "GEO_FootShoe.R",
-        "vertices": 18,
-        "polygons": 10
+        "vertices": 30,
+        "polygons": 19
       },
       {
         "name": "Wound__GEO_Head__1",
@@ -5420,11 +5420,11 @@
         },
         {
           "name": "Wound__CLO_Boot_everydayShoe.L__0",
-          "vertices": 22,
-          "polygons": 13,
-          "triangles": 26,
-          "uv_loops": 52,
-          "weighted_vertices": 22,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
               0.04608,
@@ -5434,15 +5434,15 @@
             "max": [
               0.15264,
               0.12696,
-              0.016544
+              0.02408
             ],
             "size": [
               0.10656,
               0.12144,
-              0.247544
+              0.25508
             ]
           },
-          "semantic_sha256": "99aa48d1f6b135e79645a4083376e4ad159514fb8a17ae15e1687fa09f6a88da"
+          "semantic_sha256": "fb2d8818a7a6bc9f4c23e0f042b5677e646a39d0e4fe534bdca23cc3398cc705"
         },
         {
           "name": "Wound__CLO_Boot_everydayShoe.L__1",
@@ -5455,7 +5455,7 @@
             "min": [
               0.05472,
               0.00552,
-              -0.199
+              -0.19
             ],
             "max": [
               0.15264,
@@ -5465,18 +5465,18 @@
             "size": [
               0.09792,
               0.12144,
-              0.24708
+              0.23808
             ]
           },
-          "semantic_sha256": "ced680fdb9fd10d0b3b9090303fa71f7e36cc3f10e981ab75bed98e362cdd2d2"
+          "semantic_sha256": "a89680accd11eedb24561f4efe8a585d3d9a1c149e6ff1e12cf83a8cfd502837"
         },
         {
           "name": "Wound__CLO_Boot_everydayShoe.L__2",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
               0.03936,
@@ -5494,15 +5494,15 @@
               0.27908
             ]
           },
-          "semantic_sha256": "d47880d1b8a18660883c7190748af50a1fddc89752f0051f1348f6a27ff6295f"
+          "semantic_sha256": "661563d790df67510aa8ff42d8794be478797136a38cc18bc8524fb80ebc4501"
         },
         {
           "name": "Wound__CLO_Boot_everydayShoe.L__3",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 27,
+          "polygons": 16,
+          "triangles": 36,
+          "uv_loops": 68,
+          "weighted_vertices": 27,
           "bounds_unity_m": {
             "min": [
               0.05472,
@@ -5520,15 +5520,15 @@
               0.27908
             ]
           },
-          "semantic_sha256": "413ed4b42cfd46b9f48a486b081ce87d558cf227d79140317a473cf58c7b9834"
+          "semantic_sha256": "162c5620fd9da5bbe6e9d818495b02806bf096e1db884fcdaa177450ee34f1fe"
         },
         {
           "name": "Wound__CLO_Boot_everydayShoe.R__0",
-          "vertices": 22,
-          "polygons": 13,
-          "triangles": 26,
-          "uv_loops": 52,
-          "weighted_vertices": 22,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
               -0.15264,
@@ -5538,15 +5538,15 @@
             "max": [
               -0.04608,
               0.12696,
-              0.052544
+              0.06008
             ],
             "size": [
               0.10656,
               0.12144,
-              0.251544
+              0.25908
             ]
           },
-          "semantic_sha256": "be351837c3700d0771f8b700f066b65e6744dba97ada1f5e9c4aae607ccd1efc"
+          "semantic_sha256": "b777a8221c3f61a18929db0c3043be51d55a11329594fa6ed8240ed8f9e2cca6"
         },
         {
           "name": "Wound__CLO_Boot_everydayShoe.R__1",
@@ -5559,7 +5559,7 @@
             "min": [
               -0.15264,
               0.00552,
-              -0.167
+              -0.158
             ],
             "max": [
               -0.05472,
@@ -5569,18 +5569,18 @@
             "size": [
               0.09792,
               0.12144,
-              0.25108
+              0.24208
             ]
           },
-          "semantic_sha256": "9a8d6456ca797569afa60b6f88b88e46213348fa073b5f86fff90733e462bcb6"
+          "semantic_sha256": "d500df0fc5dfbbd847e0c3f29f506d50af847cc7e673a40f2cd78b33c3569c65"
         },
         {
           "name": "Wound__CLO_Boot_everydayShoe.R__2",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 27,
+          "polygons": 16,
+          "triangles": 36,
+          "uv_loops": 68,
+          "weighted_vertices": 27,
           "bounds_unity_m": {
             "min": [
               -0.15264,
@@ -5598,15 +5598,15 @@
               0.28308
             ]
           },
-          "semantic_sha256": "415e22e9b2008c06dd45c5e3c7159760f0671ba13211309c599a3dad1e1829fd"
+          "semantic_sha256": "289fbbc9c8fa7a9ccf58aad2645233d71600b19550220b25485b9946b86f7e90"
         },
         {
           "name": "Wound__CLO_Boot_everydayShoe.R__3",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
               -0.13728,
@@ -5624,7 +5624,7 @@
               0.28308
             ]
           },
-          "semantic_sha256": "4af940a061914b66f8b10d14604c4e56e74817239e2a135e6b159da0392aa148"
+          "semantic_sha256": "02cb48a12608cde443d869c06e8f09f482800574ae988a54b1279ff0f2b2356f"
         },
         {
           "name": "Wound__CLO_Boot_everydaySole.L__0",
@@ -5650,7 +5650,7 @@
               0.280186
             ]
           },
-          "semantic_sha256": "321e5dde7ab31e1b9a7075666d8f7e747dca6786bc412ecf3c08840ef2ea0a63"
+          "semantic_sha256": "3ecefd3e698e221e7405955fa8ed76d32781f118e55ef1376952d426a6dc38bb"
         },
         {
           "name": "Wound__CLO_Boot_everydaySole.L__1",
@@ -5676,7 +5676,7 @@
               0.275741
             ]
           },
-          "semantic_sha256": "fd13e0353aba4c61eff2c19a2690f5a37be6026d9837741d7e79cad8bc889bf1"
+          "semantic_sha256": "397d1806f7c0e315ef6c53206cd40bc4a4c3fe41ec7292c6af3f986cdb278250"
         },
         {
           "name": "Wound__CLO_Boot_everydaySole.L__2",
@@ -5702,7 +5702,7 @@
               0.282429
             ]
           },
-          "semantic_sha256": "ca87407805499b968f29f3cf45a52a4bbdcf5a809103f81b28c16553e632e266"
+          "semantic_sha256": "9296df186167fff5f413d9140c2d0b5b572ba7011b4d7fc64672322f779f6290"
         },
         {
           "name": "Wound__CLO_Boot_everydaySole.L__3",
@@ -5728,7 +5728,7 @@
               0.282429
             ]
           },
-          "semantic_sha256": "731aedd7ca13d29d7cc6df0df8aaf0a0c5f4bcdeb6b3f2c5ee146427371d6d47"
+          "semantic_sha256": "8e493a0a5131f81fd4aea712b6900e2867a27f32ebf0cb05388580180baca533"
         },
         {
           "name": "Wound__CLO_Boot_everydaySole.R__0",
@@ -5754,7 +5754,7 @@
               0.284234
             ]
           },
-          "semantic_sha256": "4e25568eed282ed61bbe748a80ed58cb6749b379cb8b32ed416ff28a162abfa1"
+          "semantic_sha256": "165dec656e0a47a5eb1ecf9fbb65d9ba591c985b1ab4ec7f0ea3eaea6b0b1890"
         },
         {
           "name": "Wound__CLO_Boot_everydaySole.R__1",
@@ -5780,7 +5780,7 @@
               0.279661
             ]
           },
-          "semantic_sha256": "4aeb3fbb032a6f8f8defb2824933e027775e05a7fdca738b859366c7b9cc7c45"
+          "semantic_sha256": "5216510ea6387c2216e427c85e28232d2fe9e46c4bcaea3254282af049ec93f8"
         },
         {
           "name": "Wound__CLO_Boot_everydaySole.R__2",
@@ -5806,7 +5806,7 @@
               0.286477
             ]
           },
-          "semantic_sha256": "d7a252bd4bb711d26d4de43da0a9b14c65b2a7a153603fd6b63b9c33dfa2fa06"
+          "semantic_sha256": "8432a87fadc6b865ec0f7fb2546f3b055ec2cf824ef8aa1d9e86a9fb5ed318fb"
         },
         {
           "name": "Wound__CLO_Boot_everydaySole.R__3",
@@ -5832,7 +5832,7 @@
               0.286477
             ]
           },
-          "semantic_sha256": "367e108242b8838a0fea3b5923140a6de4563ffd47f9dfbfbadbfd0f8163779e"
+          "semantic_sha256": "a07c275e47bb2e037e4343672745acde14de00fb0b12730f11f269508f2517e0"
         },
         {
           "name": "Wound__CLO_Boot_warmEyestay.L__0",
@@ -6252,29 +6252,29 @@
         },
         {
           "name": "Wound__CLO_Boot_warmShoe.L__0",
-          "vertices": 22,
-          "polygons": 13,
-          "triangles": 26,
-          "uv_loops": 52,
-          "weighted_vertices": 22,
+          "vertices": 26,
+          "polygons": 15,
+          "triangles": 34,
+          "uv_loops": 64,
+          "weighted_vertices": 26,
           "bounds_unity_m": {
             "min": [
-              0.04218,
+              0.034935,
               0.006,
               -0.251
             ],
             "max": [
               0.157065,
               0.138,
-              0.018953
+              0.02696
             ],
             "size": [
-              0.114885,
+              0.12213,
               0.132,
-              0.269953
+              0.27796
             ]
           },
-          "semantic_sha256": "330deaddc4677e6c0fce1fca4746eb3417d1d6417cac419117b04da06a178a23"
+          "semantic_sha256": "8d2a68aca9ede849b2824b569e2a768abb8dbbf1d9e1caea880d19215c8895da"
         },
         {
           "name": "Wound__CLO_Boot_warmShoe.L__1",
@@ -6287,7 +6287,7 @@
             "min": [
               0.051495,
               0.006,
-              -0.219
+              -0.21
             ],
             "max": [
               0.157065,
@@ -6297,18 +6297,18 @@
             "size": [
               0.10557,
               0.132,
-              0.27146
+              0.26246
             ]
           },
-          "semantic_sha256": "f4f5c99e200cf75f81b1dae659c2b228855efcc376f2e61daf231cd571b38a14"
+          "semantic_sha256": "73915c868da319ae73391c2e88b6f6bfb6d0bfb146aea0aef849ecdf492e0971"
         },
         {
           "name": "Wound__CLO_Boot_warmShoe.L__2",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
               0.034935,
@@ -6326,15 +6326,15 @@
               0.30346
             ]
           },
-          "semantic_sha256": "d44bc8ea04f80390b0c4721888dba2633ac64550b3b9d910bb7796927a9db965"
+          "semantic_sha256": "fc639465a51e7e919fe4a1d7c738e05de70d09d5b4d2cac32014889cec40b5ec"
         },
         {
           "name": "Wound__CLO_Boot_warmShoe.L__3",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 27,
+          "polygons": 16,
+          "triangles": 36,
+          "uv_loops": 68,
+          "weighted_vertices": 27,
           "bounds_unity_m": {
             "min": [
               0.051495,
@@ -6352,33 +6352,33 @@
               0.30346
             ]
           },
-          "semantic_sha256": "453d5eafe646b87e35ef8aded0cc4e824f3d32ab1bbdfbf1b6c286d2b4ecf761"
+          "semantic_sha256": "f36e37dfb813e95c823c34f662587c4624ef5b2811da8a54f142098883abf4c8"
         },
         {
           "name": "Wound__CLO_Boot_warmShoe.R__0",
-          "vertices": 22,
-          "polygons": 13,
-          "triangles": 26,
-          "uv_loops": 52,
-          "weighted_vertices": 22,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
-              -0.14982,
+              -0.157065,
               0.006,
               -0.219
             ],
             "max": [
-              -0.034935,
+              -0.04218,
               0.138,
-              0.054953
+              0.06296
             ],
             "size": [
               0.114885,
               0.132,
-              0.273953
+              0.28196
             ]
           },
-          "semantic_sha256": "ceea7761e4c23938ef73460df6c2ede9ec87eb04ae18052669edbf327ec1ceed"
+          "semantic_sha256": "80e25a9ece9cf5a9a45d40c1e4fae88d96abc3fcd3df0a3ee230d44975ef6da4"
         },
         {
           "name": "Wound__CLO_Boot_warmShoe.R__1",
@@ -6391,7 +6391,7 @@
             "min": [
               -0.157065,
               0.006,
-              -0.187
+              -0.178
             ],
             "max": [
               -0.051495,
@@ -6401,18 +6401,18 @@
             "size": [
               0.10557,
               0.132,
-              0.27546
+              0.26646
             ]
           },
-          "semantic_sha256": "303fde03d0df3f8cee36ed0fd648b56558e83aad8be8cf6daa019ef04c5bdda4"
+          "semantic_sha256": "7a49879468851acc2b6ed47abbe4d1e6bd0f94d18eeef90d5710cbfd866a0377"
         },
         {
           "name": "Wound__CLO_Boot_warmShoe.R__2",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 27,
+          "polygons": 16,
+          "triangles": 36,
+          "uv_loops": 68,
+          "weighted_vertices": 27,
           "bounds_unity_m": {
             "min": [
               -0.157065,
@@ -6430,15 +6430,15 @@
               0.30746
             ]
           },
-          "semantic_sha256": "4b807390634cdeccc8ce9e6182d14cdb7da639158491425aad5b30abf39a285b"
+          "semantic_sha256": "da14a24d11c9489a8fe2b68b5ad43c8f23e3cc7c004d5810a3175a3032a8e147"
         },
         {
           "name": "Wound__CLO_Boot_warmShoe.R__3",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
               -0.140505,
@@ -6456,7 +6456,7 @@
               0.30746
             ]
           },
-          "semantic_sha256": "9d4fcef25e518b65ac29937f13010e7e68165e37282a2b8cdcbf3c6428505db6"
+          "semantic_sha256": "7becd2be42e8ccc6c17e1cdf33d103afa38ac2607ecdc4711294c689aef2d957"
         },
         {
           "name": "Wound__CLO_Boot_warmSole.L__0",
@@ -6482,7 +6482,7 @@
               0.304719
             ]
           },
-          "semantic_sha256": "a4f62580d54ca2d8c56740f3ed3f68516d2ea67c538dda9f978aea45c7d0541f"
+          "semantic_sha256": "5f267074c46f244bc9782f39932c046f7e82aaeac0d8d47754fab4a1441fbf80"
         },
         {
           "name": "Wound__CLO_Boot_warmSole.L__1",
@@ -6508,7 +6508,7 @@
               0.299773
             ]
           },
-          "semantic_sha256": "14065a82c7fca99d142c5429a3afebcff98919471b6c2fadb95dcfe1b1966bd9"
+          "semantic_sha256": "0e4211059e0499a2c3ebf63d1a9aeca7afb07691ff6cc15c1d1528e037166a19"
         },
         {
           "name": "Wound__CLO_Boot_warmSole.L__2",
@@ -6534,7 +6534,7 @@
               0.307101
             ]
           },
-          "semantic_sha256": "0e8d2f0525fbd88c9a877f7f5554cdd4626bff54f7aa82dfd7086336e71d8717"
+          "semantic_sha256": "96a7dd796e23a1f2eccc6004ad7d8161259740290fcbf43f168cc39ff621a964"
         },
         {
           "name": "Wound__CLO_Boot_warmSole.L__3",
@@ -6560,7 +6560,7 @@
               0.307101
             ]
           },
-          "semantic_sha256": "dc1bc405fd9c29d32a554b81cf5f972501893bd1fef426313319b8fd0fe40e9c"
+          "semantic_sha256": "120bfe48b2402af40b43d5a8e8c3205e04043d8dba094fbfb236c95361e4ce3c"
         },
         {
           "name": "Wound__CLO_Boot_warmSole.R__0",
@@ -6586,7 +6586,7 @@
               0.308767
             ]
           },
-          "semantic_sha256": "47e4108159a07c15c8469e407797eef2980093a8a07dfe1791db545980b9b3a4"
+          "semantic_sha256": "60cf24ebcadc6c59737031b20f5c26ff90e209490df8c50f16ede5a4c357cde8"
         },
         {
           "name": "Wound__CLO_Boot_warmSole.R__1",
@@ -6612,7 +6612,7 @@
               0.303693
             ]
           },
-          "semantic_sha256": "4bba74a7baa9596801414d304ebf7257c0d80c2231a87091652d750f2774e6b3"
+          "semantic_sha256": "8c6d7c847f408fb2cf6b32fde85b9de7b49bcb36ada5c4ae816aae119711095d"
         },
         {
           "name": "Wound__CLO_Boot_warmSole.R__2",
@@ -6638,7 +6638,7 @@
               0.311149
             ]
           },
-          "semantic_sha256": "e4317e161b0f72789e92b5279e84d170d2d2cbd42ceffcaffada4bb926e21246"
+          "semantic_sha256": "ce74821f4e66116097de8255398bd667e30432e7da096869208c0b1911ea67eb"
         },
         {
           "name": "Wound__CLO_Boot_warmSole.R__3",
@@ -6664,7 +6664,7 @@
               0.311149
             ]
           },
-          "semantic_sha256": "1563e43d30ffbd93b89b001a6c376db77a6fcd03feb587229d9a4d7e55326a8f"
+          "semantic_sha256": "23f99c01def9a07b2b62a7379a90ee08d81adb9341db71139bece31f8f5c19da"
         },
         {
           "name": "Wound__CLO_Boot_workEyestay.L__0",
@@ -7086,27 +7086,27 @@
           "name": "Wound__CLO_Boot_workShoe.L__0",
           "vertices": 24,
           "polygons": 14,
-          "triangles": 28,
-          "uv_loops": 56,
+          "triangles": 32,
+          "uv_loops": 60,
           "weighted_vertices": 24,
           "bounds_unity_m": {
             "min": [
               0.037,
-              0.006,
+              0.026,
               -0.243
             ],
             "max": [
               0.155,
               0.138,
-              0.0121
+              0.026
             ],
             "size": [
               0.118,
-              0.132,
-              0.2551
+              0.112,
+              0.269
             ]
           },
-          "semantic_sha256": "57399bcb6333114dfea75435c4bbcce959b8ffa53c98d81d558aa7a806fca246"
+          "semantic_sha256": "d43d3550e18b78c17722d915f123be77349c038d652bb84f8fbbbe177f436e0f"
         },
         {
           "name": "Wound__CLO_Boot_workShoe.L__1",
@@ -7132,15 +7132,15 @@
               0.262
             ]
           },
-          "semantic_sha256": "e4fded6a654fe4c994d57d1752f3fa5d4f2be331ac793ab5dae364de51b3be84"
+          "semantic_sha256": "618c61ad9b9a1e0b75a27888028f47ab0bb186e3536f10404e8467281b6f0d3e"
         },
         {
           "name": "Wound__CLO_Boot_workShoe.L__2",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
               0.037,
@@ -7148,17 +7148,17 @@
               -0.243
             ],
             "max": [
-              0.14356,
+              0.139,
               0.138,
               0.051
             ],
             "size": [
-              0.10656,
+              0.102,
               0.132,
               0.294
             ]
           },
-          "semantic_sha256": "e382190dc80b80f3b336b947e2d66a960688c87f4fe255419d7acbaea1cff34e"
+          "semantic_sha256": "79c84dafd19a230df878c61b180bc7c38b5a97596f4c1c55624ede7de8e55adc"
         },
         {
           "name": "Wound__CLO_Boot_workShoe.L__3",
@@ -7171,7 +7171,7 @@
             "min": [
               0.04844,
               0.006,
-              -0.243
+              -0.24
             ],
             "max": [
               0.155,
@@ -7181,18 +7181,18 @@
             "size": [
               0.10656,
               0.132,
-              0.294
+              0.291
             ]
           },
-          "semantic_sha256": "c95e28f111b0d4ebaa0040d3b064f6749149456faf0ec0e9ab77c369b099c40d"
+          "semantic_sha256": "cead69a86797e29a0873a182985487a7aa76172e179b2fe302046fc3fbbad736"
         },
         {
           "name": "Wound__CLO_Boot_workShoe.R__0",
-          "vertices": 24,
-          "polygons": 14,
-          "triangles": 28,
-          "uv_loops": 56,
-          "weighted_vertices": 24,
+          "vertices": 21,
+          "polygons": 12,
+          "triangles": 24,
+          "uv_loops": 48,
+          "weighted_vertices": 21,
           "bounds_unity_m": {
             "min": [
               -0.155,
@@ -7210,7 +7210,7 @@
               0.2591
             ]
           },
-          "semantic_sha256": "3a3e3b0f598f1f9e55728f58492f0dac506e7adc9bc01136474007fd5594d805"
+          "semantic_sha256": "46618c295425746f2781023e978dfd9c0716b1efd915c7f91284364b9b2d015b"
         },
         {
           "name": "Wound__CLO_Boot_workShoe.R__1",
@@ -7236,7 +7236,7 @@
               0.266
             ]
           },
-          "semantic_sha256": "3ae2f523ff526417c1c1b6e6179f8f6d11760096def6fe23ecaf5650b22c7a9e"
+          "semantic_sha256": "b686d1817c67137b2034d88178a483b8521a8720e0b36936a2e1c65c2db5d2dd"
         },
         {
           "name": "Wound__CLO_Boot_workShoe.R__2",
@@ -7249,7 +7249,7 @@
             "min": [
               -0.155,
               0.006,
-              -0.211
+              -0.208
             ],
             "max": [
               -0.04844,
@@ -7259,21 +7259,21 @@
             "size": [
               0.10656,
               0.132,
-              0.298
+              0.295
             ]
           },
-          "semantic_sha256": "01f48bf53c870dc8623d302d897aecc6522d00bddba1df299e444c1d0984199b"
+          "semantic_sha256": "a2241a163b19ba112d9b64485e66dd1c43fe3b16ede6725e0e4d7a23b9ff6b94"
         },
         {
           "name": "Wound__CLO_Boot_workShoe.R__3",
-          "vertices": 26,
-          "polygons": 15,
-          "triangles": 34,
-          "uv_loops": 64,
-          "weighted_vertices": 26,
+          "vertices": 25,
+          "polygons": 14,
+          "triangles": 32,
+          "uv_loops": 60,
+          "weighted_vertices": 25,
           "bounds_unity_m": {
             "min": [
-              -0.14356,
+              -0.139,
               0.006,
               -0.211
             ],
@@ -7283,12 +7283,12 @@
               0.087
             ],
             "size": [
-              0.10656,
+              0.102,
               0.132,
               0.298
             ]
           },
-          "semantic_sha256": "80b4bef76b951ab48c6ea8f02770e55f37fb51dd4222e6f1a632dd21c0840fb6"
+          "semantic_sha256": "554e5e8603ddbb7eb95ab0443c50af0d7809e157e5c2380659ce3ead14f3c3a9"
         },
         {
           "name": "Wound__CLO_Boot_workSole.L__0",
@@ -7314,7 +7314,7 @@
               0.295192
             ]
           },
-          "semantic_sha256": "927449d44e35ad71e1bc3fb450f1cbf54578e10e9c35b0430de3dcb15dc876bd"
+          "semantic_sha256": "429e2220c888d38083757c517b1c34915fb29cdebfb05e37898bd6775148ba51"
         },
         {
           "name": "Wound__CLO_Boot_workSole.L__1",
@@ -7340,7 +7340,7 @@
               0.290456
             ]
           },
-          "semantic_sha256": "2de70111c8a418b07ec5f2491f1c6d2d1d229f2928db8edfc280759c956f0233"
+          "semantic_sha256": "90ee6ea0d05554352ef9b2b7eb8fbe5e8d9187147c331d4155ba50af38c9a7de"
         },
         {
           "name": "Wound__CLO_Boot_workSole.L__2",
@@ -7366,7 +7366,7 @@
               0.297528
             ]
           },
-          "semantic_sha256": "cb0e24f806e9740aa6f047a25a2ef42c218f476aea5828e1641adede192e9d81"
+          "semantic_sha256": "c94e56093c1d8bc11044cca21ef149ede3dd518504447cec99f529729b3a68cc"
         },
         {
           "name": "Wound__CLO_Boot_workSole.L__3",
@@ -7392,7 +7392,7 @@
               0.297528
             ]
           },
-          "semantic_sha256": "e4cecd259f9213ff54494c01d3c9c4c3360f9709f94c37852aec10ff9b960e5d"
+          "semantic_sha256": "68a272db9b33a44ff15c462a0719f5f3eb1e48ad0b1ea07b36511d5e1c14c480"
         },
         {
           "name": "Wound__CLO_Boot_workSole.R__0",
@@ -7418,7 +7418,7 @@
               0.29924
             ]
           },
-          "semantic_sha256": "e6524e60b9b7c300eaf3356825de0e41d178f38167149e8ac8f52e02facdf132"
+          "semantic_sha256": "2da5d44021ec9b6020791f72c7918b50e068b3e647df09b3698d159fe7541780"
         },
         {
           "name": "Wound__CLO_Boot_workSole.R__1",
@@ -7444,7 +7444,7 @@
               0.294376
             ]
           },
-          "semantic_sha256": "e3c96f7cf3a8221a68011e3508861942f689c436edddbc3015468cfb883ef44c"
+          "semantic_sha256": "a21c901e4c8ddcc539ebe4366edb4bdffa67fc9b1779cac95148b9e74bd84487"
         },
         {
           "name": "Wound__CLO_Boot_workSole.R__2",
@@ -7470,7 +7470,7 @@
               0.301576
             ]
           },
-          "semantic_sha256": "6510ae82fe97b79642669379c3aea852a90bedd67c300908753696b0d1e524c7"
+          "semantic_sha256": "ce948990554c50ba78c48d82ae605c7dadf5bd9a2ee67ba9aa6400ee28677a1b"
         },
         {
           "name": "Wound__CLO_Boot_workSole.R__3",
@@ -7496,7 +7496,7 @@
               0.301576
             ]
           },
-          "semantic_sha256": "9fe1220f9f111095f831e171e7f3d125daff1140a8815e206e77cbb1532c6c81"
+          "semantic_sha256": "a444e1523a3048692409407fb454dda1e6189b47beddf2563f13fb3065986a21"
         },
         {
           "name": "Wound__CLO_GloveFinger0.L__0",
@@ -8340,7 +8340,7 @@
           "bounds_unity_m": {
             "min": [
               0.66325,
-              1.021951,
+              1.02209,
               -0.067378
             ],
             "max": [
@@ -8350,11 +8350,11 @@
             ],
             "size": [
               0.082724,
-              0.059217,
+              0.059078,
               0.090499
             ]
           },
-          "semantic_sha256": "343c544ed97e9f1773ab1a125cfd9a185852bc401a1945906ba759691f93237a"
+          "semantic_sha256": "36c55b5300c748ac26fb391e19c0ac7b438cdc823111a551b416ae099eb855bc"
         },
         {
           "name": "Wound__CLO_GlovePalm.L__1",
@@ -8366,7 +8366,7 @@
           "bounds_unity_m": {
             "min": [
               0.66325,
-              1.021951,
+              1.02209,
               -0.067378
             ],
             "max": [
@@ -8376,11 +8376,11 @@
             ],
             "size": [
               0.082724,
-              0.059217,
+              0.059078,
               0.090499
             ]
           },
-          "semantic_sha256": "2db43b6092b0a0f6d782831ebb9aac02c09bb5669c843eaebe2fff385b9573e2"
+          "semantic_sha256": "328bedbf5b0b266039e388d2717f6a2f65cf77873c3348d007260b158e4243d1"
         },
         {
           "name": "Wound__CLO_GlovePalm.L__2",
@@ -8392,7 +8392,7 @@
           "bounds_unity_m": {
             "min": [
               0.66325,
-              1.021951,
+              1.02209,
               -0.067378
             ],
             "max": [
@@ -8402,11 +8402,11 @@
             ],
             "size": [
               0.082724,
-              0.059217,
+              0.059078,
               0.090499
             ]
           },
-          "semantic_sha256": "ba0465f606414bae09b4f39bc65596ed2221e9d57e64348121ba8a7909100c81"
+          "semantic_sha256": "bc39522ac5f0ae62db1a10449770684bac9b8aa4795e9435b39a0f974e3feeba"
         },
         {
           "name": "Wound__CLO_GlovePalm.L__3",
@@ -8422,17 +8422,17 @@
               -0.067378
             ],
             "max": [
-              0.75343,
+              0.753346,
               1.09258,
               0.023121
             ],
             "size": [
-              0.083668,
+              0.083584,
               0.057323,
               0.090499
             ]
           },
-          "semantic_sha256": "3611598a747656d2797fdcd7ef01c33fe954fcec9cb5115657c719080f16d6cd"
+          "semantic_sha256": "8dc61f828bd9bb5c74af0f2ec263e7bc015cf10be51feaca81156e1b1c00d001"
         },
         {
           "name": "Wound__CLO_GlovePalm.R__0",
@@ -8444,7 +8444,7 @@
           "bounds_unity_m": {
             "min": [
               -0.743973,
-              1.015951,
+              1.01609,
               -0.063378
             ],
             "max": [
@@ -8454,11 +8454,11 @@
             ],
             "size": [
               0.082724,
-              0.059217,
+              0.059078,
               0.090499
             ]
           },
-          "semantic_sha256": "8b3840b5aca406ef2be09a80a6af8002d12fefa4d3689f50a95bb4bfa4b7f74c"
+          "semantic_sha256": "cd9de5acd8c3f73b93b063c224a182e3eb93c14b76c5fb0f4776b177e159faae"
         },
         {
           "name": "Wound__CLO_GlovePalm.R__1",
@@ -8469,22 +8469,22 @@
           "weighted_vertices": 24,
           "bounds_unity_m": {
             "min": [
-              -0.743973,
-              1.015951,
+              -0.751346,
+              1.029257,
               -0.063378
             ],
             "max": [
-              -0.661249,
-              1.075167,
+              -0.667762,
+              1.08658,
               0.027121
             ],
             "size": [
-              0.082724,
-              0.059217,
+              0.083584,
+              0.057323,
               0.090499
             ]
           },
-          "semantic_sha256": "84d3b385f4c24a0f9aa3ebe9e3bc4b9493173b280f27f4bfadc86172bf575c6d"
+          "semantic_sha256": "622eeaec206a4e064517e96a392fec4209172c4dc22ce03109b1173d4d8c4d92"
         },
         {
           "name": "Wound__CLO_GlovePalm.R__2",
@@ -8495,7 +8495,7 @@
           "weighted_vertices": 24,
           "bounds_unity_m": {
             "min": [
-              -0.751429,
+              -0.751346,
               1.029257,
               -0.063378
             ],
@@ -8505,12 +8505,12 @@
               0.027121
             ],
             "size": [
-              0.083668,
+              0.083584,
               0.057323,
               0.090499
             ]
           },
-          "semantic_sha256": "6bbac7511281186166ec398540d3557324abaefe37797f24265ce8e55ab5861a"
+          "semantic_sha256": "37e4988ea6f9f43e2e49c7f872e7dd27afff589cda1d1c9115ee53a4c44a8904"
         },
         {
           "name": "Wound__CLO_GlovePalm.R__3",
@@ -8522,7 +8522,7 @@
           "bounds_unity_m": {
             "min": [
               -0.743973,
-              1.015951,
+              1.01609,
               -0.063378
             ],
             "max": [
@@ -8532,11 +8532,11 @@
             ],
             "size": [
               0.082724,
-              0.059217,
+              0.059078,
               0.090499
             ]
           },
-          "semantic_sha256": "dd8c5cee27312c8419b7f642f7f7bc75f210f68959c899c8901ecc706639ca6e"
+          "semantic_sha256": "781eba22baced26cf02f370dd5632d17a2a230995bde7382ab5cee0aa094fa3f"
         },
         {
           "name": "Wound__CLO_GloveThumb.L__0",
@@ -8748,107 +8748,107 @@
         },
         {
           "name": "Wound__CLO_Outer_workBody__0",
-          "vertices": 180,
-          "polygons": 154,
-          "triangles": 308,
-          "uv_loops": 616,
-          "weighted_vertices": 180,
+          "vertices": 177,
+          "polygons": 150,
+          "triangles": 300,
+          "uv_loops": 600,
+          "weighted_vertices": 177,
           "bounds_unity_m": {
             "min": [
-              -0.209992,
+              -0.2087,
               0.930123,
-              -0.143643
+              -0.147263
             ],
             "max": [
-              0.209992,
-              1.428,
+              0.2087,
+              1.439214,
               0.008003
             ],
             "size": [
-              0.419985,
-              0.497877,
-              0.151646
+              0.4174,
+              0.509091,
+              0.155267
             ]
           },
-          "semantic_sha256": "be74e719603d9cb4e92aebc1a270d8470f9288b1c52b6f6ed5d581c7c98e407f"
+          "semantic_sha256": "534b69a29acd015e75862309a4e5a9ca4820c53fdd859a33b8c6d427a2b8969e"
         },
         {
           "name": "Wound__CLO_Outer_workBody__1",
-          "vertices": 180,
-          "polygons": 154,
-          "triangles": 308,
-          "uv_loops": 616,
-          "weighted_vertices": 180,
+          "vertices": 179,
+          "polygons": 153,
+          "triangles": 306,
+          "uv_loops": 612,
+          "weighted_vertices": 179,
           "bounds_unity_m": {
             "min": [
-              -0.209992,
+              -0.2087,
               0.930123,
-              -0.013
+              -0.012226
             ],
             "max": [
-              0.209992,
-              1.428,
+              0.2087,
+              1.439214,
               0.1447
             ],
             "size": [
-              0.419985,
-              0.497877,
-              0.1577
+              0.4174,
+              0.509091,
+              0.156927
             ]
           },
-          "semantic_sha256": "384af7872282209491c1ba4376dbdad488ca034647ebd50652f940381a4e8ce4"
+          "semantic_sha256": "54fe1256165f69a6d2015b202320af8abe5a2eee3bcd614d57e9e8272d630d23"
         },
         {
           "name": "Wound__CLO_Outer_workBody__2",
           "vertices": 181,
-          "polygons": 145,
-          "triangles": 310,
-          "uv_loops": 600,
+          "polygons": 144,
+          "triangles": 308,
+          "uv_loops": 596,
           "weighted_vertices": 181,
           "bounds_unity_m": {
             "min": [
-              -0.209992,
+              -0.2087,
               0.930123,
-              -0.143643
+              -0.147263
             ],
             "max": [
-              0.203041,
-              1.428,
+              0.201684,
+              1.439214,
               0.134951
             ],
             "size": [
-              0.413034,
-              0.497877,
-              0.278594
+              0.410385,
+              0.509091,
+              0.282214
             ]
           },
-          "semantic_sha256": "e29162405da02134e0f9fac5af81e9a1c501715756b57a0c467392e62afbfbc9"
+          "semantic_sha256": "335169254452b72f5063ee39cc348519179c00f79660deea58cd829608c555a4"
         },
         {
           "name": "Wound__CLO_Outer_workBody__3",
-          "vertices": 173,
-          "polygons": 137,
-          "triangles": 294,
-          "uv_loops": 568,
-          "weighted_vertices": 173,
+          "vertices": 182,
+          "polygons": 145,
+          "triangles": 310,
+          "uv_loops": 600,
+          "weighted_vertices": 182,
           "bounds_unity_m": {
             "min": [
-              -0.1836,
+              -0.201684,
               0.930123,
-              -0.143643
+              -0.147263
             ],
             "max": [
-              0.209992,
-              1.428,
+              0.2087,
+              1.439214,
               0.134951
             ],
             "size": [
-              0.393592,
-              0.497877,
-              0.278594
+              0.410385,
+              0.509091,
+              0.282214
             ]
           },
-          "semantic_sha256": "b7a64e5d995fedab1badc7a65bd1235d3cf691dba853432c05aceb91d92bf841"
+          "semantic_sha256": "2e0e9a32b5796993f5cdd62845599fe6a125b825be451613ba0864a0373b9b0f"
         },
         {
           "name": "Wound__CLO_Outer_workSleeve.L__0",
@@ -8859,22 +8859,22 @@
           "weighted_vertices": 133,
           "bounds_unity_m": {
             "min": [
-              0.204642,
-              1.047267,
-              -0.070837
+              0.204487,
+              1.047471,
+              -0.070712
             ],
             "max": [
-              0.696769,
-              1.410582,
-              0.031112
+              0.696526,
+              1.405678,
+              0.033009
             ],
             "size": [
-              0.492127,
-              0.363315,
-              0.101949
+              0.492039,
+              0.358207,
+              0.103721
             ]
           },
-          "semantic_sha256": "87486c19c863cd5fa93bc11fcf457708f49212fcffac4a3373a198be2f9473e1"
+          "semantic_sha256": "03868d105772d4b24ae940011fdf68304d5cdec6af27586de0d79809ffa7a0e4"
         },
         {
           "name": "Wound__CLO_Outer_workSleeve.L__1",
@@ -8885,22 +8885,22 @@
           "weighted_vertices": 131,
           "bounds_unity_m": {
             "min": [
-              0.204642,
-              1.047267,
-              -0.047623
+              0.204487,
+              1.047471,
+              -0.046906
             ],
             "max": [
-              0.697671,
-              1.409327,
-              0.055776
+              0.697426,
+              1.405678,
+              0.056821
             ],
             "size": [
-              0.493028,
-              0.36206,
-              0.103399
+              0.492939,
+              0.358207,
+              0.103727
             ]
           },
-          "semantic_sha256": "b00a014f53375e87050d071c63a595941477f42f4a362b119ade2e2062d63be4"
+          "semantic_sha256": "f810ec53260dff2f238cbf789f646b103a235364bcd46f4a2a143d3395153f14"
         },
         {
           "name": "Wound__CLO_Outer_workSleeve.L__2",
@@ -8911,48 +8911,48 @@
           "weighted_vertices": 131,
           "bounds_unity_m": {
             "min": [
-              0.204642,
-              1.047267,
-              -0.047623
+              0.204487,
+              1.047471,
+              -0.046906
             ],
             "max": [
-              0.697671,
-              1.409327,
-              0.055776
+              0.697426,
+              1.405678,
+              0.056821
             ],
             "size": [
-              0.493028,
-              0.36206,
-              0.103399
+              0.492939,
+              0.358207,
+              0.103727
             ]
           },
-          "semantic_sha256": "b00a014f53375e87050d071c63a595941477f42f4a362b119ade2e2062d63be4"
+          "semantic_sha256": "f810ec53260dff2f238cbf789f646b103a235364bcd46f4a2a143d3395153f14"
         },
         {
           "name": "Wound__CLO_Outer_workSleeve.L__3",
-          "vertices": 125,
-          "polygons": 101,
-          "triangles": 202,
-          "uv_loops": 404,
-          "weighted_vertices": 125,
+          "vertices": 126,
+          "polygons": 102,
+          "triangles": 204,
+          "uv_loops": 408,
+          "weighted_vertices": 126,
           "bounds_unity_m": {
             "min": [
-              0.205966,
-              1.053211,
-              -0.070837
+              0.205833,
+              1.053409,
+              -0.070712
             ],
             "max": [
-              0.701634,
-              1.415661,
-              0.031578
+              0.701385,
+              1.408016,
+              0.032674
             ],
             "size": [
-              0.495668,
-              0.36245,
-              0.102415
+              0.495553,
+              0.354607,
+              0.103386
             ]
           },
-          "semantic_sha256": "64c21a9587acb1969fbf0e733c00568251d70a7d13db53979bc31dfb3af5fda3"
+          "semantic_sha256": "b79774ce7f8c0c91e9e8424aadd41bb48946c90d5895cd03f34f2629217c852a"
         },
         {
           "name": "Wound__CLO_Outer_workSleeve.R__0",
@@ -8963,22 +8963,22 @@
           "weighted_vertices": 133,
           "bounds_unity_m": {
             "min": [
-              -0.694769,
-              1.041267,
-              -0.064703
+              -0.694526,
+              1.041471,
+              -0.063796
             ],
             "max": [
-              -0.203999,
-              1.405687,
-              0.03806
+              -0.203847,
+              1.400237,
+              0.039949
             ],
             "size": [
-              0.49077,
-              0.36442,
-              0.102763
+              0.490679,
+              0.358766,
+              0.103745
             ]
           },
-          "semantic_sha256": "8f092272ec547cb8eba880594561a8ee7f482efbf6aa2514b56cda982b3abd3d"
+          "semantic_sha256": "249c0cb3b4ce77d945d76de5a48ae1f85356507c43daf4b6834f8b2a9aa7367a"
         },
         {
           "name": "Wound__CLO_Outer_workSleeve.R__1",
@@ -8989,22 +8989,22 @@
           "weighted_vertices": 134,
           "bounds_unity_m": {
             "min": [
-              -0.699634,
-              1.041267,
-              -0.023948
+              -0.699385,
+              1.041471,
+              -0.023932
             ],
             "max": [
-              -0.203999,
-              1.409853,
-              0.062457
+              -0.203847,
+              1.402314,
+              0.063705
             ],
             "size": [
-              0.495635,
-              0.368586,
-              0.086405
+              0.495539,
+              0.360843,
+              0.087637
             ]
           },
-          "semantic_sha256": "babbebc51361410bbb4d9943d309ad420920748386f4de39e0a9461c9903ea7d"
+          "semantic_sha256": "5185bf9a3064774746e7316d76f2495d295dc253c142a8f9694f0b0f79cc0fba"
         },
         {
           "name": "Wound__CLO_Outer_workSleeve.R__2",
@@ -9015,48 +9015,48 @@
           "weighted_vertices": 127,
           "bounds_unity_m": {
             "min": [
-              -0.699634,
-              1.04651,
-              -0.043058
+              -0.699385,
+              1.046708,
+              -0.043023
             ],
             "max": [
-              -0.204645,
-              1.410488,
-              0.062457
+              -0.204504,
+              1.402975,
+              0.063705
             ],
             "size": [
-              0.494988,
-              0.363978,
-              0.105516
+              0.494881,
+              0.356267,
+              0.106728
             ]
           },
-          "semantic_sha256": "dfc2ece6229c8a856b26d2177fd0988e986cd287fd5677cf352be6f86908b6be"
+          "semantic_sha256": "af9c114cdaec5fcc3143da1792aa4d979d3e76a90a99b67f29cf036c199e58c5"
         },
         {
           "name": "Wound__CLO_Outer_workSleeve.R__3",
-          "vertices": 126,
+          "vertices": 127,
           "polygons": 96,
           "triangles": 202,
           "uv_loops": 394,
-          "weighted_vertices": 126,
+          "weighted_vertices": 127,
           "bounds_unity_m": {
             "min": [
-              -0.695671,
-              1.041267,
-              -0.042161
+              -0.695426,
+              1.041471,
+              -0.042126
             ],
             "max": [
-              -0.203999,
-              1.40387,
-              0.062457
+              -0.203847,
+              1.400237,
+              0.063705
             ],
             "size": [
-              0.491672,
-              0.362603,
-              0.104618
+              0.49158,
+              0.358766,
+              0.105831
             ]
           },
-          "semantic_sha256": "1c40ef13fc2c58d4e5048ac70776bf99e763db0ce30cd14ad613eae8552f948d"
+          "semantic_sha256": "ac312c87c794a00c9d9ab876da77f8bdfb029c58c4a36ed86d8ceab94bc2eba7"
         },
         {
           "name": "Wound__CLO_Trousers_workLower.L__0",
@@ -9074,15 +9074,15 @@
             "max": [
               0.15452,
               0.255,
-              0.058745
+              0.059002
             ],
             "size": [
               0.113905,
               0.145,
-              0.130625
+              0.130882
             ]
           },
-          "semantic_sha256": "9293025035004c00d82c6f92df2d8ecd8cec651de8a084dd90914fe434346c48"
+          "semantic_sha256": "2214aff31025ecb840fe6f46d4ef5fde2e0392e3b7fc8f0fe4d39ff0d76df9cf"
         },
         {
           "name": "Wound__CLO_Trousers_workLower.L__1",
@@ -9100,15 +9100,15 @@
             "max": [
               0.15452,
               0.255,
-              0.06188
+              0.061881
             ],
             "size": [
               0.113905,
               0.145,
-              0.130625
+              0.130626
             ]
           },
-          "semantic_sha256": "4b0b5fb7beddfee9499e41db62ab3709e84da5aa58748c72caa765811acaf192"
+          "semantic_sha256": "2f7ee26ca1f2d2947fe47afb58ae74cf4108e0416223931879010a2b1babea19"
         },
         {
           "name": "Wound__CLO_Trousers_workLower.L__2",
@@ -9121,20 +9121,20 @@
             "min": [
               0.03748,
               0.11,
-              -0.07188
+              -0.068745
             ],
             "max": [
               0.151385,
               0.255,
-              0.058745
+              0.061881
             ],
             "size": [
               0.113905,
               0.145,
-              0.130625
+              0.130626
             ]
           },
-          "semantic_sha256": "4bfea7b1048d731b0056f0d12da559c321fc6144704093d9d6fe5cb855c1796f"
+          "semantic_sha256": "632ea4af04939b672fd43b0c8e90874aee3bd6bbde468bbb2ec224f882195167"
         },
         {
           "name": "Wound__CLO_Trousers_workLower.L__3",
@@ -9147,20 +9147,20 @@
             "min": [
               0.040615,
               0.11,
-              -0.07188
+              -0.068745
             ],
             "max": [
               0.15452,
               0.255,
-              0.058745
+              0.061881
             ],
             "size": [
               0.113905,
               0.145,
-              0.130625
+              0.130626
             ]
           },
-          "semantic_sha256": "067a8653047261a09cc5498bd8856abd56977744106e7756b9a7fcebd1478c8c"
+          "semantic_sha256": "025581744ac0d9a25be6cfd9ffe3692d738a78bf8407d668f69b0f6c966fd139"
         },
         {
           "name": "Wound__CLO_Trousers_workLower.R__0",
@@ -9178,15 +9178,15 @@
             "max": [
               -0.040615,
               0.255,
-              0.076745
+              0.077002
             ],
             "size": [
               0.113905,
               0.145,
-              0.130625
+              0.130882
             ]
           },
-          "semantic_sha256": "9b759ebe105b662b6c4ed27bc69c899d934f8aa232d4eb559c46da6a38b7124d"
+          "semantic_sha256": "1eab8d8ad6cdb687ab26c22585a1802b6d437fb69f098d975a30350c1ca14b60"
         },
         {
           "name": "Wound__CLO_Trousers_workLower.R__1",
@@ -9204,15 +9204,15 @@
             "max": [
               -0.040615,
               0.255,
-              0.07988
+              0.079881
             ],
             "size": [
               0.113905,
               0.145,
-              0.130625
+              0.130626
             ]
           },
-          "semantic_sha256": "505b429156250c3ff65714494aa88496101df596c1f62aa60dc3a9dddc16e89f"
+          "semantic_sha256": "d3b7e446c50b7e2d7e344f8f37a63d7c77e1f1b36ad6d1f4244438d3b40f8a24"
         },
         {
           "name": "Wound__CLO_Trousers_workLower.R__2",
@@ -9230,15 +9230,15 @@
             "max": [
               -0.040615,
               0.255,
-              0.07988
+              0.079881
             ],
             "size": [
               0.113905,
               0.145,
-              0.130625
+              0.130626
             ]
           },
-          "semantic_sha256": "f521ae6bb21f47309eb49620391b3afb0d1019a47de782a8cde5d75d948a3949"
+          "semantic_sha256": "900b2453d4b69649bc8d614cc3429445985d371dd3704ba614a488f2726ea2a8"
         },
         {
           "name": "Wound__CLO_Trousers_workLower.R__3",
@@ -9256,184 +9256,184 @@
             "max": [
               -0.03748,
               0.255,
-              0.07988
+              0.079881
             ],
             "size": [
               0.113905,
               0.145,
-              0.130625
+              0.130626
             ]
           },
-          "semantic_sha256": "fe280f9fd1205f8811a1b40afe02af4c788af887342755ec1c86e9ee48899885"
+          "semantic_sha256": "01374110e41c212eb4aed2148b08eabe6824fe3643f52d5fe591c6ddb7a4ae00"
         },
         {
           "name": "Wound__CLO_Trousers_workUpper__0",
-          "vertices": 310,
-          "polygons": 244,
-          "triangles": 512,
-          "uv_loops": 1000,
-          "weighted_vertices": 310,
+          "vertices": 313,
+          "polygons": 248,
+          "triangles": 520,
+          "uv_loops": 1016,
+          "weighted_vertices": 313,
           "bounds_unity_m": {
             "min": [
               -0.151385,
               0.255,
-              -0.114008
+              -0.115648
             ],
             "max": [
-              0.188646,
+              0.193884,
               0.915,
-              0.109546
+              0.120481
             ],
             "size": [
-              0.340031,
+              0.345269,
               0.66,
-              0.223554
+              0.23613
             ]
           },
-          "semantic_sha256": "fa29069ad1a9f792f48df734cab76f5e8ea3aa8817ae1db17fbf03d625fa4938"
+          "semantic_sha256": "974d92a88124b37e83b8c66d3f193e6f9f269890c2fc714e78bf1e06e5c27717"
         },
         {
           "name": "Wound__CLO_Trousers_workUpper__1",
           "vertices": 302,
-          "polygons": 238,
-          "triangles": 500,
-          "uv_loops": 976,
+          "polygons": 237,
+          "triangles": 498,
+          "uv_loops": 972,
           "weighted_vertices": 302,
           "bounds_unity_m": {
             "min": [
-              -0.188646,
+              -0.193884,
               0.255,
-              -0.104135
+              -0.107605
             ],
             "max": [
               0.151385,
               0.915,
-              0.1175
+              0.130405
             ],
             "size": [
-              0.340031,
+              0.345269,
               0.66,
-              0.221635
+              0.23801
             ]
           },
-          "semantic_sha256": "f7b66d9fe82ad8aa8b2be6206e310f82cddabdce949e625077b554f687ea6f13"
+          "semantic_sha256": "832fe63d9f9cd2a2cf1255b7e69e2d9cc6d5082c0f1c4804d3f9a6a440268efa"
         },
         {
           "name": "Wound__CLO_Trousers_workUpper__2",
-          "vertices": 275,
-          "polygons": 220,
-          "triangles": 440,
-          "uv_loops": 880,
-          "weighted_vertices": 275,
+          "vertices": 274,
+          "polygons": 219,
+          "triangles": 438,
+          "uv_loops": 876,
+          "weighted_vertices": 274,
           "bounds_unity_m": {
             "min": [
-              -0.188646,
+              -0.193884,
               0.255,
-              -0.109003
+              -0.109234
             ],
             "max": [
               0.095263,
               0.965,
-              0.1175
+              0.130405
             ],
             "size": [
-              0.283909,
+              0.289147,
               0.71,
-              0.226503
+              0.239639
             ]
           },
-          "semantic_sha256": "e45c20fcca456aa50ef2ed8598b52e0744d090c6a072f9c42b003cbe86548d27"
+          "semantic_sha256": "94a983655bfb787b9dfc095163546987aab3f5ecadb37f5d643ce8f9af0e40c8"
         },
         {
           "name": "Wound__CLO_Trousers_workUpper__3",
-          "vertices": 267,
-          "polygons": 215,
-          "triangles": 430,
-          "uv_loops": 860,
-          "weighted_vertices": 267,
+          "vertices": 272,
+          "polygons": 218,
+          "triangles": 436,
+          "uv_loops": 872,
+          "weighted_vertices": 272,
           "bounds_unity_m": {
             "min": [
               -0.095263,
               0.255,
-              -0.114008
+              -0.115648
             ],
             "max": [
-              0.188646,
+              0.193884,
               0.965,
-              0.116966
+              0.130405
             ],
             "size": [
-              0.283909,
+              0.289147,
               0.71,
-              0.230973
+              0.246054
             ]
           },
-          "semantic_sha256": "9bf080fc9a088218e22e69833ba440fd15289146489a9c5877e81672b450a4ee"
+          "semantic_sha256": "81eff87c1fbf5064a12e042ce1fa420ec6d077dc1c6120c2aa64ab7a80b86831"
         },
         {
           "name": "Wound__GEO_FaceSurface__0",
-          "vertices": 141,
-          "polygons": 118,
-          "triangles": 236,
-          "uv_loops": 472,
-          "weighted_vertices": 141,
+          "vertices": 391,
+          "polygons": 365,
+          "triangles": 658,
+          "uv_loops": 1388,
+          "weighted_vertices": 391,
           "bounds_unity_m": {
             "min": [
               -0.099861,
-              1.486,
-              -0.147039
+              1.465,
+              -0.152683
             ],
             "max": [
-              0.099861,
+              0.075,
               1.735,
               0.003146
             ],
             "size": [
-              0.199722,
-              0.249,
-              0.150185
+              0.174861,
+              0.27,
+              0.155829
             ]
           },
-          "semantic_sha256": "d3e6682da1a255142e643b92a9770ae4de1687d7e861170b6696989e6ac7aa3b"
+          "semantic_sha256": "aafef1e6b9a00de4952d72379f2f9565aac95d34a1e85f91bea296b37c5427e1"
         },
         {
           "name": "Wound__GEO_FaceSurface__2",
-          "vertices": 141,
-          "polygons": 117,
-          "triangles": 234,
-          "uv_loops": 468,
-          "weighted_vertices": 141,
+          "vertices": 391,
+          "polygons": 365,
+          "triangles": 658,
+          "uv_loops": 1388,
+          "weighted_vertices": 391,
           "bounds_unity_m": {
             "min": [
               -0.099861,
               1.465,
-              -0.147039
+              -0.152683
             ],
             "max": [
-              0.090933,
+              0.075,
               1.735,
               0.003146
             ],
             "size": [
-              0.190794,
+              0.174861,
               0.27,
-              0.150185
+              0.155829
             ]
           },
-          "semantic_sha256": "83bfff82a1929f2bfe7657efa7b827a41821fbf1424389da0c0f2b84395e409e"
+          "semantic_sha256": "aafef1e6b9a00de4952d72379f2f9565aac95d34a1e85f91bea296b37c5427e1"
         },
         {
           "name": "Wound__GEO_FaceSurface__3",
-          "vertices": 141,
-          "polygons": 117,
-          "triangles": 234,
-          "uv_loops": 468,
-          "weighted_vertices": 141,
+          "vertices": 389,
+          "polygons": 362,
+          "triangles": 657,
+          "uv_loops": 1381,
+          "weighted_vertices": 389,
           "bounds_unity_m": {
             "min": [
-              -0.090933,
+              -0.075,
               1.465,
-              -0.147039
+              -0.152683
             ],
             "max": [
               0.099861,
@@ -9441,220 +9441,220 @@
               0.003146
             ],
             "size": [
-              0.190794,
+              0.174861,
               0.27,
-              0.150185
+              0.155829
             ]
           },
-          "semantic_sha256": "6fe229573a8c4364ed3bc725dd8e818835292372ea693ef7dcb12d27add56871"
+          "semantic_sha256": "942696d9462d9d6890f9ec4bf1e28c4c2442c1f6d25cc9873ba21e81c723c3e6"
         },
         {
           "name": "Wound__GEO_FootShoe.L__0",
-          "vertices": 20,
-          "polygons": 11,
-          "triangles": 22,
-          "uv_loops": 44,
-          "weighted_vertices": 20,
+          "vertices": 31,
+          "polygons": 19,
+          "triangles": 42,
+          "uv_loops": 80,
+          "weighted_vertices": 31,
           "bounds_unity_m": {
             "min": [
-              0.04205,
-              0.0,
-              -0.2006
+              0.045,
+              0.003,
+              -0.223
             ],
             "max": [
-              0.14995,
-              0.1054,
-              0.04662
+              0.147,
+              0.128,
+              0.03
             ],
             "size": [
-              0.1079,
-              0.1054,
-              0.24722
+              0.102,
+              0.125,
+              0.253
             ]
           },
-          "semantic_sha256": "543b17a3ba78dd16070d3a7179a7507c02aa2ea4d7055750ed4123b0e96c6393"
+          "semantic_sha256": "f73fc13bd1b440397c0daea0cc0fd4a473788929b5b3372544257883cf4c9e44"
         },
         {
           "name": "Wound__GEO_FootShoe.L__1",
-          "vertices": 6,
-          "polygons": 2,
-          "triangles": 4,
-          "uv_loops": 8,
-          "weighted_vertices": 6,
+          "vertices": 29,
+          "polygons": 17,
+          "triangles": 38,
+          "uv_loops": 72,
+          "weighted_vertices": 29,
           "bounds_unity_m": {
             "min": [
-              0.04786,
-              0.0,
-              -0.00508
+              0.045,
+              0.009,
+              -0.153
             ],
             "max": [
-              0.14414,
-              0.1054,
-              0.04662
+              0.147,
+              0.128,
+              0.03
             ],
             "size": [
-              0.09628,
-              0.1054,
-              0.0517
+              0.102,
+              0.119,
+              0.183
             ]
           },
-          "semantic_sha256": "ce47bf109df96185c8abc2eb89955e36884225dbdc20d5db33a90a25923e9e61"
+          "semantic_sha256": "f12770cf36a2e70d0846e576a820f30dbd572bbd4847861a401db768d41fad3f"
         },
         {
           "name": "Wound__GEO_FootShoe.L__2",
-          "vertices": 18,
-          "polygons": 10,
-          "triangles": 20,
-          "uv_loops": 40,
-          "weighted_vertices": 18,
+          "vertices": 30,
+          "polygons": 19,
+          "triangles": 38,
+          "uv_loops": 76,
+          "weighted_vertices": 30,
           "bounds_unity_m": {
             "min": [
-              0.04205,
+              0.045,
               0.0,
-              -0.2006
+              -0.223
             ],
             "max": [
-              0.143476,
-              0.1054,
-              0.04662
+              0.147,
+              0.115696,
+              0.03
             ],
             "size": [
-              0.101426,
-              0.1054,
-              0.24722
+              0.102,
+              0.115696,
+              0.253
             ]
           },
-          "semantic_sha256": "7e52415b40557dfea9aa762fb43b8032300f45406e96cee41618bdd718653b88"
+          "semantic_sha256": "697f7288d25fb2ab751f0b7b4c3015655c39d40587478aae4d894922373865a4"
         },
         {
           "name": "Wound__GEO_FootShoe.L__3",
-          "vertices": 18,
-          "polygons": 10,
-          "triangles": 20,
-          "uv_loops": 40,
-          "weighted_vertices": 18,
+          "vertices": 30,
+          "polygons": 18,
+          "triangles": 40,
+          "uv_loops": 76,
+          "weighted_vertices": 30,
           "bounds_unity_m": {
             "min": [
-              0.048524,
+              0.045,
               0.0,
-              -0.2006
+              -0.223
             ],
             "max": [
-              0.14995,
-              0.1054,
-              0.04662
+              0.147,
+              0.065,
+              0.03
             ],
             "size": [
-              0.101426,
-              0.1054,
-              0.24722
+              0.102,
+              0.065,
+              0.253
             ]
           },
-          "semantic_sha256": "167be3c5998501bea1eca3cff01cdb4ca24fd032470e103f61db9eba84de7051"
+          "semantic_sha256": "d06fd5edc63d2e93e9631418361bde0bba0eb10fc4e286edd3d22c7cd7ab3550"
         },
         {
           "name": "Wound__GEO_FootShoe.R__0",
-          "vertices": 20,
-          "polygons": 11,
-          "triangles": 22,
-          "uv_loops": 44,
-          "weighted_vertices": 20,
+          "vertices": 31,
+          "polygons": 19,
+          "triangles": 42,
+          "uv_loops": 80,
+          "weighted_vertices": 31,
           "bounds_unity_m": {
             "min": [
-              -0.14995,
-              0.0,
-              -0.16836
+              -0.147,
+              0.003,
+              -0.187
             ],
             "max": [
-              -0.04205,
-              0.1054,
-              0.08262
+              -0.045,
+              0.128,
+              0.066
             ],
             "size": [
-              0.1079,
-              0.1054,
-              0.25098
+              0.102,
+              0.125,
+              0.253
             ]
           },
-          "semantic_sha256": "4254723eb89cc0967b64861dad82bcef1e205de31d2ece9c097d0655a402ce74"
+          "semantic_sha256": "3260daa94eff834233771fac423a51895f4354a81713a60a36006437e1509bb9"
         },
         {
           "name": "Wound__GEO_FootShoe.R__1",
-          "vertices": 6,
-          "polygons": 2,
-          "triangles": 4,
-          "uv_loops": 8,
-          "weighted_vertices": 6,
+          "vertices": 29,
+          "polygons": 17,
+          "triangles": 38,
+          "uv_loops": 72,
+          "weighted_vertices": 29,
           "bounds_unity_m": {
             "min": [
-              -0.14414,
-              0.0,
-              0.03092
+              -0.147,
+              0.009,
+              -0.117
             ],
             "max": [
-              -0.04786,
-              0.1054,
-              0.08262
+              -0.045,
+              0.128,
+              0.066
             ],
             "size": [
-              0.09628,
-              0.1054,
-              0.0517
+              0.102,
+              0.119,
+              0.183
             ]
           },
-          "semantic_sha256": "a24588bcd86894b9e9ab2a9a311573142abef7fc9119bb81f705a248327821f0"
+          "semantic_sha256": "94c7a57de72a730c560efde5917cf3bc76f4c3d11652b8534400970e1da367c0"
         },
         {
           "name": "Wound__GEO_FootShoe.R__2",
-          "vertices": 18,
-          "polygons": 10,
-          "triangles": 20,
-          "uv_loops": 40,
-          "weighted_vertices": 18,
+          "vertices": 30,
+          "polygons": 18,
+          "triangles": 40,
+          "uv_loops": 76,
+          "weighted_vertices": 30,
           "bounds_unity_m": {
             "min": [
-              -0.14995,
+              -0.147,
               0.0,
-              -0.16836
+              -0.187
             ],
             "max": [
-              -0.048524,
-              0.1054,
-              0.08262
+              -0.045,
+              0.065,
+              0.066
             ],
             "size": [
-              0.101426,
-              0.1054,
-              0.25098
+              0.102,
+              0.065,
+              0.253
             ]
           },
-          "semantic_sha256": "85fbe0ff562994ad594d19b0424d06dffdbe11320e9d9ff46cfaf931af7c2e57"
+          "semantic_sha256": "71d679c54588dd1fb45fa3e2edc65f2ff5d6945d6d2054b2acb37dea17861f36"
         },
         {
           "name": "Wound__GEO_FootShoe.R__3",
-          "vertices": 18,
-          "polygons": 10,
-          "triangles": 20,
-          "uv_loops": 40,
-          "weighted_vertices": 18,
+          "vertices": 30,
+          "polygons": 19,
+          "triangles": 38,
+          "uv_loops": 76,
+          "weighted_vertices": 30,
           "bounds_unity_m": {
             "min": [
-              -0.143476,
+              -0.147,
               0.0,
-              -0.16836
+              -0.187
             ],
             "max": [
-              -0.04205,
-              0.1054,
-              0.08262
+              -0.045,
+              0.115696,
+              0.066
             ],
             "size": [
-              0.101426,
-              0.1054,
-              0.25098
+              0.102,
+              0.115696,
+              0.253
             ]
           },
-          "semantic_sha256": "bf85ed79488f127a06ecce5ddd39d468fad4075b79032d045441aa64e5ae6aa7"
+          "semantic_sha256": "8056730b0395631e7850460f8b514f000f919bbe10200618c99db5b46b5ed07b"
         },
         {
           "name": "Wound__GEO_Head__1",
@@ -9839,8 +9839,8 @@
           "semantic_sha256": "7d3b4777061bbd0cfd3b54e58ecd203e42f71b48b4a2d27bf8fdec4d7245dcd8"
         }
       ],
-      "vertices": 7736,
-      "triangles": 11064,
+      "vertices": 8622,
+      "triangles": 12555,
       "bounds_unity_m": {
         "min": [
           -0.78121,
@@ -9858,7 +9858,7 @@
           0.3987
         ]
       },
-      "semantic_sha256": "6f06793ba563c8722922e9081d3d28ec26a03f7cba40073c1f7e9e6183ddd02c"
+      "semantic_sha256": "57099b1b8effaf9a6e239011807acca621af2739081bf761b050a494dec9426d"
     },
     "BloodShapes": {
       "meshes": [
@@ -10017,7 +10017,7 @@
   },
   "files": {
     "WoundsHero.fbx": "369f134030d23a922fc9bf6d63b3e44a777dfe79119bb915eb7967f0a6a518ec",
-    "WoundsNpc.fbx": "dc354591ea035853321a970670e2d891ea216fdfac74d326fe66b3ef48177156",
+    "WoundsNpc.fbx": "e2564f864ce18190e31525b2b9deefd31ab5ba4dda59d9efe32c959bdff8af14",
     "BloodShapes.fbx": "131015e721f09d1740bda4328232401bef4d22b1fadd36e8d245f9d837941357",
     "BloodSurface.png": "bbc679fe59cc4568522747b943ad8a70448bc3213470bd86a9e0cb8857de7b8d"
   }

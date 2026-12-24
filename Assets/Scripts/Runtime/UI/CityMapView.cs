@@ -641,6 +641,17 @@ namespace BarPromenade
             }
             DrawBusRoute(projection);
             DrawBusStops(projection);
+            // Small service structures are inked over both city backgrounds like street equipment.
+            if (CityWatchPlan.Applies(controller.Layout))
+            {
+                foreach (var site in CityWatchPlan.ForLayout(controller.Layout).Towers)
+                {
+                    RetroUiTheme.StrokeRect(ProjectWorldRect(projection, site.Bounds), 1f, new Color(.61f,.49f,.39f));
+                    DrawSolidRect(ProjectWorldRect(projection, site.GeneratorPad), new Color(.49f,.41f,.34f));
+                }
+                foreach (var site in CityWatchPlan.ForLayout(controller.Layout).Posts)
+                    DrawSolidRect(ProjectWorldRect(projection, site.Bounds), new Color(.49f,.41f,.34f));
+            }
             DrawPointsOfInterest(projection, !illustrated);
             DrawSupermarket(projection);
             DrawBars(projection);

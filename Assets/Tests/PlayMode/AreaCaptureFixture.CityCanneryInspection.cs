@@ -89,7 +89,7 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
-        [Explicit("Authored receiver: measured body, glasses, painted speech, three continuous cartons, real clearance, restoration and pause. Run without -batchmode.")]
+        [Explicit("Authored receiver: measured body, glasses, sculpted speech, three continuous cartons, real clearance, restoration and pause. Run without -batchmode.")]
         [PrebuildSetup(typeof(CanneryReceiverAssetsSetup))]
         public IEnumerator CityCanneryInspection()
         {
@@ -230,7 +230,7 @@ namespace BarPromenade.Tests.PlayMode
                 CityFishSupplySession.ResetForNewGame();
             }
             if (failures.Count > 0) throw new AggregateException("Cannery inspection contracts failed.", failures);
-            Debug.Log("CITY CANNERY INSPECTION OK: authored receiver, measured body/glasses, shared painted speech, continuous cartons, actual body clearance, restoration and pause.");
+            Debug.Log("CITY CANNERY INSPECTION OK: authored receiver, measured body/glasses, shared sculpted speech, continuous cartons, actual body clearance, restoration and pause.");
         }
 
         private static IEnumerator CaptureCanneryReceiver(Camera camera, CityGameRoot city,
@@ -259,8 +259,8 @@ namespace BarPromenade.Tests.PlayMode
                 Material faceMaterial = receiver.FaceRenderer.sharedMaterial;
                 Texture faceTexture = CanneryWomanFaceTexture(receiver.FaceRenderer);
                 Assert.That(faceTexture, Is.Not.Null);
-                Assert.That(faceTexture.width, Is.EqualTo(512));
-                Assert.That(faceTexture.height, Is.EqualTo(256));
+                Assert.That(faceTexture.width, Is.EqualTo(12));
+                Assert.That(faceTexture.height, Is.EqualTo(1));
                 Assert.That(faceTexture.filterMode, Is.EqualTo(FilterMode.Point));
                 Renderer shirt = Array.Find(actor.GetComponentsInChildren<Renderer>(), value => value.name == "CLO_WorkTShirt");
                 Assert.That(shirt, Is.Not.Null, "A continuous authored shirt carries the broad chest and tapered waist.");
@@ -423,7 +423,7 @@ namespace BarPromenade.Tests.PlayMode
                 DeferCanneryContract(failures, "receiver speaks through the existing factory channel", () =>
                 {
                     Assert.That(captured && paused, Is.True);
-                    Assert.That(mouths.Count, Is.GreaterThan(2), "Shared reveal selects different painted mouths.");
+                    Assert.That(mouths.Count, Is.GreaterThan(2), "Shared reveal selects different geometric mouth poses.");
                 });
                 city.Player.Motor.Teleport(cannery.Plan.World(new Vector3(40f, .3f, 0f)));
                 speech.ApplyAt();

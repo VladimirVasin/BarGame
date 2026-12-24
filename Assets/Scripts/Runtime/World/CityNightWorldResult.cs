@@ -68,6 +68,7 @@ namespace BarPromenade
                 return;
             }
 
+            bool sameSky = hasAppliedNightFactor && nightFactor.Equals(clampedFactor);
             nightFactor = clampedFactor;
             hasAppliedNightFactor = true;
 
@@ -102,14 +103,18 @@ namespace BarPromenade
                     continue;
                 }
 
+                int line = CityPowerGrid.Line(renderer.bounds.center);
+                if (sameSky && !CityPowerGrid.Changed(line)) continue;
+                var bulb = Color.Lerp(new Color(.08f,.085f,.08f), displayedBulbColor,
+                    CityPowerGrid.Supply(line));
                 bulbColorProperties.Clear();
                 renderer.GetPropertyBlock(bulbColorProperties);
                 bulbColorProperties.SetColor(
                     BaseColorId,
-                    displayedBulbColor);
+                    bulb);
                 bulbColorProperties.SetColor(
                     ColorId,
-                    displayedBulbColor);
+                    bulb);
                 renderer.SetPropertyBlock(bulbColorProperties);
             }
 

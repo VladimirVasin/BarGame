@@ -8,7 +8,7 @@
   "bone_count": 31,
   "body_bone_count": 31,
   "mesh_count": 69,
-  "triangle_count": 9060,
+  "triangle_count": 9728,
   "bounds_min": [
     -0.904031,
     -0.22984,
@@ -16,12 +16,12 @@
   ],
   "bounds_max": [
     0.924025,
-    0.17264,
+    0.173118,
     1.82
   ],
   "triangle_budget": [
     7500,
-    10000
+    11000
   ],
   "closed_mesh_count": 66,
   "profile": {
@@ -31,9 +31,8 @@
     "hair_length_source_m": 0.0
   },
   "atlas_sha256": "812010cdac0865ba7d05239464383fe34debfa180df47a9108994e07d0d2ca04",
-  "face_atlas_sha256": "38ef293acd5e152e3e1a88a5429b8780a3940f7c3f429d63f8a5018df6bcbff2",
-  "surface_signature": "fe8d514afe1f11207f0f0454a1cb6f600ac8a7ee828126dd149e466665925f90",
-  "geometry_signature": "5d8e1fb74a62d3dd3923e1e3cc484c30a42df88fb3ef08dacf03db05fa6a8fe2",
+  "surface_signature": "f5ec5a8810af95b264c9bd1299070089817be0ba517fd1cf24f9052fde64a8a2",
+  "geometry_signature": "89532d851004cdd2cbc78c56e913093c9077fe62ccac6f717890b68c075b731c",
   "outfit": {
     "id": "east_guard_senior_duty",
     "atlas": "EastGuardSeniorAtlas.png",
@@ -108,13 +107,16 @@
   },
   "face": {
     "renderer": "GEO_FaceSurface",
-    "texture": "EastGuardSeniorFaceAtlas.png",
-    "width": 512,
-    "height": 256,
-    "columns": 8,
-    "rows": 4,
-    "cell_size": 64,
-    "uv_contract": "local_0_1_runtime_cell_scale_offset"
+    "uv_contract": "solid_swatches",
+    "shapes": [
+      "Face.Blink",
+      "Face.Open",
+      "Face.Round",
+      "Face.Wide",
+      "Face.Teeth",
+      "Face.Raise",
+      "Face.Frown"
+    ]
   },
   "carry": {
     "socket": "SOCKET_ShoulderCarry",
@@ -184,14 +186,14 @@
   "parts": [
     {
       "name": "GEO_FaceSurface",
-      "role": "facial_atlas",
+      "role": "facial_sculpt",
       "color": [
         1.0,
         1.0,
         1.0,
         1.0
       ],
-      "triangles": 220
+      "triangles": 888
     },
     {
       "name": "GEO_Head",
@@ -942,5 +944,5 @@
       "triangles": 28
     }
   ],
-  "signature": "d80d82aa687c91a361e660f69303b5bd55c101ca532a44faff45535698fcc70b"
+  "signature": "5e2781e823a4f6bd9d3f052f348558929e8dfb4dfb15c18e9c89054f1e024145"
 }

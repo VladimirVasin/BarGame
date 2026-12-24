@@ -752,7 +752,7 @@ namespace BarPromenade
                 for (int voice = 0; voice < voices.Count; voice++)
                     if (voices[voice].mute == detail) voices[voice].mute = !detail;
                 float target = (i == first || i == second)
-                    ? DippedIntensity * Mathf.Clamp01((38f - Mathf.Sqrt(car.EyeDistanceSquared)) / 10f) : 0f;
+                    ? DippedIntensity * CityPowerGrid.At(car.Position) * Mathf.Clamp01((38f - Mathf.Sqrt(car.EyeDistanceSquared)) / 10f) : 0f;
                 if (target > 0f && car.Beams[0].intensity <= .01f)
                 {
                     if (litPairs >= 2) target = 0f;

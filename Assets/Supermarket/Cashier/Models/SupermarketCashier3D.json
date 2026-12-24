@@ -801,7 +801,7 @@
   "forward_axis": "-Y",
   "anatomical_left_axis": "+X",
   "mesh_count": 40,
-  "triangle_count": 9088,
+  "triangle_count": 9568,
   "triangle_budget": [
     4500,
     12000
@@ -815,7 +815,7 @@
   ],
   "bounds_max": [
     0.778525,
-    0.139565,
+    0.139629,
     1.75
   ],
   "material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat",
@@ -825,7 +825,7 @@
   "rigidbodies": false,
   "animation_count": 0,
   "animations": [],
-  "build_signature": "162dda9902eeb59100e8fe0d617a01619a98ffc6bf7c01814312200363581859",
+  "build_signature": "ed212a2838b73be7c005a453eb2409e11713867b2aaf3837fb9461168800d41d",
   "neck_design": "fixed_human_v1",
   "neck_segment_count": 0,
   "neck_rest_length_m": 0.127883,
@@ -2042,8 +2042,8 @@
         0.415,
         1.0
       ],
-      "vertices": 316,
-      "triangles": 596
+      "vertices": 604,
+      "triangles": 1076
     },
     {
       "name": "GEO_Neck",

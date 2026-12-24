@@ -72,7 +72,7 @@ namespace BarPromenade.Editor
                 if (avatar == null || !avatar.isValid)
                     throw new InvalidOperationException("The default NPC needs the production Hero V2 Generic Avatar.");
                 ConfigureModel(avatar);
-                foreach (string texture in manifest.faces.items.SelectMany(FaceTextures)) ConfigureTexture(Folder + texture);
+                ConfigureTexture(TexturePath);
                 AnimationClip[] clips = new[] { VillageResidentAssetSetup.AnimationPath,
                     VillageResidentAssetSetup.LifeAnimationPath, VillageResidentAssetSetup.WorkroomAnimationPath,
                     VillageResidentAssetSetup.ErrandAnimationPath }
@@ -136,11 +136,7 @@ namespace BarPromenade.Editor
                         Find("SOCKET_Grip.R"), Find("SOCKET_Grip.L"), Find("head"), bindings,
                         permanent, permanent.Select(renderer => Tint(renderer.name)).ToArray(), atlas);
                     root.AddComponent<DefaultNpcAppearance>().Configure(manifest.faces.items.Select(face =>
-                        new DefaultNpcAppearance.FaceBinding(face.id,
-                            AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + face.texture),
-                            AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + face.brunette_texture),
-                            AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + face.blond_texture),
-                            face.has_blink_tile)).ToArray(),
+                        new DefaultNpcAppearance.FaceBinding(face.id, atlas, face.transit_only)).ToArray(),
                         manifest.faces.default_face_id, manifest.hair_colors.Select(hair =>
                             new DefaultNpcAppearance.HairColorBinding(hair.id,
                                 new Color(hair.color[0], hair.color[1], hair.color[2], hair.color[3]).gamma)).ToArray(),
@@ -214,12 +210,11 @@ namespace BarPromenade.Editor
             if (!appearance.HairColors.Select(hair => hair.Id).OrderBy(id => id)
                 .SequenceEqual(new[] { "blond", "brunette", "gray" }))
                 throw new InvalidOperationException("Default NPC requires gray, brunette and blond hair.");
-            foreach (string texture in manifest.faces.items.SelectMany(FaceTextures))
-            {
-                Texture2D atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + texture);
-                if (atlas == null || atlas.width != 512 || atlas.height != 512 || atlas.filterMode != FilterMode.Point)
-                    throw new InvalidOperationException("Default NPC requires authored point-filtered 512px face atlases.");
-            }
+            Texture2D atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
+            if (atlas == null || atlas.width != 512 || atlas.height != 512 || atlas.filterMode != FilterMode.Point ||
+                wardrobe.Atlas != atlas || appearance.Faces.Any(face => face.Atlas != atlas) ||
+                !appearance.Faces.Select(face => face.TransitOnly).SequenceEqual(manifest.faces.items.Select(face => face.transit_only)))
+                throw new InvalidOperationException("Worker profiles must share the clothing and skin pigments.");
             ValidateGeometry(prefab, manifest);
             DefaultNpcSurfaceAssets.Validate(manifest.surfaces, prefab.GetComponentsInChildren<Renderer>(true)
                 .ToDictionary(renderer => renderer.name, StringComparer.Ordinal));
@@ -230,7 +225,7 @@ namespace BarPromenade.Editor
             Manifest value = JsonUtility.FromJson<Manifest>(File.ReadAllText(ManifestPath));
             if (value == null || value.anatomy_standard != "NpcHumanV2" || value.height_scale <= 0f ||
                 value.parts == null || value.parts.Length != value.mesh_count || value.triangle_count < 2408 ||
-                value.validation == null || value.validation.maximum_visible_triangles is <= 0 or > 10000 ||
+                value.validation == null || value.validation.maximum_visible_triangles is <= 0 or > 11000 ||
                 value.bounds_min?.Length != 3 || value.bounds_max?.Length != 3 || value.wardrobe == null ||
                 value.wardrobe.items == null || value.wardrobe.outfits?.Length != 3 ||
                 value.wardrobe.default_outfit_id != "warm" || value.faces?.items?.Length != 6 ||
@@ -256,8 +251,7 @@ namespace BarPromenade.Editor
                     .Replace("-", ""), value.body_shape.source_sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("The neutral anatomy donor changed; regenerate the default NPC body and wardrobe.");
             if (value.faces.items.Any(face => string.IsNullOrWhiteSpace(face.id)) ||
-                value.faces.items.SelectMany(FaceTextures).Any(texture =>
-                    string.IsNullOrWhiteSpace(texture) || Path.GetFileName(texture) != texture) ||
+                value.faces.items.Count(face => face.transit_only) != 2 ||
                 value.faces.items.Select(face => face.id).Distinct().Count() != value.faces.items.Length ||
                 !value.faces.items.Any(face => face.id == value.faces.default_face_id))
                 throw new InvalidOperationException("Default NPC manifest has invalid face bindings.");
@@ -276,7 +270,6 @@ namespace BarPromenade.Editor
             return value;
         }
 
-        private static string[] FaceTextures(Face face) => new[] { face.texture, face.brunette_texture, face.blond_texture };
 
         private static void ConfigureModel(Avatar avatar)
         {
@@ -381,8 +374,8 @@ namespace BarPromenade.Editor
         [Serializable] private sealed class Faces { public string default_face_id; public Face[] items; }
         [Serializable] private sealed class Face
         {
-            public string id, texture, brunette_texture, blond_texture;
-            public bool has_blink_tile;
+            public string id;
+            public bool transit_only;
         }
         [Serializable] private sealed class HairColor { public string id; public float[] color; }
     }

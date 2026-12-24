@@ -42,7 +42,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--asset-dir", type=Path, required=True)
     parser.add_argument("--source-dir", type=Path, required=True)
-    parser.add_argument("--family", choices=("default", "receiver", "legacy", "wood-woman"), required=True)
+    parser.add_argument("--family", choices=("default", "receiver", "legacy", "wood-woman", "staged-men"), required=True)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     assets, sources = args.asset_dir.resolve(), args.source_dir.resolve()
     if not assets.is_relative_to(ROOT / "Captures/Tooling") or not sources.is_relative_to(ROOT / "Captures/Tooling"):
@@ -86,7 +86,10 @@ def main():
         common = ("--source-dir", sources / "Pedestrians/Blender", "--model-dir", assets / "Pedestrians/Models",
                   "--staged-model-dir", assets / "Pedestrians/Staged/Models", "--texture-dir", assets / "Pedestrians/Textures",
                   "--models-only", "--no-preview")
-        for selector in (("--archetype", "all"), ("--mother",), ("--shelter-residents",)):
+        targeted = args.family == "staged-men"
+        selectors = tuple(("--archetype", key) for key in ("pipeback_roller", "cemetery_watchman", "lake_fisherman")) if targeted else (
+            ("--archetype", "all"), ("--mother",), ("--shelter-residents",))
+        for selector in selectors:
             invoke(base, (*common, *selector))
         cashier = load("joint_publish_cashier", "build-supermarket-cashier-3d-model.py")
         def cashier_atlas(canvas, path, size):
@@ -95,16 +98,22 @@ def main():
             return cashier.DetailAtlasReport(Path(path), hashlib.sha256(canvas.png_bytes()).hexdigest(),
                                              size, size)
         cashier.write_detail_atlas = cashier_atlas
-        for variant in (cashier.NORMAL_VARIANT, cashier.WATCHER_VARIANT):
+        variants = (cashier.NORMAL_VARIANT,) if targeted else (cashier.NORMAL_VARIANT, cashier.WATCHER_VARIANT)
+        for variant in variants:
             stem = variant.output_stem
             invoke(cashier, ("--variant", variant.key, "--output", sources / "Supermarket/Cashier/Blender" / (stem + ".blend"),
                             "--fbx", assets / "Supermarket/Cashier/Models" / (stem + ".fbx"),
                             "--manifest", assets / "Supermarket/Cashier/Models" / (stem + ".json"), "--no-preview"))
         village = load("joint_publish_village", "build-village-residents-3d-model.py")
         common = ("--model-dir", assets / "Resources/VillageLife", "--source-dir", sources / "VillageLife", "--models-only", "--no-preview")
-        invoke(village, common)
-        invoke(village, (*common, "--phase-two"))
+        if targeted:
+            invoke(village, (*common, "--phase-two", "--body-only-role", "SnowNeighbor"))
+        else:
+            invoke(village, common)
+            invoke(village, (*common, "--phase-two"))
     for path in assets.rglob("*.png"):
+        if path.name == "SnowNeighborAtlas.png":
+            continue
         published = ROOT / "Assets" / path.relative_to(assets)
         if not published.is_file() or published.read_bytes() != path.read_bytes():
             raise RuntimeError("Joint migration changed atlas style: " + str(published))

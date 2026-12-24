@@ -1,6 +1,6 @@
 {
   "generator": "build-city-port-foreman-3d-model.py",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "anatomy_standard": "NpcHumanV2",
   "bone_count": 31,
   "fps": 24,
@@ -72,37 +72,40 @@
   "carrot_tip_anchor": "ANCHOR_ForemanCarrotTip",
   "mouth_contact_anchor": "ANCHOR_ForemanBiteMouth",
   "validation": {
-    "max_sole_error_m": 5e-07,
+    "max_sole_error_m": 6e-07,
     "max_seat_error_m": 1e-07,
     "right_hand_height_range_m": 0.3309072,
-    "carrot_mouth_max_error_m": 4e-07,
-    "carrot_anchor_max_error_m": 4e-07,
-    "carrot_speech_min_distance_m": 0.6258049,
+    "carrot_mouth_max_error_m": 3e-07,
+    "carrot_anchor_max_error_m": 3e-07,
+    "carrot_speech_min_distance_m": 0.5407832,
     "chewing_jaw_bone_travel_m": 0.0060296,
     "pocket_pickup_error_m": 2e-07,
-    "throw_release_error_m": 2e-07,
+    "throw_release_error_m": 0.0,
     "throw_release_rotation_error_rad": 0.0,
-    "neutral_endpoint_error": 4e-07,
-    "throw_mesh_transfer_error_m": 3e-07,
+    "neutral_endpoint_error": 3e-07,
+    "throw_mesh_transfer_error_m": 2e-07,
     "pocket_body_outside_m": 0,
     "thrown_stem_radius_m": 0.0858936,
+    "max_bite_wrist_bend_deg": 56.8983,
+    "min_thumb_above_index_m": 0.009976,
+    "min_thumb_rise_m": 0.003011,
     "palm_grip": {
-      "stem_palm_signed_m": 0.054657,
-      "thumb_stem_gap_m": 0.0043964,
-      "fingers_stem_gap_m": 0.0007454,
-      "palm_stem_gap_m": 0.0030489
+      "stem_palm_signed_m": 0.0435123,
+      "thumb_stem_gap_m": 0.0019559,
+      "fingers_stem_gap_m": 0.0014368,
+      "palm_stem_gap_m": 0.0016415
     },
     "seated_foot_bounds": {
       "L": {
         "bounds_min": [
           0.286328,
           -0.548163,
-          0.0
+          1e-06
         ],
         "bounds_max": [
           0.490483,
           -0.235578,
-          0.178761
+          0.176386
         ]
       },
       "R": {
@@ -114,20 +117,20 @@
         "bounds_max": [
           -0.29824,
           -0.274455,
-          0.17876
+          0.177941
         ]
       }
     },
     "posed_bounds_min": [
-      -0.561976,
+      -0.556882,
       -0.590165,
       -0.0
     ],
     "posed_bounds_max": [
       0.968827,
       0.322,
-      1.450516
+      1.450926
     ],
-    "curve_signature": "a2cfd6f11be40a08d342edaa412cda340c1139cae4741287ea6c6a591024fbae"
+    "curve_signature": "c88f97793b3f293448484eff0c08fa98093b4d8ed2eed2fed29f951c55631905"
   }
 }

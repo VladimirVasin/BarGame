@@ -33,6 +33,8 @@ namespace BarPromenade
         private readonly NpcAttentionNotice notice =
             new NpcAttentionNotice();
         private HeroAttentionFocus hero;
+        private readonly SpeechFaceAtlasPresenter face = new SpeechFaceAtlasPresenter();
+        private double faceSeconds;
 
         public bool IsInitialized { get; private set; }
         public AnimationClip ActiveClip { get; private set; }
@@ -79,6 +81,12 @@ namespace BarPromenade
             ActiveClip = clip;
             playbackSpeed = Mathf.Max(0.05f, stance.PlaybackSpeed);
             registry.ApplyPaletteVariant(stance.PaletteVariant);
+            foreach (Renderer candidate in registry.Renderers)
+                if (candidate.name == "GEO_FaceSurface" && face.ConfigureSculpt(candidate))
+                    break;
+            if (!face.IsConfigured)
+                throw new InvalidOperationException("The watchman needs his sculpted face.");
+            faceSeconds = stance.PhaseOffsetSeconds;
 
             graph = PlayableGraph.Create("Cemetery Watchman");
             graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
@@ -145,6 +153,15 @@ namespace BarPromenade
                     transform.eulerAngles.y,
                     hero != null ? hero.Resolve() : (Vector3?)null));
             attention.Apply(step);
+
+            faceSeconds += step;
+            InteractionPromptView view = Talk != null ? Talk.SpeechView : null;
+            NpcSpeechBubbleView bubbles = view != null ? view.SpokenBubbles : null;
+            // The permanent smirk is the bind pose. Only his own delivered
+            // line moves the lips, including the response to a job offer.
+            SpeechFaceSample speech = default;
+            if (bubbles != null) bubbles.TryGetSpeechFaceSample(this, out speech);
+            face.Apply(SpeechFaceAnimation.Resolve(speech, SpeechFaceProfile.Foreman, faceSeconds));
         }
 
         private void OnDestroy()

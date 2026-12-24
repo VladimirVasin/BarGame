@@ -131,7 +131,7 @@ namespace BarPromenade
 
         public bool CanInteract(PlayerInteractor interactor)
         {
-            return interactor != null &&
+            return CityPowerGrid.Room > .5f && interactor != null &&
                    !BarMinigameModalLock.IsAnyLocked &&
                    !SceneTransitionService.IsTransitioning;
         }
@@ -200,6 +200,7 @@ namespace BarPromenade
                     intensity += interactionFlash * 0.9f;
                 }
 
+                intensity *= CityPowerGrid.Room;
                 lightIntensities[index] = intensity;
                 Color displayed = lightColors[index] * intensity;
                 displayed.a = lightColors[index].a;

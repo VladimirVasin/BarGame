@@ -213,6 +213,7 @@ namespace BarPromenade
             var interaction = trigger
                 .AddComponent<SeacoastFishermanInteraction>();
             interaction.Initialize(stance.Position, citySeed);
+            presentation.Talk = interaction;
             // His own tone and his own head. The source stays on the
             // speech service: the passive-presentation guard below
             // rejects an AudioSource inside this instance, and should.

@@ -49,11 +49,11 @@ namespace BarPromenade
         private float playbackSpeed = 1f;
         private float clipLengthSeconds = 1f;
         private bool hasGraph;
-        private readonly Player3DFaceAtlasPresenter facePresenter =
-            new Player3DFaceAtlasPresenter();
+        private readonly SpeechFaceAtlasPresenter sculpt = new SpeechFaceAtlasPresenter();
         private readonly PlayerFacialAnimationState facialState =
             new PlayerFacialAnimationState();
 
+        internal SeacoastFishermanInteraction Talk { get; set; }
         public bool IsInitialized { get; private set; }
         public AnimationClip ActiveClip { get; private set; }
         public CityPedestrianAssetRegistry Registry { get; private set; }
@@ -142,7 +142,14 @@ namespace BarPromenade
             clipLengthSeconds = Mathf.Max(0.0001f, clip.length);
             playbackSpeed = Mathf.Max(0.05f, stance.PlaybackSpeed);
             registry.ApplyPaletteVariant(stance.PaletteVariant);
-            facePresenter.Configure(registry.FaceAtlas);
+            foreach (Renderer candidate in registry.Renderers)
+                if (candidate.name == "GEO_FaceSurface")
+                {
+                    sculpt.ConfigureSculpt(candidate);
+                    break;
+                }
+            if (!sculpt.IsConfigured)
+                throw new InvalidOperationException("The fisherman needs his sculpted eyelids and mouth.");
             facialState.Reset();
             SetExpression(PlayerFacialExpression.Neutral);
 
@@ -172,20 +179,34 @@ namespace BarPromenade
 
             float step = Mathf.Min(deltaTime, MaximumStepSeconds) * playbackSpeed;
             graph.Evaluate(step);
-            SetExpression(facialState.Advance(step));
+            PlayerFacialExpression idle = facialState.Advance(step);
+            InteractionPromptView view = Talk != null ? Talk.SpeechView : null;
+            NpcSpeechBubbleView bubbles = view != null ? view.SpokenBubbles : null;
+            if (bubbles != null && bubbles.TryGetSpeechFaceSample(this, out SpeechFaceSample speech))
+            {
+                // The sculpt holds the pipe still while the free lip moves.
+                SpeechFacePose pose = SpeechFaceAnimation.Resolve(speech, SpeechFaceProfile.Foreman, ClipTimeSeconds);
+                if (sculpt.Apply(pose)) Expression = (PlayerFacialExpression)pose.Expression;
+            }
+            else
+            {
+                SetExpression(idle);
+            }
         }
 
         public bool SetExpression(PlayerFacialExpression expression)
         {
+            if ((uint)expression > (uint)PlayerFacialExpression.Tense ||
+                !sculpt.ApplyCell((int)expression * SpeechFaceAnimation.MouthCount)) return false;
             Expression = expression;
-            return facePresenter.Apply(expression);
+            return true;
         }
 
         private void LateUpdate() => Advance(Time.deltaTime);
 
         private void OnDestroy()
         {
-            facePresenter.Reset();
+            sculpt.Clear();
             facialState.Reset();
             if (hasGraph && graph.IsValid())
             {

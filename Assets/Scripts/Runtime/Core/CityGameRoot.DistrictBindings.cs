@@ -284,6 +284,13 @@ namespace BarPromenade
             var docks = new List<CityStreetUtilityDock>(CityStreetUtilityDock.CreateAll(Layout, world.DecorationPlan));
             if (districtPlan != null) docks.RemoveAll(dock => districtPlan.IsRidge(dock.StandPosition) != district.Ridge);
             district.StreetUtilities = CityStreetUtilityWorldBuilder.Build(owner, docks, this);
+            if (CityWatchPlan.Applies(Layout))
+            {
+                yield return CityWatchKit.Build(owner, this, district.Ridge);
+                // Direct City composes both districts in one pass.
+                if (districtPlan == null && world.RidgeRoot)
+                    yield return CityWatchKit.Build(world.RidgeRoot.transform, this, true);
+            }
 
             if (!district.Ridge)
             {

@@ -31,6 +31,7 @@ namespace BarPromenade
         private int lastLineIndex = -1;
         private bool isInitialized;
 
+        internal InteractionPromptView SpeechView { get; private set; }
         public string PromptKey => TalkPromptKey;
         public Vector3 InteractionPosition => standPosition;
 
@@ -74,6 +75,7 @@ namespace BarPromenade
                 return;
             }
 
+            SpeechView = interactor.PromptView;
             lastLineIndex = SeacoastFishermanQuips.NextIndex(
                 ref quipState,
                 lastLineIndex);

@@ -2559,9 +2559,9 @@ class ProductionPlayerBuilderBase:
                     location_m=(0.0, -0.012, 0.0),
                 ),
                 "spine": BonePose(rotation_degrees=(-4.5, 0.0, 3.0)),
-                "chest": BonePose(rotation_degrees=(4.0, 0.0, -2.0)),
-                "neck": BonePose(rotation_degrees=(-3.0, 0.0, 1.5)),
-                "head": BonePose(rotation_degrees=(4.0, 0.0, -1.5)),
+                "chest": BonePose(rotation_degrees=(7, 0, -3)),
+                "neck": BonePose(rotation_degrees=(2, -4, 1.5)),
+                "head": BonePose(rotation_degrees=(9, -6, -1.5)),
                 "upper_arm.L": BonePose(
                     target_direction=(0.070, -0.020, -0.330)
                 ),
@@ -2580,10 +2580,10 @@ class ProductionPlayerBuilderBase:
             relaxed,
             {
                 "pelvis": BonePose(rotation_degrees=(4.0, 0.0, 0.0)),
-                "spine": BonePose(rotation_degrees=(16.0, 0.0, 0.0)),
-                "chest": BonePose(rotation_degrees=(-8.0, 0.0, 0.0)),
+                "spine": BonePose(rotation_degrees=(20, 0, -3)),
+                "chest": BonePose(rotation_degrees=(-5, 0, 2)),
                 "neck": BonePose(rotation_degrees=(-3.0, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(-4.0, 0.0, 0.0)),
+                "head": BonePose(rotation_degrees=(6, -4, -2)),
                 "thigh.L": BonePose(rotation_degrees=(-39.0, 0.0, 3.0)),
                 "thigh.R": BonePose(rotation_degrees=(-43.4, 0.0, -3.0)),
                 "shin.L": BonePose(rotation_degrees=(27.0, 0.0, 0.0)),
@@ -2633,10 +2633,10 @@ class ProductionPlayerBuilderBase:
                     rotation_degrees=(-1.0, 0.0, 0.0),
                     location_m=(0.0, 0.004, -0.085),
                 ),
-                "spine": BonePose(rotation_degrees=(11.0, 0.0, -1.0)),
-                "chest": BonePose(rotation_degrees=(-6.0, 0.0, 2.0)),
-                "neck": BonePose(rotation_degrees=(-3.0, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(3.0, 0.0, -1.0)),
+                "spine": BonePose(rotation_degrees=(16, 0, -3)),
+                "chest": BonePose(rotation_degrees=(-3, 0, 2)),
+                "neck": BonePose(rotation_degrees=(2, 3, 0)),
+                "head": BonePose(rotation_degrees=(10, 4, -2)),
                 "upper_arm.L": BonePose(
                     target_direction=(0.085, 0.020, -0.300)
                 ),
@@ -2684,7 +2684,7 @@ class ProductionPlayerBuilderBase:
                     rotation_degrees=(-18.0, 24.0, 27.0),
                     location_m=(0.0, 0.02, -0.18),
                 ),
-                "spine": BonePose(rotation_degrees=(-20.0, 2.0, -7.0)),
+                "spine": BonePose(rotation_degrees=(-8, 2, 6)),
                 "chest": BonePose(rotation_degrees=(13.0, -2.0, 7.0)),
                 "neck": BonePose(rotation_degrees=(8.0, 0.0, -2.0)),
                 "head": BonePose(rotation_degrees=(-2.0, 0.0, -5.0)),
@@ -2710,10 +2710,10 @@ class ProductionPlayerBuilderBase:
                     rotation_degrees=(-24.0, 37.0, 45.0),
                     location_m=(0.0, 0.025, -0.24),
                 ),
-                "spine": BonePose(rotation_degrees=(-17.0, 3.0, -9.0)),
+                "spine": BonePose(rotation_degrees=(-3, 3, 4)),
                 "chest": BonePose(rotation_degrees=(13.0, -3.0, 8.0)),
-                "neck": BonePose(rotation_degrees=(9.0, 0.0, -3.0)),
-                "head": BonePose(rotation_degrees=(-4.0, 0.0, -6.0)),
+                "neck": BonePose(rotation_degrees=(13, 3, -3)),
+                "head": BonePose(rotation_degrees=(2, 4, -6)),
                 "upper_arm.L": BonePose(
                     target_direction=(0.090, 0.030, -0.255)
                 ),
@@ -2739,10 +2739,10 @@ class ProductionPlayerBuilderBase:
                     rotation_degrees=(-30.0, 50.0, 60.0),
                     location_m=(0.0, 0.03, -0.30),
                 ),
-                "spine": BonePose(rotation_degrees=(-14.0, 4.0, -10.0)),
+                "spine": BonePose(rotation_degrees=(1, 4, 0)),
                 "chest": BonePose(rotation_degrees=(12.0, -4.0, 9.0)),
-                "neck": BonePose(rotation_degrees=(8.0, 0.0, -3.0)),
-                "head": BonePose(rotation_degrees=(-8.0, 0.0, -7.0)),
+                "neck": BonePose(rotation_degrees=(14, 5, -3)),
+                "head": BonePose(rotation_degrees=(0, 6, -7)),
                 "upper_arm.L": BonePose(
                     target_direction=(0.08, -0.04, -0.23)
                 ),
@@ -2774,7 +2774,7 @@ class ProductionPlayerBuilderBase:
                 ),
                 "spine": BonePose(rotation_degrees=(-8.0, 1.0, -6.0)),
                 "chest": BonePose(rotation_degrees=(10.0, -1.0, 6.0)),
-                "head": BonePose(rotation_degrees=(-11.0, 0.0, -5.0)),
+                "head": BonePose(rotation_degrees=(-6, 4, -5)),
                 "thigh.L": BonePose(rotation_degrees=(12.9, 0.0, 6.0)),
                 "thigh.R": BonePose(rotation_degrees=(5.3, 0.0, -6.0)),
                 "shin.L": BonePose(rotation_degrees=(-28.0, 0.0, 0.0)),
@@ -2827,8 +2827,8 @@ class ProductionPlayerBuilderBase:
             lying,
             {
                 "chest": BonePose(rotation_degrees=(6.2, 0.0, 4.1)),
-                "neck": BonePose(rotation_degrees=(27.2, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(-15.1, 0.0, -4.1)),
+                "neck": BonePose(rotation_degrees=(27.6, 0.6, 0)),
+                "head": BonePose(rotation_degrees=(-15.3, 0.9, -4.1)),
                 "upper_arm.R": BonePose(rotation_degrees=(-12.4, 6.2, -12.2)),
             },
         )
@@ -2837,22 +2837,22 @@ class ProductionPlayerBuilderBase:
             {
                 "spine": BonePose(rotation_degrees=(-4.4, 0.0, -3.0)),
                 "chest": BonePose(rotation_degrees=(4.9, 0.0, 4.2)),
-                "neck": BonePose(rotation_degrees=(27.6, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(-15.4, 0.0, -4.3)),
-                "upper_arm.L": BonePose(rotation_degrees=(17.4, -8.4, 10.4)),
+                "neck": BonePose(rotation_degrees=(28.5, 1.1, 0)),
+                "head": BonePose(rotation_degrees=(-15.6, 1.8, -4.3)),
+                "upper_arm.L": BonePose(rotation_degrees=(16, -9, 11.5)),
                 "upper_arm.R": BonePose(rotation_degrees=(-12.8, 6.4, -12.5)),
-                "forearm.L": BonePose(rotation_degrees=(-50.6, 0.0, 18.3)),
+                "forearm.L": BonePose(rotation_degrees=(-53, 0, 19)),
                 "forearm.R": BonePose(rotation_degrees=(-42.6, 0.0, -14.3)),
-                "hand.L": BonePose(rotation_degrees=(1.4, -5.0, 2.0)),
+                "hand.L": BonePose(rotation_degrees=(5, -6, 3)),
             },
         )
         lying_exhale_fall = self.merge_pose(
             lying,
             {
                 "chest": BonePose(rotation_degrees=(6.0, 0.0, 4.0)),
-                "neck": BonePose(rotation_degrees=(27.3, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(-15.2, 0.0, -4.1)),
-                "upper_arm.L": BonePose(rotation_degrees=(17.8, -8.2, 10.2)),
+                "neck": BonePose(rotation_degrees=(28, 1.4, 0)),
+                "head": BonePose(rotation_degrees=(-15.4, 2.2, -4.1)),
+                "upper_arm.L": BonePose(rotation_degrees=(16.7, -8.6, 11)),
                 "forearm.R": BonePose(rotation_degrees=(-42.3, 0.0, -14.1)),
             },
         )
@@ -2860,8 +2860,8 @@ class ProductionPlayerBuilderBase:
             lying,
             {
                 "chest": BonePose(rotation_degrees=(6.8, 0.0, 3.9)),
-                "neck": BonePose(rotation_degrees=(27.1, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(-15.1, 0.0, -3.9)),
+                "neck": BonePose(rotation_degrees=(27.4, 0.5, 0)),
+                "head": BonePose(rotation_degrees=(-15.2, 1.1, -3.9)),
                 "upper_arm.L": BonePose(rotation_degrees=(17.9, -7.9, 9.8)),
                 "forearm.L": BonePose(rotation_degrees=(-50.2, 0.0, 17.8)),
                 "thigh.R": BonePose(rotation_degrees=(-6.4, 0.0, -5.0)),
@@ -2904,8 +2904,8 @@ class ProductionPlayerBuilderBase:
             {
                 "spine": BonePose(rotation_degrees=(-5.0, 0.0, -2.0)),
                 "chest": BonePose(rotation_degrees=(6.0, 0.0, 3.0)),
-                "neck": BonePose(rotation_degrees=(32.0, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(-14.0, 0.0, -2.0)),
+                "neck": BonePose(rotation_degrees=(36, -2, 0)),
+                "head": BonePose(rotation_degrees=(-10, -3, -2)),
                 "upper_arm.L": BonePose(rotation_degrees=(18.0, -9.0, 10.0)),
                 "forearm.L": BonePose(rotation_degrees=(-60.0, 0.0, 22.0)),
                 "hand.L": BonePose(rotation_degrees=(10.0, -6.0, 3.0)),
@@ -2913,9 +2913,8 @@ class ProductionPlayerBuilderBase:
                 "face.eye.R": BonePose(scale=(1.0, 0.58, 1.0)),
             },
         )
-        # Waking is a sit-up, not a roll. He curls onto his elbows, pushes up
-        # onto his hands and arrives hunched on the mattress with both feet
-        # drawn under him — then the legs go over the edge one at a time.
+        # Load the right palm first. Side-bend the spine over the elbow
+        # while the legs gather, then centre the shoulders over the seat.
         bed_wake_elbows = self.merge_pose(
             lying,
             {
@@ -2923,10 +2922,10 @@ class ProductionPlayerBuilderBase:
                     rotation_degrees=(-62.0, 64.0, 0.0),
                     location_m=(0.0, 0.03, -0.38),
                 ),
-                "spine": BonePose(rotation_degrees=(4.0, 0.0, -2.0)),
-                "chest": BonePose(rotation_degrees=(2.0, 0.0, 3.0)),
-                "neck": BonePose(rotation_degrees=(16.0, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(-10.0, 0.0, -3.0)),
+                "spine": BonePose(rotation_degrees=(4, 0, 16)),
+                "chest": BonePose(rotation_degrees=(5, 0, 4)),
+                "neck": BonePose(rotation_degrees=(20, -3, 0)),
+                "head": BonePose(rotation_degrees=(-6, -3, -3)),
                 "upper_arm.L": BonePose(rotation_degrees=(28.0, -14.0, 16.0)),
                 "upper_arm.R": BonePose(rotation_degrees=(-30.0, 12.0, -18.0)),
                 "forearm.L": BonePose(rotation_degrees=(-74.0, 0.0, 24.0)),
@@ -2949,10 +2948,10 @@ class ProductionPlayerBuilderBase:
                     rotation_degrees=(-32.0, 34.0, 0.0),
                     location_m=(0.0, 0.02, -0.24),
                 ),
-                "spine": BonePose(rotation_degrees=(14.0, 0.0, -1.0)),
-                "chest": BonePose(rotation_degrees=(-4.0, 0.0, 2.0)),
+                "spine": BonePose(rotation_degrees=(14, 0, 17)),
+                "chest": BonePose(rotation_degrees=(-1, 0, 3)),
                 "neck": BonePose(rotation_degrees=(2.0, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(6.0, 0.0, -2.0)),
+                "head": BonePose(rotation_degrees=(12, -3, -2)),
                 "upper_arm.L": BonePose(rotation_degrees=(22.0, -10.0, 12.0)),
                 "upper_arm.R": BonePose(rotation_degrees=(-20.0, 9.0, -13.0)),
                 "forearm.L": BonePose(rotation_degrees=(-44.0, 0.0, 16.0)),
@@ -3018,7 +3017,7 @@ class ProductionPlayerBuilderBase:
                 ),
                 "spine": BonePose(rotation_degrees=(20.0, 0.0, -1.0)),
                 "chest": BonePose(rotation_degrees=(-8.0, 0.0, 2.0)),
-                "head": BonePose(rotation_degrees=(11.0, 0.0, -2.0)),
+                "head": BonePose(rotation_degrees=(16, -8, -4)),
                 "thigh.R": BonePose(rotation_degrees=(-58.5, -4.0, -6.0)),
                 "shin.R": BonePose(rotation_degrees=(30.0, 0.0, 0.0)),
                 "foot.R": BonePose(rotation_degrees=(0.0, 0.0, 0.0)),
@@ -3033,7 +3032,7 @@ class ProductionPlayerBuilderBase:
                 ),
                 "spine": BonePose(rotation_degrees=(16.0, 0.0, 0.0)),
                 "chest": BonePose(rotation_degrees=(-7.0, 0.0, 1.0)),
-                "head": BonePose(rotation_degrees=(9.0, 0.0, -1.0)),
+                "head": BonePose(rotation_degrees=(14, 2, -1)),
                 "thigh.L": BonePose(rotation_degrees=(-54.2, 0.0, 5.0)),
                 "shin.L": BonePose(rotation_degrees=(30.0, 0.0, 0.0)),
                 "foot.L": BonePose(rotation_degrees=(0.0, 0.0, 0.0)),
@@ -3043,10 +3042,10 @@ class ProductionPlayerBuilderBase:
             bed_edge_sit,
             {
                 "pelvis": BonePose(rotation_degrees=(0.0, 0.0, 0.0)),
-                "spine": BonePose(rotation_degrees=(4.0, 0.0, 0.0)),
-                "chest": BonePose(rotation_degrees=(-2.0, 0.0, 1.0)),
-                "neck": BonePose(rotation_degrees=(-1.0, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(-2.0, 0.0, -1.0)),
+                "spine": BonePose(rotation_degrees=(12, 0, -2)),
+                "chest": BonePose(rotation_degrees=(-4, 0, 2)),
+                "neck": BonePose(rotation_degrees=(1, 0, 0)),
+                "head": BonePose(rotation_degrees=(12, 2, -2)),
                 "upper_arm.L": BonePose(
                     target_direction=(0.06, -0.03, -0.31)
                 ),
@@ -3093,10 +3092,10 @@ class ProductionPlayerBuilderBase:
             bed_wake_sit,
             {
                 "pelvis": BonePose(rotation_degrees=(6.0, 0.0, 0.0)),
-                "spine": BonePose(rotation_degrees=(22.0, 0.0, 0.0)),
-                "chest": BonePose(rotation_degrees=(-10.0, 0.0, 1.0)),
+                "spine": BonePose(rotation_degrees=(27, 0, -2)),
+                "chest": BonePose(rotation_degrees=(-6, 0, 2)),
                 "neck": BonePose(rotation_degrees=(-6.0, 0.0, 0.0)),
-                "head": BonePose(rotation_degrees=(12.0, 0.0, 0.0)),
+                "head": BonePose(rotation_degrees=(6, 0, 0)),
                 "upper_arm.L": BonePose(
                     target_direction=(0.059, -0.014, -0.334)
                 ),
@@ -3222,9 +3221,11 @@ class ProductionPlayerBuilderBase:
                 (0.23, bed_edge_sit, BED_SPINE_BONES),
                 (0.24, bed_edge_sit, BED_TRAILING_BONES),
                 (0.25, bed_edge_sit, BED_HEAD_BONES),
+                # Catch his weight on the right heel while the left knee folds.
+                # Both boots clear the seat before the first palm takes the load.
                 (0.255, bed_edge_settle),
-                # Both boots are drawn up before either horizontal transfer.
-                (0.29, bed_wake_hunch, BED_LEADING_BONES[1:]),
+                (0.275, bed_wake_hunch, BED_LEADING_BONES[1:4]),
+                (0.295, bed_wake_hunch, BED_LEADING_BONES[4:]),
                 *enter_scoots,
                 (0.64, bed_wake_hunch),
                 (0.68, bed_leg_swing, BED_LEADING_BONES),
@@ -3257,9 +3258,10 @@ class ProductionPlayerBuilderBase:
                 (0.0, lying),
                 (0.16, lying_inhale_rise, BED_TRAILING_BONES),
                 (0.20, lying_inhale_rise, BED_HEAD_BONES),
-                (0.40, lying_inhale),
-                (0.58, lying_exhale_fall, BED_TRAILING_BONES),
-                (0.62, lying_exhale_fall, BED_HEAD_BONES),
+                (0.32, lying_inhale),
+                (0.43, lying_inhale, BED_SPINE_BONES + ("chest",)),
+                (0.54, lying_exhale_fall, BED_TRAILING_BONES),
+                (0.61, lying_exhale_fall, BED_HEAD_BONES),
                 (0.78, lying_settle),
                 (0.90, lying_drift, BED_TRAILING_BONES),
                 (0.94, lying_drift, BED_HEAD_BONES),
@@ -3313,8 +3315,12 @@ class ProductionPlayerBuilderBase:
                 (0.815, bed_wake_left_down, BED_HEAD_BONES),
                 (0.82, bed_wake_sit),
                 (0.87, bed_wake_gather),
-                (0.925, bed_wake_lean),
-                (0.96, bed_wake_rise),
+                # Nose over boots before the hips rise. Let the arms trail
+                # and bring the gaze level last, after the knees straighten.
+                (0.90, bed_wake_lean, BED_SPINE_BONES + BED_HEAD_BONES),
+                (0.925, bed_wake_lean, BED_LEADING_BONES + BED_TRAILING_BONES),
+                (0.96, bed_wake_rise, BED_LEADING_BONES + BED_SPINE_BONES),
+                (0.97, bed_wake_rise, BED_TRAILING_BONES + BED_HEAD_BONES),
                 (1.0, relaxed),
             ), key=lambda key: key[0]),
             interpolation="BEZIER",

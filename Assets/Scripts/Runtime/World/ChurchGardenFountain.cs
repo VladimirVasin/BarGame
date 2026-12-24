@@ -28,8 +28,6 @@ namespace BarPromenade
                 Configure(renderer, CityFountainWaterResources.BasinMaterial);
                 renderer.SetPropertyBlock(basinProperties);
             }
-            foreach (Renderer renderer in stream.GetComponentsInChildren<Renderer>())
-                Configure(renderer, CityFountainWaterResources.StreamMaterial);
 
             var sourceObject = new GameObject("Garden Fountain Trickle");
             sourceObject.transform.SetParent(transform, false);
@@ -49,6 +47,11 @@ namespace BarPromenade
             Voice.clip = clip;
             GameAudioMixer.Route(Voice, GameAudioGroup.AmbienceDetails);
             sourceObject.AddComponent<AudioLowPassFilter>().cutoffFrequency = 3200f;
+            foreach (Renderer renderer in stream.GetComponentsInChildren<Renderer>())
+            {
+                Configure(renderer, CityFountainWaterResources.StreamMaterial);
+                CityPowerGrid.Pump(renderer, Voice);
+            }
             Voice.Play();
         }
 

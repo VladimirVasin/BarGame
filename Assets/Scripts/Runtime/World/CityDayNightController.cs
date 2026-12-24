@@ -59,8 +59,14 @@ namespace BarPromenade
             fixtures?.SetNightFactor(CurrentSample.NightFactor, true);
         }
 
+        private int gridRevision = -1;
         public void ApplyCurrentTime(bool force = false)
         {
+            if (gridRevision != CityPowerGrid.Revision)
+            {
+                gridRevision = CityPowerGrid.Revision;
+                force = true;
+            }
             if (night == null)
             {
                 return;

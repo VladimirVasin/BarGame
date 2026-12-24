@@ -245,7 +245,7 @@ namespace BarPromenade
             // Day and night both: the night factor only swings the
             // intensity between the day floor and the full blaze.
             float night = CityNightSiteLightRegistry.NightFactor;
-            float intensity = Mathf.Lerp(DayIntensity, 1f, night) * strength;
+            float intensity = Mathf.Lerp(DayIntensity, 1f, night) * strength * CityPowerGrid.At(lanternPivot.position);
 
             // The classic sweep-past flash: when a beam crosses the
             // camera's bearing, the lens itself surges. This is the

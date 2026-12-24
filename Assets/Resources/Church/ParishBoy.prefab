@@ -212,54 +212,14 @@ PrefabInstance:
       propertyPath: faces.Array.data[2].id
       value: church.choir.4
       objectReference: {fileID: 0}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[0].atlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[1].atlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[2].atlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[0].blondAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[1].blondAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[2].blondAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[0].hasBlinkTile
-      value: 1
+    - target: {fileID: 7156799489386902527, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
+      propertyPath: m_BlendShapeWeights.Array.size
+      value: 6
       objectReference: {fileID: 0}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[1].hasBlinkTile
-      value: 1
+    - target: {fileID: 7156799489386902527, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
+      propertyPath: 'm_BlendShapeWeights.Array.data[4]'
+      value: 100
       objectReference: {fileID: 0}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[2].hasBlinkTile
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[0].brunetteAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[1].brunetteAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
-    - target: {fileID: 5673309712901204563, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
-      propertyPath: faces.Array.data[2].brunetteAtlas
-      value: 
-      objectReference: {fileID: 2800000, guid: c63e43be6e5bd4a74b6f0dbf0939c00a, type: 3}
     - target: {fileID: 8100540037984491170, guid: 1fa07557ba2b946ed9cb74bf87288f9c, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0

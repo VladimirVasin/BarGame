@@ -29,7 +29,7 @@ namespace BarPromenade
         private readonly Look[] looks = new Look[AdultLookCount + DefaultNpcPopulation.AmbientChildCount];
         private readonly List<CityAmbientWalkPlan.Entry> entries = new List<CityAmbientWalkPlan.Entry>(96);
         private readonly List<SpawnCandidate> candidates = new List<SpawnCandidate>(MaximumEntryProbes);
-        private readonly CityAmbientWalking.Contact[] contacts = new CityAmbientWalking.Contact[MaximumStreetBodies + 1];
+        private readonly CityAmbientWalking.Contact[] contacts = new CityAmbientWalking.Contact[MaximumStreetBodies + 1 + CityMilitaryDuty.MaximumSoldiers];
         private CityGameRoot city;
         private CityAmbientWalkPlan plan;
         private CityAmbientWalking movement;
@@ -50,6 +50,29 @@ namespace BarPromenade
 
         internal int ActiveCount { get; private set; }
         internal CityAmbientWalkPlan WalkPlan => plan;
+        internal CityAmbientWalking Movement => movement;
+        private readonly CityMilitaryDuty[] patrols = new CityMilitaryDuty[2];
+
+        internal void RegisterDuty(CityMilitaryDuty duty, bool ridge) => patrols[ridge ? 1 : 0] = duty;
+        internal void UnregisterDuty(CityMilitaryDuty duty, bool ridge)
+        {
+            int slot = ridge ? 1 : 0;
+            if (patrols[slot] == duty) patrols[slot] = null;
+        }
+
+        internal bool ClearOfPatrol(Transform owner, Vector3 point, float radius)
+        {
+            foreach (var duty in patrols)
+                if (duty && !duty.ClearOfPatrol(owner, point, radius)) return false;
+            return true;
+        }
+
+        private bool PatrolPassing(Vector3 feet)
+        {
+            foreach (var duty in patrols)
+                if (duty && duty.Passing(feet, 4.8f)) return true;
+            return false;
+        }
 
         private struct Look
         {
@@ -61,7 +84,7 @@ namespace BarPromenade
         private struct Walker
         {
             public int Encounter, Look;
-            public float ShelterSeconds;
+            public float ShelterSeconds, LookDown, NextWatch;
             public bool WaitedUnderCover;
             public CityWorldResult RailWorld;
             public RidgeBasketballCourt Basketball;
@@ -256,6 +279,8 @@ namespace BarPromenade
             var court = city.World.Basketball;
             if (court != null) court.Advance(step, daylight);
             int contactCount = CollectContacts();
+            foreach (var duty in patrols)
+                if (duty) duty.March(this, contacts, contactCount, step);
             var reaction = CityPedestrianPersonalSpaceRules.ReactionFor(GameSessionState.IntoxicationLevel);
             bool strong = reaction == CityPedestrianPersonalSpaceReaction.Shove;
             Vector3 heroHead = city.Pedestrians.ResolveHeroFocus();
@@ -311,7 +336,7 @@ namespace BarPromenade
                 if (walker.AtRail)
                 {
                     if (body.IsSmokingAtRail)
-                        body.ProtectCigarette(distanceSquared < 1.18f * 1.18f &&
+                        body.ProtectCigarette(PatrolPassing(position) || distanceSquared < 1.18f * 1.18f &&
                             Mathf.Abs(heroPosition.y - position.y) < .5f &&
                             Vector3.Dot(heroPosition - position, body.transform.right) > -.12f &&
                             city.Pedestrians.PersonalSpace.ClearToRail(index));
@@ -507,6 +532,7 @@ namespace BarPromenade
             bool child, RidgeBasketballCourt court)
         {
             if (child && !GameTimeDayNightRules.IsDaylight(GameSessionState.GameTimeOfDayMinutes)) return false;
+            if (!ClearOfPatrol(null, rest?.Feet ?? entry.Position, CityAmbientWalking.Radius)) return false;
             int slot = 0;
             while (slot < walkers.Length && walkers[slot].Encounter != 0) slot++;
             if (slot == walkers.Length) return false;
@@ -687,6 +713,8 @@ namespace BarPromenade
                 if (actor.IsSpawned && actor.CollisionEnabled && !actor.IsAttachedToVehicle)
                     contacts[count++] = new CityAmbientWalking.Contact(-i - 2, actor.Position, actor.AgentRadius);
             }
+            foreach (var duty in patrols)
+                if (duty) count = duty.Collect(contacts, count);
             return count;
         }
 
@@ -724,6 +752,39 @@ namespace BarPromenade
                     return;
                 }
             }
+            // Only a few adults avert their eyes. Traffic and door crossings
+            // own their entire trajectory, and conversations own attention.
+            bool free = !walker.Walk.IsChild && !body.HasStreetWheels && body.GreetingPartner == null &&
+                !body.IsScolding && !walker.Walk.Backing && !walker.Walk.Kerb &&
+                !plan.Crossing(link) && !plan.IsStair(link) && !walker.Walk.WaitingForTraffic;
+            if (free && (walker.Look % 3 == 0) && walker.Age >= walker.NextWatch)
+            {
+                walker.NextWatch = walker.Age + .35f;
+                if (PatrolPassing(previous))
+                {
+                    walker.LookDown = 1.9f;
+                    walker.NextWatch = walker.Age + 18f;
+                    // A walker without an appointment may take an earlier turn
+                    // if another legal footway leads away from the patrol.
+                    var trip = walker.Walk.Trip;
+                    if ((walker.Look & 1) == 1 && trip.Next >= 0 && !plan.Crossing(trip.Next))
+                    {
+                        var options = plan.GetContinuations(link, walker.Walk.Direction, out int junction);
+                        for (int i = 0; i < options.Count; i++)
+                        {
+                            int choice = options[i];
+                            if (choice == link || choice == trip.Next || plan.Crossing(choice) ||
+                                !plan.Allows(choice, false, walker.Walk.Cargo)) continue;
+                            int other = plan.Graph.Links[choice].Other(junction);
+                            if (PatrolPassing(plan.Graph.Nodes[other].Position)) continue;
+                            trip.Avoid(trip.Next);
+                            break;
+                        }
+                    }
+                }
+            }
+            walker.LookDown -= delta;
+            if (free && walker.LookDown > 0) pace *= .77f;
             if (fleeing)
             {
                 plan.Sample(link, walker.Walk.Along, out var axis);
@@ -747,7 +808,9 @@ namespace BarPromenade
             contacts[index] = new CityAmbientWalking.Contact(walker.Encounter, position, CityAmbientWalking.Radius, walker.Walk);
             body.transform.SetPositionAndRotation(position, Quaternion.RotateTowards(body.transform.rotation,
                 Quaternion.LookRotation(facing), (fleeing ? 540f : 210f) * delta));
-            if (!walker.Walk.IsChild) body.UpdateStreetAttention(heroHead, city.Pedestrians);
+            if (free && walker.LookDown > 0f && !body.Pass.Looking && body.BrushTime <= 0f && !body.IsAttendingToHero)
+                body.SetAttentionFocus(position + body.transform.forward * 1.5f);
+            else if (!walker.Walk.IsChild) body.UpdateStreetAttention(heroHead, city.Pedestrians);
             body.AdvanceTravelled(delta, moving, position - previous);
 
             if (walker.Walk.Stopped < 1.5f || !GameLog.IsVerbose || walker.Age < walker.NextBlockedLog) return;

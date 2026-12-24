@@ -6,7 +6,7 @@ namespace BarPromenade
     {
         private object sleepBodyOwner;
         private float sleepNightmare, sleepRecovery, sleepStartle, sleepSeatedIdle, sleepBodySeconds;
-        private bool sleepBodyApplied, openingAftershock;
+        private bool sleepBodyApplied, openingAftershock, sleepCurlApplied;
         private Quaternion sleepChestBase, sleepNeckBase, sleepHeadBase;
         private Quaternion sleepLeftUpperBase, sleepLeftForearmBase, sleepLeftHandBase;
         private Quaternion sleepRightUpperBase, sleepRightForearmBase, sleepRightHandBase;
@@ -42,7 +42,24 @@ namespace BarPromenade
         private void ApplySleepBodyPresentation()
         {
             RestoreSleepBodyPresentation();
-            if (sleepBodyOwner == null || !isActiveAndEnabled || ragdollPoseActive || !IsClipActive ||
+            if (!isActiveAndEnabled || ragdollPoseActive || !IsClipActive) return;
+            // The free hand relaxes across both sleeping seams, including a
+            // direct debug wake. Never curl a palm bearing the seated load.
+            float tClip = activeClipNormalizedTime;
+            float curl = ActiveClipName switch
+            {
+                "BedEnter" => .09f * Mathf.SmoothStep(0f, 1f, (tClip - .80f) / .20f),
+                "BedSleepLoop" => .09f + .055f * WakeGesture(tClip, .18f, .46f, .51f, .83f)
+                    + .22f * sleepNightmare + .29f * sleepStartle,
+                "BedExit" => .09f * (1f - Mathf.SmoothStep(0f, 1f, tClip / .13f)),
+                _ => 0f
+            };
+            if (curl > 0f && hangoverHand && hangoverHand.isActiveAndEnabled && hangoverHand.FreeForSurface(true))
+            {
+                hangoverHand.SurfaceCurl(true, curl);
+                sleepCurlApplied = true;
+            }
+            if (sleepBodyOwner == null ||
                 (!openingAftershock && sleepNightmare + sleepRecovery + sleepStartle + sleepSeatedIdle <= .00001f)) return;
             sleepChestBase = chestBone.localRotation;
             sleepNeckBase = neckBone.localRotation;
@@ -76,20 +93,20 @@ namespace BarPromenade
                 // A small, slower seated breath over the exact held BedExit
                 // landmark. The caller eases this envelope and owns its clock;
                 // no local timer, lower-body pose or extra action is advanced.
-                float seatedBreath = Mathf.Sin(sleepBodySeconds * 1.85f);
-                idleChest = sleepSeatedIdle * .7f * seatedBreath;
-                idlePitch = sleepSeatedIdle * (3f + .55f *
-                    Mathf.Sin(sleepBodySeconds * 1.85f - .4f));
-                idleYaw = sleepSeatedIdle * .3f * Mathf.Sin(sleepBodySeconds * .71f);
+                float cycle = sleepBodySeconds * 1.85f + .32f * Mathf.Sin(sleepBodySeconds * .81f);
+                idleChest = sleepSeatedIdle * .85f * Mathf.Sin(cycle);
+                idlePitch = sleepSeatedIdle * (1.5f + .7f * Mathf.Sin(cycle - .55f));
+                idleYaw = sleepSeatedIdle * 1.3f * Mathf.Sin(sleepBodySeconds * .71f);
                 idleRoll = sleepSeatedIdle * .1f * Mathf.Sin(sleepBodySeconds * .93f);
             }
-            float chestPitch = sleepNightmare * (.45f * breath + .65f * shudder) +
-                sleepRecovery * .45f * breath + sleepStartle * 1.2f + idleChest;
+            float chestPitch = sleepNightmare * (.8f + .45f * breath + .45f * shudder) +
+                sleepRecovery * (3.5f + 1.1f * breath) + sleepStartle * 3.5f + idleChest;
             // Every term lifts/tucks the lying head rather than throwing its
             // occiput backwards into the pillow. Seated recovery bows forward.
-            float pitch = sleepNightmare * (1.2f + .9f * shudder) + sleepStartle * 4.5f +
-                sleepRecovery * (22f + .35f * breath) + idlePitch;
-            float yaw = sleepNightmare * 1.2f * Mathf.Sin(sleepBodySeconds * 12.5f) + idleYaw;
+            float pitch = sleepNightmare * (2.4f + .9f * shudder) + sleepStartle * 7f +
+                sleepRecovery * (19f + .8f * Mathf.Sin(sleepBodySeconds * 4.2f - .7f)) + idlePitch;
+            float yaw = sleepNightmare * (3f + Mathf.Sin(sleepBodySeconds * 12.5f)) -
+                sleepStartle * 4f + sleepRecovery * 4f + idleYaw;
             float roll = sleepNightmare * .65f * Mathf.Sin(sleepBodySeconds * 15.3f) + idleRoll;
             // On the pillow: recoil, protect the ribs with the free hand, search
             // one side of the room then the other, finally let the arm fall back.
@@ -100,8 +117,8 @@ namespace BarPromenade
                 float t = sleepBodySeconds;
                 float flinch = WakeGesture(t, 0f, .18f, .36f, .95f);
                 guard = WakeGesture(t, .20f, 1.05f, 4.65f, 6.9f);
-                float search = 21f * WakeGesture(t, 1.05f, 1.95f, 2.6f, 3.65f)
-                    - 15f * WakeGesture(t, 3.05f, 4.05f, 4.75f, 6.25f);
+                float search = 24f * WakeGesture(t, .85f, 1.68f, 2.65f, 3.52f)
+                    - 17f * WakeGesture(t, 3.05f, 3.85f, 4.95f, 6.25f);
                 float secondBreath = WakeGesture(t, 3.9f, 4.85f, 5.1f, 6.7f);
                 chestPitch += 7f * flinch + 2.5f * guard + 2f * secondBreath;
                 pitch += 10f * flinch + 5f * guard;
@@ -135,6 +152,11 @@ namespace BarPromenade
 
         private void RestoreSleepBodyPresentation()
         {
+            if (sleepCurlApplied)
+            {
+                if (hangoverHand && hangoverHand.isActiveAndEnabled) hangoverHand.SurfaceCurl(true, 0f);
+                sleepCurlApplied = false;
+            }
             if (sleepBodyApplied)
             {
                 SetLocalRotation(chestBone, sleepChestBase);

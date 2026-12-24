@@ -12,6 +12,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--out",type=Path,default=ROOT / "Captures/City")
 parser.add_argument("--blend",type=Path,default=ROOT / "ArtSource/Pedestrians/Blender/LakeFisherman3D.blend")
 parser.add_argument("--refresh-pipe-ember",action="store_true")
 parser.add_argument("--grip-review",action="store_true")
@@ -32,9 +33,19 @@ scene.view_settings.exposure = -1
 rig = next(obj for obj in scene.objects if obj.type == "ARMATURE")
 head=bpy.data.objects["GEO_Head"]
 head_points=[head.matrix_world @ vertex.co for vertex in head.data.vertices]
-head_bvh=BVHTree.FromPolygons(head_points,[tuple(p.vertices) for p in head.data.polygons])
+# The rear skull is open toward the face. Include the expression
+# patch and check intersections explicitly instead of signing the
+# distance against an arbitrary boundary normal.
+front=bpy.data.objects["GEO_FaceSurface"]
+geometry=head_points+[front.matrix_world@v.co for v in front.data.vertices]
+triangles=[tuple(p.vertices) for p in head.data.polygons]
+triangles.extend(tuple(i+len(head_points) for i in p.vertices) for p in front.data.polygons)
+head_bvh=BVHTree.FromPolygons(geometry,triangles)
 hood=bpy.data.objects["CLO_HoodShell"]
 hood_points=[hood.matrix_world @ vertex.co for vertex in hood.data.vertices]
+hood_bvh=BVHTree.FromPolygons(hood_points,[tuple(p.vertices) for p in hood.data.polygons])
+if hood_bvh.overlap(head_bvh):
+    raise RuntimeError("Hood intersects the head")
 clearance=float("inf")
 for polygon in hood.data.polygons:
     corners=[hood_points[i] for i in polygon.vertices]
@@ -43,7 +54,7 @@ for polygon in hood.data.polygons:
     for point in probes:
         if point.z<1.60: continue
         location,normal,_,distance=head_bvh.find_nearest(point)
-        clearance=min(clearance,distance if (point-location).dot(normal)>=0 else -distance)
+        clearance=min(clearance,distance)
 print(f"Upper hood/head surface clearance: {clearance:.6f} m")
 if clearance<.008:
     raise RuntimeError("Upper hood must enclose the skull with at least 8 mm clearance")
@@ -59,7 +70,7 @@ if args.refresh_reel:
         bpy.context.preferences.filepaths.save_version=0
         bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()))
 if args.refresh_pipe_ember:
-    binding=json.loads((ROOT/"Assets/Pedestrians/Staged/Models/LakeFisherman3D.json").read_text())['face_atlas']
+    binding=json.loads((ROOT/"Assets/Pedestrians/Staged/Models/LakeFisherman3D.json").read_text())['facial_sculpt']
     prop=next(prop for prop in api.HAND_PROPS if prop.id=="smoking_pipe")
     rest=api.hand_prop_rest_geometry(prop)
     socket=Vector(api.fisherman_detail.PIPE_SOCKET_BIND)
@@ -82,36 +93,20 @@ if args.refresh_pipe_ember:
 api.apply_pose(rig, api.fisherman_base_pose())
 bpy.context.view_layer.update()
 face = bpy.data.objects[api.FACE_SURFACE_PART]
-material = bpy.data.materials.new("MAT_FishermanFaceInspection")
-material.use_nodes = True
-nodes, links = material.node_tree.nodes, material.node_tree.links
-shader = nodes.get("Principled BSDF")
-shader.inputs["Roughness"].default_value = .9
-tex = nodes.new("ShaderNodeTexImage")
-tex.image = bpy.data.images.load(str(ROOT / "Assets/Pedestrians/Textures/LakeFishermanFaceAtlas.png"), check_existing=True)
-tex.interpolation = "Closest"
-coord = nodes.new("ShaderNodeTexCoord")
-mapping = nodes.new("ShaderNodeVectorMath")
-mapping.operation = "MULTIPLY_ADD"
-mapping.inputs[1].default_value = (.25,.25,1)
-mapping.inputs[2].default_value = (0,.75,0)
-links.new(coord.outputs["UV"], mapping.inputs[0])
-links.new(mapping.outputs[0], tex.inputs["Vector"])
-links.new(tex.outputs["Color"], shader.inputs["Base Color"])
-face.data.materials[0] = material
+api.staged_male_anatomy.preview_sculpt(face,3)
 if args.publish_reel_preview:
     scene.render.filepath=str(args.blend.resolve().with_suffix(".png"))
     bpy.ops.render.render(write_still=True)
 graph = bpy.context.evaluated_depsgraph_get()
 anchor=bpy.data.objects.get("ANCHOR_FishermanExhale")
 if anchor is not None:
-    mouth_local=face.matrix_world @ face.data.vertices[10].co.lerp(face.data.vertices[17].co,6*(1-50.5/64)-1)
+    mouth_local=min((face.matrix_world @ v.co for v in face.data.vertices), key=lambda p: abs(p.x)+abs(p.z-1.5766))
     head_delta=rig.pose.bones["head"].matrix @ rig.data.bones["head"].matrix_local.inverted()
     expected=head_delta @ (mouth_local+Vector((0,-.001,0)))
     error=(anchor.matrix_world.translation-expected).length
     print(f"Head-bound exhale anchor error: {error:.8f} m")
     if error > .00001:
-        raise RuntimeError("Fisherman exhale anchor does not follow the painted mouth")
+        raise RuntimeError("Fisherman exhale anchor does not follow the sculpted mouth")
     expected_forward=(head_delta.to_3x3() @ Vector((0,-1,0))).normalized()
     actual_forward=(anchor.matrix_world.to_3x3() @ Vector((0,1,0))).normalized()
     print(f"Exhale local Y / face outward alignment: {actual_forward.dot(expected_forward):.8f}")
@@ -124,7 +119,7 @@ camera = scene.camera
 scene.render.resolution_x = 900
 scene.render.resolution_y = 900
 scene.render.resolution_percentage = 100
-output = ROOT / "Captures/City"
+output = args.out
 output.mkdir(parents=True, exist_ok=True)
 
 def shot(name, target, location, lens):
@@ -139,17 +134,20 @@ def shot(name, target, location, lens):
 
 shot("face", center, center + Vector((-.32,-.52,.23)), 58)
 shot("face-front", center, center + Vector((-.035,-.39,.025)), 48)
-for row in range(7):
-    index = row*7+3
+rest = [face.matrix_world @ v.co for v in face.data.vertices]
+for label, x, z in (("lip",0,1.5766),("nose",0,1.600),("eye",.031,1.640),("brow",.031,1.655)):
+    index = min(range(len(rest)), key=lambda i: abs(rest[i].x-x) + abs(rest[i].z-z))
     point = evaluated.matrix_world @ evaluated.data.vertices[index].co
     uv = next(face.data.uv_layers.active.data[loop.index].uv[:] for loop in face.data.loops if loop.vertex_index == index)
     hit = scene.ray_cast(graph, camera.location, (point-camera.location).normalized())
-    print(f"face row {row}: uv={uv}, rest={tuple(face.matrix_world @ face.data.vertices[index].co)}, posed={tuple(point)}, visible={hit[4].name if hit[0] else 'none'}")
+    print(f"face {label}: uv={uv}, rest={tuple(face.matrix_world @ face.data.vertices[index].co)}, posed={tuple(point)}, visible={hit[4].name if hit[0] else 'none'}")
 hands = [bpy.data.objects[f"GEO_Hand.{side}"].evaluated_get(graph) for side in ("L", "R")]
 hand_points = [obj.matrix_world @ vertex.co for obj in hands for vertex in obj.data.vertices]
 grip_center = sum(hand_points, Vector()) / len(hand_points)
 shot("grip", grip_center, grip_center + Vector((-.48,-.62,.22)), 50)
 if args.grip_review:
+    shot("thumbs",grip_center,grip_center+Vector((-.42,-.05,.29)),68)
+    shot("grip-top",grip_center,grip_center+Vector((.04,-.13,.52)),72)
     left=bpy.data.objects["GEO_Hand.L"].evaluated_get(graph)
     left_center=sum((left.matrix_world @ p.co for p in left.data.vertices),Vector())/len(left.data.vertices)
     shot("arms-front",grip_center,grip_center+Vector((.10,-.90,.30)),50)

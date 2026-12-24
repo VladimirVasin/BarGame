@@ -14,6 +14,7 @@ namespace BarPromenade
 
         private void Awake()
         {
+            CityPowerGrid.Install(this);
             GameLog.SetScene(SceneIds.CityHallInterior);
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             Camera = RuntimeSceneSetup.EnsureSmallPublicInterior();
@@ -55,11 +56,17 @@ namespace BarPromenade
             }
         }
 
-        private static void AddBallast(Light lamp)
+        private AudioSource ballast;
+        private void LateUpdate()
+        {
+            if (ballast) ballast.volume = .085f * CityPowerGrid.Room;
+        }
+
+        private void AddBallast(Light lamp)
         {
             var clip = RecordedFoley.Master("StairPower");
             if (clip == null) return;
-            var hum = lamp.gameObject.AddComponent<AudioSource>();
+            var hum = ballast = lamp.gameObject.AddComponent<AudioSource>();
             hum.clip = clip;
             hum.loop = true;
             hum.playOnAwake = true;

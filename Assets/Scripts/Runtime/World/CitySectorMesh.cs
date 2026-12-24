@@ -111,6 +111,8 @@ namespace BarPromenade
             }
         }
 
+        internal static void Skip(BinaryReader reader) => Read(reader, transient: true).ReleaseBuffers();
+
         private void ReleaseBuffers()
         {
             if (!borrowed) return;

@@ -70,10 +70,10 @@ namespace BarPromenade
         public const float SpeedSway = 0.16f;
 
         /// <summary>The standing drift angle, in degrees.</summary>
-        public const float BaseSlipDegrees = 19f;
+        public const float BaseSlipDegrees = 2f;
 
         /// <summary>How far the drift breathes around the standing angle.</summary>
-        public const float SlipBreathDegrees = 7.5f;
+        public const float SlipBreathDegrees = 1f;
 
         /// <summary>Laps per full breath of the drift angle.</summary>
         public const float SlipBreathLaps = 0.37f;
@@ -83,8 +83,7 @@ namespace BarPromenade
 
         public const float RadiusWanderLaps = 0.83f;
 
-        /// <summary>Outward lean held through the slide, in degrees.</summary>
-        public const float LeanDegrees = 4.5f;
+        public const float CasterRadius = 0.073f;
 
         /// <summary>
         /// Metres of ground one hand-push cycle covers: the stroke
@@ -155,38 +154,21 @@ namespace BarPromenade
             // And over that, the ragged hand rhythm: every push is a
             // surge, every gap between pushes a slow bleed of speed.
             // Nothing here is periodic in time — the cycle lives on the
-            // ground, so the wheels, the bellows and the pace can never
+            // ground, so the push rims, the hands and the pace can never
             // drift apart.
             float pushPhase =
                 Mathf.Repeat(distance, PushDistance) / PushDistance;
             float pushFactor = SamplePushFactor(pushPhase);
             float speed = CruiseSpeed * swayFactor * pushFactor;
 
-            Quaternion rotation =
-                Quaternion.Euler(0f, heading + slip, 0f) *
-                Quaternion.Euler(0f, 0f, turn * LeanDegrees);
-
-            // Differential: the outer wheel covers more ground than the
-            // inner one, and the drift adds scrub on top. The scrub is
-            // integrated over the ground covered (linearised around the
-            // standing angle) - multiplying the total distance by the
-            // *current* scrub would swing the apparent wheel speed far
-            // off the ground speed whenever the slip breathes.
-            float breathRate = Mathf.PI * 2f /
-                (Mathf.Max(0.01f, SlipBreathLaps) * lapLength);
-            float scrubMean = 1f +
-                0.35f * Mathf.Sin(BaseSlipDegrees * Mathf.Deg2Rad);
-            float scrubSwing = 0.35f *
-                Mathf.Cos(BaseSlipDegrees * Mathf.Deg2Rad) *
-                SlipBreathDegrees * Mathf.Deg2Rad;
-            float rolled = scrubMean * distance +
-                scrubSwing / breathRate *
-                (1f - Mathf.Cos(breathRate * distance));
+            // Only the rider leans. Chassis roll would lift a tyre off the ground.
+            Quaternion rotation = Quaternion.Euler(0f, heading + slip, 0f);
+            // The outside hand sweeps a longer arc through the same drive.
             float innerFactor =
                 (radius - WheelHalfTrack) / radius;
             float outerFactor =
                 (radius + WheelHalfTrack) / radius;
-            float spin = rolled / WheelRadius * Mathf.Rad2Deg;
+            float spin = distance / WheelRadius * Mathf.Rad2Deg;
             float leftSpin = spin *
                              (plan.Clockwise ? outerFactor : innerFactor);
             float rightSpin = spin *

@@ -23,11 +23,6 @@ spec.loader.exec_module(child)
 
 # Each quartet is rest, vowel, blink, sustained vowel, sharing one closed head UV.
 PORTRAITS = {
-    "ChoirBoys": [
-        (45, 83, 64, 84, 6, 14, (69, 85, 79), -2, True),
-        (41, 87, 63, 82, 4, 19, (112, 85, 52), 1, False),
-        (43, 85, 65, 85, 5, 15, (82, 69, 49), -1, True),
-    ],
     "ChoirGirls": [
         (42, 86, 63, 83, 5, 16, (75, 77, 59), 2, False),
         (45, 83, 65, 85, 4, 14, (107, 79, 52), 0, True),

@@ -34,10 +34,10 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def retained_files():
+def retained_files(porter_only):
     names = ['ZombieCrate.fbx', 'ZombieActions.fbx', 'ZombieDecayActions.fbx']
     names += [f'ZombieDecay{kind}{variant}.fbx' for kind in ('Body', 'Dormant', 'Standing') for variant in range(3)]
-    files = {name: digest((OUTPUT / name).read_bytes()) for name in names}
+    files = {} if porter_only else {name: digest((OUTPUT / name).read_bytes()) for name in names}
     # The global NPC source and palette are explicitly outside this change.
     for name in ('Assets/Resources/VillageLife/StationWorkerAtlas.png',
                  'ArtSource/VillageLife/StationWorker.blend'):
@@ -45,21 +45,23 @@ def retained_files():
     return files
 
 
-def expected():
-    decay = module('horror_decay_source', 'build-combat-degraded-zombie-3d-model.py')
+def expected(porter_only):
     porter = module('horror_porter_source', 'build-combat-zombie-3d-model.py')
-    images = {f'ZombieDecayBody{i}Atlas.png': decay.atlas(i) for i in range(3)}
-    images.update({f'ZombieFace{i + 1}.png': porter.atlas(i) for i in range(3)})
-    images['ZombieCrateAtlas.png'] = porter.crate_atlas()
+    images = {f'ZombieFace{i + 1}.png': porter.atlas(i) for i in range(3)}
     metadata = {}
-    for variant in range(3):
-        name = f'ZombieDecayBody{variant}.json'
-        payload = json.loads((OUTPUT / name).read_text())
-        payload['atlas_sha256'] = digest(images[f'ZombieDecayBody{variant}Atlas.png'])
-        metadata[name] = payload
-    payload = json.loads((OUTPUT / 'ZombieCrate.json').read_text())
-    payload['texture_sha256'] = digest(images['ZombieCrateAtlas.png'])
-    metadata['ZombieCrate.json'] = payload
+    if not porter_only:
+        decay = module('horror_decay_source', 'build-combat-degraded-zombie-3d-model.py')
+        for variant in range(3):
+            name = f'ZombieDecayBody{variant}.json'
+            data = decay.atlas(variant)
+            images[f'ZombieDecayBody{variant}Atlas.png'] = data
+            payload = json.loads((OUTPUT / name).read_text())
+            payload['atlas_sha256'] = digest(data)
+            metadata[name] = payload
+        images['ZombieCrateAtlas.png'] = porter.crate_atlas()
+        payload = json.loads((OUTPUT / 'ZombieCrate.json').read_text())
+        payload['texture_sha256'] = digest(images['ZombieCrateAtlas.png'])
+        metadata['ZombieCrate.json'] = payload
     payload = json.loads((OUTPUT / 'Zombie3D.json').read_text())
     for name, data in images.items():
         if name in payload['assets']:
@@ -72,13 +74,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output-dir', type=Path, default=OUTPUT)
     parser.add_argument('--record', type=Path, default=RECORD)
+    parser.add_argument('--record-dir', type=Path, help='Staging directory for the bake record')
+    parser.add_argument('--porter-only', action='store_true',
+                        help='Refresh only the porters that share the living worker mesh')
     parser.add_argument('--validate-only', action='store_true')
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
     if not SOURCE_IMAGE.is_file():
         raise ValueError('The authored horror material sheet is required before baking.')
-    retained = retained_files()
-    images, metadata = expected()
-    repeated, repeated_metadata = expected()
+    if args.record_dir:
+        args.record = args.record_dir / RECORD.name
+    retained = retained_files(args.porter_only)
+    images, metadata = expected(args.porter_only)
+    repeated, repeated_metadata = expected(args.porter_only)
     if images != repeated or metadata != repeated_metadata:
         raise ValueError('Zombie horror pigments are not deterministic.')
     provenance = dict(generator=Path(__file__).name, version=1,
@@ -87,6 +94,18 @@ def main():
         geometry_rig_actions=retained,
         output_sha256={name: digest(data) for name, data in images.items()},
         material_tiles=['skin', 'glass', 'cloth', 'wood', 'fascia', 'residue'])
+    if args.porter_only:
+        # Independent body sculpts own their bake. Never silently re-certify
+        # unrelated FBX or texture hashes while refreshing the worker.
+        previous = json.loads(RECORD.read_text())
+        for path in list(previous['geometry_rig_actions']):
+            if path.startswith('Assets/Resources/VillageLife/') and path not in retained:
+                del previous['geometry_rig_actions'][path]
+        if previous['source_sha256'] != provenance['source_sha256']:
+            raise ValueError('Material master changed; a partial bake cannot update it.')
+        for group in ('geometry_rig_actions', 'output_sha256'):
+            previous[group].update(provenance[group])
+        provenance = previous
     args.output_dir.mkdir(parents=True, exist_ok=True)
     for name, data in images.items():
         path = args.output_dir / name
@@ -107,7 +126,7 @@ def main():
                 raise ValueError('Texture hash manifest differs: ' + name)
         else:
             path.write_text(json.dumps(payload, indent=2) + '\n')
-    if retained != retained_files():
+    if retained != retained_files(args.porter_only):
         raise ValueError('Texture baking changed a published mesh, skeleton or living palette.')
     if args.validate_only:
         if json.loads(args.record.read_text()) != provenance:

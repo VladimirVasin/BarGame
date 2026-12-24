@@ -36,8 +36,8 @@ namespace BarPromenade
         private Quaternion rightWheelRest;
         private Quaternion leftCasterRest;
         private Quaternion rightCasterRest;
-        private Vector3 bellowsRest;
-        private Quaternion pipeBankRest;
+        private readonly SpeechFaceAtlasPresenter sculpt = new SpeechFaceAtlasPresenter();
+        private readonly PlayerFacialAnimationState facialState = new PlayerFacialAnimationState();
         private float rollWeight;
 
         public bool IsInitialized { get; private set; }
@@ -66,6 +66,11 @@ namespace BarPromenade
                     "registry with an Animator and both loops.");
             }
 
+            foreach (Renderer part in pedestrianRegistry.Renderers)
+                if (part.name == "GEO_FaceSurface") sculpt.ConfigureSculpt(part);
+            if (!sculpt.IsConfigured)
+                throw new InvalidOperationException("Missing yard rider eyelids.");
+            facialState.Reset();
             BindMechanismParts();
             CaptureRestPoses();
 
@@ -86,6 +91,7 @@ namespace BarPromenade
                 pedestrianRegistry.WalkClip);
             idlePlayable.SetApplyFootIK(false);
             idlePlayable.SetApplyPlayableIK(false);
+            rollPlayable.SetSpeed(0d);
             rollPlayable.SetApplyFootIK(false);
             rollPlayable.SetApplyPlayableIK(false);
             graph.Connect(idlePlayable, 0, mixer, 0);
@@ -123,20 +129,12 @@ namespace BarPromenade
                 ? Mathf.Min(deltaTime, 0.1f)
                 : 0f;
             float target = moving ? 1f : 0f;
-            rollWeight = Mathf.MoveTowards(
-                rollWeight,
-                target,
-                step / RollBlendDuration);
+            rollWeight = step == 0f ? target : Mathf.MoveTowards(rollWeight, target, step / RollBlendDuration);
             ApplyWeights();
-            // The arm loop chases the ragged push rhythm: it races
-            // through the stroke and dawdles through the coast.
-            rollPlayable.SetSpeed(moving
-                ? Mathf.Clamp(
-                    pose.Speed / YardWheelchairMotion.CruiseSpeed,
-                    0.30f,
-                    1.60f)
-                : 0d);
+            // Acceleration, grasp and free return all sample the same distance clock.
+            if (moving) rollPlayable.SetTime(pose.PushPhase * pedestrianRegistry.WalkClip.length);
             graph.Evaluate(step);
+            sculpt.ApplyCell((int)facialState.Advance(step) * SpeechFaceAnimation.MouthCount);
             ApplyMechanism(pose, distance);
         }
 
@@ -154,6 +152,7 @@ namespace BarPromenade
 
             IsInitialized = false;
             rollWeight = 0f;
+            sculpt.Clear();
             registry = null;
             pedestrianRegistry = null;
         }
@@ -244,16 +243,6 @@ namespace BarPromenade
             {
                 rightCasterRest = registry.RightCasterPivot.localRotation;
             }
-
-            if (registry.BellowsPivot != null)
-            {
-                bellowsRest = registry.BellowsPivot.localPosition;
-            }
-
-            if (registry.PipeBankPivot != null)
-            {
-                pipeBankRest = registry.PipeBankPivot.localRotation;
-            }
         }
 
         private void ApplyWeights()
@@ -297,8 +286,7 @@ namespace BarPromenade
             // where the chair is actually going, not where it faces.
             float casterYaw = -pose.SlipDegrees;
             float casterSpin = RollSign * distance /
-                               YardWheelchairMotion.WheelRadius *
-                               Mathf.Rad2Deg * 1.6f;
+                               YardWheelchairMotion.CasterRadius * Mathf.Rad2Deg;
             if (registry.LeftCasterPivot != null)
             {
                 registry.LeftCasterPivot.localRotation =
@@ -311,25 +299,6 @@ namespace BarPromenade
                 registry.RightCasterPivot.localRotation =
                     rightCasterRest *
                     Quaternion.Euler(casterSpin, casterYaw, 0f);
-            }
-
-            // The bellows works with every push: it squeezes through
-            // the stroke and reinflates on the coast, locked to the
-            // same ground the wheels ride.
-            if (registry.BellowsPivot != null)
-            {
-                float pump = Mathf.Sin(
-                    pose.PushPhase * Mathf.PI * 2f) * 0.022f;
-                registry.BellowsPivot.localPosition =
-                    bellowsRest + new Vector3(0f, pump, 0f);
-            }
-
-            if (registry.PipeBankPivot != null)
-            {
-                float rock = Mathf.Sin(distance * 0.8f) * 2.2f;
-                registry.PipeBankPivot.localRotation =
-                    pipeBankRest *
-                    Quaternion.Euler(0f, 0f, rock - pose.SlipDegrees * 0.08f);
             }
         }
     }

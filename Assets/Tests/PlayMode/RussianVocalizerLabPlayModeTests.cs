@@ -10,7 +10,7 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed class RussianVocalizerLabPlayModeTests
     {
-        [UnityTest, Category("QwenRussianSpeech"), Category("TheaterEnding")]
+        [UnityTest, Category("QwenRussianSpeech"), Category("CityBroadcast"), Category("GridTransfer"), Category("TheaterEnding")]
         public IEnumerator MenuLab_PlaysTwelvePresetsComparesGenderedSlotsAndCancelsWithoutLeavingMenu()
         {
             SceneManager.LoadScene(SceneIds.MainMenu, LoadSceneMode.Single);
@@ -204,9 +204,22 @@ namespace BarPromenade.Tests.PlayMode
                     File.WriteAllText(Path.Combine(captureDirectory, "registry.json"), lab.ExportSheet());
                     yield return CaptureOptionalScreen(menu.BackdropCamera, Path.Combine(captureDirectory, "characters.png"));
                 }
-                Assert.That(registry.RoleCount, Is.EqualTo(299));
-                Assert.That(registry.Lines.Count, Is.EqualTo(1152));
-                Assert.That(registry.PairCount, Is.EqualTo(6681));
+                var bulletins = new HashSet<int>();
+                for (int day = 0; day < 10; day++)
+                for (int minute = 0; minute < 1440; minute++)
+                {
+                    int id = CityBroadcastPlan.At(day, minute, out double seconds);
+                    if (minute < 420) Assert.That(id, Is.EqualTo(-1), "Silent until seven");
+                    if (minute == 420) Assert.That(id, Is.EqualTo(65));
+                    if (minute == 1435) Assert.That(id, Is.EqualTo(64));
+                    if (id < 0 || seconds != 0) continue;
+                    Assert.That(id == CityBroadcastPlan.PowerNotice, Is.EqualTo(minute == CityBroadcastPlan.PowerMinute));
+                    if (bulletins.Add(id)) Assert.That(CityBroadcastPlan.Recording(id).Samples, Is.Positive);
+                }
+                Assert.That(bulletins.Count, Is.EqualTo(CityBroadcastPlan.Count));
+                Assert.That(registry.RoleCount, Is.EqualTo(301));
+                Assert.That(registry.Lines.Count, Is.EqualTo(1218));
+                Assert.That(registry.PairCount, Is.EqualTo(6747));
                 Assert.That(registry.Lines.ContainsKey("church.reply.silence"), Is.False);
                 Assert.That(registry.Lines.ContainsKey("kiosk.talk.prompt"), Is.False);
                 Assert.That(registry.Lines[CemeteryWatchmanInteraction.PaidFeedbackKey], Does.Not.Contain("{0}"));
@@ -235,7 +248,7 @@ namespace BarPromenade.Tests.PlayMode
                 }
                 Assert.That(sizes.Count, Is.EqualTo(RussianVocalizerLab.CastCount));
                 Assert.That(recordings.Count, Is.EqualTo(bank.TakeCount));
-                Assert.That(recordings.Count, Is.EqualTo(2172));
+                Assert.That(recordings.Count, Is.EqualTo(2238));
                 Assert.That(lab.CurrentRole.Keys, Does.Contain("pawnshop.argument.empty"));
                 Assert.That(lab.CurrentRole.Keys, Does.Not.Contain("pawnshop.argument.hurry"));
                 lab.SelectLine(-1);

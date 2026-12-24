@@ -153,7 +153,7 @@ namespace BarPromenade
             public Matrix4x4 prevObjectToWorld;
         }
 
-        internal CityNpcCrowd(Transform root, DefaultNpcAppearance appearance, List<SkinnedMeshRenderer> sources)
+        internal CityNpcCrowd(Transform root, List<SkinnedMeshRenderer> sources)
         {
             this.root = root;
             var groups = new Dictionary<(Material material, Texture atlas, int region, float detail), List<Surface>>();
@@ -172,12 +172,10 @@ namespace BarPromenade
                 source.GetPropertyBlock(Properties);
                 var texture = Properties.GetTexture(BaseMap) ?? material.GetTexture(BaseMap);
                 float detail = Properties.HasFloat(Detail) ? Properties.GetFloat(Detail) : material.GetFloat(Detail);
-                // Preserve the individual's face and blink tiles. Other male
-                // tiles use the shared fabric and skin area of that same atlas.
+                // Keep separate face surfaces for dynamic expressions.
                 bool face = detail == -16f;
                 if (!face && Properties.HasVector(Tile) && Properties.GetVector(Tile) != new Vector4(1f, 1f, 0f, 0f))
                     return;
-                if (!face && appearance) texture = appearance.StreetSurfaceAtlas(texture);
                 int region = face ? 0 : source.name.StartsWith("GEO_", StringComparison.Ordinal) ? 1 : 2;
                 var key = (material, texture, region, detail);
                 if (!groups.TryGetValue(key, out var parts)) groups.Add(key, parts = new());

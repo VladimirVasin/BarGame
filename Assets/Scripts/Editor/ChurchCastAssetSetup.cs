@@ -32,7 +32,7 @@ namespace BarPromenade.Editor
                 Resources.Load<Material>(CityFairChildAssetProvider.DetailMaterialPath),
                 CharacterSurfaceRecipe.Clothing, ImportSurface(true), ImportSurface(false), fabric);
             Build(DefaultNpcCatalog.OrdinaryWorker, DefaultNpcCatalog.ClergyResourcePath, null, 0);
-            Build(DefaultNpcCatalog.StreetChild, DefaultNpcCatalog.ChoirBoyResourcePath, ImportTexture("ChoirBoys", true), 0);
+            Build(DefaultNpcCatalog.StreetChild, DefaultNpcCatalog.ChoirBoyResourcePath, CityFairChildAssetSetup.EnsureBoyPigments(), 0);
             Build(DefaultNpcCatalog.StreetGirl, DefaultNpcCatalog.ChoirGirlResourcePath, ImportTexture("ChoirGirls", true), 1);
             const string lensPath = "Assets/Resources/Church/ConfessionalLenses.mat";
             if (!AssetDatabase.LoadAssetAtPath<Material>(lensPath))
