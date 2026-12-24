@@ -5,15 +5,16 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
-Sorter, grip, yard. `CityGlassReturn`.
-Park coats/IK. `ParkRivals_HandsFollowTheirOwnOpening`.
-Keeper hair/voice/smile. `Theater_WaitingHandsSeparateAtTheWrist`.
+Pressman. `CityLaundryFittings`.
+Sorter. `CityGlassReturn`.
+Park IK. `ParkRivals_HandsFollowTheirOwnOpening`.
+Keeper smile. `Theater_WaitingHandsSeparateAtTheWrist`.
 Shoe swap, loaded ending. `Pawnshop_SlideOpensOnlyAtDryClick`.
 
 Door grip. `build-door-shots-3d-model.py`.
 Ferryman stows hat. `LastRouteFerrymanPlayModeTests`.
-Cobbler, shoes, keepsakes. `CityCobblerMasterTests`.
-Widower, loft, perch. `CityPigeonKeeperTests`.
+Cobbler, shoes. `CityCobblerMasterTests`.
+Widower, loft. `CityPigeonKeeperTests`.
 CC0/GTAO/GTG/Kenney. SurfacePilot2412,Finish/Floor/Facade/ContactPairs2412,WorldTonalReadability, `{LocalParticle,ContactAir,LocalAir}Presentation`.
 
 Mirror tint, straps, R grip. `Brushing_MirrorSceneGatesReliefPerDay`, `PistolBeltFollowsOutfit`, `MirrorRehearsalReturnsPistol`.

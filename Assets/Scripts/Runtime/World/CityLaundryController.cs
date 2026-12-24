@@ -7,7 +7,7 @@ namespace BarPromenade
     /// <summary>One quiet shared-rig worker, two drums and a finite basket/cloth transaction.
     /// Absolute calendar phase survives distance and scene visits; presentation is bounded.</summary>
     [DefaultExecutionOrder(210)]
-    public sealed class CityLaundryController : MonoBehaviour
+    public sealed partial class CityLaundryController : MonoBehaviour
     {
         public const float CycleSeconds = 48f;
         public CityLaundryPlan Plan { get; private set; }
@@ -62,6 +62,7 @@ namespace BarPromenade
             CityPortCrew.AlignWorkerModelWithPlacement(Worker);
             spine = CityPedestrianHandProps.FindSocket(Worker.ModelRoot, "spine");
             fingers = Worker.GetComponent<NpcHandPose>();
+            FitPressman();
             rightHand = BindHand(false, Part("ANCHOR_HemLeft"), leftHandle, Part("ANCHOR_HandleAxisLeft"));
             leftHand = BindHand(true, Part("ANCHOR_HemRight"), rightHandle, Part("ANCHOR_HandleAxisRight"));
             var body = Worker.gameObject.AddComponent<CapsuleCollider>();
@@ -71,7 +72,10 @@ namespace BarPromenade
             var basketCollider = basketBody.gameObject.AddComponent<BoxCollider>();
             basketCollider.center = Vector3.up * .01f;
             basketCollider.size = new Vector3(.81f, .38f, .64f);
-            var movingVisuals = new List<Renderer>(Worker.GetComponentsInChildren<Renderer>(true));
+            var movingVisuals = new List<Renderer>();
+            // Resuming after distance culling must not expose covered stock clothes or the catalog head.
+            foreach (var surface in Worker.GetComponentsInChildren<Renderer>(true))
+                if (surface.enabled && !surface.forceRenderingOff) movingVisuals.Add(surface);
             foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
                 if (renderer.transform.IsChildOf(Basket) || renderer.transform.IsChildOf(Cloth) ||
                     renderer.transform.IsChildOf(drumA) || renderer.transform.IsChildOf(drumB)) movingVisuals.Add(renderer);
@@ -172,7 +176,10 @@ namespace BarPromenade
                 yaw = Mathf.LerpAngle(270f, 180f, Smooth((phase - 40f) / 2f));
             Quaternion facing = Plan.Rotation * Quaternion.Euler(0f, yaw, 0f);
             Worker.transform.SetPositionAndRotation(Plan.World(actor), facing);
-            Vector3 held = Worker.transform.position + facing * new Vector3(0f, 1.25f, .58f);
+            float travelling = Mathf.Clamp01(speed);
+            float step = Mathf.Sin(phase * Mathf.PI * 3f) * travelling;
+            Vector3 held = Worker.transform.position + facing * new Vector3(
+                .008f * step, 1.22f + .008f * step, .58f - .065f * travelling);
             Quaternion heldRotation = facing * Quaternion.Euler(0f, 180f, 0f);
             Vector3 basket = Plan.World(restBasket);
             Quaternion basketRotation = Plan.Rotation;
@@ -205,9 +212,17 @@ namespace BarPromenade
             basketBody.SetPositionAndRotation(basket, basketRotation);
             Cloth.SetPositionAndRotation(basket + basketRotation * new Vector3(0f, .19f, 0f), basketRotation);
             if (!present) return;
+            float inspect = Pulse(phase, .32f, 1.05f, 1.64f, 2.34f);
+            float scrutiny = Scrutiny(phase);
+            float protect = GameSessionState.IntoxicationLevel > 60 ? scrutiny : 0f;
+            float rub = Pulse(phase, 1.26f, 1.65f, 2.25f, 2.88f) * Mathf.Sin(phase * 23f);
+            Cloth.position += facing * new Vector3(.009f * rub + .067f * protect,
+                .169f * inspect + .018f * protect, -.137f * inspect - .05f * protect);
+            Cloth.rotation *= Quaternion.Euler(-27f * inspect, -8f * protect, 3f * rub);
+            SampleFittings(seconds);
             // Fold in sequence, carry the folded piece, then reopen it on the sorting pile.
-            float firstFold = Smooth(phase/3.2f) * (1f-Smooth((phase-46f)/2f));
-            float secondFold = Smooth((phase-2.9f)/3.1f) * (1f-Smooth((phase-44.8f)/1.8f));
+            float firstFold = Smooth((phase-2.1f)/1.88f) * (1f-Smooth((phase-46f)/2f));
+            float secondFold = Smooth((phase-3.68f)/2.06f) * (1f-Smooth((phase-44.8f)/1.8f));
             float fold = Mathf.Max(firstFold, secondFold);
             if (LocalAir.Near(Cloth.position) && (firstFold > .24f && firstFold < .92f ||
                 secondFold > .22f && secondFold < .93f) && Time.time >= nextLint)
@@ -227,8 +242,16 @@ namespace BarPromenade
             // the hands ease independently while the basket rests on the cart.
             // Switching the torso to Idle at the contact would break reach.
             bool carryPose = phase >= 8f && phase < 44f;
-            Worker.ApplyLocomotion(speed, carryPose, (float)(seconds % 3600d), Cloth.position);
-            float lean = carrying ? Mathf.Lerp(38f, 12f, Mathf.InverseLerp(handoff.y, 1.25f, Plan.InverseWorld(basket).y)) : 12f;
+            Vector3 gaze = Cloth.position;
+            if (scrutiny > 0f)
+            {
+                var eye = PresentationObserver.position;
+                if (eye.y < Worker.transform.position.y + 1f) eye.y += 1.56f;
+                gaze = Vector3.Lerp(gaze, eye - Vector3.up * (.95f * Pulse(phase, 3, 3.65f, 3.82f, 4.48f)), scrutiny);
+            }
+            Worker.ApplyLocomotion(speed, carryPose, (float)(seconds % 3600d), gaze);
+            Express(seconds, phase, inspect, scrutiny);
+            float lean = carrying ? Mathf.Lerp(38f, 12f, Mathf.InverseLerp(handoff.y, 1.22f, Plan.InverseWorld(basket).y)) : 12f - 9f * inspect;
             float contactWeight = 1f;
             if (phase >= 24f && phase < 28f)
             {
@@ -247,8 +270,11 @@ namespace BarPromenade
             fingers.SetGrip(true, fingerWeight);
             HandsMatch = true; HandContactError = 0f;
             Quaternion upright = spine.rotation;
-            if (contactWeight < .001f)
-            { spine.rotation = Quaternion.AngleAxis(lean, Worker.transform.right) * upright; return; }
+            if (phase > 24f && phase < 30f)
+            {
+                AtTrolley(phase, (int)(seconds / CycleSeconds % 3), lean, upright);
+                return;
+            }
             Vector3 approach = Worker.transform.forward + Vector3.up*.28f;
             Pose right = HandGoal(rightHand,false,handles,approach,out Vector3 rightPoint);
             Pose left = HandGoal(leftHand,true,handles,approach,out Vector3 leftPoint);
@@ -312,6 +338,7 @@ namespace BarPromenade
             Quaternion rotation = Quaternion.Slerp(fold,grip,handles);
             point = Vector3.Lerp(hand.Hem.position + Vector3.up*.004f,hand.Handle.position,handles);
             point += Vector3.up*(.14f*handles*(1f-handles));
+            point += (isLeft ? leftSweep : rightSweep) * (1f-handles);
             Vector3 localContact = Vector3.Lerp(hand.Pad,hand.Anatomy.CylinderCentreInHand,handles);
             return new Pose(point+rotation*(hand.Socket-localContact),rotation);
         }

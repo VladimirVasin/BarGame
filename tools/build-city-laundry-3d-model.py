@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import interior_kit as kit
 import laundry_finishes as finishes
+import laundry_room
 
 spec = importlib.util.spec_from_file_location("laundry_port_kit", ROOT / "tools/build-city-port-3d-model.py")
 port = importlib.util.module_from_spec(spec)
@@ -37,8 +38,8 @@ SOURCE_DIR = ROOT / "ArtSource/City/Laundry"
 SURFACES = ("Concrete", "Plaster", "Steel", "SteelDark", "SteelLight", "Timber", "Fabric", "Rubber", "Roof", "Plain", "Glass", "Sign", "LaundryFinish")
 BOUND_MIN = (-4.3, -.15, -3.3)
 BOUND_MAX = (4.3, 4.2, 3.3)
-MAX_TRIANGLES = 18000
-MAX_RENDERERS = 30
+MAX_TRIANGLES = 36000
+MAX_RENDERERS = 40
 SOLID_FOOTPRINTS = (
     ("front-wall-and-closed-door", (-4, 2.88, 1.5, 3.12)),
     ("rear-wall", (-4, -3.12, 4, -2.88)),
@@ -52,6 +53,7 @@ SOLID_FOOTPRINTS = (
     ("machine-a", (-1.36, -2.67, -.24, -1.57)),
     ("machine-b", (-.06, -2.67, 1.06, -1.57)),
     ("trolley", (2.54, .60, 3.46, 1.475)),
+    ("empty-baskets", (2.95, .14, 3.54, .55)),
     ("canopy-foot-rear", (3.93, .06, 4.17, .30)),
     ("canopy-foot-front", (3.93, 2.78, 4.17, 3.02)),
 )
@@ -103,8 +105,10 @@ FINISHED_PARTS = {
 
 
 def finish_key(name,color,centre,normal):
-    if name.startswith("WorkCloth") or name.startswith("DrumCloth") or name=="LaundryStoredCloth":
+    if name.startswith(("WorkCloth", "WashLinen")) or name.startswith("DrumCloth") or name=="LaundryStoredCloth":
         return {port.ICE:"towel",port.ROPE:"canvas",port.CABIN:"blue"}.get(color,"linen")
+    if name.startswith("WashMetal"):
+        return {port.WOOD:"end",port.EDGE:"steel",port.CABIN:"zinc",port.PAINT:"paint",port.ICE:"towel"}.get(color,"dark")
     if name in ("DrumA","DrumB"): return "drum" if color==port.EDGE else "steel"
     if name=="LaundryMachines": return "enamel" if color==port.ICE else "dark" if color==port.DARK else "panel"
     if name=="LaundryFurniture":
@@ -498,6 +502,7 @@ def work_fittings(root, material):
     for x in (2.63, 3.37):
         steel.rod((x, .43, .76), (x, .97, .62), .025, port.METAL)
     steel.rod((2.63, .97, .62), (3.37, .97, .62), .025, port.METAL)
+    box(coll, (3.245,.30,.345), (.59,.60,.41),port.METAL)
     emit(wood, "LaundryFurniture", root, material)
     emit(steel, "LaundryFurnitureIron", root, material)
     emit(fabric, "LaundryStoredCloth", root, material)
@@ -508,7 +513,7 @@ def work_fittings(root, material):
         centre=Vector((.33*side,.20,0))
         port.empty("ANCHOR_Basket"+label,pivot,centre)
         port.empty("ANCHOR_HandleAxis"+label,pivot,centre+.055*handle_axis(side))
-    pivot = port.empty("MOVE_ClothA", root, ANCHORS["ANCHOR_ClothRest"])
+    stock = port.empty("BasketStock", pivot, (0, .19, 0))
     cloth = geometry("Fabric")
     # Folded stock inside the basket supports the piece being sorted.
     for i in range(7):
@@ -516,6 +521,9 @@ def work_fittings(root, material):
         loft(cloth,[[(x,yy,z) for x,z in outline(0,0,w*k,d*k,.026)] for k,yy in
                     ((.94,-.367+i*.052),(1,-.356+i*.052),(1,-.327+i*.052),(.96,-.315+i*.052))],
                     (port.CABIN,port.ROPE,port.ICE)[i%3])
+    paint_fittings(cloth, "WashLinenStock", stock, material)
+    pivot = port.empty("MOVE_ClothA", root, ANCHORS["ANCHOR_ClothRest"])
+    cloth = geometry("Fabric")
     textile(cloth,0,0,.264,.35,0,.006,port.ICE,False,False)
     emit(cloth, "WorkCloth", pivot, material)
     for label,side in (("Left",-1),("Right",1)):
@@ -579,6 +587,7 @@ def build():
     machines(root, material)
     work_fittings(root, material)
     service_details(root, material)
+    laundry_room.furnish(sys.modules[__name__], root, material)
     for name, point in ANCHORS.items():
         port.empty(name, root, point)
     bpy.context.view_layer.update()

@@ -157,6 +157,15 @@
       ]
     },
     {
+      "id": "empty-baskets",
+      "rect_xz": [
+        2.95,
+        0.14,
+        3.54,
+        0.55
+      ]
+    },
+    {
       "id": "canopy-foot-rear",
       "rect_xz": [
         3.93,
@@ -181,11 +190,11 @@
   "service_door_width": 1.6,
   "floor_height": 0,
   "table_height": 0.96,
-  "triangles": 16106,
-  "maximum_triangles": 18000,
-  "renderer_count": 29,
-  "maximum_renderers": 30,
-  "geometry_signature": "a9d62897147e025892e201bc8f2e116e2a11135f7be0f9523e3c079a59db21b4",
+  "triangles": 28342,
+  "maximum_triangles": 36000,
+  "renderer_count": 40,
+  "maximum_renderers": 40,
+  "geometry_signature": "b48c187b191383307d98051700a567bd2b9dcef365748a29bc317d847b995434",
   "semantic_uv_tiles_metres": {
     "Concrete": 2.0,
     "Plaster": 2.0,
@@ -499,6 +508,14 @@
       ]
     },
     {
+      "name": "BasketStock",
+      "position": [
+        -2.65,
+        1.34,
+        0.5
+      ]
+    },
+    {
       "name": "MOVE_ClothA",
       "position": [
         -2.65,
@@ -552,6 +569,70 @@
         0.5,
         0.78,
         -1.56
+      ]
+    },
+    {
+      "name": "MOVE_Fan",
+      "position": [
+        -2.11,
+        2.47,
+        -2.63
+      ]
+    },
+    {
+      "name": "MOVE_Hour",
+      "position": [
+        -0.15,
+        2.45,
+        -2.75
+      ]
+    },
+    {
+      "name": "MOVE_Minute",
+      "position": [
+        -0.15,
+        2.45,
+        -2.734
+      ]
+    },
+    {
+      "name": "MOVE_OwnTowel",
+      "position": [
+        2.766,
+        1.003,
+        0.62
+      ]
+    },
+    {
+      "name": "MOVE_Sheet0",
+      "position": [
+        2.12,
+        2.634,
+        2.54
+      ]
+    },
+    {
+      "name": "MOVE_Sheet1",
+      "position": [
+        2.87,
+        2.634,
+        2.54
+      ]
+    },
+    {
+      "name": "MOVE_Sheet2",
+      "position": [
+        3.56,
+        2.634,
+        2.54
+      ]
+    },
+    {
+      "name": "WashMist",
+      "position": [
+        0.0,
+        0.0,
+        0.0
       ]
     }
   ],

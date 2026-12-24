@@ -241,6 +241,16 @@ namespace BarPromenade
                 CharacterId = character.Id; ModelId = modelId; FaceId = face; HairColorId = hairColor;
                 ItemIds = Array.AsReadOnly((string[])items.Clone()); VisibleSignature = signature;
                 UsesRandomBody = character.UsesRandomBody;
+                if (character.Id == CityLaundryWorker)
+                {
+                    HeightCm = 181;
+                    Build = .17f;
+                    Breadth = .08f;
+                    Posture = ResidentPosture.Calm;
+                    Gait = ResidentGait.Careful;
+                    BreathPhase = 1.55f;
+                    return;
+                }
                 if (character.Id == CityGlassReturnWorker)
                 {
                     HeightCm = referenceHeightCm;
@@ -1129,6 +1139,7 @@ namespace BarPromenade
             if (bodyShape == null) throw new InvalidOperationException("The default NPC has no body-shape owner.");
             actor.GetComponent<NpcWardrobe>().SetGarmentDyes(assignment.CharacterId switch
             {
+                CityLaundryWorker => CityLaundryController.Dyes,
                 CityGlassReturnWorker => BarPromenade.CityGlassReturnWorker.Dyes,
                 BarBartender => BarBartenderFittings.Dyes,
                 PawnshopClerk => PawnshopClerkPresentation.Dyes,
@@ -1143,7 +1154,8 @@ namespace BarPromenade
             appearance.ApplySelection(assignment.CharacterId, assignment.FaceId, assignment.HairColorId, assignment.ItemIds);
             actor.SelectPosture(assignment.Posture, assignment.BreathPhase, assignment.Gait,
                 assignment.HeightCm, assignment.Build, assignment.Breadth);
-            if (assignment.UsesRandomBody) bodyShape.Apply(assignment.HeightCm, assignment.Build, assignment.Breadth);
+            if (assignment.UsesRandomBody || assignment.CharacterId == CityLaundryWorker)
+                bodyShape.Apply(assignment.HeightCm, assignment.Build, assignment.Breadth);
             else bodyShape.PreserveAuthoredAnatomy();
         }
     }

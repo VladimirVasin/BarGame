@@ -45,7 +45,7 @@ namespace BarPromenade
                 RectAt(1.5f,-.12f,4f,.12f),
                 RectAt(-3.5f,-.4f,-1.8f,.8f), RectAt(-3.81f,-2.275f,-3.03f,-.625f),
                 RectAt(-1.36f,-2.67f,-.24f,-1.57f), RectAt(-.06f,-2.67f,1.06f,-1.57f),
-                RectAt(2.54f,.60f,3.46f,1.475f),
+                RectAt(2.54f,.60f,3.46f,1.475f), RectAt(2.95f,.14f,3.54f,.55f),
                 RectAt(3.93f,.06f,4.17f,.30f), RectAt(3.93f,2.78f,4.17f,3.02f) });
             WalkableFootprints = new ReadOnlyCollection<Rect>(new[] {
                 RectAt(-4.3f,-3.3f,4.3f,3.3f), ApproachBounds });

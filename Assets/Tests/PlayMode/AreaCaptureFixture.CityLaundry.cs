@@ -158,6 +158,9 @@ namespace BarPromenade.Tests.PlayMode
                     city.DayNight.ApplyCurrentTime(true);
                     return new[]
                     {
+                        Frame("portrait", new Vector3(-2.10f,1.71f,.30f), new Vector3(-2.65f,1.57f,1.04f), 37f, 1.32),
+                        Frame("towel", new Vector3(3.46f,1.55f,2.22f), new Vector3(2.4f,1.25f,1.04f), 51f, 27),
+                        Frame("glasses", new Vector3(3.48f,1.56f,1.86f), new Vector3(2.28f,1.48f,1.08f), 32f, 122.32),
                         Frame("fold", new Vector3(-1.84f,1.75f,-.43f), new Vector3(-2.65f,1.43f,.52f), 43f, 2),
                         Frame("grip", new Vector3(-1.64f,1.66f,-.30f), new Vector3(-2.62f,1.37f,.55f), 48f, 11),
                         Frame("drums", new Vector3(-.43f,1.23f,.58f), new Vector3(-.15f,.79f,-1.60f), 58f, 3),
@@ -177,6 +180,9 @@ namespace BarPromenade.Tests.PlayMode
                         });
                     }
                 });
+                Type.GetType("BarPromenade.Editor.CityLaundryAssetSetup, BarPromenade.Editor", true)
+                    .GetMethod("ValidateOrThrow", Type.EmptyTypes).Invoke(null, null);
+                AssertLaundryImportedMetres(laundry);
                 AssertLaundryWorkContacts(laundry);
                 VerifyLaundryFittings(laundry);
             }
@@ -224,10 +230,50 @@ namespace BarPromenade.Tests.PlayMode
             }
             Debug.Log($"Laundry maximum wrist bend at the handles: L {maxLeft:F1}, R {maxRight:F1} degrees.");
             laundry.ApplyAt(27d);
-            Assert.That(fingers.LeftGripWeight+fingers.RightGripWeight,Is.LessThan(.001f));
+            var towel = Part("MOVE_OwnTowel");
+            Vector3 inUse = towel.position;
+            Assert.That(fingers.RightGripWeight, Is.GreaterThan(.5f), "The towel stays in the right glove.");
+            laundry.ApplyAt(75d);
+            Assert.That(towel.position.y, Is.LessThan(inUse.y - .22f));
+            var hanging = towel.position;
+            laundry.ApplyAt(27d);
+            Assert.That(Vector3.Distance(inUse, towel.position), Is.LessThan(.001f));
+            laundry.ApplyAt(30d);
+            Assert.That(Vector3.Distance(hanging, towel.position), Is.LessThan(.001f));
+            laundry.ApplyAt(27d);
             var floor = laundry.Plan.InverseWorld(laundry.Basket.position);
             Assert.That(floor.y-.19f,Is.EqualTo(.83f).Within(.003f),"Basket base rests on the trolley deck.");
             Assert.That(Vector3.Distance(laundry.Basket.position,Part("ANCHOR_CanopyHandoff").position),Is.LessThan(.003f));
+            var portrait = Part("GEO_FaceSurface").GetComponent<SkinnedMeshRenderer>();
+            var apron = Part("CLO_ApronPocket").GetComponent<SkinnedMeshRenderer>();
+            var stock = Part("BasketStock");
+            laundry.ApplyAt(0);
+            Vector3 stackRest = stock.position;
+            laundry.ApplyAt(1.3);
+            Assert.That(Vector3.Distance(stock.position, stackRest), Is.LessThan(.001f));
+            Assert.That(laundry.Cloth.position.y, Is.GreaterThan(stackRest.y + .12f));
+            // On this portrait the two hinge studs use pigment 8. Test the skinned
+            // geometry, since socket-only IK still succeeds with a reversed donor FBX.
+            Vector2 stud = new Vector2(.75f + 8.5f / 48f, .9375f / 4f);
+            var uv = portrait.sharedMesh.uv;
+            foreach (double phase in new[] { 1.3, 16, 27, 37, 46 })
+            {
+                laundry.ApplyAt(phase);
+                var vertices = CityPedestrianShoeContacts.SkinWorldVertices(portrait);
+                Vector3 hinges = Vector3.zero;
+                int count = 0;
+                for (int i = 0; i < vertices.Length; i++)
+                    if (Vector2.Distance(uv[i], stud) < .001f) { count++; hinges += vertices[i]; }
+                Assert.That(count, Is.Positive);
+                Transform actor = laundry.Worker.transform;
+                Assert.That(Vector3.Dot(hinges / count - laundry.Worker.Head.position, actor.forward),
+                    Is.Positive, "Spectacles face the work at " + phase);
+                var pocket = CityPedestrianShoeContacts.SkinWorldVertices(apron);
+                Vector3 centrePocket = Vector3.zero;
+                foreach (var point in pocket) centrePocket += point;
+                Assert.That(Vector3.Dot(centrePocket / pocket.Length - actor.position, actor.forward),
+                    Is.Positive, "Apron faces the work at " + phase);
+            }
             var window = Part("LaundryMachineGlass__Glass");
             Vector3 centre = window.GetComponent<Renderer>().bounds.center;
             foreach (var (name, rate) in new[] { ("A",92f),("B",-75f) })
@@ -248,10 +294,12 @@ namespace BarPromenade.Tests.PlayMode
         {
             Vector3 low = Vector3.positiveInfinity, high = Vector3.negativeInfinity;
             Quaternion inverse = Quaternion.Inverse(laundry.Plan.Rotation);
-            foreach (MeshFilter filter in laundry.ModelRoot.GetComponentsInChildren<MeshFilter>(true))
+            // Measure the authored FBX. The shared roof extractor is a separate
+            // runtime attachment with GPU-only meshes outside this import contract.
+            Transform imported = laundry.Basket.parent;
+            foreach (MeshFilter filter in imported.GetComponentsInChildren<MeshFilter>(true))
             {
-                if (filter.name.StartsWith("COL_", StringComparison.Ordinal) ||
-                    filter.GetComponentInParent<VillageResidentPresentation>() != null) continue;
+                if (filter.name.StartsWith("COL_", StringComparison.Ordinal)) continue;
                 foreach (Vector3 vertex in filter.sharedMesh.vertices)
                 {
                     Vector3 metre = inverse * (filter.transform.TransformPoint(vertex) - laundry.Plan.Position);
@@ -270,8 +318,11 @@ namespace BarPromenade.Tests.PlayMode
                     Vector3 metre = basketAxes * (filter.transform.TransformPoint(vertex) - laundry.Basket.position);
                     low = Vector3.Min(low, metre); high = Vector3.Max(high, metre);
                 }
-            Assert.That(Vector3.Distance(low, new Vector3(-.348f, -.18f, -.21f)), Is.LessThan(.03f));
-            Assert.That(Vector3.Distance(high, new Vector3(.348f, .218f, .21f)), Is.LessThan(.03f));
+            // Splayed grips end at 330 + 75*cos(30°) + 13 mm including the bent support.
+            Vector3 extent = new Vector3(.408f, .206f, .222f);
+            Vector3 centre = Vector3.up * .016f;
+            Assert.That(Vector3.Distance(low, centre - extent), Is.LessThan(.003f));
+            Assert.That(Vector3.Distance(high, centre + extent), Is.LessThan(.003f));
             Assert.That(laundry.Worker.GetComponent<DefaultNpcAppearance>().AppearanceKey,
                 Is.EqualTo(DefaultNpcPopulation.CityLaundryWorker));
             Assert.That(laundry.RainShelters.Count, Is.GreaterThan(0));

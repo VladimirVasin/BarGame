@@ -1314,11 +1314,11 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   No collision/interaction/speech/sound/light/story state;
 - one residual residential laundry (`CityLaundry{Plan,AssetProvider,Controller}`):
   fixed-metre `8.6x6.6m` L-kit/windows/front closed/side open;two drums/table/shelves/canopy/trolley.
-  Permanent worker folds the hem, grips both handles and docks the basket on the trolley in `48s`.
+  Fitted worker checks linen, folds, carries by both handles. Towel/cuff/specs at cart. `48s`.
   Nonemissive enamel `2.4x.76m`:generated «ПРАЧЕЧНАЯ»/washer-cloth;
   UV/Clamp/sRGB/mips/BC7/1024/nonreadable;ArtSource LaundrySign prompt/SHA.
   Port shell tiles; local cloth, drum, enamel, grip and timber charts with aligned physical response.
-  Dry ground concrete with wear along the carrying route.
+  Worn dry concrete. Fan, clock, wind, steam.
   4 cached lens/halo centres↓165°/20°:warm work/neutral machines/cool canopy/front4m;
   no air beams.Pool12/Soft256/day floor/bounce4/air4/probes2/hum/shared profiles.
   Bounded time/pause/cleanup;static Home. `0-5`;no other text/service/economy/quest/reward/hint;
