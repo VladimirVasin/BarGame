@@ -7,7 +7,7 @@ namespace BarPromenade
     public sealed class PistolState : IFirearmState
     {
         private double aimElapsed, reloadElapsed, cooldownRemaining;
-        private bool reloading, emptySlideClosed;
+        private bool reloading, emptySlideClosed, lastCartridgeLoaded;
 
         public PistolState(PistolSettings settings = null)
         {
@@ -33,6 +33,7 @@ namespace BarPromenade
         {
             if (!CanLoadSingleRound) return false;
             emptySlideClosed = false;
+            lastCartridgeLoaded = true;
             Rounds = 1;
             return true;
         }
@@ -40,11 +41,12 @@ namespace BarPromenade
         public readonly struct Snapshot
         {
             internal readonly int Rounds, ReserveRounds, ShotSequence;
-            internal readonly bool EmptySlideClosed;
+            internal readonly bool EmptySlideClosed, LastCartridgeLoaded;
             internal readonly double ReloadElapsed, CooldownRemaining;
             internal Snapshot(PistolState state)
             {
                 EmptySlideClosed = state.emptySlideClosed;
+                LastCartridgeLoaded = state.lastCartridgeLoaded;
                 Rounds = state.Rounds; ReserveRounds = state.ReserveRounds; ShotSequence = state.ShotSequence;
                 ReloadElapsed = state.reloadElapsed; CooldownRemaining = state.cooldownRemaining;
             }
@@ -57,6 +59,7 @@ namespace BarPromenade
             Rounds = Math.Max(0, Math.Min(Settings.MagazineCapacity, snapshot.Rounds));
             ReserveRounds = Math.Max(0, Math.Min(ReserveCapacity, snapshot.ReserveRounds));
             emptySlideClosed = snapshot.EmptySlideClosed;
+            lastCartridgeLoaded = snapshot.LastCartridgeLoaded && Rounds > 0;
             ShotSequence = snapshot.ShotSequence;
             reloadElapsed = Math.Max(0d, Math.Min(Settings.ReloadSeconds, snapshot.ReloadElapsed));
             cooldownRemaining = Math.Max(0d, Math.Min(Settings.FireCooldownSeconds, snapshot.CooldownRemaining));
@@ -113,11 +116,15 @@ namespace BarPromenade
         }
 
         // The contextual gesture owns the arm after shoulder aim has yielded.
-        public bool TryFireLastCartridge() => !ReloadPending && MagazineAttached &&
-            Rounds > 0 && cooldownRemaining <= .000001d && SpendRound();
+        // A freshly constructed combat magazine cannot stand in for the
+        // story cartridge. Only the completed loading gesture seats it.
+        public bool CanFireLastCartridge => lastCartridgeLoaded && !ReloadPending && MagazineAttached &&
+            Rounds > 0 && cooldownRemaining <= .000001d;
+        public bool TryFireLastCartridge() => CanFireLastCartridge && SpendRound();
 
         private bool SpendRound()
         {
+            lastCartridgeLoaded = false;
             Rounds--;
             ShotSequence = unchecked(ShotSequence + 1);
             cooldownRemaining = Settings.FireCooldownSeconds;
@@ -187,6 +194,7 @@ namespace BarPromenade
 
         public void Reset()
         {
+            lastCartridgeLoaded = false;
             UnlimitedReserve = false;
             emptySlideClosed = false;
             Rounds = Settings.MagazineCapacity;

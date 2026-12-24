@@ -77,6 +77,7 @@ namespace BarPromenade
         private bool sessionPlayer, pendingRestore;
         private readonly HashSet<Renderer> shortSleeves = new HashSet<Renderer>();
 
+        internal event System.Action FootwearChanged;
         private HeroFootwear footwear;
         internal bool InSneakers => footwear != null && footwear.Worn;
         internal Texture2D GarmentAtlas(Renderer surface, Texture2D standard) =>
@@ -88,6 +89,7 @@ namespace BarPromenade
                 footwear = new HeroFootwear(Array.Find(garments,g=>g.Id==HeroOutfit.Martens).Renderers);
             if (InSneakers == canvas) return;
             footwear.Change(canvas);
+            FootwearChanged?.Invoke();
             if (TryGetComponent<PlayerCorruptionAppearance>(out var appearance)) appearance.RefreshPalette();
         }
 

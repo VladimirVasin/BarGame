@@ -133,6 +133,34 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        private static void CheckKickFootwear(CombatActor actor, PlayerWardrobe wardrobe)
+        {
+            Assert.That(wardrobe.InSneakers, Is.True);
+            var mesh = new Mesh();
+            try
+            {
+                foreach (string pair in new[] { HeroOutfit.Sneakers, HeroOutfit.Martens, HeroOutfit.Sneakers })
+                {
+                    if (wardrobe.GetEquippedItem("boots") != pair) wardrobe.SetSlot("boots", pair);
+                    var vertices = new System.Collections.Generic.List<Vector3>();
+                    string side = actor.KickStrikingSide == 0 ? "L" : "R";
+                    foreach (var skin in wardrobe.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        if (skin.name != "CLO_Boot." + side && skin.name != "CLO_BootSole." + side) continue;
+                        skin.BakeMesh(mesh, true);
+                        foreach (var vertex in mesh.vertices) vertices.Add(skin.transform.TransformPoint(vertex));
+                    }
+                    Assert.That(actor.KickSurfaceWitnessCount, Is.InRange(1, CombatActor.KickSurfaceWitnessLimit));
+                    for (int i = 0; i < actor.KickSurfaceWitnessCount; ++i)
+                    {
+                        Vector3 point = actor.KickSurfacePosition(i);
+                        Assert.That(vertices.Any(v => (v - point).sqrMagnitude < .000001f), Is.True, pair);
+                    }
+                }
+            }
+            finally { Object.Destroy(mesh); }
+        }
+
         [UnityTest]
         public IEnumerator Pawnshop_SlideOpensOnlyAtDryClick()
         {
@@ -151,10 +179,12 @@ namespace BarPromenade.Tests.PlayMode
                 Time.captureDeltaTime = Step;
                 var offer = GameSessionState.PawnshopPurchaseOffers.Single(o => o.Item == InventoryItemId.CombatPistol);
                 Assert.That(GameSessionState.TryBuyPawnshopItem(offer), Is.True);
+                GameSessionState.PrepareDebugPistol(); // A loose cartridge is still in the inventory.
                 yield return SceneManager.LoadSceneAsync(SceneIds.PawnshopInterior, LoadSceneMode.Single);
                 var shop = Object.FindAnyObjectByType<PawnshopInteriorRoot>();
                 var combat = shop.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
                 yield return WaitFor(() => combat.Actor && combat.PistolChoice, "Pistol not ready.");
+                CheckKickFootwear(combat.Actor, shop.Player.GameObject.GetComponentInChildren<PlayerWardrobe>());
                 yield return TapKey(input, keyboard, Key.Digit1);
                 var actor = combat.Actor;
                 yield return WaitFor(() => actor.HasWeaponInHand && !actor.IsSwitchingWeapon, "Draw failed.");
@@ -183,12 +213,19 @@ namespace BarPromenade.Tests.PlayMode
                 yield return WaitFor(() => choice.Elapsed > click + .15f, "Slide did not settle.");
                 Assert.That(closed - SlideZ(), Is.EqualTo(CombatActor.PistolSlideTravel).Within(.0005f));
                 Assert.That(pistol.ShotSequence, Is.EqualTo(sequence));
+                Assert.That(SceneTransitionService.IsTransitioning, Is.False);
+                Assert.That(GameSessionState.HasInventoryItem(InventoryItemId.LastCartridge), Is.True);
                 choice.Cancel();
                 pistol.Reset();
+                Assert.That(pistol.TryFireLastCartridge(), Is.False, "An arena magazine cannot start the ending.");
                 GameSessionState.ApplyStoryPistolState(actor);
                 Assert.That(pistol.SlideBack, Is.EqualTo(1f));
-                Assert.That(pistol.TryLoadSingleRound(), Is.True);
+                Assert.That(GameSessionState.TryLoadLastCartridge(actor), Is.True);
                 Assert.That(pistol.SlideBack, Is.Zero);
+                pistol.Reset();
+                GameSessionState.ApplyStoryPistolState(actor);
+                Assert.That(pistol.TryFireLastCartridge(), Is.True);
+                Assert.That(pistol.TryFireLastCartridge(), Is.False);
             }
             finally
             {

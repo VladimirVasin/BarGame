@@ -278,7 +278,7 @@ namespace BarPromenade
             held = direction * ConfirmSeconds;
             exiting = true;
             closeVoice.Stop();
-            firing = held < 0 && actor.Pistol.Rounds > 0;
+            firing = held < 0 && actor.Pistol.CanFireLastCartridge;
             firstMisfire = Misfire && GameSessionState.GetQuestStatus(QuestId.FindAmmunition) == QuestStatus.NotStarted;
             if (Misfire)
             {

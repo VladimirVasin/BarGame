@@ -507,7 +507,7 @@ namespace BarPromenade
 
         internal void ResetForLocalRetry()
         {
-            GameSessionState.CaptureStoryPistolState(Actor);
+            if (aimShoulder) GameSessionState.CaptureStoryPistolState(Actor);
             CancelCommands();
             projectiles?.Clear(); casings?.ResetRound();
             // ResetActor returns this acquired loadout to storage. Forget the
@@ -526,7 +526,9 @@ namespace BarPromenade
         }
         private void OnDisable()
         {
-            GameSessionState.CaptureStoryPistolState(Actor);
+            // An interrupted InitializeHero still has the arena's full magazine.
+            // The shoulder is bound only after restoring the story pistol.
+            if (aimShoulder) GameSessionState.CaptureStoryPistolState(Actor);
             CancelCommands();
             projectiles?.Clear(); casings?.ResetRound();
             if (Actor != null) Actor.enabled = false;

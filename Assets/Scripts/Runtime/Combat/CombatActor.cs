@@ -923,6 +923,7 @@ namespace BarPromenade
 
         private void OnDestroy()
         {
+            if (kickWardrobe) kickWardrobe.FootwearChanged -= RefreshKickSurfaces;
             EndDoorAmbush();
             CancelRestraint();
             DisposeCrane();

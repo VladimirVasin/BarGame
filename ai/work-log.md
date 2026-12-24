@@ -5,12 +5,11 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
+Kick mesh swap, loaded ending only. `Pawnshop_SlideOpensOnlyAtDryClick`.
+
 Door grip→insert. `build-door-shots-3d-model.py`.
-
 Ferryman, felt hat in coat. `LastRouteFerrymanPlayModeTests`.
-
 Cobbler, keepsakes, footwear. `CityCobblerMasterTests`.
-
 Widower, loft, perch. `CityPigeonKeeperTests`.
 
 CC0/GTAO/GTG. SurfacePilot2412, Finish/Floor/Facade/ContactPairs2412, WorldTonalReadability. Kenney. `{LocalParticle,ContactAir}Presentation`.
@@ -28,9 +27,9 @@ Publican face, patch, seams. `build-bartender-3d-model.py`, `BarBartenderAssetTe
 East post. Profiles, kit, thumb over sling. `EastPost_ReciprocalGlanceYieldsToVisitorAndSpeech`, `build-city-east-guards-3d-model.py`.
 
 Checkout. Gaze, tremor, CCTV. `Checkout_LiveCamerasAndRestlessCashier`, `Checkout_BlackoutStopsAndRestartsSurveillance`.
-City watch. Clear, grass-free plots. Offscreen relief, fewer walkers, left lamps, right grip. `CityWatch_DutyAndPublicAccess`, `NightDuty`, live grip review.
+Watch. Bare plots, offscreen relief, fewer walkers, L lamp, R grip. `CityWatch_DutyAndPublicAccess`, `NightDuty`, live grip review.
 
-City radio. Matched facade/tower horns, echo and Qwen. Whisper, `RussianVocalizerLabPlayModeTests`, `CityWatch_BroadcastFollowsTheFacadeAndCalendar`.
+Radio. Synced horns, echo, Qwen. Whisper, `RussianVocalizerLabPlayModeTests`, `CityWatch_BroadcastFollowsTheFacadeAndCalendar`.
 
 City power. Local motors, dark fair, lodge lamps, PA quiet hours, tape stop. `CityPower_FeedersAndQuietHoursRepeatAcrossDays`, `CityPower_NightTransferAndRestoration`, `CityPower_MusicSnagsParksAndReturns`, `build-city-watch-kit-3d-model.py --validate-only`. Live Home and PA after fixes.
 
@@ -40,12 +39,12 @@ Yard rider. Injuries, manual hoops, strokes by distance. `YardWheelchairMotionTe
 Receiver. Hair replaces ink. Hat, glasses kept. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
 Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatchLoop`, live City registry.
 
-Men. Hero cut, sculpted faces, tint, silhouettes kept. Foreman chin, thumb up, roll. `MaleNpcAppearance` EditMode/PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and bite contacts. `CombatBodyAssetSetup` reports hero `CLO_Briefs` torso cell mismatch.
+Men. Hero cut, sculpt, dye, silhouettes. Foreman chin, thumb, roll. `MaleNpcAppearance` EditMode/PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and bite contacts. `CombatBodyAssetSetup` reports hero `CLO_Briefs` torso cell mismatch.
 
 Sofa. Legs, breath, gaze, right palm brake/push. `--bed-only` curves, jacket kept. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`, `TryBegin`→`TryStandUp` framing/release after reload.
 
 HomeCameraPlan. Fixed mounts, chair/door holds, deeper focus. Day/night `AreaCaptureFixture.Home`.
-Wardrobe survives bath/seat. Left cuff ink. Start/Debug briefs. Rig, clothes, seat, grip, combat refit. Sole aligned. `check-character-joint-export.py`, `HomeWardrobeLayers`, `ast-grep`.
+Bath/seat wardrobe. Left cuff ink. Start/Debug briefs. Rig, clothes, seat, grip, combat refit. Sole aligned. `check-character-joint-export.py`, `HomeWardrobeLayers`, `ast-grep`.
 
 ## 2026-12-23
 

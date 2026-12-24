@@ -7,13 +7,15 @@ namespace BarPromenade
     {
         internal const float KickImpulse = 200f;
         internal const float BootRadius = .085f;
-        // The welt now has six rings of 16 vertices. Reserve the rest for
-        // the foot-weighted toe, keeping both sweep buffers fixed-size.
-        internal const int KickSurfaceWitnessLimit = 6 * 16 + 96;
+        // Keep every sole ring (six on the boots, five on canvas).
+        // Extra threads, laces and patches never grow the per-sweep buffers.
+        private const int SoleBudget = 6 * 16, ToeBudget = 96;
+        internal const int KickSurfaceWitnessLimit = SoleBudget + ToeBudget;
         private AnimationClip kick;
         private readonly AnimationClip[] kickClips = new AnimationClip[2];
         private readonly Transform[] kickFeet = new Transform[2];
         private readonly Vector3[] kickBootOffsets = new Vector3[2];
+        private PlayerWardrobe kickWardrobe;
         private readonly KickSurfaceWitness[][] kickSurfaceLocal = new KickSurfaceWitness[2][];
         private readonly Vector3[] previousKickSurface = new Vector3[KickSurfaceWitnessLimit];
         private readonly Vector3[] kickSurfaceFrom = new Vector3[KickSurfaceWitnessLimit];
@@ -74,9 +76,19 @@ namespace BarPromenade
                     if (bone.name == (side == 0 ? "foot.L" : "foot.R")) { kickFeet[side] = bone; break; }
                 if (kickFeet[side] == null) throw new System.InvalidOperationException("Kick requires both production feet.");
                 kickBootOffsets[side] = kickFeet[side].InverseTransformPoint(kickFeet[side].position + transform.forward * .10f);
-                LoadKickSurface(side);
             }
+            kickWardrobe = hero.Registry.GetComponent<PlayerWardrobe>();
+            RefreshKickSurfaces();
+            if (kickWardrobe) kickWardrobe.FootwearChanged += RefreshKickSurfaces;
             SelectKickFoot(1);
+        }
+
+        private void RefreshKickSurfaces()
+        {
+            // Both pairs share the same renderers but have different topology.
+            // Never sweep from a point on the previous pair to the new one.
+            kickSweepValid = false;
+            for (int side = 0; side < 2; ++side) LoadKickSurface(side);
         }
 
         private void LoadKickSurface(int side)
@@ -98,28 +110,65 @@ namespace BarPromenade
                     throw new System.InvalidOperationException("Kick surface requires the production foot bind pose: " + skin.name);
                 Matrix4x4 bind = mesh.bindposes[footIndex];
                 Vector3 ankle = skin.localToWorldMatrix.MultiplyPoint3x4(bind.inverse.GetColumn(3));
-                Vector3[] vertices = mesh.vertices;
                 var surface = new KickSurfaceSkin(skin, kickFeet[side], sole);
-                for (int i = 0; i < vertices.Length; i++)
+                int first = points.Count;
+                int budget = sole ? SoleBudget : ToeBudget;
+                var positions = new Vector3[surface.Vertices.Length];
+                var indices = new List<int>(budget);
+                var world = skin.localToWorldMatrix;
+                var forward = transform.forward;
+                for (int i = 0; i < positions.Length; i++)
                 {
-                    Vector3 vertex = vertices[i];
-                    if (toe && (surface.FootWeights[i] < .5f ||
-                        Vector3.Dot(skin.localToWorldMatrix.MultiplyPoint3x4(vertex) - ankle, transform.forward) <= 0f))
+                    positions[i] = world.MultiplyPoint3x4(surface.Vertices[i]) - ankle;
+                    if (toe && (surface.FootWeights[i] < .5f || Vector3.Dot(positions[i], forward) <= 0f))
                         continue;
+                    indices.Add(i);
+                    if (points.Count - first > budget) continue;
                     bool duplicate = false;
-                    foreach (KickSurfaceWitness existing in points)
-                        if (existing.Surface == surface && surface.SameVertex(existing.Vertex, i))
-                        { duplicate = true; break; }
-                    if (duplicate) continue;
-                    if (points.Count == KickSurfaceWitnessLimit)
-                        throw new System.InvalidOperationException("Production kick surface exceeds its bounded witness budget.");
-                    points.Add(new KickSurfaceWitness(surface, i));
+                    for (int j = first; j < points.Count; j++)
+                        if (surface.SameVertex(points[j].Vertex, i)) { duplicate = true; break; }
+                    if (!duplicate) points.Add(new KickSurfaceWitness(surface, i));
+                }
+                if (points.Count - first > budget)
+                {
+                    points.RemoveRange(first, points.Count - first);
+                    SampleKickEnvelope(surface, positions, indices, forward, budget, points);
                 }
                 soleFound |= sole; toeFound |= toe;
             }
             if (!soleFound || !toeFound || points.Count == 0)
                 throw new System.InvalidOperationException("Kick requires both production sole and toe surfaces.");
             kickSurfaceLocal[side] = points.ToArray();
+        }
+
+        // Start at the leading edge, then fill the largest remaining gap.
+        // Distance is measured in metres, independent of UV seams and FBX scale.
+        // Keep actual skin indices so toe roll and ankle flex still move every point.
+        private static void SampleKickEnvelope(KickSurfaceSkin surface, Vector3[] positions,
+            List<int> candidates, Vector3 forward, int budget, List<KickSurfaceWitness> points)
+        {
+            int next = candidates[0];
+            var nearest = new float[positions.Length];
+            foreach (int index in candidates)
+            {
+                nearest[index] = float.PositiveInfinity;
+                if (Vector3.Dot(positions[index] - positions[next], forward) > 0f) next = index;
+            }
+            for (int count = 0; count < budget; count++)
+            {
+                points.Add(new KickSurfaceWitness(surface, next));
+                Vector3 sample = positions[next];
+                float largest = 0f;
+                foreach (int index in candidates)
+                {
+                    float distance = (positions[index] - sample).sqrMagnitude;
+                    if (distance < nearest[index]) nearest[index] = distance;
+                    if (nearest[index] <= largest) continue;
+                    largest = nearest[index];
+                    next = index;
+                }
+                if (largest <= 0f) break;
+            }
         }
 
         private readonly struct KickSurfaceWitness
@@ -135,7 +184,7 @@ namespace BarPromenade
             private readonly SkinnedMeshRenderer renderer;
             private readonly Transform foot, shin;
             private readonly Matrix4x4 footBind, shinBind;
-            private readonly Vector3[] vertices;
+            internal readonly Vector3[] Vertices;
             private readonly KickSurfaceShape[] shapes;
             internal readonly float[] FootWeights;
 
@@ -149,11 +198,11 @@ namespace BarPromenade
                 if (footIndex < 0 || shinIndex < 0 || footIndex >= bind.Length || shinIndex >= bind.Length)
                     throw new System.InvalidOperationException("Kick surface requires its own foot/shin bind poses: " + renderer.name);
                 shin = bones[shinIndex]; footBind = bind[footIndex]; shinBind = bind[shinIndex];
-                vertices = mesh.vertices;
+                Vertices = mesh.vertices;
                 BoneWeight[] weights = mesh.boneWeights;
-                if (weights.Length != vertices.Length)
+                if (weights.Length != Vertices.Length)
                     throw new System.InvalidOperationException("Kick surface requires complete skin weights: " + renderer.name);
-                FootWeights = new float[vertices.Length];
+                FootWeights = new float[Vertices.Length];
                 for (int i = 0; i < weights.Length; i++)
                 {
                     BoneWeight weight = weights[i]; float total = 0f, ownFoot = 0f;
@@ -177,7 +226,7 @@ namespace BarPromenade
 
             internal Vector3 Position(int vertex)
             {
-                Vector3 point = vertices[vertex];
+                Vector3 point = Vertices[vertex];
                 for (int shape = 0; shape < shapes.Length; shape++)
                     point += shapes[shape].Delta(vertex, renderer.GetBlendShapeWeight(shape));
                 float amount = FootWeights[vertex];
@@ -188,7 +237,7 @@ namespace BarPromenade
             internal bool SameVertex(int a, int b)
             {
                 if (Mathf.Abs(FootWeights[a] - FootWeights[b]) > .000001f ||
-                    renderer.transform.TransformVector(vertices[a] - vertices[b]).sqrMagnitude >= .0000000001f) return false;
+                    renderer.transform.TransformVector(Vertices[a] - Vertices[b]).sqrMagnitude >= .0000000001f) return false;
                 foreach (KickSurfaceShape shape in shapes)
                     if (!shape.SameVertex(a, b, renderer.transform)) return false;
                 return true;
