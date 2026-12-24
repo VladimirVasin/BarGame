@@ -255,6 +255,7 @@ namespace BarPromenade
         {
             Room = BarInteriorWorldBuilder.Build(transform, Layout);
             Room.Find("Counter Top").gameObject.AddComponent<BarCounterFilm>();
+            CityServiceLantern.Place(transform, new Vector3(.65f, 1.02f, 2.17f));
         }
 
         private void BuildAtmosphere()

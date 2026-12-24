@@ -91,6 +91,7 @@ namespace BarPromenade
             get;
             private set;
         }
+        public SupermarketSecurityMonitors SecurityMonitors { get; private set; }
         public SupermarketInteriorAtmosphere Atmosphere
         {
             get;
@@ -140,6 +141,7 @@ namespace BarPromenade
             World = SupermarketInteriorWorldBuilder.Build(
                 transform,
                 Layout);
+            CityServiceLantern.Place(transform, new Vector3(6.14f, 1.05f, -.976f));
             GameLogPhases.Report("supermarket", "world_build", phaseTimer);
             phaseTimer.Restart();
 
@@ -191,6 +193,11 @@ namespace BarPromenade
                 Layout,
                 Player.GameObject.transform,
                 World.AssetRegistry);
+            SecurityMonitors = gameObject.AddComponent<SupermarketSecurityMonitors>();
+            SecurityMonitors.Initialize(World.AssetRegistry, SecurityCameras, camera);
+            Cashier.Presentation.ConfigureWatchTargets(
+                SecurityMonitors.Center,
+                transform.TransformPoint(Layout.Shelves[0].RootPosition + Vector3.up * 1.15f));
             GameLogPhases.Report("supermarket", "security_cameras", phaseTimer);
             phaseTimer.Restart();
             BuildShelfShop(ui);

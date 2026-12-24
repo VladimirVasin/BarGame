@@ -8,6 +8,214 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class CityTerracePilotPlayModeTests
     {
+        [UnityTest, Timeout(240000), Category("NightDuty")]
+        public IEnumerator NightDuty_UniformShiftAndFair()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeAt(120), Is.True);
+            yield return LoadProductionCity();
+            var camera = city.Camera;
+            var follow = camera.GetComponent<PlayerCameraFollow>();
+            follow.enabled = false;
+            var plan = CityWatchPlan.ForLayout(city.Layout);
+            var shots = new[] { "lower", "ridge" };
+            foreach (bool ridge in new[] { false, true })
+            {
+                var site = plan.Posts.First(p => p.Ridge == ridge);
+                city.EnsureDistrictAt(site.Position);
+                city.Player.Motor.Teleport(site.Position + site.Facing * Vector3.forward * 5f);
+                yield return null;
+                yield return null;
+                var duty = Object.FindObjectsByType<CityMilitaryDuty>().Single(d => d.PostCount == (ridge ? 2 : 4));
+                Assert.That(duty.PatrolCount, Is.EqualTo(ridge ? 2 : 5));
+                var guard = duty.Member(duty.PatrolCount * 2);
+                Vector3 target = guard.position + Vector3.up * 1.3f;
+                camera.transform.SetPositionAndRotation(target + guard.forward * 2.1f, Quaternion.LookRotation(-guard.forward));
+                city.Visibility.Refresh(true);
+                yield return null;
+                yield return null;
+                Snap(camera, shots[ridge ? 1 : 0] + "-post", target + guard.forward * 2.1f, target);
+                Assert.That(guard.GetComponentInChildren<CityDutyLamp>().Beam.enabled, Is.True);
+                for (int i = 0; i < duty.PatrolCount * 2 + duty.PostCount; i++)
+                    Assert.That(duty.Member(i).GetComponentInChildren<CityDutyLamp>(), Is.Not.Null);
+            }
+            Assert.That(CityResidentLifeRules.TargetStreetPopulation(120), Is.LessThan(CityResidentLifeRules.TargetStreetPopulation(300)));
+            Assert.That(CityResidentLifeRules.TargetAmbientPopulation(120), Is.LessThan(CityResidentLifeRules.TargetAmbientPopulation(300)));
+            var cafe = CityCafePlan.Create(city.Layout).Cafe;
+            city.EnsureDistrictAt(cafe.Center);
+            city.Player.Motor.Teleport(cafe.DoorCenter - Vector3.forward * 2f);
+            yield return null;
+            yield return null;
+            var lantern = city.World.Cafe.Root.GetComponentInChildren<CityServiceLantern>();
+            Assert.That(lantern.Flame.enabled, Is.True);
+            Assert.That(city.World.Cafe.Lights.All(l => !l.enabled || l.intensity == 0), Is.True);
+            Vector3 wick = lantern.Flame.transform.position;
+            camera.transform.SetPositionAndRotation(wick + new Vector3(-1.2f,.42f,-2.1f), Quaternion.LookRotation(new Vector3(1.2f,-.42f,2.1f)));
+            city.Visibility.Refresh(true);
+            yield return null;
+            Snap(camera,"diner", wick + new Vector3(-1.2f,.42f,-2.1f),wick);
+            var fairSite = new Vector3(135,8,-58);
+            city.EnsureDistrictAt(fairSite);
+            city.Player.Motor.Teleport(fairSite);
+            yield return null;
+            yield return null;
+            var fair = Object.FindAnyObjectByType<CityFairWorld>();
+            var bulbs = fair.GetComponentsInChildren<MeshRenderer>(true)
+                .Where(m => m.sharedMaterial == CityFairAssetProvider.GetSurfaceMaterial("Bulb")).ToArray();
+            var block = new MaterialPropertyBlock();
+            Assert.That(bulbs, Is.Not.Empty);
+            foreach (var bulb in bulbs)
+            {
+                bulb.GetPropertyBlock(block);
+                Assert.That(block.GetColor("_EmissionColor").maxColorComponent, Is.Zero);
+            }
+            Snap(camera,"fair",new Vector3(140,9,-51),new Vector3(135,9,-58));
+            var lower = Object.FindObjectsByType<CityMilitaryDuty>().Single(d => d.PostCount == 4);
+            var man = lower.Member(0);
+            city.Player.Motor.Teleport(man.position - man.right * 4f);
+            camera.transform.SetPositionAndRotation(man.position + Vector3.up * 2, Quaternion.LookRotation(Vector3.back));
+            city.Visibility.Refresh(true);
+            AdvanceRidgeClock(720);
+            for (int frame = 0; frame < 25; frame++) yield return null;
+            bulbs[0].GetPropertyBlock(block);
+            Assert.That(block.GetColor("_EmissionColor").maxColorComponent, Is.Positive);
+            Assert.That(lower.PatrolCount, Is.EqualTo(3));
+            for (int frame = 0; frame < 8; frame++) yield return null;
+            var post = lower.Member(10);
+            city.Player.Motor.Teleport(post.position + post.forward * 4f);
+            var chest = post.position + Vector3.up * 1.31f;
+            camera.transform.SetPositionAndRotation(chest + post.forward * 2, Quaternion.LookRotation(-post.forward));
+            city.Visibility.Refresh(true);
+            yield return null;
+            Snap(camera, "day-post", chest + post.forward * 2, chest);
+            city.Player.Motor.Teleport(man.position - man.right * 4f);
+            camera.transform.SetPositionAndRotation(man.position + man.forward * 1.6f + Vector3.up*1.3f,
+                Quaternion.LookRotation(-man.forward));
+            city.Visibility.Refresh(true);
+            yield return null;
+            var lamp = man.GetComponentInChildren<CityDutyLamp>();
+            Assert.That(lamp.Beam.enabled, Is.False);
+            Assert.That(man.InverseTransformPoint(lamp.transform.position).x, Is.Negative);
+            var body = man.GetComponent<VillageResidentPresentation>();
+            var hand = CityPedestrianHandProps.FindSocket(body.ModelRoot,"hand.R");
+            var rifle = CityPedestrianHandProps.FindSocket(body.ModelRoot,"Shoulder sling");
+            var palm = man.GetComponent<NpcHandPose>().GetAnatomicalFrame(false);
+            for (int frame = 0; frame < 12; frame++)
+            {
+                yield return null;
+                Vector3 focus = man.position + Vector3.up * 1.28f;
+                if (frame % 4 == 0)
+                    Snap(camera,"patrol-" + frame,focus + man.forward * 1.38f + man.right * (frame - 4) * .31f,focus);
+                var grip = hand.position + hand.rotation * palm.CylinderCentreInHand;
+                Assert.That(Vector3.Distance(grip, CityMilitaryDuty.ForeEnd(rifle)), Is.LessThan(.025f));
+            }
+            follow.enabled = true;
+        }
+
+        [UnityTest, Timeout(150000), Category("NightDuty")]
+        public IEnumerator NightDuty_CounterLights()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeAt(120), Is.True);
+            foreach (string scene in new[] { SceneIds.SupermarketInterior, SceneIds.PawnshopInterior, SceneIds.BarInterior })
+            {
+                yield return UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(scene);
+                pilotScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                yield return null;
+                yield return null;
+                var lamp = Object.FindAnyObjectByType<CityServiceLantern>();
+                Assert.That(lamp && lamp.Flame.enabled, Is.True, scene);
+                Vector3 focus = lamp.Flame.transform.position;
+                Vector3 view = scene == SceneIds.SupermarketInterior ? new Vector3(-1.6f,.54f,-1.25f)
+                    : new Vector3(.83f,.48f,-1.9f);
+                Snap(Camera.main,scene,focus+view,focus);
+            }
+        }
+
+        private static void Snap(Camera camera, string name, Vector3 eye, Vector3 target)
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
+            camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(target - eye));
+            camera.fieldOfView = 47;
+            AreaCaptureFixture.CaptureCurrentCamera(camera,"NightDuty",name,720,480);
+        }
+
+        [UnityTest, Category("GridTransfer")]
+        public IEnumerator CityPower_MusicSnagsParksAndReturns()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeAt(1439), Is.True);
+            CityPowerGrid.Install(new GameObject("Music grid").transform);
+            var theme = new GameObject("Street theme").AddComponent<CityMusicPlayer>();
+            theme.SetPlaybackSuppressed(false);
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (theme.PlaybackState == SceneMusicPlaybackState.Loading && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            theme.AdvanceFade(MusicMix.FadeInSeconds);
+            var source = theme.Source;
+            Assert.That(source.isPlaying, Is.True);
+            float normal = source.pitch;
+            float level = source.volume;
+            float cutoff = theme.ToneFilter.cutoffFrequency;
+            source.timeSamples = 16384;
+
+            var motor = new GameObject("Independent engine").AddComponent<AudioSource>();
+            GameAudioMixer.Route(motor, GameAudioGroup.AmbienceDetails);
+            motor.clip = Resources.Load<AudioClip>("Audio/PetrolRun");
+            motor.volume = .41f;
+            motor.pitch = .97f;
+            motor.loop = true;
+            motor.Play();
+            float listenerGain = AudioListener.volume;
+            void CheckEngine()
+            {
+                Assert.That(motor.isPlaying && !motor.mute, Is.True);
+                Assert.That(motor.pitch, Is.EqualTo(.97f).Within(.001f));
+                Assert.That(motor.volume, Is.EqualTo(.41f).Within(.001f));
+                Assert.That(AudioListener.volume, Is.EqualTo(listenerGain));
+            }
+
+            GameSessionState.AdvanceGameTime(4.46f);
+            yield return null;
+            CheckEngine();
+            float snag = source.pitch;
+            Assert.That(snag, Is.InRange(.2f * normal, .6f * normal));
+            Assert.That(source.volume, Is.InRange(.1f * level, .4f * level));
+            Assert.That(theme.ToneFilter.cutoffFrequency, Is.LessThan(cutoff / 2));
+            yield return null;
+            Assert.That(source.pitch, Is.EqualTo(snag), "Stationary clock must hold the reel");
+            GameSessionState.AdvanceGameTime(.27f);
+            yield return null;
+            Assert.That(source.pitch, Is.GreaterThan(snag));
+            GameSessionState.AdvanceGameTime(.4f);
+            yield return null;
+            Assert.That(source.pitch, Is.LessThan(snag));
+
+            GameSessionState.AdvanceGameTime(3f);
+            yield return null;
+            Assert.That(theme.IsPaused && !source.isPlaying, Is.True);
+            Assert.That(source.volume, Is.Zero);
+            int sample = source.timeSamples;
+            Assert.That(sample, Is.Positive);
+            theme.ResumeWithFadeIn(0);
+            Assert.That(source.isPlaying, Is.False);
+            var bar = new GameObject("Night arrival").AddComponent<BarMusicPlayer>();
+            GameSessionState.AdvanceGameTime(900f);
+            yield return null;
+            Assert.That(bar.Source.isPlaying, Is.False);
+            Assert.That(bar.CabinetSource.volume, Is.Zero);
+            CheckEngine();
+            bar.SetPlaybackSuppressed(true);
+            Assert.That(source.timeSamples, Is.EqualTo(sample));
+            GameSessionState.AdvanceGameTime(90f);
+            yield return null;
+            theme.AdvanceFade(MusicMix.FadeInSeconds);
+            Assert.That(source.isPlaying, Is.True);
+            Assert.That(source.timeSamples, Is.GreaterThanOrEqualTo(sample));
+            Assert.That(source.pitch, Is.EqualTo(normal).Within(.001f));
+            Assert.That(source.volume, Is.EqualTo(level).Within(.001f));
+            Assert.That(theme.ToneFilter.cutoffFrequency, Is.EqualTo(cutoff).Within(1f));
+            Assert.That(bar.Source.isPlaying, Is.False, "Keep the jukebox switch off");
+            CheckEngine();
+        }
+
         [Test, Category("GridTransfer")]
         public void CityPower_FeedersAndQuietHoursRepeatAcrossDays()
         {

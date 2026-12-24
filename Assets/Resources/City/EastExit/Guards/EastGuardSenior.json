@@ -1,29 +1,29 @@
 {
   "generator": "build-city-east-guards-3d-model.py",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "role": "EastGuardSenior",
   "anatomy_standard": "NpcHumanV2",
   "height_m": 1.82,
   "height_scale": 1.0,
   "bone_count": 31,
   "body_bone_count": 31,
-  "mesh_count": 69,
-  "triangle_count": 9728,
+  "mesh_count": 74,
+  "triangle_count": 14270,
   "bounds_min": [
     -0.904031,
     -0.22984,
     0.0
   ],
   "bounds_max": [
-    0.924025,
+    0.924,
     0.173118,
     1.82
   ],
   "triangle_budget": [
     7500,
-    11000
+    15500
   ],
-  "closed_mesh_count": 66,
+  "closed_mesh_count": 71,
   "profile": {
     "age": 40,
     "width_factor": 1.02,
@@ -31,8 +31,8 @@
     "hair_length_source_m": 0.0
   },
   "atlas_sha256": "812010cdac0865ba7d05239464383fe34debfa180df47a9108994e07d0d2ca04",
-  "surface_signature": "f5ec5a8810af95b264c9bd1299070089817be0ba517fd1cf24f9052fde64a8a2",
-  "geometry_signature": "89532d851004cdd2cbc78c56e913093c9077fe62ccac6f717890b68c075b731c",
+  "surface_signature": "4e7e4835cb54a7a7d8d748fa6f5c42e83845927dc74fc0d0a288be9ff163a71a",
+  "geometry_signature": "a8072e0d56dfa89f014c035f28ba5197d401556afcb263e4cdc6b56452b97fbd",
   "outfit": {
     "id": "east_guard_senior_duty",
     "atlas": "EastGuardSeniorAtlas.png",
@@ -47,12 +47,16 @@
           "CLO_Fastener2",
           "CLO_Fastener3",
           "CLO_Fastener4",
-          "CLO_Collar-1",
           "CLO_ChestPocket-1",
+          "CLO_ChestFlap-1",
           "CLO_LowerPocket-1",
-          "CLO_Collar1",
+          "CLO_LowerFlap-1",
+          "CLO_Collar-1",
           "CLO_ChestPocket1",
+          "CLO_ChestFlap1",
           "CLO_LowerPocket1",
+          "CLO_LowerFlap1",
+          "CLO_Collar1",
           "CLO_RearYoke",
           "CLO_DutySleeve.L",
           "CLO_Cuff.L",
@@ -70,16 +74,16 @@
         "slot": "belt",
         "renderers": [
           "CLO_LeatherBelt",
-          "CLO_BeltBuckle11",
           "CLO_BeltBuckle12",
           "CLO_BeltBuckle13",
           "CLO_BeltBuckle14",
           "CLO_BeltBuckle15",
-          "CLO_BeltLoop16",
+          "CLO_BeltBuckle16",
           "CLO_BeltLoop17",
           "CLO_BeltLoop18",
           "CLO_BeltLoop19",
-          "CLO_BeltLoop20"
+          "CLO_BeltLoop20",
+          "CLO_BeltLoop21"
         ]
       },
       {
@@ -115,7 +119,9 @@
       "Face.Wide",
       "Face.Teeth",
       "Face.Raise",
-      "Face.Frown"
+      "Face.Frown",
+      "Face.Glance",
+      "Face.Warmth"
     ]
   },
   "carry": {
@@ -160,6 +166,11 @@
         1.4625
       ],
       [
+        -0.26112,
+        -0.19448,
+        1.3779999
+      ],
+      [
         -0.2703,
         -0.19448,
         1.3417857
@@ -177,9 +188,9 @@
     ],
     "hand_contact_anchor": "ANCHOR_SlingHand",
     "hand_contact_blender": [
-      -0.2783,
-      -0.21248,
-      1.3257856
+      -0.3063,
+      -0.22848,
+      1.3187857
     ],
     "attachment_rule": "Align imported ANCHOR_Carry to imported SOCKET_ShoulderCarry, preserve file-unit basis"
   },
@@ -193,7 +204,7 @@
         1.0,
         1.0
       ],
-      "triangles": 888
+      "triangles": 1352
     },
     {
       "name": "GEO_Head",
@@ -237,7 +248,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 32
+      "triangles": 44
     },
     {
       "name": "GEO_Ear.R",
@@ -259,7 +270,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 32
+      "triangles": 44
     },
     {
       "name": "HAIR_Crown",
@@ -270,18 +281,29 @@
         0.05448027644244237,
         1.0
       ],
-      "triangles": 432
+      "triangles": 1006
     },
     {
-      "name": "HAIR_Nape",
+      "name": "HAIR_Temples",
       "role": "hair",
       "color": [
-        0.03954623527673284,
-        0.0382043715953465,
-        0.030713443732993635,
+        0.12477181756095049,
+        0.10946171077829933,
+        0.09084171118340768,
         1.0
       ],
-      "triangles": 240
+      "triangles": 920
+    },
+    {
+      "name": "HAIR_SweptLocks",
+      "role": "hair",
+      "color": [
+        0.0822827071298148,
+        0.06847816984440017,
+        0.05448027644244237,
+        1.0
+      ],
+      "triangles": 1104
     },
     {
       "name": "CLO_WorkTrousers",
@@ -304,17 +326,6 @@
         1.0
       ],
       "triangles": 124
-    },
-    {
-      "name": "CLO_BeltBuckle11",
-      "role": "clothing",
-      "color": [
-        0.184474994500441,
-        0.17788841598362912,
-        0.13843161503245183,
-        1.0
-      ],
-      "triangles": 12
     },
     {
       "name": "CLO_BeltBuckle12",
@@ -361,12 +372,12 @@
       "triangles": 12
     },
     {
-      "name": "CLO_BeltLoop16",
+      "name": "CLO_BeltBuckle16",
       "role": "clothing",
       "color": [
-        0.05780543019106723,
-        0.06847816984440017,
-        0.05780543019106723,
+        0.184474994500441,
+        0.17788841598362912,
+        0.13843161503245183,
         1.0
       ],
       "triangles": 12
@@ -416,6 +427,17 @@
       "triangles": 12
     },
     {
+      "name": "CLO_BeltLoop21",
+      "role": "clothing",
+      "color": [
+        0.05780543019106723,
+        0.06847816984440017,
+        0.05780543019106723,
+        1.0
+      ],
+      "triangles": 12
+    },
+    {
       "name": "CLO_DutyJacket",
       "role": "clothing",
       "color": [
@@ -435,7 +457,7 @@
         0.12743768043564743,
         1.0
       ],
-      "triangles": 28
+      "triangles": 500
     },
     {
       "name": "CLO_Fastener0",
@@ -493,6 +515,50 @@
       "triangles": 48
     },
     {
+      "name": "CLO_ChestPocket-1",
+      "role": "clothing",
+      "color": [
+        0.07618538148130785,
+        0.10702310297826761,
+        0.08650046203654976,
+        1.0
+      ],
+      "triangles": 116
+    },
+    {
+      "name": "CLO_ChestFlap-1",
+      "role": "clothing",
+      "color": [
+        0.14412847085805777,
+        0.16826940018969075,
+        0.12743768043564743,
+        1.0
+      ],
+      "triangles": 92
+    },
+    {
+      "name": "CLO_LowerPocket-1",
+      "role": "clothing",
+      "color": [
+        0.07618538148130785,
+        0.10702310297826761,
+        0.08650046203654976,
+        1.0
+      ],
+      "triangles": 116
+    },
+    {
+      "name": "CLO_LowerFlap-1",
+      "role": "clothing",
+      "color": [
+        0.14412847085805777,
+        0.16826940018969075,
+        0.12743768043564743,
+        1.0
+      ],
+      "triangles": 92
+    },
+    {
       "name": "CLO_Collar-1",
       "role": "clothing",
       "color": [
@@ -501,10 +567,21 @@
         0.12743768043564743,
         1.0
       ],
-      "triangles": 56
+      "triangles": 92
     },
     {
-      "name": "CLO_ChestPocket-1",
+      "name": "CLO_ChestPocket1",
+      "role": "clothing",
+      "color": [
+        0.07618538148130785,
+        0.10702310297826761,
+        0.08650046203654976,
+        1.0
+      ],
+      "triangles": 116
+    },
+    {
+      "name": "CLO_ChestFlap1",
       "role": "clothing",
       "color": [
         0.14412847085805777,
@@ -512,10 +589,21 @@
         0.12743768043564743,
         1.0
       ],
-      "triangles": 28
+      "triangles": 92
     },
     {
-      "name": "CLO_LowerPocket-1",
+      "name": "CLO_LowerPocket1",
+      "role": "clothing",
+      "color": [
+        0.07618538148130785,
+        0.10702310297826761,
+        0.08650046203654976,
+        1.0
+      ],
+      "triangles": 116
+    },
+    {
+      "name": "CLO_LowerFlap1",
       "role": "clothing",
       "color": [
         0.14412847085805777,
@@ -523,7 +611,7 @@
         0.12743768043564743,
         1.0
       ],
-      "triangles": 28
+      "triangles": 92
     },
     {
       "name": "CLO_Collar1",
@@ -534,29 +622,7 @@
         0.12743768043564743,
         1.0
       ],
-      "triangles": 56
-    },
-    {
-      "name": "CLO_ChestPocket1",
-      "role": "clothing",
-      "color": [
-        0.14412847085805777,
-        0.16826940018969075,
-        0.12743768043564743,
-        1.0
-      ],
-      "triangles": 28
-    },
-    {
-      "name": "CLO_LowerPocket1",
-      "role": "clothing",
-      "color": [
-        0.14412847085805777,
-        0.16826940018969075,
-        0.12743768043564743,
-        1.0
-      ],
-      "triangles": 28
+      "triangles": 92
     },
     {
       "name": "CLO_RearYoke",
@@ -600,7 +666,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 144
+      "triangles": 252
     },
     {
       "name": "GEO_Finger0.L",
@@ -611,7 +677,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 44
+      "triangles": 80
     },
     {
       "name": "GEO_Finger1.L",
@@ -622,7 +688,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 44
+      "triangles": 80
     },
     {
       "name": "GEO_Finger2.L",
@@ -633,7 +699,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 44
+      "triangles": 80
     },
     {
       "name": "GEO_Finger3.L",
@@ -644,7 +710,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 44
+      "triangles": 80
     },
     {
       "name": "GEO_Thumb.L",
@@ -655,7 +721,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 60
+      "triangles": 92
     },
     {
       "name": "GEO_DutyBoot.L",
@@ -776,7 +842,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 144
+      "triangles": 252
     },
     {
       "name": "GEO_Thumb.R",
@@ -787,7 +853,7 @@
         0.23074004852434915,
         1.0
       ],
-      "triangles": 60
+      "triangles": 92
     },
     {
       "name": "GEO_Finger0.R",
@@ -930,7 +996,7 @@
         0.030713443732993635,
         1.0
       ],
-      "triangles": 52
+      "triangles": 60
     },
     {
       "name": "GEO_SlingBuckle",
@@ -944,5 +1010,5 @@
       "triangles": 28
     }
   ],
-  "signature": "5e2781e823a4f6bd9d3f052f348558929e8dfb4dfb15c18e9c89054f1e024145"
+  "signature": "62320bd469ecbcf194a84564a85645a3961d866323070a21e793d14f4baff419"
 }

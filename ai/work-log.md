@@ -5,11 +5,20 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
-City watch. Reserve plots before siting posts and patrols. Clear grass, preserve checkpoint archive order. Moved bend post and extended cemetery corbel. `CityWatch_DutyAndPublicAccess` covered approaches and boarding. Bus yields varied with walkers.
+Field recordings by place, power and weather. Arm filters before play. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
 
-City radio. Qwen, timed PA and facade returns. Moved feeds off windows, ducts and gallery. Matched mouths at facades and towers. Whisper, `RussianVocalizerLabPlayModeTests`, `CityWatch_BroadcastFollowsTheFacadeAndCalendar`. Earlier repeat hit missing rider renderers.
+Pawnshop. Gloved grip, sale smirk, antiques, centred staff door. `PawnshopClerkTests`, `staff_partition`, Blender review.
 
-City power. Branch transfer, indoor loads, local motors, start/stop sound, silent radio hours. `CityPower_FeedersAndQuietHoursRepeatAcrossDays`, `CityPower_NightTransferAndRestoration`, `build-city-watch-kit-3d-model.py --validate-only`. Fixed bathroom flicker override and PA slot drift. Verified Home lamp recovery, bulletin clock and recording lookup in live Play.
+Publican. Face, mended apron, sewn shoulders. `build-bartender-3d-model.py`, `BarBartenderAssetTests`.
+
+East post. Individual profiles, fitted kit, thumb over sling. `EastPost_ReciprocalGlanceYieldsToVisitorAndSpeech`, `build-city-east-guards-3d-model.py`.
+
+Checkout. Darting eyes, tremor, live feeds. `Checkout_LiveCamerasAndRestlessCashier`, `Checkout_BlackoutStopsAndRestartsSurveillance`.
+City watch. Clear, grass-free plots. Offscreen relief, fewer walkers, left lamps, right grip. `CityWatch_DutyAndPublicAccess`, `NightDuty`, live grip review.
+
+City radio. Matched facade/tower horns, echo and Qwen. Whisper, `RussianVocalizerLabPlayModeTests`, `CityWatch_BroadcastFollowsTheFacadeAndCalendar`.
+
+City power. Local motors, dark fair, lodge lamps, PA quiet hours, tape stop. `CityPower_FeedersAndQuietHoursRepeatAcrossDays`, `CityPower_NightTransferAndRestoration`, `CityPower_MusicSnagsParksAndReturns`, `build-city-watch-kit-3d-model.py --validate-only`. Live Home and PA after fixes.
 
 Fisherman. Continuous coat, thumbs up, lip around stem. `SeacoastFishermanTests`, `validate-fisherman-grip.py`.
 Yard rider. Injuries, manual hoops and distance-driven strokes. `YardWheelchairMotionTests`, FBX curve comparison.
@@ -17,12 +26,12 @@ Yard rider. Injuries, manual hoops and distance-driven strokes. `YardWheelchairM
 Receiver. Hair replaces tattoos. Kept hat and glasses. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
 Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatchLoop`, live City registry.
 
-Male NPCs. Hero-derived tailoring and sculpted expressions with solid polygon colours. Retained population choices and individual silhouettes. The foreman's animated double chin shares the head mesh. Rebuilt his palm and solved forearm roll around the carrot to keep the thumb up. Verified `MaleNpcAppearance` in EditMode and PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and imported bite contacts. `CombatBodyAssetSetup` separately reports a hero `CLO_Briefs` torso cell mismatch.
+Male NPCs. Hero cut, sculpted faces, polygon colours, same variants/silhouettes. Foreman chin, thumb-up grip and roll. `MaleNpcAppearance` in EditMode and PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and imported bite contacts. `CombatBodyAssetSetup` separately reports a hero `CLO_Briefs` torso cell mismatch.
 
 Sofa. Staggered legs, breath and gaze. Planted right palm brakes and pushes, camera shows the load. `--bed-only` replaces selected FBX curves. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`. Existing jacket baseline remains. Silent Play `HomeSleepController.TryBegin` → `TryStandUp` verified the palm, framing and movement release after NPC reload interrupted `SleepMvp_AutomaticCutAndCleanup`.
 
-HomeCameraPlan. Fixed mounts, chair and doorway holds, deeper indoor focus. Reviewed day and night via `AreaCaptureFixture.Home` in silent Play after concurrent reload interrupted the runner.
-Home wardrobe. Session/checkpoint own confirmed layers across bathing and seated poses. Left forearm ink under cuff. Story and Debug Home start in briefs. Debug uses the bed loop at the chosen time. Reshaped torso, shoulders, limbs and clothing on the existing rig. Rebound seat, grip and combat surfaces. `check-character-joint-export.py` and `HomeWardrobeLayers` verified the model and Debug wake. Fitting subsequently hides the holster and removes sole clearance. C# syntax checked with `ast-grep`.
+HomeCameraPlan. Fixed mounts, chair/door holds, deeper focus. Silent day/night `AreaCaptureFixture.Home` after runner reload.
+Home wardrobe. Confirmed layers persist through bathing, sitting and restore. Ink under left cuff. Story/Debug start in briefs, Debug bed at chosen hour. Reshaped body and clothing on same rig. Rebound seat, grip and combat surfaces. `check-character-joint-export.py` and `HomeWardrobeLayers` verified the model and Debug wake. Fitting hides holster and removes sole clearance. `ast-grep`.
 
 ## 2026-12-23
 

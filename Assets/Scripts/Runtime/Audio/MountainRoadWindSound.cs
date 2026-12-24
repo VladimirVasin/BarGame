@@ -133,7 +133,7 @@ namespace BarPromenade
 
         public AudioSource Source { get; private set; }
         public AudioLowPassFilter ToneFilter { get; private set; }
-        public AudioClip ActiveClip => generatedClip;
+        public AudioClip ActiveClip => Source ? Source.clip : null;
         public float Strength =>
             appliedStrength < 0f ? 0f : appliedStrength;
 
@@ -144,8 +144,6 @@ namespace BarPromenade
         {
             Source = GetComponent<AudioSource>();
             ToneFilter = GetComponent<AudioLowPassFilter>();
-            generatedClip =
-                MountainRoadWindAmbienceSynthesis.CreateRuntimeClip();
 
             Source.playOnAwake = false;
             Source.loop = true;
@@ -153,7 +151,8 @@ namespace BarPromenade
             Source.dopplerLevel = 0f;
             Source.priority = 160;
             Source.volume = 0f;
-            Source.clip = generatedClip;
+            Source.clip = RecordedFoley.Bed(gameObject.scene.name == SceneIds.AlpineVillage ? "AirAlpine" : "AirRoad")
+                ?? (generatedClip = MountainRoadWindAmbienceSynthesis.CreateRuntimeClip());
             GameAudioMixer.Route(
                 Source,
                 GameAudioGroup.AmbienceBeds);
@@ -194,8 +193,7 @@ namespace BarPromenade
         /// Drives the same air bed from an already normalized exterior wind.
         /// The Alpine Village uses this path because its weather sample is a
         /// permanent gale and has no tree-sway headroom above one to divide
-        /// back out. Sharing the clip keeps both mountain exteriors sonically
-        /// coherent without sharing their strength rules.
+        /// back out. The village and the road use separate field recordings.
         /// </summary>
         public void SetNormalizedStrength(float strength01)
         {

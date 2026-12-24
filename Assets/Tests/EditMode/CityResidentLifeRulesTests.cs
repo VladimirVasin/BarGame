@@ -6,7 +6,8 @@ namespace BarPromenade.Tests.EditMode
 {
     public sealed class CityResidentLifeRulesTests
     {
-        [TestCase(120d, 5)]
+        [TestCase(120d, 2)]
+        [TestCase(300d, 5)]
         [TestCase(420d, 28)]
         [TestCase(720d, 22)]
         [TestCase(1140d, 36)]
@@ -18,7 +19,7 @@ namespace BarPromenade.Tests.EditMode
             {
                 int target = CityResidentLifeRules.TargetStreetPopulation(time);
                 int next = CityResidentLifeRules.TargetStreetPopulation((time + 1) % 1440);
-                Assert.That(target, Is.InRange(5, 36));
+                Assert.That(target, Is.InRange(2, 36));
                 Assert.That(Math.Abs(target - next), Is.LessThanOrEqualTo(2),
                     "Clock boundaries must not replace the crowd in one frame.");
             }

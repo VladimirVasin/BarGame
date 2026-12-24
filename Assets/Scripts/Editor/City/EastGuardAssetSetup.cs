@@ -166,8 +166,10 @@ namespace BarPromenade.Editor
                 actor.Wardrobe.ValidateBindings();
                 if (actor.FaceRenderer is not SkinnedMeshRenderer skin ||
                     CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Blink") < 0 ||
-                    CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Open") < 0)
-                    throw new InvalidOperationException("The face must retain eyelid and speech shapes.");
+                    CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Open") < 0 ||
+                    CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Glance") < 0 ||
+                    CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Warmth") < 0)
+                    throw new InvalidOperationException("The face must retain eyelid, speech and mutual glance shapes.");
                 if (actor.Wardrobe.CurrentOutfitId != source.outfit.id || actor.Wardrobe.Owns(actor.FaceRenderer))
                     throw new InvalidOperationException(name + " must keep clothing separate from his permanent sculpted face.");
                 foreach (NpcWardrobe.GarmentBinding garment in actor.Wardrobe.Garments)
@@ -297,7 +299,7 @@ namespace BarPromenade.Editor
         {
             string name = EastGuardAssetProvider.Name(index);
             Manifest value = JsonUtility.FromJson<Manifest>(File.ReadAllText(Folder + name + ".json"));
-            if (value == null || value.mesh_count < 8 || value.triangle_count < 3000 || value.triangle_count > 11000 ||
+            if (value == null || value.mesh_count < 8 || value.triangle_count < 3000 || value.triangle_count > 15500 ||
                 value.height_scale <= 0f || value.bone_count != 31 || value.parts == null ||
                 Mathf.Abs(value.height_m - (index == 0 ? 1.82f : 1.90f)) > .04f ||
                 value.bounds_min?.Length != 3 || value.bounds_max?.Length != 3)

@@ -11,16 +11,11 @@ One shuffled order comment; own channel over guest talk, shared speech stack.
 Hero silent; comments concern the order, never his person/past.
 Service/grips precede speech gestures; no strange trait.
 `zzz.bar.bartender` sorts after the roster, preserving others' assignments.
-Population owns face/hair/work clothes; bar owns placement/actions/contacts.
-No bespoke body/wardrobe.
+User `2026-12-24`. Stern second-generation publican. Population retains ID, frame and dyes.
 
 ## 2. Model and asset pipeline
 
-`BarBartenderWorldBuilder` creates the catalog worker at the layout anchor.
-`BarBartenderAssetRegistry` adapts live bones, Animator, sockets and clips,
-releasing the default graph before service takes ownership. Shared cafe clips come from
-`MountainRoadCafeCast`; locomotion comes from the default actor. Shared hand-prop
-geometry supplies the removable service towel.
+`build-bartender-3d-model.py` → `Bar/Publican`. At the anchor `BarBartenderFittings` fits the speaking head, neck, repaired bib and seamless shirt to the worker. Both elbow corrections follow the shirt. Service uses cafe clips, worker walk and shared towel.
 `build-player-bar-repeat-actions.py` exports the bone-only
 `Player/PlayerBarRepeatActions` bank. Its entry/exit match the seated parent
 pose and retain the lower body. The live wave fits once to the initial gaze,
@@ -36,7 +31,7 @@ different digits. Basis, rig, materials, weights and existing actions/grips stay
 
 Exactly two hands serve the real menu, bottle, tap and vessel. The actor remains
 on the floor; the counter top is `1.02 m`. The service adapter binds the live
-worker rig without repainting population-selected clothes. The towel follows
+worker rig with its fitted shirt. The towel follows
 its shared hand socket and contacts the real top while wiping. Before any other
 action, the same left arm lifts it behind the back, then the towel hides there.
 Service and walking wait for that contact. Before wiping, the arm reveals it at

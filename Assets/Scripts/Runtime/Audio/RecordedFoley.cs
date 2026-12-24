@@ -3,7 +3,7 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// Shared PCM masters for scene setup and clip bank construction.
+    /// Shared field recordings for direct playback and PCM clip bank construction.
     /// Each mono WAV packs equal-length takes in variant order. The existing
     /// owners still own their runtime clips, never the imported master.
     /// </summary>
@@ -16,7 +16,7 @@ namespace BarPromenade
         {
             if (variant < 0 || variant >= count) return null;
             AudioClip master = Master(key, frames, rate, count);
-            if (master == null) return null;
+            if (master == null || master.loadType != AudioClipLoadType.DecompressOnLoad) return null;
             int length = master.samples / count;
             var samples = new float[length];
             return master.GetData(samples, variant * length) ? samples : null;
@@ -33,6 +33,38 @@ namespace BarPromenade
                 master.samples % count != 0 || (frames != 0 && master.samples / count != frames))
                 return null;
             return master;
+        }
+
+        // Long beds are borrowed directly. Only short, decoded banks go through Read.
+        internal static AudioClip Bed(string key)
+        {
+            AudioClip clip = Master(key);
+            return clip && clip.length >= 30f ? clip : null;
+        }
+
+        internal static AudioSource Room(Transform parent, string key, Vector3? fixture = null)
+        {
+            AudioClip clip = fixture.HasValue ? Master(key) : Bed(key);
+            if (!clip) return null;
+            var host = new GameObject(key);
+            host.SetActive(false);
+            host.transform.SetParent(parent, false);
+            host.transform.localPosition = fixture ?? Vector3.zero;
+            var source = host.AddComponent<AudioSource>();
+            source.clip = clip;
+            source.loop = true;
+            source.dopplerLevel = 0f;
+            source.priority = 160;
+            source.volume = fixture.HasValue ? 0f : .032f;
+            source.spatialBlend = fixture.HasValue ? 1f : 0f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = 1.5f;
+            source.maxDistance = 8f;
+            GameAudioMixer.Route(source, fixture.HasValue ? GameAudioGroup.AmbienceDetails : GameAudioGroup.AmbienceBeds);
+            // Play on activation also covers a resident interior coming back from dormancy.
+            source.playOnAwake = true;
+            host.SetActive(true);
+            return source;
         }
 
         internal static float[] Shared(RetroSfxDefinition cue, int variant)
@@ -52,7 +84,7 @@ namespace BarPromenade
                 RetroSfxId.BalconyLighterIgnite or RetroSfxId.ColdExhale or RetroSfxId.RunBreath or
                 RetroSfxId.SpadeBite or RetroSfxId.SpadeGlance or RetroSfxId.SpadeToss or
                 RetroSfxId.RopeCreak or RetroSfxId.CoffinSettle or RetroSfxId.StoneTamp or
-                RetroSfxId.RainOnCanvas or RetroSfxId.RainOnSheet or RetroSfxId.RainOnStone or
+                RetroSfxId.RainOnGlass or RetroSfxId.RainOnCanvas or RetroSfxId.RainOnSheet or RetroSfxId.RainOnStone or
                 RetroSfxId.MapOpen or RetroSfxId.Payment or RetroSfxId.Door or RetroSfxId.DoorCreak or
                 RetroSfxId.Pour or RetroSfxId.Clink or RetroSfxId.Shake or RetroSfxId.ShotSwap or
                 RetroSfxId.DrinkGulp or RetroSfxId.HangoverDrySwallow or RetroSfxId.VomitCough or

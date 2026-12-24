@@ -244,7 +244,7 @@ namespace BarPromenade
                 // Independent channels never enter the existing face/hair/garment traversal.
                 HeightCm = character.Id == TheaterKeeper ? TheaterKeeperHeightCm : UsesRandomBody ? minHeightCm + DefaultNpcAppearanceSelection.Index(
                     character.Id, "height-cm", maxHeightCm - minHeightCm + 1) : referenceHeightCm;
-                Build = UsesRandomBody ? DefaultNpcAppearanceSelection.Index(character.Id, "body-build", 10001) / 10000f : .5f;
+                Build = character.Id == BarBartender ? .68f : UsesRandomBody ? DefaultNpcAppearanceSelection.Index(character.Id, "body-build", 10001) / 10000f : .5f;
                 bool adult = UsesRandomBody && !DefaultNpcCatalog.IsStreetChild(modelId);
                 if (adult)
                 {
@@ -252,7 +252,7 @@ namespace BarPromenade
                     Gait = (ResidentGait)(1 + DefaultNpcAppearanceSelection.Index(character.Id, "gait", 8));
                     BreathPhase = DefaultNpcAppearanceSelection.Index(character.Id, "breathing", 1024) * (2f * Mathf.PI / 1024f);
                 }
-                Breadth = adult
+                Breadth = character.Id == BarBartender ? .95f : adult
                     ? DefaultNpcAppearanceSelection.Index(character.Id, "shoulder-breadth", 10001) / 10000f : 0f;
             }
         }
@@ -484,10 +484,11 @@ namespace BarPromenade
                 new SlotConstraint("apron", "apron.work")));
             // Append after the complete allocated cast: a new shop cannot change existing faces.
             roster.Add(new CharacterDefinition(PawnshopClerk, model,
+                new SlotConstraint("shirt", "shirt.work"),
                 new SlotConstraint("outerwear", "outerwear.everyday"),
                 new SlotConstraint("boots", "boots.everyday"),
                 new SlotConstraint("headwear", new string[] { null }),
-                new SlotConstraint("gloves", new string[] { null }),
+                new SlotConstraint("gloves", "gloves.work"),
                 new SlotConstraint("scarf", new string[] { null }),
                 new SlotConstraint("apron", new string[] { null })));
             // Append after every existing identity: district kiosks never reshuffle their neighbours.
@@ -624,9 +625,9 @@ namespace BarPromenade
                     new SlotConstraint("headwear", "headwear.work"),
                     new SlotConstraint("scarf", new string[] { null }),
                     new SlotConstraint("apron", new string[] { null })));
-            for (int i = 0; i < 8 + CityWatchPlan.PostSlots + CityWatchPlan.TowerSlots; i++)
+            for (int i = 0; i < CityMilitaryDuty.MaximumSoldiers + CityWatchPlan.TowerSlots; i++)
             {
-                int tower = i - 8 - CityWatchPlan.PostSlots;
+                int tower = i - CityMilitaryDuty.MaximumSoldiers;
                 roster.Add(new CharacterDefinition(tower < 0 ? CityMilitaryId(i) : CityTowerId(tower), model, false,
                     new SlotConstraint("outerwear", "outerwear.work"),
                     new SlotConstraint("boots", "boots.work"),
@@ -1083,6 +1084,8 @@ namespace BarPromenade
             if (bodyShape == null) throw new InvalidOperationException("The default NPC has no body-shape owner.");
             actor.GetComponent<NpcWardrobe>().SetGarmentDyes(assignment.CharacterId switch
             {
+                BarBartender => BarBartenderFittings.Dyes,
+                PawnshopClerk => PawnshopClerkPresentation.Dyes,
                 Severin => CarpenterDyes, Marta => SeamstressDyes,
                 CityJanitorFirst or CityJanitorSecond => JanitorDyes,
                 _ => ArchDyes.TryGetValue(assignment.CharacterId, out var dyes) ? dyes : null

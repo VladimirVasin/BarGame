@@ -10,14 +10,20 @@ namespace BarPromenade
         private CityDistrictStreamingPlan districts;
         private Transform hero;
         private AudioClip homes, works, park, coast, court, still, fallback;
+        private AudioClip old, nightlife, ridge, harbour, late, lateWorks, lateCourt;
+        private CityPortPlan port;
         private AudioSource other;
+        private AudioLowPassFilter secondFilter;
+        private int lastMinute = -1;
         private AudioClip target;
         private float untilSample;
 
-        internal void Bind(CityLayout city, Transform player, CityDistrictStreamingPlan partition = null)
+        internal void Bind(CityLayout city, Transform player, CityDistrictStreamingPlan partition = null,
+            CityPortPlan portPlan = null)
         {
             layout = city;
             districts = partition;
+            port = portPlan;
             hero = player;
             if (other == null)
             {
@@ -28,6 +34,13 @@ namespace BarPromenade
                 coast = Air("AirCoast");
                 court = Air("AirCourt");
                 still = Air("AirStill");
+                old = Air("AirOld");
+                nightlife = Air("AirNightlife");
+                ridge = Air("AirRidge");
+                harbour = Air("AirPort");
+                late = Air("AirLate");
+                lateWorks = Air("AirLateWorks");
+                lateCourt = Air("AirLateCourt");
                 // Adding a source to the live filtered bed can trigger playback
                 // before AddComponent returns. Arm the idle channel while inactive.
                 var channel = new GameObject("District Air Crossfade");
@@ -40,29 +53,49 @@ namespace BarPromenade
                 other.spatialBlend = 0f;
                 other.priority = Source.priority;
                 other.outputAudioMixerGroup = Source.outputAudioMixerGroup;
-                var filter = channel.AddComponent<AudioLowPassFilter>();
-                filter.cutoffFrequency = ToneFilter.cutoffFrequency;
-                filter.lowpassResonanceQ = ToneFilter.lowpassResonanceQ;
+                secondFilter = channel.AddComponent<AudioLowPassFilter>();
+                secondFilter.lowpassResonanceQ = ToneFilter.lowpassResonanceQ;
                 channel.SetActive(true);
             }
             StartAtHero();
         }
 
-        private AudioClip Air(string key) =>
-            RecordedFoley.Master(key, 8 * RetroAmbienceSynthesis.SampleRate) ?? fallback;
+        private AudioClip Air(string key) => RecordedFoley.Bed(key) ?? fallback;
 
         private AudioClip AtHero()
         {
-            if (districts != null && districts.IsRidge(hero.position)) return court;
-            var cell = Vector2Int.FloorToInt(layout.GetWorldGridCoordinate(hero.position));
-            if (!layout.TryGetArea(cell, out CityAreaDefinition area)) return fallback;
-            return area.Archetype switch
+            // Both sides of a reversible fade follow the same dawn and dusk curve.
+            int minute = GameSessionState.GameMinuteOfDay;
+            if (minute != lastMinute)
             {
-                CityDistrictKind.Residential or CityDistrictKind.Nightlife => homes,
-                CityDistrictKind.Industrial or CityDistrictKind.OldTown => works,
+                float night = GameTimeDayNightRules.Evaluate(minute).NightFactor;
+                ToneFilter.cutoffFrequency = secondFilter.cutoffFrequency = Mathf.Lerp(CutoffFrequency, 2450f, night);
+                lastMinute = minute;
+            }
+            Vector3 p = hero.position;
+            if (districts != null && districts.IsRidge(p)) return ridge;
+            var point = new Vector2(p.x, p.z);
+            if (port != null && (port.LandBounds.Contains(point) || port.BreakwaterBounds.Contains(point)
+                || port.BreakwaterHeadBounds.Contains(point))) return harbour;
+            var cell = Vector2Int.FloorToInt(layout.GetWorldGridCoordinate(p));
+            return layout.TryGetArea(cell, out CityAreaDefinition area)
+                ? DistrictAir(area.Archetype, GameSessionState.GameHour, CityPowerGrid.At(p))
+                : fallback;
+        }
+
+        internal AudioClip DistrictAir(CityDistrictKind kind, int hour, float supply)
+        {
+            bool quiet = hour >= 22 || hour < 5;
+            bool dark = supply < .05f;
+            return kind switch
+            {
+                CityDistrictKind.Residential => quiet || dark ? late : homes,
+                CityDistrictKind.Nightlife => dark || hour < 5 ? late : nightlife,
+                CityDistrictKind.Industrial => dark ? lateWorks : works,
+                CityDistrictKind.OldTown => quiet ? lateCourt : old,
                 CityDistrictKind.CentralPark => park,
                 CityDistrictKind.NorthWaterfront => coast,
-                CityDistrictKind.Yard => court,
+                CityDistrictKind.Yard => quiet ? lateCourt : court,
                 CityDistrictKind.Church or CityDistrictKind.Cemetery => still,
                 _ => fallback
             };

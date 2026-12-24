@@ -566,8 +566,8 @@ namespace BarPromenade
 
             if (electricalClip == null)
             {
-                float[] power = StairwellSoundscapeSynthesis.GenerateElectricalBuzzLoopSamples();
-                RecordedFoley.Blend(power, "StairPower", .44f);
+                float[] power = RecordedFoley.Read("StairPower") ??
+                    StairwellSoundscapeSynthesis.GenerateElectricalBuzzLoopSamples();
                 electricalClip = CreateClip("StairwellSoundscape_ElectricalBuzz", power);
             }
 

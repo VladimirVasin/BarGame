@@ -9,17 +9,37 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed class RecordedFoleyPlayModeTests
     {
+        [Category("RecordedAmbience")]
         [UnityTest]
         public IEnumerator SharedCues_UseTheCorrectTakeWithoutAddingVoices()
         {
-            var service = RetroAudioService.EnsureInstalled();
-            yield return null;
+            RetroAudioService service;
+            string warning = null;
+            void CheckPlayback(string message, string trace, LogType type)
+            {
+                if (message.Contains("Only custom filters can be played") && message.Contains("World Voice"))
+                    warning = message;
+            }
+            Application.logMessageReceived += CheckPlayback;
+            try
+            {
+                service = RetroAudioService.EnsureInstalled();
+                yield return null;
+            }
+            finally { Application.logMessageReceived -= CheckPlayback; }
+            Assert.That(warning, Is.Null);
 
             var checkedCues = new HashSet<RetroSfxId>();
             foreach (AudioClip master in Resources.LoadAll<AudioClip>(RecordedFoley.Folder.TrimEnd('/')))
             {
                 Assert.That(master.channels, Is.EqualTo(1), master.name);
                 Assert.That(master.loadState, Is.EqualTo(AudioDataLoadState.Loaded), master.name);
+                if (master.loadType == AudioClipLoadType.CompressedInMemory)
+                {
+                    Assert.That(RecordedFoley.Bed(master.name), Is.SameAs(master), master.name);
+                    Assert.That(RecordedFoley.Read(master.name), Is.Null, master.name);
+                    continue;
+                }
                 Assert.That(master.loadType, Is.EqualTo(AudioClipLoadType.DecompressOnLoad), master.name);
                 if (!System.Enum.TryParse(master.name, out RetroSfxId id)) continue;
                 Assert.That(checkedCues.Add(id), Is.True, master.name);
@@ -49,6 +69,7 @@ namespace BarPromenade.Tests.PlayMode
             var pane = CityWeatherSoundscape.Contact(CityRainSurfaceKind.Glass);
             var metal = CityWeatherSoundscape.Contact(CityRainSurfaceKind.Metal);
             Assert.That(pane, Is.EqualTo(RetroSfxId.RainOnGlass));
+            Assert.That(checkedCues, Does.Contain(pane));
             Assert.That(metal, Is.EqualTo(RetroSfxId.RainOnSheet));
             for (int take = 0; take < 3; take++)
             {
@@ -69,6 +90,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(service.GetClip(RetroSfxId.UiMove), Is.Not.Null);
         }
 
+        [Category("RecordedAmbience")]
         [UnityTest]
         public IEnumerator WorldClips_RetainSpatialVariantsAndSceneOwnership()
         {
@@ -85,6 +107,7 @@ namespace BarPromenade.Tests.PlayMode
                 Check(CitySurfAmbienceSynthesis.CreateRuntimeClip(), "Surf");
                 Check(MountainRoadWindAmbienceSynthesis.CreateRuntimeClip(), "Wind");
                 Check(LastRouteCarSoundSynthesis.CreateCueClip(LastRouteCarCueKind.DoorLatch), "CarLatch");
+                Check(CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.WindowTelevision, 2), "WindowTV", 2, 3);
                 Check(CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.ParkFountainLoop, 2), "Fountain", 2, 3);
                 Check(CitySourceSoundSynthesis.CreateRuntimeClip(CitySourceSoundId.WaterworksDrip, 3), "Drip", 3, 4);
                 Check(AlpineVillageSoundSynthesis.CreateRuntimeClip(AlpineVillageSoundKind.CascadeFall, 1), "Cascade", 1, 2);
@@ -114,6 +137,13 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(MaxDifference(drive, MountainCablewaySoundSynthesis.GenerateMotorSamples()),
                     Is.GreaterThan(.01f));
                 Assert.That(drive[0], Is.EqualTo(drive[^1]).Within(.005f));
+                Check(MountainRoadCafeSoundSynthesis.CreateRuntimeClip(MountainRoadCafeSoundKind.CoffeeBoiler, 1), "Boiler");
+                Check(MountainRoadCafeSoundSynthesis.CreateRuntimeClip(MountainRoadCafeSoundKind.FluorescentFixture, 1), "CafeTube");
+                Check(MothersHouseInteriorSoundSynthesis.CreateHearthRuntimeClip(7), "Hearth");
+                Check(MothersHouseInteriorSoundSynthesis.CreateHearthRuntimeClip(7, true), "Stove");
+                Check(MothersHouseInteriorSoundSynthesis.CreateMuffledWindRuntimeClip(7), "WindowWind");
+                Check(MothersHouseInteriorSoundSynthesis.CreateClockRuntimeClip(), "WallClock");
+                Check(CityTunnelLampSoundSynthesis.CreateBallastRuntimeClip(), "Ballast");
                 var thunder = CityThunderSynthesis.CreateRuntimeClip();
                 owned.Add(thunder);
                 var storm = new float[thunder.samples];
@@ -138,6 +168,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(RecordedFoley.Read("Rain"), Is.Not.Null);
         }
 
+        [Category("RecordedAmbience")]
         [UnityTest]
         public IEnumerator DistrictAir_FollowsTheHeroAndReversesWithoutRestarting()
         {
@@ -204,11 +235,18 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(standby.clip, Is.Null);
                 Assert.That(standby.isPlaying, Is.False);
                 Assert.That(host.GetComponentsInChildren<AudioSource>(), Has.Length.EqualTo(2));
-                foreach (string key in new[] { "AirPark", "AirWorks", "AirHomes", "AirCoast", "AirStill", "AirCourt" })
+                Assert.That(air.DistrictAir(CityDistrictKind.OldTown, 12, 1f).name, Is.EqualTo("AirOld"));
+                Assert.That(air.DistrictAir(CityDistrictKind.Nightlife, 23, 1f).name, Is.EqualTo("AirNightlife"));
+                Assert.That(air.DistrictAir(CityDistrictKind.Residential, 23, 1f).name, Is.EqualTo("AirLate"));
+                Assert.That(air.DistrictAir(CityDistrictKind.Industrial, 2, 0f).name, Is.EqualTo("AirLateWorks"));
+                Assert.That(air.DistrictAir(CityDistrictKind.Yard, 2, 0f).name, Is.EqualTo("AirLateCourt"));
+                foreach (string key in new[] { "AirPark", "AirWorks", "AirHomes", "AirCoast", "AirStill", "AirCourt",
+                    "AirRidge", "AirPort", "AirRoad", "AirAlpine", "AirRain", "AirRainLight", "AirShore",
+                    "RoomPawnshop", "RoomTheater", "RoomCityHall", "RoomMarket", "RoomChurch" })
                 {
-                    var data = RecordedFoley.Read(key, frames: 8 * 22050);
-                    Assert.That(data, Is.Not.Null, key);
-                    Assert.That(data[0], Is.EqualTo(data[^1]).Within(.0001f), key);
+                    var clip = RecordedFoley.Bed(key);
+                    Assert.That(clip, Is.Not.Null, key);
+                    Assert.That(clip.loadType, Is.EqualTo(AudioClipLoadType.CompressedInMemory), key);
                 }
                 yield return AreaCaptureFixture.CaptureDistrictAudio(layout, air, hero, Centre);
             }
@@ -219,6 +257,45 @@ namespace BarPromenade.Tests.PlayMode
             }
             yield return null;
             Assert.That(RecordedFoley.Master("AirPark"), Is.Not.Null);
+        }
+
+        [Category("RecordedAmbience")]
+        [UnityTest]
+        public IEnumerator RecordedRoomsAndWeather_ReactivateWithoutDestroyingMasters()
+        {
+            var host = new GameObject("Recorded rooms");
+            AudioClip roomClip = RecordedFoley.Bed("RoomMarket");
+            try
+            {
+                var room = RecordedFoley.Room(host.transform, "RoomMarket");
+                var cabinet = RecordedFoley.Room(host.transform, "MarketCooler", Vector3.right);
+                Assert.That(room.clip, Is.SameAs(roomClip));
+                Assert.That(room.spatialBlend, Is.Zero);
+                Assert.That(cabinet.spatialBlend, Is.EqualTo(1f));
+                Assert.That(cabinet.transform.localPosition, Is.EqualTo(Vector3.right));
+                Assert.That(cabinet.outputAudioMixerGroup, Is.SameAs(GameAudioMixer.AmbienceDetailsGroup));
+                var storm = new GameObject("Weather");
+                storm.transform.SetParent(host.transform, false);
+                var rain = storm.AddComponent<CityRainSoundPlayer>();
+                rain.SetIntensity(1f);
+                Assert.That(rain.ActiveClip, Is.SameAs(RecordedFoley.Bed("AirRain")));
+                rain.SetIntensity(.3f);
+                Assert.That(rain.ActiveClip, Is.SameAs(RecordedFoley.Bed("AirRain")));
+                var thunder = storm.AddComponent<CityThunderSoundPlayer>();
+                thunder.PlayStrike(1f, 0f, Vector3.zero);
+                Assert.That(thunder.ActiveClip, Is.SameAs(RecordedFoley.Master("ThunderFar")));
+                thunder.PlayStrike(0f, 30f, Vector3.zero);
+                Assert.That(thunder.ActiveClip, Is.SameAs(RecordedFoley.Master("ThunderRoll")));
+                thunder.StopAll();
+                host.SetActive(false);
+                host.SetActive(true);
+                yield return null;
+                Assert.That(room.isPlaying && cabinet.isPlaying && rain.Source.isPlaying, Is.True);
+                Assert.That(host.GetComponentsInChildren<AudioSource>(), Has.Length.EqualTo(5));
+            }
+            finally { Object.Destroy(host); }
+            yield return null;
+            Assert.That(roomClip != null, Is.True);
         }
 
         [UnityTest]

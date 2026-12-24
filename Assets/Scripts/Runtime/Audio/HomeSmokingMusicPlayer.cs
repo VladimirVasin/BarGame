@@ -18,6 +18,8 @@ namespace BarPromenade
         public const float CutoffFrequency =
             MusicMix.ToneCutoffFrequency;
 
+        private CityMusicTape tape;
+        private bool pausedByGrid;
         private bool startDeferred;
         private bool entryRampActive;
         private float entryScale = 1f;
@@ -53,6 +55,7 @@ namespace BarPromenade
             Source = GetComponent<AudioSource>();
             ToneFilter = GetComponent<AudioLowPassFilter>();
 
+            tape.Bind(gameObject.scene);
             ConfigureSource();
             ConfigureTone();
             Source.clip = Resources.Load<AudioClip>(ResourcePath);
@@ -79,6 +82,7 @@ namespace BarPromenade
             CancelRuleFadeOut();
             MusicMix.ReleaseFadeOut(Source);
             Source.Stop();
+            pausedByGrid = false;
             RefreshPlaybackRate();
             if (Source.clip != null)
             {
@@ -86,7 +90,7 @@ namespace BarPromenade
             }
 
             NormalizedGain = 0f;
-            if (MusicMix.IsFadeOutActive)
+            if (tape.Stopped || MusicMix.IsFadeOutActive)
             {
                 startDeferred = true;
                 entryRampActive = false;
@@ -139,7 +143,7 @@ namespace BarPromenade
 
             MusicMix.BeginFadeOut(Source);
             ruleFadeOutActive = true;
-            ruleFadeOutStartVolume = Source.volume;
+            ruleFadeOutStartVolume = TargetVolume * NormalizedGain * entryScale;
             ruleFadeOutElapsedSeconds = 0f;
             return true;
         }
@@ -182,6 +186,7 @@ namespace BarPromenade
         public void StopImmediate()
         {
             CancelRuleFadeOut();
+            pausedByGrid = false;
             startDeferred = false;
             entryRampActive = false;
             entryScale = 1f;
@@ -211,6 +216,17 @@ namespace BarPromenade
                 return;
             }
 
+            if (tape.Refresh(ToneFilter) && !ruleFadeOutActive)
+            {
+                if (tape.Stopped && Source.isPlaying)
+                {
+                    Source.Pause();
+                    pausedByGrid = true;
+                    startDeferred = true;
+                    entryRampActive = false;
+                }
+                ApplyVolume();
+            }
             RefreshPlaybackRate();
             AdvanceRuleFadeOut(unscaledDeltaTime);
             ResolveDeferredStart();
@@ -219,7 +235,7 @@ namespace BarPromenade
 
         private void ResolveDeferredStart()
         {
-            if (!startDeferred || MusicMix.IsFadeOutActive)
+            if (!startDeferred || tape.Stopped || MusicMix.IsFadeOutActive)
             {
                 return;
             }
@@ -231,8 +247,16 @@ namespace BarPromenade
             ApplyVolume();
             if (Source != null && Source.clip != null)
             {
-                Source.timeSamples = 0;
-                Source.Play();
+                if (pausedByGrid)
+                {
+                    pausedByGrid = false;
+                    Source.UnPause();
+                }
+                else
+                {
+                    Source.timeSamples = 0;
+                    Source.Play();
+                }
             }
         }
 
@@ -276,7 +300,7 @@ namespace BarPromenade
                 : 1f;
             if (Source != null)
             {
-                Source.volume = Mathf.Lerp(
+                Source.volume = tape.Gain * Mathf.Lerp(
                     ruleFadeOutStartVolume,
                     0f,
                     Smooth01(normalizedTime));
@@ -301,7 +325,7 @@ namespace BarPromenade
             if (Source != null)
             {
                 Source.volume =
-                    TargetVolume * NormalizedGain * entryScale;
+                    TargetVolume * NormalizedGain * entryScale * tape.Gain;
             }
         }
 
@@ -329,7 +353,7 @@ namespace BarPromenade
 
         private void RefreshPlaybackRate()
         {
-            if (Source != null) Source.pitch = GameTimeScaleRuntime.PerceptionPlaybackRate;
+            if (Source != null) Source.pitch = GameTimeScaleRuntime.PerceptionPlaybackRate * tape.Speed;
         }
 
         private void ConfigureTone()

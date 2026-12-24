@@ -125,6 +125,10 @@ namespace BarPromenade
             {
                 CityFairGarland span = Plan.Garlands[spanIndex];
                 GameObject garland = CityFairAssetProvider.CreateGarland(transform, span.Start, span.End);
+                Material bulb = CityFairAssetProvider.GetSurfaceMaterial("Bulb");
+                foreach (var renderer in garland.GetComponentsInChildren<MeshRenderer>(true))
+                    if (renderer.sharedMaterial == bulb)
+                        CityNightGlowRegistry.Register(renderer, bulb.GetColor("_EmissionColor").gamma, true);
                 Transform[] parts = garland.GetComponentsInChildren<Transform>(true);
                 foreach (Transform part in parts)
                 {
@@ -133,7 +137,7 @@ namespace BarPromenade
                     // A semantic FBX anchor may still inherit its unit factor.
                     // Keep the particle size and offset on the metre wrapper.
                     Vector3 bulbPosition = part.position - garland.transform.up * .183f;
-                    CityLightHalo.CreateAlwaysBurning(transform,
+                    CityLightHalo.CreateNightRegistered(transform,
                         transform.InverseTransformPoint(bulbPosition), .10f, .30f,
                         new Color(3.2f, 1.6f, .55f, .12f), new Color(2f, 1f, .4f, .035f));
                     // The outer spans light their two counters from real bulbs

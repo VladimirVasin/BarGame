@@ -131,6 +131,7 @@ namespace BarPromenade
                     unchecked(seed + 104729 * (kind + 1)));
             GuestBubbles = CreateView("Visitor Speech", camera);
             BartenderBubbles = CreateView("Bartender Speech", camera);
+            bartender.SpeechView = BartenderBubbles;
             IsInitialized = true;
             RefreshPatrons(patrons);
             Connect();

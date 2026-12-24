@@ -58,8 +58,10 @@ namespace BarPromenade
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             Camera = RuntimeSceneSetup.EnsurePawnshopInterior();
             RetroAudioService.EnsureInstalled();
+            RecordedFoley.Room(transform, "RoomPawnshop");
             Layout = PawnshopInteriorLayoutPlanner.Generate();
             World = PawnshopInteriorWorldBuilder.Build(transform, Layout);
+            CityServiceLantern.Place(transform, new Vector3(-.90f, Layout.CounterBounds.max.y, .34f));
             var ui = new GameObject("Runtime UI");
             ui.transform.SetParent(transform, false);
             InteractionPrompt = ui.AddComponent<InteractionPromptView>();
@@ -252,6 +254,8 @@ namespace BarPromenade
             nextIdleSample = idleSeconds + (talking ? 0f : .05f);
             Clerk.ApplyIdleVariation(idleSeconds, false, talking ? 1f : 0f,
                 talking ? session.HeroHead.position : (Vector3?)null);
+            Trade.ClerkLook.Idle(idleSeconds, Trade.IsOpen, Trade.IsOpen && Trade.SelectedBranch == PawnshopTradeBranch.Sell,
+                talking || Trade.InAftermath);
         }
 
         private void BuildVentilation()

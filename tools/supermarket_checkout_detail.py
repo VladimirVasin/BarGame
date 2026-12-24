@@ -38,6 +38,49 @@ def pillow(center, size):
     return geometry
 
 
+def monitor_stack(add):
+    """Two steel dual-view monitors, above the packing end on a bolted post.
+
+    The cashier and a customer approaching from the aisle can both see the
+    glass. One four-quadrant UV layout keeps all four feeds on one renderer.
+    """
+    pivot=(6.054,1.648,-3.355)
+    def turn(geometry):
+        return bp.u_rotated_about(geometry,(0,16,0),pivot)
+    x,y,z=pivot
+    case, dark, fasteners, glass=[],[],[],[]
+    # Pole rises in the gap between the outer rail and the sweets.
+    support=boxes([((5.813,1.10,-3.355),(.074,.022,.26)),
+                   ((5.813,1.247,-3.355),(.046,.284,.046)),
+                   ((5.923,1.396,-3.355),(.266,.032,.061))],.005)
+    for row in range(2):
+        h=y+(row-.5)*.258
+        case.extend([((x,h,z),(.574,.254,.18)),((x,h,z-.095),(.52,.211,.040)),
+                     ((x,h-.113,z+.094),(.540,.022,.015))])
+        dark.extend([((x,h+.012,z+.092),(.55,.209,.012)),
+                     ((x,h-.11,z+.102),(.264,.014,.006))])
+        for j in range(8):
+            dark.append(((x-.288,h+.064-j*.016,z-.022),(.006,.006,.092)))
+            dark.append(((x+.288,h+.064-j*.016,z-.022),(.006,.006,.092)))
+        for j in range(4):
+            fasteners.append(((x+.167+j*.022,h-.112,z+.105),(.014,.010,.012)))
+        for column in range(2):
+            # Viewer faces -Z, so camera left is world +X.
+            glass.append(bp.u_box((x+(.5-column)*.266,h+.012,z+.101),(.260,.195,.008),.002))
+    obj=add("Checkout Surveillance Glass",turn(kit.merge_all(glass)),"",
+            (.76,.94,.82,1),"register",emissive=True,casts_shadows=False)
+    layer=obj.data.uv_layers[0]
+    # Before the Y rotation, inset UVs half a texel to avoid adjacent feeds.
+    vertices,_=kit.merge_all(glass)
+    for loop in obj.data.loops:
+        px,py,_=vertices[loop.vertex_index]
+        col,row=int(px<x),int(py>y)
+        u=.5-(px-x-(.5-col)*.266)/.260
+        v=.5+(py-y-(row-.5)*.258-.012)/.195
+        layer.data[loop.index].uv=((col+.004+.992*u)*.5,(row+.005+.990*v)*.5)
+    return kit.merge_all([turn(boxes(case,.008)),support]), turn(boxes(dark,.001)), turn(boxes(fasteners,.002))
+
+
 def build_checkout(asset, add_part, centre, size):
     x, _, z = centre
     width, height, length = size
@@ -84,9 +127,10 @@ def build_checkout(asset, add_part, centre, size):
                       ((x+.13, 1.38, zz), (.24, .025, .025))])
     # Feed belt wraps around two rollers. The packing end is a pressed metal
     # tray with a folded landing edge; its worktop stays below the cashier's palms.
+    monitors,trim,knobs=monitor_stack(add)
     belt_center = (x-.09, height+.034, z-.185)
     belt = bp.u_box(belt_center, (.56, .042, .80), .015)
-    add("Checkout Conveyor Belt", belt, "Counter", (.18, .19, .18, 1))
+    add("Checkout Conveyor Belt", kit.merge_all([belt,trim]), "Counter", (.18, .19, .18, 1))
     rollers = []
     for dz in (-.595, .225):
         pivot = (belt_center[0], height+.029, z+dz)
@@ -104,18 +148,18 @@ def build_checkout(asset, add_part, centre, size):
     add("Checkout Scanner Glass",bp.u_box((x-.08,height+.066,z+.37),(.233,.012,.261),.004),
         "Counter",(.18,.24,.24,1))
     # Operator keyboard is on +X, facing the cashier. Customer display faces -X.
-    add("Checkout Register", boxes([
+    add("Checkout Register", kit.merge_all([monitors,boxes([
         ((x+.06, height+.16, z+.78), (.39, .23, .43)),
         ((x+.06, height+.30, z+.80), (.14, .14, .30)),
         ((x+.07, height+.42, z+.80), (.10, .27, .38)),
         ((x-.31, height+.23, z+.76), (.05, .30, .035)),
         ((x-.31, height+.38, z+.76), (.065, .13, .25)),
-    ], .010), "Counter", (.23, .26, .24, 1), "register")
-    add("Checkout Register Keys", boxes([
+    ], .010)]), "Counter", (.23, .26, .24, 1), "register")
+    add("Checkout Register Keys", kit.merge_all([knobs,boxes([
         ((x+.266, height+.102+row*.041, z+.65+column*.071),
          (.013, .025, .047))
         for row in range(3) for column in range(4)
-    ], .002), "", (.56, .55, .45, 1), "register", casts_shadows=False)
+    ], .002)]), "", (.56, .55, .45, 1), "register", casts_shadows=False)
     add("Checkout Register Display", boxes([
         ((x+.126, height+.42, z+.80), (.012, .18, .29)),
         ((x-.349, height+.38, z+.76), (.012, .075, .19)),
@@ -128,8 +172,6 @@ def build_checkout(asset, add_part, centre, size):
         paper.append(((x+.10-i*.018, 1.20, z-1.17), (.018, .30, .23)))
     paper.extend([((x+.22, .80, z-1.26), (.20, .18, .21)),
                   ((x+.22, .82, z-1.00), (.20, .18, .21))])
-    add("Checkout Paper Bags And Till Rolls", boxes(paper, .003),
-        "Cardboard", (.65, .64, .52, 1), "bag_rack", casts_shadows=False)
 
     # A low stepped impulse display below the cashier's face and away from palms.
     stands = []
@@ -171,8 +213,13 @@ def build_checkout(asset, add_part, centre, size):
     for i, (geometries, color) in enumerate(zip(snack_groups, colors), 1):
         add(f"Checkout Decorative Snack Wrappers {i:02d}",
             kit.merge_all(geometries), "Cardboard", color, casts_shadows=False)
-    add("Checkout Decorative Wrapper Seals", boxes(seals, .001),
-        "Cardboard", (.64, .59, .43, 1), casts_shadows=False)
+    # Crumpled till slips and stacked empty paper cups on the far end.
+    paper.extend([((6.27+i*.008,1.054+i*.005,-.887+i*.012),(.18,.005,.12)) for i in range(4)])
+    cups=[bp.u_cylinder((5.985,1.112,-.898),(.076,.062,.076),12)]
+    for i in range(3):
+        cups.append(bp.u_cylinder((5.985,1.156+.009*i,-.898),(.083,.003,.083),12))
+    add("Checkout Paper Bags And Till Rolls",kit.merge_all([boxes(seals,.001),boxes(paper,.002),*cups]),
+        "Cardboard", (.65,.64,.52,1),"bag_rack",casts_shadows=False)
 
     # Wear stays limited to contact edges, panel feet and register-side hardware.
     wear = [((x-width/2+.006, .17, z+offset), (.012, .055, .38))
@@ -213,6 +260,18 @@ def build_environment(asset, add_part):
             services.append(((7.765, 2.44+i*.059, zz), (.035, .025, .60)))
     services.extend([((6.87, 3.35, -2.10), (1.65, .035, .04)),
                      ((7.72, 2.71, -2.10), (.035, 1.29, .04))])
+    # Exposed trunking links the four ceiling drops back to the checkout.
+    for side in (-1,1):
+        z=side*4.63
+        services.append(((0.,3.443,z),(14.26,.049,.069)))
+        for x in (-7.13,7.13):
+            services.append(((x,3.426,z),(.214,.102,.184)))
+        for j in range(-6,7,2):
+            services.append(((j,3.460,z),(.042,.09,.102)))
+    services.extend([((7.13,3.44,0),(.066,.056,9.26)),
+                     ((6.483,3.44,-3.38),(1.32,.048,.058)),
+                     ((5.841,2.666,-3.38),(.043,1.555,.040)),
+                     ((5.841,1.914,-3.38),(.098,.065,.075))])
     add("Wall Service Conduit And Ventilation", boxes(services, .004),
         "ShelfMetal", (.35, .37, .32, 1))
     # Basket stack at the front-right edge, clear of the door and cross-aisle.

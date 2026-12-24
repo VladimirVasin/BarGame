@@ -7,6 +7,7 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed class BarSoundscapePlayModeTests
     {
+        [Category("RecordedAmbience")]
         [UnityTest]
         public IEnumerator Initialize_BuildsSixSourcePositionalBarMix()
         {
@@ -147,6 +148,9 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(soundscape.CueSource.maxDistance, Is.EqualTo(11f));
             AssertClip(soundscape.FirstCrowdClip);
             AssertClip(soundscape.SecondCrowdClip);
+            Assert.That(soundscape.FirstCrowdClip.length, Is.GreaterThan(20f));
+            Assert.That(soundscape.SecondCrowdClip.length, Is.GreaterThan(20f));
+            Assert.That(soundscape.FirstCrowdClip.samples, Is.Not.EqualTo(soundscape.SecondCrowdClip.samples));
             AssertClip(soundscape.GlassClinkClip);
             AssertClip(soundscape.ChairScrapeClip);
             AssertClip(soundscape.BottleSetDownClip);

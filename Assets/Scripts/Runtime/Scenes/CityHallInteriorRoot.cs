@@ -19,6 +19,7 @@ namespace BarPromenade
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             Camera = RuntimeSceneSetup.EnsureSmallPublicInterior();
             CityHallWorld.PlaceModel(CityHallWorld.InteriorResource, transform);
+            RecordedFoley.Room(transform, "RoomCityHall");
             CityHallWorld.Box(transform, "Vestibule floor", new Vector3(0,-.125f,3.4f), new Vector3(7.6f,.25f,7.1f));
             CityHallWorld.Box(transform, "Ceiling", new Vector3(0,3.64f,3.4f), new Vector3(7.6f,.24f,7.1f));
             foreach (float x in new[] { -3.7f, 3.7f })

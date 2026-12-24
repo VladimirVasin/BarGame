@@ -85,7 +85,7 @@ namespace BarPromenade
         internal static AudioClip CreateMotorRuntimeClip()
         {
             float[] motor = GenerateMotorSamples();
-            RecordedFoley.Blend(motor, "CableDrive", .44f);
+            RecordedFoley.Blend(motor, "CableDrive", .72f);
             return CreateClip("Cableway Visible Reducer Motor", motor);
         }
 

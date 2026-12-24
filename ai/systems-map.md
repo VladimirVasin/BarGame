@@ -84,8 +84,8 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | City mountain boundary | Districts own their cliffs and talus. Lower City owns the river cave and south portal. | `CityMountain{Boundary*,Talus*}`, `CityRockface*`, `CityFringeYard*`, `CitySouthTunnelArt` | Current |
 | Eastern wall | Surf to ridge. Ruins, sentries and night glare. | `CityEastExit*`, `CityEastWatch*`, `CityEastRoadProfile`, `CityEastDistance*`, `CityCemeteryRavinePlan` | Current |
 | City litter | 36 Blender variants off roads; dense east/no near repeats; solids block; finite shared palette per root. | `CityLitterCatalog`, `CityLitter{Plan,Planner,WorldBuilder,Instancer}`, `CityEastLitter*` | Current |
-| City watch | Patrols, posts, towers and facade surveillance. | `CityMilitaryDuty`, `CityWatch*`, `CityEastWatch` | Current |
-| Eastern checkpoint guards | Alternating patrol, pair/E bubbles and shoulder rifles. | `CityEastGuard{Duty,Plan,Controller}`, `EastGuardActor` | Current |
+| City watch | Night relief, towers, posts, CCTV. | `CityDutyLamp`, `CityMilitaryDuty`, `CityWatch*`, `CityEastWatch` | Current |
+| Eastern checkpoint guards | Patrol, pair/E speech, private glances, shoulder rifles. | `CityEastGuard{Duty,Plan,Controller}`, `EastGuardActor` | Current |
 | South tunnel travel stub | Walking triggers the authored refusal/return. Gap: no pedestrian transition to Mountain Road. | `CityTunnelTravel{Plan,Planner,Controller,CrossingModel}`, `InteractionPromptView` | Partial |
 | Mountain Road area | Tunnel/hairpins/bridge/brink/cableway; forest 48m chunks. | `MountainRoad*`, `MountainRoadBridge*` | Current |
 | Mountain crafted slots | Shared imported drive/cabin/support and structural profiles retain bounds/pivots/collision. | `MountainCablewayCraftedGeometry`, `MountainRoadStructureDetails` | Current |
@@ -149,25 +149,25 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Road-edge fences | Planned fences leave road and waterside openings clear. | `RoadFence{Planner,Plan,WorldBuilder}`, `CitySurfaceDescriptor` | Current |
 | Shops | Kiosks show five choices. Shop shelves show prices. Shared browser and 3D receipt. | `RidgeKiosk*`, `IWorldShelfMenu`, `SupermarketShelfShop*` | Current |
 | Kiosk courts | Ridge talks; Residential seats/cleanup; Industrial bottle return. | `RidgeKioskCourt*`, `DistrictKioskCourt*` | Current |
-| Pawnshop | Trade, dispute, exhibits, encore duet. | `CityPawnshop*`, `Pawnshop{Interior*,TradeController,PistolChoice,Argument}`, `CounterDialogue`, `TheaterEnding` | Current |
+| Pawnshop | Trade, dispute, exhibits, encore duet. | `CityPawnshop*`, `Pawnshop{Interior*,Clerk*,Trade*,PistolChoice,Argument}`, `CounterDialogue`, `TheaterEnding` | Current |
 | Ridge walks | Footpaths, through house, gallery, steps, E rail rests. | `Ridge{FootPlan,PassagePlan,PassageWorld,RailInteraction,AddressDetails}` | Current |
 | Ridge sites | Cobbler 11–20:30, glass 08–23, garages, motel, family flats, cellar sorter 09–18. | `CityCobbler*`, `CityGlassReturn*`, `Ridge{Garage,Motel,Ravine,Cellar}*` | Current |
 
-| Supermarket cashier | Wall checkout/decor snacks;anchored palms/light;ordinary cashier,bulging 3D face/shared rig. | `SupermarketCashier{Provider,AssetRegistry,Factory,Presentation,Actor,SurveillanceState,BlinkState,Interaction}` | Current |
-| Supermarket CCTV corner cameras | Four authored corner cameras follow the hero without gameplay surveillance. | `SupermarketInteriorAssetRegistry`, `SupermarketSecurityCamera{,WorldBuilder}` | Current |
+| Supermarket cashier | Till, snacks, planted palms, sculpted face, darting gaze, tremor. | `SupermarketCashier{Provider,AssetRegistry,Factory,Presentation,Actor,SurveillanceState,BlinkState,Interaction}` | Current |
+| Supermarket CCTV corner cameras | Four tracking feeds on two till monitors. | `SupermarketInteriorAssetRegistry`, `SupermarketSecurity{Camera,CameraWorldBuilder,Monitors}` | Current |
 | Supermarket fluorescent atmosphere | Visible fixtures own the store's restrained light, flicker and sound within explicit shared-resource budgets. | `SupermarketInteriorAtmosphere`, `SupermarketFluorescentFlicker` | Current |
 | City day/night and outdoor fog | Night dims sky/fill. City, balcony, road and village share volume rendering and shelter control. | `CityDayNightController`, `CityAltitudeVisibility`, `OutdoorFogPass`, `CityFogField` | Current |
 | Exterior weather | Rain contacts, wet film, snow and audio follow the clock. Gap: weather-driven grade. | `GameWeatherRules`, `CityWeatherController`, `CityRainContactField` | Partial |
 | Runtime cloth rags | Visible cloth uses shared bounded wind response and explicit attachment constraints. | `ClothPanelFactory`, `CityClothWindRegistry` | Current |
 | City wind | City/Home share gusts. Soil trees shed into drifts that part underfoot. | `CityWindField`, `CityWindDressing*`, `CityLeafField`, `CitySoilTrees`, `CityRidgeVegetationPlan` | Current |
 | City vegetation | City/Home grass off paths, Ridge trees and shrubs. | `CityGrass{Plan,Surface,Field}`, `CityRidgeVegetationPlan` | Current |
-| Scene and place music | Saved switch, lodge, radio and warehouse. Empty cemetery slot keeps city music. | `MusicMix`, `SceneMusicPlayer`, `CombatWarehouseMusicPlayer` | Current |
+| Scene and place music | Saved switch, lodge, radio, warehouse. Empty cemetery keeps city music. | `MusicMix`, `CityMusicTape`, `SceneMusicPlayer`, `CombatWarehouseMusicPlayer` | Current |
 | Common audio mix | 48 kHz stereo, dry UI, intoxication. Speech lowers music. | `GameAudioMixer`,`CombatWarehouseAmbiencePlayer` | Current |
 | Local work audio | Walls filter active machinery and contacts. Arrival horn has a longer tail. | `CityWorkAudio`, `CityPortSound`, `CityCanneryController.{Sound,ProcessSound}`, `CityLaundryController` | Current |
 | Intoxication sound perception | Separate eased audio persists across scenes; speech/music→0.25× over VHS, caption scatter. Sober restores. | `IntoxicationPerceptionRules`, `NpcSpeechVoice`, `SceneMusicPlayer`, `IntoxicationAudioDriver` | Current |
-| Retro SFX and ambience | CC0 takes share pools and bounded recovery with synthesis. | `RecordedFoley`, `RetroSfx`, `RetroAudioService` | Current |
+| Retro SFX and ambience | Recorded beds, PCM cues, bounded pools and fallback. | `RecordedFoley`, `RetroSfx`, `RetroAudioService` | Current |
 | Footsteps | Foot contacts, sole stamps and nearby walls shape steps. | `HeroFootstepGround`, `NpcFootstepDirector`, `WorldSoundListener` | Current |
-| City soundscape | Air, weather, occlusion, PA 07–24. Grid off 00–04, towers on reserve. | `CityAmbiencePlayer`, `CitySoundscapeDirector`, `CityWeatherSoundscape`, `CityBroadcast*`, `CityPowerGrid` | Current |
+| City soundscape | District/day air, weather, walls, PA 07–24. Grid off 00–04, towers on reserve. | `CityAmbiencePlayer`, `CitySoundscapeDirector`, `CityWeatherSoundscape`, `CityBroadcast*`, `CityPowerGrid` | Current |
 | Home alarm clock | Prepared05:00/legacy05:59→06:00; final7 impossible readouts; actual time stays. | `HomeAlarmClock{Plan,Builder,Synthesis}`, `HomeAlarmClock` | Current |
 | Road, park and ground navigation | Masks follow physical bounds; exclusions retain corner overlap, safe eastern street margins stay open. | `RoadWalkableArea`, `CityGroundTraversalPlan{,ner}`, `CityRoadGroundBoundaryPlanner` | Current |
 | Player motor | Inertial tank gait, sprint launch, pace stops, foot contacts. Aim, snow and air. | `PlayerMotor`, `PlayerPoseMatcher`, `PlayerBodyDynamics` | Current |

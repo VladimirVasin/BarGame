@@ -27,6 +27,7 @@ namespace BarPromenade
             GameAudioMixer.ApplyProfile(GameAudioProfile.Home);
             Camera = RuntimeSceneSetup.EnsureSmallPublicInterior();
             TheaterWorld.Place(transform, true);
+            RecordedFoley.Room(transform, "RoomTheater");
             TheaterWorld.Bills(transform, 2.56f, 1.65f, .111f);
             TheaterWorld.Bills(transform, 5.49f, 1.65f, .111f);
             TheaterWorld.Lettering(transform, "КАССА", new Vector3(-3.914f,2.31f,2.155f), 1.5f,1.06f,.26f, yaw:-90f);

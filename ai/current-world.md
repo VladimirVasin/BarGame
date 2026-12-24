@@ -452,7 +452,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 - `CityCoastalInfrastructurePlan`: substation 5×4×3.7 m, municipal works
   7.4×4.2×4.4 m, port workshop 6×4.4×4.2 m. Sites clear paths/works; grade spread ≤0.24 m.
   `CityWaterNetwork` feeds both banks and Ridge along façades, stairs and bridges. Roads have only large sewer lids. Sewers reach the grated beach outfall.
-  City/Ridge mains cut 00–04. Tower backups. PA silent 00–07. Ridge drops prefer a wired
+  City/Ridge mains cut 00–04. Music snags, parks and resumes with power. Tower backups. PA silent 00–07. Fair bulbs off, lodge lanterns on at diner, bar, grocery and pawn counters. Ridge drops prefer a wired
   neighbour; house (21,-6) feeds the cobbler. Upper pole axes stay 2 m from buildings; shafts and crossarms clear geometry;
   lower offset 5.35 m. Wires clear roads by 7 m and avoid bays, galleries and roofs
   along all 16 mesh segments. At most 64 poles/192 spans; one shared-material cable
@@ -534,7 +534,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   2 cars: exported lanes/session phase/pause/time guard;
   no gameplay/Light/physics/shadow/audio;
 - City/Ridge: 6 urban towers with static wired petrol generators, 6 posts, 4 walking pairs. Wall alone tracks.
-  `CityEastGuardDuty`: swap on return from three points. `EastGuardActor`: distinct kits, shoulder rifles, grounded. Speech/modals hold.
+  `CityEastGuardDuty`: swap on return from three points. `EastGuardActor` has fitted kit, slung rifle, sculpted gaze and a private smile. Both hide their smiles near a visitor. Speech/modals hold.
   Six RU/EN pairs/four E replies share one no-repeat bubble/face clock.
   A whole pair precedes one pending E; no input lock, cancel/distance clears it.
   Personal pairs/glances wait beyond `4 m`, hearing `13 m`; E restores
@@ -753,8 +753,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   walk past the staff threshold, wait inside if early and leave after the shift.
   Absences use the same calendar and bus service. Evening visits and home follow.
   Seat contacts: hips/thighs on seat, hands on thighs, feet on floor.
-  Body caps `5/28/22/36/10` at 00/06/10/17/22h, cache 48. Ambient
-  `2/8/10/12/4`, cache 18, combined 48, warm≤3. Half-hour ramps,
+  Body caps `2/5/28/22/36/10` at 00/04/06/10/17/22h, cache 48. Ambient
+  `1/2/8/10/12/4`, cache 18, combined 48, warm≤3. Half-hour ramps,
   arrivals per 12m≤4 combined/2 ambient, hidden handoffs, 60/40 target.
   Walkers pass platforms. Adults wait for traffic. Children stay off roads. Carts/cycles skip steps. Umbrellas fold. Wakes stir leaves and spray.
   Two child slots, six looks. Swings/bars/beam/slides clear grass. Ridge children alternate at the hoop, jumping on a make (20%).
@@ -793,7 +793,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   The authored humanoid-NPC asset set comprises `25` rigged designs: five
   production-folder pedestrian models, `17` staged residents, the active normal
   and retained inactive Watcher cashiers, and the bus driver. The bartender
-  uses the existing global default-worker model; both bespoke versions are removed. Every
+  uses the default worker rig with his own fitted meshes. Every
   rigged design uses
   `NpcHumanV2`, the Hero V2 31-bone body core and compatible A-pose Avatar from
   `Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx`, with a common
@@ -833,8 +833,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   model FBXs. The ordinary bartender uses the catalog worker anatomy.
   This is a shared adult anatomical substrate,
   not a flattening of character identity: the mouthless Long-Arm, kettle and
-  hopper silhouettes remain, and the driver keeps his horizontal eyes. The active cashier keeps the same uniform, face, blink
-  and attentive gaze, but uses an ordinary head and non-scaling human neck;
+  hopper silhouettes remain, and the driver keeps his horizontal eyes. The sleepless clerk keeps his uniform,
+  blink and fixed neck;
   the former `18 m` treatment survives only in the inactive
   `watcher_cashier_v1` asset. The appearance catalog covers `25` authored designs — `7` bizarre and `18` normal.
   The active cashier is normal; his retained Watcher predecessor is bizarre
@@ -1003,14 +1003,13 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Stairwell, Home and DoorTransition retain reverb/echo returns. Wet tails
   blend over `.25 s`, except DoorTransition's immediate blackout. Detail/world
   sends compensate dry boosts, preserving room energy;
-- CC0 mono takes with synthesis fallback. Hero/NPC share three takes per surface.
+- CC0/public-domain mono takes with synthesis fallback. Hero/NPC share three takes per surface.
   One mixer, bounded pools and cooldowns.
   `RetroAudioService` marks native banks stale on audio config changes; lazy
   affected-bank regeneration validates samples/length, retries boundedly and
   never replays interrupted one-shots;
-- separate scene-local procedural City, Bar, Home and Stairwell ambience beds,
-  plus a nine-voice causal City runtime, an eight-source Home spatial soundscape
-  and a three-source Stairwell soundscape. Lower City and Ridge share five loop,
+- recorded room, district and weather beds. City air follows hour and power.
+  Home owns eight spatial voices, Stairwell three. City and Ridge share five loop,
   three scheduled and one action voice. Loaded fixtures own deterministic 22050 Hz
   mono cues over quiet air. Carpet and awl follow hand contacts. Street NPC soles
   sound on the stamped surface. Walls and decks filter speech, steps and traffic.
@@ -1035,7 +1034,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   concrete room bed, ventilation and electrical buzz with rarer pipe knocks,
   metal stress,
   distant water and movement. Both use deterministic schedules, `22050 Hz`
-  mono clips, quantized retro waveforms and layout-derived anchors;
+  mono recordings and layout-derived anchors;
 
 ### City structure, districts and dressing
 
@@ -2051,16 +2050,16 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Welded vinyl rolls/flush repairs/shoe polish;shared fixture atlas, bounded reflection.
   Normal1.75m `supermarket_cashier_v1`:HeroV2/31bones/pelvis.835m;refined anatomy,
   skin/cloth512px,dedicated face/correct bodyUV;separate protruding3D eyes/brows/
-  nose/mouth(user2026-11-03). Uniform/hunch/planted palms/blink;fixed neck,
-  eyes/head≤28°,body behind register;E-talk stub. Watcher18m inactive/unreachable.
-  Four tracking corner cameras:emissive LEDs,no lights/gameplay surveillance.
+  nose/mouth(user2026-11-03). Hunch, tremor, planted palms, blink,
+  darting eyes, fixed neck, head≤28°, E-talk stub. Watcher inactive.
+  Four tracking CCTV heads, LEDs, two live dual monitors. No alerts or lights.
   Six shadowless practicals:four cold rows/warm anchored checkout/cold cabinet;
   one deterministic flicker row/directional fill. Fixed-camera shelf modal:
   deterministic previous/next,selected bounds/projected muted arrows. Scoped
   leases hide hero/cashier renderers,not roots;all exits restore rendering/input/camera/HUD.
 - `PawnshopInterior`:island pavilion8×9m at west turn(-54,-307),door faces the
   hero(-45.5,-301.3); two zebras, 2.4m paved entry. DoorUse retains City for return. Kit room7.4×8.4×3m:counter/grille/locked staff door,
-  Folding tray, radio/tools/hob under glass. `city.pawnshop.clerk`. Zoom, low text only. Quest end→amphora→exit, 9999$→10$.
+  Folding tray, radio/tools/hob under glass, passive antiques. `city.pawnshop.clerk` wears gloves, monocle and bowler. Left cane, right hand trades. Zoom, low text only. Quest end→amphora→exit, 9999$→10$.
   E tray, 3D receipt/quote once. Finds/heirlooms. Player $24, lamp $18, empty pistol $999, no bar needed.
   City/interior aim/reticle/reload. RMB+LMB, release. Y. Hold 3s/decay 6s, pulse. L empty→slide lock→stow (first ink/E/quest), loaded→cheers, poppies, central exit, breaker, phased blackout, swaying print→menu only. R quip/carry.
   Escape/disable/unload restore locks. Six pooled exterior tasks:shielded projectors/
@@ -2579,9 +2578,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `DefaultNpcFactory.CreateForCharacter` resolves permanent `zzz.bar.bartender`
   after the existing roster, preserving its earlier assignments. The role
   adapter releases the default animation graph, reuses cafe service clips,
-  default locomotion and one towel, and leaves clothing/appearance
-  to the global population. Both bespoke bartender model/source/provider/import
-  families are removed;
+  default locomotion and one towel. `Bar/Publican` fits a speaking head, neck,
+  repaired apron and continuous shirt to the same skeleton before contact fitting.
   `BarBartenderServiceChoreography` turns/walks the root, restores working
   facing and binds anatomical IK; total torso tilt≤38°. Scaled shell bounds
   keep lift/transfer/lower above wood/outside paper. Wine/snifter/shot:

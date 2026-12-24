@@ -130,7 +130,7 @@ namespace BarPromenade
         public AudioLowPassFilter ToneFilter { get; private set; }
         public Vector3 Anchor =>
             Source != null ? Source.transform.position : Vector3.zero;
-        public AudioClip ActiveClip => generatedClip;
+        public AudioClip ActiveClip => Source ? Source.clip : null;
         public float Intensity =>
             appliedIntensity < 0f ? 0f : appliedIntensity;
 
@@ -138,8 +138,6 @@ namespace BarPromenade
         {
             Source = GetComponent<AudioSource>();
             ToneFilter = GetComponent<AudioLowPassFilter>();
-            generatedClip =
-                CitySurfAmbienceSynthesis.CreateRuntimeClip();
             ConfigureSource(Source, ToneFilter);
         }
 
@@ -266,7 +264,8 @@ namespace BarPromenade
             source.spread = 72f;
             source.priority = 184;
             source.volume = 0f;
-            source.clip = generatedClip;
+            source.clip = RecordedFoley.Bed("AirShore")
+                ?? (generatedClip = CitySurfAmbienceSynthesis.CreateRuntimeClip());
             source.reverbZoneMix = 0.7f;
             GameAudioMixer.Route(
                 source,

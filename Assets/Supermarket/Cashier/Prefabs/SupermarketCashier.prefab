@@ -67,10 +67,12 @@ MonoBehaviour:
   - {fileID: 4899566545705921800}
   - {fileID: 1024480778960584162}
   - {fileID: 3881780320253206495}
+  - {fileID: 5789141381779934251}
   - {fileID: 8615493400622289036}
   - {fileID: 5833922444374377591}
   - {fileID: 1812570398992174762}
   - {fileID: 3271117188761721031}
+  - {fileID: 2730773840224593429}
   - {fileID: 4078037537768358754}
   - {fileID: 6238437466692928616}
   - {fileID: 7456843845380513019}
@@ -210,6 +212,13 @@ MonoBehaviour:
     renderer: {fileID: 3881780320253206495}
     baseColor: {r: 0.76, g: 0.79, b: 0.825, a: 1}
     usesDetailAtlas: 0
+  - rendererName: FACE_Lids
+    role: human_face
+    boneName: head
+    paletteName: lid
+    renderer: {fileID: 5789141381779934251}
+    baseColor: {r: 0.48, g: 0.384, b: 0.311, a: 1}
+    usesDetailAtlas: 0
   - rendererName: FACE_Mouth
     role: human_face
     boneName: head
@@ -237,6 +246,13 @@ MonoBehaviour:
     paletteName: pupil
     renderer: {fileID: 3271117188761721031}
     baseColor: {r: 0.016, g: 0.02, b: 0.022, a: 1}
+    usesDetailAtlas: 0
+  - rendererName: FACE_Troughs
+    role: human_face
+    boneName: head
+    paletteName: fatigue
+    renderer: {fileID: 2730773840224593429}
+    baseColor: {r: 0.307, g: 0.243, b: 0.224, a: 1}
     usesDetailAtlas: 0
   - rendererName: GEO_Foot.L
     role: body
@@ -389,10 +405,10 @@ MonoBehaviour:
   localBounds:
     m_Center: {x: -0.0010001063, y: 0.875, z: 0.0019824505}
     m_Extent: {x: 0.7775245, y: 0.875, z: 0.24938846}
-  sourceTriangleCount: 9568
+  sourceTriangleCount: 11336
   sourceGeneratorVersion: 3.1.0
   designId: supermarket_cashier_v1
-  buildSignature: ed212a2838b73be7c005a453eb2409e11713867b2aaf3837fb9461168800d41d
+  buildSignature: 9ffd26175fa4eec16e2df9ea8a8990adeae4b4cdf15d8dc464b485c924eb2c41
 --- !u!114 &5539476462886449851
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -614,6 +630,14 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: bd99b3c03f184a72bd5a23ff70db876b, type: 2}
+    - target: {fileID: -3237998237500573964, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -3237998237500573964, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value:
+      objectReference: {fileID: 2100000, guid: bd99b3c03f184a72bd5a23ff70db876b, type: 2}
     - target: {fileID: -3192707825827365208, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
       propertyPath: m_UpdateWhenOffscreen
       value: 1
@@ -729,6 +753,14 @@ PrefabInstance:
     - target: {fileID: 2003619893286078920, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
+      objectReference: {fileID: 2100000, guid: bd99b3c03f184a72bd5a23ff70db876b, type: 2}
+    - target: {fileID: 2784017312454941898, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
+      propertyPath: m_UpdateWhenOffscreen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2784017312454941898, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value:
       objectReference: {fileID: 2100000, guid: bd99b3c03f184a72bd5a23ff70db876b, type: 2}
     - target: {fileID: 3324271601616101912, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -936,6 +968,11 @@ SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: -6362313950374265496, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
   m_PrefabInstance: {fileID: 236290169113557727}
   m_PrefabAsset: {fileID: 0}
+--- !u!137 &2730773840224593429 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 2784017312454941898, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
+  m_PrefabInstance: {fileID: 236290169113557727}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &3244863436409044508 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -5886368873632086845, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
@@ -1024,6 +1061,11 @@ SkinnedMeshRenderer:
 --- !u!137 &5785079094334627532 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 5985216152584102931, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
+  m_PrefabInstance: {fileID: 236290169113557727}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &5789141381779934251 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: -3237998237500573964, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
   m_PrefabInstance: {fileID: 236290169113557727}
   m_PrefabAsset: {fileID: 0}
 --- !u!137 &5813058375705114907 stripped

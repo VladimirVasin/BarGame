@@ -71,7 +71,7 @@
     5.625
   ],
   "mesh_count": 90,
-  "triangle_count": 24244,
+  "triangle_count": 29760,
   "budgets": {
     "maximum_renderers": 90,
     "maximum_triangles": 40000,
@@ -1558,17 +1558,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        1.0,
-        1.0,
-        0.92,
+        0.84,
+        1.04,
+        0.95,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          1.0,
-          1.0,
-          0.92
+          0.84,
+          1.04,
+          0.95
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -1648,17 +1648,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        1.0,
-        1.0,
-        0.92,
+        0.84,
+        1.04,
+        0.95,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          1.0,
-          1.0,
-          0.92
+          0.84,
+          1.04,
+          0.95
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -1738,17 +1738,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        1.0,
-        1.0,
-        0.92,
+        0.84,
+        1.04,
+        0.95,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          1.0,
-          1.0,
-          0.92
+          0.84,
+          1.04,
+          0.95
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -1828,17 +1828,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        1.0,
-        1.0,
-        0.92,
+        0.84,
+        1.04,
+        0.95,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          1.0,
-          1.0,
-          0.92
+          0.84,
+          1.04,
+          0.95
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -2098,17 +2098,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        1.0,
-        1.0,
-        0.92,
+        0.84,
+        1.04,
+        0.95,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          1.0,
-          1.0,
-          0.92
+          0.84,
+          1.04,
+          0.95
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -2855,6 +2855,51 @@
       ]
     },
     {
+      "name": "Checkout Surveillance Glass",
+      "role": "register",
+      "group": "fixed",
+      "sheet": "",
+      "emissive": true,
+      "casts_shadows": false,
+      "shadows": false,
+      "base_color": [
+        0.76,
+        0.94,
+        0.82,
+        1.0
+      ],
+      "tint": {
+        "field": "",
+        "rgb": [
+          0.76,
+          0.94,
+          0.82
+        ],
+        "scale": 1.0,
+        "lerp_field": "",
+        "lerp_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lerp_t": 0.0
+      },
+      "parent_anchor": "",
+      "colliders": [],
+      "vertices": 64,
+      "triangles": 112,
+      "bounds_min": [
+        5.828476,
+        -3.333699,
+        1.4335
+      ],
+      "bounds_max": [
+        6.335202,
+        -3.182126,
+        1.8865
+      ]
+    },
+    {
       "name": "Checkout Conveyor Belt",
       "role": "checkout",
       "group": "fixed",
@@ -2886,17 +2931,17 @@
       },
       "parent_anchor": "",
       "colliders": [],
-      "vertices": 16,
-      "triangles": 28,
+      "vertices": 592,
+      "triangles": 1036,
       "bounds_min": [
-        5.78,
-        -2.885,
+        5.755805,
+        -3.500301,
         1.063
       ],
       "bounds_max": [
-        6.34,
+        6.345084,
         -2.085,
-        1.105
+        1.8935
       ]
     },
     {
@@ -3021,17 +3066,17 @@
       },
       "parent_anchor": "",
       "colliders": [],
-      "vertices": 80,
-      "triangles": 140,
+      "vertices": 224,
+      "triangles": 392,
       "bounds_min": [
-        5.8075,
-        -1.735,
-        1.095
+        5.755516,
+        -3.535006,
+        1.089
       ],
       "bounds_max": [
         6.405,
         -1.305,
-        1.605
+        1.904
       ]
     },
     {
@@ -3066,17 +3111,17 @@
       },
       "parent_anchor": "",
       "colliders": [],
-      "vertices": 192,
-      "triangles": 336,
+      "vertices": 320,
+      "triangles": 560,
       "bounds_min": [
-        6.4095,
-        -1.6735,
+        6.235641,
+        -3.325437,
         1.1395
       ],
       "bounds_max": [
         6.4225,
         -1.4135,
-        1.2465
+        1.67
       ]
     },
     {
@@ -3122,51 +3167,6 @@
         6.282,
         -1.355,
         1.56
-      ]
-    },
-    {
-      "name": "Checkout Paper Bags And Till Rolls",
-      "role": "bag_rack",
-      "group": "fixed",
-      "sheet": "Cardboard",
-      "emissive": false,
-      "casts_shadows": false,
-      "shadows": false,
-      "base_color": [
-        0.65,
-        0.64,
-        0.52,
-        1.0
-      ],
-      "tint": {
-        "field": "",
-        "rgb": [
-          0.65,
-          0.64,
-          0.52
-        ],
-        "scale": 1.0,
-        "lerp_field": "",
-        "lerp_rgb": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "lerp_t": 0.0
-      },
-      "parent_anchor": "",
-      "colliders": [],
-      "vertices": 128,
-      "triangles": 224,
-      "bounds_min": [
-        6.187,
-        -3.665,
-        0.71
-      ],
-      "bounds_max": [
-        6.47,
-        -1.295,
-        1.35
       ]
     },
     {
@@ -3395,25 +3395,25 @@
       ]
     },
     {
-      "name": "Checkout Decorative Wrapper Seals",
-      "role": "checkout",
+      "name": "Checkout Paper Bags And Till Rolls",
+      "role": "bag_rack",
       "group": "fixed",
       "sheet": "Cardboard",
       "emissive": false,
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
+        0.65,
         0.64,
-        0.59,
-        0.43,
+        0.52,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
+          0.65,
           0.64,
-          0.59,
-          0.43
+          0.52
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -3426,17 +3426,17 @@
       },
       "parent_anchor": "",
       "colliders": [],
-      "vertices": 512,
-      "triangles": 896,
+      "vertices": 800,
+      "triangles": 1408,
       "bounds_min": [
         5.706,
         -3.669,
         0.495
       ],
       "bounds_max": [
-        6.098,
-        -2.0275,
-        1.2285
+        6.47,
+        -0.791,
+        1.35
       ]
     },
     {
@@ -3606,17 +3606,17 @@
       },
       "parent_anchor": "",
       "colliders": [],
-      "vertices": 304,
-      "triangles": 532,
+      "vertices": 688,
+      "triangles": 1204,
       "bounds_min": [
-        6.045,
-        -4.55,
+        -7.237,
+        -4.722,
         0.275
       ],
       "bounds_max": [
         7.87,
-        3.2,
-        3.3675
+        4.722,
+        3.505
       ]
     },
     {
@@ -4011,16 +4011,16 @@
       },
       "parent_anchor": "cctv_head_01",
       "colliders": [],
-      "vertices": 48,
-      "triangles": 136,
+      "vertices": 320,
+      "triangles": 876,
       "bounds_min": [
-        -7.225,
-        -4.135,
+        -7.27,
+        -4.645,
         3.005
       ],
       "bounds_max": [
-        -7.035,
-        -4.0225,
+        -6.99,
+        -3.9935,
         3.195
       ]
     },
@@ -4033,17 +4033,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        0.85,
-        0.12,
-        0.08,
+        1.35,
+        0.045,
+        0.022,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          0.85,
-          0.12,
-          0.08
+          1.35,
+          0.045,
+          0.022
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -4059,14 +4059,14 @@
       "vertices": 16,
       "triangles": 28,
       "bounds_min": [
-        -7.065,
-        -4.735,
-        3.18
+        -7.0425,
+        -4.137,
+        3.1845
       ],
       "bounds_max": [
-        -7.015,
-        -4.685,
-        3.23
+        -7.0035,
+        -4.119,
+        3.2235
       ]
     },
     {
@@ -4191,16 +4191,16 @@
       },
       "parent_anchor": "cctv_head_02",
       "colliders": [],
-      "vertices": 48,
-      "triangles": 136,
+      "vertices": 320,
+      "triangles": 876,
       "bounds_min": [
-        7.035,
-        -4.135,
+        6.99,
+        -4.645,
         3.005
       ],
       "bounds_max": [
-        7.225,
-        -4.0225,
+        7.27,
+        -3.9935,
         3.195
       ]
     },
@@ -4213,17 +4213,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        0.85,
-        0.12,
-        0.08,
+        1.35,
+        0.045,
+        0.022,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          0.85,
-          0.12,
-          0.08
+          1.35,
+          0.045,
+          0.022
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -4239,14 +4239,14 @@
       "vertices": 16,
       "triangles": 28,
       "bounds_min": [
-        7.195,
-        -4.735,
-        3.18
+        7.2175,
+        -4.137,
+        3.1845
       ],
       "bounds_max": [
-        7.245,
-        -4.685,
-        3.23
+        7.2565,
+        -4.119,
+        3.2235
       ]
     },
     {
@@ -4371,16 +4371,16 @@
       },
       "parent_anchor": "cctv_head_03",
       "colliders": [],
-      "vertices": 48,
-      "triangles": 136,
+      "vertices": 320,
+      "triangles": 876,
       "bounds_min": [
-        -7.225,
-        5.125,
+        -7.27,
+        4.615,
         3.005
       ],
       "bounds_max": [
-        -7.035,
-        5.2375,
+        -6.99,
+        5.2665,
         3.195
       ]
     },
@@ -4393,17 +4393,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        0.85,
-        0.12,
-        0.08,
+        1.35,
+        0.045,
+        0.022,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          0.85,
-          0.12,
-          0.08
+          1.35,
+          0.045,
+          0.022
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -4419,14 +4419,14 @@
       "vertices": 16,
       "triangles": 28,
       "bounds_min": [
-        -7.065,
-        4.525,
-        3.18
+        -7.0425,
+        5.123,
+        3.1845
       ],
       "bounds_max": [
-        -7.015,
-        4.575,
-        3.23
+        -7.0035,
+        5.141,
+        3.2235
       ]
     },
     {
@@ -4551,16 +4551,16 @@
       },
       "parent_anchor": "cctv_head_04",
       "colliders": [],
-      "vertices": 48,
-      "triangles": 136,
+      "vertices": 320,
+      "triangles": 876,
       "bounds_min": [
-        7.035,
-        5.125,
+        6.99,
+        4.615,
         3.005
       ],
       "bounds_max": [
-        7.225,
-        5.2375,
+        7.27,
+        5.2665,
         3.195
       ]
     },
@@ -4573,17 +4573,17 @@
       "casts_shadows": false,
       "shadows": false,
       "base_color": [
-        0.85,
-        0.12,
-        0.08,
+        1.35,
+        0.045,
+        0.022,
         1.0
       ],
       "tint": {
         "field": "",
         "rgb": [
-          0.85,
-          0.12,
-          0.08
+          1.35,
+          0.045,
+          0.022
         ],
         "scale": 1.0,
         "lerp_field": "",
@@ -4599,16 +4599,16 @@
       "vertices": 16,
       "triangles": 28,
       "bounds_min": [
-        7.195,
-        4.525,
-        3.18
+        7.2175,
+        5.123,
+        3.1845
       ],
       "bounds_max": [
-        7.245,
-        4.575,
-        3.23
+        7.2565,
+        5.141,
+        3.2235
       ]
     }
   ],
-  "build_signature": "be7ad0c6abc81f63748a84488747741ace782062da77f65c62ce2ff9f102f29b"
+  "build_signature": "8a7730a5bc1b9e230fb3006727eb14ff092cb00657c6d39eece5a781ccfc2640"
 }

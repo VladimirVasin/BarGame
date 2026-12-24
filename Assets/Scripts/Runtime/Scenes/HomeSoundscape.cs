@@ -754,28 +754,22 @@ namespace BarPromenade
             if (refrigeratorClip == null || openRefrigeratorClip == null)
             {
                 // Both sides of the door crossfade share the same motor phase.
-                float[] motor = RecordedFoley.Read("FridgeMotor", frames: Mathf.RoundToInt(
-                    HomeSoundscapeSynthesis.SampleRate * HomeSoundscapeSynthesis.LoopDuration));
+                int frames = Mathf.RoundToInt(SampleRate * HomeSoundscapeSynthesis.LoopDuration);
                 if (refrigeratorClip == null)
-                {
-                    float[] closed = HomeSoundscapeSynthesis.GenerateClosedRefrigeratorLoopSamples();
-                    RecordedFoley.Blend(closed, motor, .38f);
-                    refrigeratorClip = CreateClip("HomeSoundscape_RefrigeratorClosed", closed);
-                }
+                    refrigeratorClip = CreateClip("HomeSoundscape_RefrigeratorClosed",
+                        RecordedFoley.Read("FridgeMotor", frames: frames) ??
+                        HomeSoundscapeSynthesis.GenerateClosedRefrigeratorLoopSamples());
                 if (openRefrigeratorClip == null)
-                {
-                    float[] open = HomeSoundscapeSynthesis.GenerateOpenRefrigeratorLoopSamples();
-                    RecordedFoley.Blend(open, motor, .54f);
-                    openRefrigeratorClip = CreateClip("HomeSoundscape_RefrigeratorOpen", open);
-                }
+                    openRefrigeratorClip = CreateClip("HomeSoundscape_RefrigeratorOpen",
+                        RecordedFoley.Read("FridgeOpen", frames: frames) ??
+                        HomeSoundscapeSynthesis.GenerateOpenRefrigeratorLoopSamples());
             }
 
             if (balconyClip == null)
             {
                 balconyClip = CreateClip(
                     "HomeSoundscape_BalconyNightAir",
-                    HomeSoundscapeSynthesis
-                        .GenerateBalconyNightAirLoopSamples());
+                    RecordedFoley.Read("Balcony") ?? HomeSoundscapeSynthesis.GenerateBalconyNightAirLoopSamples());
             }
 
             if (softWoodClip == null)
@@ -810,8 +804,7 @@ namespace BarPromenade
             {
                 bathroomLightCrackleClip = CreateClip(
                     "HomeSoundscape_BathroomLightCrackle",
-                    HomeSoundscapeSynthesis
-                        .GenerateBathroomLightCrackleSamples());
+                    RecordedFoley.Read("TubeCrackle") ?? HomeSoundscapeSynthesis.GenerateBathroomLightCrackleSamples());
             }
 
             if (showerWaterClip == null)
@@ -855,6 +848,7 @@ namespace BarPromenade
             string recording = kind switch
             {
                 HomeSoundscapeCueKind.SoftWood => "HomeWood",
+                HomeSoundscapeCueKind.RadioMurmur => "HomeRadio",
                 HomeSoundscapeCueKind.RadiatorTick => "HomeTick",
                 HomeSoundscapeCueKind.BathroomDetail => "HomeDrop",
                 _ => null

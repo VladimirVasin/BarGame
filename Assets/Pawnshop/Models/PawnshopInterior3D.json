@@ -2,7 +2,7 @@
   "schema_version": 1,
   "design_id": "pawnshop_interior_v1",
   "generator_version": "1.1.0",
-  "build_signature": "36553ed12bfe9a4fb8974e8ade65a398b4d74b1240a4b9ede1ecc29e8d182339",
+  "build_signature": "6628923acad2aa04f3b426806f837de221e48115bebda3f63b05048e37e63f4c",
   "bounds_m": {
     "min": [
       -3.85,
@@ -15,8 +15,8 @@
       4.35
     ]
   },
-  "triangle_count": 24336,
-  "vertex_count": 13512,
+  "triangle_count": 33180,
+  "vertex_count": 18464,
   "parts": [
     {
       "name": "PART_Floor",
@@ -306,6 +306,41 @@
     {
       "name": "PART_AmphoraLetters",
       "material": "Letters",
+      "shadows": true
+    },
+    {
+      "name": "PART_LotsWood",
+      "material": "Wood",
+      "shadows": true
+    },
+    {
+      "name": "PART_LotsMetal",
+      "material": "Metal",
+      "shadows": true
+    },
+    {
+      "name": "PART_LotsPaleMetal",
+      "material": "PaleMetal",
+      "shadows": true
+    },
+    {
+      "name": "PART_LotsCardboard",
+      "material": "Cardboard",
+      "shadows": true
+    },
+    {
+      "name": "PART_LotsEnamel",
+      "material": "Enamel",
+      "shadows": true
+    },
+    {
+      "name": "PART_LotsDark",
+      "material": "Dark",
+      "shadows": true
+    },
+    {
+      "name": "PART_LotsCream",
+      "material": "Cream",
       "shadows": true
     },
     {

@@ -54,6 +54,7 @@ namespace BarPromenade
                 hall.guards[i] = actor;
                 actor.transform.SetPositionAndRotation(plan.GuardStation(i), Quaternion.Euler(0,i == 0 ? 16f : -24f,0));
                 CityPortCrew.AlignWorkerModelWithPlacement(actor);
+                CityDutyLamp.Fit(actor);
                 NpcFootstepSources.Unregister(actor.transform);
                 var body = actor.gameObject.AddComponent<CapsuleCollider>();
                 body.height = 1.68f; body.radius = .26f; body.center = Vector3.up * .86f;

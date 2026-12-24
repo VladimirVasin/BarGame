@@ -7,6 +7,7 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed class InteriorSoundscapePlayModeTests
     {
+        [Category("RecordedAmbience")]
         [UnityTest]
         public IEnumerator
             Stairwell_UsesThreeSpatialSourcesAndDeterministicCues()
@@ -135,6 +136,7 @@ namespace BarPromenade.Tests.PlayMode
             AssertDestroyed(clips, sources);
         }
 
+        [Category("RecordedAmbience")]
         [UnityTest]
         public IEnumerator
             Home_UsesEightSpatialSourcesAndDeterministicCues()
@@ -290,6 +292,15 @@ namespace BarPromenade.Tests.PlayMode
                 Has.Length.EqualTo(
                     HomeSoundscape.RuntimeClipCount));
             AssertClips(clips, HomeSoundscape.SampleRate);
+            Assert.That(soundscape.BalconyClip.length, Is.GreaterThan(20f));
+            foreach (var (clip, key) in new[] { (soundscape.ClosedRefrigeratorClip, "FridgeMotor"),
+                (soundscape.OpenRefrigeratorClip, "FridgeOpen"), (soundscape.RadioMurmurClip, "HomeRadio"),
+                (soundscape.BathroomLightCrackleClip, "TubeCrackle") })
+            {
+                var actual = new float[clip.samples];
+                Assert.That(clip.GetData(actual, 0), Is.True);
+                Assert.That(actual, Is.EqualTo(RecordedFoley.Read(key)).Within(.0001f), key);
+            }
             Assert.That(
                 soundscape.ClosedRefrigeratorClip.samples,
                 Is.EqualTo(

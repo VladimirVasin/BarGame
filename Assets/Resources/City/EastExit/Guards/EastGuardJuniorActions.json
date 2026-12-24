@@ -1,6 +1,6 @@
 {
   "generator": "build-city-east-guards-3d-model.py",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "bone_count": 31,
   "fps": 24,
   "root_motion": false,
@@ -28,8 +28,8 @@
   ],
   "validation": {
     "max_ground_error_m": 2e-07,
-    "max_grip_error_m": 4e-07,
+    "max_grip_error_m": 5e-07,
     "max_loop_endpoint_error": 0,
-    "curve_signature": "2c86f207f9b667be0ebc5b61c69200d3072cd575ae0fa7e754aec5f9c8c87c19"
+    "curve_signature": "e9dd3283fb347d2205617146570fe532a6250f9b444e4b413454c8a4fc95a268"
   }
 }

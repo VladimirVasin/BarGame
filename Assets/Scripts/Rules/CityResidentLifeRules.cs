@@ -114,9 +114,9 @@ namespace BarPromenade
             new Destination(1200, CityResidentActivity.Walking)
         };
 
-        private static readonly int[] PopulationBoundaries = { 0, 360, 600, 1020, 1320 };
-        private static readonly int[] ResidentPopulation = { 5, 28, 22, 36, 10 };
-        private static readonly int[] AmbientPopulation = { 2, 8, 10, MaximumAmbientStreetPopulation, 4 };
+        private static readonly int[] PopulationBoundaries = { 0, 240, 360, 600, 1020, 1320 };
+        private static readonly int[] ResidentPopulation = { 2, 5, 28, 22, 36, 10 };
+        private static readonly int[] AmbientPopulation = { 1, 2, 8, 10, MaximumAmbientStreetPopulation, 4 };
 
         /// <summary>
         /// Local street budget. Smooth ramps straddle each time boundary,

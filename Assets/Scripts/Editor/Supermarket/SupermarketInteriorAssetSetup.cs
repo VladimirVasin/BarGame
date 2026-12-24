@@ -919,9 +919,20 @@ namespace BarPromenade.Editor
                     if (partSuffix.Length == 0) continue;
                     Vector3 centre = Quaternion.Inverse(pivot.rotation) * (part.Renderer.transform.TransformPoint(
                         part.Renderer.localBounds.center) - pivot.position);
-                    Vector3 expected = partSuffix == " Lens"
-                        ? new Vector3(0f, 0f, .55125f) : new Vector3(.09f, .105f, -.08f);
-                    if (Vector3.Distance(centre, expected) > .01f)
+                    // The lens mesh includes the side vents. Measure its front plane
+                    // along the pivot axis so the feed always starts beyond the glass.
+                    Vector3 expected = new Vector3(.107f, .104f, .502f);
+                    if (partSuffix == " Lens")
+                    {
+                        Vector3 extent = part.Renderer.localBounds.extents;
+                        Transform partTransform = part.Renderer.transform;
+                        float Depth(Vector3 axis) =>
+                            Mathf.Abs(Vector3.Dot(pivot.forward, partTransform.TransformVector(axis)));
+                        centre.z += Depth(Vector3.right * extent.x) + Depth(Vector3.up * extent.y)
+                            + Depth(Vector3.forward * extent.z);
+                        expected = Vector3.forward * SupermarketSecurityMonitors.LensFront;
+                    }
+                    if (Vector3.Distance(centre, expected) > .004f)
                         problems.Add($"'{name}' does not use the runtime +Z lens/+Y hood basis: {centre}");
                 }
             }

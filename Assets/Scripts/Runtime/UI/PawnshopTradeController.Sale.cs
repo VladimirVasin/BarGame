@@ -17,11 +17,14 @@ namespace BarPromenade
         private System.IDisposable cameraLoan;
         private float transferTime, startingFov;
         private bool credited, cleaning;
+        internal PawnshopClerkPresentation ClerkLook { get; private set; }
+        internal bool InAftermath => argument && argument.CurrentAct != PawnshopArgument.Act.Idle;
         internal bool IsHandingOver { get; private set; }
 
         internal void BindCounter(VillageResidentPresentation resident, Transform frame)
         {
             clerk = resident;
+            ClerkLook = new PawnshopClerkPresentation(clerk);
             counterFrame = frame;
             clerkSpine = CityPedestrianHandProps.FindSocket(clerk.ModelRoot, "spine");
             clerkHands = clerk.GetComponent<NpcHandPose>();
@@ -125,6 +128,8 @@ namespace BarPromenade
                 credited = true;
                 RetroAudio.PlayAt(RetroSfxId.BinFoundMetal, trayItem.position, .70f);
             }
+            ClerkLook.Sale(walk, Ease(0f, .48f) * (1f - Ease(ContactTime, 1.48f)),
+                credited ? Ease(ContactTime, 1.32f) * (1f - Ease(1.62f, EndTime)) : 0f);
             if (transferTime >= 1.65f && trayItem.gameObject.activeSelf) trayItem.gameObject.SetActive(false);
             if (transferTime < EndTime) return;
 
@@ -170,6 +175,7 @@ namespace BarPromenade
                 clerk.transform.SetPositionAndRotation(clerkRest.position, clerkRest.rotation);
                 clerkHands?.ResetGrip();
                 clerk.ApplyIdleVariation(0f, false, 0f);
+                ClerkLook.Idle(0f, false, false, false);
             }
             if (trayItem) Destroy(trayItem.gameObject);
             trayItem = itemGrip = null;

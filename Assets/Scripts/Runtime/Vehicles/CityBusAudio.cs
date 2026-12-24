@@ -512,7 +512,7 @@ namespace BarPromenade
                     0.92f);
             }
 
-            RecordedFoley.Blend(samples, "BusDiesel", .48f);
+            RecordedFoley.Blend(samples, "BusDiesel", .76f);
             exteriorEngineClip = CreateClip(
                 ExteriorEngineClipName,
                 samples,
@@ -546,7 +546,7 @@ namespace BarPromenade
                     0.86f);
             }
 
-            RecordedFoley.Blend(samples, "BusCabin", .48f);
+            RecordedFoley.Blend(samples, "BusCabin", .78f);
             interiorEngineClip = CreateClip(
                 InteriorEngineClipName,
                 samples,

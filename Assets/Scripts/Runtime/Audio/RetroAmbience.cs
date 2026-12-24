@@ -179,8 +179,8 @@ namespace BarPromenade
         {
             Source = GetComponent<AudioSource>();
             ToneFilter = GetComponent<AudioLowPassFilter>();
-            generatedClip = RetroAmbienceSynthesis.CreateRuntimeClip(
-                AmbienceKind);
+            AudioClip bed = RecordedFoley.Bed("RetroAmbience_" + AmbienceKind);
+            if (!bed) bed = generatedClip = RetroAmbienceSynthesis.CreateRuntimeClip(AmbienceKind);
 
             Source.playOnAwake = false;
             Source.loop = true;
@@ -188,7 +188,7 @@ namespace BarPromenade
             Source.dopplerLevel = 0f;
             Source.priority = 160;
             Source.volume = OutputVolume;
-            Source.clip = generatedClip;
+            Source.clip = bed;
             GameAudioMixer.Route(
                 Source,
                 GameAudioGroup.AmbienceBeds);

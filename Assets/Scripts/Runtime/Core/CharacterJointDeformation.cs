@@ -97,6 +97,20 @@ namespace BarPromenade
         private static readonly float MinimumCosine = Mathf.Cos(135f * Mathf.Deg2Rad * .5f);
         private static readonly float MaximumExpansion = 1f / MinimumCosine - 1f;
 
+        // A continuous garment can inherit several separately authored sleeve bindings.
+        internal void RedirectSurface(SkinnedMeshRenderer from, SkinnedMeshRenderer to)
+        {
+            foreach (Binding binding in bindings)
+            {
+                if (binding.Renderer != from) continue;
+                binding.ShapeName = from.sharedMesh.GetBlendShapeName(binding.Shape);
+                if (FindShape(to.sharedMesh, binding.ShapeName) < 0)
+                    throw new InvalidOperationException("Missing garment correction " + binding.ShapeName);
+                binding.Renderer = to;
+                binding.MeshCaptured = false;
+            }
+        }
+
         public void ApplyPose()
         {
             SkinnedMeshRenderer current = null;

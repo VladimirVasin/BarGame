@@ -6,7 +6,7 @@ namespace BarPromenade
 {
     /// <summary>
     /// One ceiling-corner CCTV unit. The mount is static; the head
-    /// pivot servos every frame so the lens is always trained on the
+    /// pivot servos while the shop has power, tracking the
     /// hero, wherever he goes in the hall.
     /// </summary>
     [DisallowMultipleComponent]
@@ -20,6 +20,7 @@ namespace BarPromenade
         private bool isInitialized;
 
         public Transform HeadPivot => headPivot;
+        internal static bool Powered => CityPowerGrid.Room >= .05f;
 
         public void Initialize(
             Transform configuredHeadPivot,
@@ -32,9 +33,8 @@ namespace BarPromenade
             target = trackedTarget;
             isInitialized = true;
 
-            // Aimed from the very first frame — a security camera is
-            // never caught pointing at a wall.
-            if (target != null)
+            // Leave the imported pivot at rest on entry during a blackout.
+            if (target != null && Powered)
             {
                 headPivot.rotation = ResolveAim(
                     headPivot.position,
@@ -48,7 +48,7 @@ namespace BarPromenade
         /// </summary>
         public void Track(float deltaTime)
         {
-            if (!isInitialized || target == null)
+            if (!isInitialized || target == null || !Powered)
             {
                 return;
             }

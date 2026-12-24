@@ -110,9 +110,9 @@ namespace BarPromenade
         // The rows carry the hall: bright enough that the aisles read
         // between the pools, while the tired-ballast flicker still
         // registers as a visible dip.
-        public const float FluorescentIntensity = 1.45f;
+        public const float FluorescentIntensity = 1.28f;
         public const float FluorescentRange = 8.4f;
-        public const float CheckoutIntensity = 1.05f;
+        public const float CheckoutIntensity = 1.20f;
         public const float ColdShelfIntensity = 0.75f;
 
         private static readonly float[] FluorescentRowXs =
@@ -121,13 +121,23 @@ namespace BarPromenade
         };
 
         private static readonly Color FluorescentColor =
-            new Color(0.72f, 0.86f, 0.78f);
+            new Color(0.61f, 0.84f, 0.75f);
         private static readonly Color CheckoutColor =
-            new Color(0.92f, 0.80f, 0.62f);
+            new Color(0.98f, 0.765f, 0.51f);
         private static readonly Color ColdShelfColor =
-            new Color(0.58f, 0.74f, 0.90f);
+            new Color(0.51f, 0.76f, 0.87f);
         private static readonly Color FlickerTubeColor =
-            new Color(1.22f, 1.36f, 1.18f);
+            new Color(0.84f, 1.04f, 0.95f);
+
+        private AudioSource cooler;
+        private AudioSource tube;
+
+        private void LateUpdate()
+        {
+            float supply = CityPowerGrid.Room;
+            if (cooler) cooler.volume = .085f * supply;
+            if (tube) tube.volume = .043f * supply * Mathf.Clamp01(Practicals[FlickerRowIndex].intensity / FluorescentIntensity);
+        }
 
         public Light[] Practicals { get; private set; } =
             Array.Empty<Light>();
@@ -201,6 +211,10 @@ namespace BarPromenade
                 4.4f);
 
             atmosphere.Practicals = lights;
+            RecordedFoley.Room(root.transform, "RoomMarket");
+            atmosphere.cooler = RecordedFoley.Room(root.transform, "MarketCooler",
+                coldShelf.RootPosition + new Vector3(0f, .19f, -.33f));
+            atmosphere.tube = RecordedFoley.Room(lights[FlickerRowIndex].transform, "CafeTube", Vector3.zero);
             atmosphere.Flicker = InstallFlicker(
                 parent,
                 lights[FlickerRowIndex],

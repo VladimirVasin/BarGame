@@ -108,8 +108,9 @@ namespace BarPromenade
                 new Vector2(original.x, original.z).magnitude) * Mathf.Rad2Deg;
             Weight = Mathf.Min(Mathf.SmoothStep(0f, 1f, elapsed / .18f),
                 Mathf.SmoothStep(0f, 1f, (DurationSeconds - elapsed) / .25f));
-            float nodPhase = Mathf.Clamp01((elapsed - .23f) / .62f);
-            NodDegrees = Mathf.Sin(nodPhase * Mathf.PI) * 9f * Weight;
+            // Meet the guest's eyes first, then give one short, deliberate dip.
+            float nodPhase = Mathf.Clamp01((elapsed - .36f) / .43f);
+            NodDegrees = Mathf.Sin(nodPhase * Mathf.PI) * 7f * Weight;
             float yaw = Mathf.DeltaAngle(originalYaw, desiredYaw) * Weight;
             float pitch = (desiredPitch - originalPitch) * Weight + NodDegrees;
             Quaternion turn = Quaternion.AngleAxis(yaw, facing.up);

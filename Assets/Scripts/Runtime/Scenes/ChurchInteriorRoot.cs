@@ -71,6 +71,7 @@ namespace BarPromenade
             Stopwatch phaseTimer = Stopwatch.StartNew();
             Camera camera = RuntimeSceneSetup.EnsureChurchInterior();
             Audio = RetroAudioService.EnsureInstalled();
+            RecordedFoley.Room(transform, "RoomChurch");
             GameLogPhases.Report("church", "runtime_setup", phaseTimer);
             phaseTimer.Restart();
             Layout = ChurchInteriorLayoutPlanner.Generate(

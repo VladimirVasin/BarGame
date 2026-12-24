@@ -74,7 +74,7 @@ namespace BarPromenade
 
             halos.Add(halo);
             halo.SetIntensityFactor(
-                GameTimeDayNightRules.FixtureFactor(nightFactor));
+                GameTimeDayNightRules.FixtureFactor(nightFactor) * CityPowerGrid.At(halo.transform.position));
         }
 
         public static void SetNightFactor(float factor)

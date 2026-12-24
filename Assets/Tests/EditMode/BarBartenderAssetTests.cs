@@ -19,6 +19,26 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(registry.Actor.GetComponent<DefaultNpcAppearance>().AppearanceKey,
                     Is.EqualTo(DefaultNpcPopulation.BarBartender));
                 Assert.That(assignment.ItemIds, Does.Contain("apron.work"));
+                registry.Actor.GetComponent<DefaultNpcBodyShape>().ValidateBindings();
+                Assert.That(assignment.Breadth, Is.GreaterThan(.9f));
+                var portrait = registry.Face.sharedMesh;
+                foreach (string key in new[] { "Face.Open", "Face.Round", "Face.Wide", "Face.Teeth", "Face.Blink" })
+                    Assert.That(CharacterJointDeformation.FindShape(portrait, key), Is.GreaterThanOrEqualTo(0), key);
+                var parts = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+                var shirt = parts.Single(part => part.name == "CLO_Outer_workBody");
+                Assert.That(shirt.sharedMesh.isReadable, Is.True);
+                Assert.That(shirt.enabled && !shirt.forceRenderingOff, Is.True);
+                foreach (string side in new[] { "L", "R" })
+                {
+                    Assert.That(parts.Single(part => part.name == "CLO_Outer_workSleeve." + side).forceRenderingOff, Is.True);
+                    Assert.That(shirt.bones.Any(bone => bone.name == "forearm." + side && bone.IsChildOf(registry.ModelRoot)), Is.True);
+                    int bend = CharacterJointDeformation.FindShape(shirt.sharedMesh, "JointVolume.Elbow." + side);
+                    Assert.That(bend, Is.GreaterThanOrEqualTo(0));
+                    Transform arm = side == "L" ? registry.LeftForearm : registry.RightForearm;
+                    arm.localRotation *= Quaternion.Euler(75f, 0f, 0f);
+                    instance.GetComponent<CharacterJointDeformation>().ApplyPose();
+                    Assert.That(shirt.GetBlendShapeWeight(bend), Is.GreaterThan(0f));
+                }
                 Assert.That(registry.Actor.IsInitialized, Is.False,
                     "The population sampler must release the Animator to the bar sampler.");
                 Assert.That(registry.ServiceTowel, Is.Not.Null);

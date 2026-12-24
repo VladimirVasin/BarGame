@@ -46,13 +46,15 @@ namespace BarPromenade
                 foreach (var source in root.GetComponentsInChildren<Light>(true))
                 {
                     if (source.type == LightType.Directional || Skip(source.transform) ||
+                        source.GetComponentInParent<CityServiceLantern>() ||
                         (home && source.GetComponentInParent<HomeInteriorAtmosphere>()) ||
+                        source.GetComponentInParent<CityDutyLamp>() ||
                         source.GetComponentInParent<PlayerChestFlashlightController>() ||
                         source.GetComponentInParent<Player3DCharacterPresentation>()) continue;
                     lamps.Add(new Lamp { Source = source, Demand = source.intensity, Applied = source.intensity });
                 }
                 foreach (var halo in root.GetComponentsInChildren<CityLightHalo>(true))
-                    if (!Skip(halo.transform)) halos.Add(halo);
+                    if (!Skip(halo.transform) && !halo.GetComponentInParent<CityServiceLantern>()) halos.Add(halo);
                 foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
                 {
                     if (Skip(renderer.transform)) continue;
@@ -61,7 +63,7 @@ namespace BarPromenade
                     bool glow = mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty(Glow);
                     bool tint = mat == CityNightResources.EmissiveMaterial ||
                         renderer.name.StartsWith("Practical Bulb ", System.StringComparison.Ordinal);
-                    if (!glow && !tint) continue;
+                    if (!glow && !tint || renderer.GetComponentInParent<CityServiceLantern>()) continue;
                     if (renderer.GetComponentInParent<Player3DCharacterPresentation>()) continue;
                     renderer.GetPropertyBlock(block);
                     Color initial = block.HasColor(Base) ? block.GetColor(Base) :

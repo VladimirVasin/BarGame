@@ -129,6 +129,37 @@ namespace BarPromenade
         private float archWeightVelocity;
         private bool hasArchState;
         private float scanElapsed;
+        private Vector3 screenCenter, aisle, gazeDirection;
+        private Quaternion followingHead;
+        private bool hasWatchTargets, following;
+        private float tension;
+
+        private readonly struct Expression
+        {
+            private readonly SkinnedMeshRenderer skin;
+            private readonly int index;
+
+            public Expression(SkinnedMeshRenderer renderer, int shape)
+            {
+                skin = renderer;
+                index = shape;
+            }
+
+            public void Apply(float weight)
+            {
+                if (skin) skin.SetBlendShapeWeight(index, weight * 100f);
+            }
+        }
+
+        private Expression lids, leftBrow, rightBrow, lips;
+
+        internal void ConfigureWatchTargets(Vector3 monitors, Vector3 shelf)
+        {
+            screenCenter = monitors;
+            aisle = shelf;
+            hasWatchTargets = true;
+        }
+
         private bool usesExtensibleNeck;
         private bool isInitialized;
 
@@ -213,7 +244,7 @@ namespace BarPromenade
             }
             else
             {
-                ApplyFixedHead(command, up);
+                ApplyFixedHead(command, up, safeDeltaTime);
                 CurrentExtension = 0f;
                 NeckStretchRatio = 1f;
             }
@@ -223,6 +254,14 @@ namespace BarPromenade
             blink.Advance(
                 safeDeltaTime,
                 usesExtensibleNeck && command.BlinkSuppressed);
+            if (!usesExtensibleNeck)
+            {
+                lids.Apply(Mathf.Lerp(.12f * tension, 1f, blink.Closure));
+                leftBrow.Apply(tension);
+                rightBrow.Apply(.3f + tension * .62f);
+                lips.Apply(.38f + .26f * tension + .21f * Mathf.Sin(scanElapsed * 4.6f));
+            }
+
             for (int index = 0; index < blinkRenderers.Length; index++)
             {
                 Renderer target = blinkRenderers[index];
@@ -713,7 +752,7 @@ namespace BarPromenade
         /// </summary>
         private void ApplyFixedHead(
             in SupermarketCashierPoseCommand command,
-            Vector3 up)
+            Vector3 up, float deltaTime)
         {
             Transform head = registry.Head;
             Quaternion restRotation = head.rotation;
@@ -721,6 +760,20 @@ namespace BarPromenade
             if (command.HasFocus)
             {
                 Vector3 toFocus = command.FocusPoint - head.position;
+                if (hasWatchTargets && !command.ScanFrozen)
+                {
+                    // Return to the customer between short checks of hands, shelf and screens.
+                    float t = Mathf.Repeat(scanElapsed, 9.7f);
+                    float hands = Glance(t, .61f, 1.08f) + Glance(t, 3.7f, 4.04f)
+                        + Glance(t, 7.1f, 7.72f);
+                    float shelf = Glance(t, 2.16f, 2.68f) + Glance(t, 8.31f, 8.78f);
+                    float screens = Glance(t, 1.38f, 1.80f) + Glance(t, 5.13f, 5.92f)
+                        + Glance(t, 6.18f, 6.52f);
+                    toFocus -= up * (.68f * hands);
+                    toFocus = Vector3.Lerp(toFocus, aisle - head.position, shelf);
+                    if (SupermarketSecurityCamera.Powered)
+                        toFocus = Vector3.Lerp(toFocus, screenCenter - head.position, screens);
+                }
                 faceDirection = toFocus.sqrMagnitude > 0.0001f
                     ? toFocus.normalized
                     : registry.transform.forward;
@@ -747,10 +800,38 @@ namespace BarPromenade
                     faceDirection,
                     up) *
                 headLookOffset;
+            gazeDirection = faceDirection;
+            if (!following || command.ScanFrozen)
+                followingHead = desired;
+            else
+                followingHead = Quaternion.Slerp(followingHead, desired, 1f - Mathf.Exp(-10f * deltaTime));
+            following = true;
+            Quaternion jitter = hasPoseContext
+                ? Quaternion.AngleAxis(.92f * Tremor(scanElapsed - .048f), up) *
+                  Quaternion.AngleAxis(.65f * Tremor(scanElapsed - .073f), registry.transform.right)
+                : Quaternion.identity;
             head.rotation = Quaternion.RotateTowards(
-                restRotation,
-                desired,
-                FixedHeadLookLimitDegrees);
+                restRotation, jitter * followingHead, FixedHeadLookLimitDegrees);
+        }
+
+        private static float Glance(float t, float start, float end) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.Min(t - start, end - t) / .063f);
+
+        private static float Tremor(float t) =>
+            (.56f * Mathf.Sin(t * 39f) + .30f * Mathf.Sin(t * 56.3f) +
+             .14f * Mathf.Sin(t * 71f)) * (.95f + .28f * Mathf.Sin(t * 3.24f));
+
+        private Vector3 PupilTravel()
+        {
+            // Eyes lead the slower head. Recess both pupils along the curved whites.
+            Quaternion face = registry.Head.rotation * Quaternion.Inverse(headLookOffset);
+            Vector3 local = Quaternion.Inverse(face) * gazeDirection;
+            float t = Mathf.Repeat(scanElapsed, 2.37f);
+            float check = Glance(t, .17f, .48f) - Glance(t, .57f, .82f)
+                + Glance(t, 1.42f, 1.84f) - Glance(t, 1.83f, 2.14f);
+            float x = Mathf.Clamp(local.x * .019f + check * .0032f, -.0056f, .0056f);
+            float y = Mathf.Clamp(local.y * .014f - Glance(t, .94f, 1.27f) * .0017f, -.0026f, .0026f);
+            return face * new Vector3(x, y, -20f * x * x - 40f * y * y);
         }
 
         private void ApplyEyes(
@@ -760,8 +841,9 @@ namespace BarPromenade
             float scanYaw = command.ScanFrozen || command.HasFocus
                 ? 0f
                 : Mathf.Sin((scanElapsed + .12f) * ScanYawHertz * 2f * Mathf.PI);
-            Vector3 dart =
-                registry.Head.right * (scanYaw * PupilDartMeters);
+            Vector3 dart = !usesExtensibleNeck && !command.ScanFrozen
+                ? PupilTravel()
+                : registry.Head.right * (scanYaw * PupilDartMeters);
             float pupilScale = Mathf.Lerp(
                 1f,
                 StartledPupilScale,
@@ -971,6 +1053,17 @@ namespace BarPromenade
                 return;
             }
 
+            if (!usesExtensibleNeck)
+            {
+                // Vary the phase along the chain. Solve the contacts after the torso moves.
+                float t = scanElapsed;
+                tension = .58f + .24f * Mathf.Sin(t * 3.24f) + .15f * Mathf.Sin(t * 7.1f);
+                registry.Spine.rotation = Quaternion.AngleAxis(.52f * Tremor(t), root.forward) *
+                    registry.Spine.rotation;
+                registry.Chest.rotation = Quaternion.AngleAxis(.68f * Tremor(t - .019f), right) *
+                    Quaternion.AngleAxis(.88f * Tremor(t - .031f), root.up) * registry.Chest.rotation;
+            }
+
             SolveArm(
                 registry.LeftUpperArm,
                 registry.LeftForearm,
@@ -981,6 +1074,13 @@ namespace BarPromenade
                 registry.RightForearm,
                 registry.RightHand,
                 rightHandTarget);
+            if (!usesExtensibleNeck)
+            {
+                registry.LeftHand.rotation = Quaternion.AngleAxis(1.1f * Tremor(scanElapsed - .082f),
+                    root.forward) * registry.LeftHand.rotation;
+                registry.RightHand.rotation = Quaternion.AngleAxis(.92f * Tremor(scanElapsed - .105f),
+                    root.forward) * registry.RightHand.rotation;
+            }
         }
 
         private static void SolveArm(
@@ -1100,6 +1200,23 @@ namespace BarPromenade
                 if (binding == null || binding.Renderer == null)
                 {
                     continue;
+                }
+
+                if (!usesExtensibleNeck && binding.Renderer is SkinnedMeshRenderer skin &&
+                    skin.sharedMesh != null && skin.sharedMesh.blendShapeCount > 0)
+                {
+                    Mesh mesh = skin.sharedMesh;
+                    int indexBlink = CharacterJointDeformation.FindShape(mesh, "Face.Blink");
+                    int indexPress = CharacterJointDeformation.FindShape(mesh, "Face.Press");
+                    int indexFocus = CharacterJointDeformation.FindShape(mesh, "Face.Focus");
+                    if (indexBlink >= 0) lids = new Expression(skin, indexBlink);
+                    if (indexPress >= 0) lips = new Expression(skin, indexPress);
+                    if (indexFocus >= 0)
+                    {
+                        if (skin.name.EndsWith(".L", StringComparison.Ordinal))
+                            leftBrow = new Expression(skin, indexFocus);
+                        else rightBrow = new Expression(skin, indexFocus);
+                    }
                 }
 
                 if (string.Equals(

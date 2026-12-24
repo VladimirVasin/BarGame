@@ -77,6 +77,9 @@ namespace BarPromenade
                 return grid;
             }
         }
+        internal static CityPowerGrid ForScene(Scene scene) =>
+            Grids.TryGetValue(scene, out var grid) ? grid : null;
+        internal bool MusicPowerRestored => !interior || power[room] > 0f;
         internal static float Room => Active is { } g ? g.power[g.room] : 1;
         internal static float At(Vector3 p) => Active is { } g ? g.power[g.Branch(p)] : 1;
         internal static int Line(Vector3 p) => Active is { } g ? g.Branch(p) : 0;
@@ -87,7 +90,7 @@ namespace BarPromenade
             return !grid || grid.dirtyFrame != Time.frameCount || (grid.dirtyLines & (1u << line)) != 0;
         }
 
-        internal static void Install(MonoBehaviour owner, CityLayout layout = null)
+        internal static void Install(Component owner, CityLayout layout = null)
         {
             Scene scene = owner.gameObject.scene;
             if (Grids.ContainsKey(scene)) return;

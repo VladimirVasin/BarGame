@@ -66,11 +66,15 @@ namespace BarPromenade
             MountainRoadCafeSoundKind kind,
             int seed)
         {
-            float[] samples = GenerateSamples(kind, seed);
-            if (kind == MountainRoadCafeSoundKind.CoffeeBoiler)
-                RecordedFoley.Blend(samples, "Boiler", .56f);
-            else if (kind == MountainRoadCafeSoundKind.Refrigerator)
-                RecordedFoley.Blend(samples, "CafeMotor", .54f);
+            string key = kind switch
+            {
+                MountainRoadCafeSoundKind.CoffeeBoiler => "Boiler",
+                MountainRoadCafeSoundKind.Refrigerator => "CafeMotor",
+                MountainRoadCafeSoundKind.FluorescentFixture => "CafeTube",
+                _ => null
+            };
+            float[] samples = RecordedFoley.Read(key, frames: Mathf.RoundToInt(SampleRate * Duration)) ??
+                GenerateSamples(kind, seed);
             AudioClip clip = AudioClip.Create(
                 "MountainRoadCafe_" + kind,
                 samples.Length,

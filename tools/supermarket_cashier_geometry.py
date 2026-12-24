@@ -2,7 +2,7 @@
 
 Source metres and named renderers remain those of the shared service rig. Face
 features are deliberately separate solids: this clerk keeps his raised brows
-and protruding eyes with lids following his unusually large eyes.
+and slightly protruding eyes with articulated lids.
 """
 from __future__ import annotations
 
@@ -27,32 +27,115 @@ def _path(points, radius, sides=6):
     return result
 
 
-def _head(base):
-    # A supported jaw, cheekbones and temples; the front stays behind the
-    # separate eyes and nose. The 1.75 m crown is still owned by the hair.
-    stations = ((1.5196, .019, .030, -.016), (1.535, .040, .047, -.015),
-                (1.555, .058, .058, -.020), (1.585, .070, .068, -.024),
-                (1.615, .084, .075, -.026), (1.643, .08925, .079, -.028),
-                (1.672, .087, .076, -.026), (1.700, .081, .067, -.021),
-                (1.724, .067, .054, -.018), (1.740, .041, .035, -.017),
-                (1.747, .002, .002, -.017))
-    vertices, faces = detail.shell(stations, 20)
-    skull = ([p + Vector((.006, 0, 0)) for p in vertices], faces)
-    lower_lids = []
-    for x, z, width in ((.04275, 1.65016, .034), (-.04545, 1.6476, .0367)):
-        points = [(x + width * math.cos(a), -.108 - .005 * math.sin(a),
-                   z - .028 * math.sin(a))
-                  for a in (math.pi*.12, math.pi*.30, math.pi*.50,
-                            math.pi*.70, math.pi*.88)]
-        lower_lids.extend(_path(points, .0032))
-        # Raised upper lid and crease follow the bulging eye, stopping
-        # below his characteristic raised brow.
-        for elevation, radius in ((.026, .0037), (.031, .0019)):
-            arc = [(x + width*math.cos(a), -.108 - .010*math.sin(a),
-                    z + elevation*math.sin(a))
-                   for a in (math.pi*t/6 for t in range(7))]
-            lower_lids.extend(_path(arc, radius))
-    return base.combine_geometry(skull, *lower_lids)
+def _head():
+    # Narrow temples, sunken cheeks below the sockets, protruding chin.
+    stations = ((1.5196,.020,.032,-.024),(1.532,.042,.051,-.034),
+                (1.546,.055,.060,-.034),(1.563,.064,.065,-.030),
+                (1.581,.069,.068,-.027),(1.597,.077,.073,-.026),
+                (1.612,.088,.078,-.025),(1.628,.090,.079,-.026),
+                (1.650,.089,.079,-.028),(1.675,.087,.078,-.026),
+                (1.692,.084,.075,-.024),(1.710,.077,.066,-.020),
+                (1.730,.055,.048,-.017),(1.741,.035,.032,-.015),
+                (1.747,.003,.003,-.016))
+    vertices, faces = detail.shell(stations, 32)
+    for v in vertices:
+        if v.y > -.025: continue
+        x = abs(v.x)
+        def bell(a,b,c):
+            return math.exp(-((a-b)/c)**2)
+        v.y -= .010*bell(x,.048,.034)*bell(v.z,1.619,.022)
+        v.y -= .016*bell(x,0,.018)*bell(v.z,1.603,.036)
+        v.y += .004*bell(x,.033,.014)*bell(v.z,1.648,.009)
+        v.y += .010*bell(x,.047,.016)*bell(v.z,1.580,.021)
+        v.y -= .014*bell(x,0,.029)*bell(v.z,1.566,.014)
+        v.y -= .009*bell(x,.037,.037)*bell(v.z,1.685,.014)
+        v.y -= .006*bell(x,0,.023)*bell(v.z,1.538,.009)
+    return vertices, faces
+
+
+def _arc(points, widths, thickness, sides=8):
+    return detail.loft([[(x, y+thickness*math.cos(math.tau*j/sides),
+                           z+width*math.sin(math.tau*j/sides)) for j in range(sides)]
+                        for (x,y,z),width in zip(points,widths,strict=True)])
+
+
+def _eye(side):
+    # Distances in bind metres. Keep the slight asymmetry of his right eye.
+    return ((.032,1.648,.016,.011) if side=="L" else (-.032,1.647,.0171,.0118))
+
+
+def _socket(side, profile):
+    x,z,rx,rz=_eye(side)
+    sign=1 if side=="L" else -1
+    rings=[]
+    for i in range(17):
+        t=(i-8)/8
+        h=math.sqrt(1-.99*t*t)
+        ring=[]
+        for width,height,depth in profile:
+            ring.append((x+sign*rx*t*width, -.098-depth*(.45+.55*h)+.006*max(0,t)**2-.005*max(0,-t)**2,
+                         z+rz*height*h-.0016*t))
+        rings.append(ring)
+    return detail.loft(rings)
+
+
+def _lids(base, side, close):
+    surfaces=[]
+    for sgn,rest in ((1,.39 if side=="L" else .47),(-1,-.50)):
+        edge=rest+(-.10-.045*sgn-rest)*close
+        profile=[(1.24,1.50*sgn,-.011),(1.22,1.31*sgn,.007)]
+        for t in (.24,.52,.82,1.):
+            r=sgn+(edge-sgn)*t
+            profile.append((1.08,r,.003+.010*math.sqrt(max(0,1-r*r))))
+        profile.extend(((1.03,edge+.064*sgn,.008),(1.,edge+.09*sgn,-.006)))
+        surfaces.append(_socket(side,profile))
+    return base.combine_geometry(*surfaces)
+
+
+def vigilance(builder,base):
+    parts={p.obj.name:p.obj for p in builder.result.parts}
+    # Fasten the badge and studs against the actual curved waistcoat.
+    from mathutils.bvhtree import BVHTree
+    for side,labels in (("L",("CLO_NameTag","CLO_VestButton.02")),("R",("CLO_VestButton.01",))):
+        vest=parts["CLO_VestFront."+side]
+        surface=BVHTree.FromPolygons([vest.matrix_world@v.co for v in vest.data.vertices],
+                                       [tuple(f.vertices) for f in vest.data.polygons])
+        for label in labels:
+            obj=parts[label]
+            points=[obj.matrix_world@v.co for v in obj.data.vertices]
+            back=max(v.y for v in points)
+            for v,p in zip(obj.data.vertices,points):
+                x=max(.019,abs(p.x))*(1 if side=="L" else -1)
+                hit=surface.ray_cast(Vector((x,-.4,p.z)),Vector((0,1,0)))[0]
+                if hit is not None:
+                    v.co.y+=hit.y-back+.001
+
+    def add(name,geometry,palette):
+        return builder.add_part(name,geometry,"head","human_face",palette)
+    def shape(obj,name,positions):
+        if not obj.data.shape_keys:
+            obj.shape_key_add(name="Basis")
+        key=obj.shape_key_add(name=name,from_mix=False)
+        key.value=0.
+        for vertex,p in zip(key.data,positions,strict=True):
+            vertex.co=Vector(p)-obj.location
+
+    # One continuous pad tapering back into the cheek. A second high point
+    # would break the silhouette into two detached crescents in side light.
+    trough=((1.02,-.74,.007),(1.14,-.90,.011),(1.19,-1.14,.0115),
+            (1.20,-1.34,.010),(1.19,-1.56,.007),(1.12,-1.79,.001),(.96,-2.0,-.013))
+    bags=base.combine_geometry(*(_socket(side,trough) for side in "LR"))
+    add("FACE_Troughs",bags,"fatigue")
+    lids=add("FACE_Lids",base.combine_geometry(*(_lids(base,side,0) for side in "LR")),"lid")
+    shut=base.combine_geometry(*(_lids(base,side,1) for side in "LR"))
+    shape(lids,"Face.Blink",shut[0])
+    for side in "LR":
+        brow=parts["FACE_Brow."+side]
+        shape(brow,"Face.Focus",[v.co+brow.location+Vector((0,0,.002-.006*(1-abs(v.co.x+brow.location.x)/.065)))
+                                for v in brow.data.vertices])
+    mouth=parts["FACE_Mouth"]
+    shape(mouth,"Face.Press",[(p.x*.86,p.y-.001,1.565+(p.z-1.565)*.65-.003*(p.x/.024)**2)
+                              for p in (v.co+mouth.location for v in mouth.data.vertices)])
 
 
 def _vest_front(base, sign):
@@ -122,7 +205,29 @@ def geometry_for(base, name, geometry):
     side = name.rsplit(".", 1)[-1]
     sign = 1 if side == "L" else -1
     if name == "GEO_Head":
-        return _head(base)
+        return _head()
+    if name == "HAIR_FlatCombover":
+        rings=[]
+        for i,(z,rx,ry,cy) in enumerate(((1.662,.094,.084,-.026),(1.683,.092,.081,-.026),
+                (1.703,.085,.076,-.022),(1.722,.073,.062,-.020),
+                (1.740,.050,.043,-.016),(1.748,.028,.023,-.015),(1.75,.004,.004,-.014))):
+            ring=[]
+            for j in range(24):
+                a=math.tau*j/24
+                hairline=max(0.,math.cos(a))**1.55
+                raised=(.042,.025,.011,.004,0,0,0)[i]*hairline
+                ring.append((rx*math.sin(a)*(1-raised*2.7),cy-(ry-raised*.30)*math.cos(a),
+                             z+raised+.004*math.sin(a*3+.5)*hairline*(i<3)))
+            rings.append(ring)
+        locks=[]
+        for i in range(5):
+            locks.append(_arc([(-.070,-.060,1.697),(-.043,-.082,1.710),
+                (-.009,-.095,1.710),(.030,-.092,1.701),(.053,-.078,1.691-.002*i)],
+                (.001,.004,.004,.003,.0007),.003))
+            for v in locks[-1][0]:
+                v.z+=.0028*i
+                v.y+=.001*i
+        return base.combine_geometry(detail.loft(rings),*locks)
     if name == "GEO_Neck":
         return detail.shell(((1.398,.061,.057,-.010),(1.424,.054,.050,-.014),
             (1.460,.047,.044,-.019),(1.496,.044,.043,-.023),
@@ -130,8 +235,8 @@ def geometry_for(base, name, geometry):
     if name == "GEO_Torso":
         torso = detail.shell(((.790,.151,.091,.010),(.835,.163,.098,.008),
             (.930,.160,.102,.002),(1.06,.156,.110,-.002),
-            (1.20,.172,.113,-.003),(1.29,.205,.102,-.004),
-            (1.335,.173,.091,-.006),(1.375,.110,.076,-.009),
+            (1.20,.172,.113,-.003),(1.29,.213,.102,-.004),
+            (1.335,.200,.091,-.006),(1.366,.155,.076,-.009),
             (1.405,.078,.067,-.010)),20,folds=.012,fold_count=5)
         return torso
     if name.startswith("GEO_UpperArm."):
@@ -139,7 +244,7 @@ def geometry_for(base, name, geometry):
         elbow=Vector((sign*.470,-.010,1.175))
         start=shoulder-(elbow-shoulder).normalized()*.040
         return detail.segment(start,elbow,
-            ((0,.024,.94),(.07,.053,.94),(.17,.067,.94),(.31,.065,.94),
+            ((0,.042,.94),(.07,.063,.94),(.17,.070,.94),(.31,.065,.94),
              (.46,.061,.94),(.63,.058,.94),(.81,.056,.94),(.94,.055,.94),
              (1,.055,.94)),16)
     if name.startswith("CLO_VestFront."):
@@ -177,32 +282,27 @@ def geometry_for(base, name, geometry):
     if name.startswith("GEO_Thumb."):
         return _hands(base,side,True)
     if name.startswith("FACE_EyeWhite."):
-        lo,hi,c=_bounds(geometry)
-        r=(hi-lo)*.5
-        return detail.outward(base.make_ellipsoid(c,(r.x,.0195,r.z),16,8))
+        x,z,rx,rz=_eye(side)
+        return detail.outward(base.make_ellipsoid((x,-.097,z),(rx,.010,rz),16,8))
     if name.startswith("FACE_Pupil."):
-        _,_,c=_bounds(geometry)
-        c.y=-.1255 if side=="L" else -.1265
-        return detail.outward(base.make_ellipsoid(c,(.010,.0055,.0125),12,6))
+        x,z,_,_=_eye(side)
+        return detail.outward(base.make_ellipsoid((x,-.107,z),(.0044,.0018,.0047),12,6))
     if name.startswith("FACE_Brow."):
-        lo,hi,c=_bounds(geometry)
-        points=[(lo.x+(hi.x-lo.x)*t,c.y-.003,
-                 c.z+.004*math.sin(t*math.pi)+(t-.5)*(.008 if side=="L" else .010))
-                for t in (0,.25,.5,.75,1)]
-        return base.combine_geometry(*_path(points,.0043,8))
+        heights=(1.664,1.665,1.669,1.673,1.671,1.665) if side=="L" else (
+                 1.666,1.670,1.674,1.676,1.672,1.665)
+        return _arc([(sign*x,y,z) for (x,y),z in zip(
+            ((.011,-.106),(.020,-.107),(.031,-.104),(.043,-.098),(.053,-.089),(.064,-.076)),
+            heights)],(.001,.004,.004,.003,.002,.0008),.005)
     if name == "FACE_Nose":
-        bridge=detail.segment((.010,-.108,1.640),(.009,-.135,1.599),
-            ((0,.0075,.80),(.24,.009,.86),(.60,.011,.96),(1,.009,.80)),10)
-        tip=detail.outward(base.make_ellipsoid((.009,-.133,1.600),(.013,.012,.011),12,6))
-        alae=[detail.outward(base.make_ellipsoid((.009+s*.012,-.121,1.596),
-                 (.008,.010,.008),10,5)) for s in (-1,1)]
-        return base.combine_geometry(bridge,tip,*alae)
+        return detail.shell(((1.590,.006,.005,-.112),(1.594,.015,.012,-.113),
+            (1.600,.017,.018,-.114),(1.606,.012,.021,-.115),(1.615,.010,.019,-.111),
+            (1.640,.008,.012,-.106),(1.660,.006,.008,-.101)),14)
     if name == "FACE_Mouth":
-        upper=[(-.019,-.101,1.568),(-.007,-.108,1.570),
-               (.001,-.110,1.568),(.008,-.108,1.570),(.020,-.101,1.568)]
-        lower=[(-.018,-.101,1.565),(-.008,-.107,1.562),
-               (.008,-.107,1.562),(.019,-.101,1.565)]
-        return base.combine_geometry(*_path(upper,.0022),*_path(lower,.0030))
+        upper = [(-.024,-.094,1.562),(-.013,-.105,1.567),(-.005,-.109,1.569),
+                 (.001,-.110,1.568),(.006,-.109,1.569),(.016,-.103,1.567),(.023,-.095,1.564)]
+        lower = [(x,y+.0005,1.562+.002*x/.024) for x,y,z in upper]
+        return base.combine_geometry(_arc(upper,(.001,.002,.003,.002,.003,.002,.001),.003),
+                                     _arc(lower,(.001,.002,.003,.003,.003,.002,.001),.003))
     if name.startswith("FACE_Ear."):
         lo,hi,c=_bounds(geometry)
         r=(hi-lo)*.5

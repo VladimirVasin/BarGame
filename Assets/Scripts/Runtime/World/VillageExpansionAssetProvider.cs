@@ -165,12 +165,23 @@ namespace BarPromenade
                 candidate => candidate.kind == kind && candidate.name == anchorName);
             if (anchor == null) throw new InvalidOperationException("Missing expansion prop anchor: " + anchorName);
             var origin = new Vector3(anchor.position[0], anchor.position[1], anchor.position[2]);
+            return CreateParts(kind, name, parent, origin, anchorName);
+        }
+
+        // village_lodge_props.LANTERN_BASE is the tabletop contact. All eight
+        // meshes already share the lodge frame, including the wire handle.
+        internal GameObject CreateLodgeLantern(Transform parent) =>
+            CreateParts("SkiLodge", "Lodge lantern", parent, new Vector3(3.68f, .78f, -.32f), null);
+
+        private GameObject CreateParts(string kind, string name, Transform parent, Vector3 origin, string anchorName)
+        {
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
             int count = 0;
             foreach (VillageExpansionPart part in Manifest.parts)
             {
-                if (part.kind != kind || part.parent != anchorName) continue;
+                if (part.kind != kind || (anchorName != null ? part.parent != anchorName :
+                    !part.name.StartsWith("Lantern", StringComparison.Ordinal))) continue;
                 MeshFilter source = meshes[part.mesh];
                 var child = new GameObject(part.name);
                 child.transform.SetParent(root.transform, false);

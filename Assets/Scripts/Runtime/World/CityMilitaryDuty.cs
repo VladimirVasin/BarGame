@@ -29,9 +29,10 @@ namespace BarPromenade
         {
             internal VillageResidentPresentation Body;
             internal Transform Root;
-            internal Light Lamp;
-            internal Renderer Glass;
-            internal bool Lit;
+            internal Transform Rifle;
+            internal NpcHandPose Fingers;
+            internal Quaternion Wrist;
+            internal Vector3 GripOffset;
             internal float Gait, Speed, NextPose, Stop, Offset;
             internal bool Outside;
             internal CityAmbientWalking.Route Walk;
@@ -46,9 +47,9 @@ namespace BarPromenade
         private float seconds;
         private bool ready, ridge;
         private Collider[] overlaps = new Collider[8];
-        private MaterialPropertyBlock glassTint;
-        internal const int MaximumSoldiers = 14;
-        internal int PatrolCount => pairs?.Length ?? 0;
+        private int regularPairs;
+        internal const int MaximumSoldiers = 20; // 8 regular, 6 fixed posts, 6 relief
+        internal int PatrolCount { get; private set; }
         internal int PostCount => posts?.Length ?? 0;
         internal Transform Member(int index) => soldiers[index].Root;
 
@@ -57,24 +58,29 @@ namespace BarPromenade
             this.city = city;
             this.posts = posts;
             this.ridge = ridge;
-            pairs = new Patrol[ridge ? 1 : 3];
+            regularPairs = PatrolCount = ridge ? 1 : 3;
+            pairs = new Patrol[regularPairs + (ridge ? 1 : 2)];
             soldiers = new Soldier[pairs.Length * 2 + posts.Length];
-            glassTint = new MaterialPropertyBlock();
             var rifle = Resources.Load<GameObject>(EastGuardAssetProvider.RifleResourcePath);
             for (int i = 0; i < pairs.Length; i++)
             {
-                int route = ridge ? 3 : i;
+                int route = ridge ? (i == 0 ? 3 : 6) : i < 3 ? i : i + 1;
                 var pair = pairs[i] = new Patrol(city, route);
                 for (int j = 0; j < 2; j++)
                 {
                     int slot = 2 * i + j;
-                    int id = route * 2 + j;
-                    var man = soldiers[slot] = Create(id, pair.Position[j], pair.Facing, rifle);
+                    int id = route * 2 + j + (route >= 4 ? CityWatchPlan.PostSlots : 0);
+                    var man = soldiers[slot] = Create(id, pair.Position[j], pair.Facing, rifle, true);
                     man.Walk = new CityAmbientWalking.Route(pair.Link, pair.Direction, pair.Distance[j])
                         { Trip = new CityFootwayTrip(city.PedestrianPlan.Nodes.Count) };
                     man.Walk.Trip.Reset(man.Root);
                     man.Goal = 1;
                     man.Walk.Trip.Goal = pair.Nodes[1];
+                    if (i >= regularPairs)
+                    {
+                        NpcFootstepSources.Unregister(man.Root);
+                        man.Root.gameObject.SetActive(false);
+                    }
                     yield return new CompositionStep("city_patrol", .924f);
                 }
             }
@@ -87,9 +93,10 @@ namespace BarPromenade
                 yield return new CompositionStep("city_sentry", .925f);
             }
             ready = true;
+            RefreshShift(true);
         }
 
-        private Soldier Create(int id, Vector3 feet, Quaternion facing, GameObject rifle)
+        private Soldier Create(int id, Vector3 feet, Quaternion facing, GameObject rifle, bool patrol = false)
         {
             string identity = DefaultNpcPopulation.CityMilitaryId(id);
             var actor = DefaultNpcFactory.CreateForCharacter(transform, identity);
@@ -99,63 +106,56 @@ namespace BarPromenade
             CityPortCrew.AlignWorkerModelWithPlacement(actor);
             // As with physical residents, the solver handles other walkers
             // through Contact. The capsule also keeps the hero outside.
-            if (id < 8) actor.gameObject.layer = CityPedestrianCollision.LayerIndex;
+            if (patrol) actor.gameObject.layer = CityPedestrianCollision.LayerIndex;
             var body = actor.gameObject.AddComponent<CapsuleCollider>();
             body.radius = CityAmbientWalking.Radius;
             body.height = 1.7f;
             body.center = Vector3.up * .86f;
             var carry = new GameObject("Shoulder sling").transform;
             carry.SetParent(root, false);
-            carry.SetLocalPositionAndRotation(new Vector3(.20f, 1.11f, .15f), Quaternion.Euler(-10, 0, 13));
+            carry.SetLocalPositionAndRotation(new Vector3(.207f, 1.036f, .189f), Quaternion.Euler(-5, 0, 5));
             Instantiate(rifle, carry, false);
             CityHallWorld.PlaceModel("City/Hall/CityHallSling", carry);
             var man = new Soldier { Body = actor, Root = root, Encounter = 1000001 + id, Gait = id * .31f };
-            if (id < 8)
-            {
-                var lamp = new GameObject("Patrol torch").transform;
-                lamp.SetParent(root, false);
-                lamp.SetLocalPositionAndRotation(new Vector3(.185f, 1.27f, .242f), Quaternion.Euler(16f, 0, 0));
-                var torch = CityWatchKit.Place(lamp, "HandLight");
-                man.Glass = torch.Find("EEX_HandLight_Glow").GetComponent<Renderer>();
-                SetLens(man, false);
-                man.Lamp = torch.Find("Lens").gameObject.AddComponent<Light>();
-                man.Lamp.transform.rotation = lamp.rotation;
-                man.Lamp.enabled = false;
-                man.Lamp.type = LightType.Spot;
-                man.Lamp.color = new Color(.91f, .94f, .84f);
-                man.Lamp.range = 8f;
-                man.Lamp.innerSpotAngle = 14f;
-                man.Lamp.spotAngle = 28f;
-                man.Lamp.shadows = LightShadows.None;
-                lamp.SetParent(carry, true);
-            }
+            CityDutyLamp.Fit(actor);
             carry.SetParent(CityPedestrianHandProps.FindSocket(actor.ModelRoot, "chest"), true);
+            man.Rifle = carry;
+            man.Fingers = actor.GetComponent<NpcHandPose>();
+            var palm = man.Fingers.GetAnatomicalFrame(false);
+            var hand = CityPedestrianHandProps.FindSocket(actor.ModelRoot, "hand.R");
+            man.Wrist = Quaternion.Inverse(carry.rotation) * palm.ResolveCylinderPose(
+                carry.position, carry.up, -carry.right - .85f * carry.forward).rotation;
+            man.GripOffset = Quaternion.Inverse(hand.rotation) * (actor.RightGrip.position - hand.position)
+                - palm.CylinderCentreInHand;
+            SupportRifle(man);
             NpcNameplateTarget.Attach(actor.gameObject, "npc.name.east_guard", actor.Head, identity);
             return man;
         }
 
-        private void SetLens(Soldier man, bool lit)
+        // The wooden stock is broader than the hand rig's reference cylinder.
+        // Seat the curled fingers on its front-right quadrant, below the sling.
+        internal static Vector3 ForeEnd(Transform rifle) => rifle.TransformPoint(.013f, .225f, .013f);
+
+        private static void SupportRifle(Soldier man)
         {
-            man.Lit = lit;
-            Color tint = lit ? new Color(1.9f, 2f, 1.74f) : new Color(.09f, .10f, .09f);
-            glassTint.SetColor("_BaseColor", tint);
-            glassTint.SetColor("_Color", tint);
-            man.Glass.SetPropertyBlock(glassTint);
+            Quaternion wrist = man.Rifle.rotation * man.Wrist;
+            man.Body.ApplyHandContacts(ForeEnd(man.Rifle) + wrist * man.GripOffset, null, wrist, null);
+            man.Fingers.SetGrip(false, .77f);
         }
 
         private void LateUpdate()
         {
             if (!ready || !city || !city.IsInitialized || city.IsDormant || !city.AmbientPedestrians ||
                 !GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused || Time.deltaTime <= 0) return;
+            RefreshShift(false);
             city.AmbientPedestrians.RegisterDuty(this, ridge);
             float dt = Mathf.Min(Time.deltaTime, .1f);
             seconds += dt;
             for (int i = 0; i < posts.Length; i++)
                 Watch(posts[i], soldiers[2 * pairs.Length + i], dt);
             var eye = city.Camera.transform.position;
-            bool night = GameTimeDayNightRules.IsNight(GameSessionState.GameTimeOfDayMinutes);
             for (int i = 0; i < soldiers.Length; i++)
-                Present(soldiers[i], i, eye, night, dt);
+                if (soldiers[i].Root.gameObject.activeSelf) Present(soldiers[i], i, eye, dt);
             if (!ridge && city.ArchShelterConversations)
             {
                 Transform head = city.ArchShelterConversations.Head(0);
@@ -167,7 +167,7 @@ namespace BarPromenade
         {
             if (!GameSessionState.IsGameTimeRunning || GameTimeScaleRuntime.IsPaused) return;
             for (int i = 0; i < pairs.Length; i++)
-                March(street, contacts, count, i * 2, pairs[i], dt);
+                if (soldiers[i * 2].Root.gameObject.activeSelf) March(street, contacts, count, i * 2, pairs[i], dt);
         }
 
         private void Watch(CityMilitaryPost post, Soldier sentry, float dt)
@@ -204,18 +204,11 @@ namespace BarPromenade
             }
         }
 
-        private void Present(Soldier man, int slot, Vector3 eye, bool night, float dt)
+        private void Present(Soldier man, int slot, Vector3 eye, float dt)
         {
             man.Gait = Mathf.Repeat(man.Gait + man.Speed * dt / .95f,
                 man.Body.ClipLength(VillageResidentAction.Walk));
             float square = (man.Root.position - eye).sqrMagnitude;
-            if (man.Lamp)
-            {
-                if (night != man.Lit) SetLens(man, night);
-                bool lit = night && square < 35f * 35f;
-                if (man.Lamp.enabled != lit) man.Lamp.enabled = lit;
-                if (lit) man.Lamp.intensity = 12f * Mathf.Clamp01((1225f - square) / 350f);
-            }
             if (square > 16f * 16f && seconds < man.NextPose) return;
             man.NextPose = seconds + (square < 35f * 35f ? .052f : square < 65f * 65f ? .15f : .55f);
             float phase = seconds + slot * 5.3f;
@@ -228,9 +221,7 @@ namespace BarPromenade
                 man.Body.ApplyLocomotion(man.Speed, false, man.Gait, gaze);
             else
                 man.Body.ApplyIdleVariation(phase, true, 0, gaze);
-            float adjust = Mathf.SmoothStep(0, 1, 1f - Mathf.Abs(phase % 18f - 2.2f) / 1.2f);
-            if (adjust > 0f && Mathf.Abs(man.Speed) < .02f)
-                man.Body.ApplyHandContacts(man.Root.TransformPoint(new Vector3(.235f, 1.31f, .23f)), null, adjust);
+            SupportRifle(man);
         }
 
         internal bool Passing(Vector3 position, float range)
@@ -238,6 +229,7 @@ namespace BarPromenade
             for (int i = 0; i < pairs.Length * 2; i++)
             {
                 var root = soldiers[i].Root;
+                if (!root.gameObject.activeSelf) continue;
                 Vector3 delta = root.position - position;
                 if (Mathf.Abs(delta.y) < 1.7f && delta.sqrMagnitude < range * range &&
                     CityPedestrianCollision.CanSeeBody(position + Vector3.up * 1.5f, root, 1.38f))
@@ -263,7 +255,7 @@ namespace BarPromenade
         {
             if (soldiers != null)
                 foreach (var man in soldiers)
-                    if (man != null && man.Root) NpcFootstepSources.Register(man.Root);
+                    if (man != null && man.Root && man.Root.gameObject.activeSelf) NpcFootstepSources.Register(man.Root);
         }
     }
 }

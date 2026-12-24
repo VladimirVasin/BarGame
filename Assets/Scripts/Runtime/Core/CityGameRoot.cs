@@ -535,7 +535,8 @@ namespace BarPromenade
                         arrivalForward.normalized,
                         Vector3.up);
             }
-            Ambience.Bind(Layout, Player.GameObject.transform, districtPlan);
+            Ambience.Bind(Layout, Player.GameObject.transform, districtPlan,
+                (World.SeacoastPlan ?? (districtPlan == null ? null : CityWorldPlans.GetOrCreate(Layout).Seacoast))?.Port);
             LocationMusic = CityLocationMusicDirector.Create(
                 transform,
                 Player.GameObject.transform,
@@ -1780,6 +1781,10 @@ namespace BarPromenade
             MountainRoadCafeWorldResult cafe = district.World.Cafe;
             if (cafe == null) return;
             Transform owner = district.Root;
+            foreach (var light in cafe.Lights)
+                CityNightSiteLightRegistry.Register(light, light.intensity, light.intensity, null);
+            var counter = cafe.Plan.Center + cafe.Plan.Right * 1.25f - cafe.Plan.Forward * 1.08f + Vector3.up * 1.02f;
+            CityServiceLantern.Place(cafe.Root.transform, counter, true);
             if (!cafe.Cast.BindActivationObserver(Player.GameObject.transform, cafe.Entrance.position) ||
                 !cafe.Cast.BindHeroAttention(Player.GameObject.transform))
                 throw new System.InvalidOperationException("The City diner could not bind its hero and service clock.");

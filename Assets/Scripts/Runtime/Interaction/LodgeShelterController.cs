@@ -55,17 +55,22 @@ namespace BarPromenade
             Lantern = AddInteraction(Anchor("LanternInteractionDock"), LodgeShelterAction.Lantern);
             mantle = Anchor("LanternMantle").GetComponent<Renderer>();
             LanternLight = Anchor("LanternLightDock").gameObject.AddComponent<Light>();
-            LanternLight.type = LightType.Point;
-            LanternLight.color = new Color(1f, .74f, .43f);
-            LanternLight.range = 6f;
-            LanternLight.intensity = 5f;
-            LanternLight.shadows = LightShadows.Soft;
-            LanternLight.shadowStrength = .85f;
-            LanternLight.shadowBias = .025f;
-            LanternLight.shadowNormalBias = .08f;
-            LanternLight.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier =
-                UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
+            ConfigureLantern(LanternLight);
             RestoreState();
+        }
+
+        internal static void ConfigureLantern(Light source)
+        {
+            source.type = LightType.Point;
+            source.color = new Color(1f, .74f, .43f);
+            source.range = 6f;
+            source.intensity = 5f;
+            source.shadows = LightShadows.Soft;
+            source.shadowStrength = .85f;
+            source.shadowBias = .025f;
+            source.shadowNormalBias = .08f;
+            source.GetUniversalAdditionalLightData().additionalLightsShadowResolutionTier =
+                UniversalAdditionalLightData.AdditionalLightsShadowResolutionTierMedium;
         }
 
         public bool ContainsInterior(Vector3 position)
@@ -201,6 +206,11 @@ namespace BarPromenade
         {
             bool lit = isActiveAndEnabled && LodgeShelterSessionState.LanternLit;
             LanternLight.enabled = lit;
+            SetMantle(mantle, lampProperties, lit);
+        }
+
+        internal static void SetMantle(Renderer mantle, MaterialPropertyBlock lampProperties, bool lit)
+        {
             mantle.sharedMaterial = lit ? CityNightResources.EmissiveMaterial : RuntimePrimitiveFactory.DefaultMaterial;
             mantle.GetPropertyBlock(lampProperties);
             Color colour = lit ? new Color(1f, .81f, .5f) : new Color(.46f, .43f, .34f);

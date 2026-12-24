@@ -2,7 +2,7 @@
 
 ## Current facts
 
-- **Accepted exception 2026-12-24, user — city watch.** Story §5/6/16/21, art §4/8/10e. City/Ridge patrols, posts, CCTV, portraits predate illness. Only wall tracks hero. No sanctions. PA is audio-only Qwen on city time. Daily outage replaces the permanent fixture rule during transfer (story §20, art §4). CityPowerGrid samples game time and utility connections. Cut from midnight, return from 04:00. Power is distinct from demand and sky. Urban lamps transfer to local petrol sets. The wall uses checkpoint backup. Silence all PA from midnight until 07:00, including inside. No change to illness, weather, player light, road or village.
+- **Accepted exception 2026-12-24, user — city watch.** Story §5/6/16/21, art §4/8/10e. City/Ridge patrols, posts, CCTV, portraits predate illness. Only wall tracks hero. No sanctions. PA is audio-only Qwen on city time. Daily outage replaces the permanent fixture rule during transfer (story §20, art §4). CityPowerGrid samples game time and utility connections. Cut from midnight, return from 04:00. Power is distinct from demand and sky. Urban lamps transfer to local petrol sets. The wall uses checkpoint backup. Silence all PA from midnight until 07:00, including inside. CityMusicTape slows and parks the current track at midnight. Restore only requested music with local power. Keep the listener, speech and ambience untouched. The fair goes dark. The diner, bar, supermarket and pawnshop retain service under the lodge lantern. Patrols rise from four pairs to seven during the cut, handing over off camera. Guards wear the hero lamp on the left, 19–06. The right hand supports the slung rifle. No change to illness, weather, player light, road or village.
 
 - **Accepted exception 2026-12-24, user — art §15, story §6/16/18.**
   Male NPCs retain silhouettes and rigs. Solid polygon colours and sculpted
@@ -152,10 +152,10 @@
   Plaza1.6m, 6-step10.4m, pigeon1.98m. Road→3×12→bench→2×12→zebra/door.
   Four lamps; clipped summit apron joins sidewalk; shared ramp/nav/map/Home.
 
-- **Accepted 2026-11-06,user — pawnshop:** west island/2zebras/2.4m path→door,face hero;
-  `PawnshopInterior`/secure room/clerk (§6). `2026-11-27`: bin finds and fixed ravine heirlooms
-  sold singly at tray contact. Cassette player and chest lamp share 3D quote and receipt.
-  Shared DoorUse/dormant City/cleanup;
+- **Accepted 2026-11-06,user — pawnshop:** west island/2zebras/2.4m entry facing hero.
+  `PawnshopInterior`/secure room (§6). `2026-12-24` Pawnbroker on worker rig, left cane, right trade. Passive lots by finish.
+  `2026-11-27` Bin finds/fixed ravine heirlooms sold singly on contact. Player/lamp share 3D quote/receipt.
+  DoorUse/dormant City/cleanup,
   shielded pair→even matte sign/halo0,6fixedtasks. Hall3HDRdiffusers/1shadow256;
   ambient/exposure/bloom kept;24FX/cleanup.
   unmeasured;ordinary0–5. Art§7.
@@ -608,7 +608,7 @@
   earlier states/audio stay. Bounded readout/pause/reset; no clue/new text/lore.
 
 - **Accepted 2026-10-29 — City resident life:**
-  192 stable IDs and home addresses. Caps 5/28/22/36/10 at 00/06/10/17/22h
+  192 stable IDs and home addresses. Caps 2/5/28/22/36/10 at 00/04/06/10/17/22h
   with half-hour ramps and clearance. Cache48, one warm step/body. First13 IDs
   and existing cast keep allocation order. Shared rig/steps/sit/guard/shove
   via `CreateForCharacter`, street wardrobe. Six staged residents stay local.
@@ -960,7 +960,10 @@
   BoothX-4.38/Z-2.15,.65:2.05x2.8/table1.05x.85;
   benchesZ±.95 face∓Z/1guest.8ID-free bodies/faces/hair/clothes rerolled perentry;
   Balanced Bottle/Pint/WineGlass/ShotGlass/Snifter;roster kept.
-  Bespoke gone;bartender OrdinaryWorker/work/ID after roster;
+  Bartender OrdinaryWorker/work/ID after roster.
+  User `2026-12-24`. Father's bar, decades behind the counter.
+  Bar/Publican fits head, neck, bib and both sleeves on one shirt before towel measurement.
+  Keep elbow corrections and population order.
   Residential;Cafe clips/Walk/towel;rearhand stow/draw before work/Wipe;
   fingers:wine/sniftercup,shotbody,beerhandle;IKtorso cap/support.
   Menu:pickup/facing→back.25m→vertical lower;Rtopbrace;
@@ -6142,7 +6145,7 @@
   scaled down to `45%` at the far distance band) that stays disabled outside
   its `0.5`-game-minute flicker envelope and lives outside `Night.Root`.
   Because it is directional and transient, it is counted separately from the
-  static local fixtures and runtime bus lights. Thunder is a deterministic synthesized one-shot
+  static local fixtures and runtime bus lights. Thunder selects a recording by range and strike order
   (`CityThunderSound`, `Ambience/Details`, two rotating voices on child
   objects because a low-pass filter processes its whole GameObject) played
   `0.6-3 s` after the flash with distance-scaled volume and cutoff. A frozen
@@ -6205,8 +6208,8 @@
   Home's Balcony shot fades/pauses at the same sample; indoor return resumes
   through the shared envelope.
 - **Accepted — Layered, physically owned bar soundscape:** Bar keeps one
-  non-spatial ventilation/mains/occupied-air bed. Two independent synthesized
-  `8 s` mono, wordless crowd beds sit on real booth/table anchors. One bounded
+  recorded room bed. Independent `24/27 s` mono crowd recordings with no
+  intelligible lines sit on occupied booth/table anchors. One bounded
   World voice moves between counter/groups for deterministic glass/chair/bottle/
   wordless crowd events every `4.5–8 s`. One short-range Details voice shares the
   music grille: motor/record/sparse crackle. Six local sources replace four;
@@ -6249,7 +6252,7 @@
   performs no handover: whatever the hero is standing in simply owns the mix.
   The only slot today is the cemetery, whose grounds come from
   `CityCemeteryPlan.Grounds`; a seed without a cemetery contributes no slot.
-- **Accepted — Retro SFX:** `RecordedFoley` slices mono CC0 takes by variant
+- **Accepted — Retro SFX:** `RecordedFoley` slices mono CC0/public-domain takes by variant
   into owned clips or blends them with synthesized audio at construction.
   Pigeons and panting dogs borrow masters. Speech softens scene music by
   up to a quarter without changing fade position or vocalizer samples.
@@ -6266,19 +6269,17 @@
   The2026-09-05 refinement scales body/display to60%(.276×.162×.144m), retains
   nightstand and readable closer shot; rattle scales, timing/audio handoff stay
   (6s BedExit/1.15 opening multiplier).
-- **Accepted — Layered scene-local procedural ambience:** Every playable root
-  owns one quiet deterministic `22050 Hz` ambience bed and tone filter routed
-  to `Ambience/Beds`. Home additionally owns five spatial
-  `Ambience/Details` sources and eight runtime clips: distinct closed/open
-  refrigerator loops, a balcony loop, four sparse cue types and one dedicated
-  bathroom-tube crackle. Its co-located voice restarts on unpaused applied
-  flicker-factor changes; paused edges are never queued.
-  The two refrigerator layers are raised by `4 dB`; their sources remain
-  co-located, scheduled at the same DSP time and
-  mixed from door openness with clamped cosine/sine equal-power gains; closed
-  and open states therefore use different deterministic eight-second mono
-  timbres instead of filtering one clip. Stairwell retains three spatial
-  sources and six clips: two quantized eight-second loops plus four cues. Pure
+- **Accepted — Layered scene-local ambience:** User `2026-12-24` prefers field
+  recordings where available. Retain synthesis for missing takes and expressive
+  control. Long beds borrow mono 22050 Hz Vorbis clips compressed in memory.
+  Only decoded PCM banks feed sample reads. Room air goes to `Ambience/Beds`.
+  Supermarket cooler and tube follow power at their fixtures. Rain chooses a
+  take at onset. Road and village wind keep separate recordings.
+  Home owns eight spatial voices and nine clips including shower water.
+  The bathroom tube crackles on applied flicker changes, dropping paused edges.
+  Co-located fridge layers share a recorded motor phase, DSP start and `4 dB`
+  boost. Door travel mixes closed/open takes with equal-power gains.
+  Stairwell has three spatial sources, two eight-second loops and four cues. Pure
   seeded schedules bound pitch, gain and delay; a data-first anchor planner
   maps sources to refrigerator/balcony/domestic fixtures at Home and
   ventilation/electrical/pipe/debris/water/door fixtures in Stairwell.
@@ -6301,10 +6302,9 @@
   deterministic `22050 Hz` mono clips, a global detail-silence interval and
   coarse line-of-sight attenuation through authored building masses. The
   carpet cue follows its strike frame. Each swing creaks only on motion.
-  Diffuse air follows land use at the hero. Two alternating bed sources
-  share 0.025 gain across a reversible 1.2 s fade. Imported loops stay
-  borrowed. The generated city bed covers unassigned land and missing
-  takes. Rain remains non-spatial because it surrounds the listener. Surf is
+  District, ridge, port, clock and local power select air at the hero.
+  Two sources share 0.025 gain across a reversible 1.2 s fade. Unassigned
+  land uses recorded city air with a procedural fallback. Rain remains non-spatial because it surrounds the listener. Surf is
   one source at the nearest point of the finite real waterline, reuses the same
   quarter-second building-mass attenuation and avoids duplicated-loop phase
   seams, while thunder is placed at its deterministic lightning azimuth. This
@@ -6368,11 +6368,21 @@
   furniture-bound `9`-visitor composition recorded in Current facts;
   the shared pedestrian prefabs and seating substrate remain, but random cast
   inheritance and the generic seat height do not.
+- **2026-12-24, user decision.** The eastern sentries are secretly in love
+  with each other. Their staggered glance and answering smile are local to
+  these two portraits. Duty, visitor replies and speech take precedence.
+  Both retain their own rigs, shoulder weapons and personal patrols.
+- **2026-12-24, user decision.** The sleepless clerk checks hands, aisles
+  and two live monitors between looks at the customer. Human-sized sculpted
+  eyes lead the head. His torso trembles over planted palms. Four physical
+  CCTV pivots share one offscreen camera, sampled in turn while the screens
+  are visible and powered. Loss of mains stops the pivots and blanks the
+  screens. No theft state, alert, accusation or extra light.
 - **Accepted by explicit user decision, 2026-09-02 — the active cashier is
   normal and the Watcher is retained, not deleted:** the production provider
   now selects `supermarket_cashier_v1`, an ordinary-proportioned `1.75 m`
   version of the same clerk (current measured manifest owns mesh budgets). Uniform,
-  detail atlas, attentive face, planted checkout pose, blink, `28°` bounded
+  detail atlas, planted checkout pose, blink, `28°` bounded
   eye/head tracking and talk stub remain; the neck has ordinary
   human length, never scales, and the head never leaves the body. The active
   source/model/prefab retain the canonical generic names

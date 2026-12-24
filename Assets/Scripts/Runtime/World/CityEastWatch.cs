@@ -165,6 +165,7 @@ namespace BarPromenade
                 guard.name = "Wall sentry " + (i + 1);
                 guard.transform.SetPositionAndRotation(watch.Find("Deck").position, station.Facing);
                 CityPortCrew.AlignWorkerModelWithPlacement(guard);
+                CityDutyLamp.Fit(guard);
                 NpcFootstepSources.Unregister(guard.transform);
                 Aim(i, station.Sweep(0), 0f, true);
                 PoseGuard(i);

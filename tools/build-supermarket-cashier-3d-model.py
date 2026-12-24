@@ -122,6 +122,8 @@ base.NPC_PROFILE_KEY = "watcher_cashier"
 
 PALETTE = {
     # `coat` is the helper material's neutral source preview color.
+    "fatigue": (.307,.243,.224,1.),
+    "lid": (.480,.384,.311,1.),
     "coat": (0.420, 0.360, 0.130, 1.0),
     "skin": (0.545, 0.505, 0.415, 1.0),
     "skin_light": (0.600, 0.560, 0.470, 1.0),
@@ -438,6 +440,7 @@ class CashierBuilder(base.PedestrianBuilder):
         # resolved first.
         bpy.context.view_layer.update()
         if self.variant.key == NORMAL_VARIANT.key:
+            cashier_geometry.vigilance(self,base)
             staged_male_anatomy.fit_coat(self.result, .82)
         self.assign_atlas_uvs()
         base.npc_joint_surfaces.apply(self.result)
@@ -794,7 +797,7 @@ class CashierBuilder(base.PedestrianBuilder):
             "visible_eye_pupil",
             "pupil",
         )
-        # Permanently raised brows: the face is stuck mid-surprise.
+        # The normal variant reshapes these into tense asymmetric arches.
         self.add_part(
             "FACE_Brow.L",
             base.make_tapered_box(
@@ -831,7 +834,7 @@ class CashierBuilder(base.PedestrianBuilder):
             "human_face",
             "skin_light",
         )
-        # Barely a mouth; he never uses it.
+        # He presses his lips together without speaking.
         self.add_part(
             "FACE_Mouth",
             base.make_box(
@@ -1141,7 +1144,10 @@ def validate_cashier_result(result, atlas, variant: CashierVariant):
             )
         if head is not None:
             head_width = head_radii(variant)[0] * 2.0
-            if eye_widths["L"] + eye_widths["R"] < head_width * 0.80:
+            ratio = (eye_widths["L"]+eye_widths["R"])/head_width
+            if variant.key==NORMAL_VARIANT.key and not .33 <= ratio <= .41:
+                errors.append("Cashier eye widths must fit the adult sockets")
+            if variant.key==WATCHER_VARIANT.key and ratio < .80:
                 errors.append(
                     "The combined eye width must preserve the cashier face"
                 )

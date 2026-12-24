@@ -18,6 +18,72 @@ namespace BarPromenade.Tests.PlayMode
         }
     }
 
+    public sealed class EastPostPairTests
+    {
+        [UnityTest, PrebuildSetup(typeof(EastGuardAssetsSetup))]
+        public IEnumerator EastPost_ReciprocalGlanceYieldsToVisitorAndSpeech()
+        {
+            GameSessionState.BeginNewGame();
+            var host = new GameObject("East post pair test");
+            try
+            {
+                Assert.That(GameSessionState.TryStartGameTimeAt(660), Is.True);
+                int seed = GameSessionState.DefaultCitySeed;
+                var layout = CityLayoutCache.GetLayoutForBarSelection(
+                    CityBlueprintCatalog.Default, CityGenerationSettings.Default, seed);
+                var exit = CityEastExitPlanner.Create(layout);
+                var visitor = new GameObject("Visitor").transform;
+                visitor.SetParent(host.transform);
+                visitor.position = exit.CheckpointPosition + Vector3.left * 14f;
+                Camera camera = host.AddComponent<Camera>();
+                camera.enabled = false;
+                var post = CityEastGuardWorldBuilder.Build(host.transform, exit, visitor, camera, seed);
+                post.AutoAdvance = false;
+                yield return null;
+
+                float Shape(int index, string name)
+                {
+                    var skin = (SkinnedMeshRenderer)post.Actor(index).FaceRenderer;
+                    int shape = CharacterJointDeformation.FindShape(skin.sharedMesh, "Face." + name);
+                    Assert.That(shape, Is.GreaterThanOrEqualTo(0), name);
+                    return skin.GetBlendShapeWeight(shape);
+                }
+
+                void Step(int count)
+                {
+                    for (int i = 0; i < count; i++) post.Advance(.05f);
+                }
+
+                Step(47);
+                Assert.That(Shape(1, "Glance"), Is.Positive);
+                Assert.That(Shape(0, "Glance"), Is.Zero);
+                Step(33);
+                Assert.That(Shape(0, "Warmth"), Is.Positive);
+                Assert.That(Shape(1, "Warmth"), Is.GreaterThan(Shape(0, "Warmth")));
+                var senior = post.Actor(0);
+                Assert.That(senior.TrySetSpeechFace(this,
+                    new SpeechFacePose(SpeechMouthPose.Open, SpeechFaceExpression.Rest)), Is.True);
+                Assert.That(Shape(0, "Open"), Is.Positive);
+                Assert.That(Shape(0, "Warmth"), Is.Zero);
+                senior.ReleaseSpeechFace(this);
+                visitor.position = senior.transform.position + Vector3.left * 2f;
+                Step(6);
+                for (int i = 0; i < 2; i++)
+                {
+                    Assert.That(Shape(i, "Warmth"), Is.Zero);
+                    Assert.That(Shape(i, "Glance"), Is.Zero);
+                    Assert.That(post.Duty.IsHome(i), Is.True);
+                    Assert.That(post.Actor(i).RifleRoot.IsChildOf(post.Actor(i).CarrySocket), Is.True);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(host);
+                GameSessionState.BeginNewGame();
+            }
+        }
+    }
+
     public sealed partial class AreaCaptureFixture
     {
         private IEnumerator VerifyEastGuards(CityGameRoot city, Camera camera, CityMapCityTeleportGround landing)

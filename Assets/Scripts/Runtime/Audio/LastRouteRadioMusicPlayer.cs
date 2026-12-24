@@ -227,7 +227,7 @@ namespace BarPromenade
             exitGain = float.IsPositiveInfinity(nearestDistance) ? 0f :
                 Mathf.Clamp01(1f - Mathf.Max(0f, nearestDistance - MinimumDistance) /
                     (MaximumDistance - MinimumDistance));
-            Source.volume = OutputVolume * NormalizedGain;
+            ApplyNormalizedGain(NormalizedGain);
             Source.spatialBlend = 0f;
         }
 

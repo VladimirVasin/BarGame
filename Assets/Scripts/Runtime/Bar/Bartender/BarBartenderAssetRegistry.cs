@@ -12,8 +12,7 @@ namespace BarPromenade
 
     /// <summary>
     /// Scene-local service bindings over a population-owned default character.
-    /// The population keeps the model, face and wardrobe; this adapter only
-    /// lends the common rig to the bar's existing service clock.
+    /// The bar fits the publican to that rig before measuring cloth and contacts.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class BarBartenderAssetRegistry : MonoBehaviour
@@ -48,6 +47,7 @@ namespace BarPromenade
         public Transform Chest { get; private set; }
         public Transform Neck { get; private set; }
         public Transform Head => actor.Head;
+        public SkinnedMeshRenderer Face { get; private set; }
         public Transform FaceEyeLeft { get; private set; }
         public Transform FaceEyeRight { get; private set; }
         public Transform LeftClavicle { get; private set; }
@@ -128,6 +128,7 @@ namespace BarPromenade
             // Exactly one graph drives this Animator. Appearance and wardrobe
             // stay enabled, and this adapter never rewrites their MPBs.
             actor.ReleaseAnimation();
+            Face = BarBartenderFittings.Fit(actor);
             var provider = MountainRoadCafeCastProvider.Load();
             serviceClips = provider?.ForRole(MountainRoadCafeCastRole.Attendant);
             if (serviceClips == null)

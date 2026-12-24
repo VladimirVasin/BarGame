@@ -161,10 +161,10 @@ namespace BarPromenade
                 if (protest > 0)
                 {
                     Vector3 centre = clerk.transform.position + Vector3.up * 1.28f + clerk.transform.forward * .36f;
-                    clerk.ApplyHandContacts(centre + clerk.transform.right * .43f,
-                        centre - clerk.transform.right * .43f + Vector3.up * .08f, protest);
+                    clerk.ApplyHandContacts(centre + clerk.transform.right * .43f, null, protest);
                 }
             }
+            shop.Trade.ClerkLook.Support(0f);
             if (shouted && Session.Bubbles.TryGetSpeechFaceSample(this, out var sample))
                 dialogue.TrySetSpeechFace(this, SpeechFaceAnimation.Resolve(sample, SpeechFaceProfile.Foreman, speechClock));
             else if (reaction)

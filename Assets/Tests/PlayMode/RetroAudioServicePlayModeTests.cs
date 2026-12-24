@@ -198,6 +198,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return null;
         }
 
+        [Category("RecordedAmbience")]
         [UnityTest]
         public IEnumerator SceneAmbience_IsQuietLoopingAndSceneLocal()
         {
@@ -325,6 +326,7 @@ namespace BarPromenade.Tests.PlayMode
         {
             Assert.That(ambience.Source, Is.Not.Null);
             Assert.That(ambience.ActiveClip, Is.Not.Null);
+            Assert.That(ambience.ActiveClip, Is.SameAs(RecordedFoley.Bed(expectedClipName)));
             Assert.That(
                 ambience.ActiveClip.name,
                 Is.EqualTo(expectedClipName));

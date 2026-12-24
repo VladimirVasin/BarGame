@@ -14,6 +14,9 @@ namespace BarPromenade
         [SerializeField] private Transform carrySocket, rifleRoot;
         [SerializeField] private float height, groundOffset;
         private readonly SpeechFaceAtlasPresenter face = new SpeechFaceAtlasPresenter();
+        private SkinnedMeshRenderer skin;
+        private int glanceShape, warmthShape;
+        private float glance, warmth;
         private object speechOwner;
         private SpeechFacePose leasedPose;
         private double lastSeconds;
@@ -44,6 +47,11 @@ namespace BarPromenade
             if (motion == null || faceRenderer == null || wardrobe == null || carrySocket == null || rifleRoot == null ||
                 !face.ConfigureSculpt(faceRenderer))
                 throw new InvalidOperationException("East guard requires his own rig, outfit, slung rifle and sculpted face.");
+            skin = (SkinnedMeshRenderer)faceRenderer;
+            glanceShape = CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Glance");
+            warmthShape = CharacterJointDeformation.FindShape(skin.sharedMesh, "Face.Warmth");
+            if (glanceShape < 0 || warmthShape < 0)
+                throw new InvalidOperationException("Missing east post glance or warmth shape.");
             SculptSwatches.Apply(faceRenderer, index == 0 ? SculptSwatches.Design.Senior : SculptSwatches.Design.Junior);
             ApplyFaceAt(lastSeconds);
         }
@@ -67,6 +75,25 @@ namespace BarPromenade
                     ? SpeechFaceAnimation.Resolve(sample, FaceProfile, seconds)
                     : SpeechFaceAnimation.ResolveListening(FaceProfile, seconds);
             if (face.Apply(pose)) CurrentSpeechFace = pose;
+            // Speech owns the mouth and eyelids. Never tug the eyelids sideways
+            // when shut or superimpose a smile on a line directed at the player.
+            float eyes = pose.Expression == SpeechFaceExpression.Blink ? 0f :
+                pose.Expression == SpeechFaceExpression.HalfBlink ? .5f : 1f;
+            SetShape(glanceShape, speechOwner == null ? glance * eyes : 0f);
+            SetShape(warmthShape, speechOwner == null && pose.Mouth == SpeechMouthPose.Closed ? warmth : 0f);
+        }
+
+        internal void AttendToPartner(float eyeWeight, float expressionWeight, float dt)
+        {
+            glance = Mathf.MoveTowards(glance, eyeWeight, dt * 10f);
+            warmth = Mathf.MoveTowards(warmth, expressionWeight, dt * (expressionWeight > warmth ? 2.4f : 5f));
+        }
+
+        private void SetShape(int shape, float amount)
+        {
+            float weight = amount * 100f;
+            if (skin.GetBlendShapeWeight(shape) != weight)
+                skin.SetBlendShapeWeight(shape, weight);
         }
 
         public bool TrySetSpeechFace(object owner, SpeechFacePose pose)
@@ -89,7 +116,7 @@ namespace BarPromenade
         }
         private void OnDisable()
         {
-            speechOwner = null; face.Clear();
+            speechOwner = null; glance = warmth = 0f; face.Clear();
             if (Application.isPlaying) NpcFootstepSources.Unregister(transform);
         }
     }

@@ -92,6 +92,9 @@ namespace BarPromenade
         public bool IsInitialized => isInitialized;
         public bool IsClosingAddressPose => closingAddressPose;
         public BarBartenderAssetRegistry Registry => registry;
+        internal NpcSpeechBubbleView SpeechView { get; set; }
+        private readonly SpeechFaceAtlasPresenter portrait = new();
+        private double faceSeconds;
         public bool UsesOrdinaryRig => isInitialized;
         public BarBartenderClipKind CurrentClipKind => currentClipKind;
         public float CurrentClipTimeSeconds => currentClipTimeSeconds;
@@ -167,6 +170,8 @@ namespace BarPromenade
             };
             authoredRotations = new Quaternion[proceduralBones.Length];
             closingAddressStartRotations = new Quaternion[proceduralBones.Length];
+            if (!portrait.ConfigureSculpt(registry.Face))
+                throw new InvalidOperationException("The publican needs a sculpted speaking face.");
             CaptureAuthoredPose();
             isInitialized = true;
             TowelPresentation = new BarBartenderTowelPresentation(this, registry);
@@ -600,6 +605,10 @@ namespace BarPromenade
             }
 
             AdvanceOrdinary(deltaTime);
+            if (!GameTimeScaleRuntime.IsPaused) faceSeconds += Mathf.Max(0f, deltaTime);
+            SpeechFaceSample sample = default;
+            if (SpeechView && SpeechView.isActiveAndEnabled) SpeechView.TryGetSpeechFaceSample(this, out sample);
+            portrait.Apply(SpeechFaceAnimation.Resolve(sample, SpeechFaceProfile.Foreman, faceSeconds));
         }
 
         private void LateUpdate()
@@ -1080,6 +1089,7 @@ namespace BarPromenade
 
         private void OnDisable()
         {
+            portrait.ReleaseWorker();
             orderAcknowledgement?.Clear();
             lowReachLoweringGoal = lowReachLowering = 0f;
             counterSupportGoalWeight = counterSupportWeight = 0f;

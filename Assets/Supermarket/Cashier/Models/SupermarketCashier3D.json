@@ -800,8 +800,8 @@
   "pose": "apose",
   "forward_axis": "-Y",
   "anatomical_left_axis": "+X",
-  "mesh_count": 40,
-  "triangle_count": 9568,
+  "mesh_count": 42,
+  "triangle_count": 11336,
   "triangle_budget": [
     4500,
     12000
@@ -825,7 +825,7 @@
   "rigidbodies": false,
   "animation_count": 0,
   "animations": [],
-  "build_signature": "ed212a2838b73be7c005a453eb2409e11713867b2aaf3837fb9461168800d41d",
+  "build_signature": "9ffd26175fa4eec16e2df9ea8a8990adeae4b4cdf15d8dc464b485c924eb2c41",
   "neck_design": "fixed_human_v1",
   "neck_segment_count": 0,
   "neck_rest_length_m": 0.127883,
@@ -1818,8 +1818,8 @@
         0.085,
         1.0
       ],
-      "vertices": 64,
-      "triangles": 112
+      "vertices": 48,
+      "triangles": 92
     },
     {
       "name": "FACE_Brow.R",
@@ -1832,8 +1832,8 @@
         0.085,
         1.0
       ],
-      "vertices": 64,
-      "triangles": 112
+      "vertices": 48,
+      "triangles": 92
     },
     {
       "name": "FACE_Ear.L",
@@ -1892,6 +1892,20 @@
       "triangles": 224
     },
     {
+      "name": "FACE_Lids",
+      "role": "human_face",
+      "bone": "head",
+      "palette_name": "lid",
+      "base_color": [
+        0.48,
+        0.384,
+        0.311,
+        1.0
+      ],
+      "vertices": 544,
+      "triangles": 1072
+    },
+    {
       "name": "FACE_Mouth",
       "role": "human_face",
       "bone": "head",
@@ -1902,8 +1916,8 @@
         0.3,
         1.0
       ],
-      "vertices": 84,
-      "triangles": 140
+      "vertices": 112,
+      "triangles": 216
     },
     {
       "name": "FACE_Nose",
@@ -1916,8 +1930,8 @@
         0.47,
         1.0
       ],
-      "vertices": 186,
-      "triangles": 356
+      "vertices": 98,
+      "triangles": 192
     },
     {
       "name": "FACE_Pupil.L",
@@ -1946,6 +1960,20 @@
       ],
       "vertices": 62,
       "triangles": 120
+    },
+    {
+      "name": "FACE_Troughs",
+      "role": "human_face",
+      "bone": "head",
+      "palette_name": "fatigue",
+      "base_color": [
+        0.307,
+        0.243,
+        0.224,
+        1.0
+      ],
+      "vertices": 238,
+      "triangles": 468
     },
     {
       "name": "GEO_Foot.L",
@@ -2042,8 +2070,8 @@
         0.415,
         1.0
       ],
-      "vertices": 604,
-      "triangles": 1076
+      "vertices": 480,
+      "triangles": 956
     },
     {
       "name": "GEO_Neck",
@@ -2210,8 +2238,8 @@
         0.085,
         1.0
       ],
-      "vertices": 120,
-      "triangles": 236
+      "vertices": 368,
+      "triangles": 712
     }
   ]
 }

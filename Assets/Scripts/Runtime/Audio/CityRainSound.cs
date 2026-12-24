@@ -74,7 +74,7 @@ namespace BarPromenade
     }
 
     /// <summary>
-    /// Plays the synthesized rain bed and maps the continuous weather
+    /// Plays the rain bed and maps the continuous weather
     /// intensity onto loudness and brightness, so light rain stays a soft
     /// distant hiss while heavy rain moves closer and sharper.
     /// </summary>
@@ -97,11 +97,12 @@ namespace BarPromenade
         private const float MinimumAudibleIntensity = 0.005f;
 
         private AudioClip generatedClip;
+        private AudioClip lightRain, downpour;
         private float appliedIntensity = -1f;
 
         public AudioSource Source { get; private set; }
         public AudioLowPassFilter ToneFilter { get; private set; }
-        public AudioClip ActiveClip => generatedClip;
+        public AudioClip ActiveClip => Source ? Source.clip : null;
         public float Intensity =>
             appliedIntensity < 0f ? 0f : appliedIntensity;
 
@@ -109,8 +110,6 @@ namespace BarPromenade
         {
             Source = GetComponent<AudioSource>();
             ToneFilter = GetComponent<AudioLowPassFilter>();
-            generatedClip =
-                CityRainAmbienceSynthesis.CreateRuntimeClip();
 
             Source.playOnAwake = false;
             Source.loop = true;
@@ -118,7 +117,10 @@ namespace BarPromenade
             Source.dopplerLevel = 0f;
             Source.priority = 160;
             Source.volume = 0f;
-            Source.clip = generatedClip;
+            downpour = RecordedFoley.Bed("AirRain");
+            if (!downpour) downpour = generatedClip = CityRainAmbienceSynthesis.CreateRuntimeClip();
+            lightRain = RecordedFoley.Bed("AirRainLight") ?? downpour;
+            Source.clip = downpour;
             GameAudioMixer.Route(
                 Source,
                 GameAudioGroup.AmbienceBeds);
@@ -157,6 +159,18 @@ namespace BarPromenade
                 return;
             }
 
+            // Pick a recording only at the dry edge. A continuous storm keeps its phase
+            // and is shaped by intensity and shelter even when the forecast changes.
+            if (appliedIntensity <= MinimumAudibleIntensity && clamped > MinimumAudibleIntensity && Source)
+            {
+                bool light = GameWeatherRules.EvaluateCurrent().Kind == WeatherKind.LightRain;
+                AudioClip next = light && clamped <= GameWeatherRules.LightRainIntensity ? lightRain : downpour;
+                if (Source.clip != next)
+                {
+                    Source.clip = next;
+                    if (isActiveAndEnabled) Source.Play();
+                }
+            }
             appliedIntensity = clamped;
             ApplyLevel(clamped);
         }

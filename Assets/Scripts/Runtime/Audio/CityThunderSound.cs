@@ -52,8 +52,8 @@ namespace BarPromenade
 
         internal static AudioClip CreateRuntimeClip()
         {
-            float[] samples = GenerateSamples();
-            RecordedFoley.Blend(samples, "Thunder", .62f);
+            float[] samples = RecordedFoley.Read("Thunder", frames: Mathf.RoundToInt(SampleRate * Duration)) ??
+                GenerateSamples();
             AudioClip clip = AudioClip.Create(
                 "CityThunder",
                 samples.Length,
@@ -75,7 +75,7 @@ namespace BarPromenade
     }
 
     /// <summary>
-    /// Plays the synthesized thunder for a strike after its distance delay:
+    /// Plays the thunder for a strike after its distance delay:
     /// near strikes arrive fast, loud and bright, far ones late, quiet and
     /// muffled. Two rotating sources keep close consecutive strikes intact.
     /// </summary>
@@ -107,15 +107,17 @@ namespace BarPromenade
             new AudioSource[VoiceCount];
         private readonly AudioLowPassFilter[] filters =
             new AudioLowPassFilter[VoiceCount];
-        private AudioClip generatedClip;
+        private AudioClip generatedClip, distantRoll, longRoll;
         private int nextSourceIndex;
 
-        public AudioClip ActiveClip => generatedClip;
+        public AudioClip ActiveClip { get; private set; }
         public int StrikesPlayed { get; private set; }
 
         private void Awake()
         {
-            generatedClip = CityThunderSynthesis.CreateRuntimeClip();
+            ActiveClip = generatedClip = CityThunderSynthesis.CreateRuntimeClip();
+            distantRoll = RecordedFoley.Master("ThunderFar", generatedClip.samples);
+            longRoll = RecordedFoley.Master("ThunderRoll", generatedClip.samples);
             for (int index = 0; index < sources.Length; index++)
             {
                 // The low-pass filter processes every source on its own
@@ -162,6 +164,8 @@ namespace BarPromenade
             }
 
             source.Stop();
+            AudioClip variant = distance >= .65f ? distantRoll : (StrikesPlayed % 2 == 1 ? longRoll : generatedClip);
+            source.clip = ActiveClip = variant ? variant : generatedClip;
             Vector3 direction = Quaternion.Euler(
                 0f,
                 azimuthDegrees,
@@ -216,7 +220,7 @@ namespace BarPromenade
                 DestroyImmediate(generatedClip);
             }
 
-            generatedClip = null;
+            ActiveClip = generatedClip = null;
         }
     }
 }

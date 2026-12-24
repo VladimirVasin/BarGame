@@ -33,6 +33,10 @@ namespace BarPromenade
                     1 => new[] { bar, store, new Vector3(135, 8, -58), new Vector3(60, 0, -64) },
                     2 => new[] { new Vector3(121, 13, 57), park + new Vector3(47, 0, 46),
                         park + new Vector3(-19, 0, -48), park + new Vector3(53, 0, -36) },
+                    4 => new[] { new Vector3(-92, 7, -104), bar, park, new Vector3(-112, 6, 48) },
+                    5 => new[] { new Vector3(143, 7, -70), store, new Vector3(76, 0, 94), park },
+                    6 => new[] { new Vector3(-103, 33, -319), new Vector3(39, 40, -366),
+                        new Vector3(93, 30, -271), new Vector3(-78, 30, -270) },
                     _ => new[] { new Vector3(50, 40, -357), new Vector3(-43, 40, -363), new Vector3(-98, 35, -325),
                         new Vector3(-87, 30, -263), new Vector3(95, 30, -270) }
                 };
@@ -45,7 +49,7 @@ namespace BarPromenade
                 {
                     var link = graph.Links[i];
                     if (link.Kind != CityPedestrianLinkKind.Sidewalk || !CityAmbientWalkPlan.IsPublic(link) ||
-                        link.Id.StartsWith("hill:", StringComparison.Ordinal) != (region == 3)) continue;
+                        link.Id.StartsWith("hill:", StringComparison.Ordinal) != (region == 3 || region == 6)) continue;
                     Vector3 a = graph.Nodes[link.FirstNodeIndex].Position;
                     Vector3 b = graph.Nodes[link.SecondNodeIndex].Position;
                     for (int j = 0; j < Targets.Length; j++)
@@ -95,17 +99,57 @@ namespace BarPromenade
                 return false;
             }
 
-            private static bool Clear(Vector3 feet) => !Physics.CheckCapsule(feet + Vector3.up * .34f,
+            internal static bool Clear(Vector3 feet) => !Physics.CheckCapsule(feet + Vector3.up * .34f,
                 feet + Vector3.up * 1.4f, .27f, ~0, QueryTriggerInteraction.Ignore);
         }
 
         private Patrol[] pairs;
+        private float nextShiftCheck;
+
+        // Reserve the models and routes during composition. Hand over whole pairs
+        // out of sight, away from crossings, without respawning them on the hero.
+        private void RefreshShift(bool initial)
+        {
+            if (!initial && seconds < nextShiftCheck) return;
+            bool relief = GameSessionState.GameTimeOfDayMinutes < CityPowerSchedule.Restore;
+            nextShiftCheck = seconds + .35f;
+            for (int i = regularPairs; i < pairs.Length; i++)
+            {
+                int first = i * 2;
+                if (soldiers[first].Root.gameObject.activeSelf == relief) continue;
+                if (!initial && (!CanChange(soldiers[first]) || !CanChange(soldiers[first + 1]))) continue;
+                PatrolCount += relief ? 1 : -1;
+                for (int j = first; j <= first + 1; j++)
+                {
+                    Transform member = soldiers[j].Root;
+                    if (!relief)
+                    {
+                        city.AmbientPedestrians.Movement.ReleaseCrossing(member);
+                        NpcFootstepSources.Unregister(member);
+                    }
+                    member.gameObject.SetActive(relief);
+                    if (relief) NpcFootstepSources.Register(member);
+                }
+            }
+
+            bool CanChange(Soldier man)
+            {
+                Vector3 feet = man.Root.position;
+                if ((city.Player.GameObject.transform.position - feet).sqrMagnitude < 18f * 18f) return false;
+                if (!city.Visibility.CanChangeAmbientBodyAt(feet)) return false;
+                var plan = city.AmbientPedestrians.WalkPlan;
+                if (plan.Crossing(man.Walk.Link) || plan.IsStair(man.Walk.Link)) return false;
+                return !relief || (Patrol.Clear(feet) &&
+                    city.AmbientPedestrians.ClearsAmbientBodies(feet, Vector3.zero, CityAmbientWalking.Radius));
+            }
+        }
 
         internal int Collect(CityAmbientWalking.Contact[] contacts, int offset)
         {
             for (int i = 0; i < soldiers.Length; i++)
             {
                 Soldier man = soldiers[i];
+                if (!man.Root.gameObject.activeSelf) continue;
                 man.ContactSlot = offset;
                 int id = i < pairs.Length * 2 ? man.Encounter : -man.Encounter;
                 contacts[offset++] = new CityAmbientWalking.Contact(id, man.Root.position,
@@ -119,6 +163,7 @@ namespace BarPromenade
             float gap = radius + CityAmbientWalking.Radius + .12f;
             foreach (var man in soldiers)
             {
+                if (!man.Root.gameObject.activeSelf) continue;
                 Vector3 d = man.Root.position - point;
                 if (owner != man.Root && Mathf.Abs(d.y) < 1.5f && d.x * d.x + d.z * d.z < gap * gap)
                     return false;

@@ -32,6 +32,128 @@ namespace BarPromenade.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Checkout_BlackoutStopsAndRestartsSurveillance()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeAt(23 * 60 + 50), Is.True);
+            SupermarketInteriorRoot root = null;
+            yield return LoadSceneAndWaitForRoot(value => root = value);
+            yield return WaitUntil(() => root.IsInitialized, "Supermarket did not initialize.");
+            var monitors = root.SecurityMonitors;
+            Vector3 eye = new Vector3(5.30f, 1.6f, -1.90f);
+            root.CameraFollow.SetFixedPose(eye, Quaternion.LookRotation(monitors.Center - eye), 44f);
+            bool graphics = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null;
+            if (graphics)
+                yield return WaitUntil(() => monitors.LastChannel == 3, "Missing before midnight.");
+
+            GameSessionState.AdvanceGameTime((float)(30 / GameTimeState.GameMinutesPerRealSecond));
+            yield return null;
+            yield return null;
+            foreach (Light lamp in root.Atmosphere.Practicals)
+                Assert.That(lamp.intensity, Is.Zero);
+            Assert.That(monitors.LastChannel, Is.EqualTo(-1));
+            Assert.That(root.World.AssetRegistry.TryGetPart("Checkout Surveillance Glass", out var glass), Is.True);
+            var properties = new MaterialPropertyBlock();
+            glass.Renderer.GetPropertyBlock(properties);
+            Assert.That(properties.GetTexture("_BaseMap"), Is.SameAs(Texture2D.blackTexture));
+            var camera = root.SecurityCameras[0];
+            camera.HeadPivot.rotation = Quaternion.identity;
+            camera.Track(1f);
+            Assert.That(Quaternion.Angle(camera.HeadPivot.rotation, Quaternion.identity), Is.LessThan(.01f));
+
+            GameSessionState.AdvanceGameTime((float)(230 / GameTimeState.GameMinutesPerRealSecond));
+            yield return null;
+            yield return null;
+            camera.Track(1f);
+            Assert.That(Quaternion.Angle(camera.HeadPivot.rotation, Quaternion.identity), Is.GreaterThan(1f));
+            foreach (Light lamp in root.Atmosphere.Practicals)
+                Assert.That(lamp.intensity, Is.Positive);
+            if (graphics)
+            {
+                yield return WaitUntil(() => monitors.LastChannel == 3, "Feeds did not restart.");
+                glass.Renderer.GetPropertyBlock(properties);
+                Assert.That(properties.GetTexture("_BaseMap"), Is.SameAs(monitors.View));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Checkout_LiveCamerasAndRestlessCashier()
+        {
+            SupermarketInteriorRoot root = null;
+            yield return LoadSceneAndWaitForRoot(value => root = value);
+            yield return WaitUntil(() => root.IsInitialized, "Supermarket did not initialize.");
+            var monitors = root.SecurityMonitors;
+            var rig = root.Cashier.GetComponentInChildren<SupermarketCashierAssetRegistry>();
+            var pose = root.Cashier.Presentation;
+            Vector3 eye = new Vector3(5.30f, 1.6f, -1.90f);
+            root.CameraFollow.SetFixedPose(eye, Quaternion.LookRotation(monitors.Center - eye), 44f);
+            yield return null;
+
+            // Exercise the normal, focused actor with a stationary customer.
+            var focus = new SupermarketCashierPoseCommand(0, 0, false, false,
+                rig.Head.position + Vector3.left * 1.8f, true);
+            Vector3 pupil = rig.FaceEyeLeft.localPosition;
+            Vector3 hand = rig.LeftHand.position;
+            Quaternion chest = rig.Chest.rotation;
+            Quaternion head = rig.Head.rotation;
+            float travel = 0, shake = 0, turn = 0, slide = 0;
+            for (int i = 0; i < 120; i++)
+            {
+                pose.Apply(1f / 60f, focus);
+                travel = Mathf.Max(travel, rig.Head.TransformVector(
+                    rig.FaceEyeLeft.localPosition - pupil).magnitude);
+                shake = Mathf.Max(shake, Quaternion.Angle(chest, rig.Chest.rotation));
+                turn = Mathf.Max(turn, Quaternion.Angle(head, rig.Head.rotation));
+                slide = Mathf.Max(slide, Vector3.Distance(hand, rig.LeftHand.position));
+            }
+
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                yield return WaitUntil(() => monitors.LastChannel == 3, "Four feeds did not refresh.");
+                CheckCameraImages(monitors.View);
+            }
+            Assert.That(travel, Is.InRange(.002f, .014f));
+            Assert.That(shake, Is.GreaterThan(.35f));
+            Assert.That(turn, Is.GreaterThan(4f));
+            Assert.That(slide, Is.LessThan(.012f));
+            Assert.That(pose.CurrentExtension, Is.Zero);
+            monitors.enabled = false;
+            Assert.That(monitors.View, Is.Null);
+        }
+
+        private static void CheckCameraImages(RenderTexture source)
+        {
+            RenderTexture previous = RenderTexture.active;
+            var texture = new Texture2D(source.width, source.height, TextureFormat.RGB24, false);
+            try
+            {
+                RenderTexture.active = source;
+                texture.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+                var signatures = new HashSet<int>();
+                for (int i = 0; i < 4; i++)
+                {
+                    int hash = 17;
+                    float low = 1f, high = 0;
+                    for (int y = 4; y < source.height / 2; y += 8)
+                    for (int x = 4; x < source.width / 2; x += 8)
+                    {
+                        float luma = texture.GetPixel(x + (i % 2) * source.width / 2,
+                            y + (i / 2) * source.height / 2).grayscale;
+                        low = Mathf.Min(low, luma);
+                        high = Mathf.Max(high, luma);
+                        hash = unchecked(hash * 31 + Mathf.RoundToInt(luma * 255));
+                    }
+                    Assert.That(high - low, Is.GreaterThan(.025f), $"Blank camera {i}");
+                    Assert.That(signatures.Add(hash), Is.True, $"Duplicate camera {i}");
+                }
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                UnityEngine.Object.Destroy(texture);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Scene_BootstrapsOptionalMusicThroughSharedMixer()
         {
             SupermarketInteriorRoot root = null;

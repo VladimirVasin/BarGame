@@ -172,7 +172,9 @@ namespace BarPromenade.Tests.PlayMode
                 foreach (var (key, position, localLoop) in new[] {
                     ("AirPark", Beside(CitySoundPhysicalOwnerKind.ParkFountainAndStatue), true),
                     ("AirHomes", Beside(CitySoundPhysicalOwnerKind.ResidentialDryingYard), true),
-                    ("AirWorks", Beside(CitySoundPhysicalOwnerKind.OldTownWaterworksCourt), true),
+                    ("AirOld", Beside(CitySoundPhysicalOwnerKind.OldTownWaterworksCourt), true),
+                    ("AirWorks", centre(CityDistrictKind.Industrial), false),
+                    ("AirNightlife", centre(CityDistrictKind.Nightlife), false),
                     ("AirCoast", centre(CityDistrictKind.NorthWaterfront), false),
                     ("AirCourt", centre(CityDistrictKind.Yard), false),
                     ("AirStill", centre(CityDistrictKind.Cemetery), false) })

@@ -131,6 +131,8 @@ namespace BarPromenade.Editor
                 "BarPromenade.Editor.PlayerScarfAssetSetup.BuildOrThrow");
             Add(DefaultNpcAssetSetup.ModelPath, "NpcHandPose / bartender garment geometry",
                 "BarPromenade.Editor.DefaultNpcAssetSetup.BuildOrThrow");
+            Add("Assets/Resources/Bar/Publican.fbx", "BarBartenderAssetRegistry.CacheTowelPocket",
+                "Reimport Publican.fbx with Read/Write enabled.");
             Add(DefaultNpcWomanAssetSetup.ModelPath, "CityPedestrianShoeContacts / seated trouser geometry",
                 "BarPromenade.Editor.DefaultNpcWomanAssetSetup.BuildOrThrow");
             Add(BarAssetSetup.ServicePropsModelPath, "BarBartenderAssetRegistry.CacheTowelBounds",

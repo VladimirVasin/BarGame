@@ -25,6 +25,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import interior_kit as kit
 import character_tailoring as cuts
+import east_guard_detail as detail
 from atlas_kit import PixelCanvas
 from player_3d_model_common import hex_to_linear_rgba
 
@@ -34,7 +35,7 @@ sys.modules[spec.name] = receiver
 spec.loader.exec_module(receiver)
 resident, base = receiver.resident, receiver.base
 RAW_SKELETON = tuple(base.SKELETON)
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 FPS = 24
 DEFAULT_MODELS = ROOT / "Assets/Resources/City/EastExit/Guards"
 DEFAULT_SOURCE = ROOT / "ArtSource/City/EastExit/Guards"
@@ -57,11 +58,11 @@ class DutyPerson:
 
 PEOPLE = (
     DutyPerson("EastGuardSenior", 40, 1.82, 1.02, 1.04, 1.05, .0,
-               {"skin":"B49A84", "hair":"514A42", "hair_dark":"383731", "hair_light":"665D50",
+               {"skin":"B49A84", "hair":"514A42", "hair_dark":"383731", "temple":"635D55",
                 "coat":"4E5C53", "coat_edge":"6A7264", "trousers":"444A44", "shirt":"99978A",
                 "leather":"423D31", "sole":"282B28", "metal":"777568", "white":"FFFFFF"}),
-    DutyPerson("EastGuardJunior", 28, 1.90, .85, .88, .87, .033,
-               {"skin":"BDA48C", "hair":"574735", "hair_dark":"3F382E", "hair_light":"716149",
+    DutyPerson("EastGuardJunior", 28, 1.90, .85, .88, .91, .010,
+               {"skin":"BDA48C", "hair":"574735", "hair_dark":"3F382E", "temple":"493F33",
                 "coat":"596260", "coat_edge":"727B73", "trousers":"4C5250", "shirt":"AAA595",
                 "leather":"453F35", "sole":"292C2A", "metal":"77776D", "white":"FFFFFF"}),
 )
@@ -129,21 +130,16 @@ def paint_outfit(person, path, validate_only):
 
 class GuardBuilder(receiver.ReceiverBuilder):
     def __init__(self, person):
-        self.beard_depth = .0014 if person.age == 40 else 0.
         super().__init__()
         self.person = person
         self.carry = None
         self.sling_path = None
         self.hand_contact = None
 
-    def glasses(self):
-        # Face quality shares the production surface, not the receiver's identity.
-        pass
-
     def add(self, name, geometry, bone, color, role="clothing"):
         aliases = {"shirt":"coat", "shirt_edge":"coat_edge", "pants":"trousers",
                    "shoe":"leather", "belt":"leather", "buckle":"metal", "skin":"skin"}
-        return super().add(name, geometry, bone, aliases.get(color, color), role)
+        return super().add(name, geometry, bone, "shirt" if name == "CLO_ShirtNeck" else aliases.get(color, color), role)
 
     def map_point(self, point):
         x, y, z = point
@@ -153,34 +149,7 @@ class GuardBuilder(receiver.ReceiverBuilder):
         return Vector((x * width, y * self.person.depth, z * h))
 
     def head(self):
-        super().head()
-        for part in list(self.result.parts):
-            if part.role == "hair":
-                self.result.parts.remove(part)
-                bpy.data.objects.remove(part.obj, do_unlink=True)
-        # Close cropped mature hair and a longer, sideways-swept younger cut.
-        length = self.person.hair_length
-        self.add("HAIR_Crown", base.make_ellipsoid((0, .015, 1.917 + length * .40),
-                  (.115, .119 + length * .30, .043 + length * .60), 24, 10), "head", "hair", "hair")
-        angles = [math.radians(66 + i * 228 / 20) for i in range(21)]
-        verts = []
-        for row in range(7):
-            t = row / 6
-            for a in angles:
-                low = 1.745 + .019 * abs(math.cos(a)) - length * .75
-                z = low + (1.94 + length * .33 - low) * t
-                rr = .115 * math.sqrt(max(.20, 1 - ((z - 1.82) / .18)**2)) + .013
-                verts.append((rr * math.sin(a), .001 - (rr + .005) * math.cos(a), z))
-        faces = [(row * 21 + i, row * 21 + i + 1, (row + 1) * 21 + i + 1, (row + 1) * 21 + i)
-                 for row in range(6) for i in range(20)]
-        self.add("HAIR_Nape", (verts, faces), "head", "hair_dark", "hair")
-        if length:
-            for i in range(9):
-                x = (i - 4) * .022
-                self.add("HAIR_SweptLock" + str(i), receiver.tube_path(
-                    ((x + .025, -.018, 1.936), (x + .012, -.066, 1.958 + length * .45),
-                     (x - .022, -.104, 1.941), (x - .033, -.112, 1.897 - i % 2 * .009)),
-                    (.017, .016, .011, .003), 8), "head", "hair_light" if i % 4 == 0 else "hair", "hair")
+        detail.head(self, base, receiver.tube_path, self.person.age == 40)
 
     def sleeve(self, side):
         upper, lower = "upper_arm." + side, "forearm." + side
@@ -246,7 +215,7 @@ class GuardBuilder(receiver.ReceiverBuilder):
         for i in range(4):
             x=-(i-1.5)*.020;length=(.051,.059,.055,.042)[i]
             points=[world((x,0,.074)),world((x,-.003,.091)),world((x,-.015,.08+length*.58)),
-                    world((x,-.032,.08+length*.54)),world((x,-.043,.077+length*.20))]
+                    world((x,-.032,.08+length*.54)),world((x,-.044,.070+length*.18))]
             geometry=fixed_axis_tube(points,tuple(r*receiver.HAND_SCALE for r in (.0105,.010,.0085,.0075,.006)),
                                      q@Vector((1,0,0)),6)
             old=next(p for p in self.result.parts if p.obj.name=="GEO_Finger"+str(i)+".R")
@@ -268,30 +237,7 @@ class GuardBuilder(receiver.ReceiverBuilder):
         shell = [receiver.staged_male_anatomy.fit_cloth(cuts.panel(Vector(p), .8, 1.12), 1.12, .6) for p in vertices]
         coat = self.add("CLO_DutyJacket", (shell, faces), "chest", "coat")
         self.weight_height(coat, ((1.11, "pelvis"), (1.27, "spine"), (1.48, "chest")))
-        # Closed, sewn front versus a quiet open-neck insert with two turned collars.
-        top = 1.628 if senior else 1.50
-        placket = self.add("CLO_FrontPlacket", kit.chamfered_box((0, -.187, (1.08 + top) / 2),
-                         (.045, .014, top - 1.08), .003), "chest", "coat_edge")
-        self.weight_height(placket, ((1.11, "pelvis"), (1.27, "spine"), (1.48, "chest")))
-        for i in range(5 if senior else 4):
-            z = 1.12 + i * .108
-            obj = self.add("CLO_Fastener" + str(i), base.make_ellipsoid((.001, -.199, z), (.009, .004, .009), 8, 4),
-                           "chest", "metal")
-            self.weight_height(obj, ((1.11, "pelvis"), (1.27, "spine"), (1.48, "chest")))
-        for sign in (-1, 1):
-            self.add("CLO_Collar" + str(sign), receiver.tube_path(
-                ((sign * .098, -.052, 1.645), (sign * .090, -.111, 1.608),
-                 (sign * (.042 if senior else .075), -.147, 1.563 if senior else 1.510)),
-                (.026, .029, .012), 10, ovals=(.45, .45, .4)), "chest", "coat_edge")
-            # Welt pockets follow the round coat front, without free-standing boxes.
-            x = sign * .143
-            for suffix, z, width in (("Chest", 1.435, .114), ("Lower", 1.195, .125)):
-                obj = self.add("CLO_" + suffix + "Pocket" + str(sign), kit.chamfered_box((x, -.159, z),
-                              (width, .015, .029 if suffix == "Lower" else .046), .004), "chest", "coat_edge")
-                self.weight_height(obj, ((1.11, "pelvis"), (1.27, "spine"), (1.48, "chest")))
-        if not senior:
-            self.add("CLO_ShirtNeck", base.make_vertical_shell(((1.58, .084, .082, -.015),
-                     (1.64, .084, .081, -.014), (1.68, .079, .075, -.013)), 24), "neck", "shirt")
+        detail.jacket_details(self, coat, base, senior)
         # A rear yoke and two underarm seams are authored solid cloth edging.
         self.add("CLO_RearYoke", receiver.tube_path(((-.18, .112, 1.55), (-.09, .14, 1.52),
                   (.09, .14, 1.52), (.18, .112, 1.55)), (.007,) * 4, 6), "chest", "coat_edge")
@@ -355,13 +301,16 @@ class GuardBuilder(receiver.ReceiverBuilder):
         points = [upper, self.map_point((-.27,.12,1.575)), self.map_point((-.23,.015,1.603)),
                   self.map_point((-.235,-.115,1.575)), self.map_point((-.265,-.187,1.445)),
                   self.map_point((-.305,-.187,1.265)), lower]
+        # The woven sling lies flat under the palm from index to little finger.
+        points.insert(4, points[4].lerp(points[3], .30))
+        points[4].y = points[5].y
         self.sling_path = [tuple(point) for point in points]
-        self.hand_contact = Vector(points[4]) + Vector((-.008, -.018, -.016))
+        self.hand_contact = points[5] + Vector((-.036, -.034 if self.person.age == 40 else -.029, -.023))
         # Woven strap is its own closed strip, supported at both actual gun rings.
         # It belongs to chest like its socket, separate from replaceable clothing.
         geometry = ribbon(self.sling_path, .034, .005)
         self.add("GEO_WeaponSling", geometry, "chest", "leather", "accessory")
-        buckle = points[5] * .72 + points[4] * .28
+        buckle = points[6] * .72 + points[5] * .28
         self.add("GEO_SlingBuckle", kit.chamfered_box(tuple(buckle + Vector((0,-.005,0))), (.043,.010,.044),.004),
                  "chest", "metal", "accessory")
         self.create_bone_anchor("ANCHOR_SlingHand", "chest", self.hand_contact, (0,-1,0))
@@ -379,9 +328,9 @@ class GuardBuilder(receiver.ReceiverBuilder):
                 point = points[mesh.loops[loop].vertex_index]
                 u = (point.x - low[0]) / max(.001, high[0] - low[0])
                 v = (point.z - low[2]) / max(.001, high[2] - low[2])
-                if part.role in ("body", "body_detail") or part.palette_name in ("metal", "white"):
+                if part.role in ("body", "body_detail", "hair") or part.palette_name in ("metal", "white"):
                     coordinate = (.02, .02)
-                elif part.role == "hair" or part.obj.name == "GEO_WeaponSling":
+                elif part.obj.name == "GEO_WeaponSling":
                     coordinate = ((132 + u * 118) / 256, (132 + v * 118) / 256)
                 elif part.role == "footwear":
                     coordinate = ((132 + u * 118) / 256, (4 + v * 118) / 256)
@@ -486,8 +435,11 @@ def contact_pose(builder, name, phase):
     chest_skin = rig.pose.bones["chest"].matrix @ rig.data.bones["chest"].matrix_local.inverted()
     target = chest_skin @ builder.hand_contact
     hand = rig.pose.bones["hand.R"]
-    hand.matrix = (Matrix.Translation(hand.head.copy()) @ Matrix.Rotation(math.pi,4,"X") @
-                   hand.matrix.to_quaternion().to_matrix().to_4x4())
+    # Face the palm into the strap, index above little finger. Solve the
+    # elbow after the wrist turn so its socket stays planted through gait.
+    across = Matrix(((0,0,1,0),(1,0,0,0),(0,1,0,0),(0,0,0,1)))
+    hand.matrix = (Matrix.Translation(hand.head.copy()) @ Matrix.Rotation(.20,4,"Y") @
+                   across @ Matrix.Rotation(math.pi,4,"X") @ hand.matrix.to_quaternion().to_matrix().to_4x4())
     bpy.context.view_layer.update()
     resident.solve_grips(rig, {"R":target})
     return target
@@ -540,7 +492,7 @@ def model_manifest(builder, atlas_hash):
     result, person = builder.result, builder.person
     base.reset_pose(result.rig)
     metrics = resident.measured(result)
-    if not 7500 <= metrics["triangle_count"] <= 11000:
+    if not 7500 <= metrics["triangle_count"] <= 15500:
         raise RuntimeError("Guard body detail budget changed: " + str(metrics["triangle_count"]))
     closed, inward = [], []
     uv_records = []
@@ -573,7 +525,7 @@ def model_manifest(builder, atlas_hash):
     payload = {"generator":Path(__file__).name, "version":VERSION, "role":person.name,
         "anatomy_standard":"NpcHumanV2", "height_m":person.height, "height_scale":1.0,
         "bone_count":len(result.rig.data.bones), "body_bone_count":31, **metrics,
-        "triangle_budget":[7500,11000], "closed_mesh_count":len(closed),
+        "triangle_budget":[7500,15500], "closed_mesh_count":len(closed),
         "profile":{"age":person.age,"width_factor":person.width,"head_width_factor":person.head_width,
                    "hair_length_source_m":person.hair_length},
         "atlas_sha256":atlas_hash,
@@ -581,7 +533,7 @@ def model_manifest(builder, atlas_hash):
         "outfit":{"id":"east_guard_"+("senior" if person.age==40 else "junior")+"_duty", "atlas":person.name+"Atlas.png",
                   "parts":[{"slot":slot,"renderers":names} for slot,names in slots.items() if names]},
         "face":{"renderer":"GEO_FaceSurface", "uv_contract":"solid_swatches",
-                "shapes":list(receiver.default_male_face.NAMES[:7])},
+                "shapes":list(detail.EXPRESSIONS)},
         "carry":{"socket":"SOCKET_ShoulderCarry", "bone":"chest", "prop":"EastGuardRifle",
                  "prop_anchor":"ANCHOR_Carry", "socket_rest_blender":[round(v,7) for v in builder.carry],
                  "socket_source_rotation_xyzw":[0,0,0,1], "sling_renderers":["GEO_WeaponSling","GEO_SlingBuckle"],
@@ -658,7 +610,7 @@ def build_rifle(model_dir, source_dir, validate_only):
         atlas.line(x,y,x+8,y+1,(247,247,239,255))
     atlas.rect(0,0,4,4,(255,255,255,255))
     atlas_hash=publish(model_dir/"EastGuardRifleAtlas.png",atlas.png_bytes(),validate_only)
-    payload = {"generator":Path(__file__).name,"version":VERSION,"role":"EastGuardRifle",
+    payload = {"generator":Path(__file__).name,"version":"1.0.0","role":"EastGuardRifle",
         "units":"metres", "source_forward":"-Y", "source_up":"+Z",
         "bounds_min":[round(v,7) for v in low],"bounds_max":[round(v,7) for v in high],
         "mesh_count":len(parts),"triangle_count":sum(p["triangle_count"] for p in records),
@@ -722,7 +674,7 @@ def preview(builder, model_dir, source_dir, selected_views=None):
         mat.use_nodes=True;mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value=mat.diffuse_color
         mat.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value=.82
         mesh.materials.append(mat)
-    scene=bpy.context.scene;scene.view_settings.view_transform="Standard"
+    scene=bpy.context.scene;scene.view_settings.view_transform="AgX";scene.view_settings.exposure=-.85
     bg=scene.world.node_tree.nodes.get("Background");bg.inputs["Color"].default_value=(.22,.25,.23,1);bg.inputs["Strength"].default_value=.65
     for loc,power,size in (((-3,-4,4),650,4),((3,-1,3),420,4),((1,3,4),600,3)):
         data=bpy.data.lights.new("PREVIEW_Softbox","AREA");data.energy=power;data.shape="DISK";data.size=size
@@ -733,9 +685,12 @@ def preview(builder, model_dir, source_dir, selected_views=None):
     scene.render.resolution_x=900;scene.render.resolution_y=1000;scene.render.resolution_percentage=100
     for label,location,target,scale in (("Body",(-2.1,-4,2.1),(0,0,.98),2.3),
         ("Carry",(-2.4,-3,1.8),(-.14,-.03,1.40),.92),
-        ("Face",(.65,-3,1.78),(0,-.01,person.height-.16),.47)):
-        if selected_views and label not in selected_views.split(","):
+        ("Speech",(3,0,person.height-.16),(0,-.01,person.height-.16),.47),
+        ("Profile",(3,0,person.height-.16),(0,-.01,person.height-.16),.47),
+        ("Face",(.98,-3,1.78),(0,-.01,person.height-.16),.47)):
+        if (not selected_views and label in ("Profile","Speech")) or (selected_views and label not in selected_views.split(",")):
             continue
+        face.data.shape_keys.key_blocks["Face.Round"].value = .9 if label=="Speech" else 0
         obj.location=location;obj.rotation_euler=(Vector(target)-obj.location).to_track_quat("-Z","Y").to_euler();camera.ortho_scale=scale
         scene.render.filepath=str(source_dir/(person.name+label+".png"));bpy.ops.render.render(write_still=True)
 

@@ -117,8 +117,7 @@ namespace BarPromenade
 
         internal static AudioClip CreateBallastRuntimeClip()
         {
-            float[] samples = GenerateBallastBuzzSamples();
-            RecordedFoley.Blend(samples, "Ballast", .48f);
+            float[] samples = RecordedFoley.Read("Ballast") ?? GenerateBallastBuzzSamples();
             return CreateRuntimeClip("CityTunnelLamp_Ballast", samples);
         }
 

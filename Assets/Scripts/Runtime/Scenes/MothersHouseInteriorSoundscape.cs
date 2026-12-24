@@ -99,8 +99,8 @@ namespace BarPromenade
 
         internal static AudioClip CreateHearthRuntimeClip(int seed, bool enclosedStove = false)
         {
-            float[] samples = GenerateHearthSamples(seed, enclosedStove);
-            RecordedFoley.Blend(samples, "Hearth", enclosedStove ? .30f : .56f);
+            float[] samples = RecordedFoley.Read(enclosedStove ? "Stove" : "Hearth") ??
+                GenerateHearthSamples(seed, enclosedStove);
             return CreateRuntimeClip(enclosedStove ? "LodgeStoveWarmWoodFire" : "MothersHouseWarmWoodFire", samples);
         }
 
@@ -193,6 +193,8 @@ namespace BarPromenade
 
         internal static AudioClip CreateMuffledWindRuntimeClip(int seed)
         {
+            var take = RecordedFoley.Read("WindowWind");
+            if (take != null) return CreateRuntimeClip("MothersHouseMuffledWindowWind", take);
             int sampleCount = Mathf.RoundToInt(
                 SampleRate * WindLoopDuration);
             var samples = new float[sampleCount];
@@ -263,6 +265,8 @@ namespace BarPromenade
 
         internal static AudioClip CreateClockRuntimeClip()
         {
+            var take = RecordedFoley.Read("WallClock");
+            if (take != null) return CreateRuntimeClip("MothersHouseSoftClockTickTock", take);
             int sampleCount = Mathf.RoundToInt(
                 SampleRate * ClockLoopDuration);
             var samples = new float[sampleCount];

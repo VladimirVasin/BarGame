@@ -28,6 +28,7 @@ namespace BarPromenade
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioLowPassFilter toneFilter;
 
+        private CityMusicTape tape;
         private float fadeStartGain;
         private float fadeTargetGain;
         private float fadeElapsedSeconds;
@@ -106,7 +107,7 @@ namespace BarPromenade
         protected void RefreshPlaybackRate()
         {
             if (audioSource != null)
-                audioSource.pitch = AuthoredPlaybackPitch * GameTimeScaleRuntime.PerceptionPlaybackRate;
+                audioSource.pitch = AuthoredPlaybackPitch * GameTimeScaleRuntime.PerceptionPlaybackRate * tape.Speed;
         }
 
         protected virtual void PrepareForPlayback()
@@ -127,6 +128,7 @@ namespace BarPromenade
         {
             audioSource = GetComponent<AudioSource>();
             toneFilter = GetComponent<AudioLowPassFilter>();
+            tape.Bind(gameObject.scene);
             ConfigureSource();
             ConfigureTone();
             playbackSuppressed = InitiallySuppressed;
@@ -149,6 +151,18 @@ namespace BarPromenade
 
         protected virtual void Update()
         {
+            bool stopped = tape.Stopped;
+            if (tape.Refresh(toneFilter))
+            {
+                ApplyNormalizedGain(NormalizedGain);
+                if (tape.Stopped)
+                {
+                    if (IsSceneExitFadeRequested) { CompleteSceneExitFadeImmediately(); return; }
+                    ParkRequestedTheme();
+                }
+                else if (stopped && playbackRequested && !playbackSuppressed && !IsSceneExitFadeRequested)
+                    ResumeWithFadeIn();
+            }
             RefreshClipLoadState();
             RefreshDeferredFadeIn();
             AdvanceFade(Time.unscaledDeltaTime);
@@ -570,11 +584,9 @@ namespace BarPromenade
         /// </summary>
         private void BeginFadeInThroughRule(float durationSeconds)
         {
-            if (playbackSuppressed)
+            if (playbackSuppressed || tape.Stopped)
             {
-                bool requested = playbackRequested;
-                FadeOutAndPause(0f);
-                playbackRequested = requested;
+                ParkRequestedTheme();
                 return;
             }
             MusicMix.ReleaseFadeOut(audioSource);
@@ -591,6 +603,13 @@ namespace BarPromenade
             fadeInDeferred = false;
             EnsurePlaybackRunning();
             BeginFade(1f, durationSeconds, false);
+        }
+
+        private void ParkRequestedTheme()
+        {
+            bool requested = playbackRequested;
+            FadeOutAndPause(0f);
+            playbackRequested = requested;
         }
 
         private void RefreshDeferredFadeIn()
@@ -722,13 +741,13 @@ namespace BarPromenade
             }
         }
 
-        private void ApplyNormalizedGain(float normalizedGain)
+        protected void ApplyNormalizedGain(float normalizedGain)
         {
             NormalizedGain = Mathf.Clamp01(normalizedGain);
             if (audioSource != null)
             {
                 audioSource.volume =
-                    Mathf.Max(0f, OutputVolume) * NormalizedGain * speechGain;
+                    Mathf.Max(0f, OutputVolume) * NormalizedGain * speechGain * tape.Gain;
             }
         }
 

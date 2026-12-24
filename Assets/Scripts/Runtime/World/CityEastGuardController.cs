@@ -55,6 +55,7 @@ namespace BarPromenade
                 actors[i].transform.SetPositionAndRotation(plan.Station(i) + Vector3.up * actors[i].GroundOffset,
                     plan.StationFacing(i));
                 actors[i].Motion.Initialize();
+                CityDutyLamp.Fit(actors[i].Motion);
                 var solid = actors[i].gameObject.AddComponent<CapsuleCollider>();
                 solid.radius = .31f; solid.height = actors[i].Height;
                 solid.center = Vector3.up * (solid.height * .5f);
@@ -146,18 +147,28 @@ namespace BarPromenade
 
         private void Present(float dt)
         {
+            // A short, staggered exchange on watch and after each patrol.
+            // Both men notice a visitor approaching either end of the barrier.
+            bool alone = pendingReply < 0 && replySpeaker < 0 && Duty.IsHome(0) && Duty.IsHome(1) &&
+                Mathf.Min(DistanceToListener(0), DistanceToListener(1)) > 4f &&
+                !BarMinigameModalLock.IsAnyLocked && !SceneTransitionService.IsTransitioning;
+            bool handoff = Duty.Phase == CityEastGuardDutyPhase.Handoff;
+            double beat = handoff ? 6d - Duty.WaitRemaining : LifeSeconds % 41d;
+            int first = handoff ? 1 - Duty.Patroller : 1;
             for (int i = 0; i < 2; i++)
             {
                 EastGuardActor actor = actors[i];
                 bool talkingToHero = (replySpeaker == i || pendingReply == i) && requester != null;
-                bool privatePair = pair >= 0;
-                // Brief, asynchronous looks can outlast an ordinary exchange;
-                // approaching the speaker returns his attention to the visitor.
-                double glance = LifeSeconds % 41d;
-                bool quietLook = !HasExchange && Duty.IsHome(i) && glance > (i == 0 ? 27d : 28.2d) &&
-                    glance < (i == 0 ? 29.6d : 31d) && DistanceToListener(i) > 4f;
+                double elapsed = beat - (handoff ? 1.65d : 2.1d) - (i == first ? 0d : .68d);
+                bool quietLook = alone && pair < 0 && elapsed > 0d && elapsed < (i == 0 ? 2.04d : 2.42d);
+                bool personalLine = alone && pair >= 0 && pair < 3;
+                bool meetEyes = quietLook || personalLine;
+                // The listener reacts first. The senior lets the expression
+                // through more slowly, then turns back to the road sooner.
+                bool soften = quietLook && elapsed > (i == 0 ? .65d : .39d) ||
+                    personalLine && activeSpeaker != i;
                 Vector3? look = talkingToHero ? requester.transform.position + Vector3.up * 1.6f :
-                    privatePair || quietLook ? actors[1 - i].Motion.Head.position : (Vector3?)null;
+                    pair >= 0 || quietLook ? actors[1 - i].Motion.Head.position : (Vector3?)null;
                 if (speed[i] <= .01f)
                 {
                     Quaternion facing = Duty.IsHome(i) ? Plan.StationFacing(i) : Quaternion.Euler(0f, 90f, 0f);
@@ -178,7 +189,9 @@ namespace BarPromenade
                 }
                 headYaw[i] = Mathf.MoveTowards(headYaw[i], desiredYaw, dt * (i == 0 ? 43f : 57f));
                 Vector3 gaze = actor.Motion.Head.position + Quaternion.AngleAxis(headYaw[i], Vector3.up) * actor.transform.forward * 10f;
-                listenWeight[i] = Mathf.MoveTowards(listenWeight[i], talkingToHero || privatePair ? 1f : 0f, dt * 3f);
+                float eyes = meetEyes ? Mathf.Lerp(1f, i == 0 ? .16f : .56f, Mathf.Abs(headYaw[i]) / 35f) : 0f;
+                actor.AttendToPartner(eyes, soften ? (i == 0 ? .78f : 1f) : 0f, dt);
+                listenWeight[i] = Mathf.MoveTowards(listenWeight[i], look.HasValue ? 1f : 0f, dt * 3f);
                 actor.ApplyAt(LifeSeconds + i * 3.7d, speed[i],
                     speed[i] > .01f ? gait[i] : (float)(LifeSeconds + i * 3.7d) / actor.Motion.ClipLength(VillageResidentAction.Walk),
                     gaze, bubbles, listenWeight[i]);

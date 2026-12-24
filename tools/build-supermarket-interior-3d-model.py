@@ -87,11 +87,11 @@ CHECKOUT_BASE = (0.31, 0.38, 0.32, 1.0)
 CHECKOUT_TRIM = (0.67, 0.61, 0.38, 1.0)
 BELT = (0.075, 0.085, 0.075, 1.0)
 CARDBOARD = (0.44, 0.34, 0.20, 1.0)
-FLUORESCENT = (1.0, 1.0, 0.92, 1.0)
+FLUORESCENT = (.84, 1.04, .95, 1.0)
 CAMERA_HOUSING = (0.155, 0.175, 0.165, 1.0)
 CAMERA_BODY = (0.235, 0.255, 0.245, 1.0)
 CAMERA_LENS = (0.028, 0.032, 0.035, 1.0)
-RECORDING_LED = (0.85, 0.12, 0.08, 1.0)
+RECORDING_LED = (1.35, .045, .022, 1.0)
 DRY_SHELF = (-4.7, 0.0, 0.0, 1.0, 2.05, 5.30, 1.0)
 PANTRY_SHELF = (1.35, 0.0, 0.0, 1.0, 2.05, 4.70, -1.0)
 COLD_SHELF = (-0.05, 0.0, 5.05, 6.30, 2.25, 0.65)
@@ -840,12 +840,14 @@ def build_cctv(asset: AssetBuild) -> None:
         )
         lens = boxes((
             ((x, head_y, z + 0.545), (0.19, 0.19, 0.10)),
-            ((x, head_y, z + 0.60), (0.10, 0.10, 0.015)),
+            ((x, head_y, z + 0.599), (0.14, 0.14, 0.016)),
+            *(( (x+.136,head_y+.055-j*.027,z+.065),(.008,.012,.16)) for j in range(5)),
+            *(( (x-.136,head_y+.055-j*.027,z+.065),(.008,.012,.16)) for j in range(5)),
         ), 0.006)
         add_part(
             asset,
             f"CCTV Head {index:02d} Lens",
-            lens,
+            merge((lens,cylinder_along_z((x,head_y,z+.619),.104,.035,16))),
             "cctv_head",
             "",
             CAMERA_LENS,
@@ -855,9 +857,9 @@ def build_cctv(asset: AssetBuild) -> None:
             asset,
             f"CCTV Head {index:02d} LED",
             bp.u_box(
-                (x + 0.09, head_y + 0.105, z - 0.08),
-                (0.05, 0.05, 0.05),
-                0.006,
+                (x + 0.107, head_y + 0.104, z + 0.502),
+                (0.039, 0.039, 0.018),
+                0.004,
             ),
             "cctv_head",
             "",

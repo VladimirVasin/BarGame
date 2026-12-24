@@ -472,14 +472,14 @@ namespace BarPromenade
             {
                 firstCrowdClip = CreateClip(
                     "BarSoundscape_Crowd_A",
-                    GenerateCrowdSamples(0));
+                    RecordedFoley.Read("BarVoices0") ?? GenerateCrowdSamples(0));
             }
 
             if (secondCrowdClip == null)
             {
                 secondCrowdClip = CreateClip(
                     "BarSoundscape_Crowd_B",
-                    GenerateCrowdSamples(1));
+                    RecordedFoley.Read("BarVoices1") ?? GenerateCrowdSamples(1));
             }
 
             if (glassClinkClip == null)
@@ -507,7 +507,7 @@ namespace BarPromenade
             {
                 crowdReactionClip = CreateClip(
                     "BarSoundscape_CrowdReaction",
-                    GenerateCrowdReactionSamples());
+                    RecordedFoley.Read("BarMurmur") ?? GenerateCrowdReactionSamples());
             }
 
             firstCrowdSource.clip = firstCrowdClip;

@@ -377,8 +377,8 @@ namespace BarPromenade
         internal static AudioClip CreateLoopClip(LastRouteCarLoopKind kind)
         {
             float[] samples = GenerateLoop(kind);
-            if (kind == LastRouteCarLoopKind.Engine) RecordedFoley.Blend(samples, "CarEngine", .47f);
-            if (kind == LastRouteCarLoopKind.Tyres) RecordedFoley.Blend(samples, "CarTyres", .62f);
+            if (kind == LastRouteCarLoopKind.Engine) RecordedFoley.Blend(samples, "CarEngine", .72f);
+            if (kind == LastRouteCarLoopKind.Tyres) RecordedFoley.Blend(samples, "CarTyres", .81f);
             return CreateClip("LastRouteCar_" + kind, samples);
         }
 

@@ -181,7 +181,15 @@ namespace BarPromenade
 
         private static AudioClip CreateLeaves()
         {
-            const int rate = 22050, count = 3 * rate, overlap = 512;
+            var samples = RecordedFoley.Read("Leaves") ?? FallbackLeaves();
+            var clip = AudioClip.Create("Wind through leaves", samples.Length, 1, 22050, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        private static float[] FallbackLeaves()
+        {
+            const int count = 3 * 22050, overlap = 512;
             var samples = new float[count + overlap];
             uint state = 0x813ab29u;
             float slow = 0f, fast = 0f;
@@ -196,10 +204,7 @@ namespace BarPromenade
             }
             for (int i = 0; i < overlap; i++) samples[i] = Mathf.Lerp(samples[count+i], samples[i], i / (float)overlap);
             System.Array.Resize(ref samples, count);
-            RecordedFoley.Blend(samples, "Leaves", .63f);
-            var clip = AudioClip.Create("Wind through leaves", count, 1, rate, false);
-            clip.SetData(samples, 0);
-            return clip;
+            return samples;
         }
 
         private void OnDisable()

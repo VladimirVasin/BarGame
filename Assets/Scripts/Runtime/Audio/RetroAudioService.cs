@@ -39,6 +39,8 @@ namespace BarPromenade
                 {
                     GameObject sourceObject = new GameObject(
                         name + " Voice " + (index + 1));
+                    // Arm the world filter before Unity can start an empty voice.
+                    sourceObject.SetActive(false);
                     sourceObject.transform.SetParent(parent, false);
                     AudioSource source =
                         sourceObject.AddComponent<AudioSource>();
@@ -58,6 +60,7 @@ namespace BarPromenade
                         filters[index] = sourceObject.AddComponent<AudioLowPassFilter>();
                         filters[index].lowpassResonanceQ = 1f;
                     }
+                    sourceObject.SetActive(true);
                 }
             }
 

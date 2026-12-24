@@ -259,6 +259,7 @@ namespace BarPromenade
             string recording = id switch
             {
                 CitySourceSoundId.WaterworksPipeLoop => "Waterworks",
+                CitySourceSoundId.WindowTelevision => "WindowTV",
                 CitySourceSoundId.DryingYardRopeCreak => "YardRope",
                 CitySourceSoundId.IndustrialWeighbridgeMechanismLoop => "Weighbridge",
                 CitySourceSoundId.LastRouteRelayLoop => "Relay",

@@ -97,25 +97,9 @@
       "vestibule-door",
       "https://freesound.org/people/vestibule-door/sounds/664929/"
     ],
-    "FS851476": [
-      "kkenny101",
-      "https://freesound.org/people/kkenny101/sounds/851476/"
-    ],
-    "FS431349": [
-      "cynical2207",
-      "https://freesound.org/people/cynical2207/sounds/431349/"
-    ],
-    "FS556711": [
-      "NachtmahrTV",
-      "https://freesound.org/people/NachtmahrTV/sounds/556711/"
-    ],
     "FS132340": [
       "PlayPauseAndRewind",
       "https://freesound.org/people/PlayPauseAndRewind/sounds/132340/"
-    ],
-    "FS740089": [
-      "FOSSarts",
-      "https://freesound.org/people/FOSSarts/sounds/740089/"
     ],
     "FS212177": [
       "OwlStorm",
@@ -124,18 +108,6 @@
     "FS650588": [
       "TheRandomSoundByte2637",
       "https://freesound.org/people/TheRandomSoundByte2637/sounds/650588/"
-    ],
-    "FS262407": [
-      "ruidostudios",
-      "https://freesound.org/people/ruidostudios/sounds/262407/"
-    ],
-    "FS740088": [
-      "FOSSarts",
-      "https://freesound.org/people/FOSSarts/sounds/740088/"
-    ],
-    "FS627650": [
-      "KaleidacousticsAudio",
-      "https://freesound.org/people/KaleidacousticsAudio/sounds/627650/"
     ],
     "FS813115": [
       "qubodup",
@@ -157,21 +129,9 @@
       "Kinoton",
       "https://freesound.org/people/Kinoton/sounds/689998/"
     ],
-    "FS465314": [
-      "Fission9",
-      "https://freesound.org/people/Fission9/sounds/465314/"
-    ],
-    "FS505999": [
-      "DBlover",
-      "https://freesound.org/people/DBlover/sounds/505999/"
-    ],
     "FS672389": [
       "Melloja",
       "https://freesound.org/people/Melloja/sounds/672389/"
-    ],
-    "FS458401": [
-      "Breviceps",
-      "https://freesound.org/people/Breviceps/sounds/458401/"
     ],
     "FS275443": [
       "Sandermotions",
@@ -181,16 +141,336 @@
       "am7",
       "https://freesound.org/people/am7/sounds/520753/"
     ],
-    "FS839185": [
-      "LuukasR",
-      "https://freesound.org/people/LuukasR/sounds/839185/"
-    ],
     "FS827433": [
       "qubodup",
       "https://freesound.org/people/qubodup/sounds/827433/"
+    ],
+    "BSB908": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/wind-in-tall-grass-s0908.html"
+    ],
+    "BSB608": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/street-and-roads-s0608.html"
+    ],
+    "FS635717": [
+      "kyles",
+      "https://freesound.org/people/kyles/sounds/635717/"
+    ],
+    "BSB2458": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/sound-atmosphere-in-a-house-s2458.html"
+    ],
+    "BSB80": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/paris-apartment-closed-window-s0080.html"
+    ],
+    "BSB2387": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/apartment-closed-window-s2387.html"
+    ],
+    "BSB1716": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/wind-from-inside-3-s1716.html"
+    ],
+    "BSB1715": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/wind-from-inside-2-s1715.html"
+    ],
+    "WikiWind": [
+      "Tvabutzku1234",
+      "https://commons.wikimedia.org/wiki/File:Howling_wind.ogg"
+    ],
+    "BSB81": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/paris-apartment-open-window-s0081.html"
+    ],
+    "BSB2388": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/apartment-open-window-s2388.html"
+    ],
+    "BSB907": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/wind-in-shrub-s0907.html"
+    ],
+    "BSB504": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/technical-room-of-an-industry-s0504.html"
+    ],
+    "FS316736": [
+      "rombart",
+      "https://freesound.org/people/rombart/sounds/316736/"
+    ],
+    "BSB1713": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/little-parisian-street-s1713.html"
+    ],
+    "BSB3598": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/ventilation-5-s3598.html"
+    ],
+    "BSB1452": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/strong-wind-and-trees-3-s1452.html"
+    ],
+    "BSB904": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html"
+    ],
+    "BSB1080": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/parisian-ring-road-s1080.html"
+    ],
+    "BSB1047": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/small-waves-back-to-the-ocean-s1047.html"
+    ],
+    "BSB1450": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/strong-wind-and-trees-1-s1450.html"
+    ],
+    "BSB1347": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/village-city-center-2-s1347.html"
+    ],
+    "BSB2457": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/city-garden-atmosphere-s2457.html"
+    ],
+    "NPSTundra": [
+      "Jacob Job / Colorado State University, National Park Service",
+      "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-TundraAmbientROMO6916MedicineBowTrailFinal1.mp3"
+    ],
+    "BSB2571": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/small-fishing-port-1-s2571.html"
+    ],
+    "BSB1445": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/small-waves-rocks-and-beach-s1445.html"
+    ],
+    "BSB1714": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/wind-from-inside-1-s1714.html"
+    ],
+    "BSB1046": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/small-waves-facing-the-ocean-s1046.html"
+    ],
+    "NPSWind": [
+      "Jacob Job / Colorado State University, National Park Service",
+      "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-WindAmbientGemLakeROMO52516Final1.mp3"
+    ],
+    "FS497421": [
+      "richwise",
+      "https://freesound.org/people/richwise/sounds/497421/"
+    ],
+    "FS478115": [
+      "Nautzera",
+      "https://freesound.org/people/Nautzera/sounds/478115/"
+    ],
+    "FS872737": [
+      "SignatureSoundsOrg",
+      "https://freesound.org/people/SignatureSoundsOrg/sounds/872737/"
+    ],
+    "BSB1157": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/fridge-s1157.html"
+    ],
+    "BSB3597": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/refrigeration-unit-s3597.html"
+    ],
+    "BSB2118": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/neon-or-transformer-1-s2118.html"
+    ],
+    "BSB64": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/electric-transformer-1-s0064.html"
+    ],
+    "BSB174": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/ventilation-2-s0174.html"
+    ],
+    "BSB2435": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/ventilation-4-s2435.html"
+    ],
+    "BSB203": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/gas-water-heater-s0203.html"
+    ],
+    "BSB57": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/gas-stove-1-s0057.html"
+    ],
+    "BSB1233": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/air-water-heat-pump-back-s1233.html"
+    ],
+    "BSB2119": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/neon-or-transformer-2-s2119.html"
+    ],
+    "BSB2120": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/neon-or-transformer-3-s2120.html"
+    ],
+    "BSB31": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/fireplace-2-s0031.html"
+    ],
+    "BSB2855": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/fireplace-3-s2855.html"
+    ],
+    "BSB30": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/fireplace-1-s0030.html"
+    ],
+    "BSB1120": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/log-wood-boiler-s1120.html"
+    ],
+    "BSB659": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/wind-in-a-tree-s0659.html"
+    ],
+    "BSB146": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/strong-wind-1-s0146.html"
+    ],
+    "BSB266": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/sea-waves-s0266.html"
+    ],
+    "BSB1019": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/summer-rain-on-terrace-s1019.html"
+    ],
+    "BSB1290": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/rain-on-puddle-s1290.html"
+    ],
+    "BSB2679": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/rain-under-an-umbrella-s2679.html"
+    ],
+    "BSB1295": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/rain-on-car-windshield-s1295.html"
+    ],
+    "BSB1289": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/rain-on-concrete-s1289.html"
+    ],
+    "BSB1293": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/rain-on-car-roof-s1293.html"
+    ],
+    "BSB1291": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/rain-on-wheelbarrow-s1291.html"
+    ],
+    "BSB1292": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/rain-on-plastic-tarpaulin-s1292.html"
+    ],
+    "BSB823": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/small-stream-s0823.html"
+    ],
+    "NPSStream": [
+      "Jacob Job / Colorado State University, National Park Service",
+      "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/romo-StreamAmbientROMO52516BlackCanyonTrailFinal1.mp3"
+    ],
+    "BSB2754": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/mountain-stream-1-s2754.html"
+    ],
+    "BSB3217": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/mountain-stream-4-s3217.html"
+    ],
+    "FS839816": [
+      "apintofmild",
+      "https://freesound.org/people/apintofmild/sounds/839816/"
+    ],
+    "BSB710": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/electric-pump-water-s0710.html"
+    ],
+    "BSB1632": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/flag-in-the-wind-1-s1632.html"
+    ],
+    "BSB106": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/washing-machine-in-drying-mode-s0106.html"
+    ],
+    "BSB1232": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/air-water-heat-pump-front-s1232.html"
+    ],
+    "BSB1145": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/truck-engine-s1145.html"
+    ],
+    "BSB967": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/big-diesel-engine-s0967.html"
+    ],
+    "BSB1079": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/parisian-ring-road-cockpit-s1079.html"
+    ],
+    "BSB644": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/london-bus-s0644.html"
+    ],
+    "BSB696": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/boat-lower-deck-in-rearward-s0696.html"
+    ],
+    "BSB700": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/boat-cabin-s0700.html"
+    ],
+    "BSB1146": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/truck-engine-small-accelerations-s1146.html"
+    ],
+    "BSB1286": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/car-on-a-road-s1286.html"
+    ],
+    "BSB708": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/little-electric-winch-s0708.html"
+    ],
+    "BSB1133": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/manual-chain-hoist-mounted-s1133.html"
+    ],
+    "BSB1567": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/grandfather-clock-ticking-s1567.html"
+    ],
+    "BSB3114": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/thunder-3-s3114.html"
+    ],
+    "BSB2718": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/thunder-s2718.html"
+    ],
+    "BSB3181": [
+      "Joseph Sardin",
+      "https://bigsoundbank.com/thunder-8-s3181.html"
     ]
   },
-  "format": "Mono PCM16. Each WAV contains equal-length variants in playback order. Names after / are filenames in the source pack. Recordings edited for contact, pitch, tone, level and loop seams.",
+  "format": "Mono PCM16 WAV, equal-length variants in playback order. Each field take lists its source offset, passband and optional relative gain. Edited for dynamics, contacts and loop seams. Long beds play directly from compressed Unity imports. Source-specific licenses override the CC0 default.",
   "banks": {
     "Footstep": [
       "Nox/Footsteps_DirtyGround_Walk_04.wav",
@@ -435,25 +715,25 @@
       "Nox/Vehicle_Car_Stop_Engine_Exterior_Mono.wav"
     ],
     "CarEngine": [
-      "Nox/Vehicle_Car_Engine_Idle_Exterior_Loop_Mono_02.wav"
+      "BSB967/30.800s 56-2740Hz x1 + BSB1146/17.200s 56-1750Hz x0.26"
     ],
     "CarTyres": [
-      "Nox/Vehicle_Car_Drive_Exterior_Loop_Mono.wav"
+      "BSB1286/30.000s 120-4800Hz x1 + BSB1080/19.000s 200-4000Hz x0.36"
     ],
     "BusDiesel": [
-      "Nox/Vehicle_Truck_Idle_Exterior_Front_Loop_Stereo_01.wav"
+      "BSB1145/7.100s 56-2900Hz x1 + BSB967/34.300s 56-2400Hz x0.38"
     ],
     "BusCabin": [
-      "Nox/Vehicle_Truck_Drive_Interior_Loop_Stereo_01.wav"
+      "BSB1079/19.100s 56-640Hz x1 + BSB644/198.900s 56-345Hz x0.48 (loop rotation 431 frames)"
     ],
     "Rain": [
-      "Nox/Ambiance_Rain_Calm_Loop_Stereo.wav"
+      "BSB1019/127.500s 56-7000Hz x1 + BSB1290/50.900s 56-5800Hz x0.7 + BSB2679/16.500s 56-5600Hz x0.57"
     ],
     "Surf": [
-      "Nox/Ambiance_Sea_Loop_Stereo.wav"
+      "BSB266/23.100s 56-5600Hz x1 + BSB1046/16.200s 56-4700Hz x0.72 + BSB1445/67.000s 70-4900Hz x0.29"
     ],
     "Wind": [
-      "FS505999/Howling winter storm ambient sounds"
+      "NPSWind/80.000s 51-4750Hz x1 + BSB146/10.500s 56-2200Hz x0.46"
     ],
     "Shower": [
       "FS650588/Shower Water Running.wav"
@@ -462,21 +742,21 @@
       "FS212177/Tap Water 1"
     ],
     "Boiler": [
-      "FS627650/Coffee Machine_Espresso.wav"
+      "BSB203/27.600s 56-4200Hz x1 + BSB57/13.100s 56-1800Hz x0.26"
     ],
     "Leaves": [
-      "Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
+      "BSB659/4.900s 56-6200Hz x1 + BSB907/28.000s 80-6600Hz x0.51"
     ],
     "Laundry": [
-      "Fabric/rustling.ogg + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav",
-      "Fabric/rustling.ogg + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav",
-      "Fabric/rustling.ogg + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
+      "BSB1632/18.000s 180-6400Hz",
+      "BSB1632/65.000s 160-5300Hz",
+      "BSB1632/90.000s 150-5700Hz"
     ],
     "Hearth": [
-      "Nox/Ambiance_Firecamp_Small_Loop_Mono.wav"
+      "BSB31/39.200s 56-7000Hz x1 + BSB2855/154.900s 56-5100Hz x0.62"
     ],
     "Fan": [
-      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav"
+      "BSB174/15.900s 56-3900Hz x1 + BSB2435/0.400s 56-3050Hz x0.4"
     ],
     "Fountain": [
       "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav",
@@ -484,13 +764,13 @@
       "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav"
     ],
     "Brook": [
-      "Nox/Ambiance_River_Moderate_Loop_Stereo.wav",
-      "Nox/Ambiance_River_Moderate_Loop_Stereo.wav",
-      "Nox/Ambiance_River_Moderate_Loop_Stereo.wav"
+      "BSB823/44.100s 56-6500Hz",
+      "NPSStream/244.600s 56-5400Hz",
+      "BSB2754/218.100s 56-6600Hz"
     ],
     "Cascade": [
-      "Nox/Ambiance_Waterfall_Calm_Loop_Stereo.wav",
-      "Nox/Ambiance_Waterfall_Calm_Loop_Stereo.wav"
+      "BSB3217/49.100s 56-7700Hz",
+      "BSB2754/53.000s 61-7300Hz"
     ],
     "Drip": [
       "Foley/water-drop-01.wav",
@@ -504,13 +784,13 @@
       "Dog/dog_barking_mono.wav"
     ],
     "Roller": [
-      "Materials/metal_hit_05.ogg"
+      "BSB1133/7.2820s 104-8000Hz"
     ],
     "Cargo": [
       "Materials/wood_slam_01.ogg + Materials/metal_sheet_06.ogg"
     ],
     "MarineDiesel": [
-      "Nox/Vehicle_Truck_Idle_Exterior_Front_Loop_Stereo_01.wav"
+      "BSB696/31.500s 56-1480Hz x1 + BSB700/5.000s 56-910Hz x0.34"
     ],
     "Tin": [
       "Home/Kitchen_02.wav"
@@ -603,37 +883,37 @@
       "Sfx2/sfx100v2_stones_01.ogg + Nox/Footsteps_Iceland_Jump_Land_Gravel_Wet_Mono_01.wav"
     ],
     "RainOnSheet": [
-      "FS851476/Rain falling on tin shed, rhythmic drips + FS364700/Water Splash",
-      "FS851476/Rain falling on tin shed, rhythmic drips + FS364700/Water Splash",
-      "FS851476/Rain falling on tin shed, rhythmic drips + FS364700/Water Splash"
+      "BSB1293/24.4889s 190-8000Hz",
+      "BSB1291/42.6004s 190-8000Hz",
+      "BSB1293/92.4971s 190-8000Hz"
     ],
     "RainOnStone": [
-      "FS431349/Raindrops on roof after the rain + FS364700/Water Splash",
-      "FS431349/Raindrops on roof after the rain + FS364700/Water Splash",
-      "FS431349/Raindrops on roof after the rain + FS364700/Water Splash"
+      "BSB1289/13.7254s 190-8000Hz",
+      "BSB1289/39.0527s 190-8000Hz",
+      "BSB1289/57.1652s 190-8000Hz"
     ],
     "RainOnCanvas": [
-      "FS556711/Rustling fabric + FS364700/Water Splash",
-      "FS556711/Rustling fabric + FS364700/Water Splash",
-      "FS556711/Rustling fabric + FS364700/Water Splash"
+      "BSB2679/5.7283s 190-8000Hz",
+      "BSB1292/32.4030s 190-8000Hz",
+      "BSB2679/23.2027s 190-8000Hz"
     ],
     "AlarmRing": [
       "FS132340/Old alarm clock (ticking and ringing)"
     ],
     "FridgeMotor": [
-      "FS740089/Fridge hum 2"
+      "BSB1157/9.000s 41-490Hz x1"
     ],
     "LaundryDrum": [
-      "FS262407/loop lavadora centrifugando washer machine spin dry.wav"
+      "BSB106/77.000s 56-2800Hz x1 + BSB1232/0.500s 56-2900Hz x0.27"
     ],
     "CafeMotor": [
-      "FS740088/Fridge hum 1"
+      "BSB1233/1.100s 56-3900Hz x1 + BSB3597/8.000s 65-2850Hz x0.44"
     ],
     "Ballast": [
-      "Nox/Electromagnetic_Neon_Light_Loop_Mono_Elektrousi_01.wav"
+      "BSB2120/3.800s 56-5500Hz x1"
     ],
     "StairPower": [
-      "Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav"
+      "BSB2118/0.500s 56-4800Hz x1 + BSB64/1.300s 56-1100Hz x0.31"
     ],
     "RavenCall": [
       "FS813115/Crow Caw",
@@ -647,7 +927,7 @@
       "FS689998/Pigeon, Flies Away, Flapping Wings"
     ],
     "Thunder": [
-      "FS465314/Thunder"
+      "BSB3114/1.688s 34-6800Hz"
     ],
     "ColdExhale": [
       "Nox/Voice_Male_V1_Breath_Frozen_Mono_01.wav",
@@ -660,9 +940,9 @@
       "Nox/Voice_Male_V1_Breath_Mouth_Fast_Sequence_Mono_01.wav"
     ],
     "Waterworks": [
-      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Engine_Pool_Loop_Mono_Elektrousi.wav + Sfx2/sfx100v2_loop_machine_01.ogg + Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav + Winch/winch - Marker #8.wav",
-      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Engine_Pool_Loop_Mono_Elektrousi.wav + Sfx2/sfx100v2_loop_machine_02.ogg + Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav + Winch/winch - Marker #9.wav",
-      "Nox/Ambiance_Stream_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Engine_Pool_Loop_Mono_Elektrousi.wav + Sfx2/sfx100v2_loop_machine_04.ogg + Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav"
+      "FS839816/8.800s 56-2600Hz",
+      "BSB710/6.600s 56-3800Hz",
+      "FS839816/68.000s 61-1700Hz"
     ],
     "YardRope": [
       "FS664929/rope leathery creaking.wav",
@@ -697,9 +977,9 @@
       "Nox/Electromagnetic_Phone_Pole_Loop_Mono_Elektrousi_01.wav"
     ],
     "SourceWater": [
-      "FS458401/Faucet + sink + drain gurgling",
-      "FS458401/Faucet + sink + drain gurgling",
-      "FS458401/Faucet + sink + drain gurgling"
+      "NPSStream/93.000s 96-5350Hz",
+      "BSB823/11.000s 71-7200Hz",
+      "BSB2754/120.000s 65-6800Hz"
     ],
     "SpringCatch": [
       "Sfx2/sfx100v2_loop_water_01.ogg",
@@ -707,7 +987,7 @@
       "Sfx2/sfx100v2_loop_water_03.ogg"
     ],
     "RoadFriction": [
-      "FS839185/car26"
+      "BSB1286/37.000s 170-4100Hz"
     ],
     "GateKey": [
       "Objects/keyhole-lockbox-turn-01.wav"
@@ -805,28 +1085,148 @@
       "Nox/Footsteps_Snow_Walk_01.wav + Nox/Footsteps_Snow_Walk_03.wav + Nox/Footsteps_Snow_Walk_04.wav + FS353907/Shovel_dirt.wav"
     ],
     "CableDrive": [
-      "Sfx2/sfx100v2_loop_machine_04.ogg + Winch/winch - Marker #9.wav + Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav"
+      "BSB708/22.500s 56-2750Hz x1 + BSB1232/6.700s 56-2400Hz x0.49"
     ],
     "FanCoast": [
       "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav + Winch/winch - Marker #8.wav + Materials/metal_sheet_04.ogg"
     ],
     "AirHomes": [
-      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav + FS505999/Howling winter storm ambient sounds + Fabric/rustling.ogg"
+      "BSB2388/148.000s 56-1060Hz x1 + BSB907/131.600s 56-3400Hz x0.53"
     ],
     "AirWorks": [
-      "Sfx2/sfx100v2_loop_machine_02.ogg + Nox/Electromagnetic_Electric_Box_Loop_Mono_Elektrousi_02.wav + Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav"
+      "BSB504/2.600s 56-780Hz x1 + FS316736/42.200s 56-510Hz x0.63 + BSB908/43.400s 56-2500Hz x0.32"
     ],
     "AirPark": [
-      "Nox/Ambiance_Wind_Forest_Loop_Stereo.wav + FS505999/Howling winter storm ambient sounds"
+      "BSB904/56.000s 56-6200Hz x1 + BSB1080/0.100s 56-310Hz x0.2"
     ],
     "AirCoast": [
-      "FS505999/Howling winter storm ambient sounds + Nox/Ambiance_Sea_Loop_Stereo.wav"
+      "BSB1047/2.400s 56-2450Hz x1 + BSB1450/27.200s 56-3800Hz x0.56"
     ],
     "AirCourt": [
-      "Nox/Ambiance_Wind_Calm_Loop_Stereo.wav + Nox/Electromagnetic_Fan_Idle_Loop_Mono_Elektrousi_01.wav + FS505999/Howling winter storm ambient sounds + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
+      "BSB1347/97.700s 56-570Hz x1 + BSB2457/20.300s 56-2350Hz x0.7"
     ],
     "AirStill": [
-      "FS505999/Howling winter storm ambient sounds + Nox/Ambiance_Wind_Forest_Loop_Stereo.wav"
+      "BSB907/12.000s 93-3150Hz x1 + BSB908/18.000s 93-1530Hz x0.56"
+    ],
+    "RetroAmbience_City": [
+      "BSB908/44.400s 56-2900Hz x1 + BSB608/30.600s 56-330Hz x0.45"
+    ],
+    "RetroAmbience_Bar": [
+      "FS635717/56.900s 56-1050Hz x1 + BSB2458/53.600s 56-2400Hz x0.43"
+    ],
+    "RetroAmbience_Home": [
+      "BSB2458/47.600s 56-2200Hz x1 + BSB80/191.400s 56-400Hz x0.23"
+    ],
+    "RetroAmbience_Stairwell": [
+      "BSB2387/0.200s 56-1000Hz x1 + BSB1716/102.400s 56-1200Hz x0.48 (loop rotation 963 frames)"
+    ],
+    "RoomTheater": [
+      "FS635717/5.000s 75-690Hz x1 + BSB1715/80.700s 56-510Hz x0.35"
+    ],
+    "RoomChurch": [
+      "BSB1716/8.000s 85-930Hz x1 + WikiWind/33.700s 56-870Hz x0.4"
+    ],
+    "RoomPawnshop": [
+      "BSB80/28.000s 63-730Hz x1 + FS635717/61.000s 76-1620Hz x0.45"
+    ],
+    "RoomCityHall": [
+      "BSB2387/75.000s 75-940Hz x1 + BSB81/187.100s 56-430Hz x0.24"
+    ],
+    "RoomMarket": [
+      "BSB2458/7.000s 80-1900Hz x1 + BSB2387/15.000s 64-500Hz x0.36"
+    ],
+    "AirOld": [
+      "BSB1713/43.500s 56-460Hz x1 + BSB1716/60.000s 82-1900Hz x0.58"
+    ],
+    "AirNightlife": [
+      "BSB608/32.300s 56-610Hz x1 + BSB3598/39.500s 56-650Hz x0.6 + BSB1452/117.600s 56-2700Hz x0.31"
+    ],
+    "AirRidge": [
+      "NPSTundra/270.800s 56-2360Hz x1 + BSB1080/0.500s 56-260Hz x0.35"
+    ],
+    "AirPort": [
+      "BSB2571/20.800s 56-900Hz x1 + BSB1445/100.500s 56-2400Hz x0.4"
+    ],
+    "AirLate": [
+      "BSB1715/80.700s 56-1400Hz x1 + BSB908/7.000s 65-3000Hz x0.49"
+    ],
+    "AirLateWorks": [
+      "BSB1714/4.000s 56-1800Hz x1 + BSB1046/60.000s 56-660Hz x0.25"
+    ],
+    "AirLateCourt": [
+      "BSB1716/95.000s 60-1750Hz x1 + BSB907/92.000s 70-2550Hz x0.36"
+    ],
+    "AirAlpine": [
+      "NPSWind/21.900s 56-3300Hz x1 + NPSTundra/170.000s 83-2360Hz x0.46"
+    ],
+    "BarVoices0": [
+      "FS497421/2.000s 145-780Hz x1 + FS478115/9.000s 165-870Hz x0.94 + FS872737/27.000s 125-720Hz x0.9 + FS478115/87.000s 138-590Hz x0.86"
+    ],
+    "BarVoices1": [
+      "FS497421/30.000s 145-780Hz x1 + FS478115/54.000s 165-870Hz x0.94 + FS872737/66.000s 125-720Hz x0.9 + FS478115/26.000s 138-590Hz x0.86"
+    ],
+    "BarMurmur": [
+      "FS497421/30.000s 130-920Hz x1 + FS872737/64.000s 132-870Hz x0.87 + FS478115/34.000s 135-980Hz x0.9"
+    ],
+    "FridgeOpen": [
+      "BSB1157/9.000s 41-3900Hz x1 + BSB3597/48.900s 310-4300Hz x0.44"
+    ],
+    "Balcony": [
+      "BSB1714/48.000s 60-2650Hz x1 + BSB81/77.000s 56-500Hz x0.38 + BSB1452/47.000s 92-3500Hz x0.25"
+    ],
+    "MarketCooler": [
+      "BSB3597/18.900s 56-3800Hz x1 + BSB1157/17.000s 71-1300Hz x0.28"
+    ],
+    "CafeTube": [
+      "BSB2119/1.600s 56-5300Hz x1"
+    ],
+    "TubeCrackle": [
+      "BSB2118/0.3104s 700-8000Hz"
+    ],
+    "Stove": [
+      "BSB30/3.900s 56-1460Hz x1 + BSB1120/4.200s 56-1300Hz x0.4"
+    ],
+    "WindowWind": [
+      "WikiWind/33.300s 56-1800Hz x1 + BSB1715/55.000s 67-1400Hz x0.59"
+    ],
+    "RainOnGlass": [
+      "BSB1295/4.3941s 190-8000Hz",
+      "BSB1295/25.2854s 190-8000Hz",
+      "BSB1295/59.0182s 190-8000Hz"
+    ],
+    "WallClock": [
+      "BSB1567/4.4609s 350-6400Hz + BSB1567/10.9698s 350-6400Hz"
+    ],
+    "ThunderFar": [
+      "BSB2718/3.441s 34-6800Hz"
+    ],
+    "ThunderRoll": [
+      "BSB3181/3.159s 34-6800Hz"
+    ],
+    "AirRoad": [
+      "NPSWind/117.000s 51-3250Hz x1 + BSB1450/39.000s 75-4300Hz x0.47"
+    ],
+    "AirShore": [
+      "BSB266/0.800s 56-6300Hz x1 + BSB1046/21.000s 70-6900Hz x0.72 + BSB1445/105.000s 56-5350Hz x0.34"
+    ],
+    "AirRain": [
+      "BSB1019/106.400s 56-7600Hz x1 + BSB1290/3.900s 56-6600Hz x0.7 + BSB1289/0.200s 56-7000Hz x0.57"
+    ],
+    "AirRainLight": [
+      "BSB1290/25.000s 110-5200Hz x1 + BSB1295/11.000s 122-3800Hz x0.4"
+    ],
+    "WindowTV": [
+      "FS872737/5.000s 215-705Hz + FS497421/9.000s 156-578Hz + FS478115/51.000s 208-675Hz",
+      "FS872737/18.000s 215-705Hz + FS497421/22.000s 156-578Hz + FS478115/64.000s 208-675Hz",
+      "FS872737/31.000s 215-705Hz + FS497421/35.000s 156-578Hz + FS478115/77.000s 208-675Hz"
+    ],
+    "HomeRadio": [
+      "FS872737/44.000s 215-705Hz + FS497421/48.000s 156-578Hz + FS478115/90.000s 208-675Hz"
     ]
+  },
+  "licenseOverrides": {
+    "NPSTundra": "Public domain — https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
+    "NPSWind": "Public domain — https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm",
+    "NPSStream": "Public domain — https://www.nps.gov/romo/learn/photosmultimedia/soundlibrary.htm"
   }
 }
