@@ -136,6 +136,7 @@ namespace BarPromenade
             {
                 case SceneIds.City:
                     Plans.Add(sceneName);
+                    AddAsset(CityGlassReturnWorker.SorterPath, typeof(GameObject));
                     AddAsset(ParkRivalPose.ModelPath, typeof(GameObject));
                     AddAsset(ParkRivalPose.ClothPath, typeof(Texture2D));
                     AddAsset(LastRouteFerrymanPortrait.ModelPath, typeof(GameObject));

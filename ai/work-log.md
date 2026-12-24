@@ -5,6 +5,7 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
+Sorter, grip, yard. `CityGlassReturn`.
 Park coats/IK. `ParkRivals_HandsFollowTheirOwnOpening`.
 Keeper hair/voice/smile. `Theater_WaitingHandsSeparateAtTheWrist`.
 Shoe swap, loaded ending. `Pawnshop_SlideOpensOnlyAtDryClick`.
@@ -21,7 +22,7 @@ Buffer/mask instancing. `SceneComposite_IsCompatibleWithSrpBatcher`.
 Beds, CC0 contacts, step returns. Filters first. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
 
 Ridge seller, winter kit, grip. `RidgeSellerWinterTests`.
-Pawnshop gloves, smirk, antiques, door. `PawnshopClerkTests`, `staff_partition`, Blender review.
+Pawnshop gloves, door. `PawnshopClerkTests`, `staff_partition`, Blender review.
 
 Publican face, patch, seams. `build-bartender-3d-model.py`, `BarBartenderAssetTests`.
 

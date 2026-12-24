@@ -382,7 +382,9 @@ namespace BarPromenade
             if (CityPawnshopPlan.TryCreate(city, out var pawnshop)) Reserve(pawnshop.ApproachFootprint);
             if (RidgeBasketballPlan.ForLayout(city) is { } basketball)
                 Reserve(CityRoadPolygon.Rectangle(basketball.Asphalt));
-            Reserve(CityGlassReturnSitePlan.ForLayout(city).YardFootprint);
+            var returnSite = CityGlassReturnSitePlan.ForLayout(city);
+            Reserve(returnSite.Footprint);
+            Reserve(returnSite.YardFootprint);
             var glassPaving = CityGlassReturnSitePlan.PavingForLayout(city);
             foreach (var piece in glassPaving.Path) Reserve(piece);
             foreach (var piece in glassPaving.Asphalt) Reserve(piece);

@@ -136,6 +136,70 @@
           ]
         },
         {
+          "name": "MOVE_Cup",
+          "position": [
+            -0.545,
+            1.01,
+            1.257
+          ]
+        },
+        {
+          "name": "MOVE_CupPlaster",
+          "position": [
+            -0.545,
+            1.01,
+            1.257
+          ]
+        },
+        {
+          "name": "MOVE_CupSteelDark",
+          "position": [
+            -0.545,
+            1.01,
+            1.257
+          ]
+        },
+        {
+          "name": "MOVE_CupTimber",
+          "position": [
+            -0.545,
+            1.01,
+            1.257
+          ]
+        },
+        {
+          "name": "MOVE_Hour",
+          "position": [
+            -1.15,
+            1.97,
+            -1.259
+          ]
+        },
+        {
+          "name": "MOVE_HourRubber",
+          "position": [
+            -1.15,
+            1.97,
+            -1.259
+          ]
+        },
+        {
+          "name": "MOVE_Minute",
+          "position": [
+            -1.15,
+            1.97,
+            -1.249
+          ]
+        },
+        {
+          "name": "MOVE_MinuteRubber",
+          "position": [
+            -1.15,
+            1.97,
+            -1.249
+          ]
+        },
+        {
           "name": "MOVE_ServiceDoor",
           "position": [
             2.245,
@@ -184,6 +248,14 @@
           ]
         },
         {
+          "name": "MOVE_ServiceDoorSteelRust",
+          "position": [
+            2.245,
+            0.0,
+            -0.02
+          ]
+        },
+        {
           "name": "MOVE_SwitchRocker",
           "position": [
             1.965,
@@ -208,6 +280,62 @@
           ]
         },
         {
+          "name": "MOVE_Tin",
+          "position": [
+            0.079,
+            0.865,
+            1.225
+          ]
+        },
+        {
+          "name": "MOVE_TinRubber",
+          "position": [
+            0.079,
+            0.865,
+            1.225
+          ]
+        },
+        {
+          "name": "MOVE_TinSteel",
+          "position": [
+            0.079,
+            0.865,
+            1.225
+          ]
+        },
+        {
+          "name": "MOVE_TinSteelLight",
+          "position": [
+            0.079,
+            0.865,
+            1.225
+          ]
+        },
+        {
+          "name": "MOVE_Tray",
+          "position": [
+            -0.456,
+            1.021,
+            1.515
+          ]
+        },
+        {
+          "name": "MOVE_TraySteelDark",
+          "position": [
+            -0.456,
+            1.021,
+            1.515
+          ]
+        },
+        {
+          "name": "MOVE_TraySteelLight",
+          "position": [
+            -0.456,
+            1.021,
+            1.515
+          ]
+        },
+        {
           "name": "MOVE_WindowGrille",
           "position": [
             0.0,
@@ -222,11 +350,27 @@
             2.167,
             1.713
           ]
+        },
+        {
+          "name": "MOVE_Wipe",
+          "position": [
+            -0.688,
+            1.012,
+            1.466
+          ]
+        },
+        {
+          "name": "MOVE_WipeFabric",
+          "position": [
+            -0.688,
+            1.012,
+            1.466
+          ]
         }
       ],
-      "triangles": 9576,
-      "geometry_signature": "0eb0356d312fc4a70120bc778acd0266503349bde101c809f07236e68937f589",
-      "renderer_count": 29
+      "triangles": 17518,
+      "geometry_signature": "cc40d28cc7fba718d0b45f64e01f7ab35d0dbdea676d7de3a9886cb3794e14ce",
+      "renderer_count": 46
     },
     {
       "name": "Yard",
@@ -241,9 +385,9 @@
         1.9
       ],
       "anchors": [],
-      "triangles": 27208,
-      "geometry_signature": "36893c245d02d150b90dab1a9a37d95ccb7462e52a6a5b72bfd8fd8c8a2c061b",
-      "renderer_count": 7
+      "triangles": 33468,
+      "geometry_signature": "b1c60ab2315be1735ca711f5c1fd9e2b438e5a99ec92b25c7ee1721e2b86ca0b",
+      "renderer_count": 12
     },
     {
       "name": "WallFloodlight",

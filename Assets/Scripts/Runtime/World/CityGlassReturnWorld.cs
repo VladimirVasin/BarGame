@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using TMPro;
 using UnityEngine.Rendering;
 
 namespace BarPromenade
@@ -16,6 +17,32 @@ namespace BarPromenade
             shell.name = "Ridge Glass Return";
             shell.localPosition = plan.Origin; shell.localRotation = plan.Rotation;
             CityRainDripEdge.Add(shell, new Vector3(-1.70f, 2.287f, 2.382f), new Vector3(1.70f, 2.287f, 2.382f));
+            CityRainRunoffSite.AddLocalOutlet(shell, new Vector3(-2.11f,.105f,1.89f), Vector3.forward, .053f);
+            Label("Collection sign", new Vector3(0,2.64f,2.405f), new Vector2(3.16f,.464f),
+                LocalizationService.Get("container_return.sign"), new Color32(236,222,179,255));
+            Label("Return rates", new Vector3(-1.71f,1.535f,1.665f), new Vector2(.506f,.316f),
+                string.Format(LocalizationService.Get("container_return.rates"),
+                    CityGlassReturnWorker.ShiftStartMinute/60, CityGlassReturnWorker.ShiftEndMinute/60,
+                    GameSessionState.ReturnableContainers.BottlePrice, GameSessionState.ReturnableContainers.CanPrice),
+                new Color32(35,55,41,255));
+
+            void Label(string title, Vector3 position, Vector2 size, string text, Color colour)
+            {
+                var label = new GameObject(title).AddComponent<TextMeshPro>();
+                label.transform.SetParent(shell, false);
+                label.transform.SetLocalPositionAndRotation(position, Quaternion.Euler(0,180,0));
+                label.font = CemeteryPlaqueFont.Get();
+                label.fontStyle = FontStyles.Bold;
+                label.textWrappingMode = TextWrappingModes.NoWrap;
+                label.alignment = TextAlignmentOptions.Center;
+                label.rectTransform.sizeDelta = size;
+                label.fontSizeMin = .12f;
+                label.fontSizeMax = 3;
+                label.enableAutoSizing = true;
+                label.color = colour;
+                label.text = text;
+                label.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
             Transform yard = CityGlassReturnAssetProvider.CreateYard(parent).transform;
             yard.localPosition = plan.YardOrigin; yard.localRotation = Quaternion.identity;
 
@@ -65,6 +92,8 @@ namespace BarPromenade
             // moving collider and worker rotate a metre-scale vertical hinge.
             Transform door = NormalizePivot(shell, "MOVE_ServiceDoor");
             Box(door, "Service leaf", new(-.018f,1.067f,-.46f), new(.036f,2.126f,.91f));
+            Box(shell, "Waiting seat", new Vector3(1.824f,.44f,1.80f), new Vector3(.79f,.06f,.38f));
+            Box(shell, "Bin", new Vector3(-1.66f,.33f,1.81f), new Vector3(.30f,.46f,.30f));
             Box(shell, "Window sill", new(0f,.485f,1.48f), new(2.62f,.97f,.18f));
             Box(shell, "Receiving ledge", new(0f,.985f,1.535f), new(2.64f,.07f,.50f));
             Box(shell, "Window lintel", new(0f,2.45f,1.48f), new(2.62f,.50f,.18f));

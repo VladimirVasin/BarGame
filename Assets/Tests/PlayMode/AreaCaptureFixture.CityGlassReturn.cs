@@ -106,6 +106,16 @@ namespace BarPromenade.Tests.PlayMode
                     lower = Branch(5, -4f);
                     upper = Branch(6, 4f);
                     return new[] {
+                        Frame("glass-return-sorter", plan.Origin + plan.Rotation * new Vector3(.27f,1.56f,2.51f),
+                            plan.Origin + plan.Rotation * new Vector3(0,1.43f,1.14f), 34f, 12, 1.4),
+                        Frame("glass-return-tea", plan.Origin + plan.Rotation * new Vector3(-.32f,1.56f,2.39f),
+                            plan.Origin + plan.Rotation * new Vector3(0,1.47f,1.14f), 36f, 12, 5.3),
+                        Frame("glass-return-front", plan.Origin + plan.Rotation * new Vector3(.11f,1.68f,6.37f),
+                            plan.Origin + plan.Rotation * new Vector3(0,1.44f,1.51f), 46f, 12, 5),
+                        Frame("glass-return-shelves", plan.Origin + plan.Rotation * new Vector3(-1.09f,1.48f,1.81f),
+                            plan.Origin + plan.Rotation * new Vector3(.025f,1.46f,-.94f), 52f, 12, 4),
+                        Frame("glass-return-yard", plan.YardOrigin + new Vector3(3.96f,3.12f,3.34f),
+                            plan.YardOrigin + Vector3.up*.48f, 54f, 12, 5),
                         Frame("glass-return-lower-approach", lower + Vector3.up * 1.6f, plan.CounterWorld, 58f, 12, 1.4),
                         Frame("glass-return-upper-approach", upper + Vector3.up * 1.6f, plan.YardOrigin + Vector3.up, 62f, 12, 5),
                         Frame("glass-return-window-contact", plan.HeroDock + plan.Rotation * new Vector3(.26f, 1.56f, 1.1f),
@@ -153,6 +163,9 @@ namespace BarPromenade.Tests.PlayMode
                     }
                 });
 
+                var grass = city.World.Root.GetComponentInChildren<CityGrassField>(true);
+                Assert.That(grass.Surface.TrySample(new Vector2(plan.Origin.x, plan.Origin.z), out _, out _, out _),
+                    Is.False, "Grass must not grow through the sorter’s floor.");
                 Assert.That(city.World.WalkableArea.Contains(plan.Origin, .3f), Is.False, "Pavilion walls block movement.");
                 Assert.That(city.World.WalkableArea.Contains(plan.YardOrigin, .3f), Is.False, "The fenced storage yard is private.");
                 foreach (Vector3 foot in new[] { lower, upper, screenshot, plan.Approach, plan.HeroDock })
@@ -190,6 +203,8 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(worker.Worker.GetComponent<DefaultNpcAppearance>().AppearanceKey, Is.EqualTo(DefaultNpcPopulation.CityGlassReturnWorker));
                 worker.ApplyAt(GlassSortingMoment(1.4));
                 Vector3 inHand = worker.Bottle.transform.position;
+                var hands = worker.Worker.GetComponent<NpcHandPose>();
+                Assert.That(Vector3.Distance(hands.AnatomicalCylinderCentre(true),inHand+Vector3.up*.19f),Is.LessThan(.012f));
                 Assert.That(Vector3.Distance(worker.Worker.LeftGrip.position, inHand + Vector3.up * .19f), Is.LessThan(.065f));
                 worker.ApplyAt(GlassSortingMoment(2.8));
                 Assert.That(worker.HandContactError, Is.LessThan(.065f), "The sorting hand reaches the actual bottle at the crate.");
@@ -200,6 +215,14 @@ namespace BarPromenade.Tests.PlayMode
                 Renderer glass = worker.Bottle.GetComponentInChildren<MeshRenderer>();
                 Assert.That(glass.bounds.size.y, Is.InRange(.26f, .29f), "The imported bottle remains full scale on the hand.");
                 Assert.That(Vector3.Distance(placed, inHand), Is.GreaterThan(.06f), "The bottle crosses the work surface.");
+                Assert.That(Vector3.Distance(hands.AnatomicalCylinderCentre(false),placed+Vector3.up*.12f),Is.LessThan(.012f));
+                var mug = Part("MOVE_Cup");
+                var baseline = mug.position;
+                worker.ApplyAt(GlassSortingMoment(5.3));
+                Assert.That(mug.position.y,Is.GreaterThan(baseline.y+.34f));
+                worker.ApplyAt(GlassSortingMoment(18.35));
+                Assert.That(Vector3.Distance(baseline,mug.position),Is.LessThan(.002f));
+                Assert.That(Part("MOVE_Tin").localScale.y,Is.LessThan(.55f));
                 worker.ApplyAt(GlassSortingMoment(5));
                 Assert.That(Vector3.Distance(placed, worker.Bottle.transform.position), Is.LessThan(.035f), "At rest glass stays in its bay.");
 

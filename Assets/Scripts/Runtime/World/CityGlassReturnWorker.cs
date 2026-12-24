@@ -55,6 +55,8 @@ namespace BarPromenade
             workRest = new Pose(Worker.transform.position, Worker.transform.rotation);
             workerBody = Worker.gameObject.AddComponent<CapsuleCollider>();
             workerBody.center = Vector3.up * .87f; workerBody.height = 1.7f; workerBody.radius = .20f;
+            hands = Worker.GetComponent<NpcHandPose>();
+            FitSorter();
             workerRenderers = Worker.GetComponentsInChildren<Renderer>(true);
             rendererVisible = new bool[workerRenderers.Length];
             for (int i = 0; i < workerRenderers.Length; i++) rendererVisible[i] = workerRenderers[i].enabled;
@@ -66,7 +68,6 @@ namespace BarPromenade
             poseBones = new Transform[bones.Count]; bones.CopyTo(poseBones);
             heldPositions = new Vector3[poseBones.Length]; heldRotations = new Quaternion[poseBones.Length];
             spine = CityPedestrianHandProps.FindSocket(Worker.ModelRoot, "spine");
-            hands = Worker.GetComponent<NpcHandPose>();
             clink = Part("ANCHOR_Clink").gameObject.AddComponent<AudioSource>();
             clink.playOnAwake = false; clink.volume = .39f;
             CityWorkAudio.Configure(clink, false, 6500f, 15f, false);
@@ -155,6 +156,8 @@ namespace BarPromenade
         internal void BeginReceiving()
         {
             receiving = true;
+            ResetCounter();
+            Bottle.rotation = bottleRest.rotation;
             Customer?.Hide();
             sortingBottleAtHandoff = Bottle.position;
         }
@@ -162,11 +165,9 @@ namespace BarPromenade
         internal void PoseReceiving(float elapsed, Vector3? glassGrip, Vector3? canGrip, float weight)
         {
             Bottle.position = Vector3.Lerp(sortingBottleAtHandoff, rest.position, Ease(elapsed, 0f, .24f));
-            Worker.Apply(VillageResidentAction.Idle, elapsed, glassGrip ?? canGrip);
-            spine.rotation = Quaternion.AngleAxis(23f * weight, transform.right) * spine.rotation;
-            Worker.ApplyHandContacts(canGrip, glassGrip, weight);
-            hands.SetGrip(false, canGrip.HasValue ? .88f * weight : 0f);
-            hands.SetGrip(true, glassGrip.HasValue ? .88f * weight : 0f);
+            bool unsteady = GameSessionState.IntoxicationLevel > 60;
+            float down = Hold(elapsed,unsteady ? .22f : .10f, .40f, unsteady ? .64f : .83f, 1.09f);
+            Receive(glassGrip,canGrip,weight,elapsed,1-down,unsteady ? 28f : 23f);
             CapturePose();
         }
 
@@ -179,6 +180,8 @@ namespace BarPromenade
         private void PoseAt(double seconds)
         {
             if (receiving) return;
+            ResetCounter();
+            Bottle.rotation = bottleRest.rotation;
             if (Customer != null)
             {
                 float customerTime = (float)SortingElapsed(seconds);
@@ -187,28 +190,44 @@ namespace BarPromenade
                 {
                     Bottle.position = rest.position;
                     HandContactError = 0;
-                    Worker.Apply(VillageResidentAction.Idle, customerTime, glass);
-                    spine.rotation = Quaternion.AngleAxis(32f * accept, transform.right) * spine.rotation;
-                    Worker.ApplyHandContacts(tin, glass, accept);
-                    hands.SetGrip(false, .82f * accept);
-                    hands.SetGrip(true, .82f * accept);
+                    Receive(glass,tin,accept,customerTime,1-accept,32f);
                     return;
                 }
             }
-            float phase = (float)(SortingElapsed(seconds) % SortingCycleSeconds);
+            double elapsed = SortingElapsed(seconds);
+            int cycle = (int)(elapsed/SortingCycleSeconds);
+            float phase = (float)(elapsed % SortingCycleSeconds);
+            float time = (float)(seconds % 1200d);
+            bool closing = cycle+1 == (int)((ShiftEndMinute-ShiftStartMinute) /
+                GameTimeState.GameMinutesPerRealSecond / SortingCycleSeconds);
             bool back = phase >= ReturnAt;
             float t = back ? phase - ReturnAt : phase;
             Vector3 a = back ? slot.position : rest.position, b = back ? rest.position : slot.position;
-            Vector3 middle = (a + b) * .5f + Vector3.up * .23f - transform.forward * .11f;
+            if (t >= 3.25f)
+            {
+                Bottle.position = b;
+                HandContactError = 0;
+                BetweenTrips(time,phase,cycle,closing);
+                return;
+            }
+            float inspect = Hold(t,.62f,1.25f,1.81f,2.39f);
+            float turn = (back ? -1 : 1)*inspect;
+            Bottle.rotation = Quaternion.AngleAxis(43*turn,Vector3.up)*bottleRest.rotation;
+            Vector3 middle = (a + b) * .5f + Vector3.up * (.306f+.022f*(cycle%3))
+                - transform.forward * .10f + transform.right * (back ? .079f : -.079f);
             float lift = Ease(t, .48f, 1.32f), place = Ease(t, 1.75f, SetDown);
             Bottle.position = Vector3.Lerp(Vector3.Lerp(a, middle, lift), b, place);
-            Worker.Apply(VillageResidentAction.Idle, (float)(seconds % 1200d), Bottle.position + Vector3.up * .19f);
+            Worker.Apply(VillageResidentAction.Idle,time,Bottle.position + Vector3.up * .25f);
+            Expression(time,inspect);
             float lead = Ease(t, 0f, .48f) * (1f - Ease(t, 1.54f, 1.75f));
             float follow = Ease(t, 1.32f, 1.54f) * (1f - Ease(t, SetDown + .04f, 3.25f));
             float left = back ? follow : lead, right = back ? lead : follow;
             HandContactError = 0f;
             if (Mathf.Max(left, right) < .001f) return;
-            spine.rotation = Quaternion.AngleAxis(24f * Mathf.Max(left, right), transform.right) * spine.rotation;
+            float dip = (24f-19f*inspect)*Mathf.Max(left,right);
+            spine.rotation = Quaternion.AngleAxis(dip,transform.right)*spine.rotation;
+            Worker.Head.rotation = Quaternion.AngleAxis(-4f*inspect,transform.right) *
+                Quaternion.AngleAxis(7f*turn,transform.forward)*Worker.Head.rotation;
             Grip(true, left, .19f);
             Grip(false, right, .12f);
         }
@@ -217,11 +236,7 @@ namespace BarPromenade
         {
             if (weight <= .001f) return;
             Vector3 grip = Bottle.position + Vector3.up * height;
-            if (isLeft) Worker.ApplyHandContacts(null, grip, weight);
-            else Worker.ApplyHandContacts(grip, null, weight);
-            // The ordinary resident rig has the cylindrical hand shape; BottleGrip
-            // belongs to the equipment hero and is not present on this worker.
-            hands.SetGrip(isLeft, weight * .88f);
+            Touch(isLeft,grip,weight,isLeft ? 1f : .87f);
             if (weight > .999f)
                 HandContactError = Mathf.Max(HandContactError,
                     Vector3.Distance((isLeft ? Worker.LeftGrip : Worker.RightGrip).position, grip));
@@ -246,6 +261,7 @@ namespace BarPromenade
         private void OnDisable()
         {
             Customer?.Hide();
+            ResetCounter();
             receiving = false;
             if (clink) clink.Stop();
             if (Bottle) Bottle.SetPositionAndRotation(bottleRest.position, bottleRest.rotation);

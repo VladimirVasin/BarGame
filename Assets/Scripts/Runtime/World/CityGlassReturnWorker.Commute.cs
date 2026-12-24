@@ -69,6 +69,7 @@ namespace BarPromenade
         {
             try
             {
+                SampleClock(seconds);
                 double day = seconds % GameTimeState.RealSecondsPerGameDay;
                 double previousSample = lastMotionSample;
                 bool seek = double.IsNaN(previousSample);
@@ -105,6 +106,8 @@ namespace BarPromenade
                 if (!IsWorking)
                 {
                     if (clink.isPlaying) clink.Stop();
+                    ResetCounter();
+                    Expression((float)(seconds % 1200d));
                     Bottle.SetPositionAndRotation(bottleRest.position, bottleRest.rotation);
                     hands.SetGrip(true, 0f); hands.SetGrip(false, 0f);
                     HandContactError = 0f;

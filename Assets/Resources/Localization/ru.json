@@ -1196,6 +1196,8 @@
     {"key":"inventory.item.empty_vodka_bottle.description","value":"Прозрачное стекло. Можно сдать."},
     {"key":"inventory.item.empty_hawthorn_bottle.name","value":"Пустой флакон"},
     {"key":"inventory.item.empty_hawthorn_bottle.description","value":"Тёмное стекло. Можно сдать."},
+    {"key":"container_return.sign","value":"ПУНКТ ПРИЁМА\nТАРЫ"},
+    {"key":"container_return.rates","value":"{0:00}–{1:00}\nБУТЫЛКА  ${2}\nБАНКА  ${3}"},
     {"key":"container_return.prompt","value":"E — сдать тару"},
     {"key":"container_return.closed_prompt","value":"E — проверить окно"},
     {"key":"container_return.closed_until_eight","value":"Закрыто до восьми."},

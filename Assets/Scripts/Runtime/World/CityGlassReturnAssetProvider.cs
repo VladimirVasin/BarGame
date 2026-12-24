@@ -81,7 +81,7 @@ namespace BarPromenade
                     Color color = role == "GlassBrown" ? new Color(.31f,.19f,.09f) :
                         role == "GlassClear" ? new Color(.55f,.63f,.60f,transparent ? .32f : 1f) :
                         new Color(.19f,.31f,.21f);
-                    properties.SetColor(Tint, color.linear);
+                    properties.SetColor(Tint, color);
                     properties.SetFloat(Smoothness, .53f);
                     properties.SetFloat("_Metallic", 0f);
                     renderer.SetPropertyBlock(properties);
@@ -90,7 +90,13 @@ namespace BarPromenade
                 }
                 else
                 {
-                    renderer.sharedMaterial = CityPortAssetProvider.GetSurfaceMaterial(role);
+                    renderer.sharedMaterial = CityPortAssetProvider.GetSurfaceMaterial(role == "Paint" ? "Plaster" : role);
+                    if (role == "Paint")
+                    {
+                        properties.SetColor(Tint, new Color(.35f,.48f,.40f));
+                        properties.SetFloat(Smoothness, .31f);
+                        renderer.SetPropertyBlock(properties);
+                    }
                     if (role == "Concrete") GroundAuthoredSurfaceAppearance.Apply(renderer,
                         GroundSurfaceKind.Concrete, cityClimate: !building);
                 }

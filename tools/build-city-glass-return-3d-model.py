@@ -4,15 +4,15 @@ import argparse
 import importlib.util
 import json
 import math
-from pathlib import Path
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
-import bpy
 from mathutils import Vector
 
 TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
+import glass_return_details as details
 import interior_kit as kit
 
 
@@ -44,7 +44,8 @@ GLASS = {"GlassGreen": (.19,.31,.21,1), "GlassBrown": (.31,.19,.09,1),
 PORT = {"Brick": port.RUST, "Plaster": port.CABIN, "Concrete": port.CONCRETE,
         "Timber": port.WOOD, "Steel": port.PAINT, "SteelDark": port.DARK,
         "Roof": port.DARK, "Lens": port.LAMP, "SignBoard":port.DARK, "SignLetters":port.ICE, **GLASS}
-port.SURFACE_TILES.update({"Brick": 1.5, "Lens": 1, "SignBoard":1, "SignLetters":1,
+PORT.update({role: port.PAINT for role in ("SteelLight","SteelRust","Fabric","Rubber","Tare","Paint")})
+port.SURFACE_TILES.update({"Paint":1.6,"Brick": 1.5, "Lens": 1, "SignBoard":1, "SignLetters":1,
                            **{k: 1 for k in GLASS}})
 
 
@@ -65,6 +66,9 @@ class Model:
             port.chamfer(self.part(role), center, size, PORT[role], bevel)
         else:
             self.part(role).box(center, size, PORT[role])
+
+    def solid(self,role,points,polys):
+        self.part(role).add(points,polys,PORT[role])
 
     def rod(self, role, a, b, radius, sides=6):
         self.part(role).rod(a, b, radius, PORT[role], sides)
@@ -119,30 +123,6 @@ def crate(model, x, base, z, filled=None, height=.23):
 
 def sign_geometry(model):
     model.box("SignBoard",(0,2.64,2.375),(3.40,.53,.042),.012)
-    font=bpy.data.fonts.load(str(TOOLS.parent/"Assets/Resources/Fonts/Roboto-Regular.ttf"),check_existing=True)
-    for text,cy in zip(SIGN_LINES,(2.759,2.515)):
-        curve=bpy.data.curves.new("Glass return sign lettering","FONT")
-        curve.body=text
-        curve.font=font
-        curve.align_x="CENTER"
-        curve.size=1
-        curve.resolution_u=2
-        curve.extrude=.004
-        obj=bpy.data.objects.new("Sign lettering source",curve)
-        bpy.context.collection.objects.link(obj)
-        converted=bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
-        low=min(v.co.y for v in converted.vertices)
-        high=max(v.co.y for v in converted.vertices)
-        # From the road (+Z), the reader's right is local -X. The two dots
-        # on the Ё belong to the actual Cyrillic glyph in the checked-in font.
-        scale=.195/(high-low)
-        points=[(-v.co.x*scale,cy+(v.co.y-(high+low)*.5)*scale,2.402+v.co.z*scale)
-                for v in converted.vertices]
-        model.part("SignLetters").add(points,[tuple(reversed(p.vertices[:])) for p in converted.polygons],
-                                       PORT["SignLetters"],solid=False)
-        bpy.data.meshes.remove(converted)
-        bpy.data.objects.remove(obj,do_unlink=True)
-        bpy.data.curves.remove(curve)
     for side in (-1,1):
         x=side*.82
         model.box("SteelDark",(side*1.22,2.50,2.33),(.065,.38,.06))
@@ -233,6 +213,16 @@ def pavilion(material):
         crate(m,x,.448,-1.03,role if i == 0 else None)
     window_mechanism(m,root,material)
     sign_geometry(m)
+    details.facade(m)
+    details.backroom(m)
+    props=[]
+    def make(name,point):
+        prop=Model(port.empty("MOVE_"+name,root,point))
+        props.append(prop)
+        return prop
+    details.moving(make)
+    for prop in props:
+        prop.emit(material)
     m.emit(material)
     hinge = port.empty("MOVE_ServiceDoor",root,(2.245,0,-.02))
     door = Model(hinge)
@@ -242,6 +232,8 @@ def pavilion(material):
         door.box("SteelDark",(x,1.04,-.79),(.025,.032,.15),.005)
     for y in (.30,1.82):
         door.rod("SteelDark",(0,y-.06,0),(0,y+.06,0),.022)
+    for j in range(10):
+        door.box("SteelRust",(.019,.072+(j*.243)%1.73,-.81+(j*.153)%.65),(.004,.038,.082))
     door.emit(material)
     for name,pos in (("ServiceDoorGrip",(.04,1.04,-.79)),("ServiceDoorInsideGrip",(-.086,1.04,-.79)),
                      ("ServiceDoorPush",(0,1.05,-.14))):
@@ -297,6 +289,7 @@ def yard(material):
     for h in (.32,1.27):
         m.box("Steel",(east+.015,h,-.38),(.065,.06,.30),.004)
     m.box("Steel",(east+.018,.91,.55),(.07,.07,.28),.004)
+    details.storage(m)
     # The back row rises; three sorted foreground crates leave a work aisle.
     for ix,(cx,role,levels) in enumerate(((-1.57,"GlassGreen",3),(-.80,"GlassGreen",2),
                                          (-.025,"GlassBrown",3),(.745,"GlassBrown",2),
@@ -341,7 +334,7 @@ def generate():
     descriptions=[]
     for root, expected_min, expected_max, limit in zip(roots,
             ((-2.30,-.45,-1.60),(-2.10,-.45,-1.90),(-.31,-.21,-.18)),
-            ((2.30,3.0075,2.925),(2.10,1.62,1.90),(.31,.21,.285)), (15000,32000,900)):
+            ((2.30,3.0075,2.925),(2.10,1.62,1.90),(.31,.21,.285)), (28000,48000,900)):
         desc=port.describe(root)
         for key,want in (("bounds_min",expected_min),("bounds_max",expected_max)):
             if max(abs(a-b) for a,b in zip(desc[key],want)) > .001:
@@ -349,7 +342,7 @@ def generate():
         if desc["triangles"]>limit:
             raise ValueError(f"{root.name} exceeded triangle limit {limit}: {desc['triangles']}")
         desc["renderer_count"]=sum(o.type=="MESH" for o in root.children_recursive)
-        if desc["renderer_count"]>(30 if root.name=="Pavilion" else 13):
+        if desc["renderer_count"]>(48 if root.name=="Pavilion" else 14):
             raise ValueError(f"{root.name} surface batches exceeded")
         desc["anchors"]=[a for a in desc["anchors"] if a["name"].startswith(("ANCHOR_","MOVE_"))]
         descriptions.append(desc)

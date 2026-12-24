@@ -241,6 +241,16 @@ namespace BarPromenade
                 CharacterId = character.Id; ModelId = modelId; FaceId = face; HairColorId = hairColor;
                 ItemIds = Array.AsReadOnly((string[])items.Clone()); VisibleSignature = signature;
                 UsesRandomBody = character.UsesRandomBody;
+                if (character.Id == CityGlassReturnWorker)
+                {
+                    HeightCm = referenceHeightCm;
+                    Build = .90f;
+                    Breadth = .87f;
+                    Posture = ResidentPosture.Tired;
+                    Gait = ResidentGait.Heavy;
+                    BreathPhase = 2.8f;
+                    return;
+                }
                 if (character.Id == CityCobbler)
                 {
                     HeightCm = 169;
@@ -1119,6 +1129,7 @@ namespace BarPromenade
             if (bodyShape == null) throw new InvalidOperationException("The default NPC has no body-shape owner.");
             actor.GetComponent<NpcWardrobe>().SetGarmentDyes(assignment.CharacterId switch
             {
+                CityGlassReturnWorker => BarPromenade.CityGlassReturnWorker.Dyes,
                 BarBartender => BarBartenderFittings.Dyes,
                 PawnshopClerk => PawnshopClerkPresentation.Dyes,
                 RidgeKioskSeller => RidgeSellerWinter.Dyes,
