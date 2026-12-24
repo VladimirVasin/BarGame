@@ -7,23 +7,24 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 Field recordings by place, power and weather. Arm filters before play. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
 
-Pawnshop. Gloved grip, sale smirk, antiques, centred staff door. `PawnshopClerkTests`, `staff_partition`, Blender review.
+Ridge seller. Winter kit, gestures, smoke grip. `RidgeSellerWinterTests`.
+Pawnshop. Gloves, smirk, antiques, centred door. `PawnshopClerkTests`, `staff_partition`, Blender review.
 
-Publican. Face, mended apron, sewn shoulders. `build-bartender-3d-model.py`, `BarBartenderAssetTests`.
+Publican. Face, apron patch, sewn shoulders. `build-bartender-3d-model.py`, `BarBartenderAssetTests`.
 
-East post. Individual profiles, fitted kit, thumb over sling. `EastPost_ReciprocalGlanceYieldsToVisitorAndSpeech`, `build-city-east-guards-3d-model.py`.
+East post. Profiles, kit, thumb over sling. `EastPost_ReciprocalGlanceYieldsToVisitorAndSpeech`, `build-city-east-guards-3d-model.py`.
 
-Checkout. Darting eyes, tremor, live feeds. `Checkout_LiveCamerasAndRestlessCashier`, `Checkout_BlackoutStopsAndRestartsSurveillance`.
+Checkout. Gaze, tremor, CCTV. `Checkout_LiveCamerasAndRestlessCashier`, `Checkout_BlackoutStopsAndRestartsSurveillance`.
 City watch. Clear, grass-free plots. Offscreen relief, fewer walkers, left lamps, right grip. `CityWatch_DutyAndPublicAccess`, `NightDuty`, live grip review.
 
 City radio. Matched facade/tower horns, echo and Qwen. Whisper, `RussianVocalizerLabPlayModeTests`, `CityWatch_BroadcastFollowsTheFacadeAndCalendar`.
 
 City power. Local motors, dark fair, lodge lamps, PA quiet hours, tape stop. `CityPower_FeedersAndQuietHoursRepeatAcrossDays`, `CityPower_NightTransferAndRestoration`, `CityPower_MusicSnagsParksAndReturns`, `build-city-watch-kit-3d-model.py --validate-only`. Live Home and PA after fixes.
 
-Fisherman. Continuous coat, thumbs up, lip around stem. `SeacoastFishermanTests`, `validate-fisherman-grip.py`.
+Fisherman. Sewn coat, thumbs up, pipe grip. `SeacoastFishermanTests`, `validate-fisherman-grip.py`.
 Yard rider. Injuries, manual hoops and distance-driven strokes. `YardWheelchairMotionTests`, FBX curve comparison.
 
-Receiver. Hair replaces tattoos. Kept hat and glasses. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
+Receiver. Hair replaces ink. Hat, glasses kept. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
 Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatchLoop`, live City registry.
 
 Male NPCs. Hero cut, sculpted faces, polygon colours, same variants/silhouettes. Foreman chin, thumb-up grip and roll. `MaleNpcAppearance` in EditMode and PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and imported bite contacts. `CombatBodyAssetSetup` separately reports a hero `CLO_Briefs` torso cell mismatch.

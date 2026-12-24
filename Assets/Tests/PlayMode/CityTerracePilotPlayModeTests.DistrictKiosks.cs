@@ -339,10 +339,10 @@ namespace BarPromenade.Tests.PlayMode
                         "Each seller needs a visibly different head silhouette.");
                     Assert.That(outerwear, Is.EqualTo(site.StableId == "residential-kiosk"
                         ? "outerwear.cardigan" : "outerwear.work"));
-                    Assert.That(headwear, Is.EqualTo(site.IsRidge ? null : site.StableId == "residential-kiosk"
+                    Assert.That(headwear, Is.EqualTo(site.IsRidge ? "headwear.warm" : site.StableId == "residential-kiosk"
                         ? "headwear.work" : "headwear.everyday"));
-                    Assert.That(apron, Is.EqualTo(site.IsRidge ? "apron.work" : null));
-                    Assert.That(scarf, Is.EqualTo(site.StableId == "residential-kiosk" ? "scarf.warm" : null));
+                    Assert.That(apron, Is.Null);
+                    Assert.That(scarf, Is.EqualTo(site.IsRidge || site.StableId == "residential-kiosk" ? "scarf.warm" : null));
                     if (headwear != null)
                         Assert.That(wardrobe.Items.Single(item => item.Id == headwear).Parts.Any(part =>
                             part.Renderer != null && part.Renderer.enabled && part.Renderer.gameObject.activeInHierarchy), Is.True,

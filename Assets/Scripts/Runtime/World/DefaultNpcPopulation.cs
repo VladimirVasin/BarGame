@@ -241,6 +241,16 @@ namespace BarPromenade
                 CharacterId = character.Id; ModelId = modelId; FaceId = face; HairColorId = hairColor;
                 ItemIds = Array.AsReadOnly((string[])items.Clone()); VisibleSignature = signature;
                 UsesRandomBody = character.UsesRandomBody;
+                if (character.Id == RidgeKioskSeller)
+                {
+                    HeightCm = 171;
+                    Build = .74f;
+                    Breadth = .27f;
+                    Posture = ResidentPosture.Tired;
+                    Gait = ResidentGait.Heavy;
+                    BreathPhase = 2.3f;
+                    return;
+                }
                 // Independent channels never enter the existing face/hair/garment traversal.
                 HeightCm = character.Id == TheaterKeeper ? TheaterKeeperHeightCm : UsesRandomBody ? minHeightCm + DefaultNpcAppearanceSelection.Index(
                     character.Id, "height-cm", maxHeightCm - minHeightCm + 1) : referenceHeightCm;
@@ -476,12 +486,14 @@ namespace BarPromenade
             });
             // Append after the complete original cast, including additional walkers.
             roster.Add(new CharacterDefinition(RidgeKioskSeller, model,
+                new SlotConstraint("shirt", "shirt.warm"),
                 new SlotConstraint("outerwear", "outerwear.work"),
-                new SlotConstraint("boots", "boots.work"),
-                new SlotConstraint("headwear", new string[] { null }),
-                new SlotConstraint("gloves", new string[] { null }),
-                new SlotConstraint("scarf", new string[] { null }),
-                new SlotConstraint("apron", "apron.work")));
+                new SlotConstraint("trousers", "trousers.warm"),
+                new SlotConstraint("boots", "boots.warm"),
+                new SlotConstraint("headwear", "headwear.warm"),
+                new SlotConstraint("gloves", "gloves.work"),
+                new SlotConstraint("scarf", "scarf.warm"),
+                new SlotConstraint("apron", new string[] { null })));
             // Append after the complete allocated cast: a new shop cannot change existing faces.
             roster.Add(new CharacterDefinition(PawnshopClerk, model,
                 new SlotConstraint("shirt", "shirt.work"),
@@ -1086,6 +1098,7 @@ namespace BarPromenade
             {
                 BarBartender => BarBartenderFittings.Dyes,
                 PawnshopClerk => PawnshopClerkPresentation.Dyes,
+                RidgeKioskSeller => RidgeSellerWinter.Dyes,
                 Severin => CarpenterDyes, Marta => SeamstressDyes,
                 CityJanitorFirst or CityJanitorSecond => JanitorDyes,
                 _ => ArchDyes.TryGetValue(assignment.CharacterId, out var dyes) ? dyes : null

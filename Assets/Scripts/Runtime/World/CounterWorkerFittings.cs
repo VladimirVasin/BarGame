@@ -10,6 +10,7 @@ namespace BarPromenade
             string garment, params string[] covered)
         {
             var root = actor.ModelRoot;
+            var shape = actor.GetComponent<DefaultNpcBodyShape>();
             Transform Require(string name) => CityPedestrianHandProps.FindSocket(root, name)
                 ?? throw new InvalidOperationException("Missing worker binding " + name);
             SkinnedMeshRenderer Part(string name) => Require(name).GetComponent<SkinnedMeshRenderer>();
@@ -22,6 +23,7 @@ namespace BarPromenade
                 target.sharedMesh = donor.sharedMesh;
                 target.bones = bones;
                 target.localBounds = donor.localBounds;
+                shape.RebindSurface(target);
                 for (int i = 0; i < target.sharedMesh.blendShapeCount; ++i)
                     target.SetBlendShapeWeight(i, 0f);
             }
@@ -37,7 +39,6 @@ namespace BarPromenade
                 sleeve.forceRenderingOff = true;
                 joints.RedirectSurface(sleeve, shirt);
             }
-            var shape = actor.GetComponent<DefaultNpcBodyShape>();
             shape.Apply(shape.HeightCm, shape.Build, shape.Breadth);
             return Part("GEO_FaceSurface");
         }

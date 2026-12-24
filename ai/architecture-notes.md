@@ -91,7 +91,8 @@
   2/table and off-aisle waits. Single refill/departure trip. Final rest +45–75s,
   last sip on turn. Orders22/empty23. Frozen load clock, prefilled guests mid-drink.
   Walk/buy/carry, hero grip/throw≤6 drops, shared sips/bar pairs/bubbles.
-  Seller idle/look/hinge/smoke. Story6/17/21,art4/7/16. Shared wetness/wind/rain,
+  Accepted 2026-12-24, user. Ridge only, WinterSeller on worker rig.
+  Ushanka, mitts, felt boots, no apron. Cold idle yields to trade. Door/smoke grip. Story6/17/21,art4/7/16. Shared wetness/wind/rain,
   atlas wear/chamfers. Water/COLOR/rim/outlines as City. SSGI/SCGI absent.
 
 - **Accepted 2026-11-12, user — ordinary women.** City 48/192 by fixed street IDs.

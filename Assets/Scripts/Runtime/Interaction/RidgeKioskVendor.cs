@@ -18,6 +18,7 @@ namespace BarPromenade
 
         public VillageResidentPresentation Actor { get; private set; }
         private CounterDialogue dialogue;
+        private RidgeSellerWinter winter;
         public DialogueSessionController Session => dialogue?.Session;
         public string CharacterId { get; private set; }
         public bool HasDialogue => Session != null;
@@ -49,6 +50,8 @@ namespace BarPromenade
             seller.approach = approachAnchor;
             seller.Actor = actor;
             seller.CharacterId = characterId;
+            if (characterId == DefaultNpcPopulation.RidgeKioskSeller)
+                seller.winter = new RidgeSellerWinter(actor);
             // New city sellers retain a standing idle and hand contact only.
             // They own no speech presentation, talk target or dialogue session.
             if (!hasDialogue)

@@ -20,6 +20,7 @@ namespace BarPromenade
         internal bool HeroHasWindow => pendingHero || Menu.IsOpen || Vendor.Session != null && Vendor.Session.IsActive;
         internal Transform Customer => npcBuyer && (npcBuyer.position - focus.position).sqrMagnitude < 2.6f
             ? npcBuyer : HeroHasWindow ? heroHead : null;
+        internal Transform ApproachingHero => hero && reach.CanReach(hero) ? heroHead : null;
         internal bool WindowAvailable => Vendor.AtCounter && !npcBuyer;
         internal bool HasCustomerNearby => HeroHasWindow || npcBuyer || hero && reach.CanReach(hero);
 

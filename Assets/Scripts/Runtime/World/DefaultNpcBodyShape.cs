@@ -103,6 +103,26 @@ namespace BarPromenade
             PreserveAuthoredAnatomy();
         }
 
+        // A fitted garment can add joint, grip or breadth keys and extend the
+        // original silhouette. Keep this actor's cache valid across re-enables.
+        internal void RebindSurface(SkinnedMeshRenderer surface)
+        {
+            foreach (Binding binding in bindings)
+            {
+                if (binding.Renderer != surface) continue;
+                var mesh = surface.sharedMesh;
+                int slim = CharacterJointDeformation.FindShape(mesh, SlimShapeName);
+                int chubby = CharacterJointDeformation.FindShape(mesh, ChubbyShapeName);
+                if (slim < 0 || chubby < 0)
+                    throw new InvalidOperationException("Missing garment body shapes on " + surface.name);
+                binding.Slim = slim;
+                binding.Chubby = chubby;
+                binding.BroadPlusOne = CharacterJointDeformation.FindShape(mesh, BroadShapeName) + 1;
+                binding.Bounds.Encapsulate(surface.localBounds);
+                return;
+            }
+        }
+
         public void ValidateBindings()
         {
             int referenceHeightCm = Mathf.RoundToInt(referenceHeightMetres * 100f);

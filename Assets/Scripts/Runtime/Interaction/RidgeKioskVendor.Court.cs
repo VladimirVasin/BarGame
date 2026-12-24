@@ -55,6 +55,7 @@ namespace BarPromenade
             cigarette = CityPedestrianHandProps.Attach(socket, CityPedestrianHandPropId.Cigarette, material, 0);
             cigarette.gameObject.SetActive(false);
             smokePose = new NpcHeroUpperBodyPose.Binding(Actor.ModelRoot);
+            winter?.BindCigarette(cigarette);
         }
 
         internal void ConfigureDistrictCourt(DistrictKioskCourtWorld court, Transform hinge, RidgeKioskStation station)
@@ -201,6 +202,7 @@ namespace BarPromenade
             idleClock += step;
             if (!streetCamera) streetCamera = Camera.main;
             Transform focus = Session != null && Session.IsActive && Session.HeroHead ? Session.HeroHead : courtStation.Customer;
+            if (winter != null && !focus) focus = courtStation.ApproachingHero;
             if (!focus && Time.time < nextIdleSample) return;
             float distance = streetCamera ? (streetCamera.transform.position - transform.position).sqrMagnitude : 0f;
             nextIdleSample = Time.time + (focus || distance < 100f ? 0f : distance < 900f ? .12f : .55f);
@@ -209,8 +211,13 @@ namespace BarPromenade
             Actor.ApplyIdleVariation(idleClock, true, listen);
             Vector3 rest = kiosk.TransformPoint(new Vector3(.24f, 1.05f, .92f));
             Vector3 palm = handoverPoint.HasValue ? Vector3.Lerp(rest, handoverPoint.Value, handoverWeight) : rest;
-            Actor.ApplyHandContacts(palm, null, Mathf.Lerp(.77f, 1f, handoverWeight));
-            customerLook.SetFocus(focus ? focus.position : null);
+            if (winter != null)
+                winter.Counter(idleClock, step, focus, Session, palm, handoverWeight, customerLook);
+            else
+            {
+                Actor.ApplyHandContacts(palm, null, Mathf.Lerp(.77f, 1f, handoverWeight));
+                customerLook.SetFocus(focus ? focus.position : null);
+            }
             customerLook.Apply(step);
         }
 
@@ -246,6 +253,7 @@ namespace BarPromenade
             Vector3 handle = door.TransformPoint(new Vector3(-.063f, 1.01f, .687f));
             Actor.ApplyDoor(opening ? VillageResidentAction.DoorOpen : VillageResidentAction.DoorClose,
                 t * VillageResidentPresentation.DoorDurationSeconds, handle);
+            winter?.Door(t);
             return t >= 1f;
         }
 
@@ -253,9 +261,11 @@ namespace BarPromenade
         {
             float previous = smokeTime;
             smokeTime = Mathf.Repeat(previous + step, exhale.LoopDurationSeconds);
-            float clipTime = CityBalconySmokerPresentation.ResolveClipProgress(smokeDefinition, smokeTime) * smokeClip.length;
+            float progress = CityBalconySmokerPresentation.ResolveClipProgress(smokeDefinition, smokeTime);
             Actor.ApplyIdleVariation(gait + elapsed, true, 0f);
-            courtWorld.HeroActions.Apply(smokePose, smokeClip, clipTime, weight, additive: false);
+            courtWorld.HeroActions.Apply(smokePose, smokeClip, progress * smokeClip.length, weight, additive: false);
+            winter?.Smoke(elapsed, progress, weight, phase == VendorPhase.FinishSmoke);
+            smokePose.IncludeContactCorrections();
             if (phase == VendorPhase.Smoke && (previous <= exhale.BurstTimeSeconds && smokeTime > exhale.BurstTimeSeconds ||
                 smokeTime < previous && smokeTime > exhale.BurstTimeSeconds)) exhale.EmitManualBurst();
         }
@@ -269,7 +279,13 @@ namespace BarPromenade
             Enter(VendorPhase.ToDoor);
         }
 
-        private void Enter(VendorPhase value) { phase = value; elapsed = 0f; }
+        private void Enter(VendorPhase value)
+        {
+            if (phase == VendorPhase.Counter || value == VendorPhase.Counter || phase == VendorPhase.FinishSmoke)
+                winter?.Reset();
+            phase = value;
+            elapsed = 0f;
+        }
 
         private void ResetCourtVendor()
         {

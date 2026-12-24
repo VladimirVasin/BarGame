@@ -1513,7 +1513,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   fallback≤48m street walk. Interior returns to its own sidewalk.
 - `CityKioskSites`: E→seller/pie5/beer6/vodka28/cigarette pack8, 3D receipt. Residential
   ≥120m route/60m XZ from bars. Matte signs, 24/7 neon and prints. Ridge rear
-  umbrellas/booth/rail and seller smoke; sealed pair gifts unlock three shared
+  umbrellas/booth/rail. Seller in ushanka, padded coat and felt boots warms
+  his hands, notices arrivals and steps out to smoke; sealed pair gifts unlock three shared
   subtitle questions. Residential side tables, two seated/one standing and
   seller wipe/chair reset. Industrial high tables, shift visits and crate swap.
   Orders22/empty23. City residents use scheduled routes.

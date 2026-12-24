@@ -176,17 +176,21 @@ class CounterWorker(worker.WorkerBuilder):
         self.result = base.BuildResult(root, rig, collection, self.create_shared_material())
         base.PALETTE.update({k:worker.hex_to_linear_rgba(v) for k, v in worker.COLORS.items()})
 
-    def finish(self, face, *garments):
+    def garment_shapes(self, *garments):
         rig = self.result.rig
         bpy.context.view_layer.update()
         for garment in garments:
-            garment.shape_key_add(name="Basis")
+            if garment.data.shape_keys is None:
+                garment.shape_key_add(name="Basis")
             for name in body.SHAPE_NAMES:
                 shape = garment.shape_key_add(name=name, from_mix=False)
                 for v, dest in zip(garment.data.vertices, shape.data):
                     weights = {garment.vertex_groups[g.group].name: g.weight for g in v.groups}
                     dest.co = body.shaped_point(v.co+garment.location, name, rig, weights)-garment.location
             worker.cuts.frame_shape(garment)
+
+    def finish(self, face, *garments):
+        self.garment_shapes(*garments)
         base.npc_joint_surfaces.correct_continuous(self.result)
         for obj in (p.obj for p in self.result.parts):
             if obj.data.validate() or any(not v.co.length < 2 for v in obj.data.vertices):
