@@ -1,0 +1,236 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+
+namespace BarPromenade.Tests.PlayMode
+{
+    public sealed class HomeWardrobeAssetsSetup : IPrebuildSetup
+    {
+        public void Setup()
+        {
+#if UNITY_EDITOR
+            System.Type.GetType("BarPromenade.Editor.PlayerVodkaGripAssetSetup, BarPromenade.Editor", true)
+                .GetMethod("BuildOrThrow", System.Type.EmptyTypes).Invoke(null, null);
+#endif
+            new HeroAppearanceAssetsSetup().Setup();
+            new HomeInteriorCaptureAssetsSetup().Setup();
+        }
+    }
+
+    public sealed partial class AreaCaptureFixture
+    {
+        [UnityTest, Explicit("Home wardrobe, dressing, bare arms and rollback on the real rig.")]
+        [PrebuildSetup(typeof(HomeWardrobeAssetsSetup))]
+        public IEnumerator HomeWardrobeLayers()
+        {
+            var input = new InputTestFixture();
+            input.Setup();
+            var keys = InputSystem.AddDevice<Keyboard>();
+            GameInput.HandleApplicationFocus(true);
+            float delta = Time.captureDeltaTime;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
+                Assert.That(NewGameStartService.TryStart(NewGameLocation.Home, 12 * 60), Is.True);
+                // Async loading can spend thousands of headless frames on IO.
+                // Pin the animation clock only after the transition has finished.
+                float deadline = Time.realtimeSinceStartup + 60f;
+                while (SceneTransitionService.IsTransitioning && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(SceneTransitionService.IsTransitioning, Is.False, "debug home transition");
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneIds.HomeInterior));
+                Time.captureDeltaTime = 1f / 30f;
+                var home = Object.FindAnyObjectByType<HomeInteriorRoot>();
+                Assert.That(home.Arrival, Is.EqualTo(HomeArrivalKind.DebugSleep));
+                Assert.That(home.Opening, Is.Null);
+                Assert.That(GameSessionState.GameHour, Is.EqualTo(12));
+                Assert.That(GameSessionState.Outfit, Is.EqualTo(default(HeroOutfit)));
+                Assert.That(((IPlayerClipPresentation)home.Player.Visual).ActiveClipName, Is.EqualTo("BedSleepLoop"));
+                var registry = ((Player3DCharacterPresentation)home.Player.Visual).Registry;
+                var clothes = registry.GetComponent<PlayerWardrobe>();
+                var cabinet = home.Wardrobe;
+                Renderer Part(string name) => registry.MeshBindings.First(x => x.MeshName == name).Renderer;
+                Assert.That(clothes.IsEquipped("hero_briefs"));
+                Assert.That(Part("CLO_Briefs").enabled);
+                Assert.That(Part("CLO_ShirtBody").enabled || Part("CLO_JacketBody").enabled ||
+                    Part("CLO_Belt").enabled || !Part("GEO_Foot.L").enabled, Is.False);
+                yield return WaitHomeBalcony(() => ReferenceEquals(home.Player.Interactor.ActiveInteractable, home.Bed),
+                    "wake prompt");
+                Assert.That(home.Bed.PromptKey, Is.EqualTo(HomeBedInteraction.WakePromptKey));
+                yield return ScarfFrames(4);
+                Photo("sleep");
+                input.Press(keys.eKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keys.eKey, queueEventOnly: true);
+                yield return WaitHomeBalcony(() => home.Player.Motor.InputEnabled &&
+                    !home.AnimatedInteraction.IsActive, "wake at home");
+                Assert.That(Part("CLO_Briefs").enabled);
+                var ink = new MaterialPropertyBlock();
+                Part("GEO_Forearm.L").GetPropertyBlock(ink);
+                Assert.That(ink.GetTexture("_BaseMap").name, Is.EqualTo("LeftForearmInk"));
+                Part("GEO_Forearm.R").GetPropertyBlock(ink);
+                Assert.That(ink.GetTexture("_BaseMap")?.name, Is.Not.EqualTo("LeftForearmInk"));
+                home.Player.Motor.Teleport(cabinet.transform.TransformPoint(.1f, .06f, 1.40f));
+                yield return null;
+                yield return WaitHomeBalcony(() => home.Player.Motor.IsGrounded &&
+                    ReferenceEquals(home.Player.Interactor.ActiveInteractable, cabinet), "wardrobe prompt");
+                yield return null;
+                Assert.That(cabinet.CanInteract(home.Player.Interactor));
+                input.Press(keys.eKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keys.eKey, queueEventOnly: true);
+                yield return WaitHomeBalcony(() => cabinet.IsOpen, "wardrobe entry");
+                yield return ScarfFrames(20);
+                void Photo(string name) => CaptureCurrentCamera(Camera.main, "WardrobeReview", name, 1280, 720);
+                var visual = (Player3DCharacterPresentation)home.Player.Visual;
+                Assert.That(visual.FittingWeight, Is.EqualTo(1f).Within(.001f));
+                Assert.That(visual.Layer.SoleClearance, Is.Zero);
+                var actor = home.Player.GameObject.GetComponent<CombatActor>();
+                var pistol = actor.CarriedWeapon(CombatWeaponId.Pistol);
+                Assert.That(pistol.GetComponentsInChildren<Renderer>(true).All(r => r.forceRenderingOff));
+                var review = home.Player.GameObject.AddComponent<WatchLateCapture>();
+                var body = home.Player.GameObject.transform;
+                var facing = body.rotation;
+                foreach (int angle in new[] { 0, 45, 90, 180 })
+                {
+                    review.Pending = () =>
+                    {
+                        body.rotation = facing * Quaternion.Euler(0, angle, 0);
+                        try { Photo(angle == 0 ? "base" : "body-" + angle); }
+                        finally { body.rotation = facing; }
+                    };
+                    yield return WaitHomeBalcony(() => review.Pending == null, "fitting view");
+                }
+                var appearance = registry.GetComponent<PlayerCorruptionAppearance>();
+                for (int level = 2; level <= HeroCorruptionRules.LastLevel; level++)
+                {
+                    Assert.That(GameSessionState.TrySetDebugHeroCorruptionLevel(level), Is.True);
+                    yield return WaitHomeBalcony(() => appearance.AppliedLevel == level, "fitting stage");
+                    foreach (string name in new[] { "GEO_Torso", "GEO_UpperArm.L", "GEO_Shin.R" })
+                    {
+                        var skin = (SkinnedMeshRenderer)Part(name);
+                        int shape = CharacterJointDeformation.FindShape(skin.sharedMesh, "HeroCorruption");
+                        Assert.That(shape, Is.GreaterThanOrEqualTo(0), name);
+                        Assert.That(skin.GetBlendShapeWeight(shape), Is.GreaterThan(0), name);
+                    }
+                    if (level == 4 || level == 7)
+                    {
+                        review.Pending = () => Photo("stage-" + level);
+                        yield return WaitHomeBalcony(() => review.Pending == null, "posed stage");
+                    }
+                }
+                var twin = HomeMirrorHeroTwin.TryCreate(registry, home.transform,
+                    home.transform, "Wardrobe mirror proof", 0);
+                Assert.That(twin, Is.Not.Null);
+                try
+                {
+                    twin.Registry.gameObject.SetActive(true);
+                    twin.Sync();
+                    AssertHeroCorruptionCopy(registry, twin.Registry, "Fitting mirror", 7);
+                }
+                finally { twin.Destroy(); }
+                Assert.That(GameSessionState.TrySetDebugHeroCorruptionLevel(1), Is.True);
+                yield return WaitHomeBalcony(() => appearance.AppliedLevel == 1, "restore stage");
+                input.Press(keys.rightArrowKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keys.rightArrowKey, queueEventOnly: true);
+                yield return null;
+                Assert.That(clothes.IsEquipped("hero_jacket"));
+                Assert.That(GameSessionState.Outfit.Jacket, Is.Null);
+                for (int i = 0; i < 16; i++)
+                {
+                    bool jacket = (i & 1) != 0, shirt = (i & 2) != 0;
+                    bool trousers = (i & 4) != 0, boots = (i & 8) != 0;
+                    cabinet.SetPreview(new HeroOutfit(jacket ? "hero_jacket" : null, shirt ? "hero_shirt" : null,
+                        trousers ? "hero_trousers" : null, boots ? "hero_boots" : null));
+                    yield return null;
+                    Assert.That(Part("CLO_Briefs").enabled, Is.EqualTo(!trousers));
+                    Assert.That(Part("CLO_Belt").enabled, Is.EqualTo(trousers));
+                    Assert.That(Part("CLO_ShirtSleeve.L").enabled, Is.EqualTo(shirt && !jacket));
+                    Assert.That(Part("GEO_Forearm.L").enabled, Is.EqualTo(!jacket));
+                    Assert.That(Part("GEO_Torso").enabled, Is.EqualTo(!shirt));
+                    Assert.That(Part("GEO_Shoulder.L").enabled, Is.EqualTo(!shirt && !jacket));
+                    Assert.That(Part("GEO_Foot.R").enabled, Is.EqualTo(!boots));
+                    Assert.That(Part("GEO_Pelvis").enabled, Is.False);
+                    if (i == 1 || i == 2 || i == 15)
+                    {
+                        int outfit = i;
+                        review.Pending = () => Photo("set-" + outfit);
+                        yield return WaitHomeBalcony(() => review.Pending == null, "posed clothing");
+                    }
+                    if (i == 2)
+                    {
+                        Camera camera = Camera.main;
+                        var target = Part("GEO_Forearm.L").bounds.center;
+                        camera.transform.position = target + new Vector3(.4f, .06f, .42f);
+                        camera.transform.LookAt(target);
+                        camera.fieldOfView = 35;
+                        Photo("ink");
+                        camera.transform.position = target + new Vector3(-.48f, .02f, .22f);
+                        camera.transform.LookAt(target);
+                        Photo("outside");
+                    }
+                }
+                Object.Destroy(review);
+                input.Press(keys.escapeKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keys.escapeKey, queueEventOnly: true);
+                yield return WaitHomeBalcony(() => !cabinet.IsActive, "cancel");
+                Assert.That(Part("CLO_Briefs").enabled);
+                Assert.That(home.Player.Motor.InputEnabled);
+                Assert.That(visual.FittingWeight, Is.Zero);
+                var bath = Player3DBathingAppearance.Apply(registry);
+                Assert.That(Part("GEO_Pelvis").enabled);
+                Assert.That(Part("CLO_Briefs").enabled, Is.False);
+                bath.Restore();
+                Assert.That(Part("CLO_Briefs").enabled);
+                var seated = home.Player.GameObject.AddComponent<HomeToiletSeatedAppearance>();
+                seated.Initialize(home);
+                Assert.That(seated.Begin(), Is.True);
+                seated.Present(.5f);
+                seated.End();
+                Object.Destroy(seated);
+                Assert.That(Part("CLO_Briefs").enabled);
+                yield return null;
+                var watch = home.Player.GameObject.GetComponent<PlayerWatchController>();
+                input.Press(keys.hKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keys.hKey, queueEventOnly: true);
+                yield return WaitHomeBalcony(() => watch.IsOpen, "bare wrist watch");
+                Assert.That(watch.CuffAmount, Is.Zero);
+                // Update restores the base pose before the gesture is solved again in LateUpdate.
+                var capture = home.Player.GameObject.AddComponent<WatchLateCapture>();
+                capture.Pending = () => Photo("watch");
+                yield return WaitHomeBalcony(() => capture.Pending == null, "posed wrist");
+                Object.Destroy(capture);
+                input.Press(keys.hKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keys.hKey, queueEventOnly: true);
+                yield return WaitHomeBalcony(() => home.Player.Motor.InputEnabled, "lower wrist");
+                cabinet.Interact(home.Player.Interactor);
+                yield return WaitHomeBalcony(() => cabinet.IsOpen, "reopen");
+                cabinet.SetPreview(new HeroOutfit(null, "hero_shirt", "hero_trousers", null));
+                cabinet.Close(true);
+                yield return WaitHomeBalcony(() => !cabinet.IsActive, "confirm");
+                GameSessionState.CommitHomeSleepAppearance();
+                GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+                Assert.That(GameSessionState.Outfit.Shirt, Is.EqualTo("hero_shirt"));
+                var checkpoint = GameSessionState.CaptureCheckpoint();
+                GameSessionState.Outfit = default;
+                GameSessionState.RestoreCheckpoint(checkpoint);
+                Assert.That(GameSessionState.Outfit.Trousers, Is.EqualTo("hero_trousers"));
+                Assert.That(GameSessionState.Outfit.Boots, Is.Null);
+            }
+            finally
+            {
+                input.TearDown();
+                Time.captureDeltaTime = delta;
+                GameSessionState.BeginNewGame();
+            }
+        }
+    }
+}

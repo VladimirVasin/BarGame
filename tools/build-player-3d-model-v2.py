@@ -40,6 +40,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 import atlas_kit  # noqa: E402  (after the sys.path fix)
 import dialogue_face_atlas  # noqa: E402
 import player_cold_actions  # noqa: E402
+import player_anatomy  # noqa: E402
 import player_detailed_model  # noqa: E402
 import player_body_hair_surfaces  # noqa: E402
 import player_face_geometry  # noqa: E402
@@ -329,6 +330,7 @@ def parse_args():
         type=Path,
         default=DEFAULT_ANIMATION_FBX,
     )
+    parser.add_argument("--wardrobe-only", action="store_true")
     parser.add_argument("--head-only", action="store_true", help="Refit the production head on the existing rig.")
     parser.add_argument("--face-atlas", type=Path, default=DEFAULT_FACE_ATLAS)
     parser.add_argument(
@@ -456,6 +458,7 @@ def parse_args():
         None if args.no_previews else resolve_path(args.head_front),
         None if args.no_previews else resolve_path(args.head_three_quarter),
         None if args.no_previews else resolve_path(args.lower_body_closeup),
+        args.wardrobe_only,
         args.head_only,
         args.face_atlas_only,
         args.preview_only,
@@ -746,28 +749,8 @@ def blend_rgba(
     ) + (255,)
 
 
-def lift_for_flat_palette(color: tuple[int, int, int, int]) -> tuple[int, int, int, int]:
-    """Encode a palette value so an sRGB sample of it lands where the flat path does.
-
-    The project renders in linear space, and the runtime feeds every flat
-    hero material its palette hex through `_BaseColor` unconverted (the
-    numbers are used as linear values). A texture imported as sRGB is
-    decoded on sampling, so a texel holding the same hex would render
-    darker than the hand beside it. Storing the sRGB encoding of the hex
-    instead makes the decoded texel equal the flat number: one skin tone
-    on the hands, the arms and the atlas.
-    """
-
-    def encode(channel: int) -> int:
-        value = channel / 255.0
-        encoded = value * 12.92 if value <= 0.0031308 else 1.055 * (value ** (1.0 / 2.4)) - 0.055
-        return int(round(max(0.0, min(1.0, encoded)) * 255.0))
-
-    return (encode(color[0]), encode(color[1]), encode(color[2]), 255)
-
-
 def bare_skin_paint() -> dict[str, tuple[int, int, int, int]]:
-    """The painter's palette: the shared skin tones, blended raw, then lifted."""
+    """Match the sRGB palette passed to MaterialPropertyBlock.SetColor."""
 
     skin = rgba_from_hex(V2_PALETTE_HEX["Skin"])
     shadow = rgba_from_hex(V2_PALETTE_HEX["SkinShadow"])
@@ -778,10 +761,10 @@ def bare_skin_paint() -> dict[str, tuple[int, int, int, int]]:
         "mid": blend_rgba(skin, shadow, 0.45),
         "shadow": shadow,
         "light": blend_rgba(skin, (255, 255, 255, 255), 0.10),
-        "hair": blend_rgba(hair, shadow, 0.35),
+        "hair": blend_rgba(skin, hair, 0.18),
         "nipple": blend_rgba(shadow, (150, 72, 62, 255), 0.45),
     }
-    return {name: lift_for_flat_palette(color) for name, color in raw.items()}
+    return raw
 
 
 def ring_strip_pixel_x(x: int, width: int, around: float) -> int:
@@ -861,13 +844,8 @@ def scatter_bottom_left(
 def build_bare_skin_atlas(path: Path) -> str:
     """Paint the undressed hero: bare skin for every part the jeans and shirt cover.
 
-    Same pixel art discipline as the clothing atlas: flat tones from the
-    shared palette, features a few texels wide, no gradients. The shower is
-    the only reader today; the torso strip, pelvis, thighs, shins and feet
-    are painted so a body seen from its own eyes reads as a body, not as a
-    figure in a skin-coloured suit. Every tone is stored gamma-lifted
-    (`lift_for_flat_palette`) so the sRGB sample matches the flat skin the
-    hands and arms wear; the Blender probe therefore renders it bright.
+    The wardrobe and bathing share the sRGB texture, including its staged
+    variants. Keep the arm and torso base pigments identical.
     """
 
     canvas = PixelCanvas(BARE_SKIN_ATLAS_SIZE, BARE_SKIN_ATLAS_SIZE)
@@ -895,6 +873,26 @@ def build_bare_skin_atlas(path: Path) -> str:
     def ty(height_m: float) -> int:
         return ring_strip_pixel_y(y, height, torso_ring_v(height_m))
 
+    # Broad tonal changes follow the same UV landmarks as the sculpt.
+    # Fade out before the flanks to leave the separate arm islands seamless.
+    for centre, back in ((RING_FRONT_U, False), (RING_BACK_U, True)):
+        for px in range(tx(centre-.165), tx(centre+.165)):
+            u = abs(px-tx(centre)) / (width-2)
+            for py in range(ty(.99), ty(1.41)):
+                def band(z, span):
+                    return math.exp(-((py-ty(z))/max(1, ty(z+span)-ty(z)))**2)
+                if back:
+                    tone = .25*band(1.24+.36*u, .037)*math.exp(-((u-.083)/.048)**2)
+                    tone += .21*band(1.16, .17)*math.exp(-(u/.014)**2)
+                else:
+                    tone = .40*band(1.252-.12*u, .021)*math.exp(-((u-.081)/.066)**2)
+                    tone += .24*band(1.365+.15*u, .018)*math.exp(-((u-.08)/.063)**2)
+                    tone += .24*band(1.216-.55*u, .025)*math.exp(-((u-.07)/.058)**2)
+                    tone += .21*band(1.083, .082)*math.exp(-((u-.10)/.025)**2)
+                if tone > .055:
+                    color = blend_rgba(skin, shadow, round(tone*25)/25)
+                    atlas_rect_bottom_left(canvas, px, py, px+1, py+1, color)
+
     # Collarbones under the shoulder plane, sternum between the pectorals.
     for sign in (-1, 1):
         atlas_line_bottom_left(
@@ -910,15 +908,16 @@ def build_bare_skin_atlas(path: Path) -> str:
         )
         atlas_ellipse_bottom_left(canvas, tx(centre_u), ty(1.290), 3, 2, mid)
         atlas_ellipse_bottom_left(canvas, tx(centre_u), ty(1.290), 2, 1, nipple)
+    hair = blend_rgba(paint["skin"], paint["hair"], .75)
     # Sparse chest hair between the nipples, a trail down to the navel.
     scatter_bottom_left(canvas, tx(RING_FRONT_U - 0.075), ty(1.24), tx(RING_FRONT_U + 0.075), ty(1.34), hair, 11)
-    for py in range(ty(1.02), ty(1.20)):
-        if speck_hash(tx(RING_FRONT_U), py, 5) % 5 != 0:
+    for py in range(ty(1.03), ty(1.17)):
+        if speck_hash(tx(RING_FRONT_U), py, 5) % 3 == 0:
             atlas_rect_bottom_left(canvas, tx(RING_FRONT_U), py, tx(RING_FRONT_U) + 1, py + 1, hair)
     scatter_bottom_left(canvas, tx(RING_FRONT_U) - 3, ty(1.02), tx(RING_FRONT_U) + 4, ty(1.18), hair, 6, 3)
     # The navel.
-    atlas_ellipse_bottom_left(canvas, tx(RING_FRONT_U), ty(1.00), 2, 2, mid)
-    atlas_rect_bottom_left(canvas, tx(RING_FRONT_U), ty(1.00), tx(RING_FRONT_U) + 1, ty(1.00) + 1, shadow)
+    atlas_ellipse_bottom_left(canvas, tx(RING_FRONT_U), ty(1.020), 2, 2, mid)
+    atlas_rect_bottom_left(canvas, tx(RING_FRONT_U), ty(1.020), tx(RING_FRONT_U) + 1, ty(1.020) + 1, shadow)
     # The back: a spine groove and the two shoulder-blade edges.
     atlas_line_bottom_left(canvas, tx(RING_BACK_U), ty(0.90), tx(RING_BACK_U), ty(1.36), soft)
     for sign in (-1, 1):
@@ -927,6 +926,7 @@ def build_bare_skin_atlas(path: Path) -> str:
             tx(RING_BACK_U + sign * 0.075), ty(1.33), soft,
         )
 
+    hair = paint["hair"]
     # --- Pelvis: the pubic triangle in front, the cleft behind. ---
     x, y, width, height = bare_skin_region("BarePelvis")
 
@@ -964,8 +964,8 @@ def build_bare_skin_atlas(path: Path) -> str:
         atlas_ellipse_bottom_left(canvas, front, knee, 4, 2, soft)
         atlas_ellipse_bottom_left(canvas, front, knee, 2, 1, light)
         atlas_line_bottom_left(canvas, back - 3, ring_strip_pixel_y(y, height, 0.96), back + 3, ring_strip_pixel_y(y, height, 0.96), mid)
-        scatter_bottom_left(canvas, x + 1, ring_strip_pixel_y(y, height, 0.08), x + width - 1, ring_strip_pixel_y(y, height, 0.84), mid, 24, 2)
-        scatter_bottom_left(canvas, x + 1, ring_strip_pixel_y(y, height, 0.08), x + width - 1, ring_strip_pixel_y(y, height, 0.84), hair, 70, 4)
+        scatter_bottom_left(canvas, x + 1, ring_strip_pixel_y(y, height, 0.08), x + width - 1, ring_strip_pixel_y(y, height, 0.84), soft, 34, 2)
+        scatter_bottom_left(canvas, x + 1, ring_strip_pixel_y(y, height, 0.08), x + width - 1, ring_strip_pixel_y(y, height, 0.84), hair, 119, 4)
         del outer_u
 
     # --- Shins: calf behind, shin bone in front, ankle bones at the sides. ---
@@ -977,8 +977,8 @@ def build_bare_skin_atlas(path: Path) -> str:
         atlas_line_bottom_left(canvas, front, ring_strip_pixel_y(y, height, 0.12), front, ring_strip_pixel_y(y, height, 0.80), light)
         for around in (LIMB_OUTER_LEFT_U, LIMB_OUTER_RIGHT_U):
             atlas_ellipse_bottom_left(canvas, ring_strip_pixel_x(x, width, around), ring_strip_pixel_y(y, height, 0.93), 2, 1, mid)
-        scatter_bottom_left(canvas, x + 1, ring_strip_pixel_y(y, height, 0.10), x + width - 1, ring_strip_pixel_y(y, height, 0.86), mid, 24, 5)
-        scatter_bottom_left(canvas, x + 1, ring_strip_pixel_y(y, height, 0.10), x + width - 1, ring_strip_pixel_y(y, height, 0.86), hair, 70, 6)
+        scatter_bottom_left(canvas, x + 1, ring_strip_pixel_y(y, height, 0.10), x + width - 1, ring_strip_pixel_y(y, height, 0.86), soft, 34, 5)
+        scatter_bottom_left(canvas, x + 1, ring_strip_pixel_y(y, height, 0.10), x + width - 1, ring_strip_pixel_y(y, height, 0.86), hair, 119, 6)
 
     # --- Feet: the box-panel split the boots use. Left half is the side view
     # (heel to toe along u, sole to ankle along v); right half is the front,
@@ -2340,8 +2340,8 @@ def validate_v2_result(
         all_minima.append(minimum)
         all_maxima.append(maximum)
 
-    if triangle_count > 12500:
-        errors.append(f"Complete model including hidden anatomy exceeds 12500 triangles: {triangle_count}")
+    if triangle_count > 12900:
+        errors.append(f"Complete model including hidden anatomy exceeds 12900 triangles: {triangle_count}")
     player_detailed_model.validate(result, errors)
     bounds_min = Vector((min(v.x for v in all_minima), min(v.y for v in all_minima), min(v.z for v in all_minima)))
     bounds_max = Vector((max(v.x for v in all_maxima), max(v.y for v in all_maxima), max(v.z for v in all_maxima)))
@@ -2407,10 +2407,10 @@ def validate_v2_result(
         errors.append(f"Shoulder-to-hip torso length must be 0.535-0.550 m, got {torso_length:.3f}")
     if not 0.180 <= hip_joint_span <= 0.190:
         errors.append(f"Pelvis joint span must be 0.180-0.190 m, got {hip_joint_span:.3f}")
-    if not 0.130 <= torso_obj.get("bp_waist_half_width_m", 0.0) <= 0.138:
-        errors.append("Independent slim torso waist half-width must be 0.130-0.138 m")
-    if not 0.185 <= torso_obj.get("bp_chest_half_width_m", 0.0) <= 0.195:
-        errors.append("Lean upper ribcage half-width must taper from the waist to 0.185-0.195 m")
+    if not 0.140 <= torso_obj.get("bp_waist_half_width_m", 0.0) <= 0.150:
+        errors.append("Independent slim torso waist half-width must be 0.140-0.150 m")
+    if not 0.170 <= torso_obj.get("bp_chest_half_width_m", 0.0) <= 0.180:
+        errors.append("Lean upper ribcage half-width must taper from the waist to 0.170-0.180 m")
 
     relaxed_landmarks = measure_relaxed_arm_landmarks(result)
     for side in ("l", "r"):
@@ -2783,6 +2783,7 @@ def write_v2_manifest(
         **(player_corruption.textures() if corruption_textures is None else corruption_textures),
         "authoring_sha256": hashlib.sha256(Path(player_corruption.__file__).read_bytes()).hexdigest()}
     payload["face_deformation"] = list(player_face_geometry.SHAPES)
+    payload["anatomy_authoring_sha256"] = hashlib.sha256(Path(player_anatomy.__file__).read_bytes()).hexdigest()
     payload["footwear_authoring_sha256"] = hashlib.sha256(
         Path(player_detailed_model.player_boots.__file__).read_bytes()).hexdigest()
     payload["joint_surface_authoring_sha256"] = hashlib.sha256(
@@ -3012,6 +3013,8 @@ def write_v2_manifest(
     for action in payload["actions"]:
         source_action = result.actions[action["name"]].action
         action["event_count"] = int(source_action.get("bp_event_count", 0))
+        if action["name"].startswith("CounterSeat"):
+            action.update(bone_only=True, in_place=True)
         if action["name"] == RUN_ACTION_NAME:
             action.update(
                 {
@@ -3060,7 +3063,7 @@ def print_report(
     print(f"  Blender: {bpy.app.version_string}")
     print(f"  Export objects: {report.object_count}")
     print(f"  Separate mesh parts: {report.mesh_count}")
-    print(f"  Complete triangles (including hidden body): {report.triangle_count}/12500")
+    print(f"  Complete triangles (including hidden body): {report.triangle_count}/12900")
     print(f"  Bones: {len(common.REQUIRED_BONES) + len(common.REQUIRED_FACE_BONES) + len(common.REQUIRED_SOCKET_BONES)}")
     print(f"  Actions: {report.action_count}")
     print(f"  Bounds min: {report.bounds_min}")
@@ -3194,6 +3197,65 @@ def refresh_recovery_actions(config):
     print("Recovery actions validated and published", flush=True)
 
 
+def refresh_wardrobe(config):
+    """Keep all published poses, weights and portrait edits outside the new layers."""
+    from types import SimpleNamespace
+    if config.animation_fbx is not None or config.height != 1.75:
+        raise ValueError("Wardrobe refresh requires production scale and --skip-animation-export")
+    data, builder = player_counter_seat_actions.load(sys.modules[__name__], config)
+    builder._reset_pose()
+    result = builder.result
+    builder.points = builder.create_pose_points()
+    builder.bone_heads = {bone.name: bone.head_local.copy() for bone in result.rig.data.bones}
+    result.collections["clothing"] = bpy.data.objects["CLO_ShirtBody"].users_collection[0]
+    result.materials["Shirt"] = bpy.data.materials["MAT_Shirt"]
+    names = {"CLO_Briefs", "CLO_ShirtSleeve.L", "CLO_ShirtSleeve.R"}
+    old = [p for p in result.parts if p.obj.name in names]
+    for part in old:
+        result.parts.remove(part)
+        bpy.data.objects.remove(part.obj, do_unlink=True)
+    data["parts"] = [row for row in data["parts"] if row["name"] not in names]
+    start = len(result.parts)
+    player_detailed_model.underwear_and_sleeves(builder, sys.modules[__name__])
+    added = result.parts[start:]
+    player_body_hair_surfaces.forearm_uv(bpy.data.objects["GEO_Forearm.L"])
+    player_body_hair_surfaces.validate_uvs(result, data["surface_bindings"])
+    data["surface_authoring"]["sha256"] = hashlib.sha256(Path(player_body_hair_surfaces.__file__).read_bytes()).hexdigest()
+    bpy.context.view_layer.update()
+    player_corruption.author(SimpleNamespace(parts=added, rig=result.rig))
+    for part in added:
+        obj = part.obj
+        obj["bp_default_visible"] = False
+        obj["bp_wardrobe_slot"] = player_detailed_model._slot(obj.name)
+        obj.hide_render = True
+        common.validate_manifold(obj)
+        obj.data.calc_loop_triangles()
+        data["parts"].append({
+            "name": obj.name, "role": part.role, "bone": part.bone,
+            "sprite_part": part.sprite_part, "side": part.side, "material": obj.data.materials[0].name,
+            "vertices": len(obj.data.vertices), "triangles": len(obj.data.loop_triangles),
+            "default_visible": False, "wardrobe_slot": obj["bp_wardrobe_slot"], "body_coverage_region": ""})
+    data["parts"].sort(key=lambda row: row["name"])
+    for key in ("mesh_count", "object_count"):
+        data[key] += len(added) - len(old)
+    meta = player_detailed_model.manifest(result)
+    data.update(quality=meta["quality"], wardrobe=meta["wardrobe"],
+                triangle_count=meta["quality"]["complete_triangle_count"])
+    if data["triangle_count"] > 12900 or data["quality"]["worn_triangle_count"] > 10860:
+        raise ValueError("Wardrobe triangle limit exceeded")
+    data["hero_corruption"].update(player_corruption.manifest(result))
+    data["detail_authoring_sha256"] = hashlib.sha256(Path(player_detailed_model.__file__).read_bytes()).hexdigest()
+    signature = content_signature(config, result, data["face_atlas"]["sha256"],
+                                  data["texture_bindings"][0]["sha256"], data["bare_skin_atlas"]["sha256"])
+    data["content_signature_sha256"] = signature
+    result.root["bp_content_signature_sha256"] = bpy.context.scene["bp_content_signature_sha256"] = signature
+    config.manifest.write_bytes(player_body_hair_surfaces.json_bytes(data))
+    export_model_fbx(config.fbx, result)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(config.output), compress=True, relative_remap=False)
+    print("WARDROBE", data["quality"], flush=True)
+
+
 def main() -> None:
     (
         config,
@@ -3204,6 +3266,7 @@ def main() -> None:
         head_front_path,
         head_three_quarter_path,
         lower_body_closeup_path,
+        wardrobe_only,
         head_only,
         face_atlas_only,
         preview_only,
@@ -3218,6 +3281,9 @@ def main() -> None:
         recovery_only,
         dialogue_dir,
     ) = parse_args()
+    if wardrobe_only:
+        refresh_wardrobe(config)
+        return
     if head_only:
         import player_head_refresh
         player_head_refresh.refresh(sys.modules[__name__], config)
@@ -3244,7 +3310,7 @@ def main() -> None:
         return
     if joint_surfaces_only:
         import player_joint_refresh
-        player_joint_refresh.refresh(sys.modules[__name__],config,clothing_atlas_path)
+        player_joint_refresh.refresh(sys.modules[__name__],config,clothing_atlas_path,bare_skin_atlas_path)
         return
     if surfaces_only:
         player_body_hair_surfaces.refresh(sys.modules[__name__], config)

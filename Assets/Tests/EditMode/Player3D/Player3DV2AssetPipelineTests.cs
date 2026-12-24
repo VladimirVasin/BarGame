@@ -1138,7 +1138,7 @@ namespace BarPromenade.Tests.EditMode
                         ? skinMaterial
                         : part.role == "hair" ? hairMaterial
                         : part.name == "GEO_FaceSurface" ? faceMaterial
-                        : part.name == "CLO_ShirtBody" ? shirtMaterial : productionMaterial;
+                        : part.material == "MAT_Shirt" ? shirtMaterial : productionMaterial;
                 Material[] materials = meshBinding.Renderer.sharedMaterials;
                 Assert.That(materials, Is.Not.Empty);
                 for (int materialIndex = 0;

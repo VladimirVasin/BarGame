@@ -54,7 +54,8 @@ namespace BarPromenade
         {
             // A real contact, fall or equipped item owns the arm immediately.
             // A voluntary change of pace can play the complete withdrawal.
-            if (reaching || freeTravelIntent == FreeTravelIntent.None || !hangoverHand ||
+            if (pocketWardrobe != null && pocketWardrobe.GetEquippedItem("jacket") == null ||
+                reaching || freeTravelIntent == FreeTravelIntent.None || !hangoverHand ||
                 !hangoverHand.isActiveAndEnabled || !pelvisBone || !registry.Anchors.Spine ||
                 HasCarryPose || equipmentPoseOwner != null || combatGripOwner != null ||
                 combatMotionOwner != null || balancePose.WallReach.Active && !balancePose.WallReach.Surface ||

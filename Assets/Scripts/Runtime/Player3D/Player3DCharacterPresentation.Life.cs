@@ -162,7 +162,7 @@ namespace BarPromenade
                 pivotLag = Mathf.Lerp(pivotLag, Mathf.Clamp(turnIntent, -1f, 1f) * (7f + 3f * intoxicationAmount),
                     1f - Mathf.Exp(-11f * dt));
 
-                bool quiet = recoveryBreath < .15f && planarSpeed < .04f && Mathf.Abs(turnIntent) < .04f && free > .9f &&
+                bool quiet = FittingWeight <= .001f && recoveryBreath < .15f && planarSpeed < .04f && Mathf.Abs(turnIntent) < .04f && free > .9f &&
                     freeTravelIntent is not (FreeTravelIntent.Walk or FreeTravelIntent.Sprint) &&
                     !IsClipActive && !interactionHandoffLocked && torsoLookOwner == null && combatMotionOwner == null &&
                     (!streetMotor || !streetMotor.isActiveAndEnabled ||

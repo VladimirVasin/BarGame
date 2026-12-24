@@ -305,6 +305,36 @@ def nape_uv(obj, rect: tuple) -> None:
     uv.active_render = True
 
 
+def forearm_uv(obj):
+    """Map the three unequal stations by distance and azimuth, independent of vertex order."""
+    from mathutils import Vector
+    bone = obj.parent.data.bones["forearm.L"]
+    axis = bone.tail_local - bone.head_local
+    radial = axis.cross(Vector((0, -1, 0))).normalized()
+    forward = radial.cross(axis).normalized()
+    mesh = obj.data
+    uv = mesh.uv_layers.get("UVMap") or mesh.uv_layers.new(name="UVMap")
+    coords = []
+    for vertex in mesh.vertices:
+        p = vertex.co + obj.location - bone.head_local
+        t = max(0., min(1., p.dot(axis) / axis.length_squared))
+        angle = math.atan2(p.dot(forward), -p.dot(radial)) / math.tau
+        # Quantise to the ten authored meridians so both sides of the seam coincide.
+        coords.append((round((angle+.16)*10) % 10, t))
+    x, y, w, h = EXTRA_SKIN_RECTS["SkinForearm"]
+    for face in mesh.polygons:
+        points = [coords[i] for i in face.vertices]
+        cap = max(t for _, t in points)-min(t for _, t in points) < .01
+        seam = any(i == 9 for i, _ in points) and any(i == 0 for i, _ in points)
+        for li, (i, t) in zip(face.loop_indices, points, strict=True):
+            if cap:
+                u, v = 6+math.cos(i*math.tau/10)*3, 6+math.sin(i*math.tau/10)*3
+            else:
+                u, v = 1+(w-2)*(1 if seam and i == 0 else i/10), 1+(h-2)*t
+            uv.data[li].uv = ((x+u)/SIZE, (y+v)/SIZE)
+    uv.active_render = True
+
+
 def author(result, bare_regions: list[dict]) -> list[str]:
     ready = {r["renderer"] for r in bare_regions}
     changed = []
@@ -332,7 +362,10 @@ def author(result, bare_regions: list[dict]) -> list[str]:
                 sides, poles = 10, False
             else:
                 sides, poles = 8, False
-            ring_uv(obj, rect, sides, poles)
+            if name == "GEO_Forearm.L":
+                forearm_uv(obj)
+            else:
+                ring_uv(obj, rect, sides, poles)
         elif part.role == "hair" or material.startswith("MAT_Hair"):
             key = hair_region(name)
             rect = HAIR_RECTS[key]

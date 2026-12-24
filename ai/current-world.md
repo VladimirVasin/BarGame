@@ -1550,11 +1550,11 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   Mirror/FP copy applied appearance; the inventory selects the authored portrait
   for the same stage. F9 developer selector permits exact reverse
   inspection. No gameplay decay meter or new fiction text.
-- sole `Resources/Player/Player3DV2` in eleven roots;arms/portrait.
+- sole `Resources/Player/Player3DV2` in all roots, arms/portrait.
   `1.75 m`:31 body bones/55 actions. Sculpted face, stubble to beard.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
-  `PlayerWardrobe`:shirt-jacket-trousers-boots-belt/coverage/atomic slots/leases.
-  `hero_field_workwear` only; outfits/UI/save Deferred. Swept hair/12 bones;
+  `PlayerWardrobe`:Home UI/session/checkpoint. Shirt/jacket/jeans+belt/boots.
+  Story/Debug Home in briefs. E wakes Debug. Left wrist ink. Swept hair/12 bones.
   Rigged elbow folds, pocket bulge, rain hunch. No live or baked cloth.
   Editor authoring/scarf-sling policy stay;garment folds/joint volume.
   Hair:bounded motion/contacts/pause-reset/mirrors;arms copy jacket;hair→scarf.
@@ -1923,7 +1923,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   seed/bar context for the current city, with an explicit
   bar/home/supermarket/church return
   kind, a separate stairwell-arrival side and a consumed
-  `Normal`/`OpeningSleep` Home arrival value and a resettable one-shot
+  Home arrival (door, legacy, story or Debug sleep) and a one-shot
   `DebugCityMapOnArrivalRequested` flag. Every completed exterior building
   exit resolves a `PlayerDoorArrivalPose` from the destination door's own
   doorward action axis: the hero faces along its opposite before the chase

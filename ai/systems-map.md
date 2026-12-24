@@ -61,7 +61,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Authored enemies | Bottles:glass fracture,flesh UV,held/snapped poses;all six:horror surfaces. | `CombatActor`,`Combat*Appearance`,`CombatZombieBottleDestruction` | Current |
 | Warehouse | Session/seed;fish→Docker/clear;gate/ammo;L3broken/A*;3hawthorn:autoUse/return,+HP/40intox/ghost4s. | `Warehouse*`,`CombatTestRoot` | Current |
 | Body destruction | Enemies:sever/crawl;warehouse:hold/decay/tail;hero wounds;passable remains/rig feet. | `CombatBodyDestruction`,`CombatCorpseTraversal`,`WarehouseCorpseDecay` | Current |
-| New Game/Debug | Home loads through first frame, wake 05:00. Debug lamp, empty pistol, loose round. | `StartMenu{Root,Model}`, `NewGameStartService`, `SceneTransitionService`, `AreaLoadingRoot` | Current |
+| New Game/Debug | Wake 05:00. Debug Home sleeps, E wakes. Lamp, empty pistol, loose round. | `StartMenu{Root,Model}`, `NewGameStartService`, `SceneTransitionService`, `AreaLoadingRoot` | Current |
 | Bar hours and crowd | Daily12-02/3-8; warning/grace/safe exit; accepted service and physical cleanup finish. | `BarBusinessHours`, `BarCrowdController`, `BarClosingController` | Current |
 | Russian vocalizer | 12 M/F, A/B, Qwen3-TTS lines, face sync, pooled PCM. | `QwenSpeechBank`, `RussianVocalizer{Lab,Synthesis,Voice,Plan,Dsp}`, `RussianSpeech{Registry,Phonetics,Prosody,Stress}` | Current |
 | Free karaoke | LMB/mouse, drunk DSP drift; silent hall gaze, dynamic hero/guest shots, rare WC; cleanup. | `BarKaraoke*`, `KaraokeVoice{,Output}`, `RussianVocalizerSustainOutput` | Current |
@@ -174,7 +174,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Home camera | Entry/sofa/kitchen zones + bathroom/balcony; pan/hold and contextual ownership. | `HomeFixedCameraController`, `FixedCameraFocus` | Current |
 | Home player visibility | Grouped occluder dither and fixed-shot rules keep the hero visible without changing collision. | `HomeOcclusion{Registry,Resolver}`, `HomePlayerOcclusionController` | Current |
 | Modular 3D hero presentation | Face, seven forms, cold/fatigue, rain hunch, stair pace/feet, plants, pockets, idle gaze/gestures, mirror/FP/portrait. | `Player3D*`, `StrideSupport`, `PlayerCorruptionAppearance`, `HeroCorruptionRules` | Current |
-| Hero wardrobe | Atomic slot replacement and body coverage; one authored outfit. Gap: extra outfits, UI and persistence. | `PlayerWardrobe`, `Player3DBathingAppearance` | Partial |
+| Hero wardrobe | Fitting pose, briefs, jeans+belt, shower lease, session/checkpoint. | `PlayerWardrobe`, `HomeWardrobeInteraction` | Current |
 | Hero hair | Nine guides reuse rotations across growth stages. Live wind/falls, pause and mirror. | `PlayerHair`, `SecondaryMotionBakeRuntime` | Current |
 | Hero jacket cloth | Open collar, sprung hem through falls, folds and hand access. Surface solver in Editor. | `PlayerJacketCloth*`, `PlayerClothPhysicsPolicy` | Current |
 | Wearable scarf | Hero/mouth/mirror;5s area height;Combat:rig,0physics. Owned ray buffers/pose-mask leases. | `PlayerScarf*`, `PlayerClothPhysicsPolicy`, `GameSessionState` | Current |

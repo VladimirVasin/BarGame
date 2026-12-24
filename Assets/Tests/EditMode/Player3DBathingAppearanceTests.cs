@@ -98,6 +98,7 @@ namespace BarPromenade.Tests.EditMode
                 Renderer[] clothing = wardrobe.Garments.SelectMany(item => item.Renderers).ToArray();
                 Assert.That(Find(bindings, "GEO_Torso").Renderer.enabled, Is.False, "The worn shirt covers bare torso.");
 
+                int wornCount = clothing.Count(renderer => renderer.enabled);
                 Dictionary<string, Snapshot> before = Capture(bindings);
                 Player3DMeshBinding skin = Find(bindings, "GEO_Hand.R");
                 Assert.That(skin, Is.Not.Null);
@@ -106,7 +107,7 @@ namespace BarPromenade.Tests.EditMode
                 Assert.That(Player3DBathingAppearance.IsActive, Is.False);
                 lease = Player3DBathingAppearance.Apply(registry);
                 Assert.That(Player3DBathingAppearance.IsActive, Is.True);
-                Assert.That(lease.HiddenRendererCount, Is.EqualTo(clothing.Length));
+                Assert.That(lease.HiddenRendererCount, Is.EqualTo(wornCount));
                 Assert.That(lease.RepaintedRendererCount, Is.Zero, "Bare geometry already has its skin appearance.");
                 Assert.Throws<InvalidOperationException>(
                     () => Player3DBathingAppearance.Apply(registry),

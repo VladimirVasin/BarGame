@@ -163,6 +163,7 @@ namespace BarPromenade
         public HomeApartmentDayController ApartmentDays { get; private set; }
         public LockedDoorInteraction LockedRoomDoor { get; private set; }
         public CityBenchSitInteraction DiningSeat { get; private set; }
+        public HomeWardrobeInteraction Wardrobe { get; private set; }
         public NarrativeInteraction Painting { get; private set; }
 
         void IResidentArrival.Resume()
@@ -359,6 +360,8 @@ namespace BarPromenade
                     BalconyLayout, ExteriorContext));
             DiningSeat = HomeDiningSeatPlan.Build(Room, Layout, Player, camera);
             Painting = HomeWallPainting.Build(Room);
+            Wardrobe = Room.GetComponentInChildren<HomeWardrobeInteraction>();
+            Wardrobe.Initialize(this);
             GameLogPhases.Report("home", "player_and_camera", phaseTimer);
             yield return new CompositionStep("player_and_camera", 0.82f);
             phaseTimer.Restart();
@@ -482,6 +485,14 @@ namespace BarPromenade
                 CameraFollow,
                 IntoxicationHud);
             if (Arrival == HomeArrivalKind.NewGameSleep) BuildOpening();
+            if (Arrival == HomeArrivalKind.DebugSleep)
+            {
+                // The normal bed owns the sleep loop and the E prompt. It can
+                // acquire the player only once the transition releases input.
+                if (SceneTransitionService.IsTransitioning)
+                    SceneTransitionService.DestinationReady += StartDebugSleep;
+                else StartDebugSleep(gameObject.scene.name);
+            }
             GameLogPhases.Report("home", "ui_controllers", phaseTimer);
 
             IsInitialized = true;
@@ -538,8 +549,17 @@ namespace BarPromenade
                     timer.ElapsedMilliseconds));
         }
 
+        private void StartDebugSleep(string scene)
+        {
+            SceneTransitionService.DestinationReady -= StartDebugSleep;
+            if (scene != gameObject.scene.name || !isActiveAndEnabled) return;
+            if (!Bed.BeginSleeping())
+                throw new InvalidOperationException("Debug arrival could not start the bed sleep loop.");
+        }
+
         private void OnDestroy()
         {
+            SceneTransitionService.DestinationReady -= StartDebugSleep;
             BalconySmokers?.Shutdown();
             BalconySmokers = null;
         }

@@ -137,6 +137,7 @@ namespace BarPromenade.Tests.EditMode
 
         [TestCase(HomeArrivalKind.OpeningSleep)]
         [TestCase(HomeArrivalKind.NewGameSleep)]
+        [TestCase(HomeArrivalKind.DebugSleep)]
         public void HomeArrival_IsConsumedAndResetsToNormal(HomeArrivalKind arrival)
         {
             Assert.That(

@@ -86,8 +86,9 @@ namespace BarPromenade.Tests.PlayMode
                     "The jacket contacts the underlying shirt, not its own outer envelope.");
                 foreach (PlayerWardrobe.GarmentBinding garment in wardrobe.Garments)
                 {
-                    Assert.That(wardrobe.IsEquipped(garment.Id), Is.True);
-                    Assert.That(garment.Renderers.All(renderer => renderer.enabled), Is.True, garment.Id);
+                    Assert.That(wardrobe.IsEquipped(garment.Id), Is.EqualTo(garment.Id != "hero_briefs"));
+                    foreach (Renderer renderer in garment.Renderers)
+                        Assert.That(renderer.enabled, Is.EqualTo(wardrobe.IsRendererWorn(renderer)), renderer.name);
                     Assert.That(garment.CoveredBodyRenderers.All(renderer => !renderer.enabled), Is.True,
                         "The main presentation must not reveal the hidden base body.");
                 }
@@ -159,7 +160,7 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(seated.Renderers.Count, Is.EqualTo(10));
                     seated.End();
                     foreach (PlayerWardrobe.GarmentBinding garment in wardrobe.Garments)
-                        Assert.That(garment.Renderers.All(renderer => renderer.enabled), Is.True);
+                        Assert.That(garment.Renderers.All(r => r.enabled == wardrobe.IsRendererWorn(r)), Is.True);
                 }
                 finally { seated.End(); Object.Destroy(seatedObject); }
 

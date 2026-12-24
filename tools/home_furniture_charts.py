@@ -5,6 +5,10 @@ ENAMEL, LINER, RUBBER, JOINERY, THRESHOLD, CAP, POST, SLAB = range(8,16)
 PLATE, BOTTLE, TOWEL, SHIRT, DUVET, PAPER, SPILL, SHEET = range(16,24)
 
 def finish_for(name):
+    if name.startswith("Home Wardrobe "):
+        if name.endswith((" Pull", " Rail")): return HARDWARE
+        if name.endswith(" Linen"): return SHIRT
+        if name.endswith((" Leaf", " Carcass")): return JOINERY
     if name.startswith(("Day","Home Day1")):
         if "Stacked Plate" in name or "Kitchen Plate" in name: return PLATE
         if "Table Bottle" in name: return BOTTLE

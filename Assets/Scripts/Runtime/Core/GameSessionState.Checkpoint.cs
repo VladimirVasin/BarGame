@@ -19,6 +19,7 @@ namespace BarPromenade
             internal readonly CityReturnKind ReturnKind;
             internal readonly StairwellArrivalKind StairwellArrival;
             internal readonly HomeArrivalKind HomeArrival;
+            internal readonly HeroOutfit Outfit;
             internal readonly bool HomeSleepAppearanceActive;
             internal readonly AlpineVillageArrivalKind AlpineVillageArrival;
             internal readonly int AlcoholLoad;
@@ -75,6 +76,7 @@ namespace BarPromenade
                 ReturnKind = GameSessionState.ReturnKind;
                 StairwellArrival = GameSessionState.StairwellArrival;
                 HomeArrival = GameSessionState.HomeArrival;
+                Outfit = GameSessionState.Outfit;
                 HomeSleepAppearanceActive = GameSessionState.HomeSleepAppearanceActive;
                 AlpineVillageArrival = GameSessionState.AlpineVillageArrival;
                 AlcoholLoad = GameSessionState.AlcoholLoad;
@@ -156,6 +158,7 @@ namespace BarPromenade
             ReturnKind = saved.ReturnKind;
             StairwellArrival = saved.StairwellArrival;
             HomeArrival = saved.HomeArrival;
+            Outfit = saved.Outfit;
             HomeSleepAppearanceActive = saved.HomeSleepAppearanceActive;
             AlpineVillageArrival = saved.AlpineVillageArrival;
             AlcoholLoad = saved.AlcoholLoad;

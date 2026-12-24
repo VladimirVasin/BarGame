@@ -31,7 +31,8 @@ namespace BarPromenade
         private Vector3 shoulderWaypoint;
         private Vector2 look;
         private int entryFrame;
-        private bool opening, terminalFrame;
+        private bool opening, terminalFrame, pullSleeve;
+        private PlayerWardrobe wardrobe;
         private float progress;
         private Action restore;
         private readonly RotationSnapshot[] bones = new RotationSnapshot[7];
@@ -55,6 +56,9 @@ namespace BarPromenade
             owner.scarf = player.GameObject.GetComponent<PlayerScarfController>();
             owner.combat = player.GameObject.GetComponent<PlayerCrowbarCombatController>();
             owner.restore = owner.Restore;
+            owner.wardrobe = visual.Registry.GetComponent<PlayerWardrobe>();
+            // A bare wrist is visible from the opening frame, before the first time check.
+            if (owner.wardrobe.GetEquippedItem("jacket") == null) owner.PrepareRig();
         }
 
         private void Update()
@@ -99,8 +103,9 @@ namespace BarPromenade
                     (combat.Actor != null && (combat.Actor.HasWeaponInHand || combat.Actor.IsSwitchingWeapon))))) return;
 
             if (watch == null && !PrepareRig()) return;
-            if (!watch.CanPullCuff ||
-                !fingers.TryCaptureGrip(this, false, NpcHandGripKind.Cigarette, exclusive: true)) return;
+            pullSleeve = wardrobe.GetEquippedItem("jacket") != null;
+            if (pullSleeve && (!watch.CanPullCuff ||
+                !fingers.TryCaptureGrip(this, false, NpcHandGripKind.Cigarette, exclusive: true))) return;
             if (!fingers.TryCaptureGrip(this, true, NpcHandGripKind.Cylindrical, exclusive: true))
             {
                 fingers.ReleaseGrip(this, false);
@@ -124,6 +129,11 @@ namespace BarPromenade
             opening = true;
             entryFrame = Time.frameCount;
             watch.RefreshTime();
+        }
+
+        internal void PrepareFitting()
+        {
+            if (watch == null) PrepareRig();
         }
 
         private bool PrepareRig()
@@ -207,11 +217,11 @@ namespace BarPromenade
             leftHand.rotation = Quaternion.Slerp(leftHand.rotation, handTarget, lift);
             fingers.SetOwnedGrip(this, true, lift * .60f);
 
-            float pull = Ease(.38f, .73f);
+            float pull = pullSleeve ? Ease(.38f, .73f) : 0f;
             watch.PullCuff(pull);
-            float reach = Ease(.08f, .38f) * (1f - Ease(.73f, 1f));
+            float reach = pullSleeve ? Ease(.08f, .38f) * (1f - Ease(.73f, 1f)) : 0f;
             float pinch = Ease(.26f, .38f) * (1f - Ease(.73f, .85f));
-            fingers.SetOwnedGrip(this, false, pinch);
+            if (pullSleeve) fingers.SetOwnedGrip(this, false, pinch);
             PinchError = 0f;
             if (reach > 0f)
             {

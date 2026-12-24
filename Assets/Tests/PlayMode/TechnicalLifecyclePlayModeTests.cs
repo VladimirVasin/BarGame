@@ -107,7 +107,7 @@ namespace BarPromenade.Tests.PlayMode
             { NewGameLocation.City, NewGameLocation.Ridge, NewGameLocation.Cannery, NewGameLocation.Home, NewGameLocation.SkiLodge };
 
         [UnityTest]
-        public IEnumerator DebugWorldStart_SelectedLocationUsesItsNormalArrivalWithoutTheHomeOpening(
+        public IEnumerator DebugWorldStart_UsesSelectedArrivalWithoutTheStoryOpening(
             [ValueSource(nameof(SelectedStarts))] NewGameLocation location)
         {
             yield return SceneManager.LoadSceneAsync(SceneIds.MainMenu, LoadSceneMode.Single);
@@ -219,11 +219,16 @@ namespace BarPromenade.Tests.PlayMode
                 HomeInteriorRoot home = Object.FindAnyObjectByType<HomeInteriorRoot>();
                 Assert.That(home, Is.Not.Null);
                 Assert.That(home.IsInitialized, Is.True);
-                Assert.That(home.Arrival, Is.EqualTo(HomeArrivalKind.Normal));
+                Assert.That(home.Arrival, Is.EqualTo(HomeArrivalKind.DebugSleep));
                 Assert.That(home.Opening, Is.Null);
-                Vector3 offset = home.Player.GameObject.transform.position - home.Layout.PlayerSpawn;
-                offset.y = 0f;
-                Assert.That(offset.magnitude, Is.LessThan(.5f), "Home starts at its normal free-control arrival.");
+                Assert.That(home.AnimatedInteraction.Phase, Is.EqualTo(PlayerAnimatedInteractionPhase.Looping));
+                Assert.That(home.Bed.PromptKey, Is.EqualTo(HomeBedInteraction.WakePromptKey));
+                Assert.That(GameSessionState.Outfit, Is.EqualTo(default(HeroOutfit)));
+                Assert.That(home.Bed.RequestWake(), Is.True);
+                deadline = Time.realtimeSinceStartup + DeadlineSeconds;
+                while (!home.Player.Motor.InputEnabled && Time.realtimeSinceStartup < deadline)
+                    yield return null;
+                Assert.That(home.Player.Motor.InputEnabled, Is.True);
                 Assert.That(home.Exit, Is.Not.Null, "The regular apartment exit remains installed.");
                 Assert.That(home.Exit.GetComponent<PlayerDoorActionTarget>(), Is.Not.Null);
 

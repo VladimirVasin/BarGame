@@ -101,7 +101,7 @@ def author(result, scale: float = 1.) -> list[str]:
         obj = part.obj
         # Articulated contacts keep their original authored contour. Soft
         # tissue of the trunk/head takes the visible volume change instead.
-        if part.bone.startswith(("foot.", "shin.")):
+        if part.bone.startswith(("foot.", "shin.")) and not obj.name.startswith("GEO_Shin."):
             continue
         world = obj.matrix_world
         inverse = world.inverted()
@@ -125,6 +125,29 @@ def author(result, scale: float = 1.) -> list[str]:
                 target.append(inverse @ (point - radial * (.18 * envelope)))
         else:
             target = [inverse @ (field((world @ v.co) / scale) * scale) for v in vertices]
+        if obj.name.startswith(("GEO_UpperArm.", "GEO_Forearm.", "GEO_Thigh.", "GEO_Shin.", "Bare_Thigh.", "Bare_Shin.")):
+            # Remove mid-segment mass only. Elbow, wrist, patella, deltoid
+            # and seated hip rings retain the common seam field at every dose.
+            bone = result.rig.data.bones[part.bone]
+            origin = result.rig.matrix_world @ bone.head_local
+            axis = result.rig.matrix_world.to_3x3() @ (bone.tail_local - bone.head_local)
+            for vertex, dest in zip(vertices, target):
+                delta = world @ vertex.co - origin
+                t = delta.dot(axis) / axis.length_squared
+                start = .33 if obj.name.startswith("GEO_UpperArm.") else .04
+                muscle = smooth(start, start+.19, t) * (1.-smooth(.60, .94, t))
+                dest -= inverse.to_3x3() @ (delta-axis*t) * (.18*muscle)
+        if obj.name == "GEO_Torso":
+            for vertex, dest in zip(vertices, target):
+                x, y, z = (world @ vertex.co) / scale
+                # Shallow costal ridges, shoulder blades and a hollow abdomen.
+                if y < 0:
+                    relief = .012*bell(z, 1.09, .08)*bell(x, 0, .09)
+                    relief += .006*bell(z, 1.30, .04) - .007*bell(z, 1.35, .03)
+                    relief -= .006*bell(z, 1.20, .029)*bell(abs(x), .075, .05)
+                else:
+                    relief = .008*bell(z, 1.31, .07)*bell(abs(x), .087, .038)
+                dest.y += scale * relief * smooth(.95, 1.01, z) * (1-smooth(1.37, 1.435, z))
         if obj.name == "GEO_FaceSurface":
             from player_face_geometry import grown_points
             for index, point in grown_points():

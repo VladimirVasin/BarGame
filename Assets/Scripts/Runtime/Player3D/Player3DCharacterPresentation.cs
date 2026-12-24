@@ -154,6 +154,7 @@ namespace BarPromenade
         private Player3DFaceDeformation faceDeformation;
 
         private Player3DAssetRegistry registry;
+        private PlayerWardrobe pocketWardrobe;
         private PlayerBootDeformation bootDeformation;
         private PlayerCorruptionAppearance corruptionAppearance;
         public PlayerCorruptionAppearance CorruptionAppearance => corruptionAppearance;
@@ -416,6 +417,7 @@ namespace BarPromenade
             ClearSpeechFace();
             ClearContextualFacialExpression();
             registry = assetRegistry;
+            pocketWardrobe = registry.GetComponent<PlayerWardrobe>();
             foreach (var part in registry.Renderers)
                 if (part != null) part.renderingLayerMask |= Rendering.HangoverLightHistory.HeroRenderingLayer;
             corruptionAppearance = PlayerCorruptionAppearance.Ensure(registry);
@@ -1883,6 +1885,7 @@ namespace BarPromenade
             RestoreAttentionPoseBase();
             bool headFree = registry != null &&
                             headBone != null &&
+                            (FittingWeight <= .001f || HasOwnedAttention) &&
                             (!IsClipActive || MobileDrink || HasOwnedAttention) &&
                             !interactionHandoffLocked &&
                             !ragdollPoseActive &&
@@ -2108,6 +2111,12 @@ namespace BarPromenade
             }
 
             attentionBaseCaptured = false;
+        }
+
+        internal float FittingWeight
+        {
+            get => layer.FittingWeight;
+            set => layer.FittingWeight = Mathf.Clamp01(value);
         }
 
         private void ApplyProceduralStatusPose(float deltaTime)
@@ -2550,13 +2559,31 @@ namespace BarPromenade
                 Mathf.Abs(travelReaction.y) * 4 + GameSessionState.DrinkingCourse.Fresh * intoxicationAmount * 5);
             if (!leftReach.Active && leftContact <= 0) leftArmOutward += catchArms;
             if (!rightReach.Active && rightContact <= 0) rightArmOutward += catchArms;
+            // The fitting blends with the doors and uses the same planted idle
+            // and hand ownership as free movement. No offsets survive a restore.
+            float fitting = FittingWeight * freeArms;
+            float breathLift = 0f, fittingShift = 0f;
+            if (fitting > .001f)
+            {
+                float inhale = Mathf.Sin(statusSwayPhase * 1.16f);
+                fittingShift = (1.85f + .36f * Mathf.Sin(statusSwayPhase * .53f)) * fitting;
+                torsoPitch += (1.1f - .55f * inhale) * fitting;
+                breathLift = (.55f * inhale - 1.15f) * fitting;
+                leftArmForward += 2.8f * fitting;
+                rightArmForward += 1.3f * fitting;
+                if (hangoverHand && hangoverHand.isActiveAndEnabled)
+                {
+                    hangoverHand.SurfaceCurl(true, .18f * fitting);
+                    hangoverHand.SurfaceCurl(false, .23f * fitting);
+                }
+            }
             layer.Apply(
                 new Player3DProceduralLayerInput(
                     true,
-                    lean + sway + modelRoll + gait.PelvisRollDegrees * modelWeight + restShift + 3f * stepAside,
+                    lean + sway + modelRoll + gait.PelvisRollDegrees * modelWeight + restShift + fittingShift + 3f * stepAside,
                     (lean * -0.42f) + (sway * 0.55f) +
                     (modelRoll * BalanceChestCounterRoll) +
-                    torsoRoll + travelRoll - restShift * .65f + decayPose * 2f + decayTremor * .22f,
+                    torsoRoll + travelRoll - (restShift + fittingShift) * .65f + decayPose * 2f + decayTremor * .22f,
                     modelPitch,
                     leftArmOutward,
                     leftArmForward,
@@ -2586,8 +2613,8 @@ namespace BarPromenade
                     gait.LeftFootLift * modelWeight + SwingLift(0f),
                     gait.RightFootLift * modelWeight + SwingLift(.5f),
                     handToMouth,
-                    gaitElbowFlexDegrees: 13f * transitionArms,
-                    gaitHeadLiftDegrees: restNod - headDip - 6 * coughPulse + 5 * flinch + 4f * winded + streetWeight * dynamics.HeadPitch + .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
+                    gaitElbowFlexDegrees: 13f * transitionArms + 6f * fitting,
+                    gaitHeadLiftDegrees: restNod - 2f * fitting - headDip - 6 * coughPulse + 5 * flinch + 4f * winded + streetWeight * dynamics.HeadPitch + .6f * transitionPitch + 3f * exhale - blackout.Buckle * 11f -
                         rest * (1.6f * tired + 1.2f * decay + .75f * exhaling) -
                         13f * migraine - 8f * brace -
                         14f * Mathf.Max(0f, -balancePose.FallAxisLocal.y) * balancePose.BraceWeight * modelWeight,
@@ -2595,8 +2622,8 @@ namespace BarPromenade
                     templeWeight: handAtTemple, browWeight: browWeight,
                     shoulderBrace: Mathf.Max(.2f * ache, Mathf.Max(brace, .54f * migraine)),
                     glareSide: WatchGlare > HangoverGlare ? WatchGlareSide : HangoverGlareSide,
-                    shoulderLift: shoulderLift + supportBreath + 5f * (flinch + coughPulse), wristFollow: wristFollow,
-                    neckRoll: neckRoll, eyeLead: eyeLead + (pass?.Look ?? 0f), restYaw: restYaw),
+                    shoulderLift: shoulderLift + breathLift + supportBreath + 5f * (flinch + coughPulse), wristFollow: wristFollow,
+                    neckRoll: neckRoll - 1.4f * fitting, eyeLead: eyeLead + (pass?.Look ?? 0f), restYaw: restYaw),
                 deltaTime);
             if (coverMouth > 0) layer.CoverMouthAfterSip(coverMouth);
             // Follow the final planted pelvis, including the drop on a stair.

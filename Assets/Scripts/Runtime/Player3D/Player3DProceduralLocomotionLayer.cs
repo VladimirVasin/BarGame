@@ -457,7 +457,11 @@ namespace BarPromenade
         /// controller's skin width in practice), or zero until a floor has
         /// been seen.
         /// </summary>
-        public float SoleClearance => soleClearance;
+        public float SoleClearance => soleClearance * (1f - FittingWeight);
+
+        // The standing preview rests on the measured floor. Keep the original
+        // capsule clearance for locomotion when the wardrobe closes.
+        internal float FittingWeight { get; set; }
 
         public bool HasSoleClearance => soleClearanceCaptured;
 
@@ -1950,7 +1954,7 @@ namespace BarPromenade
                             sample.HeelY,
                             sample.ToeY,
                             plant),
-                        soleClearance,
+                        SoleClearance,
                         0f)
                     : fallbackSole;
                 if (sample.HasSurface && leg.HasSmoothedTarget && !(streetTread && stride.Load(index) > .55f))
@@ -2005,7 +2009,7 @@ namespace BarPromenade
             {
                 float planeDelta = PlayerFootPlacementRules.PelvisPlaneDelta(
                     actorGroundY,
-                    soleClearance,
+                    SoleClearance,
                     referenceSole);
                 // Rate-limited like a boot's own surface, and for the same
                 // reason: the ray reads the ground under the capsule's
@@ -2215,7 +2219,7 @@ namespace BarPromenade
                     var support = probe.Probe(clamped, leg.FootForward(), rootY);
                     if (support.HasSurface)
                     {
-                        float floor = Mathf.Max(support.HeelY, support.ToeY) + soleClearance;
+                        float floor = Mathf.Max(support.HeelY, support.ToeY) + SoleClearance;
                         float ankleHeight = footPosition.y - pelvisDrop - leg.SoleY;
                         clamped.y = Mathf.Max(clamped.y, floor + ankleHeight);
                         clamped = ClampToReach(hip, clamped, reach);

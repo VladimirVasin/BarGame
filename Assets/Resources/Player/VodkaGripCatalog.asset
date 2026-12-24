@@ -60,7 +60,7 @@ MonoBehaviour:
     ThumbTipRing:
   - Source: {fileID: -5217224882991408245, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}
     Extended: {fileID: 4300000, guid: bc940a55324724e3fade887ab10bfef6, type: 2}
-    PalmPlane: 320000003600000037000000i
+    PalmPlane: 380000003c00000066000000i
     ThumbBaseRing: 
     ThumbTipRing: 
   - Source: {fileID: -2782737338112764924, guid: 17afea68fb0f9bc4795dc60cd0eef0cf, type: 3}

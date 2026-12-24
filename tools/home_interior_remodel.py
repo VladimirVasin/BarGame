@@ -194,7 +194,59 @@ def configure_fixed(fixed):
             fixed[name] = (size, "RoomWallpaper")
 
 
+def wardrobe(b):
+    # Local metres from the plinth centre. Both leaves rotate about their outer stile.
+    def piece(label, sheet, solids, group="case", tint=None):
+        geom = combined(*solids)
+        lo, hi = kit.bounds(geom)
+        size = tuple(hi[i]-lo[i] for i in (0, 2, 1))
+        b.add("Home Wardrobe "+label, size, sheet, geometry=geom,
+              group="wardrobe."+group, tint=tint)
+
+    wood = [cuboid((0, 1.12, -.29), (1.32, 2.12, .028)),
+            cuboid((0, .057, 0), (1.34, .114, .55)),
+            cuboid((0, 2.175, 0), (1.44, .07, .64)),
+            cuboid((0, 2.122, 0), (1.411, .046, .61)),
+            cuboid((.16, 1.23, -.015), (.029, 1.73, .515))]
+    for x in (-.676, .676):
+        wood.append(cuboid((x, 1.112, -.014), (.046, 2.04, .58)))
+    for y in (.13, .35, 1.89):
+        wood.append(cuboid((0, y, -.012), (1.31, .035, .524)))
+    for y in (.73, 1.11, 1.49):
+        wood.append(cuboid((.412, y, -.012), (.48, .028, .51)))
+    piece("Carcass", "RoomWood", wood)
+    metal = [pipe([(-.66, 1.81, 0), (.16, 1.81, 0)], .014, 10)]
+    for side, name in ((-1,"Left"), (1,"Right")):
+        x = -side*.343
+        panels = [cuboid((x, 1.112, 0), (.68, 1.967, .026))]
+        for edge in (-1, 1):
+            panels.append(cuboid((x+edge*.298, 1.112, .022), (.084, 1.967, .025)))
+        for y in (.189, .868, 2.038):
+            panels.append(cuboid((x, y, .022), (.52, .113, .025)))
+        for y, h in ((.528, .524), (1.45, 1.018)):
+            panels.append(cuboid((x, y, .014), (.464, h, .016), .007))
+        piece(name+" Leaf", "RoomWood", panels, name)
+        handle = -side*.60
+        piece(name+" Pull", "PaintedMetal", [pipe([(handle, .99, .03), (handle, .99, .076),
+              (handle, 1.16, .076), (handle, 1.16, .03)], .012, 10)], name)
+    for i, x in enumerate((-.545, -.37, -.195, -.02)):
+        metal.append(pipe([(x,1.75,0), (x,1.829,.022), (x,1.831,-.022), (x,1.798,-.03)], .006, 8))
+        metal.append(pipe([(x,1.626,-.19), (x,1.755,0), (x,1.626,.19)], .012, 8))
+        piece("Hanging "+str(i), "RoomUpholstery", [
+            cuboid((x, 1.24, 0), (.105, .89, .347), .039),
+            cuboid((x, 1.36, .158), (.12, .62, .10), .033),
+            cuboid((x, 1.36, -.158), (.12, .62, .10), .033)],
+            tint=((.21,.25,.19,1),(.26,.215,.17,1),(.15,.17,.16,1),(.29,.274,.21,1))[i])
+    piece("Rail", "PaintedMetal", metal)
+    piece("Linen", "RoomUpholstery", [cuboid((.41, y+.034+n*.064, .01),
+        (.362-.012*n, .064, .39), .024) for y in (.37, .744, 1.505) for n in range(3)])
+    piece("Shoes", "RoomWood", [cuboid((x, .205, .042), (.12, .115, .29), .034)
+        for x in (-.45, -.30)] + [cuboid((x, .258, -.05), (.115, .155, .135), .027)
+        for x in (-.45, -.30)], tint=(.135,.088,.066,1))
+
+
 def add_bindings(b):
+    wardrobe(b)
     size=(2.55,.56,.16*SOFA_DEPTH_SCALE)
     back=[]
     for bay in range(3):

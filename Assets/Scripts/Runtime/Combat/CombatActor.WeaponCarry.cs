@@ -658,7 +658,7 @@ namespace BarPromenade
             UpdateConcealedEquipment();
         }
 
-        private void UpdateConcealedEquipment()
+        internal void UpdateConcealedEquipment()
         {
             CarriedWeaponRecord crowbar = FindCarriedWeapon(CombatWeaponId.Crowbar);
             if (crowbar != null)
@@ -671,12 +671,13 @@ namespace BarPromenade
             if (pistol == null || hero == null) return;
             PlayerWardrobe wardrobe = hero.Registry.GetComponentInParent<PlayerWardrobe>();
             if (wardrobe == null) wardrobe = hero.Registry.GetComponentInChildren<PlayerWardrobe>();
-            bool jacketWorn = wardrobe != null && wardrobe.GetEquippedItem("jacket") != null;
+            bool covered = hero.FittingWeight > 0f ||
+                (wardrobe != null && wardrobe.GetEquippedItem("jacket") != null);
             // Garment coverage owns rendering only. Model identity, dock pose,
             // ammunition and the authored grip transfer remain continuous.
             SetConcealedRendering(pistol.ModelRenderers, pistol.ModelForcedOff,
-                jacketWorn && pistol != passiveCarry && pistol.Location == CombatWeaponCarryLocation.Stowed);
-            SetConcealedRendering(pistol.MountRenderers, pistol.MountForcedOff, jacketWorn);
+                covered && pistol != passiveCarry && pistol.Location == CombatWeaponCarryLocation.Stowed);
+            SetConcealedRendering(pistol.MountRenderers, pistol.MountForcedOff, covered);
         }
 
         private static bool[] CaptureForcedRendering(Renderer[] renderers)

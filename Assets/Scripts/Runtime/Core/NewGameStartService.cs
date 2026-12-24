@@ -109,7 +109,7 @@ namespace BarPromenade
             {
                 case NewGameLocation.Home:
                     GameSessionState.EnterHome();
-                    GameSessionState.PrepareHomeArrival(HomeArrivalKind.Normal);
+                    GameSessionState.PrepareHomeArrival(HomeArrivalKind.DebugSleep);
                     break;
                 case NewGameLocation.Stairwell:
                     GameSessionState.EnterHome();

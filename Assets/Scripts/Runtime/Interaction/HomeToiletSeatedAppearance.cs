@@ -186,7 +186,7 @@ namespace BarPromenade
                     source.Renderer.GetPropertyBlock(block);
                     if (isCloth)
                     {
-                        Player3DMeshBinding garmentSource = FindTrousersSource(source.BoneName);
+                        Player3DMeshBinding garmentSource = FindTrousersSource(source.BoneName, forRig: true);
                         if (garmentSource != null)
                         {
                             source = garmentSource;
@@ -310,7 +310,7 @@ namespace BarPromenade
                 Player3DMeshBinding bodySource = FindBodySource(bodyName);
                 Player3DMeshBinding trousers = bodySource != null ? FindTrousersSource(bodySource.BoneName) : null;
                 if (isCloth && trousers != null) currentSource = trousers.Renderer;
-                pair.Key.enabled = isCloth ? currentSource.enabled :
+                pair.Key.enabled = isCloth ? trousers != null && currentSource.enabled :
                     currentSource.enabled || trousers != null && trousers.Renderer.enabled;
                 pair.Key.renderingLayerMask = pair.Value.renderingLayerMask;
                 if (!isCloth) continue;
@@ -688,7 +688,7 @@ namespace BarPromenade
             source.enabled = false;
         }
 
-        private Player3DMeshBinding FindTrousersSource(string boneName)
+        private Player3DMeshBinding FindTrousersSource(string boneName, bool forRig = false)
         {
             if (npcRegistry != null)
             {
@@ -703,7 +703,7 @@ namespace BarPromenade
                 return null;
             }
             if (wardrobe == null || !wardrobe.IsConfigured) return null;
-            string selected = wardrobe.GetEquippedItem("trousers");
+            string selected = forRig ? "hero_trousers" : wardrobe.GetEquippedItem("trousers");
             foreach (PlayerWardrobe.GarmentBinding garment in wardrobe.Garments)
             {
                 if (garment.Slot != "trousers" || selected != null && garment.Id != selected) continue;

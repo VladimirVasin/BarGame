@@ -6,7 +6,7 @@
   "sources": {
     "Hero": {
       "path": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "sha256": "22303a80e1e6c33a337fb23702edd888b710e3052c86505516b6e739a2915ee6"
+      "sha256": "a18c3c4022052697eb2fd0edf44a1c300efdb6160d0d2794aaff3f4d10378c06"
     },
     "Npc": {
       "path": "Assets/Resources/VillageLife/StationWorker.fbx",
@@ -120,20 +120,20 @@
       {
         "name": "Wound__CLO_JacketBody__1",
         "source_renderer": "CLO_JacketBody",
-        "vertices": 427,
-        "polygons": 351
+        "vertices": 430,
+        "polygons": 353
       },
       {
         "name": "Wound__CLO_JacketBody__2",
         "source_renderer": "CLO_JacketBody",
-        "vertices": 427,
-        "polygons": 334
+        "vertices": 428,
+        "polygons": 335
       },
       {
         "name": "Wound__CLO_JacketBody__3",
         "source_renderer": "CLO_JacketBody",
-        "vertices": 421,
-        "polygons": 325
+        "vertices": 422,
+        "polygons": 326
       },
       {
         "name": "Wound__CLO_JacketForearm.L__0",
@@ -546,98 +546,98 @@
       {
         "name": "Wound__GEO_Foot.L__0",
         "source_renderer": "GEO_Foot.L",
-        "vertices": 20,
-        "polygons": 22
+        "vertices": 31,
+        "polygons": 40
       },
       {
         "name": "Wound__GEO_Foot.L__1",
         "source_renderer": "GEO_Foot.L",
-        "vertices": 6,
-        "polygons": 4
+        "vertices": 33,
+        "polygons": 44
       },
       {
         "name": "Wound__GEO_Foot.L__2",
         "source_renderer": "GEO_Foot.L",
-        "vertices": 12,
-        "polygons": 10
+        "vertices": 30,
+        "polygons": 36
       },
       {
         "name": "Wound__GEO_Foot.L__3",
         "source_renderer": "GEO_Foot.L",
-        "vertices": 12,
-        "polygons": 10
+        "vertices": 32,
+        "polygons": 42
       },
       {
         "name": "Wound__GEO_Foot.R__0",
         "source_renderer": "GEO_Foot.R",
-        "vertices": 20,
-        "polygons": 22
+        "vertices": 31,
+        "polygons": 40
       },
       {
         "name": "Wound__GEO_Foot.R__1",
         "source_renderer": "GEO_Foot.R",
-        "vertices": 6,
-        "polygons": 4
+        "vertices": 33,
+        "polygons": 44
       },
       {
         "name": "Wound__GEO_Foot.R__2",
         "source_renderer": "GEO_Foot.R",
-        "vertices": 12,
-        "polygons": 10
+        "vertices": 32,
+        "polygons": 42
       },
       {
         "name": "Wound__GEO_Foot.R__3",
         "source_renderer": "GEO_Foot.R",
-        "vertices": 12,
-        "polygons": 10
+        "vertices": 30,
+        "polygons": 36
       },
       {
         "name": "Wound__GEO_Hand.L__0",
         "source_renderer": "GEO_Hand.L",
         "vertices": 28,
-        "polygons": 38
+        "polygons": 16
       },
       {
         "name": "Wound__GEO_Hand.L__1",
         "source_renderer": "GEO_Hand.L",
-        "vertices": 24,
-        "polygons": 30
+        "vertices": 28,
+        "polygons": 16
       },
       {
         "name": "Wound__GEO_Hand.L__2",
         "source_renderer": "GEO_Hand.L",
         "vertices": 24,
-        "polygons": 30
+        "polygons": 15
       },
       {
         "name": "Wound__GEO_Hand.L__3",
         "source_renderer": "GEO_Hand.L",
         "vertices": 24,
-        "polygons": 30
+        "polygons": 15
       },
       {
         "name": "Wound__GEO_Hand.R__0",
         "source_renderer": "GEO_Hand.R",
         "vertices": 28,
-        "polygons": 38
+        "polygons": 16
       },
       {
         "name": "Wound__GEO_Hand.R__1",
         "source_renderer": "GEO_Hand.R",
-        "vertices": 24,
-        "polygons": 30
+        "vertices": 28,
+        "polygons": 16
       },
       {
         "name": "Wound__GEO_Hand.R__2",
         "source_renderer": "GEO_Hand.R",
         "vertices": 24,
-        "polygons": 30
+        "polygons": 15
       },
       {
         "name": "Wound__GEO_Hand.R__3",
         "source_renderer": "GEO_Hand.R",
         "vertices": 24,
-        "polygons": 30
+        "polygons": 15
       },
       {
         "name": "Wound__GEO_Head__0",
@@ -648,44 +648,44 @@
       {
         "name": "Wound__GEO_Head__1",
         "source_renderer": "GEO_Head",
-        "vertices": 52,
+        "vertices": 51,
         "polygons": 76
       },
       {
         "name": "Wound__GEO_Head__2",
         "source_renderer": "GEO_Head",
-        "vertices": 49,
+        "vertices": 51,
         "polygons": 73
       },
       {
         "name": "Wound__GEO_Head__3",
         "source_renderer": "GEO_Head",
-        "vertices": 49,
+        "vertices": 51,
         "polygons": 73
       },
       {
         "name": "Wound__GEO_Neck__0",
         "source_renderer": "GEO_Neck",
-        "vertices": 30,
-        "polygons": 16
+        "vertices": 32,
+        "polygons": 17
       },
       {
         "name": "Wound__GEO_Neck__1",
         "source_renderer": "GEO_Neck",
-        "vertices": 30,
-        "polygons": 16
+        "vertices": 32,
+        "polygons": 17
       },
       {
         "name": "Wound__GEO_Neck__2",
         "source_renderer": "GEO_Neck",
-        "vertices": 33,
-        "polygons": 18
+        "vertices": 32,
+        "polygons": 17
       },
       {
         "name": "Wound__GEO_Neck__3",
         "source_renderer": "GEO_Neck",
-        "vertices": 33,
-        "polygons": 18
+        "vertices": 32,
+        "polygons": 17
       },
       {
         "name": "Wound__GEO_Thumb.L__0",
@@ -2289,24 +2289,24 @@
             ],
             "max": [
               0.205466,
-              1.477,
+              1.471,
               0.156
             ],
             "size": [
               0.410933,
-              0.677463,
+              0.671463,
               0.279351
             ]
           },
-          "semantic_sha256": "3969d52dc4f30cf8d7bbd316dd0330602ca867747134747c2d7ff334eddf99df"
+          "semantic_sha256": "e6f6059de0a6e85359caf986d4f5437e3fa9e02ab0a058fc7fda6b4c4d0a942b"
         },
         {
           "name": "Wound__CLO_JacketBody__1",
-          "vertices": 427,
-          "polygons": 351,
-          "triangles": 702,
-          "uv_loops": 1404,
-          "weighted_vertices": 427,
+          "vertices": 430,
+          "polygons": 353,
+          "triangles": 706,
+          "uv_loops": 1412,
+          "weighted_vertices": 430,
           "bounds_unity_m": {
             "min": [
               -0.205511,
@@ -2315,24 +2315,24 @@
             ],
             "max": [
               0.205511,
-              1.477,
+              1.471,
               0.156
             ],
             "size": [
               0.411023,
-              0.677675,
+              0.671675,
               0.27545
             ]
           },
-          "semantic_sha256": "b4365c2b7e42c5d0d22a1e0983b43904e81e71a88ef81d714e3e74518d458459"
+          "semantic_sha256": "900b2fc3b00574b080a5a979bef142a774d36c7e55502df7dfead49bcc71f0a9"
         },
         {
           "name": "Wound__CLO_JacketBody__2",
-          "vertices": 427,
-          "polygons": 334,
-          "triangles": 668,
-          "uv_loops": 1336,
-          "weighted_vertices": 427,
+          "vertices": 428,
+          "polygons": 335,
+          "triangles": 670,
+          "uv_loops": 1340,
+          "weighted_vertices": 428,
           "bounds_unity_m": {
             "min": [
               -0.205511,
@@ -2341,24 +2341,24 @@
             ],
             "max": [
               0.20154,
-              1.476814,
+              1.470799,
               0.146
             ],
             "size": [
               0.407052,
-              0.677258,
+              0.671242,
               0.269351
             ]
           },
-          "semantic_sha256": "3044f0c0ff820943990223cf3474c0fefa8cb4474538cd2b93a2882796e4166c"
+          "semantic_sha256": "e0c114a51e436f7a3e095bfbd335dd1c7953e50b691c17a6b300829fea9c46ee"
         },
         {
           "name": "Wound__CLO_JacketBody__3",
-          "vertices": 421,
-          "polygons": 325,
-          "triangles": 650,
-          "uv_loops": 1300,
-          "weighted_vertices": 421,
+          "vertices": 422,
+          "polygons": 326,
+          "triangles": 652,
+          "uv_loops": 1304,
+          "weighted_vertices": 422,
           "bounds_unity_m": {
             "min": [
               -0.20154,
@@ -2367,16 +2367,16 @@
             ],
             "max": [
               0.205511,
-              1.476814,
+              1.470799,
               0.14719
             ],
             "size": [
               0.407052,
-              0.677312,
+              0.671296,
               0.27054
             ]
           },
-          "semantic_sha256": "2cd30e2339263a583e77fdfd696ade277f664e4d71a20b16363dd17e54c568f1"
+          "semantic_sha256": "2c7035363a3031293fefaea3eba19f38a3efc9e1773882b8893898accfad57d3"
         },
         {
           "name": "Wound__CLO_JacketForearm.L__0",
@@ -2595,22 +2595,22 @@
           "weighted_vertices": 94,
           "bounds_unity_m": {
             "min": [
-              0.185656,
+              0.185776,
               1.211747,
               -0.059766
             ],
             "max": [
               0.484948,
-              1.445534,
+              1.443581,
               0.055675
             ],
             "size": [
-              0.299292,
-              0.233786,
+              0.299172,
+              0.231834,
               0.115441
             ]
           },
-          "semantic_sha256": "0886fd11f8a7a8fc81f77e4e0dae9e4e995af3f5069e1c48715a7796d60ec769"
+          "semantic_sha256": "10676fda61f9150c6ecaf77155e562d48275e23df00d75fb4bbff40c4da37c63"
         },
         {
           "name": "Wound__CLO_JacketSleeve.L__1",
@@ -2621,22 +2621,22 @@
           "weighted_vertices": 80,
           "bounds_unity_m": {
             "min": [
-              0.185656,
+              0.185776,
               1.211747,
               -0.059431
             ],
             "max": [
               0.479435,
-              1.445534,
+              1.443581,
               0.055675
             ],
             "size": [
-              0.293779,
-              0.233786,
+              0.293659,
+              0.231834,
               0.115107
             ]
           },
-          "semantic_sha256": "d4dda71a7c413ba40ec26ec07f288e1ac1109f696e09e1ec90ea85bc611d8c70"
+          "semantic_sha256": "98f76d87647a1c033e215e13cbb2cbedfcb4ae963c27219e07fdf931e91d8e48"
         },
         {
           "name": "Wound__CLO_JacketSleeve.L__2",
@@ -2647,22 +2647,22 @@
           "weighted_vertices": 83,
           "bounds_unity_m": {
             "min": [
-              0.185656,
+              0.185776,
               1.211747,
               -0.059431
             ],
             "max": [
               0.467374,
-              1.445534,
+              1.443581,
               0.055675
             ],
             "size": [
-              0.281719,
-              0.233786,
+              0.281599,
+              0.231834,
               0.115107
             ]
           },
-          "semantic_sha256": "84742b1e74aba07ff332d10da3a787d3317d5642d13cc9fc64f66dce80beda99"
+          "semantic_sha256": "10966373274269e3bc553419c5625da07008869696170012d50e6347a92a3d08"
         },
         {
           "name": "Wound__CLO_JacketSleeve.L__3",
@@ -2679,16 +2679,16 @@
             ],
             "max": [
               0.484948,
-              1.444704,
+              1.443235,
               0.029763
             ],
             "size": [
               0.291481,
-              0.232956,
+              0.231487,
               0.089529
             ]
           },
-          "semantic_sha256": "3086695477c6ec4c17c0362e6833724490f0c7d06925a00a938f1ef52e404a9d"
+          "semantic_sha256": "02daea0e11a39701cd8d3fa84d78ba3edf6ffab6f319ff754525ec9e3f62e105"
         },
         {
           "name": "Wound__CLO_JacketSleeve.R__0",
@@ -2705,16 +2705,16 @@
             ],
             "max": [
               -0.193467,
-              1.444704,
+              1.442775,
               0.046302
             ],
             "size": [
               0.289237,
-              0.239146,
+              0.237218,
               0.105734
             ]
           },
-          "semantic_sha256": "558ab0db2a10644890ef87784e28eb5533f06eac9fad78c12a0b6578d2e79f03"
+          "semantic_sha256": "551c80b5c2968c4ca3648c9d47ab8c49ee0fd4d9943c635bdb0fad3f2d2c2488"
         },
         {
           "name": "Wound__CLO_JacketSleeve.R__1",
@@ -2730,17 +2730,17 @@
               -0.002797
             ],
             "max": [
-              -0.185656,
-              1.445534,
+              -0.185776,
+              1.443581,
               0.055669
             ],
             "size": [
-              0.295495,
-              0.239976,
+              0.295374,
+              0.238023,
               0.058466
             ]
           },
-          "semantic_sha256": "678716d08a523c8d40746c75218d581efc38483f71ad23c8aa0a4024e417e7cd"
+          "semantic_sha256": "073081fce44c620fc70b9213edbb8349cc35447addd32094c0c30d322c13e6b4"
         },
         {
           "name": "Wound__CLO_JacketSleeve.R__2",
@@ -2756,17 +2756,17 @@
               -0.059431
             ],
             "max": [
-              -0.185656,
-              1.445534,
-              0.041681
+              -0.185776,
+              1.443581,
+              0.041742
             ],
             "size": [
-              0.297048,
-              0.239976,
-              0.101113
+              0.296928,
+              0.238023,
+              0.101174
             ]
           },
-          "semantic_sha256": "d41f5d002727c20379efc3c2e0c83c943bbdef192ef8fc5a5a436f0689fb92bb"
+          "semantic_sha256": "31ba23cf5fdfe4951d75acfcce84e8d3508991eb2391b28b901688dc9e761510"
         },
         {
           "name": "Wound__CLO_JacketSleeve.R__3",
@@ -2782,17 +2782,17 @@
               -0.059431
             ],
             "max": [
-              -0.185656,
-              1.445534,
+              -0.185776,
+              1.443581,
               0.055669
             ],
             "size": [
-              0.297048,
-              0.239976,
+              0.296928,
+              0.238023,
               0.1151
             ]
           },
-          "semantic_sha256": "0c68ee6b4fbc3e784aa29b280da6102f6114e68d133857b8e49821c14609264c"
+          "semantic_sha256": "dd8199d039ce57e1928fb84538c3f3a2744f87018e7010378b3bdea239a9d353"
         },
         {
           "name": "Wound__CLO_TrousersShin.L__0",
@@ -4148,322 +4148,322 @@
         },
         {
           "name": "Wound__GEO_Foot.L__0",
-          "vertices": 20,
-          "polygons": 22,
-          "triangles": 22,
-          "uv_loops": 66,
-          "weighted_vertices": 20,
+          "vertices": 31,
+          "polygons": 40,
+          "triangles": 40,
+          "uv_loops": 120,
+          "weighted_vertices": 31,
           "bounds_unity_m": {
             "min": [
-              0.04205,
-              0.0,
-              -0.2006
+              0.045,
+              0.003,
+              -0.223
             ],
             "max": [
-              0.14995,
-              0.1054,
-              0.04662
+              0.147,
+              0.128,
+              0.03
             ],
             "size": [
-              0.1079,
-              0.1054,
-              0.24722
+              0.102,
+              0.125,
+              0.253
             ]
           },
-          "semantic_sha256": "9cb217e6fefbffca4d1dee17708a06ed7f93a0c4dce593aa2a4daecd5aa1b865"
+          "semantic_sha256": "b51688ba9d6debb6d7a18d129720b1d9dda3db8cd5e8be43d1cf6751a4aec077"
         },
         {
           "name": "Wound__GEO_Foot.L__1",
-          "vertices": 6,
-          "polygons": 4,
-          "triangles": 4,
-          "uv_loops": 12,
-          "weighted_vertices": 6,
+          "vertices": 33,
+          "polygons": 44,
+          "triangles": 44,
+          "uv_loops": 132,
+          "weighted_vertices": 33,
           "bounds_unity_m": {
             "min": [
-              0.04786,
+              0.045,
               0.0,
-              -0.00508
+              -0.223
             ],
             "max": [
-              0.14414,
-              0.1054,
-              0.04662
+              0.132062,
+              0.115696,
+              0.03
             ],
             "size": [
-              0.09628,
-              0.1054,
-              0.0517
+              0.087062,
+              0.115696,
+              0.253
             ]
           },
-          "semantic_sha256": "6263486f28a0bd7309165d048c22454b839afda738397aee074c8a7087d041a4"
+          "semantic_sha256": "2a12bc4d3e88cabea4cc8ca82a5a62eaffcd4fc57989f164899b84966c0a2c3c"
         },
         {
           "name": "Wound__GEO_Foot.L__2",
-          "vertices": 12,
-          "polygons": 10,
-          "triangles": 10,
-          "uv_loops": 30,
-          "weighted_vertices": 12,
+          "vertices": 30,
+          "polygons": 36,
+          "triangles": 36,
+          "uv_loops": 108,
+          "weighted_vertices": 30,
           "bounds_unity_m": {
             "min": [
-              0.04205,
+              0.045,
               0.0,
-              -0.2006
+              -0.223
             ],
             "max": [
-              0.070436,
-              0.1054,
-              0.04662
+              0.147,
+              0.115696,
+              0.03
             ],
             "size": [
-              0.028386,
-              0.1054,
-              0.24722
+              0.102,
+              0.115696,
+              0.253
             ]
           },
-          "semantic_sha256": "4181e5b06fe93f09154c6c72181c112815e5b61be25b6d93c5d7dc2babc8152d"
+          "semantic_sha256": "b8e7fb90c012e5c92bcf6b6d66d64be7f46c4b61333093538a9d66571c32f8a6"
         },
         {
           "name": "Wound__GEO_Foot.L__3",
-          "vertices": 12,
-          "polygons": 10,
-          "triangles": 10,
-          "uv_loops": 30,
-          "weighted_vertices": 12,
+          "vertices": 32,
+          "polygons": 42,
+          "triangles": 42,
+          "uv_loops": 126,
+          "weighted_vertices": 32,
           "bounds_unity_m": {
             "min": [
-              0.121564,
+              0.045,
               0.0,
-              -0.2006
+              -0.223
             ],
             "max": [
-              0.14995,
-              0.1054,
-              0.04662
+              0.147,
+              0.115467,
+              0.03
             ],
             "size": [
-              0.028386,
-              0.1054,
-              0.24722
+              0.102,
+              0.115467,
+              0.253
             ]
           },
-          "semantic_sha256": "72b5796a34253333b4f74429c71f8602fbb42dc323f02808fe24cf887d2c3fa4"
+          "semantic_sha256": "6713668aa5b9b16d0d2a3bd8831b0429d8e2abfba4089ef3e9a993d6cbdfa05b"
         },
         {
           "name": "Wound__GEO_Foot.R__0",
-          "vertices": 20,
-          "polygons": 22,
-          "triangles": 22,
-          "uv_loops": 66,
-          "weighted_vertices": 20,
+          "vertices": 31,
+          "polygons": 40,
+          "triangles": 40,
+          "uv_loops": 120,
+          "weighted_vertices": 31,
           "bounds_unity_m": {
             "min": [
-              -0.14995,
-              0.0,
-              -0.16836
+              -0.147,
+              0.003,
+              -0.187
             ],
             "max": [
-              -0.04205,
-              0.1054,
-              0.08262
+              -0.045,
+              0.128,
+              0.066
             ],
             "size": [
-              0.1079,
-              0.1054,
-              0.25098
+              0.102,
+              0.125,
+              0.253
             ]
           },
-          "semantic_sha256": "73d49b8ff1f6418e7bed49753d8650ecb4cd02067eb46feee2cac1991e8b50ba"
+          "semantic_sha256": "9f28da8bc3d0a205b7cf059f6a92f0cc9192815cbbf8b84a02b64df5baaf6317"
         },
         {
           "name": "Wound__GEO_Foot.R__1",
-          "vertices": 6,
-          "polygons": 4,
-          "triangles": 4,
-          "uv_loops": 12,
-          "weighted_vertices": 6,
+          "vertices": 33,
+          "polygons": 44,
+          "triangles": 44,
+          "uv_loops": 132,
+          "weighted_vertices": 33,
           "bounds_unity_m": {
             "min": [
-              -0.14414,
+              -0.132062,
               0.0,
-              0.03092
+              -0.187
             ],
             "max": [
-              -0.04786,
-              0.1054,
-              0.08262
+              -0.045,
+              0.115696,
+              0.066
             ],
             "size": [
-              0.09628,
-              0.1054,
-              0.0517
+              0.087062,
+              0.115696,
+              0.253
             ]
           },
-          "semantic_sha256": "c1c3c231859c7f4fb3b6f8a7a565134ac46b512bd41f4e1e8cd4dae6b32ba7ad"
+          "semantic_sha256": "589de31ce48e45a905f7e03d0c197f5a8870469823c7b6d4a16f06acd8512caf"
         },
         {
           "name": "Wound__GEO_Foot.R__2",
-          "vertices": 12,
-          "polygons": 10,
-          "triangles": 10,
-          "uv_loops": 30,
-          "weighted_vertices": 12,
+          "vertices": 32,
+          "polygons": 42,
+          "triangles": 42,
+          "uv_loops": 126,
+          "weighted_vertices": 32,
           "bounds_unity_m": {
             "min": [
-              -0.14995,
+              -0.147,
               0.0,
-              -0.16836
+              -0.187
             ],
             "max": [
-              -0.121564,
-              0.1054,
-              0.08262
+              -0.045,
+              0.115467,
+              0.066
             ],
             "size": [
-              0.028386,
-              0.1054,
-              0.25098
+              0.102,
+              0.115467,
+              0.253
             ]
           },
-          "semantic_sha256": "7271f99831d52e684824222540126f5260bcef60762366057ab9d111c261e8d4"
+          "semantic_sha256": "7aef2d8fec48910ea527ce302dd55fba4a1f03e701c7a6b300771d47d697b6a4"
         },
         {
           "name": "Wound__GEO_Foot.R__3",
-          "vertices": 12,
-          "polygons": 10,
-          "triangles": 10,
-          "uv_loops": 30,
-          "weighted_vertices": 12,
+          "vertices": 30,
+          "polygons": 36,
+          "triangles": 36,
+          "uv_loops": 108,
+          "weighted_vertices": 30,
           "bounds_unity_m": {
             "min": [
-              -0.070436,
+              -0.147,
               0.0,
-              -0.16836
+              -0.187
             ],
             "max": [
-              -0.04205,
-              0.1054,
-              0.08262
+              -0.045,
+              0.115696,
+              0.066
             ],
             "size": [
-              0.028386,
-              0.1054,
-              0.25098
+              0.102,
+              0.115696,
+              0.253
             ]
           },
-          "semantic_sha256": "d4e6eb949c5cf6db96b83ae7a9a76a86a983370600566aaf4ceb6eb820154c81"
+          "semantic_sha256": "cb8321a1d9cafd553cbc309ba17494fc51e183a16c1097590472c82c77fd014e"
         },
         {
           "name": "Wound__GEO_Hand.L__0",
           "vertices": 28,
-          "polygons": 38,
+          "polygons": 16,
           "triangles": 38,
-          "uv_loops": 114,
+          "uv_loops": 70,
           "weighted_vertices": 28,
           "bounds_unity_m": {
             "min": [
-              0.673893,
+              0.670392,
               1.037189,
               -0.06379
             ],
             "max": [
               0.750084,
-              1.084908,
+              1.09065,
               0.017636
             ],
             "size": [
-              0.076192,
-              0.047718,
+              0.079693,
+              0.05346,
               0.081427
             ]
           },
-          "semantic_sha256": "c5a323f52bb1f62183367bf7bd6d3fc993e3e1af8392361bf017ddaa07b9b958"
+          "semantic_sha256": "57e5f24a13d5b47b33f721970db4fcb83bd02f643303fd14ec3dc0c1f756c859"
         },
         {
           "name": "Wound__GEO_Hand.L__1",
-          "vertices": 24,
-          "polygons": 30,
-          "triangles": 30,
-          "uv_loops": 90,
-          "weighted_vertices": 24,
+          "vertices": 28,
+          "polygons": 16,
+          "triangles": 38,
+          "uv_loops": 70,
+          "weighted_vertices": 28,
           "bounds_unity_m": {
             "min": [
-              0.679293,
+              0.670392,
               1.037189,
               -0.06379
             ],
             "max": [
               0.750084,
-              1.084908,
+              1.09065,
               0.017636
             ],
             "size": [
-              0.070791,
-              0.047718,
+              0.079693,
+              0.05346,
               0.081427
             ]
           },
-          "semantic_sha256": "6206d1d56e9efdb04a08a9f7c9ec3aff29db93b571d54c9f07e2fbc941bea0be"
+          "semantic_sha256": "4ca9d4e0a79b1a498f57db902d0dd211c65d7a933fa402927be1532723a7a3e6"
         },
         {
           "name": "Wound__GEO_Hand.L__2",
           "vertices": 24,
-          "polygons": 30,
+          "polygons": 15,
           "triangles": 30,
-          "uv_loops": 90,
+          "uv_loops": 60,
           "weighted_vertices": 24,
           "bounds_unity_m": {
             "min": [
-              0.673893,
+              0.670392,
               1.026032,
               -0.06379
             ],
             "max": [
               0.742766,
-              1.075426,
+              1.075554,
               0.017636
             ],
             "size": [
-              0.068874,
-              0.049394,
+              0.072374,
+              0.049521,
               0.081427
             ]
           },
-          "semantic_sha256": "818ebd244b57f7bfde9df49b36b71408036eef9f88042224bf7a7a6356f9fbc4"
+          "semantic_sha256": "0758777371f6bdd3e7932a41ff86dadb94019d0571416339cddf9baa3b443055"
         },
         {
           "name": "Wound__GEO_Hand.L__3",
           "vertices": 24,
-          "polygons": 30,
+          "polygons": 15,
           "triangles": 30,
-          "uv_loops": 90,
+          "uv_loops": 60,
           "weighted_vertices": 24,
           "bounds_unity_m": {
             "min": [
-              0.679293,
+              0.679081,
               1.037189,
               -0.06379
             ],
             "max": [
               0.750084,
-              1.084908,
+              1.09065,
               0.017636
             ],
             "size": [
-              0.070791,
-              0.047718,
+              0.071003,
+              0.05346,
               0.081427
             ]
           },
-          "semantic_sha256": "5284a6895b14e2876b1e128799875113942cb9a6386727230bde2cd7fc2baea5"
+          "semantic_sha256": "b9eb70578910a3d9a761c84faf0e5f2573f4a5832d84d6c0ff7c131b68936cfd"
         },
         {
           "name": "Wound__GEO_Hand.R__0",
           "vertices": 28,
-          "polygons": 38,
+          "polygons": 16,
           "triangles": 38,
-          "uv_loops": 114,
+          "uv_loops": 70,
           "weighted_vertices": 28,
           "bounds_unity_m": {
             "min": [
@@ -4472,25 +4472,25 @@
               -0.05979
             ],
             "max": [
-              -0.671892,
-              1.078907,
+              -0.668392,
+              1.084649,
               0.021636
             ],
             "size": [
-              0.076192,
-              0.047718,
+              0.079693,
+              0.05346,
               0.081427
             ]
           },
-          "semantic_sha256": "26294fa508ac7091639a1667cbca5d4e68d18b376429f5c0a883bfb4474314b9"
+          "semantic_sha256": "95d644e2bc3b7f18459f95e193f40eb28b39db2d8453a00256e739b0d2acb4f4"
         },
         {
           "name": "Wound__GEO_Hand.R__1",
-          "vertices": 24,
-          "polygons": 30,
-          "triangles": 30,
-          "uv_loops": 90,
-          "weighted_vertices": 24,
+          "vertices": 28,
+          "polygons": 16,
+          "triangles": 38,
+          "uv_loops": 70,
+          "weighted_vertices": 28,
           "bounds_unity_m": {
             "min": [
               -0.748084,
@@ -4498,24 +4498,24 @@
               -0.05979
             ],
             "max": [
-              -0.677293,
-              1.078907,
+              -0.668392,
+              1.084649,
               0.021636
             ],
             "size": [
-              0.070791,
-              0.047718,
+              0.079693,
+              0.05346,
               0.081427
             ]
           },
-          "semantic_sha256": "e4fb988fd7efa3e39e35147dd8f217c2cc6c7e13db11548350b8b6453bed3a61"
+          "semantic_sha256": "5e0666ca4fb1b8dcd2eaffa9ef8dca236f023f73289aa4ba969266522d0084f8"
         },
         {
           "name": "Wound__GEO_Hand.R__2",
           "vertices": 24,
-          "polygons": 30,
+          "polygons": 15,
           "triangles": 30,
-          "uv_loops": 90,
+          "uv_loops": 60,
           "weighted_vertices": 24,
           "bounds_unity_m": {
             "min": [
@@ -4524,24 +4524,24 @@
               -0.05979
             ],
             "max": [
-              -0.677293,
-              1.078907,
+              -0.677081,
+              1.084649,
               0.021636
             ],
             "size": [
-              0.070791,
-              0.047718,
+              0.071003,
+              0.05346,
               0.081427
             ]
           },
-          "semantic_sha256": "17e4c389edb2d65fbd0726efd3a5135e47ffab1d4f566651a8538046de8f3142"
+          "semantic_sha256": "f3ef9cc0d258657ee1e26a756e7b6e2a220bf88f86523ca565e235cd826124db"
         },
         {
           "name": "Wound__GEO_Hand.R__3",
           "vertices": 24,
-          "polygons": 30,
+          "polygons": 15,
           "triangles": 30,
-          "uv_loops": 90,
+          "uv_loops": 60,
           "weighted_vertices": 24,
           "bounds_unity_m": {
             "min": [
@@ -4550,17 +4550,17 @@
               -0.05979
             ],
             "max": [
-              -0.671892,
-              1.069426,
+              -0.668392,
+              1.069553,
               0.021636
             ],
             "size": [
-              0.068874,
-              0.049394,
+              0.072374,
+              0.049521,
               0.081427
             ]
           },
-          "semantic_sha256": "7e6b135157f791fc67b7088b67b537f2346c2834fdbb5dac158a79136c21083a"
+          "semantic_sha256": "8f4b445715517fd2d74d6e8fc85e0d2ed0b609b2998371350357aa5ef93bfa68"
         },
         {
           "name": "Wound__GEO_Head__0",
@@ -4586,20 +4586,72 @@
               0.1265
             ]
           },
-          "semantic_sha256": "429c718c5e4aa6dad75f55a4ced95d4ccd4b4925b34b01be458e5ca197394c72"
+          "semantic_sha256": "b3db4236070b1c9332935e3c66b173188cf9cb47f2bf624f89a01c30d85cafda"
         },
         {
           "name": "Wound__GEO_Head__1",
-          "vertices": 52,
+          "vertices": 51,
           "polygons": 76,
           "triangles": 76,
           "uv_loops": 228,
-          "weighted_vertices": 52,
+          "weighted_vertices": 51,
           "bounds_unity_m": {
             "min": [
-              -0.07621,
+              -0.088,
               1.488,
-              -0.0535
+              -0.052909
+            ],
+            "max": [
+              0.07621,
+              1.7222,
+              0.054
+            ],
+            "size": [
+              0.16421,
+              0.2342,
+              0.106909
+            ]
+          },
+          "semantic_sha256": "fd37005c50803c59aced193446833d943771dcd9ba21facc179b9d55fb4542dd"
+        },
+        {
+          "name": "Wound__GEO_Head__2",
+          "vertices": 51,
+          "polygons": 73,
+          "triangles": 73,
+          "uv_loops": 219,
+          "weighted_vertices": 51,
+          "bounds_unity_m": {
+            "min": [
+              -0.088,
+              1.488,
+              -0.074363
+            ],
+            "max": [
+              0.050229,
+              1.7222,
+              0.054
+            ],
+            "size": [
+              0.138229,
+              0.2342,
+              0.128363
+            ]
+          },
+          "semantic_sha256": "dccfff3643fad53022d6d295d62061ef06cd67ba9791ec75300a9720bedf03c2"
+        },
+        {
+          "name": "Wound__GEO_Head__3",
+          "vertices": 51,
+          "polygons": 73,
+          "triangles": 73,
+          "uv_loops": 219,
+          "weighted_vertices": 51,
+          "bounds_unity_m": {
+            "min": [
+              -0.050229,
+              1.488,
+              -0.074363
             ],
             "max": [
               0.088,
@@ -4607,129 +4659,25 @@
               0.054
             ],
             "size": [
-              0.16421,
+              0.138229,
               0.2342,
-              0.1075
+              0.128363
             ]
           },
-          "semantic_sha256": "eea220b6230eb09b525563f938fcd4180323ac4a6d1475e3e5258f8a78fc4987"
-        },
-        {
-          "name": "Wound__GEO_Head__2",
-          "vertices": 49,
-          "polygons": 73,
-          "triangles": 73,
-          "uv_loops": 219,
-          "weighted_vertices": 49,
-          "bounds_unity_m": {
-            "min": [
-              -0.088,
-              1.488,
-              -0.088023
-            ],
-            "max": [
-              0.050229,
-              1.709,
-              0.054
-            ],
-            "size": [
-              0.138229,
-              0.221,
-              0.142024
-            ]
-          },
-          "semantic_sha256": "963050591d14735794cd3e48360e449539b1ac27b75ce8d48bba95efc0935184"
-        },
-        {
-          "name": "Wound__GEO_Head__3",
-          "vertices": 49,
-          "polygons": 73,
-          "triangles": 73,
-          "uv_loops": 219,
-          "weighted_vertices": 49,
-          "bounds_unity_m": {
-            "min": [
-              -0.050229,
-              1.488,
-              -0.088023
-            ],
-            "max": [
-              0.088,
-              1.709,
-              0.054
-            ],
-            "size": [
-              0.138229,
-              0.221,
-              0.142024
-            ]
-          },
-          "semantic_sha256": "64b06325d55418980bdc5f1b401acaf4e5ddc747edbf2362508bff5502962021"
+          "semantic_sha256": "43b544597554011ca55eccc89850ef440b7a04d94931ba7eae739198ec8fe440"
         },
         {
           "name": "Wound__GEO_Neck__0",
-          "vertices": 30,
-          "polygons": 16,
-          "triangles": 40,
-          "uv_loops": 72,
-          "weighted_vertices": 30,
-          "bounds_unity_m": {
-            "min": [
-              -0.068367,
-              1.398712,
-              -0.070881
-            ],
-            "max": [
-              0.073367,
-              1.526752,
-              0.026335
-            ],
-            "size": [
-              0.141734,
-              0.12804,
-              0.097216
-            ]
-          },
-          "semantic_sha256": "9d61949c24640db190bccfbf7670e88375875c985b4f456cd901974f86680658"
-        },
-        {
-          "name": "Wound__GEO_Neck__1",
-          "vertices": 30,
-          "polygons": 16,
-          "triangles": 40,
-          "uv_loops": 72,
-          "weighted_vertices": 30,
-          "bounds_unity_m": {
-            "min": [
-              -0.073367,
-              1.405828,
-              -0.066335
-            ],
-            "max": [
-              0.068367,
-              1.526752,
-              0.053307
-            ],
-            "size": [
-              0.141734,
-              0.120924,
-              0.119642
-            ]
-          },
-          "semantic_sha256": "e3ba62e6685c013d78d569f7ec226569eff6e9c33b8f22dc405232b6dd2f4323"
-        },
-        {
-          "name": "Wound__GEO_Neck__2",
-          "vertices": 33,
-          "polygons": 18,
-          "triangles": 44,
-          "uv_loops": 80,
-          "weighted_vertices": 33,
+          "vertices": 32,
+          "polygons": 17,
+          "triangles": 42,
+          "uv_loops": 76,
+          "weighted_vertices": 32,
           "bounds_unity_m": {
             "min": [
               -0.073367,
               1.398712,
-              -0.070881
+              -0.074856
             ],
             "max": [
               0.073367,
@@ -4739,18 +4687,70 @@
             "size": [
               0.146734,
               0.12804,
-              0.097216
+              0.101191
             ]
           },
-          "semantic_sha256": "0c41a78d1180cd657f1a71be317a050070b67ff98a356b05c7c630e151387824"
+          "semantic_sha256": "55988608e8577c9652493777ea136476be3aacae0f0f05e618bbc6b21d6f4fbf"
+        },
+        {
+          "name": "Wound__GEO_Neck__1",
+          "vertices": 32,
+          "polygons": 17,
+          "triangles": 42,
+          "uv_loops": 76,
+          "weighted_vertices": 32,
+          "bounds_unity_m": {
+            "min": [
+              -0.073367,
+              1.405828,
+              -0.066335
+            ],
+            "max": [
+              0.073367,
+              1.526752,
+              0.053307
+            ],
+            "size": [
+              0.146734,
+              0.120924,
+              0.119642
+            ]
+          },
+          "semantic_sha256": "2825295b4fd15f3a721ed22d14821e3aa26abfb01274598940f64d2203e27149"
+        },
+        {
+          "name": "Wound__GEO_Neck__2",
+          "vertices": 32,
+          "polygons": 17,
+          "triangles": 42,
+          "uv_loops": 76,
+          "weighted_vertices": 32,
+          "bounds_unity_m": {
+            "min": [
+              -0.073367,
+              1.398712,
+              -0.074856
+            ],
+            "max": [
+              0.073367,
+              1.526752,
+              0.026335
+            ],
+            "size": [
+              0.146734,
+              0.12804,
+              0.101191
+            ]
+          },
+          "semantic_sha256": "b2de96f802d8976fcfdb161e0abb587d94936950c432ae17e88cc8237d820110"
         },
         {
           "name": "Wound__GEO_Neck__3",
-          "vertices": 33,
-          "polygons": 18,
-          "triangles": 44,
-          "uv_loops": 80,
-          "weighted_vertices": 33,
+          "vertices": 32,
+          "polygons": 17,
+          "triangles": 42,
+          "uv_loops": 76,
+          "weighted_vertices": 32,
           "bounds_unity_m": {
             "min": [
               -0.073367,
@@ -4768,7 +4768,7 @@
               0.119642
             ]
           },
-          "semantic_sha256": "444ec3850593b750b3e5714beb9e47fbb96b5cb9f91a659653994814aea40e43"
+          "semantic_sha256": "52d3d85f392f56f103e89be3a89c829cd0191656fae0bafa289bdd70b4fc653c"
         },
         {
           "name": "Wound__GEO_Thumb.L__0",
@@ -4979,13 +4979,13 @@
           "semantic_sha256": "3ce5b5e516ce1b88ac7003ab50bda2012e63683cceb115f9a75ca45c8e676495"
         }
       ],
-      "vertices": 8983,
-      "triangles": 11832,
+      "vertices": 9153,
+      "triangles": 12088,
       "bounds_unity_m": {
         "min": [
           -0.775209,
           0.0,
-          -0.212
+          -0.223
         ],
         "max": [
           0.777429,
@@ -4995,10 +4995,10 @@
         "size": [
           1.552638,
           1.751346,
-          0.368
+          0.379
         ]
       },
-      "semantic_sha256": "6e6060654f41a68fee10118392b81aea914ad01af3e2a2b4c55586af0115d6d4"
+      "semantic_sha256": "603ba562e69c6b474e38e3bbe69b887ae6c448c85f7f307616b469a8afe9fb9a"
     },
     "WoundsNpc": {
       "meshes": [
@@ -10016,7 +10016,7 @@
     }
   },
   "files": {
-    "WoundsHero.fbx": "f0f43c3c2d0e9b4b0d41127c915c60da7f4aa41d1fd650f6313e376f0f8ed113",
+    "WoundsHero.fbx": "369f134030d23a922fc9bf6d63b3e44a777dfe79119bb915eb7967f0a6a518ec",
     "WoundsNpc.fbx": "dc354591ea035853321a970670e2d891ea216fdfac74d326fe66b3ef48177156",
     "BloodShapes.fbx": "131015e721f09d1740bda4328232401bef4d22b1fadd36e8d245f9d837941357",
     "BloodSurface.png": "bbc679fe59cc4568522747b943ad8a70448bc3213470bd86a9e0cb8857de7b8d"

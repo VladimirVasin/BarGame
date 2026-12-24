@@ -9,8 +9,8 @@
   "models": {
     "Hero": {
       "source": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.fbx",
-      "source_sha256": "22303a80e1e6c33a337fb23702edd888b710e3052c86505516b6e739a2915ee6",
-      "head_contract_sha256": "d0eba78cf026180e55b6dec0a0ba8064baa05f80aa0607d3856ff599a205d8d7",
+      "source_sha256": "a18c3c4022052697eb2fd0edf44a1c300efdb6160d0d2794aaff3f4d10378c06",
+      "head_contract_sha256": "2a7bfb00ac0e248f2bd24d403edd6833f25f2f505abc4b00775666ce6f003786",
       "head_center_unity_m": [
         0.0,
         1.6051,

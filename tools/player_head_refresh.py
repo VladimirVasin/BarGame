@@ -55,7 +55,7 @@ def refresh(module, config):
     quality = data["quality"] = player_detailed_model.manifest(result)["quality"]
     data["triangle_count"] = quality["complete_triangle_count"]
     print("Head refit", quality, flush=True)
-    if quality["worn_triangle_count"] > 10860 or data["triangle_count"] > 12500:
+    if quality["worn_triangle_count"] > 10860 or data["triangle_count"] > 12900:
         raise ValueError("Portrait exceeds Hero V2 budget")
     surface = bpy.data.objects["GEO_FaceSurface"]
     keys = mesh.shape_keys.key_blocks

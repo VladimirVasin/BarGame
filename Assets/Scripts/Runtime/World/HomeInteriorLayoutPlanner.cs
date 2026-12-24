@@ -68,6 +68,12 @@ namespace BarPromenade
                     0.83f,
                     true),
                 new HomeFurnitureFootprint(
+                    "wardrobe",
+                    HomeFurnitureKind.Wardrobe,
+                    new Rect(-4.62f, -3.81f, 1.44f, .64f),
+                    2.21f,
+                    true),
+                new HomeFurnitureFootprint(
                     "bookcase",
                     HomeFurnitureKind.Bookcase,
                     new Rect(-6.86f, -3.76f, 1.10f, 0.65f),

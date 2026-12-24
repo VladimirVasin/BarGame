@@ -1,5 +1,5 @@
 {
-  "pistol_grip_signature": "a293dca59cc810ed1797b15110fc0ae0af73a52efe0781670e6cdd524c34b43d",
+  "pistol_grip_signature": "f99b9194e7341b5f02da76c2942defb8fdcaf2bff22d54bdcb483fd0d0804f41",
   "surfaces": [
     "GEO_Hand.R",
     "GEO_Thumb.R",
@@ -15,7 +15,7 @@
     "GEO_Finger1.R": 0.0007883029415891602,
     "GEO_Finger2.R": 0.000995030805879371,
     "GEO_Finger3.R": 0.0015942185408202025,
-    "GEO_Hand.R": 0.0019999868073938797,
+    "GEO_Hand.R": 0.0019999642592602486,
     "GEO_Thumb.R": 0.0054369451596267895
   },
   "palm_tangent_clearance_m": 0.002,
@@ -45,14 +45,14 @@
       0.06761519312567543
     ]
   },
-  "signature": "1a942d70ec408e71f5e5feb8b88b0f789ed8fb4d94c78ae6e243fd40a4b95bcd",
+  "signature": "f1ce8be05e06f4efd6101bc32fae41fd7fc6cd014a8185f15781bc55eaa32b88",
   "generator": "player_vodka_grip_v2",
   "rig": "HeroV2",
   "shape": "BottleGrip",
   "radius_m": 0.0147796875,
-  "source_sha256": "f0439ee50058708da80199b8df0d549399f52e6052557a17059af8c6ecad84f5",
+  "source_sha256": "62f81b561852ad701ed230a45b46dd2fef2084079100a7d0da46202bbc983b3f",
   "left": {
-    "pistol_grip_signature": "3ca2157ab63d41fa4b235002d31a8782d9529fccdea66a75d972aec376bddefb",
+    "pistol_grip_signature": "16947b60836e39265ad1fdcc09dd57bf03669b767d8b5553afc3bdc0042edb18",
     "surfaces": [
       "GEO_Hand.L",
       "GEO_Thumb.L",
@@ -68,7 +68,7 @@
       "GEO_Finger1.L": 0.0014447936675286745,
       "GEO_Finger2.L": 0.001617558623658099,
       "GEO_Finger3.L": 0.002149461046498255,
-      "GEO_Hand.L": 0.00199995905584539,
+      "GEO_Hand.L": 0.001999965993740506,
       "GEO_Thumb.L": 0.0021021435143562944
     },
     "palm_tangent_clearance_m": 0.002,
@@ -98,6 +98,6 @@
         0.03759947539947461
       ]
     },
-    "signature": "ee0492280e087f5bae325d804f8aa24fb8ce829985675b047405d779c66cd53d"
+    "signature": "1d41c793c2b92a055626791e901906b85b8f6c9e8750dc37c7f123abf7e384a3"
   }
 }

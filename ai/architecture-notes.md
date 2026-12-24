@@ -1746,8 +1746,8 @@
   `PlayerHair` follows body/scarf with bounded motion and cached garment/scarf/
   strand contacts. Pause/transitions freeze, discontinuities reset, mirror copies;
   arms never simulate hair. Contact parameters remain in `player-art-spec.md`.
-  New outfits, acquisition, wardrobe UI and persistence are Deferred. Form is
-  recorded in art-bible §2/player-art-spec; story-bible §7 preserves meaning.
+  Home wardrobe (2026-12-24): four slots, belt follows jeans, briefs base.
+  Session/checkpoint ids. Left forearm ink. Art §2/story §7.
 
 - **Accepted — 2026-09-13, cannery receiver:**
   Slot `0`, art §8/story §18: own rig/Avatar/five clips, painted face/3D glasses;
@@ -1797,7 +1797,7 @@
   without needs aging, per2026-10-25. No prologue/ride/arrival/lore/new route;
   §6/16/21/art§16/legacy waking stay. `NewGameLocationCatalog`/`NewGameStartService`
   consume City/Bar/lodge arrival markers once: City at supermarket, Ridge at home, clear docks/cannery/
-  lodge3m before door. Six interiors load directly; Home Normal/Stair StreetDoor,
+  lodge3m before door. Direct interiors. Home `DebugSleep` in briefs, E wakes (2026-12-24). Stair StreetDoor,
   real Bar exit context. 2026-12-23: Debug location gives lamp, empty shop pistol and loose round.
   Shared muzzle reticle outside combat. F9 sets session cash (0–9999) on confirmation. Field owns arrows while focused.
 
@@ -6932,8 +6932,7 @@
   the curtain's opening and between its action docks and the wash dock. The
   appearance is an owner-scoped lease (`Player3DBathingAppearance`); the
   independent body and clothing contract is owned by the accepted
-  `2026-09-13` hero decision. The bare-skin atlas retains gamma-lifted texels
-  so its sRGB sample equals the flat `_BaseColor` worn by the hands and arms.
+  `2026-09-13` hero decision. Skin atlas and hands share the same sRGB palette.
   The toilet's authored anatomy hangs at rest from the measured bare pelvis.
   A further user correction rotates only the shower's two
   scrotum lobes down by `30°` around their unchanged attachments; their

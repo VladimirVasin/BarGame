@@ -13,13 +13,15 @@ namespace BarPromenade.Editor
             if (manifest.body_bone_count != 31 || manifest.hair_bone_count != PlayerHair.PointCount ||
                 manifest.quality == null || manifest.quality.worn_triangle_count <= 0 || manifest.quality.worn_triangle_count > 10860 ||
                 manifest.quality.hidden_body_triangle_count <= 0 ||
-                manifest.quality.worn_triangle_count + manifest.quality.hidden_body_triangle_count != manifest.triangle_count)
+                manifest.quality.alternate_triangle_count is <= 0 or > 400 ||
+                manifest.quality.worn_triangle_count + manifest.quality.hidden_body_triangle_count +
+                manifest.quality.alternate_triangle_count != manifest.triangle_count)
                 throw new InvalidOperationException("Hero appearance requires 31 body/36 hair bones and measured worn/hidden geometry within budget.");
 
             PlayerWardrobeManifest wardrobe = manifest.wardrobe;
             if (wardrobe == null || wardrobe.contract != "hero_outfit_v1" ||
-                wardrobe.default_outfit_id != "hero_field_workwear" || wardrobe.items == null || wardrobe.items.Length != 5)
-                throw new InvalidOperationException("Hero requires five independent wardrobe items, including the belt.");
+                wardrobe.default_outfit_id != "hero_field_workwear" || wardrobe.items == null || wardrobe.items.Length != 6)
+                throw new InvalidOperationException("Hero requires independent workwear, belt and underwear.");
             var parts = manifest.parts.ToDictionary(part => part.name, StringComparer.Ordinal);
             var ids = new HashSet<string>(StringComparer.Ordinal);
             var slots = new HashSet<string>(StringComparer.Ordinal);
@@ -27,7 +29,7 @@ namespace BarPromenade.Editor
             foreach (PlayerWardrobeItem item in wardrobe.items)
             {
                 if (item == null || string.IsNullOrWhiteSpace(item.id) || !ids.Add(item.id) ||
-                    string.IsNullOrWhiteSpace(item.slot) || !slots.Add(item.slot) ||
+                    string.IsNullOrWhiteSpace(item.slot) || (!slots.Add(item.slot) && !(item.slot == "trousers" && item.id == "hero_briefs")) ||
                     item.renderers == null || item.renderers.Length == 0 || item.covered_body_renderers == null)
                     throw new InvalidOperationException("Hero wardrobe item has invalid identity, slot or renderer bindings.");
                 foreach (string name in item.renderers)
@@ -41,7 +43,8 @@ namespace BarPromenade.Editor
                 if (item.slot == "belt" && item.covered_body_renderers.Length != 0)
                     throw new InvalidOperationException("The independently removable belt must not hide body geometry.");
             }
-            if (!slots.SetEquals(new[] { "shirt", "jacket", "trousers", "boots", "belt" }) ||
+            if (!ids.Contains("hero_briefs") || !ids.Contains("hero_trousers") ||
+                !slots.SetEquals(new[] { "shirt", "jacket", "trousers", "boots", "belt" }) ||
                 !garments.SetEquals(manifest.parts.Where(part => part.role == "clothing").Select(part => part.name)))
                 throw new InvalidOperationException("Every hero garment must belong to a declared independent wardrobe slot.");
 
@@ -78,8 +81,10 @@ namespace BarPromenade.Editor
             prefabRoot.AddComponent<PlayerWardrobe>().Configure(manifest.wardrobe.default_outfit_id, body, garments);
 
             Texture2D skin = AssetDatabase.LoadAssetAtPath<Texture2D>(BareSkinAtlasPath);
+            Texture2D ink = AssetDatabase.LoadAssetAtPath<Texture2D>(InkPath);
+            if (!ink) throw new InvalidOperationException("Missing left forearm pigment map.");
             registry.ConfigureBareSkinAtlas(skin, manifest.bare_skin_atlas.regions
-                .Select(region => renderers[region.renderer]).ToArray());
+                .Select(region => renderers[region.renderer]).ToArray(), ink);
 
             var joints = new List<Transform>(PlayerHair.PointCount);
             foreach (PlayerHairChain chain in manifest.hair.chains)
@@ -212,7 +217,7 @@ namespace BarPromenade.Editor
             public float shortest_scale, longest_scale;
         }
         [Serializable] private sealed class PlayerHairChain { public string name; public string[] bones, renderers; }
-        [Serializable] private sealed class PlayerAppearanceQuality { public int worn_triangle_count, hidden_body_triangle_count; }
+        [Serializable] private sealed class PlayerAppearanceQuality { public int worn_triangle_count, hidden_body_triangle_count, alternate_triangle_count; }
         [Serializable] private sealed class PlayerJacketClothManifest
         {
             public string contract, source_space, deformation, mask_curve, wardrobe_item_id;

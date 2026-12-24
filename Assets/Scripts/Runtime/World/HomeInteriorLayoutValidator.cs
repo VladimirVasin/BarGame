@@ -31,6 +31,7 @@ namespace BarPromenade
             HomeFurnitureKind.Kitchen,
             HomeFurnitureKind.Table,
             HomeFurnitureKind.Bookcase,
+            HomeFurnitureKind.Wardrobe,
             HomeFurnitureKind.Toilet,
             HomeFurnitureKind.Shower,
             HomeFurnitureKind.Sink

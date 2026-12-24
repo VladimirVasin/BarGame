@@ -4,6 +4,32 @@ using UnityEngine;
 
 namespace BarPromenade
 {
+    // Session data contains only stable catalogue ids. Empty trousers expose the base layer.
+    public readonly struct HeroOutfit
+    {
+        public readonly string Jacket, Shirt, Trousers, Boots;
+        public HeroOutfit(string jacket, string shirt, string trousers, string boots)
+        {
+            Jacket = jacket;
+            Shirt = shirt;
+            Trousers = trousers;
+            Boots = boots;
+        }
+
+        public static HeroOutfit Workwear => new HeroOutfit("hero_jacket", "hero_shirt", "hero_trousers", "hero_boots");
+
+        internal string[] Selection()
+        {
+            var items = new List<string>(5);
+            if (Shirt != null) items.Add(Shirt);
+            if (Jacket != null) items.Add(Jacket);
+            items.Add(Trousers ?? "hero_briefs");
+            if (Boots != null) items.Add(Boots);
+            if (Trousers != null) items.Add("hero_belt");
+            return items.ToArray();
+        }
+    }
+
     /// <summary>Authored clothing on the production rig, separate from its bare anatomy.</summary>
     [DisallowMultipleComponent]
     public sealed class PlayerWardrobe : MonoBehaviour
@@ -42,6 +68,39 @@ namespace BarPromenade
         private readonly Dictionary<Renderer, bool> appliedVisibility = new Dictionary<Renderer, bool>();
         private AppearanceLease appearanceLease;
         private int visibilityLocks;
+        private bool sessionPlayer, pendingRestore;
+        private readonly HashSet<Renderer> shortSleeves = new HashSet<Renderer>();
+
+        internal void BindSession()
+        {
+            sessionPlayer = true;
+            Wear(GameSessionState.Outfit);
+        }
+
+        internal void RestoreSessionWhenAvailable()
+        {
+            pendingRestore = HasAppearanceLease || IsVisibilityLocked;
+            if (!pendingRestore) Wear(GameSessionState.Outfit);
+        }
+
+        internal void Wear(HeroOutfit outfit)
+        {
+            RequireAvailable();
+            string[] next = outfit.Selection();
+            ValidateSelection(next);
+            equippedItems = next;
+            ApplyVisibility();
+        }
+
+        private void CacheSleeves()
+        {
+            shortSleeves.Clear();
+            foreach (GarmentBinding garment in garments)
+                if (garment.Slot == "shirt")
+                    foreach (Renderer renderer in garment.Renderers)
+                        if (renderer != null && renderer.name.StartsWith("CLO_ShirtSleeve.", StringComparison.Ordinal))
+                            shortSleeves.Add(renderer);
+        }
 
         public string CurrentOutfitId => outfitId;
         public IReadOnlyList<Renderer> BodyRenderers => bodyRenderers;
@@ -69,6 +128,7 @@ namespace BarPromenade
             bodyRenderers = (Renderer[])body.Clone();
             garments = (GarmentBinding[])items.Clone();
             equippedItems = defaults.ToArray();
+            CacheSleeves();
             appliedVisibility.Clear();
             ApplyVisibility();
         }
@@ -124,6 +184,7 @@ namespace BarPromenade
         /// <summary>Logical visibility, independent of a camera temporarily hiding the world renderer.</summary>
         public bool IsRendererWorn(Renderer renderer)
         {
+            if (shortSleeves.Contains(renderer) && GetEquippedItem("jacket") != null) return false;
             foreach (GarmentBinding item in garments)
             {
                 IReadOnlyList<Renderer> garmentRenderers = item.Renderers;
@@ -199,6 +260,7 @@ namespace BarPromenade
             {
                 if (ReferenceEquals(owner, null)) return;
                 owner.visibilityLocks--;
+                if (owner.pendingRestore) owner.RestoreSessionWhenAvailable();
                 owner = null;
             }
         }
@@ -243,7 +305,10 @@ namespace BarPromenade
 
         private void OnEnable()
         {
-            if (IsConfigured && appearanceLease == null) ApplyVisibility();
+            if (!IsConfigured || appearanceLease != null || IsVisibilityLocked) return;
+            CacheSleeves();
+            if (sessionPlayer) Wear(GameSessionState.Outfit);
+            else ApplyVisibility();
         }
 
         private void OnDestroy() => appearanceLease?.Dispose();
@@ -270,6 +335,7 @@ namespace BarPromenade
                 foreach (KeyValuePair<Renderer, bool> state in visibility)
                     if (state.Key != null) state.Key.enabled = state.Value;
                 owner.appearanceLease = null;
+                if (owner.pendingRestore) owner.RestoreSessionWhenAvailable();
                 owner = null;
                 visibility.Clear();
             }

@@ -105,6 +105,7 @@ namespace BarPromenade
                     Player3DCharacterPresentation>();
             }
 
+            registry.GetComponent<PlayerWardrobe>().BindSession();
             visual.Initialize(player.transform, registry);
 
             Player3DRagdollController ragdoll =

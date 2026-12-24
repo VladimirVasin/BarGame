@@ -44,7 +44,7 @@ All gameplay roots, prefab-derived first-person subsets and inventory
 portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
 
 - Accepted `2026-10-29`: seven irreversible drink-dose appearances on this rig.
-  `HeroCorruption` narrows the head/neck/trunk and changes garment drape;
+  `HeroCorruption` hollows cheeks, trunk and limbs. Cloth drapes with dose;
   source-derived face/skin/dialogue atlases retain expressions and soil.
   Clothing stains/abrasion/fraying/closed stitched tears differ per thigh/shin/
   boot; right patch/paired forearms/alpha/normal-response maps stay.
@@ -53,8 +53,9 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
   share the applied state; inventory portrait follows the stage.
   Calendar/sobriety never drive it; technical sleep raises to7 (§6).
 - Same lean `1.75 m` man/face/six sockets, shaped hands and work boots.
-  `2026-10-10`: continuous broad shoulders;
-  waist/ribcage widths `26.6/38 cm`. Matching tapered neck follows the jaw:
+  `player_anatomy.py` shapes the rib cage, scapulae, abdomen, deltoids,
+  knees and arched feet. Waist/upper ribs measure `28.8/35.2 cm`.
+  Shoulder normals and weights meet the arm. Tapered neck follows the jaw:
   base/top `14.8/10.8 cm`, `32 mm` visible above collar. Male hips/two modest
   rounded buttocks with a cleft join thighs. Independent trousers retain
   clearance, pinned waist and `TrouserKneeFold.*` through `135°`.
@@ -72,13 +73,13 @@ portrait use the sole `Player3DV2` through `Player3DResources`/`PlayerFactory`.
   seams, weave and wear. Accepted `2026-09-29`: UV0 normal/response companions
   add subtle cloth/leather, skin and directional hair relief/smoothness;
   M-65 back pleats, elbow and knee folds, leather welts. Up to 10,860 triangles
-  dressed, 12,500 including hidden anatomy and accessories.
+  dressed, 12,900 with hidden body, briefs and short sleeves.
 - `PlayerWardrobe`: `shirt/jacket/trousers/boots/belt` in `hero_field_workwear`;
   item renderers/body coverage, shared rig/materials, validated replacements.
   Belt covers no anatomy and lowers with the waistband. Appearance/body leases
   lock edits; restoration retains independent head/hand ownership. Catalogs
-  admit alternatives; only the original outfit ships. New outfits/UI/acquisition/
-  persistence are Deferred.
+  admit alternatives. Home picks four slots. Belt with jeans. Left forearm ink.
+  Fitting shifts weight, grounds the soles and hides stowed gear.
 - The source Basis has a swept part and a tucked nape. Accepted `2026-10-29`:
   `HeroHairShort/Long` progress from cropped to long/unkempt, without a ponytail;
   link rest lengths share the authored `.55–1.8` scale and compensated shapes.
@@ -419,12 +420,9 @@ This opt-in applies only during the interaction handoff without an active clip.
   scatter: collarbones, sternum, nipples, sparse chest hair and a trail to
   the navel, a spine groove and shoulder blades, the pubic patch and the
   cleft, kneecaps, calves, shin and ankle bones, sparse leg hair, toes and
-  a sole on the independent bare feet. Its texels are stored gamma-lifted
-  (`lift_for_flat_palette`): the project is linear, the runtime feeds the
-  flat materials their palette hex through `_BaseColor` unconverted, and an
-  sRGB texel holding the raw hex would render darker than the hand beside
-  it — the lift makes the decoded sample equal the flat number. A build
-  without the file falls back to flat skin tones.
+  a sole on the independent bare feet. All stages use the raw sRGB skin palette
+  so the torso and hands match under room lighting. Missing textures
+  fall back to flat skin tones.
 - Inventory shows the central square of `Player/Corruption/Portrait1`–`Portrait7`.
   The camera fits each stage's head and hair; only those meshes render.
 - World meshes cast and receive ordinary URP lighting/shadows. The grounded

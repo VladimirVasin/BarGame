@@ -14,6 +14,7 @@ from mathutils.bvhtree import BVHTree
 import player_hand_frames
 import player_hand_grip
 import player_boots
+import player_anatomy
 
 
 HAND_SIZE_SCALE = 1.20
@@ -43,7 +44,7 @@ HAIR_PATHS = {name: tuple(_guide_point(a, length, i/3) for i in range(4))
               for name, (a, length) in HAIR_GUIDES.items()}
 HAIR_BONES = tuple(prefix + suffix for prefix in HAIR_PATHS for suffix in (".00", ".01", ".02", ".Tip"))
 BODY_COVERAGE = {
-    "shirt": ("GEO_Torso",),
+    "shirt": ("GEO_Torso", "GEO_Shoulder.L", "GEO_Shoulder.R"),
     "jacket": ("GEO_UpperArm.L", "GEO_UpperArm.R", "GEO_Forearm.L", "GEO_Forearm.R",
                "GEO_Shoulder.L", "GEO_Shoulder.R"),
     "trousers": ("GEO_Pelvis", "GEO_Thigh.L", "GEO_Thigh.R", "GEO_Shin.L", "GEO_Shin.R"),
@@ -55,20 +56,16 @@ CLOTHES_FROM_BODY = {
     **{f"GEO_{part}.{side}": f"CLO_Trousers{part}.{side}" for part in ("Thigh", "Shin") for side in ("L", "R")},
     "GEO_Foot.L": "CLO_Boot.L", "GEO_Foot.R": "CLO_Boot.R",
 }
-# Waist and upper ribcage remain lean; the chest now actually flares toward
-# the unchanged shoulder joints. The last ring slopes into the neck.
-BODY_TORSO_PROFILES = ((.878,.132,.070,.012),(.970,.133,.074,.010),
-    (1.105,.145,.081,.004),(1.250,.172,.089,-.004),
-    (1.350,.190,.091,-.008),(1.415,.193,.085,-.010))
+BODY_TORSO_PROFILES = player_anatomy.TORSO
 PELVIS_PROFILES = ((.775,.109,.070,.013,0.),(.815,.145,.094,.018,.020),
-    (.850,.151,.102,.017,.034),(.878,.148,.100,.014,.029),
-    (.920,.140,.082,.012,.012),(.972,.124,.067,.010,0.))
+    (.850,.156,.102,.017,.034),(.878,.154,.100,.014,.029),
+    (.920,.148,.087,.012,.012),(.972,.132,.072,.010,0.))
 PELVIS_SIDES=24
 # Flat cloth panels hang from the yoke, draw in mildly at the waist, and
 # open into a straight free hem. Rear ease is gradual, never a gluteal bump.
 JACKET_PROFILES = ((.805,.191,.139,.017),(.895,.188,.136,.014),
     (.970,.181,.135,.010),(1.115,.188,.132,.002),(1.285,.204,.127,-.006),
-    (1.360,.210,.123,-.010),(1.452,.204,.110,-.012),(1.477,.088,.071,-.014))
+    (1.360,.210,.123,-.010),(1.450,.204,.110,-.012),(1.471,.088,.073,-.014))
 
 
 def hair_specs(builder, common):
@@ -109,6 +106,7 @@ def _duplicate(builder, obj, name, slot):
 
 
 def _slot(name):
+    if name == "CLO_Briefs": return "briefs"
     if name.startswith("CLO_Belt"): return "belt"
     if name.startswith("CLO_Shirt"): return "shirt"
     if name.startswith("CLO_Trousers"): return "trousers"
@@ -387,7 +385,7 @@ def _hands(builder, api, common):
 
         palm= bpy.data.objects[f"GEO_Hand.{side}"]
         vertices=[]; sides=10
-        stations=((-.012,.020,.012),(.012,.028,.0155),(.039,.033,.0185),(.060,.027,.014))
+        stations=((-.012,.026,.019),(.012,.029,.017),(.039,.033,.020),(.060,.027,.014))
         for along,width,thickness in stations:
             for j in range(sides):
                 angle=math.tau*j/sides
@@ -699,42 +697,19 @@ def _retain_strip_uv(obj,api,region,sides,stations):
 
 
 def _torso_and_shoulders(builder, api, common):
-    """A tapered trunk and sloping deltoid transitions, with separate anatomy.
-
-    Keep the old ring rows/atlas coordinates, and the rig's shoulder pivots.
-    Shoulder connectors end on the upper-arm seam instead of being balls
-    placed between an abruptly narrowed chest and a detached arm.
-    """
-    profiles=api.subdivide_torso_profiles(BODY_TORSO_PROFILES)
-    for name,clearance in (("GEO_Torso",0.),("CLO_ShirtBody",.004)):
+    """Fit a separate loose knit over the articulated thorax."""
+    for name,clearance in (("GEO_Torso",0.),("CLO_ShirtBody",.009)):
         obj=bpy.data.objects[name]
-        sides=PELVIS_SIDES if not clearance else api.TORSO_SIDES
-        stations=([( .920,.140,.082,.012)]+[p for p in profiles if p[0]>=.970]) if not clearance else profiles
+        sides=PELVIS_SIDES if not clearance else 12
+        stations=BODY_TORSO_PROFILES
+        if clearance:
+            stations=((.893,.157,.113,.019),(.920,.155,.110,.017))+stations[1:]
         rings=tuple((builder.d(z),builder.d(rx+clearance),builder.d(ry+clearance),builder.d(cy))
                     for z,rx,ry,cy in stations)
         vertices,faces=common.make_ringed_ellipsoid(builder.v(0,0,0),rings,sides)
         if not clearance:vertices[:sides]=_pelvis_points(builder,PELVIS_PROFILES[4:5])
         for point in vertices:
-            z=point.z/builder.scale
-            blend=max(0.,min(1.,(z-1.350)/.065))
-            across=abs(point.x)/(builder.d(BODY_TORSO_PROFILES[-1][1]+clearance))
-            centre_lift=.031 if not clearance else .035
-            point.z+=builder.d(blend*(.025+centre_lift*(1-min(1.,across))-.011*min(1.,across)**2))
-            if 1.00 < z < 1.435:
-                x=abs(point.x)/builder.scale
-                if point.y>0:
-                    # Scapular plane either side of the spine, narrowing into the lumbar arch.
-                    relief=.007*_bell(x,.091,.049)*_bell(z,1.32,.075)-.004*_bell(x,0,.023)
-                    relief-=.004*_bell(z,1.105,.081)
-                else:
-                    relief=-.005*_bell(z,1.377+.18*x,.023)*_bell(x,.082,.064)
-                    relief-=.004*_bell(z,1.273,.057)*_bell(x,.082,.054)
-                    relief-=.004*_bell(z,1.055,.066)*_bell(x,0,.082)
-                if clearance and point.y < 0:
-                    # Brown knit gathers just above the belt.
-                    relief -= .006*_bell(z,1.047+.14*point.x,.042)*_bell(x,.06,.085)
-                    relief += .004*_bell(z,1.113-.22*point.x,.035)
-                point.y+=builder.d(relief*(.8 if clearance else 1.))
+            player_anatomy.contour(point, builder.scale, bool(clearance))
         _replace_mesh(obj,(vertices,faces));builder.skin_torso(obj);_smooth(obj)
         # Both shapes share the existing bare-torso UV chart, including the
         # unchanged nipple/waist station rows; the shirt remains flat charcoal.
@@ -747,9 +722,9 @@ def _torso_and_shoulders(builder, api, common):
                 obj.data.uv_layers.active.data[loop].uv.y=v0+(v1-v0)*api.torso_ring_v(stations[ring][0])
         obj["bp_torso_sides"]=sides
         obj["bp_waist_half_width_m"]=BODY_TORSO_PROFILES[1][1]+clearance
-        obj["bp_chest_half_width_m"]=BODY_TORSO_PROFILES[4][1]+clearance
-        obj["bp_upper_torso_half_width_m"]=BODY_TORSO_PROFILES[-1][1]+clearance
-        obj["bp_torso_taper_contract"]="lean_waist_to_shoulder_v1"
+        obj["bp_chest_half_width_m"]=BODY_TORSO_PROFILES[8][1]+clearance
+        obj["bp_upper_torso_half_width_m"]=BODY_TORSO_PROFILES[-2][1]+clearance
+        obj["bp_torso_taper_contract"]="anatomical_ribcage_v3"
     for side,sign in (("L",1.),("R",-1.)):
         pivot=builder.points[f"shoulder.{side}"]
         direction=(builder.points[f"elbow.{side}"]-pivot).normalized()
@@ -759,14 +734,11 @@ def _torso_and_shoulders(builder, api, common):
         reference,_=api.make_profiled_segment_geometry(pivot,pivot+direction*builder.d(.01),
             ((0,builder.d(.039),.86),(1,builder.d(.039),.86)),sides=10)
         radial=[point-pivot for point in reference[:10]]
-        centres=(builder.v(sign*.140,pivot.y/builder.scale,1.400),
-                 builder.v(sign*.187,pivot.y/builder.scale,1.424),pivot)
-        radii=(.039,.044,.039)
-        vertices=[centre+offset*(radius/.039) for centre,radius in zip(centres,radii) for offset in radial]
+        vertices=player_anatomy.shoulder(builder, side, radial)
         faces=[tuple(reversed(range(10)))]
         faces.extend((row*10+j,row*10+(j+1)%10,(row+1)*10+(j+1)%10,(row+1)*10+j)
-                     for row in range(2) for j in range(10))
-        faces.append(tuple(range(20,30)))
+                     for row in range(3) for j in range(10))
+        faces.append(tuple(range(30,40)))
         volume=sum(vertices[f[0]].dot(vertices[f[i]].cross(vertices[f[i+1]]))/6
                    for f in faces for i in range(1,len(f)-1))
         if volume<0:faces=[tuple(reversed(face)) for face in faces]
@@ -821,7 +793,7 @@ def _pelvis_and_hips(builder,api):
             # waistband follows the visible torso, rather than that buried cap.
             for j in range(PELVIS_SIDES):
                 angle=j*math.tau/PELVIS_SIDES
-                points[-PELVIS_SIDES+j]=builder.v(.142*math.cos(angle),.010+.084*math.sin(angle),.972)
+                points[-PELVIS_SIDES+j]=builder.v(.155*math.cos(angle),.010+.094*math.sin(angle),.972)
         _replace_mesh(obj,(points,faces));_smooth(obj)
         if clearance:
             api.assign_ring_strip_uv(obj,"JeansPelvis",PELVIS_SIDES,len(profiles))
@@ -962,6 +934,32 @@ def repaint_clothing(canvas, api):
     player_boots.paint(canvas,api)
 
 
+def underwear_and_sleeves(builder, api):
+    _smooth(player_anatomy.briefs(builder))
+    for side in ("L", "R"):
+        start, end = builder.points["shoulder."+side], builder.points["elbow."+side]
+        # The knit follows the sloping deltoid, then hangs clear of the biceps.
+        vertices,faces=api.make_profiled_segment_geometry(start,end,
+            ((0,builder.d(.060),1.),(.14,builder.d(.064),1.),
+             (.27,builder.d(.064),1.),(.49,builder.d(.061),.98)),sides=10)
+        sign=1 if side=="L" else -1
+        for i in range(20):
+            r=vertices[20+i%10]-start.lerp(end,.27)
+            up=r.z/builder.d(.052)
+            x=.130 if i<10 else .207+.028*up
+            z=1.348+.097*up if i<10 else 1.344+.079*up
+            vertices[i]=builder.v(sign*x,-.005+r.y/builder.scale*(.94 if i<10 else 1.11),z)
+        sleeve = builder.add_part("CLO_ShirtSleeve."+side, (vertices,faces),
+            "Shirt", "clothing", "upper_arm."+side,
+            ("Left" if side=="L" else "Right")+"UpperArm", "clothing", "Left" if side=="L" else "Right")
+        for vertex in sleeve.data.vertices[:30]:
+            mix = (0.,.24,.86)[vertex.index//10]
+            character_joint_surfaces._assign(sleeve, vertex.index, {"chest": 1-mix, "upper_arm."+side: mix})
+        character_joint_surfaces._surface(builder.result, sleeve)
+        sleeve.data.update()
+        _smooth(sleeve)
+
+
 def refine(builder, api, common):
     """Upgrade wearing geometry while keeping independent anatomy bindings."""
     records={p.obj.name:p for p in builder.result.parts}
@@ -1000,33 +998,19 @@ def refine(builder, api, common):
         bare=next(k for k,v in api.BARE_SKIN_REGIONS.items() if v[0]==name)
         body[api.BARE_SKIN_ATLAS_REGION_PROP]=bare
         body.hide_render=True
-        for vertex in body.data.vertices:
-            p=vertex.co+body.location
-            if name=="GEO_Torso":
-                p.x*=.91; p.y=.004+(p.y-.004)*.90
-            elif name=="GEO_Pelvis":
-                p.x*=.91; p.y=.014+(p.y-.014)*.88
-            elif "Foot" in name:
-                # An actual bare foot: low arch and ankle, without a boot shaft.
-                cx=builder.points[f"ankle.{name[-1]}"].x
-                p.x=cx+(p.x-cx)*.83
-                p.z*=.62
-                p.y=builder.points[f"ankle.{name[-1]}"].y+(p.y-builder.points[f"ankle.{name[-1]}"].y)*.94
-            else:
-                bone=builder.result.rig.data.bones[records[name].bone]
-                direction=(bone.tail_local-bone.head_local).normalized()
-                axis=bone.head_local+direction*(p-bone.head_local).dot(direction)
-                t=(axis-bone.head_local).length / bone.length
-                # A calf carries its mass high and to the rear, a thigh forward.
-                rear=1. if p.y>axis.y else -1.
-                profile=(.052*rear*_bell(t,.33,.21) - .030*_bell(t,.81,.14) if "Shin" in name
-                         else -.060*rear*_bell(t,.46,.20) - .045*rear*_bell(t,.94,.086))
-                p=axis+(p-axis)*(.89+profile)
-            vertex.co=p-body.location
-        body.data.update(); _smooth(body)
-        if name=="GEO_Torso":
-            body["bp_waist_half_width_m"]=.166*.91
-            body["bp_chest_half_width_m"]=.187*.91
+        if "Foot" in name:
+            _replace_mesh(body, player_anatomy.foot(builder, name[-1]))
+            api.atlas_kit.assign_box_panel_uv(body, api.bare_skin_region(bare), api.BARE_SKIN_ATLAS_SIZE,
+                                              bare, api.BARE_SKIN_ATLAS_REGION_PROP)
+        elif name.startswith(("GEO_Thigh.", "GEO_Shin.")):
+            bone=builder.result.rig.data.bones[records[name].bone]
+            direction=(bone.tail_local-bone.head_local).normalized()
+            for vertex in body.data.vertices:
+                point=vertex.co+body.location
+                axis=bone.head_local+direction*(point-bone.head_local).dot(direction)
+                vertex.co=axis+(point-axis)*.89-body.location
+        body.data.update()
+        _smooth(body)
     # Upper/lower arms have true skin and stay independent of the jacket.
     for name in BODY_COVERAGE["jacket"]:
         if name not in records: continue
@@ -1037,26 +1021,21 @@ def refine(builder, api, common):
         obj.data.materials[0]=builder.result.materials["Skin"]
         _smooth(obj)
         if name.startswith(("GEO_UpperArm.","GEO_Forearm.")):
-            # Match the genuinely slimmer arms underneath the revised sleeve.
-            # Blend back to the unchanged wrist, preserving hand/socket frames.
-            bone=builder.result.rig.data.bones[records[name].bone]
-            direction=bone.tail_local-bone.head_local
-            length=direction.length; direction.normalize()
-            for vertex in obj.data.vertices:
-                point=vertex.co+obj.location
-                along=(point-bone.head_local).dot(direction)
-                t=max(0.,min(1.,along/length))
-                factor=(.82+.12*t) if "UpperArm" in name else (.85+.15*t)
-                factor+=.085*_bell(t,.31 if "Forearm" in name else .43,.19)
-                factor-=.034*_bell(t,.77 if "Forearm" in name else .85,.11)
-                centre=bone.head_local+direction*along
-                vertex.co=centre+(point-centre)*factor-obj.location
-            obj.data.update()
+            side=name[-1]
+            upper=name.startswith("GEO_UpperArm.")
+            start=builder.points[("shoulder." if upper else "elbow.")+side]
+            end=builder.points[("elbow." if upper else "wrist.")+side]
+            profile=((.27,.047,1.02),(.44,.046,1.04),(.68,.044,1.02),(1.,.034,.96)) if upper else (
+                (0.,.034,.96),(.25,.043,.98),(.57,.037,.92),(1.,.024,.82))
+            _replace_mesh(obj,api.make_profiled_segment_geometry(start,end,
+                tuple((t,builder.d(r),d) for t,r,d in profile),sides=10))
+            obj["bp_joint_surface"]=character_joint_surfaces.CONTRACT
+            _smooth(obj)
     _open_jacket(builder,api,records["CLO_JacketBody"].obj)
     _sleeves(builder,api)
     _replace_mesh(records["GEO_Neck"].obj, api.make_profiled_segment_geometry(builder.v(0,-.008,1.405),
-        builder.v(0,-.020,1.522),((0,builder.d(.074),.84),(.28,builder.d(.071),.85),
-            (.67,builder.d(.057),.87),(1,builder.d(.054),.87)),sides=12))
+        builder.v(0,-.020,1.522),((0,builder.d(.074),.84),(.28,builder.d(.074),.87),
+            (.67,builder.d(.056),.91),(1,builder.d(.054),.87)),sides=12))
     records["GEO_Neck"].obj.data.materials[0]=builder.result.materials["Skin"]
     records["GEO_Neck"].obj["bp_top_width_m"]=.108
     _smooth(records["GEO_Neck"].obj)
@@ -1102,17 +1081,21 @@ def refine(builder, api, common):
     player_boots.author(builder,api)
     _torso_and_shoulders(builder,api,common)
     _pelvis_and_hips(builder,api)
+    player_anatomy.limbs(builder, {p.obj.name:p.obj for p in builder.result.parts})
     _belt(builder,api)
+    underwear_and_sleeves(builder, api)
     for part in builder.result.parts:
         obj=part.obj
         if part.role=="clothing":
-            obj["bp_wardrobe_slot"]=_slot(obj.name); obj["bp_default_visible"]=True
+            obj["bp_wardrobe_slot"]=_slot(obj.name)
+            obj.hide_render = obj.name.startswith(("CLO_Briefs", "CLO_ShirtSleeve."))
+            obj["bp_default_visible"] = not obj.hide_render
         elif not obj.get("bp_body_coverage"):
             obj["bp_default_visible"]=True
     # Joint station loops are construction geometry, not redundant rigid-hull
     # vertices. Contacts use posed conservative envelopes after articulation.
     for side in ("L","R"):
-        for stem in ("CLO_JacketSleeve.","CLO_JacketForearm."):
+        for stem in ("CLO_JacketSleeve.","CLO_JacketForearm.","GEO_Hand."):
             bpy.data.objects[stem+side]["bp_joint_surface"]=character_joint_surfaces.CONTRACT
     player_hand_frames.ensure_contact_convexity(builder)
     player_hand_grip.author(builder.result, builder.scale)
@@ -1134,13 +1117,14 @@ def _joints(builder):
         upper=rows["GEO_UpperArm."+side]
         axis=result.rig.data.bones["upper_arm."+side].tail_local-result.rig.data.bones["upper_arm."+side].head_local
         ring=character_joint_surfaces.terminal_ring(upper,axis,"start")
-        character_joint_surfaces.join_ring_seam(result,rows["GEO_Shoulder."+side],list(range(20,30)),
+        shoulder_seam=character_joint_surfaces.join_ring_seam(result,rows["GEO_Shoulder."+side],list(range(30,40)),
             upper,ring,"chest","upper_arm."+side,name="Skin shoulder."+side,band_m=.060*scale)
+        player_anatomy.deltoid(result, shoulder_seam, rows["GEO_Shoulder."+side], upper, scale)
         # The embedded collarbone side remains on the trunk; only the distal
         # ring shares the upper arm's field. This avoids moving the whole
         # shoulder root away from the chest when the arm rises.
-        for index in range(20):
-            mix=0. if index<10 else .25
+        for index in range(30):
+            mix=(0., .03, .24)[index//10]
             character_joint_surfaces._assign(rows["GEO_Shoulder."+side],index,
                 {"chest":1-mix,"upper_arm."+side:mix})
         seam("Skin elbow."+side,"GEO_UpperArm."+side,"GEO_Forearm."+side,
@@ -1231,6 +1215,7 @@ def _joints(builder):
         character_joint_surfaces._surface(result,jacket);character_joint_surfaces._surface(result,sleeve)
     character_joint_surfaces.reconcile_normals(result)
     _blend_hip_normals(result)
+    player_anatomy.shoulder_normals(result)
 
 
 def _blend_hip_normals(result):
@@ -1243,7 +1228,7 @@ def _blend_hip_normals(result):
         for loop,normal in zip(obj.data.loops,obj.data.corner_normals):
             values[loop.vertex_index]+=normal.vector;counts[loop.vertex_index]+=1
         return [value.normalized() for value in values]
-    for parent_name,stem,sides in (("GEO_Pelvis","GEO_Thigh.",8),("CLO_TrousersPelvis","CLO_TrousersThigh.",12)):
+    for parent_name,stem,sides in (("GEO_Torso","GEO_Shoulder.",10),("GEO_Pelvis","GEO_Thigh.",8),("CLO_TrousersPelvis","CLO_TrousersThigh.",12)):
         parent=rows[parent_name];parent.data.calc_loop_triangles()
         points=[v.co+parent.location for v in parent.data.vertices]
         triangles=[tuple(t.vertices) for t in parent.data.loop_triangles]
@@ -1256,7 +1241,7 @@ def _blend_hip_normals(result):
                 a,b,c=triangles[index]
                 parent_normal=barycentric_transform(nearest,points[a],points[b],points[c],
                     parent_normals[a],parent_normals[b],parent_normals[c]).normalized()
-                mix=1. if vertex.index<sides else .35
+                mix=1. if vertex.index<sides else (.95 if stem=="GEO_Shoulder." else .35)
                 values[vertex.index]=(parent_normal*mix+values[vertex.index]*(1-mix)).normalized()
             obj.data.normals_split_custom_set_from_vertices([tuple(n) for n in values])
 
@@ -1266,10 +1251,13 @@ def manifest(result):
     for slot,covered in BODY_COVERAGE.items():
         names=[p.obj.name for p in result.parts if p.role=="clothing" and p.obj.get("bp_wardrobe_slot")==slot]
         items.append({"id":"hero_"+slot,"slot":slot,"renderers":names,"covered_body_renderers":list(covered)})
+    items.append({"id":"hero_briefs","slot":"trousers","renderers":["CLO_Briefs"],
+                  "covered_body_renderers":["GEO_Pelvis"]})
     counts={}
     for part in result.parts:
         part.obj.data.calc_loop_triangles(); counts[part.obj.name]=len(part.obj.data.loop_triangles)
     hidden=set(name for values in BODY_COVERAGE.values() for name in values)
+    alternate = {name for name in counts if name.startswith(("CLO_Briefs", "CLO_ShirtSleeve."))}
     return {**player_boots.manifest(result),"joint_surfaces":character_joint_surfaces.manifest(result),
             "wardrobe":{"contract":"hero_outfit_v1","default_outfit_id":"hero_field_workwear","items":items},
             "body_bone_count":31,"hair_bone_count":len(HAIR_BONES),
@@ -1278,12 +1266,13 @@ def manifest(result):
                 "points_blender":[list(p) for p in path],
                 "renderers":[p.obj.name for p in result.parts if p.obj.get("bp_hair_chain")==prefix.split(".")[0]],
                 "contact_radius_m":.012} for prefix,path in HAIR_PATHS.items()]},
-            "quality":{"worn_triangle_count":sum(c for name,c in counts.items() if name not in hidden),
+            "quality":{"worn_triangle_count":sum(c for name,c in counts.items() if name not in hidden | alternate),
+                "alternate_triangle_count":sum(counts[name] for name in alternate),
                 "hidden_body_triangle_count":sum(counts[name] for name in hidden),
                 "complete_triangle_count":sum(counts.values()),"worn_triangle_budget":[0,10860]},
-            "fit":{"torso_contract":"lean_waist_to_shoulder_v1",
+            "fit":{"torso_contract":"anatomical_ribcage_v3",
                 "body_torso_profiles_blender":[list(p) for p in BODY_TORSO_PROFILES],
-                "shirt_clearance_m":.004,"shoulder_connector":"tapered_shared_upper_arm_ring",
+                "shirt_clearance_m":.009,"shoulder_connector":"tapered_shared_upper_arm_ring",
                 "neck_top_width_m":.108,"neck_base_width_m":.148,
                 "neck_skin_field":"chest_to_neck_to_head; upper ring fully follows head",
                 "pelvis_contract":"male_pelvis_gluteal_v1",
@@ -1357,7 +1346,7 @@ def _pelvis_fit(result):
 def _validate_pelvis_fit(result,errors):
     from mathutils.bvhtree import BVHTree
     rows={p.obj.name:p.obj for p in result.parts};data=_pelvis_fit(result)
-    if not (.149<data["hip_half_width_m"]<.153 and .128<data["posterior_extent_m"]<.145):
+    if not (.154<data["hip_half_width_m"]<.159 and .128<data["posterior_extent_m"]<.145):
         errors.append("Actual male hips must retain narrow width and modest posterior volume")
     if not (.030<data["central_cleft_depth_m"]<.060 and data["left_crest_x_m"]>.030 and data["right_crest_x_m"]<-.030):
         errors.append("Pelvis must contain two distinct rounded gluteal crests and a central cleft: "+str(data))
@@ -1385,8 +1374,8 @@ def _validate_pelvis_fit(result,errors):
     for vertex in rows["GEO_Torso"].data.vertices[:PELVIS_SIDES*2]:
         point=vertex.co+rows["GEO_Torso"].location
         if point.z<.940 or point.z>.973:continue
-        angle=math.atan2((point.y-.010)/.084,point.x/.142)
-        outer=Vector((.142*math.cos(angle),.010+.084*math.sin(angle),point.z))
+        angle=math.atan2((point.y-.010)/.094,point.x/.155)
+        outer=Vector((.155*math.cos(angle),.010+.094*math.sin(angle),point.z))
         if (outer-point).length<.004:
             errors.append("Trouser waistband must cover the actual visible torso without skin holes");break
     for name,sides in (("GEO_Thigh.L",8),("GEO_Thigh.R",8)):
@@ -1422,11 +1411,12 @@ def _validate_torso_fit(result,errors):
     hanging=[r["rear_extent_m"] for r in data["jacket_stations"] if .804<r["z_m"]<1.361]
     if len(hanging)<5 or any(b>a+.002 for a,b in zip(hanging,hanging[1:])):
         errors.append("Loose coat rear must fall continuously toward the hem without a local gluteal bulge")
-    station=[r for r in data["body_stations"] if .969<r["side_z_m"]<1.351]
-    if len(station)<3 or any(b["half_width_m"]<=a["half_width_m"] for a,b in zip(station,station[1:])):
-        errors.append("Actual lean torso must expand continuously from waist into upper ribcage")
-    if not 1.38<data["upper_ribcage_to_waist_ratio"]<1.48:
-        errors.append("Actual lean torso must have a restrained waist-to-ribcage taper")
+    sections=data["body_stations"]
+    if not (1.18 < data["upper_ribcage_to_waist_ratio"] < 1.28 and
+            .140 <= data["waist_half_width_m"] <= .150 and
+            .099 <= max(s["half_depth_m"] for s in sections) <= .113 and
+            min(s["half_width_m"] for s in sections[1:6]) < data["waist_half_width_m"]-.002):
+        errors.append("Measured rib cage must have depth, a costal flare and a relaxed lower abdomen")
     for name in ("GEO_Torso","CLO_ShirtBody"):
         obj=rows[name]
         for vertex in obj.data.vertices:
@@ -1439,7 +1429,7 @@ def _validate_torso_fit(result,errors):
                 errors.append("Independent jacket must clear the actual tapered body/shirt: "+name);break
     torso=rows["GEO_Torso"]
     top=[v.co+torso.location for v in torso.data.vertices[-int(torso.get("bp_torso_sides",10))-2:-2]]
-    if max(p.z for p in top)-min(p.z for p in top)<.027:
+    if min(p.z for p in top)-data["body_stations"][-2]["side_z_m"]<.027:
         errors.append("Collarbone/trapezius must slope into shoulder rather than form a flat torso cap")
     neck=rows["GEO_Neck"]
     if len(neck.data.vertices)!=48 or neck.data.materials[0].name!="MAT_Skin":
@@ -1486,6 +1476,6 @@ def validate(result, errors):
     if worn>10860: errors.append(f"Worn character exceeds 10860-triangle budget: {worn}")
     if not rows["CLO_JacketBody"].obj.get("bp_real_front_opening"):
         errors.append("Independent shirt must be revealed through real open jacket geometry")
-    if data["quality"]["complete_triangle_count"]>12500:
-        errors.append("Complete character including independent hidden body exceeds 12500 triangles")
+    if data["quality"]["complete_triangle_count"]>12900:
+        errors.append("Complete character including independent hidden body exceeds 12900 triangles")
     if set(HAIR_BONES)-set(result.rig.data.bones.keys()): errors.append("Missing authored collar-length hair joints")

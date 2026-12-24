@@ -28,7 +28,8 @@ namespace BarPromenade
         Toilet = 5,
         Shower = 6,
         Sink = 7,
-        CameraCornerJunk = 8
+        CameraCornerJunk = 8,
+        Wardrobe = 9
     }
 
     public readonly struct HomeInteriorZone

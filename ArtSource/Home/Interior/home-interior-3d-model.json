@@ -2,12 +2,12 @@
   "schema_version": 1,
   "design_id": "home_interior_v1",
   "generator_version": "2.3.0",
-  "signature": "16fefac36e149200d8ab115be46c4547f3c86c30dd2913556415b10c1bd55681",
+  "signature": "bf7f21c03272effd547aeafd9b131f58087038ee74a29b21932e838cb39582e0",
   "coordinates": "Unity local metres +X east +Y up +Z north",
   "source_conversion": "Y/Z swap and face rewinding; FBX -Z forward Y up",
   "report": {
-    "part_count": 406,
-    "triangle_count": 64376,
+    "part_count": 418,
+    "triangle_count": 66492,
     "day_decor_counts": [
       127,
       133,
@@ -3823,6 +3823,620 @@
         0.015
       ],
       "triangles": 68,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Wardrobe Carcass",
+      "semantic_name": "Home Wardrobe Carcass",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.case",
+      "sheet": "RoomWood",
+      "tint": [
+        0.27,
+        0.185,
+        0.11,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        1.44,
+        2.21,
+        0.64
+      ],
+      "bounds_min": [
+        -0.72,
+        0.0,
+        -0.32
+      ],
+      "bounds_max": [
+        0.72,
+        2.21,
+        0.32
+      ],
+      "triangles": 364,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture",
+      "finish_tile": 11
+    },
+    {
+      "name": "Home Wardrobe Left Leaf",
+      "semantic_name": "Home Wardrobe Left Leaf",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.Left",
+      "sheet": "RoomWood",
+      "tint": [
+        0.27,
+        0.185,
+        0.11,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.68,
+        1.9670000000000003,
+        0.0475
+      ],
+      "bounds_min": [
+        0.0030000000000000027,
+        0.12850000000000006,
+        -0.013
+      ],
+      "bounds_max": [
+        0.683,
+        2.0955000000000004,
+        0.0345
+      ],
+      "triangles": 224,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture",
+      "finish_tile": 11
+    },
+    {
+      "name": "Home Wardrobe Left Pull",
+      "semantic_name": "Home Wardrobe Left Pull",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.Left",
+      "sheet": "PaintedMetal",
+      "tint": [
+        0.24,
+        0.29,
+        0.27,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.02282535639108363,
+        0.19399999999999995,
+        0.05758343253134193
+      ],
+      "bounds_min": [
+        0.5885873218044582,
+        0.978,
+        0.03
+      ],
+      "bounds_max": [
+        0.6114126781955418,
+        1.172,
+        0.08758343253134193
+      ],
+      "triangles": 76,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture_metal",
+      "finish_tile": 7
+    },
+    {
+      "name": "Home Wardrobe Right Leaf",
+      "semantic_name": "Home Wardrobe Right Leaf",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.Right",
+      "sheet": "RoomWood",
+      "tint": [
+        0.27,
+        0.185,
+        0.11,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.68,
+        1.9670000000000003,
+        0.0475
+      ],
+      "bounds_min": [
+        -0.683,
+        0.12850000000000006,
+        -0.013
+      ],
+      "bounds_max": [
+        -0.0030000000000000027,
+        2.0955000000000004,
+        0.0345
+      ],
+      "triangles": 224,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture",
+      "finish_tile": 11
+    },
+    {
+      "name": "Home Wardrobe Right Pull",
+      "semantic_name": "Home Wardrobe Right Pull",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.Right",
+      "sheet": "PaintedMetal",
+      "tint": [
+        0.24,
+        0.29,
+        0.27,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.02282535639108363,
+        0.19399999999999995,
+        0.05758343253134193
+      ],
+      "bounds_min": [
+        -0.6114126781955418,
+        0.978,
+        0.03
+      ],
+      "bounds_max": [
+        -0.5885873218044582,
+        1.172,
+        0.08758343253134193
+      ],
+      "triangles": 76,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture_metal",
+      "finish_tile": 7
+    },
+    {
+      "name": "Home Wardrobe Hanging 0",
+      "semantic_name": "Home Wardrobe Hanging 0",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.case",
+      "sheet": "RoomUpholstery",
+      "tint": [
+        0.21,
+        0.25,
+        0.19,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.11999999999999994,
+        0.8900000000000001,
+        0.41600000000000004
+      ],
+      "bounds_min": [
+        -0.605,
+        0.7949999999999999,
+        -0.20800000000000002
+      ],
+      "bounds_max": [
+        -0.48500000000000004,
+        1.685,
+        0.20800000000000002
+      ],
+      "triangles": 84,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Wardrobe Hanging 1",
+      "semantic_name": "Home Wardrobe Hanging 1",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.case",
+      "sheet": "RoomUpholstery",
+      "tint": [
+        0.26,
+        0.215,
+        0.17,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.12,
+        0.8900000000000001,
+        0.41600000000000004
+      ],
+      "bounds_min": [
+        -0.43,
+        0.7949999999999999,
+        -0.20800000000000002
+      ],
+      "bounds_max": [
+        -0.31,
+        1.685,
+        0.20800000000000002
+      ],
+      "triangles": 84,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Wardrobe Hanging 2",
+      "semantic_name": "Home Wardrobe Hanging 2",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.case",
+      "sheet": "RoomUpholstery",
+      "tint": [
+        0.15,
+        0.17,
+        0.16,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.12,
+        0.8900000000000001,
+        0.41600000000000004
+      ],
+      "bounds_min": [
+        -0.255,
+        0.7949999999999999,
+        -0.20800000000000002
+      ],
+      "bounds_max": [
+        -0.135,
+        1.685,
+        0.20800000000000002
+      ],
+      "triangles": 84,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Wardrobe Hanging 3",
+      "semantic_name": "Home Wardrobe Hanging 3",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.case",
+      "sheet": "RoomUpholstery",
+      "tint": [
+        0.29,
+        0.274,
+        0.21,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.12,
+        0.8900000000000001,
+        0.41600000000000004
+      ],
+      "bounds_min": [
+        -0.08,
+        0.7949999999999999,
+        -0.20800000000000002
+      ],
+      "bounds_max": [
+        0.039999999999999994,
+        1.685,
+        0.20800000000000002
+      ],
+      "triangles": 84,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": []
+    },
+    {
+      "name": "Home Wardrobe Rail",
+      "semantic_name": "Home Wardrobe Rail",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.case",
+      "sheet": "PaintedMetal",
+      "tint": [
+        0.24,
+        0.29,
+        0.27,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.8200000000000001,
+        0.2200816566650179,
+        0.3934811447552619
+      ],
+      "bounds_min": [
+        -0.66,
+        1.6160720251802334,
+        -0.19674057237763096
+      ],
+      "bounds_max": [
+        0.16,
+        1.8361536818452513,
+        0.19674057237763096
+      ],
+      "triangles": 452,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "furniture_metal",
+      "finish_tile": 7
+    },
+    {
+      "name": "Home Wardrobe Linen",
+      "semantic_name": "Home Wardrobe Linen",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.case",
+      "sheet": "RoomUpholstery",
+      "tint": [
+        0.28,
+        0.335,
+        0.3,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.362,
+        1.327,
+        0.39
+      ],
+      "bounds_min": [
+        0.22899999999999998,
+        0.372,
+        -0.185
+      ],
+      "bounds_max": [
+        0.591,
+        1.6989999999999998,
+        0.20500000000000002
+      ],
+      "triangles": 252,
+      "collider": false,
+      "grid_columns": 0,
+      "grid_rows": 0,
+      "max_depth": 0,
+      "grid_top_heights": [],
+      "grid_bottom_heights": [],
+      "uv_mode": "household",
+      "finish_tile": 19
+    },
+    {
+      "name": "Home Wardrobe Shoes",
+      "semantic_name": "Home Wardrobe Shoes",
+      "aliases": [],
+      "patterns": [],
+      "role": "binding",
+      "group": "wardrobe.case",
+      "sheet": "RoomWood",
+      "tint": [
+        0.135,
+        0.088,
+        0.066,
+        1
+      ],
+      "fit": "fixed",
+      "min_day": 1,
+      "max_day": 7,
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.27,
+        0.18800000000000003,
+        0.3045
+      ],
+      "bounds_min": [
+        -0.51,
+        0.1475,
+        -0.11750000000000001
+      ],
+      "bounds_max": [
+        -0.24,
+        0.3355,
+        0.187
+      ],
+      "triangles": 112,
       "collider": false,
       "grid_columns": 0,
       "grid_rows": 0,

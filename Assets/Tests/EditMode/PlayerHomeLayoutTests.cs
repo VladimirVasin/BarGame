@@ -533,6 +533,7 @@ namespace BarPromenade.Tests.EditMode
         [TestCase(HomeFurnitureKind.Kitchen)]
         [TestCase(HomeFurnitureKind.Table)]
         [TestCase(HomeFurnitureKind.Bookcase)]
+        [TestCase(HomeFurnitureKind.Wardrobe)]
         [TestCase(HomeFurnitureKind.Toilet)]
         [TestCase(HomeFurnitureKind.Shower)]
         [TestCase(HomeFurnitureKind.Sink)]

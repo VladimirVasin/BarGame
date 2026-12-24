@@ -793,6 +793,11 @@ namespace BarPromenade
                         bounds,
                         occlusionRegistry);
                     break;
+                case HomeFurnitureKind.Wardrobe:
+                    var wardrobe = HomeWardrobeInteraction.Build(room, center, furniture);
+                    RegisterFurnitureGroup(occlusionRegistry, "home.furniture.wardrobe",
+                        new List<GameObject> { wardrobe.gameObject });
+                    break;
                 case HomeFurnitureKind.Bookcase:
                     BuildBookcase(
                         room,

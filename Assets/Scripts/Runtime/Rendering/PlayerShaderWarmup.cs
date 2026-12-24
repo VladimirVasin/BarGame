@@ -92,7 +92,7 @@ namespace BarPromenade
             {
                 SceneIds.City => GameSessionState.BlackoutPending,
                 SceneIds.HomeInterior => GameSessionState.HomeSleepAppearanceActive ||
-                    GameSessionState.HomeArrival is HomeArrivalKind.OpeningSleep or HomeArrivalKind.NewGameSleep,
+                    GameSessionState.HomeArrival is HomeArrivalKind.OpeningSleep or HomeArrivalKind.NewGameSleep or HomeArrivalKind.DebugSleep,
                 SceneIds.StairwellInterior => GameSessionState.HomeSleepAppearanceActive,
                 _ => false
             };

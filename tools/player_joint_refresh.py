@@ -16,7 +16,7 @@ def _curves(module,action):
             for curve in module.common.iter_action_fcurves(action)]
 
 
-def refresh(module,config,clothing_atlas=None):
+def refresh(module,config,clothing_atlas=None,skin_atlas=None):
     """Rebuild surfaces, append unchanged complete actions, export only the model."""
     if config.animation_fbx is not None:
         raise ValueError("Joint source refresh requires --skip-animation-export")
@@ -28,6 +28,8 @@ def refresh(module,config,clothing_atlas=None):
     # PNG retains all existing character and garment artwork byte-for-byte.
     clothing_sha=module.player_detailed_model.player_boots.patch_png(
         module.DEFAULT_CLOTHING_ATLAS,clothing_atlas,module)
+    skin_atlas = skin_atlas or module.DEFAULT_BARE_SKIN_ATLAS
+    skin_sha = module.build_bare_skin_atlas(skin_atlas)
     builder=module.HeroV2Builder(config,module.DEFAULT_FACE_ATLAS,clothing_atlas)
     builder.preview_only=True
     result=builder.build()
@@ -47,9 +49,9 @@ def refresh(module,config,clothing_atlas=None):
     for record in result.actions.values():record.action.use_fake_user=True
     builder._reset_pose()
     report=module.validate_v2_result(config,result,module.DEFAULT_FACE_ATLAS,clothing_atlas,
-                                     module.DEFAULT_BARE_SKIN_ATLAS)
+                                     skin_atlas)
     hashes=(original["face_atlas"]["sha256"],clothing_sha,
-            original["bare_skin_atlas"]["sha256"])
+            skin_sha)
     signature=module.content_signature(config,result,*hashes)
     if before!={name:_curves(module,result.actions[name].action) for name in names}:
         raise RuntimeError("Joint refresh changed preserved action curves")
@@ -72,8 +74,10 @@ def refresh(module,config,clothing_atlas=None):
             image.filepath="//"+os.path.relpath(absolute,published.parent).replace("\\","/")
     config.output.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(config.output.resolve()),compress=True,relative_remap=False)
+    textures = module.player_corruption.textures(skin_atlas.parent / "Corruption",
+        sources={**module.player_corruption.SOURCES, "BareSkin": skin_atlas}, clothing_source=clothing_atlas)
     module.write_v2_manifest(config.manifest,config,result,report,module.DEFAULT_FACE_ATLAS,hashes[0],
-        clothing_atlas,hashes[1],module.DEFAULT_BARE_SKIN_ATLAS,hashes[2],signature)
+        clothing_atlas,hashes[1],skin_atlas,hashes[2],signature,textures)
     payload=json.loads(config.manifest.read_text(encoding="utf-8"))
     payload["joint_surface_authoring_sha256"]=hashlib.sha256(Path(module.player_detailed_model.character_joint_surfaces.__file__).read_bytes()).hexdigest()
     payload["footwear_authoring_sha256"]=hashlib.sha256(Path(module.player_detailed_model.player_boots.__file__).read_bytes()).hexdigest()
@@ -87,4 +91,4 @@ def refresh(module,config,clothing_atlas=None):
         runpy.run_path(str(Path(__file__).with_name("check-character-joint-export.py")),run_name="__main__")
     finally:
         sys.argv=previous
-    print("Hero geometry and isolated footwear pixels refreshed; production action curves and animation FBX preserved",flush=True)
+    print("Hero geometry and skin refreshed; production action curves and animation FBX preserved",flush=True)

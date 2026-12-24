@@ -609,7 +609,12 @@ namespace BarPromenade
                 target.GetPropertyBlock(properties);
                 properties.SetColor(BaseColorId, binding.BaseColor);
                 properties.SetColor(LegacyColorId, binding.BaseColor);
-                if (bareSkinAtlas != null && Array.IndexOf(bareSkinRenderers, target) >= 0)
+                if (binding.MeshName == "GEO_Forearm.L" && leftForearmInk != null)
+                {
+                    properties.SetTexture(BaseMapId, leftForearmInk);
+                    properties.SetTexture(LegacyMapId, leftForearmInk);
+                }
+                else if (bareSkinAtlas != null && Array.IndexOf(bareSkinRenderers, target) >= 0)
                 {
                     properties.SetColor(BaseColorId, Color.white);
                     properties.SetColor(LegacyColorId, Color.white);
@@ -628,11 +633,13 @@ namespace BarPromenade
             appearance?.RefreshPalette();
         }
 
+        [SerializeField] private Texture2D leftForearmInk;
         [SerializeField] private Texture2D bareSkinAtlas;
         [SerializeField] private Renderer[] bareSkinRenderers = Array.Empty<Renderer>();
 
-        public void ConfigureBareSkinAtlas(Texture2D texture, Renderer[] renderers)
+        public void ConfigureBareSkinAtlas(Texture2D texture, Renderer[] renderers, Texture2D ink)
         {
+            leftForearmInk = ink;
             bareSkinAtlas = texture;
             bareSkinRenderers = renderers ?? Array.Empty<Renderer>();
             ApplyPalette();

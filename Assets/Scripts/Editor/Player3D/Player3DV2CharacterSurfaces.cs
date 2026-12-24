@@ -53,6 +53,8 @@ namespace BarPromenade.Editor
             result.Add("GEO_FaceSurface", CharacterSurfaceMaterialSetup.Face);
             result.Add("CLO_ShirtBody", AssetDatabase.LoadAssetAtPath<Material>(CharacterSurfaceMaterialSetup.ShirtPath)
                 ?? throw new InvalidOperationException("Missing shared shirt material."));
+            foreach (string garment in new[] { "CLO_Briefs", "CLO_ShirtSleeve.L", "CLO_ShirtSleeve.R" })
+                result.Add(garment, result["CLO_ShirtBody"]);
             foreach (CharacterSurfaceBinding binding in bindings)
             {
                 var recipe = (CharacterSurfaceRecipe)Enum.Parse(typeof(CharacterSurfaceRecipe), binding.recipe);

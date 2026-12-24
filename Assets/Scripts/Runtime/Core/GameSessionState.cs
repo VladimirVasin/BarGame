@@ -8,7 +8,8 @@ namespace BarPromenade
     {
         Normal = 0,
         OpeningSleep = 1,
-        NewGameSleep = 2
+        NewGameSleep = 2,
+        DebugSleep = 3
     }
 
     public enum AlpineVillageArrivalKind
@@ -151,6 +152,8 @@ namespace BarPromenade
             get;
             private set;
         } = StairwellArrivalKind.StreetDoor;
+        public static HeroOutfit Outfit { get; internal set; } = HeroOutfit.Workwear;
+
         public static HomeArrivalKind HomeArrival
         {
             get;
@@ -682,6 +685,7 @@ namespace BarPromenade
             ActiveBarId = string.Empty;
             ReturnKind = CityReturnKind.None;
             StairwellArrival = StairwellArrivalKind.StreetDoor;
+            Outfit = HeroOutfit.Workwear;
             HomeArrival = HomeArrivalKind.Normal;
             HomeSleepAppearanceActive = false;
             AlpineVillageArrival = AlpineVillageArrivalKind.Default;
@@ -1790,11 +1794,14 @@ namespace BarPromenade
         {
             if (arrival != HomeArrivalKind.Normal &&
                 arrival != HomeArrivalKind.OpeningSleep &&
-                arrival != HomeArrivalKind.NewGameSleep)
+                arrival != HomeArrivalKind.NewGameSleep &&
+                arrival != HomeArrivalKind.DebugSleep)
             {
                 throw new ArgumentOutOfRangeException(nameof(arrival));
             }
 
+            if (arrival != HomeArrivalKind.Normal)
+                Outfit = default;
             HomeArrival = arrival;
             GameLog.Info(
                 "session",

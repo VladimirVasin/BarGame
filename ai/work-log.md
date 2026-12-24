@@ -3,6 +3,10 @@
 Newest outcomes/checks first. Archive whole dates at budget: [policy](README.md).
 Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-2026-08.md).
 
+## 2026-12-24
+
+Home wardrobe. Session/checkpoint own confirmed layers across bathing and seated poses. Left forearm ink under cuff. Story and Debug Home start in briefs. Debug uses the bed loop at the chosen time. Reshaped torso, shoulders, limbs and clothing on the existing rig. Rebound seat, grip and combat surfaces. `check-character-joint-export.py` and `HomeWardrobeLayers` verified the model and Debug wake. Fitting subsequently hides the holster and removes sole clearance. C# syntax checked with `ast-grep`.
+
 ## 2026-12-23
 
 Grip IK, straight brows, F06. `CityCemeteryPlannerTests`, `QwenRussianSpeech`.
