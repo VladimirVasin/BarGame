@@ -1064,8 +1064,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   non-walkable `11.602 m`-deep arch above a `1.562 m` terrain step. Ten north
   steps meet a supported east `7.30614 x 8.851 m` terrace, including its
   `1.50 m` landing; slab/masonry join the facade and south wall end.
-  Day 1–7 adds one man daily, then holds. All seven use `OrdinaryWorker` with
-  distinct grey hair, beards and repaired outfits. One warms his hands,
+  Days 1–7 add one man daily. Seven `OrdinaryWorker` rigs with `CityRolePortrait`
+  faces, grey hair and mended coats. One warms his hands,
   another adjusts his glasses and a third sleeps on cardboard. Day 3 adds a steaming samovar. Others conduct, tune
   the day 5 radio, sew and toast. Day 1 mutters, then increasingly paranoid
   exchanges. Solo ignores entry. In company, speech, tuning and gestures

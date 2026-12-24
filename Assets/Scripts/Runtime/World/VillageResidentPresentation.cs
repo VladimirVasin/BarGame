@@ -80,6 +80,15 @@ namespace BarPromenade
             stature = Mathf.Clamp(height / 172f, .88f, 1.1f);
         }
 
+        private DefaultNpcAppearance portraitBlink;
+        private float blinkOffset;
+
+        internal void SetPortraitBlink(DefaultNpcAppearance portrait, float phase)
+        {
+            portraitBlink = portrait;
+            blinkOffset = phase;
+        }
+
         // Called once on freshly sampled bones, before gaze and hand constraints.
         // Street walkers reuse these references after releasing the village graph.
         internal void ApplyPosture(float seconds, float walkCycles, float moving, float weight = 1f, float detail = 1f, bool street = false)
@@ -87,6 +96,9 @@ namespace BarPromenade
 #if BP_GRAPHICS_BENCH && !UNITY_EDITOR
             using var cost = new GraphicCosts.Scope(GraphicCosts.Work.Posture);
 #endif
+            // The street sampler, sleeper and bus have their own eyelid timing.
+            if (portraitBlink && !street && detail > 0f)
+                portraitBlink.SetEyesClosed(Mathf.Repeat(seconds + 3f * blinkOffset, 3.3f + blinkOffset) < .112f);
             if (Posture == ResidentPosture.Authored || weight <= .001f || !spine ||
                 (hands != null && (hands.LeftGripWeight > 0f || hands.RightGripWeight > 0f))) return;
             var (pitch, headDrop, sway, swing, frequency) = Posture switch

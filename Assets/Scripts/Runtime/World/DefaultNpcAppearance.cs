@@ -71,6 +71,18 @@ namespace BarPromenade
         internal const string StubbleShape = "Face.Stubble";
         private string appliedContour;
         private int lidShape = -1;
+        internal bool HasPortrait { get; private set; }
+
+        private Vector2 portraitWeights;
+
+        internal void BindPortrait(SkinnedMeshRenderer face, Vector2 weights)
+        {
+            portraitWeights = weights;
+            blinkSurface = face;
+            HasPortrait = true;
+            appliedContour = null;
+            RestoreContour();
+        }
 
         private void RestoreContour()
         {
@@ -88,6 +100,22 @@ namespace BarPromenade
                 "face-06" => (78f, 12f),
                 _ => (0f, 0f)
             };
+            if (HasPortrait && blinkSurface is SkinnedMeshRenderer portrait)
+            {
+                lidShape = CharacterJointDeformation.FindShape(portrait.sharedMesh, "Face.Blink");
+                if (lidShape < 0) throw new InvalidOperationException("Missing portrait lids on " + portrait.sharedMesh.name);
+                portrait.SetBlendShapeWeight(lidShape, blinkClosed ? 100f : 0f);
+                // Shared duty and trade skins follow the population's contour allocation.
+                int jawShape = CharacterJointDeformation.FindShape(portrait.sharedMesh, AngularShape);
+                int cheekShape = CharacterJointDeformation.FindShape(portrait.sharedMesh, FullShape);
+                if (jawShape >= 0 && cheekShape >= 0)
+                {
+                    portrait.SetBlendShapeWeight(jawShape, portraitWeights.x);
+                    portrait.SetBlendShapeWeight(cheekShape, portraitWeights.y);
+                }
+                appliedContour = currentFaceId;
+                return;
+            }
             foreach (Renderer part in permanentRenderers)
             {
                 if (!(part is SkinnedMeshRenderer skin) ||

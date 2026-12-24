@@ -82,10 +82,10 @@ def portrait(builder, profile, sculpt_face, dress_head):
 
 
 class CounterWorker(worker.WorkerBuilder):
-    def sew(self):
+    def sew(self, prefix="CLO_Outer_work"):
         # Replace both side panels with continuous armholes. Connect each one
         # to the first full sleeve ring, keeping the worker elbow and cuff.
-        coat = bpy.data.objects["CLO_Outer_workBody"]
+        coat = bpy.data.objects[prefix+"Body"]
         def read(obj):
             v = [a.co+obj.location for a in obj.data.vertices]
             w = [{obj.vertex_groups[g.group].name:g.weight for g in a.groups} for a in obj.data.vertices]
@@ -101,7 +101,7 @@ class CounterWorker(worker.WorkerBuilder):
                  for centre in (0,12) for r in range(low, high) for k in range(centre-2,centre+2)}
         polys = [tuple(f.vertices) for f in coat.data.polygons if frozenset(f.vertices) not in holes]
         for side, centre in (("L",0),("R",12)):
-            sleeve = bpy.data.objects["CLO_Outer_workSleeve."+side]
+            sleeve = bpy.data.objects[prefix+"Sleeve."+side]
             points, skin = read(sleeve)
             # Outward circuit, from lower front around the armpit and over the cap.
             path = ([ring(low,k) for k in range(centre-2,centre+2)]

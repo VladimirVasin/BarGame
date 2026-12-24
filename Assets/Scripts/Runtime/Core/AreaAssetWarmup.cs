@@ -135,6 +135,7 @@ namespace BarPromenade
             switch (sceneName)
             {
                 case SceneIds.City:
+                    AddAsset(CityRolePortrait.City, typeof(GameObject));
                     Plans.Add(sceneName);
                     AddAsset(CityLaundryController.PressmanPath, typeof(GameObject));
                     AddAsset(CityGlassReturnWorker.SorterPath, typeof(GameObject));
@@ -159,6 +160,7 @@ namespace BarPromenade
                     AddAsset(HomeInteriorModelLibrary.ResourcePath, typeof(HomeInteriorModelLibrary));
                     break;
                 case SceneIds.ChurchInterior:
+                    AddAsset(CityRolePortrait.Parish, typeof(GameObject));
                     AddAsset(ChurchInteriorLayoutPlanner.ModelResourcePath, typeof(GameObject));
                     break;
                 case SceneIds.TheaterInterior:
@@ -168,6 +170,7 @@ namespace BarPromenade
                     AddAsset(CityArchShelterResidentProvider.ResourcePath, typeof(CityArchShelterResidentProvider));
                     break;
                 case SceneIds.CityHallInterior:
+                    AddAsset(CityRolePortrait.Hall, typeof(GameObject));
                     AddAsset(CityHallWorld.InteriorResource, typeof(GameObject));
                     break;
                 case SceneIds.PawnshopInterior:

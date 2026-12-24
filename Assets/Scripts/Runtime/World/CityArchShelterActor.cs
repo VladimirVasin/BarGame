@@ -75,9 +75,13 @@ namespace BarPromenade
                 indexFinger = Joint("GEO_HandFinger0.R").GetComponent<SkinnedMeshRenderer>();
                 indexCurl = CharacterJointDeformation.FindShape(indexFinger.sharedMesh, fingers.ShapeName);
             }
-            headwear = kit.Place(actor.transform, "Elder" + stage);
+            // The professor's glasses and forked beard are on his skin. Keep his gaze pivot.
+            headwear = stage == Stage.SeatedWarmer ? new GameObject("Elder" + stage).transform
+                : kit.Place(actor.transform, "Elder" + stage);
+            headwear.SetParent(actor.transform, false);
+            headwear.localScale = new Vector3(.86f, .86f, .88f);
             Quaternion frame = Quaternion.LookRotation(mouth.up, actor.Head.up);
-            headwear.SetPositionAndRotation(mouth.position - frame * new Vector3(0, -.062f, .141f)
+            headwear.SetPositionAndRotation(mouth.position - frame * new Vector3(0, stage == Stage.Sleeper ? -.082f : -.058f, .137f)
                 * actor.transform.lossyScale.y, frame);
             headwear.SetParent(actor.Head, true);
             if (stage == Stage.SeatedWarmer || stage == Stage.Conductor || stage == Stage.Tailor)

@@ -1,4 +1,4 @@
-"""Arch shelter, seven head fittings, tea and hand props for OrdinaryWorker in metres.
+"""Arch shelter, six head coverings, tea and hand props for OrdinaryWorker in metres.
 Run Blender in background with --factory-startup --python tools/build-city-arch-tea.py.
 The head origin is 1.60 m on the neutral body. +Z faces out through the nose.
 """
@@ -70,27 +70,10 @@ def pipe(col, path, r):
         stem(col,a,b,r)
 
 
-def face(day):
+def hat(day):
     global group
     group='Elder'+('StandingWarmer','SeatedWarmer','Sleeper','Listener','Conductor','Tailor','Relief')[day-1]
-    hair=['Fcdc2a3','Fe4deca','Fcac7b9','Fd1cec4','Fe0d4b6','Fbcb9a8','Feae1cc'][day-1]
-    shade=['F887862','Faba392','F777264','F98907f','F95856a','F7b786c','Fa39b87'][day-1]
-    # Combed tufts, sideburns and a projecting pair of shaggy brows.
-    for s in (-1,1):
-        for i in range((3,5,2,3,4,2,4)[day-1]):
-            lift = .033 if day==2 else 0
-            bun(hair if i%3 else shade,(s*(.098+.005*(i%2)),.018+lift-.012*i,.031-.028*i),
-                (.024+.008*(day==2),.045,.03),(-24+day*5,0,s*(7+day)),8)
-        bun(hair,(s*.046,.039,.104),(.045,.009+(day%4)*.002,.014),
-            (0,s*16,s*(-14+day*4)),9)
-        # Each moustache parts above the animated mouth.
-        length = (.061,.039,.048,.032,.067,.036,.062)[day-1]
-        tilt = (22,33,9,0,-10,26,38)[day-1]
-        bun(hair,(s*length*.84,-.066,.114), (length,.013+(day%2)*.007,.023),
-            (0,s*14,-s*tilt),10)
-        if day in (1,5,7):
-            stem(hair,(s*.059,-.071,.107),(s*.093,-.092 if day!=5 else -.046,.09),.019,.006)
-    # Never reuse a hat or beard silhouette, even in profile.
+    # Hair, facial hair and spectacles now follow the animated portrait skin.
     if day==1:
         rings(red,(0,.105,-.012),[(-.044,.115,.111),(-.022,.125,.121),
               (.028,.117,.118),(.073,.086,.083),(.102,.030,.035)],16,(0,0,-9))
@@ -99,43 +82,21 @@ def face(day):
             a=i*tau/15
             stem(thread,(.117*cos(a),.077-.017*cos(a),-.012+.115*sin(a)),
                  (.121*cos(a),.093-.017*cos(a),-.012+.118*sin(a)),.0028)
-        bun(shade,(0,-.115,.074),(.068,.034,.049))
-        for i in range(-2,3):
-            bun(hair,(i*.023,-.124,.087),(.018,.036-.004*abs(i),.034),(7,0,-i*8),7)
-    elif day==2:
-        # Bare crown, a blown-out halo, round wire spectacles, forked goatee.
-        for s in (-1,1):
-            for i in range(3):
-                stem(hair,(s*.084,.055,.02-i*.029),(s*(.157-i*.007),.076-.021*i,-.01-i*.043),.024,.003)
-            lens=[(s*.046+.042*cos(i*tau/14),.002+.036*sin(i*tau/14),.133) for i in range(15)]
-            pipe(iron,lens,.0038)
-            stem(iron,(s*.087,.004,.132),(s*.112,.018,-.01),.0035)
-            stem(hair,(s*.015,-.103,.08),(s*.034,-.205,.131),.031,.006)
-        stem(iron,(-.014,.017,.137),(.014,.017,.137),.004)
     elif day==3:
         bun(blue,(0,.097,-.009),(.12,.083,.121),(-12,0,5))
         for j,col in enumerate((red,thread,blue,thread)):
             rings(col,(0,.045+.017*j,0),[(-.009,.12,.121),(.009,.119,.12)],16,(8,0,4))
-        for i in range(11):
-            a = (i-5)*.23
-            bun(hair if i%2 else shade,(sin(a)*.076,-.132+.058*abs(a),.07+.038*cos(a)),
-                (.032,.043,.036),(20,0,23*a),8)
     elif day==4:
         fur='F644c38'
         bun(fur,(0,.113,-.009),(.133,.084,.132))
-        box(shade,(0,.088,.112),(.215,.076,.038),(-8,0,0))
+        box('F98907f',(0,.088,.112),(.215,.076,.038),(-8,0,0))
         for s in (-1,1):
             bun(fur,(s*.127,.012 if s<0 else .134,0),(.034,.102,.072),(0,0,s*11))
-            bun(hair,(s*.083,-.053,.061),(.028,.068,.036),(6,0,-s*16))
         pipe(fur,[(-.127,-.067,.028),(-.136,-.141,.064),(-.11,-.165,.08)],.005)
     elif day==5:
         hat='F483833'
         bun(hat,(-.01,.115,-.013),(.154,.069,.138),(0,0,14),14)
         bun(hat,(-.031,.18,-.01),(.014,.018,.015))
-        for s in (-1,1):
-            pipe(hair,[(s*.066,-.061,.114),(s*.102,-.067,.111),(s*.114,-.048,.111),
-                       (s*.102,-.039,.107)],.009)
-        bun(shade,(0,-.116,.074),(.038,.027,.038))
     elif day==6:
         # Creased felt porkpie with a turned-down brim and a patched band.
         hat='F685041'
@@ -143,18 +104,11 @@ def face(day):
         bun(hat,(0,.075,.015),(.185,.018,.176),(6,0,8),18)
         rings(blue,(0,.103,0),[(-.015,.134,.141),(.015,.129,.137)],16,(0,0,8))
         box(thread,(-.078,.096,.111),(.038,.021,.009),(0,-33,7))
-        for i in (-1,0,1):
-            stem(hair,(i*.031,-.106,.072),(i*.008,-.234,.154),.029,.005)
-    else:
+    elif day==7:
         cap='F434b40'
         bun(cap,(0,.101,.009),(.135,.061,.15),(5,0,-6),14)
         bun(blue,(0,.069,.128),(.116,.011,.082),(10,0,-5))
         box(thread,(.035,.114,.145),(.037,.023,.007),(4,18,-9))
-        for s in (-1,1):
-            for i in range(3):
-                stem(hair,(s*.05,.035,.101),(s*(.098+.008*i),.05+.012*i,.104),.012,.002)
-            bun(shade,(s*.05,-.098,.07),(.034,.066,.04),(0,0,-s*33))
-            stem(hair,(s*.074,-.081,.091),(s*.012,-.153,.089),.023,.014)
 
 
 def tea():
@@ -443,7 +397,7 @@ def wind_keys(obj,name):
 def write():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for d in range(1,8):
-        face(d)
+        hat(d)
     tea()
     stair_chain()
     shelter()

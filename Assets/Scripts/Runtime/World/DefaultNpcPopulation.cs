@@ -88,9 +88,12 @@ namespace BarPromenade
         public const string CourtDoorNeighbour = "zzzzzzzz.city.passage-court.neighbour";
         public const string CityHallGuardLeft = "city.hall.guard.left";
         public const string CityHallGuardRight = "city.hall.guard.right";
-        internal static string CityMilitaryId(int slot) => "zzzzzzzzzz.city.duty." + slot;
-        internal static string CityTowerId(int station) => "zzzzzzzzzz.city.tower." + station;
-        internal static string EastWatchId(int station) => "city.east.watch." + station;
+        internal const string CityMilitaryPrefix = "zzzzzzzzzz.city.duty.";
+        internal static string CityMilitaryId(int slot) => CityMilitaryPrefix + slot;
+        internal const string CityTowerPrefix = "zzzzzzzzzz.city.tower.";
+        internal static string CityTowerId(int station) => CityTowerPrefix + station;
+        internal const string EastWatchPrefix = "city.east.watch.";
+        internal static string EastWatchId(int station) => EastWatchPrefix + station;
         public const string CityCobbler = "city.ridge.cobbler";
         public const string CityLaundryWorker = "zzzz.city.laundry.worker";
         public const string CityDogParkStandingOwner = "zzzzz.city.dog-park.standing";
@@ -235,12 +238,16 @@ namespace BarPromenade
             public ResidentGait Gait { get; }
             internal float BreathPhase { get; }
             public bool UsesRandomBody { get; }
+            internal CityRolePortrait Portrait { get; }
+            internal Vector2 PortraitWeights { get; set; }
             internal Assignment(CharacterDefinition character, string modelId, string face, string hairColor, string[] items,
                 string signature, int referenceHeightCm, int minHeightCm, int maxHeightCm)
             {
                 CharacterId = character.Id; ModelId = modelId; FaceId = face; HairColorId = hairColor;
                 ItemIds = Array.AsReadOnly((string[])items.Clone()); VisibleSignature = signature;
                 UsesRandomBody = character.UsesRandomBody;
+                if (modelId == DefaultNpcCatalog.OrdinaryWorker)
+                    Portrait = CityRolePortrait.Resolve(character.Id, face);
                 if (character.Id == CityLaundryWorker)
                 {
                     HeightCm = 181;
@@ -304,6 +311,21 @@ namespace BarPromenade
                 }
                 Breadth = character.Id == BarBartender ? .95f : adult
                     ? DefaultNpcAppearanceSelection.Index(character.Id, "shoulder-breadth", 10001) / 10000f : 0f;
+                // Keep the allocated stature (and all fixed contact rigs) unchanged.
+                if (adult && Portrait != null && CityRolePortrait.HasCut(character.Id))
+                {
+                    Build = Portrait.Build;
+                    Breadth = Portrait.Breadth;
+                    Gait = Portrait.Gait;
+                    Posture = Gait switch
+                    {
+                        ResidentGait.Confident => ResidentPosture.Confident,
+                        ResidentGait.Heavy => ResidentPosture.Heavy,
+                        ResidentGait.Tired or ResidentGait.Slow => ResidentPosture.Tired,
+                        ResidentGait.Restless => ResidentPosture.Restless,
+                        _ => ResidentPosture.Calm
+                    };
+                }
             }
         }
 
@@ -320,7 +342,7 @@ namespace BarPromenade
         }
 
         public static IReadOnlyList<CharacterDefinition> Characters { get; } = Array.AsReadOnly(BuildCharacters());
-        private const string BusDriverIdPrefix = "city.bus.driver.";
+        internal const string BusDriverIdPrefix = "city.bus.driver.";
         private static string cachedCatalog;
         private static IReadOnlyList<Assignment> assignments;
         private static ulong visitSerial;
@@ -875,6 +897,8 @@ namespace BarPromenade
                     next[i] = SelectAppearance(Characters[i], models, catalogModels, usage, expandedUsage, modelUsage);
             for (int i = permanentCount; i < Characters.Count; i++)
                 next[i] = SelectAppearance(Characters[i], models, catalogModels, usage, expandedUsage, modelUsage);
+            // Allocate after wardrobe selection so no existing draw can move.
+            CityRolePortrait.AssignContours(next);
             assignments = Array.AsReadOnly(next); cachedCatalog = catalog;
         }
 
@@ -1137,7 +1161,8 @@ namespace BarPromenade
             if (appearance == null) throw new InvalidOperationException("The default NPC has no appearance owner.");
             var bodyShape = actor.GetComponent<DefaultNpcBodyShape>();
             if (bodyShape == null) throw new InvalidOperationException("The default NPC has no body-shape owner.");
-            actor.GetComponent<NpcWardrobe>().SetGarmentDyes(assignment.CharacterId switch
+            var wardrobe = actor.GetComponent<NpcWardrobe>();
+            wardrobe.SetGarmentDyes(assignment.CharacterId switch
             {
                 CityLaundryWorker => CityLaundryController.Dyes,
                 CityGlassReturnWorker => BarPromenade.CityGlassReturnWorker.Dyes,
@@ -1149,9 +1174,15 @@ namespace BarPromenade
                 LastRouteFerryman => LastRouteFerrymanPortrait.Dyes,
                 Severin => CarpenterDyes, Marta => SeamstressDyes,
                 CityJanitorFirst or CityJanitorSecond => JanitorDyes,
-                _ => ArchDyes.TryGetValue(assignment.CharacterId, out var dyes) ? dyes : null
+                _ => ArchDyes.TryGetValue(assignment.CharacterId, out var dyes) ? dyes : assignment.Portrait?.Dyes
             });
             appearance.ApplySelection(assignment.CharacterId, assignment.FaceId, assignment.HairColorId, assignment.ItemIds);
+            if (assignment.Portrait != null && !appearance.HasPortrait)
+            {
+                assignment.Portrait.Fit(actor, appearance, wardrobe, assignment.PortraitWeights);
+                if (assignment.CharacterId != ArchSleeper && !assignment.CharacterId.StartsWith(BusDriverIdPrefix, StringComparison.Ordinal))
+                    actor.SetPortraitBlink(appearance, DefaultNpcAppearanceSelection.Index(assignment.CharacterId, "blink", 1000) * .001f);
+            }
             actor.SelectPosture(assignment.Posture, assignment.BreathPhase, assignment.Gait,
                 assignment.HeightCm, assignment.Build, assignment.Breadth);
             if (assignment.UsesRandomBody || assignment.CharacterId == CityLaundryWorker)
