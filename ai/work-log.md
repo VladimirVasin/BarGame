@@ -5,7 +5,8 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
-Keeper hair, seams, speech, smile. FBX diff, `Theater_WaitingHandsSeparateAtTheWrist`.
+Park coats/IK. `ParkRivals_HandsFollowTheirOwnOpening`.
+Keeper hair/voice/smile. `Theater_WaitingHandsSeparateAtTheWrist`.
 Shoe swap, loaded ending. `Pawnshop_SlideOpensOnlyAtDryClick`.
 
 Door grip. `build-door-shots-3d-model.py`.
@@ -39,7 +40,7 @@ Rider injuries, hand rims, distance strokes. `YardWheelchairMotionTests`, FBX cu
 Receiver. Hair replaces ink. Hat, glasses kept. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
 Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatchLoop`, live City registry.
 
-Men. Hero cut, sculpt, dye, silhouettes. Foreman chin, thumb, roll. `MaleNpcAppearance` EditMode/PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and bite contacts. `CombatBodyAssetSetup` reports hero `CLO_Briefs` torso cell mismatch.
+Men. Cut, face, dye. Foreman chin/grip. `MaleNpcAppearance` EditMode/PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` + bite. `CombatBodyAssetSetup`: `CLO_Briefs` torso cell mismatch.
 
 Sofa. Legs, breath, gaze, right palm brake/push. `--bed-only` curves, jacket kept. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`, `TryBegin`→`TryStandUp` framing/release after reload.
 

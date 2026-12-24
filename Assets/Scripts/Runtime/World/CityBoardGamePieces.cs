@@ -48,6 +48,10 @@ namespace BarPromenade
         private int activeStep;
         private float stepElapsed;
         private PieceView carried;
+        private ParkRivalPose opponent;
+        private const float ReachSeconds = .42f;
+        private const float ReturnSeconds = .38f;
+        private float contactHeight;
         private Vector3 carryFrom;
         private Vector3 carryTo;
         private Quaternion carryFromRotation;
@@ -135,13 +139,16 @@ namespace BarPromenade
 
         /// <summary>Starts playing one applied turn. The board is not
         /// interactive again until <see cref="IsAnimating"/> clears.</summary>
-        public void BeginTurn(BoardGameTurn turn)
+        public void BeginTurn(BoardGameTurn turn) => BeginTurn(turn, null);
+
+        internal void BeginTurn(BoardGameTurn turn, ParkRivalPose hand)
         {
             if (turn == null || turn.Steps.Count == 0)
             {
                 return;
             }
 
+            opponent = hand;
             activeTurn = turn;
             activeStep = -1;
             LastMoveFromSquare = SquareKey(
@@ -157,6 +164,8 @@ namespace BarPromenade
         /// being torn down or left mid-move.</summary>
         public void CancelTurn()
         {
+            opponent?.Release();
+            opponent = null;
             activeTurn = null;
             carried = null;
             sweeping.Clear();
@@ -188,19 +197,29 @@ namespace BarPromenade
             }
 
             stepElapsed += deltaTime;
-            float amount = StepSeconds > 0f
-                ? Mathf.Clamp01(stepElapsed / StepSeconds)
-                : 1f;
+            float reach = opponent == null ? 0f : ReachSeconds;
+            float carry = opponent == null ? StepSeconds :
+                Mathf.Max(.45f, Vector3.Distance(carryFrom, carryTo) * .82f);
+            float amount = Mathf.Clamp01((stepElapsed - reach) / carry);
             float smooth = Mathf.SmoothStep(0f, 1f, amount);
             Vector3 position = Vector3.Lerp(carryFrom, carryTo, smooth);
-            position.y += Mathf.Sin(smooth * Mathf.PI) * LiftMeters;
+            bool disc = carried.Kind == CityChessPieceKind.Draught;
+            float lift = opponent == null ? LiftMeters :
+                disc ? (activeTurn.Steps[activeStep].HasCapture ? .055f : 0f) : .145f;
+            position.y += Mathf.Sin(smooth * Mathf.PI) * lift;
             carried.Root.transform.SetPositionAndRotation(
                 position,
                 Quaternion.Slerp(
                     carryFromRotation,
                     carryToRotation,
                     smooth));
-            if (amount < 1f)
+            if (opponent != null)
+            {
+                float arrive = Mathf.SmoothStep(0, 1, stepElapsed / reach);
+                float leave = Mathf.SmoothStep(0, 1, (stepElapsed - reach - carry) / ReturnSeconds);
+                opponent.Reach(position + Vector3.up * contactHeight, arrive - leave);
+            }
+            if (amount < 1f || (opponent != null && stepElapsed < reach + carry + ReturnSeconds))
             {
                 return;
             }
@@ -244,7 +263,7 @@ namespace BarPromenade
                         out PieceView victim))
                 {
                     bySquare.Remove(capturedKey);
-                    victim.SweepElapsed = 0f;
+                    victim.SweepElapsed = opponent == null ? 0f : -ReachSeconds;
                     victim.SweepOrigin =
                         victim.Root.transform.position;
                     sweeping.Add(victim);
@@ -252,6 +271,13 @@ namespace BarPromenade
             }
 
             carried = view;
+            if (opponent != null)
+            {
+                float height = provider.GetMesh(view.Kind).bounds.size.y;
+                contactHeight = view.Kind == CityChessPieceKind.Draught
+                    ? height * (view.Crowned ? 2f : 1f)
+                    : height - (view.Kind == CityChessPieceKind.King ? .052f : .019f);
+            }
             carryFrom = view.Root.transform.position;
             carryTo = table.SquareCenter(step.ToFile, step.ToRank);
             carryFromRotation = view.Root.transform.rotation;
@@ -289,6 +315,8 @@ namespace BarPromenade
                 }
             }
 
+            opponent?.Release();
+            opponent = null;
             activeTurn = null;
             carried = null;
         }

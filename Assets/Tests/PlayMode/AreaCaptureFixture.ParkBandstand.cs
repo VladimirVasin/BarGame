@@ -25,6 +25,116 @@ namespace BarPromenade.Tests.PlayMode
 
     public sealed partial class AreaCaptureFixture
     {
+        [UnityTest, Explicit("Inspect both fitted elders, seated and reaching across the real boards.")]
+        public IEnumerator ParkRivals_HandsFollowTheirOwnOpening()
+        {
+            GameSessionState.BeginNewGame();
+            GameSessionState.PrepareSupermarketReturn();
+            GameSessionState.TryStartGameTimeFromWake();
+            GameSessionState.AdvanceGameTime((float)(360f / GameTimeState.GameMinutesPerRealSecond));
+            CityGameRoot city = null;
+            yield return Capture(SceneIds.City, () =>
+            {
+                city = Object.FindAnyObjectByType<CityGameRoot>();
+                return city != null && city.IsInitialized && !CompositionDriver.IsComposing ? city : null;
+            }, () =>
+            {
+                var chess = city.ParkChessPlayer;
+                var eye = chess.SpeechAnchor.position;
+                city.Player.Motor.Teleport(chess.transform.position + chess.transform.right * 1.5f);
+                return new[] { Shot.At("rivals-approach", eye + chess.transform.forward * 2 +
+                    chess.transform.right * 1.4f + Vector3.up * .6f, eye, 52f) };
+            });
+            var camera = Camera.main;
+            var follow = camera.GetComponent<PlayerCameraFollow>();
+            var original = new Pose(camera.transform.position,camera.transform.rotation);
+            float delta = Time.captureDeltaTime, fov = camera.fieldOfView;
+            bool enabled = follow.enabled;
+            var batches = Object.FindAnyObjectByType<CityChessSetMen>();
+            var tables = CityBoardGamePlan.Create(city.Layout,city.World.DecorationPlan);
+            Assert.That(tables.Count, Is.EqualTo(2));
+            try
+            {
+                follow.enabled = false;
+                Time.captureDeltaTime = .05f;
+                city.ParkQuarrel.SetSuppressed(true);
+                foreach (var table in tables)
+                {
+                    bool chess = table.Game == CityBoardGameKind.Chess;
+                    Component actor = chess ? city.ParkChessPlayer : city.ParkCheckersPlayer;
+                    var pose = chess ? city.ParkChessPlayer.Rival : city.ParkCheckersPlayer.Rival;
+                    var head = actor.GetComponent<VillageResidentPresentation>().Head;
+                    var skin = FindParkPart(actor.transform,chess ? "ChessElder" : "DraughtsElder")
+                        .GetComponent<SkinnedMeshRenderer>();
+                    Assert.That(skin.forceRenderingOff, Is.False);
+                    Vector3 front = actor.transform.forward, right = actor.transform.right;
+                    Vector3 eye = head.position + front * 1.05f + Vector3.up * .13f;
+                    for (int frame=0; frame<3; frame++) yield return null;
+                    foreach (string wrist in new[] { "hand.L", "hand.R" })
+                    {
+                        var hand = FindParkPart(actor.transform,wrist);
+                        Assert.That(Vector3.Distance(head.position,hand.position),Is.LessThan(.19f),
+                            "The seated pose must survive a camera cut to the other table.");
+                    }
+                    ParkFrame(camera,"rivals-rest-"+table.Game,eye,head.position+Vector3.up*.065f,46);
+                    ParkFrame(camera,"rivals-side-"+table.Game,eye+right*1.2f,head.position-Vector3.up*.12f,38);
+                    if (chess) city.ParkChessPlayer.BeginTaunt();
+                    else city.ParkCheckersPlayer.BeginTaunt();
+                    for (int frame=0; frame<10; frame++) yield return null;
+                    ParkFrame(camera,"rivals-shout-"+table.Game,eye-right*.88f,head.position+Vector3.up*.16f,63);
+                    if (chess) city.ParkChessPlayer.CancelTaunt();
+                    else city.ParkCheckersPlayer.CancelTaunt();
+                    pose.Sit(true);
+                    for (int frame=0; frame<20; frame++) yield return null;
+                    IBoardGameMatch match = chess ? new ChessMatch() : new DraughtsMatch();
+                    var pieces = CityBoardGamePieces.Create(city.transform,table,CityChessSetProvider.Load());
+                    batches.SetTableVisible(table.Table,false);
+                    try
+                    {
+                        pieces.Sync(match.Pieces);
+                        var turn = new BoardGameTurn();
+                        Assert.That(match.TryApply(0,turn), Is.True);
+                        pieces.BeginTurn(turn,pose);
+                        bool touched = false;
+                        for (int frame=0; frame<60 && pieces.IsAnimating; frame++)
+                        {
+                            // The piece moves in Update, the arm is solved in LateUpdate.
+                            yield return new WaitForEndOfFrame();
+                            if (pose.GripWeight < .9999f) continue;
+                            Assert.That(Vector3.Distance(pose.FingerContact,pose.Target),Is.LessThan(.004f), table.Game.ToString());
+                            if (touched) continue;
+                            touched = true;
+                            ParkFrame(camera,"rivals-move-"+table.Game,eye+right*.46f,pose.Target+Vector3.up*.12f,53);
+                            ParkFrame(camera,"rivals-grip-"+table.Game,pose.Target+front*.35f+right*.23f+
+                                Vector3.up*.16f,pose.Target,44);
+                        }
+                        Assert.That(touched, Is.True);
+                        Assert.That(pose.GripWeight, Is.Zero);
+                        pose.Move(false,true,BoardGameStatus.LightWins);
+                        for (int frame=0; frame<6; frame++) yield return null;
+                        ParkFrame(camera,"rivals-win-"+table.Game,eye,head.position,42);
+                        pose.Move(true,false,BoardGameStatus.DarkWins);
+                        for (int frame=0; frame<14; frame++) yield return null;
+                        ParkFrame(camera,"rivals-loss-"+table.Game,eye,head.position,42);
+                    }
+                    finally
+                    {
+                        pieces.Dispose();
+                        batches.SetTableVisible(table.Table,true);
+                        pose.Leave();
+                    }
+                }
+            }
+            finally
+            {
+                Time.captureDeltaTime = delta;
+                camera.transform.SetPositionAndRotation(original.position,original.rotation);
+                camera.fieldOfView = fov;
+                follow.enabled = enabled;
+                city.ParkQuarrel.SetSuppressed(false);
+            }
+        }
+
         /// <summary>
         /// The old chess position now carries the gazebo, both games and
         /// their seated men. Prove the visible floor, actual entrance and

@@ -203,6 +203,8 @@ namespace BarPromenade
             controller.chessPlayer = parkChessPlayer;
             controller.checkersPlayer = parkCheckersPlayer;
             controller.quarrel = parkQuarrel;
+            if (parkChessPlayer != null) parkChessPlayer.Rival.Speech = speechBubbles;
+            if (parkCheckersPlayer != null) parkCheckersPlayer.Rival.Speech = speechBubbles;
             controller.randomState = CreateRandomState(citySeed);
             // Declared again rather than relying on the quarrel having
             // run first. Re-declaring one owner replaces his entry, so
@@ -374,6 +376,9 @@ namespace BarPromenade
             speechCooldownRemaining = 0f;
             againDelayRemaining = 0f;
             quarrel?.SetSuppressed(true);
+            bool chess = board.Table.Game == CityBoardGameKind.Chess;
+            chessPlayer?.Rival.Sit(chess);
+            checkersPlayer?.Rival.Sit(!chess);
             ScheduleOpponentIfDue();
             RedrawMarkers();
 
@@ -399,6 +404,8 @@ namespace BarPromenade
             }
 
             GameCursor.Release(this);
+            chessPlayer?.Rival.Leave();
+            checkersPlayer?.Rival.Leave();
             active.Pieces?.CancelTurn();
             active.Pieces?.Sync(active.Match.Pieces);
             active.Markers?.Clear();
@@ -753,7 +760,10 @@ namespace BarPromenade
                 return;
             }
 
-            active.Pieces?.BeginTurn(turn);
+            var opponent = active.Table.Game == CityBoardGameKind.Chess
+                ? chessPlayer?.Rival : checkersPlayer?.Rival;
+            active.Pieces?.BeginTurn(turn, byHero ? null : opponent);
+            opponent?.Move(byHero, turn.CapturedAnything, active.Match.Status);
             syncPending = true;
             ClearSelection();
             RedrawMarkers();
@@ -906,6 +916,7 @@ namespace BarPromenade
         private void RestartActiveMatch()
         {
             active.Match.Reset();
+            (active.Table.Game == CityBoardGameKind.Chess ? chessPlayer?.Rival : checkersPlayer?.Rival)?.Sit(true);
             active.Pieces?.CancelTurn();
             active.Pieces?.Sync(active.Match.Pieces);
             ClearSelection();

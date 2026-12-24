@@ -163,6 +163,7 @@ namespace BarPromenade
             controller.checkersPlayer = checkers;
             controller.player = playerTransform;
             controller.bubbles = bubbleView;
+            chess.Rival.Speech = checkers.Rival.Speech = bubbleView;
             controller.timeline = new ParkQuarrelTimeline(citySeed);
             controller.chessTauntState = ParkQuarrelTaunts.CreateState(
                 citySeed,

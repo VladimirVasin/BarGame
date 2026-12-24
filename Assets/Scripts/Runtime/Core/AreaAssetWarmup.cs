@@ -136,6 +136,8 @@ namespace BarPromenade
             {
                 case SceneIds.City:
                     Plans.Add(sceneName);
+                    AddAsset(ParkRivalPose.ModelPath, typeof(GameObject));
+                    AddAsset(ParkRivalPose.ClothPath, typeof(Texture2D));
                     AddAsset(LastRouteFerrymanPortrait.ModelPath, typeof(GameObject));
                     menuPaths ??= CollectMenuWarmupPaths();
                     for (int index = 2; index < menuPaths.Count; index++)

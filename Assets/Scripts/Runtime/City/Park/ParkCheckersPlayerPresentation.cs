@@ -79,6 +79,8 @@ namespace BarPromenade
         private bool tauntHeld;
         private bool hasGraph;
 
+        internal ParkRivalPose Rival { get; private set; }
+
         public bool IsInitialized { get; private set; }
         public AnimationClip ActiveClip { get; private set; }
 
@@ -169,6 +171,7 @@ namespace BarPromenade
                 .Create(graph, "Park Checkers Player Pose",
                     actor.Animator)
                 .SetSourcePlayable(mixer);
+            Rival = new ParkRivalPose(actor, this, stance.SeatTopCenter, stance.Facing);
             graph.Play();
             Evaluate(0f);
             hasGraph = true;
@@ -240,7 +243,7 @@ namespace BarPromenade
 
         private void LateUpdate()
         {
-            if (!hasGraph)
+            if (!hasGraph || (!IsTaunting && Rival.CanSleep))
             {
                 return;
             }
@@ -284,6 +287,7 @@ namespace BarPromenade
 
             graph.Evaluate(deltaTime);
             AlignHipsToPlank();
+            Rival.Present(deltaTime, TauntPhase);
         }
 
         private void HoldTauntAtEnd()

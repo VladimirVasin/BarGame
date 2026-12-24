@@ -1,0 +1,43 @@
+[
+  {
+    "name": "ChessElder",
+    "triangles": 18504,
+    "shapes": [
+      "Face.Blink",
+      "Face.Raise",
+      "Face.Frown",
+      "Face.Open",
+      "Face.Round",
+      "Face.Wide",
+      "Face.Teeth",
+      "Face.HalfSmile",
+      "PointL",
+      "PointR",
+      "TakeR",
+      "Glance",
+      "Down",
+      "Mutter"
+    ],
+    "signature": "9267ea6dfe56e03875b96f89ee576ab48e2121ff1b3d75112137b99d002c0889"
+  },
+  {
+    "name": "DraughtsElder",
+    "triangles": 18480,
+    "shapes": [
+      "Face.Blink",
+      "Face.Raise",
+      "Face.Frown",
+      "Face.Open",
+      "Face.Round",
+      "Face.Wide",
+      "Face.Teeth",
+      "Face.HalfSmile",
+      "PointL",
+      "PointR",
+      "Glance",
+      "Down",
+      "Mutter"
+    ],
+    "signature": "c6d1f9fa573edd8278b4633b3fa5da8a738c588cd16beca8914f1d283355e23a"
+  }
+]

@@ -4106,18 +4106,11 @@
   geometry below the neck was authored identical on purpose, and each file
   names its own source for the value. **A third bench sitter is the point at
   which the extraction earns itself; two is not.**
-- **Accepted — the draught takes the 1.75 m envelope lying down:** the
-  canonical height is enforced to ten microns on every archetype, so a hat
-  cannot simply be lower than the neighbour's to read as lower. The checkers
-  player's silhouette therefore inverts on axis and width rather than on
-  height: where the king's cross reaches the ceiling standing straight up, one
-  thick draught reaches it raked back, spending the whole allowance sideways.
-  Its rake is a derived quantity — given the radius and where the piece beds on
-  its band there is exactly one angle whose raised edge lands on `1.750`. What
-  actually sets the radius is the face, not the read: a bench sitter's head is
-  below the player's eye, so a wide plate lying near-horizontal curtains the
-  face from the only angle the game offers, and three review renders were spent
-  discovering that the radius governs that far more than the rake does.
+- **Accepted — 2026-12-24, park rivals in everyday clothes (user request).**
+  Art §10. A flat cap and wool coat for chess, a knit cap and worn zip jacket
+  for draughts. The fitted skins in `ParkRivals` own the entire visible outfit.
+  The old wardrobe IDs remain on the hidden rig to keep population assignments
+  stable. Both seated poses must leave the eyes visible from across the table.
 - **Accepted — two loops on one bench differ in rhythm, not only in phase:**
   the two men are seen together from the park approach, and a phase offset on
   one shared clip gives itself away to anyone who stands between them long
