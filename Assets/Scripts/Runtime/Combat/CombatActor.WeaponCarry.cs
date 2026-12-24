@@ -671,13 +671,13 @@ namespace BarPromenade
             if (pistol == null || hero == null) return;
             PlayerWardrobe wardrobe = hero.Registry.GetComponentInParent<PlayerWardrobe>();
             if (wardrobe == null) wardrobe = hero.Registry.GetComponentInChildren<PlayerWardrobe>();
-            bool covered = hero.FittingWeight > 0f ||
-                (wardrobe != null && wardrobe.GetEquippedItem("jacket") != null);
-            // Garment coverage owns rendering only. Model identity, dock pose,
-            // ammunition and the authored grip transfer remain continuous.
+            // Only a shirt without a jacket can show the chest rig. A bare torso
+            // has no visible holster, even when the inventory contains a pistol.
+            bool showHolster = hero.FittingWeight <= 0f && wardrobe != null && !wardrobe.HasAppearanceLease &&
+                wardrobe.GetEquippedItem("jacket") == null && wardrobe.GetEquippedItem("shirt") != null;
             SetConcealedRendering(pistol.ModelRenderers, pistol.ModelForcedOff,
-                covered && pistol != passiveCarry && pistol.Location == CombatWeaponCarryLocation.Stowed);
-            SetConcealedRendering(pistol.MountRenderers, pistol.MountForcedOff, covered);
+                !showHolster && pistol != passiveCarry && pistol.Location == CombatWeaponCarryLocation.Stowed);
+            SetConcealedRendering(pistol.MountRenderers, pistol.MountForcedOff, !showHolster);
         }
 
         private static bool[] CaptureForcedRendering(Renderer[] renderers)

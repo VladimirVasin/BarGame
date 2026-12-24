@@ -1550,7 +1550,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `1.75 m`:31 body bones/55 actions. Sculpted face, stubble to beard.
   Olive M-65/four pocket flaps/right repair; oxblood 1460s/welt/ankle flex.
   `PlayerWardrobe`:Home UI/session/checkpoint. Shirt/jacket/jeans+belt/boots.
-  Story/Debug Home in briefs. E wakes Debug. Left wrist ink. Swept hair/12 bones.
+  Story/Debug Home in briefs. E wakes Debug. Bare chest hides holster and stowed pistol. Left wrist ink. Swept hair/12 bones.
   Rigged elbow folds, pocket bulge, rain hunch. No live or baked cloth.
   Editor authoring/scarf-sling policy stay;garment folds/joint volume.
   Hair:bounded motion/contacts/pause-reset/mirrors;arms copy jacket;hair→scarf.
@@ -2435,10 +2435,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   brush lift through inspection and return (`48° → 31° → 26° → 48°`).
   Lips retract continuously over solid teeth. The lower row moves with
   the jaw. Eyes stay weary and water keeps flowing.
-  Only the reflected head/neck receives a scoped base-colour multiplier
-  `1–2.5` following the brushing camera blend. Source hero, shared materials,
-  alpha, light/shadow response, room lights and glass are preserved; cleanup
-  restores the ordinary dark reflection. Enamel is muted cream.
+  The reflection copies face, neck and body tints unchanged. Enamel is muted cream.
   He then bends and spits for `1.5 s`; mouth-origin foam follows ballistic
   flight into the real hollow Blender basin. The camera stays in the hero's eyes throughout;
   the left hand turns the valve shut after the spit and before camera return.

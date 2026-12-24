@@ -5,6 +5,9 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
+Mirror copies skin tint. Bare chest hides stowed pistol and holster. `Brushing_MirrorSceneGatesReliefPerDay`.
+SceneComposite shared material buffer and instanced mask. `SceneComposite_IsCompatibleWithSrpBatcher`.
+
 Field recordings by place, power and weather. Arm filters before play. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
 
 Ridge seller. Winter kit, gestures, smoke grip. `RidgeSellerWinterTests`.
@@ -27,12 +30,12 @@ Yard rider. Injuries, manual hoops and distance-driven strokes. `YardWheelchairM
 Receiver. Hair replaces ink. Hat, glasses kept. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
 Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatchLoop`, live City registry.
 
-Male NPCs. Hero cut, sculpted faces, polygon colours, same variants/silhouettes. Foreman chin, thumb-up grip and roll. `MaleNpcAppearance` in EditMode and PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and imported bite contacts. `CombatBodyAssetSetup` separately reports a hero `CLO_Briefs` torso cell mismatch.
+Men. Hero cut, sculpted faces, polygon tint, same silhouettes. Foreman chin, thumb-up grip and roll. `MaleNpcAppearance` EditMode/PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` and imported bite contacts. `CombatBodyAssetSetup` separately reports a hero `CLO_Briefs` torso cell mismatch.
 
-Sofa. Staggered legs, breath and gaze. Planted right palm brakes and pushes, camera shows the load. `--bed-only` replaces selected FBX curves. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`. Existing jacket baseline remains. Silent Play `HomeSleepController.TryBegin` → `TryStandUp` verified the palm, framing and movement release after NPC reload interrupted `SleepMvp_AutomaticCutAndCleanup`.
+Sofa. Staggered legs, breath and gaze. Planted right palm brakes and pushes, camera shows the load. `--bed-only` replaces selected FBX curves. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`. Existing jacket baseline remains. Silent `TryBegin` → `TryStandUp` verified palm, framing and release after reload.
 
 HomeCameraPlan. Fixed mounts, chair/door holds, deeper focus. Silent day/night `AreaCaptureFixture.Home` after runner reload.
-Home wardrobe. Confirmed layers persist through bathing, sitting and restore. Ink under left cuff. Story/Debug start in briefs, Debug bed at chosen hour. Reshaped body and clothing on same rig. Rebound seat, grip and combat surfaces. `check-character-joint-export.py` and `HomeWardrobeLayers` verified the model and Debug wake. Fitting hides holster and removes sole clearance. `ast-grep`.
+Home wardrobe. Layers persist after bath and seat. Ink under left cuff. Briefs at start, Debug wake. Reshaped rig, garments, seat, grip and combat bindings. Fitting hides holster, zero sole offset. `check-character-joint-export.py`, `HomeWardrobeLayers`, `ast-grep`.
 
 ## 2026-12-23
 

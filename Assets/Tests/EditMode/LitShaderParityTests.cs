@@ -71,10 +71,11 @@ namespace BarPromenade.Tests.EditMode
                 .SetName("Test foliage Lit shader");
         }
 
-        [Test]
-        public void LayeredGround_IsCompatibleWithSrpBatcher()
+        [TestCase("Bar Promenade/Layered Ground", TestName = "LayeredGround_IsCompatibleWithSrpBatcher")]
+        [TestCase("Hidden/BarPromenade/SceneComposite", TestName = "SceneComposite_IsCompatibleWithSrpBatcher")]
+        public void Shader_IsCompatibleWithSrpBatcher(string shaderName)
         {
-            var shader = Shader.Find("Bar Promenade/Layered Ground");
+            var shader = Shader.Find(shaderName);
             Assert.That(shader, Is.Not.Null);
             Assert.That(ShaderUtil.ShaderHasError(shader), Is.False);
             // The Inspector's native compatibility check covers the passes of the whole URP subshader.

@@ -34,7 +34,6 @@ namespace BarPromenade
         private Func<bool> stopAction;
 
         public HomeTeethBrushingTimeline Timeline => timeline;
-        public float MirrorHeadExposureBlend => OwnsScene && isActiveAndEnabled ? timeline.CameraBlend : 0f;
         public HomeTeethBrushingProgress Progress => progress;
         public HomeTeethBrushingArmPose ArmPose => armPose;
         public HomeTeethBrushingArmPose ValvePose => valvePose;
@@ -235,7 +234,6 @@ namespace BarPromenade
             ReleasePose();
             visual?.ReleaseContextualFacialExpression(this);
             timeline.Reset(); progress.Reset(); pendingSpitSeconds = 0f;
-            Home?.BathroomMirror?.RestoreBrushingHeadExposure();
             presentedFaucetOpen = 0f; valveSoundDirection = 0;
             brushingPromptVisible = false;
             if (toothbrush != null) toothbrush.SetActive(false);

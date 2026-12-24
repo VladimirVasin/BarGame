@@ -1,7 +1,6 @@
 #ifndef BARPROMENADE_SCENE_COMPOSITE_INCLUDED
 #define BARPROMENADE_SCENE_COMPOSITE_INCLUDED
 
-#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
 float4 _IntoxicationPixelSize;
@@ -15,7 +14,6 @@ float4 _HangoverLens; // persistent sharpness, temple contraction, real glare, h
 TEXTURE2D_X(_HangoverOptics);
 TEXTURE2D_X(_HangoverTrail);
 TEXTURE2D(_HangoverGrain);
-float4 _HangoverGrain_TexelSize;
 TEXTURE2D_X_FLOAT(_HangoverWaveDepth);
 float4 _HangoverWaveOrigin;    // world position and gameplay seconds since the thud
 float4 _HangoverWaveDirection; // frozen forward XZ, relief weight and spasm at launch

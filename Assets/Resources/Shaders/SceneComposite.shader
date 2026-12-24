@@ -3,6 +3,7 @@ Shader "Hidden/BarPromenade/SceneComposite"
     Properties
     {
         [NoScaleOffset] _HangoverGrain("Hangover Film Grain", 2D) = "gray" {}
+        [HideInInspector] _HangoverGlassPixel("Glass pixel size", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -15,6 +16,15 @@ Shader "Hidden/BarPromenade/SceneComposite"
         ZWrite Off
         ZTest Always
         Cull Off
+
+        HLSLINCLUDE
+        #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+        // The renderer-list override and fullscreen passes share one material layout.
+        CBUFFER_START(UnityPerMaterial)
+            float4 _HangoverGrain_TexelSize;
+            float4 _HangoverGlassPixel;
+        CBUFFER_END
+        ENDHLSL
 
         Pass
         {
@@ -46,7 +56,6 @@ Shader "Hidden/BarPromenade/SceneComposite"
             #pragma target 3.0
             #pragma vertex Vert
             #pragma fragment FragNativePresentation
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             float _SceneAspectFraction, _ArrivalDarkness, _EyeClosure, _WatchGlare;
 
@@ -120,7 +129,6 @@ Shader "Hidden/BarPromenade/SceneComposite"
             #pragma target 3.0
             #pragma vertex Vert
             #pragma fragment FragReduce
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             float _SceneAspectFraction;
 
@@ -146,7 +154,6 @@ Shader "Hidden/BarPromenade/SceneComposite"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment FragLight
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X(_HangoverFixtures);
             TEXTURE2D_X(_HangoverGlass);
@@ -199,15 +206,21 @@ Shader "Hidden/BarPromenade/SceneComposite"
             #pragma target 3.5
             #pragma vertex GlassVertex
             #pragma fragment GlassFragment
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include_with_pragmas "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DOTS.hlsl"
             TEXTURE2D_X_FLOAT(_HangoverGlassDepth);
-            float4 _HangoverGlassPixel;
+
+            struct GlassAttributes
+            {
+                float3 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
 
             struct MaskVertex { float4 pixel : SV_POSITION; nointerpolation half2 channels : TEXCOORD0; };
-            MaskVertex GlassVertex(float3 positionOS : POSITION)
+            MaskVertex GlassVertex(GlassAttributes input)
             {
                 MaskVertex output;
-                output.pixel = TransformObjectToHClip(positionOS);
+                UNITY_SETUP_INSTANCE_ID(input);
+                output.pixel = TransformObjectToHClip(input.positionOS);
                 output.channels = (GetMeshRenderingLayer() & (1u << 24)) != 0u ? half2(0, 1) : half2(1, 0);
                 return output;
             }
@@ -231,7 +244,6 @@ Shader "Hidden/BarPromenade/SceneComposite"
             #pragma target 3.5
             #pragma vertex Vert
             #pragma fragment FragTrail
-            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
             TEXTURE2D_X(_HangoverPrevious);
             float4 _HangoverTrailStep; // low-res texel, elapsed gameplay seconds, UV vertical direction

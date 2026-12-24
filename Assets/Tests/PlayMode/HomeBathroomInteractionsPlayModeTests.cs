@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -3100,7 +3101,20 @@ namespace BarPromenade.Tests.PlayMode
         public IEnumerator Brushing_MirrorSceneGatesReliefPerDay()
         {
             AssertBrushingInspectionTimeline();
+            GameSessionState.Outfit = default;
+            Assert.That(GameSessionState.TryCollectWorldItem(GameSessionState.PawnshopPistolStock, InventoryItemId.CombatPistol));
+            GameSessionState.PrepareDebugPistol();
             yield return LoadHome();
+            using var focusedInput = new FocusedInputScope();
+            var combat = home.Player.GameObject.GetComponent<PlayerCrowbarCombatController>();
+            yield return WaitUntil(() => combat.Actor != null, "The stowed pistol was never bound after loading.");
+            var actor = combat.Actor;
+            Assert.That(GameSessionState.IsInventoryItemEquipped(InventoryItemId.CombatPistol), Is.False);
+            Assert.That(actor.CarriedWeaponLocation(CombatWeaponId.Pistol), Is.EqualTo(CombatWeaponCarryLocation.Stowed));
+            var holster = actor.CarryMount(CombatWeaponId.Pistol).parent;
+            Assert.That(actor.CarriedWeapon(CombatWeaponId.Pistol).transform.IsChildOf(holster), Is.True);
+            foreach (Renderer part in holster.GetComponentsInChildren<Renderer>(true))
+                Assert.That(part.forceRenderingOff, Is.True, part.name + " on the bare chest");
             GameSessionState.UpdateNeeds(0, 30);
             GameSessionState.SetHeroMouthSoiled(true, "brushing_test");
             var brushing = home.TeethBrushing;
@@ -3237,6 +3251,7 @@ namespace BarPromenade.Tests.PlayMode
             yield return AtPresentation(() =>
             {
                 CaptureToilet("00-brush-contact", "HomeBrushingInspection");
+                AssertBrushingMirrorColors();
                 Assert.That(camera.fieldOfView, Is.EqualTo(31f).Within(.1f));
                 Assert.That(brushing.ArmPose.InspectionLean, Is.EqualTo(.32f).Within(.01f));
                 AssertTeeth(68f);
@@ -3324,7 +3339,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(visual.CurrentFacialExpression, Is.EqualTo(PlayerFacialExpression.TeethInspect));
                 Assert.That(camera.fieldOfView, Is.EqualTo(26f).Within(0.1f));
                 AssertTeeth(100f);
-                AssertBrushingHeadExposure(2.5f);
+                AssertBrushingMirrorColors();
                 Assert.That(brushing.FirstPersonView.EyePosition.z - brushingEye.z, Is.GreaterThan(0.15f),
                     "The real head must lean closer, not merely enlarge the face through the lens.");
             });
@@ -3450,7 +3465,6 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(brushing.ArmPose.InspectionLean, Is.Zero);
             Assert.That(brushing.ArmPose.InspectionYaw, Is.Zero);
             Assert.That(brushing.Timeline.ToothExposure, Is.Zero);
-            Assert.That(mirror.HeadExposure, Is.EqualTo(1f), "Disable restores the mirror tint synchronously.");
             Assert.That(Player3DHeadVisibility.IsHeadDrawn(visual.Registry), Is.True);
             yield return AtPresentation(() => AssertBrushingRestored(true));
             brushing.enabled = true;
@@ -3597,7 +3611,7 @@ namespace BarPromenade.Tests.PlayMode
             var brushing = home.TeethBrushing;
             var visual = (Player3DCharacterPresentation)home.Player.Visual;
             AssertBrushingFaucetReflection(false);
-            AssertBrushingHeadExposure(1f);
+            AssertBrushingMirrorColors();
             Assert.That(home.Player.Motor.InputEnabled, Is.True);
             Transform hero = home.Player.GameObject.transform;
             Assert.That(Quaternion.Angle(hero.rotation, Quaternion.LookRotation(Vector3.forward)), Is.LessThan(1f),
@@ -3612,25 +3626,25 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(renderer.enabled, Is.False, "Finished and cancelled brushing leave no reflected foam flight.");
         }
 
-        private void AssertBrushingHeadExposure(float expected)
+        private void AssertBrushingMirrorColors()
         {
-            HomeBathroomMirrorWorld mirror = home.BathroomMirror;
-            var visual = (Player3DCharacterPresentation)home.Player.Visual;
-            Assert.That(mirror.HeadExposure, Is.EqualTo(expected).Within(0.001f));
+            var hero = ((Player3DCharacterPresentation)home.Player.Visual).Registry;
+            var twin = home.BathroomMirror.Twin;
             int colorId = Shader.PropertyToID("_BaseColor");
-            var original = new MaterialPropertyBlock();
-            var reflected = new MaterialPropertyBlock();
-            Renderer source = visual.Registry.FaceAtlas.Renderer;
-            Renderer twinFace = mirror.Twin.FaceAtlas.Renderer;
-            source.GetPropertyBlock(original);
-            twinFace.GetPropertyBlock(reflected);
-            Color before = original.HasColor(colorId) ? original.GetColor(colorId) : source.sharedMaterial.GetColor(colorId);
-            Color after = reflected.HasColor(colorId) ? reflected.GetColor(colorId) : twinFace.sharedMaterial.GetColor(colorId);
-            Assert.That(twinFace.sharedMaterial, Is.SameAs(source.sharedMaterial));
-            Assert.That(after.r, Is.EqualTo(before.r * expected).Within(0.001f));
-            Assert.That(after.g, Is.EqualTo(before.g * expected).Within(0.001f));
-            Assert.That(after.b, Is.EqualTo(before.b * expected).Within(0.001f));
-            Assert.That(after.a, Is.EqualTo(before.a));
+            var block = new MaterialPropertyBlock();
+            Color Tint(Renderer part)
+            {
+                block.Clear();
+                part.GetPropertyBlock(block);
+                return block.HasColor(colorId) ? block.GetColor(colorId) : part.sharedMaterial.GetColor(colorId);
+            }
+            foreach (string mesh in new[] { "GEO_Head", "GEO_Neck", "GEO_Torso" })
+            {
+                Renderer source = hero.MeshBindings.First(b => b.MeshName == mesh).Renderer;
+                Renderer reflected = twin.MeshBindings.First(b => b.MeshName == mesh).Renderer;
+                Assert.That(reflected.sharedMaterial, Is.SameAs(source.sharedMaterial), mesh);
+                Assert.That(Tint(reflected), Is.EqualTo(Tint(source)), mesh);
+            }
         }
 
         private IEnumerator LoadHome()

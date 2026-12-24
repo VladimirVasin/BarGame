@@ -6881,16 +6881,9 @@
 - **Accepted architecture exception — 2026-09-08, user follow-up that the
   reflected face and mouth remain difficult to see:** The brush and inspection ease
   FOV `48° → 31° → 26° → 48°` with the lean, retaining the actual eye position
-  and gaze on the reflection. During brushing only, the reflected hero's
-  head and neck receive a base-colour multiplier `1–2.5` following
-  `CameraBlend`. Their source property blocks are still copied each frame,
-  then only the reflected head/neck RGB is multiplied. Alpha, texture/UV
-  properties and the ordinary shader's light/shadow response remain intact;
-  the source hero and shared materials are never tinted. This is the sole
-  bounded exception to the mirror's verbatim property-block copy and darker
-  appearance. No light, emission, room exposure or glass change is added.
-  Completion, cancellation and disable release the scoped compensation and
-  restore the ordinary dark reflection outside brushing.
+  and gaze on the reflection. Per user correction on 24 December 2026,
+  the twin copies the source property blocks unchanged throughout brushing
+  and inspection, keeping face, neck and torso under the same lighting.
 
   Muted cream enamel stays clear of the soil. The scene remains the accepted
   practical teeth inspection without a smile, new story event or fiction
