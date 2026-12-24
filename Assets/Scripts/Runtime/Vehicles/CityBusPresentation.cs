@@ -441,7 +441,26 @@ namespace BarPromenade
                 ? Mathf.Clamp01(openness01)
                 : 0f;
             if (openness == DoorOpenness) return;
+            if (DoorOpenness < .27f && openness >= .27f && CityContactAir.Live)
+            {
+                Unseat(registry.FrontDoorEntryAnchor);
+                Unseat(registry.RearDoorEntryAnchor);
+            }
             DoorOpenness = openness;
+
+            void Unseat(Transform threshold)
+            {
+                if (!threshold || !LocalAir.Near(threshold.position)) return;
+                var normal = transform.right;
+                var point = threshold.position + normal * .24f + Vector3.up * .21f;
+                LocalAir.Push(point + Vector3.up * .65f, normal * 1.23f, 1.55f);
+                if (CityWetSurfaceRegistry.CurrentWetness > .32f)
+                {
+                    for (int i = -1; i <= 1; ++i)
+                        LocalAir.Scatter(point + transform.forward * (.28f * i), normal * .84f,
+                            LocalAir.Water, 6, .031f, .57f, .31f);
+                }
+            }
             ApplyAxisPose(frontDoorForwardLeafBase, MaximumDoorAngle * openness, cabinDoorHingeAxisLocal);
 
             // Clear the jamb and the rub rail before moving along the skin.

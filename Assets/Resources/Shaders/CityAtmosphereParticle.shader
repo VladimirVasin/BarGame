@@ -4,7 +4,7 @@ Shader "Bar Promenade/City Atmosphere Particle"
     {
         [HDR] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
         [NoScaleOffset] _ParticleMask("Particle Mask", 2D) = "white" {}
-        _MaskBlend("Particle Mask Blend", Range(0, 1)) = 0
+        _MaskBlend("Particle Mask Blend / 2 ring / 3 flakes / 4 down", Range(0, 4)) = 0
         _EdgePower("Edge Power", Range(0.5, 6)) = 1.5
         _NoiseStrength("Noise Strength", Range(0, 1)) = 0
         _SoftParticleDistance("Depth Fade Distance", Range(0.01, 4)) = 1
@@ -141,7 +141,23 @@ Shader "Bar Promenade/City Atmosphere Particle"
 
                 // Only local, textured emitters sample the mask. Keep rain, halos
                 // and ambient fog on their original path without extra variants.
-                UNITY_BRANCH if (_MaskBlend > 0)
+                UNITY_BRANCH if (_MaskBlend > 3.5h)
+                {
+                    half tip = abs(centered.y);
+                    half x = centered.x - .18h * centered.y * centered.y;
+                    half quill = 1.0h - smoothstep(.01h, .06h, abs(x));
+                    half vane = 1.0h - smoothstep(.0h, .09h, abs(x) - .24h * (1.0h - tip));
+                    shape = max(quill, vane) * (1.0h - smoothstep(.74h, .92h, tip));
+                }
+                else if (_MaskBlend > 2.5h)
+                {
+                    half d = max(abs(centered.x + .22h * centered.y), abs(centered.y - .12h * centered.x) * 1.32h);
+                    d = max(d, abs(centered.x - centered.y) * .72h);
+                    shape = (1.0h - smoothstep(.55h, .78h, d)) * (.72h + .16h * centered.y);
+                }
+                else if (_MaskBlend > 1.5h)
+                    shape = 1.0h - smoothstep(.012h, .065h, abs(radius - .86h));
+                else if (_MaskBlend > 0)
                 {
                     half mask = SAMPLE_TEXTURE2D(_ParticleMask, sampler_ParticleMask, input.uv).a;
                     shape = lerp(shape, mask, _MaskBlend);

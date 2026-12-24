@@ -187,6 +187,7 @@ namespace BarPromenade
                 foundScreen.Initialize(camera);
             }
 
+            LocalAir.Install(motor, camera, registry);
             PlayerScarfController.Install(runtime);
             PlayerChestFlashlightController.Install(runtime);
             if (ending)

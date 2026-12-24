@@ -129,6 +129,7 @@ namespace BarPromenade
         private static readonly Color FlickerTubeColor =
             new Color(0.84f, 1.04f, 0.95f);
 
+        private float nextMist;
         private AudioSource cooler;
         private AudioSource tube;
 
@@ -136,6 +137,19 @@ namespace BarPromenade
         {
             float supply = CityPowerGrid.Room;
             if (cooler) cooler.volume = .085f * supply;
+            // This case is open along the aisle. Its existing spill is above the lip.
+            if (supply > .1f && Time.time >= nextMist && Practicals.Length > 5 && Practicals[5])
+            {
+                nextMist = Time.time + .19f;
+                var light = Practicals[5].transform;
+                Vector3 lip = light.position - Vector3.up * 1.48f;
+                if (LocalAir.Near(lip, 3.5f))
+                {
+                    lip += light.right * (.64f * Mathf.Sin(Time.time * 1.62f));
+                    LocalAir.Plume(lip, -light.forward * .24f - Vector3.up * .24f,
+                        new Color(.58f, .74f, .75f, .16f * supply), .17f, 1.12f);
+                }
+            }
             if (tube) tube.volume = .043f * supply * Mathf.Clamp01(Practicals[FlickerRowIndex].intensity / FluorescentIntensity);
         }
 

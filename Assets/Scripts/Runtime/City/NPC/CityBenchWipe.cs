@@ -11,7 +11,7 @@ namespace BarPromenade
         private readonly AnatomicalHandFrame palm;
         private readonly Vector3 centre, across, forward;
         private Quaternion back, shoulder, lower, wrist;
-        private bool applied;
+        private bool applied, swept;
         internal float Time;
 
         internal CityBenchWipe(CityPedestrianPresentation body, CityBenchRestPoint point)
@@ -38,6 +38,14 @@ namespace BarPromenade
             float reach = Mathf.SmoothStep(0f, 1f, Mathf.Min(Time / .45f, (Duration - Time) / .42f));
             float stroke = Mathf.SmoothStep(-.095f, .25f, Mathf.InverseLerp(.45f, 1.10f, Time));
             spine.rotation = Quaternion.AngleAxis(65f * reach, across) * spine.rotation;
+            if (!swept && Time >= .74f && Time < 1.12f)
+            {
+                swept = true;
+                Vector3 contact = centre + across * stroke;
+                if (CityWetSurfaceRegistry.CurrentWetness > .25f)
+                    LocalAir.Scatter(contact, across * .88f + Vector3.up * .49f, LocalAir.Water, 9, .026f, .46f, .15f);
+                else CityContactAir.Dust(contact, across * 2f, .13f, 5);
+            }
             Quaternion pose = palm.ResolveHandRotation(Vector3.down, forward);
             LimbTwoBoneIk.Solve(arm, elbow, hand, palm.ResolveHandPosition(centre + across * stroke, pose),
                 pose, arm.position + across * .4f - Vector3.up * .35f, reach, .99f, true);

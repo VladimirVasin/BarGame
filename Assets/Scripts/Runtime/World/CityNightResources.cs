@@ -58,6 +58,19 @@ namespace BarPromenade
             }
         }
 
+        private static Material ripple, flakes, down;
+        internal static Material Ripple => Shaped(ref ripple, "Water contact rings", 2f);
+        internal static Material Flakes => Shaped(ref flakes, "Loose snow and soil", 3f);
+        internal static Material Down => Shaped(ref down, "Loft down", 4f);
+
+        private static Material Shaped(ref Material material, string label, float shape)
+        {
+            if (material) return material;
+            SharedMaterial(ref material, AtmosphereShaderResourcePath, label, true);
+            material.SetFloat("_MaskBlend", shape);
+            material.SetFloat("_SoftParticleDistance", .01f);
+            return material;
+        }
         internal static Material Steam => Masked(ref steam, "smoke_07", .74f, .12f);
         internal static Material Smoke => Masked(ref smoke, "smoke_01", .68f, .16f);
 
@@ -165,6 +178,10 @@ namespace BarPromenade
             // so with domain reload disabled it must be destroyed or
             // each play session leaks one.
             emissiveMaterial = null;
+            if (ripple) UnityEngine.Object.Destroy(ripple);
+            if (flakes) UnityEngine.Object.Destroy(flakes);
+            if (down) UnityEngine.Object.Destroy(down);
+            ripple = flakes = down = null;
             if (motes) UnityEngine.Object.Destroy(motes);
             if (smoke) UnityEngine.Object.Destroy(smoke);
             if (steam) UnityEngine.Object.Destroy(steam);

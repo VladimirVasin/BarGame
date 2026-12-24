@@ -51,7 +51,7 @@ namespace BarPromenade
                     Quaternion rotation = Quaternion.LookRotation(forward, Vector3.Cross(forward, right));
                     Fitting(root, "Peg", a - line.Start, rotation, 1f, "Timber");
                     Fitting(root, "Peg", b - line.Start, rotation, 1f, "Timber");
-                    Hang(root, line.Garment(i), line.Cloth(i), rotation, line);
+                    Hang(root, line.Garment(i), line.Cloth(i), rotation, line, i == 0);
                 }
             }
             bool Visible(Vector3 point) => Vector2.Distance(new Vector2(point.x, point.z),
@@ -121,7 +121,7 @@ namespace BarPromenade
         }
 
         private static void Hang(Transform root, string name, CityWindDressingClothDescriptor clothPlan,
-            Quaternion rotation, CityBalconyWashLine line)
+            Quaternion rotation, CityBalconyWashLine line, bool dripEdge)
         {
             var go = new GameObject(name);
             go.transform.SetParent(root, false);
@@ -135,6 +135,12 @@ namespace BarPromenade
                 mesh.boneWeights = weights;
                 mesh.bindposes = new[] { Matrix4x4.identity };
                 Garments.Add(name, mesh);
+            }
+            if (Application.isPlaying && dripEdge && root.gameObject.scene.name == SceneIds.City)
+            {
+                var edge = mesh.bounds.center - Vector3.up * mesh.bounds.extents.y;
+                var span = Vector3.right * mesh.bounds.extents.x * .72f;
+                CityRainDripEdge.Add(go.transform, edge - span, edge + span);
             }
             var renderer = go.AddComponent<SkinnedMeshRenderer>();
             renderer.bones = new[] { go.transform };

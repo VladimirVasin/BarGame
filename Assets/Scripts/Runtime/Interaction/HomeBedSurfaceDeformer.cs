@@ -38,6 +38,8 @@ namespace BarPromenade
 
         internal void PressMattressAtWake(Vector3 handPosition)
         {
+            LocalAir.Scatter(handPosition, Vector3.up * .28f, LocalAir.Lint, 11, .028f, .31f, .79f, .69f);
+            LocalAir.Plume(handPosition, Vector3.up * .16f, new Color(.62f, .56f, .51f, .13f), .14f, .68f);
             impactPosition = mattress.WorldToLocalPlanar(handPosition);
             impactRemaining = .36f;
         }

@@ -174,7 +174,10 @@ namespace BarPromenade
             if (!seek && !hidden && grip >= .99f && sqrDistance < 16f && rest == 0f && listen == 0f &&
                 seconds > lastAwlSample && seconds - lastAwlSample < .5d &&
                 AwlContacts(seconds) > AwlContacts(lastAwlSample))
+            {
                 RetroAudio.PlayAt(RetroSfxId.AwlInLeather, rightContact.position);
+                LocalAir.Scatter(awlTip.position, Vector3.up * .18f, LocalAir.Lint, 4, .013f, .16f, .32f, 1.15f);
+            }
             lastAwlSample = grip >= .99f && rest == 0f && listen == 0f ? seconds : double.NaN;
             if (!hidden)
             {

@@ -137,6 +137,9 @@ namespace BarPromenade
                 // Rise just in front of the short flame tongues, inside the opening.
                 start += transform.forward * Vector3.Dot(flames[1].bounds.center - start, transform.forward)
                     - transform.forward * .09f;
+                if (sparkIndex % 3 == 0)
+                    LocalAir.Scatter(start + Vector3.up * .045f, Vector3.up * .31f,
+                        new Color(.61f, .44f, .32f, .77f), 5, .017f, .14f, .66f, 1.08f);
                 sparks.Launch(start, Vector3.up * (.97f + .13f * Mathf.Cos(phase)) +
                     transform.right * (.15f * Mathf.Cos(phase * 3f)),
                     new Color(1f, .37f, .062f, .98f), .026f, .68f, .68f);

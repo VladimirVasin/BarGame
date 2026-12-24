@@ -14,6 +14,7 @@ namespace BarPromenade
         private Vector3 rightSocketFromGrip, leftSocketFromGrip;
         private Pose awlWorking, awlRest;
         private Vector3 toolAxis;
+        private Transform awlTip;
         private readonly Transform[] feet = new Transform[2];
         private readonly float[] ankleHeights = new float[2];
         private readonly Quaternion[] flatFeet = new Quaternion[2];
@@ -77,7 +78,8 @@ namespace BarPromenade
                 if (!float.IsInfinity(bottom)) seatLift -= Mathf.Clamp(bottom + .003f, -.12f, .12f);
             }
             Worker.Apply(VillageResidentAction.Idle, 0f);
-            toolAxis = (Part("ANCHOR_AwlTip").position - awl.position).normalized;
+            awlTip = Part("ANCHOR_AwlTip");
+            toolAxis = (awlTip.position - awl.position).normalized;
             var rightHand = Joint("hand.R");
             var anatomy = fingers.GetAnatomicalFrame(false);
             Vector3 distal = Vector3.ProjectOnPlane(site.Rotation * Vector3.forward, toolAxis).normalized;

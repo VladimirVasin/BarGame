@@ -873,6 +873,54 @@ namespace BarPromenade
                 Time.deltaTime);
             ApplyCurrentAtmosphere();
             ApplyVisibility();
+            if (!GameTimeScaleRuntime.IsPaused) UpdateLooseSnow();
+        }
+
+        private float nextSpindrift;
+        private int treeCursor, roofCursor;
+        private bool trackedSnow;
+
+        private void UpdateLooseSnow()
+        {
+            Vector3 transport = BlowingSnow ? BlowingSnow.AppliedTransport : Vector3.zero;
+            Vector3 drift = Vector3.ClampMagnitude(Vector3.ProjectOnPlane(transport, Vector3.up), 5f);
+            LocalAir.Wind(drift * .11f);
+            bool inside = Workroom != null && Workroom.Environment.IsInside;
+            if (inside && trackedSnow)
+            {
+                LocalAir.ShedSnow(Player);
+                trackedSnow = false;
+            }
+            if (!inside && !IsSheltered()) trackedSnow = true;
+            if (inside || GameSessionState.IsRidingAVehicle || Time.time < nextSpindrift) return;
+            nextSpindrift = Time.time + .36f;
+            if (GameWeatherRules.EvaluateCurrentGust() < .58f || drift.sqrMagnitude < .25f) return;
+            var trees = Plan.Trees.ForestTrees;
+            for (int i = 0; i < Mathf.Min(trees.Count, 48); i++)
+            {
+                treeCursor = (treeCursor + 1) % trees.Count;
+                var tree = trees[treeCursor];
+                Vector3 branch = tree.Position + Vector3.up * (tree.Height * .53f) + drift.normalized * .52f;
+                if (!LocalAir.Near(branch, 14f)) continue;
+                LocalAir.Snowfall(branch, drift * .29f - Vector3.up * .34f);
+                break;
+            }
+            var plots = Plan.Plots;
+            for (int i = 0; i < Mathf.Min(plots.Count, 12); ++i)
+            {
+                roofCursor = (roofCursor + 1) % plots.Count;
+                var house = plots[roofCursor];
+                Vector3 eave = house.GroundCenter + house.Facing * (house.FootprintSize.y * .5f + .23f)
+                    + Vector3.up * house.Height + Vector3.Cross(Vector3.up, house.Facing)
+                    * (.35f * house.FootprintSize.x * Mathf.Sin(Time.time * .93f));
+                if (!LocalAir.Near(eave, 14f) || Vector3.Dot(house.Facing, drift) < .1f) continue;
+                LocalAir.Snowfall(eave, drift * .52f);
+                break;
+            }
+            var cable = Plan.Station.Cableway;
+            Vector3 support = cable.UpperCableCenter + cable.LineRight * cable.TurnRadius;
+            if (LocalAir.Near(support, 15f))
+                LocalAir.Snowfall(support, drift * .33f - Vector3.up * .48f);
         }
 
         private (Vector3 Position, Quaternion Rotation, string Source) ResolveArrival()

@@ -28,6 +28,7 @@ namespace BarPromenade
             internal readonly Renderer Renderer;
             internal readonly Transform Anchor;
             internal readonly CityBusPresentation Bus;
+            internal readonly bool Vehicle;
             internal readonly CityRainSurfaceKind Kind;
             internal readonly Vector3 LocalPoint, LocalNormal;
             private readonly int busGeneration;
@@ -38,6 +39,7 @@ namespace BarPromenade
                 Anchor = receiver.Skin != null && receiver.Skin.rootBone != null
                     ? receiver.Skin.rootBone : Renderer.transform;
                 Bus = receiver.Bus;
+                Vehicle = receiver.Vehicle;
                 busGeneration = Bus != null ? Bus.RainContactGeneration : 0;
                 Kind = kind;
                 LocalPoint = Anchor.InverseTransformPoint(point);
@@ -60,6 +62,7 @@ namespace BarPromenade
             internal CitySandTreading Sand;
             internal SkinnedMeshRenderer Skin;
             internal CityBusPresentation Bus;
+            internal bool Vehicle;
             internal WorldWaterSurface Water;
             internal CityRainWaterReceiver WaterShape;
             internal CityRainSurfaceKind[] Kinds;
@@ -308,7 +311,7 @@ namespace BarPromenade
             visibleMoving.Clear();
         }
 
-        internal void AddMoving(Transform root, Vector3 focus, float extent, CityBusPresentation bus = null)
+        internal void AddMoving(Transform root, Vector3 focus, float extent, CityBusPresentation bus = null, bool vehicle = false)
         {
             if (root == null || !root.gameObject.activeInHierarchy) return;
             Vector3 position = root.position;
@@ -332,7 +335,7 @@ namespace BarPromenade
 
             if (visibleMoving.Count == MaximumMovingGroups) return;
             var receivers = new List<CityRainGeometry<Receiver>.Item>(32);
-            Collect(root, true, bus, receivers);
+            Collect(root, true, bus, receivers, vehicle);
             var group = new MovingGroup
             {
                 Root = root, Receivers = receivers.ToArray(), Extent = extent
@@ -344,7 +347,7 @@ namespace BarPromenade
         }
 
         private void Collect(Transform root, bool isMoving, CityBusPresentation bus,
-            List<CityRainGeometry<Receiver>.Item> result)
+            List<CityRainGeometry<Receiver>.Item> result, bool vehicle = false)
         {
             if (root == null) return;
             // A material may be edited or reused by another district. Cache
@@ -353,7 +356,7 @@ namespace BarPromenade
             {
                 root.GetComponentsInChildren(true, renderers);
                 foreach (Renderer renderer in renderers)
-                    CollectRenderer(renderer, isMoving, bus, result);
+                    CollectRenderer(renderer, isMoving, bus, result, vehicle);
             }
             finally
             {
@@ -365,7 +368,7 @@ namespace BarPromenade
         }
 
         private void CollectRenderer(Renderer renderer, bool isMoving, CityBusPresentation bus,
-            List<CityRainGeometry<Receiver>.Item> result)
+            List<CityRainGeometry<Receiver>.Item> result, bool vehicle = false)
         {
             if (renderer is not MeshRenderer && (!isMoving || renderer is not SkinnedMeshRenderer)) return;
             if (!isMoving && !renderer.enabled) return;
@@ -389,7 +392,7 @@ namespace BarPromenade
                 receives |= kind != CityRainSurfaceKind.Ignore;
             }
             if (!receives) return;
-            var receiver = new Receiver { Renderer = renderer, Bus = bus, Skin = skin, Filter = filter, Kinds = kinds };
+            var receiver = new Receiver { Renderer = renderer, Vehicle = vehicle, Bus = bus, Skin = skin, Filter = filter, Kinds = kinds };
             renderer.TryGetComponent(out receiver.Water);
             renderer.TryGetComponent(out receiver.Sand);
             renderer.TryGetComponent(out receiver.WaterShape);

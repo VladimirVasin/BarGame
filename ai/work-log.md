@@ -11,8 +11,7 @@ Door grip→insert. `build-door-shots-3d-model.py`.
 Ferryman, felt hat in coat. `LastRouteFerrymanPlayModeTests`.
 Cobbler, keepsakes, footwear. `CityCobblerMasterTests`.
 Widower, loft, perch. `CityPigeonKeeperTests`.
-
-CC0/GTAO/GTG. SurfacePilot2412, Finish/Floor/Facade/ContactPairs2412, WorldTonalReadability. Kenney. `{LocalParticle,ContactAir}Presentation`.
+CC0/GTAO/GTG/Kenney. SurfacePilot2412,Finish/Floor/Facade/ContactPairs2412,WorldTonalReadability, `{LocalParticle,ContactAir,LocalAir}Presentation`.
 
 Mirror tint, straps, R grip. `Brushing_MirrorSceneGatesReliefPerDay`, `PistolBeltFollowsOutfit`, `MirrorRehearsalReturnsPistol`.
 Shared buffer/mask instancing. `SceneComposite_IsCompatibleWithSrpBatcher`.

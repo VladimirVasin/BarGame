@@ -59,6 +59,7 @@ namespace BarPromenade
                     length = ray.magnitude * .74f;
                     axis = ray.normalized;
                 }
+                Vector3 wake = LocalAir.Flow(origin + axis * (.63f * length));
                 Vector3 right = Vector3.Cross(axis, Mathf.Abs(axis.y) > .9f ? Vector3.forward : Vector3.up).normalized;
                 Vector3 across = Vector3.Cross(axis, right);
                 Color tint = Color.Lerp(light.color, Color.white, .28f);
@@ -76,7 +77,7 @@ namespace BarPromenade
                     tint.a = gain * glint * Mathf.Sin(age * Mathf.PI) * .49f;
                     motes[count++] = new ParticleSystem.Particle
                     {
-                        position = origin + axis * travel + drift * radius,
+                        position = origin + axis * travel + drift * radius + wake * (.14f * age),
                         startSize = .012f + .0035f * (seed % 5),
                         startColor = tint, startLifetime = 1, remainingLifetime = 1
                     };

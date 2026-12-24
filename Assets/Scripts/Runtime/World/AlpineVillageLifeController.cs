@@ -188,6 +188,9 @@ namespace BarPromenade
             }
         }
 
+        private readonly float[] breathAt = new float[6];
+        private readonly bool[] wasTalking = new bool[6];
+
         private void AdvanceStep(float dt, double minutes, float gust, Vector3 windDirection)
         {
             for (int i = 0; i < 6; i++)
@@ -197,6 +200,26 @@ namespace BarPromenade
                 automaticGreetingCooldown[i] = Mathf.Max(0f, automaticGreetingCooldown[i] - dt);
             }
             AdvanceNeighbours(dt, minutes, gust, windDirection);
+            for (int i = 0; i < neighbours.Count; ++i)
+            {
+                var n = neighbours[i];
+                if (n == null || !n.IsOutside || !n.Actor || !n.Actor.isActiveAndEnabled ||
+                    n.Steps.Count > 0 && n.Steps.Peek().Indoors) continue;
+                Transform head = n.Actor.Head;
+                if (!head || !LocalAir.Near(head.position, 9f) ||
+                    workroom != null && workroom.Plan.ContainsInterior(n.Actor.transform.position)) continue;
+                bool talking = speechRemaining[i] > 0f;
+                float now = Time.time;
+                if (talking && !wasTalking[i]) breathAt[i] = now;
+                wasTalking[i] = talking;
+                if (now < breathAt[i]) continue;
+                breathAt[i] = now + (talking ? .49f : 2.13f + i * .17f);
+                var facing = n.Actor.transform.forward;
+                Vector3 mouth = head.position + facing * .118f + Vector3.up * .036f;
+                var drift = facing * (talking ? .52f : .36f) + Vector3.up * .14f;
+                LocalAir.Plume(mouth, drift, new Color(.76f, .83f, .87f, talking ? .46f : .36f), .116f, .84f, true);
+                LocalAir.Plume(mouth, drift * .57f, new Color(.72f, .81f, .84f, .28f), .078f, .56f, true);
+            }
         }
 
         private void AdvanceWoman(float dt)

@@ -124,6 +124,8 @@ namespace BarPromenade
             Strike();
         }
 
+        private bool rising;
+
         private void LateUpdate()
         {
             if (!IsInitialized)
@@ -143,6 +145,9 @@ namespace BarPromenade
                         floatPoint.x,
                         floatPoint.z,
                         Time.timeSinceLevelLoad);
+                float lift = floatPoint.y - floatBody.position.y;
+                if (rising && lift < 0f) LocalAir.Ripple(floatPoint, .52f, floatBody);
+                if (lift != 0f) rising = lift > 0f;
                 floatBody.position = floatPoint;
             }
 

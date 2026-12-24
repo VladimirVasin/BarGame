@@ -209,6 +209,7 @@ namespace BarPromenade
             float previous = OpenFraction;
             if (!TrySetOpenFraction(next)) { Cancel(); return; }
             InteriorHingedDoorInteraction.PlayMotion(previous, OpenFraction, InsideHandle.position, true);
+            LocalAir.Door(InsideHandle.position, InsideHandle.forward, previous, OpenFraction);
             if (Mathf.Abs(OpenFraction - targetFraction) < .001f)
             {
                 exitRequested = true;

@@ -204,7 +204,12 @@ namespace BarPromenade
                 float.IsNaN(fraction) || float.IsInfinity(fraction)) return false;
             fraction = Mathf.Clamp01(fraction);
             if (IntersectsSweep(OpenFraction, fraction, Vector3.zero)) return false;
-            if (!cleanup) PlayMotion(OpenFraction, fraction, outsideHandle ? outsideHandle.position : hinge.position);
+            if (!cleanup)
+            {
+                Vector3 handle = outsideHandle ? outsideHandle.position : hinge.position;
+                PlayMotion(OpenFraction, fraction, handle);
+                LocalAir.Door(handle, closedNormal, OpenFraction, fraction);
+            }
             OpenFraction = fraction;
             hinge.localRotation = closedRotation * Quaternion.Euler(0f, angle * fraction, 0f);
             return true;

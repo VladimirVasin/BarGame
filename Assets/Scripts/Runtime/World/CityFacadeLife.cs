@@ -354,6 +354,7 @@ namespace BarPromenade
                     CityPowerGrid.At(vent.position) > 0f)
                 {
                     nextVentDust = Time.time + .37f;
+                    LocalAir.Push(vent.position, transform.forward * .92f, 1.38f);
                     CityContactAir.Dust(vent.position + transform.forward * .075f, transform.forward * 2f + flow, .17f, 2);
                 }
                 Plume(t, flow, active * (laundry ? .4f : Ramp(0,1,pulse)*Ramp(7,4,pulse)));

@@ -210,11 +210,35 @@ namespace BarPromenade
             ResetRunoff();
         }
 
+        private float afterRain, nextResidual;
+        private int edgeCursor;
+
+        private void ResidualDrops()
+        {
+            if (!rain || !rain.isActiveAndEnabled || !view || GameTimeScaleRuntime.IsPaused) return;
+            if (rain.Intensity > .08f) afterRain = Mathf.Max(afterRain, rain.Intensity);
+            if (rain.Intensity > .005f || afterRain <= 0f) return;
+            afterRain = Mathf.Max(0f, afterRain - Time.deltaTime * .034f);
+            if (Time.time < nextResidual || edges.Count == 0) return;
+            nextResidual = Time.time + Mathf.Lerp(.51f, .085f, afterRain);
+            for (int i = 0; i < Mathf.Min(24, edges.Count); i++)
+            {
+                edgeCursor = (edgeCursor + 1) % edges.Count;
+                var edge = edges[edgeCursor];
+                if (!edge || !edge.isActiveAndEnabled) continue;
+                Vector3 point = edge.Sample(Mathf.Repeat(Time.time * .69f, 1f));
+                if (!LocalAir.Near(point, 9f)) continue;
+                LocalAir.Scatter(point, Vector3.down * .16f, LocalAir.Water, 2, .027f, .066f, .48f);
+                break;
+            }
+        }
+
         private void LateUpdate()
         {
 #if BP_GRAPHICS_BENCH && !UNITY_EDITOR
             using var measured = new GraphicCosts.Scope(GraphicCosts.Work.Rain);
 #endif
+            ResidualDrops();
             if (rain == null || !rain.isActiveAndEnabled || rain.RainRenderer == null ||
                 !rain.RainRenderer.enabled || rain.FollowTarget == null || view == null ||
                 !view.isActiveAndEnabled || rain.Intensity <= .005f)
@@ -260,7 +284,10 @@ namespace BarPromenade
                 {
                     drop.HasLanded = true;
                     // The existing rain trace has already rejected sheltered surfaces.
-                    if ((drop.Hit.Kind == CityRainSurfaceKind.Metal || drop.Hit.Kind == CityRainSurfaceKind.Stone) &&
+                    if (drop.Hit.Vehicle && drop.Hit.Normal.y > .67f &&
+                        (drop.Hit.Point - observer).sqrMagnitude < 64f)
+                        LocalAir.Scatter(drop.Hit.Point, drop.Hit.Normal * .58f, LocalAir.Water, 4, .023f, .35f, .14f);
+                    else if ((drop.Hit.Kind == CityRainSurfaceKind.Metal || drop.Hit.Kind == CityRainSurfaceKind.Stone) &&
                         drop.Hit.Normal.y > .72f && drop.Hit.Point.y > observer.y - .85f &&
                         (drop.Hit.Point - observer).sqrMagnitude < 49f)
                         CityContactAir.Water(drop.Hit.Point, drop.Hit.Normal, .27f + .23f * intensity, 3);
@@ -304,10 +331,10 @@ namespace BarPromenade
                     CityBusPresentation bus = director != null ? director.Actor?.Presentation : null;
                     if (bus != null) surfaces.AddMoving(bus.transform, focus, 12f, bus);
                 }
-            surfaces.AddMoving(truck, focus, 15f);
-            surfaces.AddMoving(car, focus, 7f);
+            surfaces.AddMoving(truck, focus, 15f, vehicle: true);
+            surfaces.AddMoving(car, focus, 7f, vehicle: true);
             for (int i = 0; ambientTraffic != null && ambientTraffic.isActiveAndEnabled && i < ambientTraffic.Count; i++)
-                surfaces.AddMoving(ambientTraffic.GetCar(i).Driver.transform, focus, 7f);
+                surfaces.AddMoving(ambientTraffic.GetCar(i).Driver.transform, focus, 7f, vehicle: true);
             IReadOnlyList<Transform> bodies = NpcFootstepSources.Prune();
             Scene ownScene = gameObject.scene;
             int banks = 0;

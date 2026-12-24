@@ -3260,12 +3260,14 @@ namespace BarPromenade
             }
         }
 
+        private bool beerSettled;
         private void ApplyBeerGlassPlacement(
             float progress,
             BarDrinkVesselView vessel)
         {
             if (!beerPlacementCaptured)
             {
+                beerSettled = false;
                 beerPlacementStartPosition = vessel.transform.position;
                 beerPlacementStartRotation = vessel.transform.rotation;
                 beerPlacementCaptured = true;
@@ -3276,6 +3278,14 @@ namespace BarPromenade
                 new Pose(beerPlacementStartPosition, beerPlacementStartRotation),
                 counter, progress);
             vessel.SetWorldPose(staged.position, staged.rotation);
+            if (!beerSettled && progress > .8f && (counter.position - staged.position).sqrMagnitude < .00016f &&
+                vessel.DisplayedFill > .25f)
+            {
+                beerSettled = true;
+                var bounds = vessel.LiquidRenderer.bounds;
+                LocalAir.Scatter(bounds.center + Vector3.up * bounds.extents.y, Vector3.up * .47f,
+                    new Color(1f, .76f, .32f, .84f), 7, .009f, .21f, .11f);
+            }
         }
 
         private void ApplyServedVesselForPlayerAction(

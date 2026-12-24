@@ -37,6 +37,8 @@ namespace BarPromenade
             VillageSnowPatch patch = Find(stableId);
             if (!GameSessionState.VillageHousehold.TryAdvanceClearing(stableId, expectedStage)) return false;
             Apply(patch);
+            LocalAir.Snowfall(patch.Center + Vector3.up * .07f,
+                Vector3.up * 1.45f + patch.Facing * .86f + Vector3.Cross(Vector3.up, patch.Facing) * .48f);
             return true;
         }
         public VillageSnowPatch Find(string stableId)

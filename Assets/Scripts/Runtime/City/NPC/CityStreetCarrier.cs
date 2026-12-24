@@ -23,6 +23,7 @@ namespace BarPromenade
         private float openPhase, foldDelay, wet;
         internal string Name => model != null && model.Root.gameObject.activeSelf ? model.Root.name : string.Empty;
         internal float Openness { get; private set; }
+        private float nextShed, nextWake;
         internal bool Sheltered { get; private set; }
         internal CityWalkerLoad Kind { get; private set; }
         internal float Pace => Kind switch
@@ -179,6 +180,22 @@ namespace BarPromenade
             }
             outside = !Sheltered;
             wet = Mathf.MoveTowards(wet, outside ? rain : 0f, delta * (outside ? .5f : .14f));
+            if (near && LocalAir.Near(root.position, 7f))
+            {
+                if (body.IsMoving && Time.time >= nextWake)
+                {
+                    nextWake = Time.time + .24f;
+                    LocalAir.Push(root.position + Vector3.up, forward * .42f, .88f);
+                }
+                if (wet > .35f && Openness < .5f && Time.time >= nextShed)
+                {
+                    nextShed = Time.time + .35f + .25f * dropPhase;
+                    LocalAir.Scatter(head.position - forward * .095f + rightDir * (.07f * side),
+                        -forward * .21f, LocalAir.Water, 2, .019f, .13f, .27f);
+                    if (!outside || rain < .48f)
+                        LocalAir.Scatter(right.Wrist.position, forward * .14f, LocalAir.Water, 2, .021f, .12f, .32f);
+                }
+            }
             if (near && flinch <= 0f && CityStreetWake.Sample(root.position, out Vector3 push))
             {
                 flinch = 1f;
@@ -268,7 +285,18 @@ namespace BarPromenade
             if (!open) foldDelay = .33f;
             else foldDelay = Mathf.Max(0f, foldDelay - dt);
             openPhase = Mathf.MoveTowards(openPhase, open && foldDelay <= 0f ? 1f : 0f, dt * (open ? 1.04f : 1.73f));
+            float previousOpen = Openness;
             Openness = Smooth((openPhase - .42f)/.58f);
+            if (previousOpen > .79f && Openness <= .79f && wet > .22f && LocalAir.Near(root.position))
+            {
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = i * Mathf.PI / 4f;
+                    var radial = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                    LocalAir.Scatter(model.Canopy.TransformPoint(radial * .48f - Vector3.up * .22f),
+                        radial * .55f, LocalAir.Water, 3, .031f, .29f, .46f);
+                }
+            }
             float lift = Smooth(openPhase/.57f);
             Vector3 folded = chest + root.right*.297f - root.up*(reach*.75f) + root.forward*.08f;
             Vector3 raised = chest + root.right*(.129f - .048f*shelterPause) +

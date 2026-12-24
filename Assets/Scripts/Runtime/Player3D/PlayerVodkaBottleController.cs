@@ -461,6 +461,9 @@ namespace BarPromenade
                     else StartPhase(BottlePhase.Opening, PlayerVodkaActions.OpenClip);
                     break;
                 case BottlePhase.Opening:
+                    if (displayedMl > 0 && Bottle.Mouth)
+                        LocalAir.Scatter(Bottle.Mouth.position, Vector3.up * (Profile.IsCan ? .84f : .39f),
+                            LocalAir.Water, Profile.IsCan ? 9 : 3, .013f, .29f, Profile.IsCan ? .18f : .095f);
                     Bottle.SetOpened(true);
                     GameSessionState.SetDrinkOpened(itemId, bottleId, true);
                     if (stowRequested) BeginCloseOrStow(); else Carry();

@@ -710,7 +710,8 @@ namespace BarPromenade
             {
                 n.ContactDone = true; SnowWorkCycles++;
                 snowTreading?.Press(Shovel.position);
-                if (!string.IsNullOrEmpty(step.ClearingId)) SnowClearing.Advance(step.ClearingId, step.ClearingStage);
+                if (string.IsNullOrEmpty(step.ClearingId) || !SnowClearing.Advance(step.ClearingId, step.ClearingStage))
+                    LocalAir.Snowfall(Shovel.position + Vector3.up * .09f, n.Actor.transform.forward * .91f + Vector3.up * 1.24f);
                 sound.PlayScrape(Shovel.position);
             }
             if (n.Time >= step.Duration) FinishStep(n);

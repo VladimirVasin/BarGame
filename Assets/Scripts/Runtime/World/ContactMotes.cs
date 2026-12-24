@@ -8,7 +8,7 @@ namespace BarPromenade
     {
         private struct Flight
         {
-            internal Vector3 Origin, Velocity;
+            internal Vector3 Origin, Velocity, Drift;
             internal float Gravity, Size, Growth, Lifetime, Start, Spin;
             internal Color Tint;
         }
@@ -56,11 +56,16 @@ namespace BarPromenade
                 float t = now - f.Start;
                 if (t >= f.Lifetime) continue;
                 float age = t / f.Lifetime;
+                if (f.Growth > 0f && t > 0f)
+                {
+                    float dt = Mathf.Min(.06f, Mathf.Min(Time.deltaTime, t));
+                    f.Drift += LocalAir.Flow(f.Origin + f.Velocity * t + f.Drift) * dt;
+                }
                 Color color = f.Tint;
                 color.a *= f.Growth > 0f ? Mathf.Min(1f, age * 9f) * (1f - age) : Mathf.Min(1f, (1f - age) * 4f);
                 particles[kept] = new ParticleSystem.Particle
                 {
-                    position = f.Origin + t * (f.Velocity + Vector3.down * (.5f * f.Gravity * t)),
+                    position = f.Origin + f.Drift + t * (f.Velocity + Vector3.down * (.5f * f.Gravity * t)),
                     startSize = f.Size * (1f + f.Growth * age), startColor = color,
                     startLifetime = 1f, remainingLifetime = 1f, rotation = f.Spin + age * 56f
                 };

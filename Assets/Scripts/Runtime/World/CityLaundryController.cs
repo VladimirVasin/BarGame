@@ -141,6 +141,8 @@ namespace BarPromenade
             else { hum.Stop(); audioPaused = false; }
         }
 
+        private float nextLint;
+
         public void ApplyAt(double seconds)
         {
             if (!initialized || double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0d)
@@ -206,6 +208,17 @@ namespace BarPromenade
             // Fold in sequence, carry the folded piece, then reopen it on the sorting pile.
             float firstFold = Smooth(phase/3.2f) * (1f-Smooth((phase-46f)/2f));
             float secondFold = Smooth((phase-2.9f)/3.1f) * (1f-Smooth((phase-44.8f)/1.8f));
+            float fold = Mathf.Max(firstFold, secondFold);
+            if (LocalAir.Near(Cloth.position) && (firstFold > .24f && firstFold < .92f ||
+                secondFold > .22f && secondFold < .93f) && Time.time >= nextLint)
+            {
+                nextLint = Time.time + .23f;
+                Vector3 point = Cloth.position + Vector3.up * .08f;
+                LocalAir.Scatter(point, Vector3.up * .16f + Worker.transform.right * (.15f * fold),
+                    LocalAir.Lint, 4, .025f, .17f, .68f, .49f);
+                if (CityWetSurfaceRegistry.CurrentWetness > .32f)
+                    LocalAir.Scatter(point, Worker.transform.right * .24f, LocalAir.Water, 3, .022f, .23f, .22f);
+            }
             leftFold.localRotation = Quaternion.AngleAxis(-158f * firstFold, Vector3.forward);
             rightFold.localRotation = Quaternion.AngleAxis(150f * secondFold, Vector3.forward);
             drumA.localRotation = Quaternion.AngleAxis((float)(seconds * 92d % 360d), Vector3.forward);

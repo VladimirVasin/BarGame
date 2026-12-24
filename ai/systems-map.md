@@ -51,7 +51,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Residential dog park | Residual fenced yard; three articulated dogs, two permanent owners; open entry and local voices. | `CityDogPark{Plan,AssetProvider,Controller,WorldBuilder}`, `CityDogPose`, `CityDogActivity` | Current |
 | City Blender low-rise landmarks | Metric Home03–04, bar, grocery with lit enamel sign. | `CityBarFacadeWorldBuilder`, `CitySupermarketFacadeWorldBuilder` | Current |
 | Unity URP foundation | 17 scenes, PC Neutral/Bloom/Vignette and GTAO. | `6000.7.1f1`, `17.7.0` | Current |
-| Scene presentation | 16:9/SMAA, City scaling, depth tiles, road history, warehouse SSR, `CityContactAir`, `BarPourAccents`. | `City{Render,Shadow}Budget`, `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade`, `PracticalDust` | Current |
+| Scene presentation | 16:9/SMAA, City scaling, depth tiles, road history, warehouse SSR, `CityContactAir`, `BarPourAccents`. | `City{Render,Shadow}Budget`, `Scene*Feature`, `GraphicsEffectsSettings`, `WorldTonalGrade`, `PracticalDust`, `LocalAir` | Current |
 | Village local lighting | Real emitters; bounded air/snow/bounce, metal and spring reflections. | `AlpineVillageLightingPresentation`, `SceneReflectionCapture` | Current |
 | Road lighting | Bounded air/snow/headlights/halos/metal/bounce; station reflections. | `MountainRoad{LightingPresentation,ReflectionController,MetalAppearance}` | Current |
 | Depth of field tiers | City Gaussian 8–28 m, interiors radius 0.55. Owned inspection Bokeh. | `RuntimeSceneSetup`, `DepthOfFieldSettingsBinder`, `CinematicDepthOfField` | Current |

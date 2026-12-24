@@ -40,7 +40,13 @@ namespace BarPromenade
             if (elapsed <= 0 || ticks >= 8 / Step) return;
             fabric.enabled = true;
             int end = Mathf.FloorToInt(Mathf.Min(8, elapsed) / Step);
+            float previous = Progress;
             while (ticks < end) Simulate(++ticks * Step);
+            if ((int)(previous * 12f) != (int)(Progress * 12f))
+            {
+                var point = fabric.transform.parent.TransformPoint(new Vector3(side * offsets[0].x, 2.45f, 13.05f));
+                LocalAir.Scatter(point, new Vector3(-side * .25f, -.22f, 0f), LocalAir.Lint, 5, .029f, .26f, 1.45f, .43f);
+            }
             block.SetVectorArray(ClothId, offsets);
             fabric.SetPropertyBlock(block);
         }

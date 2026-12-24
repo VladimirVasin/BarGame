@@ -86,6 +86,9 @@ namespace BarPromenade
                 QueryTriggerInteraction.Ignore) || hit.normal.y < .85f) return;
             if (!entryPrints) entryPrints = CityShelterFootprints.CreateEntry();
             entryPrints.Stamp(hit.point, hit.normal, transform.forward, left, HeroRain.State.w);
+            if (receivesEntryPrints && HeroRain.State.w > .23f)
+                LocalAir.Scatter(hit.point + hit.normal * .022f, hit.normal * .43f - PlanarVelocity * .095f,
+                    LocalAir.Water, 4, .022f, .32f, .12f);
             HeroRain.Transfer();
         }
     }

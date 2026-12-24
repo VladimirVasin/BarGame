@@ -72,6 +72,7 @@ namespace BarPromenade
             public int BlockedSample;
             public bool LeavesShelf, EntersShelf, LeavesShoulder, EntersShoulder;
             public float DrinkContact;
+            public bool BillInWater;
             public readonly Vector3[] Route = new Vector3[5];
             public readonly float[] SegmentEnd = new float[4];
         }
@@ -385,6 +386,19 @@ namespace BarPromenade
                     if (++attempts == 2 || routeBudget == 0) break;
                     continue;
                 }
+                bird.BillInWater = false;
+                if (LocalAir.Near(current.Feet, 9f))
+                {
+                    Vector3 gust = (next.Feet - current.Feet).normalized;
+                    LocalAir.Push(current.Feet, gust * .84f, 1.1f);
+                    if (!current.IsTrough && current.Kind != SiteKind.Bath)
+                    {
+                        CityContactAir.Dust(current.Feet, gust, .15f, 4);
+                        if ((bird.Ordinal + id) % 3 == 0)
+                            LocalAir.Scatter(current.Feet + Vector3.up * .14f, gust * .21f + Vector3.up * .31f,
+                                new Color(.67f, .65f, .59f, .73f), 2, .081f, .19f, 1.12f, .75f, LocalAir.Shape.Down);
+                    }
+                }
                 Depart(id, target, distanceSquared);
                 if (flee) nextStartle = clock + .09f + .024f * (id % 4);
                 return;
@@ -589,6 +603,10 @@ namespace BarPromenade
                 bird.DrinkContact = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.92f, 1f, dip));
                 bird.Rig.Pose(phaseClock, 0f, 0f, 0f, 0f, 0f, dip, 0f, false, false,
                     site.DrinkTarget, bird.DrinkContact);
+                // Let the wave start on the water side of the raised stepping stone.
+                if (!bird.BillInWater && bird.DrinkContact > .87f)
+                    LocalAir.Ripple(site.DrinkTarget - site.Out * .042f + Vector3.up * .018f, .19f);
+                bird.BillInWater = bird.DrinkContact > .87f;
                 return;
             }
             bool tucked = shelter && site.Kind == SiteKind.Shelf;

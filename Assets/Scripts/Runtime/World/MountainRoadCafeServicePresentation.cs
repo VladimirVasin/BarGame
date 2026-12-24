@@ -334,13 +334,14 @@ namespace BarPromenade
                     Mathf.Clamp01(cup.Fill01 * 2f);
                 if (gain <= 0f) return;
                 float time = Time.time;
+                Vector3 air = LocalAir.Flow(start) * .19f;
                 for (int i = 0; i < 8; ++i)
                 {
                     float age = Mathf.Repeat(time * .79f + offset + i * .125f, 1f);
                     float roll = time * 2.1f + age * 5f + offset * 13f;
                     wisps[count++] = new ParticleSystem.Particle
                     {
-                        position = start + age * new Vector3(.034f * Mathf.Sin(roll), .19f, .022f * Mathf.Cos(roll)),
+                        position = start + air * (age * age) + age * new Vector3(.034f * Mathf.Sin(roll), .19f, .022f * Mathf.Cos(roll)),
                         startSize = .038f + .099f * age, rotation = i * 137f + age * 76f,
                         startColor = new Color(.84f, .80f, .69f, .18f * gain * (1f - age) * Mathf.Clamp01(age * 8f)),
                         startLifetime = 1, remainingLifetime = 1

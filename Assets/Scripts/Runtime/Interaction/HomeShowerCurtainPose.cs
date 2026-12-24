@@ -131,6 +131,11 @@ namespace BarPromenade
                 return;
             }
 
+            if (NormalizedTime < .51f && normalized >= .51f)
+            {
+                LocalAir.Push(GripTarget, actor.right * (reverse ? -.68f : .68f), 1.12f);
+                LocalAir.Scatter(GripTarget, actor.right * .16f, LocalAir.Lint, 5, .019f, .16f, .76f, .29f);
+            }
             NormalizedTime = Mathf.Clamp01(normalized);
             visual.SampleActiveClip(reverse ? 1f - NormalizedTime : NormalizedTime);
             visual.AlignActiveClipAnchor(pelvisTarget);

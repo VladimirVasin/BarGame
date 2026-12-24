@@ -70,6 +70,17 @@ namespace BarPromenade
                 var bounds = bus.LocalVisualBounds;
                 Vector3 outlet = bus.transform.TransformPoint(new Vector3(-.79f, .30f, bounds.min.z + .06f));
                 Emit(outlet, bus.TravelDirection, drift, eye, bus.Speed, true, i);
+                if (bus.Speed > 3f && LocalAir.Near(outlet, 14f))
+                {
+                    var rear = bus.transform.TransformPoint(new Vector3(0f, .13f, bounds.min.z + .24f));
+                    LocalAir.Push(rear + Vector3.up * .44f, bus.TravelDirection * 1.26f, 2.35f);
+                    if (CityWetSurfaceRegistry.CurrentWetness < .12f && city.Rain.Intensity < .01f)
+                    {
+                        var side = bus.transform.right * ((pulse & 1) == 0 ? .91f : -.91f);
+                        LocalAir.Plume(rear + side, side * .34f + Vector3.up * .33f,
+                            new Color(.48f, .43f, .35f, .21f), .28f, .82f, true);
+                    }
+                }
             }
             for (int i = 0; i < traffic.Count; ++i)
             {

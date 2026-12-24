@@ -217,13 +217,26 @@ namespace BarPromenade
             ApplyCurrentPresentationPhase();
         }
 
-        private float nextWisp;
+        private float nextWisp, lastTipTime;
+        private Vector3 lastTip;
 
         private void LateUpdate()
         {
             if (IsInitialized && presentation != null)
             {
                 ApplyCurrentPresentationPhase();
+                if (emberRenderer && LocalAir.Near(emberRenderer.bounds.center, 5f))
+                {
+                    Vector3 tip = emberRenderer.bounds.center;
+                    float dt = Time.time - lastTipTime;
+                    if (dt > .05f)
+                    {
+                        if (dt < .18f && (tip - lastTip).sqrMagnitude < .04f)
+                            LocalAir.Push(tip, (tip - lastTip) * (.31f / dt), .29f);
+                        lastTip = tip;
+                        lastTipTime = Time.time;
+                    }
+                }
                 if (EmberAmount < .2f) CityContactAir.Smoulder(emberRenderer, ref nextWisp, true);
             }
         }

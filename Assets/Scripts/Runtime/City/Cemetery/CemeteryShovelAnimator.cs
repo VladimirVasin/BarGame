@@ -289,6 +289,9 @@ namespace BarPromenade
             fromPosition = keyPositions[keyIndex];
             fromTilt = keyTilts[keyIndex];
             keyElapsed = 0f;
+            if (keyIndex == 3 && keyCount == 5 && (fromPosition - Dump()).sqrMagnitude < .0001f)
+                LocalAir.Scatter(fromPosition, workDirection * .27f, new Color(.28f, .2f, .13f, .92f),
+                    14, .054f, .55f, .27f, shape: LocalAir.Shape.Flake);
             keyIndex++;
             if (keyIndex < keyCount)
             {

@@ -261,8 +261,18 @@ namespace BarPromenade
             ApplyPoses(false);
         }
 
+        private float nextDraft;
+
         private void ApplyPoses(bool sound)
         {
+            if (sound && FanRotor && FanSpeedFactor > .01f && Time.time >= nextDraft)
+            {
+                nextDraft = Time.time + .19f;
+                Vector3 draft = (FanLight ? FanLight.transform.forward : FanRotor.up) * FanSpeedFactor;
+                Vector3 point = FanRotor.position + draft * 1.2f;
+                LocalAir.Push(point, draft, 3.2f);
+                LocalAir.Scatter(point, draft * 1.65f, LocalAir.Lint, 7, .043f, .62f, 1.38f, .33f);
+            }
             for (int i = 0; i < machines.Length; i++)
             {
                 ref Machine machine = ref machines[i];
@@ -293,7 +303,11 @@ namespace BarPromenade
                 }
                 if (cycle != machine.Cycle && machine.Cycle >= 0 && sound && FanSpeedFactor > 0f && owner.Hero != null &&
                     (owner.Hero.transform.position - machine.Voice.transform.position).sqrMagnitude < 169f)
+                {
                     machine.Voice.Play();
+                    LocalAir.Plume(machine.Pivot.position, Vector3.up * .27f,
+                        new Color(.47f, .43f, .36f, .23f), .19f, .9f);
+                }
                 machine.Cycle = cycle;
             }
         }
