@@ -26,7 +26,8 @@ namespace BarPromenade
         private readonly Quaternion[] planted = new Quaternion[2];
         private SkinnedMeshRenderer body, spectacles;
         private Transform foldedGlasses;
-        private int node, goal, blink, speak, exchange;
+        private readonly SpeechFaceAtlasPresenter face = new();
+        private int node, goal, halfSmile, exchange;
         private Vector3 station;
         private float yaw, seconds, lastPose, nextLine, wakeUntil, pose, lastMinute, performance;
         private bool onBranch, greeted, stageVisitor, occupied, audience, playing;
@@ -191,7 +192,8 @@ namespace BarPromenade
                 Actor.ApplyHandContacts(bridge+Vector3.right*.04f+Vector3.up*(.02f*lift),null,
                     Gesture(rightHand,Vector3.up+Vector3.forward),null,lift);
             }
-            if (grin > 0 && !speech.IsShowing(this)) body.SetBlendShapeWeight(speak,grin*45);
+            // The glance can overlap the line. It never opens his mouth on its own.
+            body.SetBlendShapeWeight(halfSmile,100f*grin);
         }
 
         internal void WorkBreaker(Vector3 grip, float hold, float glance, float breath)
@@ -284,14 +286,12 @@ namespace BarPromenade
             bool glassesOff = sleeping && t > .45f;
             spectacles.enabled = !glassesOff;
             foldedGlasses.gameObject.SetActive(glassesOff);
-            float mouth = 0;
-            if (speech.TryGetSpeechFaceSample(this,out var sample))
-            {
-                var viseme = SpeechFaceAnimation.Resolve(sample,SpeechFaceProfile.CanneryReceiver,seconds);
-                mouth = viseme.Mouth switch { SpeechMouthPose.Closed => 0, SpeechMouthPose.Narrow => 36, _ => 90 };
-            }
-            body.SetBlendShapeWeight(speak,mouth);
-            body.SetBlendShapeWeight(blink,Asleep ? 100 : Mathf.Clamp01(1-Mathf.Abs(seconds%4.27f-3.82f)*10)*100);
+            var expression = Asleep
+                ? new SpeechFacePose(SpeechMouthPose.Closed,SpeechFaceExpression.Blink)
+                : speech.TryGetSpeechFaceSample(this,out var sample)
+                    ? SpeechFaceAnimation.Resolve(sample,SpeechFaceProfile.TheaterKeeper,seconds)
+                    : SpeechFaceAnimation.ResolveListening(SpeechFaceProfile.TheaterKeeper,seconds);
+            face.Apply(expression);
             bool reading = Job == Duty.Read && occupied || Job == Duty.Tickets;
             book.gameObject.SetActive(reading && t > .45f);
             if (sleeping || Walking) return;
@@ -449,8 +449,9 @@ namespace BarPromenade
                 if (source.name == "Keeper") body = part;
                 else spectacles = part;
             }
-            blink = body.sharedMesh.GetBlendShapeIndex("Blink");
-            speak = body.sharedMesh.GetBlendShapeIndex("Speak");
+            halfSmile = CharacterJointDeformation.FindShape(body.sharedMesh,"Face.HalfSmile");
+            if (!face.ConfigureSculpt(body) || halfSmile < 0)
+                throw new System.InvalidOperationException("TheaterKeeper needs the articulated portrait and duet smile.");
 
             foreach (var source in asset.GetComponentsInChildren<MeshFilter>(true))
             {

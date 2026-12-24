@@ -92,6 +92,43 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(artist.LeftGrip.position.x-artist.RightGrip.position.x,Is.InRange(.25f,.34f));
             Assert.That(AudioListener.volume,Is.Zero);
 
+            var skin = actor.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r=>r.name=="Keeper");
+            var source = Resources.Load<GameObject>(TheaterKeeper.ModelPath)
+                .GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r=>r.name=="Keeper");
+            for (int i=0;i<source.sharedMesh.blendShapeCount;i++)
+                Assert.That(source.GetBlendShapeWeight(i),Is.Zero,source.sharedMesh.GetBlendShapeName(i));
+            int Shape(string key) => CharacterJointDeformation.FindShape(skin.sharedMesh,"Face."+key);
+            foreach (string key in new[]{"Blink","Open","Round","Wide","Teeth","Raise","Frown","HalfSmile"})
+                Assert.That(Shape(key),Is.GreaterThanOrEqualTo(0),key);
+            int smile = Shape("HalfSmile");
+            Assert.That(skin.GetBlendShapeWeight(smile),Is.Zero);
+            // Just before the first line, the corner of his mouth lifts in silence.
+            pair.Advance(.05f,35,9.66f);
+            // Let Unity update the skinned buffers between camera captures.
+            yield return null;
+            Assert.That(skin.GetBlendShapeWeight(smile),Is.GreaterThan(98));
+            Assert.That(skin.GetBlendShapeWeight(Shape("Open")),Is.Zero);
+            var focus = keeper.transform.position+Vector3.up*1.57f;
+            var close = focus + Quaternion.Euler(0,30,0)*Vector3.forward*.59f;
+            Frame("half-smile",close,Quaternion.LookRotation(focus-close),40);
+            var presenter = new SpeechFaceAtlasPresenter();
+            Assert.That(presenter.ConfigureSculpt(skin),Is.True);
+            var mouthShapes = new[]{"Open","Round","Wide","Teeth"}.Select(Shape).ToArray();
+            foreach (SpeechMouthPose mouth in System.Enum.GetValues(typeof(SpeechMouthPose)))
+            {
+                presenter.Apply(new SpeechFacePose(mouth,SpeechFaceExpression.Rest));
+                Assert.That(mouthShapes.Count(index=>skin.GetBlendShapeWeight(index)>0),
+                    Is.EqualTo(mouth==SpeechMouthPose.Closed ? 0 : 1),mouth.ToString());
+                Assert.That(skin.GetBlendShapeWeight(smile),Is.GreaterThan(98));
+                if (mouth==SpeechMouthPose.Open)
+                {
+                    yield return null;
+                    Frame("speaking-smile",close,Quaternion.LookRotation(focus-close),40);
+                }
+            }
+            keeper.PerformEnding(.05f,0,0,0,0);
+            Assert.That(skin.GetBlendShapeWeight(smile),Is.Zero);
+
             void Portrait(string name,Transform person)
             {
                 var target = person.position+Vector3.up*1.19f;

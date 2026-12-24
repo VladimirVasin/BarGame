@@ -5,18 +5,19 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-24
 
-Kick mesh swap, loaded ending only. `Pawnshop_SlideOpensOnlyAtDryClick`.
+Keeper hair, seams, speech, smile. FBX diff, `Theater_WaitingHandsSeparateAtTheWrist`.
+Shoe swap, loaded ending. `Pawnshop_SlideOpensOnlyAtDryClick`.
 
-Door grip→insert. `build-door-shots-3d-model.py`.
-Ferryman, felt hat in coat. `LastRouteFerrymanPlayModeTests`.
-Cobbler, keepsakes, footwear. `CityCobblerMasterTests`.
+Door grip. `build-door-shots-3d-model.py`.
+Ferryman stows hat. `LastRouteFerrymanPlayModeTests`.
+Cobbler, shoes, keepsakes. `CityCobblerMasterTests`.
 Widower, loft, perch. `CityPigeonKeeperTests`.
 CC0/GTAO/GTG/Kenney. SurfacePilot2412,Finish/Floor/Facade/ContactPairs2412,WorldTonalReadability, `{LocalParticle,ContactAir,LocalAir}Presentation`.
 
 Mirror tint, straps, R grip. `Brushing_MirrorSceneGatesReliefPerDay`, `PistolBeltFollowsOutfit`, `MirrorRehearsalReturnsPistol`.
-Shared buffer/mask instancing. `SceneComposite_IsCompatibleWithSrpBatcher`.
+Buffer/mask instancing. `SceneComposite_IsCompatibleWithSrpBatcher`.
 
-Field beds, CC0 contacts, step returns. Filters first. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
+Beds, CC0 contacts, step returns. Filters first. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
 
 Ridge seller, winter kit, grip. `RidgeSellerWinterTests`.
 Pawnshop gloves, smirk, antiques, door. `PawnshopClerkTests`, `staff_partition`, Blender review.
@@ -25,15 +26,15 @@ Publican face, patch, seams. `build-bartender-3d-model.py`, `BarBartenderAssetTe
 
 East post. Profiles, kit, thumb over sling. `EastPost_ReciprocalGlanceYieldsToVisitorAndSpeech`, `build-city-east-guards-3d-model.py`.
 
-Checkout. Gaze, tremor, CCTV. `Checkout_LiveCamerasAndRestlessCashier`, `Checkout_BlackoutStopsAndRestartsSurveillance`.
-Watch. Bare plots, offscreen relief, fewer walkers, L lamp, R grip. `CityWatch_DutyAndPublicAccess`, `NightDuty`, live grip review.
+Cashier gaze/tremor/CCTV. `Checkout_LiveCamerasAndRestlessCashier`, `Checkout_BlackoutStopsAndRestartsSurveillance`.
+Watch. Bare plots, relief offscreen, fewer walkers, L lamp/R grip. `CityWatch_DutyAndPublicAccess`, `NightDuty`, live grip review.
 
 Radio. Synced horns, echo, Qwen. Whisper, `RussianVocalizerLabPlayModeTests`, `CityWatch_BroadcastFollowsTheFacadeAndCalendar`.
 
-City power. Local motors, dark fair, lodge lamps, PA quiet hours, tape stop. `CityPower_FeedersAndQuietHoursRepeatAcrossDays`, `CityPower_NightTransferAndRestoration`, `CityPower_MusicSnagsParksAndReturns`, `build-city-watch-kit-3d-model.py --validate-only`. Live Home and PA after fixes.
+Power. Motors, dark fair, lodge lamps, PA hours, tape stop. `CityPower_FeedersAndQuietHoursRepeatAcrossDays`, `CityPower_NightTransferAndRestoration`, `CityPower_MusicSnagsParksAndReturns`, `build-city-watch-kit-3d-model.py --validate-only`. Live Home/PA.
 
 Fisherman. Sewn coat, thumbs up, pipe grip. `SeacoastFishermanTests`, `validate-fisherman-grip.py`.
-Yard rider. Injuries, manual hoops, strokes by distance. `YardWheelchairMotionTests`, FBX curve comparison.
+Rider injuries, hand rims, distance strokes. `YardWheelchairMotionTests`, FBX curve comparison.
 
 Receiver. Hair replaces ink. Hat, glasses kept. `Receiver_HairyArmsAndSculptedReplyYieldToSpeech`.
 Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatchLoop`, live City registry.
@@ -42,7 +43,7 @@ Men. Hero cut, sculpt, dye, silhouettes. Foreman chin, thumb, roll. `MaleNpcAppe
 
 Sofa. Legs, breath, gaze, right palm brake/push. `--bed-only` curves, jacket kept. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`, `TryBegin`→`TryStandUp` framing/release after reload.
 
-HomeCameraPlan. Fixed mounts, chair/door holds, deeper focus. Day/night `AreaCaptureFixture.Home`.
+HomeCameraPlan. Mounts, chair/door holds, deeper focus. Day/night `AreaCaptureFixture.Home`.
 Bath/seat wardrobe. Left cuff ink. Start/Debug briefs. Rig, clothes, seat, grip, combat refit. Sole aligned. `check-character-joint-export.py`, `HomeWardrobeLayers`, `ast-grep`.
 
 ## 2026-12-23

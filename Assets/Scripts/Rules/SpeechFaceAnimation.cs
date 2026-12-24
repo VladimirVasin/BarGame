@@ -2,7 +2,7 @@ using System;
 
 namespace BarPromenade
 {
-    public enum SpeechFaceProfile { Hero, Foreman, CanneryWoman, CanneryReceiver, EastGuardSenior, EastGuardJunior }
+    public enum SpeechFaceProfile { Hero, Foreman, CanneryWoman, CanneryReceiver, EastGuardSenior, EastGuardJunior, TheaterKeeper }
     public enum SpeechMouthPose { Closed = 0, Narrow = 1, Open = 2, Round = 3, Wide = 4, Teeth = 5 }
     public enum SpeechFaceExpression { Rest = 0, HalfBlink = 1, Blink = 2, Emphasis = 3, Skeptical = 4 }
 
@@ -81,7 +81,8 @@ namespace BarPromenade
                 return new SpeechFacePose(SpeechMouthPose.Closed, blink);
             // Her ordinary attentive face stays quiet; warmth is an authored
             // social cue owned by the actual exchange, never a periodic smile.
-            if (profile == SpeechFaceProfile.CanneryWoman || profile == SpeechFaceProfile.EastGuardJunior)
+            if (profile == SpeechFaceProfile.CanneryWoman || profile == SpeechFaceProfile.EastGuardJunior ||
+                profile == SpeechFaceProfile.TheaterKeeper)
                 return new SpeechFacePose(SpeechMouthPose.Closed, SpeechFaceExpression.Rest);
             // A held, occasional listening squint; the foreman keeps it longer. It never mouths
             // silent choices, and is independent of the speaker's mouth and line boundaries.

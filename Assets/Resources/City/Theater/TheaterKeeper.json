@@ -1,0 +1,17 @@
+{
+  "name": "TheaterKeeper",
+  "rig": "NpcHumanV2",
+  "body_triangles": 18414,
+  "portrait_vertices": 3134,
+  "shapes": [
+    "Face.Blink",
+    "Face.Raise",
+    "Face.Frown",
+    "Face.Open",
+    "Face.Round",
+    "Face.Wide",
+    "Face.Teeth",
+    "Face.HalfSmile"
+  ],
+  "geometry_signature": "316bc13ff6b0ff16aded0a418c149d5622a7205ebd3befa5a6126fb3db394b04"
+}
