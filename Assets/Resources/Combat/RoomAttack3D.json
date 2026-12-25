@@ -277,7 +277,7 @@
     "material_slots_per_mesh": 1
   },
   "textures": {
-    "RoomAttackWood": "2a64296e4074e68370a7e36fd77c9a20e5b8a82c05724b832a978fc0d1a38136"
+    "RoomAttackWood": "c8067645d63fc5eea9111a5a2a358b0388db5a3de4b97293fb12b0ef9c751e7a"
   },
   "laugh_audio": {
     "name": "RoomLaugh",

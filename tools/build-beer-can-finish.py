@@ -39,6 +39,14 @@ def bake():
     roll = np.exp(-((radius - .0315) / .0018)**2)
     pigment = np.where(u >= .75, .91 + .027 * tool + .045 * roll + .012 * grain, pigment)
     gloss = np.where(u >= .75, .57 + .07 * tool + .16 * roll + .025 * grain, gloss)
+    # Keep the printed half and both chart borders clear of machine marks.
+    import hardware_wear
+    marks = hardware_wear.tone("BeerCan", size)
+    guard = np.clip((np.abs((u+.125) % .25 - .125)-.012)*90, 0, 1)
+    cuts = np.where(u >= .75, marks * (.25 + .75*roll), marks.T * .42)
+    cuts *= guard * drawn
+    pigment += cuts
+    gloss += .87 * cuts
     rgba = np.stack((pigment, pigment, pigment, gloss), axis=-1)
     return np.uint8(np.clip(rgba[::-1], 0, 1) * 255 + .5)
 

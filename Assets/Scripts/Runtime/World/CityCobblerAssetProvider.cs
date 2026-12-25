@@ -84,6 +84,9 @@ namespace BarPromenade
                 else if (part.EndsWith("__Paint", StringComparison.Ordinal)) renderer.sharedMaterial = paint;
                 else throw new InvalidOperationException("Unclassified cobbler workshop mesh " + part);
             }
+            var cap = FindPart(shell, "MOVE_LampSwitch");
+            HandContactFinish.Press(cap.GetComponentInChildren<MeshRenderer>(true),
+                FindPart(cap, "ANCHOR_LampSwitch"), brass: true);
             if (interactive && !roof) throw new InvalidOperationException("The cobbler workshop requires a solid roof.");
             return shell;
         }

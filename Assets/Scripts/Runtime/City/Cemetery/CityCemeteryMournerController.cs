@@ -47,7 +47,7 @@ namespace BarPromenade
         /// offset.
         /// </summary>
         public static readonly Vector3 LaidBouquetLocalOffset =
-            new Vector3(-0.22f, 0f, -0.45f);
+            new Vector3(-0.068f, 0f, -0.68f);
 
         private CityLayout layout;
         private CityCemeteryPlan cemeteryPlan;
@@ -295,6 +295,15 @@ namespace BarPromenade
                     laidBouquet = CreateLaidBouquet();
                 }
             }
+
+            float clipTime = timeline.PhaseElapsed;
+            if (timeline.Phase == CemeteryMournerPhase.Cry)
+                clipTime += CemeteryMournerTimeline.LaySeconds;
+            else if (timeline.Phase == CemeteryMournerPhase.WipeTears)
+                clipTime += CemeteryMournerTimeline.LaySeconds + CemeteryMournerTimeline.CrySeconds;
+            else if (timeline.Phase == CemeteryMournerPhase.Depart)
+                clipTime *= presentation.Registry.AmbientWalkClip.length / presentation.Registry.WalkClip.length;
+            presentation.Sample(clipTime);
 
             // The safety net of the director's despawn band: far away
             // and unseen, an unfinished rite ends without witnesses.

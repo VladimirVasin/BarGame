@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 import uuid
 import numpy as np
+import material_wear
+import mineral_wear
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +41,9 @@ def build(kind, pitch, roughness, height):
     slope_y = (np.roll(relief,-1,0)-np.roll(relief,1,0))/(2*pitch/SIZE)
     rgba = np.stack((.5+slope_x*.5, .5+slope_y*.5,
                      roughness+wave*.07, cavity), axis=2)
+    mineral_wear.apply('Supermarket' + kind, rgba[::-1], 'response', pitch)
+    if kind == 'ShelfMetal':
+        material_wear.apply('SupermarketShelfMetal', rgba[::-1], 'response', pitch)
     return Image.fromarray(np.rint(np.clip(rgba,0,1)*255).astype(np.uint8),'RGBA')
 
 

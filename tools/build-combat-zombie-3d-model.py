@@ -543,7 +543,10 @@ def crate_atlas():
             else:base=(48.+mottle,59.+mottle,52.+mottle) if x<448 else (151.,155.,137.)
             canvas.put(x,y,tuple(max(0,min(255,round(v+noise))) for v in base)+(255,))
     from combat_zombie_horror_surfaces import crate
-    return crate(canvas)
+    crate(canvas)
+    import local_atlas_wear
+    local_atlas_wear.canvas("crate", canvas, "rgb")
+    return canvas.png_bytes()
 
 
 def crate_geometry():

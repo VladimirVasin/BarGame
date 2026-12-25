@@ -27,6 +27,7 @@ import re
 import sys
 
 import numpy as np
+import mineral_wear
 from PIL import Image
 
 
@@ -177,6 +178,17 @@ def render(source: Path, family: str) -> tuple[np.ndarray, tuple[int, int]]:
         height_signal *= 0.7
 
     height = 0.5 + recipe.height * height_signal
+    # Retained direct ground consumers have a much tighter height range
+    # than the City/Village physical sheets. Preserve that independent pack.
+    name = source.stem.removesuffix("Albedo").replace("MountainRoadAsphalt", "RoadAsphalt")
+    name = {"MountainRoadForestFloor": "RoadForestFloor", "MountainRoadStone": "RoadLayeredStone",
+            "MountainRoadSnow": "RoadWindSnow", "ChurchStone": "ChurchInteriorStone"}.get(name, name)
+    if mineral_wear.has_layer(name):
+        pitch = {"CityRoadAsphalt": 12., "CityRoadMarking": 2., "RoadAsphalt": 3.5}.get(name, 2.4)
+        grain = mineral_wear.layer(name, size, pitch)[0][::-1]
+        smooth += .6 * grain
+        height = np.clip(height + .10 * grain, .452, .55)
+        cavity = np.clip(cavity - .22 * grain, 0, .8)
     channels = np.stack([np.clip(smooth, 0.25, 0.98), height, cavity,
                          np.ones_like(height)], axis=-1)
     return np.rint(channels * 255.0).astype(np.uint8), original_size

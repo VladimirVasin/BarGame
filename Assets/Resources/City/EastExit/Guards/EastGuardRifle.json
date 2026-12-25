@@ -82,10 +82,10 @@
     }
   ],
   "texture": "EastGuardRifleAtlas.png",
-  "atlas_sha256": "45fa065300b1bf0993b4efaac40a659d5d6a5c51ff2ed8efa729f1a8434f5ce7",
+  "atlas_sha256": "781ca7fb64803f946e05e14825b1f31bef86a401527dbc0e6105f62e9293f1cd",
   "gameplay": false,
   "colliders": false,
   "rigidbodies": false,
-  "geometry_signature": "53fc38ccbc8526e50c713c94f6d39a9b1f85d95238b240663d9d3183fe74b01e",
+  "geometry_signature": "31aa4f1a70b093554a41b027dea8b66d55844995f596a03a9e37e6cfae09c117",
   "shared_instances": 2
 }

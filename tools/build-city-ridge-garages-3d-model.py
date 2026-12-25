@@ -19,7 +19,7 @@ sys.path.insert(0, str(TOOLS))
 import bar_parts as parts
 import interior_kit as kit
 from atlas_kit import PixelCanvas
-from city_garage_relief import floor_damp, relief_atlas, wood_grain, worktop_scores
+from city_garage_relief import LEAF_SPAN, door_coating, floor_damp, relief_atlas, wood_grain, worktop_scores
 
 MODEL_DIR = ROOT / 'Assets/Resources/City/RidgeGarages'
 SOURCE_DIR = ROOT / 'ArtSource/City/RidgeGarages'
@@ -38,6 +38,7 @@ FINISHES = {
     'canvas': ((147, 135, 106), .18), 'brass': ((165, 138, 88), .54),
     'case': ((139, 143, 137), .47), 'motor': ((138, 72, 56), .41),
     'orange': ((161, 118, 69), .32), 'card': ((148, 125, 94), .14),
+    'gate': ((105, 86, 75), .32),
 }
 GRID = 5
 TILE = 1024 // GRID
@@ -82,7 +83,7 @@ def texture():
                 groove=worktop_scores(u,v)
                 variation-=13*groove
                 polish-=.10*groove
-        elif key in ('sage', 'oxide', 'enamel', 'motor'):
+        elif key in ('sage', 'oxide', 'gate', 'enamel', 'motor'):
             for _ in range(15):
                 x,begin,length = rng.uniform(.03,.98), rng.uniform(0,.68), rng.uniform(.13,.6)
                 streak=np.exp(-((u-x-.004*np.sin(v*14))/.012)**2)*np.clip((v-begin)*28,0,1)*np.clip((begin+length-v)*6,0,1)
@@ -119,6 +120,10 @@ def texture():
             variation += noise - 1.5*np.maximum(0, -noise-.7)
         rgba = np.dstack((np.clip(np.array(rgb)+variation[:,:,None],0,255),
                           np.clip((gloss+polish)*255-.34*variation,0,255))).astype(np.uint8)
+        if key == 'gate':
+            colour, smooth, _ = door_coating(u, v, rgba[..., :3], rgba[..., 3]/255.)
+            rgba[..., :3] = np.clip(colour+.5, 0, 255)
+            rgba[..., 3] = np.clip(smooth*255+.5, 0, 255)
         row, col = divmod(i, GRID)
         image[row*TILE:(row+1)*TILE, col*TILE:(col+1)*TILE] = np.pad(
             rgba, ((GUTTER,GUTTER),(GUTTER,GUTTER),(0,0)), mode='edge')
@@ -303,7 +308,7 @@ def doors(m):
                     m.box('Doors','repair',(x,(.061+join)/2,-.141),(.19,join-.067,.079),.005)
                 m.box('Doors','repair',(cx,.40,-.083),(1.55,.090,.04),.006)
             else:
-                finish = ('sage' if sign<0 else 'iron') if i == 1 else 'oxide'
+                finish = ('sage' if sign<0 else 'iron') if i == 1 else 'gate'
                 m.box('Doors',finish,(cx,1.234,-.144),(1.582,2.358,.078),.012)
                 for h in (.18,2.28):
                     m.box('Doors',finish,(cx,h,-.096),(1.55,.064,.029),.004)
@@ -311,7 +316,7 @@ def doors(m):
                     m.box('Doors','iron',(cx-.25,1.23,-.100),(.017,2.275,.016),.004)
                 if i==2 and sign==1:
                     m.box('Doors','iron',(cx,1.047,-.093),(.827,1.957,.037),.007)
-                    m.box('Doors','oxide',(cx,1.047,-.069),(.778,1.902,.026),.007)
+                    m.box('Doors',finish,(cx,1.047,-.069),(.778,1.902,.026),.007)
                     m.rod('Doors','zinc',(cx+.22,1.05,-.019),(cx+.34,1.05,-.019),.013)
                     m.box('Doors','iron',(cx+.34,1.05,-.039),(.032,.116,.037),.004)
             for y in (.38,1.98):
@@ -658,7 +663,7 @@ def uv_chart(key, points, normal, seed):
     x, y = axes[:2]
     # A sheet is taller than it is wide; grain-based projection would turn
     # rain streaks sideways when the camera faces the street-side leaves.
-    if key in ('sage','oxide','iron') and abs(normal.z)>.96 and (
+    if key in ('sage','oxide','gate','iron') and abs(normal.z)>.96 and (
         max(p[1] for p in points)-min(p[1] for p in points)>1.50):
         x,y=0,1
     if key == 'floor' and abs(normal.y)>.9:
@@ -677,6 +682,9 @@ def uv_chart(key, points, normal, seed):
         factors = [1/max(s,r) for s,r in zip(span,pitch)]
         offsets = [((seed*.618+i*.27)%1)*max(0,1-s*f) for i,(s,f) in enumerate(zip(span,factors))]
         uvs = [(offsets[0]+(p[x]-lows[0])*factors[0],offsets[1]+(p[y]-lows[1])*factors[1]) for p in points]
+    if key == 'gate':
+        offset = 0. if points[0][0] < 1.75 else 1-LEAF_SPAN
+        uvs = [(offset+u*LEAF_SPAN, v) for u,v in uvs]
     row,col = divmod(list(FINISHES).index(key),GRID)
     return [((col*TILE+GUTTER+.5+u*(TILE-2*GUTTER-1))/1024,
              1-(row*TILE+GUTTER+.5+(1-v)*(TILE-2*GUTTER-1))/1024) for u,v in uvs]

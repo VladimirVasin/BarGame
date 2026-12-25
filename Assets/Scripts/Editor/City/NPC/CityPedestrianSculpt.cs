@@ -52,9 +52,12 @@ namespace BarPromenade.Editor
         private static bool ValidateSculpt(CityPedestrianAssetRegistry registry, Source source)
         {
             bool watchman = registry.DesignId == CemeteryWatchmanProvider.DesignId;
+            bool yard = registry.DesignId == CityPedestrianResources.BabushkaDesignId;
+            bool board = registry.DesignId == CityPedestrianResources.WeighAttendantDesignId;
+            bool mourner = registry.DesignId == CemeteryMournerProvider.DesignId;
             bool rider = registry.DesignId == YardWheelchairProvider.DesignId;
             bool hasPipe = registry.DesignId == SeacoastFishermanProvider.DesignId;
-            if (source == null && !watchman && !rider && !hasPipe) return false;
+            if (source == null && !yard && !board && !mourner && !watchman && !rider && !hasPipe) return false;
             if (source?.renderer != "GEO_FaceSurface")
                 throw new InvalidOperationException("Missing sculpted pedestrian face.");
             if (hasPipe && (!float.IsFinite(source.pipe_scale) || source.pipe_scale < .4f || source.pipe_scale > 1f ||
@@ -69,12 +72,16 @@ namespace BarPromenade.Editor
             if (surface == null || surface.UsesDetailAtlas || !(surface.Renderer is SkinnedMeshRenderer renderer))
                 throw new InvalidOperationException("Pedestrian face must be its own skinned surface, outside the detail atlas.");
             Mesh mesh = renderer.sharedMesh;
-            if (surface.PaletteName != (rider ? "roller_face" : watchman ? "watch_sculpt" : "fisher_sculpt") || mesh.uv.Length != mesh.vertexCount ||
+            if (surface.PaletteName != (yard ? "yard_sculpt" : board ? "board_sculpt" : mourner ? "mourner_sculpt" : rider ? "roller_face" : watchman ? "watch_sculpt" : "fisher_sculpt") || mesh.uv.Length != mesh.vertexCount ||
                 mesh.uv.Any(uv => Mathf.Abs(uv.y - .9375f) > .001f || Mathf.Abs(uv.x * 12f % 1f - .5f) > .01f))
                 throw new InvalidOperationException("The face needs fixed solid colours on its polygons.");
             foreach (string shape in new[] { "Face.Blink", "Face.Raise", "Face.Frown", "Face.Open", "Face.Round", "Face.Wide", "Face.Teeth" })
                 if (CharacterJointDeformation.FindShape(mesh, shape) < 0)
                     throw new InvalidOperationException($"Missing facial shape {shape}.");
+            if (yard && (CharacterJointDeformation.FindShape(mesh, "Portrait.North") < 0 ||
+                         CharacterJointDeformation.FindShape(mesh, "Portrait.Smoker") < 0) ||
+                board && CharacterJointDeformation.FindShape(mesh, "Portrait.Board") < 0)
+                throw new InvalidOperationException("Missing courtyard portraits.");
             if (registry.Renderers.Any(candidate => candidate.name == "ACC_Eye.L" ||
                 candidate.name == "ACC_Eye.R" || candidate.name == "ACC_Nose"))
                 throw new InvalidOperationException("The sculpt must not duplicate eyes or nose in separate meshes.");

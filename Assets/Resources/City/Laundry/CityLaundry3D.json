@@ -666,9 +666,9 @@
     "StaticLaundry.fbx"
   ],
   "finish_sha256": {
-    "LaundryFittingsAlbedo": "5cff64a947aa3b1a941010a32835d8073eb2bad88825c9a31a8cb77d801bff08",
-    "LaundryFittingsResponse": "04ef801642eb3ec523724aaf59d72859646e812a2e5c53b51f3a05670775dde3",
-    "LaundryFloorAlbedo": "9220f5b45ab36190ce47173c25ec603cc9fcfc84d770dad6dcf35d139f05ba10",
-    "LaundryFloorResponse": "2fd45161727a24a36b2f13e2771ffc580215f852c2272179fa14f38a9c18a249"
+    "LaundryFittingsAlbedo": "04daa725439236a2e0f4e2226325f16b457e6419fec144c63a4015f6067d67f2",
+    "LaundryFittingsResponse": "5a9131bcff87a483f1aa11320893b41dddf3e03554c9f26eed059532b722f845",
+    "LaundryFloorAlbedo": "a3186cf122c227da6f13d2c7264f466857a331965957515382f8baedf1f8606c",
+    "LaundryFloorResponse": "9208f0950471cab055f9cd659f86dd4ba923b95371af7d57df1d05e93c93346b"
   }
 }

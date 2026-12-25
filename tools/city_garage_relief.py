@@ -3,6 +3,7 @@
 import numpy as np
 
 from atlas_kit import PixelCanvas
+import procedural_wear
 
 
 def wood_grain(key, u, v):
@@ -22,6 +23,17 @@ def worktop_scores(u, v):
 
 def floor_damp(u, v):
     return np.clip((.15 - v + .033 * np.sin(8 * u) + .015 * np.cos(16 * u)) / .11, 0, 1)
+
+
+# Half a tile per leaf with a second gutter at the centre. The original
+# oxide swatch also serves masonry repairs in the cellars and must stay clean.
+LEAF_SPAN = .47
+
+
+def door_coating(u, v, colour=0., gloss=0.):
+    right = u >= .5
+    local_u = np.clip(np.where(right, u-(1-LEAF_SPAN), u)/LEAF_SPAN, 0., 1.)
+    return procedural_wear.paint(local_u, v, np.where(right, 24, 9), 1., colour, gloss)
 
 
 def relief_atlas(finishes, grid, tile, gutter):
@@ -64,6 +76,9 @@ def relief_atlas(finishes, grid, tile, gutter):
         else:
             # Paint and enamel retain a slight orange peel under a raking lamp.
             height = .09 * tooth
+        if key == "gate":
+            pitch_u, pitch_v = 1582/LEAF_SPAN, 2358
+            height += 1000*door_coating(u, v)[2]
         dy, dx = np.gradient(height, pitch_v / (side - 1), pitch_u / (side - 1))
         normal = np.stack((-dx, dy, np.ones_like(dx)), axis=-1)
         normal /= np.linalg.norm(normal, axis=-1, keepdims=True)

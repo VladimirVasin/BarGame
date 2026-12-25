@@ -129,6 +129,7 @@ namespace BarPromenade
             printTemplate = Pivot(set, "Boot tread", Vector3.zero);
             CreateShaftPivots();
             CreateLinePivots();
+            var wear = new NightmareWear();
             GameObject model = Object.Instantiate(Resources.Load<GameObject>("Home/OpeningNightmare3D"), set, false);
             foreach (MeshRenderer part in model.GetComponentsInChildren<MeshRenderer>())
             {
@@ -139,7 +140,7 @@ namespace BarPromenade
                 Vector3 pivotOffset = owner.position - set.position;
                 part.transform.SetParent(owner, true);
                 part.transform.position += pivotOffset;
-                Surface(part, role[1]);
+                wear.Surface(part, role[1]);
                 if (role[0] is "Fence" or "Yard" or "Shaft" or "Cabin" or "WindowSkirt" or "Rail" or "Line" ||
                     (role[0] == "Cage" && role[1] is "ClockIron" or "Oxide" or "Wood") ||
                     (role[0] == "Street" && role[1] != "Needles"))
@@ -156,11 +157,13 @@ namespace BarPromenade
                 Vector3 position = set.TransformPoint(new Vector3(side * (7.2f + .18f*i + setback), -.1f,
                     -81f + (i / 2) * 14.4f + (side > 0 ? 3.1f : 0f)));
                 string kind = i % 3 == 0 ? "AbandonedHouseA" : i % 3 == 1 ? "WornHouseB" : "WornHouseA";
-                houses.Create(kind, kind, set, position, set.rotation * Quaternion.Euler(0, -side * 88 + i * 2, 0),
+                var house = houses.Create(kind, kind, set, position, set.rotation * Quaternion.Euler(0, -side * 88 + i * 2, 0),
                     includeCollision: true);
+                wear.DressBuilding(house, i);
             }
-            UpperCablewayCanopyAssetProvider.Create(set, new Vector2(9, 6.2f)).transform.localPosition =
-                new Vector3(0, 0, -92.3f);
+            var canopy = UpperCablewayCanopyAssetProvider.Create(set, new Vector2(9, 6.2f));
+            canopy.transform.localPosition = new Vector3(0, 0, -92.3f);
+            wear.DressBuilding(canopy, 12);
             foreach (Transform node in set.GetComponentsInChildren<Transform>(true)) node.gameObject.layer = DreamLayer;
             eclipseLight = LightAt("Eclipse over the valley",EclipseCentre,new Color(1f,.14f,.105f),260f,EclipseLightIntensity);
             eclipseLight.type = LightType.Spot;
@@ -263,65 +266,6 @@ namespace BarPromenade
             light.cullingMask = DreamMask | BodyMask;
             light.shadows = LightShadows.None;
             return light;
-        }
-
-        private static void Surface(Renderer part, string finish)
-        {
-            if (finish == "Glass")
-            {
-                part.sharedMaterial = CityNightResources.EmissiveMaterial;
-                var properties = new MaterialPropertyBlock();
-                Color glow = part.name.StartsWith("Freight",StringComparison.Ordinal) ? new Color(.59f,.79f,.80f) :
-                    part.name.StartsWith("Flight",StringComparison.Ordinal) ? new Color(.84f,.82f,.67f) :
-                    new Color(.95f,.71f,.44f);
-                properties.SetColor("_BaseColor",glow);
-                properties.SetColor("_Color",glow);
-                part.SetPropertyBlock(properties);
-                return;
-            }
-            if (finish == "Coat" || finish == "Seam" || finish == "Shadow")
-            {
-                Color cloth = finish switch
-                {
-                    "Coat" => new Color(.58f,.55f,.44f),
-                    "Seam" => new Color(.67f,.63f,.51f),
-                    _ => new Color(.12f,.13f,.12f)
-                };
-                VillageSurfaceAppearance.ApplyFamily(part,"Cloth",cloth,new Vector4(1,1,0,0));
-                return;
-            }
-            if (finish == "Liquor" || finish == "Wet")
-            {
-                part.sharedMaterial = BarDrinkServiceResources.LiquidMaterial;
-                var props = new MaterialPropertyBlock();
-                Color color = finish == "Wet" ? new Color(.21f,.105f,.045f,.82f) : new Color(.91f,.65f,.35f,.78f);
-                props.SetColor("_BaseColor",color);
-                props.SetColor("_Color",color);
-                part.SetPropertyBlock(props);
-                return;
-            }
-            var (kind, tint) = finish switch
-            {
-                "Track" => (MountainRoadSurfaceKind.WindSnow, new Color(.38f,.43f,.42f)),
-                "Snow" => (MountainRoadSurfaceKind.WindSnow, new Color(.65f,.70f,.68f)),
-                "Wood" => (MountainRoadSurfaceKind.Timber, new Color(.34f,.26f,.20f)),
-                "Worn" => (MountainRoadSurfaceKind.Timber, new Color(.50f,.38f,.26f)),
-                "ClockIron" => (MountainRoadSurfaceKind.PaintedMetal, new Color(.095f,.087f,.077f)),
-                "Oxide" => (MountainRoadSurfaceKind.PaintedMetal, new Color(.43f,.105f,.073f)),
-                "Bare" => (MountainRoadSurfaceKind.RustedIron, new Color(.66f,.63f,.54f)),
-                "Lime" => (MountainRoadSurfaceKind.Masonry, new Color(.65f,.62f,.52f)),
-                "Stone" => (MountainRoadSurfaceKind.LayeredStone, new Color(.33f,.35f,.33f)),
-                "Needles" => (MountainRoadSurfaceKind.ConiferNeedles, new Color(.15f,.23f,.21f)),
-                "Plaster" => (MountainRoadSurfaceKind.InteriorPaint, new Color(.24f,.27f,.24f)),
-                "Enamel" => (MountainRoadSurfaceKind.PaleEnamel, new Color(.68f,.69f,.58f)),
-                "Skin" => (MountainRoadSurfaceKind.InteriorPaint, new Color(.76f,.67f,.54f)),
-                "Wax" => (MountainRoadSurfaceKind.InteriorPaint, new Color(.57f,.52f,.415f)),
-                "Hollow" => (MountainRoadSurfaceKind.InteriorPaint, new Color(.225f,.148f,.133f)),
-                "Ivory" => (MountainRoadSurfaceKind.PaleEnamel, new Color(.72f,.69f,.54f)),
-                "Pitch" => (MountainRoadSurfaceKind.InteriorPaint, new Color(.080f,.063f,.050f)),
-                _ => (MountainRoadSurfaceKind.PaintedMetal, new Color(.25f,.30f,.29f))
-            };
-            VillageSurfaceAppearance.ApplyCombined(part, kind, tint);
         }
 
         private Pose CabinPose(float t)

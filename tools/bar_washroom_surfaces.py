@@ -74,6 +74,12 @@ def masks(u, v, chart):
     return grime,damp,grout,chip,crack,hand
 
 
+def glaze(u, v, chart, grout, chip, crack):
+    import mineral_wear
+    detail = mineral_wear.chart("BarCeramic", u, v, .42, chart["texels_per_metre"])
+    return detail * np.clip(1 - grout - chip - crack, 0, 1)
+
+
 def fields(u, v, chart, base):
     height,roughness,cavity,pigment=base
     grime,damp,grout,chip,crack,hand=masks(u,v,chart)
@@ -82,6 +88,10 @@ def fields(u, v, chart, base):
     roughness=np.clip(roughness+grime*.10+grout*.17+chip*.17-damp*.22-hand*.16,.21,.99)
     cavity=np.clip(cavity-grout*.33-chip*.20-crack*.32,.45,1.)
     pigment=pigment*(1-grime*.42-grout*.27-chip*.18-crack*.33)*(1+hand*.05)
+    if chart["sheet"] == "Ceramic":
+        detail = glaze(u, v, chart, grout, chip, crack)
+        roughness = np.clip(roughness - .88*detail, .21, .99)
+        height += .00068*detail
     name=chart["mesh"]
     if any(token in name for token in ("Paper Roll","Discarded Paper","Sticker Cards")):
         fold=np.exp(-(np.sin(u*41+v*17)/.16)**2)
@@ -89,6 +99,12 @@ def fields(u, v, chart, base):
         roughness=np.full_like(u,.96)
         cavity=np.clip(.98-fold*.08,.86,1.)
         pigment=1-fold*.12-grime*.18
+    if name.startswith("Bar Washroom Door Handle ") and 0 in chart["physical_axes"]:
+        # Both short brass levers are grasped clear of the upright spindle.
+        from world_contact_finishes import hand_rub
+        touch = hand_rub(u, v, np.exp(-((u-.898)/.036)**2), 94)
+        pigment *= 1 + .17*touch
+        roughness = np.clip(roughness-.18*touch,.21,.99)
     return height,roughness,cavity,pigment
 
 
@@ -102,7 +118,7 @@ def colour(rgb,u,v,chart):
         base=np.array((.63,.615,.565) if floor else (.76,.735,.65))
         broad=np.sin(u*.87+np.sin(v*.49)*1.3)*np.cos(v*1.19-u*.23)
         fine=np.sin(u*317+v*131)*np.cos(v*263-u*109)
-        variation=1+broad*.025+fine*.007
+        variation=1+broad*.025+fine*.007+glaze(u, v, chart, grout, chip, crack)
         pigment=(1-grime*.42-grout*.27-chip*.18-crack*.33)
         rgb=base*variation[...,None]*pigment[...,None]
     rgb=rgb*(1-grime[...,None]*np.array((.06,.025,.12)))

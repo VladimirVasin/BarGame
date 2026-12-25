@@ -56,6 +56,8 @@ namespace BarPromenade
                     if (!signBoard) signBoard = Require<Material>("Pawnshop/Materials/PawnshopMatteSign");
                     if (!signLetters) signLetters = Require<Material>("Pawnshop/Materials/PawnshopMatteLetters");
                     renderer.sharedMaterial = role == "SignBoard" ? signBoard : signLetters;
+                    if (meshName == "MOVE_SwitchRockerSignLetters__SignLetters")
+                        HandContactFinish.Press(renderer, FindPart(model.transform, "ANCHOR_SwitchContact"), brass: false);
                 }
                 else if (role == "Brick")
                 {

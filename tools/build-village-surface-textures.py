@@ -12,6 +12,9 @@ import sys
 import uuid
 
 import numpy as np
+import material_wear
+import mineral_wear
+import local_wear
 from PIL import Image
 
 import village_surface_authoring as art
@@ -84,6 +87,17 @@ def png(values):
     return buffer.getvalue()
 
 
+def mineral_name(family):
+    return ("Road" if art.DESIGN.startswith("mountain_road") else "Village") + family
+
+
+def wear_name(family):
+    # MountainRoad shares this publisher but owns a different set of swatches.
+    if family in ("Timber", "PaintedMetal", "Concrete"):
+        return ("Road" if art.DESIGN.startswith("mountain_road") else "Village")+family
+    return family
+
+
 def render(family,size,response=False,ground=False):
     pitch=art.spec(family)[2]
     result=np.empty((size,size,4 if response or ground else 3),np.float32)
@@ -98,6 +112,10 @@ def render(family,size,response=False,ground=False):
             colour,physical=art.sample(family,u,v,pixel_metres=pitch/size)
             values=physical if response else colour
         result[start:stop]=values
+    kind = "ground" if ground else "response" if response else "albedo"
+    material_wear.apply(wear_name(family), result, kind, pitch)
+    local_wear.sheet(family, result, kind)
+    mineral_wear.apply(mineral_name(family), result, kind, pitch)
     if not response and not ground and not art.spec(family)[4]:
         # Measured neutral mean preserves every plot's current authored colour.
         colour=art.linear(result)
@@ -139,6 +157,18 @@ def check_packed_slopes(family,raw,size):
     epsilon=.00005
     dx=(art.structure(family,u+epsilon,v,pitch/size)[0]-art.structure(family,u-epsilon,v,pitch/size)[0])/(2*epsilon)
     dy=(art.structure(family,u,v+epsilon,pitch/size)[0]-art.structure(family,u,v-epsilon,pitch/size)[0])/(2*epsilon)
+    name = wear_name(family)
+    if name in material_wear.STRENGTH:
+        # Independently sample the neighbouring height texels, in metres.
+        def depth(x,y):
+            return material_wear.sample(name,(x+.5)/size,(y+.5)/size)[1]
+        dx += (depth(i+1,j)-depth(i-1,j))*size/(2*pitch)
+        dy += (depth(i,j+1)-depth(i,j-1))*size/(2*pitch)
+    if mineral_wear.has_layer(mineral_name(family)):
+        tone = mineral_wear.layer(mineral_name(family), size, pitch)[0]
+        height = tone * .00125
+        dx += (height[j, i+1] - height[j, i-1]) * size / (2*pitch)
+        dy += (height[j+1, i] - height[j-1, i]) * size / (2*pitch)
     actual=rgba[size-1-j,i,:2]*2-1
     if np.max(abs(actual-np.stack((dx,dy),axis=-1)))>1/255+.0005:
         raise ValueError("Packed village physical slope orientation drifted: "+family)
@@ -154,6 +184,16 @@ def bakery_rows(check):
         for kind,size in (("albedo",row["size"]),("response",row["response_size"])):
             axis=(np.arange(size,dtype=np.float32)+.5)*pitch/size
             rgb,physical=bakery.sample(name,*np.meshgrid(axis,axis),pitch/size)
+            material_wear.apply(name,rgb if kind=="albedo" else physical,kind,pitch)
+            local_wear.sheet(name, rgb if kind=="albedo" else physical, kind)
+            if name == "BakeryFlue":
+                # The mouth retains its dark soot. Only the exposed zinc
+                # beneath it shows the rolled grain and a soft glint.
+                metal = mineral_wear.hardware_wear.tone(name, size)
+                exposed = 1 - (.5 - .5*np.cos(2*np.pi*axis/pitch))**2.5
+                metal *= exposed[:, None]
+                rgb *= 1 + metal[..., None]
+                physical[..., 2] = np.clip(physical[..., 2] - .46*metal, .84, 1.)
             linear=kind=="response"
             if not linear:
                 row["mean_linear_luminance"]=round(float(np.mean(art.linear(rgb) @ np.array((.2126,.7152,.0722)))),8)

@@ -18,6 +18,22 @@ namespace BarPromenade
             "Home Entry Door Peephole", "Home Entry Door Hardware Insets", "Home Entry Door Edge Wear"
         });
 
+        // The isolated exit and its reverse side have no Home day controller.
+        internal static void ApplyFinalWear(GameObject door)
+        {
+            var library = HomeInteriorModelLibrary.Load();
+            var block = new MaterialPropertyBlock();
+            foreach (var renderer in door.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                var part = library.Binding(renderer.name);
+                if (!Enum.TryParse(part.sheet, out HomeSurfaceKind kind)) continue;
+                var chart = SurfaceDamageLibrary.Resolve("home", part.name, renderer.name, kind.ToString());
+                renderer.GetPropertyBlock(block);
+                SurfaceDamageLibrary.Apply(renderer, block, chart, door.transform, 1f, renderer.sharedMaterial);
+                renderer.SetPropertyBlock(block);
+            }
+        }
+
         public static GameObject Create(Transform parent, Vector3 localPosition, string name)
         {
             var door = new GameObject(name);

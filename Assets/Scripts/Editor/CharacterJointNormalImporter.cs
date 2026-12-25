@@ -19,7 +19,11 @@ namespace BarPromenade.Editor
         {
             if (ReadJoints(out string manifestPath) == null) return;
             context.DependsOnSourceAsset(manifestPath);
-            var importer = (ModelImporter)assetImporter;
+            PreserveAuthoredNormals((ModelImporter)assetImporter);
+        }
+
+        internal static void PreserveAuthoredNormals(ModelImporter importer)
+        {
             importer.importNormals = ModelImporterNormals.Import;
             importer.importBlendShapeNormals = ModelImporterNormals.Calculate;
             importer.normalCalculationMode = ModelImporterNormalCalculationMode.AreaAndAngleWeighted;
@@ -38,7 +42,7 @@ namespace BarPromenade.Editor
                 { property.boolValue = false; deltaFound = true; }
             }
             if (!legacyFound || !deltaFound)
-                throw new InvalidOperationException("Pinned model importer lost its authored normal switches: " + assetPath);
+                throw new InvalidOperationException("Pinned model importer lost its authored normal switches: " + importer.assetPath);
             settings.ApplyModifiedPropertiesWithoutUndo();
         }
 

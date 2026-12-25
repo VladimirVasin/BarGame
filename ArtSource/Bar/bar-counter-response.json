@@ -18,14 +18,14 @@
       "size": 512,
       "linear": true,
       "meters_per_tile": 0.75,
-      "roughness_min": 0.447059,
-      "roughness_mean": 0.659996,
-      "roughness_max": 0.87451,
+      "roughness_min": 0.415686,
+      "roughness_mean": 0.659999,
+      "roughness_max": 0.886275,
       "receiver_names": [
         "Counter Top",
         "Counter Return Top"
       ],
-      "sha256": "bd7318aee85a04da8170fa1bfe4cd118b372a2e923d951fe9051d18846b31f28",
+      "sha256": "8bc5564f0ac9278182edc9d3649207502efb6277b294b288b413fcd12f87d8cb",
       "bc7_bytes_with_mips": 349552
     },
     {
@@ -33,9 +33,9 @@
       "size": 512,
       "linear": true,
       "meters_per_tile": 0.42,
-      "roughness_min": 0.376471,
-      "roughness_mean": 0.579997,
-      "roughness_max": 0.784314,
+      "roughness_min": 0.345098,
+      "roughness_mean": 0.58,
+      "roughness_max": 0.87451,
       "receiver_names": [
         "Counter Foot Rail",
         "Counter Return Foot Rail",
@@ -46,7 +46,7 @@
         "Beer Tap Stem 3",
         "Beer Tap Spout 3"
       ],
-      "sha256": "46077462d0c45d5b3c847b9bfb5bbdbdc94a5583640f4f7327832c596274f708",
+      "sha256": "7ac53de1e4a257c9df5df485702f7c0f7719f25cdf9b6cc094423268f87b266c",
       "bc7_bytes_with_mips": 349552
     }
   ]

@@ -77,6 +77,8 @@ import principal_npc_detail  # noqa: E402
 import npc_detail_atlas  # noqa: E402
 import yard_rider  # noqa: E402
 import fisherman_detail  # noqa: E402
+import city_women_detail  # noqa: E402
+import mourner_detail  # noqa: E402
 import staged_male_anatomy  # noqa: E402
 import npc_joint_surfaces  # noqa: E402
 
@@ -552,11 +554,7 @@ ARCHETYPES = {
         "yard_babushka", "yard_babushka_v1", "Yard Babushka", 715233,
         "YardBabushka3D.blend", "YardBabushka3D",
         "YardBabushka3D.png", "BabushkaSmoke", "BabushkaBeat",
-        # 1800 -> 1650 on 2026-09-05: the carpet beater and the cigarette
-        # moved into the hand-prop library (HAND_PROPS), so the body alone
-        # carries 144 triangles fewer. The C# descriptor floor is the same
-        # number and is compared exactly.
-        (1650, 2400),
+        (5000, 10000),
         staged=True,
         pool_eligible=False,
         ambient_idle_clip="BabushkaStreetIdle",
@@ -595,7 +593,7 @@ ARCHETYPES = {
         "weigh_attendant", "weigh_attendant_v1", "Weigh Attendant", 842519,
         "WeighbridgeAttendant3D.blend", "WeighbridgeAttendant3D",
         "WeighbridgeAttendant3D.png", "WeigherCheck", "WeighedPace",
-        (1800, 2400),
+        (5000, 10000),
         sit_clip="WeigherSit", seated_clearance_m=(0.84, 0.99),
         staged=True,
         pool_eligible=False,
@@ -613,10 +611,7 @@ ARCHETYPES = {
         "cemetery_mourner", "cemetery_mourner_v1", "Cemetery Mourner", 918477,
         "CemeteryMourner3D.blend", "CemeteryMourner3D",
         "CemeteryMourner3D.png", "MournerMourn", "MournerWalk",
-        # 1800 -> 1600 on 2026-09-05: the funeral bouquet moved into the
-        # hand-prop library (HAND_PROPS); the cemetery attaches it and a
-        # roaming copy of her walks empty-handed. Same floor in C#.
-        (1600, 2400),
+        (6000, 10000),
         ambient_idle_clip="MournerStreetIdle",
         ambient_walk_clip="MournerStreetWalk",
         staged=True,
@@ -1020,6 +1015,18 @@ PALETTE = {
     # Cemetery Watchman. A worn olive-grey telogreika over an old
     # shirt, an aerodrome flat cap, kirza boots and grey whiskers:
     # nothing bright, nothing official — the smirk is the uniform.
+    "neighbour_skin": (0.462077, 0.304987, 0.230740, 1.),
+    "gran_folds": (.305, .188, .134, 1.),
+    "gran_silver": (.38, .35, .30, 1.),
+    "neighbour_streak": (.51, .47, .41, 1.),
+    "board_hair": (.096, .069, .048, 1.),
+    "yard_sculpt": (1., 1., 1., 1.),
+    "board_sculpt": (1., 1., 1., 1.),
+    "mourner_sculpt": (1., 1., 1., 1.),
+    "mourner_skin": (.503, .352, .292, 1.),
+    "mourner_hair": (.052, .034, .029, 1.),
+    "mourner_silver": (.211, .174, .154, 1.),
+    "mourner_net": (.012, .011, .015, 1.),
     "watch_sculpt": (1., 1., 1., 1.),
     "watch_coat": (0.140, 0.130, 0.095, 1.0),
     "watch_coat_light": (0.200, 0.190, 0.140, 1.0),
@@ -1373,6 +1380,7 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--no-preview", action="store_true")
+    parser.add_argument("--mourner-clips-only", action="store_true")
     parser.add_argument("--fisherman-clip-only", action="store_true",
                         help="Rekey only the leaning fisherman in the city action bank.")
     parser.add_argument("--wheelchair-clips-only", action="store_true",
@@ -1836,11 +1844,6 @@ def prop_along(
 # into the skirt.
 BEATER_DIRECTION = (0.0, -0.600, -0.800)
 BEATER_GRIP = (-0.720, -0.021, 1.048)
-# Up and slightly forward out of the fist: with both forearms folded to
-# the chest in the authored clips, this direction stands the blooms
-# upright against the collarbone.
-BOUQUET_DIRECTION = (0.0, -0.280, 0.960)
-BOUQUET_GRIP = (-0.720, -0.021, 1.048)
 # The rod: forward and up, out of the fist, so the line falls clear of
 # the end board to the water the plan measured.
 ROD_DIRECTION = (0.130, -0.960, 0.250)
@@ -1853,28 +1856,8 @@ def _beater_along(distance: float) -> tuple[float, float, float]:
     return prop_along(BEATER_GRIP, BEATER_DIRECTION, distance)
 
 
-def _bouquet_along(distance: float) -> tuple[float, float, float]:
-    return prop_along(BOUQUET_GRIP, BOUQUET_DIRECTION, distance)
-
-
 def _rod_along(distance: float) -> tuple[float, float, float]:
     return prop_along(ROD_GRIP, ROD_DIRECTION, distance)
-
-
-def _bouquet_bloom_b():
-    bloom_b = _bouquet_along(0.240)
-    return make_ellipsoid(
-        (bloom_b[0] + 0.040, bloom_b[1] - 0.012, bloom_b[2] - 0.018),
-        (0.040, 0.038, 0.034), 8, 4,
-    )
-
-
-def _bouquet_greens():
-    bloom_c = _bouquet_along(0.228)
-    return make_ellipsoid(
-        (bloom_c[0] - 0.042, bloom_c[1] + 0.010, bloom_c[2] - 0.008),
-        (0.036, 0.034, 0.040), 8, 4,
-    )
 
 
 def _rod_reel():
@@ -1960,39 +1943,15 @@ HAND_PROPS: tuple[HandPropSpec, ...] = (
     HandPropSpec(
         "funeral_bouquet", "FuneralBouquet", "Funeral Bouquet",
         "SOCKET_Grip.R", "hand.R", "cemetery_mourner",
-        (
-            HandPropPartSpec(
-                "ACC_BouquetStems",
-                lambda: make_frustum_between(
-                    _bouquet_along(-0.070), _bouquet_along(0.020),
-                    0.011, 0.015, 6, 1.0,
-                ),
-                "surface_detail", "bouquet_stem",
-            ),
-            HandPropPartSpec(
-                "ACC_BouquetWrap",
-                lambda: make_frustum_between(
-                    _bouquet_along(0.000), _bouquet_along(0.165),
-                    0.028, 0.056, 8, 1.0,
-                ),
-                "signature_silhouette", "bouquet_wrap",
-            ),
-            HandPropPartSpec(
-                "ACC_BouquetBloomA",
-                lambda: make_ellipsoid(
-                    _bouquet_along(0.210), (0.056, 0.052, 0.044), 8, 4,
-                ),
-                "signature_silhouette", "bouquet_bloom",
-            ),
-            HandPropPartSpec(
-                "ACC_BouquetBloomB", _bouquet_bloom_b,
-                "signature_silhouette", "bouquet_bloom",
-            ),
-            HandPropPartSpec(
-                "ACC_BouquetGreens", _bouquet_greens,
-                "surface_detail", "bouquet_stem",
-            ),
-        ),
+        tuple(HandPropPartSpec("ACC_Bouquet"+name,
+                               lambda key=name: mourner_detail.flowers(sys.modules[__name__], key),
+                               role, colour)
+              for name, role, colour in (
+                  ("Stems", "surface_detail", "bouquet_stem"),
+                  ("Wrap", "signature_silhouette", "bouquet_wrap"),
+                  ("BloomA", "signature_silhouette", "bouquet_bloom"),
+                  ("BloomB", "signature_silhouette", "bouquet_bloom"),
+                  ("Greens", "surface_detail", "bouquet_stem"))),
     ),
     HandPropSpec(
         "chalk", "Chalk", "Chalk",
@@ -2347,7 +2306,6 @@ class PedestrianBuilder:
             ),
             "yard_babushka": (
                 self.build_yard_babushka_body,
-                self.build_yard_babushka_details,
             ),
             "mother": (
                 self.build_mother_body,
@@ -2355,11 +2313,9 @@ class PedestrianBuilder:
             ),
             "weigh_attendant": (
                 self.build_weigh_attendant_body,
-                self.build_weigh_attendant_details,
             ),
             "cemetery_mourner": (
                 self.build_cemetery_mourner_body,
-                self.build_cemetery_mourner_details,
             ),
             "cemetery_watchman": (
                 self.build_cemetery_watchman_body,
@@ -4056,141 +4012,7 @@ class PedestrianBuilder:
         )
 
     def build_yard_babushka_body(self) -> None:
-        """Stout grandmother in a housecoat; the stoop lives in the clips.
-
-        The source stays on the canonical A-pose skeleton so the shared
-        Avatar copies exactly; the hunched silhouette, the beating swing
-        and the smoking stance are all authored in BabushkaBeat and
-        BabushkaSmoke rather than in the geometry.
-        """
-
-        self.build_ordinary_adult_body(
-            skin="skin",
-            coat="gran_robe",
-            coat_dark="gran_robe",
-            trousers="gran_wool",
-            shin_material="gran_wool",
-            # She is the barrel of the seven: the waist is wider than the
-            # chest and the chest widens upward, which no monotonic
-            # shorthand draws. Her stations are spelled out instead.
-            chest_stations=(
-                (1.075, 0.200, 0.135, 0.010),
-                (1.123, 0.204, 0.140, 0.008),
-                (1.189, 0.209, 0.144, 0.004),
-                (1.255, 0.214, 0.150, -0.002),
-                (1.306, 0.219, 0.151, -0.006),
-                (1.340, 0.213, 0.141, -0.008),
-            ),
-            waist_stations=(
-                (0.870, 0.215, 0.155, 0.026),
-                (0.944, 0.212, 0.150, 0.022),
-                (1.039, 0.207, 0.142, 0.016),
-                (1.095, 0.203, 0.138, 0.012),
-            ),
-            lower_body="skirt",
-            seat_material="gran_skirt",
-            lower_stations=(
-                (0.360, 0.278, 0.222, 0.020),
-                (0.545, 0.268, 0.206, 0.022),
-                (0.750, 0.242, 0.184, 0.024),
-                (0.890, 0.220, 0.166, 0.024),
-            ),
-            build_thighs=False,
-            head_center=(0, -0.038, 1.545),
-            head_radii=(0.104, 0.096, 0.128),
-            neck_span=(1.320, 1.450),
-            neck_radii=(0.075, 0.062),
-            # Nothing of an ear survives the headscarf.
-            ears=False,
-            # The one design with a bare forearm: a short housecoat
-            # sleeve over the elbow, then skin down to the wrist.
-            bare_forearms=True,
-            hand_scale=1.06,
-            arm_points={
-                "L": (
-                    (0.208, -0.004, 1.292), (0.470, -0.010, 1.175),
-                    (0.680, -0.018, 1.075), (0.752, -0.021, 1.040),
-                ),
-                "R": (
-                    (-0.208, 0.004, 1.292), (-0.470, -0.010, 1.175),
-                    (-0.680, -0.018, 1.075), (-0.752, -0.021, 1.040),
-                ),
-            },
-            leg_points={
-                "L": (
-                    (0.098, 0.004, 0.730), (0.103, -0.012, 0.354),
-                    (0.112, -0.022, 0.100),
-                ),
-                "R": (
-                    (-0.098, 0.004, 0.730), (-0.103, -0.012, 0.354),
-                    (-0.112, -0.022, 0.100),
-                ),
-            },
-            foot_part_name="Boot",
-            shoe_shape=(0.94, 1.12, 1.34),
-        )
-        # The dark cuff that ends the short housecoat sleeve.
-        for side, sign in (("L", 1.0), ("R", -1.0)):
-            self.add_part(
-                f"CLO_SleeveCuff.{side}",
-                make_frustum_between(
-                    (sign * 0.436, -0.009, 1.190),
-                    (sign * 0.504, -0.011, 1.160),
-                    0.064, 0.058, 8,
-                ),
-                f"forearm.{side}", "clothing", "gran_robe_dark",
-            )
-        self.add_part(
-            "CLO_Apron",
-            self.make_trunk_patch(
-                (0.400, 0.860), 0.0, (0.150, 0.125), 0.022, 4,
-            ),
-            "pelvis", "clothing", "gran_apron",
-        )
-        # The headscarf shell sits behind the face plane and owns the
-        # silhouette; the wrap and knot close it under the chin.
-        self.add_part(
-            "CLO_Scarf",
-            make_ellipsoid((0, 0.004, 1.555), (0.126, 0.132, 0.150), 12, 6),
-            "head", "signature_silhouette", "gran_scarf",
-        )
-        # The folded crest of the headscarf owns the exact 1.75 m envelope.
-        self.add_part(
-            "CLO_ScarfCrown",
-            make_tapered_box((0, 0.004, 1.688), (0, 0.008, 1.750), (0.152, 0.162, 0), (0.056, 0.060, 0)),
-            "head", "signature_silhouette", "gran_scarf",
-        )
-        self.add_part(
-            "CLO_ScarfWrap",
-            make_frustum_between((0, -0.072, 1.438), (0, -0.030, 1.318), 0.076, 0.056, 8),
-            "head", "clothing", "gran_scarf_dark",
-        )
-        self.add_part(
-            "CLO_ScarfKnot",
-            make_box((0, -0.118, 1.396), (0.056, 0.046, 0.066)),
-            "head", "clothing", "gran_scarf_dark",
-        )
-        self.add_part(
-            "CLO_ScarfTail",
-            make_tapered_box((0, -0.124, 1.296), (0, -0.112, 1.382), (0.088, 0.030, 0), (0.054, 0.026, 0)),
-            "head", "clothing", "gran_scarf",
-        )
-        for side, x in (("L", 0.045), ("R", -0.045)):
-            self.add_part(
-                f"ACC_Eye.{side}",
-                make_box((x, -0.128, 1.548), (0.034, 0.018, 0.022)),
-                "head", "face_detail", "void",
-            )
-        self.add_part(
-            "ACC_Nose",
-            make_tapered_box((0, -0.146, 1.494), (0, -0.130, 1.534), (0.040, 0.048, 0), (0.030, 0.040, 0)),
-            "head", "face_detail", "skin",
-        )
-        self.add_part(
-            "ACC_Mouth",
-            make_box((0, -0.132, 1.462), (0.058, 0.020, 0.014)),
-            "head", "face_detail", "void",
-        )
+        city_women_detail.body(self, sys.modules[__name__], yard=True)
 
     def build_mother_body(self) -> None:
         """The mother, at the hero's own density, on the shared substrate.
@@ -4516,185 +4338,8 @@ class PedestrianBuilder:
             "pelvis", "clothing", "mother_blanket",
         )
 
-    def build_yard_babushka_details(self) -> None:
-        """Robe buttons. The hands are empty by design.
-
-        Until 2026-09-05 this pass also authored the carpet beater and
-        the cigarette as skinned parts of her body, and the runtime hid
-        whichever one a role did not want - which put a beater into the
-        fist of every anonymous copy of her on the promenade. Both now
-        live in HAND_PROPS (`carpet_beater`, `cigarette`), authored
-        against this design and attached by the drying yard and the
-        balcony at runtime.
-        """
-
-        self.add_part(
-            "ACC_RobeButton.01",
-            make_box((0, -0.158, 1.270), (0.024, 0.018, 0.024)),
-            "chest", "surface_detail", "button",
-        )
-        self.add_part(
-            "ACC_RobeButton.02",
-            make_box((0, -0.150, 1.150), (0.024, 0.018, 0.024)),
-            "chest", "surface_detail", "button",
-        )
-        self.add_part(
-            "ACC_RobeButton.03",
-            make_box((0, -0.152, 1.020), (0.024, 0.018, 0.024)),
-            "spine", "surface_detail", "button",
-        )
-
     def build_cemetery_mourner_body(self) -> None:
-        """Woman in deep mourning; the grief itself lives in the clips.
-
-        The source stays on the canonical A-pose skeleton so the shared
-        Avatar copies exactly; the bowed head, the clasped bouquet and
-        the graveside rite are all authored in MournerWalk and
-        MournerMourn rather than in the geometry. The silhouette is a
-        long near-black coat under a heavy veil that falls onto the
-        shoulders — everything the babushka's housecoat is not.
-        """
-
-        self.build_ordinary_adult_body(
-            skin="pale_skin",
-            coat="mourner_coat",
-            coat_dark="mourner_coat",
-            trousers="mourner_stocking",
-            shin_material="mourner_stocking",
-            shoulder_width=0.410,
-            waist_width=0.400,
-            chest_span=(1.075, 1.340),
-            waist_span=(0.870, 1.095),
-            chest_depth=0.134,
-            waist_depth=0.138,
-            seat_depth=0.166,
-            head_center=(0, -0.038, 1.545),
-            head_radii=(0.102, 0.094, 0.126),
-            neck_span=(1.320, 1.450),
-            neck_radii=(0.070, 0.058),
-            # Ears would only be buried under the veil.
-            ears=False,
-            # The long mourning coat: one dark fall from the waist to the
-            # boot shafts. It swallows the thighs whole, so none are built.
-            lower_body="skirt",
-            skirt_span=(0.310, 0.890),
-            # The box this replaced reached its full 0.500 only at the
-            # corners; a shell reaches it straight ahead and reads
-            # thinner, so the hem is opened up to keep the heavy fall.
-            skirt_widths=(0.545, 0.470),
-            build_thighs=False,
-            arm_points={
-                "L": (
-                    (0.208, -0.004, 1.292), (0.470, -0.010, 1.175),
-                    (0.680, -0.018, 1.075), (0.752, -0.021, 1.040),
-                ),
-                "R": (
-                    (-0.208, 0.004, 1.292), (-0.470, -0.010, 1.175),
-                    (-0.680, -0.018, 1.075), (-0.752, -0.021, 1.040),
-                ),
-            },
-            leg_points={
-                "L": (
-                    (0.098, 0.004, 0.730), (0.103, -0.012, 0.354),
-                    (0.112, -0.022, 0.100),
-                ),
-                "R": (
-                    (-0.098, 0.004, 0.730), (-0.103, -0.012, 0.354),
-                    (-0.112, -0.022, 0.100),
-                ),
-            },
-            foot_part_name="Boot",
-            shoe_shape=(0.92, 1.10, 1.30),
-        )
-        # The near-void band that closes the coat at the ankle.
-        self.add_part(
-            "CLO_CoatHem",
-            self.make_trunk_band(0.286, 0.060, 0.006),
-            "pelvis", "clothing", "mourner_coat_dark",
-        )
-        for side, sign in (("L", 1.0), ("R", -1.0)):
-            self.add_part(
-                f"CLO_SleeveCuff.{side}",
-                make_frustum_between(
-                    (sign * 0.628, -0.016, 1.100),
-                    (sign * 0.676, -0.018, 1.078),
-                    0.048, 0.044, 8,
-                ),
-                f"forearm.{side}", "clothing", "mourner_coat_dark",
-            )
-        # The heavy veil owns the silhouette: a shell behind the face
-        # plane, a folded crest carrying the exact 1.75 m envelope, a
-        # wrap closing under the chin and two drapes falling toward the
-        # shoulders.
-        self.add_part(
-            "CLO_Veil",
-            make_ellipsoid((0, 0.008, 1.550), (0.132, 0.140, 0.156), 12, 6),
-            "head", "signature_silhouette", "mourner_veil",
-        )
-        self.add_part(
-            "CLO_VeilCrown",
-            make_tapered_box((0, 0.006, 1.690), (0, 0.010, 1.750), (0.150, 0.160, 0), (0.052, 0.056, 0)),
-            "head", "signature_silhouette", "mourner_veil",
-        )
-        self.add_part(
-            "CLO_VeilWrap",
-            make_frustum_between((0, -0.072, 1.438), (0, -0.030, 1.318), 0.078, 0.058, 8),
-            "head", "clothing", "mourner_veil_dark",
-        )
-        for side, sign in (("L", 1.0), ("R", -1.0)):
-            self.add_part(
-                f"CLO_VeilDrape.{side}",
-                make_tapered_box(
-                    (sign * 0.150, 0.052, 1.300),
-                    (sign * 0.108, 0.030, 1.520),
-                    (0.062, 0.150, 0),
-                    (0.088, 0.190, 0),
-                ),
-                "head", "signature_silhouette", "mourner_veil",
-            )
-        self.add_part(
-            "CLO_VeilTail",
-            make_tapered_box((0, 0.118, 1.240), (0, 0.096, 1.470), (0.120, 0.036, 0), (0.170, 0.052, 0)),
-            "head", "clothing", "mourner_veil_dark",
-        )
-        for side, x in (("L", 0.045), ("R", -0.045)):
-            self.add_part(
-                f"ACC_Eye.{side}",
-                make_box((x, -0.126, 1.548), (0.034, 0.018, 0.020)),
-                "head", "face_detail", "void",
-            )
-        self.add_part(
-            "ACC_Nose",
-            make_tapered_box((0, -0.144, 1.494), (0, -0.128, 1.532), (0.038, 0.046, 0), (0.028, 0.038, 0)),
-            "head", "face_detail", "pale_skin",
-        )
-        self.add_part(
-            "ACC_Mouth",
-            make_box((0, -0.130, 1.462), (0.052, 0.020, 0.012)),
-            "head", "face_detail", "void",
-        )
-
-    def build_cemetery_mourner_details(self) -> None:
-        """Coat buttons. The bouquet is a hand prop now.
-
-        Until 2026-09-05 the clasped funeral bouquet was authored here,
-        skinned to the right hand, and the runtime hid its renderers at
-        the lay cue - so a roaming copy of her carried flowers down the
-        promenade with nowhere to lay them. It lives in HAND_PROPS
-        (`funeral_bouquet`), authored against this design; the cemetery
-        attaches it for the rite and places the same prop on the slab.
-        """
-
-        for index, height in enumerate((1.250, 1.130, 1.000), start=1):
-            self.add_part(
-                f"ACC_CoatButton.{index:02d}",
-                make_box(
-                    (0, self.trunk_surface_y(height, 0.0, 0.006), height),
-                    (0.022, 0.016, 0.022),
-                ),
-                "chest" if height > 1.09 else "spine",
-                "surface_detail", "button",
-            )
+        mourner_detail.build(self, sys.modules[__name__])
 
     def build_cemetery_watchman_body(self) -> None:
         """Snide old cemetery watchman; the attitude lives in the clips.
@@ -4889,149 +4534,7 @@ class PedestrianBuilder:
         fisherman_detail.build_slicker(self, sys.modules[__name__])
 
     def build_weigh_attendant_body(self) -> None:
-        """Tired industrial worker in a quilted jacket and a knit cap.
-
-        The source stays on the canonical A-pose skeleton so the shared
-        Avatar copies exactly; the dial-reading gaze, the chalk crouch
-        and the weighing standstill are all authored in WeigherCheck
-        and WeighedPace rather than in the geometry. Deliberately no
-        authority markers — no armband, no hi-vis, no baton — so the
-        weighbridge never reads as a checkpoint.
-        """
-
-        self.build_ordinary_adult_body(
-            skin="skin",
-            coat="weigh_jacket",
-            coat_dark="weigh_jacket_dark",
-            trousers="weigh_trousers",
-            shoulder_width=0.430,
-            waist_width=0.410,
-            chest_span=(1.070, 1.345),
-            waist_span=(0.870, 1.090),
-            seat_span=(0.700, 0.890),
-            # The padded hem still overhangs the waist, as it did when it
-            # was a wider box: that flare is the jacket's whole shape.
-            seat_width=0.428,
-            chest_depth=0.128,
-            waist_depth=0.124,
-            seat_depth=0.130,
-            head_center=(0, -0.036, 1.560),
-            head_radii=(0.100, 0.094, 0.124),
-            neck_span=(1.320, 1.470),
-            neck_radii=(0.068, 0.058),
-            arm_points={
-                "L": (
-                    (0.208, -0.004, 1.292), (0.470, -0.010, 1.175),
-                    (0.680, -0.018, 1.075), (0.752, -0.021, 1.040),
-                ),
-                "R": (
-                    (-0.208, 0.004, 1.292), (-0.470, -0.010, 1.175),
-                    (-0.680, -0.018, 1.075), (-0.752, -0.021, 1.040),
-                ),
-            },
-            leg_points={
-                "L": (
-                    (0.096, 0.004, 0.730), (0.103, -0.012, 0.354),
-                    (0.112, -0.022, 0.100),
-                ),
-                "R": (
-                    (-0.096, 0.004, 0.730), (-0.103, -0.012, 0.354),
-                    (-0.112, -0.022, 0.100),
-                ),
-            },
-            foot_part_name="Boot",
-            # A work boot: shorter and squarer than the cafe shoe, and
-            # tall enough to keep the trouser hem off the sole.
-            shoe_shape=(0.94, 1.12, 1.34),
-        )
-        self.add_part(
-            "CLO_Collar",
-            make_frustum_between((0, -0.008, 1.330), (0, -0.014, 1.395), 0.105, 0.088, 10),
-            "neck", "clothing", "weigh_jacket_dark",
-        )
-        for side, sign in (("L", 1.0), ("R", -1.0)):
-            self.add_part(
-                f"CLO_SleeveCuff.{side}",
-                make_frustum_between(
-                    (sign * 0.630, -0.016, 1.100),
-                    (sign * 0.694, -0.019, 1.068),
-                    0.050, 0.044, 8,
-                ),
-                f"forearm.{side}", "clothing", "weigh_jacket_dark",
-            )
-        # The knit cap owns the silhouette and the exact 1.75 m envelope.
-        self.add_part(
-            "CLO_Cap",
-            make_ellipsoid((0, -0.012, 1.638), (0.112, 0.108, 0.100), 12, 6),
-            "head", "signature_silhouette", "weigh_cap",
-        )
-        self.add_part(
-            "CLO_CapBand",
-            make_frustum_between((0, -0.012, 1.556), (0, -0.012, 1.616), 0.118, 0.112, 12),
-            "head", "clothing", "weigh_cap",
-        )
-        self.add_part(
-            "CLO_CapCrown",
-            make_tapered_box((0, -0.010, 1.700), (0, -0.008, 1.750), (0.074, 0.076, 0), (0.032, 0.034, 0)),
-            "head", "signature_silhouette", "weigh_cap",
-        )
-        for side, x in (("L", 0.045), ("R", -0.045)):
-            self.add_part(
-                f"ACC_Eye.{side}",
-                make_box((x, -0.124, 1.566), (0.034, 0.018, 0.022)),
-                "head", "face_detail", "void",
-            )
-        self.add_part(
-            "ACC_Nose",
-            make_tapered_box((0, -0.142, 1.508), (0, -0.126, 1.548), (0.038, 0.046, 0), (0.028, 0.038, 0)),
-            "head", "face_detail", "skin",
-        )
-        self.add_part(
-            "ACC_Mouth",
-            make_box((0, -0.128, 1.476), (0.056, 0.020, 0.014)),
-            "head", "face_detail", "void",
-        )
-
-    def build_weigh_attendant_details(self) -> None:
-        """Quilt seams, buttons and pockets.
-
-        The chalk stub used to ride the right fist here, and the
-        runtime hid it for the worker's free hands. Since 2026-09-05 it
-        is the `chalk` hand prop (HAND_PROPS), authored against this
-        design; the weighbridge attaches it to the weigher only.
-        """
-
-        # Horizontal quilt seams read as the padded jacket's stitching.
-        # They ring the trunk now: on the shelled torso a straight bar
-        # left the cloth at the ribs and stood out in front like a shelf.
-        for index, height in enumerate(
-            (1.290, 1.190, 1.090, 0.990, 0.905), start=1
-        ):
-            self.add_part(
-                f"ACC_QuiltSeam.{index:02d}",
-                self.make_trunk_band(height, 0.016),
-                "chest" if height > 1.1 else "spine",
-                "surface_detail", "weigh_jacket_dark",
-            )
-        for index, height in enumerate((1.240, 1.120, 1.000), start=1):
-            self.add_part(
-                f"ACC_JacketButton.{index:02d}",
-                make_box(
-                    (0.062, self.trunk_surface_y(height, 0.062, 0.006), height),
-                    (0.024, 0.018, 0.024),
-                ),
-                "chest" if height > 1.09 else "spine",
-                "surface_detail", "button",
-            )
-        # One patch pocket per hip: a working jacket, not a uniform.
-        for side, sign in (("L", 1.0), ("R", -1.0)):
-            self.add_part(
-                f"ACC_HipPocket.{side}",
-                self.make_trunk_patch(
-                    (0.730, 0.850), sign * 0.130, 0.055, 0.016,
-                ),
-                "pelvis", "surface_detail", "weigh_jacket_dark",
-            )
+        city_women_detail.body(self, sys.modules[__name__], yard=False)
 
     def trunk_section(self, height: float) -> tuple[float, float, float]:
         """Half-width, half-depth and y offset of the trunk at a height."""
@@ -7189,6 +6692,8 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
                 "convincing lie"
             )
         preview_pose = PERCH_PREVIEW_POSES[spec.key]()
+    elif spec.key == "cemetery_mourner":
+        preview_pose = mourner_base_pose()
     elif spec.key == "cemetery_watchman":
         preview_pose = watchman_base_pose()
     elif spec.key == "lake_fisherman":
@@ -7200,6 +6705,8 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
     perch_drop = 0.0
     if posed_preview:
         apply_pose(result.rig, preview_pose)
+        if spec.key == "cemetery_mourner":
+            mourner_detail.pose(result.rig, 12.)
         bpy.context.view_layer.update()
     if (
         spec.perch_seat_height_m is not None
@@ -7310,6 +6817,13 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
         links.new(coord.outputs["UV"],mapping.inputs[0]); links.new(mapping.outputs[0],tex.inputs["Vector"])
         links.new(tex.outputs["Color"],shader.inputs["Base Color"])
         face.data.materials[0] = preview_face_material
+    elif spec.key in ("yard_babushka", "weigh_attendant"):
+        preview_face_material = city_women_detail.preview(sys.modules[__name__], face,
+            "South" if spec.key == "yard_babushka" else "Board")
+    elif spec.key == "cemetery_mourner":
+        preview_face_material = staged_male_anatomy.preview_sculpt(face, 0)
+        net = next(p.obj for p in result.parts if p.obj.name == "CLO_FaceVeil")
+        net.data.materials[0] = mourner_detail.preview_net()
     elif spec.key in ("lake_fisherman", "cemetery_watchman", "pipeback_roller"):
         palette = {"lake_fisherman": 3, "cemetery_watchman": 4, "pipeback_roller": 5}
         preview_face_material = staged_male_anatomy.preview_sculpt(face, palette[spec.key])
@@ -7320,6 +6834,8 @@ def render_preview(path: Path, result: BuildResult, spec: ArchetypeSpec) -> None
         mesh = duplicate.data
         bpy.data.objects.remove(duplicate, do_unlink=True)
         bpy.data.meshes.remove(mesh)
+    if spec.key == "cemetery_mourner":
+        net.data.materials[0] = result.material
     if preview_face_material is not None:
         face.data.materials[0] = result.material
     if posed_preview:
@@ -7588,7 +7104,7 @@ def write_manifest(
             "uv_contract": "local_0_1_runtime_cell_scale_offset",
             "cells": mother_face_cells(),
         }
-    if spec.key in ("cemetery_watchman", "pipeback_roller"):
+    if spec.key in ("cemetery_watchman", "pipeback_roller", "cemetery_mourner", "yard_babushka", "weigh_attendant"):
         payload["facial_sculpt"] = {"renderer": FACE_SURFACE_PART}
     if spec.key == "lake_fisherman":
         payload["facial_sculpt"] = {
@@ -7673,8 +7189,8 @@ ACTION_SPECS = (
     ),
     ActionSpec(
         "MournerStreetWalk", "cemetery_mourner_v1", 1.0, 24,
-        "ordinary standing citizen, weight square",
-        "the hero's own eight-key walk cycle",
+        "bowed visitor with empty hands",
+        "short steps back from the grave",
     ),
     ActionSpec(
         "LampshadeIdle", "lampshade_walker_v1", 2.0, 48,
@@ -7796,7 +7312,7 @@ ACTION_SPECS = (
     ActionSpec(
         "MournerMourn", "cemetery_mourner_v1", 36.5, 876,
         "graveside grief from a standing bow",
-        "lay the bouquet low, thirty seconds of shoulder-shaking sobs behind raised hands, wipe each eye and straighten",
+        "lay flowers, hesitate, cover the mouth and eyes, catch breath, wipe with the veil",
     ),
     ActionSpec(
         "WatchmanWatch", "cemetery_watchman_v1", 6.0, 144,
@@ -8238,6 +7754,10 @@ def create_action(
     for normalized_time, pose in keys:
         reset_pose(rig)
         apply_pose(rig, pose)
+        if spec.name in ("MournerWalk", "MournerMourn"):
+            mourner_detail.pose(rig, normalized_time * spec.duration_seconds if spec.name == "MournerMourn" else 0.)
+        elif spec.name == "MournerStreetWalk":
+            mourner_detail.pose(rig, 5.)
         frame = round(spec.frame_end * normalized_time)
         for bone in rig.pose.bones:
             quaternion = bone.rotation_quaternion.copy()
@@ -9908,11 +9428,11 @@ def animation_keys() -> dict[str, tuple[tuple[float, dict[str, BonePose]], ...]]
         # Deep bow at the grave foot, both hands lowering the bouquet
         # toward the slab; the soles stay planted for the ordinary
         # grounding bake and the knees take the depth.
-        "pelvis": BonePose(rotation_degrees=(26.0, 0.0, 0.0), location_m=(0, -0.030, -0.140)),
-        "spine": BonePose(rotation_degrees=(28.0, 0.0, 0.0)),
+        "pelvis": BonePose(rotation_degrees=(40.0, 0.0, 0.0), location_m=(0, -0.030, -0.140)),
+        "spine": BonePose(rotation_degrees=(31.0, 0.0, 0.0)),
         "chest": BonePose(rotation_degrees=(20.0, 0.0, 0.0)),
-        "neck": BonePose(rotation_degrees=(-4.0, 0.0, 0.0)),
-        "head": BonePose(rotation_degrees=(10.0, 0.0, 0.0)),
+        "neck": BonePose(rotation_degrees=(-22.0, 0.0, 0.0)),
+        "head": BonePose(rotation_degrees=(1.0, 0.0, 0.0)),
         "upper_arm.L": BonePose(rotation_degrees=(22.0, 26.0, 58.0)),
         "upper_arm.R": BonePose(rotation_degrees=(22.0, -26.0, -58.0)),
         "forearm.L": BonePose(rotation_degrees=(-24.0, 4.0, -8.0)),
@@ -10029,30 +9549,9 @@ def animation_keys() -> dict[str, tuple[tuple[float, dict[str, BonePose]], ...]]
         "forearm.R": BonePose(rotation_degrees=(-70.0, -7.0, 13.0)),
     })
 
-    # 36.5 s total: lay over 0-3.5 s, sob over 3.5-33.5 s at a slow
-    # three-second breath with two authored deep drops, wipe and
-    # compose over the last three seconds.
-    mourner_total_seconds = 36.5
-    mourner_mourn_keys: list[tuple[float, dict[str, BonePose]]] = [
-        (0.0, mourner),
-        (1.75 / mourner_total_seconds, mourner_lay_bow),
-        (3.0 / mourner_total_seconds, mourner_lay_rise),
-    ]
-    for sob in range(21):
-        seconds = 3.5 + sob * 1.5
-        if sob in (10, 18):
-            pose = mourner_cry_deep
-        elif sob % 2 == 1:
-            pose = mourner_cry_b
-        else:
-            pose = mourner_cry_a
-        mourner_mourn_keys.append((seconds / mourner_total_seconds, pose))
-    mourner_mourn_keys.extend((
-        (34.0 / mourner_total_seconds, mourner_wipe_r),
-        (35.0 / mourner_total_seconds, mourner_wipe_l),
-        (35.7 / mourner_total_seconds, mourner_compose),
-        (1.0, mourner),
-    ))
+    mourner_mourn_keys = mourner_detail.rite(
+        interpolate_pose, mourner, mourner_lay_bow, mourner_lay_rise, mourner_cry_a, mourner_cry_b,
+        mourner_cry_deep, mourner_wipe_r, mourner_wipe_l, mourner_compose)
 
     watchman = watchman_base_pose()
 
@@ -11074,7 +10573,9 @@ def animation_keys() -> dict[str, tuple[tuple[float, dict[str, BonePose]], ...]]
         "WatchmanStreetIdle": citizen_idle_keys(watchman),
         "WatchmanStreetWalk": citizen_walk_keys(watchman),
         "MournerStreetIdle": citizen_idle_keys(mourner_street),
-        "MournerStreetWalk": citizen_walk_keys(mourner_street),
+        "MournerStreetWalk": tuple((t, merge_pose(mourner_street, mourner_walk_legs(stride, sway)))
+                                    for t, stride, sway in ((0.,1.,1.),(.25,0.,-.4),(.5,-1.,-1.),
+                                                            (.75,0.,.4),(1.,1.,1.))),
         "MournerWalk": (
             (0.0, mourner_walk_l),
             (0.25, mourner_walk_pr),
@@ -13322,7 +12823,8 @@ def hand_prop_rest_geometry(
     for part in prop.parts:
         vertices, faces = part.geometry()
         remapped = [
-            builder.remap_geometry_point(vertex, prop.bone, part.role, part.name) + socket_offset
+            (v(vertex) if prop.id == "funeral_bouquet" else
+             builder.remap_geometry_point(vertex, prop.bone, part.role, part.name)) + socket_offset
             for vertex in vertices
         ]
         geometry[part.name] = (remapped, [tuple(face) for face in faces])
@@ -13842,6 +13344,9 @@ def main() -> None:
         return
     if config.wheelchair_clips_only:
         write_selected_clips(config, "pipeback_roller", ("PipebackIdle", "PipebackRoll"))
+        return
+    if config.mourner_clips_only:
+        write_selected_clips(config, "cemetery_mourner", ("MournerWalk", "MournerMourn", "MournerStreetWalk"))
         return
     if config.fisherman_clip_only:
         write_selected_clips(config, "lake_fisherman", ("FishermanLean",))

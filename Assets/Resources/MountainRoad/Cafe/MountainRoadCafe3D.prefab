@@ -1113,7 +1113,7 @@ MonoBehaviour:
   sourceTriangleCount: 21030
   sourceGeneratorVersion: 1.4.0
   designId: mountain_road_cafe_nighthawks_v1
-  buildSignature: 4a1d57a6a82b9aebeb17a1b167f8c9a587166cdba5e819af77b6aefd57d3f0e9
+  buildSignature: 9c6eee26e7ce50315486cf9f94d5ead2ffa6925c17b7ba8323dfb2558e1b4530
 --- !u!1001 &4379707433798876487
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -261,6 +261,7 @@ namespace BarPromenade
             GameObject model = Resources.Load<GameObject>("CombatGore/Body" + (actor.IsHero ? "Hero" : actor.IsCrane ? "Crane" : actor.IsRoom ? "Room" : actor.IsImprint ? "Imprint" : actor.IsLongExposure ? "LongExposure" : "Npc"));
             if (model == null) throw new InvalidOperationException("Missing authored combat body model.");
             var body = new Body { Actor = actor, ProxyPose = new ProxyPoseSnapshot(this) };
+            var jacket = actor.IsHero ? actor.DamageRigRoot.GetComponentInParent<PlayerJacketCloth>() : null;
             var originals = new Dictionary<string, SkinnedMeshRenderer>(StringComparer.Ordinal);
             foreach (SkinnedMeshRenderer source in actor.DamageRigRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
                 originals[source.name] = source;
@@ -291,7 +292,9 @@ namespace BarPromenade
                 var host = new GameObject("Body " + template.name);
                 host.transform.SetParent(source.transform, false);
                 var skin = host.AddComponent<SkinnedMeshRenderer>();
-                skin.sharedMesh = template.sharedMesh; skin.bones = source.bones; skin.rootBone = source.rootBone;
+                skin.sharedMesh = template.sharedMesh;
+                if (jacket == null || !jacket.BindAuthoredHem(source, skin)) skin.bones = source.bones;
+                skin.rootBone = source.rootBone;
                 skin.localBounds = source.localBounds; skin.updateWhenOffscreen = true;
                 bool roomShell = actor.IsRoom && CombatBodyDamageState.IsTorso((BodyDamageRegion)region);
                 skin.sharedMaterials = isBone || isFlesh ? new[] { actor.IsImprint ? CombatImprintAssetProvider.LoadBodyMaterial("chalk") :

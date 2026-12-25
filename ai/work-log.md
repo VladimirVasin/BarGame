@@ -5,9 +5,27 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-25
 
-Ordinary women keep wardrobe draws and skull IDs. Independent cheeks, jaw, brows, nose and lips. Individual lid arcs close in speech and at rest. Skin tones match hands, hair keeps its cut and colour family. Blender seat and hair checks, Unity portraits and `OrdinaryWomen_KeepVisibleAssignmentsAndRideTheBus`.
+MM soot, reversible sleep wear, lighter warehouse concrete. Tincture exclusions preserve layouts. Jacket cuts use authored bones to unblock combat. `SleepWorldWearTests`, `NightmareWearTests`, `opening_nightmare_wear.py --check`, `build-home-corruption-textures.py`, `validate_platform_edges`, Play `AssertWarehouseJacketBindings`, Unity pairs.
 
-City roles. `CityRolePortrait` fits shared skins by ID, keeps wardrobe draws, hand contacts and transit variants. Theatre, parish and street casts load separate head libraries and share fitted clothes. Compare facial landmarks across roles. Duty and trade contours are allocated after wardrobe selection. `CityPortraits` checks skull height, facing, lids, eye spacing, lip width and unique contour pairs. `build-city-portraits-3d-model.py` and `build-city-arch-tea.py`.
+Door grips and switches project baked polish at the authored contact in mesh space. MM wear follows rail tops, table edges, tap handles and sedan elbow pads. `HandContactTests`, `world_contact_finishes.py --check`, `HandContactFinishTests` and Unity preview pairs.
+
+CC0 wear follows the bench, boot flex, stair prints, leaf veins and guard stock. Fair props use separate metal charts and board-aligned UVs. `PropWearTests`, FBX round trip, `CityFairChildAssetSetup.ValidateOrThrow`, `EastGuardAssetSetup.ValidateOrThrow`, Unity preview pairs.
+
+Mourner arms follow the bouquet and yielding veil on the rite clock. Empty return, no glance. Unity pose review and `CemeteryMournerTests`.
+
+Women keep wardrobe and skull IDs, varied lids and matched skin. Blender seat/hair checks, `OrdinaryWomen_KeepVisibleAssignmentsAndRideTheBus`.
+Seamer and courtyard sculpts share temple normals and skin tint. Yard puff IK. Unity profiles.
+
+CC0 cloth warp, carpet pile and canvas follow garment UVs and room finishes. Hero weave alters relief and gloss while retaining abrasion, cuffs and patch. `TextileWearTests`, `build-player-clothing-surfaces.py --check`, `CityFairChildAssetSetup.ValidateOrThrow`, HomeInterior and costume camera pairs.
+
+CC0 roll direction on steel and brass, matte zinc, stud-free rubber grain and vinyl. Kept the can sleeve and metal masks intact. `HardwareWearTests`, `build-city-bus-textures.py --verify`, `build-cannery-finishes.py --check`, vehicle previews and BarInterior/PawnshopInterior camera pairs.
+
+Interior CC0 grain respects ink, glaze and leather seams. Cuts follow crockery rings, traffic and bottle closures. `InteriorWearTests`, `bar_interior_unique_surfaces.py --repaint`, `build-pawnshop-finishes.py --validate-only`, BarInterior, HomeInterior, SupermarketInterior and PawnshopInterior camera pairs.
+
+Outdoor CC0 grain follows bark, rock, snow, vegetation, ground and roofs. Junctions resample both road finishes through the original masks. `TerrainWearTests`, `build-ground-surface-maps.py`, `VillageSurfaceTextureSetup.BuildOrThrow`, AlpineVillage and City camera pairs.
+`CityRolePortrait` fits duty, trade, theatre, parish and street heads by ID after wardrobe allocation. Contacts and transit variants kept. `CityPortraits` checks size, facing, lids, spacing, lips and distinct contours. `build-city-portraits-3d-model.py` and `build-city-arch-tea.py`.
+
+CC0 mineral masks for streets, masonry, plaster and ceilings. Separate atlas guards, model slopes and ground heights. `MineralWearTests`, `build-city-surface-textures.py --focused`, `check_packed_slopes`, City camera pairs.
 
 ## 2026-12-24
 
@@ -21,12 +39,12 @@ Door grip. `build-door-shots-3d-model.py`.
 Ferryman stows hat. `LastRouteFerrymanPlayModeTests`.
 Cobbler, shoes. `CityCobblerMasterTests`.
 Widower, loft. `CityPigeonKeeperTests`.
-CC0/GTAO/GTG/Kenney. SurfacePilot2412,Finish/Floor/Facade/ContactPairs2412,WorldTonalReadability, `{LocalParticle,ContactAir,LocalAir}Presentation`.
+CC0/GTAO/GTG/Kenney. Local MM `WearImport`, `WearComparison`,SurfacePilot2412,Finish/Floor/Facade/ContactPairs2412,WorldTonalReadability, `{LocalParticle,ContactAir,LocalAir,ServiceProp}Presentation`.
 
 Mirror tint, straps, R grip. `Brushing_MirrorSceneGatesReliefPerDay`, `PistolBeltFollowsOutfit`, `MirrorRehearsalReturnsPistol`.
 Buffer/mask instancing. `SceneComposite_IsCompatibleWithSrpBatcher`.
 
-Beds, CC0 contacts, step returns. Filters first. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
+Beds, CC0 contacts, steps. Filters first. `RecordedAmbience`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
 
 Ridge seller, winter kit, grip. `RidgeSellerWinterTests`.
 Pawnshop gloves, door. `PawnshopClerkTests`, `staff_partition`, Blender review.
@@ -50,9 +68,9 @@ Watchman. Smirk, moustache, speech, coat. `Watchman_SculptAndClaspSurviveTheWatc
 
 Men. Cut, face, dye. Foreman chin/grip. `MaleNpcAppearance` EditMode/PlayMode, `check-npc-export-geometry.py`, `build-city-port-foreman-3d-model.py` + bite. `CombatBodyAssetSetup`: `CLO_Briefs` torso cell mismatch.
 
-Sofa. Legs, breath, gaze, right palm brake/push. `--bed-only` curves, jacket kept. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`, `TryBegin`→`TryStandUp` framing/release after reload.
+Sofa. Breath, gaze, palm. `--bed-only` curves, jacket kept. `HOME_BED_CONTACTS_OK`, `HOME_BED_PRESERVED_CONTENT_OK`, `TryBegin`→`TryStandUp` framing/release after reload.
 
-HomeCameraPlan. Mounts, chair/door holds, deeper focus. Day/night `AreaCaptureFixture.Home`.
+HomeCameraPlan. Mounts, holds, focus. Day/night `AreaCaptureFixture.Home`.
 Bath/seat wardrobe. Left cuff ink. Start/Debug briefs. Rig, clothes, seat, grip, combat refit. Sole aligned. `check-character-joint-export.py`, `HomeWardrobeLayers`, `ast-grep`.
 
 ## 2026-12-23

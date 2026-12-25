@@ -2,37 +2,37 @@
   "generator": "tools/build-church-garden-3d-model.py",
   "generator_version": "1.3.0",
   "design_id": "church_garden_v1",
-  "build_signature": "717234a3ef914d949e3b23a57a1247894d63575a128889d5c80ecae02a0f9e39",
+  "build_signature": "633ce41c8f75632beec0fc8927469dbf216ab99992856f89c7000cbe0ada6dfc",
   "triangle_count": 20228,
   "coordinate_contract": "Unity x,y,z = Blender x,z,y; fixed metre bare meshes",
   "textures": [
     {
       "path": "Assets/ChurchGarden/Textures/GardenFoliageAlbedo.png",
-      "sha256": "8b9d1ba904231041f8b08a9c4aea0498426f27eace145002b8f0b6d030057068"
+      "sha256": "d6eac2e37217f867c08e7305bcdb02f8105d06e8d8362fb132bcbb15193f876a"
     },
     {
       "path": "Assets/ChurchGarden/Textures/GardenStoneAlbedo.png",
-      "sha256": "c46115a3ea3f4baeaf6698620d2efe3f4a376b60b060fd1f48f923cc1a1ebc09"
+      "sha256": "cc2617adf103c9823cdcfe5d8aca3e6d5a714d097966f2fc94c02996b555d820"
     },
     {
       "path": "Assets/ChurchGarden/Textures/GardenStoneResponse.png",
-      "sha256": "4d3c22433dda8025d89f96ded085f4156ac63b9cad3540dbd2a98cccb3b0193d"
+      "sha256": "457547f099f60aec5fccc3f82b5df647519f8bfb54361d0815aedd5499cb3430"
     },
     {
       "path": "Assets/ChurchGarden/Textures/GardenTerracottaAlbedo.png",
-      "sha256": "7ca169380d5d4a3fcf262d80ffeca93f4d4b0e352ec61301ff12b5291d84941e"
+      "sha256": "f19986a2626b31a0d5316221a8c7fb824e3c7ac8a97def1af21a55e676e5e458"
     },
     {
       "path": "Assets/ChurchGarden/Textures/GardenTerracottaResponse.png",
-      "sha256": "1b10bb271db1eeac317605c7d1e486531442dbb546b5859e281df4e184587b02"
+      "sha256": "1ba2de8acc02e7e6942104dbeddc8a7e5b68d869f00c4660cacbc62c0c857c41"
     },
     {
       "path": "Assets/ChurchGarden/Textures/GardenTimberAlbedo.png",
-      "sha256": "9e37127ee199b8d424ba3979adbfea3175c9b0f98b2c02fae3f8452861e41c92"
+      "sha256": "b01c0fec78646e9194790e10fcc3156189a1b178134a56165c35013e2aa688eb"
     },
     {
       "path": "Assets/ChurchGarden/Textures/GardenTimberResponse.png",
-      "sha256": "162e724470c091225606b94d6caad57056e47d0455abad448f724a2ecca0fb59"
+      "sha256": "68f03058b33734ae84c612613ab99b062e2a5ad7852257e4a602e43d9e41e2c8"
     }
   ],
   "pieces": [

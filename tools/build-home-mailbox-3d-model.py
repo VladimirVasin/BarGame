@@ -55,6 +55,9 @@ def atlases():
             pixels = np.frombuffer(image.pixels, np.uint8).reshape(TILE*2, TILE*4, 4)
             tile = pixels[row*TILE:(row+1)*TILE, col*TILE:(col+1)*TILE]
             tile[:] = np.rint(np.stack(np.broadcast_arrays(*channels, lift)[:4], axis=-1)).clip(0,255)
+    from local_atlas_wear import canvas
+    canvas("mailbox", pigment, "rgb")
+    canvas("mailbox", finish, "smooth")
     return {"HomeMailboxPigment.png": pigment.png_bytes(), "HomeMailboxFinish.png": finish.png_bytes()}
 
 

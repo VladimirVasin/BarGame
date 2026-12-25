@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image
 
 SURFACES = Path(__file__).resolve().parents[1]/'Assets/Resources/City/Surfaces'
@@ -66,6 +67,14 @@ def bake():
                                  .resize((N,N),Image.Resampling.BILINEAR),dtype=float)/255-.5
             colour+=(3*shoulder-7*depression-7*tread+23*broad+70*rock+24*aggregate)[...,None]
             smoothness+=depression*.16
+        if i == 5:
+            delta, polish, depth = weather.concrete(x, y, 4, .78)
+            colour += delta
+            smoothness += polish
+            height += depth*N/(1.75*2.)
+        elif i == 6:
+            colour, smoothness, depth = weather.paint(x, y, 6, .61, colour, smoothness)
+            height += depth*N/(1.75*2.)
         colour+=(rock*57+noise*2.1)[...,None]
         dx=np.gradient(height,axis=1)*1.75
         dy=np.gradient(height,axis=0)*1.75

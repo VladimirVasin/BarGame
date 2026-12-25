@@ -447,15 +447,17 @@ def export(folder):
     base.PALETTE["white"] = worker.hex_to_linear_rgba("FFFFFF")
     data = [rival(True),rival(False)]
     assert len(kit.palette)<=64
-    canvas = base.atlas_kit.PixelCanvas(256,256)
+    atlas = base.atlas_kit.PixelCanvas(256,256)
     for shade,tile in kit.palette.items():
         for x in range(32):
             for y in range(32):
                 grain = (x*31+y*7+x*y)%11-5+((x+y)%3-1)*2
                 rgb = tuple(max(0,min(255,c+grain)) for c in bytes.fromhex(shade))
-                canvas.put(tile%8*32+x,255-tile//8*32-y,(*rgb,255))
+                atlas.put(tile%8*32+x,255-tile//8*32-y,(*rgb,255))
     folder.mkdir(parents=True,exist_ok=True)
-    canvas.write_png(folder/"RivalsCloth.png")
+    import textile_wear
+    textile_wear.costume(atlas, kit.palette, (wool, wool_edge, canvas, canvas_edge, "403F3A", "50483E"))
+    atlas.write_png(folder/"RivalsCloth.png")
     (folder/"ParkRivals.json").write_text(json.dumps(data,indent=2)+"\n",encoding="utf-8")
     worker.export_model(folder/"ParkRivals.fbx",builder.result)
 

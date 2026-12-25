@@ -4,6 +4,7 @@ import argparse
 from io import BytesIO
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image, ImageDraw, ImageFont
 
 import city_surface_authoring as city
@@ -92,6 +93,10 @@ def bake():
             wear=np.clip((.24-y)*2,0,.42) if key=="wood" else 0
             rgb=.28*rgb+.72*np.array(tint)/255+fibre[...,None]+np.asarray(wear)[...,None]*.13
             gloss=gloss+wear*.26
+            if key == "wood":
+                delta, polish, _ = weather.plank(x, y, .48, seed=3)
+                rgb += delta/255
+                gloss += polish
         elif key in ("roof","enamel","zinc"):
             drip=np.maximum(0,np.cos(44*x+3*np.sin(x*11)))**15 * np.exp(-3*y)
             edge=np.minimum.reduce((x,1-x,y,1-y))
@@ -100,6 +105,9 @@ def bake():
             rgb=rgb*(1-exposed[...,None])+rust*exposed[...,None]-drip[...,None]*.075
             metal=metal*(1-exposed*.62)
             gloss=gloss*(1-exposed*.45)
+            if key == "enamel":
+                coated, gloss, _ = weather.paint(x, y, 19, .45, rgb*255, gloss)
+                rgb = coated/255
         elif key=="cloth":
             weave = .012*np.sin(2*np.pi*x*33)*np.cos(2*np.pi*y*40)
             band = np.isin(np.floor(x*48).astype(int),[4,6,41,43])

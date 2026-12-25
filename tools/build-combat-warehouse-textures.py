@@ -118,6 +118,11 @@ def preparation_sheets():
     colour = np.asarray(source.crop((0, top, source.width, top + crop_height))
         .resize((1024, 384), Image.Resampling.LANCZOS), dtype=np.float32) / 255
     colour *= np.array((.90, .83, .72), dtype=np.float32)
+    from local_wear import detail
+    y,x = np.indices(colour.shape[:2], dtype=np.float32)
+    tone, _ = detail("rust", x/1024, 1-y/384, 118)
+    # Variation follows the existing band, without adding another oxide layer.
+    colour *= 1+(tone*np.exp(-((y-192)/139)**2))[...,None]
     albedo = Image.fromarray(np.round(np.clip(colour, 0, 1) * 255).astype(np.uint8))
     small = np.asarray(albedo.resize((512, 192), Image.Resampling.LANCZOS), dtype=np.float32) / 255
     height = small @ np.array((.2126, .7152, .0722), dtype=np.float32)
@@ -157,10 +162,16 @@ def build(validate_only):
     raw = (ROOT / row["source"]).read_bytes()
     assert hashlib.sha256(raw).hexdigest() == row["sha256"]
     image = Image.open(io.BytesIO(raw)).convert("RGBA").resize((SIZE, SIZE), Image.Resampling.LANCZOS)
-    encoded = encode_png(image)
+    # Preserve the cutout silhouette and all transparent pixels.
+    from local_wear import detail
+    rgba = np.array(image)
+    y, x = np.indices(rgba.shape[:2], dtype=np.float32)
+    tone, _ = detail("stone", x/SIZE, 1-y/SIZE, 119)
+    rgba[..., :3] = np.rint(np.clip(rgba[..., :3]*(1+(tone*rgba[...,3]/255*.74)[...,None]),0,255))
+    encoded = encode_png(Image.fromarray(rgba))
     textures[row["name"]] = (encoded, dict(clamp=True, alpha=True))
     measures.append(dict(name=row["name"], sha256=hashlib.sha256(encoded).hexdigest(),
-        source_sha256=row["sha256"], size=SIZE, mode="RGBA", sRGB=True, wrap="Clamp", authoring="unchanged authored sparse wear cutouts"))
+        source_sha256=row["sha256"], size=SIZE, mode="RGBA", sRGB=True, wrap="Clamp", authoring="mineral variation within original sparse wear cutouts"))
     label_bytes = (OUTPUT / "WarehouseFishLabels.png").read_bytes()
     label = Image.open(io.BytesIO(label_bytes))
     assert label.size == (SIZE, SIZE)

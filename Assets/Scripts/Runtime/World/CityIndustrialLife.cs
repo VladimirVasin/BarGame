@@ -39,6 +39,9 @@ namespace BarPromenade
             life.Layout = site;
             life.area = site.Area;
             life.focus = site.Bay + Vector3.up;
+            // The staffed L-court alone has the second tool beside the fixed motor.
+            if (site.Purpose == CityIndustrialPurpose.RepairWorkshop && site.Worker != null)
+                ServiceProps.Place(parent, "Press", new Vector3(2.78f, 1.21f, -1f), -8f);
             if (site.Worker != null || site.Connection?.Carrier == true)
             {
                 // Fixed lights are discovered before streaming. Retain a real

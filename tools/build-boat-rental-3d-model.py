@@ -39,6 +39,9 @@ class RentalPart(Part):
                 s,t = t,s
             if self.name=='Rail' and cell==DECK:
                 s=.36+.28*s
+            if self.name == 'Deck' and cell == DECK:
+                # Four distinct faces, inset from each strip's rim for mip filtering.
+                t = ((3-self.lane) + .03 + .94*t)/4
             if cell != DECK:
                 s = .78*s + .19*((self.solids*5)%13)/12
                 t = .68*t + .29*((self.solids*7)%11)/10
@@ -223,6 +226,7 @@ def oar():
 def deck():
     p=RentalPart('Deck')
     for i in range(4):
+        p.lane=i
         y=(i-1.5)*.25
         p.box((0,y,0),(2.2,.245,.12),WOOD,.008,top=DECK)
         for x in (-.96,.96):

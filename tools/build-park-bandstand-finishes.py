@@ -4,6 +4,7 @@ import argparse
 from io import BytesIO
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image
 
 import city_surface_authoring as city
@@ -39,6 +40,9 @@ def sheets():
                 rgb += .047*contact[...,None]
                 gloss += .21*contact
             elif key.startswith("deck"):
+                delta, polish, _ = weather.plank(x, y, .48, seed=i)
+                rgb += delta/255
+                gloss += polish
                 rgb -= (.038*np.maximum(0.,np.cos(32*x+.6*np.sin(9*y)))**18 * np.exp(-y*3))[...,None]
         elif key in ("roof","enamel","lining","iron"):
             edge = np.minimum.reduce((x,1-x,y,1-y))

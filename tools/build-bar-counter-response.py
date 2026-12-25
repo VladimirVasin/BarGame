@@ -45,6 +45,19 @@ def field(name: str) -> np.ndarray:
         # Uneven burnishing and fine machining retain a broad old-metal response.
         roughness = .58 + .11 * np.sin(phase * (2 * u + 3 * v)) + \
             .055 * np.cos(phase * (13 * u - v)) + .04 * np.sin(phase * (33 * u + 5 * v))
+    if name == "BarCounterWoodResponse":
+        import local_wear
+        _, burnish = local_wear.detail("polish", u, v, 59)
+        band = (.5 + .5*np.cos(phase*v))**4
+        polish = np.clip(burnish, -.12, .04) * band
+        roughness = np.clip(roughness + polish - polish.mean(), .32, .89)
+    else:
+        # Follow the same U-oriented cuts as the brass pigment, without
+        # adding a second layer to the colour or a fictitious cavity.
+        import hardware_wear
+        grain = hardware_wear.tone("BarCounterBrass", SIZE)
+        roughness = np.clip(roughness - .63*grain, .32, .875)
+        roughness += .58 - roughness.mean()
     result = np.empty((SIZE, SIZE, 4), dtype=np.float64)
     result[..., :2] = .5
     result[..., 2] = roughness
@@ -74,6 +87,10 @@ def texture_meta(path: Path) -> bytes:
                        ("textureCompression", 2), ("alphaUsage", 1), ("alphaIsTransparency", 0),
                        ("ignoreMipmapLimit", 1), ("crunchedCompression", 0)):
         text = re.sub(r"(?m)^(\s*" + key + r":) -?\d+$", lambda match: match[1] + " " + str(value), text)
+    # Keep the existing PC response profile when Unity expands the colour
+    # template with an unused WebGL default and a MonoScript reference.
+    text = re.sub(r"(?ms)^  - serializedVersion: \d+\n    buildTarget: WebGL\n.*?(?=^  \S)", "", text)
+    text = re.sub(r"(?m)^  script: \{fileID: 21037, guid: 0000000000000000e000000000000000, type: 0\}\n?", "", text)
     blocks = text.split("  - serializedVersion:")
     for index in range(1, len(blocks)):
         if "buildTarget: Standalone" not in blocks[index]:

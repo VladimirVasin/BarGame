@@ -22,6 +22,10 @@ from PIL import Image, ImageFilter
 import city_facade_weathering as weathering
 import city_surface_authoring as art
 import surface_masks as masks
+import material_wear
+import mineral_wear
+import local_wear
+import procedural_wear
 
 ROOT, OUTPUT = art.ROOT, art.OUTPUT
 PREFIX = "City/Surfaces/"
@@ -137,7 +141,9 @@ def granular_ground_response(row, size):
 
 def sample_sheet(row, size, ground=False):
     if ground and row["material_family"] in GROUND_GRAIN_HEIGHT:
-        return granular_ground_response(row, size)
+        result = granular_ground_response(row, size)
+        material_wear.apply(row["family"], result, "ground", row=row)
+        return mineral_wear.apply(row["family"], result, "ground", row=row)
     result = np.empty((size, size, 4), np.float32)
     for start in range(0, size, 96):
         stop = min(size, start + 96)
@@ -163,7 +169,11 @@ def sample_sheet(row, size, ground=False):
         result[start:stop] = values
     if weathering.applies(row):
         weathering.apply(row, result, physical=True)
-    return result
+    if not ground:
+        local_wear.sheet(row["family"], result, "response")
+    kind = "ground" if ground else "response"
+    material_wear.apply(row["family"], result, kind, row=row)
+    return mineral_wear.apply(row["family"], result, kind, row=row)
 
 
 def render_albedo(row):
@@ -221,6 +231,13 @@ def render_albedo(row):
         result *= (1. - .76 * asphalt_wear(size))[..., None]
     if weathering.applies(row):
         weathering.apply(row, result, physical=False)
+    if row["family"] in local_wear.RECIPES:
+        result = art.linear(local_wear.sheet(row["family"], art.gamma(result), "albedo"))
+    if row["family"] in material_wear.STRENGTH:
+        # The masks are calibrated in pigment space, before the linear mean solve.
+        result = art.linear(material_wear.apply(row["family"],art.gamma(result),"albedo",row=row))
+    if mineral_wear.has_layer(row["family"]):
+        result = art.linear(mineral_wear.apply(row["family"], art.gamma(result), "albedo", row=row))
     # Keep existing authored tint/compensation valid for all shared consumers.
     target_mean = row.get("target_linear_luminance", source_mean)
     for _ in range(4):
@@ -261,6 +278,26 @@ def publish_bar():
             u = np.clip(u, chart["origin_m"][0] + epsilon, chart["origin_m"][0] + max(epsilon, chart["extent_m"][0] - epsilon))
             v = np.clip(v, chart["origin_m"][1] + epsilon, chart["origin_m"][1] + max(epsilon, chart["extent_m"][1] - epsilon))
             colour, response = art.sample(chart["family"], u, v, tint=chart["tint"], part_name=chart["mesh"], pixel_metres=1 / density)
+            if chart["family"] in ("Brick", "Plaster"):
+                pitch = 1.2 if chart["family"] == "Brick" else 2.6
+                name = "BarExterior" + chart["family"]
+                grain = mineral_wear.chart(name, u, v, pitch, density)
+                if linear:
+                    step = 1 / density
+                    for axis, (du, dv) in enumerate(((step, 0.), (0., step))):
+                        high_grain = mineral_wear.chart(name, u+du, v+dv, pitch, density)
+                        low_grain = mineral_wear.chart(name, u-du, v-dv, pitch, density)
+                        response[..., axis] += (high_grain - low_grain) * .00125 / (4 * step)
+                    response[..., 2] -= .48 * grain
+                    response[..., 3] += .34 * np.minimum(grain, 0)
+                    np.clip(response, 0, 1, out=response)
+                else:
+                    colour = np.clip(colour * (1 + grain[..., None]), 0, 1)
+            wear = local_wear.chart(chart["family"], chart["mesh"], u-chart["origin_m"][0],
+                                    v-chart["origin_m"][1], *chart["extent_m"], .89)
+            if wear is not None:
+                colour = np.clip(colour * (1 + wear[0][..., None]), 0, 1)
+                response[..., 2] = np.clip(response[..., 2] + wear[1], 0, 1)
             values[low[1]:high[1], low[0]:high[0]] = response if linear else colour
         if coverage.mean() < .1:
             raise ValueError("City bar atlas chart coverage unexpectedly empty")
@@ -293,7 +330,12 @@ def check_physics():
 
 def authoring_recipe_hash():
     return sha(Path(art.__file__).read_bytes() + Path(__file__).read_bytes() +
-               Path(weathering.__file__).read_bytes())
+               Path(weathering.__file__).read_bytes() + Path(material_wear.__file__).read_bytes() +
+               Path(procedural_wear.__file__).read_bytes() + Path(local_wear.__file__).read_bytes() +
+               Path(mineral_wear.__file__).read_bytes() + Path(mineral_wear.terrain_wear.__file__).read_bytes() +
+               Path(mineral_wear.interior_wear.__file__).read_bytes() +
+               Path(mineral_wear.hardware_wear.__file__).read_bytes() +
+               Path(mineral_wear.textile_wear.__file__).read_bytes())
 
 
 def publish_ground_grain(check):

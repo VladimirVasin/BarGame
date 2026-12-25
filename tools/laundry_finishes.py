@@ -4,6 +4,7 @@ import struct
 import zlib
 
 import numpy as np
+import terrain_wear
 
 CELL, PAD = 256, 5
 # RGB pigment, roughness and chart span in metres. Fabrics share the rest-pose weave direction.
@@ -105,8 +106,16 @@ def maps():
     seams=np.zeros_like(x)
     for axis,positions in ((x,(-1.55,1.47)),(z,(-.64,1.71))):
         for position in positions: seams=np.maximum(seams,np.exp(-((axis-position)/.009)**2))
+    # Retain the authored slab joints and the polished lane by the drums.
+    pores = terrain_wear.tone("LaundryFloor", (h, w), (8.6, 6.6))[::-1]
+    pores *= (1 - seams) * (1 - .62 * lane)
+    stone += 118 * pores
     floor=np.clip(np.array((121,124,112))+(stone+9*lane-18*seams)[:,:,None],0,255).astype(np.uint8)
     floor_response=np.stack((.40+.38*lane,.54+grit*.032-.23*seams,.10+.66*seams),axis=-1)
+    from local_atlas_wear import grid
+    floor_response += pores[..., None] * np.array((.48, .60, -.25))
+    grid("laundry", albedo, "rgb")
+    grid("laundry", response, "physical")
     return {"LaundryFittingsAlbedo":png(albedo),"LaundryFittingsResponse":png(response),
             "LaundryFloorAlbedo":png(floor),"LaundryFloorResponse":png(np.uint8(np.clip(floor_response,0,1)*255))}
 

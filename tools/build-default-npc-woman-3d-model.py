@@ -946,7 +946,9 @@ def manifest(builder, assets, verify):
         raise RuntimeError(f"The maximum equipped body is {maximum} triangles")
     faces = [{"id": f"face-{i + 1:02}"} for i in range(4)]
     atlas = MODEL + "Clothing.png"
-    atlas_hash = cannery.publish_bytes(assets / atlas, surfaces.albedo().png_bytes(), verify)
+    import textile_wear
+    cloth = textile_wear.clothing(surfaces.albedo(), surfaces, surfaces.FINISHES)
+    atlas_hash = cannery.publish_bytes(assets / atlas, cloth.png_bytes(), verify)
     return {
         "generator": Path(__file__).name, "catalog_model_id": "ordinary-woman-v1",
         "anatomy_source": "tools/build-cannery-woman-3d-model.py", "bone_count": 31,

@@ -2592,8 +2592,8 @@ MonoBehaviour:
     response: {fileID: 2800000, guid: 32bca1c954ad5389af50ead7a895cb0a, type: 3}
     auxiliary: {fileID: 2800000, guid: d55f55c6ea864ac4f9c1b421abd70c5b, type: 3}
     uvSignature: 00cff912fd950613b9de6c5c67b24cdd7eacf04cf5d35b810ce953688e1e0d16
-    albedoSha256: 5fbb4f96a96a2f829768bf54ac78615f7b9229481f2fc13795d1101ca2cbd037
-    responseSha256: 2c1ec01a92021eb8a888b22aaa34a82d54b4649733c71f4e689e63b3168210a4
+    albedoSha256: 2d5ec149de7ff47d57eadfe98ef56021c0401a098f4580860c7cfd53b83985ee
+    responseSha256: a24aa2ca3a30cff544b8d9153b1ad56905f680ce0509ee98dbe2bf727528ae8a
     modelSha256: baebe90583a0c8107b4570826ff3a754169fddb7c2a7720512e12d5cd847b3d4
     auxiliarySha256: bbcfba9f1064d3a657c45e1d905683a186616cad9dd787d47913f180ffc29da0
     uniquePartCount: 125
@@ -2610,7 +2610,7 @@ MonoBehaviour:
   sourceTriangleCount: 21816
   sourceGeneratorVersion: 1.12.0
   designId: mothers_house_interior_v1
-  buildSignature: bdd127c21ae97dfc6cf24804ff8ad791b750803824df141589a685ec4bc94f30
+  buildSignature: 6cab750e2b703e169ba7bf803124282ef19ee72257a2dfe97557d81153a26385
 --- !u!1001 &4490380615483208827
 PrefabInstance:
   m_ObjectHideFlags: 0

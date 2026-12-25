@@ -165,7 +165,7 @@
     {
       "material_slot": "Floor",
       "asset_path": "Assets/Church/Textures/ChurchFloorAlbedo.png",
-      "sha256": "570ee8eeb6f568ed2a219677b703c82ec23da5d7bb4bbcf84728ba2eb26b62ae",
+      "sha256": "4921d1dd50b6ab0fa588e04a7c0bee1fdcbff20d0aef1f9b35d1f3582e54eda7",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
@@ -183,13 +183,13 @@
     {
       "material_slot": "Gold",
       "asset_path": "Assets/Church/Textures/ChurchMetalAlbedo.png",
-      "sha256": "828bf5cfdc882003048c862e014680ef6c5b1d5b14b04a01e65127971be3de13",
+      "sha256": "cb7d11590a684a21d0d28f65df99e7c02036dfe6fb55fb3986ba9a09eee56019",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
       "material_slot": "Iron",
       "asset_path": "Assets/Church/Textures/ChurchMetalAlbedo.png",
-      "sha256": "828bf5cfdc882003048c862e014680ef6c5b1d5b14b04a01e65127971be3de13",
+      "sha256": "cb7d11590a684a21d0d28f65df99e7c02036dfe6fb55fb3986ba9a09eee56019",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
@@ -201,13 +201,13 @@
     {
       "material_slot": "Plaster",
       "asset_path": "Assets/Church/Textures/ChurchPlasterAlbedo.png",
-      "sha256": "3dfdcb553e2824d19c3739a26bd15e84352c75ef88c99f6a8ab9d73e5b887e24",
+      "sha256": "d68a8d2c053c5be9abc55a5dc6a1f1a21b8446a1aed89d074076debcb5efc328",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
       "material_slot": "Roof",
       "asset_path": "Assets/Church/Textures/ChurchMetalAlbedo.png",
-      "sha256": "828bf5cfdc882003048c862e014680ef6c5b1d5b14b04a01e65127971be3de13",
+      "sha256": "cb7d11590a684a21d0d28f65df99e7c02036dfe6fb55fb3986ba9a09eee56019",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
@@ -219,19 +219,19 @@
     {
       "material_slot": "Stone",
       "asset_path": "Assets/Church/Textures/ChurchStoneAlbedo.png",
-      "sha256": "a1030db9626ea154f15e0517611db324eed3eab47af3c1879e82aa3fbf7b0594",
+      "sha256": "65f06beb92db5d44e284719497e392d12dc7e592c305eb64d3baa96dd1028fd8",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
       "material_slot": "Textile",
       "asset_path": "Assets/Church/Textures/ChurchTextileAlbedo.png",
-      "sha256": "085d669fd654e21d61529a25719567c430ea9f6b22c29875c0f9915c66eaa3c4",
+      "sha256": "161c5dc3583b63391fb276d9bcb1875f0640b9a8cd22be83714a210517dbe857",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     },
     {
       "material_slot": "Wood",
       "asset_path": "Assets/Church/Textures/ChurchWoodAlbedo.png",
-      "sha256": "514a6001656ebfeeb9df86fbbbea82fc0e2d2d4e49b0e8661d41756da278acb2",
+      "sha256": "a5345fee9d85b0c4faea5250f558f256866f872ca20f208e905b1f39cb1df919",
       "base_material_asset": "Assets/Resources/Materials/RuntimePrimitiveLit.mat"
     }
   ],
@@ -1880,5 +1880,5 @@
       ]
     }
   ],
-  "build_signature": "7800b2a51988b1f6045118afb50a44dd3a4f4039dd5cada74ff4479875c2c890"
+  "build_signature": "5a5dd933e2b95af8f5dd981df57ad7529be29b45f25a248b2e3a38c84789c127"
 }

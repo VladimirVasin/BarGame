@@ -631,21 +631,22 @@ def seated_fit():
 
 
 def surface_maps(publish):
-    # Reuse the Room's accepted ImageGen source; plaster/wood are independent
-    # repeating patches rather than random samples from a body unwrap.
-    regions=room.source_pixels()
-    maps={}
-    for name,index in [('RoomAttackWood',3)]:
-        region=regions[index]
-        yy=np.linspace(0,region.shape[0]-1,256).astype(int)
-        xx=np.linspace(0,region.shape[1]-1,256).astype(int)
-        quarter=region[np.ix_(yy,xx)]
-        half=np.concatenate((quarter,quarter[:,::-1]),axis=1)
-        patch=np.concatenate((half,half[::-1]),axis=0)
-        data=room.helpers.png(patch)
-        maps[name]=digest(data)
-        if publish:(OUT/(name+'.png')).write_bytes(data)
-    return maps
+    # Freeze the approved chair grain; the shared horror source has since changed.
+    from local_wear import detail
+    original=INPUT_SOURCE/'RoomAttackWood.source.png'
+    image=bpy.data.images.load(str(original),check_existing=False)
+    try:
+        image.colorspace_settings.name="Non-Color"
+        patch=np.empty((512,512,4),np.float32)
+        image.pixels.foreach_get(patch.ravel())
+    finally:
+        bpy.data.images.remove(image)
+    axis=(np.arange(512,dtype=np.float32)+.5)/512
+    tone,_=detail("wood",axis[None,:],axis[:,None],70)
+    data=room.helpers.png(patch[...,:3]*(1+.57*tone[...,None]))
+    if publish:
+        (OUT/'RoomAttackWood.png').write_bytes(data)
+    return {'RoomAttackWood':digest(data)}
 
 
 def refresh_damage_hash(old,new):

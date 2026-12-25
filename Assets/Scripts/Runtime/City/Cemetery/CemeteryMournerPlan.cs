@@ -58,9 +58,9 @@ namespace BarPromenade
         public const float TriggerInflationMeters = 28f;
 
         /// <summary>How far before the slab's ground point the mourner
-        /// stands: outside even an enclosure's foot rail at local
-        /// z = -1.40 with its posts.</summary>
-        public const float StandBackMeters = 1.75f;
+        /// stands. Only unenclosed slabs qualify. Leave room for
+        /// her toes and bent knees at the widest slab.</summary>
+        public const float StandBackMeters = 1.34f;
 
         /// <summary>Spawn rules mirrored from the pedestrian director:
         /// far enough away, or outside the camera's horizontal cone.</summary>

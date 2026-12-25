@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 from bar_bottles import STYLES
+import interior_wear
 
 OUTPUT = Path(__file__).resolve().parents[1] / "Assets/Resources/Bar/Textures"
 SIZE = (1024, 512)
@@ -40,6 +41,11 @@ def bake():
     colour = np.where((finish==1)[...,None],cap_colour,colour)
     relief = np.where(finish==1,.15*crimp+.29*lip,relief)
     rough = np.where(finish==1,.42+.22*(1-crimp),rough)
+
+    marks = interior_wear.cap_marks(style, finish, u, v) * (.28 + .72 * crimp)
+    colour *= 1 + marks[..., None]
+    relief += marks * .48
+    rough -= marks * .78
 
     # Two impressions on opposite faces, printed in a single faded ink on cheap paper.
     # The wide stripe, lozenge and narrow ruled panel distinguish the stock at counter distance.

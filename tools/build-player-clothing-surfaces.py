@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "Assets/Player3D/V2/Models/PlayerCharacter3DV2.json"
 TEXTURES = ROOT / "Assets/Player3D/V2/Textures"
 REPORT = ROOT / "ArtSource/Player/player-clothing-surfaces.json"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 SMOOTHNESS = {"jacket": (.24, .44), "denim": (.12, .22), "leather": (.26, .39), "sole": (.06, .06)}
 REGIONS = {
     "JacketBody", "JacketSleeveLeft", "JacketSleeveRight",
@@ -81,6 +81,17 @@ def make_cell(region: dict, colors: list[list[tuple]]) -> tuple[list, list]:
         for x in range(width):
             reference = dominant[kind]
             colour_delta = sum(colors[y][x][i] - reference[i] for i in range(3)) / 3
+            # One dye scaled by the weave has a common gain across RGB,
+            # within half a byte of rounding. Preserve its signed relief and
+            # gloss, but never let it inflate the authored abrasion mask.
+            thread = 0.
+            if kind in ("jacket", "denim"):
+                channels = list(zip(colors[y][x], reference))
+                low = max((c-.5)/base for c, base in channels)
+                high = min((c+.5)/base for c, base in channels)
+                if max(low, .935) <= min(high, 1.065):
+                    thread = colour_delta / (sum(reference) / 3)
+                    colour_delta = 0.
             # Only a bounded local seam signal, never full albedo displacement.
             seam = max(-1.0, min(1.0, colour_delta / 36.0))
             worn = min(1.0, abs(colour_delta) / 42.0)
@@ -114,7 +125,8 @@ def make_cell(region: dict, colors: list[list[tuple]]) -> tuple[list, list]:
                 smoothness = .375 - .065 * worn + .012 * grain - .033 * vamp
             else:
                 value, smoothness, worn = 0.0, .06, 0.0
-            row.append(value)
+            row.append(value + .26 * thread)
+            smoothness += .27 * thread
             response.append((0, 255 if kind in ("jacket", "denim") else 0,
                              byte(worn), byte(smoothness)))
         heights.append(row)

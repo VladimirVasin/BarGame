@@ -7,6 +7,7 @@ unwraps a mesh, or allocates a material for a placement.
 from __future__ import annotations
 
 from collections import Counter
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -407,6 +408,39 @@ def physical_causes(root):
     return causes
 
 
+# Reuse the opening's baked MM damage as a source in planner metres.
+# Filter before projecting into small islands to keep adjacent decks continuous.
+
+
+@lru_cache(maxsize=5)
+def decay_source(name):
+    from opening_nightmare_wear import bake, SHEETS
+    size, pitch = SHEETS[name]
+    albedo, physical = bake(name)
+    srgb = albedo.astype(np.float32)/255
+    data = np.concatenate((np.where(srgb <= .04045, srgb/12.92, ((srgb+.055)/1.055)**2.4),
+                           physical.astype(np.float32)/255), axis=-1)
+    block = size // (64 if name == "Rock" else 128)
+    return data.reshape(size//block,block,size//block,block,7).mean(axis=(1,3)), pitch
+
+
+def decay_field(role, u, v, phase, broad):
+    name = {"Concrete": "Rock", "ConcreteDark": "Rock", "Timber": "Wood",
+            "Rubber": "Felt", "Cardboard": "Felt"}.get(role,"Iron")
+    data, pitch = decay_source(name)
+    size = len(data)
+    # Distort the source through the continuous structural field. No UV resets
+    # at module boundaries, including reflected and rotated landing sections.
+    x = (u/pitch + .21*broad + phase)*size
+    y = (-v/pitch + .16*broad + .41*phase)*size
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    fx, fy = (x-i)[...,None], (y-j)[...,None]
+    a, b = i % size, j % size
+    c, d = (i+1) % size, (j+1) % size
+    return ((1-fy)*((1-fx)*data[b,a]+fx*data[b,c]) +
+            fy*((1-fx)*data[d,a]+fx*data[d,c]))
+
+
 def surface(p, n, low, high, role, seed, sources, causes=(), floor_levels=None):
     """Registered colour/roughness/cavity causes in a fixed local metre frame."""
     import warehouse_surface_authoring as shared
@@ -490,6 +524,48 @@ def surface(p, n, low, high, role, seed, sources, causes=(), floor_levels=None):
     # Explicit physical fields; height is not derived from albedo luminance.
     slope_u = np.sin(x * 29 + y * 11 + phase) * (.025 if metal else .055)
     slope_v = np.cos(z * 31 - y * 17 + phase) * (.025 if metal else .055)
+    # Continuous planner-space grain on gallery sections. Safety paint, labels,
+    # food and printed numbers retain their authored pigment and gloss.
+    if role in ("Concrete", "ConcreteDark", "Timber", "Steel", "WornSteel"):
+        from local_wear import detail
+        finish = "stone" if role.startswith("Concrete") else "wood" if role == "Timber" else "enamel"
+        along, across = (y, z) if abs(n[0]) > .8 else (x, z) if abs(n[1]) > .8 else (x, y)
+        tone, scatter = detail(finish, along/2.4, across/2.4, 117, True)
+        weight = .27 + .43 * np.maximum(damp, polish) if not metal else .19 + .59*oxide
+        rgb *= 1+(tone*weight)[..., None]
+        rough = np.clip(rough+scatter*weight, .25, .98)
+    if role in ("Concrete","ConcreteDark","Steel","WornSteel","Rust","LockSteel","Timber","Rubber","Cardboard"):
+        u, v = (y,z) if abs(n[0]) > .8 else (x,z) if abs(n[1]) > .8 else (x,y)
+        scars = decay_field(role, u, v, seed, broad)
+        weight = np.clip(.55 + .41*damp + .27*contact_oxide - .38*handled, .23, .90)
+        pigment = scars[..., :3]
+        if role in ("Rubber","Cardboard"):
+            pigment = rgb * (.16 + pigment*4.3)
+        elif role.startswith("Concrete"):
+            pigment = pigment * tint * (1.12-.6*damp[...,None])
+        elif metal:
+            # Deep oxide at wet joints, clear steel at polished hand contacts.
+            pigment = pigment * (1.25-.43*contact_oxide[...,None])
+            pigment += polish[...,None] * np.array((.11,.12,.11))
+        # Gravity-aligned water tracks start under hardware and old joints.
+        # Preserve the broad wall tone and uninterrupted contact highlights.
+        runoff = (np.sin(u*19 + phase + .05*np.sin(v*6))*.5+.5)**5
+        streak = vertical * runoff * np.clip(drip + .45*broad, 0, 1)
+        # Keep the concrete visible in the fan's shadow. Wet edges retain
+        # more of the soot pigment than dry fields. Relief stays independent.
+        pigment_weight = weight
+        if role == "Concrete":
+            pigment_weight = weight * (.65 + .14 * damp)
+        rgb += (pigment-rgb)*pigment_weight[...,None]
+        rgb *= 1 - (.44*streak+.13*damp)[...,None]
+        # Narrow gallery tops resolve the oxidation in the 4K painting.
+        # Keep the continuous floor wetness field for their half-size response:
+        # high-frequency cavity/roughness there aliases across 3 m joins.
+        if not (floor_levels is not None and role == "Steel" and abs(n[2]) > .8):
+            rough = np.clip(rough + (scars[...,5]-rough)*weight - .13*damp - .18*streak, .14, .99)
+            cavity *= .35+.65*scars[...,6]
+        slope_u += (scars[...,3]-.5)*weight
+        slope_v += (scars[...,4]-.5)*weight
     response = np.stack((.5 + slope_u, .5 + slope_v, rough, cavity), axis=-1)
     return np.clip(rgb, 0, 1), response
 

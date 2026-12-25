@@ -88,10 +88,10 @@ def project_source(text):
         once(text, call)
         omissions.append({"anchor": call, "sha256": digest(call)})
         text = text.replace(call, "// Omitted by placement-only exporter.")
-    omit_block("private static void BuildNavigation(WarehouseArenaPlan plan)", "03a3b1da9c6145a32198306cea628b7628c032382e3dc20d78d040d3b38b790d")
+    omit_block("private static void BuildNavigation(WarehouseArenaPlan plan)", "51ea30f6b5e4656f713453b6a4d5f403dfd096b32a51f5109e34cc8d950857d5")
     omit_block("private static void AddRailCornerNodes(", "5b9964cbafcf440eaf9e6fb66c8ec852618bebb1cae99226fe20fbca2e76d385")
     omit_block("private static void AddSupportedNode(", "e7d3d4de962763dcf308104a3df2d61d9f6b62278f5de0c43808810543ac1ee2")
-    omit_block("public static class WarehouseArenaValidator", "852a2832b88dc8cd8f7a292600d43696ab03faaa3ab6ee8199dd4bade8b7c06b")
+    omit_block("public static class WarehouseArenaValidator", "88fc887cb8a54a72ba3374c9146a00c397c5b1407574e6cbb51cb46adeb982ce")
     return text, omissions
 
 

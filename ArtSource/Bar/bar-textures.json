@@ -8,13 +8,13 @@
       "key": "BarWornPlankAlbedo",
       "grammar": "planks",
       "resourcePath": "Bar/Textures/BarWornPlankAlbedo",
-      "meanLinearLuminance": 0.500272,
-      "albedoCompensation": 1.4575,
-      "brightnessError": 0.010892,
+      "meanLinearLuminance": 0.500041,
+      "albedoCompensation": 1.458,
+      "brightnessError": 0.010901,
       "metersPerTile": 1.5,
       "smoothness": 0.08,
       "metallic": 0.0,
-      "exposure": 0.786747,
+      "exposure": 0.788432,
       "tints": {
         "BarInteriorWorldBuilder.Floor": [
           0.14,
@@ -27,23 +27,23 @@
           0.028
         ]
       },
-      "edgeDelta": 2.3662,
-      "seamRatio": 1.0939,
+      "edgeDelta": 2.5352,
+      "seamRatio": 1.0495,
       "contrast": 68,
-      "channelRatio": 1.0657,
-      "sha256": "249583B161D6EC5D98E4AF2B204195560984F3042AF9380F3F56C83B62E81F6E"
+      "channelRatio": 1.0658,
+      "sha256": "DF3A7F22A0BE15F85F377879B89E779B66F05430F730E07D9721CF76552D7371"
     },
     {
       "key": "BarWallpaperAlbedo",
       "grammar": "wallpaper",
       "resourcePath": "Bar/Textures/BarWallpaperAlbedo",
-      "meanLinearLuminance": 0.500304,
+      "meanLinearLuminance": 0.500132,
       "albedoCompensation": 1.433,
-      "brightnessError": 0.053819,
+      "brightnessError": 0.053835,
       "metersPerTile": 1.8,
       "smoothness": 0.04,
       "metallic": 0.0,
-      "exposure": 0.773395,
+      "exposure": 0.775051,
       "tints": {
         "BarInteriorWorldBuilder.Wall": [
           0.29,
@@ -56,19 +56,19 @@
           0.032
         ]
       },
-      "edgeDelta": 3.5454,
-      "seamRatio": 1.7125,
-      "contrast": 61,
-      "channelRatio": 1.0559,
-      "sha256": "CF7E3B56F4CB63E8129E7110179F750CD2088DD94579151335B3EF85F4AABAD6"
+      "edgeDelta": 4.0677,
+      "seamRatio": 1.6339,
+      "contrast": 65,
+      "channelRatio": 1.0561,
+      "sha256": "51117B0126EFFEECE687A69EB1B991420DC9E6F21445037B52A7F841AAD9A277"
     },
     {
       "key": "BarDarkWoodAlbedo",
       "grammar": "veneer",
       "resourcePath": "Bar/Textures/BarDarkWoodAlbedo",
-      "meanLinearLuminance": 0.500232,
+      "meanLinearLuminance": 0.500356,
       "albedoCompensation": 1.4495,
-      "brightnessError": 0.000126,
+      "brightnessError": 0.000122,
       "metersPerTile": 1.1,
       "smoothness": 0.12,
       "metallic": 0.0,
@@ -85,23 +85,23 @@
           0.028
         ]
       },
-      "edgeDelta": 1.7954,
-      "seamRatio": 0.971,
-      "contrast": 57,
+      "edgeDelta": 1.8024,
+      "seamRatio": 0.9325,
+      "contrast": 59,
       "channelRatio": 1.0414,
-      "sha256": "BD9E8CE2AFAD65AB469D6EE5702D161C67C2231D5E1AA97A146BB4E228217CDC"
+      "sha256": "28F57C5B8DA9EBB66948B7150DAAC53D27FC05754A66608C066D245A7B54D4DA"
     },
     {
       "key": "BarWornLeatherAlbedo",
       "grammar": "weave",
       "resourcePath": "Bar/Textures/BarWornLeatherAlbedo",
-      "meanLinearLuminance": 0.500343,
-      "albedoCompensation": 1.396,
-      "brightnessError": 0.000341,
+      "meanLinearLuminance": 0.49998,
+      "albedoCompensation": 1.3965,
+      "brightnessError": 0.000375,
       "metersPerTile": 0.9,
       "smoothness": 0.06,
       "metallic": 0.0,
-      "exposure": 0.803762,
+      "exposure": 0.808938,
       "tints": {
         "BarInteriorWorldBuilder.Leather": [
           0.3,
@@ -109,19 +109,19 @@
           0.045
         ]
       },
-      "edgeDelta": 4.5252,
-      "seamRatio": 1.0228,
-      "contrast": 60,
-      "channelRatio": 1.0412,
-      "sha256": "4AF39B259ED3B13BD314F8A679217292EECF7588E5E731BD20262865FD8D37DE"
+      "edgeDelta": 5.3215,
+      "seamRatio": 0.9778,
+      "contrast": 68,
+      "channelRatio": 1.0414,
+      "sha256": "5BE27A88C179647A9F50BB09D671385A2A1DDE3FE67734B59F4FBD854AD996ED"
     },
     {
       "key": "BarCeilingPlasterAlbedo",
       "grammar": "whitewash",
       "resourcePath": "Bar/Textures/BarCeilingPlasterAlbedo",
-      "meanLinearLuminance": 0.540172,
+      "meanLinearLuminance": 0.540359,
       "albedoCompensation": 1.408,
-      "brightnessError": 0.037721,
+      "brightnessError": 0.037836,
       "metersPerTile": 2.4,
       "smoothness": 0.025,
       "metallic": 0.0,
@@ -133,19 +133,19 @@
           0.11
         ]
       },
-      "edgeDelta": 1.7088,
-      "seamRatio": 1.0333,
-      "contrast": 51,
+      "edgeDelta": 2.2101,
+      "seamRatio": 1.1343,
+      "contrast": 53,
       "channelRatio": 1.0598,
-      "sha256": "EF662BCB1232B11629171B4D097B09ABAE5A5D25BE7CE52C6469B17C1F38D4D0"
+      "sha256": "42EE6ACE7713E4593B950AB775B1F7201BC4F3E1B4F3B4D560A4AE5ECAFC91B9"
     },
     {
       "key": "BarPolishedWoodAlbedo",
       "grammar": "bar_polished_wood",
       "resourcePath": "Bar/Textures/BarPolishedWoodAlbedo",
-      "meanLinearLuminance": 0.519863,
+      "meanLinearLuminance": 0.520071,
       "albedoCompensation": 1.436,
-      "brightnessError": 0.066661,
+      "brightnessError": 0.066441,
       "metersPerTile": 0.75,
       "smoothness": 0.34,
       "metallic": 0.0,
@@ -162,23 +162,23 @@
           0.045
         ]
       },
-      "edgeDelta": 2.5273,
-      "seamRatio": 1.339,
-      "contrast": 62,
+      "edgeDelta": 2.543,
+      "seamRatio": 1.3007,
+      "contrast": 63,
       "channelRatio": 1.0962,
-      "sha256": "D11A0E2188F756FD656B4EF422AACEF8DBD7596EA5F5C5D0627CCACA02C70A61"
+      "sha256": "D01452CC6E8600E257E78C0A509A23CC5F4417DA72C83175255C243326E3C882"
     },
     {
       "key": "BarAgedBrassAlbedo",
       "grammar": "bar_aged_brass",
       "resourcePath": "Bar/Textures/BarAgedBrassAlbedo",
-      "meanLinearLuminance": 0.719942,
+      "meanLinearLuminance": 0.719888,
       "albedoCompensation": 1.1625,
-      "brightnessError": 0.066748,
+      "brightnessError": 0.061831,
       "metersPerTile": 0.42,
       "smoothness": 0.42,
       "metallic": 0.72,
-      "exposure": 0.361456,
+      "exposure": 0.361843,
       "tints": {
         "BarPalette.MetalTint": [
           0.86,
@@ -186,11 +186,11 @@
           0.14
         ]
       },
-      "edgeDelta": 1.1855,
-      "seamRatio": 1.0322,
-      "contrast": 35,
-      "channelRatio": 1.0953,
-      "sha256": "1C18DBF450BA6F17EAFFEF99666B19A4CCEF1E94AD59F19535A827FE04625D61"
+      "edgeDelta": 2.8005,
+      "seamRatio": 1.0103,
+      "contrast": 39,
+      "channelRatio": 1.0954,
+      "sha256": "0C31CE70F8CB7E8A7517B4B7E68A04A7B12CED16C58DCD1BA27F8A67F20A79C2"
     },
     {
       "key": "BarMirrorGlassAlbedo",
@@ -244,9 +244,9 @@
       "key": "BarPubCarpetAlbedo",
       "grammar": "rug",
       "resourcePath": "Bar/Textures/BarPubCarpetAlbedo",
-      "meanLinearLuminance": 0.5597,
-      "albedoCompensation": 1.3605,
-      "brightnessError": 0.075488,
+      "meanLinearLuminance": 0.560158,
+      "albedoCompensation": 1.36,
+      "brightnessError": 0.075428,
       "metersPerTile": 1.15,
       "smoothness": 0.015,
       "metallic": 0.0,
@@ -268,23 +268,23 @@
           0.055
         ]
       },
-      "edgeDelta": 2.1325,
-      "seamRatio": 1.0289,
-      "contrast": 52,
+      "edgeDelta": 2.4455,
+      "seamRatio": 0.8476,
+      "contrast": 56,
       "channelRatio": 1.0938,
-      "sha256": "F8404CDF20EB17392A6975542558281FDB5A992062ACB5BEE8C5EC0684BA49CA"
+      "sha256": "1C6A8317A91050C2AD90BC977393DEDD30B42629AD0308FAD21D75E99EBD0565"
     },
     {
       "key": "BarWornFabricAlbedo",
       "grammar": "linen",
       "resourcePath": "Bar/Textures/BarWornFabricAlbedo",
-      "meanLinearLuminance": 0.479901,
+      "meanLinearLuminance": 0.479872,
       "albedoCompensation": 1.455,
-      "brightnessError": 0.054597,
+      "brightnessError": 0.054533,
       "metersPerTile": 0.68,
       "smoothness": 0.02,
       "metallic": 0.0,
-      "exposure": 0.838904,
+      "exposure": 0.840701,
       "tints": {
         "BarInteriorWorldBuilder.Curtain": [
           0.3,
@@ -297,19 +297,19 @@
           0.14
         ]
       },
-      "edgeDelta": 3.2134,
-      "seamRatio": 1.5703,
-      "contrast": 64,
-      "channelRatio": 1.0789,
-      "sha256": "791444887E97DC89EF024170E7B670CF709776E572747061DA6D34C3530A22C6"
+      "edgeDelta": 3.7565,
+      "seamRatio": 1.3561,
+      "contrast": 67,
+      "channelRatio": 1.0791,
+      "sha256": "4613D8A564AB3C1B9E9FA68DF727F1B2AEAD1CF04AD022072051AECEF360A517"
     },
     {
       "key": "BarPaintedMetalAlbedo",
       "grammar": "painted_metal",
       "resourcePath": "Bar/Textures/BarPaintedMetalAlbedo",
-      "meanLinearLuminance": 0.560071,
-      "albedoCompensation": 1.3715,
-      "brightnessError": 0.034587,
+      "meanLinearLuminance": 0.560293,
+      "albedoCompensation": 1.371,
+      "brightnessError": 0.034702,
       "metersPerTile": 0.82,
       "smoothness": 0.2,
       "metallic": 0.3,
@@ -326,19 +326,19 @@
           0.13
         ]
       },
-      "edgeDelta": 1.7681,
-      "seamRatio": 0.9782,
-      "contrast": 55,
+      "edgeDelta": 1.7891,
+      "seamRatio": 0.9691,
+      "contrast": 57,
       "channelRatio": 1.0124,
-      "sha256": "293C15660399323EFB9E355BC000C72D5B5F3B05EA13842A00A4E5977FCB951C"
+      "sha256": "37B9C8693A8B1BB830ED458F9BA18B7BB7C4792911308D954C39A419C6A2E724"
     },
     {
       "key": "BarPaperAlbedo",
       "grammar": "bar_paper",
       "resourcePath": "Bar/Textures/BarPaperAlbedo",
-      "meanLinearLuminance": 0.700129,
+      "meanLinearLuminance": 0.700039,
       "albedoCompensation": 1.1865,
-      "brightnessError": 0.028438,
+      "brightnessError": 0.028563,
       "metersPerTile": 0.55,
       "smoothness": 0.025,
       "metallic": 0.0,
@@ -360,11 +360,11 @@
           0.2
         ]
       },
-      "edgeDelta": 1.1922,
-      "seamRatio": 1.0782,
-      "contrast": 37,
+      "edgeDelta": 1.3835,
+      "seamRatio": 0.9904,
+      "contrast": 39,
       "channelRatio": 1.0551,
-      "sha256": "5B95C25D293AD1B9A6D351152C2EC574E60EB6B003E9C2D0B63DA3D14E1D636A"
+      "sha256": "D702B5DE473A0F5CA61FA94C68510AD465453F0DBDB9B92FA9910093E42EC716"
     },
     {
       "key": "BarBottleGlassAlbedo",
@@ -404,9 +404,9 @@
       "key": "BarCeramicAlbedo",
       "grammar": "enamel",
       "resourcePath": "Bar/Textures/BarCeramicAlbedo",
-      "meanLinearLuminance": 0.699867,
+      "meanLinearLuminance": 0.699849,
       "albedoCompensation": 1.202,
-      "brightnessError": 0.061006,
+      "brightnessError": 0.060978,
       "metersPerTile": 0.42,
       "smoothness": 0.48,
       "metallic": 0.04,
@@ -423,23 +423,23 @@
           0.42
         ]
       },
-      "edgeDelta": 1.1258,
-      "seamRatio": 1.0642,
-      "contrast": 33,
+      "edgeDelta": 1.4629,
+      "seamRatio": 1.0387,
+      "contrast": 34,
       "channelRatio": 1.0219,
-      "sha256": "7A78CC1FEF884F251E513217EAB4B8A14466A64DDC59FF11E807A207F05BFD36"
+      "sha256": "A68FE04AADE3C3306A02C9B7C8D6F6AAEDD5CDAD61BAF0FC0454DF7E4A0CAFD0"
     },
     {
       "key": "BarExteriorBrickAlbedo",
       "grammar": "bar_exterior_brick",
       "resourcePath": "Bar/Textures/BarExteriorBrickAlbedo",
-      "meanLinearLuminance": 0.459949,
-      "albedoCompensation": 1.498,
-      "brightnessError": 0.069072,
+      "meanLinearLuminance": 0.459791,
+      "albedoCompensation": 1.4985,
+      "brightnessError": 0.069013,
       "metersPerTile": 1.2,
       "smoothness": 0.04,
       "metallic": 0.0,
-      "exposure": 0.868121,
+      "exposure": 0.871844,
       "tints": {
         "bar_exterior.py.BRICK": [
           0.3,
@@ -447,23 +447,23 @@
           0.075
         ]
       },
-      "edgeDelta": 1.6292,
-      "seamRatio": 0.4947,
-      "contrast": 70,
-      "channelRatio": 1.0918,
-      "sha256": "48BA773798EE8404AE3174D87322A30EC07447903F072B3CBBF7A9EFEA72720D"
+      "edgeDelta": 2.645,
+      "seamRatio": 0.7166,
+      "contrast": 75,
+      "channelRatio": 1.0921,
+      "sha256": "49FB9DC587C6EEBBB8400ABAAEDE2FD5F6CB0E425A43F55995177F819179D156"
     },
     {
       "key": "BarExteriorPlasterAlbedo",
       "grammar": "bar_exterior_plaster",
       "resourcePath": "Bar/Textures/BarExteriorPlasterAlbedo",
-      "meanLinearLuminance": 0.480204,
-      "albedoCompensation": 1.4065,
-      "brightnessError": 0.013383,
+      "meanLinearLuminance": 0.479647,
+      "albedoCompensation": 1.4075,
+      "brightnessError": 0.01322,
       "metersPerTile": 2.6,
       "smoothness": 0.035,
       "metallic": 0.0,
-      "exposure": 0.826433,
+      "exposure": 0.831755,
       "tints": {
         "bar_exterior.py.PLASTER": [
           0.48,
@@ -471,11 +471,11 @@
           0.34
         ]
       },
-      "edgeDelta": 1.9604,
-      "seamRatio": 0.9848,
-      "contrast": 67,
-      "channelRatio": 1.0691,
-      "sha256": "7B712A7096C9845D97C03063E5703F3A39164E3EF58464948F16089B8D9BE68C"
+      "edgeDelta": 4.1499,
+      "seamRatio": 1.1829,
+      "contrast": 75,
+      "channelRatio": 1.0694,
+      "sha256": "2547A135D0675AC9FDB4F0882617E9A2B96585D1583FE2EBF41ADCAC9AC505C3"
     }
   ]
 }

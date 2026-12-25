@@ -993,7 +993,7 @@
     }
   ],
   "clothing_atlas": "OrdinaryWomanClothing.png",
-  "atlas_sha256": "224512db4d86be31f9e9fbe07d5d3bcabaf71c2b8c830cc92c0424f712297fc2",
+  "atlas_sha256": "5fffab653e030ef9a3085678331fd7fce4162caad72ed7d5c6cf846c8dec88e2",
   "hair_colors": [
     {
       "id": "gray",

@@ -13,6 +13,7 @@ Run from the repository root::
 from __future__ import annotations
 
 import argparse
+import mineral_wear
 import hashlib
 import math
 import random
@@ -418,6 +419,22 @@ def seam_error(image: Image.Image) -> int:
     return max(horizontal, vertical)
 
 
+def finish_layer(name):
+    import numpy as np
+    import local_wear
+    axis = (np.arange(SIZE, dtype=np.float32) + .5) / SIZE
+    x, y = np.meshgrid(axis, axis)
+    if name == "Wood":
+        tone, rough = local_wear.detail("wood", x, 1-y, 126)
+        edge = np.exp(-np.minimum(x*8%1, 1-x*8%1)*15)
+        return tone*.46, rough*.5-.035*edge
+    # The original 64px grout grid. No fissures or added sheen on star insets.
+    _, grout, variation = local_wear.graphs.tile(x*8, y*8)
+    joint = np.minimum(np.minimum(x*8%1, 1-x*8%1), np.minimum(y*8%1, 1-y*8%1))
+    loss = (joint < .059) * grout * (.46+.54*variation)
+    return -.18*loss, .085*loss
+
+
 def material_response(name: str) -> Image.Image:
     """Physical slopes/roughness/cavity, sharing the albedo's authored joints.
 
@@ -467,12 +484,16 @@ def material_response(name: str) -> Image.Image:
         roughness = .91 + grain * .025
     elif name != "Plaster":
         raise ValueError(name)
+    if name in ("Wood", "Floor"):
+        roughness += finish_layer(name)[1]
     metres_per_texel = {"Plaster": 1.7, "Stone": .75, "Wood": .75,
                         "Metal": .4, "Floor": 1.25, "Textile": .55}[name] / SIZE
     du = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) / (2 * metres_per_texel)
     # Image rows run opposite the model's V axis.
     dv = (np.roll(height, 1, axis=0) - np.roll(height, -1, axis=0)) / (2 * metres_per_texel)
     channels = np.stack((du * .5 + .5, dv * .5 + .5, roughness, cavity), axis=-1)
+    if name in ("Stone", "Plaster", "Metal", "Textile"):
+        mineral_wear.apply("ChurchInterior" + name, channels[::-1], "response", metres_per_texel * SIZE)
     return seal_edges(Image.fromarray(np.round(np.clip(channels, 0, 1) * 255).astype("uint8")).copy())
 
 
@@ -488,6 +509,17 @@ def main() -> int:
     for name, builder in (() if args.responses_only else BUILDERS.items()):
         rng = random.Random(f"{SEED}:{name}")
         image = builder(rng).convert("RGB")
+        if name in ("ChurchStoneAlbedo.png", "ChurchPlasterAlbedo.png",
+                     "ChurchMetalAlbedo.png", "ChurchTextileAlbedo.png"):
+            import numpy as np
+            pigment = np.asarray(image, np.float32) / 255
+            pitch = {"Plaster": 1.7, "Stone": .75, "Metal": .4, "Textile": .55}[name[6:-10]]
+            mineral_wear.apply("ChurchInterior" + name[6:-10], pigment[::-1], "albedo", pitch)
+            image = Image.fromarray(np.uint8(np.rint(pigment * 255)))
+        if name in ("ChurchWoodAlbedo.png", "ChurchFloorAlbedo.png"):
+            import numpy as np
+            tone, _ = finish_layer(name[6:-10])
+            image = Image.fromarray(np.uint8(np.clip(np.rint(np.asarray(image)*(1+tone[...,None])),0,255)))
         if name in TILEABLE:
             image = seal_edges(image)
         if image.size != (SIZE, SIZE):

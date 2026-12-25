@@ -3,7 +3,7 @@ using UnityEngine;
 namespace BarPromenade
 {
     /// <summary>
-    /// The head of one man at a courtyard backgammon board: down over the
+    /// The head of one player at a courtyard backgammon board: down over the
     /// pieces, then up and round to his neighbour, then down again.
     ///
     /// A late ADDITIVE turn, copied in shape from
@@ -25,7 +25,7 @@ namespace BarPromenade
     /// pass. An arm reaching for a piece would hover a hand over nine
     /// counters that are baked into a batched chunk mesh and cannot move; a
     /// spine lean would fight the sit clip for ownership of the same bone.
-    /// Two men alternately studying a board and turning to each other reads
+    /// Two neighbours alternately studying a board and turning to each other reads
     /// as a game at the three or four metres a passer-by actually has, which
     /// is the same distance the cafe pair is read at.
     /// </summary>
@@ -50,6 +50,7 @@ namespace BarPromenade
         private int seed;
         private bool isSecondSeat;
         private float elapsedSeconds;
+        private CourtyardPortrait portrait;
 
         public bool IsInitialized { get; private set; }
 
@@ -59,7 +60,7 @@ namespace BarPromenade
 
         public float LastWeight { get; private set; }
 
-        /// <summary>True while this man is bent over the pieces.</summary>
+        /// <summary>True while this player is bent over the pieces.</summary>
         public bool IsAtTheBoard =>
             CityCourtyardNardiExchange.IsAtTheBoard(
                 elapsedSeconds,
@@ -80,6 +81,8 @@ namespace BarPromenade
             board = boardPoint;
             seed = pocketSeed;
             isSecondSeat = secondSeat;
+            if (TryGetComponent(out CityCourtyardResidentPresentation resident))
+                portrait = resident.Portrait;
             IsInitialized = neck != null && head != null;
             if (!IsInitialized)
             {
@@ -121,6 +124,7 @@ namespace BarPromenade
                 seed,
                 isSecondSeat);
             LastWeight = weight;
+            portrait.Apply(elapsedSeconds, .28f * (1f - weight), weight);
 
             // Where he is looking WHEN NOT TURNED is the board, so the turn
             // is measured between the two targets rather than from whatever

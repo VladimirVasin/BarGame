@@ -53,6 +53,8 @@ def atlas(filename="StreetUtilityWear.png"):
         swatch[:,:,3] = np.clip(gloss*255 + 5*cloud, 0, 255)
     def chunk(tag, data):
         return struct.pack(">I", len(data))+tag+data+struct.pack(">I", zlib.crc32(tag+data))
+    from local_atlas_wear import grid
+    grid("finds" if filename == "PawnshopFindWear.png" else "utility", rgba, "gloss")
     data = b"".join(b"\0"+row.tobytes() for row in rgba)
     (OUT/filename).write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",4*tile,2*tile,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(data,9))+chunk(b"IEND",b""))
 

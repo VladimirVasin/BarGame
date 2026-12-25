@@ -41,6 +41,9 @@ def palette():
                     if nick<.103 and math.cos(.13*y+.4*x)>.25:
                         dye = [value+33 for value in dye]
                 canvas.put(n%4*64+x,n//4*64+y,tuple(int(c) for c in dye)+(255,))
+    import textile_wear
+    for x in (0, 64):
+        textile_wear.tile(canvas, x, 0, 64, 64, .081, graph=151)
     canvas.write_png(OUT/"FadedCanvas.png")
 
 

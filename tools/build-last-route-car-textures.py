@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+import material_wear
 
 sys.dont_write_bytecode = True
 from atlas_kit import PixelCanvas
@@ -75,13 +76,16 @@ def paint_atlas(rng):
     dirt += top * (.013*wave(u,v,15,2.) + .029*np.cos(math.tau*u*1.44)**2)
     nose_or_tail = v>.796
     dirt += nose_or_tail * (.14*np.exp(-((v-.842)/.032)**2) + .038*wave(u,v,24,2.))
-    fade -= dirt
+    tone, depth, rough = material_wear.sample("LastRouteCarPaint", u*3, v*3)
+    exposure = np.clip(.18 + 3.5*dirt + 1.6*oxidation, 0, 1)
+    oxidation += np.maximum(0,rough)*exposure*1.4
+    fade += tone*exposure - dirt
     primer = np.clip(oxidation * 2.5, 0, 1)
     base = rgba(fade*(1-primer)+(.59+grain*.038)*primer,
                 fade*(1-primer)+(.348+grain*.038)*primer,
                 fade*(1-primer)+(.198+grain*.026)*primer)
     response = rgba(oxidation*.22, 0., 0., np.clip(.30-dirt*.37-oxidation*.23+polish+grain*.06,.08,.51))
-    height = .067*grain + .24*oxidation - .14*primer + .055*wave(u,v,15)
+    height = .067*grain + .24*oxidation - .14*primer + .055*wave(u,v,15) + depth*180*exposure
     return {"PaintAlbedo":base,"PaintNormal":normals(height, 2.8),"PaintResponse":response}
 
 
@@ -91,10 +95,13 @@ def rubber_surface(rng):
     mottle=.50+.32*wave(u,v,8)+.15*wave(u,v,17,1.)
     rubber = .77+.085*(mottle-.45)+.055*grain + .025*wave(u,v,24)
     dust = np.clip(.16 + .30*mottle,.09,.44)
+    import hardware_wear
+    crumb = hardware_wear.tone("LastRouteCarRubber", 512)[::-1] * (1 - dust)
+    rubber *= 1 + crumb
     return {
         "RubberAlbedo":rgba(rubber,rubber,rubber*.985),
-        "RubberNormal":normals(.215*grain+.063*wave(u,v,23),2.25),
-        "RubberResponse":rgba(0.,0.,0.,.42+.56*dust+.095*grain),
+        "RubberNormal":normals(.215*grain+.063*wave(u,v,23)+.45*crumb,2.25),
+        "RubberResponse":rgba(0.,0.,0.,.42+.56*dust+.095*grain+.64*crumb),
     }
 
 
@@ -145,6 +152,23 @@ def cabin_surfaces(rng):
         else:
             fleck = (.38*fibre + .53*wave(u,v,93,index)) if surface == "pebble" else .65*fibre
             variation = .028*fleck + .032*wear + .012*low + .016*stain
+        if surface in ("vinyl", "stipple", "pebble"):
+            import local_wear
+            tone, scatter = local_wear.detail("polish", u, v, index)
+            rub = .66*wear + .25*np.cos(np.pi*v)**10
+            variation += .42*tone*rub
+            gloss = gloss-scatter*rub
+        if name == "armrest":
+            # Top UVs in hinge-local metres. A left/right pair shares the
+            # patch. Each elbow lands a little behind the middle of its pad.
+            from world_contact_finishes import hand_rub
+            px = ((u-.04)/.92-.5)/.59
+            py = ((v-.04)/.92-.48)/.37
+            track = pressure(abs(px), py, .073, .94, .034, .106)
+            elbow = hand_rub(u, v, track, 42)
+            fleck *= 1-.64*elbow
+            gloss += .118*elbow
+            variation += .071*elbow
         tile = {
             "InteriorAlbedo": rgba(*(channel + variation for channel in rgb)),
             "InteriorNormal": normals(.10*fleck + variation*.43, 1.75),

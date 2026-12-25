@@ -513,6 +513,18 @@ def bake(charts, ingredients):
             u = chart["low"][0] + (xx+.5-origin[0])/scale
             v = chart["low"][1] + (yy+.5-origin[1])/scale
             color, physical = surface(chart, u, v, ingredients, ratio)
+            if chart["part"].sheet in ("PaleWood", "DarkWood", "PlankFloor"):
+                import local_wear
+                # The structural floor crosses many charts. Use one world field,
+                # without introducing artificial seams along the pack boundary.
+                if chart["part"].sheet == "PlankFloor":
+                    tone, rough = local_wear.detail("wood", u / 1.6, v / 1.6, 58)
+                    tone, rough = tone * .42, rough * .5
+                else:
+                    tone, rough = local_wear.chart(chart["part"].sheet, "house timber",
+                        u-chart["low"][0], v-chart["low"][1], *chart["extent"], .74)
+                color = np.clip(color * (1+tone[...,None]), 0, 1)
+                physical[...,2] = np.clip(physical[...,2] + rough, 0, 1)
             output[low[1]:high[1], low[0]:high[0]] = physical if response else color
         records[name] = {"source": "ArtSource/MothersHouse/Textures/Atlases/"+name+".source.png",
                          "seam_proof": seam_proof(output, charts, size, response),

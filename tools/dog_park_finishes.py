@@ -1,6 +1,7 @@
 """Rest-pose coat charts, bench timber, fence metal and metre-mapped dog yard soil."""
 import numpy as np
 from laundry_finishes import png
+import terrain_wear
 
 CELL, PAD = 256, 6
 # The first eleven slots follow the generator's coat palette; slot 7 is nose/eye leather.
@@ -91,8 +92,16 @@ def maps():
     # Exposed soil darkens into the surrounding moist earth, especially at the mouth.
     edge = np.minimum(4-abs(x),5-abs(z))
     value -= 16*np.exp(-np.maximum(edge,0)/.21)
+    # Keep the packed entrance and compacted walk smoother than the verge.
+    earth = terrain_wear.tone("DogParkSoil", (n, n), (8., 10.))[::-1]
+    earth *= (1 - .7 * lane) * np.clip(edge / .18, 0, 1)
+    value += 98 * earth
     soil = np.clip(np.array((112,99,79))+value[:,:,None]+hem[:,:,None]*np.array((-6,1,-4)),0,255)
     terrain = np.stack((.30+.45*lane,.51+.085*crumbs+.035*grit+.08*flecks,.12+.10*hem-.07*lane),axis=-1)
+    from local_atlas_wear import grid
+    terrain += earth[..., None] * np.array((.42, .58, -.22))
+    grid("park", albedo, "rgb")
+    grid("park", response, "physical")
     return {"DogParkPalette":png(albedo),"DogParkFinishResponse":png(response),
             "DogParkSoil":png(soil.astype(np.uint8)),"DogParkSoilResponse":png(np.uint8(255*np.clip(terrain,0,1)))}
 

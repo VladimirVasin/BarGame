@@ -19,6 +19,7 @@ namespace BarPromenade
         private CityCourtyardSweepingTool sweepingTool;
         private Transform supportSpine;
         private float supportSeconds;
+        internal CourtyardPortrait Portrait { get; private set; }
 
         public bool IsInitialized { get; private set; }
         public CityCourtyardResidentDescriptor Descriptor { get; private set; }
@@ -92,6 +93,10 @@ namespace BarPromenade
                 // but she is a fourth woman, not a fourth copy.
                 registry.ApplyOutfit(CityBabushkaOutfits.CourtyardBicycle);
             }
+
+            if (descriptor.Activity == CityCourtyardResidentActivity.NardiPlayer ||
+                descriptor.DesignId == CityPedestrianResources.BabushkaDesignId)
+                Portrait = new CourtyardPortrait(registry);
 
             pedestrian = registry.GetComponent<CityPedestrianPresentation>();
             if (pedestrian == null)

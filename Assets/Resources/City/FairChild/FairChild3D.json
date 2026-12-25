@@ -15,7 +15,7 @@
     13415833,
     7882808
   ],
-  "build_signature": "28d86d743eb901108158da05b9cb2edf637368f7cebc0893b1c9f7d097634ed4",
+  "build_signature": "19e2429cdee6e0e3f0adb12992e9e98275ea93c91fc5ed9e4ac38abb7e84936e",
   "height_m": 1.3,
   "bone_count": 47,
   "forward": "Unity +Z / Blender +Y",
@@ -1818,25 +1818,25 @@
       "name": "RaincoatAtlas",
       "width": 512,
       "height": 512,
-      "sha256": "818f817153ea88322e8f5e2c25806b61f589fb0072a02352feebeb79b18ffcf6"
+      "sha256": "3c395a4033d4068840e2081ed667805686f69d048939d553d95f89183b2cb8e8"
     },
     {
       "name": "QuiltedAtlas",
       "width": 512,
       "height": 512,
-      "sha256": "12cfff1924b4f2efbcd0bc7b149c2cf53373e6dbc2eee76d441fd997bf39c60e"
+      "sha256": "9f72f29e8e63e65d1dae725fb6a3135d0bbd4b3626c413952220e0c69fdb8ff3"
     },
     {
       "name": "VestAtlas",
       "width": 512,
       "height": 512,
-      "sha256": "25b9f8629bd45d5eb8c5d7345f8693eaea2d240bd8ba6cb00f6fd950664d784e"
+      "sha256": "3fa509843ef547ad8b307f83df502e65e2df321cff87d14697fabbcf8df1aec9"
     },
     {
       "name": "ToyWood",
       "width": 256,
       "height": 256,
-      "sha256": "4e7e84185836391ba9907b1693628836b2c428d38063e3fa4b8de240ee66b5da"
+      "sha256": "f12ec81ec551a57ca2b2ed293f995d1c444547e07e4473319ff7634dbd8d602b"
     }
   ],
   "validation": {

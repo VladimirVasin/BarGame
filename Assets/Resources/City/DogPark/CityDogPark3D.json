@@ -1576,9 +1576,9 @@
     }
   ],
   "texture_sha256": {
-    "DogParkPalette": "af891a903973b7ff29384777b790b9c4f055b54c01d4dd4c8ef96841f44399bb",
-    "DogParkFinishResponse": "22837ec47b55a10d9562b05862f1e8f2129bd32b8080ffe86918ec45a6c8ecda",
-    "DogParkSoil": "112468cd5bd82d48e69a7e36703e7738d18db53ab47192e12c41a8678cf4218c",
-    "DogParkSoilResponse": "94729a76e024f5fca693f06069a9e5eec7100eda02bcbe262e4dccac274dafc9"
+    "DogParkPalette": "42fbd95015ba6f751990503a8711fc81d1c6566466f713c151972dd3a7a15a3e",
+    "DogParkFinishResponse": "7360ee7454a98e2d09454f4dae2f30146b6c673ccce8e41e3ddf561d1b081966",
+    "DogParkSoil": "b94d21a6c18e5e54b5728d96b8c2ce7e8e99ba25fb512650c9fae7d0af74fc1b",
+    "DogParkSoilResponse": "b98bb22d83429733af5f675d583f9931ebf03fd818f7c8065a48cc1b0fe95752"
   }
 }

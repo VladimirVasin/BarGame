@@ -230,6 +230,20 @@ namespace BarPromenade
             mesh.boneWeights = weights;
         }
 
+        // Only the runtime hem mesh has weights for the appended followers.
+        // Offline cuts keep the original palette. Sleeves still use their
+        // in-place forearm replacement, which preserves the slot count.
+        internal bool BindAuthoredHem(SkinnedMeshRenderer source, SkinnedMeshRenderer cut)
+        {
+            for (int i = 0; i < bindings.Length; ++i)
+            {
+                if (bindings[i].Renderer != source || bindings[i].Region != 0) continue;
+                cut.bones = saved[i];
+                return true;
+            }
+            return false;
+        }
+
         internal int SourceBoneIndex(SkinnedMeshRenderer renderer, Transform bone)
         {
             for (int i = 0; i < bindings.Length; ++i)

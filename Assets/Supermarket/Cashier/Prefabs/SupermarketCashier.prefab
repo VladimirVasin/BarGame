@@ -636,7 +636,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3237998237500573964, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: bd99b3c03f184a72bd5a23ff70db876b, type: 2}
     - target: {fileID: -3192707825827365208, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
       propertyPath: m_UpdateWhenOffscreen
@@ -760,7 +760,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2784017312454941898, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2100000, guid: bd99b3c03f184a72bd5a23ff70db876b, type: 2}
     - target: {fileID: 3324271601616101912, guid: 3d084b421d08a464f9fd0d1760777c74, type: 3}
       propertyPath: m_UpdateWhenOffscreen

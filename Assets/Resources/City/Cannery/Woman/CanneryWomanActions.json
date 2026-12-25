@@ -50,10 +50,10 @@
     "layer_clearance_min_m": {
       "hem_inside_jeans_m": 0.0038164,
       "sleeve_root_inside_top_m": 0.0127698,
-      "kerchief_outer_to_crown_m": 0.0025955,
+      "kerchief_outer_to_crown_m": 0.0027352,
       "free_hair_between_layers_m": 0.0173881,
       "free_hair_to_clothing_m": 0.0028615,
-      "nape_scalp_to_skull_m": 0.0011467,
+      "nape_scalp_to_skull_m": 0.0024543,
       "nape_scalp_to_body_m": 0.0177072
     },
     "curve_signature": "495dbe5d6fb657ca0318fb1098b8fa8389d8c947e84d2dec04f0853487e25cf7"

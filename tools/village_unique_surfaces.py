@@ -441,7 +441,10 @@ def bake(charts, previous=None):
             else:
                 color, physical = sample(part["family"], u, v, part_name=part["part_name"],
                                          tint=part["tint"], pixel_metres=1 / scale)
+            from local_atlas_wear import packed
             value = physical if response else color
+            packed(value, part, chart["key"], u-chart["low"][0], v-chart["low"][1],
+                   chart["extent"], response)
             if not np.isfinite(value).all() or np.min(value) < 0 or np.max(value) > 1:
                 raise RuntimeError("Invalid village unique map samples: " + part["mesh"])
             output[low[1]:high[1], low[0]:high[0]] = value

@@ -14,16 +14,18 @@
           "GEO_Forearm.L"
         ],
         "vertices_a": [
-          30,
-          31,
-          32,
-          33,
-          34,
-          35,
-          36,
-          37,
-          38,
-          39
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95
         ],
         "vertices_b": [
           0,
@@ -35,7 +37,9 @@
           6,
           7,
           8,
-          9
+          9,
+          10,
+          11
         ],
         "bones": [
           "upper_arm.L",
@@ -43,54 +47,64 @@
         ],
         "points_blender": [
           {
-            "x": 0.46546319127082825,
-            "y": 0.03899866342544556,
-            "z": 1.2611212730407715
+            "x": 0.4561958611011505,
+            "y": 0.04197874665260315,
+            "z": 1.2490699291229248
           },
           {
-            "x": 0.47865885496139526,
-            "y": 0.018870070576667786,
-            "z": 1.2790073156356812
+            "x": 0.4726119935512543,
+            "y": 0.03474696725606918,
+            "z": 1.2705069780349731
           },
           {
-            "x": 0.482817679643631,
-            "y": -0.0130498381331563,
-            "z": 1.285813570022583
+            "x": 0.4843091070652008,
+            "y": 0.014989372342824936,
+            "z": 1.2864493131637573
           },
           {
-            "x": 0.4763510525226593,
-            "y": -0.0445687398314476,
-            "z": 1.278940200805664
+            "x": 0.4881528317928314,
+            "y": -0.012000001035630703,
+            "z": 1.292625069618225
           },
           {
-            "x": 0.46172913908958435,
-            "y": -0.06364748626947403,
-            "z": 1.2610127925872803
+            "x": 0.48311325907707214,
+            "y": -0.03898937255144119,
+            "z": 1.2873793840408325
           },
           {
-            "x": 0.44453683495521545,
-            "y": -0.06299865245819092,
-            "z": 1.2388787269592285
+            "x": 0.47054076194763184,
+            "y": -0.05874696373939514,
+            "z": 1.2721179723739624
           },
           {
-            "x": 0.43134117126464844,
-            "y": -0.042870067059993744,
-            "z": 1.2209926843643188
+            "x": 0.4538041651248932,
+            "y": -0.06597874313592911,
+            "z": 1.2509300708770752
           },
           {
-            "x": 0.4271823465824127,
-            "y": -0.010950162075459957,
-            "z": 1.214186429977417
+            "x": 0.43738803267478943,
+            "y": -0.05874696373939514,
+            "z": 1.2294930219650269
           },
           {
-            "x": 0.4336489737033844,
-            "y": 0.020568737760186195,
-            "z": 1.221059799194336
+            "x": 0.4256909191608429,
+            "y": -0.03898937255144119,
+            "z": 1.2135506868362427
           },
           {
-            "x": 0.44827088713645935,
-            "y": 0.03964749723672867,
-            "z": 1.2389872074127197
+            "x": 0.4218471944332123,
+            "y": -0.011999999172985554,
+            "z": 1.207374930381775
+          },
+          {
+            "x": 0.42688676714897156,
+            "y": 0.014989371411502361,
+            "z": 1.2126206159591675
+          },
+          {
+            "x": 0.43945926427841187,
+            "y": 0.03474696725606918,
+            "z": 1.2278820276260376
           }
         ],
         "band_m": 0.07,
@@ -108,8 +122,8 @@
           "section_area_ratios": [
             1.0,
             1.0,
-            1.0,
-            1.0
+            1.000001,
+            1.000001
           ],
           "seam_tolerance_m": 2e-06
         }
@@ -122,16 +136,18 @@
           "GEO_Forearm.R"
         ],
         "vertices_a": [
-          30,
-          31,
-          32,
-          33,
-          34,
-          35,
-          36,
-          37,
-          38,
-          39
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95
         ],
         "vertices_b": [
           0,
@@ -143,7 +159,9 @@
           6,
           7,
           8,
-          9
+          9,
+          10,
+          11
         ],
         "bones": [
           "upper_arm.R",
@@ -151,54 +169,64 @@
         ],
         "points_blender": [
           {
-            "x": -0.4597291350364685,
-            "y": -0.059647493064403534,
-            "z": 1.2550127506256104
+            "x": -0.45419585704803467,
+            "y": 0.045978743582963943,
+            "z": 1.2430698871612549
           },
           {
-            "x": -0.47435104846954346,
-            "y": -0.04056873917579651,
-            "z": 1.2729401588439941
+            "x": -0.437459260225296,
+            "y": 0.03874696418642998,
+            "z": 1.2218819856643677
           },
           {
-            "x": -0.48081767559051514,
-            "y": -0.009049838408827782,
-            "z": 1.279813528060913
+            "x": -0.4248867630958557,
+            "y": 0.01898937299847603,
+            "z": 1.2066205739974976
           },
           {
-            "x": -0.4766588509082794,
-            "y": 0.022870071232318878,
-            "z": 1.2730072736740112
+            "x": -0.41984719038009644,
+            "y": -0.007999999448657036,
+            "z": 1.201374888420105
           },
           {
-            "x": -0.4634631872177124,
-            "y": 0.04299866408109665,
-            "z": 1.2551212310791016
+            "x": -0.42369091510772705,
+            "y": -0.0349893718957901,
+            "z": 1.2075506448745728
           },
           {
-            "x": -0.4462708830833435,
-            "y": 0.04364750161767006,
-            "z": 1.2329871654510498
+            "x": -0.4353879988193512,
+            "y": -0.05474696680903435,
+            "z": 1.223492980003357
           },
           {
-            "x": -0.43164896965026855,
-            "y": 0.024568740278482437,
-            "z": 1.215059757232666
+            "x": -0.45180416107177734,
+            "y": -0.061978746205568314,
+            "z": 1.2449300289154053
           },
           {
-            "x": -0.4251823425292969,
-            "y": -0.0069501628167927265,
-            "z": 1.208186388015747
+            "x": -0.468540757894516,
+            "y": -0.05474696680903435,
+            "z": 1.2661179304122925
           },
           {
-            "x": -0.4293411672115326,
-            "y": -0.03887007012963295,
-            "z": 1.214992642402649
+            "x": -0.4811132550239563,
+            "y": -0.0349893718957901,
+            "z": 1.2813793420791626
           },
           {
-            "x": -0.4425368309020996,
-            "y": -0.058998651802539825,
-            "z": 1.2328786849975586
+            "x": -0.4861528277397156,
+            "y": -0.008000001311302185,
+            "z": 1.2866250276565552
+          },
+          {
+            "x": -0.48230910301208496,
+            "y": 0.01898937299847603,
+            "z": 1.2804492712020874
+          },
+          {
+            "x": -0.4706120193004608,
+            "y": 0.03874696418642998,
+            "z": 1.2645069360733032
           }
         ],
         "band_m": 0.07,
@@ -216,7 +244,7 @@
           "section_area_ratios": [
             1.0,
             1.0,
-            1.0,
+            1.000001,
             1.0
           ],
           "seam_tolerance_m": 2e-06
@@ -288,6 +316,98 @@
           "chest",
           "head",
           "neck"
+        ]
+      },
+      {
+        "name": "CLO_Housecoat",
+        "bones": [
+          "chest",
+          "pelvis",
+          "shin.L",
+          "shin.R",
+          "spine",
+          "thigh.L",
+          "thigh.R"
+        ]
+      },
+      {
+        "name": "CLO_Placket",
+        "bones": [
+          "chest",
+          "pelvis",
+          "shin.L",
+          "shin.R",
+          "spine",
+          "thigh.L",
+          "thigh.R"
+        ]
+      },
+      {
+        "name": "ACC_Button0",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button1",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button2",
+        "bones": [
+          "chest",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button3",
+        "bones": [
+          "chest",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button4",
+        "bones": [
+          "chest"
+        ]
+      },
+      {
+        "name": "ACC_Button5",
+        "bones": [
+          "chest"
+        ]
+      },
+      {
+        "name": "CLO_Apron",
+        "bones": [
+          "pelvis",
+          "shin.L",
+          "shin.R",
+          "spine",
+          "thigh.L",
+          "thigh.R"
+        ]
+      },
+      {
+        "name": "CLO_Pocket",
+        "bones": [
+          "pelvis",
+          "shin.L",
+          "shin.R",
+          "thigh.L",
+          "thigh.R"
+        ]
+      },
+      {
+        "name": "CLO_ApronBinding",
+        "bones": [
+          "pelvis",
+          "spine"
         ]
       }
     ],
@@ -367,32 +487,32 @@
   "rest_pelvis_height_m": 0.835,
   "shoulder_joint_width_m": 0.418,
   "hip_joint_width_m": 0.184,
-  "head_height_m": 0.241383,
-  "head_width_m": 0.17888,
-  "heads_tall": 7.24988,
-  "shoulder_to_head_width": 2.336762,
+  "head_height_m": 0.228028,
+  "head_width_m": 0.184423,
+  "heads_tall": 7.674498,
+  "shoulder_to_head_width": 2.266525,
   "signature_anatomy": [],
   "pose": "apose",
   "forward_axis": "-Y",
   "anatomical_left_axis": "+X",
-  "mesh_count": 34,
-  "triangle_count": 1692,
+  "mesh_count": 38,
+  "triangle_count": 6800,
   "triangle_budget": [
-    1650,
-    2400
+    5000,
+    10000
   ],
   "staged": true,
   "pool_eligible": false,
   "wheel_radius_m": 0.0,
   "pivot_names": [],
   "bounds_min": [
-    -0.780987,
-    -0.247897,
+    -0.750253,
+    -0.215,
     0.0
   ],
   "bounds_max": [
-    0.782987,
-    0.264699,
+    0.783561,
+    0.211,
     1.75
   ],
   "material_asset": "Assets/Player3D/Materials/Player3DLit.mat",
@@ -417,7 +537,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "5e722fa67d17c2764b5f3b0bed2b231e707815c7d92ef644bb3ede2cacb3da22",
+  "build_signature": "8b7d61c9a563c84197b60231e3189164004384b527d8f2c8ead634e9868af3ae",
   "bones": [
     {
       "name": "root",
@@ -887,65 +1007,9 @@
   ],
   "parts": [
     {
-      "name": "ACC_Eye.L",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "void",
-      "base_color": [
-        0.008,
-        0.01,
-        0.009,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_Eye.R",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "void",
-      "base_color": [
-        0.008,
-        0.01,
-        0.009,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_Mouth",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "void",
-      "base_color": [
-        0.008,
-        0.01,
-        0.009,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_Nose",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "skin",
-      "base_color": [
-        0.355,
-        0.235,
-        0.165,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_RobeButton.01",
-      "role": "surface_detail",
-      "bone": "chest",
+      "name": "ACC_Button0",
+      "role": "clothing",
+      "bone": "pelvis",
       "palette_name": "button",
       "base_color": [
         0.155,
@@ -953,13 +1017,13 @@
         0.115,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 26,
+      "triangles": 48
     },
     {
-      "name": "ACC_RobeButton.02",
-      "role": "surface_detail",
-      "bone": "chest",
+      "name": "ACC_Button1",
+      "role": "clothing",
+      "bone": "pelvis",
       "palette_name": "button",
       "base_color": [
         0.155,
@@ -967,13 +1031,13 @@
         0.115,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 26,
+      "triangles": 48
     },
     {
-      "name": "ACC_RobeButton.03",
-      "role": "surface_detail",
-      "bone": "spine",
+      "name": "ACC_Button2",
+      "role": "clothing",
+      "bone": "pelvis",
       "palette_name": "button",
       "base_color": [
         0.155,
@@ -981,8 +1045,92 @@
         0.115,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 26,
+      "triangles": 48
+    },
+    {
+      "name": "ACC_Button3",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
+      "base_color": [
+        0.155,
+        0.145,
+        0.115,
+        1.0
+      ],
+      "vertices": 26,
+      "triangles": 48
+    },
+    {
+      "name": "ACC_Button4",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
+      "base_color": [
+        0.155,
+        0.145,
+        0.115,
+        1.0
+      ],
+      "vertices": 26,
+      "triangles": 48
+    },
+    {
+      "name": "ACC_Button5",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
+      "base_color": [
+        0.155,
+        0.145,
+        0.115,
+        1.0
+      ],
+      "vertices": 26,
+      "triangles": 48
+    },
+    {
+      "name": "ACC_Creases",
+      "role": "surface_detail",
+      "bone": "head",
+      "palette_name": "gran_folds",
+      "base_color": [
+        0.305,
+        0.188,
+        0.134,
+        1.0
+      ],
+      "vertices": 144,
+      "triangles": 128
+    },
+    {
+      "name": "ACC_Temple.L",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "gran_silver",
+      "base_color": [
+        0.38,
+        0.35,
+        0.3,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_Temple.R",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "gran_silver",
+      "base_color": [
+        0.38,
+        0.35,
+        0.3,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
     },
     {
       "name": "CLO_Apron",
@@ -995,13 +1143,41 @@
         0.25,
         1.0
       ],
-      "vertices": 20,
-      "triangles": 36
+      "vertices": 55,
+      "triangles": 80
     },
     {
-      "name": "CLO_Chest",
-      "role": "body",
-      "bone": "chest",
+      "name": "CLO_ApronBinding",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "gran_robe_dark",
+      "base_color": [
+        0.075,
+        0.045,
+        0.065,
+        1.0
+      ],
+      "vertices": 22,
+      "triangles": 20
+    },
+    {
+      "name": "CLO_Hair",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "gran_silver",
+      "base_color": [
+        0.38,
+        0.35,
+        0.3,
+        1.0
+      ],
+      "vertices": 128,
+      "triangles": 252
+    },
+    {
+      "name": "CLO_Housecoat",
+      "role": "clothing",
+      "bone": "pelvis",
       "palette_name": "gran_robe",
       "base_color": [
         0.15,
@@ -1009,8 +1185,64 @@
         0.125,
         1.0
       ],
-      "vertices": 72,
-      "triangles": 140
+      "vertices": 392,
+      "triangles": 780
+    },
+    {
+      "name": "CLO_Placket",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "gran_robe_dark",
+      "base_color": [
+        0.075,
+        0.045,
+        0.065,
+        1.0
+      ],
+      "vertices": 143,
+      "triangles": 240
+    },
+    {
+      "name": "CLO_Pocket",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "gran_robe_light",
+      "base_color": [
+        0.215,
+        0.135,
+        0.17,
+        1.0
+      ],
+      "vertices": 22,
+      "triangles": 20
+    },
+    {
+      "name": "CLO_Roll.L",
+      "role": "clothing",
+      "bone": "forearm.L",
+      "palette_name": "gran_robe_dark",
+      "base_color": [
+        0.075,
+        0.045,
+        0.065,
+        1.0
+      ],
+      "vertices": 60,
+      "triangles": 116
+    },
+    {
+      "name": "CLO_Roll.R",
+      "role": "clothing",
+      "bone": "forearm.R",
+      "palette_name": "gran_robe_dark",
+      "base_color": [
+        0.075,
+        0.045,
+        0.065,
+        1.0
+      ],
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "CLO_Scarf",
@@ -1023,22 +1255,36 @@
         0.085,
         1.0
       ],
-      "vertices": 62,
-      "triangles": 120
+      "vertices": 275,
+      "triangles": 480
     },
     {
-      "name": "CLO_ScarfCrown",
-      "role": "signature_silhouette",
+      "name": "CLO_ScarfHem.-1",
+      "role": "clothing",
       "bone": "head",
-      "palette_name": "gran_scarf",
+      "palette_name": "gran_scarf_dark",
       "base_color": [
-        0.4,
-        0.135,
-        0.085,
+        0.21,
+        0.07,
+        0.048,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 84,
+      "triangles": 144
+    },
+    {
+      "name": "CLO_ScarfHem.0",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "gran_scarf_dark",
+      "base_color": [
+        0.21,
+        0.07,
+        0.048,
+        1.0
+      ],
+      "vertices": 84,
+      "triangles": 144
     },
     {
       "name": "CLO_ScarfKnot",
@@ -1051,11 +1297,11 @@
         0.048,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 42,
+      "triangles": 80
     },
     {
-      "name": "CLO_ScarfTail",
+      "name": "CLO_ScarfTail.-1",
       "role": "clothing",
       "bone": "head",
       "palette_name": "gran_scarf",
@@ -1065,64 +1311,50 @@
         0.085,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 36,
+      "triangles": 68
     },
     {
-      "name": "CLO_ScarfWrap",
+      "name": "CLO_ScarfTail.0",
       "role": "clothing",
       "bone": "head",
-      "palette_name": "gran_scarf_dark",
+      "palette_name": "gran_scarf",
       "base_color": [
-        0.21,
-        0.07,
-        0.048,
-        1.0
-      ],
-      "vertices": 16,
-      "triangles": 28
-    },
-    {
-      "name": "CLO_Skirt",
-      "role": "body",
-      "bone": "pelvis",
-      "palette_name": "gran_skirt",
-      "base_color": [
-        0.085,
-        0.06,
+        0.4,
+        0.135,
         0.085,
         1.0
       ],
-      "vertices": 48,
-      "triangles": 92
+      "vertices": 36,
+      "triangles": 68
     },
     {
-      "name": "CLO_SleeveCuff.L",
+      "name": "CLO_Shin.L",
       "role": "clothing",
-      "bone": "forearm.L",
-      "palette_name": "gran_robe_dark",
+      "bone": "shin.L",
+      "palette_name": "gran_wool",
       "base_color": [
-        0.075,
-        0.045,
-        0.065,
+        0.1,
+        0.095,
+        0.09,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 60,
+      "triangles": 116
     },
     {
-      "name": "CLO_SleeveCuff.R",
+      "name": "CLO_Shin.R",
       "role": "clothing",
-      "bone": "forearm.R",
-      "palette_name": "gran_robe_dark",
+      "bone": "shin.R",
+      "palette_name": "gran_wool",
       "base_color": [
-        0.075,
-        0.045,
-        0.065,
+        0.1,
+        0.095,
+        0.09,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "CLO_SleeveUpper.L",
@@ -1135,8 +1367,8 @@
         0.125,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 96,
+      "triangles": 188
     },
     {
       "name": "CLO_SleeveUpper.R",
@@ -1149,50 +1381,8 @@
         0.125,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
-    },
-    {
-      "name": "CLO_Stocking.L",
-      "role": "clothing",
-      "bone": "shin.L",
-      "palette_name": "gran_wool",
-      "base_color": [
-        0.1,
-        0.095,
-        0.09,
-        1.0
-      ],
-      "vertices": 40,
-      "triangles": 76
-    },
-    {
-      "name": "CLO_Stocking.R",
-      "role": "clothing",
-      "bone": "shin.R",
-      "palette_name": "gran_wool",
-      "base_color": [
-        0.1,
-        0.095,
-        0.09,
-        1.0
-      ],
-      "vertices": 40,
-      "triangles": 76
-    },
-    {
-      "name": "CLO_Waist",
-      "role": "body",
-      "bone": "spine",
-      "palette_name": "gran_robe",
-      "base_color": [
-        0.15,
-        0.09,
-        0.125,
-        1.0
-      ],
-      "vertices": 48,
-      "triangles": 92
+      "vertices": 96,
+      "triangles": 188
     },
     {
       "name": "GEO_Boot.L",
@@ -1205,8 +1395,8 @@
         0.032,
         1.0
       ],
-      "vertices": 24,
-      "triangles": 44
+      "vertices": 64,
+      "triangles": 124
     },
     {
       "name": "GEO_Boot.R",
@@ -1219,148 +1409,137 @@
         0.032,
         1.0
       ],
-      "vertices": 24,
-      "triangles": 44
+      "vertices": 64,
+      "triangles": 124
     },
     {
-      "name": "GEO_BootSole.L",
-      "role": "footwear_detail",
-      "bone": "foot.L",
-      "palette_name": "sole",
+      "name": "GEO_FaceSurface",
+      "role": "facial_sculpt",
+      "bone": "head",
+      "palette_name": "yard_sculpt",
       "base_color": [
-        0.018,
-        0.019,
-        0.017,
+        1.0,
+        1.0,
+        1.0,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "GEO_BootSole.R",
-      "role": "footwear_detail",
-      "bone": "foot.R",
-      "palette_name": "sole",
-      "base_color": [
-        0.018,
-        0.019,
-        0.017,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 560,
+      "triangles": 1080
     },
     {
       "name": "GEO_Forearm.L",
-      "role": "body",
+      "role": "clothing",
       "bone": "forearm.L",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "GEO_Forearm.R",
-      "role": "body",
+      "role": "clothing",
       "bone": "forearm.R",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "GEO_Hand.L",
       "role": "body",
       "bone": "hand.L",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 42,
-      "triangles": 80
+      "vertices": 208,
+      "triangles": 392
     },
     {
       "name": "GEO_Hand.R",
       "role": "body",
       "bone": "hand.R",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 42,
-      "triangles": 80
+      "vertices": 208,
+      "triangles": 392
     },
     {
       "name": "GEO_Head",
       "role": "body",
       "bone": "head",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 100,
-      "triangles": 196
+      "vertices": 228,
+      "triangles": 396
     },
     {
       "name": "GEO_Neck",
       "role": "body",
       "bone": "neck",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 24,
-      "triangles": 44
+      "vertices": 64,
+      "triangles": 124
     },
     {
-      "name": "GEO_Thumb.L",
-      "role": "body_detail",
-      "bone": "hand.L",
-      "palette_name": "skin",
+      "name": "GEO_Sole.L",
+      "role": "body",
+      "bone": "foot.L",
+      "palette_name": "gran_robe_dark",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.075,
+        0.045,
+        0.065,
         1.0
       ],
-      "vertices": 12,
-      "triangles": 20
+      "vertices": 48,
+      "triangles": 92
     },
     {
-      "name": "GEO_Thumb.R",
-      "role": "body_detail",
-      "bone": "hand.R",
-      "palette_name": "skin",
+      "name": "GEO_Sole.R",
+      "role": "body",
+      "bone": "foot.R",
+      "palette_name": "gran_robe_dark",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.075,
+        0.045,
+        0.065,
         1.0
       ],
-      "vertices": 12,
-      "triangles": 20
+      "vertices": 48,
+      "triangles": 92
     }
-  ]
+  ],
+  "facial_sculpt": {
+    "renderer": "GEO_FaceSurface"
+  }
 }

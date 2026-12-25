@@ -108,6 +108,20 @@ def fields(u, v, chart, original):
             polish=np.exp(-((U-.53)/.39)**2-((V-.52)/.39)**2)
         elif "Table" in name and top:
             polish=np.exp(-((V-.53)/.35)**2-((U-.5)/.42)**2)
+            if chart["key"][2] > 0 and "Leg" not in name:
+                if name.startswith("Booth"):
+                    # Opposed seats face the long edges. Keep the aisle end quiet.
+                    near = np.exp(-((V*h-.055)/.070)**2)
+                    far = np.exp(-(((1-V)*h-.055)/.070)**2)
+                    arms = near*(.78*np.exp(-((U-.28)/.17)**2)+np.exp(-((U-.70)/.20)**2))
+                    arms += far*(np.exp(-((U-.35)/.22)**2)+.81*np.exp(-((U-.77)/.14)**2))
+                else:
+                    radius = np.hypot((U-.5)*w, (V-.5)*h)
+                    arms = np.exp(-((radius-.276)/.046)**2)*(.51+.44*np.cos(6*U-3*V)**2)
+                touch = finishes.hand_rub(U,V,arms,34)
+                polish = np.maximum(polish, touch)
+                pigment *= 1 + .087*touch
+                height -= .00018*touch
         elif name=="Backbar Shelves" and top:
             polish=np.exp(-((v-3.391)/.074)**2)
         pigment=pigment*(.92+.107*colour_grain+.14*polish+.09*lip)
@@ -132,6 +146,13 @@ def fields(u, v, chart, original):
         grain = _sample(_finish_map(surface_masks.LEATHER), y, x)
         pores = _sample(_finish_map(surface_masks.HIDE_ROUGHNESS), y, x) * (1. - .60 * rub)
         pigment=pigment*(1.04+.31*rub+.24*np.exp(-edge/.019)+.31*stitch+.052*folds+.14*grain)
+        # Preserve panel seams. The centre of the seat is burnished flatter
+        # than the back and sides, including the grain in the pigment sheet.
+        import mineral_wear
+        micro = mineral_wear.chart("BarWornLeather", u, v, .9, chart["texels_per_metre"])
+        keep = (1 - .72*rub) * np.clip((edge-.029)/.018, 0, 1)
+        pigment *= (1 + micro*keep) / (1 + micro)
+        pores += micro * keep * 1.7
         height+=.00040*folds+.00046*pores-.00027*stitch
         rough=np.clip(rough-.17*rub-.065*np.exp(-edge/.018)+.082*pores,.58,.995)
     elif sheet in ("PaintedMetal","AgedBrass","Ceramic"):
@@ -141,6 +162,10 @@ def fields(u, v, chart, original):
             polish=.20+.74*boot**2
         elif "Tap Handle" in name:
             polish=np.exp(-((v-.21)/.075)**2) if 2 in axes else .65
+            if 2 in axes:
+                touch = finishes.hand_rub(U, V, polish, 77)
+                pigment *= 1 + .095*touch
+                rough -= .083*touch
         elif "Shelf Brackets" in name or "Drip Pan" in name:
             polish=.12
         elif "Tap" in name:
@@ -162,6 +187,10 @@ def fields(u, v, chart, original):
             height -= .00033 * pits + .00016 * scuff
             smooth, _ = finishes.response(finish, polish)
             rough = np.clip(1.-smooth+.09*patina+.14*pits-.11*scuff,.20,.94)
+            if sheet == "AgedBrass":
+                import mineral_wear
+                cuts = mineral_wear.chart("BarCounterBrass", u, v, .42, chart["texels_per_metre"])
+                rough = np.clip(rough - .63*cuts*(.28+.72*polish), .20, .94)
         cavity=np.clip(cavity-.045*patina,.84,1)
         height+=.00009*brush
     return height,rough,cavity,pigment

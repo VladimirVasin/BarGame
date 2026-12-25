@@ -604,6 +604,11 @@ def yard_wear_png():
         dirt += .60 * stain(x0,-.19,.54,.62)
         damp += .80 * stain(x0,-.07,.86,.8)
     damp += .78 * stain(.25,-11.96,1.55,1.1)
+    import local_wear
+    # Only break up the existing tyre and abrasion masks. Preserve drainage.
+    tone, _ = local_wear.detail("stone", x/1.6, z/1.6, 115)
+    dirt *= 1+tone*.85
+    light *= 1-tone*.63
     pixels = np.rint(np.clip(np.stack((dirt,light,damp),axis=-1),0,1)*255).astype(np.uint8)
     rows = b"".join(b"\0"+row.tobytes() for row in pixels)
 

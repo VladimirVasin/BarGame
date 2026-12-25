@@ -679,6 +679,10 @@ def texture_payload(kind: str, size: int = 512) -> bytes:
     for y in range(size):
         for x in range(size):
             pixels.extend(texture_pixel(kind, x, y, size))
+    if kind != "CafeGlassDetail":
+        import numpy as np
+        import local_atlas_wear
+        local_atlas_wear.cafe(kind, np.frombuffer(pixels, np.uint8).reshape(size, size, 4))
     return encode_png_rgba(size, size, bytes(pixels))
 
 
@@ -687,11 +691,11 @@ def generate_textures(write: bool) -> list[dict]:
     for kind, filename in TEXTURE_FILES.items():
         payload = texture_payload(kind)
         path = TEXTURE_DIR / filename
-        if write and kind == "CafeGlassDetail":
+        if write:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(payload)
-        elif kind == "CafeGlassDetail" and path.read_bytes() != payload:
-            raise RuntimeError("Stale cafe window coating")
+        elif path.read_bytes() != payload:
+            raise RuntimeError("Stale cafe coating: " + kind)
         records.append({
             "sheet": kind,
             "file": f"Assets/Resources/MountainRoad/Cafe/Textures/{filename}",

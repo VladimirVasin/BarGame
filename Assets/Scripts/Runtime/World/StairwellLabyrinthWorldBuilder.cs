@@ -33,6 +33,7 @@ namespace BarPromenade
             Shader abyssShader = Resources.Load<Shader>("Shaders/StairwellAbyss");
             if (abyssShader == null) throw new InvalidOperationException("Missing stairwell abyss shader.");
             var abyss = new Material(abyssShader) { name = "Shared Stairwell Abyss", hideFlags = HideFlags.DontSave };
+            var wear = new NightmareWear();
             foreach (StairwellLabyrinthManifest.Part part in manifest.parts)
             {
                 if (!byName.TryGetValue(part.name, out MeshRenderer renderer))
@@ -58,27 +59,19 @@ namespace BarPromenade
                     stairColliders.Add(collider);
                     continue;
                 }
-                if (TryNativeSurface(part.role, part.stage, out StairwellSurfaceKind kind, out Color color))
-                {
-                    StairwellSurfaceAppearance.Apply(renderer, kind, StairwellSurfaceProjection.BoxXZ, color);
-                    // UV0 is already in metres. Warehouse auxiliary patches are only
-                    // 496x112 texels: stretching one across a room erases close detail.
-                    // Reuse the stairwell's full repeatable maps at their native scale.
-                    var properties = new MaterialPropertyBlock();renderer.GetPropertyBlock(properties);
-                    float scale = 1f / StairwellSurfaceAppearance.GetRecipe(kind).MetersPerTile;
-                    properties.SetVector("_BaseMap_ST", new Vector4(scale,scale,0f,0f));renderer.SetPropertyBlock(properties);
-                }
-                else if (part.role != "Weave" && part.role != "Cloth" && part.role != "Thread")
+                if (wear.DressLabyrinth(renderer, part.role, part.stage)) continue;
+                if (part.role != "Weave" && part.role != "Cloth" && part.role != "Thread")
                 {
                     renderer.sharedMaterial = part.role == "Lens" ?
                         WarehouseArenaAssetProvider.Surface(part.stage == 3 ? "EmergencyRoomLamp" : "FishStationLamp", part.stage == 3 ? "SignalRed" : "Lamp") :
-                        WarehouseArenaAssetProvider.GetPropSurface(part.role == "Decor" ? "WornSteel" : part.role);
+                        WarehouseArenaAssetProvider.GetPropSurface(part.role);
                 }
             }
             presentation.Prepare(manifest, byName, abyss);
             wrapper.AddComponent<StairwellLabyrinthPuzzles>().Prepare(manifest, byName);
             BuildFootProbes(wrapper.transform, plan);
             GameObject door = ApartmentEntranceDoor.Create(wrapper.transform, plan.DoorPosition, "Labyrinth Warehouse Door");
+            ApartmentEntranceDoor.ApplyFinalWear(door);
             door.transform.localRotation = Quaternion.Euler(0f,180f,0f);
             // The new placement aligns the existing hardware with the production DoorUseLoop.
             // Its mesh and leaf remain shared with Home/the warehouse.
@@ -89,25 +82,6 @@ namespace BarPromenade
                 if (part != null) part.localPosition += Vector3.up * handleLift;
             }
             return door.transform;
-        }
-
-        private static bool TryNativeSurface(string role, int stage, out StairwellSurfaceKind kind, out Color color)
-        {
-            switch (role)
-            {
-                case "Plaster": kind = StairwellSurfaceKind.WallPaint; color = new Color(.46f,.48f,.40f); return true;
-                case "Wood": case "Timber": kind = StairwellSurfaceKind.DirtyWood; color = new Color(.27f,.20f,.12f); return true;
-                case "DoorPaint": kind = StairwellSurfaceKind.DoorPaint; color = new Color(.38f,.40f,.33f); return true;
-                case "Wear": kind = StairwellSurfaceKind.Damage; color = new Color(.18f,.20f,.16f); return true;
-                case "Concrete":
-                    kind = stage == 1 ? StairwellSurfaceKind.StairConcrete : StairwellSurfaceKind.Concrete;
-                    color = new Color(.38f,.40f,.33f); return true;
-                case "ConcreteDark": kind = StairwellSurfaceKind.Concrete; color = new Color(.22f,.25f,.21f); return true;
-                case "Steel": kind = StairwellSurfaceKind.CorrodedMetal; color = new Color(.20f,.23f,.20f); return true;
-                case "WornSteel": case "Decor": kind = StairwellSurfaceKind.CorrodedMetal; color = new Color(.25f,.25f,.21f); return true;
-                case "Rust": kind = StairwellSurfaceKind.CorrodedMetal; color = new Color(.28f,.16f,.08f); return true;
-                default: kind = default; color = default; return false;
-            }
         }
 
         private static void BuildFootProbes(Transform root, StairwellLabyrinthPlan plan)

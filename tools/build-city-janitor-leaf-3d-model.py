@@ -12,6 +12,10 @@ import zlib
 import bpy
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "tools"))
+import prop_wear
+
 OUT = ROOT / "Assets/Resources/City/Grass"
 NAME = "JanitorLeaf"
 
@@ -45,6 +49,7 @@ def mesh_data():
 def albedo():
     # Shared neutral dry lamina; each leaf has its own restrained pigment in the street.
     n = 64
+    drying = prop_wear.leaf(n)
     rows = []
     for row in range(n):
         y = 1 - (row+.5)/n
@@ -55,7 +60,7 @@ def albedo():
             veins = (y-abs(x)*.52)*6
             branch = max(0., 1-abs(veins-round(veins))/.042)
             grain = math.sin(column*3.71+row*7.3) + math.sin(column*.67+row*1.19)
-            value = round(207 + 16*rib + 7*branch + 4*grain - 12*abs(x))
+            value = round(207 + 16*rib + 7*branch + 4*grain - 12*abs(x)) + int(drying[row, column])
             pixels.extend((value, value-3, value-7))
         rows.append(b"\0"+pixels)
     def chunk(tag,data):

@@ -65,6 +65,7 @@ PAD = 4
 
 
 def atlas_bytes():
+    import prop_wear
     px = np.zeros((ATLAS_SIZE,ATLAS_SIZE,4),dtype=np.uint8)
     for i,(key,(r,g,b,gloss)) in enumerate(SWATCH.items()):
         x0,y0,w,h = CHART[key]
@@ -119,7 +120,9 @@ def atlas_bytes():
         elif key in ("paint","cream","faded"):
             variation += 3*np.maximum(0,1-5*u)-9*np.maximum(0,.3-v)
         colour = np.array((r,g,b)) + (variation+grain)[:,:,None]
-        response=np.clip((gloss+polish)*255-.5*variation,0,255)
+        smoothness = gloss + polish
+        prop_wear.cobbler(key, u, v, colour, smoothness)
+        response=np.clip(smoothness*255-.5*variation,0,255)
         tile=np.dstack((np.clip(colour,0,255),response)).astype(np.uint8)
         px[y0:y0+h,x0:x0+w]=np.pad(tile,((PAD,PAD),(PAD,PAD),(0,0)),mode="edge")
 

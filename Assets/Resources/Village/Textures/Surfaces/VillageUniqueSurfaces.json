@@ -44266,7 +44266,7 @@
   "srgb_albedo": true,
   "srgb_response": false,
   "tint": "final source tint baked once; shared runtime material is white",
-  "recipe_sha256": "1d3b7204c06316cce50237eb823f533f8d62a0133c07c64d2ce21fe3591bbe9c",
+  "recipe_sha256": "36e9067f2bfe622360ad3210269cc34de45a8e4993f58a0df5ce20f69d39b829",
   "pigment_provenance": {
     "generator": "image_gen (built-in)",
     "source_manifest_sha256": "f1df10030df7ac96b18168392e05bf4dc62764fb08e2ae81fb963513e01e7f54",
@@ -44328,12 +44328,12 @@
     "VillageUniqueAlbedo": {
       "source": "ArtSource/Village/Surfaces/Atlases/VillageUniqueAlbedo.source.png",
       "size": 4096,
-      "sha256": "00194ef6155e6bd513e959863f7f876a94ac5e09e33ff74739ae2e21c76123e5"
+      "sha256": "380a40529edcd813ea385e8757d5b344dab6e24cf12252c3503726978d743e0c"
     },
     "VillageUniqueResponse": {
       "source": "ArtSource/Village/Surfaces/Atlases/VillageUniqueResponse.source.png",
       "size": 2048,
-      "sha256": "132482f65fe7d8931ef82a68ab470248256fbd942cc2a3eba4563cbadb93f205"
+      "sha256": "4ab735f5d6ebbe15b7f99dc0f6e1615e22b4e22e1718722f4c468d8517177e6e"
     }
   }
 }

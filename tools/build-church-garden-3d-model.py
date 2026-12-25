@@ -24,6 +24,9 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import interior_kit as kit
+import material_wear
+import terrain_wear
+import interior_wear
 
 VERSION = "1.3.0"
 DESIGN_ID = "church_garden_v1"
@@ -602,6 +605,9 @@ def build_textures():
     through shared material tint. Wheel striations give clay its own close read.
     """
     TEXTURES.mkdir(parents=True,exist_ok=True)
+    mineral = terrain_wear.tone("GardenStone", 256)
+    leaves = terrain_wear.tone("GardenFoliage", 256)
+    clay_grain = interior_wear.tone("GardenTerracotta", 256)
     for name,clay in (("GardenStoneAlbedo",False),("GardenTerracottaAlbedo",True)):
         image=bpy.data.images.new(name,width=256,height=256,alpha=False)
         pixels=[]
@@ -614,8 +620,11 @@ def build_textures():
                 value=.78+.105*noise+.045*broad
                 if clay:
                     value+=.015*math.sin(y*math.tau/8)+.01*math.sin(y*math.tau/32)
-                elif noise<.012:
-                    value-=.10
+                    value *= 1 + float(clay_grain[y, x])
+                else:
+                    if noise < .012:
+                        value -= .10
+                    value *= 1 + float(mineral[y, x])
                 pixels.extend((value,value,value,1))
         image.pixels.foreach_set(pixels)
         save_image(image,name)
@@ -647,18 +656,21 @@ def build_textures():
                 blend=min(1,(1-distance)*3)
                 values[index]=values[index]*(1-blend)+value*blend
     pixels=[]
-    for value in values: pixels.extend((value,value,value,1))
+    for value, variation in zip(values, leaves.flat):
+        value *= 1 + float(variation)
+        pixels.extend((value,value,value,1))
     image.pixels.foreach_set(pixels)
     save_image(image,"GardenFoliageAlbedo")
 
     # A quiet continuous timber grain follows each board's long UV axis.
     # No painted highlights or damage masquerading as material response.
+    tone, relief, scatter, _, _ = material_wear.sheet("GardenTimber", 256)
     timber=[]
     for y in range(256):
         for x in range(256):
             grain=math.sin(math.tau*y/8 + .35*math.sin(math.tau*x/256))
             long_grain=math.sin(math.tau*y/32 + .4*math.sin(math.tau*x/128))
-            value=.82+.035*grain+.025*long_grain
+            value=(.82+.035*grain+.025*long_grain)*(1+float(tone[y,x]))
             timber.extend((value,value,value,1))
     save_texture("GardenTimberAlbedo",timber)
 
@@ -678,16 +690,27 @@ def build_textures():
                     rough=.70+.13*fibre+.08*broad
                     height=.45+.08*fibre+.035*broad
                     cavity=.10+.17*(1-fibre)
+                    rough-=float(scatter[y,x])
+                    height+=float(relief[y,x])/.0015
+                    cavity+=max(0.,-float(relief[y,x]))*120
                 elif role=="Terracotta":
                     thrown=.5+.5*math.sin(y*math.tau/8)
                     rough=.54+.13*noise+.07*thrown
                     height=.46+.055*thrown+.045*noise
                     cavity=.10+.13*(1-noise)
+                    pore = float(clay_grain[y, x])
+                    rough += .35 * pore
+                    height += .58 * pore
+                    cavity -= .32 * pore
                 else:
                     pore=1.0 if noise<.04 else 0.0
                     rough=.62+.14*noise+.07*broad-.14*pore
                     height=.47+.045*noise+.035*broad-.035*pore
                     cavity=.12+.35*pore
+                    detail = float(mineral[y, x])
+                    rough += .48 * detail
+                    height += .60 * detail
+                    cavity -= .25 * detail
                 response.extend((rough,height,cavity,1))
         save_texture("Garden"+role+"Response",response,linear=True)
 

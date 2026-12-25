@@ -8,13 +8,13 @@
       "key": "HomeRoomWallpaperAlbedo",
       "grammar": "room_wallpaper",
       "resourcePath": "Home/Textures/HomeRoomWallpaperAlbedo",
-      "meanLinearLuminance": 0.499883,
-      "albedoCompensation": 1.383,
-      "brightnessError": 0.008307,
+      "meanLinearLuminance": 0.499632,
+      "albedoCompensation": 1.3835,
+      "brightnessError": 0.008578,
       "metersPerTile": 1.9,
       "smoothness": 0.05,
       "metallic": 0.0,
-      "exposure": 0.775051,
+      "exposure": 0.776711,
       "tints": {
         "RoomWallpaper": [
           0.43,
@@ -22,23 +22,23 @@
           0.345
         ]
       },
-      "edgeDelta": 3.0247,
-      "seamRatio": 1.3593,
-      "contrast": 33,
-      "channelRatio": 1.0393,
-      "sha256": "3919E9D7F4C4589A9371206AD4F920DAAD84922DCE0DB3EF32FC2EEB370E7A53"
+      "edgeDelta": 3.6058,
+      "seamRatio": 1.3637,
+      "contrast": 38,
+      "channelRatio": 1.0395,
+      "sha256": "F8162E3D02F8601423A5E906C22D08BAED57C252C4544075BCA2BB13E7ACD9AD"
     },
     {
       "key": "HomeRoomPlanksAlbedo",
       "grammar": "planks",
       "resourcePath": "Home/Textures/HomeRoomPlanksAlbedo",
-      "meanLinearLuminance": 0.449989,
-      "albedoCompensation": 1.4935,
-      "brightnessError": 0.046674,
+      "meanLinearLuminance": 0.449866,
+      "albedoCompensation": 1.494,
+      "brightnessError": 0.04643,
       "metersPerTile": 1.6,
       "smoothness": 0.14,
       "metallic": 0.0,
-      "exposure": 0.82555,
+      "exposure": 0.826433,
       "tints": {
         "RoomPlanks": [
           0.32,
@@ -46,19 +46,19 @@
           0.16
         ]
       },
-      "edgeDelta": 1.2961,
-      "seamRatio": 0.7879,
-      "contrast": 46,
+      "edgeDelta": 1.4632,
+      "seamRatio": 0.8499,
+      "contrast": 48,
       "channelRatio": 1.069,
-      "sha256": "85E1AB650A093EBB7FB89B85B7E9853A04ABA85818D80A68320D8C478C6DF68D"
+      "sha256": "1BE0EA30E6A4900E3C56CF34DD8059C67146FE865F0CC0A44EDA8ACCEEBEC7EC"
     },
     {
       "key": "HomeRoomWoodAlbedo",
       "grammar": "veneer",
       "resourcePath": "Home/Textures/HomeRoomWoodAlbedo",
-      "meanLinearLuminance": 0.51999,
-      "albedoCompensation": 1.4175,
-      "brightnessError": 0.062572,
+      "meanLinearLuminance": 0.520287,
+      "albedoCompensation": 1.417,
+      "brightnessError": 0.062618,
       "metersPerTile": 1.1,
       "smoothness": 0.17,
       "metallic": 0.0,
@@ -70,19 +70,19 @@
           0.11
         ]
       },
-      "edgeDelta": 0.9951,
-      "seamRatio": 0.8517,
-      "contrast": 27,
-      "channelRatio": 1.0737,
-      "sha256": "26D19D1AE126EFCB7720879A523D005DC97E06A4AC690426AB3C911D7E5603D3"
+      "edgeDelta": 1.1346,
+      "seamRatio": 0.8379,
+      "contrast": 29,
+      "channelRatio": 1.0736,
+      "sha256": "5C55007E4C0EE2EA8DA1C9AAD1A624A36266276DB0FE2EB832DC01110404D2DF"
     },
     {
       "key": "HomeRoomLaminateAlbedo",
       "grammar": "laminate",
       "resourcePath": "Home/Textures/HomeRoomLaminateAlbedo",
-      "meanLinearLuminance": 0.480275,
-      "albedoCompensation": 1.4065,
-      "brightnessError": 0.006942,
+      "meanLinearLuminance": 0.479804,
+      "albedoCompensation": 1.407,
+      "brightnessError": 0.006743,
       "metersPerTile": 1.2,
       "smoothness": 0.23,
       "metallic": 0.0,
@@ -94,23 +94,23 @@
           0.37
         ]
       },
-      "edgeDelta": 1.0589,
-      "seamRatio": 0.9895,
+      "edgeDelta": 1.2409,
+      "seamRatio": 0.8438,
       "contrast": 32,
       "channelRatio": 1.0264,
-      "sha256": "745BD2EC6FC91F06BE3954F48C2A8A75E3CDD313DD900404421E5FDD04883278"
+      "sha256": "247472DEE7B6FDA78ADBFF85317F9B41D53DADCCC22F970957EE94C27392B13C"
     },
     {
       "key": "HomeRoomUpholsteryAlbedo",
       "grammar": "weave",
       "resourcePath": "Home/Textures/HomeRoomUpholsteryAlbedo",
-      "meanLinearLuminance": 0.450186,
-      "albedoCompensation": 1.4655,
-      "brightnessError": 0.009319,
+      "meanLinearLuminance": 0.449795,
+      "albedoCompensation": 1.466,
+      "brightnessError": 0.009465,
       "metersPerTile": 0.85,
       "smoothness": 0.04,
       "metallic": 0.0,
-      "exposure": 0.886896,
+      "exposure": 0.888796,
       "tints": {
         "RoomUpholstery": [
           0.28,
@@ -118,11 +118,11 @@
           0.3
         ]
       },
-      "edgeDelta": 4.6229,
-      "seamRatio": 0.9878,
-      "contrast": 36,
-      "channelRatio": 1.0281,
-      "sha256": "E832DE892B413E21691941F14FA237768D6520956FCDB5A58E8B0B6EF5E3E5D3"
+      "edgeDelta": 4.7559,
+      "seamRatio": 0.9869,
+      "contrast": 40,
+      "channelRatio": 1.028,
+      "sha256": "C6ABF211DCE7A596CA17ED48564BDA1D345AA0C1130860938C186453A3FB206E"
     }
   ]
 }

@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
@@ -7,6 +8,50 @@ namespace BarPromenade.Tests.EditMode
     public sealed class CemeteryMournerTests
     {
         private const int Seed = GameSessionState.DefaultCitySeed;
+
+        [Test]
+        public void Visit_UsesVeilAndReleasesBothGripsBeforeLeaving()
+        {
+            var parent = new GameObject("Mourner visit");
+            try
+            {
+                var visit = CemeteryMournerFactory.Create(parent.transform, Vector3.zero,
+                    Vector3.forward, 2, CemeteryMournerProvider.Load());
+                Assert.That(visit.HeldBouquet, Is.Not.Null);
+                var registry = visit.Registry;
+                SkinnedMeshRenderer Skin(string name) =>
+                    (SkinnedMeshRenderer)registry.RendererBindings.Single(r => r.RendererName == name).Renderer;
+                float Weight(string name, string shape)
+                {
+                    var mesh = Skin(name);
+                    return mesh.GetBlendShapeWeight(CharacterJointDeformation.FindShape(mesh.sharedMesh, shape));
+                }
+
+                Assert.That(registry.HasFaceAtlas, Is.False);
+                Assert.That(Skin("CLO_FaceVeil").sharedMaterial.renderQueue, Is.EqualTo(3000));
+                Assert.That(Weight("GEO_Hand.R", "Grief.Grip"), Is.GreaterThan(85));
+                visit.PlayMournRite();
+                visit.Sample(CemeteryMournerTimeline.LayCueSeconds);
+                Assert.That(Weight("CLO_FaceVeil", "Veil.Fall"), Is.GreaterThan(85));
+                visit.ReleaseHeldBouquet();
+                visit.Sample(19);
+                Assert.That(Weight("CLO_FaceVeil", "Veil.Press"), Is.GreaterThan(90));
+                Assert.That(Weight("GEO_FaceSurface", "Face.Blink"), Is.GreaterThan(85));
+                visit.Sample(34.55f);
+                Assert.That(Weight("CLO_FaceVeil", "Veil.Wipe"), Is.GreaterThan(90));
+                visit.PlayWalk();
+                visit.Sample(.35f);
+                Assert.That(visit.HeldBouquet, Is.Null);
+                Assert.That(visit.ActiveClip, Is.SameAs(registry.AmbientWalkClip));
+                Assert.That(Weight("CLO_FaceVeil", "Veil.Wipe"), Is.Zero);
+                foreach (string hand in new[] {"GEO_Hand.L", "GEO_Hand.R"})
+                    Assert.That(Weight(hand, "Grief.Grip"), Is.LessThan(15));
+            }
+            finally
+            {
+                Object.DestroyImmediate(parent);
+            }
+        }
 
         [Test]
         public void Plan_CollectsOnlyUnenclosedGravesAtTheFootSide()

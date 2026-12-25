@@ -121,6 +121,8 @@ def atlas():
             response -= .055*clusters
         image[top:top+height,left:left+width] = np.dstack((
             np.clip(tone+shade[:,:,None],0,255), np.clip(response,0,1)*255)).astype(np.uint8)
+    from local_atlas_wear import grid
+    grid("loft", image, "gloss")
     def chunk(tag, data):
         return struct.pack(">I",len(data))+tag+data+struct.pack(">I", zlib.crc32(tag+data))
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",ATLAS_SIZE,ATLAS_SIZE,8,6,0,0,0)) +

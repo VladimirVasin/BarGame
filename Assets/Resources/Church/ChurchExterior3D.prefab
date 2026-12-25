@@ -134,7 +134,7 @@ MonoBehaviour:
   sourceTriangleCount: 11972
   sourceGeneratorVersion: 2.1.0
   designId: provincial_catholic_gothic_basilica_v1
-  buildSignature: 7800b2a51988b1f6045118afb50a44dd3a4f4039dd5cada74ff4479875c2c890
+  buildSignature: 5a5dd933e2b95af8f5dd981df57ad7529be29b45f25a248b2e3a38c84789c127
 --- !u!1001 &5071495316805346421
 PrefabInstance:
   m_ObjectHideFlags: 0

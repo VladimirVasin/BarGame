@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,7 +77,20 @@ def bake():
         if i==8: roughness+=.22*wear
         if i in (7,11): roughness+=.18 if i==7 else .36
         hfield=fibre*(.0036 if stone else .0050)
-        dx=np.gradient(hfield,axis=1)*W/1.7;dy=np.gradient(hfield,axis=0)*H/.34
+        width, pitch = 1.7, .34
+        if i in (1, 2, 8, 10):
+            if i == 8:  # Full four-board deck, with real nail heads in the mesh.
+                delta, polish, depth = weather.plank(u, v, 1.04, lanes=4, fastened=True)
+                width, pitch = 2.2, .98
+            elif i == 2:
+                delta, polish, depth = weather.plank(u, v, .52)
+            else:  # Spalled plinth and shared slipway/sill tops.
+                delta, polish, depth = weather.concrete(u, v, i, .82 if i == 1 else .63, damp=.55)
+                width, pitch = 1.33, 1.7
+            finish += delta/255
+            roughness += polish
+            hfield += depth
+        dx=np.gradient(hfield,axis=1)*W/width;dy=np.gradient(hfield,axis=0)*H/pitch
         n=np.stack((-dx,dy,np.ones_like(dx)),axis=-1);n/=np.linalg.norm(n,axis=-1,keepdims=True)
         m=np.zeros((H,W,4),np.uint8);m[:,:,3]=np.uint8(255*np.clip(roughness,0,1))
         at=((i%4)*W,(i//4)*H)

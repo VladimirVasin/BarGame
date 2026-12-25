@@ -8,6 +8,7 @@ namespace BarPromenade
         public static GameObject Create(WarehouseArenaPlan plan, Transform parent, CombatTestRoot owner)
         {
             GameObject door = ApartmentEntranceDoor.Create(parent, plan.EntranceDoorPosition, "Warehouse Entrance Door");
+            ApartmentEntranceDoor.ApplyFinalWear(door);
             var host = new GameObject("Warehouse Entrance Door Inspection");
             host.transform.SetParent(door.transform, false);
             var inspection = host.AddComponent<NarrativeInteraction>();

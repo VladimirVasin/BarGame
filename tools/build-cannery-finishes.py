@@ -4,6 +4,7 @@ from io import BytesIO
 import argparse
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image
 
 import city_surface_authoring as city
@@ -60,6 +61,13 @@ def field(key, size):
         rgb=rgb*(1-rub[...,None])+np.array((.52,.51,.43))*rub[...,None]
         metal=metal+.14*rub
         gloss=gloss-.11*rub
+        if key == "jade":
+            coated, gloss, _ = weather.paint(x, y, 15, .24, rgb*255, gloss)
+            rgb = coated/255
+    elif key == "precast":
+        delta, polish, _ = weather.concrete(x, y, 3, .46, damp=.33)
+        rgb += delta/255
+        gloss += polish
     elif key in ("brushed","tin"):
         brush=np.sin(tau*(y*96+.2*np.sin(tau*x)))+.7*np.cos(tau*y*167)
         # Cold-rolled steel has fine grinding lines. Keep mill-scale mottling
@@ -67,6 +75,11 @@ def field(key, size):
         rgb=.16*rgb+.84*pigment+.009*brush[...,None]
         grain*=.42
         gloss=gloss+.037*brush
+        if key == "brushed":
+            import hardware_wear
+            roll = hardware_wear.tone("CanneryWorkSteel", (h, w))[::-1]
+            rgb *= 1 + roll[..., None]
+            gloss += .64 * roll
     elif key in ("deck","rubber","cloth"):
         if key=="deck":
             relief=np.maximum(0,np.cos(tau*(x*21+y*17)))**13 * (np.cos(tau*(x*21-y*17))>-.1)
@@ -86,11 +99,16 @@ def field(key, size):
         joint=np.clip((.035-np.minimum(dx,dy))*43,0,1)
         variation=.018*np.cos(tau*(np.floor(x*5)*2+np.floor(y*5))/5)
         rgb=(rgb+variation[...,None])*(1-joint[...,None])+np.array((.44,.46,.42))*joint[...,None]
-        gloss=gloss*(1-.77*joint)
+        cracks, grout, _ = weather.tile(x*5, y*5, threshold=.76)
+        rgb -= (.15*cracks+.048*grout)[..., None]
+        gloss = gloss*(1-.77*joint)-.095*cracks
     elif key=="resin":
         aggregate=np.clip((np.abs(grain)-.014)*5,0,.17)
         rgb-=aggregate[...,None]
-        gloss=gloss-aggregate*.65
+        import interior_wear
+        cuts = interior_wear.tone("CanneryResin", (h, w))[::-1]
+        rgb *= 1 + cuts[..., None]
+        gloss = gloss - aggregate*.65 + cuts*.73
     packed=np.zeros((h,w,4),np.uint8)
     packed[:,:,0]=np.rint(255*np.clip(metal+grain*.2,0,1))
     packed[:,:,3]=np.rint(255*np.clip(gloss+grain,0,1))

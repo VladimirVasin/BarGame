@@ -179,6 +179,8 @@ def atlas():
         pixels[y : y + h, x : x + w] = np.pad(tile, ((4, 4), (4, 4), (0, 0)), mode="edge")
     image = PixelCanvas(1024, 1024)
     image.pixels[:] = pixels.tobytes()
+    from local_atlas_wear import canvas
+    canvas("workshop", image)
     return image.png_bytes()
 
 

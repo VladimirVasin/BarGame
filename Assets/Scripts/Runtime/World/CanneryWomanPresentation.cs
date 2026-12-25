@@ -3,13 +3,12 @@ using UnityEngine;
 
 namespace BarPromenade
 {
-    /// <summary>The line operator's painted face. Delivery and body clocks remain with their shared owners.</summary>
+    /// <summary>The line operator's sculpted face. Delivery and body clocks remain with their shared owners.</summary>
     [DisallowMultipleComponent]
     public sealed class CanneryWomanPresentation : MonoBehaviour, ISpeechFaceActor
     {
         public const int WorkerSlot = 2;
         public const int SoftenedCell = 30, SmileCell = 31;
-        public const string FaceResourcePath = "City/Cannery/Woman/CanneryWomanFaceAtlas";
         [SerializeField] private VillageResidentPresentation motion;
         [SerializeField] private Renderer faceRenderer;
         [SerializeField] private CanneryWomanHair hair;
@@ -27,9 +26,9 @@ namespace BarPromenade
         public CanneryWomanHair Hair => hair;
         public CanneryWomanWardrobe Wardrobe => wardrobe;
 
-        public void Configure(VillageResidentPresentation body, Renderer illustratedFace)
+        public void Configure(VillageResidentPresentation body, Renderer sculptedFace)
         {
-            motion = body; faceRenderer = illustratedFace;
+            motion = body; faceRenderer = sculptedFace;
             hair = GetComponent<CanneryWomanHair>();
             wardrobe = GetComponent<CanneryWomanWardrobe>();
             Initialize();
@@ -38,12 +37,9 @@ namespace BarPromenade
         public void Initialize()
         {
             if (motion == null || faceRenderer == null ||
-                !face.Configure(faceRenderer, FaceResourcePath, false))
-                throw new InvalidOperationException("The cannery woman needs her authored rig and 512 x 256 painted face atlas.");
-            var block = new MaterialPropertyBlock();
-            faceRenderer.GetPropertyBlock(block);
-            block.SetColor("_BaseColor", Color.white); block.SetColor("_Color", Color.white);
-            faceRenderer.SetPropertyBlock(block);
+                !face.ConfigureSculpt(faceRenderer))
+                throw new InvalidOperationException("The cannery woman requires her rig and facial blend shapes.");
+            SculptSwatches.Apply(faceRenderer, SculptSwatches.Design.Seamer);
             ApplyFaceAt(lastSeconds);
         }
 

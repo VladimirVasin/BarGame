@@ -85,8 +85,11 @@ def floor_maps(rng):
     tracked = np.exp(-((z + 5.35)/1.36)**2 - (x/.98)**2)
     dirt = tracked * np.clip(.58 - .27*grime + .31*base, 0, 1)
     wiped = film * (.17 + .83*wear)
-    return maps((113,119,103), marbling+1.5*shade+14*wear-25*weld+9*wiped-36*dirt-71*shoe,
-                .23*fleck+.75*weld+.12*dirt, 187+7*base-64*wear-12*weld-29*wiped+42*dirt+45*shoe,
+    import interior_wear
+    cuts = interior_wear.tone("SupermarketFloorRolls", shape, 11.)[::-1]
+    cuts = cuts * (.18 + .82*wear) * (1 - weld) * (1 - dirt)
+    return maps((113,119,103), 115*cuts+marbling+1.5*shade+14*wear-25*weld+9*wiped-36*dirt-71*shoe,
+                .23*fleck+.75*weld+.12*dirt-2*cuts, 187-155*cuts+7*base-64*wear-12*weld-29*wiped+42*dirt+45*shoe,
                 249-14*weld-12*dirt)
 
 
@@ -142,7 +145,13 @@ def fixture_maps(rng):
         pair = maps(base,value,height,rough,cavity)
         for atlas, tile in zip(atlases,pair):
             atlas.paste(tile, ((cell%4)*n,(cell//4)*n))
-    return atlases
+    from local_atlas_wear import grid
+    result = []
+    for atlas, mode in zip(atlases, ("rgb", "physical")):
+        pixels = np.array(atlas)
+        grid("shop", pixels, mode)
+        result.append(Image.fromarray(pixels))
+    return result
 
 
 if __name__ == "__main__":

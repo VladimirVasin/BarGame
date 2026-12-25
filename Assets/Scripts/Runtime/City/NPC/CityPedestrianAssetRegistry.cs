@@ -338,10 +338,18 @@ namespace BarPromenade
 
                 Renderer target = binding.Renderer;
                 target.GetPropertyBlock(properties);
-                if (binding.PaletteName is "fisher_sculpt" or "watch_sculpt" or "roller_face")
+                if (binding.PaletteName is "yard_sculpt" or "board_sculpt" or "mourner_sculpt" or "fisher_sculpt" or "watch_sculpt" or "roller_face")
                 {
                     SculptSwatches.Apply(target, binding.PaletteName switch
                     {
+                        "yard_sculpt" => paletteVariant switch
+                        {
+                            1 => SculptSwatches.Design.North,
+                            2 => SculptSwatches.Design.Smoker,
+                            _ => SculptSwatches.Design.South
+                        },
+                        "board_sculpt" => SculptSwatches.Design.Board,
+                        "mourner_sculpt" => SculptSwatches.Design.Mourner,
                         "roller_face" => SculptSwatches.Design.Rider,
                         "watch_sculpt" => SculptSwatches.Design.Watchman,
                         _ => SculptSwatches.Design.Fisherman
@@ -354,6 +362,9 @@ namespace BarPromenade
                     outfit.TryGetColor(binding.PaletteName, out Color dressed)
                         ? dressed
                         : binding.GetColor(paletteVariant);
+                // SetColor takes sRGB, while these neighbouring skin surfaces
+                // arrive in scene-linear Blender units.
+                if (binding.PaletteName is "neighbour_skin" or "gran_folds") color = color.gamma;
                 properties.SetColor(BaseColorId, color);
                 properties.SetColor(LegacyColorId, color);
                 // No _BaseMap_ST: the UVs are authored straight into the

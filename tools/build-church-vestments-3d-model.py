@@ -66,6 +66,10 @@ def textures(folder):
                 normal.put(u, v, (128 + (ridge - 1) * strength, 128 + (-1 if y % 2 else 1) * strength, 252, 255))
                 smooth = (31, 42, 94, 38, 33, 56, 75, 26)[k]
                 response.put(u, v, (22 if k == 2 else 0, 0, 128, smooth + max(-8, n // 2)))
+    import textile_wear
+    for k in (0, 1, 3, 4, 5):  # Keep metallic braid, cover and pages intact.
+        textile_wear.tile(canvas, k%4*128, k//4*128, 128, 128, .058,
+                          normal=normal, response=response)
     canvas.write_png(folder / "Vestments.png")
     normal.write_png(folder / "VestmentsNormal.png")
     response.write_png(folder / "VestmentsResponse.png")

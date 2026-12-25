@@ -1,9 +1,13 @@
-"""Bake paint and steel at their Unity import size, then run build-home-corruption-textures.py --stairwell-micro-only."""
+"""Bake stairwell finishes, then run build-home-corruption-textures.py --refresh-micro."""
 import argparse
 import io
 from pathlib import Path
 
 import numpy as np
+import material_wear
+import mineral_wear
+import local_wear
+import procedural_wear as weather
 import surface_masks as masks
 from PIL import Image
 
@@ -19,21 +23,26 @@ def wall():
     paint = masks.grey(masks.PAINT, SIZE)
     cracks = np.clip((np.median(paint) - paint - 3.) / 17., 0., 1.)
     deposits = masks.normalized(masks.grey(masks.SMEARS, SIZE))
-    return -48 * cracks + 7 * np.clip(deposits, -1.8, 1.8)
+    pores = mineral_wear.layer("StairwellWallPaint", SIZE[0])[0][::-1]
+    return -48 * cracks + 7 * np.clip(deposits, -1.8, 1.8) + 145 * pores
 
 
 def steel():
     oxide = masks.normalized(masks.grey(masks.OXIDE, SIZE))
     scratches = masks.normalized(masks.grey(masks.SCRATCHES, SIZE))
-    return -15 * np.clip(oxide, -2., 2.) + 8 * np.clip(scratches, -.7, 3.)
+    axis = (np.arange(512, dtype=np.float32)+.5)/512
+    trail, _ = local_wear.detail("rust", axis[None,:], axis[::-1,None], 111)
+    return (-15 * np.clip(oxide, -2., 2.) + 8 * np.clip(scratches, -.7, 3.)
+            + 110 * trail * np.clip(.4+oxide*.42, 0, 1))
 
 
 def bake(name, detail, compensation):
+    size = len(detail)
     with Image.open(SOURCE / name) as original:
-        base = np.asarray(original.convert("RGB").resize(SIZE, Image.Resampling.LANCZOS), dtype=float)
+        base = np.asarray(original.convert("RGB").resize((size, size), Image.Resampling.LANCZOS), dtype=float)
     # Preserve original tile joins and mean channel values. Late-game wall
     # damage is authored separately in non-repeating room coordinates.
-    ramp = np.clip(np.minimum(np.arange(512), np.arange(511, -1, -1)) / 14., 0., 1.)
+    ramp = np.clip(np.minimum(np.arange(size), np.arange(size - 1, -1, -1)) / 14., 0., 1.)
     detail *= np.outer(ramp, ramp)
     pixels = np.uint8(np.clip(np.rint(base + (detail - detail.mean())[..., None]), 0, 255))
     # Mirror the imported stairwell's tint, contrast and seam limits.
@@ -50,13 +59,13 @@ def bake(name, detail, compensation):
     return stream.getvalue()
 
 
-def floor_atlas():
+def floor_atlas(maps):
     """Individual charts, bottom-left origin, matching StairwellWorldBuilder."""
     scan = masks.normalized(masks.grey(masks.CONCRETE, (512, 512)))
     grit = masks.normalized(masks.grey(masks.CONCRETE_ROUGH, (512, 512)))
     bases = {}
     for key in ("Concrete", "StairConcrete"):
-        with Image.open(OUTPUT / f"Stairwell{key}Albedo.png") as source:
+        with Image.open(io.BytesIO(maps[f"Stairwell{key}Albedo.png"])) as source:
             bases[key] = np.asarray(source.convert("RGB").resize((256, 256), Image.Resampling.LANCZOS))
     page = np.full((1024, 1024, 3), (163, 164, 153), dtype=np.uint8)
     occupied = np.zeros(page.shape[:2], bool)
@@ -90,7 +99,9 @@ def floor_atlas():
             wear = .82*lane
             soil = np.exp(-edge/.21)*(1-.68*lane)
         change = 13*dirt + 6*pores + wear*(27-5*dirt) - soil*(41-7*pores)
-        result = np.clip(np.rint(colour + change[..., None]), 0, 255).astype(np.uint8)
+        # Dry interior aggregate stays quieter down the polished walking lane.
+        mineral, _, _ = weather.concrete(x/span+.5, .5-z/depth, index, .33, damp=0.)
+        result = np.clip(np.rint(colour + mineral*(1-.65*lane[..., None]) + change[..., None]), 0, 255).astype(np.uint8)
         region = np.s_[bottom-8:bottom+height+8, left-8:left+width+8]
         if occupied[region].any():
             raise ValueError(f"Floor charts overlap at {rect}")
@@ -115,14 +126,28 @@ def main():
     maps = {name: bake(name, field(), gain) for name, field, gain in (
         ("StairwellWallPaintAlbedoV2.png", wall, 2.52),
         ("StairwellCorrodedMetalAlbedoV2.png", steel, 3.98))}
-    maps["StairwellFloorWear.png"] = floor_atlas()
+    wood = "StairwellDirtyWoodAlbedo.png"
+    with Image.open(SOURCE / wood) as original:
+        tone = material_wear.sheet("StairwellDirtyWood", original.width)[0]
+    maps[wood] = bake(wood, tone[::-1] * 150, 3.54)
+    # Low-amplitude variation in the repeatable base is balanced by reducing the
+    # chart-specific mineral layer. Preserve the separate story damage overlays.
+    for key, finish, gain, seed in (("Concrete", "stone", 2.51, 110),
+                                    ("StairConcrete", "stone", 2.69, 113),
+                                    ("DoorPaintAlbedoV2", "enamel", 3.13, 112)):
+        name = "Stairwell" + key + (".png" if key.endswith("V2") else "Albedo.png")
+        with Image.open(SOURCE / name) as src:
+            axis = (np.arange(src.width, dtype=np.float32)+.5)/src.width
+        tone, _ = local_wear.detail(finish, axis[None,:], axis[::-1,None], seed)
+        maps[name] = bake(name, tone*(65 if finish == "stone" else 92), gain)
+    maps["StairwellFloorWear.png"] = floor_atlas(maps)
     for name, data in maps.items():
         path = OUTPUT / name
         if not path.exists() or path.read_bytes() != data:
             if args.validate_only:
                 raise ValueError(f"Stale stairwell texture: {name}")
             path.write_bytes(data)
-    print("Stairwell paint, steel and floor charts OK")
+    print("Stairwell paint, steel, wood and floor charts OK")
 
 
 if __name__ == "__main__":

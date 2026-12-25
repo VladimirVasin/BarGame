@@ -12,7 +12,6 @@ import importlib.util
 import json
 import math
 from pathlib import Path
-import random
 import sys
 
 import bpy
@@ -566,24 +565,13 @@ def paint_texture(name):
                     offset = (row*surfaces.SIZE+column)*4
                     tone = canvas.pixels[offset]/255
                     canvas.put(column,row,(*(round(channel*tone) for channel in pigment),255))
-        return canvas
+        import textile_wear
+        return textile_wear.clothing(canvas, surfaces, dict(FINISHES[name]))
     colors=((139,101,61),(107,60,48),(65,67,61),(166,132,84))
-    size,tile=256,128
-    canvas=atlas_kit.PixelCanvas(size,size)
-    rng=random.Random("city-fair-child-"+name)
-    columns=size//tile
-    for index,color in enumerate(colors):
-        x0=(index%columns)*tile;y0=(index//columns)*tile
-        for y in range(tile):
-            for x in range(tile):
-                grain=rng.randrange(-5,6)+(1 if (x+y)%5==0 else 0)
-                shade=-6 if x<6 or y>tile-8 else 0
-                canvas.put(x0+x,y0+y,tuple(max(0,min(255,v+grain+shade)) for v in color)+(255,))
-        light=tuple(min(255,v+16) for v in color)+(255,)
-        dark=tuple(max(0,v-22) for v in color)+(255,)
-        for y in range(8,tile,9):
-            canvas.line(x0+3,y0+y,x0+tile-4,y0+y+rng.randrange(-3,4),dark)
-        canvas.ellipse(x0+79,y0+46,12,4,dark);canvas.ellipse(x0+79,y0+46,7,2,light)
+    import prop_wear
+    canvas = atlas_kit.PixelCanvas(256, 256)
+    canvas.rect(0, 0, 256, 256, (0, 0, 0, 255))
+    prop_wear.toy_atlas(canvas, colors)
     return canvas
 
 
@@ -675,21 +663,6 @@ def vertex_weights(binding,p,specs):
     if y<.84:
         return blend_weights("pelvis","spine",(y-.74)/.10)
     return blend_weights("spine","chest",(y-.84)/.11)
-
-
-def component_uvs(geometry,tile,texture,custom):
-    if custom is not None:return custom
-    low,high=kit.bounds(geometry)
-    spans=[max(.001,high[i]-low[i]) for i in range(3)]
-    # Faces/cloth use their two major dimensions. The atlas has physical seams,
-    # weave and wear; UVs cover their assigned rectangle, never a palette point.
-    axes=sorted(range(3),key=lambda i:spans[i],reverse=True)[:2]
-    if 1 in axes:axes=[next(i for i in axes if i!=1),1]
-    columns=4 if texture.endswith("Atlas") else 2
-    inset=.015
-    return [((tile%columns+inset+(p[axes[0]]-low[axes[0]])/spans[axes[0]]*(1-2*inset))/columns,
-             (columns-1-tile//columns+inset+(p[axes[1]]-low[axes[1]])/spans[axes[1]]*(1-2*inset))/columns)
-            for p in geometry[0]]
 
 
 def detail_uv(points,axes,bounds,finish):
@@ -814,6 +787,7 @@ def make_props():
 
 
 def build_props(items,material):
+    import prop_wear
     roots=[]
     for item in items:
         root=fair.empty(item.name);roots.append(root);groups={"Body":root}
@@ -827,10 +801,9 @@ def build_props(items,material):
             unity=moved(kit.merge_all(solids),tuple(-v for v in offset));geometry=bp.to_source(unity)
             mesh=bpy.data.meshes.new(item.name+"_"+group+"__"+role)
             mesh.from_pydata(geometry[0],[],geometry[1]);mesh.update()
-            uvs=component_uvs(unity,{"Timber":0,"TimberDark":2,"TimberLight":3,"Steel":2,"Brass":1}.get(role,0),"ToyWood",None)
-            layer=mesh.uv_layers.new(name="UVMap")
-            for polygon in mesh.polygons:
-                for loop in polygon.loop_indices:layer.data[loop].uv=uvs[mesh.loops[loop].vertex_index]
+            layer = mesh.uv_layers.new(name="UVMap")
+            for loop, uv in zip(layer.data, prop_wear.toy_uvs(role, solids), strict=True):
+                loop.uv = uv
             mesh.materials.append(material)
             obj=bpy.data.objects.new(group+"__"+role,mesh);bpy.context.collection.objects.link(obj);obj.parent=groups[group]
     bpy.context.view_layer.update();return roots

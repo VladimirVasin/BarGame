@@ -37,6 +37,7 @@ namespace BarPromenade
             try
             {
                 Transform model = Object.Instantiate(template, root, false).transform;
+                ServiceProps.Place(root, "Projector", new Vector3(2.56f, 1.019f, -1.90f), -7f);
                 var anchors = new Dictionary<string, Transform>(StringComparer.Ordinal);
                 foreach (Transform part in model.GetComponentsInChildren<Transform>(true))
                     if (part.name.StartsWith("ANCHOR_", StringComparison.Ordinal)) anchors.Add(part.name, part);

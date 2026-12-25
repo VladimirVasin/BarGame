@@ -2,13 +2,13 @@
 
 ## Before changing the project
 
-Read `AI.md` and relevant `ai/`. Verify facts before plans. Check fit per `ai/prompt-templates.md`.
+Read `AI.md` and relevant `ai/`. Verify facts and fit before plans per `ai/prompt-templates.md`.
 Use [project tools](ai/development-tools.md) by task. Keep CLI, MCP, tests,
 captures and external Play silent. Preserve manual play and OS volume.
 All locations follow [integrity](ai/location-integrity-standard.md).
 Review all [effects](ai/visual-effects-standard.md), art §4 and
 [textures](ai/surface-texturing-standard.md). Soften joints and structural
-edges. Keep each finish.
+edges. Keep each finish. Try offline Material Maker baking for every new texture.
 
 ## World canon
 
@@ -79,14 +79,14 @@ required parity/coverage need explicit requests.
 - Do not edit or commit `Library`, `Temp`, `Logs`, `UserSettings`, generated IDE files, or build output.
 - Preserve Unity `.meta` files with their assets. Move or rename assets through Unity when practical.
 - Avoid hand-editing serialized scenes, prefabs, and ScriptableObjects unless the change is deliberate and verified in Unity.
-- Keep runtime, editor, and test code separated with assembly definitions as the project grows.
+- Separate runtime, editor and tests with assembly definitions.
 - Prefer deterministic, data-first world generation and test its pure logic outside scene construction.
 - Maps: built-in ImageGen/pure plans; City charcoal/Silent Hill; Village
   old red-crossed resort brochure. Each slice: geometry/RU labels/live markers/
   selection/XYZ/safe arrivals/presence/grouping. User `2026-11-04`: redraw once
   at final step if geometry/elevation changed; stale art→scheme, no SHA
   retagging. Courtyard props exempt (`2026-10-29`).
-- Reuse shared materials and assets; avoid per-instance material creation.
+- Share assets and materials across instances.
 - Keep bus queues clear of the through sidewalk. After stop, route or scenery
   changes, test every platform in PlayMode, transfers included. Walk from both
   sidewalk directions past waiting NPCs to the shelter and board with `E` at each door.

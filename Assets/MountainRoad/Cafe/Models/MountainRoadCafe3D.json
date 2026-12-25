@@ -156,7 +156,7 @@
       "width": 512,
       "height": 512,
       "wrap": "Repeat",
-      "sha256": "19d96d69d50f5f701af32a3cb80becdd1d835d46120a6e02133474cf3f45ceca",
+      "sha256": "747d9eb12b7564bbf4376d293b94a1522290a67a58941a1a4b42497c9a937b39",
       "base_surface": "Timber"
     },
     {
@@ -176,7 +176,7 @@
       "width": 4096,
       "height": 4096,
       "wrap": "Clamp",
-      "sha256": "182f85937be0bf6f2d59f2e464035ddfa64000ace1e58b774093fe97471f3fa7",
+      "sha256": "b52984de1a68c43338df795975a2d59d3a67fa63dfc5067f7f110ea19fecaf20",
       "srgb": true
     },
     {
@@ -186,7 +186,7 @@
       "width": 2048,
       "height": 2048,
       "wrap": "Clamp",
-      "sha256": "8855f4e1cc9d37801ad2ffb704182a59328bcc3182ee473faa71e5e440af957b",
+      "sha256": "a8a0aad040833cd4c70c60b9c2c73b0d69ce5fbf6c6f17cacc339be785cdca85",
       "srgb": false
     }
   ],
@@ -3933,5 +3933,5 @@
       ]
     }
   ],
-  "build_signature": "4a1d57a6a82b9aebeb17a1b167f8c9a587166cdba5e819af77b6aefd57d3f0e9"
+  "build_signature": "9c6eee26e7ce50315486cf9f94d5ead2ffa6925c17b7ba8323dfb2558e1b4530"
 }

@@ -6,6 +6,7 @@ import json
 from io import BytesIO
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image, ImageDraw, ImageFont
 
 import city_surface_authoring as city
@@ -52,6 +53,9 @@ def bake():
         if key == "wood":
             # The two boards were sawn lengthwise. No cross-grain grid on their broad faces.
             rgb = .12*rgb + .88*np.array(tint)/255
+            delta, polish, _ = weather.plank(x, y, .66, seed=2)
+            rgb += delta/255
+            gloss += polish
             knot = .042*np.exp(-((x-.63)/.26)**2-((y-.47)/.19)**2)
             rings = y + knot + .006*np.sin(x*7+2*np.pi*y)
             variation += .035*np.sin(2*np.pi*17*rings) + .019*np.sin(2*np.pi*49*rings)

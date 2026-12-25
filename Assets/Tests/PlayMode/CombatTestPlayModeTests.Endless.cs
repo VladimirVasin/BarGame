@@ -837,6 +837,23 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        internal static void AssertWarehouseJacketBindings(CombatActor hero)
+        {
+            int cuts = 0;
+            foreach (var skin in hero.DamageRigRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!skin.name.StartsWith("Body ", StringComparison.Ordinal) ||
+                    !skin.name.EndsWith("__CLO_JacketBody", StringComparison.Ordinal)) continue;
+                var source = skin.transform.parent.GetComponent<SkinnedMeshRenderer>();
+                Transform[] bones = skin.bones, live = source.bones;
+                Assert.That(bones.Length, Is.EqualTo(skin.sharedMesh.bindposes.Length), skin.name);
+                for (int i = 0; i < bones.Length; ++i)
+                    Assert.That(bones[i], Is.SameAs(live[i]), skin.name);
+                cuts++;
+            }
+            Assert.That(cuts, Is.Positive);
+        }
+
         [Category("CurrentCombat")]
         [UnityTest]
         [PrebuildSetup(typeof(CombatMixedEndlessAssetsSetup))]
@@ -873,6 +890,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(root.LiveOpponentCount, Is.EqualTo(3), "Every initial role is present on entering the shared warehouse.");
             CombatActor authored = root.Opponents[0], docker = root.Opponents[1], crane = root.Opponents[2];
             AssertMixedEndlessLayout(3);
+            AssertWarehouseJacketBindings(root.Hero);
             CombatActor[] prepared = root.GetComponentsInChildren<CombatActor>(true);
             string[] identities = SnapshotAuthoredPoolIdentities(prepared);
             AssertPreparedEndlessPool(prepared, identities, 3);

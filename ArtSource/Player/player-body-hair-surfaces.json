@@ -2,11 +2,11 @@
   "generator": "tools/build-player-body-hair-surfaces.py",
   "version": "1.1.0",
   "source_model": "Assets/Player3D/V2/Models/PlayerCharacter3DV2.json",
-  "surface_bindings_sha256": "2c8a80b67acb068179c8fd2c4d11679d0a1cf53fdf73cabb57126f0f4f1bb677",
+  "surface_bindings_sha256": "881f13141dafbc15208aa74849c74d0c12668fcdcb08c3b25ddd224a825fed73",
   "source_albedos_sha256": {
     "Assets/Player3D/V2/Textures/PlayerFaceAtlas.png": "196cd9c49147bf406fd97f19d66a281fbd7fdc2661e1a06795b2c2418a78abce",
-    "Assets/Player3D/V2/Textures/PlayerClothingAtlas.png": "513764a7404fd2d1c1d13e9f92d8341e757e6bdaaec659d54f9dfd8155a77f18",
-    "Assets/Resources/Player/PlayerBareSkinAtlas.png": "b5d2f977d580a3a80296842a8b81917b9a39acdcc7373a7c1bf403f4b06ebb0d"
+    "Assets/Player3D/V2/Textures/PlayerClothingAtlas.png": "13767705a31f2ff72850ba4455322bc2b6645380c38aa0b1712ec5fcbe44f3be",
+    "Assets/Resources/Player/PlayerBareSkinAtlas.png": "9bb80edd2fe9bd88b8d7830457f9d41d71f78ddc6968cbe4c78883fd6e22371a"
   },
   "uv_channel": 0,
   "uv_origin": "bottom_left",

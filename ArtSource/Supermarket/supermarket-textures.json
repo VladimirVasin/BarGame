@@ -8,13 +8,13 @@
       "key": "SupermarketLinoleumAlbedo",
       "grammar": "market_linoleum",
       "resourcePath": "Supermarket/Textures/SupermarketLinoleumAlbedo",
-      "meanLinearLuminance": 0.500253,
-      "albedoCompensation": 1.421,
-      "brightnessError": 0.033491,
+      "meanLinearLuminance": 0.499705,
+      "albedoCompensation": 1.422,
+      "brightnessError": 0.033701,
       "metersPerTile": 2.4,
       "smoothness": 0.16,
       "metallic": 0.0,
-      "exposure": 0.835322,
+      "exposure": 0.838904,
       "tints": {
         "SupermarketInteriorWorldBuilder.Floor": [
           0.255,
@@ -27,23 +27,23 @@
           0.17
         ]
       },
-      "edgeDelta": 2.37,
-      "seamRatio": 0.4106,
-      "contrast": 111,
-      "channelRatio": 1.017,
-      "sha256": "CF32A15B1512F129B5F8B6F740C13DECA0E1F9402BD49FBABF39DC045B78BEAA"
+      "edgeDelta": 2.4033,
+      "seamRatio": 0.325,
+      "contrast": 115,
+      "channelRatio": 1.0171,
+      "sha256": "D091A832A53F825906149930693665B1D724DF6C393A9AEE4B28D0AB7E3E99E3"
     },
     {
       "key": "SupermarketWallPaintAlbedo",
       "grammar": "stucco",
       "resourcePath": "Supermarket/Textures/SupermarketWallPaintAlbedo",
-      "meanLinearLuminance": 0.520031,
+      "meanLinearLuminance": 0.519734,
       "albedoCompensation": 1.36,
-      "brightnessError": 0.027912,
+      "brightnessError": 0.027834,
       "metersPerTile": 2.6,
       "smoothness": 0.05,
       "metallic": 0.0,
-      "exposure": 0.744175,
+      "exposure": 0.745769,
       "tints": {
         "SupermarketInteriorWorldBuilder.Wall": [
           0.56,
@@ -56,23 +56,23 @@
           0.265
         ]
       },
-      "edgeDelta": 1.8459,
-      "seamRatio": 0.9519,
-      "contrast": 57,
+      "edgeDelta": 2.8343,
+      "seamRatio": 1.1043,
+      "contrast": 59,
       "channelRatio": 1.0311,
-      "sha256": "69C26138036301B7ADA407C03079C25CD723DBF9664F55C489CCBE7C8122C44A"
+      "sha256": "6B0FC827D8B19CDA9482A85D1CF28A742312E357C3A0FD97B439F072C9E91F4A"
     },
     {
       "key": "SupermarketCeilingAlbedo",
       "grammar": "market_ceiling",
       "resourcePath": "Supermarket/Textures/SupermarketCeilingAlbedo",
-      "meanLinearLuminance": 0.520131,
-      "albedoCompensation": 1.3555,
-      "brightnessError": 0.004589,
+      "meanLinearLuminance": 0.519748,
+      "albedoCompensation": 1.356,
+      "brightnessError": 0.004526,
       "metersPerTile": 3.0,
       "smoothness": 0.04,
       "metallic": 0.0,
-      "exposure": 0.650328,
+      "exposure": 0.651721,
       "tints": {
         "SupermarketInteriorWorldBuilder.Ceiling": [
           0.4,
@@ -80,19 +80,19 @@
           0.38
         ]
       },
-      "edgeDelta": 2.8241,
-      "seamRatio": 1.5892,
-      "contrast": 65,
+      "edgeDelta": 3.0396,
+      "seamRatio": 1.4393,
+      "contrast": 66,
       "channelRatio": 1.0133,
-      "sha256": "1FB81201DEC870B9364A2ABD7C66716597B95EB474425EB7D43F85500FEEB0E1"
+      "sha256": "4A989DE31DFA3180F1934FF7AF551C69777707F36412225477A86B6485337957"
     },
     {
       "key": "SupermarketShelfMetalAlbedo",
       "grammar": "painted_metal",
       "resourcePath": "Supermarket/Textures/SupermarketShelfMetalAlbedo",
-      "meanLinearLuminance": 0.5003,
-      "albedoCompensation": 1.39,
-      "brightnessError": 0.028544,
+      "meanLinearLuminance": 0.499923,
+      "albedoCompensation": 1.3905,
+      "brightnessError": 0.028556,
       "metersPerTile": 1.3,
       "smoothness": 0.24,
       "metallic": 0.25,
@@ -119,19 +119,19 @@
           0.305
         ]
       },
-      "edgeDelta": 1.8543,
-      "seamRatio": 0.9603,
+      "edgeDelta": 1.8797,
+      "seamRatio": 0.9583,
       "contrast": 57,
       "channelRatio": 1.0078,
-      "sha256": "9908DC9679DB4C9EB52536BED7F34C434AF042A91400E2740B4CBF624F595A4D"
+      "sha256": "2F4817EDE27EC37B3C938F0EDC0CF28EBCD89E30E1E7E8F0F58DDE3274BE4442"
     },
     {
       "key": "SupermarketCounterAlbedo",
       "grammar": "laminate",
       "resourcePath": "Supermarket/Textures/SupermarketCounterAlbedo",
-      "meanLinearLuminance": 0.49988,
+      "meanLinearLuminance": 0.499967,
       "albedoCompensation": 1.3775,
-      "brightnessError": 0.025617,
+      "brightnessError": 0.025446,
       "metersPerTile": 1.2,
       "smoothness": 0.2,
       "metallic": 0.0,
@@ -148,23 +148,23 @@
           0.38
         ]
       },
-      "edgeDelta": 1.9806,
-      "seamRatio": 1.0272,
+      "edgeDelta": 2.0698,
+      "seamRatio": 0.9006,
       "contrast": 61,
       "channelRatio": 1.0483,
-      "sha256": "40066B7D742A9432EE22FD95DA866F2BFE73644D398920F2B089F2CB04B61B0D"
+      "sha256": "17D117DA24301C7BAA7B7B3DF2F46C602BCB27EFB56E145975E81401B313214E"
     },
     {
       "key": "SupermarketCardboardAlbedo",
       "grammar": "market_cardboard",
       "resourcePath": "Supermarket/Textures/SupermarketCardboardAlbedo",
-      "meanLinearLuminance": 0.49996,
+      "meanLinearLuminance": 0.499865,
       "albedoCompensation": 1.407,
-      "brightnessError": 0.049036,
+      "brightnessError": 0.048835,
       "metersPerTile": 0.9,
       "smoothness": 0.03,
       "metallic": 0.0,
-      "exposure": 0.677311,
+      "exposure": 0.678762,
       "tints": {
         "SupermarketInteriorWorldBuilder.Cardboard": [
           0.44,
@@ -177,11 +177,11 @@
           0.17
         ]
       },
-      "edgeDelta": 11.9707,
-      "seamRatio": 1.289,
-      "contrast": 93,
+      "edgeDelta": 12.146,
+      "seamRatio": 1.2701,
+      "contrast": 96,
       "channelRatio": 1.0787,
-      "sha256": "75470B332B4F462E19BD7DCA6274BFF93F47B5ACC071CEEDD65D7816F9AACDBB"
+      "sha256": "3DE356C7E57377E4169D693B0E8522FD15BFD06E4A43B4543FCAB99C9DB3506C"
     }
   ]
 }

@@ -39,6 +39,12 @@ def bake(family, size, width, depth, seed):
         pigment += np.select([x<-1.83,x<.12,x<2.05],[2,-1,3],default=-2)
         height = .00012*fleck-.00075*seam
         roughness = .79-.15*lane+.04*grain+.06*seam
+        import interior_wear
+        cuts = interior_wear.tone("PawnshopFloor", size, depth)[::-1]
+        cuts = cuts * (.22 + .78*lane) * (1 - seam)
+        pigment += 148 * cuts
+        roughness -= .66 * cuts
+        height += .0011 * cuts
         color = (169,169,148)
     elif family == "Counter":
         fibre=noise(270,25)+.44*np.sin(z*610+4*cloud)
@@ -63,7 +69,18 @@ def bake(family, size, width, depth, seed):
         pigment=5*brushed+2*grain+4*cloud+12*wear+18*marks
         height=.000024*brushed-.00010*marks
         roughness=.65-.14*wear+.12*marks+.04*brushed
+        import hardware_wear
+        roll = hardware_wear.tone("Pawnshop"+family, size)[::-1] * (1 - .6*wear)
+        pigment += 143 * roll
+        roughness -= .58 * roll
+        height += .00084 * roll
         color=(134,138,133) if family=="Tray" else (200,198,180)
+    if family == "Counter":
+        import local_wear
+        tone, scatter = local_wear.detail("wood", x/1.28, v, 101, True)
+        rub = .27+.67*np.cos(np.pi*v)**8
+        pigment += 118*tone*rub
+        roughness += (scatter-.051)*rub
     rgb=np.clip(np.array(color)+pigment[...,None],0,255).astype('uint8')
     dv,du=np.gradient(height,depth/size,width/size)
     response=np.stack((.5+.5*du,.5-.5*dv,roughness,np.ones_like(u)),axis=-1)

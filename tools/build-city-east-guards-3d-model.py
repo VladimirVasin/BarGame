@@ -609,6 +609,8 @@ def build_rifle(model_dir, source_dir, validate_only):
     for x,y in ((13,48),(84,99),(55,193),(113,156),(160,67),(203,181)):
         atlas.line(x,y,x+8,y+1,(247,247,239,255))
     atlas.rect(0,0,4,4,(255,255,255,255))
+    import prop_wear
+    prop_wear.rifle(atlas)
     atlas_hash=publish(model_dir/"EastGuardRifleAtlas.png",atlas.png_bytes(),validate_only)
     payload = {"generator":Path(__file__).name,"version":"1.0.0","role":"EastGuardRifle",
         "units":"metres", "source_forward":"-Y", "source_up":"+Z",

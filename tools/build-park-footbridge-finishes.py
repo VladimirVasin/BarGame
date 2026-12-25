@@ -4,6 +4,7 @@ import argparse
 from io import BytesIO
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image
 
 import city_surface_authoring as city
@@ -53,6 +54,19 @@ def bake():
             value += (noise*.66 + fine + long_fibre - earlywood - .038*knot + .033*wear)[...,None]
             relief = (.00022*np.sin(100*ring) + .00011*np.cos(247*ring))*(1-.45*wear)
             gloss = .35 + .31*wear - .04*np.sin(100*ring) + noise*1.2
+            if row == 4:
+                from world_contact_finishes import hand_rub
+                # Palm paths over the tenoned cap, fading at board ends.
+                trail = np.exp(-((v-.51)/.19)**2) * (.72+.26*np.cos(11*u+.17))
+                rub = hand_rub(u, v, trail*np.minimum(1, 28*np.minimum(u,1-u)), 18)
+                value += (.072*rub)[...,None]
+                relief *= 1-.42*rub
+                gloss += .113*rub
+            if row in (0, 1, 2, 7):
+                delta, polish, depth = weather.plank(u, v, .61, seed=row)
+                value += delta/255
+                gloss += polish
+                relief += depth*(1-.45*wear)
         pixels = np.rint(np.clip(value,0,1)*255).astype('uint8')
         mask = np.zeros((HEIGHT,SIZE,4),dtype='uint8')
         mask[:,:,3] = np.rint(np.clip(gloss,0,1)*255)

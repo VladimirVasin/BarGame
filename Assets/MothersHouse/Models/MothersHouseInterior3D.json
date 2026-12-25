@@ -9,12 +9,12 @@
     "response": "Textures/MothersHouseMaterialResponse",
     "albedo_size": 4096,
     "response_size": 2048,
-    "albedo_sha256": "5fbb4f96a96a2f829768bf54ac78615f7b9229481f2fc13795d1101ca2cbd037",
-    "response_sha256": "2c1ec01a92021eb8a888b22aaa34a82d54b4649733c71f4e689e63b3168210a4",
+    "albedo_sha256": "2d5ec149de7ff47d57eadfe98ef56021c0401a098f4580860c7cfd53b83985ee",
+    "response_sha256": "a24aa2ca3a30cff544b8d9153b1ad56905f680ce0509ee98dbe2bf727528ae8a",
     "auxiliary_sha256": "bbcfba9f1064d3a657c45e1d905683a186616cad9dd787d47913f180ffc29da0",
     "uv_signature": "00cff912fd950613b9de6c5c67b24cdd7eacf04cf5d35b810ce953688e1e0d16",
     "geometry_signature": "be88b72619b7a9a2920669d6265412c0bd8eff35509d871121a67e815f252e92",
-    "recipe_sha256": "7803f997133d2d74f10a9e20ec4b86a7d90d7f5e9c071f61282ba02eae4a2189",
+    "recipe_sha256": "5f3f2e4b8c29b4eb03edd784eebe2f5d03dd5186831f1e68b440d4fd7176c6d8",
     "unique_part_count": 125,
     "mipmaps": true,
     "srgb_albedo": true,
@@ -22082,5 +22082,5 @@
       ]
     }
   ],
-  "build_signature": "bdd127c21ae97dfc6cf24804ff8ad791b750803824df141589a685ec4bc94f30"
+  "build_signature": "6cab750e2b703e169ba7bf803124282ef19ee72257a2dfe97557d81153a26385"
 }

@@ -79,12 +79,12 @@
       "meters_per_tile": 3.5,
       "full_color": false,
       "ground_response": "MountainRoad/Surfaces/AsphaltGroundResponse",
-      "ground_response_sha256": "801ca2b1fd04573e56714b57492f661f4cc74efedb276ed51af14a4308904600",
-      "mean_linear_luminance": 0.58000003,
+      "ground_response_sha256": "0354c7ca0a9654443b11bfc1a28dc258280dd27fc04b65039761646ec0b635c1",
+      "mean_linear_luminance": 0.57998683,
       "albedo": "MountainRoad/Surfaces/AsphaltAlbedo",
-      "albedo_sha256": "cb4041677c283b27c5cbfed0aaae23fec00f689fb53d460b0abc1c2e7aece053",
+      "albedo_sha256": "aa7510e3a2fd8091df4f3e3d2b3760fb0c5561c3780c1dd6005e404bb6bef0c3",
       "response": "MountainRoad/Surfaces/AsphaltResponse",
-      "response_sha256": "225abfd72679fa01bac8e2d90f455ae4bf9a7e436691114c736df510a3011b46"
+      "response_sha256": "48333fa4c863e4035e99ff4faf8f3579f624e9b1ecb504a58f8bd7f45668ca3a"
     },
     {
       "family": "ForestFloor",
@@ -93,12 +93,12 @@
       "meters_per_tile": 5.0,
       "full_color": false,
       "ground_response": "MountainRoad/Surfaces/ForestFloorGroundResponse",
-      "ground_response_sha256": "87648010e4c8515b64e5cf87d7fc0b0f2c82cc0d2dfc4b3459b280de2ee9fdc3",
-      "mean_linear_luminance": 0.57999998,
+      "ground_response_sha256": "e25cb79a842fb27686bd528263a5a29187f4c7ee220256fe03d41b7c70002b55",
+      "mean_linear_luminance": 0.57946928,
       "albedo": "MountainRoad/Surfaces/ForestFloorAlbedo",
-      "albedo_sha256": "32fe938cb66cb9aaeaaa4c80f54049845e3777b710de4322fc66d5b62d1830f5",
+      "albedo_sha256": "724343953f8e582fae971d82a39352cdfa03361a71fb4566a705b62ae62e5ac0",
       "response": "MountainRoad/Surfaces/ForestFloorResponse",
-      "response_sha256": "87b0d2925b2716d80952cfdce52ef2de885cbc1097712e66c898698970eea943"
+      "response_sha256": "63469cbf1b214d99dc6feef7ac2c4c7aaef93fb1f8da14fa6d59325d89408961"
     },
     {
       "family": "WindSnow",
@@ -107,12 +107,12 @@
       "meters_per_tile": 5.0,
       "full_color": false,
       "ground_response": "MountainRoad/Surfaces/WindSnowGroundResponse",
-      "ground_response_sha256": "3eca3dd38c2f2b0a9be5b1d8236c5c24b1cd2ce55755b899e5a03f45829eb3d0",
-      "mean_linear_luminance": 0.58000001,
+      "ground_response_sha256": "cfa3f526e3474e44ba4fa50bff259718a3e7a837b2075fb610a574f2873ec879",
+      "mean_linear_luminance": 0.57999998,
       "albedo": "MountainRoad/Surfaces/WindSnowAlbedo",
-      "albedo_sha256": "1d80e5ac7ab99708abd2f379821b638b6f983b41ede8c7cba01c398503e84283",
+      "albedo_sha256": "f877593cb03d8cfc60b2294d7d0e18b0c5163b8fd017b9de9d775a3946f9b492",
       "response": "MountainRoad/Surfaces/WindSnowResponse",
-      "response_sha256": "5041e6e8f2208c607232e241b790758c4d2d9d153ce092690de53e770dd3ceef"
+      "response_sha256": "9c500efa07b5810df0325753d74071d864541e2d78b40b8dd2bfeb06df23bda9"
     },
     {
       "family": "LayeredStone",
@@ -121,12 +121,12 @@
       "meters_per_tile": 6.0,
       "full_color": false,
       "ground_response": "MountainRoad/Surfaces/LayeredStoneGroundResponse",
-      "ground_response_sha256": "36a7acbf014bb4789e79ef6d8b3ff09c7a35b42a86e90a66f9abb0e5cde726ed",
-      "mean_linear_luminance": 0.57999998,
+      "ground_response_sha256": "cb87238ad28bd5928881539166b4d7e279cd9946f760ee435010823e80441942",
+      "mean_linear_luminance": 0.58,
       "albedo": "MountainRoad/Surfaces/LayeredStoneAlbedo",
-      "albedo_sha256": "fd5850aac503e4f18b15326bacb67230f712b72323d2ecbd7b9443f4ab502564",
+      "albedo_sha256": "943e109f424365d8ca79702f7a0f4203c52a9e25a515b7fdf4f74f295a663af8",
       "response": "MountainRoad/Surfaces/LayeredStoneResponse",
-      "response_sha256": "3e1a3255255bdc824fbba3af5f34fde886e96934164e722886e4972adc875ea3"
+      "response_sha256": "225181dd88d614f1794f57b64525bb4b93fa5024e85534e74120a3cb1a02db9f"
     },
     {
       "family": "ConiferNeedles",
@@ -136,11 +136,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999999,
+      "mean_linear_luminance": 0.58000001,
       "albedo": "MountainRoad/Surfaces/ConiferNeedlesAlbedo",
-      "albedo_sha256": "e77d24272613378621c6a0f5c33f604a998ca91b243484535816170145665d3b",
+      "albedo_sha256": "158809c50e5d65d1c18a74a418ddb5d327094441ccf5fa853953e0e39fdcbd53",
       "response": "MountainRoad/Surfaces/ConiferNeedlesResponse",
-      "response_sha256": "02a0ce9b2d82852f1818fdbbfaf6dd3ce1abb79512f76448472132aa34823645"
+      "response_sha256": "adb84064145d7e3a22496cb75af46024a9f0a8a020e4e9ef81f6a2300270cc44"
     },
     {
       "family": "BarkAndDeadwood",
@@ -152,9 +152,9 @@
       "ground_response_sha256": "",
       "mean_linear_luminance": 0.57999998,
       "albedo": "MountainRoad/Surfaces/BarkAndDeadwoodAlbedo",
-      "albedo_sha256": "b7bd24ede7e358ea5c6df5af149c141f7cfd1431a9f0714f247c25f1df5d97c9",
+      "albedo_sha256": "698f2b02b9e1dd979b134abc324f7755cbf55ab5f084b1392d103e47d3318cef",
       "response": "MountainRoad/Surfaces/BarkAndDeadwoodResponse",
-      "response_sha256": "98fef8230013f13beb6ab541c82450f13f04cc8ccc68905f91db146ab6819b64"
+      "response_sha256": "7ad430acf2767cddf9021d00688c107a097977f83dd8ed92d4544d699f303d39"
     },
     {
       "family": "Concrete",
@@ -163,12 +163,12 @@
       "meters_per_tile": 3.0,
       "full_color": false,
       "ground_response": "MountainRoad/Surfaces/ConcreteGroundResponse",
-      "ground_response_sha256": "af1a6bd5716fe53ddaec1edb949b51f255c45196cc2e19032ba95118145434b6",
-      "mean_linear_luminance": 0.58,
+      "ground_response_sha256": "4e4faa2aa6d3cdf601f94135f3ea6cc30110ee44e674846d3456c67f36b18a34",
+      "mean_linear_luminance": 0.58000001,
       "albedo": "MountainRoad/Surfaces/ConcreteAlbedo",
-      "albedo_sha256": "e3fd83da1c8a33317c539ab047e6ee66195ff79c20b9a0b88ecc40b8587d5c99",
+      "albedo_sha256": "37780e10bc303a13a22d2710a1aede50b42c6dd90b5134b9464f4fc97afb7a18",
       "response": "MountainRoad/Surfaces/ConcreteResponse",
-      "response_sha256": "7a49c6095d814f5d41db026077be78e2fb91babccc59d98c5f9dda778a6030e1"
+      "response_sha256": "d28ac46c64df9700262bc40faace28b370bf13c424e03825675595805c04d058"
     },
     {
       "family": "RustedIron",
@@ -178,11 +178,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999999,
+      "mean_linear_luminance": 0.58000002,
       "albedo": "MountainRoad/Surfaces/RustedIronAlbedo",
-      "albedo_sha256": "e847a5396a83cf224a0ffe0d7cf675c9c0bf66b99f7d5e08e06250b2932df028",
+      "albedo_sha256": "7c7681ef7f5c957c6bd4cba8dd7d2e5252bbf7e8916138772d86e2dfeb71dc43",
       "response": "MountainRoad/Surfaces/RustedIronResponse",
-      "response_sha256": "6bed1e22dff6246f9138bbb75677b6aa35673f69acdc1a739a8a73557f449b32"
+      "response_sha256": "791e7bedba3ec381cb6e0a71b05f9144dcc3ba2c4f35648eb6beb5b3d7cce794"
     },
     {
       "family": "PaintedMetal",
@@ -194,9 +194,9 @@
       "ground_response_sha256": "",
       "mean_linear_luminance": 0.57999999,
       "albedo": "MountainRoad/Surfaces/PaintedMetalAlbedo",
-      "albedo_sha256": "f2832a55360fd9d2477078fd9555eb34748094f70c80a0f081cea9101630b37c",
+      "albedo_sha256": "5de8f5a748d9b4a93f753d0d9780286dbd3d98536b7421d8f23ce9b923e50d37",
       "response": "MountainRoad/Surfaces/PaintedMetalResponse",
-      "response_sha256": "3a71a62080711fa2b7341a5f8910744e34e31f14ded31745c08f0190f32339a8"
+      "response_sha256": "d8a3ddd4fe880f3859f37d064e667b30d2bc7c01f39102dbf6a5339d77d6415d"
     },
     {
       "family": "PaleEnamel",
@@ -208,9 +208,9 @@
       "ground_response_sha256": "",
       "mean_linear_luminance": 0.58000001,
       "albedo": "MountainRoad/Surfaces/PaleEnamelAlbedo",
-      "albedo_sha256": "f7ae14049bc11ec6502ab8f24aa9c7e4173f1f94b5d75521e6f5c602e07c1945",
+      "albedo_sha256": "96deabf237eb4295f41f525d0b5b2d594204a237b041e3b941de4e067fa9519b",
       "response": "MountainRoad/Surfaces/PaleEnamelResponse",
-      "response_sha256": "6382ebf276bcdb0455b392f014b1585670916ceb947305a32f5a39da6339d175"
+      "response_sha256": "4b259778f17928780a011cb32392e080f5b99e387f29ad1696c9667423e9bf14"
     },
     {
       "family": "Masonry",
@@ -219,12 +219,12 @@
       "meters_per_tile": 2.4,
       "full_color": false,
       "ground_response": "MountainRoad/Surfaces/MasonryGroundResponse",
-      "ground_response_sha256": "a8048b03bac04de179ea7a36ea7f1a05c1a40ed1e2328e192d6dae868104850f",
-      "mean_linear_luminance": 0.57999998,
+      "ground_response_sha256": "8c78bf62f49da91947412590f6c600d0127171888d0fbcf58653cdf11b99c91e",
+      "mean_linear_luminance": 0.58,
       "albedo": "MountainRoad/Surfaces/MasonryAlbedo",
-      "albedo_sha256": "e3e51323bcab5c91e47c9a89cfba6704c55041e8048b731c7c516039767446e0",
+      "albedo_sha256": "d1b6220350d1649503f8f6f1e923255a0714b34f6e6c4d6977610c9f9b3351cf",
       "response": "MountainRoad/Surfaces/MasonryResponse",
-      "response_sha256": "3c7610f1441299e2dc68d16a87ceb9390c0dc1ccebe3797023854a27eec672ec"
+      "response_sha256": "1b8dbbbb879fe37ec5a6429fe8dce20c8a15489fb64234badf144609eaf75ce8"
     },
     {
       "family": "Linoleum",
@@ -236,9 +236,9 @@
       "ground_response_sha256": "",
       "mean_linear_luminance": 0.58000001,
       "albedo": "MountainRoad/Surfaces/LinoleumAlbedo",
-      "albedo_sha256": "f7ae14049bc11ec6502ab8f24aa9c7e4173f1f94b5d75521e6f5c602e07c1945",
+      "albedo_sha256": "d595d73fae7d98b38c251cd96de172d200c5ab305b10398322c3e972b5da9831",
       "response": "MountainRoad/Surfaces/LinoleumResponse",
-      "response_sha256": "088089e77e689e68f659119f13562a2b73c16792afee16516fb857d4095a39ab"
+      "response_sha256": "dbbe01f6160c909b571d7c64b70dd2e54ad9f218701b5cf0ab4f896eb730e15c"
     },
     {
       "family": "Timber",
@@ -247,12 +247,12 @@
       "meters_per_tile": 1.4,
       "full_color": false,
       "ground_response": "MountainRoad/Surfaces/TimberGroundResponse",
-      "ground_response_sha256": "5beeae04e429f416dd0a60be2d8188123d2e5655a7c63c3e3ceed7d9f75d745e",
+      "ground_response_sha256": "90ec387ad434952a4b33fadab66af9cf69d8738d6091db1bca0b83e4f433455f",
       "mean_linear_luminance": 0.57999998,
       "albedo": "MountainRoad/Surfaces/TimberAlbedo",
-      "albedo_sha256": "69c09a870809d94cba1f8a0a053e913a07f32fbe6e14110977501740d0353e78",
+      "albedo_sha256": "0005cb5a2f5c101dc76265d0437a777a2a7f518697d611d3dd044cc9b1d0a41c",
       "response": "MountainRoad/Surfaces/TimberResponse",
-      "response_sha256": "27731c6bf19a8b5d0504e40135a2b483b85220e97dc281233fba3c1d9055c303"
+      "response_sha256": "587f0cb0b8d67adcc70a8d73f0d4479aef69b5a5b10796da854a4b7a90f72a0e"
     },
     {
       "family": "WallPaint",
@@ -262,11 +262,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999998,
+      "mean_linear_luminance": 0.57999999,
       "albedo": "MountainRoad/Surfaces/WallPaintAlbedo",
-      "albedo_sha256": "55633e377b034c5feb8214ed35f36b7478d47deda870b7a93aacc9a2d767600d",
+      "albedo_sha256": "93d682158fc73689d80ff494362e19289648ed69b0501c48f05de9f669d3627c",
       "response": "MountainRoad/Surfaces/WallPaintResponse",
-      "response_sha256": "e05b54be228536978489c47808af4b8a7950bdafdc10b35e8ca78b9b0018653c"
+      "response_sha256": "f0bca711172b4f412650221473286b83459e7516ea28044f1207a25a5ca1d5e1"
     },
     {
       "family": "InteriorPaint",
@@ -278,29 +278,29 @@
       "ground_response_sha256": "",
       "mean_linear_luminance": 0.57999998,
       "albedo": "MountainRoad/Surfaces/InteriorPaintAlbedo",
-      "albedo_sha256": "55633e377b034c5feb8214ed35f36b7478d47deda870b7a93aacc9a2d767600d",
+      "albedo_sha256": "16be6c6a68d038b9ff6470edd1d622d62c2c1654147e0feb3c4ed132bd6de95b",
       "response": "MountainRoad/Surfaces/InteriorPaintResponse",
-      "response_sha256": "e05b54be228536978489c47808af4b8a7950bdafdc10b35e8ca78b9b0018653c"
+      "response_sha256": "eb0843b80cf311a4a1810915d6a95ee0f8dba33714a08499fed752e7bc64d6eb"
     }
   ],
   "additional_maps": [
     {
       "resource": "MountainRoad/Cafe/Textures/MountainRoadCafeSurfaceAtlas",
-      "sha256": "182f85937be0bf6f2d59f2e464035ddfa64000ace1e58b774093fe97471f3fa7",
+      "sha256": "b52984de1a68c43338df795975a2d59d3a67fa63dfc5067f7f110ea19fecaf20",
       "size": 4096,
       "mipmaps": true,
       "sRGB": true
     },
     {
       "resource": "MountainRoad/Cafe/Textures/MountainRoadCafeSurfaceResponse",
-      "sha256": "8855f4e1cc9d37801ad2ffb704182a59328bcc3182ee473faa71e5e440af957b",
+      "sha256": "a8a0aad040833cd4c70c60b9c2c73b0d69ce5fbf6c6f17cacc339be785cdca85",
       "size": 2048,
       "mipmaps": true,
       "sRGB": false
     },
     {
       "resource": "MountainRoad/Cafe/Textures/MountainRoadCafeGlassDetail",
-      "sha256": "f86058499b25c72b6d12c2e642241ea8f94dc44e35d4a248dc3ad96d2511b1a5",
+      "sha256": "bd82acfd14eccbdb189f833788eafcf79f492a05160a97af612c371559c06c3f",
       "size": 512,
       "mipmaps": true,
       "sRGB": true,
@@ -308,7 +308,7 @@
     },
     {
       "resource": "MountainRoad/Cafe/Textures/MountainRoadCafeCounterDetail",
-      "sha256": "19d96d69d50f5f701af32a3cb80becdd1d835d46120a6e02133474cf3f45ceca",
+      "sha256": "747d9eb12b7564bbf4376d293b94a1522290a67a58941a1a4b42497c9a937b39",
       "size": 512,
       "mipmaps": true,
       "sRGB": true,

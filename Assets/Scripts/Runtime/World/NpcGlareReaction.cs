@@ -35,7 +35,8 @@ namespace BarPromenade
             // The fisherman keeps his gaze on the water. The lone cafe patron sleeps on his arms.
             var cafe = person.GetComponent<MountainRoadCafeCastAssetRegistry>();
             combat = person.GetComponentInParent<CombatActor>();
-            if (person.GetComponentInParent<SeacoastFishermanPresentation>() ||
+            if (person.GetComponentInParent<CemeteryMournerPresentation>() ||
+                person.GetComponentInParent<SeacoastFishermanPresentation>() ||
                 (cafe && cafe.Role == MountainRoadCafeCastRole.LonePatron) || (combat && combat.IsZombie))
             {
                 enabled = false;

@@ -14,6 +14,7 @@ namespace BarPromenade
             new List<(HomeAuthoredPart, GameObject)>();
         private readonly Dictionary<Renderer, SurfaceState> surfaces = new Dictionary<Renderer, SurfaceState>();
         private MaterialPropertyBlock surfaceProperties;
+        private float previewWear;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int BaseMapId = Shader.PropertyToID("_BaseMap");
@@ -111,6 +112,7 @@ namespace BarPromenade
 
         public void ApplyDay(int dayNumber)
         {
+            previewWear = 0f;
             AppliedDayNumber = HomeApartmentDayRules.ResolveDay(dayNumber);
             foreach (var item in staged)
                 if (item.root != null) item.root.SetActive(
@@ -119,19 +121,32 @@ namespace BarPromenade
                 if (entry.Key != null) ApplySurfaceDay(entry.Key, entry.Value);
         }
 
+        // The sleep montage borrows the day ramp without moving calendar decor,
+        // sealing the balcony or changing save state. Only covered beats call this.
+        internal void PreviewSleepWear(float progress)
+        {
+            float start = (AppliedDayNumber - 1) / 6f;
+            float next = progress <= 0f ? 0f : Mathf.Lerp(start, 1f, progress);
+            if (next == previewWear) return;
+            bool alreadyBound = previewWear > 0f && next > 0f;
+            previewWear = next;
+            foreach (var entry in surfaces)
+                if (entry.Key && entry.Value.AgeAcrossDays) ApplySurfaceDay(entry.Key, entry.Value, alreadyBound);
+        }
+
         internal void ReapplyRegisteredSurface(Renderer renderer)
         {
             if (surfaces.TryGetValue(renderer, out SurfaceState source)) ApplySurfaceDay(renderer, source);
         }
 
-        private void ApplySurfaceDay(Renderer renderer, SurfaceState source)
+        private void ApplySurfaceDay(Renderer renderer, SurfaceState source, bool alreadyBound = false)
         {
             HomeSurfaceKind kind = source.Kind;
             Color original = source.Tint;
             bool final = AppliedDayNumber == HomeApartmentDayRules.LastDayNumber;
             // Calendar decor already carries authored wear and staging. Its
             // earlier appearances stay exact; only the final view adds decay.
-            float amount = source.AgeAcrossDays ? (AppliedDayNumber - 1) / 6f : final ? 1f : 0f;
+            float amount = source.AgeAcrossDays ? Mathf.Max(previewWear, (AppliedDayNumber - 1) / 6f) : final ? 1f : 0f;
             Color lastDay;
             switch (kind)
             {
@@ -158,8 +173,16 @@ namespace BarPromenade
             surfaceProperties.SetFloat(SmoothnessId, source.Smoothness);
             // Newly visible household props have their own authored finish. Permanent
             // surfaces accumulate their local contact marks with the room appearance.
-            float wear = amount * (.45f + .55f * amount);
-            SurfaceDamageLibrary.Apply(renderer, surfaceProperties, source.Damage, transform, wear, source.Material);
+            float wear = amount * (.82f + .18f * amount);
+            // Intervening montage beats need only the tint and scalar. Leave
+            // the first beat's atlas, bounds and original projection in place.
+            if (alreadyBound)
+            {
+                var mode = surfaceProperties.GetVector("_SurfaceDamageMode");
+                mode.x = wear;
+                surfaceProperties.SetVector("_SurfaceDamageMode", mode);
+            }
+            else SurfaceDamageLibrary.Apply(renderer, surfaceProperties, source.Damage, transform, wear, source.Material);
             renderer.SetPropertyBlock(surfaceProperties);
         }
 

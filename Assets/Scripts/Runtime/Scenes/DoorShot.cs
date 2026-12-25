@@ -109,7 +109,7 @@ namespace BarPromenade
                 gripPart.transform.localScale = source.transform.lossyScale;
                 gripPart.transform.localRotation = source.transform.rotation;
                 gripPart.transform.localPosition = source.transform.position;
-                Finish(gripPart, properties);
+                Finish(gripPart, properties, host);
             }
             if (host.childCount == 0) throw new InvalidOperationException("Missing grip " + id);
         }
@@ -130,13 +130,13 @@ namespace BarPromenade
             {
                 if (part.name.StartsWith("Grip_", StringComparison.Ordinal)) part.transform.SetParent(handle, true);
                 else if (part.name.StartsWith("Leaf_", StringComparison.Ordinal)) part.transform.SetParent(leaf, true);
-                Finish(part, block);
+                Finish(part, block, parent);
             }
             if (leaf.childCount < 2 || handle.childCount == 0)
                 throw new InvalidOperationException("Missing moving door parts " + id);
         }
 
-        private static void Finish(Renderer part, MaterialPropertyBlock block)
+        private void Finish(Renderer part, MaterialPropertyBlock block, Transform frame)
         {
             string[] tokens = part.name.Split('_');
             if (tokens.Length != 3 || !ColorUtility.TryParseHtmlString("#" + tokens[2], out Color tint))
@@ -156,6 +156,7 @@ namespace BarPromenade
             block.SetColor("_Color", tint);
             block.SetFloat("_Smoothness", glass ? .65f : metal ? .43f : .22f);
             block.SetFloat("_Metallic", metal ? .35f : 0f);
+            if (tokens[0] == "Grip") HandContactFinish.Grip(part, block, frame, grip, motion);
             part.SetPropertyBlock(block);
         }
     }

@@ -25747,7 +25747,7 @@
     "roughness",
     "cavity"
   ],
-  "recipe_sha256": "72feb338ae65d817acb3de05080b6597360501f6cc564c46ac5c118cf0e231eb",
+  "recipe_sha256": "9a9accf90d662d2a5a9620d8ad69d07f79833621e894eaef22ae125a7daceb72",
   "pigment_provenance": {
     "generator": "image_gen (built-in)",
     "source_manifest_sha256": "de8ec2482728132012c446aa41eca5d9f4542d0c672ee337b595288045101112",
@@ -25809,12 +25809,12 @@
     "MountainRoadCafeSurfaceAtlas": {
       "source": "ArtSource/MountainRoad/Surfaces/Atlases/MountainRoadCafeSurfaceAtlas.source.png",
       "size": 4096,
-      "sha256": "182f85937be0bf6f2d59f2e464035ddfa64000ace1e58b774093fe97471f3fa7"
+      "sha256": "b52984de1a68c43338df795975a2d59d3a67fa63dfc5067f7f110ea19fecaf20"
     },
     "MountainRoadCafeSurfaceResponse": {
       "source": "ArtSource/MountainRoad/Surfaces/Atlases/MountainRoadCafeSurfaceResponse.source.png",
       "size": 2048,
-      "sha256": "8855f4e1cc9d37801ad2ffb704182a59328bcc3182ee473faa71e5e440af957b"
+      "sha256": "a8a0aad040833cd4c70c60b9c2c73b0d69ce5fbf6c6f17cacc339be785cdca85"
     }
   }
 }

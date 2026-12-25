@@ -2,9 +2,9 @@
   "schema_version": 1,
   "authority": {
     "source": "Assets/Scripts/Runtime/Combat/WarehouseArenaPlan.cs",
-    "source_sha256": "e1e79f4c72d95979b4e69ee2c3df7fe89f17f6e8ace200eecc39bd679c3b28e4",
-    "projection_sha256": "85e55eb90ac40e7ccff03fdcfb4b0a3b812a3fe0fc822dc48d7869cad8cb44bd",
-    "unity_version": "6000.6.7f1",
+    "source_sha256": "7e6b9309db88e536b8a3fba7c9734b631178e0ce3d15b4df0a2c97f2bf00c6e9",
+    "projection_sha256": "1fb1b29000877047fb2eeb1c14021a98daf7a361a217033f4f3c88cc98b58d02",
+    "unity_version": "6000.7.1f1",
     "scope": "placement-only; native lamp rotations, navigation and runtime validation are omitted",
     "omissions": [
       {
@@ -33,7 +33,7 @@
       },
       {
         "anchor": "private static void BuildNavigation(WarehouseArenaPlan plan)",
-        "sha256": "03a3b1da9c6145a32198306cea628b7628c032382e3dc20d78d040d3b38b790d"
+        "sha256": "51ea30f6b5e4656f713453b6a4d5f403dfd096b32a51f5109e34cc8d950857d5"
       },
       {
         "anchor": "private static void AddRailCornerNodes(",
@@ -45,7 +45,7 @@
       },
       {
         "anchor": "public static class WarehouseArenaValidator",
-        "sha256": "852a2832b88dc8cd8f7a292600d43696ab03faaa3ab6ee8199dd4bade8b7c06b"
+        "sha256": "88fc887cb8a54a72ba3374c9146a00c397c5b1407574e6cbb51cb46adeb982ce"
       }
     ]
   },

@@ -196,6 +196,59 @@ def paint(profile, key, width, height, face=0):
         expose=perimeter*smooth(.52,.76,fine)*.7
         accent=strokes(rng,width,height,3,vertical=True)*(.2+.6*medium)
     else:raise ValueError('Missing material painter '+profile)
+    # A unique crop per authored face. Dirt grows from joints, splash lines,
+    # worn edges or foot traffic. Preserve microtexture even at maximum wear.
+    from procedural_wear import sample
+    a,b = rng.uniform(.02,.48,2)
+    x,y = a+.49*u,b+.49*(1-v)
+    grit = sample("cement",x,y)-.33
+    chip = smooth(.11,.53,.90-sample("height",x,y))
+    flake = smooth(.06,.44,.79-sample("paint",x,y)[...,2])
+    # Vertical flow follows gravity and loses definition away from its source.
+    w = max(4,width//4)
+    seeds = rng.random((4,w),dtype=np.float32)
+    runs = np.asarray(Image.fromarray(seeds).resize((width,height),Image.Resampling.BILINEAR))
+    streaks = smooth(.40,.87,runs+grit*.34)
+    damp = smooth(.28,.75,coarse*.58+.29*medium+.13*fine+.57*grit+.18*chip)
+    top = np.exp(-(1-v)/(.09+.24*medium))
+    if profile in ('wallpaper','wallpaint','concrete','ceiling','tile'):
+        # Charcoal above, climbing damp below, lime efflorescence at the tide.
+        tide = .10+.24*coarse+.11*medium+.045*grit
+        foot = 1-smooth(tide-.14,tide+.16,v)
+        salt = np.exp(-((v-tide)/(.012+.03*fine))**2)
+        source = np.clip(.78*top+.89*foot+.56*soil+.11*damp,0,1)
+        soot = top*(.23+.62*damp)+.38*soil
+        runoff = streaks*(.35+.58*damp)*(.15+.85*source)
+        soil = np.clip(.39*soil+.64*soot+.77*foot*(.4+.6*damp)+.43*runoff+.22*damp,0,.89)
+        expose = .30*expose+.19*salt*(.1+.9*damp)+.18*chip*source
+        accent = np.maximum(.67*accent,.55*runoff+.37*flake*source)
+    elif profile in ('wood','floor','painteddoor','stairs','laminate'):
+        fibre = sample("fibre",x,y)
+        rubbed = smooth(.43,.81,.39*medium+.52*fibre+.28*perimeter+.2*expose)
+        splash = bottom*(.21+.68*streaks) if profile not in ('floor','stairs') else .18*soil
+        soil = np.clip(.83*soil+.28*damp+.44*splash+.08*chip,0,.91)
+        expose = expose*.55 + rubbed*(.11+.18*perimeter)
+        accent = .54*accent+.35*flake*soil
+    elif profile in ('metal','enamel'):
+        # Preserve intact enamel in the centre. Dark trails thin out below chips.
+        seam = np.clip(perimeter+.81*bottom+.58*top,0,1)
+        runoff = streaks*(.12+.71*seam+.17*damp)
+        oxide = flake*seam * (.34+.66*damp)
+        soil = np.clip(.62*soil+.35*seam*damp+.37*runoff+.1*damp,0,.9)
+        expose = .55*expose+.36*oxide
+        accent = .67*accent+.32*runoff+.24*oxide
+    else:
+        nap = sample("fibre",x,y)
+        soil = np.clip(.9*soil+.34*damp+.25*perimeter*medium,0,.87)
+        expose = .43*expose+.18*smooth(.62,.84,nap)*damp
+        accent = .47*accent+.24*chip*damp
+    # Single-face charts clamp at a side return. Fade to a dirty seam instead
+    # of extruding the top's high-contrast threads down the furniture edge.
+    if profile in ('upholstery','linen','rug','laminate','painteddoor','wood','enamel'):
+        inner = smooth(.0,.062,edge)
+        soil = soil*inner+.42*(1-inner)
+        expose *= inner
+        accent *= inner
     masks=np.stack((np.clip(soil,0,1),np.clip(expose,0,1),np.clip(accent,0,1),
         np.clip(.28+soil*.44+expose*.26+fine*.14,0,1)),axis=2)
     return np.rint(masks*255).astype(np.uint8)
@@ -208,7 +261,10 @@ def family_rows():
         for family in names:
             painter=PROFILES[family]; soil,expose,accent,smoothness=PALETTES[painter]
             row=dict(domain=domain,family=family,painter=painter,
-                soil_multiplier=list(soil),expose_color=list(expose),accent_color=list(accent),
+                soil_multiplier=[round(v*.62,4) for v in soil],
+                expose_color=[round(v*.86,4) for v in expose],
+                accent_color=[.35,.26,.17] if painter in ('metal','enamel') else
+                    [.205,.206,.167] if painter in ('wallpaint','wallpaper','concrete','ceiling','stairs','tile') else list(accent),
                 smoothness_scale=smoothness)
             if domain=='stairwell' and family in ('WallPaint','Damage'):
                 row['micro_resource_override']='SurfaceDamage/Micro/Stairwell'+family+'Micro'
@@ -559,7 +615,7 @@ def build():
     return payload,page_bytes,micro_bytes
 
 
-def stairwell_micro_only(validate):
+def refresh_micro(validate):
     """Repaint the repeatable finishes without repacking the shared Home pages."""
     published = OUTPUT / 'SurfaceDamageManifest.json'
     if published.read_bytes() != MANIFEST.read_bytes():
@@ -567,9 +623,17 @@ def stairwell_micro_only(validate):
     manifest = json.loads(MANIFEST.read_text(encoding='utf8'))
     if manifest['source_sha256']['stairwell'] != hashlib.sha256(STAIR.read_bytes()).hexdigest():
         raise RuntimeError('Stairwell geometry changed, rebuild whole-surface damage')
+    # The Home albedos are sampled independently. Keep the original geometry
+    # signature and packed charts together, even if new furniture awaits packing.
+    if manifest['source_sha256']['home'] != hashlib.sha256(HOME.read_bytes()).hexdigest():
+        print('Home model differs from packed damage. Keeping existing chart bindings.')
+    finishes = {
+        'stairwell': ('WallPaint', 'CorrodedMetal', 'DirtyWood', 'Concrete', 'StairConcrete', 'DoorPaint'),
+        'home': ('CeilingPlaster', 'PlankFloor', 'BathroomTile', 'PaintedMetal', 'RoomPlanks', 'Concrete', 'DarkWood', 'Enamel', 'RoomWood'),
+    }
     micro, rows = micro_overrides()
     for row in manifest['original_micro_sources']:
-        if row['domain'] == 'stairwell' and row['family'] in ('WallPaint', 'CorrodedMetal'):
+        if row['family'] in finishes.get(row['domain'], ()):
             source = ROOT / ('Assets/Resources/' + row['resource'] + '.png')
             row['sha256'] = hashlib.sha256(source.read_bytes()).hexdigest()
     manifest['micro_overrides'] = rows
@@ -579,17 +643,17 @@ def stairwell_micro_only(validate):
     for path, data in files.items():
         if path.read_bytes() != data:
             if validate:
-                raise RuntimeError('Stale stairwell micro map or manifest: ' + str(path))
+                raise RuntimeError('Stale interior micro map or manifest: ' + str(path))
             path.write_bytes(data)
-    print('Stairwell micro maps and manifests OK')
+    print('Interior micro maps and manifests OK')
 
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stairwell-micro-only', action='store_true')
+    parser.add_argument('--refresh-micro', '--stairwell-micro-only', action='store_true')
     parser.add_argument('--validate-only',action='store_true');args=parser.parse_args()
-    if args.stairwell_micro_only:
-        return stairwell_micro_only(args.validate_only)
+    if args.refresh_micro:
+        return refresh_micro(args.validate_only)
     payload,pages,micro=build()
     # Second independent build checks random state, packing and encoded bytes.
     again,again_pages,again_micro=build()

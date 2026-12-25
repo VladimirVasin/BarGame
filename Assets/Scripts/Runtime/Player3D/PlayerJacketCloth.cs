@@ -242,6 +242,8 @@ namespace BarPromenade
         public Vector3 WorldPoint(int index) => points[index];
         public Vector3 RestWorldPoint(int index) => targets[index];
         public Mesh SourceMesh(int index) => bindings[index].Source;
+        internal bool BindAuthoredHem(SkinnedMeshRenderer source, SkinnedMeshRenderer cut) =>
+            gaitRig != null && gaitRig.BindAuthoredHem(source, cut);
         internal int SourceBoneIndex(SkinnedMeshRenderer renderer, Transform bone) =>
             gaitRig?.SourceBoneIndex(renderer, bone) ?? -1;
         public Mesh DeformedMesh(int index) => surfaces == null ? null : surfaces[index].Mesh;

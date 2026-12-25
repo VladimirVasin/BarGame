@@ -2,6 +2,7 @@
 """One 1.78 x 1.72 m slab at the turn into Lower Court, with converging shoe wear."""
 from pathlib import Path
 import numpy as np
+import prop_wear
 from PIL import Image, ImageDraw, ImageFilter
 
 SIZE = 384
@@ -26,6 +27,7 @@ for px, py, angle, strength in ((78,70,-32,100),(128,145,-38,84),(156,193,-52,11
         draw.line((18,y,40,y+4), fill=10,width=2)
     wear.paste(shoe.rotate(angle, Image.Resampling.BICUBIC), (px-30,py-40),
                shoe.rotate(angle, Image.Resampling.BICUBIC))
-tone -= np.asarray(wear.filter(ImageFilter.GaussianBlur(.75))) * .31
+imprints = np.asarray(wear.filter(ImageFilter.GaussianBlur(.75)))
+tone = prop_wear.shoe_turn(tone - imprints * .31, imprints)
 pigment = np.stack((tone*.98, tone, tone*.965), axis=-1)
 Image.fromarray(np.uint8(np.clip(pigment, 0, 255))).save(ROOT/"Assets/Resources/CityTerraces/CourtShoeTurn.png")

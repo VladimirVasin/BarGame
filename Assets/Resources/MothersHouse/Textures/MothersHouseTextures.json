@@ -8,7 +8,7 @@
     {
       "name": "MothersHouseSurfaceAtlas",
       "source": "ArtSource/MothersHouse/Textures/Atlases/MothersHouseSurfaceAtlas.source.png",
-      "sha256": "5fbb4f96a96a2f829768bf54ac78615f7b9229481f2fc13795d1101ca2cbd037",
+      "sha256": "2d5ec149de7ff47d57eadfe98ef56021c0401a098f4580860c7cfd53b83985ee",
       "size": 4096,
       "sRGB": true,
       "wrap": "Clamp",
@@ -22,7 +22,7 @@
     {
       "name": "MothersHouseMaterialResponse",
       "source": "ArtSource/MothersHouse/Textures/Atlases/MothersHouseMaterialResponse.source.png",
-      "sha256": "2c1ec01a92021eb8a888b22aaa34a82d54b4649733c71f4e689e63b3168210a4",
+      "sha256": "a24aa2ca3a30cff544b8d9153b1ad56905f680ce0509ee98dbe2bf727528ae8a",
       "size": 2048,
       "sRGB": false,
       "wrap": "Clamp",

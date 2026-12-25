@@ -26,13 +26,12 @@ namespace BarPromenade.Editor
         public static void BuildOrThrow()
         {
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
-            ConfigureModel(ModelPath, false, null);
+            ConfigureModel(ModelPath, false, null, blendShapes: true);
             Avatar avatar = AssetDatabase.LoadAllAssetsAtPath(ModelPath).OfType<Avatar>().FirstOrDefault();
             if (avatar == null || !avatar.isValid)
                 throw new InvalidOperationException("The cannery woman's own narrower rig requires its generated Generic Avatar.");
             ConfigureModel(ActionPath, true, avatar);
             ConfigureTexture(Folder + "CanneryWomanAtlas.png");
-            ConfigureTexture(Folder + "CanneryWomanFaceAtlas.png");
             AnimationClip[] own = LoadClips(ActionPath);
             AnimationClip[] ordinary = new[] { VillageResidentAssetSetup.AnimationPath,
                 VillageResidentAssetSetup.LifeAnimationPath, VillageResidentAssetSetup.WorkroomAnimationPath,
@@ -75,7 +74,9 @@ namespace BarPromenade.Editor
                 Color Tint(string name)
                 {
                     Part part = manifest.parts.Single(entry => entry.name == name);
-                    return new Color(part.color[0], part.color[1], part.color[2], part.color[3]);
+                    Color linear = new Color(part.color[0], part.color[1], part.color[2], part.color[3]);
+                    // SetColor consumes sRGB. Match the solid skin swatch on the facial mesh.
+                    return part.role is "body" or "body_detail" ? linear.gamma : linear;
                 }
                 Animator animator = model.GetComponentInChildren<Animator>() ?? model.AddComponent<Animator>();
                 animator.avatar = avatar; animator.applyRootMotion = false; animator.runtimeAnimatorController = null;
@@ -120,7 +121,7 @@ namespace BarPromenade.Editor
                 throw new InvalidOperationException("Cannery woman lost the explicit current outfit binding.");
             woman.Wardrobe.ValidateBindings();
             if (woman.Wardrobe.Owns(woman.FaceRenderer))
-                throw new InvalidOperationException("The painted face cannot belong to a clothing outfit.");
+                throw new InvalidOperationException("The sculpted face cannot belong to a clothing outfit.");
             Manifest source = ReadManifest();
             foreach (CanneryWomanWardrobe.GarmentBinding garment in woman.Wardrobe.Garments)
                 if (!IsGarment(source.parts.Single(part => part.name == garment.Renderer.name)))
@@ -128,9 +129,10 @@ namespace BarPromenade.Editor
             foreach (string joint in RequiredJoints)
                 if (CityPedestrianHandProps.FindSocket(woman.Motion.ModelRoot, joint) == null)
                     throw new InvalidOperationException("Cannery woman lost joint/socket " + joint);
-            Texture2D face = AssetDatabase.LoadAssetAtPath<Texture2D>(Folder + "CanneryWomanFaceAtlas.png");
-            if (face == null || face.width != 512 || face.height != 256 || face.filterMode != FilterMode.Point)
-                throw new InvalidOperationException("Cannery woman face must retain the shared 8 x 4 painted atlas contract.");
+            if (!(woman.FaceRenderer is SkinnedMeshRenderer face) ||
+                new[] { "Blink", "Raise", "Frown", "Open", "Round", "Wide", "Teeth", "Smirk", "Grin" }
+                    .Any(shape => CharacterJointDeformation.FindShape(face.sharedMesh, "Face." + shape) < 0))
+                throw new InvalidOperationException("The seamer needs speech, blinking and both stages of her smile.");
             AnimationClip[] clips = LoadClips(ActionPath);
             if (clips.Length != RequiredActions.Length || RequiredActions.Any(name => !clips.Any(clip => clip.name == name)))
                 throw new InvalidOperationException("Cannery woman must retain her five authored actions.");
@@ -163,6 +165,8 @@ namespace BarPromenade.Editor
             importer.animationCompression = ModelImporterAnimationCompression.Off;
             importer.meshCompression = ModelImporterMeshCompression.Off;
             importer.importNormals = ModelImporterNormals.Import;
+            if (path == ModelPath && blendShapes)
+                CharacterJointNormalImporter.PreserveAuthoredNormals(importer);
             importer.importTangents = surfaceTangents ? ModelImporterTangents.CalculateMikk : ModelImporterTangents.None;
             importer.SaveAndReimport();
             if (!animation) return;
@@ -236,8 +240,8 @@ namespace BarPromenade.Editor
                     Vector3 point = renderer.transform.TransformPoint(vertex);
                     low = Vector3.Min(low, point); high = Vector3.Max(high, point);
                 }
-                if (renderer.name == "GEO_FaceSurface" && mesh.uv.Any(uv => uv.x < -.001f || uv.x > 1.001f || uv.y < -.001f || uv.y > 1.001f))
-                    throw new InvalidOperationException("The painted curved face must retain face-local 0–1 UVs.");
+                if (renderer.name == "GEO_FaceSurface" && mesh.uv.Any(uv => Mathf.Abs(uv.x * 12 % 1 - .5f) > .01f || Mathf.Abs(uv.y - .9375f) > .001f))
+                    throw new InvalidOperationException("Face polygons must retain fixed solid colours.");
             }
             Vector3 expected = new Vector3(manifest.bounds_max[0] - manifest.bounds_min[0],
                 manifest.bounds_max[2] - manifest.bounds_min[2], manifest.bounds_max[1] - manifest.bounds_min[1]) * manifest.height_scale;

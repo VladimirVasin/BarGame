@@ -65,6 +65,9 @@ def paint(validate=False):
                 if rubbed:
                     metal,smooth=round(base*255),round(gloss*255)
                 response.put(px,py,(metal,0,0,round(smooth+speck)))
+    from local_atlas_wear import canvas
+    canvas("frontage", colour, "rgb")
+    canvas("frontage", response, "smooth")
     for name,img in (("FrontagePigment",colour),("FrontageResponse",response)):
         path=OUT/(name+".png")
         if validate:

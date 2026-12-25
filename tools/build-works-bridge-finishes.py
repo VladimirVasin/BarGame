@@ -3,6 +3,7 @@
 import argparse
 from io import BytesIO
 import numpy as np
+import procedural_wear as weather
 from PIL import Image
 import city_surface_authoring as city
 
@@ -37,6 +38,9 @@ def bake():
             value = value*(1-rust[...,None])+np.array((.42,.294,.201))*rust[...,None]
             gloss = gloss-.16*rust
             metal = metal*(1-rust)
+            coated, gloss, chips = weather.paint(u, v, index+3, .57, value*255, gloss)
+            value = coated/255
+            relief += chips
         elif index == 3:
             grip = np.exp(-((v-.49)/.31)**4) * (.85+.15*np.sin(u*9))
             value += .046*grip[...,None]
@@ -48,6 +52,13 @@ def bake():
             value += grit[...,None]
             gloss += .09*seep
             relief += .00023*np.cos(128*u+14*v)*np.sin(71*v+4*u)
+            # ConcreteCut alternates two cast faces and a damp centre slab.
+            # The latter also serves wet stone treads, so retain their mineral grain.
+            if index in (5, 6):
+                delta, polish, depth = weather.concrete(u, v, index-5, .82 if index == 5 else 1.18)
+                value += delta/255
+                gloss += polish
+                relief += depth
         colour = np.uint8(np.clip(value+noise[...,None],0,1)*255+.5)
         dy, dx = np.gradient(relief)
         normal = np.stack((-dx*width/1.85,dy*height/.85,np.ones_like(dx)),axis=-1)

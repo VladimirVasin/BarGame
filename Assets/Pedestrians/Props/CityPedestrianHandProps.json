@@ -10,8 +10,8 @@
   "emissive": false,
   "colliders": false,
   "mesh_count": 33,
-  "triangle_count": 1318,
-  "build_signature": "5ef78c00be6aa38274474c3bf97d3d3dda4f1def9b4a583b590421b706c1ead4",
+  "triangle_count": 2714,
+  "build_signature": "25a973be0b557cbe630b27c424b207fc3b9b183d162c5f75cffc571196f12850",
   "props": [
     {
       "id": "carpet_beater",
@@ -163,16 +163,16 @@
         1.033
       ],
       "mesh_count": 5,
-      "triangle_count": 192,
+      "triangle_count": 1588,
       "bounds_min": [
-        -0.803641,
-        -0.131631,
-        0.965994
+        -0.795518,
+        -0.267699,
+        0.948454
       ],
       "bounds_max": [
-        -0.630995,
-        0.008729,
-        1.288141
+        -0.66369,
+        0.091,
+        1.067378
       ],
       "parts": [
         {
@@ -185,8 +185,8 @@
             0.075,
             1.0
           ],
-          "vertices": 26,
-          "triangles": 48
+          "vertices": 128,
+          "triangles": 224
         },
         {
           "name": "ACC_BouquetBloomB",
@@ -198,8 +198,8 @@
             0.075,
             1.0
           ],
-          "vertices": 26,
-          "triangles": 48
+          "vertices": 512,
+          "triangles": 896
         },
         {
           "name": "ACC_BouquetGreens",
@@ -211,8 +211,8 @@
             0.06,
             1.0
           ],
-          "vertices": 26,
-          "triangles": 48
+          "vertices": 90,
+          "triangles": 160
         },
         {
           "name": "ACC_BouquetStems",
@@ -224,8 +224,8 @@
             0.06,
             1.0
           ],
-          "vertices": 12,
-          "triangles": 20
+          "vertices": 120,
+          "triangles": 200
         },
         {
           "name": "ACC_BouquetWrap",
@@ -237,8 +237,8 @@
             0.24,
             1.0
           ],
-          "vertices": 16,
-          "triangles": 28
+          "vertices": 60,
+          "triangles": 108
         }
       ],
       "anchors": []

@@ -93,6 +93,7 @@ namespace BarPromenade
                 }
             }
 
+            ServiceProps.Place(registry.transform, "Welder", new Vector3(-6.16f, .1575f, 2.363f), 8f);
             CityFacadeLife.Workshop(registry, model.transform);
 
             void Replace(Renderer original, Renderer replacement)
@@ -102,6 +103,7 @@ namespace BarPromenade
                 original.GetPropertyBlock(block);
                 replacement.sharedMaterial = original.sharedMaterial;
                 replacement.SetPropertyBlock(block);
+                original.enabled = false;
                 original.forceRenderingOff = true;
             }
         }

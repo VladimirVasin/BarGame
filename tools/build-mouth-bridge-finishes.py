@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 
 import city_surface_authoring as city
+import terrain_wear
 
 
 def bake():
@@ -25,7 +26,12 @@ def bake():
         grains = .0045*np.sin(315*u+65*v)*np.sin(142*u-220*v) + flecks
         relief = .0016*drift + .00018*np.sin(128*u+7*v) + .030*grains
         value = .54*pigment + .46*tint + (.014*drift+grains)[...,None]
-        gloss = np.full(u.shape, .38)
+        # Filter in each face's own metric frame. Worn crowns below still
+        # flatten the relief, and no derivative ever crosses an atlas edge.
+        grain = terrain_wear.tone("MouthBridge", (h, w), (1.65, .71), cell)[::-1]
+        value *= 1 + grain[..., None]
+        relief += .00125 * grain
+        gloss = .38 + .48 * grain
         if cell == 2:
             centre = .5+.012*np.sin(9*v)+.012*v
             stain = np.exp(-((u-centre)/(.027+.035*v))**2) * np.exp(-1.5*v)

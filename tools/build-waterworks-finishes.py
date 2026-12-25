@@ -4,6 +4,7 @@ import argparse
 from io import BytesIO
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image
 
 import city_surface_authoring as city
@@ -22,7 +23,10 @@ def bake():
             ('Enamel', (118, 72, 56), .10, .41), ('Rust', (73, 71, 62), .34, .24))):
         rgb, _ = city.sample(pigment, u, v, tint=np.asarray(tint) / 255, pixel_metres=1/size)
         grain = rng.normal(0, .014, radius.shape)
-        if cell == 2:
+        if cell == 0:
+            coated, gloss, _ = weather.paint(u, 1-v, 13, .83, rgb*255, gloss)
+            rgb = coated/255
+        elif cell == 2:
             # Exposed metal follows the hand contact on the outer crown of the rim.
             angle = np.arctan2(v - .5, u - .5)
             edge = .419 + .012 * np.sin(5*angle) + .010 * np.cos(9*angle)

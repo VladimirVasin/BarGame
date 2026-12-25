@@ -730,6 +730,12 @@ def build_clothing_atlas(path: Path) -> str:
         atlas_line_bottom_left(canvas, jx+2, jy+jh-6, jx+jw-3, jy+jh-6, jeans_edge)
 
     player_detailed_model.repaint_clothing(canvas, sys.modules[__name__])
+    import textile_wear
+    for name in CLOTHING_REGIONS:
+        if name.startswith(("Jacket", "Jeans")):
+            x, y, w, h = clothing_region(name)
+            textile_wear.tile(canvas, x, canvas.height-y-h, w, h, .065,
+                              pigment=jacket if name.startswith("Jacket") else jeans)
     canvas.write_png(path)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

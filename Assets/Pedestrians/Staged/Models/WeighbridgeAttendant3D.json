@@ -14,16 +14,18 @@
           "CLO_SleeveLower.L"
         ],
         "vertices_a": [
-          30,
-          31,
-          32,
-          33,
-          34,
-          35,
-          36,
-          37,
-          38,
-          39
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95
         ],
         "vertices_b": [
           0,
@@ -35,7 +37,9 @@
           6,
           7,
           8,
-          9
+          9,
+          10,
+          11
         ],
         "bones": [
           "upper_arm.L",
@@ -43,54 +47,64 @@
         ],
         "points_blender": [
           {
-            "x": 0.4671372175216675,
-            "y": 0.04715844243764877,
-            "z": 1.2629005908966064
+            "x": 0.4561958611011505,
+            "y": 0.04197874665260315,
+            "z": 1.2490699291229248
           },
           {
-            "x": 0.4824441969394684,
-            "y": 0.0238092802464962,
-            "z": 1.2836483716964722
+            "x": 0.4726119935512543,
+            "y": 0.03474696725606918,
+            "z": 1.2705069780349731
           },
           {
-            "x": 0.4872684180736542,
-            "y": -0.013217809610068798,
-            "z": 1.2915436029434204
+            "x": 0.4843091070652008,
+            "y": 0.014989372342824936,
+            "z": 1.2864493131637573
           },
           {
-            "x": 0.47976717352867126,
-            "y": -0.0497797355055809,
-            "z": 1.2835705280303955
+            "x": 0.4881528317928314,
+            "y": -0.012000001035630703,
+            "z": 1.292625069618225
           },
           {
-            "x": 0.46280571818351746,
-            "y": -0.07191108912229538,
-            "z": 1.2627747058868408
+            "x": 0.48311325907707214,
+            "y": -0.03898937255144119,
+            "z": 1.2873793840408325
           },
           {
-            "x": 0.4428628087043762,
-            "y": -0.07115844637155533,
-            "z": 1.2370994091033936
+            "x": 0.47054076194763184,
+            "y": -0.05874696373939514,
+            "z": 1.2721179723739624
           },
           {
-            "x": 0.4275558292865753,
-            "y": -0.04780928045511246,
-            "z": 1.2163516283035278
+            "x": 0.4538041651248932,
+            "y": -0.06597874313592911,
+            "z": 1.2509300708770752
           },
           {
-            "x": 0.4227316081523895,
-            "y": -0.010782190598547459,
-            "z": 1.2084563970565796
+            "x": 0.43738803267478943,
+            "y": -0.05874696373939514,
+            "z": 1.2294930219650269
           },
           {
-            "x": 0.43023285269737244,
-            "y": 0.02577974647283554,
-            "z": 1.2164294719696045
+            "x": 0.4256909191608429,
+            "y": -0.03898937255144119,
+            "z": 1.2135506868362427
           },
           {
-            "x": 0.44719430804252625,
-            "y": 0.047911085188388824,
-            "z": 1.2372252941131592
+            "x": 0.4218471944332123,
+            "y": -0.011999999172985554,
+            "z": 1.207374930381775
+          },
+          {
+            "x": 0.42688676714897156,
+            "y": 0.014989371411502361,
+            "z": 1.2126206159591675
+          },
+          {
+            "x": 0.43945926427841187,
+            "y": 0.03474696725606918,
+            "z": 1.2278820276260376
           }
         ],
         "band_m": 0.07,
@@ -108,8 +122,8 @@
           "section_area_ratios": [
             1.0,
             1.0,
-            1.0,
-            1.0
+            1.000001,
+            1.000001
           ],
           "seam_tolerance_m": 2e-06
         }
@@ -122,18 +136,21 @@
           "CLO_Shin.L"
         ],
         "vertices_a": [
-          30,
-          31,
-          32,
-          33,
-          34,
-          35,
-          36,
-          37,
-          38,
-          39
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59
         ],
         "vertices_b": [
+          0,
           1,
           2,
           3,
@@ -143,7 +160,8 @@
           7,
           8,
           9,
-          0
+          10,
+          11
         ],
         "bones": [
           "thigh.L",
@@ -151,54 +169,64 @@
         ],
         "points_blender": [
           {
-            "x": 0.1632961481809616,
-            "y": -0.02344186045229435,
-            "z": 0.4867382347583771
+            "x": 0.08802733570337296,
+            "y": 0.050986334681510925,
+            "z": 0.4836675226688385
           },
           {
-            "x": 0.13544711470603943,
-            "y": -0.06672361493110657,
-            "z": 0.4870547950267792
+            "x": 0.120516836643219,
+            "y": 0.042279817163944244,
+            "z": 0.4845125675201416
           },
           {
-            "x": 0.0894748866558075,
-            "y": -0.0898667424917221,
-            "z": 0.4865865111351013
+            "x": 0.14429347217082977,
+            "y": 0.01849316619336605,
+            "z": 0.48548823595046997
           },
           {
-            "x": 0.042939312756061554,
-            "y": -0.0840313583612442,
-            "z": 0.48551222681999207
+            "x": 0.1529863178730011,
+            "y": -0.014000000432133675,
+            "z": 0.48633307218551636
           },
           {
-            "x": 0.013615378178656101,
-            "y": -0.05144636332988739,
-            "z": 0.48424232006073
+            "x": 0.14426614344120026,
+            "y": -0.04649316519498825,
+            "z": 0.4868207275867462
           },
           {
-            "x": 0.012703857384622097,
-            "y": -0.004558139480650425,
-            "z": 0.4832617938518524
+            "x": 0.12046949565410614,
+            "y": -0.0702798143029213,
+            "z": 0.4868205189704895
           },
           {
-            "x": 0.04055288806557655,
-            "y": 0.038723625242710114,
-            "z": 0.4829452335834503
+            "x": 0.08797266334295273,
+            "y": -0.07898633182048798,
+            "z": 0.486332505941391
           },
           {
-            "x": 0.08652511239051819,
-            "y": 0.061866749078035355,
-            "z": 0.4834135174751282
+            "x": 0.05548316612839699,
+            "y": -0.0702798143029213,
+            "z": 0.4854874610900879
           },
           {
-            "x": 0.13306069374084473,
-            "y": 0.05603136122226715,
-            "z": 0.4844878017902374
+            "x": 0.03170652315020561,
+            "y": -0.04649316519498825,
+            "z": 0.4845117926597595
           },
           {
-            "x": 0.16238459944725037,
-            "y": 0.02344636432826519,
-            "z": 0.4857577085494995
+            "x": 0.023013673722743988,
+            "y": -0.014000000432133675,
+            "z": 0.48366695642471313
+          },
+          {
+            "x": 0.03173385187983513,
+            "y": 0.01849316619336605,
+            "z": 0.4831793010234833
+          },
+          {
+            "x": 0.05553050711750984,
+            "y": 0.042279817163944244,
+            "z": 0.48317950963974
           }
         ],
         "band_m": 0.08,
@@ -217,7 +245,7 @@
             1.0,
             0.999998,
             0.999994,
-            0.999989
+            0.99999
           ],
           "seam_tolerance_m": 2e-06
         }
@@ -230,16 +258,18 @@
           "CLO_SleeveLower.R"
         ],
         "vertices_a": [
-          30,
-          31,
-          32,
-          33,
-          34,
-          35,
-          36,
-          37,
-          38,
-          39
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95
         ],
         "vertices_b": [
           0,
@@ -251,7 +281,9 @@
           6,
           7,
           8,
-          9
+          9,
+          10,
+          11
         ],
         "bones": [
           "upper_arm.R",
@@ -259,54 +291,64 @@
         ],
         "points_blender": [
           {
-            "x": -0.4608057141304016,
-            "y": -0.06791108846664429,
-            "z": 1.256774663925171
+            "x": -0.45419585704803467,
+            "y": 0.045978743582963943,
+            "z": 1.2430698871612549
           },
           {
-            "x": -0.4777671694755554,
-            "y": -0.04577973857522011,
-            "z": 1.2775704860687256
+            "x": -0.437459260225296,
+            "y": 0.03874696418642998,
+            "z": 1.2218819856643677
           },
           {
-            "x": -0.48526841402053833,
-            "y": -0.009217810817062855,
-            "z": 1.2855435609817505
+            "x": -0.4248867630958557,
+            "y": 0.01898937299847603,
+            "z": 1.2066205739974976
           },
           {
-            "x": -0.4804442226886749,
-            "y": 0.027809279039502144,
-            "z": 1.2776483297348022
+            "x": -0.41984719038009644,
+            "y": -0.007999999448657036,
+            "z": 1.201374888420105
           },
           {
-            "x": -0.46513721346855164,
-            "y": 0.05115843936800957,
-            "z": 1.2569005489349365
+            "x": -0.42369091510772705,
+            "y": -0.0349893718957901,
+            "z": 1.2075506448745728
           },
           {
-            "x": -0.4451943039894104,
-            "y": 0.05191108584403992,
-            "z": 1.2312252521514893
+            "x": -0.4353879988193512,
+            "y": -0.05474696680903435,
+            "z": 1.223492980003357
           },
           {
-            "x": -0.4282328486442566,
-            "y": 0.029779741540551186,
-            "z": 1.2104294300079346
+            "x": -0.45180416107177734,
+            "y": -0.061978746205568314,
+            "z": 1.2449300289154053
           },
           {
-            "x": -0.4207316040992737,
-            "y": -0.006782190408557653,
-            "z": 1.2024563550949097
+            "x": -0.468540757894516,
+            "y": -0.05474696680903435,
+            "z": 1.2661179304122925
           },
           {
-            "x": -0.4255557954311371,
-            "y": -0.043809279799461365,
-            "z": 1.210351586341858
+            "x": -0.4811132550239563,
+            "y": -0.0349893718957901,
+            "z": 1.2813793420791626
           },
           {
-            "x": -0.4408628046512604,
-            "y": -0.06715844571590424,
-            "z": 1.2310993671417236
+            "x": -0.4861528277397156,
+            "y": -0.008000001311302185,
+            "z": 1.2866250276565552
+          },
+          {
+            "x": -0.48230910301208496,
+            "y": 0.01898937299847603,
+            "z": 1.2804492712020874
+          },
+          {
+            "x": -0.4706120193004608,
+            "y": 0.03874696418642998,
+            "z": 1.2645069360733032
           }
         ],
         "band_m": 0.07,
@@ -324,7 +366,7 @@
           "section_area_ratios": [
             1.0,
             1.0,
-            1.0,
+            1.000001,
             1.0
           ],
           "seam_tolerance_m": 2e-06
@@ -338,16 +380,18 @@
           "CLO_Shin.R"
         ],
         "vertices_a": [
-          30,
-          31,
-          32,
-          33,
-          34,
-          35,
-          36,
-          37,
-          38,
-          39
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59
         ],
         "vertices_b": [
           0,
@@ -359,7 +403,9 @@
           6,
           7,
           8,
-          9
+          9,
+          10,
+          11
         ],
         "bones": [
           "thigh.R",
@@ -367,54 +413,64 @@
         ],
         "points_blender": [
           {
-            "x": -0.043050944805145264,
-            "y": -0.09066026657819748,
-            "z": 0.4830455780029297
+            "x": -0.08798632770776749,
+            "y": 0.07499657571315765,
+            "z": 0.4856663644313812
           },
           {
-            "x": -0.08959464728832245,
-            "y": -0.09644771367311478,
-            "z": 0.4839409589767456
+            "x": -0.0554949976503849,
+            "y": 0.06628869473934174,
+            "z": 0.4849105775356293
           },
           {
-            "x": -0.13553452491760254,
-            "y": -0.07330597192049026,
-            "z": 0.48512065410614014
+            "x": -0.03171335533261299,
+            "y": 0.04249829053878784,
+            "z": 0.48417872190475464
           },
           {
-            "x": -0.1633230596780777,
-            "y": -0.03007441572844982,
-            "z": 0.4861340820789337
+            "x": -0.023013673722743988,
+            "y": 0.009999999776482582,
+            "z": 0.48366695642471313
           },
           {
-            "x": -0.1623459905385971,
-            "y": 0.016733957454562187,
-            "z": 0.48659414052963257
+            "x": -0.03172701969742775,
+            "y": -0.02249828912317753,
+            "z": 0.48351237177848816
           },
           {
-            "x": -0.13297656178474426,
-            "y": 0.049239955842494965,
-            "z": 0.48632508516311646
+            "x": -0.05551867559552193,
+            "y": -0.04628869146108627,
+            "z": 0.483756422996521
           },
           {
-            "x": -0.08643285930156708,
-            "y": 0.05502738431096077,
-            "z": 0.48542967438697815
+            "x": -0.0880136713385582,
+            "y": -0.05499657988548279,
+            "z": 0.48433366417884827
           },
           {
-            "x": -0.04049299284815788,
-            "y": 0.03188565373420715,
-            "z": 0.4842499792575836
+            "x": -0.12050500512123108,
+            "y": -0.04628869146108627,
+            "z": 0.4850894510746002
           },
           {
-            "x": -0.012704445980489254,
-            "y": -0.011345891281962395,
-            "z": 0.48323655128479004
+            "x": -0.144286647439003,
+            "y": -0.02249828912317753,
+            "z": 0.48582130670547485
           },
           {
-            "x": -0.01368147786706686,
-            "y": -0.05815427377820015,
-            "z": 0.4827765226364136
+            "x": -0.1529863178730011,
+            "y": 0.009999999776482582,
+            "z": 0.48633307218551636
+          },
+          {
+            "x": -0.14427298307418823,
+            "y": 0.04249829053878784,
+            "z": 0.48648765683174133
+          },
+          {
+            "x": -0.12048132717609406,
+            "y": 0.06628869473934174,
+            "z": 0.4862436056137085
           }
         ],
         "band_m": 0.08,
@@ -535,6 +591,128 @@
           "head",
           "neck"
         ]
+      },
+      {
+        "name": "CLO_Quilt",
+        "bones": [
+          "chest",
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "CLO_Placket",
+        "bones": [
+          "chest",
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button0",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button1",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button2",
+        "bones": [
+          "chest",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button3",
+        "bones": [
+          "chest",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_Button4",
+        "bones": [
+          "chest"
+        ]
+      },
+      {
+        "name": "ACC_Button5",
+        "bones": [
+          "chest"
+        ]
+      },
+      {
+        "name": "ACC_QuiltSeam0",
+        "bones": [
+          "pelvis"
+        ]
+      },
+      {
+        "name": "ACC_QuiltSeam1",
+        "bones": [
+          "pelvis"
+        ]
+      },
+      {
+        "name": "ACC_QuiltSeam2",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_QuiltSeam3",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_QuiltSeam4",
+        "bones": [
+          "chest",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_QuiltSeam5",
+        "bones": [
+          "chest",
+          "spine"
+        ]
+      },
+      {
+        "name": "ACC_QuiltSeam6",
+        "bones": [
+          "chest"
+        ]
+      },
+      {
+        "name": "ACC_QuiltSeam7",
+        "bones": [
+          "chest"
+        ]
+      },
+      {
+        "name": "CLO_Pocket-1",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
+      },
+      {
+        "name": "CLO_Pocket1",
+        "bones": [
+          "pelvis",
+          "spine"
+        ]
       }
     ],
     "attachments": [
@@ -629,32 +807,32 @@
   "rest_pelvis_height_m": 0.835,
   "shoulder_joint_width_m": 0.418,
   "hip_joint_width_m": 0.184,
-  "head_height_m": 0.233617,
-  "head_width_m": 0.172,
-  "heads_tall": 7.490895,
-  "shoulder_to_head_width": 2.430232,
+  "head_height_m": 0.2289,
+  "head_width_m": 0.176296,
+  "heads_tall": 7.645261,
+  "shoulder_to_head_width": 2.371008,
   "signature_anatomy": [],
   "pose": "apose",
   "forward_axis": "-Y",
   "anatomical_left_axis": "+X",
-  "mesh_count": 43,
-  "triangle_count": 2160,
+  "mesh_count": 51,
+  "triangle_count": 7880,
   "triangle_budget": [
-    1800,
-    2400
+    5000,
+    10000
   ],
   "staged": true,
   "pool_eligible": false,
   "wheel_radius_m": 0.0,
   "pivot_names": [],
   "bounds_min": [
-    -0.777467,
-    -0.228688,
+    -0.781561,
+    -0.201,
     0.0
   ],
   "bounds_max": [
-    0.779467,
-    0.154413,
+    0.783561,
+    0.161,
     1.75
   ],
   "material_asset": "Assets/Player3D/Materials/Player3DLit.mat",
@@ -683,7 +861,7 @@
   "floor_seated_contact_m": null,
   "lying_height_m": null,
   "lying_support_plane_offset_m": 0.0,
-  "build_signature": "70d7502c29b63571db73a6ef2ceadab846ec9615280892198b457738850e3f4c",
+  "build_signature": "1f1fe2b988471dd16ef85c169191e08f88bb2994a0abee28ffa92ef656bd8d1f",
   "bones": [
     {
       "name": "root",
@@ -1153,36 +1331,176 @@
   ],
   "parts": [
     {
-      "name": "ACC_Eye.L",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "void",
+      "name": "ACC_Button0",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
       "base_color": [
-        0.008,
-        0.01,
-        0.009,
+        0.155,
+        0.145,
+        0.115,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 26,
+      "triangles": 48
     },
     {
-      "name": "ACC_Eye.R",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "void",
+      "name": "ACC_Button1",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
       "base_color": [
-        0.008,
-        0.01,
-        0.009,
+        0.155,
+        0.145,
+        0.115,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 26,
+      "triangles": 48
     },
     {
-      "name": "ACC_HipPocket.L",
-      "role": "surface_detail",
+      "name": "ACC_Button2",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
+      "base_color": [
+        0.155,
+        0.145,
+        0.115,
+        1.0
+      ],
+      "vertices": 26,
+      "triangles": 48
+    },
+    {
+      "name": "ACC_Button3",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
+      "base_color": [
+        0.155,
+        0.145,
+        0.115,
+        1.0
+      ],
+      "vertices": 26,
+      "triangles": 48
+    },
+    {
+      "name": "ACC_Button4",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
+      "base_color": [
+        0.155,
+        0.145,
+        0.115,
+        1.0
+      ],
+      "vertices": 26,
+      "triangles": 48
+    },
+    {
+      "name": "ACC_Button5",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "button",
+      "base_color": [
+        0.155,
+        0.145,
+        0.115,
+        1.0
+      ],
+      "vertices": 26,
+      "triangles": 48
+    },
+    {
+      "name": "ACC_Lock0.L",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "board_hair",
+      "base_color": [
+        0.096,
+        0.069,
+        0.048,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_Lock0.R",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "board_hair",
+      "base_color": [
+        0.096,
+        0.069,
+        0.048,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_Lock1.L",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "neighbour_streak",
+      "base_color": [
+        0.51,
+        0.47,
+        0.41,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_Lock1.R",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "neighbour_streak",
+      "base_color": [
+        0.51,
+        0.47,
+        0.41,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_Lock2.L",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "board_hair",
+      "base_color": [
+        0.096,
+        0.069,
+        0.048,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_Lock2.R",
+      "role": "clothing",
+      "bone": "head",
+      "palette_name": "board_hair",
+      "base_color": [
+        0.096,
+        0.069,
+        0.048,
+        1.0
+      ],
+      "vertices": 32,
+      "triangles": 60
+    },
+    {
+      "name": "ACC_QuiltSeam0",
+      "role": "clothing",
       "bone": "pelvis",
       "palette_name": "weigh_jacket_dark",
       "base_color": [
@@ -1191,12 +1509,12 @@
         0.068,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 56,
+      "triangles": 108
     },
     {
-      "name": "ACC_HipPocket.R",
-      "role": "surface_detail",
+      "name": "ACC_QuiltSeam1",
+      "role": "clothing",
       "bone": "pelvis",
       "palette_name": "weigh_jacket_dark",
       "base_color": [
@@ -1205,148 +1523,106 @@
         0.068,
         1.0
       ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 56,
+      "triangles": 108
     },
     {
-      "name": "ACC_JacketButton.01",
-      "role": "surface_detail",
-      "bone": "chest",
-      "palette_name": "button",
+      "name": "ACC_QuiltSeam2",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket_dark",
       "base_color": [
-        0.155,
-        0.145,
-        0.115,
+        0.062,
+        0.076,
+        0.068,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 56,
+      "triangles": 108
     },
     {
-      "name": "ACC_JacketButton.02",
-      "role": "surface_detail",
-      "bone": "chest",
-      "palette_name": "button",
+      "name": "ACC_QuiltSeam3",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket_dark",
       "base_color": [
-        0.155,
-        0.145,
-        0.115,
+        0.062,
+        0.076,
+        0.068,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 56,
+      "triangles": 108
     },
     {
-      "name": "ACC_JacketButton.03",
-      "role": "surface_detail",
-      "bone": "spine",
-      "palette_name": "button",
+      "name": "ACC_QuiltSeam4",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket_dark",
       "base_color": [
-        0.155,
-        0.145,
-        0.115,
+        0.062,
+        0.076,
+        0.068,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 56,
+      "triangles": 108
     },
     {
-      "name": "ACC_Mouth",
-      "role": "face_detail",
+      "name": "ACC_QuiltSeam5",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket_dark",
+      "base_color": [
+        0.062,
+        0.076,
+        0.068,
+        1.0
+      ],
+      "vertices": 56,
+      "triangles": 108
+    },
+    {
+      "name": "ACC_QuiltSeam6",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket_dark",
+      "base_color": [
+        0.062,
+        0.076,
+        0.068,
+        1.0
+      ],
+      "vertices": 56,
+      "triangles": 108
+    },
+    {
+      "name": "ACC_QuiltSeam7",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket_dark",
+      "base_color": [
+        0.062,
+        0.076,
+        0.068,
+        1.0
+      ],
+      "vertices": 56,
+      "triangles": 108
+    },
+    {
+      "name": "CLO_Bun",
+      "role": "clothing",
       "bone": "head",
-      "palette_name": "void",
+      "palette_name": "board_hair",
       "base_color": [
-        0.008,
-        0.01,
-        0.009,
+        0.096,
+        0.069,
+        0.048,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_Nose",
-      "role": "face_detail",
-      "bone": "head",
-      "palette_name": "skin",
-      "base_color": [
-        0.355,
-        0.235,
-        0.165,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "ACC_QuiltSeam.01",
-      "role": "surface_detail",
-      "bone": "chest",
-      "palette_name": "weigh_jacket_dark",
-      "base_color": [
-        0.062,
-        0.076,
-        0.068,
-        1.0
-      ],
-      "vertices": 24,
-      "triangles": 44
-    },
-    {
-      "name": "ACC_QuiltSeam.02",
-      "role": "surface_detail",
-      "bone": "chest",
-      "palette_name": "weigh_jacket_dark",
-      "base_color": [
-        0.062,
-        0.076,
-        0.068,
-        1.0
-      ],
-      "vertices": 24,
-      "triangles": 44
-    },
-    {
-      "name": "ACC_QuiltSeam.03",
-      "role": "surface_detail",
-      "bone": "spine",
-      "palette_name": "weigh_jacket_dark",
-      "base_color": [
-        0.062,
-        0.076,
-        0.068,
-        1.0
-      ],
-      "vertices": 24,
-      "triangles": 44
-    },
-    {
-      "name": "ACC_QuiltSeam.04",
-      "role": "surface_detail",
-      "bone": "spine",
-      "palette_name": "weigh_jacket_dark",
-      "base_color": [
-        0.062,
-        0.076,
-        0.068,
-        1.0
-      ],
-      "vertices": 24,
-      "triangles": 44
-    },
-    {
-      "name": "ACC_QuiltSeam.05",
-      "role": "surface_detail",
-      "bone": "spine",
-      "palette_name": "weigh_jacket_dark",
-      "base_color": [
-        0.062,
-        0.076,
-        0.068,
-        1.0
-      ],
-      "vertices": 24,
-      "triangles": 44
+      "vertices": 86,
+      "triangles": 168
     },
     {
       "name": "CLO_Cap",
@@ -1359,8 +1635,8 @@
         0.12,
         1.0
       ],
-      "vertices": 62,
-      "triangles": 120
+      "vertices": 120,
+      "triangles": 236
     },
     {
       "name": "CLO_CapBand",
@@ -1373,13 +1649,55 @@
         0.12,
         1.0
       ],
-      "vertices": 24,
-      "triangles": 44
+      "vertices": 160,
+      "triangles": 316
     },
     {
-      "name": "CLO_CapCrown",
-      "role": "signature_silhouette",
+      "name": "CLO_Cuff.L",
+      "role": "clothing",
+      "bone": "forearm.L",
+      "palette_name": "weigh_jacket_dark",
+      "base_color": [
+        0.062,
+        0.076,
+        0.068,
+        1.0
+      ],
+      "vertices": 36,
+      "triangles": 68
+    },
+    {
+      "name": "CLO_Cuff.R",
+      "role": "clothing",
+      "bone": "forearm.R",
+      "palette_name": "weigh_jacket_dark",
+      "base_color": [
+        0.062,
+        0.076,
+        0.068,
+        1.0
+      ],
+      "vertices": 36,
+      "triangles": 68
+    },
+    {
+      "name": "CLO_Hair",
+      "role": "clothing",
       "bone": "head",
+      "palette_name": "board_hair",
+      "base_color": [
+        0.096,
+        0.069,
+        0.048,
+        1.0
+      ],
+      "vertices": 128,
+      "triangles": 252
+    },
+    {
+      "name": "CLO_KnitCollar",
+      "role": "clothing",
+      "bone": "chest",
       "palette_name": "weigh_cap",
       "base_color": [
         0.098,
@@ -1387,13 +1705,27 @@
         0.12,
         1.0
       ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 96,
+      "triangles": 188
     },
     {
-      "name": "CLO_Chest",
-      "role": "body",
-      "bone": "chest",
+      "name": "CLO_Placket",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket_dark",
+      "base_color": [
+        0.062,
+        0.076,
+        0.068,
+        1.0
+      ],
+      "vertices": 121,
+      "triangles": 200
+    },
+    {
+      "name": "CLO_Pocket-1",
+      "role": "clothing",
+      "bone": "pelvis",
       "palette_name": "weigh_jacket",
       "base_color": [
         0.13,
@@ -1401,32 +1733,46 @@
         0.138,
         1.0
       ],
-      "vertices": 72,
-      "triangles": 140
+      "vertices": 33,
+      "triangles": 40
     },
     {
-      "name": "CLO_Collar",
+      "name": "CLO_Pocket1",
       "role": "clothing",
-      "bone": "neck",
-      "palette_name": "weigh_jacket_dark",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket",
       "base_color": [
-        0.062,
-        0.076,
-        0.068,
+        0.13,
+        0.152,
+        0.138,
         1.0
       ],
-      "vertices": 20,
-      "triangles": 36
+      "vertices": 33,
+      "triangles": 40
+    },
+    {
+      "name": "CLO_Quilt",
+      "role": "clothing",
+      "bone": "pelvis",
+      "palette_name": "weigh_jacket",
+      "base_color": [
+        0.13,
+        0.152,
+        0.138,
+        1.0
+      ],
+      "vertices": 336,
+      "triangles": 668
     },
     {
       "name": "CLO_Seat",
-      "role": "body",
+      "role": "clothing",
       "bone": "pelvis",
-      "palette_name": "weigh_jacket_dark",
+      "palette_name": "weigh_trousers",
       "base_color": [
-        0.062,
-        0.076,
-        0.068,
+        0.072,
+        0.082,
+        0.088,
         1.0
       ],
       "vertices": 48,
@@ -1443,8 +1789,8 @@
         0.088,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "CLO_Shin.R",
@@ -1457,36 +1803,8 @@
         0.088,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
-    },
-    {
-      "name": "CLO_SleeveCuff.L",
-      "role": "clothing",
-      "bone": "forearm.L",
-      "palette_name": "weigh_jacket_dark",
-      "base_color": [
-        0.062,
-        0.076,
-        0.068,
-        1.0
-      ],
-      "vertices": 16,
-      "triangles": 28
-    },
-    {
-      "name": "CLO_SleeveCuff.R",
-      "role": "clothing",
-      "bone": "forearm.R",
-      "palette_name": "weigh_jacket_dark",
-      "base_color": [
-        0.062,
-        0.076,
-        0.068,
-        1.0
-      ],
-      "vertices": 16,
-      "triangles": 28
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "CLO_SleeveLower.L",
@@ -1499,8 +1817,8 @@
         0.138,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "CLO_SleeveLower.R",
@@ -1513,8 +1831,8 @@
         0.138,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "CLO_SleeveUpper.L",
@@ -1527,8 +1845,8 @@
         0.138,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 96,
+      "triangles": 188
     },
     {
       "name": "CLO_SleeveUpper.R",
@@ -1541,8 +1859,8 @@
         0.138,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 96,
+      "triangles": 188
     },
     {
       "name": "CLO_Thigh.L",
@@ -1555,8 +1873,8 @@
         0.088,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "CLO_Thigh.R",
@@ -1569,22 +1887,8 @@
         0.088,
         1.0
       ],
-      "vertices": 40,
-      "triangles": 76
-    },
-    {
-      "name": "CLO_Waist",
-      "role": "body",
-      "bone": "spine",
-      "palette_name": "weigh_jacket_dark",
-      "base_color": [
-        0.062,
-        0.076,
-        0.068,
-        1.0
-      ],
-      "vertices": 48,
-      "triangles": 92
+      "vertices": 60,
+      "triangles": 116
     },
     {
       "name": "GEO_Boot.L",
@@ -1597,8 +1901,8 @@
         0.032,
         1.0
       ],
-      "vertices": 24,
-      "triangles": 44
+      "vertices": 64,
+      "triangles": 124
     },
     {
       "name": "GEO_Boot.R",
@@ -1611,148 +1915,137 @@
         0.032,
         1.0
       ],
-      "vertices": 24,
-      "triangles": 44
-    },
-    {
-      "name": "GEO_BootSole.L",
-      "role": "footwear_detail",
-      "bone": "foot.L",
-      "palette_name": "sole",
-      "base_color": [
-        0.018,
-        0.019,
-        0.017,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
-    },
-    {
-      "name": "GEO_BootSole.R",
-      "role": "footwear_detail",
-      "bone": "foot.R",
-      "palette_name": "sole",
-      "base_color": [
-        0.018,
-        0.019,
-        0.017,
-        1.0
-      ],
-      "vertices": 8,
-      "triangles": 12
+      "vertices": 64,
+      "triangles": 124
     },
     {
       "name": "GEO_Ear.L",
-      "role": "body_detail",
+      "role": "body",
       "bone": "head",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 14,
-      "triangles": 24
+      "vertices": 38,
+      "triangles": 72
     },
     {
       "name": "GEO_Ear.R",
-      "role": "body_detail",
+      "role": "body",
       "bone": "head",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 14,
-      "triangles": 24
+      "vertices": 38,
+      "triangles": 72
+    },
+    {
+      "name": "GEO_FaceSurface",
+      "role": "facial_sculpt",
+      "bone": "head",
+      "palette_name": "board_sculpt",
+      "base_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "vertices": 560,
+      "triangles": 1080
     },
     {
       "name": "GEO_Hand.L",
       "role": "body",
       "bone": "hand.L",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 42,
-      "triangles": 80
+      "vertices": 208,
+      "triangles": 392
     },
     {
       "name": "GEO_Hand.R",
       "role": "body",
       "bone": "hand.R",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 42,
-      "triangles": 80
+      "vertices": 208,
+      "triangles": 392
     },
     {
       "name": "GEO_Head",
       "role": "body",
       "bone": "head",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 100,
-      "triangles": 196
+      "vertices": 228,
+      "triangles": 396
     },
     {
       "name": "GEO_Neck",
       "role": "body",
       "bone": "neck",
-      "palette_name": "skin",
+      "palette_name": "neighbour_skin",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.462077,
+        0.304987,
+        0.23074,
         1.0
       ],
-      "vertices": 24,
-      "triangles": 44
+      "vertices": 64,
+      "triangles": 124
     },
     {
-      "name": "GEO_Thumb.L",
-      "role": "body_detail",
-      "bone": "hand.L",
-      "palette_name": "skin",
+      "name": "GEO_Sole.L",
+      "role": "body",
+      "bone": "foot.L",
+      "palette_name": "weigh_jacket_dark",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.062,
+        0.076,
+        0.068,
         1.0
       ],
-      "vertices": 12,
-      "triangles": 20
+      "vertices": 48,
+      "triangles": 92
     },
     {
-      "name": "GEO_Thumb.R",
-      "role": "body_detail",
-      "bone": "hand.R",
-      "palette_name": "skin",
+      "name": "GEO_Sole.R",
+      "role": "body",
+      "bone": "foot.R",
+      "palette_name": "weigh_jacket_dark",
       "base_color": [
-        0.355,
-        0.235,
-        0.165,
+        0.062,
+        0.076,
+        0.068,
         1.0
       ],
-      "vertices": 12,
-      "triangles": 20
+      "vertices": 48,
+      "triangles": 92
     }
-  ]
+  ],
+  "facial_sculpt": {
+    "renderer": "GEO_FaceSurface"
+  }
 }

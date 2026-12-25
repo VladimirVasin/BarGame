@@ -43,7 +43,7 @@ source: `ArtSource/City/{Fair,FairChild}`.
 source:`ArtSource/City/Cannery`;port maps/scale/`CartonStack`/contacts/truck/
 `.29m` clearance/UVs/determinism.
 `build-cannery-{woman,receiver}-3d-model.py`: `Woman/CanneryWoman{,Actions}` and
-`Receiver/CanneryReceiver{,Actions}` FBX/JSONs, wardrobe/painted-face PNGs;
+`Receiver/CanneryReceiver{,Actions}` FBX/JSONs, wardrobe PNGs, 3D faces;
 source/reviews `ArtSource/City/Cannery{Woman,Receiver}`. Five clips/shared rig,
 mesh/atlas hashes/layered clothes/hair-glasses contacts;launcher/`--validate-only`.
 

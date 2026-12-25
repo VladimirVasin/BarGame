@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
+import procedural_wear as weather
 from PIL import Image
 import east_checkpoint_uv as kit
 
@@ -109,6 +110,14 @@ def bake():
                 brush=field(rng,4,205)
                 rgb+=(brush*16)[...,None]
                 height=.006*fine
+        if i in (kit.PLINTH, kit.FOOTING):
+            delta, polish, depth = weather.concrete(x, y, i, .64, damp=.63)
+            rgb += delta
+            smoothness += polish
+            height += depth*N/(2.7*2.)
+        elif i == kit.DOOR:
+            rgb, smoothness, depth = weather.paint(x, y, 16, .54, rgb, smoothness)
+            height += depth*N/(2.7*2.)
         rgb+=(41*grain+16*broad+2*fine)[...,None]
         nx=-np.gradient(height,axis=1)*2.7
         ny=np.gradient(height,axis=0)*2.7

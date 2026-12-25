@@ -47,6 +47,14 @@ namespace BarPromenade
         private Cloth carpet;
         private Renderer litTip;
         private float nextWisp;
+        private CourtyardPortrait portrait;
+        private float expressionClock;
+        private int yardSlot;
+        private Transform upperArm, forearm, hand, mouth;
+        private Transform leftUpper, leftForearm, leftHand;
+        private Quaternion leftPalm;
+        private Vector3 filterOffset;
+        private Quaternion handFrame;
         private Vector3 strikeDirection;
         private float previousNormalizedTime;
         private float strikePulseRemaining;
@@ -114,9 +122,14 @@ namespace BarPromenade
             // slot now owns a real scarf, robe and apron.
             registry.ApplyOutfit(
                 CityBabushkaOutfits.ForYardSlot(stance.PaletteVariant));
+            yardSlot = stance.PaletteVariant;
+            portrait = new CourtyardPortrait(registry, yardSlot);
             AttachHeldProp(registry, stance.Role);
             if (heldProp && stance.Role != DryingYardBabushkaRole.CarpetBeater)
+            {
                 litTip = heldProp.FindRenderer("ACC_CigaretteEmber");
+                BindSmokingArm(registry);
+            }
 
             if (stance.Role == DryingYardBabushkaRole.CarpetBeater)
             {
@@ -163,6 +176,7 @@ namespace BarPromenade
                 .SetSourcePlayable(playable);
             graph.Play();
             graph.Evaluate(0f);
+            if (hand) PoseSmokingArm(NormalizedTime);
             hasGraph = true;
             IsInitialized = true;
         }
@@ -192,16 +206,91 @@ namespace BarPromenade
 
             float step = Mathf.Min(Time.deltaTime, MaximumStepSeconds);
             graph.Evaluate(step * playbackSpeed);
+            expressionClock += step;
+            float phase = NormalizedTime;
+            float effort = yardSlot == 2
+                ? Mathf.Clamp01(1.45f - Mathf.Abs(phase - .56f) * 8f)
+                : Mathf.Clamp01(1f - Mathf.Abs(phase - StrikeNormalizedTime) * 6f);
+            portrait.Apply(expressionClock + yardSlot * .92f, effort * (yardSlot == 0 ? .55f : 1f),
+                yardSlot == 2 ? Mathf.Clamp01(1f - Mathf.Abs(phase - .24f) * 8f) : 0f);
             if (Role == DryingYardBabushkaRole.CarpetBeater)
             {
                 AdvanceStrikePulse(step);
             }
-            else CityContactAir.Smoulder(litTip, ref nextWisp, false);
+            else
+            {
+                if (hand) PoseSmokingArm(phase);
+                CityContactAir.Smoulder(litTip, ref nextWisp, false);
+            }
 
             if (strolls)
             {
                 AdvanceStroll(step);
             }
+        }
+
+        private void BindSmokingArm(CityPedestrianAssetRegistry registry)
+        {
+            Transform Bone(string name) => CityPedestrianHandProps.FindSocket(registry.ModelRoot, name);
+            upperArm = Bone("upper_arm.R");
+            forearm = Bone("forearm.R");
+            hand = Bone("hand.R");
+            mouth = Bone(CityPedestrianHandProps.MouthSocketName);
+            leftUpper = Bone("upper_arm.L");
+            leftForearm = Bone("forearm.L");
+            leftHand = Bone("hand.L");
+            Vector3 reach = Bone("SOCKET_Grip.L").position - leftHand.position;
+            leftPalm = Quaternion.Inverse(Quaternion.LookRotation(reach, transform.up)) * leftHand.rotation;
+            var (a, b) = FitCigarette(heldProp);
+            Vector3 fingers = Bone("SOCKET_Grip.R").position - hand.position;
+            filterOffset = Quaternion.Inverse(hand.rotation) * (a - hand.position);
+            handFrame = Quaternion.Inverse(Quaternion.LookRotation(b - a, fingers)) * hand.rotation;
+        }
+
+        internal static (Vector3 filter, Vector3 tip) FitCigarette(CityPedestrianHandPropRegistry cigarette)
+        {
+            var paper = cigarette.FindRenderer("ACC_Cigarette").GetComponent<MeshFilter>();
+            Bounds bounds = paper.sharedMesh.bounds;
+            int axis = bounds.size.x > bounds.size.y ? 0 : 1;
+            if (bounds.size.z > bounds.size[axis]) axis = 2;
+            Vector3 extent = Vector3.zero;
+            extent[axis] = bounds.extents[axis];
+            Vector3 a = paper.transform.TransformPoint(bounds.center - extent);
+            Vector3 b = paper.transform.TransformPoint(bounds.center + extent);
+            Vector3 ember = cigarette.FindRenderer("ACC_CigaretteEmber").bounds.center;
+            if ((a - ember).sqrMagnitude < (b - ember).sqrMagnitude) (a, b) = (b, a);
+            // Slide only this prop instance along its axis into the sculpted
+            // pinch. The root stays exactly at the common cigarette socket.
+            Vector3 slide = (a - b).normalized * .065f;
+            cigarette.Mount.position += slide;
+            return (a + slide, b + slide);
+        }
+
+        // The shared socket is ahead of the smaller, pursed mouth. Keep the
+        // filter at the lip and the ember outside the scarf through the puff.
+        private void PoseSmokingArm(float phase)
+        {
+            float lift = Mathf.SmoothStep(0, 1, (phase - .34f) / .16f) *
+                         (1f - Mathf.SmoothStep(0, 1, (phase - .625f) / .19f));
+            Vector3 right = transform.right;
+            Vector3 up = transform.up;
+            Vector3 outward = mouth.up;
+            Vector3 lip = mouth.position - outward * .017f - up * .012f;
+            Vector3 rest = upperArm.position + transform.forward * .32f - up * .22f - right * .04f;
+            Vector3 filter = Vector3.Lerp(rest, lip, lift) + transform.forward * (.34f * lift * (1f - lift));
+            Vector3 direction = Vector3.Lerp(transform.forward - up * .42f, outward + right * .57f - up * .08f, lift);
+            Quaternion rotation = Quaternion.LookRotation(direction, up - right * 1.2f) * handFrame;
+            Vector3 hint = upperArm.position + right * .24f - up * .32f + transform.forward * .075f;
+            LimbTwoBoneIk.Solve(upperArm, forearm, hand, filter - rotation * filterOffset, rotation, hint);
+
+            // Bring the free hand forward for the short chopping gesture.
+            float beat = Mathf.Clamp01(1f - Mathf.Abs(phase - .31f) * 5f);
+            Vector3 forward = transform.forward;
+            Vector3 target = leftUpper.position + forward * (.32f + .10f * beat) -
+                             up * (.30f - .10f * beat) + right * .065f;
+            Quaternion palm = Quaternion.LookRotation(forward - up * (.42f - .40f * beat), up) * leftPalm;
+            LimbTwoBoneIk.Solve(leftUpper, leftForearm, leftHand, target, palm,
+                leftUpper.position - right * .18f - up * .36f);
         }
 
         private void OnDestroy()

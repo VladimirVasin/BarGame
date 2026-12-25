@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""The cannery's adult seamer: authored silhouette, painted face, canonical rig.
+"""The cannery's adult seamer: authored silhouette, sculpted face, canonical rig.
 
 Geometry is authored directly in the NpcHumanV2 metre rest pose. The shared
 Blender builder/exporter and PixelCanvas are the production hero pipeline;
-expressions remain drawings on one continuous curved cranial surface.
+connected loops carry the lids, speech and quiet smile.
 """
 from __future__ import annotations
 
@@ -45,7 +45,6 @@ COLORS = {"skin":"B79A87", "jacket":"596F78", "jacket_dark":"485C65",
           "kerchief":"667F88",
           "hair":"6A4432", "hair_light":"8C6044", "hair_dark":"4A3029",
           "shoe":"403D38", "sole":"292A27", "button":"77796E", "white":"FFFFFF"}
-SKIN = (183, 154, 135, 255)
 HAIR_PATHS = {
     "HairBack":((0,.060,1.681),(0,.156,1.480),(0,.158,1.300),(.004,.145,1.115)),
     "HairLeft":((.070,.008,1.680),(.114,.077,1.486),(.119,.117,1.294),(.085,.119,1.154)),
@@ -122,92 +121,6 @@ def publish_bytes(path, data, validate_only):
     return hashlib.sha256(data).hexdigest()
 
 
-def face_tile(expression=0, mouth=0, warmth=0):
-    """A restrained adult face; no cosmetic outline, lashes or makeup mask.
-
-    Pixel clusters model the cheek planes, warm amber-brown eyes, slight brow
-    asymmetry and the tiny unequal lift at the corners of a rare smile.
-    """
-    c = PixelCanvas(64, 64)
-    for y in range(64):
-        for x in range(64):
-            side = abs(x - 31.5) / 31.5
-            # Broad painted planes with sparse stable dither, never random skin.
-            light = 4 * math.exp(-((x-27)/19)**2 - ((y-24)/35)**2)
-            shade = 5 * max(0, (y-52)/12) * (1-side)**2
-            blush = 4 * math.exp(-((abs(x-32)-17)/8)**2-((y-37)/6)**2)
-            dither = (1 if (x*11+y*7)%9==0 else 0) - (1 if (x*7+y*13)%17==0 else 0)
-            c.put(x, y, SKIN if x<3 or x>60 else (round(183+light-shade+blush+dither), round(154+light-shade+dither), round(135+light-shade+dither),255))
-    # Warm edge of a natural swept hairline, deliberately above the brows.
-    for x in range(4,60):
-        y = 3 + round(abs(x-26)*.13)
-        c.line(x,0,x,y,(97,61,45,255))
-        if x%4==0:c.put(x,y+1,(130,82,55,255))
-    for side, center in enumerate((20,43)):
-        brow=(77,49,38,255); lid=(79,60,50,255)
-        eyebrow_y = 19 + side
-        if expression==3:eyebrow_y-=1
-        if expression==4:eyebrow_y+=1 if side==0 else 0
-        c.line(center-7,eyebrow_y+1,center-2,eyebrow_y-1,brow)
-        c.line(center-2,eyebrow_y-1,center+5,eyebrow_y,brow)
-        c.line(center-5,eyebrow_y+1,center+4,eyebrow_y+1,(111,82,62,255))
-        eye_y=27+side
-        if expression==2:
-            c.line(center-6,eye_y+1,center,eye_y+2,lid)
-            c.line(center,eye_y+2,center+6,eye_y,lid)
-            continue
-        height=1 if expression==1 else 2
-        if expression==4:height=2
-        c.ellipse(center,eye_y+1,6,height,(191,183,164,255))
-        c.ellipse(center,eye_y+1,2,height,(135,96,51,255))
-        c.line(center,eye_y,center,eye_y+height,(51,39,27,255))
-        c.put(center-1,eye_y,(218,193,139,255))
-        c.line(center-6,eye_y,center-2,eye_y-2 if height==3 else eye_y-1,lid)
-        c.line(center-2,eye_y-2 if height==3 else eye_y-1,center+5,eye_y-1,lid)
-        c.put(center+6,eye_y,(111,81,64,255))
-        c.line(center-4,eye_y+4,center+4,eye_y+4,(159,128,111,255))
-        if warmth:c.line(center-5,eye_y+5,center+3,eye_y+5,(173,138,116,255))
-    # Nose is painted, not a separate mesh or animated facial bone.
-    c.line(32,29,30,37,(171,137,116,255))
-    c.line(30,37,31,39,(159,122,103,255))
-    c.line(33,32,34,38,(194,164,140,255))
-    c.line(29,40,31,41,(139,103,87,255))
-    c.line(34,40,35,40,(149,111,92,255))
-    c.line(31,41,34,41,(176,135,114,255))
-    c.put(32,45,(163,123,106,255))
-    lip=(153,104,97,255); lip_light=(177,126,116,255); crease=(109,74,70,255)
-    if mouth==0:
-        c.line(24,49,29,48,lip)
-        c.line(29,48,32,49,lip)
-        c.line(32,49,35,48,lip)
-        c.line(35,48,40,49-warmth,lip)
-        c.line(24,50,31,50,crease)
-        c.line(31,50,40,50-warmth,crease)
-        c.line(27,51,36,51,lip_light)
-        c.line(29,52,34,52,(187,148,128,255))
-        if warmth==2:
-            c.put(23,48,crease);c.put(41,47,crease)
-    else:
-        rx,ry=((7,2),(6,4),(4,4),(8,3),(7,2))[mouth-1]
-        c.ellipse(32,50,rx+1,ry+1,lip)
-        c.ellipse(32,50,rx,ry,(69,43,42,255))
-        if mouth in (2,4,5):c.line(32-rx+2,49-ry//2,32+rx-2,49-ry//2,(199,186,161,255))
-        if mouth in (2,4):c.line(29,50+ry-1,35,50+ry-1,(160,99,93,255))
-        c.line(28,52+ry,35,52+ry,(185,141,123,255))
-    c.line(28,57,36,57,(170,139,119,255))
-    return c
-
-
-def face_atlas(path, validate_only=False):
-    atlas=PixelCanvas(512,256)
-    tiles=[face_tile(i//6,i%6) for i in range(30)]+[face_tile(warmth=1),face_tile(warmth=2)]
-    for i,tile in enumerate(tiles):
-        for y in range(64):
-            dst=(((i//8)*64+y)*512+(i%8)*64)*4
-            atlas.pixels[dst:dst+256]=tile.pixels[y*256:(y+1)*256]
-    return publish_bytes(path,atlas.png_bytes(),validate_only)
-
-
 def wardrobe_atlas(path, validate_only=False):
     c=PixelCanvas(256,256);c.rect(0,0,256,256,(255,255,255,255))
     # Top-left is fine jersey; top-right is swept dark hair detail. The
@@ -278,37 +191,39 @@ class WomanBuilder(base.PedestrianBuilder):
         return self.add_part(name,geometry,bone,role,color)
 
     def head(self, with_hair=True):
-        # One egg-shaped skull. Face and side/back share identical boundary
-        # vertices; no raised sticker, facial feature mesh or hidden full head.
         rows=HEAD_ROWS
-        face_angles=[math.radians(-68+i*136/8) for i in range(9)]
-        back_angles=[math.radians(68+i*224/18) for i in range(19)]
-        def surface(angles):
-            vertices=[(rx*math.sin(a),cy-ry*math.cos(a),z) for z,rx,ry,cy in rows for a in angles]
-            width=len(angles)
-            faces=[(j*width+i,j*width+i+1,(j+1)*width+i+1,(j+1)*width+i)
-                   for j in range(len(rows)-1) for i in range(width-1)]
-            return vertices,faces
-        obj=self.add(FACE_NAME,surface(face_angles),"head","white","facial_atlas")
-        uv=obj.data.uv_layers.new(name="UVMap")
-        for loop in obj.data.loops:
-            uv.data[loop.index].uv=(loop.vertex_index%9/8,loop.vertex_index//9/10)
-        obj["bp_face_atlas_renderer"]=True
-        obj["bp_uv_contract"]="local_0_1_runtime_cell_scale_offset"
-        self.add("GEO_Head",surface(back_angles),"head","skin","body")
-        for part in self.result.parts:
-            # Both meshes share analytic cranial normals at their exact seam.
-            for polygon in part.obj.data.polygons:polygon.use_smooth=True
-            points=[part.obj.location+v.co for v in part.obj.data.vertices]
-            part.obj.data.normals_split_custom_set_from_vertices([Vector((p.x/.09,(p.y+.014)/.10,(p.z-1.61)/.13)).normalized() for p in points])
+        if with_hair:
+            base.city_women_detail.portrait(self, ("Seamer",))
+        else:
+            # The engraver supplies her own hair over the original head.
+            face_angles=[math.radians(-68+i*136/8) for i in range(9)]
+            back_angles=[math.radians(68+i*224/18) for i in range(19)]
+            def surface(angles):
+                vertices=[(rx*math.sin(a),cy-ry*math.cos(a),z) for z,rx,ry,cy in rows for a in angles]
+                width=len(angles)
+                faces=[(j*width+i,j*width+i+1,(j+1)*width+i+1,(j+1)*width+i)
+                       for j in range(len(rows)-1) for i in range(width-1)]
+                return vertices,faces
+            obj=self.add(FACE_NAME,surface(face_angles),"head","white","facial_atlas")
+            uv=obj.data.uv_layers.new(name="UVMap")
+            for loop in obj.data.loops:
+                uv.data[loop.index].uv=(loop.vertex_index%9/8,loop.vertex_index//9/10)
+            obj["bp_face_atlas_renderer"]=True
+            obj["bp_uv_contract"]="local_0_1_runtime_cell_scale_offset"
+            self.add("GEO_Head",surface(back_angles),"head","skin","body")
+            for part in self.result.parts:
+                # Both meshes share analytic cranial normals at their exact seam.
+                for polygon in part.obj.data.polygons:polygon.use_smooth=True
+                points=[part.obj.location+v.co for v in part.obj.data.vertices]
+                part.obj.data.normals_split_custom_set_from_vertices([Vector((p.x/.09,(p.y+.014)/.10,(p.z-1.61)/.13)).normalized() for p in points])
         self.add("GEO_Neck",base.make_vertical_shell(((1.39,.061,.054,-.006),(1.421,.060,.051,-.008),(1.452,.050,.045,-.012),(1.486,.042,.042,-.010),(1.51,.040,.041,-.008)),16),"neck","skin","body")
         for side,sign in (("L",1),("R",-1)):
-            self.add("GEO_Ear."+side,base.make_ellipsoid((sign*.090,-.007,1.591),(.014,.018,.031),10,6),"head","skin","body_detail")
+            self.add("GEO_Ear."+side,base.make_ellipsoid((sign*.090,-.007,1.591),(.014,.018,.031),8 if with_hair else 10,5 if with_hair else 6),"head","skin","body_detail")
         if not with_hair:
             return
         # Swept crown locks follow the cranium and preserve its
         # asymmetric part, covering ears at the rear but keeping eyes open.
-        self.add("HAIR_Crown",base.make_ellipsoid((0,.002,1.687),(.099,.100,.065),20,8),"head","hair","hair")
+        self.add("HAIR_Crown",base.make_ellipsoid((0,.002,1.687),(.099,.100,.065),16,6),"head","hair","hair")
         # Short attached hair covers the occiput independently of the loose
         # lengths. Without this scalp layer a head tilt exposes bare skull
         # whenever the physical locks fall away from their upright rest pose.
@@ -846,11 +761,10 @@ def make_actions(result):
                           "max_loop_endpoint_error":round(max(endpoints.values()),7),"layer_clearance_min_m":{k:round(v,7) for k,v in clearance.items()},"curve_signature":hash_json(curves)}}
 
 
-def manifest(result,wardrobe_hash,face_hash):
+def manifest(result,wardrobe_hash):
     metrics=resident.measured(result)
     if not 6000<=metrics["triangle_count"]<=10000:raise RuntimeError("Meaningful character triangle budget 6000..10000: "+str(metrics))
     if len(result.rig.data.bones)!=43:raise RuntimeError("31 body + twelve physical hair bones required")
-    if any(p.bone.startswith("face.") for p in result.parts):raise RuntimeError("Facial features must remain painted sprites")
     closed_parts=[];negative=[];surface_payload=[]
     for part in result.parts:
         mesh=part.obj.data
@@ -869,17 +783,17 @@ def manifest(result,wardrobe_hash,face_hash):
     if negative:raise RuntimeError("Inward closed meshes: "+str(negative))
     face=next(p.obj for p in result.parts if p.obj.name==FACE_NAME)
     uv=[v.uv for v in face.data.uv_layers.active.data]
-    if [min(v[i] for v in uv) for i in range(2)]!=[0,0] or [max(v[i] for v in uv) for i in range(2)]!=[1,1]:raise RuntimeError("Face must retain the complete local UV square")
+    if any(abs(u.x*12%1-.5)>.001 or abs(u.y-.9375)>.001 for u in uv):
+        raise RuntimeError("Face polygons must use solid swatches.")
+    if not all(name in face.data.shape_keys.key_blocks for name in ("Face.Blink","Face.Smirk","Face.Grin","Face.Open")):
+        raise RuntimeError("The seamer must blink, speak and smile.")
     payload={"generator":Path(__file__).name,"version":VERSION,"role":"CanneryWoman","anatomy_standard":"NpcHumanV2",
              "height_scale":1.63/(metrics["bounds_max"][2]-metrics["bounds_min"][2]),"height_m":1.63,"bone_count":43,**metrics,"triangle_budget":[6000,10000],
              "body_bone_count":31,"hair_chains":[{"name":name,"bones":[name+f".{i:02}" for i in range(3)]+[name+".Tip"],"points_blender":list(path)} for name,path in HAIR_PATHS.items()],
              "hair_envelopes":hair_envelopes(result),
              "closed_mesh_count":len(closed_parts),"surface_signature":hash_json(surface_payload),
-             "atlas_sha256":wardrobe_hash,"face_atlas_sha256":face_hash,
-             "face":{"renderer":FACE_NAME,"texture":"CanneryWomanFaceAtlas.png","width":512,"height":256,
-                     "columns":8,"rows":4,"cell_size":64,"uv_contract":"local_0_1_runtime_cell_scale_offset",
-                     "expressions":["Rest","HalfBlink","Blink","Emphasis","Focused"],
-                     "mouths":["Closed","Narrow","Open","Round","Wide","Teeth"],"softened_cell":30,"warm_smile_cell":31},
+             "atlas_sha256":wardrobe_hash,
+             "facial_sculpt":{"renderer":FACE_NAME,"softened_cell":30,"warm_smile_cell":31},
              "parts":[{"name":p.obj.name,"color":list(p.color),"role":p.role,
                        "triangles":base.triangulated_count(p.obj.data)} for p in result.parts],
              "geometry_signature":resident.geometry_signature(result)}
@@ -907,7 +821,7 @@ def manifest(result,wardrobe_hash,face_hash):
     return payload
 
 
-def previews(result,sources,wardrobe,faces,pose_only=False,names=None):
+def previews(result,sources,wardrobe,pose_only=False,names=None):
     scene=bpy.context.scene;scene.view_settings.view_transform="Standard"
     metrics=resident.measured(result);height_scale=1.63/(metrics["bounds_max"][2]-metrics["bounds_min"][2])
     result.root.scale=(height_scale,)*3;bpy.context.view_layer.update()
@@ -917,11 +831,8 @@ def previews(result,sources,wardrobe,faces,pose_only=False,names=None):
     tex=nodes.new("ShaderNodeTexImage");tex.image=bpy.data.images.load(str(wardrobe));tex.interpolation="Closest"
     info=nodes.new("ShaderNodeObjectInfo");mix=nodes.new("ShaderNodeMixRGB");mix.blend_type="MULTIPLY";mix.inputs[0].default_value=1
     links=result.material.node_tree.links;links.new(info.outputs["Color"],mix.inputs[1]);links.new(tex.outputs["Color"],mix.inputs[2]);links.new(mix.outputs[0],shader.inputs["Base Color"])
-    material=result.material.copy();material.name="PREVIEW_PaintedFace";nodes=material.node_tree.nodes;links=material.node_tree.links
-    shader=next(n for n in nodes if n.type=="BSDF_PRINCIPLED");tex=nodes.new("ShaderNodeTexImage");tex.image=bpy.data.images.load(str(faces));tex.interpolation="Closest"
-    coords=nodes.new("ShaderNodeTexCoord");mapping=nodes.new("ShaderNodeVectorMath");mapping.operation="MULTIPLY_ADD";mapping.inputs[1].default_value=(.125,.25,1);mapping.inputs[2].default_value=(0,.75,0)
-    links.new(coords.outputs["UV"],mapping.inputs[0]);links.new(mapping.outputs["Vector"],tex.inputs["Vector"]);links.new(tex.outputs["Color"],shader.inputs["Base Color"])
-    face=next(p.obj for p in result.parts if p.obj.name==FACE_NAME);face.data.materials.clear();face.data.materials.append(material)
+    face=next(p.obj for p in result.parts if p.obj.name==FACE_NAME)
+    base.city_women_detail.preview(base, face, "Seamer")
     for loc,power,size in (((-3,-4,4),500,4),((3,-1,3),260,4),((1,3,4),500,3)):
         light=bpy.data.lights.new("ReviewSoftbox","AREA");light.energy=power;light.shape="DISK";light.size=size
         obj=bpy.data.objects.new("ReviewSoftbox",light);scene.collection.objects.link(obj);obj.location=loc;obj.rotation_euler=(Vector((0,0,1.2))-obj.location).to_track_quat("-Z","Y").to_euler()
@@ -960,7 +871,7 @@ def previews(result,sources,wardrobe,faces,pose_only=False,names=None):
             for part in result.parts:
                 if part.obj.name.startswith("HAIR_Long"):part.obj.hide_render=True
         obj.location=location;obj.rotation_euler=(Vector(focus)*height_scale-obj.location).to_track_quat("-Z","Y").to_euler();camera.ortho_scale=size
-        mapping.inputs[2].default_value=((cell%8)*.125,(3-cell//8)*.25,0)
+        face.data.shape_keys.key_blocks["Face.Grin"].value=float(cell==31)
         scene.render.resolution_x=600;scene.render.resolution_y=780 if name in ("CanneryWoman","BodyFront","BodyBack","BodyProfile","Working","CuffCheck") else 600
         scene.render.filepath=str(sources/(name+".png"));bpy.ops.render.render(write_still=True)
         for part in result.parts:
@@ -978,12 +889,12 @@ def main():
     parser.add_argument("--preview-names",nargs="+",help="Render only these existing named source views with --preview-only.")
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
     if args.preview_names and not args.preview_only:parser.error("--preview-names requires --preview-only")
-    wardrobe=args.model_dir/"CanneryWomanAtlas.png";faces=args.model_dir/"CanneryWomanFaceAtlas.png"
+    wardrobe=args.model_dir/"CanneryWomanAtlas.png"
     # Preview textures belong to the editable source package, so art review
     # can run without rewriting any files Unity may currently be importing.
-    if args.preview_only:wardrobe=args.source_dir/wardrobe.name;faces=args.source_dir/faces.name
-    wh=wardrobe_atlas(wardrobe,args.validate_only);fh=face_atlas(faces,args.validate_only)
-    result=WomanBuilder().build();body=manifest(result,wh,fh)
+    if args.preview_only:wardrobe=args.source_dir/wardrobe.name
+    wh=wardrobe_atlas(wardrobe,args.validate_only)
+    result=WomanBuilder().build();body=manifest(result,wh)
     print("CanneryWoman geometry",body["triangle_count"],"triangles",body["mesh_count"],"meshes",flush=True)
     if args.preview_only:
         args.source_dir.mkdir(parents=True,exist_ok=True)
@@ -995,7 +906,7 @@ def main():
                 data=mesh_clearance(result)
                 if min(data.values())<.001:print("Layer clearance concern",name,sample/8,json.dumps(data),flush=True)
         base.reset_pose(result.rig)
-        previews(result,args.source_dir,wardrobe,faces,pose_only=True,names=args.preview_names)
+        previews(result,args.source_dir,wardrobe,pose_only=True,names=args.preview_names)
         return
     if not args.validate_only:base.export_fbx(args.model_dir/"CanneryWoman.fbx",result)
     actions=make_actions(result)
@@ -1004,7 +915,7 @@ def main():
     if not args.validate_only:
         base.export_animation_fbx(args.model_dir/"CanneryWomanActions.fbx",result)
         args.source_dir.mkdir(parents=True,exist_ok=True)
-        if not args.no_preview:previews(result,args.source_dir,wardrobe,faces)
+        if not args.no_preview:previews(result,args.source_dir,wardrobe)
         bpy.context.preferences.filepaths.save_version=0
         bpy.ops.wm.save_as_mainfile(filepath=str(args.source_dir/"CanneryWoman.blend"),check_existing=False)
         for asset in sorted(args.model_dir.iterdir()):
@@ -1013,7 +924,7 @@ def main():
             if not meta.exists():
                 guid=hashlib.sha256(asset.relative_to(ROOT).as_posix().encode()).hexdigest()[:32]
                 meta.write_text("fileFormatVersion: 2\nguid: "+guid+"\n",encoding="utf8")
-    print("CANNERY WOMAN ART CONTRACT OK: 31 compatible body bones + 12 hair bones, painted 32-cell face, articulated work hands, grounded seamless loops",flush=True)
+    print("CANNERY WOMAN ART CONTRACT OK: 31 compatible body bones + 12 hair bones, connected sculpted face, articulated work hands, grounded seamless loops",flush=True)
     print(json.dumps(actions["validation"]),flush=True)
 
 

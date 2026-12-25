@@ -577,6 +577,8 @@ def export(folder):
                 col = tuple(max(0,min(255,c+grain)) for c in bytes.fromhex(shade))
                 canvas.put(tile%8*32+x,255-tile//8*32-y,(*col,255))
     folder.mkdir(parents=True,exist_ok=True)
+    import textile_wear
+    textile_wear.costume(canvas, palette, (violet, denim, lilac))
     canvas.write_png(folder/"KeeperCloth.png")
     mesh = obj.data
     triangles = sum(len(f.vertices)-2 for f in mesh.polygons)

@@ -313,7 +313,10 @@ def bake(charts):
             color, physical = sample(row["family"], u, v, part_name=row["part_name"],
                                      tint=row["tint"], pixel_metres=1 / scale)
             color, physical = fitting_wear(chart, u, v, color, physical)
+            from local_atlas_wear import packed
             value = physical if response else color
+            packed(value, row, chart["key"], u-chart["low"][0], v-chart["low"][1],
+                   chart["extent"], response)
             if not np.isfinite(value).all() or value.min() < 0 or value.max() > 1:
                 raise RuntimeError("Invalid cafe physical samples: " + row["mesh"])
             output[low[1]:high[1], low[0]:high[0]] = value

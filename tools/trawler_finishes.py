@@ -107,6 +107,15 @@ def bake(steel):
             tint += streak[...,None]*np.array([-5,-9,-11])
             gloss = .66-.16*margin+.11*grain
             height = .50+.12*grain
+        if chart <= 2:
+            import local_wear
+            tone, scatter = local_wear.detail("rust" if chart < 2 else "enamel", u*6, v, chart)
+            if chart < 2:
+                area = np.clip(.16+1.3*weld+drip,0,1)*np.clip((y-.43)*5,0,1)
+            else:
+                area = np.clip(.58*foot + .71*seam,0,1)
+            tint *= 1+(tone*area)[...,None]
+            gloss = gloss - scatter*area
         pigment[low:high] = np.rint(np.clip(tint,0,255)).astype(np.uint8)
         response[low:high] = np.rint(255*np.clip(np.broadcast_arrays(gloss+0*speck,height+0*speck,.03+0*speck),0,1)).astype(np.uint8).transpose(1,2,0)
     return png(pigment), png(response)

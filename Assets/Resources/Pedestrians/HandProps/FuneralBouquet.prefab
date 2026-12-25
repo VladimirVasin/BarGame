@@ -553,18 +553,18 @@ MonoBehaviour:
     paletteName: bouquet_bloom
     renderer: {fileID: 4886444053650994155}
     baseColor: {r: 0.29, g: 0.06, b: 0.075, a: 1}
-    variantOneColor: {r: 0.24359998, g: 0.0552, b: 0.077250004, a: 1}
-    variantTwoColor: {r: 0.30449998, g: 0.0528, b: 0.0585, a: 1}
-    variantThreeColor: {r: 0.2726, g: 0.06, b: 0.064500004, a: 1}
+    variantOneColor: {r: 0.64, g: 0.56, b: 0.46, a: 1}
+    variantTwoColor: {r: 0.24, g: 0.093, b: 0.29, a: 1}
+    variantThreeColor: {r: 0.59, g: 0.23, b: 0.037, a: 1}
     usesDetailAtlas: 0
   - rendererName: ACC_BouquetBloomB
     role: signature_silhouette
     paletteName: bouquet_bloom
     renderer: {fileID: 2577747043450865119}
     baseColor: {r: 0.29, g: 0.06, b: 0.075, a: 1}
-    variantOneColor: {r: 0.24359998, g: 0.0552, b: 0.077250004, a: 1}
-    variantTwoColor: {r: 0.30449998, g: 0.0528, b: 0.0585, a: 1}
-    variantThreeColor: {r: 0.2726, g: 0.06, b: 0.064500004, a: 1}
+    variantOneColor: {r: 0.64, g: 0.56, b: 0.46, a: 1}
+    variantTwoColor: {r: 0.24, g: 0.093, b: 0.29, a: 1}
+    variantThreeColor: {r: 0.59, g: 0.23, b: 0.037, a: 1}
     usesDetailAtlas: 0
   - rendererName: ACC_BouquetGreens
     role: surface_detail
@@ -594,7 +594,7 @@ MonoBehaviour:
     variantThreeColor: {r: 0.3102, g: 0.3, b: 0.20639999, a: 1}
     usesDetailAtlas: 0
   anchors: []
-  sourceTriangleCount: 192
+  sourceTriangleCount: 1588
   sourceGeneratorVersion: 4.5.2
-  buildSignature: 5ef78c00be6aa38274474c3bf97d3d3dda4f1def9b4a583b590421b706c1ead4
+  buildSignature: 25a973be0b557cbe630b27c424b207fc3b9b183d162c5f75cffc571196f12850
   paletteVariant: 0

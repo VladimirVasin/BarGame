@@ -7,7 +7,7 @@
   "height_m": 1.63,
   "bone_count": 43,
   "mesh_count": 55,
-  "triangle_count": 9184,
+  "triangle_count": 9948,
   "bounds_min": [
     -0.716133,
     -0.204,
@@ -901,33 +901,10 @@
     }
   ],
   "closed_mesh_count": 52,
-  "surface_signature": "f60541e0156fc27d8157c3612e0227b4f17a8dd3f24206ef2a5099ac22fe8589",
+  "surface_signature": "bc6b56ad2bb3a579307b810043b4470bd822e20a7d74bdb81df5efe33b80b853",
   "atlas_sha256": "1e530d6b801456107f72f9112009a6ec413ad2bb24e00c1f33f8ac6b3765cc4d",
-  "face_atlas_sha256": "ddf2e89542daea1c06d74553c4b5c8ba9a9a1317fc59d77049468171646c6eef",
-  "face": {
+  "facial_sculpt": {
     "renderer": "GEO_FaceSurface",
-    "texture": "CanneryWomanFaceAtlas.png",
-    "width": 512,
-    "height": 256,
-    "columns": 8,
-    "rows": 4,
-    "cell_size": 64,
-    "uv_contract": "local_0_1_runtime_cell_scale_offset",
-    "expressions": [
-      "Rest",
-      "HalfBlink",
-      "Blink",
-      "Emphasis",
-      "Focused"
-    ],
-    "mouths": [
-      "Closed",
-      "Narrow",
-      "Open",
-      "Round",
-      "Wide",
-      "Teeth"
-    ],
     "softened_cell": 30,
     "warm_smile_cell": 31
   },
@@ -940,8 +917,8 @@
         1.0,
         1.0
       ],
-      "role": "facial_atlas",
-      "triangles": 160
+      "role": "facial_sculpt",
+      "triangles": 1080
     },
     {
       "name": "GEO_Head",
@@ -952,7 +929,7 @@
         1.0
       ],
       "role": "body",
-      "triangles": 360
+      "triangles": 396
     },
     {
       "name": "GEO_Neck",
@@ -974,7 +951,7 @@
         1.0
       ],
       "role": "body_detail",
-      "triangles": 100
+      "triangles": 64
     },
     {
       "name": "GEO_Ear.R",
@@ -985,7 +962,7 @@
         1.0
       ],
       "role": "body_detail",
-      "triangles": 100
+      "triangles": 64
     },
     {
       "name": "HAIR_Crown",
@@ -996,7 +973,7 @@
         1.0
       ],
       "role": "hair",
-      "triangles": 280
+      "triangles": 160
     },
     {
       "name": "HAIR_NapeScalp",
@@ -1538,7 +1515,7 @@
       "triangles": 44
     }
   ],
-  "geometry_signature": "ed6ba2cffe309f55c6afdff6d6cbb54abf557cf5f6bfa3a9797e67790a986113",
+  "geometry_signature": "ff8258e190109f5294b5ccb4d4c13aae4dabe18275673624dd2c24c9c518c789",
   "outfit": {
     "id": "cannery_workwear",
     "atlas": "CanneryWomanAtlas.png",
@@ -1630,5 +1607,5 @@
       }
     ]
   },
-  "signature": "c01402ae1c17cb132748c460a677f74eb42b325686b2cf216d2489e1f83bd9d3"
+  "signature": "1d64d855e044835a9337f325569ce27aa06e176d750145a539e6775086bd4f9d"
 }

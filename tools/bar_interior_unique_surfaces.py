@@ -19,6 +19,9 @@ import uuid
 
 sys.dont_write_bytecode = True
 import bar_washroom_surfaces as washroom_surfaces
+import procedural_wear
+import material_wear
+import local_wear
 import bar_furniture_finishes as furniture_finishes
 
 import numpy as np
@@ -226,6 +229,24 @@ def fields(sheet, u, v, chart):
     roughness = np.clip(base_roughness + amplitude * broad * .17 + handling * .09, .08, .995)
     cavity = np.clip(.98 - amplitude * (1 - broad) * .10 - handling * .025, .86, 1.)
     pigment = 1. + broad * .035 - handling * .06
+    if sheet in ("DarkWood", "PolishedWood"):
+        pitch = SHEETS[sheet][0]
+        _, polish = local_wear.detail("polish", u / pitch, v / pitch, 68)
+        edge = np.minimum(u - chart["origin_m"][0], chart["origin_m"][0] + chart["extent_m"][0] - u)
+        roughness = np.clip(roughness + polish * np.exp(-np.maximum(edge, 0) / .075), .08, .995)
+    if sheet in ("WornPlank", "PaintedMetal"):
+        pitch = SHEETS[sheet][0]
+        _, relief, scatter = material_wear.sample("Bar"+sheet, u/pitch, v/pitch)
+        height += relief
+        roughness = np.clip(roughness+scatter,.08,.995)
+        cavity = np.clip(cavity+np.minimum(0,relief)*130,.80,1.)
+    if sheet in ("CeilingPlaster", "Wallpaper", "PubCarpet", "WornFabric"):
+        import mineral_wear
+        grain = mineral_wear.chart("Bar"+sheet, u, v, SHEETS[sheet][0],
+                                   chart["texels_per_metre"] * RESPONSE_SIZE / SIZE)
+        height += grain * .00125
+        roughness = np.clip(roughness - .48 * grain, .08, .995)
+        cavity = np.clip(cavity + .34 * np.minimum(grain, 0), .8, 1.)
     result = height, roughness, cavity, pigment
     if sheet == "WornPlank" and chart["physical_axes"] == [0, 1] and chart["mesh"] in (
             "Floor", "Bar Washroom Mirror Source Hall Floor"):
@@ -277,6 +298,23 @@ def paint_chart(chart, source, size, *, response):
         pixels = ((a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy) / 255. * pigment[..., None]
         if washroom_surfaces.applies(chart):
             pixels = washroom_surfaces.colour(pixels, u, v, chart)
+    name = chart["mesh"]
+    if (washroom_surfaces.applies(chart) and min(chart["extent_m"]) >= .09
+            and any(k in name for k in ("Tile", "Floor", "Splashback"))):
+        # Same physical grout grid as the authored washroom fields.
+        cracks, grout, variation = procedural_wear.tile((u+.025)/.22, (v+.015)/.18)
+        if response:
+            dv, du = np.gradient(-.003*cracks-.001*grout)
+            pixels[..., 0] += .64*du*5300/255
+            pixels[..., 1] += .64*dv*5300/255
+            pixels[..., 2] += .64*(42*cracks+28*grout+26*(variation-.4))/255
+        else:
+            centre = -2.85 if "Floor" in name else 5.18
+            water = .35+.65*np.exp(-((u+.025-centre)/.93)**2)
+            worn = np.clip((.3+variation*.7)*.85+.2*water, 0, 1)
+            stain = (grout*42*worn+water*11+28*(variation-.5))*.64
+            pixels[..., :3] -= stain[..., None]*[.92, 1., 1.14]/255
+            pixels[..., :3] += (np.array([62, 57, 47])/255-pixels[..., :3])*(.53*cracks[..., None])
     return lo, hi, np.uint8(np.clip(pixels, 0, 1) * 255 + .5)
 
 
@@ -432,6 +470,9 @@ if __name__ == "__main__":
         contract["contact_recipe_sha256"]=hashlib.sha256(Path(furniture_finishes.finishes.__file__).read_bytes()).hexdigest()
         contract["furniture_recipe_sha256"]=hashlib.sha256(Path(furniture_finishes.__file__).read_bytes()).hexdigest()
         contract["washroom_recipe_sha256"]=hashlib.sha256(Path(washroom_surfaces.__file__).read_bytes()).hexdigest()
+        for sheet in contract["source_sha256"]:
+            pigment = OUTPUT / f"Bar{sheet}Albedo.png"
+            contract["source_sha256"][sheet] = hashlib.sha256(pigment.read_bytes()).hexdigest()
         publish(contract,validate_only=False)
         MANIFEST.write_text(json.dumps(contract,indent=2)+"\n",encoding="utf8")
     else:

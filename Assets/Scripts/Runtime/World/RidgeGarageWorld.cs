@@ -44,6 +44,8 @@ namespace BarPromenade
                 else part.sharedMaterial = surface;
             }
 
+            ServiceProps.Place(root, "Pump", new Vector3(6.016f, 0f, -4.635f), -18f);
+            ServiceProps.Place(root, "Torch", new Vector3(5.09f, .907f, -5.208f), 78f);
             var anchors = shell.GetComponentsInChildren<Transform>(true);
             if (interactive)
             {

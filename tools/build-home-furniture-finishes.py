@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 import home_furniture_charts as c
+from world_contact_finishes import hand_rub, patch
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"Assets/Resources/Home/Textures/HomeFurnitureFinishes.png"
@@ -98,10 +99,25 @@ def bake():
                 value+=13*wear + 9*scratch
             accent[...,0]+=22*rust;accent[...,1]-=11*rust;accent[...,2]-=19*rust
             gloss=(51 if tile==c.SLAB else 105)+cloud*11-34*rust
+        if tile == c.COUNTER:
+            # The two counter tops share a chart. Only their clear front
+            # lip can receive a forearm on either side of the sink cut-out.
+            band = np.exp(-((y-.94)/.055)**2)
+            rub = hand_rub(x, y, band*(.48+.5*np.cos(9*x+.42)**2), 86)
+            value += 15*rub
+            gloss += 61*rub
+        elif tile == c.CAP:
+            path = patch(x,y,.29,.52,.21,.29) + patch(x,y,.72,.49,.19,.28)
+            rub = hand_rub(x, y, path, 54)
+            value += 14*rub
+            gloss += 48*rub
         rgb=np.clip(np.asarray(base)+value[...,None]+accent,0,255)
         rgba=np.dstack((rgb,np.clip(gloss,0,255))).astype(np.uint8)
         atlas.paste(Image.fromarray(rgba),(tile%4*n,tile//4*n))
-    return atlas
+    from local_atlas_wear import grid
+    pixels = np.array(atlas)
+    grid("furniture", pixels, "gloss")
+    return Image.fromarray(pixels)
 
 
 def household_atlas():
@@ -122,6 +138,12 @@ def household_atlas():
             radius=np.hypot(x-.5,y-.5)
             ring=np.exp(-((radius-.443)/.009)**2)
             value+=5*np.sin(radius*300)-36*ring
+            # Scuffed glaze on the plate's rim only. Leave textiles, glass and paper intact.
+            import procedural_wear
+            glaze = procedural_wear.sample("glaze", x, y)
+            polish = np.exp(-((radius-.421)/.029)**2) * (glaze-.5)
+            gloss += 46*polish
+            value += 14*polish
             gloss+=74-24*ring
         elif cell==c.BOTTLE:
             value+=15*np.exp(-((x-.31)/.10)**2)-12*np.exp(-((y-.77)/.09)**2)

@@ -17,7 +17,7 @@
   ],
   "source_provenance": {
     "generator": "image_gen (built-in)",
-    "source_manifest_sha256": "5e4852db498a952ed58329d071159381ed32ea3c8dedb77e39a9c70087bb1723",
+    "source_manifest_sha256": "f1df10030df7ac96b18168392e05bf4dc62764fb08e2ae81fb963513e01e7f54",
     "images": [
       {
         "name": "Wood",
@@ -79,12 +79,12 @@
       "meters_per_tile": 1.4,
       "full_color": false,
       "ground_response": "Village/Textures/Surfaces/TimberGroundResponse",
-      "ground_response_sha256": "5beeae04e429f416dd0a60be2d8188123d2e5655a7c63c3e3ceed7d9f75d745e",
-      "mean_linear_luminance": 0.57999999,
+      "ground_response_sha256": "ba6026f0ef25a04c7805673588026430f9b8355688d375c374be691ad0b34a59",
+      "mean_linear_luminance": 0.57999998,
       "albedo": "Village/Textures/Surfaces/TimberAlbedo",
-      "albedo_sha256": "2cc2ee06c4639186b0cd6ee9ace3caf09c7c1dd31e7f5829f28ab24999138387",
+      "albedo_sha256": "0eb1d8afb7c7d8e702a93ad6d7a006b69aabfc7df35778f5af5204e68972c42e",
       "response": "Village/Textures/Surfaces/TimberResponse",
-      "response_sha256": "0905b51305f8b13b9aaac336d406afac27e8365b2faef4c811d29e8c62619d9a"
+      "response_sha256": "2f29d8fecfe8bf0a911452aa22f3ddf7c82bb88f0af653524d240e4d896db3fd"
     },
     {
       "family": "Joinery",
@@ -94,11 +94,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999998,
+      "mean_linear_luminance": 0.58000001,
       "albedo": "Village/Textures/Surfaces/JoineryAlbedo",
-      "albedo_sha256": "cc32c96c543310f83015c6fe062045777d8bb7ff4e76fc5ed204149b723f41c9",
+      "albedo_sha256": "ca87480de2d49ccb95ba91daf34a9c9c9b4ce9283478bfb00f82c3b59f0fcf8c",
       "response": "Village/Textures/Surfaces/JoineryResponse",
-      "response_sha256": "b739772ac26646bdc6a9979636ba593d74efe9cbd69a39944859f44f3b8130bc"
+      "response_sha256": "6976dcc2a0a0676a6e91d9080d6ed4c1e7c764130e14cc1b7aca5be54f0e44fa"
     },
     {
       "family": "Stone",
@@ -107,12 +107,12 @@
       "meters_per_tile": 2.4,
       "full_color": false,
       "ground_response": "Village/Textures/Surfaces/StoneGroundResponse",
-      "ground_response_sha256": "c7ce0fe6569685a11a87c932d79cb2e3370807c9b0bf686e244b96f1d8e73fbe",
-      "mean_linear_luminance": 0.57999998,
+      "ground_response_sha256": "f8b25210c3d1f7ea8bebb30b1c7147afc32edd2f1f94416d467c196f7b9be71a",
+      "mean_linear_luminance": 0.58,
       "albedo": "Village/Textures/Surfaces/StoneAlbedo",
-      "albedo_sha256": "52e077637a6a7fca937af46a8f030f893a6644a6f5add5fb3a85cb4e31394ebe",
+      "albedo_sha256": "1c11b14e969c3f641813b168be14e752284a3dbf5d0531d505d7e70d9c81b7ed",
       "response": "Village/Textures/Surfaces/StoneResponse",
-      "response_sha256": "5e3907e3223dcdea2ad3ee5088408af1a91f447e4f577da5a3af881eac6830c7"
+      "response_sha256": "7ab980520283f0c41396f1475e8d1f262bc35385207c5db5d67d5a836191bcb7"
     },
     {
       "family": "Roof",
@@ -122,11 +122,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999998,
+      "mean_linear_luminance": 0.58000001,
       "albedo": "Village/Textures/Surfaces/RoofAlbedo",
-      "albedo_sha256": "11f409590a331e1871886628ecb53149287b23b3de9869a6861874ae9ce8aebd",
+      "albedo_sha256": "469c281005e6d448a2c11d53fb2eeefc46b3e521fa4882cfeec0a255ef508324",
       "response": "Village/Textures/Surfaces/RoofResponse",
-      "response_sha256": "dafc6d622ae07c1205de67f077e7b68efd985fe2bfdf5740ab95bb99bb887a46"
+      "response_sha256": "b11ff5032200e7382ac34a5580ba88edbd9a5621a5d4f6180e07b5fc0c4f2619"
     },
     {
       "family": "Plaster",
@@ -135,12 +135,12 @@
       "meters_per_tile": 2.4,
       "full_color": false,
       "ground_response": "Village/Textures/Surfaces/PlasterGroundResponse",
-      "ground_response_sha256": "a8048b03bac04de179ea7a36ea7f1a05c1a40ed1e2328e192d6dae868104850f",
+      "ground_response_sha256": "435b94123b6108bb05e2fb3782560a327ad65643255ec76da2f3632b50e7510f",
       "mean_linear_luminance": 0.57999999,
       "albedo": "Village/Textures/Surfaces/PlasterAlbedo",
-      "albedo_sha256": "3ffa742b3b2f166996bd9196c592d4a24d94b590acedc5b00072f219133085a0",
+      "albedo_sha256": "7206702baed934ca018674a89bd76b3822b6ab12f4fefbefd80be51ca2fc7d4a",
       "response": "Village/Textures/Surfaces/PlasterResponse",
-      "response_sha256": "3c7610f1441299e2dc68d16a87ceb9390c0dc1ccebe3797023854a27eec672ec"
+      "response_sha256": "52addf85493e4f5876517baacc986b079dcfabb85929b2be55a04c71ef9d0b1d"
     },
     {
       "family": "Concrete",
@@ -149,12 +149,12 @@
       "meters_per_tile": 3.0,
       "full_color": false,
       "ground_response": "Village/Textures/Surfaces/ConcreteGroundResponse",
-      "ground_response_sha256": "af1a6bd5716fe53ddaec1edb949b51f255c45196cc2e19032ba95118145434b6",
-      "mean_linear_luminance": 0.58000001,
+      "ground_response_sha256": "9223e0ffa2d2fa3af1418f014e7fef40df42ba75ac73ac1d2be972c95c5aa4ed",
+      "mean_linear_luminance": 0.57999998,
       "albedo": "Village/Textures/Surfaces/ConcreteAlbedo",
-      "albedo_sha256": "1745897188e8857c2f29ac13178c7ddc7f7e79381a8db9626682d2f27a9e4b9c",
+      "albedo_sha256": "f4932466f746507351b5c4c3047da290ce3998e120c8c90b57d2dd3d2f7d5fde",
       "response": "Village/Textures/Surfaces/ConcreteResponse",
-      "response_sha256": "7a49c6095d814f5d41db026077be78e2fb91babccc59d98c5f9dda778a6030e1"
+      "response_sha256": "3d29ff33231bb3dec5995dda445da4b97d83e38e2a86649403f3fcff42bc2d1f"
     },
     {
       "family": "RustedIron",
@@ -166,9 +166,9 @@
       "ground_response_sha256": "",
       "mean_linear_luminance": 0.57999998,
       "albedo": "Village/Textures/Surfaces/RustedIronAlbedo",
-      "albedo_sha256": "b754c769104df3903b0d8d8d66693fc3d5dd9ae71611dfaf2f52a591f4b84b0f",
+      "albedo_sha256": "32a75b1925436d18e59d390d3e17af1a0adab1cb256cb1c1caad3a3bbc751ab4",
       "response": "Village/Textures/Surfaces/RustedIronResponse",
-      "response_sha256": "6bed1e22dff6246f9138bbb75677b6aa35673f69acdc1a739a8a73557f449b32"
+      "response_sha256": "791e7bedba3ec381cb6e0a71b05f9144dcc3ba2c4f35648eb6beb5b3d7cce794"
     },
     {
       "family": "PaintedMetal",
@@ -178,11 +178,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999998,
+      "mean_linear_luminance": 0.58000001,
       "albedo": "Village/Textures/Surfaces/PaintedMetalAlbedo",
-      "albedo_sha256": "3b67cdcf94ac14f02d4ca81b49d36b81b6975d6eabc5255b5edbb7c88255506b",
+      "albedo_sha256": "cfd3210296a13e53fee2ee92ce4816df3c72d3c1a0cc5da011eafb1ecc4855ff",
       "response": "Village/Textures/Surfaces/PaintedMetalResponse",
-      "response_sha256": "3a71a62080711fa2b7341a5f8910744e34e31f14ded31745c08f0190f32339a8"
+      "response_sha256": "54a9485379c5211c52fab086c37cd0d13a90a2e564f091a415d4fe8adf8b99e2"
     },
     {
       "family": "Enamel",
@@ -192,11 +192,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999998,
+      "mean_linear_luminance": 0.57999999,
       "albedo": "Village/Textures/Surfaces/EnamelAlbedo",
-      "albedo_sha256": "fd6190d6ebf79d093b24835834cac792087c92dc22e1604a62a5e15d977183b7",
+      "albedo_sha256": "3f736f853d8e134e74c79c5d05d11a341dff95cbda2f67468e346a07666d89e5",
       "response": "Village/Textures/Surfaces/EnamelResponse",
-      "response_sha256": "06211d47ad62d18c05bb8ca69d9c0d81722f5f22c73a53dec241f3e973100285"
+      "response_sha256": "829834f54fc7d48a749eb7fe67e43c8ed1807c3dda2790b2ce0b535cacab22d0"
     },
     {
       "family": "Linoleum",
@@ -206,11 +206,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999998,
+      "mean_linear_luminance": 0.57999999,
       "albedo": "Village/Textures/Surfaces/LinoleumAlbedo",
-      "albedo_sha256": "fd6190d6ebf79d093b24835834cac792087c92dc22e1604a62a5e15d977183b7",
+      "albedo_sha256": "3d269f0d2c15051386126c58ce9e5ceb252bccb7f868c3abae14bda928b8defd",
       "response": "Village/Textures/Surfaces/LinoleumResponse",
-      "response_sha256": "85bc5377a81ce7f7bd60f707510e485cc9efb07f8b4254c6d3444359baab7541"
+      "response_sha256": "0416226015c5de08ae85f15b3d6e7b6e34865d016e5578cb3e41159f69e10afd"
     },
     {
       "family": "WallPaint",
@@ -220,11 +220,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.58000001,
+      "mean_linear_luminance": 0.57999998,
       "albedo": "Village/Textures/Surfaces/WallPaintAlbedo",
-      "albedo_sha256": "14ef90ad49e1363337eb952a452290ea0a99e4695ee7843eb94c95979b796237",
+      "albedo_sha256": "04d7a2f8f5364923e90d861c53484f765f536ae332018d909cf11965e0dfcbb9",
       "response": "Village/Textures/Surfaces/WallPaintResponse",
-      "response_sha256": "3006ac33f09ca1cef462d712abfbe69e677319e19f4bf980aeaff5cffcebc972"
+      "response_sha256": "61ea37d11e106c7d08c87df136dcf547146bf01b75a2fa20fb8d2c1c4d6b049f"
     },
     {
       "family": "Cloth",
@@ -234,11 +234,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.58,
+      "mean_linear_luminance": 0.57999999,
       "albedo": "Village/Textures/Surfaces/ClothAlbedo",
-      "albedo_sha256": "bac15bdfd2424559532fc6b672d8120a34f6925ff25ee685674d2d5b2d5f423c",
+      "albedo_sha256": "ec82e02a6b6bc90359a4bc8caeff0df59f1c240f7e48046c8ce2022c6f5aebb6",
       "response": "Village/Textures/Surfaces/ClothResponse",
-      "response_sha256": "6a64fdc0ad475684231764d798f8b8a9dafa241a6d588f9c086fb4721f25e814"
+      "response_sha256": "a0830d580fff1734bb98892e3ee2a8d02876a643493ad20897391ae3e73dcf8d"
     },
     {
       "family": "Asphalt",
@@ -247,12 +247,12 @@
       "meters_per_tile": 3.5,
       "full_color": false,
       "ground_response": "Village/Textures/Surfaces/AsphaltGroundResponse",
-      "ground_response_sha256": "773258fffed9b1f0de77fe677c621262013b1a44985dd8cde61f7f543dfca71b",
-      "mean_linear_luminance": 0.58000001,
+      "ground_response_sha256": "0bd0450813671d1d501b99edbc25590192fc3693dce1c6bcebcfd161abb507de",
+      "mean_linear_luminance": 0.58,
       "albedo": "Village/Textures/Surfaces/AsphaltAlbedo",
-      "albedo_sha256": "1745897188e8857c2f29ac13178c7ddc7f7e79381a8db9626682d2f27a9e4b9c",
+      "albedo_sha256": "01d62a7d2de8d59bdb88fe9588453c33c0da56c7ef0c9af15145b6f11f6d77c2",
       "response": "Village/Textures/Surfaces/AsphaltResponse",
-      "response_sha256": "ab0ff84dbd560c87d8e33ad8ba9b04e46145c785bf8c7ec0742743dacfeb45a9"
+      "response_sha256": "c0116f670c8dbabe36152b7bedb87cb998f1d42d5e868994063c10f065d23dcd"
     },
     {
       "family": "ForestFloor",
@@ -261,12 +261,12 @@
       "meters_per_tile": 5.0,
       "full_color": false,
       "ground_response": "Village/Textures/Surfaces/ForestFloorGroundResponse",
-      "ground_response_sha256": "87648010e4c8515b64e5cf87d7fc0b0f2c82cc0d2dfc4b3459b280de2ee9fdc3",
-      "mean_linear_luminance": 0.57999999,
+      "ground_response_sha256": "9b05adb97af0209a11a3fb0c823d01ed09caac1a83e896bd7fd5cc3dd801be28",
+      "mean_linear_luminance": 0.57989912,
       "albedo": "Village/Textures/Surfaces/ForestFloorAlbedo",
-      "albedo_sha256": "8c80f42e2d70404708e55ee859a422915a70590efd34f082a2fc0e0a0283921d",
+      "albedo_sha256": "2a1256b7ffe3a0bda9563b78f96899e6609733290135925944343f3dca5dd484",
       "response": "Village/Textures/Surfaces/ForestFloorResponse",
-      "response_sha256": "87b0d2925b2716d80952cfdce52ef2de885cbc1097712e66c898698970eea943"
+      "response_sha256": "b8bd2a4a96787f49e5e661451da7a807ce20eec59c44a928028b965db1422566"
     },
     {
       "family": "Snow",
@@ -275,12 +275,12 @@
       "meters_per_tile": 5.0,
       "full_color": false,
       "ground_response": "Village/Textures/Surfaces/SnowGroundResponse",
-      "ground_response_sha256": "3eca3dd38c2f2b0a9be5b1d8236c5c24b1cd2ce55755b899e5a03f45829eb3d0",
-      "mean_linear_luminance": 0.57999999,
+      "ground_response_sha256": "2c2c95752c2da542315226613fa5180fe0c44218f93ad4de7881def34df6fa42",
+      "mean_linear_luminance": 0.58000001,
       "albedo": "Village/Textures/Surfaces/SnowAlbedo",
-      "albedo_sha256": "a0bca962c39c69cf481449850e667a7d29b604f1853e9dd66cdcf9cb8db94069",
+      "albedo_sha256": "6dce0752bab13863223650379a4c34cfdc54fa198338764d867086326fa92d9b",
       "response": "Village/Textures/Surfaces/SnowResponse",
-      "response_sha256": "5041e6e8f2208c607232e241b790758c4d2d9d153ce092690de53e770dd3ceef"
+      "response_sha256": "f52b90c20a00aa19dc007c385f757106084192b91332dfbf033d83a6016f5445"
     },
     {
       "family": "Needles",
@@ -290,11 +290,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999998,
+      "mean_linear_luminance": 0.58000002,
       "albedo": "Village/Textures/Surfaces/NeedlesAlbedo",
-      "albedo_sha256": "500c87c97e223c47c880191036139fd060157a408845f265da852d234827c323",
+      "albedo_sha256": "fa55bee6fa1bc82a770bb783c865b3ef5d51253a3825dfb5073ea4eaa69a1fdc",
       "response": "Village/Textures/Surfaces/NeedlesResponse",
-      "response_sha256": "02a0ce9b2d82852f1818fdbbfaf6dd3ce1abb79512f76448472132aa34823645"
+      "response_sha256": "1345fe69013bb9f6bdb6d0c6b9e9e825f6dbeb5231be22495b60fac48b28cb01"
     },
     {
       "family": "Bark",
@@ -304,11 +304,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999999,
+      "mean_linear_luminance": 0.57999998,
       "albedo": "Village/Textures/Surfaces/BarkAlbedo",
-      "albedo_sha256": "3edaa6191fa7ce7bfb306b7d306cf94c6d8ec9f1b5f3d71da269eca36d4dcbf8",
+      "albedo_sha256": "1d85f0a4f0ca4458da23348c3b43c955add58df32d154fe582a51c69b584a1da",
       "response": "Village/Textures/Surfaces/BarkResponse",
-      "response_sha256": "07fe2352c1e3e80e6f425077d1e7191a7653d3b5a0c355204c238573650a3c49"
+      "response_sha256": "9357b8238da12240d072a2d69ed781244283d9495d781a8059555a9566d5ee91"
     },
     {
       "family": "AbandonedWood",
@@ -318,11 +318,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.58,
+      "mean_linear_luminance": 0.58000001,
       "albedo": "Village/Textures/Surfaces/AbandonedWoodAlbedo",
-      "albedo_sha256": "a94ffe3ab4411983d592d456525e155cd465e6f92a128469c596903bded31d5b",
+      "albedo_sha256": "3511f8ebf4381eec61b59a745ea0e9d36aba72b0103186babcf1fafdc157365e",
       "response": "Village/Textures/Surfaces/AbandonedWoodResponse",
-      "response_sha256": "32c0f8f33a01bc5afbfbb432ac73514325ba73fc30550cd1d56d6646373eae99"
+      "response_sha256": "6a3246a5a1f6a9d44a89f2c3d5991f8e8238b5773416ebbdd5017de4be3e3b61"
     },
     {
       "family": "AbandonedPlaster",
@@ -332,11 +332,11 @@
       "full_color": false,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.57999999,
+      "mean_linear_luminance": 0.58000001,
       "albedo": "Village/Textures/Surfaces/AbandonedPlasterAlbedo",
-      "albedo_sha256": "3ffa742b3b2f166996bd9196c592d4a24d94b590acedc5b00072f219133085a0",
+      "albedo_sha256": "9288e2a6ae908235b6ef511806dfab00cafa4111a2fadf22a213b373dd8476ac",
       "response": "Village/Textures/Surfaces/AbandonedPlasterResponse",
-      "response_sha256": "d4d597e8fd830275bb3495c50017625b5e1ceb5cfc712079fc0514c6623693b2"
+      "response_sha256": "0746c66e1473c695d5da6499a7034539cbbd2bd0faa1067a8541d75d6727d726"
     },
     {
       "family": "AbandonedRoof",
@@ -348,9 +348,9 @@
       "ground_response_sha256": "",
       "mean_linear_luminance": 0.57999998,
       "albedo": "Village/Textures/Surfaces/AbandonedRoofAlbedo",
-      "albedo_sha256": "11f409590a331e1871886628ecb53149287b23b3de9869a6861874ae9ce8aebd",
+      "albedo_sha256": "4c8f86208f7f251a6418d32077cfe6c4322775c700c884333b387d5048df87d3",
       "response": "Village/Textures/Surfaces/AbandonedRoofResponse",
-      "response_sha256": "ccb8c4e20887ae2d0a61f99957126b57c471c7345821a1218a93240ca74d0545"
+      "response_sha256": "b03def78e04a79f7e96491be843e84d04ef2a9c0056ce9b6594d7a96b43aca14"
     },
     {
       "family": "WreckRust",
@@ -360,11 +360,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.0788511,
+      "mean_linear_luminance": 0.07886745,
       "albedo": "Village/Textures/Surfaces/WreckRustAlbedo",
-      "albedo_sha256": "ae2bc347e4c7daedd207e45fdbc4cd813a01ded3d61ab37a00cbe2e2e7c71ce8",
+      "albedo_sha256": "8d88b3e8c1a5cd66d610aefc7760a055e010e0b2da6915c1168505024bde7456",
       "response": "Village/Textures/Surfaces/WreckRustResponse",
-      "response_sha256": "a60e5bad61c5f16cc4d109b7d69a1fdb3f6352a9ab739e360de34eecc1108b3b"
+      "response_sha256": "a5a909148c8603b22a6b0babd324f5f04575c55caaabb99cf4b0f2685e4ffb7e"
     },
     {
       "family": "WreckPaint",
@@ -374,11 +374,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.19168353,
+      "mean_linear_luminance": 0.19266376,
       "albedo": "Village/Textures/Surfaces/WreckPaintAlbedo",
-      "albedo_sha256": "58b045c9b4f54b00b1d700aeb18dfe8ba049600c97840ac6978721885d50ecd3",
+      "albedo_sha256": "bc8d43cf49232af9c08a0190eef1672f7b159ed7e2edd0a88017b033a53339ed",
       "response": "Village/Textures/Surfaces/WreckPaintResponse",
-      "response_sha256": "0eeb2d63519e49d6f9026075d594b02aa332118172c8f9b42744e85feecf78f2"
+      "response_sha256": "e7d80643ade92ab106161528ba1dfa03261ba5132956a63490831f7f92bdfa0b"
     },
     {
       "family": "LodgeFloorWood",
@@ -388,11 +388,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.11625536,
+      "mean_linear_luminance": 0.11631221,
       "albedo": "Village/Textures/Surfaces/LodgeFloorWoodAlbedo",
-      "albedo_sha256": "b3c99c849bd23494ac3bd7ab862a45d5c01a77dea588943cc5da24decec497e3",
+      "albedo_sha256": "bd588046bf61c9a2446d97c37cbff1a1ba74c71cf0045b27ec3103eb0a535325",
       "response": "Village/Textures/Surfaces/LodgeFloorWoodResponse",
-      "response_sha256": "e1c23f397a02e04741b51b18d64c6b590074d7fb5bb87f8b8ac45ab62bc5ad15"
+      "response_sha256": "6bc6cbda88ff56460dc52d0fc7023b53c072298c70c7c5678c30d24659314132"
     },
     {
       "family": "LodgeHatchWood",
@@ -402,11 +402,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.36242079,
+      "mean_linear_luminance": 0.36274054,
       "albedo": "Village/Textures/Surfaces/LodgeHatchWoodAlbedo",
-      "albedo_sha256": "6bb0e0bf21c7e053145f9ee747ec4929ec1f0f09c03870c0ff983cf8d26fcc37",
+      "albedo_sha256": "6b2ba7712c22c45429e46a23882f42052dc7ccd3b8d05c9acd67df1e45fe448c",
       "response": "Village/Textures/Surfaces/LodgeHatchWoodResponse",
-      "response_sha256": "d91ad0264666933d3b932de736dd4123ed4cf392f5c35fe6787605e65863a0d9"
+      "response_sha256": "9f179c46b404345a1ff4e081e3525940a615849f1ceec3c9a84d4fad00554ca4"
     },
     {
       "family": "LodgePaintedWood",
@@ -416,11 +416,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.32403471,
+      "mean_linear_luminance": 0.32048328,
       "albedo": "Village/Textures/Surfaces/LodgePaintedWoodAlbedo",
-      "albedo_sha256": "70dcbdcecae531ee86b1f160b6903d4f17b39edce0379a4f7cfa9d828d90f20a",
+      "albedo_sha256": "2360f853dc66c5e9894fae313e16bb62a0ccf36d9d5786e7183e8765061e484a",
       "response": "Village/Textures/Surfaces/LodgePaintedWoodResponse",
-      "response_sha256": "e524c63daa9ba9cdcbda9bb8d17a2f7f034769e22528393381e99823e2cd85a1"
+      "response_sha256": "8af2d9f5f89a3c42cf6091779f5b2bdc57caa6383340b22a96e875540cad2f76"
     },
     {
       "family": "LodgeOakWood",
@@ -430,11 +430,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.24900576,
+      "mean_linear_luminance": 0.24908196,
       "albedo": "Village/Textures/Surfaces/LodgeOakWoodAlbedo",
-      "albedo_sha256": "cc126ac230706b00211e1bed09fd50b90ad17fad6c8247ccf0a70543f68196ad",
+      "albedo_sha256": "35431728d2b6b2555a77f0e310ce3db5cbdc18e7edc858adc11ac00133181587",
       "response": "Village/Textures/Surfaces/LodgeOakWoodResponse",
-      "response_sha256": "791d1ad6e3f657fc0f94b3081992a93312eeb70acb3d208140a5ff4174dfa2c6"
+      "response_sha256": "929416fcd3f410068365c14fd9ed64e25503115e188e77b11435eb6045bf32bc"
     },
     {
       "family": "LodgePaleWood",
@@ -444,11 +444,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.39818509,
+      "mean_linear_luminance": 0.39832067,
       "albedo": "Village/Textures/Surfaces/LodgePaleWoodAlbedo",
-      "albedo_sha256": "b69ec186bf451716be497178e4e92574b66832cea9778bfe41ad155d30fc196f",
+      "albedo_sha256": "6258396a5ddf55aa83c32c72c20e2e6a65550673d01894e5d4b90f3ccc82343a",
       "response": "Village/Textures/Surfaces/LodgePaleWoodResponse",
-      "response_sha256": "b0bbaf86c2ff8d358fb7f8111b6df3533f70bda0e156c9825155d7eb4c69e232"
+      "response_sha256": "ee283fedcd08f590c9059f4456b501efd721d55fda08df07cd4bc723dcbf24d9"
     },
     {
       "family": "LodgeDarkWood",
@@ -458,11 +458,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.06054137,
+      "mean_linear_luminance": 0.06057161,
       "albedo": "Village/Textures/Surfaces/LodgeDarkWoodAlbedo",
-      "albedo_sha256": "09d1404d2a2246b42c10335a51bd6c0330a862ecf195c4de34a714d308dbc49e",
+      "albedo_sha256": "7307077fd56a3556ef3c3080f994f970cbdc2505635c588bf2a6347509a21021",
       "response": "Village/Textures/Surfaces/LodgeDarkWoodResponse",
-      "response_sha256": "87a72cd4516920acaf1de7b9786a7debe3db7ffa7e368faf0939f231da80888c"
+      "response_sha256": "28d32bd362dcfc00cacc2ba147a3b57b6e9afae149943c01039c14e1726a7023"
     },
     {
       "family": "LodgeRoughWood",
@@ -472,11 +472,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.12761739,
+      "mean_linear_luminance": 0.12777443,
       "albedo": "Village/Textures/Surfaces/LodgeRoughWoodAlbedo",
-      "albedo_sha256": "aef9fcda0f2f2b463d4a1246232b3a89c1cb69f4fc469dd3f8f255fc19c8af16",
+      "albedo_sha256": "8dd6245c74c44e7518442ed9f3c5b8f8a51cf4dc0d7b5ea27cbbacc664202604",
       "response": "Village/Textures/Surfaces/LodgeRoughWoodResponse",
-      "response_sha256": "ae950bd41e7e3cbbe731c8160b4cadbbc38654ff01cac735e98535115f0a4181"
+      "response_sha256": "441476b71ad4b48131dbe87cb39d6d2f81263d1353e5530aae68a3e6de72a863"
     },
     {
       "family": "BakeryYardWood",
@@ -486,11 +486,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.14197696,
+      "mean_linear_luminance": 0.14227122,
       "albedo": "Village/Textures/Surfaces/BakeryYardWoodAlbedo",
-      "albedo_sha256": "197a797f51dc8aaac05bf9fc18745136c7145184ba7f78dcde8716d589e11925",
+      "albedo_sha256": "500d3c776b6747c9cfec8a6bd9114ac0d76cabb86a5b2d4f44fa4856546827d6",
       "response": "Village/Textures/Surfaces/BakeryYardWoodResponse",
-      "response_sha256": "9482f01d10aa49af2f038bffc262935d40eb045f8b14a9c8394b371911e082c3"
+      "response_sha256": "f8cb457886db656e10ae8d60ad83ad78c93c895b132010ef6789dcc400e807d3"
     },
     {
       "family": "BakeryTrayWood",
@@ -500,11 +500,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.22253879,
+      "mean_linear_luminance": 0.22251249,
       "albedo": "Village/Textures/Surfaces/BakeryTrayWoodAlbedo",
-      "albedo_sha256": "f5d48059e016542486adc4c45e1eb09f7ea5bf394979a420bf11d7be4eca4d97",
+      "albedo_sha256": "b0bd4cb04e739c649bb0081b1d7984097e251a179d29ec2a17c675a1a62fe83e",
       "response": "Village/Textures/Surfaces/BakeryTrayWoodResponse",
-      "response_sha256": "a56c65ccf97ff24a9ff0027c8de9cb0c65fc17797442956cd8220ddd4a66a78f"
+      "response_sha256": "55ebc171266cd1abd2c2fae17ca83af1c820bf9758e6ffda218d41c495949d29"
     },
     {
       "family": "BakeryFlue",
@@ -514,11 +514,11 @@
       "full_color": true,
       "ground_response": "",
       "ground_response_sha256": "",
-      "mean_linear_luminance": 0.11567983,
+      "mean_linear_luminance": 0.1158323,
       "albedo": "Village/Textures/Surfaces/BakeryFlueAlbedo",
-      "albedo_sha256": "9d2d3f2ab5fc43d51ce2e2cfda71b6d2adc3a1f68ecc84d2dcce127567476693",
+      "albedo_sha256": "3c5ae236c697bcd62227cbb31a3c237ddece9b1b6a4f9b3947ded2b2e230bf48",
       "response": "Village/Textures/Surfaces/BakeryFlueResponse",
-      "response_sha256": "34e463237c66a8155378ebbcbd4ee0da4b14b60ebe120488d2afc65b28e94bd5"
+      "response_sha256": "28a070853b943f61d052a309f4732ac660b38e921ca9ab5fc41e2a6b786476d4"
     },
     {
       "family": "BakeryGlass",
@@ -541,28 +541,28 @@
       "size": 4096,
       "mipmaps": true,
       "sRGB": true,
-      "sha256": "00194ef6155e6bd513e959863f7f876a94ac5e09e33ff74739ae2e21c76123e5"
+      "sha256": "380a40529edcd813ea385e8757d5b344dab6e24cf12252c3503726978d743e0c"
     },
     {
       "resource": "Village/Textures/Surfaces/VillageUniqueResponse",
       "size": 2048,
       "mipmaps": true,
       "sRGB": false,
-      "sha256": "132482f65fe7d8931ef82a68ab470248256fbd942cc2a3eba4563cbadb93f205"
+      "sha256": "4ab735f5d6ebbe15b7f99dc0f6e1615e22b4e22e1718722f4c468d8517177e6e"
     },
     {
       "resource": "Village/Textures/Junctions/VillageJunctionAtlas",
       "size": 2048,
       "mipmaps": false,
       "sRGB": true,
-      "sha256": "6c2134d3ad42b3e848ec37ce518b6e3a81e41645f9097dc9841f75b0954ced24"
+      "sha256": "b1b006be556f78b7d1588864cdde125d63a2f9001fe6fb575e4e608cebfd6390"
     },
     {
       "resource": "Village/Textures/Junctions/VillageJunctionResponseAtlas",
       "size": 2048,
       "mipmaps": false,
       "sRGB": false,
-      "sha256": "f3f7440cf1ed92520864e7585567a321f86cf200c40fce10d649168397e6656a"
+      "sha256": "5bff1b564dc45be80fd912fc6d75d092c4c4161dbace4b339201f4eba7573969"
     },
     {
       "resource": "Village/Textures/LodgePictures",

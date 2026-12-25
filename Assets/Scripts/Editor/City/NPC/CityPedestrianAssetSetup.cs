@@ -311,12 +311,8 @@ namespace BarPromenade.Editor
                 "BabushkaBeat",
                 4f,
                 1.5f,
-                // 1650 since 2026-09-05: the beater and the cigarette
-                // left the body for the hand-prop library, taking 144
-                // triangles with them (1836 -> 1692). Compared exactly
-                // against the generator's ArchetypeSpec.
-                1650,
-                2400,
+                5000,
+                10000,
                 isStaged: true,
                 ambientIdleClipName: "BabushkaStreetIdle",
                 ambientWalkClipName: "BabushkaStreetWalk",
@@ -338,8 +334,8 @@ namespace BarPromenade.Editor
                 "WeighedPace",
                 6f,
                 12f,
-                1800,
-                2400,
+                5000,
+                10000,
                 isStaged: true,
                 sitClipName: "WeigherSit",
                 sitDuration: 2.75f,
@@ -364,11 +360,8 @@ namespace BarPromenade.Editor
                 "MournerWalk",
                 36.5f,
                 1.5f,
-                // 1600 since 2026-09-05: the bouquet is a hand prop now
-                // (1904 -> 1712 triangles on the body). Compared exactly
-                // against the generator's ArchetypeSpec.
-                1600,
-                2400,
+                6000,
+                10000,
                 isStaged: true,
                 ambientIdleClipName: "MournerStreetIdle",
                 ambientWalkClipName: "MournerStreetWalk",
@@ -1859,12 +1852,16 @@ namespace BarPromenade.Editor
                 Descriptors.Single(candidate => candidate.ModelPath == ModelPath),
                 Descriptors.Single(candidate => candidate.IsWheelchair),
                 Descriptors.Single(candidate => candidate.ModelPath == CemeteryWatchmanModelPath),
+                Descriptors.Single(candidate => candidate.ModelPath == CemeteryMournerModelPath),
+                Descriptors.Single(candidate => candidate.ModelPath == YardBabushkaModelPath),
+                Descriptors.Single(candidate => candidate.ModelPath == WeighAttendantModelPath),
                 Descriptors.Single(candidate => candidate.ModelPath == LakeFishermanModelPath)
             })
             {
                 CityPedestrianManifest manifest = LoadAndValidateManifest(descriptor);
                 bool expectedSculpt = descriptor.IsWheelchair || descriptor.ModelPath == LakeFishermanModelPath ||
-                                      descriptor.ModelPath == CemeteryWatchmanModelPath;
+                                      descriptor.ModelPath == CemeteryWatchmanModelPath || descriptor.ModelPath == CemeteryMournerModelPath ||
+                                      descriptor.ModelPath == YardBabushkaModelPath || descriptor.ModelPath == WeighAttendantModelPath;
                 if ((manifest.facial_sculpt != null) != expectedSculpt)
                     throw new InvalidOperationException($"'{descriptor.DesignId}' optional face declaration changed.");
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(descriptor.PrefabPath);
@@ -2095,11 +2092,10 @@ namespace BarPromenade.Editor
                 Renderer renderer = registry.Renderers[index];
                 if (renderer == null ||
                     renderer.sharedMaterials.Length != 1 ||
-                    renderer.sharedMaterial != expectedMaterial)
+                    renderer.sharedMaterial != (renderer.name == "CLO_FaceVeil" ? VeilMaterial(false) : expectedMaterial))
                 {
                     throw new InvalidOperationException(
-                        "Every pedestrian renderer must reference the one " +
-                        "shared Player3DLit material.");
+                        "Unexpected pedestrian material on " + renderer.name);
                 }
             }
         }
@@ -3151,8 +3147,9 @@ namespace BarPromenade.Editor
                             $"'{source.name}'.");
                     }
 
-                    renderer.sharedMaterials = new[] { sharedMaterial };
-                    renderer.shadowCastingMode = ShadowCastingMode.On;
+                    bool veil = source.palette_name == "mourner_net";
+                    renderer.sharedMaterials = new[] { veil ? VeilMaterial(true) : sharedMaterial };
+                    renderer.shadowCastingMode = veil ? ShadowCastingMode.Off : ShadowCastingMode.On;
                     renderer.receiveShadows = true;
                     renderer.motionVectorGenerationMode =
                         MotionVectorGenerationMode.Object;
@@ -4040,11 +4037,31 @@ namespace BarPromenade.Editor
             }
         }
 
+        private static Material VeilMaterial(bool create)
+        {
+            const string path = "Assets/Pedestrians/Staged/MourningVeil";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path + ".mat");
+            if (material != null) return material;
+            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(path + ".shader");
+            if (!create || shader == null) throw new InvalidOperationException("Missing mourning veil material.");
+            material = new Material(shader);
+            AssetDatabase.CreateAsset(material, path + ".mat");
+            return material;
+        }
+
         internal static Color BuildPaletteVariant(
             string paletteName,
             Color baseColor,
             int variant)
         {
+            if (paletteName == "bouquet_bloom")
+                return variant switch
+                {
+                    1 => new Color(.64f,.56f,.46f),
+                    2 => new Color(.24f,.093f,.29f),
+                    3 => new Color(.59f,.23f,.037f),
+                    _ => baseColor
+                };
             if (!IsVariantPalette(paletteName))
             {
                 return baseColor;
@@ -4097,7 +4114,9 @@ namespace BarPromenade.Editor
 
         internal static bool IsVariantPalette(string paletteName)
         {
-            return paletteName != "fisher_sculpt" && paletteName != "watch_sculpt" && paletteName != "roller_face" && !paletteName.EndsWith("_face_atlas", StringComparison.Ordinal) &&
+            return !paletteName.StartsWith("mourner_", StringComparison.Ordinal) &&
+                   paletteName != "yard_sculpt" && paletteName != "board_sculpt" && paletteName != "neighbour_skin" &&
+                   paletteName != "fisher_sculpt" && paletteName != "watch_sculpt" && paletteName != "roller_face" && !paletteName.EndsWith("_face_atlas", StringComparison.Ordinal) &&
                    !string.Equals(
                        paletteName,
                        "void",

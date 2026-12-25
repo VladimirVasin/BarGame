@@ -1244,6 +1244,49 @@ def build_sheet(spec: HomeSheetSpec) -> tuple[Image.Image, dict]:
         ImageFilter.SMOOTH,
     )
 
+    # Shared generator also feeds exterior donors. Work on these named
+    # interior sheets only, before palette compensation and validation.
+    name = spec.key.removesuffix("Albedo")
+    if name in ("HomeConcrete", "HomeEnamel", "HomeDarkWood", "HomeRoomWood", "BarDarkWood", "BarPolishedWood"):
+        import numpy as np
+        import local_wear
+        tone = local_wear.layer(name, SHEET_SIZE)[0][::-1]
+        field_image = Image.fromarray(np.uint8(np.clip(np.asarray(field_image)*(1+tone)+.5, 0, 255)))
+    if name in ("HomeBathroomTile", "HomePlankFloor", "HomeRoomPlanks",
+                "HomePaintedMetal", "BarWornPlank", "BarPaintedMetal", "SupermarketShelfMetal"):
+        import numpy as np
+        import material_wear
+        import procedural_wear
+        if name == "HomeBathroomTile":
+            # Match draw_tile's 128 px cell, including its existing mortar.
+            axis = (np.arange(SHEET_SIZE) + .5) / 128
+            x, y = np.meshgrid(axis, axis)
+            cracks, grout, variation = procedural_wear.tile(x, y, threshold=.68)
+            tone = -.32*cracks - .12*grout + .046*(variation-.5)
+        else:
+            tone = material_wear.sheet(name, SHEET_SIZE)[0][::-1]
+        field_image = Image.fromarray(np.uint8(np.clip(
+            np.asarray(field_image)*(1+tone)+.5, 0, 255)))
+
+    import mineral_wear
+    if (name in mineral_wear.RECIPES or name in mineral_wear.interior_wear.RECIPES
+            or name == "BarAgedBrass" or name in mineral_wear.textile_wear.SHEETS):
+        import numpy as np
+        tone = mineral_wear.layer(name, SHEET_SIZE, spec.meters_per_tile)[0][::-1]
+        if name.endswith("Wallpaper") or name == "BarPaper":
+            # Mask the actual printed sprigs and faded marks, before exposure.
+            ink = np.maximum(0., BASE - np.asarray(structure, np.float32))
+            tone = tone * np.clip(1 - ink / 20., .08, 1.)
+        if name in ("HomeRoomLaminate", "HomeWornLaminate"):
+            # Use the existing knife strokes and crockery rings as contact
+            # centres. Speckles in the factory finish fall below this cutoff.
+            contacts = structure.point(lambda v: 255 if abs(v - BASE) >= 15 else 0)
+            spread = wrap_filter(contacts, ImageFilter.GaussianBlur(48), pad=150)
+            pressure = np.clip(np.asarray(spread, np.float32) / 5., 0, 1)
+            tone = tone * (.14 + .72 * pressure)
+        field_image = Image.fromarray(np.uint8(np.clip(
+            np.rint(np.asarray(field_image) * (1 + tone)), 0, 255)))
+
     tables = cast_tables(spec.cast)
     image = Image.merge(
         "RGB",

@@ -125,15 +125,16 @@ namespace BarPromenade
                     CityPedestrianResources.BabushkaDesignId,
                     StringComparison.Ordinal))
             {
-                CityPedestrianHandProps.Attach(
+                var cigarette = CityPedestrianHandProps.Attach(
                     registry,
                     CityPedestrianHandPropId.Cigarette,
                     registry.PaletteVariant);
+                DryingYardBabushkaPresentation.FitCigarette(cigarette);
             }
         }
 
         /// <summary>
-        /// The two men over a backgammon board, paired up and given the one
+        /// The two neighbours over a backgammon board, paired up and given the one
         /// motion a seated body here can have.
         ///
         /// Done AFTER the whole loop rather than inside it, because each of
@@ -195,7 +196,7 @@ namespace BarPromenade
             }
         }
 
-        /// <summary>How far in front of each man the board sits, along the
+        /// <summary>How far in front of each player the board sits, along the
         /// facing his dock was solved with.</summary>
         private const float BoardReach = 0.62f;
 

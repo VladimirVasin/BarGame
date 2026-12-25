@@ -23,7 +23,7 @@ namespace BarPromenade.Tests.PlayMode
     public sealed partial class AreaCaptureFixture
     {
         [UnityTest]
-        [Explicit("The authored cannery woman: sprite face, work contacts, shift walk, nearby RU/EN speech, pause and wake. Run without -batchmode for real speech UI.")]
+        [Explicit("The authored cannery woman: sculpted face, work contacts, shift walk, nearby RU/EN speech, pause and wake. Run without -batchmode for real speech UI.")]
         [PrebuildSetup(typeof(CanneryWomanAssetsSetup))]
         public IEnumerator CityCanneryWoman() => CaptureCanneryWomanScene(false);
 
@@ -88,8 +88,8 @@ namespace BarPromenade.Tests.PlayMode
                     "Clothing bindings keep the permanent face and physically driven hair separate.");
                 Texture topTexture = CanneryWomanFaceTexture(top);
                 Assert.That(faceTexture, Is.Not.Null);
-                Assert.That(faceTexture.width, Is.EqualTo(512));
-                Assert.That(faceTexture.height, Is.EqualTo(256));
+                Assert.That(faceTexture.width, Is.EqualTo(12));
+                Assert.That(faceTexture.height, Is.EqualTo(1));
                 Assert.That(faceTexture.filterMode, Is.EqualTo(FilterMode.Point));
 
                 yield return CaptureWomanView("woman-00-ordinary-distance", 4f, 0f, false);
@@ -111,8 +111,8 @@ namespace BarPromenade.Tests.PlayMode
                     Assert.That(Vector3.Distance(rightBefore, rightFoot.position), Is.LessThan(.025f));
                     Assert.That(woman.IsSmiling, Is.False, "An unattended idle never repeats a social smile.");
                 }
-                Assert.That(quietCells.Count, Is.GreaterThan(1), "The same sprite surface visibly blinks.");
-                Debug.Log("CANNERY WOMAN: dedicated sprite atlas, outdoor stance and real camera portraits captured.");
+                Assert.That(quietCells.Count, Is.GreaterThan(1), "The same sculpted surface visibly blinks.");
+                Debug.Log("CANNERY WOMAN: sculpted face, outdoor stance and real camera portraits captured.");
 
                 foreach (string language in contactsOnly ? new[] { "ru" } : new[] { "ru", "en" })
                 {
@@ -213,7 +213,7 @@ namespace BarPromenade.Tests.PlayMode
                 cannery.ApplyLifeAt(cannery.LifeSeconds + 10d);
                 Assert.That(woman.FaceRenderer.sharedMaterial, Is.SameAs(faceMaterial));
                 Assert.That(CanneryWomanFaceTexture(woman.FaceRenderer), Is.SameAs(faceTexture),
-                    "Waking the compatible worker rig must retain her own painted atlas.");
+                    "Waking the compatible worker rig must retain her solid facial colours.");
                 Assert.That(CanneryWomanFaceTexture(top), Is.SameAs(topTexture),
                     "The generic crew fabric recipe must not replace her authored top and denim atlas.");
                 Assert.That(woman.Hair.MaximumSpeed, Is.LessThan(.0001f), "Wake restores long hair without old momentum.");
@@ -256,7 +256,7 @@ namespace BarPromenade.Tests.PlayMode
                 surfaces.AssertClear();
                 Assert.That(motionFailures, Is.Empty, string.Join("; ", motionFailures));
                 Debug.Log(contactsOnly ? "CITY CANNERY WOMAN CONTACTS OK: actual rendered surfaces, gravity-driven hair, speaking pose, shift walk, work contacts and wake." :
-                    "CITY CANNERY WOMAN OK: female authored body, shared sprite speech in RU/EN, restrained smile, inertial long hair, rooted idle, shift walk, work contacts, pause and wake.");
+                    "CITY CANNERY WOMAN OK: female authored body, sculpted speech in RU/EN, restrained smile, inertial long hair, rooted idle, shift walk, work contacts, pause and wake.");
             }
             finally
             {

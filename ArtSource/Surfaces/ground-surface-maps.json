@@ -139,45 +139,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityRoadAsphaltResponse",
       "family": "asphalt",
       "size": 512,
-      "sha256": "5706feeaf7936d35a0cf56265a34f81d9c8b795548817486414633648fd315c4",
+      "sha256": "d717d8f1f71ce9017712ce92c1eb25dc88d8cde93c6f79f6768c0b8648cda669",
       "channelMin": [
-        81,
+        80,
         119,
-        23,
+        21,
         255
       ],
       "channelMax": [
-        149,
-        136,
+        153,
+        137,
         170,
         255
       ],
       "channelMean": [
         123.27408,
-        127.29821,
-        58.32089,
+        127.29781,
+        58.2997,
         255.0
       ],
       "channelStd": [
-        10.02039,
-        3.58705,
-        41.7856,
+        10.16403,
+        3.59821,
+        41.81056,
         0.0
       ],
       "seamDelta": [
-        4.92285,
-        1.83594,
-        22.44824
+        5.76562,
+        1.90234,
+        22.76367
       ],
       "seamToInteriorRatio": [
-        1.03641,
-        0.96222,
-        1.05771
+        1.10342,
+        0.98069,
+        1.06009
       ],
       "seamToStrongestLineRatio": [
-        0.82743,
-        0.74334,
-        0.81245
+        0.89982,
+        0.75769,
+        0.81884
       ]
     },
     {
@@ -190,45 +190,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityRoadMarkingResponse",
       "family": "paint",
       "size": 512,
-      "sha256": "e0ac79a4c4d3e39a9f1c46bd3d0470a602cefa1d5bba5b62d944d219559c1b48",
+      "sha256": "bc97a9729daee920d38ac18a7c2848c606d703e331995107234657bf879f0fa5",
       "channelMin": [
-        118,
-        126,
-        23,
+        91,
+        119,
+        22,
         255
       ],
       "channelMax": [
-        221,
-        129,
-        171,
+        224,
+        130,
+        183,
         255
       ],
       "channelMean": [
-        181.04548,
-        127.58147,
-        51.93468,
+        178.11808,
+        127.09025,
+        52.9899,
         255.0
       ],
       "channelStd": [
-        20.96202,
-        0.89865,
-        45.09172,
+        22.12881,
+        1.46223,
+        45.18578,
         0.0
       ],
       "seamDelta": [
-        4.05176,
-        0.47656,
-        14.36328
+        7.06445,
+        1.00391,
+        15.3877
       ],
       "seamToInteriorRatio": [
-        0.88354,
-        1.09817,
-        0.90179
+        1.05953,
+        1.22559,
+        0.9242
       ],
       "seamToStrongestLineRatio": [
-        0.67705,
-        0.85172,
-        0.64495
+        0.87105,
+        1.03142,
+        0.67653
       ]
     },
     {
@@ -292,45 +292,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityGroundSoilResponse",
       "family": "soil",
       "size": 512,
-      "sha256": "05f942c940b9828dfa90b13bf7b931536addd56c056dd4604e244b032a93bdd0",
+      "sha256": "deaae8ac51953e39c66f9a06efe26321d3b0045f012ac208d3cdf7f4ad9530fb",
       "channelMin": [
         64,
-        122,
-        29,
+        118,
+        19,
         255
       ],
       "channelMax": [
-        111,
-        133,
-        178,
+        137,
+        138,
+        182,
         255
       ],
       "channelMean": [
-        89.93838,
-        127.34821,
-        68.62518,
+        89.92936,
+        127.34306,
+        68.63918,
         255.0
       ],
       "channelStd": [
-        6.74857,
-        2.24052,
-        41.24907,
+        11.96118,
+        2.78703,
+        41.40965,
         0.0
       ],
       "seamDelta": [
-        3.17969,
-        1.25879,
-        21.06055
+        8.05859,
+        1.77148,
+        21.89746
       ],
       "seamToInteriorRatio": [
-        1.02459,
-        1.03873,
-        1.03344
+        1.07277,
+        1.03648,
+        1.03424
       ],
       "seamToStrongestLineRatio": [
-        0.8141,
-        0.82614,
-        0.72736
+        0.85657,
+        0.8262,
+        0.75472
       ]
     },
     {
@@ -343,45 +343,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityParkLawnResponse",
       "family": "grass",
       "size": 512,
-      "sha256": "e2cf34d9600044c8c3d2a77a101fdbaa132145ad20c22f4a961893efda84d258",
+      "sha256": "61af28133e95b62161f6309682b253986657e501e8c3cc53c86fd2fa847b462d",
       "channelMin": [
         64,
-        124,
-        33,
+        120,
+        24,
         255
       ],
       "channelMax": [
-        96,
-        131,
-        181,
+        117,
+        134,
+        187,
         255
       ],
       "channelMean": [
-        80.09461,
-        127.50179,
-        66.47992,
+        80.41973,
+        127.5023,
+        66.5276,
         255.0
       ],
       "channelStd": [
-        6.76062,
-        1.44882,
-        43.20607,
+        9.8229,
+        1.97256,
+        43.32719,
         0.0
       ],
       "seamDelta": [
-        1.38477,
-        0.51074,
-        9.26758
+        2.54883,
+        0.65332,
+        9.63184
       ],
       "seamToInteriorRatio": [
-        1.11918,
-        1.11634,
-        1.17811
+        1.03626,
+        1.0693,
+        1.17078
       ],
       "seamToStrongestLineRatio": [
-        0.9109,
-        0.86921,
-        0.81111
+        0.84896,
+        0.96829,
+        0.82461
       ]
     },
     {
@@ -394,45 +394,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityParkPathResponse",
       "family": "gravel",
       "size": 512,
-      "sha256": "cf7bec4ba1aad5a19d149ba0a669eac5a74077702f346186c4db436289a9b1c8",
+      "sha256": "719f38b82c908d8dd39926e0eccecb7606b1345682ee6c3d72348762d2682d94",
       "channelMin": [
         64,
-        118,
-        23,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        132,
-        137,
-        169,
+        152,
+        140,
+        173,
         255
       ],
       "channelMean": [
-        99.60545,
-        127.47095,
-        56.26622,
+        99.69682,
+        127.47174,
+        56.24154,
         255.0
       ],
       "channelStd": [
-        14.37628,
-        4.18138,
-        43.07632,
+        16.53339,
+        4.42114,
+        43.17495,
         0.0
       ],
       "seamDelta": [
-        3.58789,
-        1.67188,
-        11.54297
+        4.13184,
+        1.6748,
+        11.80664
       ],
       "seamToInteriorRatio": [
-        1.22453,
-        1.26444,
-        1.32412
+        1.18592,
+        1.22336,
+        1.30577
       ],
       "seamToStrongestLineRatio": [
-        0.84708,
-        0.86582,
-        0.79985
+        0.8954,
+        0.87084,
+        0.81101
       ]
     },
     {
@@ -445,45 +445,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityParkPlazaResponse",
       "family": "paving",
       "size": 512,
-      "sha256": "653f15dae33ba2acd115358090bacd19ed2aadb553ca896a2e722bd1463a88c7",
+      "sha256": "2015a48aa5872794be0d44b281155af67e54583dc818fac8b33d664edcee00bb",
       "channelMin": [
-        88,
-        119,
-        23,
+        76,
+        116,
+        15,
         255
       ],
       "channelMax": [
-        169,
-        136,
-        170,
+        184,
+        139,
+        175,
         255
       ],
       "channelMean": [
-        139.71822,
-        127.52106,
-        56.0389,
+        139.71973,
+        127.51975,
+        56.01466,
         255.0
       ],
       "channelStd": [
-        15.79856,
-        3.71889,
-        42.69549,
+        17.07686,
+        3.87583,
+        42.77528,
         0.0
       ],
       "seamDelta": [
-        3.15625,
-        0.59082,
-        9.87305
+        3.8291,
+        0.7041,
+        9.98535
       ],
       "seamToInteriorRatio": [
-        1.08418,
-        0.52378,
-        1.31867
+        1.04133,
+        0.59249,
+        1.27334
       ],
       "seamToStrongestLineRatio": [
-        0.21371,
-        0.15998,
-        0.20725
+        0.24603,
+        0.18506,
+        0.20721
       ]
     },
     {
@@ -547,45 +547,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityParkStoneResponse",
       "family": "rock",
       "size": 512,
-      "sha256": "e54bfb1dd01af7be7b559149417d6c439c0e25e7336458b51182ba5e4e23515c",
+      "sha256": "b2bfd2411458525ac52a143f147262f37fc59b9bb46c12fa6a26cec533208ff8",
       "channelMin": [
         64,
-        119,
-        23,
+        116,
+        13,
         255
       ],
       "channelMax": [
-        144,
-        135,
-        170,
+        161,
+        139,
+        176,
         255
       ],
       "channelMean": [
-        111.779,
-        127.54335,
-        55.56898,
+        111.79709,
+        127.54303,
+        55.54318,
         255.0
       ],
       "channelStd": [
-        15.7872,
-        3.63453,
-        43.80446,
+        17.76494,
+        3.87979,
+        43.95571,
         0.0
       ],
       "seamDelta": [
-        3.74805,
-        1.49512,
-        14.03223
+        4.11719,
+        1.51172,
+        14.2168
       ],
       "seamToInteriorRatio": [
-        1.18534,
-        1.15513,
-        1.30905
+        1.17085,
+        1.14653,
+        1.29848
       ],
       "seamToStrongestLineRatio": [
-        0.86237,
-        0.91548,
-        0.82394
+        0.89136,
+        0.92449,
+        0.82833
       ]
     },
     {
@@ -598,45 +598,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityCemeterySoilResponse",
       "family": "soil",
       "size": 512,
-      "sha256": "3227de384a65ec37204523b0d9f0f81d64016de20f8ef6bd0e03806c42c78398",
+      "sha256": "be82889eec6b9918b29547932e17649cd4b48e2351cba3dc2b1aa492759aac50",
       "channelMin": [
         64,
-        122,
-        30,
+        119,
+        19,
         255
       ],
       "channelMax": [
-        118,
-        133,
-        176,
+        145,
+        138,
+        178,
         255
       ],
       "channelMean": [
-        90.75526,
-        127.50021,
-        64.36221,
+        90.88416,
+        127.49779,
+        64.31495,
         255.0
       ],
       "channelStd": [
-        11.81562,
-        2.48742,
-        43.21267,
+        14.87665,
+        2.94649,
+        43.33654,
         0.0
       ],
       "seamDelta": [
-        2.73242,
-        1.00977,
-        9.25977
+        3.63281,
+        1.15234,
+        9.6875
       ],
       "seamToInteriorRatio": [
-        1.24937,
-        1.35946,
-        1.19978
+        1.09271,
+        1.31689,
+        1.18601
       ],
       "seamToStrongestLineRatio": [
-        0.95047,
-        1.01593,
-        0.63781
+        0.90774,
+        1.03125,
+        0.65559
       ]
     },
     {
@@ -649,45 +649,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityCemeteryGravelResponse",
       "family": "gravel",
       "size": 512,
-      "sha256": "2554fe96768c75a68a60473680f3156268b75ebc98671c2fb299ca12767e1be6",
+      "sha256": "1cae0760dff05b7aca84d7b26b43961cec7c3183fc1c1bf9c690adfccec6f196",
       "channelMin": [
         64,
-        118,
-        23,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        132,
-        137,
-        169,
+        157,
+        140,
+        177,
         255
       ],
       "channelMean": [
-        100.05192,
-        127.46609,
-        56.39006,
+        100.16234,
+        127.46611,
+        56.36549,
         255.0
       ],
       "channelStd": [
-        13.79332,
-        4.05949,
-        42.89371,
+        17.13372,
+        4.4219,
+        43.09174,
         0.0
       ],
       "seamDelta": [
-        3.57422,
-        1.70117,
-        12.52734
+        4.30957,
+        1.77344,
+        12.98145
       ],
       "seamToInteriorRatio": [
-        1.08976,
-        1.19576,
-        1.10937
+        1.07195,
+        1.19198,
+        1.11192
       ],
       "seamToStrongestLineRatio": [
-        0.81386,
-        0.82831,
-        0.7146
+        0.7702,
+        0.78814,
+        0.7204
       ]
     },
     {
@@ -700,45 +700,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityCemeteryStoneResponse",
       "family": "rock",
       "size": 512,
-      "sha256": "69b24b4596566517c1063267eef0baa5796075a65155f883c7fae99b897b8d74",
+      "sha256": "391e585918dfb5a1abe6ce03b9ee8f3dc4addba0fe63fa57836c39072fc43430",
       "channelMin": [
-        65,
-        120,
-        23,
+        64,
+        117,
+        15,
         255
       ],
       "channelMax": [
-        144,
-        135,
-        168,
+        161,
+        138,
+        174,
         255
       ],
       "channelMean": [
-        111.39485,
-        127.48434,
-        56.53246,
+        111.4003,
+        127.48393,
+        56.5067,
         255.0
       ],
       "channelStd": [
-        15.52227,
-        3.72352,
-        43.31402,
+        16.83279,
+        3.87943,
+        43.39187,
         0.0
       ],
       "seamDelta": [
-        3.00391,
-        1.23926,
-        9.74707
+        3.90137,
+        1.34082,
+        10.1123
       ],
       "seamToInteriorRatio": [
-        1.01356,
-        1.03098,
-        1.02987
+        1.01151,
+        1.05271,
+        1.02612
       ],
       "seamToStrongestLineRatio": [
-        0.81031,
-        0.73831,
-        0.73699
+        0.75052,
+        0.77851,
+        0.74284
       ]
     },
     {
@@ -751,45 +751,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityCemeteryGraniteResponse",
       "family": "granite",
       "size": 512,
-      "sha256": "f8e94a21ce729cdc019fe0f5d6f0e0d8e596bfd75878edd536c46869e6424f8c",
+      "sha256": "68e467f60df71730e562d488fce2f7f75d8c6f6dddc8c16c23974365b1d52a94",
       "channelMin": [
-        147,
-        123,
-        23,
+        135,
+        120,
+        16,
         255
       ],
       "channelMax": [
-        197,
-        132,
-        169,
+        211,
+        134,
+        172,
         255
       ],
       "channelMean": [
-        176.68604,
-        127.48561,
-        56.03039,
+        176.68646,
+        127.48608,
+        56.00647,
         255.0
       ],
       "channelStd": [
-        9.18675,
-        1.97527,
-        43.17655,
+        10.54067,
+        2.15289,
+        43.22262,
         0.0
       ],
       "seamDelta": [
-        2.80859,
-        0.95801,
-        15.96191
+        3.47461,
+        1.00293,
+        16.25293
       ],
       "seamToInteriorRatio": [
-        1.0225,
-        1.10897,
-        1.07642
+        1.02855,
+        1.08585,
+        1.07523
       ],
       "seamToStrongestLineRatio": [
-        0.84637,
-        0.92096,
-        0.85924
+        0.88382,
+        0.92373,
+        0.86629
       ]
     },
     {
@@ -802,45 +802,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityRiverPavingResponse",
       "family": "paving",
       "size": 512,
-      "sha256": "8b9aa107f11a11787bcf0cbe11f6ae6f7c4da86c5a52bb2e2dfc21287ff875e1",
+      "sha256": "12315729a5c1c9c98d77103b2b3a4bdfb7c32c0e8c9311279896b65ba8601ad4",
       "channelMin": [
-        88,
-        119,
-        23,
+        73,
+        116,
+        13,
         255
       ],
       "channelMax": [
-        169,
-        136,
-        170,
+        189,
+        139,
+        176,
         255
       ],
       "channelMean": [
-        139.98341,
-        127.63141,
-        55.38125,
+        139.98412,
+        127.63123,
+        55.35604,
         255.0
       ],
       "channelStd": [
-        16.12949,
-        3.68818,
-        43.24829,
+        17.81186,
+        3.89315,
+        43.36525,
         0.0
       ],
       "seamDelta": [
-        2.91113,
-        0.57617,
-        7.73438
+        3.74219,
+        0.76074,
+        7.89551
       ],
       "seamToInteriorRatio": [
-        1.00021,
-        0.51299,
-        1.00902
+        0.95815,
+        0.63269,
+        0.97589
       ],
       "seamToStrongestLineRatio": [
-        0.18066,
-        0.12904,
-        0.13045
+        0.24701,
+        0.15802,
+        0.13632
       ]
     },
     {
@@ -853,45 +853,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityRiverQuayResponse",
       "family": "concrete",
       "size": 512,
-      "sha256": "3e641f8e24838bbaf2d5ae08c876450dd14888e720745625adb9db1418807e17",
+      "sha256": "b3e202ed49dd5dfa517fef3eb730207fa29acb0ea182ba326463017e7e42b00e",
       "channelMin": [
-        73,
-        121,
-        23,
+        64,
+        117,
+        14,
         255
       ],
       "channelMax": [
-        150,
-        134,
-        171,
+        169,
+        138,
+        177,
         255
       ],
       "channelMean": [
-        121.19879,
-        127.61161,
-        54.59071,
+        121.2002,
+        127.61316,
+        54.56566,
         255.0
       ],
       "channelStd": [
-        14.36394,
-        3.01981,
-        43.36317,
+        15.9861,
+        3.24044,
+        43.48521,
         0.0
       ],
       "seamDelta": [
-        2.65039,
-        0.53223,
-        8.45898
+        3.62402,
+        0.72852,
+        8.66406
       ],
       "seamToInteriorRatio": [
-        1.03588,
-        0.57956,
-        1.18913
+        1.00341,
+        0.71267,
+        1.14761
       ],
       "seamToStrongestLineRatio": [
-        0.2206,
-        0.17189,
-        0.1753
+        0.31443,
+        0.20771,
+        0.181
       ]
     },
     {
@@ -904,45 +904,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityRiverBedResponse",
       "family": "gravel",
       "size": 512,
-      "sha256": "99838e6a4af35c4c33ea10e1a1d08d6c9d261973eee65ba92529369904e6dc57",
+      "sha256": "2fc8ca92ad9d5fada722d98a0b54139a35587d4431bd56bbce5ed080f51ef8e1",
       "channelMin": [
         64,
-        118,
-        23,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        132,
-        137,
-        169,
+        153,
+        140,
+        174,
         255
       ],
       "channelMean": [
-        99.92073,
-        127.49281,
-        55.95639,
+        100.0629,
+        127.49383,
+        55.93312,
         255.0
       ],
       "channelStd": [
-        14.18152,
-        4.17504,
-        43.23633,
+        17.37512,
+        4.55877,
+        43.48498,
         0.0
       ],
       "seamDelta": [
-        3.58398,
-        1.8291,
-        11.16016
+        4.08105,
+        1.82031,
+        11.52441
       ],
       "seamToInteriorRatio": [
-        1.11736,
-        1.29946,
-        1.06458
+        1.03854,
+        1.23904,
+        1.06005
       ],
       "seamToStrongestLineRatio": [
-        0.88678,
-        0.94277,
-        0.68965
+        0.73464,
+        0.90988,
+        0.69652
       ]
     },
     {
@@ -955,45 +955,45 @@
       "resourcePath": "Textures/SurfaceResponse/CitySeacoastSandResponse",
       "family": "sand",
       "size": 512,
-      "sha256": "07225b578be10cbfa25f560b6051914e8adfab006410cefbd0f4488e705b9ce3",
+      "sha256": "37e8a561e9f9cd72459785b95f56badb83d3a5fbc6f97c239871a794d09c9842",
       "channelMin": [
-        65,
-        125,
-        23,
+        64,
+        123,
+        17,
         255
       ],
       "channelMax": [
-        125,
-        130,
-        169,
+        138,
+        133,
+        173,
         255
       ],
       "channelMean": [
-        97.83493,
-        127.4934,
-        56.54611,
+        97.83742,
+        127.49197,
+        56.52161,
         255.0
       ],
       "channelStd": [
-        11.70809,
-        1.36636,
-        42.72057,
+        13.47595,
+        1.7604,
+        42.85182,
         0.0
       ],
       "seamDelta": [
-        1.80957,
-        0.49902,
-        11.49902
+        1.87109,
+        0.48145,
+        11.56055
       ],
       "seamToInteriorRatio": [
-        1.17862,
-        1.23167,
-        1.34713
+        1.14671,
+        1.15746,
+        1.34179
       ],
       "seamToStrongestLineRatio": [
-        0.8767,
-        0.84661,
-        0.77005
+        0.805,
+        0.81341,
+        0.7749
       ]
     },
     {
@@ -1108,45 +1108,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityFringeForefieldResponse",
       "family": "soil",
       "size": 512,
-      "sha256": "497497751e2827c2471ccdc9b9e0a66b6c599b40199d0deb1489b092bb2c8702",
+      "sha256": "4bf45903f540071ea88c5cc9f2967d687fc9e778c2350375da6732ea8e9550dd",
       "channelMin": [
         64,
-        122,
-        24,
+        117,
+        12,
         255
       ],
       "channelMax": [
-        117,
-        133,
-        171,
+        147,
+        138,
+        177,
         255
       ],
       "channelMean": [
-        92.10657,
-        127.50599,
-        56.68888,
+        92.20106,
+        127.49261,
+        56.62785,
         255.0
       ],
       "channelStd": [
-        11.65473,
-        2.47116,
-        42.97748,
+        15.62136,
+        3.06956,
+        43.26002,
         0.0
       ],
       "seamDelta": [
-        2.41211,
-        0.9502,
-        8.82129
+        5.68066,
+        1.35449,
+        9.73828
       ],
       "seamToInteriorRatio": [
-        1.12445,
-        1.27229,
-        1.19377
+        1.01535,
+        1.13539,
+        1.15978
       ],
       "seamToStrongestLineRatio": [
-        0.85294,
-        0.90231,
-        0.75509
+        0.79523,
+        0.87422,
+        0.76955
       ]
     },
     {
@@ -1159,45 +1159,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityFringeServiceTrackResponse",
       "family": "gravel",
       "size": 512,
-      "sha256": "70b3fc1f118015ee3be65351cba409583b02d268dee588ff7d8aa05d31ffb856",
+      "sha256": "dae816cc1f994af1275e8a0ef506d89b61d3949075ea0a32b47c37c957ee6630",
       "channelMin": [
         64,
-        119,
-        23,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        131,
-        137,
-        168,
+        155,
+        140,
+        175,
         255
       ],
       "channelMean": [
-        99.96414,
-        127.46609,
-        56.2149,
+        100.08142,
+        127.46723,
+        56.191,
         255.0
       ],
       "channelStd": [
-        14.0548,
-        4.13966,
-        42.65756,
+        16.8946,
+        4.44659,
+        42.81615,
         0.0
       ],
       "seamDelta": [
-        3.46191,
-        1.63281,
-        12.48633
+        5.58984,
+        1.83691,
+        13.25293
       ],
       "seamToInteriorRatio": [
-        1.18182,
-        1.29517,
-        1.43296
+        1.20735,
+        1.29516,
+        1.41907
       ],
       "seamToStrongestLineRatio": [
-        0.8678,
-        0.85267,
-        0.88003
+        1.02217,
+        0.89706,
+        0.88802
       ]
     },
     {
@@ -1261,45 +1261,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityFringeMasonryResponse",
       "family": "paving",
       "size": 512,
-      "sha256": "5aebc6fb178eb0490c136263a5ff47ca892e553d32c60c68c1e39a923b74f6ca",
+      "sha256": "7dd5ec61dfeef1a7cb033ab6d0713d593b46d54e93305f6f41ad952f76bdc18a",
       "channelMin": [
-        87,
-        119,
-        23,
+        64,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        170,
-        136,
-        171,
+        197,
+        140,
+        180,
         255
       ],
       "channelMean": [
-        140.06252,
-        127.61885,
-        54.73196,
+        140.06074,
+        127.61882,
+        54.70821,
         255.0
       ],
       "channelStd": [
-        16.2168,
-        3.67486,
-        43.10598,
+        19.42526,
+        4.0902,
+        43.35851,
         0.0
       ],
       "seamDelta": [
-        2.63281,
-        0.49902,
-        6.6875
+        4.16797,
+        0.81934,
+        6.68945
       ],
       "seamToInteriorRatio": [
-        0.95683,
-        0.4628,
-        0.95068
+        0.88764,
+        0.65298,
+        0.86845
       ],
       "seamToStrongestLineRatio": [
-        0.18079,
-        0.11913,
-        0.13968
+        0.23577,
+        0.15817,
+        0.13405
       ]
     },
     {
@@ -1312,45 +1312,45 @@
       "resourcePath": "Textures/SurfaceResponse/CityMountainRockResponse",
       "family": "rock",
       "size": 512,
-      "sha256": "caeb0f7ba3a63d32f59042a4109901467a152f86047f69257a2a182226db0d78",
+      "sha256": "1c94867e5df424cd4773d0fcc4e522d086dde7ef5d1f509222cf9ee9f045acc0",
       "channelMin": [
-        65,
-        120,
-        23,
+        64,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        145,
-        136,
-        169,
+        171,
+        140,
+        179,
         255
       ],
       "channelMean": [
-        111.41628,
-        127.51514,
-        56.42347,
+        111.49349,
+        127.52243,
+        56.38315,
         255.0
       ],
       "channelStd": [
-        16.01597,
-        3.65056,
-        43.95734,
+        19.79416,
+        4.13318,
+        44.05861,
         0.0
       ],
       "seamDelta": [
-        2.59961,
-        1.12012,
-        8.18359
+        2.82812,
+        1.19629,
+        8.34082
       ],
       "seamToInteriorRatio": [
-        0.96949,
-        1.04086,
-        0.97226
+        0.96114,
+        1.08674,
+        0.97271
       ],
       "seamToStrongestLineRatio": [
-        0.59661,
-        0.7021,
-        0.47153
+        0.64549,
+        0.74256,
+        0.47523
       ]
     },
     {
@@ -1465,45 +1465,45 @@
       "resourcePath": "Textures/SurfaceResponse/MountainRoadAsphaltResponse",
       "family": "asphalt",
       "size": 512,
-      "sha256": "63c0f0653676b98a6f209f4bd10ca764aa674a2b48e05e0ca8e32c8f8136e572",
+      "sha256": "e4f11d7b74063576f9e4d55c49326ceaa0f6abf252567a6f112192de5684eab7",
       "channelMin": [
-        66,
-        119,
-        23,
+        64,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        163,
-        136,
-        169,
+        183,
+        139,
+        174,
         255
       ],
       "channelMean": [
-        123.76554,
-        127.4403,
-        56.07189,
+        123.76707,
+        127.44046,
+        56.04572,
         255.0
       ],
       "channelStd": [
-        18.28637,
-        3.83954,
-        42.98291,
+        19.69835,
+        4.02481,
+        43.07784,
         0.0
       ],
       "seamDelta": [
-        3.49219,
-        1.46289,
-        8.80273
+        8.24512,
+        1.92578,
+        10.30371
       ],
       "seamToInteriorRatio": [
-        1.16148,
-        1.20424,
-        1.13586
+        1.17512,
+        1.18141,
+        1.15385
       ],
       "seamToStrongestLineRatio": [
-        0.85648,
-        0.86536,
-        0.70232
+        0.98843,
+        0.96996,
+        0.74997
       ]
     },
     {
@@ -1516,45 +1516,45 @@
       "resourcePath": "Textures/SurfaceResponse/MountainRoadForestFloorResponse",
       "family": "soil",
       "size": 512,
-      "sha256": "2aab8ae9ea7615ff242a87091274100cc15fbe8e74f5e20aed7b4e7f4b9dd7d3",
+      "sha256": "97c1ebca46a72746ebf65852622ca4ec6116dd74eaa753b991712bce880e9845",
       "channelMin": [
         64,
-        122,
-        23,
+        116,
+        12,
         255
       ],
       "channelMax": [
-        119,
-        133,
-        171,
+        147,
+        138,
+        180,
         255
       ],
       "channelMean": [
-        92.32513,
-        127.48814,
-        56.24564,
+        92.50916,
+        127.47741,
+        56.17866,
         255.0
       ],
       "channelStd": [
-        12.08174,
-        2.44388,
-        43.0637,
+        15.97037,
+        3.08515,
+        43.40799,
         0.0
       ],
       "seamDelta": [
-        2.48535,
-        0.90918,
-        10.76367
+        2.96191,
+        0.98047,
+        11.06738
       ],
       "seamToInteriorRatio": [
-        1.1614,
-        1.20193,
-        1.38948
+        1.18792,
+        1.22339,
+        1.38441
       ],
       "seamToStrongestLineRatio": [
-        0.91541,
-        0.89649,
-        0.70608
+        0.91185,
+        0.9246,
+        0.7156
       ]
     },
     {
@@ -1567,45 +1567,45 @@
       "resourcePath": "Textures/SurfaceResponse/MountainRoadSnowResponse",
       "family": "snow",
       "size": 512,
-      "sha256": "f29bd2d52ba809a2938be59044903d5fd193dcb8ea741fd5314a0001e7cdd586",
+      "sha256": "163bff9bef42669f2958e0d50dea1f65389a7a4309ca2a38ae21e8b779ad2010",
       "channelMin": [
-        142,
-        126,
-        23,
+        132,
+        123,
+        17,
         255
       ],
       "channelMax": [
-        184,
-        129,
-        170,
+        197,
+        132,
+        171,
         255
       ],
       "channelMean": [
-        166.98665,
-        127.49654,
-        56.07873,
+        166.98627,
+        127.49513,
+        56.05472,
         255.0
       ],
       "channelStd": [
-        8.9014,
-        1.06116,
-        42.8497,
+        10.33393,
+        1.37195,
+        42.8626,
         0.0
       ],
       "seamDelta": [
-        0.98633,
-        0.15137,
-        8.44238
+        1.05566,
+        0.12891,
+        8.52344
       ],
       "seamToInteriorRatio": [
-        1.17255,
-        0.60547,
-        1.15647
+        1.08101,
+        0.51562,
+        1.1552
       ],
       "seamToStrongestLineRatio": [
-        0.91523,
-        0.63281,
-        0.76679
+        0.92442,
+        0.54688,
+        0.77301
       ]
     },
     {
@@ -1618,50 +1618,50 @@
       "resourcePath": "Textures/SurfaceResponse/MountainRoadStoneResponse",
       "family": "rock",
       "size": 512,
-      "sha256": "dabbdb1b7e3c57026c6c6717aa8b43cc52872b320494956be883a26940869faa",
+      "sha256": "a7970378bf90bc42f819e9bfa19b135c73aee18ec51d8e3cfe166bff0b80d6c1",
       "channelMin": [
         64,
-        119,
-        23,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        143,
-        135,
-        170,
+        167,
+        140,
+        180,
         255
       ],
       "channelMean": [
-        112.43094,
-        127.58078,
-        55.17128,
+        112.46762,
+        127.57489,
+        55.15855,
         255.0
       ],
       "channelStd": [
-        15.73685,
-        3.56931,
-        43.47567,
+        20.61539,
+        4.1141,
+        43.81741,
         0.0
       ],
       "seamDelta": [
-        5.42676,
-        3.04395,
-        21.77637
+        5.70605,
+        3.07324,
+        21.93652
       ],
       "seamToInteriorRatio": [
-        2.21669,
-        2.7891,
-        3.02886
+        2.11254,
+        2.76176,
+        2.98747
       ],
       "seamToStrongestLineRatio": [
-        0.6929,
-        0.88081,
-        0.66916
+        0.69506,
+        0.90258,
+        0.66966
       ]
     },
     {
       "source": "Assets/Church/Textures/ChurchStoneAlbedo.png",
-      "sourceSha256": "a1030db9626ea154f15e0517611db324eed3eab47af3c1879e82aa3fbf7b0594",
+      "sourceSha256": "65f06beb92db5d44e284719497e392d12dc7e592c305eb64d3baa96dd1028fd8",
       "sourceSize": [
         512,
         512
@@ -1669,50 +1669,50 @@
       "resourcePath": "Textures/SurfaceResponse/ChurchStoneResponse",
       "family": "rock",
       "size": 512,
-      "sha256": "34cb2d2e1b4571c14884004cf12725114dc33f73024e43d70ecc4607154354f5",
+      "sha256": "4a1508fcf1af5974eafc4f9123260545e8927e4c0b53f2cc3a73c1e3e896b387",
       "channelMin": [
         64,
-        120,
-        23,
+        116,
+        16,
         255
       ],
       "channelMax": [
-        146,
-        135,
-        170,
+        154,
+        139,
+        176,
         255
       ],
       "channelMean": [
-        117.00384,
-        127.86945,
-        46.61746,
+        114.28281,
+        127.75864,
+        48.72298,
         255.0
       ],
       "channelStd": [
-        19.31953,
-        3.05242,
-        46.20798,
+        18.71227,
+        3.91564,
+        45.29625,
         0.0
       ],
       "seamDelta": [
-        1.68945,
-        0.24805,
-        1.78027
+        2.91309,
+        0.55176,
+        3.95117
       ],
       "seamToInteriorRatio": [
-        1.11743,
-        0.63775,
-        0.4383
+        0.95259,
+        0.53061,
+        0.59792
       ],
       "seamToStrongestLineRatio": [
-        0.14024,
-        0.07678,
-        0.0409
+        0.19779,
+        0.11196,
+        0.08693
       ]
     },
     {
       "source": "Assets/Church/Textures/ChurchFloorAlbedo.png",
-      "sourceSha256": "c503d8957ce7f3b3a13959e8bc2041df2a02f51f0a05ca3871220ff28b0b8815",
+      "sourceSha256": "4921d1dd50b6ab0fa588e04a7c0bee1fdcbff20d0aef1f9b35d1f3582e54eda7",
       "sourceSize": [
         512,
         512
@@ -1720,50 +1720,50 @@
       "resourcePath": "Textures/SurfaceResponse/ChurchFloorResponse",
       "family": "paving",
       "size": 512,
-      "sha256": "9e4b6a637ef0971979342d049200a30a139991a2524578beb6cc6bcea1ada689",
+      "sha256": "35de2b58924a318ab6b34f684e696a2a05c3ae06c474d7059439f3387997a1ce",
       "channelMin": [
-        89,
+        99,
         120,
         23,
         255
       ],
       "channelMax": [
         172,
-        133,
-        170,
+        135,
+        159,
         255
       ],
       "channelMean": [
-        146.0252,
-        127.80651,
-        44.95882,
+        143.43127,
+        127.55075,
+        53.04567,
         255.0
       ],
       "channelStd": [
-        19.54708,
-        3.04871,
-        46.70561,
+        17.29698,
+        3.26596,
+        42.38903,
         0.0
       ],
       "seamDelta": [
-        4.95801,
-        0.6582,
-        6.19434
+        5.04688,
+        0.40332,
+        9.14844
       ],
       "seamToInteriorRatio": [
-        2.59401,
-        1.4716,
-        1.2437
+        2.86722,
+        0.83365,
+        1.88079
       ],
       "seamToStrongestLineRatio": [
-        0.1519,
-        0.09358,
-        0.05112
+        0.20397,
+        0.06495,
+        0.09699
       ]
     },
     {
       "source": "Assets/ChurchGarden/Textures/GardenStoneAlbedo.png",
-      "sourceSha256": "c46115a3ea3f4baeaf6698620d2efe3f4a376b60b060fd1f48f923cc1a1ebc09",
+      "sourceSha256": "cc2617adf103c9823cdcfe5d8aca3e6d5a714d097966f2fc94c02996b555d820",
       "sourceSize": [
         256,
         256
@@ -1771,45 +1771,45 @@
       "resourcePath": "Textures/SurfaceResponse/GardenStoneResponse",
       "family": "paving",
       "size": 256,
-      "sha256": "bcb655cfff075d9977a1a32d4d37c02c68b046119fe35f808f7b54623b066f21",
+      "sha256": "0f9186809fa310f5109c58ebea4571ee2edb250c3ec2e252558d9de48547333e",
       "channelMin": [
-        90,
-        119,
-        23,
+        74,
+        116,
+        15,
         255
       ],
       "channelMax": [
-        166,
-        136,
-        170,
+        175,
+        139,
+        176,
         255
       ],
       "channelMean": [
-        139.59459,
-        127.54309,
-        55.45963,
+        139.48152,
+        127.45663,
+        56.2178,
         255.0
       ],
       "channelStd": [
-        15.82209,
-        3.47458,
-        43.12998,
+        18.57903,
+        4.41693,
+        44.09924,
         0.0
       ],
       "seamDelta": [
-        6.01562,
-        2.09375,
-        21.22852
+        7.28516,
+        1.99023,
+        18.30859
       ],
       "seamToInteriorRatio": [
-        0.99739,
-        1.04865,
-        0.99215
+        0.97807,
+        0.98832,
+        0.98879
       ],
       "seamToStrongestLineRatio": [
-        0.76968,
-        0.85156,
-        0.78448
+        0.74279,
+        0.70389,
+        0.77775
       ]
     },
     {
@@ -2077,45 +2077,45 @@
       "resourcePath": "Textures/SurfaceResponse/VillageStoneResponse",
       "family": "paving",
       "size": 512,
-      "sha256": "a49a3e24c68a3b11db4459eae6bb7e45551f09d28da3bcea6e39407f2349232e",
+      "sha256": "04aa1ad43e44373878d577bf239f51152b334bd02db1f8289679c78e1fd24e8c",
       "channelMin": [
-        88,
-        119,
-        23,
+        73,
+        116,
+        12,
         255
       ],
       "channelMax": [
-        169,
-        136,
-        170,
+        197,
+        140,
+        178,
         255
       ],
       "channelMean": [
-        139.2531,
-        127.43512,
-        57.52739,
+        139.25185,
+        127.43647,
+        57.50393,
         255.0
       ],
       "channelStd": [
-        15.17002,
-        3.93142,
-        42.31084,
+        17.93578,
+        4.23311,
+        42.42954,
         0.0
       ],
       "seamDelta": [
-        1.46875,
-        0.47754,
-        3.08008
+        2.33008,
+        0.58105,
+        3.37207
       ],
       "seamToInteriorRatio": [
-        0.46623,
-        0.49778,
-        0.38427
+        0.63523,
+        0.57731,
+        0.40735
       ],
       "seamToStrongestLineRatio": [
-        0.2885,
-        0.30552,
-        0.23058
+        0.47328,
+        0.34231,
+        0.24692
       ]
     },
     {
@@ -2128,45 +2128,45 @@
       "resourcePath": "Textures/SurfaceResponse/VillagePlasterResponse",
       "family": "paving",
       "size": 512,
-      "sha256": "b110b281872d5ba07fe3e57668f2af5c19bd37a726aadf877d7fee6d526739f0",
+      "sha256": "afa6c01dc40736da70e3f51bf8948edbdb49f62b210ccfd7618e2198cad49225",
       "channelMin": [
-        90,
-        119,
-        23,
+        64,
+        115,
+        12,
         255
       ],
       "channelMax": [
-        170,
-        136,
-        169,
+        194,
+        140,
+        176,
         255
       ],
       "channelMean": [
-        139.28271,
-        127.48904,
-        56.37445,
+        139.28127,
+        127.49022,
+        56.35057,
         255.0
       ],
       "channelStd": [
-        15.16899,
-        3.80031,
-        42.84554,
+        17.94467,
+        4.12792,
+        43.01904,
         0.0
       ],
       "seamDelta": [
-        0.69531,
-        0.20215,
-        1.43262
+        5.56934,
+        0.95996,
+        2.70312
       ],
       "seamToInteriorRatio": [
-        0.18276,
-        0.16711,
-        0.13429
+        0.85968,
+        0.64631,
+        0.23455
       ],
       "seamToStrongestLineRatio": [
-        0.12686,
-        0.11511,
-        0.08365
+        0.74579,
+        0.49357,
+        0.15711
       ]
     }
   ]
