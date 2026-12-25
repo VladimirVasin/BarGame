@@ -158,6 +158,7 @@ namespace BarPromenade
             var path = new LastRouteCarDrivePath(stations);
             var heights = new float[path.PointCount];
             var headings = new Vector3[path.PointCount];
+            float halfSpan = CityBusDesignVehicle.Default.Wheelbase * .5f;
             for (int i = 0; i < heights.Length; i++)
             {
                 float distance = path.distances[i];
@@ -167,7 +168,8 @@ namespace BarPromenade
                 Vector3 between = front - rear;
                 float run = Flatten(between).magnitude;
                 // Steer progressively as each axle enters and leaves the curve.
-                Vector3 heading = Flatten(between).normalized;
+                Vector3 wide = path.SamplePosition(distance + halfSpan) - path.SamplePosition(distance - halfSpan);
+                Vector3 heading = CityBusMotionPath.PlanarHeading(between, wide);
                 if (heading.sqrMagnitude < .001f) heading = Flatten(path.forwards[i]).normalized;
                 heading.y = run > MinimumSegmentLength ? between.y / run : 0f;
                 headings[i] = heading.normalized;

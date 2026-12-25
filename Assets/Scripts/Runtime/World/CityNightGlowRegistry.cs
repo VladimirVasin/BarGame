@@ -34,8 +34,7 @@ namespace BarPromenade
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
         private static readonly List<Entry> entries = new List<Entry>();
-        private static readonly List<CityLightHalo> halos =
-            new List<CityLightHalo>();
+        private static readonly List<(CityLightHalo Halo, bool GridPowered)> halos = new();
         private static readonly MaterialPropertyBlock properties =
             new MaterialPropertyBlock();
         private static float nightFactor = 1f;
@@ -44,14 +43,14 @@ namespace BarPromenade
         public static float NightFactor => nightFactor;
         public static int Count => entries.Count;
 
-        public static void Register(Renderer renderer, Color litColor, bool bakedLight = false)
+        public static void Register(Renderer renderer, Color litColor, bool bakedLight = false, bool gridPowered = true)
         {
             if (renderer == null)
             {
                 throw new ArgumentNullException(nameof(renderer));
             }
 
-            var entry = new Entry(renderer, litColor, bakedLight);
+            var entry = new Entry(renderer, litColor, bakedLight, gridPowered);
             entries.Add(entry);
             Apply(entry);
         }
@@ -65,16 +64,15 @@ namespace BarPromenade
         /// night factor as every electric glow: dead by day, full at
         /// night.
         /// </summary>
-        public static void RegisterHalo(CityLightHalo halo)
+        public static void RegisterHalo(CityLightHalo halo, bool gridPowered = true)
         {
             if (halo == null)
             {
                 throw new ArgumentNullException(nameof(halo));
             }
 
-            halos.Add(halo);
-            halo.SetIntensityFactor(
-                GameTimeDayNightRules.FixtureFactor(nightFactor) * CityPowerGrid.At(halo.transform.position));
+            halos.Add((halo, gridPowered));
+            ApplyHalo(halo, gridPowered, GameTimeDayNightRules.FixtureFactor(nightFactor));
         }
 
         public static void SetNightFactor(float factor)
@@ -105,15 +103,19 @@ namespace BarPromenade
                 GameTimeDayNightRules.FixtureFactor(nightFactor);
             for (int index = halos.Count - 1; index >= 0; index--)
             {
-                if (halos[index] == null)
+                var (halo, gridPowered) = halos[index];
+                if (halo == null)
                 {
                     halos.RemoveAt(index);
                     continue;
                 }
 
-                halos[index].SetIntensityFactor(haloFactor * CityPowerGrid.At(halos[index].transform.position));
+                ApplyHalo(halo, gridPowered, haloFactor);
             }
         }
+
+        private static void ApplyHalo(CityLightHalo halo, bool gridPowered, float factor) =>
+            halo.SetIntensityFactor(gridPowered ? factor * CityPowerGrid.At(halo.transform.position) : factor);
 
         private static void Apply(in Entry entry)
         {
@@ -122,7 +124,7 @@ namespace BarPromenade
                 entry.LitColor.g * DeadGlowFraction,
                 entry.LitColor.b * DeadGlowFraction,
                 entry.LitColor.a);
-            float supply = CityPowerGrid.At(entry.Renderer.bounds.center);
+            float supply = entry.GridPowered ? CityPowerGrid.At(entry.Renderer.bounds.center) : 1f;
             Color color = Color.Lerp(new Color(.065f, .07f, .066f, dead.a),
                 Color.Lerp(dead, entry.LitColor, nightFactor), supply);
             properties.Clear();
@@ -152,16 +154,18 @@ namespace BarPromenade
 
         private readonly struct Entry
         {
-            public Entry(Renderer renderer, Color litColor, bool bakedLight)
+            public Entry(Renderer renderer, Color litColor, bool bakedLight, bool gridPowered)
             {
                 Renderer = renderer;
                 LitColor = litColor;
                 BakedLight = bakedLight;
+                GridPowered = gridPowered;
             }
 
             public Renderer Renderer { get; }
             public Color LitColor { get; }
             public bool BakedLight { get; }
+            public bool GridPowered { get; }
         }
     }
 }

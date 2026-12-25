@@ -25,6 +25,9 @@ namespace BarPromenade
         // the passenger it is about to collect.
         public const float DoorBodyClearance = 0.34f;
         public const float ExitLongitudinalOffset = 0.70f;
+        // Split the 1.52 m opening. Outbound walkers pass on the forward
+        // half, aligned with the preferred pavement exit. Keep seat contacts.
+        internal const float DoorLaneOffset = .35f;
         public const float CameraFieldOfView = 60f;
         private const float SurfaceContainmentEpsilon = 0.001f;
 
@@ -105,12 +108,13 @@ namespace BarPromenade
                 Vector3 aisleAtDoor = DoorHipPosition - right * Vector3.Dot(DoorHipPosition - ActorRoot.position, right);
                 Vector3 aisleAtSeat = aisleAtDoor + ActorRoot.forward *
                     Vector3.Dot(SeatAnchor.position - DoorHipPosition, ActorRoot.forward);
+                Vector3 lane = ActorRoot.forward * DoorLaneOffset;
                 var enter = new PlayerAnimatedInteractionPelvisPath(false, true,
-                    new(0f, EntryPose.HipPosition), new(.23f, DoorHipPosition), new(.37f, aisleAtDoor),
+                    new(0f, EntryPose.HipPosition), new(.23f, DoorHipPosition - lane), new(.37f, aisleAtDoor - lane),
                     new(.77f, aisleAtSeat), new(1f, ActionHipPosition));
                 var exit = new PlayerAnimatedInteractionPelvisPath(true, false,
-                    new(0f, ActionHipPosition), new(.23f, aisleAtSeat), new(.63f, aisleAtDoor),
-                    new(.77f, DoorHipPosition), new(1f, ExitPose.HipPosition));
+                    new(0f, ActionHipPosition), new(.23f, aisleAtSeat), new(.63f, aisleAtDoor + lane),
+                    new(.77f, DoorHipPosition + lane), new(1f, ExitPose.HipPosition));
                 return new PlayerAnimatedInteractionPelvisTransition(DoorHipPosition, .23f, .23f, .77f, .77f,
                     authoredEnterPath: enter, authoredExitPath: exit);
             }

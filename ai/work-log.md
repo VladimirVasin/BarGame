@@ -5,9 +5,11 @@ Earlier: [September](archive/work-log-2026-09.md), [August](archive/work-log-202
 
 ## 2026-12-25
 
-MM soot, reversible sleep wear, lighter warehouse concrete. Tincture exclusions preserve layouts. Jacket cuts use authored bones to unblock combat. `SleepWorldWearTests`, `NightmareWearTests`, `opening_nightmare_wear.py --check`, `build-home-corruption-textures.py`, `validate_platform_edges`, Play `AssertWarehouseJacketBindings`, Unity pairs.
+Bus/car speed, brakes, yaw, off-grid lights. Pocket rustle. Two-way doors. Slower clock. `Route02_BusyDoorAtTransfer`, `Residents_UseOppositeDoorsDuringTheSameStop`, `GameTimeStateTests`, `CityRoadTraffic`, `CityPower_VehicleLightsStayOnDuringOutage`, `SharedCues_UseTheCorrectTakeWithoutAddingVoices`.
 
-Door grips and switches use mesh-space contact polish. MM wear follows rail tops, table edges, tap handles and sedan elbow pads. `HandContactTests`, `world_contact_finishes.py --check`, `HandContactFinishTests` and Unity preview pairs.
+MM soot, reversible sleep wear, paler warehouse. Tincture preserves layouts. Authored jacket bones unblock combat. `SleepWorldWearTests`, `NightmareWearTests`, `opening_nightmare_wear.py --check`, `build-home-corruption-textures.py`, `validate_platform_edges`, Play `AssertWarehouseJacketBindings`, Unity pairs.
+
+Mesh polish on grips/switches. MM wear on rails, table edges, taps and sedan pads. `HandContactTests`, `world_contact_finishes.py --check`, `HandContactFinishTests` and Unity preview pairs.
 
 CC0 bench, boot flex, stair prints, veins and guard stock. Fair metal islands and plank UVs. Children keep authored normals. Girls blink and sing on continuous heads. Unity `ValidateHeadNormals`, `ValidateGirlsOrThrow`. `PropWearTests`, FBX round trip, `CityFairChildAssetSetup.ValidateOrThrow`, `EastGuardAssetSetup.ValidateOrThrow`, Unity preview pairs.
 
@@ -18,14 +20,14 @@ Seamer and courtyard sculpts share temple normals and skin tint. Yard puff IK. U
 
 CC0 cloth, carpet pile and canvas follow UVs. Hero weave keeps abrasion, cuffs and patch. `TextileWearTests`, `build-player-clothing-surfaces.py --check`, `CityFairChildAssetSetup.ValidateOrThrow`, HomeInterior and costume camera pairs.
 
-CC0 roll direction on steel and brass, matte zinc, stud-free rubber grain and vinyl. Kept the can sleeve and metal masks intact. `HardwareWearTests`, `build-city-bus-textures.py --verify`, `build-cannery-finishes.py --check`, vehicle previews and BarInterior/PawnshopInterior camera pairs.
+CC0 rolled steel/brass, matte zinc, rubber and vinyl. Can sleeve and metal masks kept. `HardwareWearTests`, `build-city-bus-textures.py --verify`, `build-cannery-finishes.py --check`, vehicle previews and BarInterior/PawnshopInterior camera pairs.
 
-Interior CC0 grain respects ink, glaze and leather seams. Cuts follow crockery rings, traffic and bottle closures. `InteriorWearTests`, `bar_interior_unique_surfaces.py --repaint`, `build-pawnshop-finishes.py --validate-only`, BarInterior, HomeInterior, SupermarketInterior and PawnshopInterior camera pairs.
+CC0 interiors preserve ink, glaze, leather seams, rings, traffic and cap wear. `InteriorWearTests`, `bar_interior_unique_surfaces.py --repaint`, `build-pawnshop-finishes.py --validate-only`, BarInterior, HomeInterior, SupermarketInterior and PawnshopInterior camera pairs.
 
-Outdoor CC0 grain follows bark, rock, snow, vegetation, ground and roofs. Junctions resample both road finishes through the original masks. `TerrainWearTests`, `build-ground-surface-maps.py`, `VillageSurfaceTextureSetup.BuildOrThrow`, AlpineVillage and City camera pairs.
+CC0 bark, rock, snow, plants, ground and roofs. Junction masks keep both road finishes. `TerrainWearTests`, `build-ground-surface-maps.py`, `VillageSurfaceTextureSetup.BuildOrThrow`, AlpineVillage and City camera pairs.
 `CityRolePortrait` fits duty, trade, theatre, parish and street heads by ID after wardrobe allocation. Contacts and transit variants kept. `CityPortraits` checks size, facing, lids, spacing, lips and distinct contours. `build-city-portraits-3d-model.py` and `build-city-arch-tea.py`.
 
-CC0 mineral masks for streets, masonry, plaster and ceilings. Separate atlas guards, model slopes and ground heights. `MineralWearTests`, `build-city-surface-textures.py --focused`, `check_packed_slopes`, City camera pairs.
+CC0 street, wall and ceiling masks keep atlas guards, slopes and heights. `MineralWearTests`, `build-city-surface-textures.py --focused`, `check_packed_slopes`, City camera pairs.
 
 ## 2026-12-24
 

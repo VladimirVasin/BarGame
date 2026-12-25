@@ -99,7 +99,7 @@ namespace BarPromenade.Tests.PlayMode
             Assert.That(skin.Renderer.enabled, Is.True);
             Assert.That(player.Motor.InputEnabled, Is.False);
             Assert.That(watch.DisplayedMinute, Is.EqualTo(GameSessionState.GameMinuteOfDay));
-            GameSessionState.AdvanceGameTime(4f);
+            GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameMinute);
             yield return null;
             yield return null;
             Assert.That(watch.DisplayedMinute, Is.EqualTo(GameSessionState.GameMinuteOfDay));

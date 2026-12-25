@@ -12,22 +12,8 @@ namespace BarPromenade
         internal bool BareFeet => pocketWardrobe && pocketWardrobe.IsConfigured &&
             (pocketWardrobe.HasAppearanceLease || pocketWardrobe.GetEquippedItem("boots") == null);
 
-        internal RetroSfxId ClothingStep(bool wet)
-        {
-            if (!pocketWardrobe || pocketWardrobe.HasAppearanceLease) return RetroSfxId.None;
-            return ClothingStep(pocketWardrobe.GetEquippedItem("jacket") != null,
-                pocketWardrobe.GetEquippedItem("shirt") != null,
-                pocketWardrobe.GetEquippedItem("trousers"), wet, pocketRain > .32f);
-        }
-
-        internal static RetroSfxId ClothingStep(bool jacket, bool shirt, string trousers, bool wet, bool raining)
-        {
-            if (jacket)
-                return raining ? RetroSfxId.RainSleeve : wet ? RetroSfxId.WetCloth : RetroSfxId.JacketStep;
-            if (shirt) return wet || raining ? RetroSfxId.WetCloth : RetroSfxId.ShirtMove;
-            if (trousers == null || trousers == "hero_briefs") return RetroSfxId.None;
-            return wet || raining ? RetroSfxId.WetCloth : RetroSfxId.DenimMove;
-        }
+        internal static bool EnteredPockets(float before, float after) =>
+            before < .64f && after >= .64f;
 
         internal float PocketFill(bool left) => left ? leftPocketFill : rightPocketFill;
         internal float PocketWeight => Mathf.SmoothStep(0f, 1f, pocketTime);
@@ -107,10 +93,10 @@ namespace BarPromenade
                 walkingSeconds = walking && !preparing ? Mathf.Min(PocketWalkDelay, walkingSeconds + dt) : 0f;
                 bool hold = pocketsSettled || walkingSeconds >= PocketWalkDelay;
                 float step = hold && !pocketsSettled ? Mathf.Max(0f, dt - remaining) : dt;
-                bool wasTucked = pocketTime >= .64f;
+                float previousPocketTime = pocketTime;
                 pocketTime = Mathf.MoveTowards(pocketTime, hold ? 1f : 0f,
                     step / (hold ? .82f : sprint ? (StreetActive ? .36f : .27f) : .55f));
-                if (wasTucked != (pocketTime >= .64f) && pocketWardrobe && !pocketWardrobe.HasAppearanceLease)
+                if (EnteredPockets(previousPocketTime, pocketTime) && pocketWardrobe && !pocketWardrobe.HasAppearanceLease)
                     RetroAudio.PlayAt(RetroSfxId.Pocket, pelvisBone.position);
                 if (pocketTime >= 1f) pocketsSettled = true;
             }

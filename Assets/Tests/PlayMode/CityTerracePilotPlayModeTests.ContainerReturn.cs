@@ -87,7 +87,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(GameSessionState.TryAddInventoryItem(InventoryItemId.EmptyVodkaBottle), Is.True);
                 yield return Press(keyboard.eKey);
                 yield return Until(() => screen.IsShowing, "quote before closing");
-                GameSessionState.AdvanceGameTime(11.2f * 60f * 4f);
+                GameSessionState.AdvanceGameTime(11.2f * 60f * GameTimeState.RealSecondsPerGameMinute);
                 yield return Until(() => !BarMinigameModalLock.IsAnyLocked, "closing retracts the quote");
                 CaptureSign("sign-night");
                 Assert.That(GameSessionState.GetInventoryItemCount(InventoryItemId.EmptyVodkaBottle), Is.EqualTo(1));

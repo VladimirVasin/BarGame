@@ -214,6 +214,7 @@ namespace BarPromenade.Tests.PlayMode
         public void Residents_UseOppositeDoorsDuringTheSameStop()
         {
             var root = new GameObject("Two-door resident service");
+            var occupied = new List<object>();
             CityBusNpcPassengerController passengers = null;
             CityPedestrianDirector pedestrians = null;
             CityBusDirector director = null;
@@ -282,22 +283,29 @@ namespace BarPromenade.Tests.PlayMode
                 passengers = CityBusNpcPassengerController.Create(director, pedestrians, waits, road, null, player, 71);
                 passengers.ConfigureResidentJourneys(journeys, 0);
                 passengers.ShareWaitingPlaces(new[] { passengers });
+                // Leave one vacant place for two boarders. The second needs
+                // place 8 as soon as the rear rider starts to walk out.
+                foreach (int place in CityBusActor.NpcPlaceIndices)
+                {
+                    if (place == 2 || place == 8) continue;
+                    var rider = new object();
+                    Assert.That(bus.TryAttachNpcPassengerAtPlace(rider, place), Is.True);
+                    occupied.Add(rider);
+                }
                 passengers.Advance(Step); // The rear rider starts for the open doors.
                 passengers.WarmResidentWaiters();
                 Assert.That(passengers.WaiterCount, Is.EqualTo(2),
                     $"Active street walkers {pedestrians.ActiveCount}, next waiting resident {journeys.NextWaiting(0, 0, true)}.");
 
                 var crossed = new CityBusPassengerDoor?[3];
-                int simultaneousBoarder = -1;
-                var stranger = new object();
+                bool allCrossing = false;
                 for (int tick = 0; tick < 600; tick++)
                 {
                     bus.Advance(Step, CityBusObstacleState.Clear, 0f);
                     foreach (var walker in pedestrians.Actors)
                         if (walker.IsSpawned && walker.IsRouteBound) walker.Advance(Step);
                     passengers.Advance(Step);
-                    int active = 0, boarder = -1;
-                    bool exiting = false;
+                    int active = 0;
                     foreach (var walker in pedestrians.Actors)
                     {
                         if (!walker.IsSpawned) continue;
@@ -306,8 +314,8 @@ namespace BarPromenade.Tests.PlayMode
                         int id = pedestrians.ResidentIndex(walker);
                         Assert.That(id, Is.InRange(0, 2));
                         active++;
-                        if (state == CityPedestrianMotionState.Alighting) exiting = true;
-                        else boarder = id;
+                        Assert.That(state, Is.EqualTo(id == 0 ? CityPedestrianMotionState.Alighting :
+                            CityPedestrianMotionState.Boarding));
                         float side = Mathf.Abs(bus.transform.InverseTransformPoint(walker.Position).x);
                         if (side < 1f || side > 1.30f) continue;
                         float frontAlong = Mathf.Abs(Vector3.Dot(walker.Position - registry.FrontDoorEntryAnchor.position, bus.TravelDirection));
@@ -315,10 +323,11 @@ namespace BarPromenade.Tests.PlayMode
                         Assert.That(Mathf.Min(frontAlong, rearAlong), Is.LessThan(.85f), "Passenger crossed the side outside either doorway.");
                         var door = frontAlong < rearAlong ? CityBusPassengerDoor.Front : CityBusPassengerDoor.Rear;
                         crossed[id] = door;
-                        Assert.That(bus.CanUsePassengerDoor(stranger, door), Is.False, "A second passenger could claim an occupied doorway.");
+                        var anchor = door == CityBusPassengerDoor.Front ? registry.FrontDoorEntryAnchor : registry.RearDoorEntryAnchor;
+                        float along = Vector3.Dot(walker.Position - anchor.position, bus.TravelDirection);
+                        Assert.That(id == 0 ? along : -along, Is.GreaterThan(.12f), "Opposite flows use separate halves of the sill.");
                     }
-                    Assert.That(active, Is.LessThanOrEqualTo(2));
-                    if (exiting && boarder >= 0 && simultaneousBoarder < 0) simultaneousBoarder = boarder;
+                    allCrossing |= active == 3;
                     if (active > 0)
                     {
                         Assert.That(bus.HasServiceHold, Is.True);
@@ -328,7 +337,8 @@ namespace BarPromenade.Tests.PlayMode
                     if (journeys.GetState(1).Phase == CityResidentJourneyPhase.Riding &&
                         journeys.GetState(2).Phase == CityResidentJourneyPhase.Riding && !bus.HasServiceHold) break;
                 }
-                Assert.That(simultaneousBoarder, Is.EqualTo(1), "The first queued resident boards while the earlier rider is still leaving.");
+                Assert.That(allCrossing, Is.True, "Both residents should board while the outgoing rider is still crossing.");
+                foreach (var rider in occupied) Assert.That(bus.ReleasePassenger(rider), Is.True);
                 Assert.That(crossed[0], Is.EqualTo(CityBusPassengerDoor.Rear));
                 Assert.That(crossed[1], Is.EqualTo(CityBusPassengerDoor.Front));
                 Assert.That(crossed[2].HasValue, Is.True, "The waiting resident eventually crossed a doorway.");
@@ -343,6 +353,8 @@ namespace BarPromenade.Tests.PlayMode
             }
             finally
             {
+                if (director != null)
+                    foreach (var rider in occupied) director.Actor.ReleasePassenger(rider);
                 passengers?.Shutdown();
                 pedestrians?.Shutdown();
                 director?.Shutdown();

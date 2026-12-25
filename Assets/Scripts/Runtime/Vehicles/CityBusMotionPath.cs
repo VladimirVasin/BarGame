@@ -56,12 +56,10 @@ namespace BarPromenade
                 for (int j = 0; j <= steps; j++)
                 {
                     int i = start + j;
-                    Vector3 heading = At(centres, i + 3) - At(centres, i - 3);
-                    heading.y = 0f;
-                    heading.Normalize();
                     // A road lip seen by one tyre must not pitch the entire cabin
                     // to the instantaneous slope of a ten-centimetre segment.
                     Vector3 span = At(centres, i + axle) - At(centres, i - axle);
+                    Vector3 heading = PlanarHeading(At(centres, i + 3) - At(centres, i - 3), span);
                     heading.y = span.y / route.Vehicle.Wheelbase;
                     samples[j] = new CityBusPathSample(At(centres, i), heading.normalized,
                         link.Length * (j / (float)steps));
@@ -70,6 +68,14 @@ namespace BarPromenade
                 start += steps;
             }
             return Array.AsReadOnly(links);
+        }
+
+        // Blend the local direction with a longer symmetric chord. Yaw eases
+        // into and out of bends without moving the lane or lagging behind a probe.
+        internal static Vector3 PlanarHeading(Vector3 local, Vector3 wide)
+        {
+            local.y = wide.y = 0f;
+            return (local.normalized + wide.normalized).normalized;
         }
 
         private static Vector3 At(Vector3[] points, int i) =>

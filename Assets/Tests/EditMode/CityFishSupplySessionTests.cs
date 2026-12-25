@@ -85,7 +85,7 @@ namespace BarPromenade.Tests.EditMode
             Assert.That(CityFishSupplySession.AdvanceScheduled(cycle, 1f, double.PositiveInfinity), Is.Zero);
             Assert.That(CityFishSupplySession.HasStarted, Is.False);
 
-            GameSessionState.AdvanceGameTime(240f);
+            GameSessionState.AdvanceGameTime(60 * GameTimeState.RealSecondsPerGameMinute);
             Time.timeScale = 0f;
             Assert.That(CityFishSupplySession.AdvanceScheduled(cycle, 1f, double.PositiveInfinity), Is.Zero);
             Time.timeScale = 1f;
@@ -98,7 +98,7 @@ namespace BarPromenade.Tests.EditMode
 
             var saved = CityFishSupplySession.CaptureCheckpoint();
             GameSessionState.EnterSupermarket();
-            GameSessionState.AdvanceGameTime(14 * 60 * 4f - 7 * 60 * 4f - 200f);
+            GameSessionState.AdvanceGameTime((14 - 7) * 60 * GameTimeState.RealSecondsPerGameMinute - 200f);
             double closing = CityFishSupplySession.AdvanceScheduled(cycle, 0f, atGate);
             Assert.That(closing, Is.EqualTo(cycle.PortEventTime(CityPortCycle.UnloadEndSeconds)));
             Assert.That(CityPortCycle.Sample(CityFishSupplySession.VesselSeconds(cycle.Sample(closing).PortSeconds)).Stage,
@@ -107,10 +107,10 @@ namespace BarPromenade.Tests.EditMode
             CityFishSupplySession.RestoreCheckpoint(saved);
             Assert.That(CityFishSupplySession.WorkingSeconds, Is.EqualTo(atGate));
             Assert.That(CityFishSupplySession.UsesCalendar, Is.True);
-            GameSessionState.AdvanceGameTime(600f);
+            GameSessionState.AdvanceGameTime(150 * GameTimeState.RealSecondsPerGameMinute);
             Assert.That(cycle.Sample(CityFishSupplySession.AdvanceScheduled(cycle, 1f, double.PositiveInfinity)).Batch,
                 Is.Zero, "The truck cannot start a second visit during the same day.");
-            GameSessionState.AdvanceGameTime(14.5f * 60f * 4f);
+            GameSessionState.AdvanceGameTime(14.5f * 60f * GameTimeState.RealSecondsPerGameMinute);
             double next = CityFishSupplySession.AdvanceScheduled(cycle, 1f, double.PositiveInfinity);
             Assert.That(next, Is.EqualTo(cycle.BatchStart(1) + CityPortCycle.UnloadStartSeconds).Within(.00001d));
             Assert.That(cycle.Sample(next).Batch, Is.EqualTo(1));

@@ -94,28 +94,26 @@ namespace BarPromenade
                 }
                 if (view.Samples.Tick(deltaTime, interval, view.Phase, false, out float elapsed))
                     view.Body.Advance(elapsed, false);
-                if (canExit && actor.CurrentStopIndex == journeys.GetState(resident).ExitStop &&
-                    BeginCabinExit(actor, slot, view)) canExit = false;
+                if (canExit && actor.CurrentStopIndex == journeys.GetState(resident).ExitStop)
+                    BeginCabinExit(actor, slot, view);
             }
         }
 
-        private bool BeginCabinExit(CityBusActor actor, int slot, CabinView view)
+        private void BeginCabinExit(CityBusActor actor, int slot, CabinView view)
         {
             int place = CityBusActor.NpcPlaceIndices[slot];
             var bus = actor.Presentation.Registry;
             if (!waitPlan.TryGetWaitPoint(actor.CurrentStopIndex, out var stop) || stop.WaitSlots.Count == 0)
-                return false;
-            // All riders land on this stop's validated pavement places. Only
-            // their order of preference varies with the door. A busy aisle
-            // or a full landing leaves the resident on the sprung cabin rig.
+                return;
+            // Keep the seated body until a separate pavement landing is available.
             Transform door = actor.CanUsePassengerDoor(view, CityBusPassengerDoor.Front, place)
                 ? bus.FrontDoorEntryAnchor
                 : actor.CanUsePassengerDoor(view, CityBusPassengerDoor.Rear, place) ? bus.RearDoorEntryAnchor : null;
             if (door == null || !TryChooseExit(stop, door.position, null, out _) ||
-                !TryGetCabinRootPose(actor, place, out var local, out var rotation)) return false;
+                !TryGetCabinRootPose(actor, place, out var local, out var rotation)) return;
             var walker = pedestrians.TryStartCabinExit(view.Resident, view.Body, stop.PedestrianNodeIndex,
                 actor.transform.TransformPoint(local), actor.Rotation * rotation);
-            if (walker == null) return false;
+            if (walker == null) return;
             var waiter = new Waiter(walker, stop.StopIndex, stop.StopId, stop.WaitSlots[0])
             {
                 Resident = view.Resident, SeatIndex = place, Plan = view.BoardingPlan,
@@ -129,13 +127,11 @@ namespace BarPromenade
             {
                 pedestrians.ReleaseRouteBoundActor(walker);
                 actor.ReleasePassenger(view);
-                return false;
+                return;
             }
             waiters.Add(waiter);
-            // Claim this exit before the queue on either vehicle attempts to
-            // use the same stretch of aisle later in this service tick.
+            // Reserve this landing before another passenger chooses a destination.
             AdvanceRide(waiter, actor);
-            return true;
         }
 
         private void ReleaseCabinView(CityBusActor actor, CabinView view)

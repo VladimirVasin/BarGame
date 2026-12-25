@@ -208,9 +208,9 @@
   §20:cord 1s/2s→desk3.1 AM on/PM off. Sign.3 fixed/day≥⅔.
   Steps/grips/XYZ/safe POI,§16/21/art9,[FX](city-multilevel-plan.md)
 
-- **Accepted architecture exception — 2026-11-03,user — doubled calendar day:**
-  Art2/story20:96real min/day×1=4s/game minute;needs/weather scale,
-  world motion/alcohol recovery/pause/debug owners stay;story acts/events action-driven.
+- **Accepted 2026-12-25, user — calendar pace**
+  Art §2 and story §20 set six minutes per hour at ×1. Needs and weather follow.
+  Motion, alcohol recovery, pause, debug controls and story triggers stay independent.
 
 - **Accepted exceptions 2026-11-03/2026-11-05/2026-11-11,user — City visibility/night:**
   City streets and the Home balcony share Exp2 .030, a 96 m radius and a 16–56 m Gaussian band. Night dims sky/fill/haze/reflections;fixed practicals stay.
@@ -2807,7 +2807,7 @@
   scale and stays positive during pause. Bar movement, hand-contact service,
   drinking, refrigerator interaction/inspection and hero fall/rise/crawl share
   world time; camera input/UI/loading stay real-time. Outside debug acceleration,
-  calendar/needs advance a quarter game minute per unpaused real second (`96` real
+  calendar/needs advance one game minute per six unpaused real seconds (`144` real
   minutes/day); alcohol recovery retains its unscaled rate and modal/transition
   blockers. This supersedes earlier scaled-calendar/unscaled physical
   bar/refrigerator descriptions below.
@@ -4027,10 +4027,10 @@
   Failed exit:last safe exterior dock. Fares/hero destinations/
   signals/live tracking deferred.
 
-- **Accepted 2026-11-04 — Parallel bus doors.** Either door serves either direction.
-  Hero and residents reserve one doorway and its stretch of centre aisle per transfer.
-  Separate paths can run together. Seats and pavement landings stay distinct;
-  the bus holds until the last passenger finishes.
+- **Accepted 2026-12-25, user — Parallel bus doors.** The hero and residents can
+  board and alight together through either door. Opposite flows use separate
+  halves of the sill and share the aisle. Residents release their place on
+  standing up. Each crossing holds the bus until complete. Landings stay distinct.
 
 - **Accepted 2026-11-04 — Ten seated passengers and three standing places.**
   The driver is separate. Eight individual seats and one continuous two-person rear bench
@@ -4819,7 +4819,7 @@
   E starts prepared time; Debug starts its chosen minute. Legacy Wake/debug map
   skip starts06:00. Later bed interactions do not reset/pause the clock.
   `GameTimeRuntime` persists across Single-mode loads and advances through
-  `CalendarDeltaTime` at `0.25` game minute/real second: `5760 s` (`96 min`)/day
+  `CalendarDeltaTime` at six real minutes per game hour (144 min/day)
   at ×1. Midnight increments the zero-based index; UI exposes one-based
   `DayNumber`. Inventory shows
   `DAY N · HH:MM`. F9 selects days `1–7`, preserving hour/running state/needs;

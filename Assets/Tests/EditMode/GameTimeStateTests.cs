@@ -305,22 +305,25 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test]
-        public void Exactly5760RealSeconds_AdvancesOneCompleteGameDay()
+        public void SixRealMinutesPerHour_AdvancesOneCompleteGameDay()
         {
             GameTimeState state = new GameTimeState();
             state.TryStartFromWake();
 
-            state.Advance(GameTimeState.RealSecondsPerGameDay / 2f);
+            for (int second = 0; second < 360; second++) state.Advance(1f);
+            Assert.That(state.Hour, Is.EqualTo(7));
+            Assert.That(state.Minute, Is.Zero);
+            state.Advance(GameTimeState.RealSecondsPerGameDay / 2f - 360f);
             Assert.That(state.DayIndex, Is.Zero);
-            Assert.That(state.Hour, Is.EqualTo(18), "48 real minutes now advance only half a day.");
+            Assert.That(state.Hour, Is.EqualTo(18));
             state.Advance(GameTimeState.RealSecondsPerGameDay / 2f);
 
             Assert.That(
                 GameTimeState.RealSecondsPerGameDay,
-                Is.EqualTo(5760f));
+                Is.EqualTo(8640f));
             Assert.That(
                 GameTimeState.GameMinutesPerRealSecond,
-                Is.EqualTo(0.25d));
+                Is.EqualTo(1d / 6d));
             Assert.That(state.DayIndex, Is.EqualTo(1));
             Assert.That(state.DayNumber, Is.EqualTo(2));
             Assert.That(state.Hour, Is.EqualTo(6));

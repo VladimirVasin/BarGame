@@ -231,7 +231,7 @@ namespace BarPromenade.Tests.PlayMode
 
                 int capacity = InventoryItemCatalog.Get(item).MaximumStack;
                 Assert.That(GameSessionState.TryAddInventoryItem(item, capacity), Is.True);
-                GameSessionState.AdvanceGameTime(9f * 60f * 4f);
+                GameSessionState.AdvanceGameTime(9f * 60f * GameTimeState.RealSecondsPerGameMinute);
                 yield return Open(bin);
                 yield return Until(() => action.Phase == CityStreetUtilitySession.Step.Searching, "revisit starts");
                 start = Time.time;

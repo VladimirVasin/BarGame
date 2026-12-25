@@ -1882,21 +1882,21 @@ namespace BarPromenade.Tests.EditMode
         public void ObstacleBraking_BeginsBeyondTheEmergencyDistance()
         {
             RuntimeFixture fixture = RuntimeFixture.Create("Early obstacle braking", CreateDirectedApproachPlan(
-                80f, includeStop: false, farZ: 135f));
+                80f, includeStop: false, farZ: 210f));
             try
             {
                 fixture.SpawnDirectly();
-                for (int i = 0; i < 90; i++)
+                for (int i = 0; i < 170; i++)
                     fixture.Actor.Advance(.05f, CityBusObstacleState.Clear, 0f);
                 float speed = fixture.Actor.Speed;
                 float start = fixture.Actor.DistanceAlongLink;
-                float clearance = CityBusActor.ObstacleStopPadding + speed * speed /
-                    (2f * CityBusActor.ServiceDeceleration) + .27f * speed;
-                Assert.That(speed, Is.EqualTo(7.5f).Within(.01f));
+                float clearance = CityBusActor.ObstacleStopPadding + 32.5f;
+                Assert.That(speed * 3.6f, Is.EqualTo(40f).Within(.01f));
+                Assert.That(fixture.Actor.GetComfortableStoppingDistance(), Is.GreaterThan(clearance));
                 Assert.That(fixture.Actor.GetRequiredStoppingDistance(), Is.LessThan(clearance));
                 fixture.Actor.Advance(.05f, new CityBusObstacleState(true, clearance), 0f);
-                Assert.That(fixture.Actor.Speed, Is.InRange(speed - .05f, speed - .001f));
-                for (int i = 0; i < 200; i++)
+                Assert.That(fixture.Actor.Speed, Is.InRange(speed - .02f, speed - .001f));
+                for (int i = 0; i < 320; i++)
                 {
                     float room = clearance - (fixture.Actor.DistanceAlongLink - start);
                     fixture.Actor.Advance(.025f, new CityBusObstacleState(true, room), 0f);

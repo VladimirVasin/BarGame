@@ -292,6 +292,106 @@ namespace BarPromenade.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator Route02_BusyDoorAtTransfer()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeAt(7 * 60 + 42), Is.True);
+            yield return LoadProductionCity();
+            const int vehicle = 3; // Second bus on 02, with a deferred model.
+            var line = city.BusVehicles[vehicle];
+            var actor = line.Actor;
+            var ride = city.BusRides[vehicle];
+            var player = city.Player;
+            var hero = player.GameObject.transform;
+            var transfer = line.Plan.Stops.Single(stop => stop.TargetId == "transfer:mouth");
+            var origin = line.Plan.Stops.Single(stop => stop.TargetId == "transfer:east-slope");
+            var input = new InputTestFixture();
+            input.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var cursor = new object();
+            bool focus = GameInput.MovementFocused;
+            try
+            {
+                GameInput.HandleApplicationFocus(true);
+                GameCursor.Capture(cursor, CursorLockMode.Locked, false, 0);
+                Time.captureDeltaTime = .1f;
+                line.AutomaticUpdatesSuspended = true;
+                // Keep both doors in use independently of random resident destinations.
+                city.VehiclePassengers[vehicle].enabled = false;
+                PlaceBus(line, line.Plan.Links[origin.LinkIndex].Id, origin.DistanceAlongLink);
+                if (!actor.IsSpawned) actor.BindPresentation(line.GetOrCreatePresentation());
+                Serve(origin);
+                var visual = (Player3DCharacterPresentation)player.Visual;
+                var pelvis = hero.InverseTransformPoint(visual.Registry.Anchors.Pelvis.position);
+                Assert.That(CityBusRidePlan.TryCreate(actor, city.PlayerWalkableArea, pelvis,
+                    hero.GetComponent<CharacterController>().radius, CityBusPassengerDoor.Front,
+                    CityStreetSurfacePlanner.Create(city.Layout), out var dock), Is.True);
+                CityBusRidePlayModeTests.AssertHeroPathClearsCabin(dock, actor.Presentation.Registry,
+                    hero.GetComponent<CharacterController>().radius);
+                player.Motor.Teleport(dock.EntryPose.RootPosition);
+                hero.rotation = dock.EntryPose.RootRotation;
+                yield return TransferWithOtherPassengers(CityBusRideState.Boarding, CityBusRideState.Riding);
+                Assert.That(city.Map.Open(), Is.True);
+                yield return null;
+                Assert.That(city.Map.Close(), Is.True);
+                yield return null;
+                Assert.That(city.Inventory.Open(), Is.True);
+                yield return null;
+                Assert.That(city.Inventory.Close(), Is.True);
+                yield return null;
+                Serve(transfer);
+                yield return TransferWithOtherPassengers(CityBusRideState.Alighting, CityBusRideState.Outside);
+                Assert.That(actor.HasPlayerPassenger || actor.HasServiceHold, Is.False);
+                Assert.That(player.Motor.enabled && player.Motor.InputEnabled, Is.True);
+            }
+            finally
+            {
+                GameCursor.Release(cursor);
+                GameInput.HandleApplicationFocus(focus);
+                input.TearDown();
+            }
+
+            void Serve(CityBusStopDescriptor target)
+            {
+                for (int step = 0; step < 10000 && !(actor.CurrentStop == target && actor.DoorsFullyOpen); step++)
+                    actor.Advance(.1f, default, 0f);
+                Assert.That(actor.CurrentStop, Is.SameAs(target), target.Id);
+                Assert.That(actor.DoorsFullyOpen, Is.True);
+            }
+
+            IEnumerator TransferWithOtherPassengers(CityBusRideState moving, CityBusRideState expected)
+            {
+                var front = new object();
+                var rear = new object();
+                Assert.That(actor.TryAcquireDoorHold(front, CityBusPassengerDoor.Front, 9), Is.True);
+                Assert.That(actor.TryAcquireDoorHold(rear, CityBusPassengerDoor.Rear, 0), Is.True);
+                Physics.SyncTransforms();
+                yield return null;
+                yield return null;
+                Assert.That(player.Interactor.ActiveInteractable, Is.SameAs(ride),
+                    $"{actor.CurrentStop.Id} {hero.position} input {player.Interactor.InputEnabled} usable {ride.CanInteract(player.Interactor)}");
+                Assert.That(player.Interactor.PromptView.IsClickable, Is.True);
+                input.Press(keyboard.eKey, queueEventOnly: true);
+                yield return null;
+                input.Release(keyboard.eKey, queueEventOnly: true);
+                Assert.That(ride.State, Is.EqualTo(moving), "E starts immediately while both doors are in use.");
+                Assert.That(actor.HoldsService(ride), Is.True);
+                Assert.That(ride.ActivePlan.PassengerDoor, Is.EqualTo(CityBusPassengerDoor.Front));
+                Assert.That(actor.ReleaseServiceHold(front), Is.True);
+                Assert.That(actor.TryAcquireDoorHold(front, CityBusPassengerDoor.Front, 9), Is.True,
+                    "An NPC can start through the hero's door during the animation.");
+                actor.ReleaseServiceHold(front);
+                for (int frame = 0; frame < 65 && ride.State != expected; frame++) yield return null;
+                Assert.That(ride.State, Is.EqualTo(expected));
+                Assert.That(actor.HoldsService(ride), Is.False);
+                Assert.That(actor.HoldsService(rear), Is.True);
+                float dwell = actor.DwellElapsed;
+                actor.Advance(.1f, default, 0f);
+                Assert.That(actor.DwellElapsed, Is.EqualTo(dwell));
+                Assert.That(actor.ReleaseServiceHold(rear), Is.True);
+            }
+        }
+
         [UnityTest, Timeout(360000)]
         public IEnumerator LiveCity_EveryBusStopCanBeBoardedFromThePublicPavement()
         {
@@ -483,22 +583,7 @@ namespace BarPromenade.Tests.PlayMode
                                 $"Blocker {blocker.Kind} {blocker.Id}[{blocker.Index}] at {blocker.Point:F2}, clearance {blocker.ForwardClearance:F2}m{gait}");
                             continue;
                         }
-                        // Wait outside both door approaches if the live queue is
-                        // already transferring, so the hero leaves a clear landing.
                         yield return null;
-                        if (!actor.CanUsePassengerDoor(ride, door))
-                        {
-                            yield return Walk(start, stage + " clear the landing", line);
-                            if (failures.Count != before) continue;
-                            float aisleDeadline = Time.time + CityBusNpcPassengerController.MaximumWaiters *
-                                CityBusActor.MaximumServiceHoldDuration;
-                            while (Time.time < aisleDeadline && actor.DoorsFullyOpen &&
-                                   !actor.CanUsePassengerDoor(ride, door))
-                            {
-                                line.Advance(Time.deltaTime);
-                                yield return null;
-                            }
-                        }
                         Vector3 pelvis = hero.InverseTransformPoint(visual.Registry.Anchors.Pelvis.position);
                         if (!CityBusRidePlan.TryCreate(actor, areas, pelvis, capsule.radius, door, surfaces, out var dock))
                         {
@@ -509,15 +594,7 @@ namespace BarPromenade.Tests.PlayMode
                         // tolerance can leave the hero closer to the shelter bench.
                         yield return Walk(dock.EntryPose.RootPosition, stage + " open doorway", line, .04f);
                         if (failures.Count != before) continue;
-                        // The daytime population can still own the shared aisle while
-                        // boarding/alighting. Let the actual transfer release it before E.
-                        // The fixture already owns the bus clock; NPC motion stays live.
-                        for (int frame = 0; frame < 150 && actor.DoorsFullyOpen &&
-                             !ride.CanInteract(player.Interactor); frame++)
-                        {
-                            line.Advance(Time.deltaTime);
-                            yield return null;
-                        }
+                        // E must already work even when the live queue is crossing.
                         yield return null;
                         yield return null;
                         if (!ReferenceEquals(player.Interactor.ActiveInteractable, ride) || !ride.CanInteract(player.Interactor))

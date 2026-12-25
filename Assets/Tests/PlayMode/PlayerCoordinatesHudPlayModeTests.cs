@@ -89,7 +89,7 @@ namespace BarPromenade.Tests.PlayMode
             var cityWeather = BindWeather(hud, CityPrecipitationKind.Rain, new CityEternalRainShaper());
             Assert.That(hud.EnvironmentLabel, Is.EqualTo(DayTime("07:40") + "  ·  " + LocalizationService.Get("debug.weather.drizzle")));
             Assert.That(GameSessionState.TrySetDebugWeather(WeatherKind.HeavyRain), Is.True);
-            GameSessionState.AdvanceGameTime(4.1f);
+            GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameMinute + .1f);
             cityWeather.ApplyCurrentWeather();
             string changed = DayTime("07:41") + "  ·  " + LocalizationService.Get("debug.weather.downpour");
             float environmentDeadline = Time.realtimeSinceStartup + 1f;

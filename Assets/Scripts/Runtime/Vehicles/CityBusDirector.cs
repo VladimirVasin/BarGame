@@ -640,7 +640,9 @@ namespace BarPromenade
                 var other = otherVehicle.Actor;
                 if (other == null || other == actor || !other.OccupiesRoad) continue;
                 string routeId = otherVehicle.Plan.RouteId;
-                bool nearby = (other.Position - actor.Position).sqrMagnitude <= 36f * 36f;
+                float reach = Mathf.Max(36f, lookAhead + actor.LocalVisualBounds.extents.magnitude +
+                    other.LocalVisualBounds.extents.magnitude);
+                bool nearby = (other.Position - actor.Position).sqrMagnitude <= reach * reach;
                 CityTrafficHull body = default;
                 if (nearby)
                 {

@@ -33,7 +33,8 @@ namespace BarPromenade
             {
                 scheduledDay = day;
                 HasStarted = true;
-                double elapsed = (minute - CityPortCycle.ApproachStartMinute) / GameTimeState.GameMinutesPerRealSecond;
+                double elapsed = CityPortCycle.UnloadStartSeconds +
+                    (minute - CityPortCycle.ReadyToUnloadMinute) * GameTimeState.RealSecondsPerGameMinute;
                 WorkingSeconds = System.Math.Min(cycle.BatchStart(day) + elapsed, end);
                 lastSessionSeconds = SessionSeconds;
             }

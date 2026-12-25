@@ -66,7 +66,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Russian vocalizer | 12 M/F, A/B, Qwen3-TTS lines, face sync, pooled PCM. | `QwenSpeechBank`, `RussianVocalizer{Lab,Synthesis,Voice,Plan,Dsp}`, `RussianSpeech{Registry,Phonetics,Prosody,Stress}` | Current |
 | Free karaoke | LMB/mouse, drunk DSP drift; silent hall gaze, dynamic hero/guest shots, rare WC; cleanup. | `BarKaraoke*`, `KaraokeVoice{,Output}`, `RussianVocalizerSustainOutput` | Current |
 | Opening nightmare | Cage exit title/score, damp red valley, fall to bed. Wake 05:00. | `OpeningNightmareStage`, `NightmareWear`, `OpeningNightmareFoldPass`, `HomeSleepController` | Current |
-| Session clock and day/night rules | Persistent 96-minute day at ×1; four real seconds per game minute. Intoxication preserves its rate. | `GameTimeState`, `GameTimeRuntime` | Current |
+| Session clock and day/night rules | Persistent 144-minute day at ×1. Six real minutes per game hour. Intoxication preserves its rate. | `GameTimeState`, `GameTimeRuntime` | Current |
 | World time and pause ownership | Alcohol 1→0.88→0.75. Debug preserves physics steps. Pause freezes world and calendar. | `GameTimeScale{State,Runtime}`, `PauseMenuController` | Current |
 | Session day/time displays | Calendar HUD and H wristwatch. Final7 alarm clock can lie. | `HomeAlarmClock`, `InventoryView`, `PlayerWatchController` | Current |
 | Pause / cutscene debug | Pause/replay/timecode;safe hoist→pistol∞reserve/reload→Crane rises/attacks. | `PauseMenu*`,`Cutscene*`,`WarehouseDoorAmbush*` | Current |
@@ -144,7 +144,7 @@ Scope cuts are `Deferred`; a completed system stays `Current`.
 | Midibus | Sedan lights, sliding leaves, fixed NPCs. | `CityBus{Presentation,DriverRig}` | Current |
 | Bus stop lighting | City/Home lit strip/apron;fixed daylight;soft shadows fade 12–24 m. | `CityBusStopLighting`, `CityNightAtmosphere` | Current |
 | Pedestrian bench rests | Eligible walkers reserve, sit, rest, stand and resume their route. | `CityBenchRest{Plan,Planner}`, `CityBenchNpcRestController` | Current |
-| City bus passengers | Two doors, 10 seats, 3 standing. Remote trips, arrival looks, wet prints. Gap: fares/live tracking. | `CityBusRide{Plan,Controller}`, `CityBusStopWait{Plan,Planner}` | Partial |
+| City bus passengers | Both doors two-way, 10 seats, 3 standing. Remote trips, arrival looks, wet prints. Gap: fares/live tracking. | `CityBusRide{Plan,Controller}`, `CityBusStopWait{Plan,Planner}` | Partial |
 | City facades | Windows, balconies, roofs, workshop, block HLOD. | `City{Decoration*,MetalWorkshop,Facade*}` | Current |
 | Road-edge fences | Planned fences leave road and waterside openings clear. | `RoadFence{Planner,Plan,WorldBuilder}`, `CitySurfaceDescriptor` | Current |
 | Shops | Kiosks show five choices. Shop shelves show prices. Shared browser and 3D receipt. | `RidgeKiosk*`, `IWorldShelfMenu`, `SupermarketShelfShop*` | Current |

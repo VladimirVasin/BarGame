@@ -78,7 +78,6 @@ namespace BarPromenade
         private Vector3 doorTriggerBusPosition;
         private Quaternion doorTriggerBusRotation;
         private CityBusStopDescriptor doorTriggerStop;
-        private (bool front, bool rear) doorTriggerAvailability;
         private Vector3 cameraBlendStartPosition;
         private Quaternion cameraBlendStartRotation;
         private float cameraBlendStartFieldOfView;
@@ -411,14 +410,8 @@ namespace BarPromenade
                 return;
             }
 
-            if (State == CityBusRideState.Riding)
-            {
-                BeginAlighting();
-            }
-            else
-            {
-                BeginBoarding();
-            }
+            if (State == CityBusRideState.Riding) BeginAlighting();
+            else BeginBoarding();
         }
 
         public bool BeginBoarding()
@@ -838,7 +831,7 @@ namespace BarPromenade
             out CityBusRidePlan plan)
         {
             plan = null;
-            if (actor == null || !actor.CanUsePassengerDoor(this, passengerDoor)) return false;
+            if (actor == null || !actor.DoorsFullyOpen) return false;
             return CityBusRidePlan.TryCreate(
                 actor,
                 walkableArea,
@@ -893,7 +886,7 @@ namespace BarPromenade
                 return false;
             }
 
-            var preferred = activePlan.PassengerDoor;
+            var preferred = actor.PreferLessBusyDoor(activePlan.PassengerDoor);
             var alternate = preferred == CityBusPassengerDoor.Front ? CityBusPassengerDoor.Rear : CityBusPassengerDoor.Front;
             return TryBuildPlan(preferred, out plan) || TryBuildPlan(alternate, out plan);
         }
@@ -942,14 +935,11 @@ namespace BarPromenade
             // Bind the prompts to this service's walkable docks when they open.
             CityBusStopDescriptor stop = State == CityBusRideState.Outside && actor != null &&
                 actor.IsSpawned && actor.DoorsFullyOpen ? actor.CurrentStop : null;
-            var available = (front: stop != null && actor.CanUsePassengerDoor(this, CityBusPassengerDoor.Front),
-                rear: stop != null && actor.CanUsePassengerDoor(this, CityBusPassengerDoor.Rear));
-            if (stop != doorTriggerStop || available != doorTriggerAvailability || stop != null &&
+            if (stop != doorTriggerStop || stop != null &&
                 ((actor.Position - doorTriggerBusPosition).sqrMagnitude > .000001f ||
                  Quaternion.Angle(actor.Rotation, doorTriggerBusRotation) > .01f))
             {
                 doorTriggerStop = stop;
-                doorTriggerAvailability = available;
                 if (stop != null)
                 {
                     doorTriggerBusPosition = actor.Position;

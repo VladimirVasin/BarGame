@@ -10,6 +10,61 @@ namespace BarPromenade.Tests.PlayMode
 {
     public sealed partial class CityTerracePilotPlayModeTests
     {
+        [UnityTest, Timeout(180000), Category("GridTransfer")]
+        public IEnumerator CityPower_VehicleLightsStayOnDuringOutage()
+        {
+            Assert.That(GameSessionState.TryStartGameTimeAt(120), Is.True);
+            yield return LoadProductionCity();
+            city.EnsureDistrictAt(LastRouteCarPlan.Create(city.Layout).Position);
+            yield return null;
+            Assert.That(CityPowerGrid.Room, Is.Zero);
+            Assert.That(city.Cannery.ServiceWorkLight.intensity, Is.Zero);
+            var cabin = city.LastRouteCar.GetComponentInParent<LastRouteCarCabinLight>();
+            cabin.ForceOccupiedForTests(true);
+            Assert.That(cabin.CabinLamp.enabled && cabin.CabinLamp.intensity > 0f, Is.True);
+
+            var traffic = city.AmbientTraffic;
+            traffic.AutoAdvance = false;
+            var car = traffic.GetCar(0);
+            var camera = city.Camera;
+            camera.GetComponent<PlayerCameraFollow>().enabled = false;
+            Frame(car.Driver.transform, new Vector3(-2.5f, 1.5f, 6f), .9f);
+            for (int i = 0; i < 12; i++) traffic.Advance(.05f);
+            Assert.That(car.Beams.All(l => l.enabled && l.intensity > 0f), Is.True);
+            var halos = car.Driver.GetComponentsInChildren<CityLightHalo>();
+            Assert.That(halos.Length, Is.EqualTo(2));
+            Assert.That(halos.All(h => h.IntensityFactor > 0f), Is.True);
+            Capture("sedan");
+
+            var line = city.Bus.GetVehicle(0);
+            line.AutomaticUpdatesSuspended = true;
+            if (!line.Actor.IsSpawned) line.Actor.BindPresentation(line.GetOrCreatePresentation());
+            var bus = line.Actor.Presentation;
+            bus.SetNightFactor(1f);
+            Assert.That(bus.HeadlightLights.Count, Is.EqualTo(2));
+            Assert.That(bus.CabinLights.Count, Is.EqualTo(2));
+            foreach (var light in bus.HeadlightLights.Concat(bus.CabinLights))
+                Assert.That(light.enabled && light.intensity > 0f, Is.True, light.name);
+            Frame(line.Actor.transform, new Vector3(-3f, 2f, 9f), 1.5f);
+            Capture("bus");
+
+            void Frame(Transform vehicle, Vector3 offset, float height)
+            {
+                city.EnsureDistrictAt(vehicle.position);
+                Vector3 eye = vehicle.position + vehicle.rotation * offset;
+                camera.transform.SetPositionAndRotation(eye,
+                    Quaternion.LookRotation(vehicle.position + Vector3.up * height - eye));
+                city.Visibility.Refresh(true);
+            }
+
+            void Capture(string name)
+            {
+                if (System.Environment.GetEnvironmentVariable("BARGAME_CAPTURE_TRAFFIC_LIGHTS") == "1" &&
+                    SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                    AreaCaptureFixture.CaptureCurrentCamera(camera, "TrafficOutage", name, 960, 540);
+            }
+        }
+
         [UnityTest, Timeout(180000)]
         public IEnumerator RoadContact_HeroClearsSedanAndBusOnTheirLane()
         {

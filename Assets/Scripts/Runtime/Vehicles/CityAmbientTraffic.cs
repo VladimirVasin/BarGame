@@ -21,7 +21,7 @@ namespace BarPromenade
     {
         private const float SampleSpacing = 1.25f;
         private const int SampleCapacity = 34;
-        private const float CarPredictionReach = 40f;
+        private const float CarPredictionReach = CityRoadObstacleProbe.MaximumReach;
         private const float DippedIntensity = CityRoadHeadlightProfile.Intensity;
         private const int VehicleCapacity = CityBusDirector.MaximumActiveModels + AmbientTrafficRules.Capacity + 2;
         internal const float MinimumPassByDelay = 35f;
@@ -218,16 +218,15 @@ namespace BarPromenade
             var seated = person.gameObject.AddComponent<LastRouteFerrymanPresentation>();
             seated.Initialize(rig, LastRouteFerrymanPlan.Create(registry).Stance, registry);
             seated.BeginSeatedAtTheWheel();
-            var profile = DrivingProfile(id);
+            var profile = DrivingProfile;
             root.GetComponent<LastRouteCarAudio>().Bind(null, seated, null, null, LastRouteCarRoadSurface.WetAsphalt);
             return new Car(route, driver, registry, seated, CreateBeams(root, registry), profile, 4f + id % 3);
         }
 
-        internal static LastRouteCarDriveProfile DrivingProfile(int id)
-        {
-            float cruise = id == AmbientTrafficRules.CirculatingCapacity ? 8.25f : 6.75f + id * .75f;
-            return new LastRouteCarDriveProfile(cruise, 1.9f, 3.2f, 2.65f, 2.2f, obstacleDeceleration: 2.35f);
-        }
+        internal static readonly LastRouteCarDriveProfile DrivingProfile = new(
+            AmbientTrafficRules.CruiseSpeed, AmbientTrafficRules.Acceleration,
+            AmbientTrafficRules.ServiceDeceleration, AmbientTrafficRules.MaximumLateralAcceleration,
+            minimumCorneringSpeed: 2.2f, obstacleDeceleration: AmbientTrafficRules.ServiceDeceleration);
 
         private static Light[] CreateBeams(Transform root, LastRouteCarAssetRegistry registry)
         {
@@ -443,7 +442,7 @@ namespace BarPromenade
                 v.Queued = bus.IsHeldByObstacle || bus.CurrentStopIndex >= 0;
                 if (!predict || bus.MotionState == CityBusMotionState.Dwelling || bus.MotionState == CityBusMotionState.RouteEnded ||
                     bus.IsHeldByVehicle) continue;
-                float reach = Mathf.Min(40f, Mathf.Max(18f, bus.Speed * 4f + bus.GetRequiredStoppingDistance()));
+                float reach = Mathf.Min(CarPredictionReach, Mathf.Max(18f, bus.Speed * 4f + bus.GetRequiredStoppingDistance()));
                 // A bus queued behind a sedan cannot reserve the junction through
                 // that sedan. Otherwise opposing queue leaders yield to each
                 // other's following bus forever. Use the bus's own stop envelope;
@@ -579,7 +578,7 @@ namespace BarPromenade
                 AmbientTrafficRules.StopDistance(distance, conflict, gap)) - distance;
 
             float reach = Mathf.Max(4f, CityRoadBraking.LookAhead(car.Driver.Speed,
-                car.Profile.ObstacleDeceleration) + 2f);
+                car.Profile.ObstacleDeceleration) + gap + SampleSpacing);
             var hit = car.ObstacleProbe.Find(car.SampleAhead, car.Driver.transform, car.Bounds,
                 reach, out float physical, checkAllNear: true, ignoreWalkers: car.Contact.Creeping);
             car.PhysicalBlocker = hit;
@@ -755,7 +754,7 @@ namespace BarPromenade
                 for (int voice = 0; voice < voices.Count; voice++)
                     if (voices[voice].mute == detail) voices[voice].mute = !detail;
                 float target = (i == first || i == second)
-                    ? DippedIntensity * CityPowerGrid.At(car.Position) * Mathf.Clamp01((38f - Mathf.Sqrt(car.EyeDistanceSquared)) / 10f) : 0f;
+                    ? DippedIntensity * Mathf.Clamp01((38f - Mathf.Sqrt(car.EyeDistanceSquared)) / 10f) : 0f;
                 if (target > 0f && car.Beams[0].intensity <= .01f)
                 {
                     if (litPairs >= 2) target = 0f;

@@ -4,7 +4,7 @@ namespace BarPromenade
 {
     internal static class CityRoadBraking
     {
-        private const float BuildSeconds = .28f;
+        private const float BuildSeconds = .42f;
         internal const float SedanEmergencyDeceleration = 4.8f;
 
         internal static float LookAhead(float speed, float deceleration) =>

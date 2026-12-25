@@ -49,7 +49,8 @@ namespace BarPromenade
             Light light,
             float nightIntensity,
             float dayIntensity,
-            CityLightHalo halo)
+            CityLightHalo halo,
+            bool gridPowered = true)
         {
             if (light == null)
             {
@@ -60,7 +61,8 @@ namespace BarPromenade
                 light,
                 nightIntensity,
                 Mathf.Max(0f, dayIntensity),
-                halo);
+                halo,
+                gridPowered);
             entries.Add(entry);
             Apply(entry);
         }
@@ -98,7 +100,7 @@ namespace BarPromenade
             // only as a calling convention.
             float lawFloor = entry.NightIntensity *
                              GameTimeDayNightRules.DayFixtureFloor;
-            float supply = CityPowerGrid.At(entry.Light.transform.position);
+            float supply = entry.GridPowered ? CityPowerGrid.At(entry.Light.transform.position) : 1f;
             entry.Light.intensity = supply * Mathf.Lerp(
                 Mathf.Max(entry.DayIntensity, lawFloor),
                 entry.NightIntensity,
@@ -129,18 +131,21 @@ namespace BarPromenade
                 Light light,
                 float nightIntensity,
                 float dayIntensity,
-                CityLightHalo halo)
+                CityLightHalo halo,
+                bool gridPowered)
             {
                 Light = light;
                 NightIntensity = nightIntensity;
                 DayIntensity = dayIntensity;
                 Halo = halo;
+                GridPowered = gridPowered;
             }
 
             public Light Light { get; }
             public float NightIntensity { get; }
             public float DayIntensity { get; }
             public CityLightHalo Halo { get; }
+            public bool GridPowered { get; }
         }
     }
 }

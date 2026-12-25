@@ -25,7 +25,6 @@ namespace BarPromenade
         {
             internal object Owner;
             internal CityBusPassengerDoor? Door;
-            internal Vector2 Aisle;
             internal float Elapsed;
         }
         private readonly List<ServiceHold> serviceHolds = new List<ServiceHold>(CabinCapacity);
@@ -59,9 +58,9 @@ namespace BarPromenade
         public static bool IsStandingPlace(int placeIndex) =>
             placeIndex >= StandingPlaceStart && placeIndex < CabinCapacity;
 
-        public const float CruiseSpeed = 7.5f;
-        public const float Acceleration = 1.8f;
-        public const float ServiceDeceleration = 2.35f;
+        public const float CruiseSpeed = AmbientTrafficRules.CruiseSpeed;
+        public const float Acceleration = AmbientTrafficRules.Acceleration;
+        public const float ServiceDeceleration = AmbientTrafficRules.ServiceDeceleration;
         public const float EmergencyDeceleration = 5.25f;
         public const float ObstacleStopPadding = 0.38f;
         public const float ObstacleLateralPadding = 0.20f;
@@ -412,46 +411,38 @@ namespace BarPromenade
             return true;
         }
 
+        // A hold keeps the bus stopped for this passenger. A doorway is
+        // shared, including when the same threshold is used in both directions.
         internal bool CanUsePassengerDoor(object owner, CityBusPassengerDoor door, int place = PlayerSeatIndex)
-            => TryGetFreeAisle(owner, door, place, out _);
+        {
+            if (owner == null || !DoorsFullyOpen) return false;
+            var registry = presentation.Registry;
+            if (!CityBusRidePlan.PlaceAnchor(registry, place)) return false;
+            var threshold = door == CityBusPassengerDoor.Front ? registry.FrontDoorEntryAnchor : registry.RearDoorEntryAnchor;
+            if (!threshold) return false;
+            int index = IndexOfHold(owner);
+            return index < 0 || !serviceHolds[index].Door.HasValue || serviceHolds[index].Door == door;
+        }
 
         internal bool TryAcquireDoorHold(object owner, CityBusPassengerDoor door, int place = PlayerSeatIndex)
         {
-            if (!TryGetFreeAisle(owner, door, place, out var aisle)) return false;
+            if (!CanUsePassengerDoor(owner, door, place)) return false;
             int index = IndexOfHold(owner);
-            var hold = new ServiceHold { Owner = owner, Door = door, Aisle = aisle };
+            var hold = new ServiceHold { Owner = owner, Door = door };
             if (index < 0) serviceHolds.Add(hold);
             else if (!serviceHolds[index].Door.HasValue) serviceHolds[index] = hold;
             return true;
         }
 
-        private bool TryGetFreeAisle(object owner, CityBusPassengerDoor door, int place, out Vector2 aisle)
+        internal CityBusPassengerDoor PreferLessBusyDoor(CityBusPassengerDoor preferred)
         {
-            aisle = default;
-            if (owner == null || !DoorsFullyOpen) return false;
-            var registry = presentation.Registry;
-            var target = CityBusRidePlan.PlaceAnchor(registry, place);
-            var threshold = door == CityBusPassengerDoor.Front ? registry.FrontDoorEntryAnchor : registry.RearDoorEntryAnchor;
-            if (!target || !threshold) return false;
-            Vector3 forward = TravelDirection;
-            float entry = Vector3.Dot(threshold.position - Position, forward);
-            float end = Vector3.Dot(target.position - Position, forward);
-            aisle = new Vector2(Mathf.Min(entry, end), Mathf.Max(entry, end));
-            // The centre aisle admits one body across. Opposite doors can run
-            // together when the two walks leave room between their endpoints.
-            const float clearance = 2f * CityPedestrianPlanner.AgentRadius;
+            int balance = 0;
             foreach (var hold in serviceHolds)
             {
-                if (!hold.Door.HasValue) continue;
-                if (ReferenceEquals(hold.Owner, owner))
-                {
-                    if (hold.Door != door) return false;
-                    continue;
-                }
-                if (hold.Door == door || (aisle.x < hold.Aisle.y + clearance &&
-                                          aisle.y > hold.Aisle.x - clearance)) return false;
+                if (hold.Door == CityBusPassengerDoor.Front) balance++;
+                else if (hold.Door == CityBusPassengerDoor.Rear) balance--;
             }
-            return true;
+            return balance == 0 ? preferred : balance > 0 ? CityBusPassengerDoor.Rear : CityBusPassengerDoor.Front;
         }
 
         public bool ReleaseServiceHold(object owner)
@@ -1381,7 +1372,7 @@ namespace BarPromenade
         }
 
         internal const float TrafficProbeStep = .5f;
-        private readonly List<CityTrafficHull> trafficPath = new List<CityTrafficHull>(64);
+        private readonly List<CityTrafficHull> trafficPath = new List<CityTrafficHull>((int)(CityRoadObstacleProbe.MaximumReach / TrafficProbeStep) + 1);
 
         // Reused by every vehicle and pedestrian query until this bus moves.
         internal CityTrafficHull TrafficHullAt(int step)

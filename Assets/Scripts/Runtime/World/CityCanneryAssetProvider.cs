@@ -47,7 +47,8 @@ namespace BarPromenade
                     collider.sharedMesh = renderer.GetComponent<MeshFilter>().sharedMesh;
                     continue;
                 }
-                bool lamp = renderer.name == "CanneryLampGlass" || renderer.name == "TruckHeadlampGlass";
+                bool headlamp = renderer.name == "TruckHeadlampGlass";
+                bool lamp = renderer.name == "CanneryLampGlass" || headlamp;
                 bool glass = !lamp && renderer.name.EndsWith("Glass", StringComparison.Ordinal);
                 int separator = renderer.name.LastIndexOf("__", StringComparison.Ordinal);
                 string role = separator < 0 ? "Plain" : renderer.name.Substring(separator + 2);
@@ -58,7 +59,7 @@ namespace BarPromenade
                 renderer.lightProbeUsage = LightProbeUsage.BlendProbes;
                 renderer.reflectionProbeUsage = FormedSurfaces.ContainsKey(role) ?
                     ReflectionProbeUsage.BlendProbes : ReflectionProbeUsage.Off;
-                if (lamp) CityNightGlowRegistry.Register(renderer, new Color(1f, .72f, .47f) * 2.5f);
+                if (lamp) CityNightGlowRegistry.Register(renderer, new Color(1f, .72f, .47f) * 2.5f, gridPowered: !headlamp);
             }
             if (name == "Pallet")
             {

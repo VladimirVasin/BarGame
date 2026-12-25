@@ -4,7 +4,8 @@ namespace BarPromenade
 {
     public sealed class GameTimeState
     {
-        public const float RealSecondsPerGameDay = 96f * 60f;
+        public const float RealSecondsPerGameMinute = 6f;
+        public const float RealSecondsPerGameDay = MinutesPerDay * RealSecondsPerGameMinute;
         public const double GameMinutesPerRealSecond = MinutesPerDay / (double)RealSecondsPerGameDay;
 
         private const int MinutesPerHour = 60;
@@ -12,7 +13,9 @@ namespace BarPromenade
         private const int InitialMinuteOfDay = (5 * MinutesPerHour) + 59;
         private const int WakeMinuteOfDay = 6 * MinutesPerHour;
 
-        private double timeOfDayMinutes;
+        // Sum seconds before converting so six one-second ticks reach a full
+        // minute exactly, including at midnight.
+        private double timeOfDaySeconds;
 
         public GameTimeState()
         {
@@ -26,28 +29,28 @@ namespace BarPromenade
             : DayIndex + 1;
         public int Hour => MinuteOfDay / MinutesPerHour;
         public int Minute => MinuteOfDay % MinutesPerHour;
-        public int MinuteOfDay => (int)Math.Floor(timeOfDayMinutes);
-        public double TimeOfDayMinutes => timeOfDayMinutes;
-        public double DayFraction => timeOfDayMinutes / MinutesPerDay;
+        public int MinuteOfDay => (int)Math.Floor(TimeOfDayMinutes);
+        public double TimeOfDayMinutes => timeOfDaySeconds / RealSecondsPerGameMinute;
+        public double DayFraction => timeOfDaySeconds / RealSecondsPerGameDay;
 
         public readonly struct Checkpoint
         {
-            internal readonly double Minutes;
+            internal readonly double Seconds;
             internal readonly int Day;
             internal readonly bool Running;
             internal Checkpoint(GameTimeState state)
-            { Minutes = state.timeOfDayMinutes; Day = state.DayIndex; Running = state.IsRunning; }
+            { Seconds = state.timeOfDaySeconds; Day = state.DayIndex; Running = state.IsRunning; }
         }
 
         public Checkpoint CaptureCheckpoint() => new Checkpoint(this);
         public void RestoreCheckpoint(Checkpoint saved)
-        { timeOfDayMinutes = saved.Minutes; DayIndex = saved.Day; IsRunning = saved.Running; }
+        { timeOfDaySeconds = saved.Seconds; DayIndex = saved.Day; IsRunning = saved.Running; }
 
         public void Reset()
         {
             IsRunning = false;
             DayIndex = 0;
-            timeOfDayMinutes = InitialMinuteOfDay;
+            timeOfDaySeconds = InitialMinuteOfDay * RealSecondsPerGameMinute;
         }
 
         public bool TryStartFromWake()
@@ -70,7 +73,7 @@ namespace BarPromenade
         {
             if (IsRunning || minuteOfDay < 0 || minuteOfDay >= MinutesPerDay) return false;
             DayIndex = 0;
-            timeOfDayMinutes = minuteOfDay;
+            timeOfDaySeconds = minuteOfDay * RealSecondsPerGameMinute;
             return true;
         }
 
@@ -111,18 +114,15 @@ namespace BarPromenade
 
             double advancedGameMinutes =
                 scaledDelta * GameMinutesPerRealSecond;
-            double combinedMinutes =
-                timeOfDayMinutes +
-                advancedGameMinutes;
-            double completedDays = Math.Floor(
-                combinedMinutes / MinutesPerDay);
+            double combinedSeconds = timeOfDaySeconds + scaledDelta;
+            double completedDays = Math.Floor(combinedSeconds / RealSecondsPerGameDay);
             if (completedDays <= 0d)
             {
-                timeOfDayMinutes = combinedMinutes;
+                timeOfDaySeconds = combinedSeconds;
                 return advancedGameMinutes;
             }
 
-            timeOfDayMinutes = combinedMinutes % MinutesPerDay;
+            timeOfDaySeconds = combinedSeconds % RealSecondsPerGameDay;
             if (completedDays >= int.MaxValue ||
                 DayIndex > int.MaxValue - (int)completedDays)
             {

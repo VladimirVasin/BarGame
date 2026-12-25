@@ -64,8 +64,8 @@ namespace BarPromenade
         internal static float Load(double minute, int line, int day, int index, out float started, out float stopped)
         {
             float delay = CityPowerSchedule.Delay(line, day);
-            started = ((float)minute - delay) * 4f - 1.2f - .17f * (index % 4);
-            stopped = ((float)minute - 240 - delay * 1.18f) * 4f - 3.3f;
+            started = ((float)minute - delay) * GameTimeState.RealSecondsPerGameMinute - 1.2f - .17f * (index % 4);
+            stopped = ((float)minute - CityPowerSchedule.Restore - delay * 1.18f) * GameTimeState.RealSecondsPerGameMinute - 3.3f;
             if (started < 0) return CityPowerSchedule.Voltage(minute, line, day);
             if (stopped >= 0) return 1;
             float warm = Mathf.InverseLerp(2.54f, 3.5f, started);

@@ -160,7 +160,6 @@ namespace BarPromenade
         internal StreetEncounter Pass { get; private set; }
         internal bool CanSeeStreetHero { get; set; }
         private float shoulderYaw, passLean, stopping;
-        private bool clothPlayed;
         private CityStreetArmPose passingLeft, passingRight;
         private float brushTime, brushStrength;
         private Vector3 brushAway;
@@ -210,7 +209,6 @@ namespace BarPromenade
             brushTime = brushStrength = 0f;
             PassingDisplacement = default;
             passLean = stopping = 0f;
-            clothPlayed = false;
             passingLeft?.Restore();
             passingRight?.Restore();
             RestoreStreetShoulder();
@@ -240,7 +238,6 @@ namespace BarPromenade
             float lean = Mathf.Sign(StreetShoulderTurn) * Mathf.Abs(Pass.Lean);
             passLean = Mathf.MoveTowards(passLean, lean, delta * 4.8f);
             stopping = Mathf.MoveTowards(stopping, Pass.Brake, delta * 5f);
-            if (Mathf.Abs(passLean) < .04f) clothPlayed = false;
             if (IsInBus || IsSeated || AuthoredActionWeight > 0f || IsScolding || RespondingToGust ||
                 GreetingPartner || busArrivalTarget || RoadContact.Active ||
                 Mathf.Abs(shoulderYaw) < .01f && Mathf.Abs(passLean) < .01f && stopping < .01f && flinch <= 0f) return;
@@ -256,11 +253,6 @@ namespace BarPromenade
             // Fold the exposed elbow in. The opposite hand remains in the walk.
             if (passLean > 0f) (passingLeft ??= new CityStreetArmPose(registry, true)).Tuck(passLean);
             else (passingRight ??= new CityStreetArmPose(registry)).Tuck(-passLean);
-            if (!clothPlayed && Mathf.Abs(passLean) > .60f)
-            {
-                clothPlayed = true;
-                if (!AudioListener.pause) RetroAudio.PlayAt(RetroSfxId.JacketStep, shoulderSpine.position, .38f);
-            }
         }
 
         private CityStreetArmPose streetArm, scoldingArm;

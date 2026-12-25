@@ -141,6 +141,34 @@ namespace BarPromenade.Tests.EditMode
         }
 
         [Test, Category("CityRoadTraffic")]
+        public void ObstacleProbe_SeesBeyondServiceBrakingDistanceAtCruise()
+        {
+            var obstacle = new GameObject("Road obstruction");
+            var vehicle = new GameObject("Approaching vehicle");
+            try
+            {
+                var origin = Vector3.up * 500f;
+                obstacle.transform.position = origin + Vector3.forward * 37f + Vector3.up;
+                obstacle.AddComponent<BoxCollider>();
+                Physics.SyncTransforms();
+                var probe = new CityRoadObstacleProbe();
+                float reach = CityRoadBraking.LookAhead(AmbientTrafficRules.CruiseSpeed,
+                    AmbientTrafficRules.ServiceDeceleration);
+                var hit = probe.Find(Sample, vehicle.transform, new Bounds(Vector3.up, new Vector3(2f, 2f, 4f)),
+                    reach + 2f, out float clearance);
+                Assert.That(hit, Is.SameAs(obstacle.GetComponent<BoxCollider>()));
+                Assert.That(clearance, Is.GreaterThan(32.5f));
+
+                void Sample(float distance, out Vector3 point, out Vector3 forward)
+                {
+                    forward = Vector3.forward;
+                    point = origin + forward * distance;
+                }
+            }
+            finally { Object.DestroyImmediate(vehicle); Object.DestroyImmediate(obstacle); }
+        }
+
+        [Test, Category("CityRoadTraffic")]
         public void AmbientDriver_BuildsBrakeForceAndStopsAtTheHold()
         {
             var root = new GameObject("City service braking");
@@ -150,16 +178,18 @@ namespace BarPromenade.Tests.EditMode
                 var driver = root.AddComponent<LastRouteCarDriver>();
                 driver.ExternallyDriven = true;
                 driver.KeepBodyCollider = true;
-                var profile = CityAmbientTraffic.DrivingProfile(AmbientTrafficRules.CirculatingCapacity - 1);
-                Assert.That(profile.CruiseSpeed, Is.EqualTo(9f));
-                driver.Begin(new LastRouteCarDrivePath(new[] { Vector3.zero, Vector3.forward * 100f }), profile, profile.CruiseSpeed);
-                const float hold = 19.65f;
+                var profile = CityAmbientTraffic.DrivingProfile;
+                Assert.That(profile.CruiseSpeed, Is.EqualTo(CityBusActor.CruiseSpeed));
+                driver.Begin(new LastRouteCarDrivePath(new[] { Vector3.zero, Vector3.forward * 150f }), profile, 0f);
+                for (int i = 0; i < 170; i++) driver.Advance(.05f);
+                Assert.That(driver.Speed * 3.6f, Is.EqualTo(40f).Within(.01f));
+                float hold = driver.Distance + 32.5f;
                 driver.Model.SetHold(hold);
                 driver.Advance(.05f);
                 Assert.That(driver.Model.IsObstacleBraking, Is.True);
-                Assert.That(driver.Speed, Is.InRange(8.95f, 8.999f), "Brake effort takes time to build.");
+                Assert.That(driver.Speed, Is.InRange(profile.CruiseSpeed - .02f, profile.CruiseSpeed - .001f), "Brake effort takes time to build.");
                 float previous = driver.Speed;
-                for (int i = 0; i < 220; i++)
+                for (int i = 0; i < 320; i++)
                 {
                     driver.Advance(.025f);
                     Assert.That(driver.Speed, Is.LessThanOrEqualTo(previous + .01f));

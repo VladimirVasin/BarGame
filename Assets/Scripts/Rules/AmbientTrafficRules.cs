@@ -7,6 +7,11 @@ namespace BarPromenade
     {
         public const int CirculatingCapacity = 4;
         public const int Capacity = CirculatingCapacity + 1;
+        // Shared by scheduled buses, circulating sedans and local pass-bys. SI units.
+        public const float CruiseSpeed = 40f / 3.6f;
+        public const float Acceleration = 1.4f;
+        public const float ServiceDeceleration = 2.2f;
+        public const float MaximumLateralAcceleration = 1.8f;
         public const float FollowingGap = 2.5f;
         public const float ClearSeconds = .4f;
 

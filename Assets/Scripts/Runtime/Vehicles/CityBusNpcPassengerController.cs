@@ -7,7 +7,6 @@ namespace BarPromenade
     /// <summary>
     /// Binds resident journeys to physical queues, doors and seats. Isolated
     /// single-bus fixtures can use a local population without the City calendar.
-    /// The cabin holds three, counting the hero.
     /// </summary>
     [DefaultExecutionOrder(345)]
     [DisallowMultipleComponent]
@@ -457,7 +456,7 @@ namespace BarPromenade
                 if (actor.IsPlaceOccupied(place) || (journeys != null && journeys.RiderAt(vehicleIndex, slot) >= 0))
                     continue;
                 freeSeat |= !CityBusActor.IsStandingPlace(place);
-                var preferred = SelectBestDoor(waiter.Walker.Position, actor, place);
+                var preferred = actor.PreferLessBusyDoor(SelectBestDoor(waiter.Walker.Position, actor, place));
                 if (!TryOpenPlan(waiter, actor, place, preferred, out plan) &&
                     !TryOpenPlan(waiter, actor, place, OtherDoor(preferred), out plan)) continue;
                 if (!actor.TryAttachNpcPassengerAtPlace(waiter, place)) continue;
@@ -530,7 +529,8 @@ namespace BarPromenade
                 return true;
             }
 
-            var preferred = waiter.Plan?.PassengerDoor ?? SelectBestDoor(waiter.Walker.Position, actor, waiter.SeatIndex);
+            var preferred = actor.PreferLessBusyDoor(waiter.Plan?.PassengerDoor ??
+                SelectBestDoor(waiter.Walker.Position, actor, waiter.SeatIndex));
             if (!TryOpenPlan(waiter, actor, waiter.SeatIndex, preferred, out var exitPlan) &&
                 !TryOpenPlan(waiter, actor, waiter.SeatIndex, OtherDoor(preferred), out exitPlan)) return true;
             if (!actor.TryAcquireDoorHold(waiter, exitPlan.PassengerDoor, waiter.SeatIndex)) return true;
@@ -557,6 +557,10 @@ namespace BarPromenade
                 return true;
             }
 
+            // The walker has stood up. Make this place available even on a
+            // full bus, retaining the service hold and landing until touchdown.
+            if (journeys != null) journeys.TryAlight(waiter.Resident, vehicleIndex, actor.CurrentStopIndex);
+            actor.ReleasePassenger(waiter);
             waiter.ExitLanding = exitRoot;
             waiter.Plan = exitPlan;
             waiter.StopIndex = actor.CurrentStopIndex;
@@ -579,9 +583,7 @@ namespace BarPromenade
             }
 
             bool completed = waiter.Walker.TransferCompleted;
-            if (journeys != null) journeys.TryAlight(waiter.Resident, vehicleIndex, waiter.StopIndex);
             actor.ReleaseServiceHold(waiter);
-            actor.ReleasePassenger(waiter);
             int rejoinNode = waitPlan.TryGetWaitPoint(
                 waiter.StopIndex,
                 out CityBusStopWaitPoint point)
@@ -1066,7 +1068,8 @@ namespace BarPromenade
             bool front = plan.PassengerDoor == CityBusPassengerDoor.Front;
             Transform first = front ? registry.FrontDoorForwardLeaf : registry.RearDoorForwardLeaf;
             Transform last = front ? registry.FrontDoorRearwardLeaf : registry.RearDoorRearwardLeaf;
-            Vector3 sill = floor.ClosestPointOnPlane((first.position + last.position) * .5f);
+            Vector3 lane = actor.TravelDirection * (boarding ? -CityBusRidePlan.DoorLaneOffset : CityBusRidePlan.DoorLaneOffset);
+            Vector3 sill = floor.ClosestPointOnPlane((first.position + last.position) * .5f + lane);
             Vector3 place = floor.ClosestPointOnPlane(plan.SeatAnchor.position);
             Vector3 dock = boarding ? plan.EntryPose.RootPosition : plan.ExitPose.RootPosition;
             GetAislePath(actor, sill, place, out var aisleDoor, out var aislePlace);

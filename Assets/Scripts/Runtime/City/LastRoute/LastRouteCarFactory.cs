@@ -248,11 +248,10 @@ namespace BarPromenade
             CityLightHalo MakeHalo(Vector3 position)
             {
                 Vector3 local = carrier.InverseTransformPoint(position);
-                return hasBeams
-                    ? CityLightHalo.CreateAlwaysBurning(carrier, local,
-                        HeadlightHaloInnerSize, HeadlightHaloOuterSize, inner, outer)
-                    : CityLightHalo.CreateNightRegistered(carrier, local,
-                        HeadlightHaloInnerSize, HeadlightHaloOuterSize, inner, outer);
+                var halo = CityLightHalo.CreateAlwaysBurning(carrier, local,
+                    HeadlightHaloInnerSize, HeadlightHaloOuterSize, inner, outer);
+                if (!hasBeams) CityNightGlowRegistry.RegisterHalo(halo, gridPowered: false);
+                return halo;
             }
 
             CityLightHalo leftHalo = MakeHalo(left);

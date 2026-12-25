@@ -9,7 +9,8 @@ namespace BarPromenade
 
         private const float NearStep = .6f;
         private const float ProbeSpacing = 1.25f;
-        private const float MaximumReach = 17f;
+        // Allow for service braking from 40 km/h, brake build-up and the following gap.
+        internal const float MaximumReach = 40f;
         private const float RefreshSeconds = .13f;
         private Collider[] scratch = new Collider[16];
         private Collider cached;

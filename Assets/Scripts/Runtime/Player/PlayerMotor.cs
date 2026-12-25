@@ -1325,13 +1325,8 @@ namespace BarPromenade
             var sample = left ? rig.LeftFootGround : rig.RightFootGround;
             sole.y = sample.HasSurface ? sample.HeelY : transform.position.y - PlayerFactory.GroundedRootOffset;
             if (CityLeafField.HasContactListeners) CityLeafField.Footfall(foot, sole, PlanarVelocity);
-            bool wet = CarriesWater;
-            if (wet) LeavePrint(sole, left);
+            if (CarriesWater) LeavePrint(sole, left);
             EmitFootstep(sole, rig.RunBlend);
-            var clothing = rig.ClothingStep(wet);
-            if (InputEnabled && clothing != RetroSfxId.None)
-                RetroAudio.PlayAt(clothing, rig.Registry.Anchors.Chest.position,
-                    Mathf.Lerp(.55f, 1f, rig.RunBlend));
         }
 
         private void EmitFootstep(Vector3 at, float runBlend)

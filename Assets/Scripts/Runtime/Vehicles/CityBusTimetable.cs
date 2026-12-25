@@ -84,7 +84,6 @@ namespace BarPromenade
         private double Length { get; }
         private const float CurveSectionLength = 2f;
         private const float CurveMeasureRadius = 1.5f;
-        private const float MaximumLateralAcceleration = 2.1f;
 
         private CityBusTimetable(CityBusPlan plan)
         {
@@ -188,7 +187,7 @@ namespace BarPromenade
             float angle = Vector3.Angle(before, after) * Mathf.Deg2Rad;
             if (angle < .001f) return CityBusActor.CruiseSpeed;
             float radius = (end - start) / angle;
-            float cap = Mathf.Sqrt(MaximumLateralAcceleration * radius);
+            float cap = Mathf.Sqrt(AmbientTrafficRules.MaximumLateralAcceleration * radius);
             return Mathf.Clamp(Mathf.Floor(cap * 10f) * .1f, 2.8f, CityBusActor.CruiseSpeed);
         }
 

@@ -172,7 +172,7 @@ namespace BarPromenade.Tests.PlayMode
                 Assert.That(AudioListener.volume, Is.EqualTo(listenerGain));
             }
 
-            GameSessionState.AdvanceGameTime(4.46f);
+            GameSessionState.AdvanceGameTime(GameTimeState.RealSecondsPerGameMinute + .46f);
             yield return null;
             CheckEngine();
             float snag = source.pitch;
@@ -197,14 +197,14 @@ namespace BarPromenade.Tests.PlayMode
             theme.ResumeWithFadeIn(0);
             Assert.That(source.isPlaying, Is.False);
             var bar = new GameObject("Night arrival").AddComponent<BarMusicPlayer>();
-            GameSessionState.AdvanceGameTime(900f);
+            GameSessionState.AdvanceGameTime(225 * GameTimeState.RealSecondsPerGameMinute);
             yield return null;
             Assert.That(bar.Source.isPlaying, Is.False);
             Assert.That(bar.CabinetSource.volume, Is.Zero);
             CheckEngine();
             bar.SetPlaybackSuppressed(true);
             Assert.That(source.timeSamples, Is.EqualTo(sample));
-            GameSessionState.AdvanceGameTime(90f);
+            GameSessionState.AdvanceGameTime(22.5f * GameTimeState.RealSecondsPerGameMinute);
             yield return null;
             theme.AdvanceFade(MusicMix.FadeInSeconds);
             Assert.That(source.isPlaying, Is.True);

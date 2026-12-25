@@ -132,8 +132,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
 - session clock: New Game prepares actual day1/05:00 before Home composition,
   needs and clock wait for the first open-eye pose. Debug confirms selected time
   (07:40 default). Legacy Home keeps05:59 until Wake/debug skip starts06:00.
-  Clock persists across Single loads: CalendarDeltaTime advances0.25game min/
-  real second,24h=5760s(96min). Midnight increments a zero-based index/display
+  Clock persists across Single loads. CalendarDeltaTime advances one game minute
+  per 6 real seconds. Midnight increments a zero-based index/display
   one-based DAY N. True pause stops it; intoxication slowdown does not.
   Home and H wristwatch show HH:MM. The backlit wristwatch colon toggles each real second.
   Inventory shows DAY N · HH:MM.
@@ -773,9 +773,9 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   `CityAmbientTraffic`: four circulating City/Ridge sedans and one pooled pass-by.
   After 35–55 s it seeks a clear hidden entry 40–66 m away with a
   lane passing within 20 m of the hero. It returns to the pool past 80 m when hidden.
-  Fixed drivers, 40m forecasts. Buses (7.5 m/s) and sedans (6.75–9) share
-  smooth lanes, axle pitch, curve limits and local brake sound. Drivers glance at
-  crossings and honk when blocked. Probes skip road/paint.
+  Fixed drivers, 40m forecasts. Buses and sedans share 40 km/h, smooth turns,
+  axle pitch, braking and onboard lights independent of mains. Drivers watch crossings
+  and honk when blocked. Probes skip road/paint.
   Queues leave room for crossing sweeps. Sedan boarding/island/tunnel/exit absent. Two near beam pairs.
   Ridge has 4 lit bays and a silent sedan. Working/Residential lots have 4 bays each,
   through aisles, shared grade/grass/nav/map and local van/estate deliveries.
@@ -853,7 +853,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   surround the sprung cabin. The cab leaf opens inward; three sliders travel
   along the outside. Closed wheel housings meet the deck; steps end before the arches. Each bus has a
   permanent default NPC driver: long eyes, dark uniform, cap and rust-red tie.
-  Rear bench for two, eight singles, hero’s 07. Residents fill nine seats then three floor/ring places. Waiters enter from the pavement beside their slot and look up at their bus. Wet prints fade under cover. Riders walk pavement→sill→deck through both doors when their aisles clear. The bus waits for both crossings.
+  Rear bench for two, eight singles, hero’s 07. Residents fill nine seats then three floor/ring places. Waiters enter from the pavement beside their slot and look up at their bus. Wet prints fade under cover. Riders free their places on rising. Both doors admit simultaneous entry and exit. The bus waits for everyone.
   On board, dressed bodies follow the sprung cabin without a street actor; on the pavement their feet return to street grounding.
   The seated driver plants work boots on the drawn supports. Each hand
   steers from its own side of the rim through turns. For each
@@ -902,10 +902,8 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   emission reset with the pool. Two shadowless Spots use the sedan's City
   dipped profile; two cabin Spots follow the fixture floor. All pool off.
   Distant driver poses sample at 10 Hz. At either fully open
-  passenger door, the standard localized E/Enter/gamepad/pointer prompt begins
-  the passenger MVP. The controller chooses the closest valid front- or
-  rear-door exterior dock and records that door-specific transfer; the bus
-  holds its dwell while the visible three-second `BusBoardEnter` action carries
+  door, E/Enter/gamepad/click selects the nearest dock. The hero and residents
+  use opposite halves of the sill for entry and exit. The bus holds while the three-second `BusBoardEnter` carries
   the hero through the selected live doorway and aligns the ordinary rig's
   pelvis to window seat `07`, the first fixed anchor on the side opposite the
   driver. The controller then keeps
@@ -919,7 +917,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   The exit prompt is withheld until
   `ServiceOrdinal` exceeds the boarding value, so it is available at the next
   or any later stop. A second service hold keeps the doors open while the
-  three-second `BusAlightExit` prefers the original door and can use the other clear door with
+  three-second `BusAlightExit` favours the quieter door, breaking ties by boarding door, with
   an independent validated grounded roadside exit pose, then blends back to the
   ordinary chase camera. Entry and exit root heights are resolved from the same
   deterministic street-surface plan that builds the physical raised sidewalks
@@ -1594,7 +1592,7 @@ Industrial theater. E, walk-in box office, sleeper sofa, 24 seats, stage stairs.
   rotates and offsets for left/right falls without moving the physical root;
 - W/S 1.66/1.4 m/s, Shift/L3 6.2. Sprint lean, slow rise, winded at 5 s.
   A/D ease to 120°/s still, 138 walk, 95 run. Planted soles. Palms on walls/rails.
-  Pockets at 3 s walking. Idle gaze/sway. Cuffs/hem settle. Modals/warps stop travel.
+  Walking cloth only on pocket entry after 3 s. Idle gaze/sway. Cuffs/hem settle. Modals/warps stop travel.
   Blocked motion0. Air:world-space inertia/no release brake/limited
   steering/gravity24. Camera-plane only in CombatTest aim.
   Drink scales speed. No fatigue debuff. Scripted approach walks. Back/crawl/back. Street turns 180° before dream. Pulse on wake, E stands. Sprint drains, rest refills. HUD blinks, pack under head. F9 starts it. Sway under touch, tremor and temple hold. Sip clears.

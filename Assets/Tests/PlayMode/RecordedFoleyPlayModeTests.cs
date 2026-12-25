@@ -61,12 +61,10 @@ namespace BarPromenade.Tests.PlayMode
                 if (RetroSfxLibrary.RecordingOnly(id) || RetroSfxLibrary.IsGroundStep(id) || id is >= RetroSfxId.JacketStep and <= RetroSfxId.FurBrush)
                     Assert.That(checkedCues, Does.Contain(id));
             }
-            Assert.That(Player3DCharacterPresentation.ClothingStep(false, false, "hero_briefs", true, true),
-                Is.EqualTo(RetroSfxId.None));
-            Assert.That(Player3DCharacterPresentation.ClothingStep(false, false, "hero_trousers", false, false),
-                Is.EqualTo(RetroSfxId.DenimMove));
-            Assert.That(Player3DCharacterPresentation.ClothingStep(true, true, "hero_trousers", true, true),
-                Is.EqualTo(RetroSfxId.RainSleeve));
+            Assert.That(checkedCues, Does.Contain(RetroSfxId.Pocket));
+            Assert.That(Player3DCharacterPresentation.EnteredPockets(.61f, .64f), Is.True);
+            Assert.That(Player3DCharacterPresentation.EnteredPockets(.64f, 1f), Is.False);
+            Assert.That(Player3DCharacterPresentation.EnteredPockets(1f, 0f), Is.False);
             Assert.That(HeroFootstepGround.BareStep(FootstepGroundKind.Wood), Is.EqualTo(RetroSfxId.BareWood));
             Assert.That(HeroFootstepGround.BareStep(FootstepGroundKind.Tile), Is.EqualTo(RetroSfxId.BareHard));
             Assert.That(HeroFootstepGround.BareStep(FootstepGroundKind.Carpet), Is.EqualTo(RetroSfxId.BareSoft));
